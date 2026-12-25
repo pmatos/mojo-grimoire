@@ -45,8 +45,12 @@ rule a second time.
   a variable at its last use needs no rule for them
   (`tests/sweep/made-copies/README.md`). Rejected: a kind of expression of
   its own, which every pass and proof over expressions would have to know.
-- Outside the subset: `unsafe_uninit_length`, whose elements have no value,
-  and `stop` of `try_index` without `start`.
+- `unsafe_uninit_length=n` leaves elements that hold no value
+  (`MojoGrimoire.Interp.unsetOf`, #1226). Each part of one gets its value on
+  its own. A use before that is outside the subset, and so is the end of one
+  whose type has a destructor. Rejected: values of zero bytes, which the pin
+  often shows, but which no program may rely on.
+- Outside the subset: `stop` of `try_index` without `start`.
 
 ## Literals
 

@@ -12,9 +12,15 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The program `prog` as the function `f` sees it: its `copied` are those of `f`. -/
+def seenIn (prog : Program) (f : Name) : Program :=
+  { prog with copied := prog.copied.filter (·.1 == baseName f) }
+
 /-- Elaborates a function, method or initializer (`elabFun`), then turns
-the copies whose source dies as they are made into moves (`moveBlock`). -/
-def elabMoved (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
+the copies whose source dies as they are made into moves (`moveBlock`). A method is
+one of the struct `owner`. -/
+def elabMoved (prog : Program) (fd : FunDecl) (init : Bool := false) (owner : Option Name := none) : FunDecl :=
+  let prog := seenIn prog (owner.elim fd.name (methodCallee · fd.name))
   let fd' := elabFun prog fd init
   { fd' with body := moveBlock prog (bodyEnv prog fd) fd'.body }
 
@@ -37,9 +43,9 @@ def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt
 /-- Elaborates a struct: its initializers, destructor and methods. -/
 def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=
   { sd with
-    init := sd.init.map (elabMoved prog (init := true))
+    init := sd.init.map (elabMoved prog (init := true) (owner := some sd.name))
     deinit := sd.deinit.map (elabDeinit prog sd)
-    methods := sd.methods.map fun fd => elabMoved prog fd (init := initName fd.name) }
+    methods := sd.methods.map fun fd => elabMoved prog fd (init := initName fd.name) (owner := some sd.name) }
 
 /-- Elaborates a program. It expects a program that the checker accepts and
 that holds no `drop`. -/

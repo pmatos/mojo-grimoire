@@ -48,13 +48,31 @@ are functions, such as `len(a)`, need a trait as well.
    parameters and versions of the method (`gi_two`, `gi_kw`, `gi_variadic`,
    `gi_ov`, `gi_empty`).
    - `g[(1, 2)]` is one index, a tuple, and `g[1, 2]` two (`gi_tuple`).
-   - A slice may stand beside other indices (`gi_slice_two`). Each part left
-     out is `None` (`gi_slice`). A method that takes a `ContiguousSlice` gets
-     the slices without a step and one that takes a `StridedSlice` the others
-     (`gi_slice_kinds2`).
+   - A slice may stand beside other indices and be given by keyword
+     (`gi_slice_two`, `sl_two`, `sl_kw`, `sl_var`), and `g[a:b,]` is `g[a:b]`
+     (`sl_trailing`). Each part left out is `None` (`gi_slice`). A getter or a
+     setter for slices stands beside those for other indices (`ct_slice_*`).
+   - A method that takes a `ContiguousSlice` gets the slices without a step, or with
+     the step `None`, and one that takes a `StridedSlice` the others
+     (`gi_slice_kinds2`, `ct_plain`, `ct_set`). Of the three types of slices none
+     converts to another (`ct_field`, `ct_conv`), and with a `Slice` beside the two
+     the call is ambiguous (`sl_all_three`). A `StridedSlice` does not show its
+     parts (`sl_contig`).
+   - `s.indices(n)` gives the start, the end and the step for a value of the length
+     `n`: a negative one counts from the end, and one outside the value is the
+     nearest inside it, from 0 to `n`, or from -1 to `n - 1` for a negative step
+     (`si_*`, `sl_contig_indices`).
+   - A slice that fits no parameter is `typeMismatch`, also one with a part that is no
+     number (`gi_slice_none`, `gi_slice_bad`, `sl_bad_*`).
    - `__getitem_param__[i: Int]` takes the index as a parameter, known at
-     compile time (`gi_param_set`). `__getitem__[i: Int]` does not
-     (`gi_param`).
+     compile time (`gi_param_set`, `gp_a`). `__getitem__[i: Int]` does not
+     (`gi_param`). There is no such setter: a store needs a reference from the getter
+     (`gp_c`, `gp_h`).
+   - An index of a list, an array, a view, a text or `range` may be a value of a type that
+     declares `Indexer`. The library calls `__mlir_index__` twice for an element of a list,
+     an array or a view, once for the test of the bounds, and once for a text and
+     for `range` (`iq_places`, `ir_a`, `ir_d`). The method without the trait does not
+     fit (`iq_no_trait`), nor does a floating-point number (`jf_a`).
    - In a store, `v` must first fit what the getter gives, though the setter
      takes another type (`gi_set_val_type`, `gi_set_val_type_ov`).
 4. **Attributes.** A member that exists always wins (`ga_real_wins`,
@@ -81,6 +99,9 @@ are functions, such as `len(a)`, need a trait as well.
      change it and write it back (`gi_two_set`, `ga_set_order`,
      `la_getter_iadd`, `la_method_through`, `la_mutarg_ok`,
      `la_two_mutarg`).
+   - `op=` evaluates the indices once and in order, then the operand, then calls the
+     getter and the setter, each chosen by its own arguments: the setter by the
+     type of what the operator gives (`st_e`, `st_g`, `st_h`, `su_a`).
    - A getter that returns a reference can be stored through, and then the
      setter is only used by `=` (`ga_ref`, `ga_ref_set`, `gi_empty_ref`).
    - A getter alone that gives a value cannot be stored to:
@@ -108,6 +129,7 @@ are functions, such as `len(a)`, need a trait as well.
    | `Float64(a)` | `Floatable`, `FloatableRaising` | `__float__` |
    | the index of a list | `Indexer` | `__mlir_index__` |
    | `round`, `divmod` | `Roundable`, `DivModable` | `__round__`, `__divmod__` |
+   | `ceil`, `floor`, `trunc`, `ceildiv` | `Ceilable`, `Floorable`, `Truncable`, `CeilDivable` | `__ceil__`, … (`mt_a` to `mt_j`) |
 
    - The method must be the trait's: a `mut self`, another result or a method
      that raises under a trait that does not is `traitConformance`
@@ -151,7 +173,6 @@ Errors that have no class yet:
 | Program | The compiler's first error |
 | --- | --- |
 | a call that fits none of several `__call__` (`ca_ov_none`) | `no matching value in call to '__call__'` |
-| a slice where the index is another type, or a slice of strings (`gi_slice_none`, `gi_slice_bad`) | `cannot be converted from slice literal` |
 | a `__setattr__` alone (`gt_setonly`) | `has '__setattr__' but no '__getattr__' method` |
 | a value with `__call__` as a function (`ca_arg_fn`) | `parameter '_Self' has 'def(Int) -> Int' type` |
 
@@ -159,19 +180,24 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 215 of the 246 probes and [behind.json](behind.json)
-lists the other 31:
+The model agrees with 358 of the 381 probes and [behind.json](behind.json)
+lists the other 23:
 
-- a slice beside another index, `ContiguousSlice` and `StridedSlice`
-  (`gi_slice_*`), and `a[] = v` by a setter (`la_empty_set`);
-- `op=` through several setters (`gi_set_ov`), or through a getter with parameters
-  in brackets in a program with compile-time code (`ct_getter_in_place`);
+- a `Slice` getter beside those of the two other kinds, a list sliced by a
+  `ContiguousSlice`, and a written slice that no getter for the other kind takes
+  (`sl_all_three`, `sl_contig_make`, `sl_strided_only`);
 - a static special method called on a value (`ca_static`, `ga_static`), `*` in
   the parameters of a getter and a setter (`la_var_getset`), and a call of a
   value through a `ref self` that the result refers to (`ca_ref`);
-- `__getattr_param__`, `__getitem_param__` and a `StringLiteral` parameter
-  (`ga_param`, `gi_param_set`, `ga_literal_type`);
-- `Indexer` (`ix_*`, `gi_generic`), and the traits of `std.math` (`dv_*`,
-  `mt_round`);
-- the class of some errors (`ga_type`, `ga_dunder`, `ln_mut`),
+- a store through the reference that `__getitem_param__` returns (`gp_c`), a setter
+  that differs from another by its keyword-only parameters (`st_k`), and a method or a
+  `mut` argument on `g[i, j]` where the struct has several getters (`ig_b`, `ig_e`);
+- a call and a subscript of a constant of such a type (`ct_op`), and `comptime for`
+  over one (`ct_for`);
+- the death of the two bounds of a `range` (`iq_places`: here each dies before the next
+  is made);
+- a trait of `std.math` whose method gives a tuple of `Self` (`dv_divmod`, `mt_e`);
+- a `StringLiteral` parameter (`ga_literal_type`), a store to a field of an attribute
+  (`ga_field_of`) and `del` (`gi_del`);
+- the class of some errors (`ga_type`, `ga_dunder`, `ln_mut`, `ja_attr`),
   and what has no class yet, listed above.

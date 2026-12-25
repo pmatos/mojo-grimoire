@@ -51,14 +51,13 @@ statement. One in the condition of a `while` is evaluated before each round.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 2104062394439767036
+MojoGrimoire.Parse.BodyScope.lowerStmt 10423207411146846643
 
 MojoGrimoire.Parse.BodyScope.inferSimple 15483283605069701533
 
-MojoGrimoire.Parse.Stmt.splits 7665908813933160768
+MojoGrimoire.Parse.Stmt.splits 10829359840504412877
 
 MojoGrimoire.Parse.BodyScope.lowerHead 17477313974775748780
 

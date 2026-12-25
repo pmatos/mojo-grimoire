@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.ViewedLiterals
+import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Operators
@@ -105,7 +106,8 @@ def Fit.misfit : Fit → CheckError → CheckError
 /-- The fit of a call of the method `m` on a value of the type `t`. -/
 def callFit (t : Ty) (m : Name) : Fit :=
   if overloaded t m then .overload (getterName m)
-  else if m == "__getitem__" && (rangeType? t).isSome then .index else .call
+  else if m == "__getitem__" && (rangeType? t).isSome || m == "__add__" && isPointer t ||
+    m == "unsafe_get" && t matches .listIter _ (.view _) then .index else .call
 
 /-- The misfit of a call of `callee` of fit `fit` with `m` arguments to
 `n` parameters, when they differ. -/
@@ -117,6 +119,10 @@ are checked for, as arguments of its initializer. It is no identifier, so
 no function, method or struct of a program has it. -/
 def literalCallee : Name := "[]"
 
+/-- The parameters that the elements `es` of a literal are passed to: each
+takes its element, of the type `u`, by value. -/
+def elemParams (u : Ty) (es : List Expr) : List Param := es.map fun _ => ⟨.owned, "value", u⟩
+
 /-- A function's name could convert to the parameter type, but a value
 of its type cannot. Nested renaming, widening a convention and adding
 `raises` all fail after candidate selection (#1398, #1413). -/
@@ -124,12 +130,12 @@ def lateFnConversion (expected actual : Ty) : Bool :=
   !fnConverts actual expected && nameConverts actual expected
 
 /-- Whether an argument of the type `actual` is an index, where an `Int` is
-expected, of a list, an array or a range, but a number of no integer type. The
+expected, of a list, an array or a range, or the offset of a pointer, but a number of no integer type. The
 compiler takes a number of any type there, and finds that this one is no
 index once it builds the function (#1028). -/
 def numberIndex (fit : Fit) (expected actual : Ty) : Bool :=
   expected == .int && actual.isNum && !(actual matches .num (.int _)) &&
-    fit matches .index | .overload "__getitem__" | .overload "__setitem__"
+    fit matches .index | .overload "__getitem__" | .overload "__setitem__" | .overload "unsafe_offset"
 
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, or converts to it (`converts`), by the error that `fit`
@@ -155,7 +161,7 @@ after selection just as for a value (#1413). A literal does not convert
 to the `String` that a reference would need (#238). -/
 def expectBound (prog : Program) (fit : Fit) (expected actual : Ty) : CheckM Unit :=
   unless sameShape actual expected (bound := true) ||
-      (expected == .struct writerName && conformsTo prog actual "Writer") do
+      (openTrait? expected).any (conformsTo prog actual) do
     if actual matches .str _ then throw (fit.misfit (CheckError.typeMismatch expected actual))
     expectArg fit expected actual
 

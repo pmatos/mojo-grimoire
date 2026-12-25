@@ -81,10 +81,10 @@ struct Pairs:
         else:
             self._entries[i] = entry^
 
-    def __getitem__(ref self, key: K) raises -> ref [self._entries[0].value] V:
+    def __getitem__(ref self, key: K) raises Missing -> ref [self._entries[0].value] V:
         var i = self._find(key, self._hash(key))
         if i < 0:
-            raise Error(\"DictKeyError[KEY]()\")
+            raise MISSING
         return self._entries[i].value
 
     def __contains__(self, key: K) -> Bool:
@@ -110,10 +110,10 @@ struct Pairs:
         var entry = self._entries._take(i)
         return entry^
 
-    def pop(mut self, key: K) raises -> V:
+    def pop(mut self, key: K) raises Missing -> V:
         var i = self._find(key, self._hash(key))
         if i < 0:
-            raise Error(\"DictKeyError[KEY]()\")
+            raise MISSING
         var entry = self._take(i)
         return entry^.reap_value()
 
@@ -124,9 +124,9 @@ struct Pairs:
         var entry = self._take(i)
         return entry^.reap_value()
 
-    def popitem(mut self) raises -> Entry:
+    def popitem(mut self) raises Empty -> Entry:
         if len(self._entries) == 0:
-            raise Error(\"EmptyDictError()\")
+            raise Empty()
         var entry = self._take(_tableAt(self._table, len(self._entries) - 1))
         return entry^
 
@@ -252,16 +252,16 @@ struct Pairs:
 /-- What a dictionary has whose keys and values can be written. -/
 def writtenDictSource : String := "
 struct Pairs:
-    def write_to(self, mut w: Some[Writer]):
-        w._writeOne(\"{\")
+    def write_to(self, mut writer: Some[Writer]):
+        writer._writeOne(\"{\")
         for i in range(len(self._entries)):
             var j = _tableAt(self._table, i)
             if i > 0:
-                w._writeOne(\", \")
-            w._writeOne(self._entries[j].key)
-            w._writeOne(\": \")
-            w._writeOne(self._entries[j].value)
-        w._writeOne(\"}\")
+                writer._writeOne(\", \")
+            writer._writeOne(self._entries[j].key)
+            writer._writeOne(\": \")
+            writer._writeOne(self._entries[j].value)
+        writer._writeOne(\"}\")
 "
 
 end MojoGrimoire.Parse

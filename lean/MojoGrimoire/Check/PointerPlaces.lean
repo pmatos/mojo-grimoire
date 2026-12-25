@@ -48,10 +48,9 @@ def Located.element (l : Located) : Option Located :=
   | _ => none
 
 /-- What a view of the type `t` of the place `l` shows: its elements, or the bytes
-of a text. A view of a text as a text has the origin of the text itself, and so
-have the iterators over it (#1820). -/
+of a text. A view of a text as a text has the origin of the text itself (#1820). -/
 def Located.shown (l : Located) (t : Ty) : Located :=
-  if l.ty == .string && !(isTextSpan t || isTextIter t) then l.below .element (.num (.int .uint8)) else l.element.getD l
+  if l.ty == .string && !isTextSpan t then l.below .element (.num (.int .uint8)) else l.element.getD l
 
 /-- The place `l`, or, for an owner that shares its value with nothing (`ownsAlone`),
 the element of it that the owner's methods lead to. -/
@@ -174,7 +173,7 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let l ← referred sig os passed
     -- A view of the bytes of a text shows them, as one of a list shows its elements.
     let whole := passed.any fun a => (originRoots os).contains a.name && a.ty == .string
-    return if isView sig.result && whole && !(isTextSpan sig.result || isTextIter sig.result) then l.below .element sig.result else l
+    return if isView sig.result && whole && !isTextSpan sig.result then l.below .element sig.result else l
   | .method p m args => do
     let l ← placeAt prog env p
     let sig ← (methodSig prog l.ty m args.length).toOption

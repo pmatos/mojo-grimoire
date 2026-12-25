@@ -37,16 +37,13 @@ first three left open.
 
 ## Left
 
-The model agrees with 61 of the 84 probes. `behind.json` lists the others, by cause:
+The model agrees with 67 of the 84 probes. `behind.json` lists the others, by cause:
 
 - The function also has a value of the very type that `X` stands for, `T`, which moves:
   the model does not tell the two apart (`gc_t`, `gc_taket`, `ge_conc`,
   `gd_eq_t`).
 - `X(copy=a)` as a statement of its own copies in a generic function
   (`gd_stmt*`, `ge_un`), and `a = a` copies `a` (`gd_self_asg`).
-- A nested function in a generic one (`gd_nest`).
-- A call of a generic function with an `out` parameter is rejected (`gd_out*`,
-  `g2_outg*`).
 - An `Optional` moves once less, and so does `self` into a variable of
   a method that owns it, in functions without type parameters too (`gc_opt`, `gd_opt_conc`,
   `g2_opt*`, `g2_twin*`, `gd_self_type`).

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.SliceMisfit
+import MojoGrimoire.Check.ErrorTypes
 import MojoGrimoire.Check.SharedOrigin
 import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
@@ -139,7 +140,8 @@ def typedFirst {α : Type} (typing : CheckM Unit) (check : CheckM α) : CheckM �
 
 /-- Whether the place `p` goes through a subscript of a struct that
 declares `__getitem__` or `__setitem__`, which the model types only
-through the call that inference makes of it (#198): such a place has no
+through the call that inference makes of it (#198), and not of a number, whose
+one element has a type (#1515): such a place has no
 type here, and is left to the checks that report its error, as
 `rejectSetterOnly` leaves it. -/
 def throughGetter (prog : Program) : Place → CheckM Bool
@@ -147,7 +149,7 @@ def throughGetter (prog : Program) : Place → CheckM Bool
   | .field p _ | .transferred p => throughGetter prog p
   | .index p _ => do
     let t ← tryCatch (placeTy prog p) fun _ => pure .unknown
-    if hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__" then pure true
+    if !t.isNum && (hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__") then pure true
     else throughGetter prog p
 
 /-- Checks the call of the method `m`, of signature `sig`, on the place `p`
@@ -208,7 +210,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
       unless ← showsSame prog (.place p) e do throw (.typeMismatch t t)
     if elementMisfit prog t m || changing && !changes then
       throw (if unproven && !elementMisfit prog t m then .unprovenConstraint m else .violatedConstraint t m)
-    if isRange then checkRaises (m == "__next__")
+    if isRange then checkRaises (m == "__next__") (errorKind prog (stopTy prog))
     else if t matches .list _ then checkRaises (listMethodName m == "index")
     else if changing then checkRaises (m == "swap_elements")
     else if let .struct s := t then
@@ -269,10 +271,12 @@ def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM 
 /-- The error of a read subscript of a value of type `t` that declares
 `__setitem__` but no `__getitem__`: `missingMethod` of its getter, which
 Mojo reports once it has typed the receiver (#298), after the setter's
-resolution, whose error comes first (`structMisfit`, #231). -/
+resolution, whose error comes first (`structMisfit`, #231). A type with all of
+its parameters, `List[Int]`, takes no more of them (#1597). -/
 def missingGetter (prog : Program) (resolved : List Name) (t : Option Ty) : Option CheckError :=
   match t with
   | some t =>
+    if let some x := wholeTypeValue? t then some (.arityMismatch x 0 1) else
     if hasMethod prog t "__setitem__" then
       (lacks prog "__getitem__" (some t)).map fun err =>
         (structMisfit prog resolved t "__setitem__").getD err

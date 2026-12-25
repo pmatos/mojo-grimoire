@@ -21,7 +21,7 @@ assigned again before anything reads it. The rule is the same where the
 destruction first checks whether the variable still has a value, as after an
 assignment whose call may raise. A copy that copies the bits of a
 type that is not register-passable is made all the same, and so are the copy of a
-value of a type parameter (`ofTypeParameter`) and the copy of
+value of a type parameter (`copiedAt`) and the copy of
 the target of a pointer into the variable that the pointer may point to. So is
 a copy through a reference that may refer to the old value of what it fills
 (`outlivesCopy`): `a = same(a)` copies $`a` though nothing reads it later. A variable
@@ -52,7 +52,7 @@ written.
 ```pins
 MojoGrimoire.Elab.withoutDrop 17999205680192902051
 
-MojoGrimoire.Elab.unmadeCopy 7718548162256539114
+MojoGrimoire.Elab.unmadeCopy 5888687376891587150
 
 MojoGrimoire.Elab.buildsResult 18260102299065070115
 

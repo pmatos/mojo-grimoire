@@ -191,7 +191,8 @@ name, or `S.m` for a method, and the functions of the standard library that
 it imports. A program with code of compile time also has the
 signature in brackets of each declaration whose parameters there are more than
 bounded types, and its constants, which run no code of their own. A program
-says which of its structs stand for an `enum` or a `union`, with their cases, and which types
+says which of its structs stand for an `enum` or a `union`, with their cases,
+which variables each function made from generic code copies and never moves, and which types
 the type parameters of a declaration that stands for a generic one were given. It runs by
 calling the function $`\mathsf{main}`. Two programs are equal when all of these
 are. A program may also carry tables of its names, which say nothing more, and
@@ -208,21 +209,6 @@ there.
 A value of a struct writes itself with its written name, or with the name that
 the program gives for a struct with parameters, which says their values. Deep in
 the name of another type, the name of the file comes before it.
-:::
-
-:::readable MojoGrimoire.Core.StructDecl.defaultMembers MojoGrimoire.Core.completeIndices MojoGrimoire.Core.completeIndices_perm MojoGrimoire.Core.StructDecl.completeMembers MojoGrimoire.Core.Program.completeOrder MojoGrimoire.Core.Program.declOrder
-*Definition: the order of a program.* A complete order lists every
-function, struct, field and method by its index exactly once, with one
-entry for each defined initializer and destructor. Each group's indices
-are a permutation of the indices in bounds. Only the last explicit
-initializer has an entry when it replaces an earlier one.
-
-A complete recorded order preserves the positions the program supplied.
-A missing, repeated or out-of-range entry anywhere selects the full
-default order for all declarations. This order visits the structs
-and then the functions, with each struct's fields, initializer,
-destructor and methods in that order. An empty order uses the same
-default.
 :::
 
 :::readable MojoGrimoire.Core.deinitDecl
@@ -263,19 +249,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 11740065080093782634
-
-MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
-
-MojoGrimoire.Core.completeIndices 6465141614472743786
-
-MojoGrimoire.Core.completeIndices_perm 7112229193325339141
-
-MojoGrimoire.Core.StructDecl.completeMembers 1981090201351236384
-
-MojoGrimoire.Core.Program.completeOrder 16347202198147346589
-
-MojoGrimoire.Core.Program.declOrder 11425768525802433698
+MojoGrimoire.Core.Program 9427423142394885567
 
 MojoGrimoire.Core.deinitDecl 13754138487372944589
 
@@ -309,7 +283,7 @@ MojoGrimoire.Core.StructDecl.variant 7984614042428567361
 
 MojoGrimoire.Core.typeArgTexts 7669392319903073273
 
-MojoGrimoire.Core.Program.shownName 5821392554940932585
+MojoGrimoire.Core.Program.shownName 5801967210748737850
 
 MojoGrimoire.Core.Program.moduleOf 14330229431672458210
 

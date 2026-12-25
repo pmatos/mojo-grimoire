@@ -47,7 +47,7 @@ def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
    (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
-   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1)] ++ iteratorGenerics
+   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1)] ++ iteratorGenerics
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -62,13 +62,12 @@ type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
 numbers, so that no program names one. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "StringDict[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
-    s.startsWith "Writer[" ||
+    s.startsWith "Writer[" || s.startsWith "SomeHasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
     s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
-    s.startsWith "Variant[" || s.startsWith "StaticTuple[" || s.startsWith "IndexList[" ||
-    s.startsWith "Counter[" || s.startsWith "CountTuple[" || s.startsWith "CounterLiteral[" ||
-    s.startsWith "Deque[" || s.startsWith "LinkedList[" || s.startsWith "BinaryHeap[" || s.startsWith "BitSet[" ||
+    ["Variant[", "StaticTuple[", "IndexList[", "Counter[", "CountTuple[", "CounterLiteral[",
+      "Deque[", "LinkedList[", "BinaryHeap[", "BitSet[", "DictKeyError[", "EmptyDictError[", "EmptyOptionalError["].any (s.startsWith ·) ||
     s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "[")) ||
     s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
 
@@ -104,15 +103,19 @@ def givenAway : Ty → Bool
   | _ => false
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
-no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle` and `Path` for
-a program that does not import `Path` or that declares a type of the same name
+no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle`, `Path`, `IOError`
+and `IOErrorKind` for a program that does not import the name or that declares a type of the same name
 itself; and those that `MojoGrimoire.Parse.buildLibrary` declares for another
 name that the program imports. -/
 def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
-   "TemporaryDirectory", "ErrNo"].map (appliedName · [])
+   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind"].map (appliedName · [])
 
-/-- The name of the type of the hashers that a `__hash__` takes. -/
+/-- The name in the library of the type that `hiddenFileTypes` has as `x`, if it does. -/
+def hiddenFile? (x : Name) : Option Name :=
+  if hiddenFileTypes.contains x then some (x.dropEnd 2).toString else none
+
+/-- The name of the type of the library's hashers, `DefaultHasher`. -/
 def hasherName : Name := "Hasher[]"
 
 /-- The name by which a program imports the type of the library's hashers
@@ -293,12 +296,12 @@ def reprWriter : Name := "write_repr"
 program can name. -/
 def libraryHelpers : List Name :=
   [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
-   "sort_merge", "otherType", "copied", "given", "moved"]
+   "sort_merge", "otherType", "flush", "copied", "given", "moved"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
-  ["listFilled", "listReserved", "listSum", "listAdd", "listProduct", "listRepeat",
+  ["listFilled", "listReserved", "listUnset", "listSum", "listAdd", "listProduct", "listRepeat",
    "listFind", "listEach", "listEachRead", "listEachClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
    "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead"]
@@ -358,30 +361,8 @@ has some of those that `llvm_intrinsic` names
 where it is not reached is in the subset. -/
 def machineFunctions : List Name := ["inlined_assembly", "llvm_intrinsic"]
 
-/-- The names of `std.random` that a text of the library declares
-(`MojoGrimoire.Parse.randomSource`, #2048). -/
-def randomNames : List Name :=
-  ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
-   "shuffle", "Random"]
-
 /-- How the message starts for a program that ends by a crash, which prints a
 report of the machine that no rule gives (#172). -/
 def crashReport : String := "the report of "
-
-/-- The small functions and constants of the library that a text of the library
-declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
-it. Every file has `debug_assert`, `breakpoint` and `InlineLevel` without an import. -/
-def smallNames : List (Name × String) :=
-  [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
-   ("InlineLevel", "std.builtin.inline_level"),
-   ("platform_map", "std.sys.info"),
-   ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
-   ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
-   ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),
-   ("get_function_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
-   ("Level", "std.logger"), ("Logger", "std.logger"),
-   ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
-    ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics") ++
-    [("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
 
 end MojoGrimoire.Core

@@ -85,8 +85,8 @@ struct Owner:
 /-- What an owner has whose value can be written. -/
 def writtenOwnerSource : String := "
 struct Owner:
-    def write_to(self, mut w: Some[Writer]):
-        w._writeOne(self[])
+    def write_to(self, mut writer: Some[Writer]):
+        writer._writeOne(self[])
 "
 
 /-- The struct of what the owners of a value of the type `t` share, named
@@ -97,7 +97,7 @@ def sharedCellDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := d
 
 /-- The struct of the shared owners of a value of the type `t`, named `s`. -/
 def sharedOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
-  let read := fromSource [("T", t), ("Owner", .struct s), ("Self", .struct s), ("Hasher", .struct hasherName),
+  let read := fromSource [("T", t), ("Owner", .struct s), ("Self", .struct s), ("Hasher", .struct anyHasherName),
     ("Cell", .struct (appliedName sharedCell [Print.tyText t])),
     ("Enter", .struct (numberCallee "enter" (.int .uint64))), ("Leave", .struct (numberCallee "leave" (.int .uint64)))] []
   let equal := t != .noneType && equatable prog t

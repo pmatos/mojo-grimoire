@@ -1,4 +1,4 @@
-# Views of other values, and some slices of structs
+# Views of other values
 
 ```
 def main():
@@ -12,8 +12,6 @@ that a contiguous slice of a list, array or view gives, and the call
 that a slice of a struct is. It marks
 a program that holds one of these as outside the subset:
 
-- A variable of a view with no initial value, `var a: Span[Int, _]`
-  ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
 - A conditional expression that gives a view, when an arm is no slice of a
   variable or a field and no variable of a view, such as another conditional
   expression or a view that a function returns, or when a list stands beside a
@@ -22,14 +20,9 @@ a program that holds one of these as outside the subset:
 - A list, a tuple or another generic value whose parts are views, and the
   origin of a whole variable, `origin_of(xs)`
   ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
-- A slice of a struct whose bound has a type that is no integer, and the
-  member `indices` of a `Slice`
-  ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
 - The representation, `repr(s)`, of a parameter `s: Span[T, _]`, which tells
   whether the view that the caller gives may change its elements
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
-- A struct with several `__getitem__`, such as one for a `Slice` and one for
-  an `Int` ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - A `ref` bound to the list that a slice gives, as in `ref r = xs[::2]`
   ([#124](https://github.com/pmatos/mojo-grimoire/issues/124)).
 

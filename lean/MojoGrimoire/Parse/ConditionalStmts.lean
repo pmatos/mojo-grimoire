@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ManyUpdates
 import MojoGrimoire.Parse.ComprehensionTypes
 import MojoGrimoire.Parse.ComprehensionPlace
 
@@ -139,6 +140,9 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       else pure [.assign p e]
   | .expr (.call f [.place p, e]) =>
     if (augOps.lookup f).isNone then pure [.expr (← sc.lower .unknown (.call f [.place p, e]))] else
+    if let some (q, args) := manyParts? prog env p then
+      sc.updateMany f q args (sc.lower .unknown e)
+      return []
     let p ← sc.lowerPlace p
     let p ← if Expr.splits prog (← get).env e then sc.hoistPlace p else pure p
     if env.locatedLast prog p then
@@ -170,7 +174,8 @@ assigns from or to one, which has an order of its own, or stores a value
 before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
   | .expr (.call f [.place p, e]) => Expr.splits prog env (.call f [.place p, e]) ||
-      env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome && (env.locatedLast prog p || env.storesNumber prog p)
+      env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome &&
+        (env.locatedLast prog p || env.storesNumber prog p || (manyParts? prog env p).isSome)
   | .decl _ t (some e) => (declaredView? env t).isSome || Expr.splits prog env e || env.mixedLiteral prog e
   | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     Expr.splits prog env e || env.mixedLiteral prog e

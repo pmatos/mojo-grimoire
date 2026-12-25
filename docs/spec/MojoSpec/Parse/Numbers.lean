@@ -73,7 +73,8 @@ A vector among the elements gives them all its type.
 
 :::readable MojoGrimoire.Parse.foldIntegers MojoGrimoire.Parse.foldBinary MojoGrimoire.Parse.foldUnary (pin := MojoGrimoire.Core.IntOp.evalLiteral) (pin := MojoGrimoire.Core.FloatOp.evalLiteral) (pin := MojoGrimoire.Core.FloatCmp.eval)
 *Rule: operations on literals.* An operation on integer literals gives the
-literal of its exact value, and so does one with a floating-point literal:
+literal of its exact value (0 for a shift by a negative count), and so does one with
+a floating-point literal:
 `0.1 + 0.2` is exactly $`3/10`. A power of a floating-point literal is that
 of `Float64`s. A comparison of two literals gives a
 $`\mathsf{Bool}`, also when they are too large for $`\mathsf{Int}`.
@@ -98,7 +99,7 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 9408055939962003180
+MojoGrimoire.Parse.given 10560869522325260945
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
@@ -130,7 +131,7 @@ MojoGrimoire.Parse.float64 16545909385476394634
 
 MojoGrimoire.Parse.powerOperands 14069520154839847929
 
-MojoGrimoire.Parse.foldIntegers 11696251744585581405
+MojoGrimoire.Parse.foldIntegers 7116090634915931424
 
 MojoGrimoire.Core.FloatOp.evalLiteral 7360747101960458692
 
@@ -144,7 +145,7 @@ MojoGrimoire.Core.Param.keepsPlace 15962961826977909443
 
 MojoGrimoire.Parse.wholeSlice 2135124133628709844
 
-MojoGrimoire.Parse.wholeView 14026220063510774801
+MojoGrimoire.Parse.wholeView 14295159821576206155
 
 MojoGrimoire.Parse.takenAsList 4326356162506300392
 
@@ -155,5 +156,4 @@ MojoGrimoire.Parse.laneGiven 4109783016742841306
 MojoGrimoire.Parse.heldView 7037350830413873380
 
 MojoGrimoire.Parse.shownView 9590438256713581447
-
 ```

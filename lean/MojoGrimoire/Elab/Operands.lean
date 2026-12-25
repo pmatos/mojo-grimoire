@@ -1,4 +1,5 @@
-import MojoGrimoire.Elab.Late
+import MojoGrimoire.Elab.GivenLast
+import MojoGrimoire.Elab.PatternDeaths
 
 /-!
 What an operation of an elaborated expression destroys (#191), for
@@ -49,9 +50,10 @@ once, after the statement `s`. The variable declared last dies first, and
 another order. So where a declaration of `x` finds a variable in scope ahead
 of `x`, which was declared before it, the slots of that variable move right
 after those of `x`. The result and the parameters stay first. Only a name
-declared more than once (`again`) can be so placed. -/
+declared more than once (`again`) can be so placed, but for a variable that
+takes a copy out of a hidden tuple (`takenAfter`). -/
 def Ctx.ownedAfter (ctx : Ctx) : Stmt → List Place
-  | .decl x _ _ =>
+  | .decl x _ value => takenAfter ctx.sl x value <|
     if !ctx.again.contains x then ctx.owned else
     let own := fun q : Place => (splitPlace q).1 == x
     let (ahead, rest) := ctx.owned.span (!own ·)
@@ -293,14 +295,6 @@ def placeUses (ctx : Ctx) : List Expr → List Place
       | _ => []
     union (union own (directOf ctx e false).1) (placeUses ctx es)
 
-/-- Whether the operand `e` is a literal whose load-time drops are its
-own, a literal `[e]` of one `Int`, which is the value of `e`, excepted. -/
-def wrapLiteral : Expr → Bool
-  | .list .int [_] => false
-  | .list .. => true
-  | .temp _ e => wrapLiteral e
-  | _ => false
-
 /-- The values that an operation destroys, given the direct uses of its
 operands, `direct`, and the slots live once it is done, `after`: those read
 by value die once the operands are read, in the order in which they are read
@@ -362,10 +356,9 @@ operands destroy `inner`. The inputs may transfer from `moved`. -/
 def Elaborated.op (e : Expr) (u pre early post inner moved : List Place) : Elaborated Expr :=
   ⟨withDropsOf e pre early post, u, pre ++ early ++ post ++ inner, moved⟩
 
-/-- The elaborated operation `e`, made from `src`, which uses `u`, destroys
-`pre` once its operands are read and `post` once it is done, and whose
-operands destroy `inner`. The parameters among `post` die before the
-temporaries that a call borrows, even at the top of a statement, `top`;
+/-- What an operation `e`, made from `src`, destroys `early` and then last once it
+is done, among the values `post` that die there. The parameters among them die
+before the temporaries that a call borrows, even at the top of a statement, `top`;
 the local variables die after them, or with the statement's other values
 at its top (`splitPost`, #407), but the hidden variables of the
 temporaries made in its operands, which die with the temporaries that a
@@ -373,11 +366,21 @@ call borrows (#199). So do, at the top, the parameters that a reference it
 returns may point into, which the statement reads once the operation is
 done: the statement destroys them after its other values (#422). In a
 place's index (`indexOwned`) the local variables die once the index is read
-instead, before the place. -/
+instead, before the place. What the operation takes at its last use dies earlier
+(`givenLast`). -/
+def endDrops (ctx : Ctx) (top : Bool) (src e : Expr) (post : List Place) : List Place × List Place :=
+  let given := givenLast ctx.prog ctx.sl ctx.env src post
+  let post := post.filter (!given.contains ·)
+  let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
+  (s.1, if top && (ctx.copiedLast || !returnsRef ctx.prog ctx.env src) then s.2.filter fun q =>
+    (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q) else s.2)
+
+/-- The elaborated operation `e`, made from `src`, which uses `u`, destroys
+`pre` once its operands are read and `post` once it is done (`endDrops`), and whose
+operands destroy `inner`. -/
 def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated Expr :=
-  let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
-  .op e u pre s.1 (if top && (ctx.copiedLast || !returnsRef ctx.prog ctx.env src) then s.2.filter fun q =>
-    (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q) else s.2) inner moved
+  let late := endDrops ctx top src e post
+  .op e u (pre ++ givenLast ctx.prog ctx.sl ctx.env src post) late.1 late.2 inner moved
 
 end MojoGrimoire.Elab

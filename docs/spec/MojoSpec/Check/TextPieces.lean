@@ -10,12 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.PieceOp MojoGrimoire.Check.splitMethod MojoGrimoire.Check.loopedPieces MojoGrimoire.Check.textLoop MojoGrimoire.Check.PieceOp.ofMethod
+:::readable MojoGrimoire.Check.PieceOp MojoGrimoire.Check.splitMethod MojoGrimoire.Check.loopedPieces MojoGrimoire.Check.givesParts MojoGrimoire.Check.textLoop MojoGrimoire.Check.PieceOp.ofMethod
 *Definition: operations that give the parts of a text.* `split` takes a separator, a limit
 of the cuts, both or neither. `splitlines` gives the lines. A loop over a text visits
 its grapheme clusters, and one over `t.codepoint_slices()`, `t.graphemes()`,
 `t.codepoints()` or `t.bytes()` the parts that the name says. The names that end in
-`_reversed` give the last part first.
+`_reversed` give the last part first. `t.grapheme_indices()` gives each cluster with its position.
 :::
 
 :::readable MojoGrimoire.Check.lastingMark MojoGrimoire.Check.PieceOp.params MojoGrimoire.Check.PieceOp.part
@@ -32,6 +32,8 @@ MojoGrimoire.Check.PieceOp 14333235179691488376
 MojoGrimoire.Check.splitMethod 12856980512709681016
 
 MojoGrimoire.Check.loopedPieces 18054850363660731914
+
+MojoGrimoire.Check.givesParts 11072309449866424514
 
 MojoGrimoire.Check.textLoop 13377052942948876644
 

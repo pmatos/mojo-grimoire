@@ -197,7 +197,9 @@ def checkWriter (prog : Program) (f : Name) (w : Expr) (args : List Expr) (typin
   let check := do
     let ks ← tryCatch check fun e => throw (if e matches .notPrintable _ then fit.misfit e else e)
     match w with
-    | .place p | .withDrops (.place p) .. => requireMutableArg prog p fit
+    | .place p | .withDrops (.place p) .. => do
+      discard (readPassed prog f p)
+      requireMutableArg prog p fit
     | _ => throw (fit.misfit (temporaryPassedMut f))
     let taken (e : Expr) : CheckM Ty := do
       if f == stringWritePart then pure ((← operandTy.argumentTy prog e).getD .unknown) else pure .unknown

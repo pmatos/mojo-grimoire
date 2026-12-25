@@ -172,8 +172,8 @@ them, the signs, inversion, arithmetic, bitwise operators and shifts, has the ty
 have several overloads too. So has a floating-point literal. On the left of
 any operator but `and`, `or` and `**`, a literal makes a misfit of the right
 operand `noMatchingMethod`. A constant that is made of more than literals of numbers, such as
-$`\mathsf{True}` or `Int(3)`, is copied for a `var` parameter, unless a float of a type of its own or a
-conversion of a number is part of it.
+$`\mathsf{True}` or `Int(3)`, is copied for a `var` parameter, unless a float of a type of its own, a
+conversion of a number, or a `Bool` made by name, `Bool(True)`, is part of it.
 :::
 
 :::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy
@@ -186,6 +186,13 @@ $`\mathsf{Bool}`, and a struct's `__invert__` its result. A type without
 one is `missingMethod`, a method that takes another number of operands is
 `arityMismatch`. A method with `mut self` needs a mutable receiver.
 A test result is a temporary, so that case gives `immutablePlace`.
+:::
+
+:::readable MojoGrimoire.Check.structOperand
+*Rule: a struct on the right of a number.* No number has an operator that takes a
+struct, so `1 - s` is a `typeMismatch`, before anything in the left operand is copied.
+The operator `**` has several methods for a number, so it is `noMatchingMethod`
+there.
 :::
 
 ```pins
@@ -239,13 +246,15 @@ MojoGrimoire.Check.numLiteral 4924625886789154198
 
 MojoGrimoire.Check.leftLiteral 6773927336195050788
 
-MojoGrimoire.Check.lackedMethod 18329530827999506852
+MojoGrimoire.Check.lackedMethod 17263448923881833223
 
 MojoGrimoire.Check.literalNumber 6106971553263573336
 
-MojoGrimoire.Check.plainConstant 5229433954895319441
+MojoGrimoire.Check.plainConstant 4735012543910441042
 
 MojoGrimoire.Check.copiedConstant 14008577566422343298
 
 MojoGrimoire.Check.viewOperandMisfit 16987274043016074559
+
+MojoGrimoire.Check.structOperand 8450605481845871654
 ```

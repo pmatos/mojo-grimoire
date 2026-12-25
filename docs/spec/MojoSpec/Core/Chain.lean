@@ -30,6 +30,12 @@ program runs, a chain claims what `and` makes of its comparisons: `0 < n < 5`
 claims `0 < n and n < 5`.
 :::
 
+:::readable MojoGrimoire.Core.storedCall MojoGrimoire.Core.mutableCall MojoGrimoire.Core.noOperator
+*Definition: marks of assignments.* Three names that no program can write stand for what only
+the types tell: the value of an element that was just assigned, the claim that a place can
+change, and the operator that `var` or `ref` would be between two operands.
+:::
+
 ```pins
 
 MojoGrimoire.Core.chainCall 13810304674229190220
@@ -41,4 +47,10 @@ MojoGrimoire.Core.chainMisfit 8049826986728224245
 MojoGrimoire.Core.joinLinks 1717392255461199992
 
 MojoGrimoire.Core.joinChains 6264376238790549481
+
+MojoGrimoire.Core.storedCall 11339288010630652178
+
+MojoGrimoire.Core.mutableCall 2512259899596246823
+
+MojoGrimoire.Core.noOperator 10971869057258352736
 ```

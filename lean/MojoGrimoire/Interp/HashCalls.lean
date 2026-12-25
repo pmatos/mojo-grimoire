@@ -41,15 +41,16 @@ def byteArray? (es : List Value) : Option ByteArray := do
     | _ => none
   pure ⟨(bytes.map (·.toNat.toUInt8)).toArray⟩
 
-/-- The hasher `h` once it has taken the value `v`. -/
-def hashInto (h : Value) (v : Value) : Option Value := do
+/-- The hasher `h` once it has taken the value `v`. The zeros of a floating-point
+type are one unless the number is `raw`, passed to `_update_with_simd` itself. -/
+def hashInto (h : Value) (raw : Bool) (v : Value) : Option Value := do
   let .struct s [(f, .int n)] := h | none
   let state := Hasher.mk (wordOf n)
   let state ← match v with
     | .bool b => some (state.bool b)
     | .string x => some (state.text x)
     | .int n | .intLit n => some (state.number (.ofInt (.int .int) n))
-    | .num x => some (state.number x)
+    | .num x => some (state.number x raw)
     | .list es _ => (byteArray? es.toList).map state.bytes
     | .struct _ [(_, .list es _)] => do
       let xs ← es.toList.mapM Value.number?

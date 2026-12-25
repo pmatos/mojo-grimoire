@@ -42,6 +42,7 @@ import MojoSpec.Core.ForeignMath
 import MojoSpec.Interp.ForeignMath
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.HashCalls
+import MojoSpec.Interp.OwnHashers
 import MojoSpec.Interp.NumberCalls
 import MojoSpec.Interp.InputCalls
 import MojoSpec.Interp.VectorCalls
@@ -51,6 +52,8 @@ import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
 import MojoSpec.Interp.TextViews
 import MojoSpec.Interp.ListMethods
+import MojoSpec.Interp.UnsetElements
+import MojoSpec.Interp.Evaluators
 import MojoSpec.Interp.ListMoves
 import MojoSpec.Interp.Slices
 import MojoSpec.Interp.View
@@ -170,6 +173,8 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.HashCalls "The hash operations" MojoSpec.Interp.HashCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Interp.OwnHashers "Hashers of the program" MojoSpec.Interp.OwnHashers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.NumberCalls "The functions of numbers" MojoSpec.Interp.NumberCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.InputCalls "Files, input and arguments" MojoSpec.Interp.InputCalls (level := 1)}
@@ -188,6 +193,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.ListMoves "The moves inside a list" MojoSpec.Interp.ListMoves (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ListMethods "The methods of a list" MojoSpec.Interp.ListMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.UnsetElements "Elements that hold no value" MojoSpec.Interp.UnsetElements (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Slices "Strided slices of a list" MojoSpec.Interp.Slices (level := 1)}
 
@@ -222,6 +229,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Invert "Inverting a struct's test" MojoSpec.Interp.Invert (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Loop "Loops" MojoSpec.Interp.Loop (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Evaluators "What evaluation passes on" MojoSpec.Interp.Evaluators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.StructCall "Method calls and a struct's own copies and moves" MojoSpec.Interp.StructCall (level := 1)}
 

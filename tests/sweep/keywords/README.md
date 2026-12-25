@@ -171,7 +171,7 @@ still be positional-only. `lb_*` and `pr_*` hold the calls.
 
 | Callee | Parameters |
 |---|---|
-| `print` | `*values`, then `sep`, `end`, `flush`; `sep` and `end` take a String or a literal and are arguments like any other (`pr_order`, `lb_print_*`) |
+| `print` | `*values`, then `sep`, `end`, `flush`; `sep` and `end` take a String or a literal, `flush` a `Bool`, and all three are arguments like any other. A wrong type is `typeMismatch`, after a value that cannot be printed (`pr_order`, `lb_print_*`, `pv_*`) |
 | `len`, `abs`, `reversed`, `Int`, `Bool`, `Error` | `value`; `len`, `Int`, `Bool` and `Error` have several forms, so any other keyword matches none (`ln_*_unknown`) |
 | `range` | `end`; `start, end`; `start, end, step` |
 | `divmod` | `numerator, denominator` |
@@ -229,7 +229,8 @@ take them in step 4.
 
 The name before `=` is an identifier, `mut` or one in backticks included
 (`nm_*`). A word in backticks is a name anywhere, also a keyword, `True`, `_` or
-one that starts with a digit, and `` `a` `` is `a` (`nm_quoted_*`). Backticks do
+one that starts with a digit, and `` `a` `` is `a` (`nm_quoted_*`). It may hold any
+characters, spaces included ([syntax](../syntax/README.md), `bt_*` and `bq_*`), and a printed struct shows it without backticks. Backticks do
 not change a word that has a meaning only by its place, such as `mut` or
 `raises` (`nm_quoted_conv`, `nm_quoted_raises`). Newlines may stand on either
 side of the `=` (`ex_newlines`), and `f(a == 1)` is a comparison
@@ -244,27 +245,22 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,206 of the 1,223 probes. This folder's own `behind.json`
-lists the others under #1740. It reports them as outside the subset, or as
-a syntax error, by cause:
+The model agrees with 1,236 of the 1,246 probes. This folder's own `behind.json`
+lists the others under #1740, by cause:
 
-- members and functions of the standard library that it lacks (`lb_*`), and a
-  `flush` that is no literal;
+- a member of a `String` that it lacks (`lb_string_more`), `Set[Int](copy=d)`
+  without an import of `Set` (`lk_cp_set`), and `next`, which may raise
+  (`lk_it_next`);
 - `s[i, j] op= v`, or a member of `s[i, j]`, with keywords that have effects
   out of the order of the parameters (`rc_set_kw_order`);
 - a setter called by its name, with its value before its index, when the
-  getter gives another type than the setter takes (`mx_lib_s1`);
+  getter gives another type than the setter takes (`mx_lib_s1`), and two more
+  mixed calls (`mx_lib_m2`, `mx_lib_n6`);
 - a call of a function value whose keywords have effects out of the order of
-  the parameters (`va_order*`);
-- a parameter `*xs` (`vr_*`), a name in backticks with a space
-  (`nm_quoted_space`), and a default value other than a literal (`df_*`);
-- constructs of other features: `assert` and a result `ref[a, b]`.
+  the parameters (`va_order*`).
 
-Some differ for a reason that needs no keyword: `va_literal_merge` (a literal of functions whose types
-differ is ambiguous) and `ta_function` (a function where a type argument
+One differs for a reason that needs no keyword: `ta_function` (a function where a type argument
 stands).
-`ln_end_none` differs too: `end=None` is `notPrintable` in the model.
-Of the `nm_*` probes, only `nm_quoted_space` is left.
 
 ## Left out
 
@@ -273,7 +269,6 @@ Of the `nm_*` probes, only `nm_quoted_space` is left.
   over, a second value for a filled parameter included, which may be a
   compiler bug: its record is
   [issue-1740.json](../../../docs/conformance/compiler-bugs/issue-1740.json).
-- `print(…, flush=True)` prints what it prints without it (`pr_flush`).
 
 ## Probes
 

@@ -1,5 +1,7 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
+import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.SignatureForm
 
 /-!
 The errors of decorators (#1819, `tests/sweep/small-forms/README.md`).
@@ -143,13 +145,40 @@ def knownDecorators : Decorated → List Name
   | .trait => useDecorators ++ ["explicit_destroy"]
   | .constant => useDecorators
 
+/-- The name that an argument of a call is given by, if any. -/
+def _root_.MojoGrimoire.Core.DecoratorArg.key? : DecoratorArg → Option Name
+  | .keyText k _ | .keyBool k _ | .keyName k _ | .keyOther k => some k
+  | _ => none
+
+/-- The error of the decorator `d`, which the language does not know: that of the
+expression, a name that nothing declares, a member that a declaration lacks or
+arguments that `misfits` finds do not bind, and otherwise that it is no decorator. -/
+def unknownDecorator (declares : Name → Bool) (misfits : Decorator → Option CheckError) (d : Decorator) : CheckError :=
+  let (names, member) := match d.name, d.args with
+    | "$expression", some (.other xs :: more) | "$called", some (.other xs :: more) => (xs, more.head?)
+    | x, _ => ([x], none)
+  match names.find? (!declares ·), member with
+  | some x, _ => .unknownVariable x
+  | none, some (.level a) => .unknownAttribute (names.headD "") a
+  | none, _ => (misfits d).getD (.invalidDecorator d.name)
+
 /-- Rejects the last of the decorators `ds` that the language does not know on
-what `on` says: its name is unknown, unless something is declared by it. -/
-def checkUnknownDecorators (on : Decorated) (declares : Name → Bool) (ds : List Decorator) : Except CheckError Unit :=
+what `on` says (`unknownDecorator`). -/
+def checkUnknownDecorators (on : Decorated) (declares : Name → Bool) (misfits : Decorator → Option CheckError)
+    (ds : List Decorator) : Except CheckError Unit :=
   match ds.reverse.find? fun d => !(knownDecorators on).contains d.name && d != unfitBody with
   | none => pure ()
-  | some d =>
-    throw (if declares d.name then .invalidDecorator d.name else .unknownVariable d.name)
+  | some d => throw (unknownDecorator declares misfits d)
+
+/-- The error of the call that the decorator `d` is, when it names the one function
+of its name in `prog` and its arguments do not bind. -/
+def misfitDecorator (prog : Program) (d : Decorator) : Option CheckError := do
+  let args ← d.args
+  let [fd] := prog.funs.filter (baseName ·.name == d.name) | none
+  let ps := formals ((prog.markers.lookup fd.name).getD {}) ((prog.defaults.lookup fd.name).getD []) fd.params
+  match bindArgs ps (args.map (·.key?)) with
+  | .error why => some why.error
+  | .ok _ => none
 
 /-- The name `x`, reversed, without the brackets that `depth` of its `]` have
 opened. -/
@@ -193,7 +222,7 @@ def decoratorErrors (prog : Program) (on : Decorated) (key : Name) : Except Chec
 def unknownDecorators (prog : Program) (on : Decorated) (key : Name) : Except CheckError Unit :=
   match decoratorsOf prog key with
   | [] => pure ()
-  | ds => checkUnknownDecorators on (declaresName prog) ds
+  | ds => checkUnknownDecorators on (declaresName prog) (misfitDecorator prog) ds
 
 /-- Checks the decorators of the declaration under `key`, those that the
 language knows (`decoratorErrors`) and then the others

@@ -35,7 +35,7 @@ def reachedBy (prog : Program) (t : Ty) (e : Expr) : CheckM (List Place) := do
     pure (reachedPlaces ((exprTyAt prog (scopeOrigins (← get).vars) e).getD t))
   else match t with
     | .listIter u (.view _) =>
-      if isTextSpan t || isTextIter t || byValueIn prog u || u == .string then return []
+      if isTextSpan t || byValueIn prog u || u == .string then return []
       match exprAt prog (scopeOrigins (← get).vars) e with
       | some l => pure (if l.kind == .reading then [] else l.origin.places.map (·.place))
       | none => pure []

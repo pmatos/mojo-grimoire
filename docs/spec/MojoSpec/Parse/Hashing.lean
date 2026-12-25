@@ -17,13 +17,16 @@ hashed as the value that it becomes where nothing gives it a type. `hash[HasherT
 imports `DefaultHasher`. `DefaultHasher()` is a new hasher there.
 :::
 
-:::readable MojoGrimoire.Parse.hashUpdate MojoGrimoire.Parse.fittingHash? MojoGrimoire.Parse.ownHash? MojoGrimoire.Parse.placeValue MojoGrimoire.Parse.hashingCall
+:::readable MojoGrimoire.Parse.hashUpdate MojoGrimoire.Parse.fittingHash? MojoGrimoire.Parse.ownHash? MojoGrimoire.Parse.placeValue MojoGrimoire.Parse.isHasher MojoGrimoire.Parse.hasherCall MojoGrimoire.Parse.hashingCall MojoGrimoire.Parse.hashingCall.misfitHash?
 *Rule: `x.__hash__(hasher)`.* The call takes $`x` into the hasher. For a
 struct it calls the `__hash__` of the struct that fits `Hashable`'s. The other types of
 `MojoGrimoire.Parse.hashable` have a `__hash__` of their own, which a string
 literal and the literal of a number do not. `hasher._update_with_simd(x)`
 takes a number, and `hasher.update(b)` the bytes of the view $`b`, as those of a
-string: `hasher.update(s.as_bytes())` does what `s.__hash__(hasher)` does.
+string: `hasher.update(s.as_bytes())` does what `s.__hash__(hasher)` does. When
+the hasher is of a type of the program, these are calls of its own methods. The method takes one argument,
+`hasher`, `mut`: another number of arguments is `arityMismatch`, and what is no hasher `typeMismatch`. A list of values
+that have no hash is `violatedConstraint`.
 :::
 
 :::readable MojoGrimoire.Parse.withHash MojoGrimoire.Parse.hashDefault MojoGrimoire.Parse.hashedField
@@ -36,6 +39,12 @@ program that runs a function which hashes one of its values.
 :::
 
 ```pins
+MojoGrimoire.Parse.hashingCall.misfitHash? 214256712368591872
+
+MojoGrimoire.Parse.isHasher 11070620634441479510
+
+MojoGrimoire.Parse.hasherCall 11426920284242801894
+
 MojoGrimoire.Parse.hashNames 15339863948967343654
 
 MojoGrimoire.Parse.hashConversion 14931564954956036263
@@ -44,7 +53,7 @@ MojoGrimoire.Parse.hashUpdate 15562133111384226825
 
 MojoGrimoire.Parse.placeValue 15498059477092665006
 
-MojoGrimoire.Parse.hashingCall 5808785015479954409
+MojoGrimoire.Parse.hashingCall 13101948016984939541
 
 MojoGrimoire.Parse.withHash 4921534761984565997
 
@@ -54,5 +63,5 @@ MojoGrimoire.Parse.fittingHash? 8741756514884973775
 
 MojoGrimoire.Parse.ownHash? 15483069458929258816
 
-MojoGrimoire.Parse.hashDefault 9509557831286044288
+MojoGrimoire.Parse.hashDefault 13170144146615127972
 ```

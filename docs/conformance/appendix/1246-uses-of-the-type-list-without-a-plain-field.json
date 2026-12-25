@@ -1,7 +1,7 @@
 {
-  "program": 250987403633813,
-  "outcome": "rejected",
+  "program": 140549348164975,
+  "outcome": "finished",
   "stdout": [],
-  "class": "unknownAttribute",
-  "diagnostic": "'List[Int]' value has no attribute 'x'"
+  "class": null,
+  "diagnostic": null
 }

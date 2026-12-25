@@ -5,6 +5,7 @@ import MojoGrimoire.Check.Transfer
 import MojoGrimoire.Check.OwnedOrigin
 import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.LibraryForeign
+import MojoGrimoire.Check.ViewConversions
 
 /-!
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -53,22 +54,6 @@ to it (`converts`). -/
 def expect (expected actual : Ty) : CheckM Unit :=
   unless expected == actual || converts actual expected do
     throw (CheckError.typeMismatch expected actual)
-
-/-- The error of a value of the type `actual` where a variable, a place or a
-result of the type `expected` takes it: a pointer that only reads is made by an
-initializer whose claim about the two origins nothing shows to hold (#1822). -/
-def misfitPointer (expected actual : Ty) : CheckError :=
-  if pointerMismatch actual expected then .typeMismatch expected actual
-  else .unprovenConstraint "__init__"
-
-/-- The error of the value `e` of the type `actual` where the type `expected` is wanted
-(`misfitPointer`). A list becomes a view by an initializer, which a view of the same
-elements with another origin does not fit either (#1225). -/
-def misfitOf (e : Expr) (expected actual : Ty) : CheckError :=
-  match e, expected, actual with
-  | .method _ m [], .listIter t (.held ..), .listIter u (.held ..) =>
-    if m == viewMade && t == u then .unprovenConstraint "__init__" else misfitPointer expected actual
-  | _, _, _ => misfitPointer expected actual
 
 /-- Records the value put into the hidden variable `x` by a temporary
 expression: the slot is owned, empty and of the value's type. -/
@@ -160,6 +145,12 @@ copy after its misfit, such as of a place or of a literal's element
 def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)
+
+/-- Reads the index `i` of a value that is no collection, given its `check`. The
+misfit of a place comes before its copy. -/
+def readIndex (i : Expr) (check : CheckM Ty) : CheckM Unit :=
+  let read := do expect .int (← check)
+  if i matches .place _ then copyLast read else read
 
 /-- Checks a range element or an integer lane `k[i]` passed to a `mut`
 or `ref` parameter (#222, #239). A range element cannot be passed `mut`.
@@ -338,8 +329,8 @@ not checked (`copyChecks`), neither that copy nor a conversion
 that only a function name permits counts (`expectArg`), and a function's name converts as `nameConverts`
 says (#1398). Errors of a later pass do not count there, nor an index with no type here, such as a
 literal of `Int`s of the wrong length or of elements that do not fit, which
-the call reports later. The
-state is left as it was. -/
+the call reports later, nor a misfit when the getter takes another number of
+arguments, which the call reports (#1537). The state is left as it was. -/
 def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     CheckM Unit := do
   let s0 ← get
@@ -350,7 +341,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
         let ty ← tryCatch t fun err => do
           unless a matches .list .. && err matches .noMatchingInit _ do throw err
           pure .unknown
-        unless ty == .unknown || viewsList ty prm.ty || a matches .funRef _ && nameConverts ty prm.ty do
+        unless ty == .unknown || sig.params.length != rest.length + 1 || viewsList ty prm.ty || a matches .funRef _ && nameConverts ty prm.ty do
           expectArg .call prm.ty ty
           if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
               copyingOf prog ty != .implicit then

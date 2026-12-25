@@ -55,11 +55,11 @@ MojoGrimoire.Parse.equalOwnerSource 18111904885928778961
 
 MojoGrimoire.Parse.hashedOwnerSource 18048972907618757821
 
-MojoGrimoire.Parse.writtenOwnerSource 5246422392613452810
+MojoGrimoire.Parse.writtenOwnerSource 8412924273299984988
 
 MojoGrimoire.Parse.sharedCellDecl 17636787846458538140
 
-MojoGrimoire.Parse.sharedOwnerDecl 15198409053224564780
+MojoGrimoire.Parse.sharedOwnerDecl 4553818467134299935
 
 MojoGrimoire.Parse.sharedConversion 9555856647468864807
 ```

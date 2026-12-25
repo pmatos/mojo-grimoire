@@ -61,7 +61,7 @@ def wholeView (r : Expr) : Expr :=
   match r with
   | .place p => .method p wholeSlice []
   | .transfer p => .method (.transferred p) wholeSlice []
-  | .call .. | .method .. | .copy _ | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
+  | .call .. | .method .. | .copy _ | .listInit .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
   | e => e
 
 /-- Whether a view compares with, or copies, the operand `e` of type `t` as
@@ -112,7 +112,7 @@ def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := givenText exp r then r else
   match exp, r with
   | .listIter u (.view _), (e, some t) =>
-    if viewable t exp && !(e matches .list ..) then (wholeView e, some (.listIter u (.view .inferred))) else r
+    if viewable t exp && !(e matches .list .unknown _) then (wholeView e, some (.listIter u (.view .inferred))) else r
   | .listIter u (.held k o), (e, some t) =>
     let held (e : Expr) := (heldView e, some (Ty.listIter u (.held k o)))
     if let some (e, _) := givenText (heldViewTy u) (e, some t) then held e
@@ -181,7 +181,7 @@ def mergedElems (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
 it is one: an integer, or the truth of a comparison of two that an `Int`
 does not both hold. Two that it holds stay an operation, which the checker
 sees as the constant test it is. A quotient, and a power with a negative
-exponent, are float literals. An operation that has no result here is left
+exponent, are float literals. A shift by a negative count gives 0. An operation that has no result here is left
 as it is. -/
 def foldIntegers (op : BinOp) (x y : Int) : Option (Expr × Option Ty) :=
   let quotient (x y : Int) := some (.num (.literal (FloatOp.div.evalLiteral (.finite x) (.finite y))), some float64)
@@ -191,6 +191,7 @@ def foldIntegers (op : BinOp) (x y : Int) : Option (Expr × Option Ty) :=
   else if op == .div then quotient x y
   else match op.intOp?.map (IntOp.evalLiteral · x y literalBits) with
     | some (.value n) => some (.int n, some .int)
+    | some .negativeShift => some (.int 0, some .int)
     | some .needsFloat => match IntOp.pow.evalLiteral x (-y) literalBits with
       | .value n => quotient 1 n
       | _ => none

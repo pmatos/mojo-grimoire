@@ -44,7 +44,7 @@ def scopeOrigins (vars : List VarState) : OriginEnv := fun x => do
       | .listElem => [.element]
       | .arrayElem | .intElem | .part _ => []
     let shown (y : Name) (s : List ShapeStep) : List ShapeStep :=
-      if isTextSpan v.ty || v.ty == .list textSpan || isTextIter v.ty then
+      if isTextSpan v.ty || v.ty == .list textSpan then
         textSteps ((vars.find? (·.name == y)).elim .unknown (·.ty)) s
       else s
     -- What memory that no variable holds has there is no place.

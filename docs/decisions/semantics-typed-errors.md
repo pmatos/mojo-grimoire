@@ -91,8 +91,24 @@ A program may declare a struct named `Error`, and `raises` alone still means the
 library's type. So the run and the check record that one as `Error$builtin`, while
 a program's own type `Error` keeps its name.
 
+## The library's own types of errors
+
+They are structs written in the language (`Parse/ErrorSource`), like the library's
+other types, so nothing in the checker or the run knows them. `DictKeyError[K]` and
+`EmptyOptionalError[T]` are declared with each type of dictionaries and optional
+values. `EmptyDictError`, `IOError` and `IOErrorKind` have no parameters, so a program
+may declare the same name: one that does not import them gets the library's type under a
+name that it cannot write.
+
+The operations on files raise the text of the system's error, and `IOError` is made
+around them: a wrapper catches the text and finds the kind by the number in it. So the
+run needs to know one kind of error, and the few operations whose error stays an
+`Error`, such as those of a temporary file, call it without the wrapper.
+
+`StopIteration` is declared only for a program that names it or calls `next`. In
+others the error of an exhausted iterator is never seen.
+
 ## What is left
 
-`Core` keeps the library's errors as `Error`: `DictKeyError`, `StopIteration`,
-`EmptyOptionalError` and `IOError` have no types yet. The [status](../../tests/sweep/typed-errors/README.md#status) of the
+The [status](../../tests/sweep/typed-errors/README.md#status) of the
 feature lists the probes.

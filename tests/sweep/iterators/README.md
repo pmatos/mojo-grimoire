@@ -102,8 +102,8 @@ and then moved a fixed number of times.
      `i, ref x` is `immutablePlace` (`en_Tref`). Changing the list in the body does not change `x`, a copy
      (`en_mutloop`, `en_mutloopT`).
    - `var i, x` owns both and can change or give them away (`en_Tvar2`,
-     `en_takevx`, `en_Mxt`). `i, var x` copies `x` out of the tuple again
-     (`en_Tvar`, `en_takevx2`).
+     `en_takevx`, `en_Mxt`). `i, var x` copies `x` out of the tuple again,
+     which dies before `x` does (`en_Tvar`, `en_takevx2`).
    - `p` alone is the tuple, `p[0]` and `p[1]` its parts (`en_pair`).
    - A pattern of another size is `invalidType` (`en_three`, `zp_unp3`,
      `en_unp_flat`); a nested one is `i, (x, y)` (`en_unp_nest`).
@@ -188,8 +188,7 @@ gives the steps of a loop (rules 2 to 4). An iterator as a value has a folder
 of its own, [iterator-values](../iterator-values/README.md). Left, in
 `behind.json`:
 
-- `for i, var x`: the parts of the pair die in another order (`en_Tvar`), and
-  a call with such a pattern that fits two versions is not refused (`i3_21`);
+- a call that fits two versions, with the pattern `i, var x`, is not refused (`i3_21`);
 - `map(xs, f)`, whose arguments stand in the wrong order (`mp_ref`);
 - `iter(a^)` of an array whose elements are of a type of the program
   (`dl_iterv`), and `reversed` of a `Set` (`rv_set`);

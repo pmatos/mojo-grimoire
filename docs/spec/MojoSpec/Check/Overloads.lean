@@ -37,7 +37,7 @@ litFit   \mathsf{litFit}
 constant \mathsf{constant}
 copied   \mathsf{copied}
 number   \mathsf{number}
-writes   \mathsf{writes}
+hasTrait \mathsf{hasTrait}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
@@ -142,8 +142,8 @@ more than one, each under a name of its own (`candidatesIn`). If a
 comparison trait supplies the same operands and result as a raising
 method, only the supplied method competes. A raising comparison with a
 different signature remains a candidate. In the same way a default of a trait
-takes the calls of a method of the struct that differs from it only in that it
-raises (`displaces`).
+takes the calls of a method of the struct with parameters of the same names and types that differs
+from it only in that it raises (`displaces`).
 An argument for `*xs`, or for a parameter whose type is a parameter in brackets
 that may be any type, is taken in memory (`memoryMismatches`). It mismatches a
 `read` one by nothing when it is a place of a type that is not used by value, by
@@ -176,7 +176,7 @@ mismatches both by one.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 14700510000420595508
+MojoGrimoire.Check.ResArg 10764401952361107099
 
 MojoGrimoire.Check.Score 6738584205347346156
 
@@ -184,7 +184,7 @@ MojoGrimoire.Check.Candidate 10374754656856043411
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 468435861030413188
+MojoGrimoire.Check.argConversions 8178682821074990742
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
@@ -212,7 +212,7 @@ MojoGrimoire.Check.pickScored 10930904929023155116
 
 MojoGrimoire.Check.pickBound 4384016067025951885
 
-MojoGrimoire.Check.displaces 8913110319966086103
+MojoGrimoire.Check.displaces 5937178512721494634
 
 MojoGrimoire.Check.boundParams 1978717908002995374
 
@@ -222,7 +222,7 @@ MojoGrimoire.Check.defaultArg 17333043125230652461
 
 MojoGrimoire.Check.viewBindings 4754555457478777622
 
-MojoGrimoire.Check.originBindings 11707522041285869310
+MojoGrimoire.Check.originBindings 459577715049197537
 
 MojoGrimoire.Check.Given 12188873787865234827
 

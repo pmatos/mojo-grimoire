@@ -88,7 +88,8 @@ requires permission to raise, even if the result is discarded.
 that fits neither form gives `noMatchingInit`, after every argument
 has been typed. For instance, `range(Int8(1), Int16(4))` and
 `range(1, Int8(4))` fit no form, and `range(Int8(1), 4)` is a range of
-`Int8`. A list requires a range of its own element type. Its own misfit gives `noMatchingInit` for `List[T](…)`, or
+`Int8`. A list requires a range of its own element type. Its own misfit, after the errors of the
+arguments, copies among them, gives `noMatchingInit` for `List[T](…)`, or
 `noMatchingMethod` for an explicit `xs.__init__(…)`.
 
 Reading starts from the state before typing. Each earlier location
@@ -128,7 +129,7 @@ MojoGrimoire.Check.checkRaises 13548150950006310715
 
 MojoGrimoire.Check.iterationResult 12211267176712237581
 
-MojoGrimoire.Check.checkIteration 3414984940784317934
+MojoGrimoire.Check.checkIteration 17562961071132990193
 
 MojoGrimoire.Check.passIntElem 10712395266683458033
 
@@ -154,7 +155,7 @@ MojoGrimoire.Check.boolRange 13041879686768633192
 
 MojoGrimoire.Check.RangeUse 1230848395850683046
 
-MojoGrimoire.Check.checkRange 13110995788135383892
+MojoGrimoire.Check.checkRange 3651805458039784012
 
 MojoGrimoire.Check.checkCursor 3909706673569149902
 

@@ -20,7 +20,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- `Hashable`'s default for a struct, whose `self` has the type `self` (`ownType`),
 named `m`, with the body `body`. -/
 def hashDefault (self : Ty) (m : Name) (body : List Stmt) : FunDecl :=
-  ⟨m, [⟨.read, "self", self⟩, ⟨.mutable, "hasher", .struct hasherName⟩], .noneType, body, none, false⟩
+  ⟨m, [⟨.read, "self", self⟩, ⟨.mutable, "hasher", .struct anyHasherName⟩], .noneType, body, none, false⟩
 
 /-- The method `__hash__` of the struct `sd` that fits `Hashable`'s, which may be
 one of several of its name. -/
@@ -55,21 +55,49 @@ def placeValue : Place → Expr
   | .deref _ e => e
   | p => .place p
 
+/-- Whether `t` is the type of a hasher: that of the library, that of any, or one
+that conforms to `Hasher`. -/
+def isHasher (prog : Program) (t : Option Ty) : Bool := t.any (conformsTo prog · "Hasher")
+
+/-- The method call `p.m(args)` of the hasher `p` of a type that the program does not
+declare, that of the library or that of any hasher (#2056). `retype` infers a list
+literal for the type that takes it. -/
+def hasherCall (p : Expr) (m : Name) (retype : Ty → Expr → Expr × Option Ty) (args : List (Expr × Option Ty)) :
+    Option (Expr × Option Ty) := do
+  match m, args with
+  | "_update_with_simd", [(e, t)] =>
+    let .num k ← t | return (.call vectorOutside [p, borrowedTransfer e], some .noneType)
+    return (.call (hashNumber k) [p, e], some .noneType)
+  | "update", args =>
+    let bytes (r : Expr × Option Ty) : Expr := match r.1 with
+      | .list .unknown _ => (retype byteSpan r.1).1
+      | e => (given byteSpan (borrowedTransfer e, r.2)).1
+    return (.call hashBytes (p :: args.map bytes), some .noneType)
+  | "finish", [] => return (.call hashFinish [borrowedTransfer p], some (.num (.int .uint64)))
+  | _, _ => none
+
 /-- The method call `p.m(args)` on the receiver `p` when it takes a value
 into a hasher. -/
-def hashingCall (prog : Program) (p : Expr × Option Ty) (m : Name)
+def hashingCall (prog : Program) (p : Expr × Option Ty) (m : Name) (retype : Ty → Expr → Expr × Option Ty)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
-  let hasher := some (Ty.struct hasherName)
-  if ["$update", "_update_with_simd"].contains m && p.2 == hasher then
+  if m == "$update" && isHasher prog p.2 then
     let [r] := args.get | none
     hashUpdate prog p.1 r
-  else if m == "update" && p.2 == hasher then
-    return (.call hashBytes (p.1 :: args.get.map fun r => (given byteSpan (borrowedTransfer r.1, r.2)).1), some .noneType)
+  else if p.2 == some (.struct hasherName) && m != "finish" || p.2 == some (.struct anyHasherName) then
+    hasherCall p.1 m retype args.get
   else if p.1 matches .str _ | .int _ | .num (.literal _) then none else do
     guard (m == "__hash__" && (declaredMethod prog p.2 m).isNone)
-    let [h] := args.get | none
-    guard (h.2 == hasher)
-    hashUpdate prog h.1 p
+    match args.get with
+    | [h] => if isHasher prog h.2 then hashUpdate prog h.1 p <|> misfitHash? true [h] else misfitHash? false [h]
+    | args => misfitHash? false args
+where
+  /-- The call with the arguments `args` that hashes nothing, of a value of a type of the library: `fits`
+  says whether it is given a hasher, so that what it holds has no hash (`violatedConstraint`).
+  Any other is a call with the signature of the method. -/
+  misfitHash? (fits : Bool) (args : List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
+    let t ← p.2
+    guard (t matches .list _ | .array .. | .num _ | .bool | .string | .listIter _ (.view _))
+    return (.call ((if fits then unmetMark else misfitMark) ++ m) (args.map fun r => borrowedTransfer r.1), some .noneType)
 
 /-- The names of the prelude's `hash` in a call of it, which may give the type of
 the hashers of the library as its parameter (#2056). -/

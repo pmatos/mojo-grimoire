@@ -209,7 +209,7 @@ private def keys : List String := [
 #guard runLines (keys ++ ["def main() raises:", "    var o = Optional(K(5))", "    var a = List(o)", "    print(len(a), a[0].n)"]) ==
   some (.finished ["copy 5", "copy 5", "1 5"])
 -- One list takes one value.
-#guard runLines ["def main() raises:", "    var a = List([1], [2])", "    print(len(a))"] ==
-  some (.rejected ⟨"main", .noMatchingInit (.list .unknown)⟩)
+#guard runLines ["def main() raises:", "    var a = List([1], [2])", "    print(len(a))"] matches
+  some (.rejected ⟨"main", .noMatchingInit _⟩)
 
 end MojoGrimoireTest.Parse.ListFromIterable

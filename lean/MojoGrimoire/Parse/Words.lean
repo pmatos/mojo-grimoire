@@ -71,10 +71,10 @@ as an expression, where `fn` is removed. -/
 def declName : P Name := do
   if ← atKw "fn" then fnRemoved else bindingName
 
-/-- Reads a name where a declaration cannot use the discard pattern.
-Local declarations may discard, and methods take any member name. -/
+/-- Reads a name where a declaration cannot use the discard pattern, nor the name
+`Self`. Local declarations may discard, and methods take any member name. -/
 def nonDiscardName : P Name := do
-  if ← atKw "_" then fail "expected a name"
+  if (← atKw "_") || (← atKw "Self") then fail "expected a name"
   bindingName
 
 end MojoGrimoire.Parse

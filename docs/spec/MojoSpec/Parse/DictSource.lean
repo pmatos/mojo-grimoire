@@ -30,9 +30,9 @@ table is built anew, every pair in it moves twice, in the order of the places.
   `d.__contains__(k)`.
 - `d.setdefault(k, x)` stores the pair only where $`k` is no key yet, and
   returns a reference to its value.
-- `d.pop(k)` moves the value out and raises when there is none, where
+- `d.pop(k)` moves the value out and raises `DictKeyError` when there is none, where
   `d.pop(k, x)` gives $`x`. `d.popitem()` moves out the pair that was
-  stored last.
+  stored last, or raises `EmptyDictError`.
 - `d.insert(k, v)` stores a pair and gives the old one of $`k`, if any.
 - `d.clear()` destroys every pair and keeps the size of the table.
 - A loop that owns $`d` takes out the pair whose key was stored first, or
@@ -63,7 +63,7 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 ```pins
 MojoGrimoire.Parse.entrySource 14389146055395154569
 
-MojoGrimoire.Parse.dictSource 5675217939204804825
+MojoGrimoire.Parse.dictSource 9729073904728986366
 
 MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 
@@ -71,7 +71,7 @@ MojoGrimoire.Parse.copiedDictSource 8832443305175000008
 
 MojoGrimoire.Parse.equalDictSource 14618251551728820555
 
-MojoGrimoire.Parse.writtenDictSource 14322874281563552913
+MojoGrimoire.Parse.writtenDictSource 2367244883311065986
 
 MojoGrimoire.Parse.keywordDictSource 13288030749277554300
 

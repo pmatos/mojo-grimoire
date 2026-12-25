@@ -82,6 +82,9 @@ README, and this page adds to it.
    - On a view that cannot change its elements, `fill` is
      `violatedConstraint` and the other three are `typeMismatch`.
    - `reversed(a)`, `enumerate(a)` and `sort(a)` work on a view.
+   - `unsafe_get(i)` is the element `a[i]` itself, to read, change or refer to.
+     `i` is any integer type, and nothing looks at whether it is in the view
+     (`ug_*`).
 6. **A struct's own slices.** `p[a:b]` calls a `__getitem__` that takes a
    `Slice`, for both kinds of slice, a `ContiguousSlice` or a
    `StridedSlice`; the last two are imported from `std.builtin.builtin_slice`.
@@ -112,9 +115,9 @@ README, and this page adds to it.
 the default build, and fail with `-D ASSERT=all`. The first is a likely library
 bug, as the method is declared `raises` and does not raise there:
 [issue-1225.json](../../../docs/conformance/compiler-bugs/issue-1225.json).
-The pointers and the members named `unsafe_` are left out too.
+The pointers and the members named `unsafe_`, but for `unsafe_get`, are left out too.
 
 ## Probes
 
-`cv_` conversions, `op_` operators, `mb_` members, `mt_ty_` written types, `mt_name_` other names of the element type,
+`cv_` conversions, `op_` operators, `mb_` members, `ug_` `unsafe_get`, `mt_ty_` written types, `mt_name_` other names of the element type,
 `sl_` slices of structs and other types, and slices with other bounds.

@@ -24,7 +24,13 @@ of which only `Writer` is known.
 2. **Every value that can be printed has `write_to(w)` and
    `write_repr_to(w)`**, numbers and literals included (`ow_int_write_to`,
    `ow_list_write_to`, `ow_repr_direct`, `ow_repr_all`). `w.write(x)` writes
-   what `print(x)` prints, and `write_repr_to` what `repr(x)` gives.
+   what `print(x)` prints, and `write_repr_to` what `repr(x)` gives. The one
+   parameter is `writer` (`wb_4`, `we_*`). No argument, two, or one of another
+   name is `arityMismatch`, a keyword beside a writer `unexpectedKeyword`, and a
+   place that is no writer `typeMismatch` (`wb_9`, `wb_10`, `wc_2` to `wc_16`,
+   `wd_6` to `wd_9`). Only then does it count that a list or an `Optional` holds
+   what cannot be written, `violatedConstraint` (`wb_8`, `wc_17` to `wc_20`).
+   A writer with no value is `uninitializedUse` (`wv_*`, `wc_22`).
 3. **`print(file=w)` takes no writer of the program** (`ow_print_file`:
    `typeMismatch`).
 
@@ -101,13 +107,14 @@ of which only `Writer` is known.
 
 ### Which `write_to` counts
 
-16. A `write_to` stands for the default of `Writable` when it takes one more
+16. A call that returns a reference to a writer is a place to write to (`tw_ref*`).
+17. A `write_to` stands for the default of `Writable` when it takes one more
     argument by position, a writer of any type, may not raise and gives
     nothing. The names are free (`eo_selfname`). One with the writer by keyword
     alone does not fit, and the default is used beside it (`eo_kwonly`). Two that fit are `duplicate` (`eo_two_write_to*`). What
     happens beside one that does not fit is in
     [writing](../writing/README.md).
-17. **The body is checked once, where it stands**, used or not
+18. **The body is checked once, where it stands**, used or not
     (`eo_body_err`, `eo_body_unknown`, `eo_body_ret`, `eo_raising_call`).
     `print(a, b)` checks the types of all its arguments before it writes any
     (`eo_print_two`, `eo_print_moved`, `eo_print_uninit`).

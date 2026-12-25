@@ -39,13 +39,17 @@ def listImmutableMembers : List Name :=
    "reverse", "shrink", "swap_elements", "try_index", "unsafe_get", "unsafe_ptr",
    "unsafe_set", "unsafe_take_allocation", "write_niche", "write_repr_to", "write_to"]
 
+/-- The attributes of `List` that need the type of its elements. -/
+def listOpenMembers : List Name := ["IteratorOwnedType", "IteratorType", "T"]
+
+/-- The fields of a `List`, which only a value has. -/
+def listFields : List Name := ["_len", "_storage"]
+
 /-- Every attribute of `List`: `listImmutableMembers` and those whose
 assignment the compiler rejects otherwise. Any other name is missing:
 `'List[_]' value has no attribute`, `unknownAttribute`. -/
 def listAttributes : List Name :=
-  listImmutableMembers ++
-    ["IteratorOwnedType", "IteratorType", "_NichedField", "_PointerType", "T", "_len",
-     "_storage"]
+  listImmutableMembers ++ listOpenMembers ++ listFields ++ ["_NichedField", "_PointerType"]
 
 /-- The root that stands for the type `n` in its field `a`: no name of a
 program holds `&`. It marks a field that is missing and a member that is
@@ -65,13 +69,16 @@ def missingAttrOf (x : Name) : Option (Name × Name) :=
 `unknownVariable`, but for `None`, which has no attributes, and for an
 overloaded function of the prelude, which is no value, and unless `x` stands
 for an attribute of a type (`missingAttrOf`). Then it is `immutablePlace` for a member of `List`, which
-only an assignment names, and `unknownAttribute` for a missing one. -/
+only an assignment names, `arityMismatch` for one that needs the type of the elements,
+`unknownVariable` for a field, which only a value has, and `unknownAttribute` for a missing one. -/
 def unknownName (x : Name) : CheckError :=
   match missingAttrOf x with
   | none => if x == "None" then .unknownAttribute x ""
     else if preludeOverloaded.contains x then .ambiguousCall x else .unknownVariable x
   | some (n, a) =>
     if n == "List" && listImmutableMembers.contains a then .immutablePlace (.field (.var n) a)
+    else if n == "List" && listOpenMembers.contains a then .arityMismatch n 1 0
+    else if n == "List" && listFields.contains a then .unknownVariable a
     else .unknownAttribute n a
 
 end MojoGrimoire.Check

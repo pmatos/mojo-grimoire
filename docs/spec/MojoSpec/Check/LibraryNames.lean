@@ -50,7 +50,8 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 and `prefix` by keyword only. `exit` takes nothing, or `code`.
 `unsafe_memcpy` and `unsafe_memmove` take `dest`, `src` and `count` by keyword only,
 and the other functions on memory take their arguments by position too. The methods of a list, an array, a view and a
-String have the names that the definitions list. The library states a list's
+String have the names that the definitions list, and `write_to` and `write_repr_to` take `writer`, `__hash__` takes
+`hasher`. The library states a list's
 `append` and `insert` with names, yet they take none by keyword.
 :::
 
@@ -81,9 +82,13 @@ unknown attribute, whatever its arguments. An array has none of the methods that
 change the length of a list or search in it.
 :::
 
-:::readable MojoGrimoire.Check.uninitLength MojoGrimoire.Check.unmodelledParameters
-*Limit: parameters that are not covered.* `resize(unsafe_uninit_length=n)` on a
-list, which leaves elements with no value, and the `location` of an assert.
+:::readable MojoGrimoire.Check.uninitLength
+*Definition: a length without values.* `unsafe_uninit_length` is the parameter of
+the forms of `resize` and of `List[T](…)` that leave elements with no value.
+:::
+
+:::readable MojoGrimoire.Check.unmodelledParameters
+*Limit: parameters that are not covered.* The `location` of an assert.
 :::
 
 ```pins
@@ -103,7 +108,7 @@ MojoGrimoire.Check.arrayParameters 9545587920596269893
 
 MojoGrimoire.Check.textParameters 6220142280776134619
 
-MojoGrimoire.Check.libraryMethod 7012642515995914177
+MojoGrimoire.Check.libraryMethod 14348697610165744783
 
 MojoGrimoire.Check.lacksMember 14378504982919319807
 
@@ -111,7 +116,7 @@ MojoGrimoire.Check.uninitLength 14685635168910470201
 
 MojoGrimoire.Check.libraryGetter 8160876373639193374
 
-MojoGrimoire.Check.viewParameters 2032114059515036294
+MojoGrimoire.Check.viewParameters 1139639322223702919
 
 MojoGrimoire.Check.mathParameters 8828152430808772598
 
@@ -119,7 +124,7 @@ MojoGrimoire.Check.assertParameters 14237413927124203834
 
 MojoGrimoire.Check.keywordOnly 17585106284451941950
 
-MojoGrimoire.Check.unmodelledParameters 6604695525728762356
+MojoGrimoire.Check.unmodelledParameters 16696965968870481044
 
 MojoGrimoire.Check.systemParameters 1362738923750731608
 

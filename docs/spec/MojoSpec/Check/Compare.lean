@@ -64,7 +64,7 @@ So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
 operator whose left operand's type lacks the operator's method is
 `missingMethod` of that type and method; for $`\mathsf{and}` and
 $`\mathsf{or}`, so is a right operand whose type lacks `__bool__`. Otherwise the misfit is that of a comparison of arrays or lists
-(`seqMisfit`).
+(`seqMisfit`), or of a struct on the right of a number (`structOperand`).
 :::
 
 :::readable MojoGrimoire.Check.convertsTo MojoGrimoire.Check.literalFits MojoGrimoire.Check.elemsFit
@@ -179,7 +179,9 @@ comparison of arrays or lists that does not fit is its misfit, found
 again from the checked types; otherwise such a comparison gives a
 $`\mathsf{Bool}`, and any other operator's result is `binaryTy`'s, so
 $`\mathsf{and}` and $`\mathsf{or}` on operands of the same struct type, or two $`\mathsf{Int}`s or two lists, give the operand
-that decides, of that type: each place operand was copied, implicitly.
+that decides, of that type: each place operand was copied, implicitly. The
+operator `**` has two methods for a number, so an exponent that is no number is
+`noMatchingMethod`.
 :::
 
 :::readable MojoGrimoire.Check.calledMethodSig
@@ -199,7 +201,7 @@ method, on the place $`p.m`.
 :::
 
 ```pins
-MojoGrimoire.Check.binaryMisfit 6117374703331274301
+MojoGrimoire.Check.binaryMisfit 8796253322372621640
 
 MojoGrimoire.Check.convertsTo 4596212443967251199
 
@@ -247,7 +249,7 @@ MojoGrimoire.Check.rightParam 17570368184070072286
 
 MojoGrimoire.Check.rightParamOf 10573176404077608753
 
-MojoGrimoire.Check.methodBinaryTy 9596270992017489625
+MojoGrimoire.Check.methodBinaryTy 15178519124028037069
 
 MojoGrimoire.Check.calledMethodSig 11586843223410135815
 ```

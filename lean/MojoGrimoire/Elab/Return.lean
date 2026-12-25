@@ -50,11 +50,16 @@ def elabPrintArgs (ctx : Ctx) (args : List Expr) (after : List Place) : List Exp
   elabPrintOps ctx args
     (union after (union keeps (placeUses ctx (args.filter (!isGetter ctx.prog ·))))) args
 
+/-- Whether a last use copies the variable or field `p`, and destroys it then,
+rather than moving it: its copy is a bit copy (`bitCopied`), or its type is a type
+parameter where the program declares it (`Program.copied`, `ofTypeParameter`). -/
+def copiedAt (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  prog.copied.any (·.2 == p) || (placeTyOf prog env p).any fun t => bitCopied prog t || ofTypeParameter env t
+
 /-- Whether `return p` copies the variable `p` and destroys it once it is
-read: one whose copy only copies bits (`bitCopied`), and one of the type of a type
-parameter (`ofTypeParameter`). -/
+read (`copiedAt`). -/
 def copiedVar (prog : Program) (env : TyEnv) (p : Place) : Bool :=
-  p matches .var _ && (placeTyOf prog env p).any fun t => bitCopied prog t || ofTypeParameter env t
+  p matches .var _ && copiedAt prog env p
 
 /-- Whether the variable or field `p`, of the type that `env` gives it, moves
 at its last use: it is in no hidden variable, and its copy is no bit copy of a
@@ -62,8 +67,8 @@ type that is not register-passable (`bitCopied`), and its type is that of no typ
 parameter (`ofTypeParameter`). A value that needs no
 destruction is left a copy, which a move of it does nothing more than. -/
 def movable (prog : Program) (env : TyEnv) (p : Place) : Bool :=
-  p.isPath && !isTempName (rootOf p) && (placeTyOf prog env p).any fun t =>
-    !bitCopied prog t && !ofTypeParameter env t && !trivialType (trivialStructs prog.structs) t
+  p.isPath && !isTempName (rootOf p) && !copiedAt prog env p &&
+    (placeTyOf prog env p).any fun t => !trivialType (trivialStructs prog.structs) t
 
 /-- Whether the value `e` of a declaration, an assignment or a `return` is copied from
 where it is: a place, a call that returns a reference, or the element that a
@@ -86,7 +91,7 @@ it (`resultUnread`), as for a variable that nothing reads
 (`MojoGrimoire.Elab.unmadeCopy`). -/
 def copyUnread (ctx : Ctx) (e : Expr) : Bool :=
   resultUnread ctx.sl && copiesFrom ctx.prog ctx.env e &&
-    !(ctx.env.lookup resultName).any (bitCopied ctx.prog)
+    !copiedAt ctx.prog ctx.env (.var resultName)
 
 /-- The expression `e` with the slots `ps` destroyed once it is done. -/
 def dyingLast (e : Expr) (ps : List Place) : Expr :=

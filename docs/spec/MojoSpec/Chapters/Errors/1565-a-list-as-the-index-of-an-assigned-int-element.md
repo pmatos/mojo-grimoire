@@ -4,11 +4,10 @@
 def main():
     var k = 7
     var xs: List[Int] = [0, 0]
-    k[xs] = 1
+    k[[xs]] = 1
 ```
 
-The compiler reports `typeMismatch` on `xs`. The specification reports
-`implicitCopy`. The same gap occurs with `k[xs] += 1`, with an array as
-the index, and with a list literal that holds a list. When `k[xs]` is
-read, both report `typeMismatch`
+The compiler reports `typeMismatch` on the literal `[xs]`. The specification
+reports the implicit copy of `xs` first, `implicitCopy`. A list or an array
+alone as the index, `k[xs] = 1`, is `typeMismatch` in both
 ([#1565](https://github.com/pmatos/mojo-grimoire/issues/1565)).

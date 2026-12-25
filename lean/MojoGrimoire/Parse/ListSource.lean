@@ -30,6 +30,14 @@ def F(capacity: Int) -> List[T]:
     return made^
 "
 
+/-- `List[T](unsafe_uninit_length=n)`: `n` elements that hold no value yet (#1226). -/
+def unsetSource : String := "
+def F(unsafe_uninit_length: Int) -> List[T]:
+    var made = List[T]()
+    made.resize(unsafe_uninit_length=unsafe_uninit_length)
+    return made^
+"
+
 /-- `xs + ys`: a copy of the first list, which the elements of the second
 extend. -/
 def sumSource : String := "
@@ -212,6 +220,7 @@ def listSource (g : Name) (n : Nat) : Option String :=
   match g with
   | "listFilled" => some filledSource
   | "listReserved" => some reservedSource
+  | "listUnset" => some unsetSource
   | "listSum" => some sumSource
   | "listAdd" => some addSource
   | "listProduct" => some productSource

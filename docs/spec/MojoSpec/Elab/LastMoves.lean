@@ -39,7 +39,8 @@ def main():
 `main` prints `in 1` and `del 1` once, for $`a`. Had $`T` been a struct
 that is not register-passable, such as `struct T(ImplicitlyCopyable)`,
 whose copy copies its bits (`bitCopied`), $`x` would be copied and die
-first, and `del 1` would be printed before `in 1` and after it.
+first, and `del 1` would be printed before `in 1` and after it. Generic code
+copies a value whose type is a type parameter in the same way.
 
 :::readable MojoGrimoire.Elab.bindsAfter MojoGrimoire.Elab.movedCopy? MojoGrimoire.Elab.fuseMove MojoGrimoire.Elab.moveCond MojoGrimoire.Elab.moveStmt MojoGrimoire.Elab.moveBlock
 *Rule: moves into bindings and assignments.* A `var` binding or an

@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.Ref
 
 /-!
@@ -21,7 +22,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Whether the inferred `e` of type `t`, bound by `ref`, is a value that
 the binding holds as a temporary of its own: an explicit copy, or a call
-or a method call that returns a value. A register-passable value only as
+or a method call that returns a value, as one that makes an iterator over a place does. A register-passable value only as
 a copy or as the result of a generic function. A range, a call that
 returns a reference and an element taken out of a list are left to the
 rules of references, and the name of a type has no temporary. -/
@@ -30,6 +31,7 @@ def TyEnv.valueTemporary (prog : Program) (env : TyEnv) (e : Expr) : Option Ty â
   | some t =>
     (rangeType? t).isNone && !isTypeValueTy t && !env.refResult prog e && match e with
     | .copy _ => true
+    | .list u _ => walksValues u
     | .call f _ =>
       !registerValue prog t || (makerText? f).isSome || (prog.generics.lookup f).isSome || isInstance prog f
     | .method p m _ =>

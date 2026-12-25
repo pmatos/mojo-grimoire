@@ -16,6 +16,8 @@ def iteratorGenerics : List (Name × Nat) :=
    ("_CycleIterator", 1), ("_CountIterator", 0), ("_RepeatIterator", 1), ("_ProductIterator", 2), ("_FlatIterator", 1),
    ("_KeyIter", 1), ("_ValueIter", 1), ("_EntryIter", 1), ("_ReversedKeyIter", 1), ("_ReversedValueIter", 1),
    ("_ReversedEntryIter", 1), ("_OwnedKeyIter", 1), ("_OptionalIter", 1), ("_OwnedOptionalIter", 1), ("_ReversedRange", 1),
+   ("_CodepointSliceIter", 1), ("_ReversedCodepointSliceIter", 1), ("_GraphemeSliceIter", 1), ("_ReversedGraphemeSliceIter", 1),
+   ("_CodepointsIter", 1), ("_BytesIter", 1), ("_GraphemeIndicesIter", 1),
    ("_ZeroStartingRange", 1), ("_SequentialRange", 1), ("_StridedRange", 1)]
 
 end MojoGrimoire.Core

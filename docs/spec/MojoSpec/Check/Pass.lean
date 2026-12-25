@@ -45,20 +45,6 @@ unless it converts to it (`converts`): a function type as a function
 value converts (`fnConverts`), or a quoted literal to `String`.
 :::
 
-:::readable MojoGrimoire.Check.misfitPointer (pin := MojoGrimoire.Check.pointerMismatch)
-*Rule: a pointer that does not convert.* Where a variable, a place or a result
-takes a pointer that does not convert to its type, the error is
-`typeMismatch`, or, when only the origins differ and the expected pointer can
-only read, `unprovenConstraint`. The same holds for two tuples whose types differ only in origins.
-:::
-
-:::readable MojoGrimoire.Check.misfitOf
-*Rule: a list where a view is wanted.* A list given to a place of the type
-`Span[T, origin_of(p)]` becomes a view by an initializer. When its elements are of type
-$`T` and lie elsewhere than in $`p`, the error is `unprovenConstraint`. A view of other
-elements is `typeMismatch`.
-:::
-
 :::readable MojoGrimoire.Check.shownAs
 *Rule: a view whose type names its origin, by reference.* `ref s: Span[T, _]` and
 `mut s: Span[T, _]` take the place of such a view, in a field, a tuple or an element, as they
@@ -181,7 +167,8 @@ a `var` parameter, which Mojo reports after the types but before
 such a use. An index that is itself a call returning a reference, with
 releases around it or not, is typed by reference there, so the value it
 points to is not copied. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
-$`\mathsf{Int}`s of the wrong length, or of elements that do not fit, which the call reports later. An index that
+$`\mathsf{Int}`s of the wrong length, or of elements that do not fit, which the call reports later. When the getter takes another number of arguments,
+that is the error of the call, once the index has none of its own. An index that
 is a function's name converts to the parameter's type as a name does
 (`nameConverts`). Where the subscript is read late (`lateCheck`), neither
 the copy nor a function conversion available only to a name counts. Validation's state is left
@@ -191,6 +178,11 @@ as it was.
 :::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.borrowedBy
 *Definition: how an argument is loaded.* Calls and collection literals retain their operands until load. So do the built-in list methods, which borrow no integer literal. The literal that a subscript assignment assigns is built at once instead, as the value of a declaration is.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
+:::
+
+:::readable MojoGrimoire.Check.readIndex
+*Definition: an index of a number.* It is an $`\mathsf{Int}`, and a place of another type misfits
+before it is copied.
 :::
 
 :::readable MojoGrimoire.Check.passedLocs
@@ -243,7 +235,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
 MojoGrimoire.Check.passPlace 16574815206412652420
 
-MojoGrimoire.Check.typeFirst 10179008738646138856
+MojoGrimoire.Check.typeFirst 10586103264659261926
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
@@ -265,11 +257,9 @@ MojoGrimoire.Check.recheckBack 307081129616273442
 
 MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 
-MojoGrimoire.Check.misfitPointer 4802698388143636714
-
 MojoGrimoire.Check.pointerMismatch 3460942851739720950
 
-MojoGrimoire.Check.misfitOf 9873914001142318794
-
 MojoGrimoire.Check.shownAs 8930358588225640470
+
+MojoGrimoire.Check.readIndex 8737884291039568078
 ```

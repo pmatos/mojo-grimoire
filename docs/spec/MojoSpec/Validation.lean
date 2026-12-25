@@ -26,6 +26,8 @@ import MojoSpec.Check.MemberNames
 import MojoSpec.Check.MemberKinds
 import MojoSpec.Check.BoundMembers
 import MojoSpec.Check.NamedValues
+import MojoSpec.Check.LibraryFunctions
+import MojoSpec.Check.CaseRoom
 import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
@@ -113,6 +115,7 @@ import MojoSpec.Check.LoopReplay
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
 import MojoSpec.Check.TraitDecls
+import MojoSpec.Check.FunctionKeys
 import MojoSpec.Check.Generics
 import MojoSpec.Check.PreludeTraits
 import MojoSpec.Check.Traits
@@ -195,6 +198,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.NamedValues "Names that are no variables" MojoSpec.Check.NamedValues (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.LibraryFunctions "Functions of the library that a file imports" MojoSpec.Check.LibraryFunctions (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
@@ -204,6 +209,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Phase "The phases of validation" MojoSpec.Check.Phase (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CaseRoom "Room beside a case" MojoSpec.Check.CaseRoom (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Places "Variables and places" MojoSpec.Check.Places (level := 1)}
 
@@ -372,6 +379,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.PreludeTraits "Traits of the prelude" MojoSpec.Check.PreludeTraits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Generics "Generic functions and their instances" MojoSpec.Check.Generics (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.FunctionKeys "Function types as type arguments" MojoSpec.Check.FunctionKeys (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Traits "Declared traits" MojoSpec.Check.Traits (level := 1)}
 

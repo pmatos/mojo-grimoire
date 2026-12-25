@@ -69,7 +69,7 @@ first of the two for its elements (`checkTextWriters`). `print` calls six C func
 
 :::readable MojoGrimoire.Check.checkWriter (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.checkExclusive)
 *Rule: writing to a writer.* A write takes its writer `mut`, so the writer is a
-place that may change, else `immutablePlace`, and no value that is written may be
+place that has a value, else `uninitializedUse`, and may change, else `immutablePlace`, and no value that is written may be
 a part of it, else `argumentExclusivity`: `s.write(s)` and `b.write(b.n)` are
 rejected. In `b.n.write_to(b)` the value is the receiver, and a number is
 passed by value there. An argument that cannot be written is `notPrintable`.
@@ -122,7 +122,7 @@ the argument.
 :::
 
 ```pins
-MojoGrimoire.Check.checkWriter 346814307843533385
+MojoGrimoire.Check.checkWriter 7619618266765434994
 
 MojoGrimoire.Check.requireMutableArg 81686143620044043
 

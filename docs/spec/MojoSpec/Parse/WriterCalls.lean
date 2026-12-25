@@ -15,21 +15,31 @@ open MojoSpecSite
 `w.write(a, b)` writes the values of $`a` and $`b` to $`w`, `w.write_string(t)`
 a text, `x.write_to(w)` the value of $`x` as `print` writes it, and
 `x.write_repr_to(w)` what `repr(x)` gives. Each needs values that can be
-written. A struct's own method of the name comes first, but a parameter of type
+written. A call that returns a reference to a writer is such a place. A struct's own method of the name comes first, but a parameter of type
 `Some[Writer]` has the methods that `Writer` promises and no others. Each call
 is one of the operations that write, which differ in how often a `String` is given the
 text (the section on writers in the chapter on execution). `d.keys()`, `d.values()` and `d.items()` are no such calls and
-make an iterator (`TyEnv.entriesCall?`).
+make an iterator (`TyEnv.entriesCall?`), as do `s.codepoints()` and the other methods that give the parts of a text
+(`TyEnv.textIterator?`).
+:::
+
+:::readable MojoGrimoire.Parse.misfitWrite?
+*Rule: a wrong call of `write_to`.* `write_to` and `write_repr_to` take one argument, `writer`, `mut`: another number of
+arguments is `arityMismatch`, and a place that is no writer `typeMismatch`. When the
+argument fits and $`x` holds what cannot be written, as a list of values with no text, the
+call is `violatedConstraint`.
 :::
 
 ```pins
+MojoGrimoire.Parse.misfitWrite? 10528507204348377315
+
 MojoGrimoire.Parse.isWriter 16898343086913091754
 
 MojoGrimoire.Parse.writesTo 2612152518303476561
 
-MojoGrimoire.Parse.TyEnv.earlyCall 8881982793084600895
+MojoGrimoire.Parse.TyEnv.earlyCall 13024687993550363639
 
 MojoGrimoire.Parse.reprWrite 12753647731270175282
 
-MojoGrimoire.Parse.writingCall 10653754250499400988
+MojoGrimoire.Parse.writingCall 9946078927672146631
 ```

@@ -30,7 +30,8 @@ gives `y` for the element, the key and the value. The elements of a set and the
 keys of a dictionary must be ones that a hash table can hold: hashable, equatable
 and copyable. Any other is a `typeMismatch`. A literal of a number or a text is
 such an error too, as in `{1 for x in xs}` and `{"a": x for x in xs}`, although
-`{1}` is a set. `True`, a literal as the value and a literal in a
+`{1}` is a set. A constant of compile time that is declared with a type has that
+type, so it may be a key. `True`, a literal as the value and a literal in a
 comprehension whose type is expected are not, and neither is `UInt8(1)`.
 :::
 
@@ -46,4 +47,6 @@ MojoGrimoire.Parse.textLiteral 10204038599732976955
 MojoGrimoire.Parse.compKey? 11320202580960409957
 
 MojoGrimoire.Parse.compType? 5786965441392418719
+
+MojoGrimoire.Parse.untypedNumber 3964456067719739409
 ```
