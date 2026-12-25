@@ -1,0 +1,4 @@
+{"template": "member3.template", "cases": [
+{"name": "na_33", "statements": ["enum E(Equatable):\n    case a\n    case b\n\n\ndef main():\n    var e: E = .a\n    e = .b\n    print(e == .b, max(1, 2))"], "outcome": "finished", "stdout": ["True 2"]},
+{"name": "qa_7", "statements": ["enum E:\n    case a\n    case b\n    comptime K = 3\n\n\ndef main():\n    var e: E = .a\n    match e:\n        case .K: print(\"a\")\n        case _: print(\"b\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'K' is not a case of 'E'"}
+]}

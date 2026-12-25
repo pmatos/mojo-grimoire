@@ -81,16 +81,16 @@ writer is bound to a place of any type that conforms to `Writer`. A parameter th
 a literal, the fill of a padding method or the argument of a literal's
 `__add__` called by name, gives `typeMismatch` for any argument whose
 type is not a literal's (`literalOnly`, `staticArg`). A number of no
-integer type as the index of a list, an array or a range is `violatedConstraint`,
-found at instantiation (`numberIndex`).
+integer type as the index of a list, an array, a range or a view, or as the offset of a
+pointer, is `violatedConstraint`, found at instantiation (`numberIndex`).
 Widening a convention or adding `raises` still gives a type
 mismatch after selection. Other differences are misfits.
 :::
 
-:::readable MojoGrimoire.Check.literalCallee
+:::readable MojoGrimoire.Check.literalCallee MojoGrimoire.Check.elemParams
 *Definition: the elements of an array literal.* The elements of an array
 literal with no written type are checked as the arguments of its
-initializer, one per element. That initializer has a name no declaration
+initializer, one per element, and each is taken by value (`elemParams`). That initializer has a name no declaration
 can have, so a function, a method or a struct named `Array` is never
 taken for it.
 :::
@@ -179,7 +179,7 @@ MojoGrimoire.Check.notPlaceError 18065505512673640015
 
 MojoGrimoire.Check.rejectTypeName 16908376183118789929
 
-MojoGrimoire.Check.expectBound 10572504783260065496
+MojoGrimoire.Check.expectBound 9136965665920509447
 
 MojoGrimoire.Check.lateFnConversion 6386265134472807737
 
@@ -197,15 +197,15 @@ MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 
-MojoGrimoire.Check.typeName 9424640056065941764
-
-
+MojoGrimoire.Check.typeName 1464303115138656191
 
 MojoGrimoire.Check.staticArg 4945165691095300610
 
 MojoGrimoire.Check.literalOnly 3415578533250083149
 
-MojoGrimoire.Check.numberIndex 3199171644513337103
+MojoGrimoire.Check.numberIndex 12911581181792576524
 
-MojoGrimoire.Check.callFit 6828140034327686438
+MojoGrimoire.Check.callFit 2314261380086323579
+
+MojoGrimoire.Check.elemParams 18206828238652434337
 ```

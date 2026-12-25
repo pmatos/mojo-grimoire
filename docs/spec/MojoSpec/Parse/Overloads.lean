@@ -32,7 +32,8 @@ parameter, but an `out self`, named with that parameter's name, or else
 the type of its `-> T`, with no name. Two declarations of one name in
 one scope are distinct when their signatures differ, or when both
 results are of types neither `None` nor used by value, such as
-$`\mathsf{Int}`, under two names, one of which may be the result's:
+$`\mathsf{Int}`, under two names, one of which may be the result's. A default of a trait that stands beside a
+method of the struct is distinct from it too. For example
 `def f() -> S` and `def f(out r: S)` are distinct, and so are
 `def f() -> T` and `def f(out r: S)`, and `def f(out r: S)` and
 `def f(out q: T)`. Any other two are a redefinition, such as
@@ -96,7 +97,7 @@ A name that already says which initializer it is chooses among none.
 ```pins
 MojoGrimoire.Parse.Declared.memResult 11132317303470654128
 
-MojoGrimoire.Parse.Declared.distinct 5737151566445505936
+MojoGrimoire.Parse.Declared.distinct 10954456914374041665
 
 MojoGrimoire.Parse.pairwiseDistinct 2420756751560744417
 
@@ -108,7 +109,7 @@ MojoGrimoire.Parse.overloads 11583705832682948278
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.resolvedName 15828577700019340751
+MojoGrimoire.Parse.resolvedName 5905661220499795295
 
 MojoGrimoire.Parse.supportedOverloads 5993220464848462232
 

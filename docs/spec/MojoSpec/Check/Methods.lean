@@ -75,7 +75,8 @@ the comparisons of arrays and lists
 `__getitem__` when it is read (`missingGetter`), unless the setter's
 signature fails to resolve, whose error comes first; Mojo reports it once
 the subscript's receiver is typed, before its index
-(`rejectMissingGetter`).
+(`rejectMissingGetter`). A type written with its parameters takes no more of
+them: `List[Int][0]` is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms
@@ -196,7 +197,8 @@ a later phase comes only once the type phase has passed it. A place that
 goes through a subscript of a struct that declares `__getitem__` or
 `__setitem__` has no type here, since the model types such a subscript
 only through the call that inference makes of it, and is left to
-the checks that report its error (`throughGetter`).
+the checks that report its error (`throughGetter`). A number has one element,
+whose type is known, and is no such struct.
 :::
 
 :::readable MojoGrimoire.Check.rejectCalledVar
@@ -235,7 +237,7 @@ MojoGrimoire.Check.afterMethod 15668284759930542169
 
 MojoGrimoire.Check.lacks 9012265919347386733
 
-MojoGrimoire.Check.missingGetter 16675848960489531341
+MojoGrimoire.Check.missingGetter 12112801326739508876
 
 MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
 
@@ -255,7 +257,7 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 8096113162229211106
 
-MojoGrimoire.Check.methodCall 12990282490621740231
+MojoGrimoire.Check.methodCall 18290902105938877594
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
@@ -263,7 +265,7 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.typedFirst 8794270310748297134
 
-MojoGrimoire.Check.throughGetter 15876955615473133978
+MojoGrimoire.Check.throughGetter 5991640023594255969
 
 MojoGrimoire.Check.rejectCalledVar 8276844544946536678
 

@@ -225,14 +225,16 @@ copy and `M` can only move.
   `literals.template` and `literals_order.template` declare.
 - `or_`: order and raising; `er_`: two errors, and strided slices as values;
   `mx_`: mixes; `r_N`: random functions.
+- `vv_`: views and pointers into a value that no variable holds, as in `K().v()`. The value lives until the last
+  use of the view, which can only read it.
 - `tn_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
   `sort`; `lit_`: slices of literals.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 935 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 956 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 892 of them. The other 43
+each result. The model has the rule: it agrees on 919 of them. The other 37
 are in the two folders' `behind.json` under #1225. They wait for:
 
 - structs with several getters

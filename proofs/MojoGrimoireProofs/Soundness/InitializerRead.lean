@@ -46,9 +46,9 @@ theorem ReceiverFrame.read (frame : ReceiverFrame name ps s v)
       (fun c a next ok => ?_) fun _ ready => CheckReads.pure _ ⟨rfl, ready⟩
     exact requireInitPhase v p c a next (Check.requireReadable_init (s := {s with changes := c})
       (by rw [(splitPlace_fields path.steps).1]; exact frame.found) (by simp [frame.out]) (by simp [frame.out]) ok)
-  rw [Check.checkExprAs_place]
-  apply CheckReads.bind (checkIndicesFields prog s path.steps)
-  intro _ _
+  refine ScalarCheck.placeUse (Q := fun u => u = t ∧ (Strict s → initialized v.uninit (splitPlace p).2 = true))
+    (checkIndicesFields prog s path.steps) ?_
+    (fun u typed => by rcases scalar with h | h <;> rw [typed.1, h] <;> rfl) false none false
   cases asRef
   case true => rw [Check.usePlace_true]; exact read
   rw [Check.usePlace_false, Check.copyPlace_eq]

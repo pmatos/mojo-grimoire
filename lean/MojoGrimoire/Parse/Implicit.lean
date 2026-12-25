@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.OptionalValues
 
@@ -33,14 +34,15 @@ def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty
 
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
-passed in registers, or from a literal. -/
+passed in registers, or from a literal, but a member or braces with no type before them take that of
+the parameter. -/
 def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
   if exp == .unknown then
     let r := infer exp
     (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted? prog prm.ty r).getD r
-  else if (prm.conv == .mutable || prm.conv == .ref) && exp matches .struct _ then
+  else if (prm.conv == .mutable || prm.conv == .ref) && !isUntypedMember a && exp matches .struct _ then
     let r := infer .unknown
     if r.1 matches .place _ || !r.2.any (fun t => byValueIn prog t || t matches .str _ | .noneType) then r
     else if let some u := heldTy? prog exp then (wrapped exp u r).getD r
@@ -60,10 +62,24 @@ conversion that its type declares. -/
 def fitsParam (prog : Program) (u : Ty) (p : Param) : Bool :=
   implicitlyFits u p.ty || (implicitInit? prog u p.ty).isSome
 
+/-- Whether the values `x` and `y` are two functions with no type in common: each
+converts to the type of the other, which names its parameters in another way, or one
+is an instance of a generic function and the other is not that one. -/
+def clashingFunctions (prog : Program) (x y : Expr × Option Ty) : Bool :=
+  match x, y with
+  | (.funRef f, some t@(.fn ..)), (.funRef g, some u@(.fn ..)) =>
+    let names (h : Name) := (findFun prog h).map (·.params.map (·.name))
+    f != g && nameConverts t u && nameConverts u t && (isInstance prog f || isInstance prog g || names f != names g)
+  | _, _ => false
+
 /-- The elements of a literal that no type is expected of, where one that is
 an optional value, or whose type has conversions, gives the others its type
-(`mergedOptionals`, `converted?`). -/
-def mergedValues (prog : Program) (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
+(`mergedOptionals`, `converted?`). When the first two are functions with no type in
+common (`clashingFunctions`), that is a mismatch of types, unless `expected` gives them
+one. Two that have one give their literal a type to which any later function converts. -/
+def mergedValues (prog : Program) (expected : Ty) (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
+  if expected == .unknown && es.all (·.2.isSome) && (match es with | x :: y :: _ => clashingFunctions prog x y | _ => false) then
+    [(.call chainMisfit [], none)] else
   let target := es.findSome? fun (_, t) => t.filter fun t =>
     es.any fun (_, u) => u.any fun u => (implicitInit? prog u t).isSome
   match target with

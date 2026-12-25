@@ -8,7 +8,6 @@
     "memory-library/al_storage_init": 1822,
     "memory-library/al_storage_write": 1822,
     "memory-library/cm_struct": 1822,
-    "memory-library/cp_uninit_list": 1822,
     "memory-library/mu_n_list": 1822,
     "memory-library/mz_ptrs": 1822,
     "memory-library/ua_free_read": 1822

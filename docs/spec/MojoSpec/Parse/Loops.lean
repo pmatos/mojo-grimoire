@@ -34,7 +34,8 @@ a variable. A pointer to a loop variable that is a reference points to the
 element, and it can only read it unless the loop is `for ref`. Its origin is
 that of the whole list, which is not the origin that `xs[0]` has.
 A loop over the codepoints or the bytes of a text binds each as a value that may not
-change. A loop over a list of views binds each view, also with `for var`.
+change. A loop over a list of views binds each view, also with `for var`. The views of a list
+that no variable holds, such as the words of `s.split()`, have the origin that the type of the list names.
 :::
 
 :::readable MojoGrimoire.Parse.bindsPlace MojoGrimoire.Parse.ForLoop.run
@@ -54,7 +55,7 @@ while True:
 That last call can fail, as an index out of bounds does, and it runs before the
 `else` of the loop. A `break` in the body skips it. An iterator that gives
 references, such as one over a list in a place, is asked first, so the place is
-found once for each element. When the target is a pattern, as in
+found once for each element. When the iterator always has a next value, there is no test. When the target is a pattern, as in
 `for xs[f(i)], k in pairs`, all of its places are found there, in the order of the
 text.
 :::
@@ -88,13 +89,13 @@ MojoGrimoire.Parse.TyEnv.listLoop 4836430038037311005
 
 MojoGrimoire.Parse.TyEnv.containerLoop 4893929032790591211
 
-MojoGrimoire.Parse.ForLoop.located 9777667834490385098
+MojoGrimoire.Parse.ForLoop.located 15092962080530210564
 
 MojoGrimoire.Parse.valuePieces 5485697036414942653
 
 MojoGrimoire.Parse.bindsPlace 2534968827495801431
 
-MojoGrimoire.Parse.ForLoop.run 15368473838125193212
+MojoGrimoire.Parse.ForLoop.run 2165100293133041101
 
 MojoGrimoire.Parse.TyEnv.cursorLoop 17291338314297586150
 ```

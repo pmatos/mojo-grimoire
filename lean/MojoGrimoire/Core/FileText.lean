@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.System
+import MojoGrimoire.Core.TextRepr
 
 /-!
 The texts of the library's functions on files (#1821): the modes that open a
@@ -37,6 +38,29 @@ def fileInTheWay (path : String) : String := FileError.alreadyThere.text s!"mkdi
 
 /-- The text of the error of opening `path` in a mode that is none. -/
 def noMode (path : String) : String := s!"open {path}: invalid mode, expected one of \"r\", \"w\", \"rw\" or \"a\""
+
+/-- The number that stands for the kind of an error on a file with the text `text`: that
+of the system, or for one of the library's own the number of the system's error that
+says the same, 22 for a mode that is none and 84 for bytes that are no text. -/
+def errorCode (text : String) : Int :=
+  let message := ((text.splitOn ": ").getLast?).getD ""
+  match message.splitOn " (os error " with
+  | [_, n] => (n.dropEnd 1).toInt?.getD 0
+  | _ => if message.startsWith "invalid mode" then 22 else 84
+
+/-- How `repr` shows an error on a file with the text `text`, which is
+`OPERATION PATH: MESSAGE (os error N)`, with no path when the operation has none and
+no number when the error is the library's own. `kind` is its kind. -/
+def errorShown (text kind : String) : String :=
+  let parts := text.splitOn ": "
+  let what := ": ".intercalate parts.dropLast
+  let words := what.splitOn " "
+  let path := if words.length < 2 then [] else [s!"path={textRepr (" ".intercalate (words.drop 1))}"]
+  let (message, number) := match (parts.getLast?.getD "").splitOn " (os error " with
+    | [m, n] => (m, [s!"errno={n.dropEnd 1}"])
+    | m => (" (os error ".intercalate m, [])
+  let shown := [s!"operation={textRepr (words.headD "")}"] ++ path ++ number ++ [s!"kind={kind}", s!"message={textRepr message}"]
+  s!"IOError({", ".intercalate shown})"
 
 /-- The directory that a file at `path` lies in, as the path writes it, unless
 the path is one name. -/

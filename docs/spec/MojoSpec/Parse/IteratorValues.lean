@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.pointingIterator MojoGrimoire.Parse.TyEnv.iteratorOver
+:::readable MojoGrimoire.Parse.TyEnv.pointerTo MojoGrimoire.Parse.TyEnv.pointingIterator MojoGrimoire.Parse.TyEnv.iteratorOver
 *Rule: the iterator over an argument.* Over a place it holds a pointer to it, over a view the view, and over a value the
-elements themselves. An iterator that a variable holds is copied when the variable gives it by name,
-and moved after `^`. A struct that declares `Iterable` gives its own iterator.
+elements themselves. An iterator that a variable holds is copied when the variable gives it by name to the version that reads,
+and moved after `^`. The version that owns copies it only if its type can be copied implicitly. A struct that declares `Iterable` gives its own iterator.
 :::
 
 :::readable MojoGrimoire.Parse.iteratorKinds MojoGrimoire.Parse.TyEnv.iteratorValue
@@ -21,6 +21,14 @@ and moved after `^`. A struct that declares `Iterable` gives its own iterator.
 which holds the iterators over its arguments. The function has a version that reads and one that owns, and the call
 chooses between them as in a loop. `product` walks a place as one that may change, unless another
 argument is the same place.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.givenIterator MojoGrimoire.Parse.givenIterators
+*Rule: iterators as arguments.* The function evaluates all its arguments first. Then it takes the iterators among them, from the
+first to the last: the version that reads copies each, and the one that owns moves each. So `it` in
+`zip(it, f())` is copied after `f()` returns, and an iterator without a name that is only read dies after the call.
+When the version that reads is given `it^`, it borrows `it`, which stays initialized. The type of a `zip` names the
+iterators that it copied by `copy()`, and they live as long as the `zip` does.
 :::
 
 :::readable MojoGrimoire.Parse.unboundedRange MojoGrimoire.Parse.entriesMethods MojoGrimoire.Parse.TyEnv.entriesCall?
@@ -39,13 +47,13 @@ elements of a copy of `it`, where `T` is the type of the elements. An iterator t
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.pointingIterator 4788059867511596797
+MojoGrimoire.Parse.TyEnv.pointingIterator 1956914506983025271
 
-MojoGrimoire.Parse.TyEnv.iteratorOver 14166096163994466256
+MojoGrimoire.Parse.TyEnv.iteratorOver 5514918786565280043
 
 MojoGrimoire.Parse.iteratorKinds 17033352169875297647
 
-MojoGrimoire.Parse.TyEnv.iteratorValue 6440332420213312738
+MojoGrimoire.Parse.TyEnv.iteratorValue 15720467620430964441
 
 MojoGrimoire.Parse.unboundedRange 1890763754774463103
 
@@ -57,5 +65,11 @@ MojoGrimoire.Parse.walkedPlace 383376770327080640
 
 MojoGrimoire.Parse.iterCall 4599930450959354962
 
-MojoGrimoire.Parse.TyEnv.iterValue? 6766861547172207402
+MojoGrimoire.Parse.TyEnv.iterValue? 4053672552381752607
+
+MojoGrimoire.Parse.TyEnv.pointerTo 17558604895133205546
+
+MojoGrimoire.Parse.TyEnv.givenIterator 13065683101191784470
+
+MojoGrimoire.Parse.givenIterators 12312189709518771578
 ```

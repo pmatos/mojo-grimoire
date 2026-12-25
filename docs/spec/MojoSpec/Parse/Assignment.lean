@@ -20,7 +20,7 @@ A declaration, an assignment and an expression that stands alone are read by
 one rule.
 
 $$`\begin{array}{lcl}
-\mathit{assignment} & ::= & (\mathit{target}~{=} \mid \mathit{target}~\mathit{op}{=})^*~e \mid \mathsf{var}~x~(:\mathit{type})^? \mid e : \mathit{type} \\
+\mathit{assignment} & ::= & (\mathit{target}~{=} \mid \mathit{target}~\mathit{op}{=})^*~e \mid \mathit{target} \\
 \mathit{target} & ::= & \mathsf{var}~\mathit{pattern}~(:\mathit{type})^? \mid \mathsf{ref}~\mathit{pattern} \mid \mathsf{ref}~x : \mathit{type} \mid e~(:\mathit{type})^?
 \end{array}`
 
@@ -48,7 +48,7 @@ takes apart the value. A tuple has no operator such as `+=`, and a list of targe
 is a new value there, which cannot change: `immutablePlace`.
 :::
 
-:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.ChainLink.takesElements MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.fixedIndices
+:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.ChainLink.takesElements MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.keepsIndex MojoGrimoire.Parse.hoistIndices MojoGrimoire.Parse.chainIndices
 *Rule: chains.* `a = b = e` is read from the right. It stores $`e` into $`b`,
 and then the value of $`b` into $`a`, as the statements `b = e` and `a = b`
 do. So `var a = b = 3` declares $`a` alone, and a value that cannot be copied
@@ -56,57 +56,90 @@ cannot pass through a chain when $`b` is used later. `a = b += e` stores
 $`\mathsf{None}` into $`a`. A `ref` binds only a name that is itself bound by
 a `ref`.
 
+The value of an element is that element, or $`\mathsf{None}` when a setter stores it, as a
+dictionary does. The value of `_` is $`e` itself, moved and not copied, once
+it is converted to the type after `_:`. A tuple of targets has a value that nothing may use:
+`uninitializedUse`.
+
+The indices in the targets are evaluated first, those of the first target before those of the
+second, and $`e` after them all.
+
 The value of a list pattern is what it took apart, so in `a = [b, c] = e` the variable
 $`a` takes the whole sequence.
-
-An element, a tuple of targets or `_` that gives its value to the target before it is
-outside the subset, and so is a computed index in a target before the last.
 :::
 
-:::readable MojoGrimoire.Parse.lastTarget MojoGrimoire.Parse.targetRoot MojoGrimoire.Parse.assignment MojoGrimoire.Parse.ChainLink.placed
+:::readable MojoGrimoire.Parse.lastTarget MojoGrimoire.Parse.targetRoot MojoGrimoire.Parse.assignment MojoGrimoire.Parse.ChainLink.placed MojoGrimoire.Parse.firstName
 *Rule: a target with no value.* `var x: T` declares a variable that has no
-value yet. `var (a, b)` with no value gives its names no type, an `invalidType`. A type after a place, `x: T`, stores nothing: $`T` must be a type,
-and $`x` must be a variable that the program may assign to. After an element
-or a parameter it is outside the subset. An expression with neither a type nor
-an `=` is evaluated, and its value is discarded.
+value yet. A type after a place, `x: T`, stores nothing: $`T` must be a type,
+and $`x` must be a place that the program may assign to. An element there is evaluated. An
+expression with neither a type nor an `=` is evaluated, and its value is discarded.
 
 A call may stand before an `=` too, as in `u.value() = e`. The value is then
 stored where the reference that the call returns points.
 :::
 
-```pins
+:::readable MojoGrimoire.Parse.bindsSelf
+*Rule: `Self`.* No target, parameter or declaration has the name `Self`.
+:::
 
+:::readable MojoGrimoire.Parse.unboundStmts MojoGrimoire.Parse.writtenTypes MojoGrimoire.Parse.partValues
+*Rule: a pattern with no value.* `var (a, b): Tuple[X, Y]` declares $`a` with the
+type $`X` and $`b` with the type $`Y`. A type that is no tuple is a
+`typeMismatch`, and with no type the names have none, as in `var x, y`, `ref x` and
+`var x += 1`: `invalidType`. The names of a
+pattern in brackets are not declared: `var [a, b]` reads them, and `var [a]: T`
+does nothing but evaluate $`T`. After `var` or `ref`, a place such as `p.x` may
+stand with a type too, and is read. `ref a: T` with no value declares a
+name that refers to nothing yet, so that a use of it is `uninitializedUse`.
+A tuple type that has a name of its own is outside the subset there.
+:::
+
+```pins
 MojoGrimoire.Parse.Target 8255505661173795046
 
 MojoGrimoire.Parse.ChainLink 10933636610235687210
 
 MojoGrimoire.Parse.target 6526987947325604121
 
-MojoGrimoire.Parse.namesTarget 10439762189549247978
+MojoGrimoire.Parse.namesTarget 7087032562899338032
 
-MojoGrimoire.Parse.storeInto 4114322842334311737
+MojoGrimoire.Parse.storeInto 14377649132343379361
 
 MojoGrimoire.Parse.typeOnly 2393457933680640854
 
 MojoGrimoire.Parse.typedName 1636993919966820155
 
-MojoGrimoire.Parse.takesContext 10517453275856821426
+MojoGrimoire.Parse.takesContext 564433007769885507
 
-MojoGrimoire.Parse.chainStmts 2563270788178400098
+MojoGrimoire.Parse.chainStmts 13444975157640327319
 
-MojoGrimoire.Parse.linkValue 12336079504239212178
+MojoGrimoire.Parse.linkValue 3528162328418068092
 
-MojoGrimoire.Parse.fixedIndices 13720559111686836488
-
-MojoGrimoire.Parse.lastTarget 7671228800752447352
+MojoGrimoire.Parse.lastTarget 14283480385772697972
 
 MojoGrimoire.Parse.targetRoot 8525670451697985976
 
-MojoGrimoire.Parse.assignment 2880925915181361037
+MojoGrimoire.Parse.assignment 4051876418830421888
 
-MojoGrimoire.Parse.ChainLink.placed 13063216427673206569
+MojoGrimoire.Parse.ChainLink.placed 6437323435704166556
 
 MojoGrimoire.Parse.hasElement 7317675265604868091
 
+MojoGrimoire.Parse.keepsIndex 7416968663200962949
+
+MojoGrimoire.Parse.hoistIndices 6402340115655368717
+
+MojoGrimoire.Parse.chainIndices 11607950476162095708
+
+MojoGrimoire.Parse.firstName 534935182253559796
+
+MojoGrimoire.Parse.bindsSelf 18038307493695281373
+
 MojoGrimoire.Parse.ChainLink.takesElements 6355822090783989702
+
+MojoGrimoire.Parse.unboundStmts 1473386199852920374
+
+MojoGrimoire.Parse.writtenTypes 8767899652477064044
+
+MojoGrimoire.Parse.partValues 16110374557513115959
 ```

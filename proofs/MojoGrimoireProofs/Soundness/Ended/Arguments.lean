@@ -165,6 +165,9 @@ inductive Given (q : Program) (s S : Array Value) (env : Env) : Nat → List Par
       Given q s S env k (prm :: ps) (x :: ms) (.place b.ref :: as)
   | value {k : Nat} {prm : Param} {ps : List Param} {ms : List Name} {as : List Arg} {w : Value} :
       prm.conv ≠ .mutable ∧ scalarParam prm = true → Flat w → Given q s S env k ps ms as → Given q s S env k (prm :: ps) ms (.value w :: as)
+  | copied {k : Nat} {prm : Param} {ps : List Param} {ms : List Name} {as : List Arg} {w : Value} {t : Parts} :
+      Ended.param q prm = some { full := false, parts := some t } → isStruct w = true → Fits t w → Given q s S env k ps ms as →
+      Given q s S env k (prm :: ps) ms (.value w :: as)
 
 theorem Given.grown {q : Program} {k : Nat} {s S s' S' : Array Value} {ps : List Param} {ms : List Name} {as : List Arg}
     (g : Given q s S env k ps ms as) (a : Grown s s') (b : Grown S S') : Given q s' S' env k ps ms as := by
@@ -173,6 +176,7 @@ theorem Given.grown {q : Program} {k : Nat} {s S s' S' : Array Value} {ps : List
   | struct p l c _ ih => exact .struct p (l.grown a b) c ih
   | place c d e f _ ih => exact .place c d e f ih
   | value c d _ ih => exact .value c d ih
+  | copied p i f _ ih => exact .copied p i f ih
 
 theorem Args.given {q : Program} {k : Nat} {s S : Array Value} {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name}
     {qs Qs : List Pending} (a : Args q s S h env k ps ls ms qs Qs) : ∀ {as : List Arg}, Each (Yields S) qs as →

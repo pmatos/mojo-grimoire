@@ -299,6 +299,7 @@ when `self` tells so, and to those of `made`. -/
 def BodyScope.keepMethod (sc : BodyScope) (self : Bool) (made : List (Option Param)) (q : Place) (m : Name)
     (es : List Expr) : LowerM Expr := do
   let late := self && (← get).env.madeLate sc.prog (.place q)
+  let reads := self && (← get).env.receivesRef sc.prog (.method q m es)
   let q ← if self && !late then sc.keepPlace q else sc.hoistPlace q
   let es ← sc.keepValues made es late
   let env := (← get).env
@@ -309,7 +310,7 @@ def BodyScope.keepMethod (sc : BodyScope) (self : Bool) (made : List (Option Par
       pure (.var h)
     else pure q
   let e := .method q m (← sc.loadKept made (.method q m es) es)
-  pure ((← get).env.readingValue sc.prog made e)
+  pure ((← get).env.readingValue sc.prog reads made e)
 
 /-- The call of `f` with the arguments `es`, evaluated now where a
 conversion waits for them (`beforeConversions`), but for the constants. What is
@@ -320,7 +321,7 @@ def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Ex
   if !made.isEmpty then
     let es ← sc.keepValues made es
     let e := .call f (← sc.loadKept made (.call f es) es)
-    return (← get).env.readingValue sc.prog made e
+    return (← get).env.readingValue sc.prog false made e
   if !(← get).env.waits sc.prog (.call f es) then return .call f es
   let es ← sc.hoistArgs (.call f es) es
   let (f, es) := match boundName? f with

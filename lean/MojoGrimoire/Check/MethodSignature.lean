@@ -79,10 +79,15 @@ it in the method name, as it does for `concat` (#907). -/
 def extendSpanLength (m : Name) : Option Nat :=
   if m.startsWith "extend$" then (m.drop 7).toString.toNat? else none
 
+/-- The name of `resize` when it is given `unsafe_uninit_length` alone, the length up to
+which it adds elements that hold no value (#1226). -/
+def unsetResize : Name := "resize$unset"
+
 /-- The source name of a specialized List method, including `index`
 with a stop expression of type `None`. -/
 def listMethodName (m : Name) : Name :=
-  if m == "index$none" then "index" else if m.startsWith "extend$" then "extend" else m
+  if m == "index$none" then "index" else if m == unsetResize then "resize" else
+    if m.startsWith "extend$" then "extend" else m
 
 /-- A list search supplies fresh integer storage even as a receiver. -/
 def searchResult (t : Option Ty) (m : Name) : Bool :=
@@ -203,6 +208,7 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "shrink", _ => some ⟨some self, [⟨.read, "new_length", .int⟩], .noneType, none, false⟩
   | "resize", _ =>
     some ⟨some self, [⟨.read, "new_length", .int⟩, ⟨.read, "value", t⟩], .noneType, none, false⟩
+  | "resize$unset", _ => some ⟨some self, [⟨.read, "unsafe_uninit_length", .int⟩], .noneType, none, false⟩
   | "unsafe_get", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
   | "unsafe_set", _ =>
     some ⟨some self, [⟨.read, "idx", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
@@ -283,7 +289,7 @@ def copySig (t : Ty) : Signature :=
 reports that no declaration fits the call. Of the methods of a pointer, those that move lanes
 with gaps (`spreadMoves`) have one declaration each. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
-  t matches .list _ && (m == "pop" || m == "__iter__" || m == "resize" || listMethodName m == "extend") ||
+  t matches .list _ && (m == "pop" || m == "__iter__" || ["resize", "extend"].contains (listMethodName m)) ||
     t matches .list _ | .array .. | .listIter _ (.view _) && getterName m == "__getitem__" ||
     t matches .listIter _ (.view _) &&
       ["__eq__", "__ne__", "__contains__", "__eq__$list", "__ne__$list"].contains m ||

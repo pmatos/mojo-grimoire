@@ -1,4 +1,4 @@
-# Decision: writers
+# Decision: writers and hashers
 
 A [decision](semantics.md) of the semantics (#2056). The rules are in the
 recorded programs of [writers](../../tests/sweep/writers/README.md) and
@@ -65,3 +65,25 @@ method all the same. In place of the use of that field stands a call of
 nothing, and which the check of the functions that run rejects as
 `violatedConstraint` (`Core.lacking`). So nothing has to know in advance which
 of a program's structs are written.
+
+## Hashers of the program
+
+`Some[Hasher]` has an opaque type too, `SomeHasher[]`, and `__hash__` is one
+function for every hasher. The library's operation that takes a value into a
+hasher looks at the value in the place it is passed: the library's hasher
+changes its state, and one of the program runs its own method.
+
+That method is `_update_with_simd(mut self, value: SIMD[_, _])`, which is generic
+over the type of the number, and the number is known only as the program runs. So
+the compile-time pass gives each hasher a hidden method for every type of number,
+with a call of `_update_with_simd` as its body, and the pass makes the instances from
+these (`Comptime.withHasherMethods`). The numbers of a floating-point type are left out
+when no body calls `_update_with_simd` itself, since a hash gives their bits as an
+integer.
+
+The alternative, a copy of every `__hash__` for every hasher, would need the
+types of the hashers before the bodies are read, as for writers.
+
+`hash[H](x)` is a function of the program, written in Mojo and declared when a
+program calls it (`Parse.hashWithSource`). Its bounds then give the errors for a
+type that is no hasher, and its hasher dies as any variable does.

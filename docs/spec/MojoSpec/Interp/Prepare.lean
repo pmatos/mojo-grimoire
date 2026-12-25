@@ -26,7 +26,8 @@ value supplied as a place receives fresh storage.
 :::readable MojoGrimoire.Interp.inPlace MojoGrimoire.Interp.callParams MojoGrimoire.Interp.methodParams MojoGrimoire.Interp.receiverPending
 *Rule: a transfer into a `var` origin.* When the result names a `var`
 parameter and its argument is a transfer, argument preparation passes
-the existing place. Other arguments follow their ordinary conventions.
+the existing place. A value that `T(copy=x)` makes for a `read` parameter that the
+result names is held in a place of its own. Other arguments follow their ordinary conventions.
 A method takes the first input of its signature as receiver, even
 after a leading `out` result. It prepares the receiver separately by
 the same transfer rule.
@@ -97,6 +98,9 @@ variable, are left as they are.
 :::
 
 :::readable MojoGrimoire.Interp.prepareCallArg
+*Rule: a copy given to a function.* An argument `T(copy=x)` is that of $`x` for a
+parameter that is no reference and stands for one argument (`argumentOf`).
+
 *Definition: an argument built in its turn.* An argument that its callee
 takes in its turn and builds into a value of its own, a literal or a
 subscript read late passed `ref` as an index, is read as soon as it is
@@ -128,7 +132,7 @@ MojoGrimoire.Interp.methodParams 5032657929539045284
 
 MojoGrimoire.Interp.callParams 7971685435398899019
 
-MojoGrimoire.Interp.inPlace 14053584931231716120
+MojoGrimoire.Interp.inPlace 13256826487757072901
 
 MojoGrimoire.Interp.prepareArg 8427922011750252445
 
@@ -168,5 +172,5 @@ MojoGrimoire.Interp.writesBack 4413474292020949594
 
 MojoGrimoire.Interp.backsIn 10549459628679171743
 
-MojoGrimoire.Interp.prepareCallArg 10240503403693325155
+MojoGrimoire.Interp.prepareCallArg 6141018374997863562
 ```

@@ -110,8 +110,8 @@ def traitComparison (s : Name) (fd : FunDecl) : Bool :=
 
 /-- Comparable requires an implementation of strict order. A method with
 the wrong operand count has its own error at signature resolution. -/
-def checkComparable (sd : StructDecl) : Except CheckError Unit := do
-  unless sd.conformances.contains "Comparable" do return
+def checkComparable (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  if sd.trait || !namesOneOf prog ["Comparable"] (prog.structs.length + 1) sd.conformances then return
   unless sd.methods.any (fun fd => baseName fd.name == "__lt__" && traitComparison sd.name fd) do
     throw (.traitConformance sd.name "Comparable")
 

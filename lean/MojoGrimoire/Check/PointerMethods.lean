@@ -117,7 +117,6 @@ of a `StaticString` to a byte that never dies (#1820). Such a method named witho
 def elementsPointer (t : Ty) (m : Name := "unsafe_ptr") : Option Signature :=
   let sig (u : Ty) (steps : List OriginStep) : Option Signature :=
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo u pointedSelf steps, none, false⟩
-  if isTextIter t then none else
   if m != "unsafe_ptr" then
     match t with
     | .list u => (storagePointers.lookup m).bind (sig u)

@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.ArcSource
 import MojoGrimoire.Parse.AtomicSource
 import MojoGrimoire.Parse.DequeTypes
 import MojoGrimoire.Parse.DictTypes
+import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.HashTypes
 import MojoGrimoire.Parse.IteratorTypes
 import MojoGrimoire.Parse.MaybeSource
@@ -35,6 +36,10 @@ def neverDecl : StructDecl :=
   { name := neverName, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none,
     methods := [], conformances := ["Movable", "Deinitable"] }
 
+/-- Whether `s` is the name of a type of the library with brackets that hold no type. -/
+def hasNoTypes (s : Name) : Bool :=
+  [hasherName, anyHasherName, writerName, neverName, staticName, codepointName, emptyDictName].contains s || isVectorName s || isTemplateName s
+
 /-- The declaration of the type named `s`, the generic type of
 `MojoGrimoire.Core.libraryGenerics` applied to `ts`. An error names the first
 of these `held`. -/
@@ -64,6 +69,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "CounterLiteral", [.array k n] => counterLiteralDecl s k n
   | some "CountTuple", [k] => countedDecl prog s k
   | some "Hasher", [] => hasherDecl
+  | some "SomeHasher", [] => some anyHasher
   | some "Writer", [] => some anyWriter
   | some "Atomic", [t] => atomicDecl s t
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
@@ -72,7 +78,13 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "TString", _ => templateDecl s
   | some "Hasher", [t] => hashDecl prog s t
   | some "Never", [] => some neverDecl
-  | _, ts => if isIteratorTy (.struct s) then iteratorDecl prog s ts else none
+  | some "EmptyDictError", [] => fromSource [("EmptyDictError", .struct s)] [] (emptyErrorSource "EmptyDictError()")
+  | g, ts =>
+    if isIteratorTy (.struct s) then iteratorDecl prog s ts else
+    match g.filter emptyErrors.contains, ts with
+    | some g, [_] =>
+      (fromSource [("EmptyDictError", holderTy s)] [] (emptyErrorSource s!"{g}[{held}]()")).map ({ · with name := s })
+    | _, _ => none
 
 /-- Whether the types `ts` do not fit the type named `s`, which has no declaration then. -/
 def unfitDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Bool :=
@@ -83,7 +95,8 @@ its arguments. -/
 def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
-  | some "ArcPointer", [t] => [hasherName, appliedName sharedCell [Print.tyText t]]
+  | some "Optional", [t] => [appliedName "EmptyOptionalError" [Print.tyText t]]
+  | some "ArcPointer", [t] => [anyHasherName, appliedName sharedCell [Print.tyText t]]
   | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName
   | some "ThinAllocation", [t] => [layoutTy t, allocationTy t].map typeName
   | some "StringDict", [v] => dictParts .string v
@@ -95,7 +108,7 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "CounterLiteral", [.array k _] => [appliedName "Counter" [Print.tyText k]]
   | some "CountTuple", [k] => [heldCountName k]
   | some "Atomic", [_] => [hasherName]
-  | some "Hasher", [t] => hasherName :: (hashPart t).map typeName
+  | some "Hasher", [t] => hasherName :: anyHasherName :: (hashPart t).map typeName
   | _, _ => []
 
 end MojoGrimoire.Parse

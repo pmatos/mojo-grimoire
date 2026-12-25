@@ -248,8 +248,8 @@ def openedDecls (p : Program) (owner : Option Name) (fds : List FunDecl) :
 leaves parameters open. -/
 def takesOpen (p : Program) : Bool :=
   !(openedDecls p none p.funs).2.isEmpty ||
-    p.structs.any fun sd => !sd.trait && (!(openedDecls p (some sd.name) sd.methods).2.isEmpty ||
-      !(openedDecls p (some sd.name) (writtenInits sd)).2.isEmpty)
+    p.structs.any fun sd => !(openedDecls p (some sd.name) sd.methods).2.isEmpty ||
+      !sd.trait && !(openedDecls p (some sd.name) (writtenInits sd)).2.isEmpty
 
 /-- The program with the parameters that `openedDecls` finds. -/
 def withOpened (p : Program) : Program :=
@@ -260,7 +260,7 @@ def withOpened (p : Program) : Program :=
   let (funs, new) := openedDecls p none p.funs
   p.structs.foldl (init := { p with funs, structs := [], signatures := new ++ p.signatures })
     fun (q : Program) (sd : StructDecl) =>
-      let (methods, new) := if sd.trait then (sd.methods, []) else openedDecls p (some sd.name) sd.methods
+      let (methods, new) := openedDecls p (some sd.name) sd.methods
       let (inits, more) := if sd.trait then ([], []) else openedDecls p (some sd.name) (writtenInits sd)
       let made := { sd with methods }
       { q with structs := q.structs ++ [if sd.trait then made else withWrittenInits made inits]

@@ -102,17 +102,22 @@ def loopParts (byCase : Bool) (c : Expr) (body : List Stmt) : List Stmt × Expr 
 struct of the program. No program can write it. -/
 def iteratorName : Name := "$iterator"
 
-/-- Whether `e` asks the iterator of a loop (`iteratorName`) for an element. -/
+/-- Whether `e` asks the iterator of a loop (`iteratorName`) for an element, or for
+a pointer to one. -/
 def asksIterator : Expr → Bool
   | .method (.var it) _ _ => it.startsWith iteratorName
+  | .method (.deref _ e) "$pointer" [] => asksIterator e
   | _ => false
 
 /-- What a round of a loop over an iterator of the program runs first, up to where
 it asks for an element, that, and the rest of the round, when `body` is the body of
-one that ends where the iterator has nothing left. -/
-def asksFirst? : List Stmt → Option (Stmt × List Stmt × List Stmt)
-  | made :: .ifElse (.call "$try" []) [.assign h e] [.loopExit .breakLoop] :: rest =>
-    if asksIterator e then some (made, [.assign h e], rest) else none
+one that ends where the iterator has nothing left. What comes first finds the place
+that the loop assigns to. -/
+def asksFirst? : List Stmt → Option (List Stmt × List Stmt × List Stmt)
+  | .ifElse (.call "$try" []) [.assign h e] [.loopExit .breakLoop] :: rest =>
+    if asksIterator e then some ([], [.assign h e], rest) else none
+  | s@(.decl ..) :: ss | s@(.refDecl ..) :: ss =>
+    (asksFirst? ss).map fun (first, ask, rest) => (s :: first, ask, rest)
   | _ => none
 
 /-- Whether nothing runs after the statement `s` in its block. -/
@@ -142,7 +147,11 @@ def joinElse (byCase : Bool) (n : Nat) (setup : List Stmt) (c : Expr) (body e : 
   let (first, test, rest) := match head.getLast? with
     | some (.ifElse test rest _) => (head.dropLast, test, rest)
     | _ => (first, test, rest)
-  let asked := asksFirst? body
+  let asked : Option (List Stmt × List Stmt × List Stmt) := do
+    let (first, ask, rest) ← asksFirst? body
+    let parts := ownNames n (first ++ [.ifElse (.bool true) ask rest])
+    let some (.ifElse _ ask rest) := parts.getLast? | none
+    return (parts.dropLast, ask, rest)
   let rest := (asked.map (·.2.2)).getD rest
   let jumps := blockOwnJump (· != .nextCase) e
   if jumps && !blockOwnJump (· == .breakLoop) rest then setup ++ [.whileLoop c body, .ifElse (.bool true) e []] else
@@ -150,7 +159,7 @@ def joinElse (byCase : Bool) (n : Nat) (setup : List Stmt) (c : Expr) (body e : 
   let e' := if jumps then blockRecordJumps j e else e
   let e' := if e'.getLast?.any leaves then e' else e' ++ [.loopExit .breakLoop]
   let loop : Stmt := .whileLoop (.bool true) (match asked with
-    | some (made, ask, rest) => made :: .ifElse (.call "$try" []) ask e' :: rest
+    | some (first, ask, rest) => first ++ .ifElse (.call "$try" []) ask e' :: rest
     | none => first ++ [.ifElse test rest e'])
   if !jumps then setup ++ [loop] else
   let went (k : LoopExit) : Expr := .binary .eq (.place (.var j)) (jumpCode k)

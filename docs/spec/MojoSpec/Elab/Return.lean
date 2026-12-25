@@ -49,10 +49,11 @@ operands are its arguments, and a method call's include its receiver; those
 that its parameters do not take by value are read where they are, in order.
 :::
 
-:::readable MojoGrimoire.Elab.copiedVar
+:::readable MojoGrimoire.Elab.copiedAt MojoGrimoire.Elab.copiedVar
 *Definition: a variable that `return` copies.* A variable whose type is copied
 by copying its bits and is not register-passable (`bitCopied`) is copied by
-`return x`, and then dies. A variable of any other type moves out at its last
+`return x`, and then dies. So is a variable whose declared type is a type parameter (`copiedAt`).
+A variable of any other type moves out at its last
 use instead. In both cases the type must be implicitly copyable: `return x^`
 moves any variable.
 :::
@@ -60,8 +61,8 @@ moves any variable.
 :::readable MojoGrimoire.Elab.movable
 *Definition: a value that can move.* A variable, or a field of one, can move at
 its last use unless the variable is hidden, its copy is a bit copy of a struct
-that is not register-passable, or its type needs no destruction, where a copy
-and a move cannot be told apart.
+that is not register-passable, its declared type is a type parameter, or its type needs no
+destruction, where a copy and a move cannot be told apart.
 :::
 
 :::readable MojoGrimoire.Elab.elabReturn
@@ -93,8 +94,8 @@ starts.
 *Rule: a result that nobody reads.* When a cleanup always leaves another
 way, no caller reads the value of the `return` that entered it. A value that
 is made dies before the cleanup starts. A copy of a place, or of what a call
-returned by reference, is not made at all, unless the copy copies bits and
-the type is not register-passable. In
+returned by reference, is not made at all, unless a last use copies such a
+value too (`copiedAt`). A value that `T(copy=x)` makes of a value is made too. In
 
 ```
 def f() -> W:
@@ -117,15 +118,17 @@ MojoGrimoire.Elab.refOperands 4963611756762969320
 
 MojoGrimoire.Elab.elabReturn 11632533025642592955
 
-MojoGrimoire.Elab.copiedVar 13900068677846393746
+MojoGrimoire.Elab.copiedVar 2090850050764043301
 
-MojoGrimoire.Elab.copiesFrom 17910482026165641700
+MojoGrimoire.Elab.copiesFrom 5953963861725506498
 
 MojoGrimoire.Elab.resultUnread 17921839544706773126
 
-MojoGrimoire.Elab.copyUnread 17200625963209784350
+MojoGrimoire.Elab.copyUnread 1529437912094796249
 
 MojoGrimoire.Elab.dyingLast 1645208324149406385
 
-MojoGrimoire.Elab.movable 7811320009035707670
+MojoGrimoire.Elab.movable 15933916731372130297
+
+MojoGrimoire.Elab.copiedAt 13576005313707326241
 ```

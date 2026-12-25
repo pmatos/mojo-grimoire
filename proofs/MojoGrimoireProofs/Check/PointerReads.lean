@@ -21,10 +21,21 @@ theorem boundFit_plain {prog : Program} {f : Name} (none : refOrigins prog f = [
     boundFit prog f params fit = fit := by
   simp [boundFit, none]
 
+/-- The name that the program keeps the origins of the callee `f` under: that of a method leaves out
+the origins that the call names. -/
+def originKey (f : Name) : Name :=
+  match calleeMethod f with
+  | some (s, m, false) => heldStruct s ++ "." ++ m
+  | _ => f
+
 /-- Such a callee asks nothing of the places that a call passes. -/
-theorem sharedLocs_plain {prog : Program} {f : Name} (none : refOrigins prog f = []) (sig : Signature)
+theorem sharedLocs_plain {prog : Program} {f : Name} (none : refOrigins prog (originKey f) = []) (sig : Signature)
     (self : Option Place) (args : List Expr) : sharedLocs prog f sig self args = pure [] := by
-  simp [sharedLocs, none]
+  exact ite_eq_left (List.isEmpty_iff.mpr none)
+
+/-- The callee of an ordinary call is no method, so its origins are kept under its own name. -/
+theorem originKey_other {f : Name} (h : calleeMethod f = none) : originKey f = f := by
+  simp only [originKey, h]
 
 /-- A type that holds no pointer leaves no origin out. -/
 theorem leavesOrigin_plain {t : Ty} (h : holdsPointer t = false) : leavesOrigin t = false := by
@@ -210,8 +221,8 @@ namespace MojoGrimoire.Check.CallInput
 
 open MojoGrimoire.Core
 
-private theorem flow_readonly (err : CheckError) : ReadOnly (flowThrow err) := by
-  unfold flowThrow flowThrowAt flowCheckAt
+private theorem flow_readonly (k : Stage) (err : CheckError) : ReadOnly (flowThrowAt k err) := by
+  unfold flowThrowAt flowCheckAt
   refine Preserves.get.bind fun s => ?_
   split <;> first | exact Preserves.pure _ | exact Preserves.throw _
 
@@ -231,30 +242,42 @@ nothing. -/
 theorem requireFresh_readonly (v : VarState) (p : Place) : ReadOnly (requireFresh v p) := by
   unfold requireFresh
   refine Preserves.get.bind fun s => ?_
-  split <;> first | exact flow_readonly _ | exact Preserves.pure _
+  split <;> first | exact flow_readonly _ _ | exact Preserves.pure _
+
+/-- Rejecting an origin that names nothing in scope changes nothing. -/
+theorem rejectOriginNames_readonly (prog : Program) (t : Ty) : ReadOnly (rejectOriginNames prog t) := by
+  unfold rejectOriginNames
+  refine Preserves.get.bind fun s => ?_
+  dsimp only
+  refine (forIn_readonly _ _ fun q _ => ?_).bind fun _ => ?_
+  all_goals repeat' (first
+    | exact Preserves.pure _
+    | exact Preserves.throw _
+    | exact (Preserves.throw _).bind fun _ => Preserves.pure _
+    | split)
 
 /-- Checking the targets of the pointers of a type changes nothing. -/
 theorem requireTargets_readonly (t : Ty) (reaches : Bool) : ReadOnly (requireTargets t reaches) := by
   unfold requireTargets
   refine (forIn_readonly _ _ fun q _ => ?_).bind fun _ => Preserves.pure _
-  have rest : ReadOnly (do
+  have rest (reaches : Bool) : ReadOnly (do
       if let some w := (← get).vars.find? (·.name == q.root) then
         let path := (splitPlace q.place).2
         unless initialized w.uninit path && !(w.moved ++ w.pieces).any (path.isPrefixOf ·) do
-          flowThrow (if reaches || q.steps.contains .element || givenAway w.ty then .uninitializedUse q.place
-            else .partiallyDestroyed q.root)
+          if reaches || q.steps.contains .element || givenAway w.ty then flowThrow (.uninitializedUse q.place)
+          else flowThrowAt .ends (.partiallyDestroyed q.root)
       pure (ForInStep.yield PUnit.unit) : CheckM (ForInStep PUnit)) := by
     refine Preserves.get.bind fun s => ?_
     split
     · dsimp only
       split
       · exact Preserves.pure _
-      · exact (flow_readonly _).bind fun _ => Preserves.pure _
+      · split <;> exact (flow_readonly _ _).bind fun _ => Preserves.pure _
     · exact Preserves.pure _
   dsimp only
   split
-  · exact (flow_readonly _).bind fun _ => rest
-  · exact rest
+  · exact (flow_readonly _ _).bind fun _ => rest _
+  · exact rest _
 
 /-- Checking the pointers of a variable changes nothing. -/
 theorem requirePointers_readonly (v : VarState) (p : Place) (reaches : Bool) :

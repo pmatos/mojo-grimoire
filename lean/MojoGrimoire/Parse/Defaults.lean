@@ -142,7 +142,7 @@ def TyEnv.identity (prog : Program) (env : TyEnv) (f : Name)
     let m := if f == isCall then "__is__" else "__isnot__"
     match declaredMethod prog a.2 m with
     | some (s, _) => some (env.operandCall prog s m a b)
-    | none => some (MojoGrimoire.Parse.identity prog (f == isNotCall) a b)
+    | none => some (MojoGrimoire.Parse.identity prog (f == isNotCall) (unsettledElement a) (unsettledElement b))
   | _ => none
 
 end MojoGrimoire.Parse

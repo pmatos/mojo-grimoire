@@ -69,8 +69,9 @@ lifetimes.
      expression, and one cannot be assigned to the other (`ty_two_defs`,
      `val_list_two`, `val_ternary`, `vt_assign_other_def`), but copies of
      one do (`ty_same_def`, `val_list`, `vt_assign_same_def`). Two plain
-     functions of one type fit a conditional expression, and not a list
-     (`th_ternary`, `th_list`). A generic function with one type parameter
+     functions of one type fit a conditional expression, and also a list if
+     their parameters have the same names and defaults (`th_ternary`, `th_list`;
+     [variadics](../variadics/README.md), rule 16). A generic function with one type parameter
      for two closures needs the same `def` (`ge_same_bound`).
    - `def(A) -> R` without `thin` is a **trait**: it stands as a bound,
      `[F: def(A) -> R]`, with others, `& Copyable`, and not as the type of
@@ -107,7 +108,8 @@ lifetimes.
       `pa_p19`).
     - The types of its parameters may be left out only where a function
       type or a bound is expected (`th_arg_lambda`, `ann_lambda_infer`,
-      `lam_infer_*`, `lam_untyped`, `de_a10`). The result's type is that of
+      `lam_infer_*`, `lam_untyped`, `de_a10`). The type of a variable or a
+      constant gives them only when it is `thin` (`lt_*`). The result's type is that of
       the body (`lam_infer_result`, `lam_type_mismatch`).
     - One that captures nothing can be a constant, `comptime add = lambda (x: Int)
       -> Int: x + 1`, which code of compile time may call too. One that captures a
@@ -132,7 +134,7 @@ The classes are in
 [conformance-classes-closures.md](../../../docs/decisions/conformance-classes-closures.md).
 Three of these messages have no class: that of `read x`, that of a `lambda` with
 the wrong number of parameters, and that of a `struct` in a function, which is
-outside the model. `var x^` of a
+outside the model (`de_struct_inside`). `var x^` of a
 type that cannot move is `arityMismatch`, because the compiler reports the move
 initializer's missing argument (`mk_nomove`).
 
@@ -150,15 +152,15 @@ initializer's missing argument (`mk_nomove`).
 | `var x^` through a reference | cannot consume indirect references to values | `sc_ref_elem_move` |
 | `imm x^` or `mut x^` | '^' requires 'var' convention; write 'var x^' to move a capture | `cl_imm_caret` |
 | `read x` | 'read' was removed; use 'imm' | `de_a17` |
+| an entry followed by something else, such as `deinit x`, `x: Int` or `x = 3` | expected ',' or '}' in capture list | `cl_deinit`, `cl_typed`, `cx_*` |
 | a function that calls itself | recursive references to nested functions are not supported; define 'f' at file scope | `de_recursive` |
 | a `lambda` whose parameter types are not known | lambda is not fully typed, add missing type annotations on arguments and parameters | `lam_untyped` |
 | a `lambda` with a list where a `thin` type is expected | cannot implicitly convert lambda with captures to a thin function | `lam_imm_nothing` |
 | a `lambda` with the wrong number of parameters | value passed to 'f' cannot be converted from lambda | `lam_infer_few` |
-| a `struct` in a function | struct inside a function not supported here | `de_struct_inside` |
 
 ## Forms the parser rejects
 
-A syntax error has no class, so these are not recorded.
+A syntax error has no class, so these are not recorded here.
 
 | Form | The compiler's message |
 | --- | --- |
@@ -166,9 +168,10 @@ A syntax error has no class, so these are not recorded.
 | `def f() {imm} raises:` | expected ':' in function definition |
 | `def h() {imm}:` at the top level, or on a method | expected ':' in function definition |
 | `def f() {^x}:` | expected a capture convention (like 'mut' or 'var') |
+| a `struct` in a function | struct inside a function not supported here |
 | `def ap(f: some def()):` | expected ')' in argument list |
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 539 probes here, the
-model agrees with 527. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 563 probes here, the
+model agrees with 557. The others are in this folder's `behind.json`.

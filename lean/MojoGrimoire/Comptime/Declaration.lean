@@ -28,7 +28,8 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
       let name := owner.elim c.name (· ++ "." ++ c.name)
       let sc : Scope := { names, within := declScope name, static := true }
       let turn := owner.elim .file (Turn.member · c.before)
-      if c.sig.params.isEmpty then
+      if let some e := c.value then caught (checkUnpacked r sc c.name e) addError
+      if c.sig == {} then
         for x in c.name.splitOn ", " do
           if let some m ← constantOf owner (owner.elim "" (· ++ ".")) names x then
             let f ← checkerOf r sc m

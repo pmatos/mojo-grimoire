@@ -10,13 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.tableField
+:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.visitedPair MojoGrimoire.Core.tableField
 *Definition: a type of dictionaries.* `Dict[K, V]`, `StringDict[V]` and `Set[T]` are types like that of a
 struct, named by their text as a type of tuples is. A dictionary holds two
 lists that no program can name: its pairs, in the order of the slots of its
 hash table, and the table. A reference that a method of the dictionary
 returns points into one of the pairs. A set holds its elements in the same way. A loop reaches the pairs
-through a hidden reference.
+through a hidden reference. The pair whose key or value it visits has a hidden name too, so that a pointer to the loop's
+variable has an origin.
 :::
 
 :::readable MojoGrimoire.Core.dictCall MojoGrimoire.Core.setCall MojoGrimoire.Core.bracesCall MojoGrimoire.Core.setTypeCall MojoGrimoire.Core.literalMethod
@@ -112,4 +113,6 @@ MojoGrimoire.Core.copyingDeques 11168248475860437673
 MojoGrimoire.Core.isKeywordDictTy 12286752257173035893
 
 MojoGrimoire.Core.visitedName 11487957272078487844
+
+MojoGrimoire.Core.visitedPair 17369478398841312105
 ```

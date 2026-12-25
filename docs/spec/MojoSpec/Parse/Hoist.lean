@@ -96,7 +96,7 @@ MojoGrimoire.Parse.BodyScope.keepValue 10107270070184564543
 
 MojoGrimoire.Parse.BodyScope.loadKept 10170081699583521170
 
-MojoGrimoire.Parse.BodyScope.keepMethod 7412143888526575517
+MojoGrimoire.Parse.BodyScope.keepMethod 12724316252239018290
 
 MojoGrimoire.Parse.BodyScope.hoist 10325939736334172540
 
@@ -108,7 +108,7 @@ MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 2668122307177412244
 
-MojoGrimoire.Parse.BodyScope.lowerCall 7957553996331979663
+MojoGrimoire.Parse.BodyScope.lowerCall 8461387955412024092
 
 MojoGrimoire.Parse.BodyScope.lowerOperands 17272846114302600513
 

@@ -16,6 +16,7 @@ construct outside the subset, gives `none`. -/
 private def outcome (before body : List String) : Option Outcome :=
   match parseSubset ("\n".intercalate (before ++ ["def main():"] ++ body.map ("    " ++ ·)) ++ "\n") with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 private def prints (body out : List String) (before : List String := []) : Bool :=
@@ -132,6 +133,16 @@ private def loud : List String :=
      "    def at(self, i: Int) -> ref[MutUntrackedOrigin] Int:",
      "        return self.p[unsafe_offset=i]"])
 
+-- An offset has any integer type, and braces call the type that is expected.
+#guard prints ["var xs: List[Int] = [1, 2, 3]", "var p = xs.unsafe_ptr()", "var k = UInt64(1)",
+   "p.unsafe_offset(k)[] = 7", "print((p + k)[], p.unsafe_offset(UInt8(2))[], (p + 1).unsafe_offset(Int8(-1))[])",
+   "var q: Pointer[Int, MutUntrackedOrigin] = {unsafe_from_address = Int(p + k)}", "q[] += 1", "print(xs)"]
+  ["7 3 1", "[1, 8, 3]"]
+#guard outcome [] ["var xs: List[Int] = [1]", "print((xs.unsafe_ptr() + 0.5)[])"] matches
+  some (.rejected ⟨_, .violatedConstraint ..⟩)
+#guard outcome [] ["var p: Pointer[Int, MutUntrackedOrigin] = {address = 4096}"] matches
+  some (.rejected ⟨_, .noMatchingInit ..⟩)
+
 -- The run stops where there is no value of the program at an address (ADR-2026-12-23-0624).
 -- The list was destroyed.
 #guard stops ["var xs: List[Int] = [1]", "var a = Int(xs.unsafe_ptr())", "_ = xs^",
@@ -160,6 +171,8 @@ private def printsBack (body : List String) (before : List String := []) : Bool 
 #guard printsBack ["var x = 1", "var p = MutPointer[Int, MutUntrackedOrigin].unsafe_dangling()",
   "p = Pointer(to=x).unsafe_origin_cast[MutUntrackedOrigin]()", "print(Int(p.unsafe_bitcast[UInt8]()))",
   "print(p.unsafe_mut_cast[False]().__getitem__())"]
+#guard printsBack ["var p: MutPointer[Int, MutUntrackedOrigin] = {unsafe_from_address=4096}",
+  "var xs: List[Int] = {length=3, fill=2}"]
 #guard printsBack ["print(size_of[List[Int]](), align_of[Bool]() * 2)"] ["from std.sys import size_of, align_of"]
 
 end MojoGrimoireTest.Interp.Addresses

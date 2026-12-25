@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Packs
 import MojoGrimoire.Parse.DefaultValues
+import MojoGrimoire.Parse.OpenConversions
 
 /-!
 The initializers of a struct in the program that runs, beside the plain ones
@@ -86,6 +87,30 @@ def withPlainInits (p : Program) (sd : StructDecl) : StructDecl × List Nat :=
       init := (plain.getLast?.bind (all[·]?)).map (·.1)
       replacedInits := (sd.replacedInits.foldl step ([], 0)).1, implicitInits }, plain)
 
+/-- What inference is told of the `@implicit` initializers with parameters in brackets
+of the struct `sd` of the program `p`: the traits of the types that each converts, where these
+are all that it asks for. -/
+def openInits (p : Program) (sd : StructDecl) : List (Name × Expr) :=
+  (initSignatures p sd).zipIdx.filterMap fun ((fd, sig), i) =>
+    if sig == {} || !sd.implicitInits.contains i then none else
+    let named (k : Name) := preludeTraits.contains k || (findStruct p k).any (·.trait)
+    let t := (fd.params[1]?).elim Ty.unknown (·.ty)
+    let bounds := match sig.params with
+      | [q] => if t == .struct q.name && sig.claims.isEmpty && q.kind == .either && !q.bounds.isEmpty && q.bounds.all named
+          then some q.bounds else none
+      | _ => none
+    some (openInitEntry bounds t)
+
+/-- Tells inference of the `@implicit` initializers with parameters in brackets that
+the struct `x` of the program has from the struct `sd` of the source (`openInits`). -/
+def tellOpenInits (x : Name) (sd : StructDecl) : M Unit := do
+  let entries := openInits (← get).source sd
+  unless entries.isEmpty do
+    modify fun st => { st with out := { st.out with
+      defaults := st.out.defaults ++ [(openInitsKey x, entries)]
+      structs := st.out.structs.map fun of =>
+        if of.name == x then { of with implicitInits := of.implicitInits ++ [openInitPlace] } else of } }
+
 /-- The name `key` of a declaration in `Program.defaults`, in the program `p`:
 the last plain initializer of a struct counts the added ones before it
 (`addInit`). -/
@@ -119,7 +144,7 @@ def addInit (x : Name) (fd : FunDecl) : M Slot := do
   let i := out.structs.findIdx (·.name == x)
   let some sd := out.structs[i]? | outside "a struct that is not there"
   let before := sd.earlierInits.length
-  let sd := { sd with implicitInits := sd.implicitInits.map fun k => if k ≥ before then k + 1 else k }
+  let sd := { sd with implicitInits := sd.implicitInits.map fun k => if k ≥ before && k != openInitPlace then k + 1 else k }
   if sd.init.isNone then
     setStruct i { sd with init := some fd }
     return .init i
