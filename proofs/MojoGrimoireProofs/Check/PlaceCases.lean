@@ -370,9 +370,9 @@ theorem indicesOf_index (prog : Program) (typed : Bool) (p : Place) (i : Expr) :
 indices are checked, and its value must be transferable. -/
 theorem indicesOf_transferred (prog : Program) (typed : Bool) (p : Place) :
     indicesOf prog typed (.transferred p) = (do
-      requireOwnOrigin prog p
+      requireOwnOrigin prog p (typePlace prog p)
       indicesOf prog typed p
-      let _ ← requireTransferable prog p) := by
+      unless ← fieldOfValue prog p do discard (requireTransferable prog p)) := by
   simp only [indicesOf]
 
 /-- A variable in scope lacks no member that the check of a type's name rejects. -/

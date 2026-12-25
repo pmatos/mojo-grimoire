@@ -95,7 +95,6 @@ theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
         let _ ← readPlace prog p
         set s
         return
-      if path.isEmpty then checkAbandoned prog v
       checkPartEnd prog v path
       let uninit := initPart prog v.uninit v.ty path
       let outside (us : List Path) := us.filter (!path.isPrefixOf ·)

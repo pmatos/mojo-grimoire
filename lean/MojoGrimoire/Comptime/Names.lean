@@ -53,11 +53,16 @@ def constMeanings (keys : Name) (names : List (Name × Meaning)) (within : FunDe
 in, where nothing else is. -/
 def declScope (owner : Name) : FunDecl := ⟨owner, [], .noneType, [], none, false⟩
 
+/-- Whether `names`, which declares one constant or several (`a, b`), declares
+`x`. -/
+def declaresName (names x : Name) : Bool :=
+  names == x || names.contains ',' && (names.splitOn ", ").contains x
+
 /-- What the constant `x` of the declaration `owner`, or of the file, is,
 where `names` are in scope and `keys` tells its instance. -/
 def constantOf (owner : Option Name) (keys : Name) (names : List (Name × Meaning)) (x : Name) :
     M (Option Meaning) := do
-  let cs := (← get).source.constants.filter fun c => c.owner == owner && (c.name.splitOn ", ").contains x
+  let cs := (← get).source.constants.filter fun c => c.owner == owner && declaresName c.name x
   match cs.head? with
   | none => pure none
   | some c =>
@@ -208,7 +213,7 @@ def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
 named `k`. -/
 def isMemberName (k : Name) : M Bool := do
   let p := (← get).source
-  pure <| p.constants.any (fun c => c.owner.isSome && (c.name.splitOn ", ").contains k) ||
+  pure <| p.constants.any (fun c => c.owner.isSome && declaresName c.name k) ||
     p.signatures.any fun (s, sig) => p.structs.any (·.name == s) && sig.params.any (·.name == k)
 
 /-- The first name in the type `t` that nothing declares. -/

@@ -93,9 +93,9 @@ class Service(Explorer):
         self.model = model
         self.jobs = jobs
         self.limits = LIMITS
-        # A run starts the compiler and the model at once; the gate holds
-        # the second until the first ends.
-        explorer_proc.configure(jobs, 2 * jobs + 2)
+        # Cloud Run sends one request at a time, but does not stop one that
+        # it gave up on, so one more may wait for that to end.
+        explorer_proc.configure(jobs, jobs)
         self.patterns = load_patterns()
         self.suite = Suite()
         self.version = compiler_version(mojo)

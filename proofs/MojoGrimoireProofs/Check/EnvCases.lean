@@ -1,6 +1,7 @@
 import MojoGrimoireProofs.Check.OrdinaryCallee
 import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Check.Cycles
+import MojoGrimoire.Check.Decorators
 
 /-!
 What the checker's tables of a program say, one case at a time: whether a
@@ -129,7 +130,8 @@ name of the mark that a body puts in front of its variables. The program is
 one file and declares no generic function, no copy initializer and no move
 initializer. A field of a struct type holds a struct of the program, and no
 struct has a name that names origins, origin parameters or a field that holds a
-pointer. -/
+pointer. No function or initializer is `@unavailable`: the checker skips the body
+of one. -/
 structure PlainStructs (prog : Program) : Prop where
   untupled : ∀ sd ∈ prog.structs, isTupleName sd.name = false
   single : ∀ sd ∈ prog.structs, ∀ k, sd.variant k = none
@@ -142,6 +144,8 @@ structure PlainStructs (prog : Program) : Prop where
   named : ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false
   unheld : ∀ sd ∈ prog.structs, refOrigins prog sd.name = []
   bare : ∀ sd ∈ prog.structs, ∀ d ∈ sd.fields, holdsPointer d.2 = false
+  available : ∀ fd ∈ prog.funs, isUnavailable prog fd.name = false
+  availableInit : ∀ sd ∈ prog.structs, ∀ fd, sd.init = some fd → isUnavailable prog (methodCallee sd.name fd.name) = false
 
 /-- No parameter of the program has an origin of its own, `ref [o] x: T`. -/
 def PlainOrigins (prog : Program) : Prop :=
@@ -219,8 +223,12 @@ theorem plainStructs_of {prog : Program}
     (known : ∀ sd ∈ prog.structs, ∀ f s, (f, .struct s) ∈ sd.fields → ∃ nested, Declares prog s nested)
     (names : ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false)
     (unheld : ∀ sd ∈ prog.structs, refOrigins prog sd.name = [])
-    (bare : ∀ sd ∈ prog.structs, ∀ d ∈ sd.fields, holdsPointer d.2 = false) : PlainStructs prog := by
-  refine ⟨fun sd mem => (h sd mem).1, fun sd mem k => ?_, funs, inits, oneFile, concrete, fun sd mem => ?_, known, names, unheld, bare⟩
+    (bare : ∀ sd ∈ prog.structs, ∀ d ∈ sd.fields, holdsPointer d.2 = false)
+    (available : ∀ fd ∈ prog.funs, isUnavailable prog fd.name = false)
+    (availableInit : ∀ sd ∈ prog.structs, ∀ fd, sd.init = some fd →
+      isUnavailable prog (methodCallee sd.name fd.name) = false) : PlainStructs prog := by
+  refine ⟨fun sd mem => (h sd mem).1, fun sd mem k => ?_, funs, inits, oneFile, concrete, fun sd mem => ?_, known, names, unheld, bare,
+    available, availableInit⟩
   case refine_2 =>
     have named := List.all_eq_true.mp (h sd mem).2.1
     constructor <;> refine List.find?_eq_none.mpr fun fd fm same => ?_ <;>

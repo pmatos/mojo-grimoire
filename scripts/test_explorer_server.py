@@ -200,9 +200,13 @@ class OverHttp(unittest.TestCase):
     def test_busy_beyond_the_queue(self):
         explorer_proc.configure(1, 0)
         try:
-            with explorer_proc.GATE:
-                status, _, body = self.call("/api/run", {"source": "x"})
-            self.assertEqual(status, 503, body)
+            with explorer_proc.GATE.request():
+                for path in ("/api/run", "/api/sweep"):
+                    status, _, body = self.call(path, {"source": "x"})
+                    self.assertEqual(status, 503, body)
+            # The gate has room for one request, and a sweep is one.
+            status, _, body = self.call("/api/sweep", {"source": "x"})
+            self.assertEqual(status, 200, body)
         finally:
             explorer_proc.configure(2, 4)
 

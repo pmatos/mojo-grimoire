@@ -20,8 +20,8 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- Without a move initializer, moving a value is the value itself. -/
-theorem moved_plain {prog : Program} (structs : PlainStructs prog) (fuel : Nat) (ev : Evaluators) (v : Value) :
-    moved prog fuel ev v = pure v := by
+theorem moved_plain {prog : Program} (structs : PlainStructs prog) (fuel : Nat) (ev : Evaluators) (t : Option Ty) (v : Value) :
+    moved prog fuel ev t v = pure v := by
   have none : ownsInits prog false = false := by
     simp only [ownsInits, declaresInit, Bool.false_eq_true, ite_false, List.any_eq_false]
     intro sd mem
@@ -31,10 +31,10 @@ theorem moved_plain {prog : Program} (structs : PlainStructs prog) (fuel : Nat) 
 /-- Without a move initializer, moving the fields of a value into place is
 the value itself. -/
 theorem fieldsMoved_plain {prog : Program} (structs : PlainStructs prog) (fuel : Nat) (ev : Evaluators)
-    (v : Value) : fieldsMoved prog fuel ev v = pure v := by
+    (sd : StructDecl) (v : Value) : fieldsMoved prog fuel ev sd v = pure v := by
   cases v with
   | struct s fs =>
-    have same : (fs.mapM fun (p : Name × Value) => (do pure (p.1, ← moved prog fuel ev p.2) : EvalM (Name × Value))) =
+    have same : (fs.mapM fun (p : Name × Value) => (do pure (p.1, ← moved prog fuel ev (sd.fields.lookup p.1) p.2) : EvalM (Name × Value))) =
         pure fs := by
       simp [moved_plain structs]
     unfold fieldsMoved
@@ -44,15 +44,15 @@ theorem fieldsMoved_plain {prog : Program} (structs : PlainStructs prog) (fuel :
 /-- Evaluating the expressions `args` as operands, left to right, each
 from the store the one before it leaves, gives for each an operand of
 which `Q` holds at its type in `tys`, in the store the last one leaves. -/
-theorem operandsRun {fields : List Ref} {prog : Program} {n : Nat} {env : Env} {F : Array Value → Prop}
+theorem operandsRun {fields : List Ref} {operand : Expr → EvalM Operand} {env : Env} {F : Array Value → Prop}
     {Q : Ty → Operand → Array Value → Prop}
     (keepF : ∀ s s', F s → OverwritesAt fields env s s' → F s')
     (keepQ : ∀ t o s s', Q t o s → OverwritesAt fields env s s' → Q t o s') :
     ∀ (args : List Expr) (tys : List Ty) (made : List Operand) (m : Machine), args.length = tys.length →
       (∀ a t, (a, t) ∈ args.zip tys → ∀ m' : Machine, F m'.store →
-        Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s)) →
+        Executes (operand a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s)) →
       F m.store →
-      Executes (operandsReleasing.go (evalOperand prog n env) args made) m
+      Executes (operandsReleasing.go operand args made) m
         (fun os s => ∃ new, os = made.reverse ++ new ∧ new.length = tys.length ∧
           (∀ p ∈ new.zip tys, Q p.2 p.1 s) ∧ OverwritesAt fields env m.store s)
   | [], [], _, m, _, _, _ => Executes.pure ⟨[], by simp, rfl, by simp, OverwritesAt.refl _ _⟩
@@ -107,10 +107,16 @@ theorem wholeFields_zip_narrow {prog : Program} :
       fun p mem => each p (.tail _ mem))
 
 /-- An operand is read in one of the three rounds. -/
-theorem fieldRank_range (prog : Program) (trivial : Thunk (List Name)) (o : Operand) (t : Ty) :
-    1 ≤ fieldRank prog trivial o t ∧ fieldRank prog trivial o t ≤ 3 := by
+theorem fieldRank_range (prog : Program) (trivial : Thunk (List Name)) (s : Name) (o : Operand) (t : Ty) :
+    1 ≤ fieldRank prog trivial s o t ∧ fieldRank prog trivial s o t ≤ 3 := by
+  have copy : 1 ≤ o.copyRank ∧ o.copyRank ≤ 3 := by cases o <;> simp [Operand.copyRank, Operand.rank]
+  have read : 1 ≤ o.rank ∧ o.rank ≤ 3 := by cases o <;> simp [Operand.rank]
   unfold fieldRank
-  split <;> cases o <;> simp [Operand.copyRank, Operand.rank]
+  generalize (isTupleName s && _) = first
+  cases first
+  · simp only [Bool.false_eq_true, ite_false]
+    split <;> assumption
+  · simp
 
 /-- A read-only computation may look at the machine first. -/
 theorem ReadOnly.look {α : Type} {m : Machine} {a : α} {next : Machine → EvalM α}
@@ -137,29 +143,29 @@ theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : 
     Gives (do
       let trivial := (← get).trivial
       let ranked := os.zipWith (fun o (_, t) =>
-        (o, fieldRank prog trivial o t, Check.copiedField prog trivial t)) sd.fields
+        (o, fieldRank prog trivial sd.name o t, Check.copiedField prog trivial t, t)) sd.fields
       let vs ← loadOrRelease (·.2.1) (loadOperand prog n env ·.1) (fun _ => destroy)
         (fun x => (searchTemps x.1).reverse.forM destroy) ranked []
         (stage := fun x => do
-          if x.2.2 = true then pure none else pure ((← stageWith call x.1).map (·, 2, false)))
+          if x.2.2.1 = true then pure none else pure ((← stageWith call x.1).map (·, 2, false, x.2.2.2)))
       pure (Value.struct sd.name (inTurn [] (sd.fields.zip vs) |>.map fun ((x, _), v) => (x, v.narrow)))) m
       (fun v => WholeValue prog (.struct S) v) := by
   let trivial := m.trivial
-  let mark : Operand × Ty → Operand × Nat × Bool := fun p =>
-    (p.1, fieldRank prog trivial p.1 p.2, Check.copiedField prog trivial p.2)
+  let mark : Operand × Ty → Operand × Nat × Bool × Ty := fun p =>
+    (p.1, fieldRank prog trivial sd.name p.1 p.2, Check.copiedField prog trivial p.2, p.2)
   have ranked : (os.zipWith (fun o (d : Name × Ty) =>
-      (o, fieldRank prog trivial o d.2, Check.copiedField prog trivial d.2)) sd.fields) =
+      (o, fieldRank prog trivial sd.name o d.2, Check.copiedField prog trivial d.2, d.2)) sd.fields) =
       (os.zip (sd.fields.map (·.2))).map mark := by
     simp only [List.zip, List.map_zipWith, mark, List.zipWith_map_right]
   have entry : ∀ x ∈ (os.zip (sd.fields.map (·.2))).map mark,
       ∃ t, FieldReads prog n env t x.1 m ∧ 1 ≤ x.2.1 ∧ x.2.1 ≤ 3 := by
     intro x mem
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp mem
-    exact ⟨p.2, values p hp, fieldRank_range _ _ _ _⟩
-  have loads := loadOrRelease_read (fun x : Operand × Nat × Bool => x.2.1) (fun x => loadOperand prog n env x.1)
+    exact ⟨p.2, values p hp, fieldRank_range _ _ _ _ _⟩
+  have loads := loadOrRelease_read (fun x : Operand × Nat × Bool × Ty => x.2.1) (fun x => loadOperand prog n env x.1)
     (fun x => operandValue m.store x.1) (fun _ => destroy) (fun x => (searchTemps x.1).reverse.forM destroy)
     ((os.zip (sd.fields.map (·.2))).map mark) m
-    (fun x => do if x.2.2 = true then pure none else pure ((← stageWith call x.1).map (·, 2, false)))
+    (fun x => do if x.2.2.1 = true then pure none else pure ((← stageWith call x.1).map (·, 2, false, x.2.2.2)))
     (fun x mem => (entry x mem).choose_spec.1.2.1) (fun x mem => (entry x mem).choose_spec.2)
     (fun x mem => by
       have := (entry x mem).choose_spec.1.2.2 call
@@ -170,7 +176,7 @@ theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : 
     fun x => operandValue m.store x.1)).map fun x => (x.1.fst, x.snd.narrow)), ?_, ReadOnly.look fun depth => ?_⟩
   rotate_left
   · change ReadOnly (loadOrRelease _ _ _ _ (os.zipWith (fun o (d : Name × Ty) =>
-      (o, fieldRank prog trivial o d.2, Check.copiedField prog trivial d.2)) sd.fields) _ _ >>= _) _ _
+      (o, fieldRank prog trivial sd.name o d.2, Check.copiedField prog trivial d.2, d.2)) sd.fields) _ _ >>= _) _ _
     rw [ranked]
     exact loads.bind (ReadOnly.pure _ _)
   · rw [found.name]
@@ -181,17 +187,17 @@ theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : 
 
 /-- The arguments of a fieldwise construction, evaluated and then read, give
 a whole value of the struct. -/
-theorem fieldwiseRun {fields : List Ref} {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
+theorem fieldwiseRun {fields : List Ref} {prog : Program} {operand : Expr → EvalM Operand} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
     {args : List Expr} {m : Machine} {F : Array Value → Prop} {Q : Ty → Operand → Array Value → Prop}
     (destroy : Value → EvalM Unit) (call : GetterCall) (found : Check.Declares prog S sd)
     (len : args.length = sd.fields.length)
     (keepF : ∀ s s', F s → OverwritesAt fields env s s' → F s')
     (keepQ : ∀ t o s s', Q t o s → OverwritesAt fields env s s' → Q t o s')
     (each : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) → ∀ m' : Machine, F m'.store →
-      Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s))
+      Executes (operand a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s))
     (load : ∀ t o (m' : Machine), Q t o m'.store → FieldReads prog n env t o m')
     (frame : F m.store) :
-    Executes (fieldwiseValue prog sd (evalOperand prog n env) (loadOperand prog n env) destroy args call []) m
+    Executes (fieldwiseValue prog sd operand (fun _ => loadOperand prog n env) destroy args call []) m
       (fun v s => WholeValue prog (.struct S) v ∧ OverwritesAt fields env m.store s) := by
   unfold fieldwiseValue operandsReleasing
   refine (operandsRun keepF keepQ args (sd.fields.map (·.2)) [] m (by simpa using len) each frame).bind
@@ -214,17 +220,28 @@ theorem evalConstruct {fields : List Ref} {prog : Program} {n : Nat} {env : Env}
     (each : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) → ∀ m' : Machine, F m'.store →
       Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s))
     (load : ∀ t o (m' : Machine), Q t o m'.store → FieldReads prog n env t o m')
-    (frame : F m.store) :
+    (single : ∀ t o (s : Array Value), Q t o s → o.held = o) (frame : F m.store) :
     Executes (evalCall prog (n + 1) env (.call S args) [] [] [] false) m
       (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ OverwritesAt fields env m.store s) := by
   have turns : calleeTurns S = ([], S) := by simp [calleeTurns, ordinary.turns]
   have temps : callTemps (.call S args) [] = ⟨[], []⟩ := rfl
   have lateNone (backs : Bool) : lateDrops backs [] = ([], []) := by cases backs <;> rfl
+  have untupled : isTupleName sd.name = false := by
+    obtain ⟨decl, mem, same⟩ := findStruct_some found.found
+    rw [same]; exact structs.untupled decl mem
+  have each' : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) → ∀ m' : Machine, F m'.store →
+      Executes (if isOptionalName sd.name = true then Operand.held <$> evalOperand prog n env a else evalOperand prog n env a) m'
+        (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s) := by
+    intro a t mem m' f
+    split
+    · rw [map_eq_pure_bind]
+      exact (each a t mem m' f).bind fun o s ⟨q, grown⟩ => Executes.pure ⟨by rw [single t o _ q]; exact q, grown⟩
+    · exact each a t mem m' f
   rw [evalCall]
   simp only [temps, List.filter_nil, lateNone, callEnds, turns, ordinary.struct, found.found, constructWith, noInit,
-    fieldsMoved_plain structs, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
+    fieldsMoved_plain structs, untupled, Bool.false_and, bind_pure, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   apply Executes.nested 1
-  refine (fieldwiseRun (destroy prog n) (loadGetter prog n env) found len keepF keepQ each load frame).bind
+  refine (fieldwiseRun (destroy prog n) (loadGetter prog n env) found len keepF keepQ each' load frame).bind
     fun v s held => ?_
   have drop := dropEmptyRead prog n env s
   have done : ReadOnly (Interp.finishCall (destroy prog n) (dropAll prog n env) [] [] false ⟨[], []⟩ [] 0 []

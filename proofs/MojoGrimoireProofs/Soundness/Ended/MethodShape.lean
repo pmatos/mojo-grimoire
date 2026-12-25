@@ -48,10 +48,13 @@ def onReceiver (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   match v with
   | .list .. | .listIter .. | .view .. =>
     listCall equal (Interp.placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
-      (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
+      (copied prog fuel ev) (if ownsInits prog false then some (movedElement prog fuel ev (Interp.placeTy prog env p)) else none)
       dropPre (fin 0 [] · []) fuel r m args
-  | .pointer target => do give (← pointerCall (Interp.placeTy prog env p) target m args load
-      { destroy := ev.destroy, move := moved prog fuel ev, blank := fun t => blankOf prog fuel t })
+  | .pointer target => do
+    let t := Interp.placeTy prog env p
+    let held := t.bind fun | .listIter u _ => some u | _ => none
+    give (← pointerCall t target m args load
+      { destroy := ev.destroy, move := moved prog fuel ev held, blank := fun t => blankOf prog fuel t })
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

@@ -80,11 +80,8 @@ theorem checkSimple_print (prog : Program) (sig : FunDecl) (args : List Expr) :
           ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
         (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do checkPrintArg prog e (isHole args i); mark) <* checkViewAccess prog args)
         (finishText prog false args)
-      recordPrint
-      for a in args do
-        if let some t ← operandTy prog a then requireDroppable prog a t) := by
+      recordPrint) := by
   rw [checkSimple.eq_def]
-  rfl
 
 /-- Running a step for each value of a list with its position is running it
 for each value when the step does not use the position. -/
@@ -104,9 +101,7 @@ theorem checkSimple_print_plain (prog : Program) (sig : FunDecl) {args : List Ex
           ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
         (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark) <* checkViewAccess prog args)
         (finishText prog false args)
-      recordPrint
-      for a in args do
-        if let some t ← operandTy prog a then requireDroppable prog a t) := by
+      recordPrint) := by
   have none (i : Nat) : isHole args i = false := by simp [isHole, plain]
   rw [checkSimple_print, mapM_zipIdx (g := fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
     (fun a i => by simp only [none])]
