@@ -85,9 +85,10 @@ theorem ValidInitializer.replace {tail : List Stmt} {again : Bool} (setting : In
     (value ⟨live, frame.flow⟩ frame.typed input calls)).weaken fun _ _ h => h.elim
 
 /-- Copying a variable succeeds at a reachable statement only after an
-initialization test at its root. A copy changes no bindings. -/
+initialization test at its root. A copy changes no bindings, and nothing else
+when the variable's type leads to no other. -/
 theorem copyVarReads {w : VarState} (found : s.vars.find? (·.name == x) = some w)
-    (out : ∀ os m o i, w.access ≠ .alias os m o i) (single : ∀ os, w.access ≠ .iteratorArray os) :
+    (out : ∀ os m o i, w.access ≠ .alias os m o i) (single : ∀ os, w.access ≠ .iteratorArray os) (nowhere : reachesNothing w.ty = true) :
     CheckReads (checkExpr prog (.copy (.var x))) s
       (fun u => u = w.ty ∧ (Strict s → initialized w.uninit [] = true)) := by
   have found' : ∀ c, ({s with changes := c} : Check.State).vars.find? (·.name == x) = some w := fun _ => found
@@ -104,8 +105,7 @@ theorem copyVarReads {w : VarState} (found : s.vars.find? (·.name == x) = some 
     intro _ _
     apply CheckReads.bind (P := fun _ => True)
     · refine CheckReads.ofRun (a := ()) (fun c => ?_) trivial
-      rw [Check.rejectLackedMember_run]
-      simp [found]
+      exact Check.rejectLackedCall_found prog "copy" (found' c)
     intro _ _
     apply CheckReads.bind (P := fun _ => True)
       (CheckReads.catchAll (placeTyReads prog s (.var x)) fun _ => CheckReads.pure _ trivial)
@@ -123,10 +123,14 @@ theorem copyVarReads {w : VarState} (found : s.vars.find? (·.name == x) = some 
     exact requireInitPhase w (.var x) c a next
       (Check.requireReadable_init (s := {s with changes := c}) (p := .var x) found out single ok)
   rintro _ ⟨rfl, ready⟩
-  unfold requireCopyable
-  split
-  · split <;> exact CheckReads.fail _
-  · exact CheckReads.pure _ ⟨rfl, ready⟩
+  apply CheckReads.bind (P := fun u => u = w.ty ∧ (Strict s → initialized w.uninit [] = true))
+  · unfold requireCopyable
+    split
+    · split <;> exact CheckReads.fail _
+    · exact CheckReads.pure _ ⟨rfl, ready⟩
+  rintro _ ⟨rfl, ready⟩
+  rw [Check.reachWhen_plain prog nowhere]
+  exact CheckReads.pure _ ⟨rfl, ready⟩
 
 /-- Without a copy initializer, copying a variable reads its value. -/
 theorem evalCopyVar {t : Ty} {env : Env} {b : Binding} {w : Value} {m : Machine} (structs : PlainStructs prog)
@@ -145,7 +149,8 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ()) (structs
     CheckReads (checkExpr prog (.copy (.var x))) s (fun actual => ScalarCheck.fixedTy actual = true ∧
       (Strict s → actual = .struct name → ReplacementValue prog name ps fresh v.uninit (.copy (.var x)))) := by
   rcases source with rfl | mem
-  · apply (copyVarReads (prog := prog) frame.found (by simp [frame.out]) (by simp [frame.out])).weaken
+  · apply (copyVarReads (prog := prog) frame.found (by simp [frame.out]) (by simp [frame.out])
+      (by rw [frame.typed]; exact reachesNothing_of frame.bare rfl)).weaken
     rintro _ ⟨rfl, filled⟩
     refine ⟨by rw [frame.typed]; simp [ScalarCheck.fixedTy, frame.bare], fun strict _ => ?_⟩
     have filled := filled strict
@@ -157,7 +162,7 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ()) (structs
         some ⟨⟨loc, []⟩, false, .struct name, false, some .out⟩ := rfl
     exact Gives.exec ⟨_, whole, evalCopyVar structs lookup whole (readReceiver (by rw [same]; exact input.slot) whole) n⟩
   · apply (copyVarReads (prog := prog) (frame.param mem) (Check.paramState_notAlias _ (frame.views _ mem).1)
-      (by simp [paramState])).weaken
+      (by simp [paramState]) (by rw [paramState_ty]; exact reachesNothing_of frame.bare rfl)).weaken
     rintro _ ⟨rfl, -⟩
     refine ⟨by rw [paramState_ty]; simp [ScalarCheck.fixedTy, frame.bare], fun _ _ => ?_⟩
     intro store rest loc val input fuel calls state left ended same n _

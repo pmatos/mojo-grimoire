@@ -1,5 +1,6 @@
 import MojoGrimoireProofs.Soundness.ScalarArgCheck
 import MojoGrimoireProofs.Soundness.CallFinish
+import MojoGrimoireProofs.Soundness.PrintLeads
 import MojoGrimoireProofs.Check.PrintCases
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoireProofs.Soundness.StructFragment
@@ -110,10 +111,12 @@ theorem pointerAccess_readonly (prog : Program) (es : List Expr) : CallInput.Rea
 
 /-- Once its arguments are checked, `print` in a program of the fragment
 reads the state: its places again, with no literal to build and no getter
-that waits. -/
+that waits. No argument, a number, a `Bool` or a text, holds a pointer that
+`print` may change something through. -/
 theorem finishTextReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {args : List Expr}
-    (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text) (idle : s.deferred.size ≤ s.slotFrom)
-    (ks : List Nat) : CheckReads (finishText prog false args ks) s (fun _ => True) := by
+    {strict : Prop} (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text)
+    (typed : ∀ e ∈ args, (∃ t, ScalarTypedAs prog strict s.vars e t ∧ (t = .int ∨ t = .bool)) ∨ ∃ text, e = .str text)
+    (idle : s.deferred.size ≤ s.slotFrom) (ks : List Nat) : CheckReads (finishText prog false args ks) s (fun _ => True) := by
   have layout : splitLayout args = (none, args) := by
     cases args with
     | nil => rfl
@@ -132,7 +135,21 @@ theorem finishTextReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
   intro _ _
   apply CheckReads.bind (settleStill (fun a mem => ?_) _ idle)
   · intro _ _
-    exact CheckReads.bind (claimReads prog idle) fun _ _ => CheckReads.pure s trivial
+    refine CheckReads.bind (claimReads prog idle) fun _ _ => CheckReads.bindGet fun c => ?_
+    apply CheckReads.bind (CheckReads.forIn_unit _ _ fun e mem => ?_)
+    rotate_left
+    · split
+      · next t formed =>
+        have leads : reachesNothing t = true := by
+          rcases typed e mem with ⟨u, known, scalar⟩ | ⟨text, rfl⟩
+          · exact known.leads scalar formed
+          · rw [exprTyAt] at formed
+            cases formed
+            rfl
+        rw [Check.reachThrough_plain prog leads, pure_bind]
+        exact CheckReads.pure _ trivial
+      · exact CheckReads.pure _ trivial
+    exact fun _ _ => CheckReads.pure s trivial
   · rcases fields a mem with arg | ⟨text, rfl⟩
     · exact (actualStill (.inl arg)).2
     · exact ⟨by rw [getterOperand] <;> first | rfl | (intros; contradiction), fun _ _ eq => by cases eq⟩
