@@ -69,8 +69,8 @@ private def rejected (ls : List String) : Option String := do
     "print(len(x), len(y))", "var z = List[Int,]()", "print(len(z))"] ==
   some (.finished ["1 1", "0"])
 
--- `var x` is no value.
-#guard rejected ["print(1 + var x)"] == some "unknownVariable"
-#guard rejected ["var x = 1", "print(var x)"] == some "unknownVariable"
+-- `var x` in a value declares a variable that nothing gives a type.
+#guard rejected ["print(1 + var x)"] == some "invalidType"
+#guard rejected ["var x = 1", "print(var x)"] == some "invalidType"
 
 end MojoGrimoireTest.Parse.TypeOf
