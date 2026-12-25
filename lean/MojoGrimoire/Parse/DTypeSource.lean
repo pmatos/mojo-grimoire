@@ -71,12 +71,9 @@ def usesDType (toks : List Token) : Bool :=
     | _, _, [] => false
   go .newline .newline toks
 
-/-- The program `prog`, parsed from the tokens `toks`, with the struct `DType`
-after its own when it uses one as a value and declares none. -/
-def withDType (toks : List Token) (prog : Program) : Program :=
-  let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++ prog.constants.map (·.name)
-  if own.contains "DType" || !usesDType toks then prog else
-  match parseRaw dtypeSource with
+/-- The program `prog` with the structs of `library`, a text of the library, after its own. -/
+def withStructs (library : Except SyntaxError Program) (prog : Program) : Program :=
+  match library with
   | .error _ => prog
   | .ok own =>
     { prog with
@@ -87,5 +84,18 @@ def withDType (toks : List Token) (prog : Program) : Program :=
           | d => d
       generics := prog.generics ++ own.generics
       signatures := prog.signatures ++ own.signatures }
+
+/-- The program `prog`, parsed from the tokens `toks`, with the struct `DType`
+after its own when it uses one as a value and declares none. -/
+def withDType (toks : List Token) (prog : Program) : Program :=
+  let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++ prog.constants.map (·.name)
+  if own.contains "DType" || !usesDType toks then prog else withStructs (parseRaw dtypeSource) prog
+
+/-- The program `prog`, parsed from the tokens `toks`, with the type of `...` after its
+own structs when a `...` is a value (`hasEllipsisValue`). -/
+def withEllipsisType (toks : List Token) (prog : Program) : Program :=
+  if !hasEllipsisValue toks then prog else
+  let named (t : Token) : Token := if t.tok == .ident "Ellipsis" then { t with tok := .ident ellipsisType } else t
+  withStructs (do pure (← parseTokens ((← lex ellipsisSource).map named)).1) prog
 
 end MojoGrimoire.Parse

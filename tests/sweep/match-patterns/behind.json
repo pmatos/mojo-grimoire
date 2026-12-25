@@ -7,7 +7,6 @@
     "match-patterns/hl_intvar": 1810,
     "match-patterns/li_custom": 1810,
     "match-patterns/li_set": 1810,
-    "match-patterns/p_ellipsis": 1810,
     "match-patterns/re_const": 1810,
     "match-patterns/re_const2": 1810,
     "match-patterns/re_field": 1810,

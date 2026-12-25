@@ -79,6 +79,9 @@ structure SyntaxError where
   message : String
   deriving DecidableEq, Repr
 
+/-- The message of a `raise` that stands outside every function. -/
+def raiseOutside : String := "'raise' stands outside every function"
+
 /-- What the lexer reads of a file: its tokens, and the error that stopped
 them, if any. -/
 structure Lexed where

@@ -92,4 +92,26 @@ private def decorated (d : String) : List String :=
 #guard prints ["print(C)"] ["3"] ["@nosuch", "pass", "comptime C = 3", "\"\"\"A text.\"\"\""]
 #guard prints ["print(C)"] ["3"] ["comptime C = 3; pass"]
 
+-- `...` is a value of its own type, but a statement at the start of a line.
+#guard prints ["var x = ...", "var y = [x, ...]", "...", "print(len(y))"] ["2"]
+#guard rejects ["print(...)"] "notPrintable"
+#guard rejects ["_ = ... == ..."] "missingMethod"
+#guard rejects ["var n: Int = ..."] "typeMismatch"
+#guard rejects ["var x = ...", "x.f()"] "unknownAttribute"
+
+/-- Whether the text of the lines `ls` has a `raise` outside every function as its first error. -/
+private def raisesOutside (ls : List String) : Bool :=
+  match readProgram ("\n".intercalate (ls ++ ["", "def main():", "    print(1)", ""])) with
+  | .error (.rejected r) => r.error == .raisingCall
+  | _ => false
+
+-- It comes before the errors of all bodies at file scope, and in turn in a type.
+#guard raisesOutside ["raise"]
+#guard raisesOutside ["def f():", "    var x = = 1", "raise nosuch"]
+#guard raisesOutside ["struct S:", "    raise 1 1"]
+#guard raisesOutside ["struct S:", "    var x: nosuch", "    raise"]
+#guard !raisesOutside ["def f(x: nosuch):", "    pass", "struct S:", "    raise"]
+#guard !raisesOutside ["raise 1 +"]
+#guard !raisesOutside ["@inline", "raise"]
+
 end MojoGrimoireTest.Parse.SyntaxForms

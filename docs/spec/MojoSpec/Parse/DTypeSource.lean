@@ -33,6 +33,12 @@ order, and `Int(d)` is `noMatchingInit`. A program that declares a `DType` of
 its own has that one alone.
 :::
 
+:::readable MojoGrimoire.Parse.withStructs MojoGrimoire.Parse.withEllipsisType
+*Definition: types of the library in a program.* The declarations of such a type stand after
+those of the program, so an error in the program is found first. The type of
+`...` is there when a `...` is a value.
+:::
+
 :::readable MojoGrimoire.Parse.dtypeAnswer? MojoGrimoire.Parse.dtypeQuestions
 *Definition: questions about a number type.* `d.is_integral()`,
 `d.is_signed()` and `d.is_unsigned()` ask for the integer types, and
@@ -47,9 +53,13 @@ MojoGrimoire.Parse.dtypeSource 8523240204555111880
 
 MojoGrimoire.Parse.usesDType 7717183010958710956
 
-MojoGrimoire.Parse.withDType 8309697258308674611
+MojoGrimoire.Parse.withDType 11229774878942914254
 
 MojoGrimoire.Parse.dtypeAnswer? 8294511425302636061
 
 MojoGrimoire.Parse.dtypeQuestions 14238606839566529253
+
+MojoGrimoire.Parse.withStructs 15119345194607086710
+
+MojoGrimoire.Parse.withEllipsisType 1667408154045621006
 ```

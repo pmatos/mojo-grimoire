@@ -81,7 +81,8 @@ message of the logger. What the machine then reports has no meaning here.
 not import `Path`, or that declares a type `Path` or `FileHandle` of its own,
 is read with the library's type under a name that no program can write. So is one
 that imports `Logger` but not `Level`, `source_location` but not
-`SourceLocation`, or `stat` but not `stat_result`.
+`SourceLocation`, or `stat` but not `stat_result`. The type of `...` as a value is
+hidden in every program.
 :::
 
 :::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
@@ -212,7 +213,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 15823273616944479605
+MojoGrimoire.Core.hiddenFileTypes 15472910464440656825
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 

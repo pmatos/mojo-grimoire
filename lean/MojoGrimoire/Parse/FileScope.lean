@@ -82,6 +82,15 @@ def statementError (t : Token) (ts : List Token) : SyntaxError :=
   | .ok _ => scope
   | .error e => e
 
+/-- The error of a `raise` on the line `line` where no function is around it, before
+the tokens `ts`: that of the expression after it, or else that nothing takes what it raises.
+What follows the expression is not reached. -/
+def raiseError (line : Nat) (ts : List Token) : SyntaxError :=
+  if ts.head?.all (·.tok == .newline) then ⟨line, raiseOutside⟩ else
+  match (expr (10 * ts.length + 100)).run { toks := ts, lines := [], bodies := [] } with
+  | .ok _ => ⟨line, raiseOutside⟩
+  | .error e => e
+
 /-- The words that start a statement or a declaration also after a decorator on
 its line. -/
 def decoratedKeywords : List String :=
@@ -117,6 +126,7 @@ def fileLineError (t : Token) (ts : List Token) (first decorated : Bool) : Optio
     if [some (.ident "if"), some (.ident "for"), some (.ident "while"),
         some (.ident "assert"), some (.ident "match"), some (.ident "guard")].contains after then error else constantError t.line ts
   | .ident "pass" | .ident "break" | .ident "continue" | .sym "..." => partEnd ts
+  | .ident "raise" => if decorated then error else some (raiseError t.line ts)
   | _ => if decorated then error else some (statementError t ts)
 
 /-- Where `walkLines` is: the number of blocks open; whether a part of a line
@@ -186,7 +196,7 @@ def fileScopeError (ts : List Token) : Option SyntaxError :=
 before the tokens `ts`, if it is one that precedes the errors of the types and
 of the methods: that of its name, or of what is no member. Only an `enum` or
 a `union` has cases, as `cases` says (#1810). -/
-def memberLineError (cases : Bool) (t : Token) (ts : List Token) (first _decorated : Bool) : Option SyntaxError :=
+def memberLineError (cases : Bool) (t : Token) (ts : List Token) (first decorated : Bool) : Option SyntaxError :=
   match t.tok with
   | .ident "def" =>
     if !first then some ⟨t.line, "'def' statement must be on its own line"⟩ else
@@ -198,6 +208,7 @@ def memberLineError (cases : Bool) (t : Token) (ts : List Token) (first _decorat
   | .ident "comptime" => constantError t.line ts
   | .ident "pass" | .sym "..." => partEnd ts
   | .ident "fn" | .sym "@" => none
+  | .ident "raise" => some (if decorated then ⟨t.line, "expected a declaration after a decorator"⟩ else raiseError t.line ts)
   | _ => some ⟨t.line, "bare expressions must not appear within structs"⟩
 
 /-- Fails with the first error of the members of a struct or a trait, which

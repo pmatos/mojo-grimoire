@@ -262,6 +262,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
+    else if f == Parse.ellipsisType then "..."
     else if f == templateCall then templateText args (argTexts args)
     else if fillingFunctions.contains f then
       let (inside, given) := (argTexts args).partition (·.startsWith "[")
@@ -352,10 +353,11 @@ def argTexts : List Expr → List String
 end
 
 /-- The text of an expression that stands on a line of its own. The
-printer keeps parentheses around a leading `-` or `not`, and around a
-string literal that would otherwise be a docstring. -/
+printer keeps parentheses around a leading `-` or `not`, around a string
+literal that would otherwise be a docstring, and around a `...` that would be
+a `pass`. -/
 def exprStmtText (e : Expr) : String :=
   let s := exprText 0 e
-  parenIf (s.startsWith "-" || s.startsWith "not " || e matches .str _) s
+  parenIf (s == "..." || s.startsWith "-" || s.startsWith "not " || e matches .str _) s
 
 end MojoGrimoire.Print

@@ -29,7 +29,7 @@ the end of their line or at a `;`. They open no block, so a deeper line after
 one is an error.
 :::
 
-:::readable MojoGrimoire.Parse.refusedKeywords MojoGrimoire.Parse.beforeLastColon MojoGrimoire.Parse.statementError MojoGrimoire.Parse.decoratedKeywords MojoGrimoire.Parse.besideDecorator MojoGrimoire.Parse.fileLineError
+:::readable MojoGrimoire.Parse.refusedKeywords MojoGrimoire.Parse.beforeLastColon MojoGrimoire.Parse.statementError MojoGrimoire.Parse.raiseError MojoGrimoire.Parse.decoratedKeywords MojoGrimoire.Parse.besideDecorator MojoGrimoire.Parse.fileLineError
 *Definition: errors at file scope.* A line is at file scope when it starts a
 statement outside every block. These lines are errors there:
 
@@ -43,6 +43,12 @@ statement outside every block. These lines are errors there:
   compound statement, a `comptime if`, `for`, `while`, `match`, `guard` or `assert`, and `async`
   before anything but `def`. When the statement is itself a syntax error, that
   error is the one reported;
+
+: a `raise`
+
+  which is `raisingCall`, since no function around it declares `raises`. What it raises
+  is not looked at, and neither is what follows that expression, but an error of syntax inside the
+  expression comes first;
 
 : a line after a decorator
 
@@ -79,7 +85,7 @@ one.
 *Definition: errors of members.* The members of a type are read in the same way
 before any of their types and bodies. A member is a `def` on a line of its own,
 a field, a constant, a decorator, or `pass` or `...`, and in an `enum` or a
-`union` also a case. Any other line is an
+`union` also a case. A `raise` has the error that it has at file scope. Any other line is an
 error, and so is a member whose name is missing or is a keyword. A method may
 have a keyword as its name.
 :::
@@ -102,7 +108,7 @@ MojoGrimoire.Parse.bareLine 5251127680549919812
 
 MojoGrimoire.Parse.nameError 15110617977066714030
 
-MojoGrimoire.Parse.fileLineError 11517851601953915177
+MojoGrimoire.Parse.fileLineError 6209989300121902804
 
 MojoGrimoire.Parse.fileScopeError 16766693151954011648
 
@@ -124,7 +130,9 @@ MojoGrimoire.Parse.walkLines 17313607373626281338
 
 MojoGrimoire.Parse.afterModuleDocstring 16922528605906507242
 
-MojoGrimoire.Parse.memberLineError 16397121887614934515
+MojoGrimoire.Parse.memberLineError 17043186680136985111
 
 MojoGrimoire.Parse.checkMembers 17006427095414292442
+
+MojoGrimoire.Parse.raiseError 10972227135258590741
 ```
