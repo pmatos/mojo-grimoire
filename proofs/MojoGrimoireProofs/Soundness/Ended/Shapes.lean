@@ -29,6 +29,8 @@ inductive Bare : Expr → Prop
   | call {f : Name} {args : List Expr} : Bare (.call f args)
   | method {x m : Name} {args : List Expr} : Bare (.method (.var x) m args)
 
+theorem Bare.unmade {e : Expr} (b : Bare e) (y : Place) : e.unmade? y = none := by cases b <;> rfl
+
 /-- An expression that the check may accept. -/
 inductive Shape : Expr → Prop
   | bare {a : Expr} : Bare a → Shape a
@@ -149,17 +151,25 @@ theorem place_ends {p : Place} {pre early post : List Place} (acc : expr q h (.w
       obtain ⟨_, ⟨g', ⟨_, ⟨g, acc, k⟩, k'⟩, k''⟩, k₃⟩ := acc
       obtain ⟨rfl, k⟩ := read_some k
       obtain ⟨rfl, k''⟩ := read_some k''
-      exact ⟨x, _, _, .elem list acc, k, k', k'', k₃, fun _ _ => rfl⟩
+      exact ⟨x, _, _, .elem list acc, k, k', k'', k₃, ends_transfer (elem_moved _ _ _ _ _)⟩
     · cases acc
   | field p f => simp [expr] at acc
 
 /-- What the check says of a place with two layers of ends. -/
 theorem place_twice {p : Place} {a b c pre early post : List Place} (is : Known p)
     (acc : expr q h (.withDrops (.withDrops (.place p) a b c) pre early post) = some h') :
-    ∃ g, expr q h (.withDrops (.place p) a b c) = some g ∧ drops (pre ++ early ++ post) g = some h' := by
+    ∃ g, (a ≠ [] ∨ b ≠ [] ∨ c ≠ [] ∨ early = [] ∨ post ≠ []) ∧ expr q h (.withDrops (.place p) a b c) = some g ∧ drops (pre ++ early ++ post) g = some h' := by
   cases is with
   | field => simp [expr] at acc
-  | _ => rw [expr] at acc; exact Option.bind_eq_some_iff.mp acc
+  | _ =>
+    rw [expr] at acc
+    split at acc
+    · cases acc
+    · rename_i full
+      obtain ⟨g, acc, ds⟩ := Option.bind_eq_some_iff.mp acc
+      refine ⟨g, ?_, acc, ds⟩
+      rcases a with _ | ⟨_, _⟩ <;> rcases b with _ | ⟨_, _⟩ <;> rcases c with _ | ⟨_, _⟩ <;> rcases early with _ | ⟨_, _⟩ <;>
+        rcases post with _ | ⟨_, _⟩ <;> simp_all
 
 
 end MojoGrimoire.Soundness.Ended

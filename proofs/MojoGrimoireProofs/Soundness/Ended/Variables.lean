@@ -171,7 +171,7 @@ abbrev OpQ (l : Option Late) (h h' : Held) (env : Env) (s S : St) : Post Operand
 /-- What the check accepts of a value that the explicit run reads from a variable with ends around it. -/
 theorem expr_ends {p : Program} {x : Name} {pre early post : List Place}
     (k : expr p h (.withDrops (.place (.var x)) pre early post) = some h') :
-    (Expr.withDrops (.place (.var x)) pre early post).movedVar? = none ∧
+    (Expr.withDrops (.place (.var x)) pre early post).moved? = none ∧
       (drops pre h >>= Ended.read x >>= drops (early ++ post)) = some h' := by
   rw [expr] at k
   split at k
@@ -179,16 +179,27 @@ theorem expr_ends {p : Program} {x : Name} {pre early post : List Place}
   · rename_i no
     exact ⟨by simpa using no, k⟩
 
-theorem ends_transfer {x : Name} {pre early post : List Place}
-    (k : (Expr.withDrops (.place (.var x)) pre early post).movedVar? = none) (prog : Program) (env : Env) :
-    explicitBuiltinCopy prog env (.withDrops (.place (.var x)) pre early post) = .withDrops (.place (.var x)) pre early post := by
+/-- An element is no place that a last use moves. -/
+theorem elem_moved (p : Place) (i : Expr) (pre early post : List Place) :
+    (Expr.withDrops (.place (.index p i)) pre early post).moved? = none := by
+  unfold Expr.moved?
+  split
+  · rename_i e
+    simp only [Expr.withDrops.injEq, Expr.place.injEq] at e
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := e
+    simp [Place.samePath]
+  · rfl
+
+theorem ends_transfer {p : Place} {pre early post : List Place}
+    (k : (Expr.withDrops (.place p) pre early post).moved? = none) (prog : Program) (env : Env) :
+    explicitBuiltinCopy prog env (.withDrops (.place p) pre early post) = .withDrops (.place p) pre early post := by
   simp only [explicitBuiltinCopy]
   unfold Expr.asTransfer
   split
   · rename_i y e
-    simp only [Expr.withDrops.injEq, Expr.place.injEq, Place.var.injEq] at e
+    simp only [Expr.withDrops.injEq, Expr.place.injEq] at e
     obtain ⟨rfl, rfl, rfl, rfl⟩ := e
-    simp only [Expr.movedVar?] at k
+    simp only [Expr.moved?] at k
     split at k <;> simp_all
   · rename_i e
     simp only [Expr.withDrops.injEq] at e
