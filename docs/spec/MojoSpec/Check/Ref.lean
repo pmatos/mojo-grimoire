@@ -41,7 +41,7 @@ list has an origin of its own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
-:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult MojoGrimoire.Check.returnsPart MojoGrimoire.Check.cutsText MojoGrimoire.Check.iteratesViews MojoGrimoire.Check.bindReference
+:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult MojoGrimoire.Check.returnsPart MojoGrimoire.Check.cutsText MojoGrimoire.Check.iteratesViews MojoGrimoire.Check.visitsPairs MojoGrimoire.Check.bindReference
 Locating the result of a call requires the same receiver, arguments
 and releases as borrowing it. Only the access to the result itself is
 omitted. In `ref r = f([1])`, where `f` returns a reference through its

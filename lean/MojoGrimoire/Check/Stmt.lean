@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.DictVisits
 import MojoGrimoire.Check.ErrorEdge
 import MojoGrimoire.Check.Values
 
@@ -262,6 +263,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q
       -- A loop over a view that a place holds begins with a call.
       if g == "__iter__" && x.startsWith "$items" then reachThrough prog (← placeTy prog q) (.place q)
+    startVisit prog x e
     bindReference prog x e t origins (m && !patternPart e)
   | .assign p e => checkAssign prog p e
   | .expr e => match e with

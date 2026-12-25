@@ -2,22 +2,6 @@
   "note": "Probes of tests/sweep/pointers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "pointers/dl_enum": 1822,
-    "pointers/dl_lcomp": 1822,
-    "pointers/dl_lp": 1822,
-    "pointers/dl_lst": 1822,
-    "pointers/dl_pin": 1822,
-    "pointers/dv_for0": 1822,
-    "pointers/dv_g_items": 1822,
-    "pointers/dv_g_k": 1822,
-    "pointers/dv_g_keys": 1822,
-    "pointers/dv_g_vals": 1822,
-    "pointers/dv_k": 1822,
-    "pointers/dv_keys": 1822,
-    "pointers/dv_p_items": 1822,
-    "pointers/dv_r_items": 1822,
-    "pointers/dv_rev": 1822,
-    "pointers/dv_rvals": 1822,
-    "pointers/dv_vals": 1822,
     "pointers/ex_meth_unt": 1822,
     "pointers/lt_w_kill_usedafter": 1822,
     "pointers/mo_any_arg": 1822,
@@ -36,6 +20,9 @@
     "pointers/ut_mf": 1822,
     "pointers/ut_mg3": 1822,
     "pointers/ut_r": 1822,
-    "pointers/ut_t": 1822
+    "pointers/ut_t": 1822,
+    "pointers/vl_o_iter": 1825,
+    "pointers/vl_o_iter2": 1825,
+    "pointers/vl_o_keys": 1825
   }
 }

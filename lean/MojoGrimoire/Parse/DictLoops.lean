@@ -75,7 +75,9 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
 
 /-- The loop over the borrowed collection `p` of the type `t`, which visits
 `elem`, the field `field` of each pair. Each round finds the next element by
-its position, among those that the table orders if the collection is `tabled`. -/
+its position, among those that the table orders if the collection is `tabled`. The hidden
+reference to the pairs comes first: it may end other references into the collection
+(`MojoGrimoire.Check.startVisit`). -/
 def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place) (elem : Ty)
     (field : Option Name) (back tabled : Bool) (b : LoopBinding) : ForLoop :=
   let cursor := "$cursor" ++ toString env.vars.length
@@ -93,7 +95,7 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
     | some f => Place.field entry f
     | none => entry
   let free := b == .ref && env.freePlace prog p
-  let pairs := "$pairs" ++ toString env.vars.length
+  let pairs := visitedName ++ toString env.vars.length
   let pair := "$pair" ++ toString env.vars.length
   let read := Expr.method (.var pairs) "$element" [position]
   let next := if x == "_" then [Stmt.discard position]
@@ -102,7 +104,7 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
     else match field with
       | some f => [.refDecl pair read, .refDecl x (.place (.field (.var pair) f))]
       | none => [.refDecl x read]
-  let setup := if free || b == .var || x == "_" then [] else [Stmt.refDecl pairs (.method entries "__iter__" [])]
+  let setup := [Stmt.refDecl pairs (if free || b == .var || x == "_" then .place entries else .method entries "__iter__" [])]
   let inner := if x == "_" then outer else if b == .var then outer.push x elem else
     { outer.push x elem with
       fixed := if free then outer.fixed else x :: outer.fixed

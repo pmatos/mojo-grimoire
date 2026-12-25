@@ -150,6 +150,9 @@ def constrainedMethod (t : Ty) (m : Name) : Bool :=
 /-- The hidden list of the pairs of a dictionary or the elements of a set. -/
 def entriesField : Name := "$entries"
 
+/-- What the name of the hidden variable starts with that shows the pairs of a dictionary to a loop over it. -/
+def visitedName : Name := "$pairs"
+
 /-- The hidden list that holds the hash table. -/
 def tableField : Name := "$table"
 
