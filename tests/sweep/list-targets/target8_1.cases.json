@@ -1,0 +1,3 @@
+{"template": "target8.template", "cases": [
+{"name": "jb_enum", "statements": ["def main() raises:\n    var [a, b] = E.a\n    print(\"y\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'E' does not conform to 'Sized'"}
+]}
