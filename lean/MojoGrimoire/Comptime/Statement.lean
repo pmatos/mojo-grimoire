@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.OpenVariables
 import MojoGrimoire.Comptime.Rounds
+import MojoGrimoire.Comptime.ErrorExit
 import MojoGrimoire.Comptime.PartsRead
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.ExpectedMembers
@@ -26,10 +27,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- A condition that is false, but not known to be before the program runs. -/
 def neverTaken : Expr := .binary .eq (.num (.ofInt (.int .int) 0)) (.num (.ofInt (.int .int) 1))
-
-/-- The scope inside a statement whose block `around` puts there. -/
-def Scope.inside (sc : Scope) (around : List Stmt → Stmt) : Scope :=
-  { sc with wrap := fun rest => sc.wrap [around rest], around := sc.names.length }
 
 /-- The value of the condition `c` of compile-time code. -/
 def truth (r : Reader) (sc : Scope) (c : Expr) : M Bool := do
@@ -306,6 +303,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let s := match s with
       | .ifElse c [] b => .ifElse c [.pass] b
       | s => s
+    let s ← withErrorExit r sc s
     pure { out := [s], scope := sc.after s, goesOn := !(ends 100 [s]) }
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ _ :: body) => do
     let values ← visited r sc source
