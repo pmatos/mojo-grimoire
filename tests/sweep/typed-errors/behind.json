@@ -25,7 +25,6 @@
     "typed-errors/tr_assoc": 1918,
     "typed-errors/tr_assoc_never": 1918,
     "typed-errors/ty_call": 1918,
-    "typed-errors/ty_some": 1918,
-    "typed-errors/wi_typed_two": 1918
+    "typed-errors/ty_some": 1918
   }
 }

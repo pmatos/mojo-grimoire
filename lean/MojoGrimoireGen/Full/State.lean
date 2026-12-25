@@ -25,8 +25,9 @@ terms a generator needs to pick only valid productions:
 - `moved`, `reset`: the innermost `try` body so far moves its value out,
   or gives it another, so that a handler, which may run after any step of
   the body, cannot count on the value from before;
-- `kept`: no assignment replaces it whole here, and `stays`: no expression
-  moves it here (`tryStmt`);
+- `kept`: no assignment replaces it whole, `partsKept`: none replaces a part
+  that has parts itself here, and `stays`: no expression moves it here
+  (`tryStmt`);
 - `roots`: for a reference, the variables that it refers into, so that
   no call takes the one `mut` and the other by reference;
 - `element`: it is a reference to an element of a list, which an assignment
@@ -64,6 +65,7 @@ structure Var where
   moved : Bool := false
   reset : Bool := false
   kept : Bool := false
+  partsKept : Bool := false
   stays : Bool := false
   roots : List Name := []
   element : Bool := false
@@ -72,9 +74,8 @@ structure Var where
 /-- The context of a statement: the variables and the constants in scope, the
 latest first, the loops around it, and what the statement has read and locked so far.
 `raises` holds where an error has somewhere to go, a handler or the end of
-a function that raises, `caught` in the body of a `try` with a handler, but
-not in a loop there, `inFinally` in the block of a `finally`, and `chosen` in
-that of a `comptime if`. `valued` holds in a function that takes values in
+a function that raises, `inFinally` in the block of a `finally`, and `chosen`
+in that of a `comptime if`. `valued` holds in a function that takes values in
 brackets.
 `next?` holds where a `break` or a `continue` may stand: the statements
 that go before a `continue`. `leaving` holds in a block that ends with a
@@ -86,7 +87,6 @@ structure Ctx where
   consts : List Const := []
   depth : Nat := 0
   raises : Bool := false
-  caught : Bool := false
   inFinally : Bool := false
   chosen : Bool := false
   valued : Bool := false

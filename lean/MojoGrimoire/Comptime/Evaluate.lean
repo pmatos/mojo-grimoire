@@ -115,6 +115,7 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
     | .none, _ => pure (.call noneCall [])
     | .struct "StaticString[]" [(_, .string s)], _ => pure (.str s)
     | .fn f, _ => pure (.place (.var f))
+    | .error m, .struct s => pure (.call s [.str m])
     | .list es _, .list u | .list es _, .array u _ => do
       pure (.list t (← reifyAll (reify prog make n) es.toList [u]))
     | .struct s fs, t =>

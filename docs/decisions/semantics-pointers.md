@@ -110,6 +110,20 @@ which references a change invalidates are those of `xs`
 (`MojoGrimoire.Check.refShapes`), as is the origin in the type of a pointer to `x`
 (`MojoGrimoire.Check.placeAt`).
 
+## What a call may change through a pointer
+
+A call that is given a pointer ends the references to the elements of the list that the pointer may
+change, whatever its body does. The check reads the places from the argument's type and records each as
+changed (`MojoGrimoire.Check.reachedBy`), as it does for a place that is passed `mut`. So references,
+operands that were located before, and pointers follow the rules for changes that exist.
+
+Which operations count is a list, `MojoGrimoire.Check.looksOnly`: Mojo's library decides it, operation by
+operation, and no property that a program can see explains it. Implicit copies and moves follow a rule, by whether the
+type is copied bit by bit and passes in registers (`copyCalls`, `moveCalls`).
+
+Rejected: to look at what the callee does. Mojo rejects the later use of the reference
+even when the callee does nothing.
+
 ## The value of a pointer
 
 A pointer holds a `PointerTarget`: a `place`, which is a location of the store,

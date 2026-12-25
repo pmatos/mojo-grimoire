@@ -311,6 +311,6 @@ split, or at an operation, must be whole there (rule 5), so its parts now live
 until then. These two and `i1573` and `i1578` were held back until then.
 
 A `.mojo.held` program is one that the model accepts but whose elaboration
-it then rejects (`u_call_then_part`), so the suite's elaboration recheck,
+it then rejects (`u_call_then_part`, `u_method_part`), so the suite's elaboration recheck,
 which reads every program under `tests/`, would fail on it. It becomes a
 `.mojo` probe in the PR that fixes the model for it.

@@ -43,19 +43,41 @@ hold a pointer, a view, or a struct with an origin parameter.
    print(x)       # error: use of invalidated interior reference 'a["element"]'
    ```
 
-   - It is a call too when `len(t)`, `o is None`, `o.take()`, a method of a struct, `p.copy()`, a
-     loop over a list of pointers, or the making of a tuple, an optional value, a list or a struct from the
-     pointer is written.
-   - It is none for `p[]`, `len(p[])`, `p == q`, a field `t.n` or `t.p[]`, an implicit copy or a move
-     of a pointer, an implicit copy of a struct, and `Pointer(to=a)` itself.
-   - A pointer from `as_imm()` ends nothing. Nor does a call end a reference to a variable
-     or to a field that is no element of a list or a byte of a text.
-   - In one call, `f(a[0], t)` is fine for a parameter `Int`. `print(a[0], t[1])` is an error, since `t[1]`
-     is called after `a[0]` is located, and `print(t[1], a[0])` is none.
-7. **A value that holds a pointer moves at its last use** as any other does (`gl_*`). When a call or a list takes `v`
-   for the last time, the value moves there and dies there. What it points to lives until the call is done, since
-   the call may read it: `var s = v.into()` prints `del` for `v` and then for the variable under it. When another argument
-   uses `v` too, the call gets a copy (`gl_add_self`). A `v` that nothing uses dies before what it points to (`gl_unused`).
+   - **What counts** is the type of the value, not what the call does with it. A pointer that only reads
+     does not count, one of a parameter whose origin is `_` does. A call that gives such a value
+     does not count for its result: `Pointer(to=a)` ends nothing, `Pointer(to=t)` does.
+   - **What ends** is each reference, pointer and view into an element of `a`, at any depth, or into
+     the bytes of a text. A reference to `a` itself or to a field that is in no list stays valid. When
+     the pointer leads to `a[0]`, the references into `a[0]` end, those to `a[0]` do not.
+   - **Written with no call.** `len(t)`, `t[1]`, `t.copy()`, `o is None`, `if xs`, `x in t`, the making of a
+     tuple, an optional value, a list or a struct from the pointer, `print(p)` and a loop over a list of
+     pointers are calls. So is the conversion to a pointer that only reads, `as_imm()` or implicit.
+   - **Operations that only look at the pointer** end nothing: `p[]`, `p[i]`, the comparisons, `unsafe_offset`,
+     `unsafe_bitcast` and `unsafe_origin_cast`. So do `append` and `insert` of a list of pointers, the field
+     `length` of an array, and `t.__len__()` of a tuple, though `len(t)` is a call.
+   - What a pointer leads to may hold a pointer to `a`. That one counts for these operations too: `q[]` ends
+     the references when `q` points to `t` (`n8_*`).
+   - **Implicit copies** (`n6_*`, `n7_*`). A copy that copies the bits is no call: one of a pointer,
+     and of a struct with no copy initializer whose fields are all such. A type that is
+     `RegisterPassable` but not `TrivialRegisterPassable` is copied by a call all the same. A tuple or an
+     `Optional` is `RegisterPassable` when its parts are. So the copy of `(Pointer(to=a), 1)` is a
+     call, and that of a struct with these two fields is none. At the last use of a variable, a struct that is
+     not `RegisterPassable` and whose copy copies the bits is still copied, and the variable is destroyed (`bits_*`).
+   - **Moves.** `t^` into a variable is a call unless the type is `RegisterPassable`. For a `var` parameter
+     there is only the call itself.
+   - **Views.** A `Span` that may change its elements counts when these hold a list: `len(s)`, `s.copy()`, a loop over
+     the variable `s` or `f(s)` ends the references into `xs[0]`, for a list `xs` of lists.
+     `s[i]`, a slice, `if s`, `s.__len__()`, `s == s2`, `unsafe_ptr()` and a loop over `Span(xs)` do not.
+   - **Order in one call.** First all arguments are located. Then copies for `var` parameters and
+     conversions are made, and then the call is made. So `f(a[0], t)` is fine for a parameter `Int`, but an error
+     when `t` is a tuple for a `var` parameter. `print(a[0], t[1])` is an error, since `t[1]`
+     is called after `a[0]` is located, and `print(t[1], a[0])` is none. `a[t[1]] = 5` is fine, since the
+     element is located after its index.
+7. **A value that holds a pointer moves at its last use** as any other does (`gl_*`), but for one that is
+   copied bit by bit (`bits_*`). When a call or a list takes `v` for the last time, the value moves there and
+   dies there. What it points to lives until the call is done, since the call may read it: `var s = v.into()`
+   prints `del` for `v` and then for the variable under it. When another argument uses `v` too, the call gets a copy
+   (`gl_add_self`). A `v` that nothing uses dies before what it points to (`gl_unused`).
 8. **A pointer to a value that holds a pointer** has the origins of both in its type (`np_*`). A change
    of the inner variable ends only what reads through the inner pointer.
 
@@ -69,11 +91,24 @@ hold a pointer, a view, or a struct with an origin parameter.
 - `k_FORM_USE`: rule 6. `FORM` is what holds the pointer and how it is used, and `USE` where the reference
   to `a[0]` stands: `ref` a variable, `arg` and `rev` the same `print`, `own` a copy, `bin` a sum.
 - `q_`: the other operations of rule 6. `gl_`: rule 7. `np_`: rule 8.
+- `nN_`: what counts as a call in rule 6. `n1` who is given the pointer and what ends, `n2` the
+  operations of pointers, tuples and optional values, `n3` arguments, lists of pointers and conditions, `n4` views,
+  `n5` assignments and closures, `n6` and `n7` copies and moves, `n8` pointers to pointers, `n9` loops
+  over views and indices of what is assigned.
+- `bits_`: the last use of a struct with a destructor whose field is a pointer, a view or another value
+  that is copied bit by bit; `bits_tups` holds a `String` and moves.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model has rules 1 to 5, and agrees on 623 of the 746
-probes. The other 123 are in `behind.json` under #1822. Of these, 108 need rule 6, which the
-model does not have yet. The others are the trait `Hashable` of values that hold a view, `Iterable` and
-`RegisterPassable` of optional values, `None` as the argument of a struct's initializer for a field
-that holds an optional pointer (`f_son`), and a pointer to the variable of a comprehension (`f_enu`).
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 6. It agrees on 1,177 of the 1,236
+probes. The other 59 are in `behind.json` under #1822:
+
+- the trait `Hashable` of values that hold a view, `Iterable` and `RegisterPassable` of optional values, `None`
+  as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`), and a pointer
+  to the variable of a comprehension (`f_enu`);
+- a tuple that holds an array of pointers, which the model cannot compare (`k_tln_*`);
+- pointers and views that a closure takes from the scope around it (`n3_cl_*`, `n2_u_cap`);
+- operations that the model lacks, such as `unsafe_get` and `as_imm` of a view, `Bool(s)`, `s.copy()`,
+  `List[Pointer[…]](capacity=…)`, and `reversed` and `enumerate` of a view;
+- another class of error for a pointer compared with itself or passed twice, where the compiler names the two
+  arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`, `n5_ad7`).

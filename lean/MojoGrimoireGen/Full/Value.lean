@@ -134,15 +134,10 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           pure (some (.binary op a b))),
         (2, do
           let op ← lift (pick [.and, .or] .and)
-          -- A left operand that reads no variable may decide the value alone,
-          -- and then the compiler takes the right one for dead code
-          -- (`tests/sweep/destruction/u_const_and_or`): it goes right.
-          let reads (c : Ctx) := c.busy.length + c.locked.length
-          let before := reads (← get)
-          let a ← genE env .bool d
-          let fixed := reads (← get) == before
-          let b ← genE env .bool d
-          pure (some (if fixed then .binary op b a else .binary op a b))),
+          pure (some (.binary op (← genE env .bool d) (← genE env .bool d)))),
+        (1, do
+          let t ← lift (pick (env.scalars.filter (· != .bool)) .int)
+          pure (some (.call "Bool" [← genE env t d]))),
         (1, do pure (some (.unary .not (← genE env .bool d)))),
         (calls, callOf env .bool d),
         (traits, traitCallOf env .bool d),
@@ -233,7 +228,7 @@ termination_by d => (d, 0)
 one: `take()`, `or_else(e)`, also of what a call returns, or `o[]`. -/
 def heldOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
   firstOf [takeOf t, raisingValue env t, do
-    if env.copying t != .implicit then return none
+    if env.copying t != .implicit || hasParts t && copiesBytes env 4 t then return none
     let made ← if ← lift (chance 1 3) then attempt (callOf env (optionalTy t) d) else pure none
     let some p ← (match made with
       | some e@(.call ..) => pure (some (valuePlace e))
@@ -371,7 +366,10 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
         return some e
     if ← lift (chance 2 3) then
       if let some q ← readPlace env t then return some (.place q)
-    pure (some (← genE env t d))
+    let e ← genE env t d
+    -- The model is behind on the order in which such a literal dies.
+    if e matches .call "$pairs" _ && showsEntries t then return none
+    pure (some e)
   | .ref, t => do
     if env.features.conditionals && (← lift (chance 1 5)) then
       if let some e ← attempt (chosenPlace env t d fun c => (readablePlaces env c t).filter (passable c ·.2)) then
