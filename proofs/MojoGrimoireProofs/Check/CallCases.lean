@@ -123,7 +123,7 @@ theorem finishCall_eq (prog : Program) (asRef late : Bool) {callee : Name} (sig 
       let _ ← finishGetterLoads prog loaded order .noneType
       args.forM (checkArgLiteralDrops prog)
       for q in takenArgs sig.params args do markMoved prog q
-      leaveEdge prog
+      leaveEdge
       let own ← changedArgs prog sig.params args
       settleSteps prog order loaded
       claimSlots prog
@@ -158,14 +158,30 @@ theorem finishGetterLoads_clean (prog : Program) {es : List Expr} (order : LoadO
     (clean : gettersHaveCleanup prog es = false) : finishGetterLoads prog es order t = pure t := by
   simp [finishGetterLoads, clean]
 
-/-- Outside the instantiation phase, recording an instantiated body does
-nothing. -/
-theorem instCall_run (prog : Program) (f : Name) {s : State} (phase : s.phase ≠ .inst) :
-    (instCall prog f).run s = .ok ((), s) := by
+/-- Outside the instantiation phase, recording an instantiated body changes
+nothing. It fails on an `@unavailable` one. -/
+theorem instCall_run (prog : Program) (f : Name) {s out : State} {u : Unit} (phase : s.phase ≠ .inst)
+    (ok : (instCall prog f).run s = .ok (u, out)) : out = s := by
   have ne : (s.phase == .inst) = false := by
     cases h : s.phase <;> first | rfl | exact absurd h phase
-  simp [instCall, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, ne, StateT.run, pure,
-    StateT.pure, Except.pure, Except.bind]
+  have last : (do
+      unless (← get).phase == .inst do return
+      if let some b := calleeBody prog f then instRecord (.call b) else (libraryCalls f).forM instRecord : CheckM Unit).run s =
+        .ok ((), s) := by
+    simp [bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, ne, StateT.run, pure,
+      StateT.pure, Except.pure, Except.bind]
+  unfold instCall at ok
+  rw [StateT.run_bind] at ok
+  change (if (s.phase == .type && !prog.decorators.isEmpty) = true then _ else _ : CheckM Unit).run s = _ at ok
+  split at ok
+  · split at ok
+    · rename_i body
+      split at ok
+      · cases ok
+      · rw [body] at last
+        exact (congrArg Prod.snd (Except.ok.inj (last.symm.trans ok))).symm
+    · exact (congrArg Prod.snd (Except.ok.inj (last.symm.trans ok))).symm
+  · exact (congrArg Prod.snd (Except.ok.inj (last.symm.trans ok))).symm
 
 /-- A call whose signature has no origin gives its result. -/
 theorem refResult_none (prog : Program) (asRef : Bool) {sig : Signature} (args : List Expr)

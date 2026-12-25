@@ -71,19 +71,12 @@ theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
     ⟨two'.run, two'.writes, two'.vars, two'.live, two'.phase, two'.quiet.trans quietStart⟩
   have triesR : right.tries = s.tries := (Prod.mk.inj (Prod.mk.inj two.quiet).2).1
   rw [bindOk _ (get right)] at rest
-  obtain ⟨⟨⟩,joined,ends,rest⟩ := bind_ok rest
-  obtain ⟨eqJ, -⟩ := joinEndsReads prog left right right right.changes () joined ends
-  have two : CheckedScalarScope prog L R P res no (s.taken c false) joined := by
-    rw [eqJ]
-    exact ⟨two.run, two.writes, two.vars, two.live, two.phase, two.quiet⟩
-  have triesR : joined.tries = s.tries := by rw [eqJ]; exact triesR
-  rw [bindOk _ (get joined)] at rest
   change Except.ok (ε := CheckError) ((),
-    {joinStates left joined with
-      events := joined.events, breaks := joined.breaks, continues := joined.continues, failures := joined.failures, tries := joined.tries}) = _ at rest
+    {joinStates left right with
+      events := right.events, breaks := right.breaks, continues := right.continues, failures := right.failures, tries := right.tries}) = _ at rest
   cases rest
   have reachedL : left.phantom = false := (errorEdges_quiet (one.quiet.trans mode.quiet)).2.2.2
-  have reachedR : joined.phantom = false := (errorEdges_quiet (two.quiet.trans mode.quiet)).2.2.2
+  have reachedR : right.phantom = false := (errorEdges_quiet (two.quiet.trans mode.quiet)).2.2.2
   unfold joinStates
   simp only [reachedL, reachedR, Bool.false_and, Bool.or_false]
   cases liveL : left.live with
@@ -91,14 +84,14 @@ theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
     simp only [Bool.not_false, ite_true]
     exact (branchOneDead typed one two liveL).events _ _ _ _ triesR
   | true =>
-    cases liveR : joined.live with
+    cases liveR : right.live with
     | false =>
       simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.not_false, ite_true]
       exact (branchOtherDead typed one two liveR).events _ _ _ _ triesR
     | true =>
       simp only [Bool.not_true, Bool.false_eq_true, ite_false]
       have l : left.live = ((s.live && canTake c true) && fallsBlock yes) := one.live
-      have r : joined.live = ((s.live && canTake c false) && fallsBlock no) := two.live
+      have r : right.live = ((s.live && canTake c false) && fallsBlock no) := two.live
       rw [liveL] at l
       rw [liveR] at r
       obtain ⟨takenY, fallsY⟩ := Bool.and_eq_true_iff.mp l.symm

@@ -201,6 +201,7 @@ theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
   unfold checkTypes
   dsimp only
   refine Ok.bind (Ok.mapError (fileNames_ok p)) fun _ distinct => ?_
+  refine Ok.bind (Ok.any _) fun _ _ => ?_
   let D (d : Decl) (b : Acc) : Prop := ∀ i ms sd, d = .struct i ms → p.structs[i]? = some sd →
     sd.name.endsWith "}" = false → sd.name ∈ b.2.2.2.1
   refine Ok.bind (Ok.forIn_each (P := fun b : Acc => Resolved p [] [] b.2.2.2.1) (D := D) ?_ _
