@@ -1,0 +1,20 @@
+union UX:
+    case a(Int)
+    case b(Int)
+
+
+struct SX(Sized):
+    def __init__(out self):
+        pass
+
+    def __len__(self) -> Int:
+        return 2
+
+    def __getitem__(self, i: Int) -> UX:
+        print("get", i)
+        return UX.a(i + 3)
+
+
+#each
+$body
+#end

@@ -67,17 +67,18 @@ inductive BindingWay where
   deriving DecidableEq, Repr
 
 /-- The elements of a sequence that the `*` of a list pattern stands for: from
-the index `start` up to the index that `stop` gives. -/
+the index `start` up to the index that `stop` gives, or up to its end. -/
 structure Rest where
   start : Nat
-  stop : Expr
+  stop : Option Expr
 
 /-- What a name of a pattern stands for: its number and kind, the place of
 its part and the type of that. `element` holds when a name for the part is a
 use of the subject: one for an element, or for what a case holds, and not for
 the whole or a field alone. When `rest` is given, the name stands for those
 elements of the sequence at that place, whose type is `ty`. `owned` holds when
-the match owns the subject. -/
+the match owns the subject, and `made` when the place is a hidden variable for a
+new value, which the pattern read for this part alone. -/
 structure Part where
   index : Nat
   kind : BindingKind
@@ -87,6 +88,7 @@ structure Part where
   way : BindingWay := .copies
   rest : Option Rest := none
   owned : Bool := false
+  made : Bool := false
 
 /-- The kind and the number of the name that the pattern `p` is, if it is one. -/
 def patternName? : Expr → Option (BindingKind × Nat)
@@ -132,8 +134,10 @@ def patternField? (f : Name) : Option Name :=
 cannot match a value of the type (`pattern`), it asks for the case or the
 field `name` that the type `ty` lacks (`member`), it takes the value or the
 type `name` for the type of a pattern (`value`, `type`), no type says of
-which one it is a case (`untyped`), or it binds a reference to a new value
-(`unreferable`). -/
+which one it is a case (`untyped`), it binds a reference to a new value
+(`unreferable`), it uses a new value that is gone (`unset`), it is a list
+pattern for the type `ty`, which has a length but no subscript (`unindexed`), or
+it takes several elements of a sequence that has no slices (`unsliced`). -/
 inductive CaseFault where
   | pattern (what : String)
   | member (ty name : Name)
@@ -141,6 +145,9 @@ inductive CaseFault where
   | type (name : Name)
   | untyped
   | unreferable
+  | unset
+  | unindexed (ty : Name)
+  | unsliced
   deriving DecidableEq, Repr, Inhabited
 
 /-- The callee whose call the program is rejected for, because of the fault:
@@ -152,6 +159,9 @@ def CaseFault.callee : CaseFault → Name
   | .type x => "$reject/type/" ++ x
   | .untyped => "$reject/untyped"
   | .unreferable => "$reject/unreferable"
+  | .unset => "$reject/unset"
+  | .unindexed t => "$reject/unindexed/" ++ t
+  | .unsliced => "$reject/unsliced"
 
 /-- The fault that a call of the callee `f` stands for, if it is one of
 `CaseFault.callee`. -/
@@ -163,6 +173,9 @@ def caseFault? (f : Name) : Option CaseFault :=
   | ["$reject", "type", x] => some (.type x)
   | ["$reject", "untyped"] => some .untyped
   | ["$reject", "unreferable"] => some .unreferable
+  | ["$reject", "unset"] => some .unset
+  | ["$reject", "unindexed", t] => some (.unindexed t)
+  | ["$reject", "unsliced"] => some .unsliced
   | _ => none
 
 /-- The callee that marks the end of a block that no way may reach, that of a

@@ -33,12 +33,12 @@ other operand is an `Int` (#160), but for a literal on the left of a comparison
 or arithmetic operation that holds a place whose value is not implicitly
 copyable and an element that does not fit `Int`: it keeps its own type, so its
 copies come first (#338, #763). Where none is expected, it is an
-`Array[t, n]` of its `n` elements, with the type `t` of the first: inference
-gives it to what holds the literal, and leaves the literal's own type `unknown`,
+`Array[t, n]` of its `n` elements, with the type `t` of the first: this
+gives it to what holds the literal, and leaves the literal's type `unknown`,
 which tells it from a literal that initializes an expected type (#46). Passed to
 the built-in `len`, it is expected to have the type `Array[t, n]` of its first
 element's type; an empty literal, or one whose first element is, has none
-(#341). What inference
+(#341). What it
 cannot find stays `unknown`, which the checker rejects (#123). Nothing is
 expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
 `ref`, which borrows `p^`. Calls of values are in `InferFn`. A method call
@@ -148,7 +148,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
-    if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
+    if let some r := declaredValue? f args <|> (expectedCase prog exp f args (inferArgs prog env · args)).or
       (env.identity prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
