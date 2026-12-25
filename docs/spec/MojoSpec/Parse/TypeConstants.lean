@@ -28,7 +28,7 @@ struct S(Copyable):
 
 :::readable MojoGrimoire.Parse.typeConstant? MojoGrimoire.Parse.TyEnv.typeConstant
 *Definition: what a type alone gives.* Besides the flags, `Bool` gives its two bounds,
-and a list and an array the type `T` of their elements and the types of their
+and a list, an array and a view the type `T` of their elements and the types of their
 iterators. All of these may be named on a value too, which is not read: `x.MAX` is the
 same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::
@@ -47,9 +47,9 @@ such as `Int.clamp(5, 1, 3)`, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 6340587547574077542
+MojoGrimoire.Parse.triviallyFlag 17990403525568692094
 
-MojoGrimoire.Parse.typeConstant? 15366851745831550816
+MojoGrimoire.Parse.typeConstant? 16798763072447076714
 
 MojoGrimoire.Parse.TyEnv.typeConstant 6755508806937534525
 

@@ -25,7 +25,8 @@ them on. So the rules of the arguments of a call hold between these variables an
 the arguments that are written: when `f` captures `x` by `mut`, `f(x)` is
 `argumentExclusivity` where the parameter takes `x` by reference, and so is
 passing two closures that both change `x`. The `deinit_with` of a list, which hands each
-element to the closure that it is given, takes the variables of that closure as well.
+element to the closure that it is given, takes the variables of that closure as well, and so does the
+`binary_search_by` of a view.
 :::
 
 :::readable MojoGrimoire.Comptime.keep MojoGrimoire.Comptime.rootOf MojoGrimoire.Comptime.usesAt
@@ -50,7 +51,7 @@ MojoGrimoire.Comptime.hiddenRefs 8192554778430397302
 
 MojoGrimoire.Comptime.hiddenArgs 2376698776486335595
 
-MojoGrimoire.Comptime.methodPasses 15290089578347302511
+MojoGrimoire.Comptime.methodPasses 17237582494952463997
 
 MojoGrimoire.Comptime.valueArgs 4341474170662031934
 

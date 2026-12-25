@@ -42,7 +42,7 @@ copy that takes its place is made, before the next element.
   elements of a view or a list of the same length.
 - `reverse` reverses the elements in place.
 - `swap_elements` exchanges two elements, with the moves that a list makes. It copies and
-  destroys nothing. It raises an `Error` when an index is greater than the length.
+  destroys nothing. It raises an `Error` when an index is greater than the length, which `unsafe_swap_elements` does not.
 
 A copy from a view of another length, and any other swap at an index outside the
 view, have no defined behaviour.
@@ -53,5 +53,5 @@ MojoGrimoire.Interp.viewSlice 2233348923259280335
 
 MojoGrimoire.Interp.viewStore 4291788276661491739
 
-MojoGrimoire.Interp.viewMethodRun 7182736155032780928
+MojoGrimoire.Interp.viewMethodRun 11900959727116496848
 ```

@@ -24,13 +24,15 @@ passed by value, such as `Int`, the value is the one that was assigned. $`x`
 must exist, for `:=` declares nothing, and it may be uninitialized before.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.chooseView
+:::readable MojoGrimoire.Parse.BodyScope.chooseView MojoGrimoire.Parse.ChosenArm MojoGrimoire.Parse.BodyScope.chosen MojoGrimoire.Parse.BodyScope.giveBounds MojoGrimoire.Parse.BodyScope.shownPlace
 *Rule: evaluating a conditional of views.* In `xs[a:b] if c else ys[d:e]` the
 condition runs first, and then the bounds of the arm that it chooses. The
 result is the slice with those bounds of the list that it chooses. A bound that
 is not written is the start or the end of that list. When the arms slice places
 of two types, such as a list and a view, each place first becomes a view of
-all its elements.
+all its elements. An arm that is a conditional itself runs its condition where its
+bounds would run, so of `xs[a:] if c else (ys[b:] if d else zs[e:])` only the parts on the way to the
+chosen slice run.
 :::
 
 :::readable MojoGrimoire.Parse.valueConditional? MojoGrimoire.Parse.BodyScope.typeInPlace? MojoGrimoire.Parse.storesDirectly
@@ -134,9 +136,17 @@ MojoGrimoire.Parse.turnName 5501106500509250791
 
 MojoGrimoire.Parse.elementName 2875228915077958482
 
-MojoGrimoire.Parse.BodyScope.chooseView 332726546292241575
+MojoGrimoire.Parse.BodyScope.chooseView 9947567723176753735
 
 MojoGrimoire.Parse.TyEnv.findsForStatic 5632103682097991013
 
 MojoGrimoire.Parse.BodyScope.find 4698377265774001563
+
+MojoGrimoire.Parse.ChosenArm 341117735198545607
+
+MojoGrimoire.Parse.BodyScope.chosen 4793875502165148557
+
+MojoGrimoire.Parse.BodyScope.giveBounds 1341715525989111097
+
+MojoGrimoire.Parse.BodyScope.shownPlace 12044965024036218183
 ```

@@ -191,9 +191,11 @@ def viewParameters : Name → List (List Formal)
   | "__eq__" | "__ne__" => [required ["rhs"], required ["rhs"]]
   | "fill" => [required ["value"]]
   | "copy_from" => [required ["other"]]
-  | "swap_elements" => [required ["a", "b"]]
+  | "swap_elements" | "unsafe_swap_elements" => [required ["a", "b"]]
   | "unsafe_get" => [required ["idx"]]
-  | "reverse" | "__len__" => [[]]
+  | "unsafe_subspan" => [requiredNames ["offset", "length"]]
+  | "binary_search_by" => [required ["func"]]
+  | "reverse" | "as_imm" | "__len__" => [[]]
   | "__getitem__" => [required ["idx"], unnamed ["slice"]]
   | _ => []
 

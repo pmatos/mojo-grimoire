@@ -25,7 +25,8 @@ def TyEnv.valueLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t
   match source with
   | .call f [.callValue u a []] =>
     if f == reversedArgument && u matches .listIter .. then
-      env.listLoop x (match u with | .listIter e _ => e | u => u) u (iteratorOrigin true a) b
+      let (walked, u) := viewWalked b a u
+      env.listLoop x (match u with | .listIter e _ => e | u => u) u walked b
         (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog a) (mirrored := true)
     else if f == reversedArgument then
       let kept := "$iterable" ++ toString env.vars.length

@@ -29,6 +29,7 @@ def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
     match t with
     | .num _ | .bool => some true
     | .string | .list _ => some moves
+    | .listIter _ (.view _) => some true
     | .array u _ => triviallyFlag prog m n u
     | .struct s => match findStruct prog s with
       | some sd => do
@@ -52,6 +53,9 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .array .., "device_type" => named (Print.tyText t)
     | .array .., "IteratorType" | .array .., "IteratorOwnedType"
     | .list _, "IteratorType" | .list _, "IteratorOwnedType" => named (Print.tyText t ++ "." ++ m)
+    | .listIter u (.view _), _ =>
+      if isTextSpan t then none else if m == "T" then named (Print.tyText u)
+      else if viewMembers.types.contains m then named (Print.tyText t ++ "." ++ m) else none
     | _, _ => none
 
 /-- `typeConstant?` for the place `p`, a member of a variable, a field of one, or

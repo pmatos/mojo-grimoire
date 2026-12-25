@@ -86,6 +86,13 @@ The probes named `cv_*`, `op_*`, `mb_*`, `sl_*` and `mt_ty_*` are in `view-types
      `tn_bounds*`). A list is an arm beside a view of the same list, as the
      view of all of it (`mx_ternary_list_view`, `tn_same_list_last`), but
      beside a view of another list it is `typeMismatch` (`tn_other_list*`).
+   - An arm may be such an expression itself, on either side and as deep as
+     one likes: the view has the origins of all the arms, and only the
+     conditions and bounds on the way to the chosen arm run (`tn_nested`,
+     `ct_3`, `ct_10`, `ct_13`, `ct_20`, `co_3`, `co_4`). A list is an arm there as
+     long as the view that it stands beside is one of the same list (`ct_5`, `ct_7`),
+     else `typeMismatch` (`ct_6`, `ct_8`). When one arm only reads its elements,
+     the whole view does (`ct_15`, `co_7`).
 6. **Lifetime.** A use of a view is a use of everything in its origin. The
    list, or the temporary that holds it, lives until the last use of the
    last view, or of a copy of it, a reference to one of its elements, or a
@@ -235,27 +242,29 @@ copy and `M` can only move.
 - `tr_`, `tf_`: transferred places that are sliced, indexed or passed; `dr_`: views on a
   line of their own; `sw_`: `swap_elements`, `reverse` and `copy_from` on
   elements that show their moves.
-- `tn_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
+- `tn_`, `ct_`, `cu_`, `cn_`, `co_`, `cq_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
   `sort`; `lit_`: slices of literals.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 1,080 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 1,147 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 1,032 of them. The others
+each result. The model has the rule: it agrees on 1,098 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:
 
 - structs with several getters
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)), and the types
   `ContiguousSlice` and `StridedSlice`, which need `import` (`sl_*`, `cv_*`);
-- conditional expressions in an arm of another that gives a view
-  (`tn_nested`);
+- conditional expressions with a slice of a slice as an arm, with a view beside a
+  whole list in an operand, or whose condition is a conditional expression
+  itself (`ct_19`, `ct_21`, `cn_7`, `co_9`, #1753);
 - lists of views (`hu_list_of_span*`), and `repr` of a view parameter with an
   open origin (`rp_5`, #1820);
 - which of two errors of one call comes first (`er_uninit_vs_inval`,
   `qd_uninit_vs_inval_ref`, #1596);
 - a store into what a getter gives by value (`mx_late_list_elem_store`, #1740);
-- the type `ImmutAnyOrigin` for a view, `Span[T, o]()`, `ref [s]` of a view
+- a view whose type names a whole variable as its origin (`cn_3`, `co_5`, `co_6`),
+  the type `ImmutAnyOrigin` for a view, `Span[T, o]()`, `ref [s]` of a view
   parameter, and `origin_of(xs["element"])` in the type of a view (`wo_*`,
   `cv_ctor_empty`, `mt_ty_origin_interior`, `qd_ret_elem_span_self`, #1822);
 - slices of a `range` (`sl_range`, `sl_rg_*`, #1599);

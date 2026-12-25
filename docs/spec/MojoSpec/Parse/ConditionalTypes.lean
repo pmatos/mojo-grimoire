@@ -29,7 +29,7 @@ another type as it does in a call. Each converts to the `Optional` of what
 it is, and `None` to every `Optional`.
 :::
 
-:::readable MojoGrimoire.Parse.mergedTy MojoGrimoire.Parse.ArmTy.alike MojoGrimoire.Parse.armExpected
+:::readable MojoGrimoire.Parse.mergedTy MojoGrimoire.Parse.ArmTy.alike MojoGrimoire.Parse.armExpected MojoGrimoire.Parse.joinViews
 *Rule: the type of a conditional.* Two arms that bring the same have the
 type of either. Two literals bring the same when their values are equal, so
 `1 if c else 1` is an `Int`. When exactly one arm converts
@@ -38,7 +38,8 @@ neither do, and a type is expected to which both convert, it has that type,
 as in `var o: Optional[Int] = 1 if c else None` and in
 `var x: Float64 = 1 if c else 2`. Otherwise two literals of one kind have
 their default type, so `1 if c else 2` alone is an `Int`, and any other
-conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A list literal
+conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A view that only reads and one
+that may change its elements give a view that only reads. A list literal
 in an arm takes the type expected of the conditional. So does a member with no type
 before it, `.a`, which takes the type of the other arm when none is expected. No
 other arm is expected to have one.
@@ -122,7 +123,7 @@ MojoGrimoire.Parse.armTy? 1616070531722816545
 
 MojoGrimoire.Parse.ArmTy.converts 10946826730650493768
 
-MojoGrimoire.Parse.mergedTy 4083314106988511630
+MojoGrimoire.Parse.mergedTy 11857615178747104700
 
 MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 
@@ -151,4 +152,6 @@ MojoGrimoire.Parse.functionLiteral? 17201300883281367655
 MojoGrimoire.Parse.functionList? 2164729485574174744
 
 MojoGrimoire.Parse.misfitArms 5030408294630500797
+
+MojoGrimoire.Parse.joinViews 15207555502651112901
 ```

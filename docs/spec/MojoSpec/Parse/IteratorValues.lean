@@ -33,7 +33,8 @@ iterators that it copied by `copy()`, and they live as long as the `zip` does.
 
 :::readable MojoGrimoire.Parse.unboundedRange MojoGrimoire.Parse.entriesMethods MojoGrimoire.Parse.TyEnv.entriesCall?
 *Rule: methods that make an iterator.* `d.keys()`, `d.values()` and `d.items()` give an iterator over the
-dictionary `d`, whose elements may change when `d` may. `r.__reversed__()` of a range is `reversed(r)`. The
+dictionary `d`, whose elements may change when `d` may. `r.__reversed__()` of a range is `reversed(r)`, and
+`s.__iter__()` of a view is `iter(s)`. The
 iterator `reversed(r)` of a range of floating-point numbers has no bounds: to ask for them is
 `violatedConstraint`.
 :::
@@ -60,7 +61,7 @@ MojoGrimoire.Parse.unboundedRange 1890763754774463103
 
 MojoGrimoire.Parse.entriesMethods 8359637419769544974
 
-MojoGrimoire.Parse.TyEnv.entriesCall? 3552126653942826825
+MojoGrimoire.Parse.TyEnv.entriesCall? 2367721110135810378
 
 MojoGrimoire.Parse.walkedPlace 383376770327080640
 

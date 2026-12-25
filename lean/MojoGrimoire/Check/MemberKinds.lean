@@ -65,6 +65,8 @@ def memberKind? (prog : Program) (t : Ty) (m : Name) : Option MemberKind :=
   | .string => stringKind? m
   | .list _ => listMembers.kind? m
   | .array .. => arrayMembers.kind? m
+  | .listIter u (.view _) | .listIter u (.held ..) =>
+    if u == .struct "$text" then none else viewMembers.kind? m
   | .struct s => (namedMembers? prog s).bind (·.kind? m)
   | _ => none
 

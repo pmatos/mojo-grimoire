@@ -58,7 +58,7 @@ MojoGrimoire.Check.stringKind? 3680577814193490185
 
 MojoGrimoire.Check.namedMembers? 9064967225575778542
 
-MojoGrimoire.Check.memberKind? 4491768712118316906
+MojoGrimoire.Check.memberKind? 8487645474203106151
 
 MojoGrimoire.Check.triviallyFlags 17951994209641716699
 

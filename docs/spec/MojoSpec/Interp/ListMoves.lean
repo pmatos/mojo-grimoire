@@ -40,7 +40,7 @@ each one behind it one place down, and then moves the result out of the
 method. So the element is moved twice, also when it is the last one.
 `reverse()` exchanges the first element and the last, then the second and
 the one before the last, up to the middle. `swap_elements(i, j)` makes one
-exchange. No other method moves an element.
+exchange, and so does `unsafe_swap_elements(i, j)` of a view. No other method moves an element.
 :::
 
 :::readable MojoGrimoire.Interp.movesInto
@@ -67,11 +67,11 @@ MojoGrimoire.Interp.roomFor 17083758197172985894
 
 MojoGrimoire.Interp.extendsBySpan 6406780803770972156
 
-MojoGrimoire.Interp.movesBefore 8333578746203114819
+MojoGrimoire.Interp.movesBefore 11686872631705313703
 
 MojoGrimoire.Interp.movesInto 13281095454993011575
 
 MojoGrimoire.Interp.moveElements 12682058381595175535
 
-MojoGrimoire.Interp.withMoves 13341928378982806514
+MojoGrimoire.Interp.withMoves 1502578343854860975
 ```

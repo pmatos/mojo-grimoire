@@ -22,6 +22,12 @@ A name that `List` lacks is no such member, and stays an unknown
 attribute.
 :::
 
+:::readable MojoGrimoire.Parse.unmodelledViewMembers
+*Definition: unavailable members of views.* These members of a `Span` are not specified yet: `apply`
+and `count`, which take functions of vectors, `as_ref`, changes of the origin, names of types, niches,
+and the private members.
+:::
+
 :::readable MojoGrimoire.Parse.compileTimeMember
 *Definition: compile-time members.* These are the members that the type alone
 gives: the constants and the types among the members of a type of the library
@@ -70,4 +76,6 @@ MojoGrimoire.Parse.numberCallOutside 12269250948869971670
 MojoGrimoire.Parse.vectorMemberOutside 13839327658246671811
 
 MojoGrimoire.Parse.viewCallOutside 3487639937285389406
+
+MojoGrimoire.Parse.unmodelledViewMembers 17043829443440541315
 ```

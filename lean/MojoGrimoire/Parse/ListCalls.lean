@@ -104,6 +104,11 @@ def TyEnv.sequenceComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : 
   | .array .., .le | .array .., .gt => answer (op == .gt) "arrayBefore" t (conformsTo prog t "Comparable") [true]
   | _, _ => none
 
+/-- The variables that a closure refers to, which its method `call` takes, as types
+(`heldVars`). -/
+def heldTypes (call : FunDecl) : List Ty :=
+  (call.params.drop 2).flatMap fun p => [if p.conv == .mutable then .bool else .noneType, .struct p.name, p.ty]
+
 /-- The call `p.m(args)` of a method of a list or an array, of the type `pt`, that a text
 of the library declares, on the inferred arguments. A comparison that walks
 the elements is a method of an array too. -/
@@ -141,8 +146,7 @@ def TyEnv.listMethodCall (prog : Program) (env : TyEnv) (pt : Option Ty) (p : Pl
       -- A closure, with the variables that it refers to, or a value that cannot be called.
       match (structNamed prog s).bind fun sd => sd.methods.find? (·.name == "__call__") with
       | some call =>
-        let held := (call.params.drop 2).flatMap fun p => [if p.conv == .mutable then .bool else .noneType, .struct p.name, p.ty]
-        env.listFunction prog "listEachClosure" m t ((if call.effect == .plain then f else .noneType) :: held) true .noneType given
+        env.listFunction prog "listEachClosure" m t ((if call.effect == .plain then f else .noneType) :: heldTypes call) true .noneType given
       | none => env.listFunction prog "listEach" m t [] true .noneType given
     | [(.place (.var f), some (.fn ..))] =>
       -- The function itself, whose name the call knows, and no variable that holds one.

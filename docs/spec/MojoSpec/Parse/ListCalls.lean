@@ -37,7 +37,7 @@ fractions, texts or Booleans, no program can tell these steps apart, and the
 comparison is that of the values.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.listMethodCall
+:::readable MojoGrimoire.Parse.TyEnv.listMethodCall MojoGrimoire.Parse.heldTypes
 *Rule: the methods.* `xs.__add__(ys)`, `xs.__iadd__(ys)`, `xs.__mul__(n)`
 and `xs.__imul__(n)` are the operators called by name. `try_index` needs
 elements that are `Equatable`. A stop of `None` is as none given.
@@ -51,7 +51,7 @@ The comparisons can be called by name too, also on an array.
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.listMethodCall 503193575905672977
+MojoGrimoire.Parse.TyEnv.listMethodCall 8916075137258645057
 
 MojoGrimoire.Parse.TypedArg 5473650941349002676
 
@@ -68,4 +68,6 @@ MojoGrimoire.Parse.comparison? 5783590363698943901
 MojoGrimoire.Parse.walked 6641147812838542841
 
 MojoGrimoire.Parse.TyEnv.sequenceComparison 7253664928850267295
+
+MojoGrimoire.Parse.heldTypes 11635210859679363696
 ```

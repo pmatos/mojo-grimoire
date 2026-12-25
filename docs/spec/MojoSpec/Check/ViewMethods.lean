@@ -37,8 +37,10 @@ strided one. It has the methods `__len__`, `__bool__`, `__getitem__`,
 - `__eq__`, `__ne__` and `__contains__`, for elements that are `Equatable`.
   The other operand of a comparison is a view or a list, and the two may
   show the same elements.
-- `fill`, `reverse`, `copy_from` and `swap_elements`, which change the
+- `fill`, `reverse`, `copy_from`, `swap_elements` and `unsafe_swap_elements`, which change the
   elements and not the view, so they take it `read`.
+- `as_imm`, `unsafe_subspan`, `binary_search_by` and `__reversed__`, which other operations give
+  (`MojoGrimoire.Parse.TyEnv.viewMethodCall`).
 - The two steps of `sort`, which move and exchange elements, for a view that
   can change them.
 
@@ -55,9 +57,9 @@ MojoGrimoire.Check.receiverMisfit 4241413115663144975
 
 MojoGrimoire.Check.viewMethodName 6722917736617780228
 
-MojoGrimoire.Check.changesView 9447403350436129210
+MojoGrimoire.Check.changesView 6648325456830133235
 
 MojoGrimoire.Check.searchesView 4261180911739914284
 
-MojoGrimoire.Check.viewMethod 8118482087455971779
+MojoGrimoire.Check.viewMethod 9642266988339064293
 ```

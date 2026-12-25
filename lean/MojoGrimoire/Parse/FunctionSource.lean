@@ -281,6 +281,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
   | "listEachClosure", _ :: _ :: held => some (eachClosureSource (heldVars held))
+  | "viewSearchClosure", _ :: _ :: held => some (searchSource (some (heldVars held)))
   | "listWalked", [t, _] => some (walkedSource (isOptionalTy t))
   | "arrayFilled", [.array _ n] => some (filledArraySource n)
   | "arrayMade", [.array _ n] => some (madeArraySource n)

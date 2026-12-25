@@ -205,7 +205,8 @@ def unboundedRange (prog : Program) (t : Ty) : Bool :=
     | _ => true
 
 /-- The iterator that the method `m` of the place `p` of the type `t` gives: over a
-dictionary for `keys`, `values` and `items`, and over a range from its end for `__reversed__`. -/
+dictionary for `keys`, `values` and `items`, over a range from its end for `__reversed__`, and over a
+view for `__iter__`. -/
 def TyEnv.entriesCall? (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) (m : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   let t ← t
@@ -213,6 +214,8 @@ def TyEnv.entriesCall? (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty
   if m == "__reversed__" && ((rangeType? t).isSome || backwardRange (.place p) t) && args.get.isEmpty then
     let e := match p with | .deref _ e => e | p => .place p
     return env.iteratorValue prog (← env.iteratorCall prog "reversed" [(e, some t)] fun _ => none)
+  if m == "__iter__" && t matches .listIter _ (.view _) && !isTextSpan t && args.get.isEmpty then
+    return (← env.iteratorOver prog false t (.place p)).map id some
   let g ← entriesMethods.lookup m
   guard ((isDictTy t || isCounterTy t) && args.get.isEmpty)
   let (e, u) ← env.pointingIterator prog g (!env.freePlace prog p) (.place p)
