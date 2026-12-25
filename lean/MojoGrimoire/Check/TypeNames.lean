@@ -220,7 +220,15 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
     | .value | .function => some (if param then typeArgumentMismatch else .valueAsType s)
     | .overloaded => some (if param then typeArgumentMismatch else .ambiguousCall s)
     | .dynamic => some (.valueAsType s)
-    | .unknown => some (.unknownVariable s)
+    | .unknown => some <| match s.splitOn "[" with
+      -- Brackets after what has no parameters, whatever they hold.
+      | "None" :: _ => .notAList .noneType
+      | x :: _ :: _ => match nameKind prog x with
+        | .type => .arityMismatch x 0 1
+        | .function => .arityMismatch x 0 1
+        | .trait => .notAList (.struct x)
+        | _ => .unknownVariable s
+      | _ => .unknownVariable s
 
 /-- The error of `abi(text)` whose text names no conventions: it converts to no
 value of Mojo's `CallingConvention` (#1907), or is `.x` for a member that this
@@ -239,14 +247,20 @@ and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
   | .struct s => nameError prog param s
   | .listIter (.struct "$text") _ => none
+  | .list .unknown | .array .unknown _ => some typeArgumentMismatch
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u
   | .fn _ _ (.abi text) => some (abiError text)
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
       else if g == "Span" || g == "Pointer" then some (.arityMismatch g 2 ps.types.length)
-      else if g == "Optional" && ps.types.length != 1 then some (.arityMismatch g 1 ps.types.length)
-      else argumentError prog ps
+      else
+        let known := if g == "Array" then some 2 else if g == "List" || g == "Optional" then some 1 else libraryArity g
+        match known.filter (· != ps.types.length), argumentError prog ps with
+        -- The names of the arguments come before their number, and that before their kinds.
+        | some _, some e@(.unknownVariable _) => some e
+        | some n, _ => some (.arityMismatch g n ps.types.length)
+        | none, e => e
     else if isIndexInvalid ps effect then some (.invalidType r)
     else paramNameError prog [] ps <|> annotationErrorIn prog false r
   | _ => none

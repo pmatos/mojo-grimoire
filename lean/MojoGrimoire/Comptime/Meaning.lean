@@ -1,5 +1,5 @@
 import MojoGrimoire.Comptime.Calls
-import MojoGrimoire.Comptime.TypeOf
+import MojoGrimoire.Comptime.TypeExpressions
 
 /-!
 What an expression of compile-time code is: a value, a type, a combination of
@@ -84,6 +84,7 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
     let .nested g := m | return some m
     return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g [] []))
   if isTypeOf x then return some (← typeOfMeaning r sc x)
+  if isTypeExpression x then return some (← typeExpression r sc x)
   if let some m ← constantOf none "" [] x then return some m
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
@@ -332,6 +333,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
 parameters is none there. -/
 def elementTy (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   if let .struct s := t then
+    if isTypeExpression s then rejectValue r sc s
     if s == "_" || (libraryParams? (← get).source (openedName s)).isSome || !s.startsWith "$" && ((← r.known sc (.var s)) matches some (.family ..)) then
       reject sc (.typeMismatch (.struct "AnyType") t)
   r.ty sc t
@@ -354,6 +356,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     | some (.family ..) => reject sc (.invalidType t)
     | some (.types ..) => reject sc (.valueAsType s)
     | some (.value e _) => .struct <$> markedUse sc e (.valueAsType s)
+    | some (.traits (k :: _)) => pure (if isTypeExpression s then .struct k else t)
     | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else pure t
     | _ => pure t
   | .list u => .list <$> ordinaryType <$> elementTy r sc u

@@ -173,7 +173,7 @@ MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
-MojoGrimoire.Parse.collectionApplication 2960108313166383729
+MojoGrimoire.Parse.collectionApplication 5420443197802540458
 
 MojoGrimoire.Parse.CollectionLookup 6427589514313053632
 

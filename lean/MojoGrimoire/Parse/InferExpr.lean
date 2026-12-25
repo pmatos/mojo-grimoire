@@ -142,7 +142,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | p => let r := inferPlace prog env p; env.copyOf prog r.place r.ty
   | .call "$turned" [e, _] => inferExpr prog env exp e
   | .call f args =>
-    if f == typeCall then (.call f args, none) else
+    if f == typeCall then typeAlone prog args else
     if let some g := boundName? f then
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else

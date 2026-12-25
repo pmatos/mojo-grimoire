@@ -140,7 +140,7 @@ MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
 MojoGrimoire.Parse.Term.asPlace 10269752227837584337
 
-MojoGrimoire.Parse.atListField 15062524428773369965
+MojoGrimoire.Parse.atListField 1043956177739062074
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
@@ -166,7 +166,7 @@ MojoGrimoire.Parse.collectionValue 8951300320015419991
 
 MojoGrimoire.Parse.openCollection? 6961974900311022662
 
-MojoGrimoire.Parse.appliedTerm 14548753257896913848
+MojoGrimoire.Parse.appliedTerm 10790853242926188081
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
 

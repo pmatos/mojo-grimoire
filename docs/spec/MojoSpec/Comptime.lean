@@ -46,6 +46,7 @@ import MojoSpec.Comptime.PrintedName
 import MojoSpec.Comptime.Levels
 import MojoSpec.Comptime.Conditions
 import MojoSpec.Comptime.LiteralType
+import MojoSpec.Comptime.TypeExpressions
 import MojoSpec.Comptime.TypeOf
 import MojoSpec.Comptime.Reflection
 import MojoSpec.Comptime.Rebind
@@ -210,6 +211,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.LiteralType "Types with one value" MojoSpec.Comptime.LiteralType (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TypeOf "The type of an expression" MojoSpec.Comptime.TypeOf (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.TypeExpressions "Types that an expression picks" MojoSpec.Comptime.TypeExpressions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Reflection "The members of `reflect[T]`" MojoSpec.Comptime.Reflection (level := 1)}
 

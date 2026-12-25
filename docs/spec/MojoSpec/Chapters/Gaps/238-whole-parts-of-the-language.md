@@ -98,8 +98,6 @@ be unrecognized.
   `Bench.bench_function` of a closure that owns what it captured and takes no
   `Bencher`, and `Bencher.iter` in a function that cannot raise
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
-- Chained comparisons, such as `1 < 2 < 3`
-  ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).
 - Of a loop over a struct of the program with an iterator of its own: a
   `__next__` that returns a reference or raises another error than
   `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,

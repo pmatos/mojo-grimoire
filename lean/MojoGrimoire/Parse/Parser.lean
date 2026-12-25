@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.ViewSyntax
 import MojoGrimoire.Parse.Words
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.TypeExpression
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Formal
@@ -144,7 +145,7 @@ distinguishes a subscript on a local name from a type application. A type
 that takes other arguments in brackets, and a member of a type, is the type
 named by its text (`MojoGrimoire.Parse.bracketText`), whose values `value`
 reads. -/
-def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
+def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
     let line ← curLine
@@ -153,7 +154,8 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       let (ps, _) ← fnParams value argument false none fuel
       let (thin, effect, _) ← effects true
       let r ← if ← acceptSym "->" then
-          withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
+          withLocals (ps.toList.filterMap (typeParamName? ·.1))
+            (typeOrExpression value (bareTy value argument fuel) (joined := true))
         else pure .noneType
       let t := Ty.fn ps r effect
       return if thin then t else .struct (functionTrait t)
@@ -175,15 +177,20 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     match ← name with
     | "List" => do
       if let some s ← writtenParams then return .struct ("List" ++ s)
+      if ← acceptSym "]" then return appliedTy "List" []
       let t ← argument "List" (heldType (ty value argument fuel) true)
-      let _ ← acceptSym ","
+      if ← acceptSym "," then
+        let ts ← typeArgs value argument fuel "]"
+        return if ts.isEmpty then .list (typeArgument t) else appliedTy "List" (typeArgument t :: ts)
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
       let st ← get
       if spelledOut 0 st.toks then return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
       if let some s ← writtenParams then return .struct ("Array" ++ s)
+      if ← acceptSym "]" then return appliedTy "Array" []
       let t ← argument "Array" (heldType (ty value argument fuel))
+      if ← acceptSym "]" then return appliedTy "Array" [typeArgument t]
       expectSym ","
       if let (some (.int n), some (.sym "]")) := (← peek, ← peek2) then
         let _ ← next
@@ -251,6 +258,12 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         return .struct ((← ownName s) ++ (← typeSuffix value (ty value argument fuel) fuel))
       if s == defaultHasher && (← get).imports.contains s then return .struct hasherName
       pure (namedType s)
+
+/-- Reads what stands in a place for a type: a type (`bareTy`), or another
+expression (`typeOrExpression`). -/
+def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
+  | 0 => fail "a type too deeply nested"
+  | fuel + 1 => typeOrExpression value (bareTy value argument fuel)
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and
 up to its `]`, or the types of a tuple, up to its `)`, the symbol `close`:

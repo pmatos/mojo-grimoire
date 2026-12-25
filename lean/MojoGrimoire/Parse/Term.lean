@@ -88,12 +88,13 @@ def collectionValue (g : Name) (t : Option Ty) (args : List Expr) : P Expr := do
   pure (elements.elim (.call (made "$sized") sizes) fun e => .call (made "$holding") (e :: sizes))
 
 /-- Whether, after the name `List`, a field of it is next that the model
-reads: a name that `List` lacks, or a member of `List` that an assignment,
-augmented or not, follows. -/
+reads: a name that `List` lacks, one that is an error wherever it is read, or a member of `List`
+that an assignment, augmented or not, follows. A method alone is a value that the model
+does not have. -/
 def atListField : P Bool := do
   match ← peek, ← peek2 with
   | some (.sym "."), some (.ident a) =>
-    if !Check.listAttributes.contains a then pure true
+    if !Check.listAttributes.contains a || (Check.listOpenMembers ++ Check.listFields).contains a then pure true
     else
       let assigned := match ← peek3 with
         | some (.sym s) => s == "=" || (augOps.lookup s).isSome
@@ -295,9 +296,9 @@ def takesBrackets (m : Name) : Bool :=
 member of it; or the value that the arguments after it make. `args` and
 `values` are as for `appliedCall`. -/
 def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
-  -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
-  if (← peek).any [.sym ",", .sym ")", .sym "]"].contains then return .expr (typeValue t)
   if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
+  -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
+  unless (← atSym "(") || (← atSym ".") do return .expr (typeValue t)
   let given : P (List Expr) := do
     expectSym "("
     args

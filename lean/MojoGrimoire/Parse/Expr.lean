@@ -318,36 +318,37 @@ def primary (fuel : Nat) : P Term :=
       pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
       if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
+      let applied := bareTy (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
       if x == "List" || x == "Array" then
-        if let some t ← collectionApplication (annotation n) x then
+        if let some t ← collectionApplication applied x then
           return .place (.index (.var x) (.list t []))
       if x == "List" && !(← get).locals.contains x then
         let _ ← next
-        if (← atListField) || (← atSym "(") then return .place (.var "List")
-        expectSym "["
+        unless ← acceptSym "[" do
+          if (← atSym ".") && !(← atListField) then fail "a method of `List` as a value"
+          return .place (.var "List")
         let t := typeArgument (← heldType (annotation n))
         let _ ← acceptSym ","
         expectSym "]"
-        if ← atVariantType then return .expr (typeValue (.list t))
-        expectSym "("
+        unless (← acceptSym "(") do return .expr (typeValue (.list t))
         match ← argList n with
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
       if let some e ← openCollection? x (argList n) (exprList n ")") then return .expr e
       if (← appliesHere x) && (← bracketsFollow x) then
-        let t ← annotation n
+        let t ← applied
         return ← appliedTerm x t (exprList n ")") (argList n)
       if (Check.pointerNames.lookup x).isSome && (← bracketsFollow x) then
-        return .expr (← pointerFrom (pointerApplied (← annotation n)) (argList n))
+        return .expr (← pointerFrom (pointerApplied (← applied)) (argList n))
       if ← fenceNext x then return .expr (← fenceCall)
-      if ← foreignHere x then return .expr (← foreignMade x (annotation n) (argList n))
+      if ← foreignHere x then return .expr (← foreignMade x applied (argList n))
       if let some m := Check.typedMethods.lookup x then
         if (← get).imports.contains x && (← bracketsFollow x) then
           return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
       if x == "Span" && (← bracketsFollow x) then
-        if let some e ← viewFrom? (annotation n) (argList n) then return .expr e
-      if let some e ← originCall? x (expr n) (annotation n) (argList n) n then return .expr e
+        if let some e ← viewFrom? applied (argList n) then return .expr e
+      if let some e ← originCall? x (expr n) applied (argList n) n then return .expr e
       if isSimdName x && (← bracketsFollow x) then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))

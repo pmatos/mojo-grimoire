@@ -1,0 +1,45 @@
+import VersoManual
+import MojoGrimoire.Comptime.TypeExpressions
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Types that an expression picks: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.writtenExpression? MojoGrimoire.Comptime.typeExpression
+*Rule: a conditional type.* `A if c else B` is the type `A` when `c` holds at
+compile time, and else `B`. The names in `c` are looked up first, then
+those in `A`, then those in `B`. Both must be types: `Int if True else 2` is
+`valueAsType`. The condition is anything that converts to `Bool`, but whether a text
+is empty is not known at compile time.
+
+Where `c` depends on a parameter that is still open, the type is one of its own with
+the traits that both `A` and `B` have. In `def f[b: Bool](x: Int if b else String)`
+the body may copy and print `x`, and `f[True]` takes an `Int`.
+
+`ref T` and `var y` are read as expressions, and in the place of a type they are
+`invalidType`.
+:::
+
+:::readable MojoGrimoire.Comptime.rejectMarked MojoGrimoire.Comptime.rejectValue
+*Rule: a value in the place of a type.* A value is `valueAsType` where the type
+of a variable, an argument, a result or a field is expected, and a `typeMismatch`
+as an argument of another type: `x: 1 + 1` against `Optional[1 + 1]`. An error of
+the expression itself comes before both. A value that only the running program has is
+`valueAsType` in either place.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.writtenExpression? 4584673815444171027
+
+MojoGrimoire.Comptime.typeExpression 6924982689583698674
+
+MojoGrimoire.Comptime.rejectMarked 10144932764341046669
+
+MojoGrimoire.Comptime.rejectValue 6823394181084257422
+```

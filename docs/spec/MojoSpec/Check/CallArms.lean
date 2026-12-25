@@ -40,6 +40,7 @@ two declarations fit equally well is `ambiguousCall`, and one whose
 arguments do not bind to the parameters of its only declaration is
 `arityMismatch` or `unexpectedKeyword`, each once its arguments
 are typed, so that an argument's own error comes first.
+In an expression, `var x` and `ref x` declare nothing and are `invalidType`.
 Any other undeclared name may be a method of a string, and is otherwise
 `unknownVariable`.
 :::
@@ -61,7 +62,7 @@ type names (`settledSig`).
 ```pins
 MojoGrimoire.Check.checkMethodCall 10952027295843773891
 
-MojoGrimoire.Check.builtinCall 18318025103925910203
+MojoGrimoire.Check.builtinCall 7462163354100330373
 
 MojoGrimoire.Check.endsBroken 316704749769568211
 ```

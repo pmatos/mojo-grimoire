@@ -121,7 +121,7 @@ MojoGrimoire.Parse.FunDecl.withTuples 8352642326874072036
 
 MojoGrimoire.Parse.namesTuples 9217875235653978446
 
-MojoGrimoire.Parse.appliedArguments 16100233940435319173
+MojoGrimoire.Parse.appliedArguments 3142552073139819225
 
 MojoGrimoire.Parse.programTuples 6012371407408022634
 

@@ -52,7 +52,9 @@ of the type that is expected, a case of an `enum` included, or
 `unknownAttribute`. A
 type that leaves a parameter open is `invalidType`, but for the types of
 arguments, of parameters and of variables with a first value. As the argument of
-another type, or where a type parameter needs a type, it is a `typeMismatch`. The origins of a
+another type, or where a type parameter needs a type, it is a `typeMismatch`. An
+expression in the place of a type is what the section on types that an expression
+picks says (`typeExpression`). The origins of a
 struct are kept as written, beside the instance that its other arguments choose.
 :::
 
@@ -68,7 +70,7 @@ MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
 MojoGrimoire.Comptime.valueOf 15489646729635910200
 
-MojoGrimoire.Comptime.headOf 11487119198390308102
+MojoGrimoire.Comptime.headOf 5793016519296434914
 
 MojoGrimoire.Comptime.knownStep 3237485278438466314
 
@@ -76,11 +78,11 @@ MojoGrimoire.Comptime.memberMeaning 6200275018119354452
 
 MojoGrimoire.Comptime.meaningStep 9357807455700299095
 
-MojoGrimoire.Comptime.tyStep 7826957257418261046
+MojoGrimoire.Comptime.tyStep 6940918552022199306
 
 MojoGrimoire.Comptime.memberKey 13573109357443811778
 
-MojoGrimoire.Comptime.elementTy 6531360421520353872
+MojoGrimoire.Comptime.elementTy 14588287340698057998
 
 MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

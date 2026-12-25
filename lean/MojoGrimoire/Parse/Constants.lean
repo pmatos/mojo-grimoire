@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Lines
+import MojoGrimoire.Parse.PlainType
 
 /-!
 The parsing of parameters in brackets, of the claims after `where`, and of
@@ -22,7 +23,7 @@ open MojoGrimoire.Core
 /-- Reads the name of a trait, or a function type that is one. -/
 def boundName (fuel : Nat) : P Name := do
   unless ← atKw "def" do return ← name
-  match ← annotation fuel with
+  match ← plainType fuel with
   | .struct k => pure k
   | _ => fail "expected a trait"
 

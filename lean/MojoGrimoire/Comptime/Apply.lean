@@ -84,7 +84,7 @@ def reflected (r : Reader) (sc : Scope) (args : List BracketArg) : M Meaning := 
   let [(_, e)] := args | reject sc (.arityMismatch reflectWord 1 args.length)
   if let .place (.var x) := e then
     if (nameParts x).isNone && (← r.known sc (.var x)).isNone && (← typeOrTraits? r sc e).isNone then
-      reject sc (.unknownVariable x)
+      reject sc (if (libraryParams? (← get).source x).isSome then .typeMismatch (.struct "AnyType") .unknown else .unknownVariable x)
   let given := (argumentFor r sc sc { name := "T", bounds := ["AnyType"] } e).run (← get)
   match ← (match given with
     | .error (.rejected ⟨_, .invalidType t⟩) => reject sc (.typeMismatch (.struct "AnyType") t)
@@ -118,6 +118,12 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   | .fieldTypes t, [(none, e)] => return .type (← fieldTypeAt r sc t e)
   | .types _ ts texts, [(none, i)] => return ← typeAt r sc ts texts i
   | _, _ => pure ()
+  let st ← get
+  let subscripted := match m with
+    | .type (.struct a) => isArchetype st.out a
+    | .traits _ => true
+    | _ => false
+  if subscripted then reject sc (.notAList .unknown)
   let .family g given closed := m | reject sc (.arityMismatch "" 0 args.length)
   if g == reflectWord then return ← reflected r sc args
   if let some (a, k, c) ← askedFamily? g then return ← askedMember r sc a k c args

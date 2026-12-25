@@ -41,11 +41,10 @@ standard library's prelude, such as `Int8`, `SIMD`, `String`, `None`,
 `deinit`, `len`, `sort` and `open`, the package `std`, and the names that
 Mojo itself defines, `__mlir_attr`, `__mlir_deferred_attr`,
 `__mlir_deferred_type`, `__mlir_op`, `__mlir_type` and
-`__is_run_in_comptime_interpreter`. These 139 names are listed here.
+`__is_run_in_comptime_interpreter`. These 140 names are listed here.
 An assignment without `var` to any of them, or an augmented one, is
 "expression must be mutable". For example, `deinit = 1` needs a mutable
-binding named `deinit` in scope. An assignment to the prelude type
-`List` is outside the subset.
+binding named `deinit` in scope.
 :::
 
 :::readable MojoGrimoire.Check.preludeTypes MojoGrimoire.Check.preludeGenerics MojoGrimoire.Check.preludeValues MojoGrimoire.Check.preludeFunctions MojoGrimoire.Check.preludeOverloaded MojoGrimoire.Check.preludeDynamic
@@ -130,7 +129,7 @@ MojoGrimoire.Check.preludeTraits 16782847692877957887
 
 MojoGrimoire.Check.preludeNames 10857853221325218931
 
-MojoGrimoire.Check.preludeNonTraits 15253074252062286184
+MojoGrimoire.Check.preludeNonTraits 16180289769464309737
 
 MojoGrimoire.Check.unsubscriptablePreludeNames 314250397847437234
 
@@ -138,7 +137,7 @@ MojoGrimoire.Check.valueFirstPreludeNames 16130378529377664415
 
 MojoGrimoire.Check.preludeTypes 8820255375618040492
 
-MojoGrimoire.Check.preludeGenerics 14544877893140961882
+MojoGrimoire.Check.preludeGenerics 13493874140399930112
 
 MojoGrimoire.Check.preludeValues 6221413799742222595
 

@@ -1,0 +1,69 @@
+import MojoGrimoire.Comptime.TypeOf
+import MojoGrimoire.Parse.TypeExpression
+
+/-!
+What an expression is that stands where a type does (#1596).
+
+Such a type is named by the text of the expression in parentheses
+(`MojoGrimoire.Parse.expressionAsType`) until the pass comes to it. `A if c else B`
+is the type that `c` picks, and both must be types. Any other expression is what it
+is elsewhere: a value, which is no type, or an error of its own.
+
+Where a declaration is checked for any values of its parameters, a condition may be
+unknown. The type is then one with the traits that both types have.
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The expression whose text in parentheses is `x`. -/
+def writtenExpression? (x : Name) : Option Expr := do
+  let toks ← (lex x).toOption
+  let (e, _) ← ((expr (10 * toks.length + 100)).run (textState x toks)).toOption
+  pure e
+
+/-- Rejects the value `v` that stands for an error, with that error, and gives whether
+it stands for one that a statement of its own shows. -/
+def rejectMarked (sc : Scope) (v : Expr) : M Bool := do
+  let marks := (← get).marks
+  let own := (markIn? [v]).bind fun
+    | .call m _ => marks.lookup m
+    | _ => none
+  match own with
+  | none => pure false
+  | some .failedEvaluation => pure true
+  | some why => reject sc why
+
+/-- What the expression named `x` is in the scope `sc`. -/
+def typeExpression (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
+  let some e := writtenExpression? x | outside "an expression in the place of a type that cannot be read"
+  let sc := { sc with static := true }
+  if e matches .call "$var" _ | .call "$ref" _ then reject sc (.invalidType .unknown)
+  let .call "$if" [c, a, b] := e | r.meaning sc .unknown e
+  -- The condition comes first, of any type that a condition may have.
+  let .value v _ ← r.meaning sc .bool (.call condCall [c, .bool true, .bool false]) | reject sc (.typeMismatch .bool .unknown)
+  let _ ← rejectMarked sc v
+  let first ← r.meaning sc .unknown a
+  let second ← r.meaning sc .unknown b
+  match first, second with
+  | .type t, .type u =>
+    if t == u then return first
+    let truth (b : Bool) := v == .bool b || v == .call "Bool" [.bool b]
+    -- Whether a text is empty is not asked at compile time.
+    unless c matches .str _ do
+      if truth true then return first
+      if truth false || !(← get).checking then return second
+    let st ← get
+    return .type (← unknownType s!"{Print.exprText 0 v} if {Print.tyText t} else {Print.tyText u}" (preludeTraits.filter fun k => meets st t k && meets st u k))
+  | .type _, _ => notType sc b
+  | _, .type _ => notType sc a
+  | _, _ => r.meaning sc .unknown e
+
+/-- Rejects the expression named `x` as an argument in brackets that must be a
+type, if it is a value: with the error of the value, if it has one. -/
+def rejectValue (r : Reader) (sc : Scope) (x : Name) : M Unit := do
+  let some (.value e _) ← r.known sc (.var x) | return
+  unless ← rejectMarked sc e do reject sc typeArgumentMismatch
+
+end MojoGrimoire.Comptime

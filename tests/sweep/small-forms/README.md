@@ -29,13 +29,18 @@ This rule explains the recorded result of every probe in this folder.
      `Float64` for `1.5`, `String` for `"a"` (`v_t_int`, `v_t_str`). The
      others convert to it: `[1.5, 2]` and `[UInt8(1), 2]` are fine, while
      `[1, 2.5]` and `[300, UInt8(3)]` are rejected (`v_t_float_int`,
-     `v_t_u8`, `u_list_mixed`, `v_t_int_lit_big`). A nested list literal is
+     `v_t_u8`, `u_list_mixed`, `v_t_int_lit_big`): a literal
+     that does not fit is `violatedConstraint` for a number (`l_int_float`)
+     and `noMatchingInit` for the rest (`l_str_int`, `l_none`). A nested list literal is
      an `Array`, so its length counts (`v_t_nested`, `u_list_nested`).
      Dictionaries, sets, arrays and tuples do the same (`v_t_dict`,
      `v_t_array`, `v_t_tuple1`).
    - `Optional` takes any value (`v_t_opt_i`, `v_t_opt_s`), an `Optional` as
      it is (`v_t_opt_opt`), and `None` gives `Optional[None]`
      (`v_t_opt_none`).
+   - A comprehension gives a `List` its type, and is `missingMethod` for an
+     `Array` (`l_comp_arr`). A `Span` takes a list or an array, and no literal
+     (`l_span_*`).
    - An empty literal, or `List()`, says nothing: `noMatchingInit`
      (`u_list_empty`, `u_dict_empty`, `u_list_ctor_noparam`). A value of
      another type is `typeMismatch` (`u_list_wrong`, `u_list_array`).
@@ -204,17 +209,11 @@ bug of its own: `List[T](e)` with observable copies (`v_t_ctor_typed_copies`,
 compiler on 357 of 360 random programs with `:=`; the other three differ only in
 `take(x, xs[1])`, which moves `x` once more (#1594). What it leaves out:
 
-- a parameter whose type has no parameters, which makes the function generic
-  (`p_*`), and such a type on a field or a result (`u_field`,
-  `u_ret*`), with some of its parameters (`v_t_simd_part*`, `u_array_n`), or as a
-  constructor (`u_list_ctor_*`);
-- `Dict`, `Set`, `Optional`, `Tuple` and `Span` without parameters, for the most
-  part (`u_dict*`, `v_t_set*`, `v_t_opt_*`, `v_t_tuple_*`, `v_t_span`);
-- the class of the error of a comprehension given to a plain `List`
-  (`mx_bare_comp`);
-- the class of the error of a list literal whose elements do not convert
-  (`u_list_mixed_bool`, `u_list_int_var2`, `v_t_int_lit_big`);
-- `(a, b) := …` (`wb_unpack`).
+- `(a, b) := …` (`wb_unpack`);
+- `print(n += 1)`, an error that the compiler has no class for and the model
+  reports as one of syntax (`wb_op_assign`);
+- `pop` on a list whose type a parameter leaves open, a constraint that nothing
+  proves (`p_mut_clear`).
 
 On decorators it is behind on purpose:
 

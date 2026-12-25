@@ -146,7 +146,7 @@ def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
   let taking := if slots.isEmpty then [] else prog.markers.filterMap fun (x, m) =>
     if m.refs.isEmpty then none else
     some (x, m.refs.map fun (o, _) => HeldSlot.mk ((o.dropPrefix? "Self.").elim o (·.toString)) (some (.same [])) .either)
-  let read := (ty (expr toks.length) (fun _ p => p) (toks.length + 1)).run
+  let read := (ty (expr toks.length) (fun _ p => p) (2 * toks.length + 2)).run
     { textState s toks with library := true, originParams := slots, ownOrigins := slots, heldStructs := taking }
   let (.fn ps r _, _) ← read.toOption | none
   guard (appliedGeneric? r).isSome

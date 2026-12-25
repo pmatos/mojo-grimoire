@@ -143,6 +143,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     sc.lowerCall f (← sc.hoistTurned places (← sc.lowerAll [] es))
   | .call "$comp" [e] => do
     let m := compMethod e
+    let (exp, after) := bareComprehension sc.prog exp m
     let some t ← (if exp != .unknown then pure (some exp) else
         dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.typeOf (← get).env .unknown) m es)) e))
       | let _ ← sc.comprehend (fun es => do
@@ -162,6 +163,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       return .call (stringCallee GatherOp.made.method) [.place (.var h)]
     sc.emit (.decl h t (emptyValue t))
     let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m es)); pure none) e
+    after.forM sc.emit
     sc.heldValue h
   | .call "List" [e] => do
     let e ← sc.lower .unknown e

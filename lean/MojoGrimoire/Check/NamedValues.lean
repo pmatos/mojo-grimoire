@@ -13,9 +13,11 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Whether the name `x`, with no variable in scope, names a type or a module,
-whose value has a type of its own (`typeValueName`). -/
+whose value has a type of its own (`typeValueName`). A generic type without its
+parameters is a value too. -/
 def namesType (prog : Program) (x : Name) : Bool :=
-  (findStruct prog x).isSome || isModuleName x || preludeTypes.contains x && (findFun prog x).isNone
+  (findStruct prog x).isSome || isModuleName x ||
+    (preludeTypes.contains x || preludeGenerics.contains x) && (findFun prog x).isNone
 
 /-- Whether the program declares several functions named `x`, so that the name
 alone does not say which one it is. -/
@@ -35,9 +37,16 @@ def missingIterError (prog : Program) (s : Name) : CheckError :=
 /-- What stands for a member in the subscript of the name of a type. -/
 def typeSubscript : Name := "[]"
 
+/-- The parameters of the generic types of the prelude that programs name most. -/
+def genericParameters : List (Name × List Name) :=
+  [("List", ["T"]), ("Array", ["T", "length"]), ("Optional", ["T"]), ("Dict", ["K", "V"]),
+   ("Span", ["T", "origin", "mut"]), ("Pointer", ["T", "origin", "address_space"]),
+   ("SIMD", ["dtype", "length"])]
+
 /-- The error of the member `m` of the type named `x` when that type lacks it
 (`lackedMember`): a struct of the program, or a type of the prelude, none of
-whose members is a value here. A subscript (`typeSubscript`) gives a type its
+whose members is a value here. The members of a trait belong to the types that have
+it, and none is one of its name. A subscript (`typeSubscript`) gives a type its
 parameters, which these have none of; a trait takes none at all (#1597). A
 function has no members and no parameters either, and one of several of a name
 is `ambiguousCall`. -/
@@ -52,6 +61,10 @@ def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
     then some (.arityMismatch x 0 1) else none
   else match findStruct prog x with
   | some sd => if hasMember sd m then none else some (lackedMember x m)
-  | none => if preludeTypes.contains x then some (.unknownAttribute x m) else none
+  | none =>
+    if (preludeTypes ++ preludeTraits ++ preludeFunctions).contains x then some (.unknownAttribute x m)
+    -- A parameter that nothing gives has no value.
+    else if (genericParameters.lookup x).any (·.contains m) then some (.arityMismatch x 1 0)
+    else none
 
 end MojoGrimoire.Check

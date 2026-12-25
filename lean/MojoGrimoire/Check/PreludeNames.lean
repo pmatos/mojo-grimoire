@@ -56,7 +56,7 @@ def preludeNonTraits : List Name :=
    "Float8_e8m0fnu", "FloatLiteral", "ImmOpaquePointer", "ImmOrigin", "ImmPointer", "ImmSpan",
    "ImmStaticOrigin", "ImmStringSlice", "ImmStringSpan", "ImmUnsafeAnyOrigin",
    "ImmUntrackedOrigin", "ImmutAnyOrigin", "InlineLevel", "Int", "Int128", "Int16", "Int256",
-   "Int32", "Int64", "Int8", "IntLiteral", "MutAnyOrigin", "MutOpaquePointer", "MutOrigin",
+   "Int32", "Int64", "Int8", "IntLiteral", "List", "MutAnyOrigin", "MutOpaquePointer", "MutOrigin",
    "MutPointer", "MutSpan", "MutUnsafeAnyOrigin", "MutUntrackedOrigin", "Never", "None",
    "NoneType", "OpaquePointer", "Optional", "OptionalImmPointer", "OptionalMutPointer",
    "OptionalPointer", "Origin", "OriginSet", "ParameterList", "Pointer", "RawFileDescriptor",
@@ -91,8 +91,8 @@ with "`'Array[_, _]' is not concrete`", `invalidType`, and as
 `typeMismatch` (#1596). -/
 def preludeGenerics : List Name :=
   ["Array", "BorrowedFileDescriptor", "Dict", "FloatLiteral", "ImmOpaquePointer", "ImmOrigin",
-   "ImmPointer", "ImmSpan", "ImmStringSlice", "ImmStringSpan", "IntLiteral", "MutOpaquePointer",
-   "MutOrigin", "MutPointer", "MutSpan", "OpaquePointer", "Optional", "OptionalImmPointer",
+   "ImmPointer", "ImmSpan", "ImmStringSlice", "ImmStringSpan", "IntLiteral", "List",
+   "MutOpaquePointer", "MutOrigin", "MutPointer", "MutSpan", "OpaquePointer", "Optional", "OptionalImmPointer",
    "OptionalMutPointer", "OptionalPointer", "Origin", "ParameterList", "Pointer", "SIMD", "Scalar",
    "Some", "Span", "StringLiteral", "StringSlice", "StringSpan", "Tuple", "TypeList",
    "VariadicList", "VariadicPack", "reflect"]

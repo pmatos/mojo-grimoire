@@ -25,6 +25,13 @@ The name of a type or of a module is a value of a type of its own.
 `None`, which nothing can hide but a variable, is the value of its type.
 :::
 
+:::readable MojoGrimoire.Parse.typeAlone
+*Definition: a type with parameters read as a value.* `List[Int]` alone, with no call
+after it, is a value too, of a type of its own. It can be compared, `List[Int] ==
+List[Int]`, or left unused, and no variable can hold it. An error in its brackets
+comes first.
+:::
+
 :::readable MojoGrimoire.Parse.foreignType
 *Definition: the type of a C function.* A C function has no declaration in the
 program. Its parameters at a call are the arguments of that call, each `read`,
@@ -49,4 +56,6 @@ MojoGrimoire.Parse.valueCall 7162431422065195953
 MojoGrimoire.Parse.nameValue 950315318081250850
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
+
+MojoGrimoire.Parse.typeAlone 10147793470247223286
 ```

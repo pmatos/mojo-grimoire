@@ -83,6 +83,8 @@ import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
 import MojoSpec.Parse.Assignment
 import MojoSpec.Parse.PatternSyntax
+import MojoSpec.Parse.PlainType
+import MojoSpec.Parse.TypeExpression
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.Import
 import MojoSpec.Parse.LibraryFiles
@@ -253,6 +255,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Words "Names and keywords" MojoSpec.Parse.Words (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.TypeExpression "Expressions in the place of a type" MojoSpec.Parse.TypeExpression (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Parser "The syntax of types" MojoSpec.Parse.Parser (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ViewSyntax "The syntax of views" MojoSpec.Parse.ViewSyntax (level := 1)}
@@ -298,6 +302,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Constants "The syntax of parameters and constants" MojoSpec.Parse.Constants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Assignment "The syntax of assignments" MojoSpec.Parse.Assignment (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PlainType "Types that nothing goes on from" MojoSpec.Parse.PlainType (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PatternSyntax "The syntax of patterns" MojoSpec.Parse.PatternSyntax (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Nested "The syntax of functions inside functions" MojoSpec.Parse.Nested (level := 1)}

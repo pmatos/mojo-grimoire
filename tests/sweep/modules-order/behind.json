@@ -3,7 +3,6 @@
   "behind": {
     "modules-order/dup_bad_vs_dup": 1817,
     "modules-order/dup_bad_vs_from": 1817,
-    "modules-order/dup_pkg_prelude_sub": 1817,
     "modules-order/f_syntax_badchar": 1817,
     "modules-order/f_syntax_indent": 1817,
     "modules-order/f_syntax_indent2": 1817,

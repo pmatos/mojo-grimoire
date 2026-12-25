@@ -5,8 +5,6 @@
     "match-patterns/li_custom": 1810,
     "match-patterns/li_set": 1810,
     "match-patterns/p_ellipsis": 1810,
-    "match-patterns/p_typed": 1810,
-    "match-patterns/p_var_typed": 1810,
     "match-patterns/rest_assign": 1810,
     "match-patterns/rest_cust_b": 1810,
     "match-patterns/rest_custu_b": 1810,

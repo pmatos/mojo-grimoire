@@ -46,6 +46,7 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) (param : Bool := fa
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t true u
   | .fn ps r effect => do
     if isIndexInvalid ps effect then throw ⟨sd.name, .invalidType r⟩
+    if (appliedGeneric? r).isSome then if let some err := annotationErrorIn prog param (.fn ps r effect) then throw ⟨sd.name, err⟩
     checkParamNames prog sd t [] ps
     checkTyNames prog sd t false r
   | .num _ | .bool | .str _ | .string | .noneType | .unknown => pure ()

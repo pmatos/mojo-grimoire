@@ -54,6 +54,16 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : E
         (.call (typeValueName x) [], some (.struct (typeValueName x)))
       else (.place (.var x), none)
 
+/-- The value that a type with its parameters, such as `List[Int]`, is where a program that runs
+has one: `args` hold it (`typeValue`). It is that of the name of any other type (`nameValue`).
+A type with an error stays, and is checked as that of a literal. -/
+def typeAlone (prog : Program) (args : List Expr) : Expr × Option Ty :=
+  match args with
+  | [.list t es] =>
+    if (annotationErrorIn prog false t).isSome then (.list t es, none) else
+    let x := typeValueName (Print.tyText t); (.call x [], some (.struct x))
+  | _ => (.call typeCall args, none)
+
 /-- The type of the callee `c` of a call that inference has read, when it is a
 C function called for a result of the type that `t` gives: what the arguments
 `args` pass are its parameters (#1907). -/
