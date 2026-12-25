@@ -2,15 +2,12 @@
   "note": "Probes of tests/sweep/layout/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "layout/by_struct_across": 1903,
-    "layout/ca_optional": 1903,
-    "layout/ca_owners": 1903,
     "layout/ca_self": 1903,
-    "layout/ca_store_optional": 1903,
-    "layout/ca_store_tuple": 1903,
-    "layout/ca_structs": 1903,
-    "layout/ca_text": 1903,
-    "layout/ca_tuple": 1903,
-    "layout/ca_views": 1903,
+    "layout/li_cp": 1903,
+    "layout/li_mu": 1903,
+    "layout/li_oar": 1903,
+    "layout/li_orng": 1903,
+    "layout/li_sl": 1903,
     "layout/of_text_slice": 1903,
     "layout/st_text_built": 1903,
     "layout/st_text_copy": 1903,
@@ -18,13 +15,6 @@
     "layout/st_text_inline_move": 1903,
     "layout/st_text_literal": 1903,
     "layout/st_text_move": 1903,
-    "layout/sz_collections": 1903,
-    "layout/sz_error_none": 1903,
-    "layout/sz_opt_flag_after_all": 1903,
-    "layout/sz_opt_no_flag": 1903,
-    "layout/sz_pointers": 1903,
-    "layout/sz_ranges": 1903,
-    "layout/sz_text": 1903,
-    "layout/sz_vectors": 1903
+    "layout/sz_text": 1903
   }
 }

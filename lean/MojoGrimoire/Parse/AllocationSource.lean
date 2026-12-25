@@ -119,7 +119,7 @@ def layoutDecl (t : Ty) : Option StructDecl := do
     [("HEAD", h), ("Start", "Pointer[T, MutUntrackedOrigin]")] writtenLayoutSource).toList
   pure { ← joined (sd :: writes) with
     copying := .implicit
-    conformances := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Sized"] ++
+    conformances := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Sized", "RegisterPassable"] ++
       if writes.isEmpty then [] else ["Writable"] }
 
 /-- The struct `Allocation[T]` for the type `t`. Its values must be given
@@ -128,7 +128,7 @@ def allocationDecl (prog : Program) (t : Ty) : Option StructDecl := do
   let sd ← fromSource (memoryNames t) [] allocationSource
   pure { sd with
     methods := sd.methods.map (FunDecl.origins prog)
-    conformances := ["Movable", "Sized", "not Deinitable"] }
+    conformances := ["Movable", "Sized", "RegisterPassable", "not Deinitable"] }
 
 /-- The struct `ThinAllocation[T]` for the type `t`, whose values must be
 given away as well (#2051). -/
@@ -136,6 +136,6 @@ def thinDecl (prog : Program) (t : Ty) : Option StructDecl := do
   let sd ← fromSource (memoryNames t) [] thinSource
   pure { sd with
     methods := sd.methods.map (FunDecl.origins prog)
-    conformances := ["Movable", "not Deinitable"] }
+    conformances := ["Movable", "RegisterPassable", "not Deinitable"] }
 
 end MojoGrimoire.Parse
