@@ -246,7 +246,7 @@ theorem checkPrintArg_place (prog : Program) (p : Place) :
       let t ← readPlace prog p
       unless printable prog t do throw (CheckError.notPrintable t)
       checkWriters prog t) := by
-  rw [checkPrintArg] <;> first | (simp [unresolvedPrint, unsettled]; done) | (intros; contradiction)
+  rw [checkPrintArg] <;> first | (simp [printedNames?, unresolvedPrint, unsettled]; done) | (intros; contradiction)
 
 /-- `print` checks any other value but a string, a literal or a function by reference. -/
 theorem checkPrintArg_value (prog : Program) {e : Expr} (notPlace : ∀ p, e ≠ .place p) (notStr : ∀ t, e ≠ .str t)
@@ -259,7 +259,7 @@ theorem checkPrintArg_value (prog : Program) {e : Expr} (notPlace : ∀ p, e ≠
   cases e <;> first
     | exact absurd rfl (notPlace _) | exact absurd rfl (notStr _) | exact absurd rfl (notDrops _ _ _ _)
     | exact absurd rfl (notList _ _) | exact absurd rfl (notFun _)
-    | (rw [checkPrintArg] <;> first | (simp [unresolvedPrint, unsettled]; done) | (intros; contradiction))
+    | (rw [checkPrintArg] <;> first | (simp [printedNames?, unresolvedPrint, unsettled]; done) | (intros; contradiction))
 
 theorem printable_int (prog : Program) : printable prog .int = true := by simp [printable]
 theorem printable_bool (prog : Program) : printable prog .bool = true := by simp [printable]
