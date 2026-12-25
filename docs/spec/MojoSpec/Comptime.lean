@@ -57,6 +57,7 @@ import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.ErrorExit
+import MojoSpec.Comptime.ErrorMarks
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Rounds
 import MojoSpec.Comptime.Parameters
@@ -229,6 +230,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.PartsRead "Fields that a branch reads and sets" MojoSpec.Comptime.PartsRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.ErrorExit "The generic exit of a with statement" MojoSpec.Comptime.ErrorExit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ErrorMarks "Errors that the text of a body can raise" MojoSpec.Comptime.ErrorMarks (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
 

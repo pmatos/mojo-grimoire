@@ -140,7 +140,8 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
       `va_default_not_dep`, `ar_dep_default_bad`).
 16. **A call** infers what is open: `V[_, 2](3)`, `P[3, _]` never, since no
     argument tells `b` (`va_call_*`, `al_infer*`, `pa_infer`). What stays open
-    is a `noMatchingInit`. A static method of a bare name works alike, but for
+    is a `noMatchingInit`, also where the place of the call has a full type, as in
+    `var d: Dict[Int, Int] = Dict()` (`bc_*`). A static method of a bare name works alike, but for
     the class, `arityMismatch` (`al_static*`).
 17. **Nowhere else.** A field, a result, the type of a constant and a variable
     without a value need a type with nothing open, an `invalidType` otherwise
@@ -252,4 +253,4 @@ variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
 `ne_*`: functions inside functions, and constants of a block; `co_*`: generic
 types of the library; `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
 `where`; `op_*`, `call_*`, `setter_*`, `unfit_*`, `missing_*`: methods that the
-language calls.
+language calls; `bc_*`: bare types of the library called with nothing.

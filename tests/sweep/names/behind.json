@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "names/copyable_trait": 1597,
-    "names/ex_gen_struct": 1597,
     "names/fn_hides_type_elsewhere": 1597,
     "names/gparam_redecl_inner": 1597,
     "names/gparam_shadows_type": 1597,

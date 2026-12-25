@@ -213,6 +213,12 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
   match (Ty.struct s).hidden with
   | some x => some (if param && x.startsWith "#" then typeArgumentMismatch else hiddenTypeError x)
   | none =>
+    -- `Some[K]` is the type of a parameter, and a type with an open parameter elsewhere.
+    if s.startsWith "Some[" then
+      let unknown := (((s.drop 5).dropEnd 1).toString.splitOn " & ").find? fun k => nameKind prog k != .trait
+      some (match unknown with
+        | some k => .unknownVariable k
+        | none => if param then typeArgumentMismatch else .invalidType (.struct s)) else
     match nameKind prog s with
     | .type => none
     | .trait => if param then some typeArgumentMismatch else none

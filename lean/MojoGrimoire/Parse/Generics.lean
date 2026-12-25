@@ -327,8 +327,9 @@ def withInstances (prog : Program) (insts : List FunDecl) : Program :=
 functions (`withArchetypes`), with `infer`, with the instances `insts`
 and then each other instance that an inferred body calls
 (`instanceOf`), declared after the program's declarations, until the
-bodies call no other or `fuel` rounds have passed. -/
-def inferInstances (infer : Program → Program) (base : Program) :
+bodies call no other or `fuel` rounds have passed. What `infer` makes of a generic
+declaration can change its instances (`marked`). -/
+def inferInstances (infer : Program → Program) (marked : Program → FunDecl → FunDecl) (base : Program) :
     Nat → List FunDecl → Program
   | 0, insts => infer (withInstances base insts)
   | n + 1, insts =>
@@ -336,7 +337,7 @@ def inferInstances (infer : Program → Program) (base : Program) :
     let called := (programCallNames q).eraseDups.filter fun f => !insts.any (·.name == f)
     match called.filterMap (instanceOf base) with
     | [] => q
-    | more => inferInstances infer base n (insts ++ more)
+    | more => inferInstances infer marked base n (insts ++ more.map (marked q))
 
 /-- The rounds of instances that inference makes at most
 (`inferInstances`): an instance that calls a generic function at a type

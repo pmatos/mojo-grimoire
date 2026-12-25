@@ -78,8 +78,8 @@ be unrecognized.
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
-- A type of the library's errors whose argument is left out, as in
-  `raise DictKeyError()`
+- The errors of a call of a function with parameters in brackets, where only a branch
+  of a `comptime if` that is not chosen has the call: a `try` around it does not count them
   ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`

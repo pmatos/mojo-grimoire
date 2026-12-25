@@ -68,7 +68,9 @@ rejections. A sample is recorded as `random_*`.
 6. **What the body can raise** is every `raise` and every call that raises
    and is written in it, outside an inner `try` that handles it, with its
    own type. A `raise` after a `raise`, in a loop that never runs (below) or in
-   a `comptime if` that is not taken (`ct_raise_in_if`) counts. One in
+   a `comptime if` that is not taken (`ct_raise_in_if`, `rt_*`) counts, and so does
+   the error that a trait or a bound declares, where what is given for it raises
+   nothing (`fb_q_*`, `rt_p8`, `rt_p9`). One in
    `if False:` does not (`mg_deadif`, `ud_iffalse*`). A literal raised is an
    `Int` or a `String` (`mg_lit*`).
 
@@ -99,7 +101,13 @@ rejections. A sample is recorded as `random_*`.
    for the rest included, is accepted, but nothing has a value in it: not its
    `e`, and no variable from outside, so that using one is `uninitializedUse`
    (`th_unreach`, `th_dup`, `th_conv_first`, `ud_*`, `dh_*`). Only a `read`
-   parameter passed by value keeps its value. What the handler makes itself
+   parameter passed in a register keeps its value: a number, a `Bool`, a view, a
+   `TrivialRegisterPassable` struct (`dt_*`). The caller goes on using every other
+   `read`, `mut` or `ref` parameter, so leaving the function from the handler, or from
+   code that only it reaches, needs a value in each: a `return` is
+   `uninitializedAtExit`, a `raise` or a call that raises `uninitializedUse`, of the
+   first one (`dr_*`, `ds_*`). Without such a parameter, or in an endless loop, it is
+   fine. What the handler makes itself
    has a value up to the next point where two ways meet, even if one of them
    leaves the function: after an `if`, a `try` or a `with`, and in and after a
    loop (`dd_*`). So a branch may use it, and the code after the branch may not.
@@ -116,7 +124,8 @@ rejections. A sample is recorded as `random_*`.
 10. **The name.** `except NAME:` where `NAME` is not a struct's name but an
     alias or unknown is the old form that binds the error to the name
     (`na_alias_noas*`, `ty_legacy`). An alias needs `as`. The library's
-    structs count, `String`, `Bool` and `List` for example. `Int`, `Float64`
+    structs count, `String`, `Bool` and `List` for example, and so do those that the
+    file imports, under a new name too (`im_*`). `Int`, `Float64`
     and `StringSlice` are aliases, so `except Int:` calls the error `Int`
     (`nl_*`). A generic struct without its parameters is `unhandledError`,
     but the compiler crashes if the error converts to it, as to `Optional`
@@ -185,7 +194,8 @@ rejections. A sample is recorded as `random_*`.
       Without the import a handler with no type still gets one as `e`.
     - Each is made with `()`, is written and shown by `repr` as its name with `()`, and
       copies implicitly. None has `==`, a hash or a field (`le_dk_eq`, `le_hashit`). The
-      argument may be left out where it is known (`le_make_noarg_type`).
+      argument may be left out where it is known (`le_make_noarg_type`): nowhere else,
+      so `DictKeyError()` alone and `except DictKeyError as e` are rejected (`oe_*`).
     - Two different ones in a `try` have the common type `Error` (`le_two_types`).
 
 17. **When the program is compiled** a function that raises can be called
@@ -229,13 +239,13 @@ or `except 3:`, with a message about `for` loops (`tests/parse/`,
 
 `ty_` which types, `ra_` what is raised, `pr_` passing on and `main`, `lf_`
 lives and moves, `mg_` and `mo_` the common type, `th_` typed handlers, `ud_`
-and `dh_` dead handlers and code, `mv_` moves, `lx_` conversions on the way out,
-`rt_` types after `raises`, `or_` order of the errors of a `try`, `nt_` one `try` in another, `in_` the first
+and `dh_` dead handlers and code, `dr_`, `ds_` and `dt_` leaving a function from one, `mv_` moves, `lx_` conversions on the way out,
+`rt_` types after `raises`, errors of the text that the program does not raise, `or_` order of the errors of a `try`, `nt_` one `try` in another, `in_` the first
 value of a variable, `nv_` `Never`, `pa_` generic, `ft_` function types,
 `fy_` and
-`fb_` more function types, `tr_` traits, `me_` methods, `na_` names in `except`, `fl_` flow, bare
+`fb_` more function types, `tr_` traits, `me_` methods, `na_` and `im_` names in `except`, `fl_` flow, bare
 `raise` and `finally`, `bm_` `e` given away before a bare `raise`, `wi_`
-`with`, `li_` and `le_` the library, `ct_` compile time, `en_` enums, `ch_` order of
+`with`, `li_` and `le_` the library, `ct_` compile time, `en_` enums, `oe_` types with an open parameter, `ch_` order of
 the errors, `un_` errors not used, `random_` and `random2_` generated programs.
 
 ## Status
@@ -251,15 +261,6 @@ Left, by cause:
   which is a part of [iterators](../iterators/README.md);
 - `repr` of the `StopIteration` of an iterator over a text, which is an `Error` there
   (`le_ti1`, `le_ti6`);
-- a type of the library's errors whose argument is left out (`le_dk_raise_bare`,
-  `le_make_noarg_type`);
-- a handler that names a generic struct of the program without its parameters,
-  which the model rejects as no type (`ex_gen_struct` of
-  [names](../names/README.md));
-- a handler in generic code around a call that raises by the bound, when the
-  closure or the method given for it raises nothing (`fb_q_cl`, `fb_q_tr1`);
-- an enum's case raised where the type is not known (`en_dot_noctx`), a
-  handler's type in parentheses with parameters left out (`na_par_open`), and two
-  more ways to call or bound what raises (`ty_call`, `ty_some`);
-- a `raise` in a `comptime if` that is not taken (`ct_raise_in_if`), and code
-  after a loop that never ends in a dead handler (`dh_c8`).
+- a type followed by a call after `raises` (`ty_call`), a syntax error that comes after
+  a type error (`fl_noexc_else`), and code after a loop that never ends in a dead
+  handler (`dh_c8`).

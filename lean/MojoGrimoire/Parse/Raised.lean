@@ -28,6 +28,7 @@ def errorsOf (prog : Program) (fd : FunDecl) : List Ty :=
 /-- The errors that a call of `f` with the operands `args` raises itself. -/
 def callErrors (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : List Ty :=
   if f == raiseCallee then [errorTy prog] else
+  if f == mayRaiseCall then operandTypes args else
   if f == throwCall then
     args.filterMap fun | .transfer (.var x) | .place (.var x) => env.lookup x | _ => none
   else

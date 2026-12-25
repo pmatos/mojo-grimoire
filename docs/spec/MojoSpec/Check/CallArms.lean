@@ -20,13 +20,16 @@ Two forms of call are checked with the checks of their arguments given:
 a call of a name that the program does not declare, which may be one of
 the standard library's, and a method call.
 
-:::readable MojoGrimoire.Check.builtinCall MojoGrimoire.Check.endsBroken
+:::readable MojoGrimoire.Check.builtinCall MojoGrimoire.Check.lacksBrackets MojoGrimoire.Check.endsBroken
 *Rule: a call of an undeclared name.* The error that a handler catches
 has the type `Error`. `Error(e)` and `raise` check their message as `print`
 checks its arguments; a bare `raise` needs a current error. A type of error
 without a handler is `unhandledError`, two types without a common one are
 `noCommonError`, and an error that does not convert to what the function raises
 is a `typeMismatch`.
+A generic type of the library called with nothing, such as `Dict()`, is
+`noMatchingInit`, also where a variable, a parameter or a result has the full type;
+and so is `DictKeyError(3)`.
 A library call of `range` gives the range type determined by its
 arguments (`checkRange`). The functions `iter` and `next` on a range
 follow the rules of `checkIteration`. A `for` loop copies the range.
@@ -61,7 +64,9 @@ type names (`settledSig`).
 ```pins
 MojoGrimoire.Check.checkMethodCall 10952027295843773891
 
-MojoGrimoire.Check.builtinCall 18318025103925910203
+MojoGrimoire.Check.builtinCall 15959231999052857319
 
 MojoGrimoire.Check.endsBroken 316704749769568211
+
+MojoGrimoire.Check.lacksBrackets 12594520881782724471
 ```

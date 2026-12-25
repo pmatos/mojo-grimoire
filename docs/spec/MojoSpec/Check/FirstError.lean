@@ -69,7 +69,8 @@ function. Two are needed in `var s: List[S]` in a body and in a parameter
 that is `mut`, `ref`, `out` or `var`. A `deinit` parameter that is no
 receiver is an error before any container counts, and so before the
 parameters after it. A function named where a type stands needs its signatures before
-it is rejected.
+it is rejected. A name that no declaration gives is an error where it is
+written (`nameError`).
 :::
 
 :::readable MojoGrimoire.Check.resolveTraitsIn MojoGrimoire.Check.resolveTraits
@@ -127,7 +128,7 @@ MojoGrimoire.Check.overloadsOf 9257732507489863685
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 
-MojoGrimoire.Check.resolveUses 4000161692704219602
+MojoGrimoire.Check.resolveUses 3797464407927074583
 
 MojoGrimoire.Check.resolveTraitsIn 13503749250208043180
 

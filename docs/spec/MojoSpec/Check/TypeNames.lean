@@ -76,7 +76,8 @@ them, is `typeMismatch`, since the argument is a value of the wrong type
 for a parameter whose type is `AnyType`. A variable, or a value known
 only when the program runs, is `valueAsType` in either place, since an
 argument must be known at compile time before its type is asked. A name
-of nothing is `unknownVariable` in both. For example, with `trait K`,
+of nothing is `unknownVariable` in both. `Some[K]` is a type of a parameter only:
+elsewhere it is a type with an open parameter, `invalidType` or `typeMismatch`. For example, with `trait K`,
 `var x: K` is fine and `var xs: List[K] = []` is `typeMismatch`; with a
 function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 `typeMismatch`.
@@ -197,7 +198,7 @@ MojoGrimoire.Check.isTraitTy 13552270037642767101
 
 MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
-MojoGrimoire.Check.nameError 3988497642199668925
+MojoGrimoire.Check.nameError 17374927575656668500
 
 MojoGrimoire.Check.annotationErrorIn 242264641527643898
 

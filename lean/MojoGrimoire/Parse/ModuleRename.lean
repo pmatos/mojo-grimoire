@@ -175,13 +175,14 @@ def blockWords : List Name :=
    "match", "case", "guard", "enum", "union"]
 
 /-- Whether the name `n` in a handler `except n:` is a type to catch: the
-bare name of a struct. -/
+bare name of a struct, of the program or of the library. -/
 def catchesType (bs : List Block) (n : Name) : Walk Bool := do
   match ← resolveName bs n with
   | .ok (some (.declared k x)) =>
     let some (r, _) := (← getThe LinkState).read.find? (·.1.number == k) | return false
     return x == n && r.items.any (·.form == .declares .struct x)
-  | .ok (some (.prelude x)) => return x == "Error"
+  | .ok (some (.prelude x)) | .ok (some (.library x)) =>
+    return (Check.preludeStructs ++ Check.importedStructs).contains x
   | _ => return false
 
 /-- The header of a statement with a block, up to its `:`, renamed, and the

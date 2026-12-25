@@ -117,6 +117,7 @@ import MojoSpec.Parse.TraitDefaults
 import MojoSpec.Parse.CallNames
 import MojoSpec.Parse.Generics
 import MojoSpec.Parse.Raised
+import MojoSpec.Parse.BoundErrors
 import MojoSpec.Parse.Handlers
 
 open Verso.Genre Manual
@@ -366,5 +367,7 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Raised "What a statement can raise" MojoSpec.Parse.Raised (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Handlers "Handlers and raise" MojoSpec.Parse.Handlers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BoundErrors "Errors that a bound declares" MojoSpec.Parse.BoundErrors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Vectorize "Calls of vectorize" MojoSpec.Parse.Vectorize (level := 1)}

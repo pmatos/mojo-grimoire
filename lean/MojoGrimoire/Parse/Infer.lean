@@ -15,6 +15,7 @@ import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.With
 import MojoGrimoire.Parse.OwnLoops
+import MojoGrimoire.Parse.BoundErrors
 import MojoGrimoire.Check.ErrorTypes
 
 /-!
@@ -137,6 +138,10 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       let (more, env) := BodyScope.inferSimple { prog, result, out } env (bindCalls prog env s) rest
       (here ++ more, env)
     here ++ misraised prog env here ++ inferBlock prog result out env' rest
+  | .expr (.call "$mayRaise" ts) :: rest =>
+    -- Only a `try` around it asks for these errors.
+    let rest := inferBlock prog result out env rest
+    if env.errors.guarded then .expr (.call mayRaiseCall ts) :: rest else rest
   | .refDecl x (.place p) :: .assign q e :: rest =>
     match storedLate prog env x p e with
     | some found =>
@@ -246,7 +251,7 @@ def inferDeclared (prog : Program) : Program :=
     let resolved := resolvedInOrder p
     borrowProgram (withConversions (Program.indexed
       { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) }))
-  if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
+  if renamed.generics.isEmpty then infer renamed else inferInstances infer withBoundErrors renamed instanceRounds []
 
 /-- The program `prog` with the types of its tuples declared, and what
 inference makes of it (`inferDeclared`, `neededRounds`, #1332). -/

@@ -76,6 +76,8 @@ of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct, also when an operator calls it. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
+The handlers of an instance know the errors that the text of its function can
+raise (`withBoundErrors`).
 The types of vectors that a call takes or gives count as names it calls. So do
 what writes the representation of an argument of `format` and a type of the library before a member that the program names, as in
 `Atomic[Int].load(p)`. A statement that prints calls `print`. A name that stands
@@ -123,7 +125,7 @@ MojoGrimoire.Parse.programCallNames 11445934551251913747
 
 MojoGrimoire.Parse.withInstances 13663986111087547292
 
-MojoGrimoire.Parse.inferInstances 10767254307397814825
+MojoGrimoire.Parse.inferInstances 12212224066433910631
 
 MojoGrimoire.Parse.instanceRounds 590891863419091774
 

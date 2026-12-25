@@ -195,10 +195,10 @@ def setCalls (toks : List Token) : List Token :=
   if (importsOf toks).contains "Set" then (toks.foldl step (none, [])).2.reverse else toks
 
 /-- The names that a handler takes for a type when they stand alone: those of
-the structs that the tokens `toks` declare, and those of the library, `Set`
-among them when it is one of the `imports`. -/
+the structs that the tokens `toks` declare, and those of the library, with those
+that the file `imports`. -/
 def structNames (imports : List Name) (toks : List Token) : List Name :=
-  Check.preludeStructs ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+  Check.preludeStructs ++ imports.filter (Check.importedStructs.contains ·) ++ (toks.zip (toks.drop 1)).filterMap fun
     | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
     | _ => none
 

@@ -105,16 +105,26 @@ def inRegisters (prog : Program) : Ty → Bool
   | .struct s => (findStruct prog s).any passedInRegisters
   | _ => false
 
+/-- The parameters that the caller goes on using, in their order: each must have a
+value where the function is left. Only a `mut` one can lose it, but in a handler
+that no error reaches a `ref` one, or a `read` one that is not in a register, has
+none either (#1918). -/
+def State.keptParams (s : State) : List VarState :=
+  s.vars.reverse.filter fun v => v.access == .mutable ||
+    s.phantom && (v.access == .refParam || v.access == .readOnly && !s.kept.contains v.name)
+
 /-- Rejects the state at a return: every `mut` parameter and the `self` of
 `__init__` must be wholly initialized, with no part built from its fields,
 and every variable must be allowed to end. A parameter left uninitialized is
 reported first: the `mut` parameters in
 their order, then the `self` of `__init__`. The caller uses a `mut`
 parameter whole, so the compiler reports one that is itself built field by
-field as a use of it. -/
+field as a use of it. In a handler that no error reaches the `read` and `ref`
+parameters count too (`keptParams`). -/
 def checkExit (prog : Program) : CheckM Unit := flowCheck do
-  let vars := (← get).vars
-  let params := vars.reverse.filter (·.access == .mutable) ++ vars.filter (·.access == .constructing)
+  let s ← get
+  let vars := s.vars
+  let params := s.keptParams ++ vars.filter (·.access == .constructing)
   for v in params do
     if (v.access == .constructing && !v.uninit.isEmpty && inRegisters prog v.ty) ||
         (v.access == .constructing && v.name != "self" && v.uninit == [[]]) ||
@@ -191,15 +201,15 @@ def joinMay (v w : VarState) : VarState :=
            touched := union v.touched w.touched, pieces := union v.pieces w.pieces }
 
 /-- The variable `v` in a handler that no error reaches while others are raised:
-it holds nothing there, unless it is a `read` parameter passed by value. -/
-def phantomState (v : VarState) : VarState :=
-  if v.access == .readOnly && v.ty.byValue then v
+it holds nothing there, unless it is a `read` parameter in a register (`kept`). -/
+def phantomState (kept : List Name) (v : VarState) : VarState :=
+  if kept.contains v.name && v.access matches .readOnly | .alias .. then v
   else { v with uninit := [[]], moved := [], held := [], touched := [], pieces := [] }
 
 /-- The state `s` in a handler that no error reaches while others are raised, or
 that only an error of such a handler reaches: nothing has a value (`phantomState`). -/
 def phantomOf (s : State) : State :=
-  { s with vars := s.vars.map phantomState, live := true, phantom := true }
+  { s with vars := s.vars.map (phantomState s.kept), live := true, phantom := true }
 
 /-- The state after two branches that started from the same state: a part
 is uninitialized, a field moved out, or a reference invalidated, when either

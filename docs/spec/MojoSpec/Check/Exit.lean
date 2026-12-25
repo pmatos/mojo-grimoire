@@ -85,7 +85,7 @@ which the type phase skips: Mojo reports it after a function's
 other flow errors.
 :::
 
-:::readable MojoGrimoire.Check.checkExit MojoGrimoire.Check.inRegisters
+:::readable MojoGrimoire.Check.checkExit MojoGrimoire.Check.State.keptParams MojoGrimoire.Check.inRegisters
 *Rule: a return.* When a function returns, each `mut` parameter, the
 `self` of `__init__` and the `out` parameter that is a function's result
 must hold a whole value, since the caller holds them. The `out` result
@@ -99,7 +99,8 @@ uninitialized. The `self` of a struct passed in registers leaves
 `__init__` as its result, so a part of it with no value is a use of it,
 $`\mathsf{uninitializedUse}`. The `mut` parameters are checked in their order, then the
 constructing ones, the `self` of `__init__` and the `out` results, as
-Mojo reports them. Every variable must then be allowed to end; the
+Mojo reports them. In a handler that no error reaches the `read` and `ref` parameters
+that are not in registers count as the `mut` ones do. Every variable must then be allowed to end; the
 parameters are checked first, since Mojo reports a parameter left
 uninitialized before a variable that may not end.
 The whole check is the flow phase's, a use's stage, but for a variable
@@ -124,8 +125,7 @@ joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
 :::readable MojoGrimoire.Check.phantomState MojoGrimoire.Check.phantomOf
 *Rule: joining in a handler that no error reaches.* In such a handler no variable
 has a value where two ways meet, even one that both of them give it, and even if
-one of them leaves the function. Only a borrowed parameter that is passed by value
-keeps its value:
+one of them leaves the function. Only a `read` parameter in a register keeps its value:
 
 ```
 except EB:  # never reached
@@ -185,7 +185,7 @@ MojoGrimoire.Check.cannotEnd 7255664204388623649
 
 MojoGrimoire.Check.checkEnd 12266276760475371996
 
-MojoGrimoire.Check.checkExit 13324459744549524196
+MojoGrimoire.Check.checkExit 17111727802220951053
 
 MojoGrimoire.Check.endScope 12457233446479169229
 
@@ -195,9 +195,9 @@ MojoGrimoire.Check.joinMay 2602750657888549283
 
 MojoGrimoire.Check.joinStates 3544575906815465572
 
-MojoGrimoire.Check.phantomState 4792513748016956389
+MojoGrimoire.Check.phantomState 16742778606282374355
 
-MojoGrimoire.Check.phantomOf 4593745829240993798
+MojoGrimoire.Check.phantomOf 5441847053027487474
 
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 
@@ -240,4 +240,6 @@ MojoGrimoire.Check.blockExitFrom 17713415639750351432
 MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
 MojoGrimoire.Check.inRegisters 311049226773231908
+
+MojoGrimoire.Check.State.keptParams 11021715372451990271
 ```

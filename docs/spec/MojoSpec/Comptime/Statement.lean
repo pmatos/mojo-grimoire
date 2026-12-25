@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Comptime.truth MojoGrimoire.Comptime.Arm MojoGrimoire.Comptime.armsOf MojoGrimoire.Comptime.chooseArm
 *Rule: `comptime if`.* The branch whose condition holds is the one that runs,
-and the others leave no code. Errors that only values tell are not errors of a
+and the others leave no code, but the handlers around them take their errors into account. Errors that only values tell are not errors of a
 branch that is not chosen.
 :::
 
@@ -41,7 +41,8 @@ variable that holds the name of a type is a `StaticString`. A `def` in a block
 declares a plain function or makes a closure. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
 A variable whose type leaves parameters open has them from its first value.
-A handler takes its error, of the common type of the errors in the body before it, before
+A handler `except X:` may name a generic struct without its parameters, a type that no error
+has. A handler takes its error, of the common type of the errors in the body before it, before
 anything else in it.
 :::
 
@@ -63,11 +64,11 @@ MojoGrimoire.Comptime.chooseArm 9401049110678183650
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 10700080524237007965
+MojoGrimoire.Comptime.stmtStep 15696417360946503590
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
-MojoGrimoire.Comptime.blockStep 16690845707690294028
+MojoGrimoire.Comptime.blockStep 13800877478602676009
 
 MojoGrimoire.Comptime.isNoValue 259464028416176414
 

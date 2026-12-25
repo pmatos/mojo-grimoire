@@ -79,6 +79,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
     let known := (norm (← get).table false (joinChains c)).truth?
     decide_ (some n.toNat) known
     if known.isSome && !(c matches .bool _) then addExtra (.discard c)
+    let marks ← if known.isSome then armMarks r sc [a, b] else pure []
     let head : Expr := known.elim c .bool
     let a ← branch [claim] (fun rest => .ifElse head rest []) a
     let b ← if b.isEmpty then pure [] else branch [claim.otherwise] (fun rest => .ifElse head [.pass] rest) b
@@ -86,7 +87,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
       let st ← get
       let place := (st.reading.head?.map (·.place st.out)).getD ""
       set { st with unchosen := (place, if k then b else a) :: st.unchosen }
-    goOn [.ifElse head a b]
+    goOn (marks ++ [.ifElse head a b])
   | .ifElse c a b => do
     let (n, c) := numberOf c
     if let .call f _ := c then if f.startsWith "$" && f != condCall then return none

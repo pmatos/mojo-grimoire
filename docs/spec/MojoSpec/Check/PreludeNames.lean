@@ -63,10 +63,12 @@ and as the element type of a list, which give the error of its kind
 and have no kind here.
 :::
 
-:::readable MojoGrimoire.Check.collectionGenerics
+:::readable MojoGrimoire.Check.collectionGenerics MojoGrimoire.Check.importedStructs
 *Definition: generic types that need an import.* `BinaryHeap`, `BitSet`,
-`Counter`, `Deque`, `IndexList`, `LinkedList`, `Set` and `StaticTuple` are generic
-types as those of the prelude are, in a file that imports them.
+`Counter`, `Deque`, `DictKeyError`, `EmptyOptionalError`, `IndexList`, `LinkedList`,
+`Set` and `StaticTuple` are generic
+types as those of the prelude are, in a file that imports them. They are structs, and
+so are the imported `Atomic`, `EmptyDictError`, `IOError`, `Path` and `Variant`.
 :::
 
 :::readable MojoGrimoire.Check.preludeStructs
@@ -150,9 +152,11 @@ MojoGrimoire.Check.preludeDynamic 11727196893481145418
 
 MojoGrimoire.Check.rangeParams 2093361510422822175
 
-MojoGrimoire.Check.collectionGenerics 7829976781977749263
+MojoGrimoire.Check.collectionGenerics 13992520108575039831
 
 MojoGrimoire.Check.preludeStructs 18237303522838464356
 
 MojoGrimoire.Check.refConforms 11045132964411736363
+
+MojoGrimoire.Check.importedStructs 14563161532002569764
 ```
