@@ -49,6 +49,12 @@ address.
 - The text of a pointer is its address (`addressText`).
 :::
 
+:::readable MojoGrimoire.Interp.spreadLanes
+*Rule: places with gaps.* The methods with a stride and those with a vector of offsets read or write one lane after the
+other. So where two lanes have the same place, the last one stays. A lane that the mask leaves out is not written. When
+it would be read, the vector has the lane of `default` there, or 0.
+:::
+
 :::readable MojoGrimoire.Interp.elementPointer
 *Rule: a pointer to an element.* `xs.unsafe_ptr()` leads to the first element of a list or an array, to
 the first one that a view shows, or to the first byte of a String. `xs._storage_ptr()` of a list leads to the first

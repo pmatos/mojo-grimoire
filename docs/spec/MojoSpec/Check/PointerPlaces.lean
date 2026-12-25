@@ -56,11 +56,12 @@ the pointer must have the origin of what is passed for $`a`, a `ref` parameter. 
 its origin is its own, and each pointer passed for $`p` is a `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.Located.pointee MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
+:::readable MojoGrimoire.Check.Located.got MojoGrimoire.Check.Located.pointee MojoGrimoire.Check.Located.subscript MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
 *Rule: a written origin.* `origin_of(p, …)` is the set of the origins of the
 places that it names. A reference in it stands for what it is bound to,
 `q[]` for the target of the pointer `q`, and `q.origin` for the origin of `q`. An index names every element, once
-it is one that a subscript may have.
+it is one that a subscript may have. That of a dictionary, or of a struct of the program, names what the reference
+that `__getitem__` returns does.
 Unless the type says otherwise, the pointer can change its target when each of
 these places can change. For the owner of a value, `o[]` is the place that its method `__getitem__`
 refers to: the value that an `OwnedPointer` owns is a part of `o`, and the origin of the value that an

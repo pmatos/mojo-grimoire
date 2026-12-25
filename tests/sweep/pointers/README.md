@@ -112,7 +112,8 @@ four differences of rule 2.
      dictionary only where that can change: not for a `read` parameter or through a pointer that only reads. The
      variable of a loop has the origin of the dictionary, `d`, not of its values. So neither another loop over `d` nor
      a change of `d` ends it, and nested loops run, but both end `ref r = d[k]` and `ref r = x[0]` for
-     a loop variable `x` that is a list. A change through `x` is one of `d` and ends `ref r = d[k]` (`dl_*`, `vl_*`).
+     a loop variable `x` that is a list. A pointer to `x` has the origin `d` too, and it reads only, unless the
+     loop has `ref x` (`tg_lp_*`). A change through `x` is one of `d` and ends `ref r = d[k]` (`dl_*`, `vl_*`).
    - Any use of an invalid pointer is `invalidatedReference`, also one that
      does not touch the target: a copy, `==`, `Int(p)`, `_ = p`,
      `p.unsafe_offset(1)`, `p.as_imm()` (`lt_45` to `lt_53`).
@@ -244,6 +245,10 @@ move.
   in `_set` have a setter too.
 - `dv_`: pointers and references to the values of dictionaries and other
   collections; `dl_`, `vl_`: beside loops over them; `mv_1` to `mv_16`: one use each after the target moved.
+- `gp_`: vectors whose lanes lie apart in memory, `unsafe_strided_load`, `unsafe_gather` and the methods that store.
+  The offsets are integers of any type (`gp_ga_u8`), of two lanes with one place the last one is stored
+  (`gp_sc_dup`), and a lane that a mask leaves out is that of `default`, or 0 (`gp_ga_masko`).
+- `tg_`: programs that use the storage of lists, loops over dictionaries, views and written origins together.
 - `sp_`, `nu_`: the pointers to the storage of a list (#1219). `nu_raw`, `nu_cap` and `nu_mv` store a value in
   its spare room.
 - `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.

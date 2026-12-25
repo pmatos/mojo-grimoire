@@ -85,5 +85,4 @@ module has which name.
   `methods_1`: sizes, the methods of a pointer, and rule 9. `owned_2`: references to the value of an owner,
   and the order in which `p[] = v` ends the old value.
 - [behind.json](behind.json) lists those that the model does not run: the storage of an
-  `Allocation`, `ManagedAllocation`, `Alignment`, `MaybeUninit`, the methods `strided_load`
-  and `gather`, and a few errors, such as `dm_moved`, whose class is another one in the model.
+  `Allocation`, `ManagedAllocation`, `Alignment`, and a few errors, such as `dm_moved`, whose class is another one in the model.

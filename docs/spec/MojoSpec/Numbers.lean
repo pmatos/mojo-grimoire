@@ -17,6 +17,7 @@ import MojoSpec.Core.FloatSpecial
 import MojoSpec.Core.FloatOperands
 import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
+import MojoSpec.Core.SpreadLanes
 import MojoSpec.Core.Vector
 
 open Verso.Genre Manual
@@ -70,5 +71,7 @@ numbers.
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Vector "Vectors of numbers" MojoSpec.Core.Vector (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.SpreadLanes "Numbers with gaps between them" MojoSpec.Core.SpreadLanes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.BitFunctions "Functions of the bits of an integer" MojoSpec.Core.BitFunctions (level := 1)}

@@ -57,7 +57,8 @@ def ForLoop.renamed (l : ForLoop) (x y : Name) : ForLoop :=
       vars := l.inner.vars.map fun (z, t) => (new z, t)
       fixed := l.inner.fixed.map new
       counters := l.inner.counters.map new
-      loopViews := l.inner.loopViews.map new } }
+      loopViews := l.inner.loopViews.map new
+      origins := l.inner.origins.map fun (z, o) => (new z, o) } }
 
 /-- The name of the variable that holds an element on its way to the name that
 a loop gives it. Loops inside one another each have their own. -/
@@ -199,9 +200,11 @@ def ForLoop.run (loop : ForLoop) (body : List Stmt) (kept : List Stmt := []) : S
     (before ++ found ++ .ifElse loop.more [] [.loopExit .breakLoop] :: loop.next ++ rest)
 
 /-- The loop `loop`, whose variables know the places that its references are
-bound to (`TyEnv.locate`, #1822). -/
+bound to (`TyEnv.locate`, #1822), next to those that the loop itself says of its
+own variables. -/
 def ForLoop.located (prog : Program) (loop : ForLoop) : ForLoop :=
+  let own := loop.inner.origins.take (loop.inner.origins.length - loop.outer.origins.length)
   let outer := loop.setup.foldl (TyEnv.locate prog) loop.outer
-  { loop with outer, inner := loop.next.foldl (TyEnv.locate prog) { loop.inner with origins := outer.origins } }
+  { loop with outer, inner := loop.next.foldl (TyEnv.locate prog) { loop.inner with origins := own ++ outer.origins } }
 
 end MojoGrimoire.Parse

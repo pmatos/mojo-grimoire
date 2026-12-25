@@ -15,6 +15,7 @@ import MojoSpec.Parse.Numbers
 import MojoSpec.Parse.Range
 import MojoSpec.Parse.TupleValues
 import MojoSpec.Parse.VectorValues
+import MojoSpec.Parse.SpreadLanes
 import MojoSpec.Parse.VectorCalls
 import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
@@ -160,6 +161,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.VectorValues "Values that become vectors" MojoSpec.Parse.VectorValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.VectorCalls "Expressions with vectors" MojoSpec.Parse.VectorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SpreadLanes "Moving lanes to places with gaps" MojoSpec.Parse.SpreadLanes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OptionalValues "Optional values" MojoSpec.Parse.OptionalValues (level := 1)}
 

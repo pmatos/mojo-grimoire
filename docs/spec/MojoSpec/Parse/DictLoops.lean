@@ -25,7 +25,8 @@ deque and `d.__reversed__()` of a linked list.
 (`MojoGrimoire.Check.startVisit`). Each round finds the next key in the order in
 which the keys were first stored, among as many as the dictionary had when
 the loop began. A plain loop variable is a reference that cannot change what
-it refers to. With `ref` it can where the dictionary can change. With `var`
+it refers to. With `ref` it can where the dictionary can change. A pointer to either has the origin of the whole
+dictionary. With `var`
 it is an implicit copy, so a pair, which has none, is `implicitCopy`, and so
 is a key or a value whose type has none. The elements of a deque or a linked list come in
 their own order, by the same rule.

@@ -251,8 +251,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       | .noneFit => .method p (noMatchName m) values
       | .ambiguous => .method p (ambiguousName m) values
     | some t =>
-      if isPointer t && m == "unsafe_write" && (names == [some "copy"] || names == [some "init_with"]) then
-        .method p (if names == [some "copy"] then "$writeCopy" else "$writeMade") values else
+      if let some g := if isPointer t then pointerKeywords? m names else none then .method p g values else
       let short := args.isEmpty && (t matches .int | .num _ | .bool) && !(libraryMethod t m).isEmpty
       if plain && !short then (if textTy t then env.writerCall p t m args else .method p m args) else
       if lacksMember t m then .method p m values else

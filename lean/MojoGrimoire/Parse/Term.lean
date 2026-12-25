@@ -319,7 +319,7 @@ def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) :
 /-- Whether `m` names a method of a type of the library with arguments in
 brackets, as in `v.slice[4]()` or `v.isa[Int]()`. -/
 def takesBrackets (m : Name) : Bool :=
-  (takesLanes m || isVariantMethod m || isStaticMethod m) && m.endsWith "]"
+  (takesLanes m || isSpreadMove m || isVariantMethod m || isStaticMethod m) && m.endsWith "]"
 
 /-- What an expression that starts with the applied type `t` of the generic type
 `x` reads as: the type, where it ends an index of a variant; the type before a

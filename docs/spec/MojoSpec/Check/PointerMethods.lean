@@ -112,6 +112,11 @@ The first two, `unsafe_offset`, the casts of the type and the origin, and the co
 other method is a call that is given the pointer.
 :::
 
+:::readable MojoGrimoire.Check.spreadError?
+*Rule: a pointer that has no lanes.* The methods that move lanes with gaps between them need a pointer to a number that
+is no `Bool`, and one that can change its target when they write. Any other pointer is a `typeMismatch`.
+:::
+
 :::readable MojoGrimoire.Check.viewHeld MojoGrimoire.Check.heldShown MojoGrimoire.Check.viewHeldSig
 *Rule: a view in a field.* A field of the type `Span[T, Self.o]` takes any view of
 elements of type $`T`, and the origin of the field is the origin of that view. What is
