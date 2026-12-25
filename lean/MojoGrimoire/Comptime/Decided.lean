@@ -49,7 +49,7 @@ end
 /-- The program with a number for each condition of an `if` or a `while`, once
 the patterns of its compile-time code are conditions (`withoutPatterns`). -/
 def numbered (p : Program) : Program :=
-  let read (b : List Stmt) := numberBlock (withoutPatterns p.cases b)
+  let read (b : List Stmt) := numberBlock (withoutPatterns b)
   let fn (fd : FunDecl) : StateM Nat FunDecl := do pure { fd with body := ← read fd.body }
   let read : StateM Nat Program := do
     let funs ← p.funs.mapM fn

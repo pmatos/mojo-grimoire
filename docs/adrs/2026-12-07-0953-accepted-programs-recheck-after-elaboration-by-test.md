@@ -9,7 +9,7 @@ That the checker accepts the elaboration of every source program it
 accepts, `checkSource p = .ok ir → checkElaborated ir = .ok ()`, is a
 tested property, not a theorem. Every build checks it on each accepted
 source program under `tests/` (`MojoGrimoireSuite`) and on the generated
-programs of `MojoGrimoireTest.Gen.Full` and `MojoGrimoireTest.Gen.Scalar`.
+programs of `MojoGrimoireSuite.Generated` and `MojoGrimoireTest.Gen.Scalar`.
 Gate G2 is the soundness theorem for the whole language with a clean axiom
 audit; of the roadmap's elaboration theorem, its first half stays proved
 (`stripProgram_elaborateSource`) and its second half is this test. The
