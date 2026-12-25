@@ -19,7 +19,7 @@ path of steps to a part of its value. A step is a field or an element of a
 list. The position of the element is not recorded, so every element of a list
 has the same place. An element of an array has the place of the array itself.
 
-A program may also write a subscript, the target of a pointer, `p[]`, and the
+A program may also write a subscript, whose index is a number, a variable or a field of one, the target of a pointer, `p[]`, and the
 origin of a pointer, `p.origin`. They stand for the places that they lead to. An
 origin parameter `[o: MutOrigin]` or `[o: ImmOrigin]` also says whether the place
 may change.
@@ -63,7 +63,8 @@ that is only read.
 *Definition: a place within another.* A place is within itself, and a field is
 within the value that holds it. An element of a list is not within the list,
 because the list leaves its elements behind when it moves them to new storage.
-The value that an optional value holds is not within it either.
+The value that an optional value holds is not within it either. Nor is a field of an
+element within the place of the elements, `origin_of(xs[0])`.
 :::
 
 :::readable MojoGrimoire.Core.openRoot MojoGrimoire.Core.originName? MojoGrimoire.Core.isOpenRoot
@@ -88,7 +89,7 @@ untracked origin adds no place.
 ```pins
 MojoGrimoire.Core.sharedOrigin 13061852760326365911
 
-MojoGrimoire.Core.OriginStep 7562854415361761873
+MojoGrimoire.Core.OriginStep 1663654281265979005
 
 MojoGrimoire.Core.originRoots 8103913034186189651
 
@@ -99,7 +100,7 @@ MojoGrimoire.Core.OriginPart.canChange? 9173197553304299761
 
 MojoGrimoire.Core.OriginPart 15714029345098818717
 
-MojoGrimoire.Core.OriginStep.key 11427540333008030416
+MojoGrimoire.Core.OriginStep.key 13289213728394172688
 
 MojoGrimoire.Core.OriginPart.key 6045108802078651259
 
@@ -113,7 +114,7 @@ MojoGrimoire.Core.PointerOrigin.of 3800027878462718944
 
 MojoGrimoire.Core.PointerOrigin.places 2485792345815616495
 
-MojoGrimoire.Core.OriginPart.within 5706980181734290818
+MojoGrimoire.Core.OriginPart.within 17799677085971471417
 
 MojoGrimoire.Core.openRoot 8772298010494413385
 

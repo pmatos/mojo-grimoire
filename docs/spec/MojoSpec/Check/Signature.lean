@@ -61,7 +61,7 @@ with an origin of its own, `ref [o] a: T`, has a place whatever its type.
 :::readable MojoGrimoire.Check.partsPresent MojoGrimoire.Check.refsPresent
 *Rule: the parts in an origin.* A part that an origin names must be there. In
 `ref [a.x] T` the type of `a` has a field `x`, or the declaration is
-`unknownAttribute`. In `ref [a[0]] T` it is a list, since an array has no
+`unknownAttribute`. In `ref [a[0]] T` or `ref [a[i]] T` it is a list, since an array has no
 place for its elements alone. `ref [a[]] T` needs a pointer, and is
 `noMatchingMethod` for a list. The origin before a parameter names only
 parameters that come before it; any other name is `unknownVariable`. A
@@ -166,7 +166,7 @@ other type has none.
 :::
 
 ```pins
-MojoGrimoire.Check.partsPresent 14730786198676293983
+MojoGrimoire.Check.partsPresent 16418254659853514569
 
 MojoGrimoire.Check.refsPresent 5133350945642556425
 
@@ -194,11 +194,11 @@ MojoGrimoire.Check.methodResolution 8386552603133521402
 
 MojoGrimoire.Check.funResolution 13271468830473597170
 
-MojoGrimoire.Check.calleeResolution 2909343551510868380
+MojoGrimoire.Check.calleeResolution 6553936047178799157
 
 MojoGrimoire.Check.resolvedEarly 18276516948261472475
 
-MojoGrimoire.Check.resolveCallee 8446432526991364663
+MojoGrimoire.Check.resolveCallee 14883029663511309471
 
 MojoGrimoire.Check.lateResolution 8492879482256260199
 

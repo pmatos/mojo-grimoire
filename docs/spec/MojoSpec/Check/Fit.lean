@@ -177,7 +177,7 @@ MojoGrimoire.Check.passValue 6286353536102490153
 
 MojoGrimoire.Check.notPlaceError 18065505512673640015
 
-MojoGrimoire.Check.rejectTypeName 10254031970043312516
+MojoGrimoire.Check.rejectTypeName 16908376183118789929
 
 MojoGrimoire.Check.expectBound 10572504783260065496
 
