@@ -101,7 +101,7 @@ The model agrees on all of these but the probes in
 [behind.json](behind.json): a method of a number called by its name
 (`bm_int`; #1331), the type `NoneType`
 for the literal `None` (`bd_none`, `bv_none`), `Indexer` (`br_indexer`), two methods `__round__` in one struct
-(`bs_round_struct`), a `Dict` as a key (`by_dict_key`; #1770),
+(`bs_round_struct`),
 `RegisterPassable` of texts (`by_register_static`), and `T()` in a
 generic body where the derived initializer stands beside one with default
 values (`br_default_values`, `di_defaults_generic`).
