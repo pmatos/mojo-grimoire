@@ -205,7 +205,7 @@ MojoGrimoire.Check.literalOnly 3415578533250083149
 
 MojoGrimoire.Check.numberIndex 12911581181792576524
 
-MojoGrimoire.Check.callFit 6828140034327686438
+MojoGrimoire.Check.callFit 2314261380086323579
 
 MojoGrimoire.Check.elemParams 18206828238652434337
 ```

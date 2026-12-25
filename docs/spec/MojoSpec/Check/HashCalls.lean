@@ -38,9 +38,9 @@ MojoGrimoire.Check.takeBytes 14659774340164446503
 
 MojoGrimoire.Check.takeHash 722071095463817702
 
-MojoGrimoire.Check.hashCall 4460462302526653649
+MojoGrimoire.Check.hashCall 12832655637992505053
 
-MojoGrimoire.Check.hashedTy? 1594820080283734222
+MojoGrimoire.Check.hashedTy? 4169210245637553523
 
 MojoGrimoire.Check.hashParams 4775231398245463084
 

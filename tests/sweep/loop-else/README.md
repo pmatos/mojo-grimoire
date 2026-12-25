@@ -147,7 +147,7 @@ prints its argument and returns it, so it shows when the target is evaluated.
 ## Status
 
 The model follows the rules above (#1819). It also agreed with a prediction
-on 2,000 random programs of loops with an `else`. `behind.json` lists the 14
+on 2,000 random programs of loops with an `else`. `behind.json` lists the 12
 probes on which it is behind:
 
 - a call in parentheses whose result is no place, and one among several targets

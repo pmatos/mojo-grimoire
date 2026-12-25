@@ -77,7 +77,7 @@ MojoGrimoire.Parse.dictLiteral 8475626998440195094
 
 MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
-MojoGrimoire.Parse.bracesValue 2603353707320253540
+MojoGrimoire.Parse.bracesValue 9826652496784606152
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
@@ -93,7 +93,7 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 5802935106084311634
+MojoGrimoire.Parse.setLiteral 9349489492647957275
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 

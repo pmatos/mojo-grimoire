@@ -159,9 +159,9 @@ MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 14023240462912424854
+MojoGrimoire.Parse.trailers 9524881385109020150
 
-MojoGrimoire.Parse.primary 4970160567884743931
+MojoGrimoire.Parse.primary 16110838754690404195
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
@@ -193,7 +193,7 @@ MojoGrimoire.Parse.compareRest 1853366384269718739
 
 MojoGrimoire.Parse.chainLinks 13120146580984300946
 
-MojoGrimoire.Parse.keywordIndex 15664957517378387421
+MojoGrimoire.Parse.keywordIndex 8170389769062339264
 
 MojoGrimoire.Parse.templateParts 4921022832781723857
 ```

@@ -117,11 +117,10 @@ printed the same. 30 are `random_*`.
 
 ## In the model
 
-The model agrees with 117 of the 124 probes and [behind.json](behind.json)
-lists the other 7:
+The model agrees with 118 of the 124 probes and [behind.json](behind.json)
+lists the other 6:
 
-- `enumerate`, `zip` and `List(r)` over a struct of the program (`it_conf`,
-  `it_list_of`);
+- `List(r)` over a struct of the program (`it_list_of`);
 - a loop in a function whose type parameter is `Iterable` (`it_generic`,
   `it_generic_ok`);
 - an `__iter__` that gives something without a `__next__`, which has no class

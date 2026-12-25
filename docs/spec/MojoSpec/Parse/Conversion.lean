@@ -78,7 +78,7 @@ them, and `MutSpan[T](x)` needs an $`x` that can change. Any other $`x` is
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.listMade 10000000
+MojoGrimoire.Parse.TyEnv.listMade 11662940193323303630
 
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
@@ -86,7 +86,7 @@ MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 16089884937139576163
+MojoGrimoire.Parse.TyEnv.conversion 14369157123459755975
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
@@ -102,6 +102,6 @@ MojoGrimoire.Parse.TyEnv.typedSpanOf 4341107232265878647
 
 MojoGrimoire.Parse.writtenLength 6010075089592506747
 
-MojoGrimoire.Parse.listed 14006080194925017334
+MojoGrimoire.Parse.listed 6873866025772149690
 
 ```

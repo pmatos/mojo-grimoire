@@ -96,7 +96,7 @@ MojoGrimoire.Parse.effects 17824087933242100734
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 15903288094621116197
+MojoGrimoire.Parse.ty 18321208960548702247
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -112,5 +112,5 @@ MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 810829851796878544
+MojoGrimoire.Parse.bareTy 13206510475692864730
 ```

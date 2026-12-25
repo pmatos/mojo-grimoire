@@ -61,7 +61,7 @@ declared several times has no form that fits, `noMatchingInit`.
 :::
 
 ```pins
-MojoGrimoire.Check.namesType 17122942782024727701
+MojoGrimoire.Check.namesType 1151888783367964666
 
 MojoGrimoire.Check.overloadedFun 6861103713317005701
 
@@ -69,11 +69,11 @@ MojoGrimoire.Check.missingIterError 3729910453523538431
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 16196268342082253302
+MojoGrimoire.Check.lackedError? 7350897725106981742
 
 MojoGrimoire.Check.lackedPart? 14991066121651149211
 
-MojoGrimoire.Check.lackedCall? 16980496875387834836
+MojoGrimoire.Check.lackedCall? 2011483609154305016
 
 MojoGrimoire.Check.genericParameters 422736439424383365
 

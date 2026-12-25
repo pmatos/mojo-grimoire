@@ -146,7 +146,7 @@ MojoGrimoire.Check.conformsTo.meets 4144677976865952475
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
-MojoGrimoire.Check.tyKey 4646807601695094992
+MojoGrimoire.Check.tyKey 7272288245589720273
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 

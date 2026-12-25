@@ -91,5 +91,5 @@ copy has 100 more than its original.
   `product` of three moves a round's elements in a different order (`b_prod3`).
 - `b_1`: `bounds()` of a range.
 - Functions with a parameter `I: Iterator` or `Iterable` (`x_param`, `x_paramiter`).
-- Which of two errors is first: `x_iterown_copy`, `y_mapval`, `r_ty4`.
+- Which of two errors is first: `x_iterown_copy`, `r_ty4`.
 - `b_optT` and `r_cycown2`: one move more, or an earlier death, of a value without a name.

@@ -49,7 +49,7 @@ of a generic type alone, `List`, gives a parameter no type at all, `typeAsValue`
 :::
 
 ```pins
-MojoGrimoire.Check.valueLacks 10000000
+MojoGrimoire.Check.valueLacks 8946709772196966343
 
 MojoGrimoire.Check.preludeParents 9842795713309622639
 

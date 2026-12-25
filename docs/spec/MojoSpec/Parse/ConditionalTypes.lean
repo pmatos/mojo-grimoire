@@ -70,7 +70,7 @@ var k = f if c else g  # error
 *Rule: a list of functions.* The type of the elements of `[f, g, h]` grows from the left. The type so far and that of
 the next element give the type of one of the two: either, if they are equal; the one that the other converts to, if only
 one converts; and the one that is not the type of a name, if both do. Two names whose parameters have other names or default
-values give no type. Each element must then convert to the last type. Any other list of functions is a `typeMismatch`:
+values give no type, and neither do an instance of a generic function, such as `h[Int]`, and another function. Each element must then convert to the last type. Any other list of functions is a `typeMismatch`:
 
 ```
 def f(a: Int): ...
@@ -138,7 +138,7 @@ MojoGrimoire.Parse.TyEnv.conditional 10640868401568340285
 
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 
-MojoGrimoire.Parse.armsTy 15727548989159506491
+MojoGrimoire.Parse.armsTy 3917430377540852146
 
 MojoGrimoire.Parse.isFunction 4523092312222132043
 
@@ -146,7 +146,7 @@ MojoGrimoire.Parse.nameable 16932237558254446856
 
 MojoGrimoire.Parse.mergedFunction 10989792607203610709
 
-MojoGrimoire.Parse.functionLiteral? 6386132425520856509
+MojoGrimoire.Parse.functionLiteral? 17201300883281367655
 
 MojoGrimoire.Parse.functionList? 2164729485574174744
 

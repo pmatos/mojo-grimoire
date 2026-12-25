@@ -93,8 +93,8 @@ hold a pointer, a view, or a struct with an origin parameter.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 6. It agrees on 1,177 of the 1,236
-probes. The other 59 are in `behind.json` under #1822:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 6. It agrees on 1,178 of the 1,236
+probes. The other 58 are in `behind.json` under #1822:
 
 - the trait `Hashable` of values that hold a view, `Iterable` and `RegisterPassable` of optional values, `None`
   as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`), and a pointer
