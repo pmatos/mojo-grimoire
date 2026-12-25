@@ -98,7 +98,7 @@ theorem destroy_other {v : Value} (h : Flat v) (no : ∀ es c, v ≠ .list es c)
 /-- A list ends some of its elements in turn: all of them, or only the first when the ends of all do nothing. -/
 theorem destroy_list (es : Storage Value) (c : Nat) : ∃ vs : List { v // v ∈ es.toList }, ∀ (prog : Program) (n : Nat),
     Interp.destroy prog (n + 1) (.list es c) = nested 3 ((vs.map (·.1)).forM (Interp.destroy prog n)) := by
-  simp only [Interp.destroy, Value.empty, Bool.false_eq_true, ite_false, endElements]
+  simp only [Interp.destroy, Value.empty, Bool.false_and, Bool.false_eq_true, ite_false, endElements]
   split
   · rename_i quiet
     simp only [Bool.and_eq_true] at quiet
