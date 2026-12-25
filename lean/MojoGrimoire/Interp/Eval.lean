@@ -137,7 +137,7 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
             (if discard then some (destroy prog n) else none) e pre early post
     | e => do pure (.value (← evalExpr prog n env e standing))
 
-/-- Destroys the values in `ps`. -/
+/-- Destroys `ps`. -/
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -253,7 +253,7 @@ def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   | n + 1 => ⟨placeRef prog n env, (evalExpr prog n env ·), (evalOperand prog n env ·),
       loadOperand prog n env, loadGetter prog n env, destroy prog n, dropAll prog n env,
       (callFun prog n · · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
-      (evalListArg prog n env ·)⟩
+      (evalListArg prog n env ·), argumentOf prog env⟩
 
 /-- Calls `fd` with `args`, then `fin` on its result and arguments, or `raised`
 if it raises; then the temporaries of late subscripts die (`releasingBacks`). -/
@@ -262,7 +262,7 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     (raised : List Arg → EvalM Unit := fun _ => pure ()) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| if isGather fd.name then gathered fd args fin else releasingBacks (destroy prog n) args do
+  | n + 1 => nested 1 <| if isGather fd.name || givesCopy fd args then gathered fd args fin else releasingBacks (destroy prog n) args do
     let bound ← bindParams prog n fd.params args
     let r ← outResult prog fd bound (← releasing (raised args)
       (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))

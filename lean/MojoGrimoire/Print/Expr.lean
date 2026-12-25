@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Print.Nested
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
@@ -245,6 +246,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
     if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"
+    else if let some t := makerText? f then t ++ argsText args ++ ")"
     else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if f == unpackCall then "*" ++ argsText args
     else if let some x := keywordName? f then (if x == keywordsMark then x else x ++ "=") ++ argsText args

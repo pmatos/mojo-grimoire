@@ -23,7 +23,8 @@ it, `var y = f(T(1))`, the value dies as the call ends: after the `var`
 parameters that die there, and before the temporaries that the call borrowed
 (`unreadOf`, #1592). A call that may raise builds its value elsewhere and
 moves it in once it has returned, so its temporaries die first. So they do
-before the value of an assignment, and before one that some path still uses.
+before the value of an assignment, and before one that some path still uses. An
+assignment of `T(copy=x)` that nothing uses is no move of `x` either (#1891).
 -/
 
 namespace MojoGrimoire.Elab
@@ -84,6 +85,8 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
     if p.isPath && copiesFrom prog env e && !(placeTyOf prog env p).any (bitCopied prog) &&
         !copiesItself prog env (rootOf p) e && !assignsSelf p e && !outlivesCopy p e then
       (withoutDrop p rest).map (.assign p (unmadeOf p e) :: ·)
+    else if p.isPath && e.copied?.isSome && !assignsSelf p e then
+      (withoutDrop p rest).map (.assign p (unreadOf p e) :: ·)
     else none
   | _ => none
 

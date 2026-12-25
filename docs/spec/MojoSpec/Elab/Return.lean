@@ -94,7 +94,7 @@ starts.
 way, no caller reads the value of the `return` that entered it. A value that
 is made dies before the cleanup starts. A copy of a place, or of what a call
 returned by reference, is not made at all, unless the copy copies bits and
-the type is not register-passable. In
+the type is not register-passable. A value that `T(copy=x)` makes of a value is made too. In
 
 ```
 def f() -> W:
@@ -119,7 +119,7 @@ MojoGrimoire.Elab.elabReturn 11632533025642592955
 
 MojoGrimoire.Elab.copiedVar 13900068677846393746
 
-MojoGrimoire.Elab.copiesFrom 17910482026165641700
+MojoGrimoire.Elab.copiesFrom 5953963861725506498
 
 MojoGrimoire.Elab.resultUnread 17921839544706773126
 

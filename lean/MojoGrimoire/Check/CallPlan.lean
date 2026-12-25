@@ -60,7 +60,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : Arg
     let check := fun r => p.run r true none (load.borrowedBy prm) id
     if prm.conv == .out then
       deferMatch? rest typing (throw (CheckError.invalidConvention f))
-    let check := fun r => lateArg prog rest typing f e fit prm (check r)
+    let check := fun r => lateArg prog rest typing f e fit prm (check (r || isCopyMaker f))
     let built := argTurn prog f (some prm) e == .built
     match ← if passedByValue prog prm then pure none else p.probeLoc with
     | some (os, mq) =>
@@ -76,7 +76,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : Arg
           if let some m ← lateMutArg prog fit prm.ty e (check true) rest then return m
         deferMatch? rest typing (throw (if built then fit.misfit (temporaryPassedMut f)
           else notPlaceError prog fit f e))
-      valueArg prog rest e fit prm.ty check (returnsRef prog e)
+      valueArg prog (if isCopyMaker f then none else rest) e fit prm.ty check (returnsRef prog e)
       let k ← mark
       pure (← if built then pure [] else lateLocs prog e, k)
   | _ => checkArg prog fit f prm load (argChecked load e) rest

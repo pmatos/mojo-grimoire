@@ -199,8 +199,8 @@ The arguments run in the order of the text, as in any call (`lk_rs_*`).
 
 `T(copy=x)` acts as `x` given by value: it moves `x` at its last use and copies
 it otherwise. `T(move=x)` of a variable needs a copy that may be implicit. A
-value that no variable holds is not copied by either, but moves once more when
-a variable takes it.
+value that no variable holds is not copied by either, but moves once more.
+The whole rule is in [made-copies](../made-copies/README.md).
 
 These take no keyword, though the message names their parameters
 (`lb_only_*`, `lb_min_named`, `lb_list_append_bad`): a list's `append`,
@@ -244,14 +244,12 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,195 of the 1,223 probes. This folder's own `behind.json`
+The model agrees with 1,206 of the 1,223 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
 - members and functions of the standard library that it lacks (`lb_*`), and a
   `flush` that is no literal;
-- `T(copy=x)` at the last use of `x`, which it copies (`lk_cs_last*`), and the
-  copy of a value given to a method (`lk_cs_value_*`);
 - `s[i, j] op= v`, or a member of `s[i, j]`, with keywords that have effects
   out of the order of the parameters (`rc_set_kw_order`);
 - a setter called by its name, with its value before its index, when the

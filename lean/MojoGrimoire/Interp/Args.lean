@@ -19,8 +19,14 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- What a function that gathers the arguments of `*xs` gives
 (`MojoGrimoire.Core.gatherName`, #1917): a reference to a value that holds where
-each of the arguments `args` of the call is, or for one element where it is. -/
+each of the arguments `args` of the call is, or for one element where it is. A copy that `T(copy=x)` makes is taken
+out of its place (`MojoGrimoire.Interp.givesCopy`). -/
 def gathered (fd : FunDecl) (args : List Arg) (fin : Result → List Arg → EvalM Unit) : EvalM Result := do
+  if isCopyMaker fd.name then
+    match args with
+    | [.place r] => return .value (← take r)
+    | [.value v] => return .value v
+    | _ => pure ()
   let refs ← args.mapM fun
     | .place r | .temp r | .tempWith r _ _ => pure r
     | .value v => alloc v

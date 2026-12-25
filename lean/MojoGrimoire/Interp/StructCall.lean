@@ -29,7 +29,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 use: locating a place, evaluating an expression, an operand and loading
 it, calling a getter read late, destroying a value, dropping places,
 calling a function with what to do once it returns, evaluating and
-loading arguments, and reading an iterable. -/
+loading arguments, reading an iterable, and what an argument takes (`argumentOf`). -/
 structure Evaluators where
   placeRef : Place → EvalM Ref
   expr : Expr → EvalM Value
@@ -42,13 +42,14 @@ structure Evaluators where
   args : List Param → List Expr → EvalM (List Pending)
   loadArgs : List Pending → EvalM (List Arg)
   listArg : Expr → EvalM Value
+  argument : Expr → Expr
 
 /-- The evaluators of a run out of fuel: each stops it with `outOfFuel`. -/
 def Evaluators.outOfFuel : Evaluators :=
   ⟨fun _ => fail .outOfFuel, fun _ => fail .outOfFuel, fun _ => fail .outOfFuel,
     fun _ => fail .outOfFuel, fun _ _ _ _ _ => fail .outOfFuel, fun _ => fail .outOfFuel,
     fun _ => fail .outOfFuel, fun _ _ _ _ => fail .outOfFuel, fun _ _ => fail .outOfFuel,
-    fun _ => fail .outOfFuel, fun _ => fail .outOfFuel⟩
+    fun _ => fail .outOfFuel, fun _ => fail .outOfFuel, id⟩
 
 /-- Runs the initializer `fd` of the struct `sd` with the argument `a`
 after `self`, and gives the value it builds. -/
@@ -178,14 +179,6 @@ def bound (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (x : Name)
   let whole := isHeldSequence x && e.asTransfer matches .transfer (.var _)
   if isTakenWhole x || whole || x.startsWith turnMark then pure v else movedFrom prog fuel ev env e v
 
-/-- Whether the operation at the top of `e` is a call that returns a
-reference, where `tyOf` gives the type of a place. -/
-def refersAtTop (prog : Program) (tyOf : Place → Option Ty) : Expr → Bool
-  | .withDrops e .. => refersAtTop prog tyOf e
-  | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
-  | .method p m es => ((tyOf p).bind (methodSig prog · m es.length |>.toOption)).any (·.origin.isSome)
-  | _ => false
-
 /-- Whether the operation at the top of `e` runs while `p` holds its value:
 values die between it and the store (`beforeStore` of the elaboration), `p`
 dies once it is done, or its receiver or an argument of it is a transfer
@@ -199,7 +192,7 @@ def heldAtTop (p : Place) (refers : Bool) : Expr → Bool
   | .call _ es | .callValue _ _ es | .method _ _ es => !refers && given es
   | _ => false
 where
-  given (es : List Expr) : Bool := es.any fun
+  given (es : List Expr) : Bool := es.any fun e => match e.asTransfer with
     | .transfer q => overlaps p q
     | _ => false
 
@@ -275,7 +268,8 @@ def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (f : Name) (sd
     let load t o := do
       let v ← loadOperand o
       if isTupleName sd.name && o matches .moved _ true then moved prog fuel ev (some t) v else pure v
-    let operand e := if isOptionalName sd.name then Operand.held <$> operand e else operand e
+    let operand e := if isOptionalName sd.name then Operand.held <$> operand (heldArgument ev.argument e) else
+      operand (if isTupleName sd.name then e else ev.argument e)
     let v ← fieldwiseValue prog sd operand load destroy args getter (calleeTurns f).1
     let moves := fieldsMoved prog fuel ev sd v
     dropPre
@@ -308,7 +302,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure v) []
     return .value v
-  let r ← ev.placeRef p
+  let r ← ev.placeRef (receiverOf prog env p m args)
   if m == "$takeFirst" && p matches .transferred _ then
     let v ← take r
     dropPre
@@ -351,7 +345,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   | .list .. | .listIter .. | .view .. =>
     listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
       (copied prog fuel ev) (if ownsInits prog false then some (movedElement prog fuel ev (placeTy prog env p)) else none)
-      dropPre (fin 0 [] · []) fuel r m args
+      dropPre (fin 0 [] · []) fuel r m (args.map ev.argument)
   | .pointer target => do
     let t := placeTy prog env p
     let held := t.bind fun | .listIter u _ => some u | _ => none

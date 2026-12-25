@@ -144,10 +144,9 @@ def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Ex
     | .place (.var f) => bindCall prog env f args
     | c => bindReceiver prog env c args
 
-/-- The call or the literal `e`, whose operands are bound. What makes a value from
-another of its type may be a move (`TyEnv.copyOrMove`), which only a variable
-that is given it needs (`unmoved`). -/
+/-- The call or the literal `e`, whose operands are bound. -/
 def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
+  | .call "len" [e] => bindCall prog env "len" [e.given]
   | .call f args =>
     if let some e := askedMethod? prog env f args then e else
     match bracketsOf "sort" f with
@@ -196,7 +195,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     let p := memberBase prog env (bindPlace prog env p)
     (env.wholeValue? prog p).getD (.transfer p)
   | .copy p => .copy (memberBase prog env (bindPlace prog env p))
-  | .call f args => unmoved (bindMade prog env (.call f (bindList prog env args)))
+  | .call f args => bindMade prog env (.call f (bindList prog env args))
   | .method p m args =>
     let p := memberBase prog env (bindPlace prog env p)
     let args := env.numberArgs prog p m (bindList prog env args)
@@ -218,8 +217,8 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     | some (f, k) => bindTurn prog env f k args
     | none => bindCalled prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
-  | .list t es => unmoved (bindMade prog env (.list t (bindList prog env es)))
-  | .listInit t es => unmoved (bindMade prog env (.listInit t (bindList prog env es)))
+  | .list t es => bindMade prog env (.list t (bindList prog env es))
+  | .listInit t es => bindMade prog env (.listInit t (bindList prog env es))
   | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post
   | .temp x e => .temp x (bindExpr prog env e)
@@ -242,10 +241,6 @@ def bindGiven (prog : Program) (env : TyEnv) : Expr → Expr
   | .transfer p =>
     let p := memberBase prog env (bindPlace prog env p)
     ((env.wholeValue? prog p).map fun e => .transfer (.deref movedValue e)).getD (.transfer p)
-  | .call f args => bindMade prog env (.call f (bindList prog env args))
-  | .list t@(.listIter ..) es => bindExpr prog env (.list t es)
-  | .list t es => bindMade prog env (.list t (bindList prog env es))
-  | .listInit t es => bindMade prog env (.listInit t (bindList prog env es))
   | e => bindExpr prog env e
 
 /-- The statement `st` with the calls in its own expressions bound, but not
@@ -272,7 +267,10 @@ def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
       | [a] => env.numberUpdate prog (bindPlace prog env p) m (bindExpr prog env a)
       | _ => none
     .expr (update.getD (bindExpr prog env e))
-  | .expr e => .expr (bindExpr prog env e)
+  | .expr e =>
+    -- `T(copy=x)` alone makes nothing.
+    let e := bindExpr prog env e
+    if e.copied?.isSome then .discard e.copySource else .expr e
   | .discard e => .discard (bindExpr prog env e)
   | .print args => match bindCall prog env "print" (bindList prog env args) with
     | .call "print" args => .print args

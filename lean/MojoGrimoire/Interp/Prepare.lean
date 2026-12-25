@@ -1,3 +1,4 @@
+import MojoGrimoire.Interp.MadeCopies
 import MojoGrimoire.Interp.RefIndices
 import MojoGrimoire.Interp.View
 
@@ -112,12 +113,13 @@ def seqMethodValue (r : Ref) (locateP : Place → EvalM Ref) (eval : Expr → Ev
 the call passes them: a `var` parameter that `fd`'s origin names and whose
 argument is a transfer `p^` takes `p` in place, as a `ref` one, so that
 the reference the call returns names `p`, whose value the callee consumes
-(#888). -/
+(#888). A value that `T(copy=x)` makes for a `read` one that the origin names is in a place of its own too. -/
 def inPlace (fd : FunDecl) (ps : List Param) (args : List Expr) : List Param :=
   match fd.origin with
   | none => ps
   | some os => (ps.zip args).map fun (prm, a) =>
-    if prm.conv == .owned && (originRoots os).contains prm.name && a matches .transfer _ then { prm with conv := .ref }
+    if (originRoots os).contains prm.name && (prm.conv == .owned && a matches .transfer _ || prm.conv == .read && a.copied?.isSome) then
+      { prm with conv := .ref }
     else prm
 
 /-- The parameters of a call of the function `fd` that take its arguments
@@ -318,13 +320,15 @@ what the arguments before it made, `made`, the last one first, dies
 (`dropPendingArg`) once the parameters have died (`defer`); with no argument before it,
 nothing needs to die. A variable or a field given at its last use to a `var` parameter that stands for `*xs`, or in a
 call through a value, is moved into a place that the call makes (`standing`). Only a setter, or an argument passed `ref`, is
-taken in its turn (`takenInTurn`), so no other looks its callee up. -/
+taken in its turn (`takenInTurn`), so no other looks its callee up. A parameter that is a reference, or stands for `*xs`,
+is given the value that `T(copy=x)` makes, and any other one that of `x` (`argumentOf`). -/
 def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Expr)
     (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) (operand : Expr → EvalM Operand)
     (result copyResult : Expr → EvalM Result) (load : Pending → EvalM Arg)
     (made : List Pending) (prm : Param) (a : Expr) :
     EvalM Pending :=
   let setter := setterCallee callee
+  let a := if prm.conv == .ref || prm.conv == .mutable || standsForPack prm.name then a else argumentOf prog env a
   let prepare : EvalM Pending := do
     if let (true, some p) := (prm.conv == .owned && standsForPack prm.name, a.moved?) then
       return .copy (.apart (← locate p) (some prm.ty))
@@ -332,6 +336,10 @@ def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Exp
       result copyResult prm a >>= intElemArg prog env prm a
     if (setter || prm.conv == .ref) && (argTurn prog callee (some prm) a).called then
       pure (.arg (← load arg))
+    else if isCopyMaker callee && copiesHeld arg then
+      match ← load arg with
+      | .value v => do pure (.arg (.place (← alloc v)))
+      | arg => pure (.arg arg)
     else pure arg
   if made.isEmpty then prepare else releasing (made.forM (dropPendingArg defer)) prepare
 

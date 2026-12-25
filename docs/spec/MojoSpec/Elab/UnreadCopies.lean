@@ -23,7 +23,8 @@ assignment whose call may raise. A copy that copies the bits of a
 type that is not register-passable is made all the same, and so is the copy of
 the target of a pointer into the variable that the pointer may point to. So is
 a copy through a reference that may refer to the old value of what it fills
-(`outlivesCopy`): `a = same(a)` copies $`a` though nothing reads it later.
+(`outlivesCopy`): `a = same(a)` copies $`a` though nothing reads it later. A variable
+that is given `T(copy=x)` and never read gets no value, and $`x` is neither copied nor moved.
 
 *Rule: a result that is not read.* A call that returns no reference and
 cannot raise itself builds its result in the new variable that it
@@ -50,7 +51,7 @@ written.
 ```pins
 MojoGrimoire.Elab.withoutDrop 17999205680192902051
 
-MojoGrimoire.Elab.unmadeCopy 9383496847890614075
+MojoGrimoire.Elab.unmadeCopy 7753410716003498939
 
 MojoGrimoire.Elab.buildsResult 7582924028306723275
 

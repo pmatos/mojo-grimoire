@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Core.Unmade
 import MojoGrimoire.Elab.CallPlan
@@ -67,6 +68,7 @@ where it is: a place, a call that returns a reference, or the element that a
 def copiesFrom (prog : Program) (env : TyEnv) : Expr → Bool
   | .place _ => true
   | .withDrops e pre early post => (Expr.withDrops e pre early post).moved?.isNone && copiesFrom prog env e
+  | .call f [x] => if isCopyMaker f then x.copied?.isNone && copiesFrom prog env x else (callSig prog f).toOption.any (·.origin.isSome)
   | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
   | .method p m es => m == "$element" || (methodSigOn prog env p m es.length).any (·.origin.isSome)
   | _ => false

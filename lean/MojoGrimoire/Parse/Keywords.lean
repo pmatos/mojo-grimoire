@@ -320,8 +320,8 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
     match calleeStruct prog f with
     | some sd =>
       let cs := initCallees prog sd
-      if plain && !marked cs || cs.isEmpty then .call f values else
-      let failed := Expr.call (noMatchName (methodCallee f "__init__")) values
+      if plain && (cs.isEmpty || !marked cs) then .call f values else
+      let failed := Expr.call (if cs.isEmpty then f else noMatchName (methodCallee f "__init__")) values
       match bindTo prog env cs names values known with
       | .call g vs => .call (boundCallee g) vs
       | .ambiguous => .call (ambiguousName f) values
