@@ -66,11 +66,8 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
   have indices : checkIndices prog p = pure () := by
     rw [Check.checkIndices_eq, getter, pure_bind]
     exact indicesOf_fields prog _ path
-  have placed (k : Booking) (c : ChangeLog) : (Check.placeTy prog p).run {booked s k with changes := c} =
-      .ok (u, {booked s k with changes := c}) :=
-    placeTy_fields (s := {booked s k with changes := c}) found p steps u path typed
   have target (k : Booking) : CheckReads (Check.placeTy prog p) (booked s k) (· = u) :=
-    CheckReads.ofRun (placed k) rfl
+    placeTyFields (s := booked s k) found path typed
   have marked : mark.run s = .ok (s.changes.length, s) := rfl
   have record (c : ChangeLog) : (changePlace prog p).run {s with changes := c} =
       .ok ((), {s with changes := c.push (x, (splitPlace p).2.map ShapeStep.field)}) :=
@@ -86,8 +83,6 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
   have again (c : ChangeLog) : (Check.lookup (splitPlace p).1).run {s with changes := c} =
       .ok (v, {s with changes := c}) := by
     rw [root]; exact lookup_found (s := {s with changes := c}) found
-  have here : (Check.placeTy prog p).run s = .ok (u, s) :=
-    placeTy_fields (s := s) found p steps u path typed
   unfold checkAssign at ok
   cases p with
   | index | transferred | deref => simp [fieldSteps] at path
@@ -111,13 +106,17 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
       pure_bind, noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte] at ok
     rw [bindOk _ marked] at ok
     replace ok := boundMethodPrefix _ ok
-    rw [bindOk _ here] at ok
+    obtain ⟨_, _, here, ok⟩ := bind_ok ok
+    obtain ⟨-, same⟩ := placeTy_fields found _ steps u path typed here
+    rw [same] at ok
   all_goals
     obtain ⟨⟨⟩, mid, writable, ok⟩ := bind_ok ok
     obtain ⟨midEq, canChange⟩ := requireMutableReads _ .call s s.changes () mid writable
     generalize mid.changes = a at midEq
     subst mid
-    rw [bindOk _ (placeTy_fields (s := {s with changes := a}) found _ steps u path typed)] at ok
+    obtain ⟨_, _, here, ok⟩ := bind_ok ok
+    obtain ⟨sameTy, same⟩ := placeTy_fields (s := {s with changes := a}) found _ steps u path typed here
+    rw [sameTy, same] at ok
     obtain ⟨⟨⟩, conv, converted, ok⟩ := bind_ok ok
     obtain ⟨convEq, -⟩ := convertLiteral_reads prog u e s a _ _ converted
     generalize conv.changes = b at convEq
@@ -140,17 +139,10 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     rw [bindOk _ (record d'), bindOk _ (again _)] at ok
     simp only [flat, Bool.false_or, origins.plain v (List.mem_of_find?_eq_some found), Bool.false_eq_true, ite_false,
       bind_pure_unit] at ok
-    split at ok
-    case' isTrue =>
-      obtain ⟨⟨⟩, left, abandoned, ok⟩ := bind_ok ok
-      obtain ⟨leftEq, -⟩ := abandonedReads prog s v _ () left abandoned
-      generalize left.changes = d at leftEq
-      subst left
-    all_goals
-      obtain ⟨⟨⟩, last, ended, stored⟩ := bind_ok ok
-      obtain ⟨lastEq, -⟩ := endGateReads _ _ s _ () last ended
-      generalize last.changes = d at lastEq
-      subst last
-      exact ⟨canChange v (by first | exact found | exact root ▸ found), typed, settled _ stored, _, _, ended⟩
+    obtain ⟨⟨⟩, last, ended, stored⟩ := bind_ok ok
+    obtain ⟨lastEq, -⟩ := endGateReads _ _ s _ () last ended
+    generalize last.changes = d at lastEq
+    subst last
+    exact ⟨canChange v (by first | exact found | exact root ▸ found), typed, settled _ stored, _, _, ended⟩
 
 end MojoGrimoire.Soundness

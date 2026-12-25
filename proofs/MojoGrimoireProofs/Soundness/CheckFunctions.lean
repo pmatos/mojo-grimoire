@@ -30,7 +30,7 @@ theorem except_bind {ε α β : Type} {a : Except ε α} {f : α → Except ε �
 /-- Acceptance of a program of one file supplies successful results from both
 the ordinary type and flow phases. -/
 theorem accepted_phases {prog : Program} (plain : PlainStructs prog) (h : checkProgram prog = .ok ()) :
-    ∃ missing, checkTypes prog false = .ok missing ∧ checkFlow prog false missing = .ok () := by
+    ∃ missing abandoned, checkTypes prog false = .ok missing ∧ checkFlow prog false missing abandoned = .ok () := by
   obtain ⟨missing, decls, rest⟩ := except_bind h
   have part : flowPart prog = (prog, fun _ => true) := by
     unfold flowPart
@@ -40,7 +40,7 @@ theorem accepted_phases {prog : Program} (plain : PlainStructs prog) (h : checkP
   obtain ⟨⟨⟩, flow, -⟩ := except_bind rest
   have all : missing.filter (fun _ => true) = missing := List.filter_eq_self.mpr fun _ _ => rfl
   simp only [all] at flow
-  refine ⟨missing, ?_, flow⟩
+  refine ⟨missing, _, ?_, flow⟩
   simp only [checkDecls] at decls
   split at decls
   · next types =>
@@ -64,7 +64,8 @@ def funStart (prog : Program) (fd : FunDecl) (phase : Phase) : Check.State :=
 signature, and its whole body from the frame of its parameters. What the
 end of the body leaves decides whether a return is missing. -/
 theorem checkFun_parts {prog : Program} {fd : FunDecl} {phase : Phase} {r : BodyResult}
-    (own : isInstance prog fd.name = false) (hc : checkFun prog false phase .ends fd = .ok r) :
+    (own : isInstance prog fd.name = false) (available : isUnavailable prog fd.name = false)
+    (hc : checkFun prog false phase .ends fd = .ok r) :
     checkSignature prog fd = .ok () ∧ ((∀ p ∈ fd.params, holdsPointer p.ty = false) →
     ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd phase) = .ok ((), st) ∧
       (r.1 = none → st.live = true → fd.result = .noneType)) := by
@@ -74,7 +75,13 @@ theorem checkFun_parts {prog : Program} {fd : FunDecl} {phase : Phase} {r : Body
   obtain ⟨_, _, hc⟩ := except_bind hc
   obtain ⟨⟨⟩, signature, hc⟩ := except_bind hc
   obtain ⟨_, _, hc⟩ := except_bind hc
+  simp only [available, Bool.false_eq_true, ite_false] at hc
   obtain ⟨⟨missing, last⟩, body, hc⟩ := except_bind hc
+  replace hc : r = (missing, last.events) := by
+    split at hc
+    · obtain ⟨_, _, hc⟩ := except_bind hc
+      cases hc; rfl
+    · cases hc; rfl
   cases hc
   obtain ⟨⟨⟩, st, block, body⟩ := CallInput.bind_success body
   refine ⟨signature, fun plain => ?_⟩
@@ -95,10 +102,11 @@ theorem checkFun_parts {prog : Program} {fd : FunDecl} {phase : Phase} {r : Body
 /-- A successful check of a function checked its whole body from the frame
 of its parameters. -/
 theorem checkFun_block {prog : Program} {fd : FunDecl} {phase : Phase} {r : BodyResult}
-    (own : isInstance prog fd.name = false) (params : ∀ p ∈ fd.params, holdsPointer p.ty = false)
+    (own : isInstance prog fd.name = false) (available : isUnavailable prog fd.name = false)
+    (params : ∀ p ∈ fd.params, holdsPointer p.ty = false)
     (hc : checkFun prog false phase .ends fd = .ok r) :
     ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd phase) = .ok ((), st) := by
-  obtain ⟨st, block, -⟩ := (checkFun_parts own hc).2 params
+  obtain ⟨st, block, -⟩ := (checkFun_parts own available hc).2 params
   exact ⟨st, block⟩
 
 /-- Each function of an accepted program passes its full flow check. -/
@@ -106,9 +114,9 @@ theorem accepted_fun_flow {prog : Program} (plain : PlainStructs prog) (accepted
     {fd : FunDecl} (mem : fd ∈ prog.funs) :
     ∃ r, checkFun prog false .flow .ends fd = .ok r := by
   obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp mem
-  obtain ⟨missing, _, flow⟩ := accepted_phases plain accepted
-  exact ((ValidationPreservation.flow_iff prog false missing).mp flow).2.1 _
-    (TempPrefixPreservation.free_action prog i fd found)
+  obtain ⟨missing, abandoned, _, flow⟩ := accepted_phases plain accepted
+  exact (((ValidationPreservation.flow_iff prog false missing abandoned).mp flow).2.1 _
+    (TempPrefixPreservation.free_action prog i fd found)).1
 
 /-- The parameters of every function of an accepted program have distinct
 names. -/
@@ -116,7 +124,7 @@ theorem accepted_params_distinct {prog : Program} (plain : PlainStructs prog)
     (accepted : checkProgram prog = .ok ()) {fd : FunDecl} (mem : fd ∈ prog.funs) :
     (fd.params.map Param.name).Nodup := by
   obtain ⟨r, checked⟩ := accepted_fun_flow plain accepted mem
-  exact EntryPreservation.signature_distinct _ fd (checkFun_parts (plain.notInstance _) checked).1
+  exact EntryPreservation.signature_distinct _ fd (checkFun_parts (plain.notInstance _) (plain.available _ mem) checked).1
 
 /-- The function that a name with no turns finds is declared under it. -/
 theorem findFun_declared {prog : Program} {f : Name} {fd : FunDecl} (unturned : f.startsWith "#" = false)
@@ -127,8 +135,8 @@ theorem findFun_declared {prog : Program} {f : Name} {fd : FunDecl} (unturned : 
 /-- An accepted program declares the `main` that a run looks up. -/
 theorem accepted_main {prog : Program} (plain : PlainStructs prog) (accepted : checkProgram prog = .ok ()) :
     ∃ fd, findFun prog "main" = some fd ∧ fd ∈ prog.funs := by
-  obtain ⟨missing, _, hf⟩ := accepted_phases plain accepted
-  have main := ((ValidationPreservation.flow_iff prog false missing).mp hf).2.2
+  obtain ⟨missing, abandoned, _, hf⟩ := accepted_phases plain accepted
+  have main := ((ValidationPreservation.flow_iff prog false missing abandoned).mp hf).2.2
   obtain ⟨fd, found⟩ := Option.isSome_iff_exists.mp main
   exact ⟨fd, found, List.mem_of_find?_eq_some (findFun_declared (by decide +kernel) found)⟩
 
@@ -138,7 +146,7 @@ theorem accepted_fun_block {prog : Program} (plain : PlainStructs prog) (accepte
     {fd : FunDecl} (mem : fd ∈ prog.funs) (params : ∀ p ∈ fd.params, holdsPointer p.ty = false) :
     ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd .flow) = .ok ((), st) := by
   obtain ⟨r, hc⟩ := accepted_fun_flow plain accepted mem
-  exact checkFun_block (plain.notInstance _) params hc
+  exact checkFun_block (plain.notInstance _) (plain.available _ mem) params hc
 
 /-- A loop that yields at every step it takes keeps a reflexive and
 transitive relation from its start to its end, and keeps what each
@@ -187,6 +195,7 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
     ∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
       (∀ e, r = some e → ⟨fd.name, e⟩ ∈ missing) ∧ (fd.name = "main" → fd.params = []) := by
   unfold checkTypes at h
+  obtain ⟨_, _, h⟩ := except_bind h
   obtain ⟨_, _, h⟩ := except_bind h
   obtain ⟨last, loop, h⟩ := except_bind h
   obtain ⟨out, structs, h⟩ := except_bind h
@@ -283,10 +292,10 @@ theorem accepted_fun_ends {prog : Program} (plain : PlainStructs prog) (accepted
     {fd : FunDecl} (mem : fd ∈ prog.funs) (params : ∀ p ∈ fd.params, holdsPointer p.ty = false) :
     ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd .type) = .ok ((), st) ∧
       (st.live = true → fd.result = .noneType) := by
-  obtain ⟨missing, typed, flow⟩ := accepted_phases plain accepted
+  obtain ⟨missing, abandoned, typed, flow⟩ := accepted_phases plain accepted
   obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp mem
   obtain ⟨r, ev, hc, recorded, -⟩ := checkTypes_fun typed found
-  have notFound := ((ValidationPreservation.flow_iff prog false missing).mp flow).1 _
+  have notFound := ((ValidationPreservation.flow_iff prog false missing abandoned).mp flow).1 _
     (TempPrefixPreservation.free_action prog i fd found)
   have absent : r = none := by
     cases r with
@@ -294,13 +303,13 @@ theorem accepted_fun_ends {prog : Program} (plain : PlainStructs prog) (accepted
     | some e =>
       have := List.find?_eq_none.mp notFound _ (recorded e rfl)
       simp at this
-  obtain ⟨st, block, ends⟩ := (checkFun_parts (plain.notInstance _) hc).2 params
+  obtain ⟨st, block, ends⟩ := (checkFun_parts (plain.notInstance _) (plain.available _ mem) hc).2 params
   exact ⟨st, block, ends absent⟩
 
 /-- The `main` of an accepted program takes no parameters. -/
 theorem accepted_main_params {prog : Program} (plain : PlainStructs prog) (accepted : checkProgram prog = .ok ())
     {fd : FunDecl} (found : findFun prog "main" = some fd) : fd.params = [] := by
-  obtain ⟨missing, typed, -⟩ := accepted_phases plain accepted
+  obtain ⟨missing, _, typed, -⟩ := accepted_phases plain accepted
   have found := findFun_declared (by decide +kernel) found
   obtain ⟨i, at_⟩ := List.mem_iff_getElem?.mp (List.mem_of_find?_eq_some found)
   have name : fd.name = "main" := eq_of_beq (List.find?_some (p := fun g : FunDecl => g.name == "main") found)

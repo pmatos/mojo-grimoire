@@ -7,6 +7,7 @@ import MojoSpec.Parse.LibraryNames
 import MojoSpec.Parse.ModuleNames
 import MojoSpec.Parse.ModuleScopes
 import MojoSpec.Parse.ModuleRename
+import MojoSpec.Parse.OwnNames
 import MojoSpec.Parse.ModuleMembers
 import MojoSpec.Parse.JoinedFiles
 
@@ -29,7 +30,7 @@ file, a package or the standard library, and a file runs nothing by itself.
 This chapter says which file an import names, what a file declares, and what each
 name in it stands for. The files are then joined into one program, in which every
 declaration has a name of its own, and the later chapters say what that program
-means.
+means. A program of one file that declares a name again is read in the same way.
 
 {includeReadable "." MojoGrimoire.Parse.ImportForms "The forms of an import" MojoSpec.Parse.ImportForms (level := 1)}
 
@@ -44,6 +45,8 @@ means.
 {includeReadable "." MojoGrimoire.Parse.ModuleScopes "Names inside a declaration" MojoSpec.Parse.ModuleScopes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleRename "What each statement binds" MojoSpec.Parse.ModuleRename (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OwnNames "Names declared again in one file" MojoSpec.Parse.OwnNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleMembers "The members that a program needs" MojoSpec.Parse.ModuleMembers (level := 1)}
 

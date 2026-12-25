@@ -117,19 +117,6 @@ theorem side_eq {load : Operand → EvalM Value} {getter : GetterCall} {o : Oper
   | _ => simp only [pure_bind, bind_assoc, map_eq_pure_bind]
 
 omit [NoCopies q] in
-/-- A program without move initializers has none without its ends. -/
-theorem strip_moves (no : ownsInits q false = false) : ownsInits (stripProgram q) false = false := by
-  simp only [ownsInits, declaresInit, stripProgram, List.any_map, List.any_eq_false, Function.comp_apply, Bool.false_eq_true, ite_false] at no ⊢
-  intro sd hsd
-  have none := no sd hsd
-  simp only [Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none, StructDecl.moveInit,
-    List.find?_eq_none] at none
-  simp only [Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none, StructDecl.moveInit,
-    List.find?_eq_none, stripStruct, List.mem_map]
-  rintro _ ⟨fd, hfd, rfl⟩
-  exact none fd hfd
-
-omit [NoCopies q] in
 /-- An operand that the check accepts is no literal of a list and no transfer, with its ends or without. -/
 theorem operand_noList {e : Expr} {l : Option Late} (acc : operand q h e = some (h', l)) :
     ((∀ t es, e ≠ .list t es) ∧ ∀ p, e ≠ .transfer p) ∧ (∀ t es, stripExpr e ≠ .list t es) ∧ ∀ p, stripExpr e ≠ .transfer p := by

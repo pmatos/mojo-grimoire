@@ -116,7 +116,7 @@ theorem at_same (index : Expr → EvalM Int) (locate : Place → EvalM Ref) : �
 /-- What an assignment to a field does. -/
 theorem assign_field {n : Nat} {p : Place} {f : Name} (is : h.at (.field p f) = some a) (look : env.lookup (root p) = some b) (al : b.alias = false) (e : Expr)
     (no : assignsSelf (.field p f) e = false) (value : Expr → EvalM Value) :
-    (do if assignsSelf (.field p f) e = true then storeSelf prog n (evaluators prog n env) (← placeRef prog n env (.field p f))
+    (do if assignsSelf (.field p f) e = true then storeSelf prog n (evaluators prog n env) env (.field p f)
         else
           assignTo prog env (placeRef prog n env) (evalOperand prog n env) (loadOperand prog n env) (evalExpr prog n env) value
             (loadGetter prog n env) (storeMoved prog n (evaluators prog n env) env (.field p f) e) (.field p f) e
@@ -159,6 +159,7 @@ theorem madeValue {n : Nat} [NoCopies q] (M : ∀ m < n, MadeOk q m) {c : Name} 
 /-- The statement `self.f = e`, where the value is a number or a truth value, or a new struct. -/
 theorem fieldStep {n : Nat} {p : Place} {f : Name} {e : Expr} {x : After} (moves : ownsInits q false = false) (is₀ : h.at (.field p f) = some a)
     (no : assignsSelf (.field p f) e = false) (no' : assignsSelf (.field p f) (stripExpr e) = false)
+    (un : (Stmt.assign (.field p f) e).unmade? = none) (un' : (Stmt.assign (.field p f) (stripExpr e)).unmade? = none)
     (ok : a = a.all true ∨ a = a.all false ∧ a.solid = true) (whole : ∀ {w}, Fits (a.all true) w → Whole q w)
     (k : filled (.field p f) a h' = some x)
     (sc : Scope s.store S.store h env) (i : In κ env) (fr : Frame κ s.store S.store)
@@ -171,8 +172,7 @@ theorem fieldStep {n : Nat} {p : Place} {f : Name} {e : Expr} {x : After} (moves
   obtain ⟨⟨is, mine⟩, rfl⟩ := k
   obtain ⟨⟨t₀, parts, -⟩, -⟩ := at_way is₀
   obtain ⟨b, look, al, -⟩ := sc.struct parts
-  have unmade : ∀ e, (Stmt.assign (.field p f) e).unmade? = none := fun _ => by simp [Stmt.unmade?]
-  simp only [execStmt, unmade, assign_field is₀ look al e no, assign_field is₀ look al (stripExpr e) no']
+  simp only [execStmt, un, un', assign_field is₀ look al e no, assign_field is₀ look al (stripExpr e) no']
   refine Sim.level (Sim.noReturn ?_)
   refine value.bind fun v w s' S' g' ⟨e₁, fits, m⟩ => ?_
   subst e₁
@@ -210,12 +210,12 @@ theorem set_set_part {w u : Value} : ∀ {fs : List Name} {v v₁ v₂ : Value},
     | _ => simp [Value.set_field] at k
 
 /-- A value that is taken out of a part of a struct and put back. -/
-theorem sureSelf (moves : ownsInits prog false = false) {n : Nat} {ev : Evaluators} {r : Ref} {w v' : Value} {fs : List Name} (cell : S.store[r.loc]? = some v)
+theorem sureSelf (moves : ownsInits prog false = false) {n : Nat} {ev : Evaluators} {u : Option Ty} {r : Ref} {w v' : Value} {fs : List Name} (cell : S.store[r.loc]? = some v)
     (path : r.path = fs.map .field) (part : v.get r.path = some w) (full : w.initialized = true) (blank : (v.set r.path w.blank).isSome = true)
     (set : v.set r.path w = some v') :
-    Sure T (storeSelf prog n ev r) S () { S with store := S.store.set! r.loc v' } := by
+    Sure T (backIn prog n ev u r) S () { S with store := S.store.set! r.loc v' } := by
   obtain ⟨v₁, blank⟩ := Option.isSome_iff_exists.mp blank
-  unfold storeSelf Interp.take Interp.moved
+  unfold backIn Interp.take Interp.moved
   simp only [moves, Bool.false_eq_true, ite_false, lift_bind, lift_pure, bind_assoc, pure_bind]
   refine (Has.readWhole ⟨v, cell, part⟩ full true).bind ((sureWrite cell blank).bind ?_)
   have lt := (Array.getElem?_eq_some_iff.mp cell).1
@@ -234,10 +234,14 @@ theorem fieldSelf {n : Nat} {p : Place} {f : Name} {x : After} (moves : ownsInit
   unfold filled at k
   simp only [Option.ite_none_right_eq_some, Bool.and_eq_true, beq_iff_eq, Option.some.injEq] at k
   obtain ⟨⟨-, mine⟩, rfl⟩ := k
-  have unmade : ∀ e, (Stmt.assign (.field p f) e).unmade? = none := fun _ => by simp [Stmt.unmade?]
+  have unmade : (Stmt.assign (.field p f) (.place (.field p f))).unmade? = none := rfl
   have same := (at_same (fun _ => Pure.pure 0) (fun _ => Pure.pure ⟨0, []⟩) is).1
   simp only [stripExpr, same, execStmt, unmade, self, ite_true]
   refine Sim.level (Sim.noReturn ?_)
+  obtain _ | n := n
+  · exact Sim.fuel
+  refine Sim.succ ?_
+  simp only [storeSelf_eq, bind_assoc]
   obtain ⟨b, r, look, ⟨v, w, cell, cell', -, part, filled₀⟩, own, det, -, way₁⟩ := lentRef (q := q) (prog := stripProgram q) (t' := t) (T := T) sc is
   rw [same] at det
   obtain ⟨⟨t₀, parts, -⟩, -, steps₁, -⟩ := at_way is
@@ -264,7 +268,8 @@ theorem fieldSelf {n : Nat} {p : Place} {f : Name} {x : After} (moves : ownsInit
   refine Sim.bindRight det ?_
   refine Sim.bindLeft (sureSelf moves cell way₂ part kept.1.initialized blank set).own fun _ st ⟨_, e₁⟩ => ?_
   cases (congrArg St.store e₁ : st = _)
-  have right (N : Nat) := sureSelf (T := T) (n := N) (ev := evaluators (stripProgram q) N env) (strip_moves moves) cell' way₂ part
+  have right (N : Nat) := sureSelf (T := T) (n := N + 1) (ev := evaluators (stripProgram q) (N + 1) env)
+    (u := Interp.placeTy (stripProgram q) env (.field p f)) (strip_moves moves) cell' way₂ part
     kept.1.initialized blank set
   refine Sim.bindRight (b := ()) (S' := { S with store := S.store.set! r'.loc v' }) ⟨0, fun N D _ _ => right N D⟩ (.pure ⟨g.output, g.system,
     one.size.trans (g.size.trans one'.size.symm), one.plain other g.left, one'.plain other g.right⟩ ?_)

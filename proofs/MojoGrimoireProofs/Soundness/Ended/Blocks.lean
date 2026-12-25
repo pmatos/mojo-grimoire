@@ -29,6 +29,10 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
   | some p =>
     obtain ⟨y, r, st₂⟩ := p
     rw [stmt.eq_def] at k
+    obtain ⟨y, rfl⟩ : ∃ x, y = .var x := by
+      cases y with
+      | var x => exact ⟨x, rfl⟩
+      | _ => simp [is] at k
     simp only [is, Option.bind_eq_some_iff] at k
     obtain ⟨h₁, kd, k⟩ := k
     obtain ⟨a', e, u, way⟩ := unmade_shape is
@@ -72,7 +76,7 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       obtain ⟨list, h₁, k, rfl⟩ := k
       simp only [Bool.and_eq_true, Bool.not_eq_true'] at list
       exact .inl ⟨.assign (.index (.var x) (stripExpr j)) (stripExpr e), by simp [stripStmt, stripPlace],
-        elementStep (fun m hm => (E m hm).1) list.2 list.1 k g sc i f⟩
+        elementStep (fun m hm => (E m hm).1) list.2 is list.1 k g sc i f⟩
     · rename_i p x e
       obtain ⟨same, sim⟩ := fieldCase (fun m hm => (E m hm).1) M k₀ g sc i f
       exact .inl ⟨.assign (.field p x) (stripExpr e), by simp only [stripStmt, same], sim⟩

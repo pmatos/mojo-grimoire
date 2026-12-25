@@ -1,0 +1,3 @@
+{"template": "held8.template", "cases": [
+{"name": "ht_matchst", "statements": ["def f[T: AnyType]():\n    comptime match T:\n        case Pt(x=1): print(\"a\")\n        case _: print(\"x\")\n\n\ndef main(): f[Int]()"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "cannot match value of type 'AnyType' against pattern type 'Pt'"}
+]}

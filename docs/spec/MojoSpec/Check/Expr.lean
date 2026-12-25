@@ -289,13 +289,13 @@ origins of all of them, and two that may change their target are
 ```pins
 MojoGrimoire.Check.lenMisfit 293011706415961678
 
-MojoGrimoire.Check.lenCall 2621609005749407395
+MojoGrimoire.Check.lenCall 8096113162229211106
 
 MojoGrimoire.Check.printArg 11770421566979853182
 
 MojoGrimoire.Check.printArgs 2462561402158063642
 
-MojoGrimoire.Check.checkExprAs 10605726225595484384
+MojoGrimoire.Check.checkExprAs 2605270063469851085
 
 MojoGrimoire.Check.typeArg 8029482709257073688
 
@@ -315,7 +315,7 @@ MojoGrimoire.Check.checkArg 4801416594916940854
 
 MojoGrimoire.Check.checkIndices 5897444827527414124
 
-MojoGrimoire.Check.indicesOf 14796734498865321026
+MojoGrimoire.Check.indicesOf 18240012058862633515
 
 MojoGrimoire.Check.checkIndex 11433511301009588367
 

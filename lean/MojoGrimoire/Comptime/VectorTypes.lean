@@ -57,6 +57,7 @@ one is expected. -/
 def dtypeName? : Expr → Option Name
   | .place (.field (.var "DType") k) => some k
   | .call f [.str k] => if f == expectedMember then some k else none
+  | .call "$case" [.list .unknown [], .str k] => some k
   | _ => none
 
 /-- The members of `DType` that the model does not have: types of numbers, and
