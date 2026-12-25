@@ -64,7 +64,7 @@ MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
 MojoGrimoire.Comptime.Scope.inside 17518682725612139689
 
-MojoGrimoire.Comptime.stmtStep 2946956877738661648
+MojoGrimoire.Comptime.stmtStep 5154285085481455385
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 

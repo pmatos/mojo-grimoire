@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of hashers that a program declares and of the hash of a dictionary (#2056): what
@@ -11,6 +10,7 @@ both. Each expected outcome is the compiler's (the pinned nightly), as
 namespace MojoGrimoireTest.Interp.OwnHashers
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
+open MojoGrimoireTest.SourceLines
 
 /-- `Hs` keeps what it is given: the type and value of a number, and the length of
 bytes. `P` has two fields and no `__hash__`. -/
@@ -24,20 +24,17 @@ private def structs : List String :=
    "    def finish(self) -> UInt64:", "        return UInt64(self.s.byte_length())",
    "@fieldwise_init", "struct P(Hashable):", "    var a: Int", "    var b: String"]
 
-private def program (decls body : List String) : Except ReadError Program :=
-  parseSubset ("\n".intercalate (structs ++ decls ++ "def main():" :: body.map ("    " ++ ·)))
+private def program (decls body : List String) : List String := structs ++ decls ++ inMain body
 
 /-- What a program of `structs`, `decls` and a `main` of `body` prints, if it ends well. -/
 private def shown (body : List String) (decls : List String := []) : Option (List String) :=
-  match program decls body with
-  | .ok prog => match run prog 100000 with
-    | .finished out => some out
-    | _ => none
-  | .error _ => none
+  match runLines (program decls body) with
+  | some (.finished out) => some out
+  | _ => none
 
 /-- The error of such a program. -/
 private def rejection (body : List String) (decls : List String := []) : Option CheckError :=
-  match program decls body with
+  match readLines (program decls body) with
   | .error (.rejected r) => some r.error
   | .error _ => none
   | .ok prog => match checkProgram prog with
