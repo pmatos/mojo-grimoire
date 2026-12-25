@@ -167,7 +167,7 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
       (`os_errors`, `os_makedirs_args`). `removedirs` goes on with the directories
       around the one it removed, until one is not empty (`os_dirs`).
     - `listdir` gives a `List[String]` of names (`os_list_one`), in the order of the
-      file system, which no rule gives (`os_list_order`).
+      file system, which no rule gives.
 11. **`std.os.path`** has `exists`, `isfile`, `isdir` and `getsize`
     (`op_exists`, `op_kinds`, `op_getsize`), and functions that work on the text
     alone: `split`, `dirname`, `basename` and `join`, which starts again at a part
@@ -215,9 +215,13 @@ input and use arguments, and predicted their output. It was right on
    run and of `/tmp`, but for the devices `/dev/null` and `/dev/stdin`. The rights to a file
    are not checked. A line of input that is not UTF-8, and a move in a
    directory, are outside too.
-5. **Left out of any probe:** the text of `argv()[0]`, which depends on where
-   the program was built, and a new list as the buffer of `read`, which the compiler
-   rejects like any new list for a view that changes its elements (#1225).
+5. **Left out of any probe:** what depends on the machine that records it. This is
+   the text of `argv()[0]`, which depends on where the program was built; the order of
+   the names in a directory that holds more than one; the size of a directory; and files
+   of the machine itself, such as `/etc/hostname`, or `/proc/self/mem`, whose text
+   cannot be read (`Input/output error (os error 5)`). And a new list as the buffer of
+   `read`, which the compiler rejects like any new list for a view that changes its
+   elements (#1225).
 
 ## Errors with no class yet
 

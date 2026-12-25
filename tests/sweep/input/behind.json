@@ -2,10 +2,6 @@
   "note": "Probes of tests/sweep/input/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "input/fw_mt2": 2056,
-    "input/in_badutf8": 177,
-    "input/op_getsize_directory": 1821,
-    "input/os_list_order": 1821,
-    "input/rd_absolute": 1821,
-    "input/rd_perm": 1821
+    "input/in_badutf8": 177
   }
 }
