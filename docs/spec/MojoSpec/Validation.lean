@@ -53,6 +53,7 @@ import MojoSpec.Check.Operators
 import MojoSpec.Check.MathTypes
 import MojoSpec.Check.VectorCalls
 import MojoSpec.Check.Overloads
+import MojoSpec.Check.Registers
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
@@ -249,6 +250,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.MathTypes "Types of the functions of numbers" MojoSpec.Check.MathTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.VectorCalls "Operations on vectors" MojoSpec.Check.VectorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Registers "Values in registers" MojoSpec.Check.Registers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 

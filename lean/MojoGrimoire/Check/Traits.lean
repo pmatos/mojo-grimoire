@@ -78,10 +78,11 @@ def checkFieldMoves (prog : Program) (sd : StructDecl) : Except CheckError Unit 
 /-- A parameter whose origin cannot be returned once every name resolves
 (#225, #888). A `read` parameter passed by value fails earlier, at its
 name. A struct that declares `RegisterPassable` has the same restriction
-on origins without the copy rules of `TrivialRegisterPassable`. -/
+on origins without the copy rules of `TrivialRegisterPassable`, and so has a
+type parameter, which such a struct may stand for (#934). -/
 def registerOrigin (prog : Program) (p : Param) : Bool :=
   let explicit := match p.ty with
-    | .struct s => (findStruct prog s).any (·.conformances.contains "RegisterPassable")
+    | .struct s => (findStruct prog s).any fun sd => sd.archetype || sd.trait || sd.conformances.contains "RegisterPassable"
     | _ => false
   match p.conv with
   | .read => explicit

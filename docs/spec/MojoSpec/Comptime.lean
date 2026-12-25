@@ -17,6 +17,7 @@ import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Opened
 import MojoSpec.Comptime.BuiltValues
 import MojoSpec.Comptime.Evaluate
+import MojoSpec.Comptime.LibraryConstants
 import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Core.StaticTuple
 import MojoSpec.Comptime.Questions
@@ -27,6 +28,7 @@ import MojoSpec.Comptime.Inferred
 import MojoSpec.Comptime.Called
 import MojoSpec.Comptime.AddedInits
 import MojoSpec.Comptime.Apply
+import MojoSpec.Comptime.MethodConstants
 import MojoSpec.Comptime.Reach
 import MojoSpec.Comptime.Choice
 import MojoSpec.Comptime.PackUses
@@ -42,6 +44,7 @@ import MojoSpec.Comptime.ParameterParts
 import MojoSpec.Comptime.Updates
 import MojoSpec.Comptime.OwnIndex
 import MojoSpec.Comptime.Hashers
+import MojoSpec.Comptime.ImplicitConstants
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Places
 import MojoSpec.Comptime.Foreign
@@ -89,11 +92,14 @@ import MojoSpec.Comptime.Requirements
 import MojoSpec.Comptime.Captures
 import MojoSpec.Comptime.CaptureList
 import MojoSpec.Comptime.Closures
+import MojoSpec.Comptime.Taken
+import MojoSpec.Comptime.ResultOrigins
 import MojoSpec.Comptime.NestedDecorators
 import MojoSpec.Comptime.Lambdas
 import MojoSpec.Comptime.Hidden
 import MojoSpec.Comptime.ValueCalls
 import MojoSpec.Comptime.FunctionTraits
+import MojoSpec.Comptime.HeldFunctions
 import MojoSpec.Comptime.FunctionTypes
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
@@ -173,6 +179,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.LibraryConstants "Constants of library types" MojoSpec.Comptime.LibraryConstants (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.VectorTypes "Vectors whose lanes are counted at compile time" MojoSpec.Comptime.VectorTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Match "What the type of an argument tells" MojoSpec.Comptime.Match (level := 1)}
@@ -191,6 +199,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Apply "A declaration with arguments in brackets" MojoSpec.Comptime.Apply (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.MethodConstants "A method as a constant" MojoSpec.Comptime.MethodConstants (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Called "Calls of a value with parameters in brackets" MojoSpec.Comptime.Called (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.SystemCall "Calling the system by an instruction" MojoSpec.Comptime.SystemCall (level := 1)}
@@ -206,6 +216,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.OwnIndex "Values that stand for an index with parameters in brackets" MojoSpec.Comptime.OwnIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Hashers "Hashers of the program for each type of number" MojoSpec.Comptime.Hashers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ImplicitConstants "Constants that a use copies" MojoSpec.Comptime.ImplicitConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
 
@@ -313,6 +325,10 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.CaptureList "Capture lists" MojoSpec.Comptime.CaptureList (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Taken "What a closure refers to" MojoSpec.Comptime.Taken (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ResultOrigins "References as results of closures" MojoSpec.Comptime.ResultOrigins (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Closures "Functions inside functions" MojoSpec.Comptime.Closures (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.NestedDecorators "Decorators of a function inside another" MojoSpec.Comptime.NestedDecorators (level := 1)}
@@ -324,6 +340,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.ValueCalls "Calls of values" MojoSpec.Comptime.ValueCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.FunctionTraits "Function types as traits" MojoSpec.Comptime.FunctionTraits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.HeldFunctions "Functions given for a function type as a trait" MojoSpec.Comptime.HeldFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.FunctionTypes "Function types at compile time" MojoSpec.Comptime.FunctionTypes (level := 1)}
 

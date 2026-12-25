@@ -77,7 +77,7 @@ MojoGrimoire.Parse.TyEnv.getterCall 1861503973674536431
 
 MojoGrimoire.Parse.TyEnv.getterSelf 11028570763838146369
 
-MojoGrimoire.Parse.TyEnv.boundGetter 13731887439898449775
+MojoGrimoire.Parse.TyEnv.boundGetter 6994652480974793941
 
 MojoGrimoire.Parse.TyEnv.getterArgument 2650427786862354796
 

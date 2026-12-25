@@ -5,6 +5,7 @@ import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Core.ReferenceResult
 
 /-!
 Name resolution in type annotations. Resolve struct names against the
@@ -247,6 +248,22 @@ def abiError (text : String) : CheckError :=
   if text.startsWith "." then .unknownAttribute "CallingConvention" (text.drop 1).toString
   else .typeMismatch (.struct "CallingConvention") (.str text)
 
+/-- The error of the steps from a value of the type `t` down to a place, in the origin of a function type's
+result (#934): a struct lacks the field. -/
+def stepsError (prog : Program) : Ty → List OriginStep → Option CheckError
+  | .struct s, .field f :: rest => (findStruct prog s).bind fun sd => match sd.fields.lookup f with
+    | some t => stepsError prog t rest
+    | none => some (.unknownAttribute s f)
+  | _, _ => none
+
+/-- The error of the origin of the result `r` of a function type with the parameters `ps`, if it is a
+reference (#934): each place that it names starts from a parameter with a name, and nothing else is one. -/
+def placesError (prog : Program) (ps : FnParams) (r : Ty) : Option CheckError :=
+  (referenceResult? r).bind fun (os, _) => os.findSome? fun o =>
+    match ps.formals.zip ps.types |>.find? (bareName ·.1.name == o.root) with
+    | some (_, t) => stepsError prog t o.steps
+    | none => some (.unknownVariable o.root)
+
 mutual
 /-- Resolve names in source order. A later hidden name must not take
 precedence over an earlier unknown type or duplicate parameter (#1410).
@@ -276,7 +293,7 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
         | some n, _ => some (.arityMismatch g n ps.types.length)
         | none, e => e
     else if isIndexInvalid ps effect then some (.invalidType r)
-    else paramNameError prog [] ps <|> annotationErrorIn prog false r
+    else paramNameError prog [] ps <|> placesError prog ps r <|> annotationErrorIn prog false r
   | _ => none
 
 /-- The error of the first argument of an applied type (`appliedTy`) that is
@@ -287,10 +304,9 @@ def argumentError (prog : Program) : FnParams → Option CheckError
     (if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t) <|>
       argumentError prog ps
 
-/-- The first error of the arguments of the generic type `g` of the library, which
-has the parameters `slots` left once `n` arguments are read, and needs `least` of
-them (`typeSlots?`): one argument too many, then one that does not fit its
-parameter, or at last one that is missing. -/
+/-- The first error of the arguments of the generic type `g` of the library, with
+the parameters `slots` left after `n` arguments, and `least` needed (`typeSlots?`):
+one too many, then one that does not fit, or at last one that is missing. -/
 def slotError (prog : Program) (g : Name) (least n : Nat) : List TypeSlot → FnParams → Option CheckError
   | _, .nil => if n < least then some (.arityMismatch g least n) else none
   | [], .cons .. => some (.arityMismatch g n (n + 1))
@@ -354,8 +370,12 @@ def repeatedParam (seen : List Name) : FnParams → Option Name
 type `t`, which no value may have: `valueAsType` when a variable hides a
 name in it, `unknownVariable` when it names a struct that the program does
 not declare, `duplicate` for repeated parameter names in a function type,
-and `invalidType` otherwise. -/
+`arityMismatch` for functions with a `ref` parameter, whose origin nothing
+gives (`takesReference`), and a list or an array of them, and `invalidType` otherwise. -/
 def typeError (prog : Program) (t : Ty) : CheckError :=
-  (typeNameError prog t).getD (.invalidType t)
+  let held := match t with
+    | .list u | .array u _ => u
+    | _ => t
+  (typeNameError prog t).getD (if takesReference held then .arityMismatch "def" 1 0 else .invalidType t)
 
 end MojoGrimoire.Check

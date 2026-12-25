@@ -97,7 +97,7 @@ is `typeMismatch`. A convention may also be named as a member, `abi(.c)`, and on
 that `CallingConvention` does not have is `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError MojoGrimoire.Check.slotError
+:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError MojoGrimoire.Check.slotError MojoGrimoire.Check.placesError MojoGrimoire.Check.stepsError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays, whose element types are type
 arguments. Each function type introduces its own
@@ -118,6 +118,9 @@ once each of the others is a type or a number as its parameter asks, which is
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
 arguments is `arityMismatch`.
+In a function type whose result is a reference, `def(mut s: S) thin -> ref[s.n] Int`, each place starts from a
+parameter with a name, and any other name is `unknownVariable`. A field that the struct lacks is
+`unknownAttribute`. Both come after the errors of the parameters.
 :::
 
 :::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError MojoGrimoire.Check.indexMissing MojoGrimoire.Check.indexNoMatch MojoGrimoire.Check.indexCall MojoGrimoire.Check.indexCallError MojoGrimoire.Check.indexErrorType
@@ -155,7 +158,8 @@ parameters bind no names.
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
 the error of its parameter order or the first error of its names (`typeNameError`), including `duplicate`
-for a repeated parameter, and with `invalidType` otherwise.
+for a repeated parameter, with `arityMismatch` for the type of functions with a `ref` parameter, or a list of them, whose origin
+nothing gives, and with `invalidType` otherwise.
 :::
 
 ```pins
@@ -166,7 +170,6 @@ MojoGrimoire.Check.errorTy 4380553953132922035
 MojoGrimoire.Check.missingMember 3017233949430375100
 
 MojoGrimoire.Check.findStruct 1725835716365730782
-
 
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 
@@ -182,7 +185,7 @@ MojoGrimoire.Check.typeNameError 12858279880125092598
 
 MojoGrimoire.Check.repeatedParam 6314885133095317404
 
-MojoGrimoire.Check.typeError 9931197800123927204
+MojoGrimoire.Check.typeError 4234186246594220466
 
 MojoGrimoire.Check.dataStruct 3979353048950635737
 
@@ -221,5 +224,10 @@ MojoGrimoire.Check.calleeStruct 13830329785833644662
 MojoGrimoire.Check.archetypeName 15880518158240584641
 
 MojoGrimoire.Check.needlessBrackets 8103666270221250231
+
 MojoGrimoire.Check.slotError 14567903357958426548
+
+MojoGrimoire.Check.placesError 8474043204922703338
+
+MojoGrimoire.Check.stepsError 3853807554415909458
 ```

@@ -36,6 +36,11 @@ private def readAs (ls as : List String) : Bool :=
     | .error _ => none
   (main ls).isSome && main ls == main as && body as
 
+-- Decorators, with arguments of each kind.
+#guard body ["@always_inline", "@deprecated(\"use g\")", "def f():", "    print(1)", "f()"]
+#guard body ["@inline(.never)", "def f() {imm}:", "    print(1)", "f()"]
+#guard errorLine ["def main():", "    @no_inline", "    var x = 1"] == some 3
+
 -- A plain function, with every part of a head.
 #guard body ["def f():", "    print(1)", "f()"]
 #guard body ["def f[n: Int, *, b: Bool = True](x: Int, /, mut y: Int, *, z: Int = 2) raises -> Int where n > 0:",

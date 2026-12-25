@@ -10,13 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.typedArg MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.knownBraces MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
+:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.calledForReference MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.typedArg MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.knownBraces MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, static or not, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
 is a place that may change, as one of a variable that may does, and an
 $`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
-transfer, a call that returns a reference being a place, which may
+transfer, a call that returns a reference, also the call of a value whose `__call__` does, being a place, which may
 change when what it points into may, unless it gives a view, which is a value,
 and a subscript of a struct that
 declares a setter being a place, which may change when its receiver may
@@ -68,9 +68,7 @@ MojoGrimoire.Parse.TyEnv.knownLeaves 10668272936315030910
 
 MojoGrimoire.Parse.TyEnv.knownLeavesAll 4079804601524022496
 
-MojoGrimoire.Parse.constantArg 17120495392814793013
-
-MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
+MojoGrimoire.Parse.TyEnv.refResult 14681861349058650260
 
 MojoGrimoire.Parse.TyEnv.resArg 9434667934184102485
 
@@ -93,4 +91,6 @@ MojoGrimoire.Parse.vectorMethodCall 6456352363854097675
 MojoGrimoire.Parse.TyEnv.typedArg 9620786662318438095
 
 MojoGrimoire.Parse.TyEnv.knownBraces 2123403969386225557
+
+MojoGrimoire.Parse.calledForReference 6887555438988961683
 ```

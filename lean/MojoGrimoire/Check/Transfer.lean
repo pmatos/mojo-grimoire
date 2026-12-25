@@ -77,11 +77,12 @@ def originless (p : Place) : CheckError :=
   if constantPlace p then .transferFromConstant p else .transferFromElement p
 
 /-- Whether the call `e` gives a value, no reference: its signature is known
-and has no origin. -/
+and has no origin, or it calls a function value. -/
 def givesValue (prog : Program) : Expr → CheckM Bool
   | .call f _ => pure (callSig prog f matches .ok ⟨_, _, _, none, _⟩)
   | .method p m args => do
     pure (methodSig prog (← placeTy prog p) m args.length matches .ok ⟨_, _, _, none, _⟩)
+  | .callValue (.fn ..) _ _ => pure true
   | .withDrops e _ _ _ | .temp _ e => givesValue prog e
   | _ => pure false
 

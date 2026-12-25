@@ -34,7 +34,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{type\_of}(e) \mid (\mathit{type}) \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{type\_of}(e)~(.x \mid \mathit{args})^* \\
- & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
+ & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to (\mathsf{ref}[p^+])^?~\mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~({*} \mid {*}{*})^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
 \mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises}~\mathit{type}^? \mid \mathsf{abi}(s) \mid \mathsf{abi}(.x))^* \\
@@ -55,7 +55,7 @@ as in a declaration, and a default value is an integer or a Boolean literal. An 
 a colon before the type. The first `mut` in `def(mut: Int) thin` makes
 the parameter mutable. In `def(imm mut: Int) thin`, `mut` names the
 parameter. Each named parameter is in scope in later parameter types
-and in the result. If a struct is called `mut`, `def(imm mut) thin` takes an
+and in the result, also in the places that a result by reference names. If a struct is called `mut`, `def(imm mut) thin` takes an
 unnamed parameter of that type. A parameter cannot be named `_`, `None`
 or `__is_run_in_comptime_interpreter`. A function type with no result
 returns $`\mathsf{None}`. A leading `read` is a syntax error, as in a

@@ -10,7 +10,7 @@ A value of a type such as `Int` is passed in registers, and what a call gives of
 it too. But a function whose result is declared of a type that a parameter in
 brackets gives writes it to memory, whatever the type is in the call, and so
 does a function that raises. A `ref` parameter tells the two apart: a value in
-memory does not convert to its type (`MojoGrimoire.Parse.inferPassed`).
+memory does not convert to its type (`MojoGrimoire.Parse.TyEnv.inferPassed`).
 -/
 
 namespace MojoGrimoire.Parse
