@@ -46,7 +46,7 @@ for tests and for values held back in `std.testing.suite` and
 `std.benchmark.compiler`, and those that measure a function in
 `std.benchmark.benchmark` and `std.benchmark.bencher`. For files
 and input it may name `IOError` and `IOErrorKind` of `std.io`,
-`Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
+`Path` of `std.pathlib`, `stdout`, `stderr`, `stdin` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
 changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat`
 and `std.tempfile` of the latter section, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. It
@@ -126,7 +126,7 @@ MojoGrimoire.Parse.withBuildImports 12813211477536848778
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 6173569027117056511
+MojoGrimoire.Parse.modelled 8430624109783021628
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 

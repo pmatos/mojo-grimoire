@@ -227,6 +227,8 @@ copy and `M` can only move.
   `mx_`: mixes; `r_N`: random functions.
 - `tn_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
   `sort`; `lit_`: slices of literals.
+- `vg_`: new lists given as views. `List[T]()`, `l.copy()`, `l^` and a comprehension
+  convert to a `Span`, but not to a `MutSpan`.
 
 ## Status
 
@@ -248,6 +250,7 @@ are in the two folders' `behind.json` under #1225. They wait for:
   (`li_ref`, `li_ref_list`): the model converts a list for it;
 - a literal passed as a view, an element of which a later argument changes
   or moves (`li_late*`);
+- a new array given to a `MutSpan`, which the model takes (`vg_u1`, `vg_u8`);
 - a list or a tuple of views;
 - a new value for the element of a `for ref` loop, by an assignment, `+=`, a
   `mut` parameter or a method, which ends every other reference into the list

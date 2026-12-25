@@ -223,7 +223,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     let (recv, t) := inferExpr prog env .unknown (.place p)
     match if t == some staticText then some .string else t with
     | some (.struct s) =>
-      if let some e := writeText? prog env s p m names values then e else
+      if let some e := fileMethod? prog env s p m names values then e else
       if plain && m == "write" && conformsTo prog (.struct s) "Writer" && (declaredMethod prog t m).isNone then
         env.writerCall p (.struct s) m args else
       if s == "Error" && m == "get_stack_trace" then .call "$stackTrace" (.place p :: values) else

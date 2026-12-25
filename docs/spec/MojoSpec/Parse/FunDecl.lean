@@ -49,8 +49,9 @@ program records them with the function, or with the method's struct. Other
 parameters in brackets and a claim after `where` are recorded in the same way
 (`addSignature`).
 A parameter of type `Some[Writer]`, or of a type parameter bounded by
-`Writer` alone, is a `String` parameter, as `String` is the subset's only
-`Writer`, and such a type parameter makes no function generic
+`Writer` alone, takes any writer, and such a type parameter makes no function
+generic unless the body names it. In the methods `write_to` and `write_repr_to` it
+never does: what prints a value gives them their writer, whose type stays unknown
 (`someType`, `writerParams`, `writerMisused`).
 Each function is recorded with the lines where the statements of its
 body start, the struct it belongs to, the line of its `def` and whether it declares
@@ -118,7 +119,7 @@ method, and recorded with it once the method is read.
 
 ```pins
 
-MojoGrimoire.Parse.funDecl 8016850959859872434
+MojoGrimoire.Parse.funDecl 14910242903256388634
 
 MojoGrimoire.Parse.sharedParams 1086528929780609681
 

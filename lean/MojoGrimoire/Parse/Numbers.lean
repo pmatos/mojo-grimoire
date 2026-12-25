@@ -61,8 +61,16 @@ expected. -/
 def wholeView (r : Expr) : Expr :=
   match r with
   | .place p => .method p wholeSlice []
-  | .call .. | .method .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
+  | .transfer p => .method (.transferred p) wholeSlice []
+  | .call .. | .method .. | .copy _ | .listInit .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
   | e => e
+
+/-- Whether the inferred `e` does not become a view that does as `access` says: a list
+literal, of which `[]` has no type of its own unlike the empty list that `List[T]()`
+makes, or a new value where the view changes its elements. -/
+def notViewed (access : ViewAccess) (e : Expr) : Bool :=
+  e matches .list .unknown _ | .list _ (_ :: _) ||
+    access == .changing && e matches .list .. | .copy _ | .transfer _ | .listInit ..
 
 /-- Whether a view compares with, or copies, the operand `e` of type `t` as
 the list that it is, not as a view of it: a literal, or a list that no place
@@ -111,12 +119,12 @@ boolean scalar, and stays under the conversion. -/
 def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := givenText exp r then r else
   match exp, r with
-  | .listIter u (.view _), (e, some t) =>
-    if viewable t exp && !(e matches .list ..) then (wholeView e, some (.listIter u (.view .inferred))) else r
+  | .listIter u (.view access), (e, some t) =>
+    if viewable t exp && !notViewed access e then (wholeView e, some (.listIter u (.view .inferred))) else r
   | .listIter u (.held k o), (e, some t) =>
     let held (e : Expr) := (heldView e, some (Ty.listIter u (.held k o)))
     if let some (e, _) := givenText (heldViewTy u) (e, some t) then held e
-    else if viewable t exp && !(e matches .list ..) then held (wholeView e) else if isView t then held e else r
+    else if viewable t exp && !notViewed .inferred e then held (wholeView e) else if isView t then held e else r
   | .int, (.num (.literal _), _) => laneGiven (.int .int) r
   | .int, _ => r
   | .struct _, (.list .unknown es, some (.array u _)) =>

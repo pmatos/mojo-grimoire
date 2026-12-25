@@ -281,11 +281,11 @@ def TyEnv.sharedPlace? (env : TyEnv) (prog : Program) : Nat → Expr → Option 
 
 /-- Whether a value of the type `t` has no method `__iter__`: the name of a
 type, a function, a number, `None`, or a value of a struct of the program without one
-(#1597). A library type is left to the walks that know its methods. -/
+(#1597), or a file. Any other library type is left to the walks that know its methods. -/
 def lacksIter (prog : Program) : Ty → Bool
   | .num _ | .bool | .noneType | .fn .. => true
   | .struct s => (typeValue? s).isSome ||
-    s.all (fun c => c.isAlphanum || c == '_') && !preludeTypes.contains s &&
+    (hiddenFile? s).isSome || s.all (fun c => c.isAlphanum || c == '_') && (s == "FileHandle" || !preludeTypes.contains s) &&
       (findStruct prog s).any fun sd => !sd.trait && !sd.archetype && (findMethod sd "__iter__").isNone
   | _ => false
 

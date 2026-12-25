@@ -31,7 +31,8 @@ The kind is an `IOErrorKind`, an enum whose cases compare, hash and are written 
 :::readable MojoGrimoire.Parse.ioOperations MojoGrimoire.Parse.ioOperation MojoGrimoire.Parse.ioOperationsIn
 *Definition: the operations on files.* These are the operations whose error is an
 `IOError`: opening, reading and moving in a file, removing one, making, listing and
-removing directories, `stat`, links, and the change of the working directory. The library
+removing directories, `stat`, links, the change of the working directory, and the write of
+`write_all`. The library
 uses some of them too where it raises a plain `Error` with the same text, as for a
 temporary file.
 :::
@@ -44,10 +45,12 @@ error has no parts. A program makes one with `()`. It copies implicitly, does no
 written, and shown by `repr`, as its type and `()`, such as `DictKeyError[String]()`.
 :::
 
-:::readable MojoGrimoire.Parse.errorModules MojoGrimoire.Parse.errorName? MojoGrimoire.Parse.isErrorName MojoGrimoire.Parse.errorText
-*Definition: the names of these types.* Two types deep in the name of another, or as the
+:::readable MojoGrimoire.Parse.typeModules MojoGrimoire.Parse.moduleType? MojoGrimoire.Parse.hasModule MojoGrimoire.Parse.moduleText
+*Definition: the names of these types.* This holds for these types and for those of files,
+paths and outputs. Two types deep in the name of another, or as the
 full name that reflection gives, the type stands with the module that declares it:
-`std.collections.dict.DictKeyError[String]`. A type that a program declares under one of
+`std.collections.dict.DictKeyError[String]`. That of an output has two parameters, which
+stand as `{}`. A type that a program declares under one of
 these names is another type.
 :::
 
@@ -55,7 +58,7 @@ these names is another type.
 
 MojoGrimoire.Parse.ioErrorSource 7904038895349578770
 
-MojoGrimoire.Parse.ioOperations 5273442986082715160
+MojoGrimoire.Parse.ioOperations 3974372557339377827
 
 MojoGrimoire.Parse.ioOperation 3041446784020627927
 
@@ -67,11 +70,11 @@ MojoGrimoire.Parse.emptyErrors 16653773205210112802
 
 MojoGrimoire.Parse.emptyDictName 16186825977553367249
 
-MojoGrimoire.Parse.errorModules 4698293344648034892
+MojoGrimoire.Parse.typeModules 12701164683350841735
 
-MojoGrimoire.Parse.errorName? 2158815519289011100
+MojoGrimoire.Parse.moduleType? 16831351090282875595
 
-MojoGrimoire.Parse.isErrorName 3975929209610250838
+MojoGrimoire.Parse.hasModule 15327656952048942551
 
-MojoGrimoire.Parse.errorText 12307470031200957007
+MojoGrimoire.Parse.moduleText 15395502946987179725
 ```

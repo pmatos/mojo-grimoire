@@ -66,7 +66,7 @@ called on the value's struct, once the value is found. Static and other methods
 of one name compete in the same call. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
-writes one text (`writeText?`, `printToFile`). A call of a library's function on
+writes one text (`fileMethod?`, `printToFile`). A call of a library's function on
 paths that is given a place of the type `String` runs its form for texts. The stack trace of an
 error (`stackTraceSource`) is a function of the error.
 `Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back, and the other owners of memory
@@ -98,7 +98,7 @@ MojoGrimoire.Parse.bindCall 16103844692190532920
 
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.bindMethod 14613335152320550952
+MojoGrimoire.Parse.bindMethod 15379771686944353326
 
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 

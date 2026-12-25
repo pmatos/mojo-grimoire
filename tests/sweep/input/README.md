@@ -29,7 +29,7 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
      `op_handle_init_path`).
    - A handle cannot be copied, printed or looped over, and has no
      `readline` or `readlines` (`rd_copy_handle`, `rd_print_handle`,
-     `rd_iter_file`, `rd_readline`, `rd_readlines`). It closes when it dies.
+     `rd_iter_file`, `rd_readline`, `rd_readlines`, `ft_*`). It closes when it dies.
      `close()` consumes it, so it is `f^.close()` (`rd_var`,
      `rd_close_noxfer`, `rd_close_then`).
    - In `with open(…) as f`, `__enter__` returns the handle itself and there
@@ -54,6 +54,11 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
      position before the start raises (`op_seek_forms`).
    - A path is taken from the directory where the program runs
      (`rd_nested`).
+   - `write_bytes(b)` and `write_all(b)` take a `Span` of bytes, to which a list converts
+     and a text does not (`fb_wb*`, `fb_wa*`). On a file that is not open for writing,
+     `write` does nothing, `write_all` raises an `IOError`, and `write_bytes` and
+     `write_string` abort. `read(buffer)` fills a `MutSpan` from its start and gives the
+     number of bytes read (`fb_rs*`).
 3. **`Path`** must be imported, `from std.pathlib import Path`
    (`rd_path_noimport`). A `String` or a literal converts to it
    (`pa_implicit`, `pa_implicit_var`). `p.read_text()` is `open(p, "r")` and
@@ -62,7 +67,9 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
    `name()`, `suffix()`, `==`, `<`, `hash` and `repr` work on the text
    (`pa_parts`, `pa_names`, `pa_order`, `pa_hash`, `pa_repr`): the suffix starts
    at the last dot of the name, unless that dot starts or ends it. `Path()` is
-   the directory of the run (`pa_cwd`). `exists()`, `is_file()` and
+   the directory of the run (`pa_cwd`). `write_bytes(b)` writes the file (`fb_wb3`).
+   `parts()` is `p.path.split("/")`, a list of views of the path, so `"/a"` gives an empty
+   text first (`pt_*`). `exists()`, `is_file()` and
    `is_dir()` ask the file system (`rd_exists`).
 4. **Errors.** The text of an error is `OPERATION PATH: REASON (os error N)`:
 
@@ -134,7 +141,12 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
    - `print(…, file=stderr)` prints there, with `sep` and `end` as usual
      (`se_print`, `se_layout`). The names themselves cannot change, so `write` needs
      a variable that holds a copy: `var o = stdout` and `o.write(…)`
-     (`se_write`, `se_write_rvalue`, `se_print_it`).
+     (`se_write`, `se_write_rvalue`, `se_print_it`). `stdin` is a third value of their type
+     and has no method that reads (`pf_si*`). A variable with one of these names hides it from its
+     declaration to the end of the block (`pf_sh*`).
+   - A `FileHandle` and the type of `stdout` conform to `Writer`, a `NamedTemporaryFile` does not
+     (`fw_*`, `fb_nt4`). But `print(…, file=x)` takes only a file or an output, no other writer:
+     anything else is a `typeMismatch`, after the errors in the values (`pf_pf*`, `fw_rw16`).
    - Text to `stdout` stands in order with what `print` prints. A `print` writes
      its line at once, but `o.write(a, b)` writes `a` before `b` gives its text, and
      each part of a text as soon as the value writes it. The values that the call
@@ -179,10 +191,11 @@ input and use arguments, and predicted their output. It was right on
    (`io_f_kindf`).
 2. The text methods that nearly every such program calls next, such as
    `split`, are a feature of their own.
-3. **What the model lacks:** `parts` and `write_bytes` of a path, `write_bytes` and `write_all` of a handle,
-   `Path()`, `stdin` of `std.sys`, the modules `os` and `os.path` as names
-   (`os_module`, `op_path_module`), and a generic parameter that takes `stdout`
-   (`se_generic`). They are outside the subset. A list of more than one name in a
+3. **What the model lacks:** a buffer for `read` of other numbers than bytes (`fb_rs4`), a part of a
+   character written to `stdout` as bytes (`fb_so5`), a generic writer that is a file open only
+   for reading (`fw_rw1`, `fw_rw3`), a `write_to` that names the type of its writer (`fw_mt2`,
+   `fw_mt3`), `Path.parts(p)` (`pt_pq3`), `type_of(stdin)` (`pf_si7`), and three rejections
+   (`pt_pq7`, `pf_sh3`, `pf_pf8`). A program that aborts because a write failed is outside the subset. A list of more than one name in a
    directory and the size of a directory are too, since the file system decides
    them.
    In the model a value gives its whole text to `o.write`, so a `print` inside its

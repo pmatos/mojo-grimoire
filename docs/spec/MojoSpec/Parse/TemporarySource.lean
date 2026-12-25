@@ -38,7 +38,8 @@ uses up eight random numbers.
   that is in it. An error of the block leaves the `with`, and then no error of the
   removal does.
 - `NamedTemporaryFile` opens a file. It is removed when the value dies, when it is
-  closed, and at the end of a `with`, unless `delete` is `False`.
+  closed, and at the end of a `with`, unless `delete` is `False`. It has `write` and
+  `write_bytes`, but does not conform to `Writer`.
 :::
 
 ```pins
@@ -58,5 +59,5 @@ MojoGrimoire.Parse.temporaryNames 10709142797353446460
 
 MojoGrimoire.Parse.temporaryDirectorySource 16365845340498462304
 
-MojoGrimoire.Parse.temporarySources 5497163165339469035
+MojoGrimoire.Parse.temporarySources 13272088430354018676
 ```

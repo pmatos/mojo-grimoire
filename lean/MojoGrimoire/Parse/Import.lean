@@ -53,7 +53,7 @@ def modelled : List (String × List Name) :=
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher", defaultHasher]),
    ("std.reflection", ["reflect", "Reflected"]),
-   ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions.filter (questionModule · == "std.sys") ++
+   ("std.sys", ["argv", "stderr", "stdin", "stdout"] ++ layoutFunctions ++ buildFunctions.filter (questionModule · == "std.sys") ++
      machineFunctions ++ exitFunctions ++ adviceFunctions),
    ("std.sys.arg", ["argv"]),
    ("std.sys.terminate", exitFunctions),

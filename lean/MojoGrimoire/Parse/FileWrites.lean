@@ -55,11 +55,15 @@ def writeToFile (prog : Program) (env : TyEnv) (s : Name) (p : Place) (values : 
     else .method p (boundCallee "write") [fileText env values]
 
 /-- The method `m` of the library's type `s` of a file or of a path, called on
-`p` with `values` given by the names `names`, if it writes the text of its
-values: `p.write_text(value)` takes one that has a text. -/
-def writeText? (prog : Program) (env : TyEnv) (s : Name) (p : Place) (m : Name) (names : List (Option Name))
+`p` with `values` given by the names `names`, if it is one that stands for another
+call: one that writes the text of its values, where `p.write_text(value)` takes one that
+has a text, or `p.parts()`. -/
+def fileMethod? (prog : Program) (env : TyEnv) (s : Name) (p : Place) (m : Name) (names : List (Option Name))
     (values : List Expr) : Option Expr :=
   match m, names, values with
+  -- The parts of a path are views of its text.
+  | "parts", _, [] => if isLibraryPath prog s then some (.method (.field p "path") "split" [.str "/"]) else none
+  | "parts", _, _ => if isLibraryPath prog s then some (.call (misboundCallee .extra) values) else none
   | "write", _, _ =>
     if isFileHandle prog s && names.all (·.isNone) then some (writeToFile prog env s p values) else none
   | "write_text", [none], [e] | "write_text", [some "value"], [e] =>
@@ -67,24 +71,37 @@ def writeText? (prog : Program) (env : TyEnv) (s : Name) (p : Place) (m : Name) 
       some (.method p (boundCallee "write_text") [fileText env [e]]) else none
   | _, _, _ => none
 
+/-- The call that stands for a `print` of the values `plain` in which a value of the type
+`t` is given for one of the type `u`. What is wrong with a value of `plain` comes first. -/
+def misfitPrint (prog : Program) (env : TyEnv) (plain : List Expr) (t u : Ty) : Expr :=
+  if plain.any fun e => (inferExpr prog env .unknown e).2.isNone then .call "print" plain
+  else (unwritten prog env plain).getD (.call misraisedCall [typeOperand t, typeOperand u])
+
 /-- The call of `print` with the arguments `values`, given by the names
 `names`, one of which is `file`, when that is an open file and `sep` and `end`
-are literals; none otherwise, which is outside the subset. A new file, as in
+are literals. A value of a type that does not fit one of these is a mismatch; none
+otherwise, which is outside the subset. A new file, as in
 `file=open(p, "w")`, is opened after the values, so they must be simple. -/
 def printToFile (prog : Program) (env : TyEnv) (names : List (Option Name)) (values : List Expr) :
     Option Expr := do
   let given := names.zip values
   let plain := (given.filter (·.1.isNone)).map (·.2)
-  let p ← match ← given.lookup (some "file") with
+  let file ← given.lookup (some "file")
+  let kind := (inferExpr prog env .unknown file).2
+  -- An unknown variable is reported as any other use of it.
+  if kind.isNone && file matches .place (.var _) then return .call "print" [file]
+  let kind ← kind.filter (· != .unknown)
+  -- The type of the outputs is declared only where a program names one.
+  let output := if (findStruct prog outputType).isSome then .struct outputType else .noneType
+  let .struct s := kind | return misfitPrint prog env plain kind output
+  if !isFileHandle prog s then return misfitPrint prog env plain kind output
+  let p ← match file with
     | .place p => some p
-    | e => if e matches .call "$stdout" [] | .call "$stderr" [] ||
+    | e => if e matches .call "$stdout" [] | .call "$stderr" [] | .call "$stdin" [] ||
           plain.all (· matches .place (.var _) | .str _ | .int _ | .bool _) then
         some (.deref "$refOutput" e) else none
-  let kind := (inferExpr prog env .unknown (.place p)).2
-  -- An unknown variable is reported as any other use of it.
-  if kind.isNone && p matches .var _ then return .call "print" [.place p]
-  let .struct s ← kind | none
-  guard (isFileHandle prog s)
+  let apart := ["sep", "end"].filterMap fun x => (given.lookup (some x)).bind fun e => (inferExpr prog env .unknown e).2
+  if let some t := apart.find? (· matches .num _ | .bool) then return misfitPrint prog env plain t .string
   let layout (x : Name) (other : String) : Option Expr := match given.lookup (some x) with
     | none => some (.str other)
     | some (.str t) => some (.str t)

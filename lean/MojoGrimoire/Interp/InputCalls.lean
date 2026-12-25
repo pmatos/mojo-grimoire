@@ -91,6 +91,24 @@ def writeText (d : Nat) (text : String) : EvalM Unit := do
       system := m.system.map fun s => { s with errorOutput := s.errorOutput.push text } }
   | d => let _ ← onSystem (changing (·.write d text.toUTF8))
 
+/-- Writes `bytes` to the open file `d` at once, where `stops` says what a file that is
+not open for writing does. An output of the program takes texts only. -/
+def writeBytes (d : Nat) (bytes : ByteArray) (stops : FileError → Signal) : EvalM Unit := do
+  if d == 1 || d == 2 then
+    let .ok text := textOf bytes | throw (.outside "bytes on an output that are no UTF-8")
+    writeText d text
+  else if let .error e ← onSystem (changing (·.write d bytes)) then throw (stops e)
+
+/-- How a program ends that writes to a file that is not open for writing, where no
+error is raised. -/
+def failedWrite (_ : FileError) : Signal := .outside s!"{crashReport}a write that failed"
+
+/-- The bytes that the list `v` of numbers holds. -/
+def Value.byteArray (v : Value) : ByteArray :=
+  match v with
+  | .list xs _ => ⟨(xs.toList.map fun x => (x.bits?.getD 0).toUInt8).toArray⟩
+  | _ => .empty
+
 /-- Reads at most `size` bytes of the file `d`, or all that are left when
 `size` is negative. -/
 def readBytes (d : Nat) (size : Int) (what : String) : EvalM ByteArray :=
@@ -145,6 +163,15 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
     pure (.num (.ofInt (.int .uint64) n))
   | "$fileWrite", [_, .string text], [d] => do
     writeText d.toNat text
+    pure .none
+  | "$fileWriteString", [_, .string text], [d] => do
+    writeBytes d.toNat text.toUTF8 failedWrite
+    pure .none
+  | "$fileWriteBytes", [_, bytes], [d] => do
+    writeBytes d.toNat bytes.byteArray failedWrite
+    pure .none
+  | "$fileWriteAll", [_, bytes], [d] => do
+    writeBytes d.toNat bytes.byteArray fun e => raiseText (e.text "write")
     pure .none
   | "$fileClose", _, [d] => do
     let _ ← onSystem (changing (·.closeFile d.toNat))

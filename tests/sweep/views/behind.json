@@ -24,6 +24,8 @@
     "views/qd_ret_elem_span_self": 1225,
     "views/qd_uninit_vs_inval_ref": 1225,
     "views/tn_life_loop": 1225,
-    "views/tn_nested": 1225
+    "views/tn_nested": 1225,
+    "views/vg_u1": 1225,
+    "views/vg_u8": 1225
   }
 }

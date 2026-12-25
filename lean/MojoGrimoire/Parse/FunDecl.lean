@@ -142,7 +142,10 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   if let some tps := plainTypeParams? ctps then modify fun s => { s with typeParams := tps }
   expectSym "("
   let ps ← params expr annotation selfTy (f == "__init__") (untyped := false) fuel true
-  let (ps, tps) := writerParams (← get).imports ps (← get).typeParams
+  -- What prints a value gives it a writer of the library, whose type stays unknown.
+  let toks := (← get).toks
+  let body := if selfTy.isSome && ["write_to", "write_repr_to"].contains f then [] else bodyTokens 0 toks
+  let (ps, tps) := writerParams (← get).imports ps (← get).typeParams body
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers
   let shared := sharedParams m.refs (ps.filter (·.conv != .out))

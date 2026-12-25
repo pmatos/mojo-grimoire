@@ -137,7 +137,7 @@ def main() raises:
 #guard fails (withPaths "print(expandvars(\"${1}\"))") "a `${` with a special character in `expandvars`"
 #guard fails (withPaths "print(expanduser(\"~\"))") "the home directory of a user"
 #guard prints (withPaths "p /= \"b\"; print(p.joinpath(\"c/\", \"d\"), p / Path(\"/e\"), p.joinpath(), Bool(Path(\"\")), Path.devnull())") ["a/b/c/d a/b//e a/b False /dev/null"]
-#guard fails (withPaths "print(p.parts())") "the member `parts` of a file or a path"
+#guard prints (withPaths "print(p.parts(), Path(\"/a/\").parts())") ["[a] [, a, ]"]
 #guard fails (withPaths "print(p.joinpath(p))") "typeMismatch"
 
 -- Links, `stat`, and temporary files (`tests/sweep/file-system/`).

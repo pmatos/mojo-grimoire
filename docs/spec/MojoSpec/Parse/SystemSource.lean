@@ -42,11 +42,15 @@ and `expanduser` put in the values of variables and the home directory.
 `exists(f.name)` the file handle `f` is still there.
 :::
 
-:::readable MojoGrimoire.Parse.descriptorSource MojoGrimoire.Parse.descriptorSources MojoGrimoire.Parse.stmtDeclares MojoGrimoire.Parse.blockDeclares MojoGrimoire.Parse.bindOutput
-*Rule: `stdout` and `stderr`.* Each is a value of a type that no program can
-name, and can be copied. `print(a, file=stderr)` prints to it. `write` needs a
-variable that holds a copy, since the names themselves cannot change. What is
-written to `stderr` is no part of what the program prints.
+:::readable MojoGrimoire.Parse.descriptorSource MojoGrimoire.Parse.descriptorBytesSource MojoGrimoire.Parse.descriptorSources MojoGrimoire.Parse.bindOutput MojoGrimoire.Parse.bindOutputsIn MojoGrimoire.Parse.bindOutputs
+*Rule: `stdout`, `stderr` and `stdin`.* Each is a value of a type that no program can
+name, and can be copied. `print(a, file=stderr)` prints to it. `write` and
+`write_bytes` need a variable that holds a copy, since the names themselves cannot
+change: an assignment to one is an `immutablePlace`. The type conforms to `Writer`, so
+a function that takes any writer can take that variable. A variable of the program with one of these
+names hides it from its declaration to the end of the block. What is
+written to `stderr` is no part of what the program prints. `stdin` has the same type, and
+nothing that reads: a program reads its input with `input`.
 :::
 
 ```pins
@@ -56,13 +60,9 @@ MojoGrimoire.Parse.osPathSources 786157903339322022
 
 MojoGrimoire.Parse.bindJoin 8336907560417884346
 
-MojoGrimoire.Parse.descriptorSource 17481911192595587365
+MojoGrimoire.Parse.descriptorSource 5001119874052259414
 
-MojoGrimoire.Parse.descriptorSources 15276725029490610554
-
-MojoGrimoire.Parse.stmtDeclares 11819745769359485494
-
-MojoGrimoire.Parse.blockDeclares 17540861021030575688
+MojoGrimoire.Parse.descriptorSources 14557614877114556737
 
 MojoGrimoire.Parse.bindOutput 11900506167583899480
 
@@ -71,4 +71,10 @@ MojoGrimoire.Parse.bindJoinPath 6944754864678327591
 MojoGrimoire.Parse.textForm 11243027221244560321
 
 MojoGrimoire.Parse.withTextForm 8949549760743408361
+
+MojoGrimoire.Parse.descriptorBytesSource 14420998089868571161
+
+MojoGrimoire.Parse.bindOutputsIn 7195914260112286822
+
+MojoGrimoire.Parse.bindOutputs 14399439672232089283
 ```

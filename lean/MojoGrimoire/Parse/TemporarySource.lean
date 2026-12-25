@@ -242,8 +242,8 @@ struct NamedTemporaryFile(Movable):
     def write(mut self, text: String):
         _fileWrite(self._file, text)
 
-    def write_string(mut self, string: String):
-        _fileWrite(self._file, string)
+    def write_bytes(mut self, bytes: Span[UInt8, _]):
+        _fileWriteBytes(self._file, List(bytes))
 
     def _print(self, text: String):
         _fileWrite(self._file, text)
