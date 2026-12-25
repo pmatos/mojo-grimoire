@@ -366,7 +366,10 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
         return some e
     if ← lift (chance 2 3) then
       if let some q ← readPlace env t then return some (.place q)
-    pure (some (← genE env t d))
+    let e ← genE env t d
+    -- The model is behind on the order in which such a literal dies.
+    if e matches .call "$pairs" _ && showsEntries t then return none
+    pure (some e)
   | .ref, t => do
     if env.features.conditionals && (← lift (chance 1 5)) then
       if let some e ← attempt (chosenPlace env t d fun c => (readablePlaces env c t).filter (passable c ·.2)) then
