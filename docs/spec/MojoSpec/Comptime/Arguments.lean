@@ -32,7 +32,8 @@ of the library stands for its value: with `comptime K = 2`, `v.slice[K]()` is
 takes a type that has each of them, and any other type is `typeMismatch`. So is
 `None`, which is a value: its type is `NoneType`. A name in the brackets that
 nothing declares is `unknownVariable`, also inside the type,
-`Box[List[Nope]]`, whatever the traits are. A bound may be a constant that
+`Box[List[Nope]]`, whatever the traits are. The type that an argument `None` gives is
+neither `Writable` nor `Defaultable`, though `NoneType` in brackets is both. A bound may be a constant that
 names several traits. A parameter with a type takes
 a value, which converts to that type as an argument of a call does. The type may
 be `SIMDLength` or `DType`. The type of
@@ -75,11 +76,11 @@ MojoGrimoire.Comptime.paramTy 11225805325053522373
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
-MojoGrimoire.Comptime.checkBounds 4315657985592516433
+MojoGrimoire.Comptime.checkBounds 7788592401014135501
 
 MojoGrimoire.Comptime.argumentFor 17565723141421037212
 
-MojoGrimoire.Comptime.bindParams 289222431475877496
+MojoGrimoire.Comptime.bindParams 7839637172553497689
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 
@@ -91,7 +92,7 @@ MojoGrimoire.Comptime.namesAround 5183501685315468305
 
 MojoGrimoire.Comptime.givenValues 2655983684306048800
 
-MojoGrimoire.Comptime.noBrackets 5651061183947958534
+MojoGrimoire.Comptime.noBrackets 11661325734112750656
 
 MojoGrimoire.Comptime.throughBounds 17705545915664260851
 ```

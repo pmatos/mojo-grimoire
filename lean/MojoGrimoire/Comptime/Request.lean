@@ -167,6 +167,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   unless params.isEmpty do
     let name := (printedName (← get).out s params).getD ""
     modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
+  let written := sd
   let (sd, inits) := withPlainInits source sd
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
@@ -193,6 +194,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let init ← sd.init.mapM (signature r names (x ++ ".__init__") ∘ own)
   let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
   setStruct i { done with init, replacedInits }
+  tellOpenInits x written
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
   let st ← get
   let kept (k : Nat) := (st.keptMethods.lookup (x, k)).isSome

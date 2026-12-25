@@ -87,10 +87,10 @@ Widening a convention or adding `raises` still gives a type
 mismatch after selection. Other differences are misfits.
 :::
 
-:::readable MojoGrimoire.Check.literalCallee
+:::readable MojoGrimoire.Check.literalCallee MojoGrimoire.Check.elemParams
 *Definition: the elements of an array literal.* The elements of an array
 literal with no written type are checked as the arguments of its
-initializer, one per element. That initializer has a name no declaration
+initializer, one per element, and each is taken by value (`elemParams`). That initializer has a name no declaration
 can have, so a function, a method or a struct named `Array` is never
 taken for it.
 :::
@@ -206,4 +206,6 @@ MojoGrimoire.Check.literalOnly 3415578533250083149
 MojoGrimoire.Check.numberIndex 3199171644513337103
 
 MojoGrimoire.Check.callFit 6828140034327686438
+
+MojoGrimoire.Check.elemParams 18206828238652434337
 ```

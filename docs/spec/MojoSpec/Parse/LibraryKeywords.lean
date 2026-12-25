@@ -46,8 +46,9 @@ function on blocks of memory gives every parameter, so it leaves none out.
 
 :::readable MojoGrimoire.Parse.bindText MojoGrimoire.Parse.staticBytes
 *Rule: `print` and `String`.* Both take any number of values, `sep` and `end`, and
-`print` takes `flush`, which must be a literal here. The values and the keywords
-run in the order of the text. Any other keyword is unexpected for `print`, and
+`print` takes `flush`, a `Bool`. The values and the keywords
+run in the order of the text. A `sep`, `end` or `flush` of another type is
+`typeMismatch`, after the errors of the values. Any other keyword is unexpected for `print`, and
 no form of `String` matches it, but for `unsafe_from_utf8`, `from_utf8` and
 `from_utf8_lossy`, each of which alone gives the bytes of the new text, and
 `unsafe_from_utf8_ptr`, which gives a pointer to them, with a zero byte after the
@@ -64,7 +65,7 @@ MojoGrimoire.Parse.leading 10698552636184227038
 
 MojoGrimoire.Parse.bindLibrary 15594618199745588458
 
-MojoGrimoire.Parse.bindText 13070852987243053864
+MojoGrimoire.Parse.bindText 16806680468061201172
 
 MojoGrimoire.Parse.fillers 17083518599711019756
 

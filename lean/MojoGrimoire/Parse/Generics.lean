@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.CallNames
+import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.MethodValues
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
@@ -117,9 +118,10 @@ def explicitCall (prog : Program) (e : Expr) : Expr :=
     let as := bindTypeArgs tps as
     let writes := tps.isEmpty && (findFun prog f).any takesWriter
     if writes || !as.isEmpty && as.all (· == "_") then f else instanceName f as
+  let plainOnly (f : Name) : Bool := (prog.generics.lookup f).isNone && prog.funs.countP (·.name == f) > 1
   match e with
   | .callValue _ (.place (.index (.var f) a)) args =>
-    if (findFun prog f).isNone then e else
+    if (findFun prog f).isNone || plainOnly f then e else
       .call (callee f (((indices? a).getD [a]).map typeArgText)) args
   | .call f args => match decodeInstance f with
     | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else e
@@ -288,6 +290,15 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let σ := arch.zip tys
   let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args) fun a => (σ.lookup a).map construct
   pure { FunDecl.mapIn (Ty.substStructs σ) call fd with name := f }
+
+/-- The default values that a call of `key` with its first `n` inputs given takes for
+the others (`defaultArgs`), where `key` may name an instance: those of the generic function, for
+the types of the instance. -/
+def instanceDefaults (prog : Program) (key : Name) (n : Nat) : List Expr :=
+  match decodeInstance key with
+  | some (g, _) => if (prog.defaults.lookup g).isNone then [] else
+      ((instanceOf prog key).map fun fd => defaultValues prog g ((fd.params.filter (·.conv != .out)).drop n)).getD []
+  | none => defaultArgs prog key n
 
 /-- The names of the functions that the bodies of the program call or that
 write their values (`shownBy`), of the instances of generic methods that they

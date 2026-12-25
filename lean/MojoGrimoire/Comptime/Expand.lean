@@ -150,10 +150,6 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
   let source := withNamedTraits (withLiteralTexts (numbered source))
-  for sd in source.structs do
-    -- Which argument such an initializer converts is known only after this pass.
-    if (initSignatures source sd).zipIdx.any fun ((_, sig), i) => sig != {} && sd.implicitInits.contains i then
-      throw (.outside "a conversion by an initializer with parameters in brackets")
   let found ← checkDeclared uncovered source
   let (prog, st) ← (reached (reader readerFuel)).run
     { source := (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))).indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait

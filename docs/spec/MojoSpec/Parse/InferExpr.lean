@@ -130,7 +130,8 @@ arguments and gives a stored String. A conversion of that value by
 A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list, array or range, or a number's own type for its
-element, and $`p\,\hat{}` the type of $`p`. A case `.c` has the type expected there. A literal has its own type, and
+element, and $`p\,\hat{}` the type of $`p`. A list of functions has the type of
+`functionLiteral?`. A case `.c` has the type expected there. A literal has its own type, and
 `p.copy()` the type of $`p`. An integer literal takes a number type expected
 of it (`given`). The signs keep a number's type, and a
 binary operator has the type given in *Choosing a binary operation*.

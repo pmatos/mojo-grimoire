@@ -287,7 +287,7 @@ def ofOtherFile (mark n : Name) : Bool :=
 
 /-- The name with which a value of the struct `s` writes itself. -/
 def Program.shownName (prog : Program) (s : Name) : String :=
-  (prog.shown.lookup s).getD (writtenName prog.mark s)
+  (prog.shown.lookup s).getD (Name.shown (writtenName prog.mark s))
 
 /-- The module of the program that declares the struct or function `n`. -/
 def Program.moduleOf (prog : Program) (n : Name) : String :=

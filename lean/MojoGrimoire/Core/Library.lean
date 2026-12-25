@@ -293,7 +293,7 @@ def reprWriter : Name := "write_repr"
 program can name. -/
 def libraryHelpers : List Name :=
   [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
-   "sort_merge", "otherType"]
+   "sort_merge", "otherType", "flush"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/

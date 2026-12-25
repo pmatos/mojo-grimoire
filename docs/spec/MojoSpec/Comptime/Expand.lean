@@ -26,8 +26,7 @@ reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
 compile-time code. A `StaticString` keeps its type there and in the check for all values,
-also as a field, a result or an argument that is passed on. A struct with an
-`@implicit` initializer that has parameters in brackets is outside this semantics.
+also as a field, a result or an argument that is passed on.
 :::
 
 :::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere

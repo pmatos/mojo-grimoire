@@ -34,7 +34,7 @@ itself, separated by `, `, and `)`. In place of a field that cannot be written
 stands what shows that (`lacking`). -/
 def defaultBody (prog : Program) (sd : StructDecl) : List Stmt :=
   let field (i : Nat) (f : Name) (t : Ty) : List Stmt :=
-    writeParts ((if i == 0 then [] else [.str ", "]) ++ [.str f, .str "="]) ++
+    writeParts ((if i == 0 then [] else [.str ", "]) ++ [.str (Name.shown f), .str "="]) ++
       if t == .noneType then writeParts [.str "None"]
       else if printable prog t then writeParts [.place (.field (.var "self") f)] else [.expr (.call (lacking "Writable") [])]
   writeParts [.str (prog.shownName sd.name), .str "("] ++ (sd.fields.zipIdx.flatMap fun ((f, t), i) => field i f t) ++

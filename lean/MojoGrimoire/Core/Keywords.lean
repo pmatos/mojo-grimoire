@@ -106,12 +106,14 @@ def boundIndicesCall : Name := "$bound"
 /-- Why the arguments of a call do not fill the parameters of its callee:
 the parameter `x`, which has no default value, is not filled; a positional
 argument has no parameter; the keyword `x` fills none; or `*e` is given to a
-callee that does not take any number of arguments in its place (#1917). -/
+callee that does not take any number of arguments in its place, or `*e` gives no elements
+that the parameter takes (#1917). -/
 inductive Misbinding where
   | missing (x : Name)
   | extra
   | unexpected (x : Name)
   | unpack
+  | elements
   deriving BEq, Repr
 
 /-- The callee of a call whose arguments do not bind, by the reason. -/
@@ -120,6 +122,7 @@ def misboundCallee : Misbinding → Name
   | .extra => "$extra"
   | .unexpected x => "$unexpected " ++ x
   | .unpack => "$misused"
+  | .elements => "$elements"
 
 /-- The reason that the callee `f` stands for, if it is one of a call whose
 arguments do not bind (`misboundCallee`). -/
@@ -128,6 +131,7 @@ def misbinding? (f : Name) : Option Misbinding :=
   else if f.startsWith "$missing " then some (.missing (f.drop 9).toString)
   else if f == "$extra" then some .extra
   else if f == "$misused" then some .unpack
+  else if f == "$elements" then some .elements
   else if f.startsWith "$unexpected " then some (.unexpected (f.drop 12).toString)
   else none
 

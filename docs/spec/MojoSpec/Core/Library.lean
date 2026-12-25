@@ -61,7 +61,8 @@ and `chr` are functions that a text in the language declares, once for each list
 types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
-two elements, and one that exchanges them. The statement `assert c, m` is a
+two elements, and one that exchanges them. Another turns the `flush` of a `print` into
+an empty text. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
@@ -187,7 +188,7 @@ MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 918309622694730603
+MojoGrimoire.Core.libraryHelpers 2409167304371988199
 
 MojoGrimoire.Core.mathFunctions 6708662531802972853
 

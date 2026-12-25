@@ -93,7 +93,8 @@ be an argument or not. A bound call names the copy itself. -/
 def PackDecl.sizes (prog : Program) (d : PackDecl) (sizes : List (Name × Nat)) : List Nat :=
   let bound := (sizes.filterMap fun (f, _) => boundName? f).filter fun f => f.contains '*' || f.contains '$'
   let copied := if bound.isEmpty then [] else
-    (List.range (bound.length + 64)).filter fun n => bound.contains (d.key (d.copyName prog n))
+    (List.range (bound.length + 64)).filter fun n =>
+      bound.contains (d.key (d.copyName prog n)) || d.owner.isSome && bound.contains (d.copyCallee prog n)
   copied ++ (sizes.filter (·.1 == d.called)).flatMap (fun (_, n) =>
     if d.owner.isSome then [n - d.before, n + 1 - d.before] else [n - d.before]) |>.eraseDups
 
@@ -149,14 +150,17 @@ def packRounds (ds : List PackDecl) : Nat → List (Name × Nat) → Program →
 /-- The expression `e`, outside a function with a parameter `*xs`, without any
 `*e` in a call: nothing has a type that it can give (`unpackIn`). -/
 def withoutUnpacks (prog : Program) (ds : List PackDecl) : Expr → Expr
+  | .call "List" args => listInitWith (.call "List") args
   | .call f args => .call f (without f args)
   | .method p m args => .method p m (without m args)
   | .callValue t c args => .callValue t c (without "" args)
+  | .listInit t args => listInitWith (.listInit t) args
   | e => e
 where
   /-- The arguments `args` of a call of `f`. -/
   without (f : Name) (args : List Expr) : List Expr :=
-    unpackIn prog ds (.call packValue.name []) f args fun _ _ => none
+    let misfit := if severalOf prog (calledName f) then noMatchName (calledName f) else misboundCallee .elements
+    unpackIn prog ds (fun e => .call misfit [e]) f args fun _ _ => none
 
 /-- The expression `e` with any `*e` left among the arguments of a `print`
 rejected. -/

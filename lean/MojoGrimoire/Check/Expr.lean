@@ -4,11 +4,10 @@ import MojoGrimoire.Check.NoCopy
 /-!
 The checking of expressions and of the arguments of calls.
 
-The recursion follows the operands from left to right. The rules
-for taking locations and passing references are in `Pass`, those for
-transfers in `Transfer` and those for late reads in `Change`. A function
-name as a value and a call through such a value use `ValueCall`, and
-a call of an undeclared name and a method call `CallArms`.
+The recursion follows the operands from left to right. `Pass` has the rules
+for locations and references, `Transfer` for transfers, `Change` for late
+reads, `ValueCall` for names of functions as values and their calls, and
+`CallArms` for calls of undeclared names and of methods.
 `print` as a value has type `None`.
 -/
 
@@ -103,8 +102,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let u ← sharedPointer prog u (e :: es)
       checkSharedAccess u (e :: es)
       reachWhen prog l <| ← checkArrayLiteral prog late e es u fun _ =>
-        checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-          es.length es.length
+        checkArgs prog .call literalCallee .operand (elemParams u es) es es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
   | .list t@(.listIter ..) [e] | .list t@(.struct _) [e] =>
     heldValue prog t e (typedFirst (do rejectHiddenIndex prog t; ownArgs prog [e]) (throw (typeError prog t)))
@@ -118,7 +116,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     if !es.isEmpty && lacksBound prog u "Movable" then throw (CheckError.noMatchingInit t)
     checkSharedAccess u es
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
-      (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
+      (elemParams u es) es es.length es.length)
     reachWhen prog l (← loadStanding prog es (loadLiteral prog late es t)) fun _ => !es.isEmpty
   | .listInit u [e] => do
     rejectTypeName prog u
@@ -154,13 +152,14 @@ def printArg (prog : Program) (e : Expr) (construct := false) : CheckM Unit :=
   | e => writableArg prog construct e (checkExprAs prog true e true)
   termination_by (sizeOf e, 4)
 
-/-- Check and mark each argument of a writing operation. -/
-def printArgs (prog : Program) (es : List Expr) (construct := false) : CheckM (List Nat) :=
+/-- Check and mark each argument of a writing operation, with `sep` and `end`
+(`checkLayout`) at the places `ends`. -/
+def printArgs (prog : Program) (es : List Expr) (construct := false) (ends : List Nat := []) : CheckM (List Nat) :=
   match es with
   | [] => pure []
   | e :: es => do
-    printArg prog e construct
-    pure ((← mark) :: (← printArgs prog es construct))
+    if ends.contains 0 && !construct then discard (checkExprAs prog true e true) else printArg prog e construct
+    pure ((← mark) :: (← printArgs prog es construct (placesAfter ends e)))
   termination_by (sizeOf es, 3)
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
@@ -232,8 +231,7 @@ def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
     let u := textual (← lenFirst prog e)
     if (← sharedPointer prog u (e :: es)) == u then checkSharedAccess u (e :: es)
     checkArrayLiteral prog late e es u fun t =>
-      checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-        es.length es.length
+      checkArgs prog (.init t) literalCallee .operand (elemParams u es) es es.length es.length
   termination_by es => (sizeOf es, 3)
 
 /-- The type of the first element `e` of a literal passed to `len`
@@ -382,7 +380,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
         checkSharedAccess u es
         withStanding stands do
           buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
-            (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
+            (elemParams u es) es es.length es.length)
         pure t
     expectLiteralArg fit callee prm.ty es t'
     pure (← nestedLocs prog (.list t es), ← mark)

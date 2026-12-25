@@ -55,8 +55,7 @@ be unrecognized.
   a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
-- Type arguments in a call of a method, a member of `s[i, j]`, and names in backticks with other characters than
-  letters, digits and `_`
+- Type arguments in a call of a method and a member of `s[i, j]`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
   ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): a function

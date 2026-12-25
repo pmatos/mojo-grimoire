@@ -38,9 +38,9 @@ private def text (m : Name) (names : List (Option Name)) :
 #guard (leading (required ["a"] ++ [optional "b", optional "c"]) [some 0, none, some 1]).isNone
 #guard (leading (required ["a", "b"] ++ [optional "c"]) [some 1, some 0, none]).isSome
 
--- `flush` must be a literal.
+-- `flush` has no meaning here: a literal goes, and any other value is evaluated in its place.
 #guard (bindText "print" [none, some "flush"] [.int 1, .bool true]).map (·.2.length) == some 2
-#guard bindText "print" [some "flush"] [.place (.var "b")] == none
+#guard (bindText "print" [some "flush", none] [.place (.var "b"), .int 1]).map (·.2.length) == some 3
 #guard bindText "print" [some "x"] [.int 1] == some (misboundCallee (.unexpected "x"), [.int 1])
 #guard bindText "String" [some "flush"] [.bool true] == some (noMatchName "String", [.bool true])
 
