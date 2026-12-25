@@ -95,11 +95,11 @@ MojoGrimoire.Parse.misboundIndices 11444672455829320467
 
 MojoGrimoire.Parse.oneIndex 4188561613009822065
 
-MojoGrimoire.Parse.bindIndices 2783411424209104662
+MojoGrimoire.Parse.bindIndices 1588990609868748920
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 17540372073800986787
+MojoGrimoire.Parse.storeIndices 7112162320943766375
 
 MojoGrimoire.Parse.augmentIndices 17059485388396108782
 

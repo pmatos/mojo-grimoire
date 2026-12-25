@@ -142,7 +142,7 @@ MojoGrimoire.Check.resolveSignature 15459399515103851896
 
 MojoGrimoire.Check.originNames 17064983855293281681
 
-MojoGrimoire.Check.methodSignature 8069329353758203781
+MojoGrimoire.Check.methodSignature 1676416462989243234
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

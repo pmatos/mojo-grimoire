@@ -89,7 +89,7 @@ MojoGrimoire.Parse.staticGetter 17627782405605117534
 
 MojoGrimoire.Parse.bindBinary 9604208281668610169
 
-MojoGrimoire.Parse.bindExpr 8552096841678132916
+MojoGrimoire.Parse.bindExpr 16739464731868403542
 
 MojoGrimoire.Parse.bindPlace 2469819147277554015
 
