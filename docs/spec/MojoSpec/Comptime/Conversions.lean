@@ -1,0 +1,32 @@
+import VersoManual
+import MojoGrimoire.Comptime.Conversions
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Initializers for conversions: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.convertedName MojoGrimoire.Comptime.convertBy
+*Rule: conversion by an initializer with brackets.* A value of the type `T` converts to the struct
+`S` as the call `S(x)` would with a variable `x` of the type `T`, if only the `@implicit`
+initializers with parameters in brackets took part: the value tells the parameters, their
+default values and the `where` clause count, and a tie converts nothing.
+:::
+
+:::readable MojoGrimoire.Comptime.settleConversions
+*Definition: the initializers that conversions need.* Each type that is converted has an
+initializer of its own. Its body may convert other values, which need more of them, until nothing
+is left to add.
+:::
+
+```pins
+MojoGrimoire.Comptime.convertedName 13205368927893442627
+
+MojoGrimoire.Comptime.convertBy 1723207456013100742
+
+MojoGrimoire.Comptime.settleConversions 1720719172653145797
+```

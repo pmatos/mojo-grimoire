@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Calls
+import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.TypeOf
 
 /-!
@@ -73,6 +74,8 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       reject sc (.typeMismatch t .string)
   if (← get).checking then return ← unknownValue sc t e
   drainFor r e 1000000
+  let asked : FunDecl := { declScope askedVariable with body := [.decl askedVariable t (some e)] }
+  settleConversions r [asked] (drainFor r e 1000000) roundLimit
   let (e, u) ← evaluate (← get).out makeStruct sc t e
   pure (.value (if u == dtypeTy then namedDType e else e) (settledTy u))
 

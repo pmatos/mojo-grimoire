@@ -29,6 +29,7 @@ import MojoSpec.Comptime.Packs
 import MojoSpec.Comptime.PackTargets
 import MojoSpec.Comptime.RefusedCalls
 import MojoSpec.Comptime.Construct
+import MojoSpec.Comptime.Conversions
 import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.OpenCalls
 import MojoSpec.Comptime.OpenGetters
@@ -187,6 +188,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.AddedInits "The initializers of an instance" MojoSpec.Comptime.AddedInits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Construct "Constructing a value of a struct" MojoSpec.Comptime.Construct (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Conversions "Initializers for conversions" MojoSpec.Comptime.Conversions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Operators "Operators with parameters in brackets" MojoSpec.Comptime.Operators (level := 1)}
 

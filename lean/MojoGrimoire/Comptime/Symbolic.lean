@@ -179,6 +179,7 @@ def declared (r : Reader) : M Program := do
         overloadName o.name ((ms.take k).countP (·.name == o.name))
       let some done := (← get).out.structs[i]? | pure ()
       setStruct i { done with init := inits.init, replacedInits := inits.replacedInits, methods, statics }
+      tellOpenInits sd.name sd
   setFun false
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants
@@ -285,6 +286,7 @@ def declared (r : Reader) : M Program := do
       order := order ++ (← body (.func i) o.source (o.params ++ calledNames o.sig o.params) facts (o.params.map (·.1)))
       order := order ++ [d]
   order := order ++ (← ordered (declaredConstants r none [] (·.before ≥ decls.length)))
+  settleConversions r [] (pure ()) roundLimit
   let out := (← get).out
   let hasStruct (i : Nat) := order.any fun | .struct j _ => i == j | _ => false
   let hasFun (i : Nat) := order.any fun | .func j => i == j | _ => false

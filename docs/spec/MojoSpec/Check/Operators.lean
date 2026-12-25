@@ -166,8 +166,8 @@ them, the signs, inversion, arithmetic, bitwise operators and shifts, has the ty
 have several overloads too. So has a floating-point literal. On the left of
 any operator but `and`, `or` and `**`, a literal makes a misfit of the right
 operand `noMatchingMethod`. A constant that is made of more than literals of numbers, such as
-$`\mathsf{True}` or `Int(3)`, is copied for a `var` parameter, unless a float of a type of its own or a
-conversion of a number is part of it.
+$`\mathsf{True}` or `Int(3)`, is copied for a `var` parameter, unless a float of a type of its own, a
+conversion of a number, or a `Bool` made by name, `Bool(True)`, is part of it.
 :::
 
 :::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy
@@ -237,7 +237,7 @@ MojoGrimoire.Check.lackedMethod 18329530827999506852
 
 MojoGrimoire.Check.literalNumber 6106971553263573336
 
-MojoGrimoire.Check.plainConstant 5229433954895319441
+MojoGrimoire.Check.plainConstant 4735012543910441042
 
 MojoGrimoire.Check.copiedConstant 14008577566422343298
 ```
