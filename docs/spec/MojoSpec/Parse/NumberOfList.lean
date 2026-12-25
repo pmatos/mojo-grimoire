@@ -21,6 +21,12 @@ other value among them, or with a literal that has no element or several, the ca
 $`T` is no floating-point type, it is `violatedConstraint`, however many values there are.
 :::
 
+:::readable MojoGrimoire.Parse.lateMisfit
+*Rule: when such a call fails.* A wrong number of values and a floating-point literal
+are errors of the instantiated call. So `False and Bool([1, 2])` is valid, since its
+right operand is never instantiated. A value of another type is an error there too.
+:::
+
 :::readable MojoGrimoire.Parse.floatsForBool
 *Rule: floating-point literals where a truth value is expected.* A list literal of
 literals of numbers does not convert to a $`\mathsf{Bool}`. Where one is expected, it
@@ -34,4 +40,6 @@ MojoGrimoire.Parse.valueOfList 7266211384607970909
 MojoGrimoire.Parse.onlyValue 17655080541997733167
 
 MojoGrimoire.Parse.floatsForBool 11418775780971798361
+
+MojoGrimoire.Parse.lateMisfit 15531289793489474821
 ```
