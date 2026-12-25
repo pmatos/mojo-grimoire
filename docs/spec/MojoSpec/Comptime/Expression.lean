@@ -80,7 +80,7 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 18220668427219503249
+MojoGrimoire.Comptime.placeStep 2837832700911234817
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 

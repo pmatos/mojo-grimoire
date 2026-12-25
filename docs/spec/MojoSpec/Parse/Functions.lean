@@ -92,7 +92,7 @@ memory. Anything but a type in the brackets is
 :::
 
 ```pins
-MojoGrimoire.Parse.argumentFor 17896846463443383656
+MojoGrimoire.Parse.argumentFor 371879715105079580
 
 MojoGrimoire.Parse.callFor 5274875007899077902
 

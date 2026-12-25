@@ -424,11 +424,12 @@ def main():
     f[4]()
 " ["4"]
 
-#guard outside "def f[W: SIMDLength](x: SIMD[DType.int32, W]) -> SIMD[DType.int32, W * 4]:
+#guard prints "def f[W: SIMDLength](x: SIMD[DType.int32, W]) -> SIMD[DType.int32, W * 4]:
     return x.join(x).join(x.join(x))
 def main():
     print(f(SIMD[DType.int32, 2](1,2)))
-"
+" ["[1, 2, 1, 2, 1, 2, 1, 2]"]
+
 -- Two vectors with an unknown number of lanes join to one with twice as many.
 #guard prints "def wide[W: SIMDLength, //](a: SIMD[DType.int32, W], b: SIMD[DType.int32, W]) -> SIMD[DType.int32, 2 * W]:
     return a.join(b)
