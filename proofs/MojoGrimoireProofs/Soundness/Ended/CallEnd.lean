@@ -232,6 +232,7 @@ theorem Given.news {k : Nat} {s S : Array Value} {ps : List Param} {ms : List Na
       exact ⟨up a ih.1, up b ih.2⟩
   | place _ _ _ _ _ ih => exact ih
   | value _ _ _ ih => exact ih
+  | copied _ _ _ _ ih => exact ih
 
 omit [NoCopies q] in
 theorem News.reverse {k : Nat} {s : Array Value} {rs : List Ref} (n : News q k s rs) : News q k s rs.reverse :=
