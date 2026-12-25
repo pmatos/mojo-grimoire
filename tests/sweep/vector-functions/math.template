@@ -1,0 +1,34 @@
+from std.math import (
+    align_down,
+    align_up,
+    ceil,
+    ceildiv,
+    clamp,
+    comb,
+    copysign,
+    cos,
+    exp,
+    factorial,
+    floor,
+    fma,
+    frexp,
+    gcd,
+    isclose,
+    isfinite,
+    isinf,
+    isnan,
+    lcm,
+    ldexp,
+    log,
+    modf,
+    remainder,
+    sin,
+    sqrt,
+    trunc,
+)
+
+
+def main():
+#each
+    $body
+#end
