@@ -44,7 +44,7 @@ MojoGrimoire.Comptime.makeStruct 18100595637264436820
 
 MojoGrimoire.Comptime.runningDType 16248444654724472454
 
-MojoGrimoire.Comptime.makeCase 6213704347016544331
+MojoGrimoire.Comptime.makeCase 10076654157665782054
 
 MojoGrimoire.Comptime.shownField? 16134918015088402652
 

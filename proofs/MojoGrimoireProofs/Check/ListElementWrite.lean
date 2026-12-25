@@ -129,6 +129,7 @@ theorem checkSimple_listElemPrefix {prog : Program} {s : State} {x : Name} {v : 
     let value := checkExprAs prog false e false (some p)
     (checkSimple prog sig (.assign p e)).run s = ((do
       checkIndices prog p
+      let located ← mark
       unless ← throughGetter prog p do let _ ← placeTy prog p
       requireMutable p
       if listUnknown e || (wrongIntLiteral e).isSome then
@@ -142,13 +143,14 @@ theorem checkSimple_listElemPrefix {prog : Program} {s : State} {x : Name} {v : 
             throw err
           let wanted ← placeTy prog p
           unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
+          convertPointer prog wanted e
       if let .iteratorArray os := (← lookup x).access then
         let vars := (← get).vars
         if (iteratorSources e).any fun q => iteratorOrigins vars q != os then
           let t ← placeTy prog p
           throw (.typeMismatch t t)
       checkConstructed prog p e
-      requireUnchanged prog p s.changes.length
+      requireUnchanged prog p located
       if (← placeTy prog (.var x)).isNum then
         requireUnchanged prog (.var x) s.changes.length
         let is ← intElemIndices prog p

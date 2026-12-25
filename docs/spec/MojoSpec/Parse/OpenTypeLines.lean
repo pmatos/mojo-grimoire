@@ -19,8 +19,18 @@ name, `Dict[V=Int, ...]`. So does a type that is a parameter of another value,
 `x.T`.
 :::
 
+:::readable MojoGrimoire.Parse.appliesToExpression MojoGrimoire.Parse.writesTypeExpression
+*Definition: types that an expression gives.* An expression in the place of a type,
+as in `x: Int if big else Bool` or `Optional[Int if big else Bool]()`, is compile-time
+code too, and so is the length of an array that is no literal.
+:::
+
 ```pins
 MojoGrimoire.Parse.openVectorLine 14682276602277821403
 
 MojoGrimoire.Parse.openTypeLine 556108922555612324
+
+MojoGrimoire.Parse.appliesToExpression 4432821150678484095
+
+MojoGrimoire.Parse.writesTypeExpression 10833105882093816696
 ```

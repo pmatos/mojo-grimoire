@@ -19,8 +19,8 @@ when the Lean changes under it.
 
 :::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript (pin := MojoGrimoire.Parse.genericIndexArg) (pin := MojoGrimoire.Parse.intIndex)
 *Definition: sequence calls.* The call `x.__hash__(hasher)` of a value whose
-type declares no such method takes $`x` into the hasher (`hashingCall`). A range's `__getitem__` and an array's
-`unsafe_get` take a generic index. Each argument keeps the type
+type declares no such method takes $`x` into the hasher (`hashingCall`). A range's `__getitem__`, an array's
+`unsafe_get` and a pointer's `unsafe_offset` take a generic index. Each argument keeps the type
 inferred without an expected type, but a number of another integer type
 converts to $`\mathsf{Int}`, as in a subscript. A list's `index` accepts a
 stop of type `None`. A literal `None` supplies the default. An expression
@@ -47,7 +47,8 @@ any `Indexer` and no list literal converts to one, and so does the
 argument of `concat` or `extend` except for a list literal, which is typed
 against its parameter. Every other argument is typed against the parameter it is
 passed to. Each argument is typed once.
-`__getitem__` with one argument on a view is its subscript as well.
+`__getitem__` with one argument on a view is its subscript as well. So is `unsafe_get` with an
+index of any integer type, but that the index is looked at only when the program runs.
 :::
 
 :::readable MojoGrimoire.Parse.sequenceMethodName
@@ -68,13 +69,13 @@ operand is a list.
 ```pins
 MojoGrimoire.Parse.unwrapIntLiteral 6582148522568994485
 
-MojoGrimoire.Parse.listSubscript 11679170553336282742
+MojoGrimoire.Parse.listSubscript 15854318292426978878
 
 MojoGrimoire.Parse.runtimeIndex 1478008047156207039
 
 MojoGrimoire.Parse.sequenceMethodName 4837326607410138203
 
-MojoGrimoire.Parse.genericIndexArg 15788135673309832092
+MojoGrimoire.Parse.genericIndexArg 5120624866204708582
 
 MojoGrimoire.Parse.intIndex 17297394490627193765
 ```

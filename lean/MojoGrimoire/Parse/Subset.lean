@@ -10,7 +10,11 @@ import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Parse.DTypeSource
+import MojoGrimoire.Parse.HasherSource
+import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Parse.LengthSource
+import MojoGrimoire.Parse.MathTraits
+import MojoGrimoire.Parse.SliceKinds
 import MojoGrimoire.Comptime.Expand
 import MojoGrimoire.Parse.OpenTypeLines
 import MojoGrimoire.Parse.CaseErrors
@@ -79,11 +83,11 @@ parameter passed as a location, or an operator method of the wrong number
 of operands. A later free function of the name of an earlier one that is
 no overload of it, a second `main` included, is rejected where the first
 of its name stands: as a redefinition, or a second `main` that takes
-anything but `out` parameters with its shape, `noMain` (#852).
+anything but `out` parameters with its shape, `noMain`.
 
 Whether `print` is the standard library's depends on the names in
 scope. A variable, parameter, struct or function named `print` makes the
-statement a call of it (#176, #244). A destructor's
+statement a call of it. A destructor's
 body has `self` alone in scope. This needs no types, so it runs on the
 program as parsed, before inference, which rewrites `p += e` and a `print`
 statement that is a call. Docstrings are skipped and are no string
@@ -117,7 +121,7 @@ def thinValue (prog : Program) (x : Name) : Bool :=
 
 /-- Whether `e` is a call of an element, `fs[0](x)`, and no instance of a
 generic function of the program or of the library, `alloc[Int](…)`, and no call that gives a function its
-origins, `f[origin_of(a)](a)` (#1822). -/
+origins, `f[origin_of(a)](a)`. -/
 def callsElement (prog : Program) : Expr → Bool
   | .callValue _ (.place (.index (.var g) _)) _ =>
     (prog.generics.lookup g).isNone && !prog.imported.contains g && (Check.refOrigins prog g).isEmpty
@@ -134,7 +138,7 @@ def Place.outside (prog : Program) (vs : List Name) : Place → Option String
   | .deref _ e => (if callsElement prog e then some outsideValueCall else none) <|> Expr.outside prog vs e
 
 /-- The target `p` of an assignment: a name is none, since the checker
-rejects a declaration there (#431); another place as usual. -/
+rejects a declaration there; another place as usual. -/
 def Place.outsideTarget (prog : Program) (vs : List Name) : Place → Option String
   | .var _ => none
   | p => Place.outside prog vs p
@@ -293,7 +297,8 @@ a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a
 must be computed (#1689), or the first line when only parameters in brackets
 are such code (#1814), that of a vector type with such code in its
 brackets, that of a type argument that needs it (`appliedArgumentLine`), or that
-of a type as a subject or of a member with no type (`typeSubjectLine`, `expectedMemberLine`). -/
+of a type as a subject, of a member with no type or of braces with names (`typeSubjectLine`, `expectedMemberLine`,
+`namedBracesLine`). -/
 def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Option Nat :=
   let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
   let calls (t : Tok) : Bool := [.sym "(", .sym "[", .sym "."].contains t
@@ -303,8 +308,8 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
     (t.tok == .ident "comptime" || (["materialize", "conforms_to", "rebind", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
   nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
     openVectorLine toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
-    typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|>
-    if Comptime.usesComptime prog || passesOrigins prog toks then some 1 else none
+    typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|> namedBracesLine [] .newline toks <|>
+    if Comptime.usesComptime prog || passesOrigins prog toks || writesTypeExpression prog toks then some 1 else none
 
 /-- The program `raw`, as parsed from the tokens `toks`, with the declarations
 of the library that read what surrounds it (`withInput`), and its functions
@@ -313,7 +318,7 @@ def withLibrary (toks : List Token) (raw : Program) (bodies : List (Declared × 
     Program × List (Declared × List Nat) × List Name :=
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let (whole, bodies) := withInput toks raw bodies
-  let whole := withLength toks (withDType toks whole)
+  let whole := withSliceKinds toks (withMathTraits toks (withLength toks (withIndexer toks (withHasher toks (withDType toks whole)))))
   (whole, bodies, (names whole).filter (!(names raw).contains ·))
 
 /-- The construct outside the subset of the program `p`, which stands for one

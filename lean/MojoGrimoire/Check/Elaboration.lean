@@ -38,7 +38,7 @@ theorem variant_eq (p : Program) (sd : StructDecl) (k : Nat) :
   have earlier : (elabStruct p sd).earlierInits = sd.earlierInits := rfl
   let named (fd : FunDecl) := initName fd.name && fd.name == overloadName "__init__" k
   have found : (elabStruct p sd).methods.find? named =
-      (sd.methods.find? named).map fun fd => elabMoved p fd (init := initName fd.name) := by
+      (sd.methods.find? named).map fun fd => elabMoved p fd (init := initName fd.name) (owner := some sd.name) := by
     simp only [elabStruct, List.find?_map]
     rfl
   have deinit (init : Option FunDecl) :
@@ -81,10 +81,23 @@ theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copy
   | list _ ih | array _ _ ih => simp [copyingOf, ih]
   | num _ | bool | str | string | noneType | unknown | listIter _ _ _ | fn _ _ _ _ _ => rfl
 
+theorem namesOneOf_eq (p : Program) (wanted : List Name) (n : Nat) (ks : List Name) :
+    namesOneOf (elabProgram p) wanted n ks = namesOneOf p wanted n ks := by
+  induction n generalizing ks with
+  | zero => rfl
+  | succ n ih =>
+    simp only [namesOneOf, findStruct_eq]
+    congr 1; funext k
+    cases findStruct p k with
+    | none => rfl
+    | some sd => simp only [Option.map, Option.any, ih]; rfl
+
 theorem equatable_eq (p : Program) (t : Ty) :
     equatable (elabProgram p) t = equatable p t := by
   induction t using Ty.ind with
-  | struct s => simp only [equatable, findStruct_eq]; cases findStruct p s <;> rfl
+  | struct s =>
+    have length : (elabProgram p).structs.length = p.structs.length := by simp [elabProgram]
+    simp only [equatable, findStruct_eq, length, namesOneOf_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp only [equatable, ih]
   | listIter _ l ih => cases l <;> simp only [equatable, ih]
   | num _ | bool | str | string | noneType | unknown | fn _ _ _ _ _ => rfl

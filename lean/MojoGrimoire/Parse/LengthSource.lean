@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Check.OperatorNames
 import MojoGrimoire.Core.Length
 import MojoGrimoire.Parse.DTypeSource
@@ -19,14 +20,18 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The struct `SIMDLength`. -/
-def lengthSource : String :=
+/-- The struct `SIMDLength` of a program with the traits `traits`. It has the method of
+`Indexer` where the library's declaration of that trait is there to ask for it. -/
+def lengthSource (traits : List Name) : String :=
   let method (op : BinOp) : String :=
     let m := binaryMethod op
     let value := s!"self.{lengthField} {Print.binOpText op} rhs.{lengthField}"
     if compares op then s!"\n    def {m}(self, rhs: SIMDLength) -> Bool:\n        return {value}\n"
     else s!"\n    def {m}(self, rhs: SIMDLength) -> SIMDLength:\n        return SIMDLength({value})\n"
-  s!"struct SIMDLength(Comparable, ImplicitlyCopyable, Indexer, TrivialRegisterPassable):
+  let indexer := if traits.contains "Indexer" && !traits.contains machineIndexName then "" else "Indexer, "
+  let index := if !traits.contains machineIndexName then "" else
+    s!"\n    def __mlir_index__(self) -> {machineIndexName}:\n        return {machineIndexName}(self.{lengthField})\n"
+  s!"struct SIMDLength(Comparable, ImplicitlyCopyable, {indexer}TrivialRegisterPassable):
     var {lengthField}: Int
 
     @implicit
@@ -44,7 +49,7 @@ def lengthSource : String :=
 
     def __irshift__(mut self, rhs: SIMDLength):
         self.{lengthField} >>= rhs.{lengthField}
-" ++ String.join (lengthOperators.map method)
+" ++ index ++ String.join (lengthOperators.map method)
 
 /-- Whether the tokens name `SIMDLength`, or the member `length` of a value. -/
 def usesLength (toks : List Token) : Bool :=
@@ -52,8 +57,9 @@ def usesLength (toks : List Token) : Bool :=
     (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .sym "." && b.tok == .ident "length"
 
 /-- The program `prog`, parsed from the tokens `toks`, with the struct
-`SIMDLength` after its own when it may have a value of that type. -/
+`SIMDLength` after its own when it may have a value of that type. The declarations of
+`withIndexer` are there already. -/
 def withLength (toks : List Token) (prog : Program) : Program :=
-  if usesLength toks then prog.withOwnStruct "SIMDLength" lengthSource else prog
+  if usesLength toks then prog.withOwnStruct "SIMDLength" (lengthSource (prog.structs.map (·.name))) else prog
 
 end MojoGrimoire.Parse

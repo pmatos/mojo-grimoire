@@ -53,7 +53,9 @@ and nothing else.
    type of point 1: a type that meets the bound (`at_bound_unmet`,
    `at_value_for_type`), a value of exactly that type, where a literal
    converts (`ov_int_lit_conv`, `ov_int_float_conv`, `ov_string_req*`,
-   `ov_int_from_uint8`). A declared type of the struct's own member must be
+   `ov_int_from_uint8`): the struct keeps the literal, and `T.k` has the type that
+   the trait gives it (`ov_int_uint8`, `ov_float_float32`, `ov_int_float_arith`,
+   `ov_int_simd`). A declared type of the struct's own member must be
    at least as strong (`ov_assoc_typed*`, `ov_type_val_typed*`). Else
    `traitConformance`.
 6. **In the struct the member is its value.** `Self.E`, `A.E` and `a.E` are
@@ -61,7 +63,9 @@ and nothing else.
    `at_value_name`), with no trace of the trait, and the methods are compared
    with the requirements after `Self.E` is put in (`at_result_other`,
    `at_req_param*`, `at_req_list`, `at_array_len`). It may come from a
-   parameter of the struct (`at_from_param*`, `at_forward*`).
+   parameter of the struct (`at_from_param*`, `at_forward*`), and a call of the
+   initializer then infers that parameter from an argument of the type `Self.E`
+   (`at_from_param_self`, `at_member_*`).
 7. **Two traits that ask for a member of one name** get the same one, which
    must fit both (`at_same_member_two*`, `at_member_type_and_value`,
    `ov_struct_types`). See points 11 to 13.
@@ -90,11 +94,34 @@ and nothing else.
    not, though it has a default: `comptime k: Int = 3` and
    `comptime j = Self.k + 1` are unknown values, and `T.j` is not `T.k + 1`
    (`at_const_default_gen`, `at_const_typed_gen`, `ct_default_*`,
-   `ct_derived`, `dv_dep_*`, `dv_typed_const`, `dv_type_alias_direct`). One
-   thing the known `T.E` does not do is to take part in a conversion from
-   a literal or a constructor: `var a: T.E = 3` is rejected
-   (`at_const`, `ct_opaque_gen_*`, `ct_opaque_self_var`,
-   `ct_opaque_self_construct`, `ct_opaque_self_list*`).
+   `ct_derived`, `dv_dep_*`, `dv_typed_const`, `dv_type_alias_direct`).
+   The known `T.E` keeps its own name, though, and three things that look
+   through a type to its name do not find `Int` there. In all others it is one.
+   - **A literal does not convert to it**, nor does what is computed from
+     literals: `var a: T.E = 3` is `typeMismatch`, and so are `return 3`,
+     `-3`, `3 + 4` and a constant that is a literal (`at_const`,
+     `ct_opaque_gen_*`, `ct_opaque_self_var`, `kn_neg`, `kn_sum`,
+     `kn_clit`, `kn_self`, `kn_struct_set`, `kn_u8`, `kn_flt`). A value of the type
+     does, and an `Int` and a `T.E` are passed for each other
+     (`kn_lit`, `kn_sumn`, `kn_generic`). An argument of a call, the
+     default value of a parameter, `a += 3`, both arms of a
+     conditional expression and a `mut` parameter take a literal (`kn_argcall`,
+     `kn_default`, `kn_aug`, `kn_tern`, `kn_s_assign`), and `String` takes
+     its own (`kn_str*`). `True` and a constant of the type `Int` are
+     `typeAsValue` (`kn_bool`, `kn_cint`).
+   - **`T.E(...)` finds no initializer** when the type is a number, with any
+     argument: `noMatchingInit` (`kn_ctor*`, `kn_u8c`, `kn_s_ctorn`,
+     `ct_opaque_self_construct`). `Bool` and `String` have theirs
+     (`kn_boolctor`, `kn_strctor*`).
+   - **`List[T.E]` is a list of a type of which nothing is known.** What asks
+     something of the elements is not there (`unprovenConstraint`): `append`,
+     `insert`, `copy`, `pop`, `clear`, `reverse`, `==`, `in`, and a list or
+     `Optional` made of elements (`kn_l_*`, `kn_app*`, `kn_s_append`,
+     `kn_optn`, `kn_tuplen`). It is not printed (`kn_l_print`), and must be
+     given away, since it cannot be destroyed (`kn_l_drop`, `kn_l_empty`,
+     `kn_optnone`). Reading, `a[0] = n`, `len`, `for` and `^` are fine
+     (`kn_l_get`, `kn_l_set`, `kn_l_len`, `kn_l_for`, `kn_l_move`), and
+     a `List[Int]` is no `List[T.E]` (`kn_listi`, `kn_l_pass`).
 10. **A call.** A parameter is inferred from an argument whose type it is,
     never from one of the type `T.E`, and the arguments are read from left to
     right: `g(x: T, y: T.E)` can be called without brackets, `g(y: T.E, x: T)`
@@ -111,9 +138,11 @@ and nothing else.
     for `E`, by `P & Q` or because one inherits the other, `T.E` has the
     bounds of all (`at_two_order*`, `at_child_*`, `at_pick_*`). But what a
     method of `P` gives is an `E` as `P` declares it: `print(x.f())` needs
-    `Writable` in the bound that the trait of `f` has. Assigning it to a
-    variable of the type `T.E` gives it the others (`pv_*`,
-    `at_child_narrows`, `at_same_member_two`).
+    `Writable` in the bound that the trait of `f` has, also when the value went
+    through `var y = x.f()` or a list, as `List[Self.E]` that `f` gives.
+    Assigning it to a variable of the type `T.E` gives it the others, but a list
+    of the one is no list of the other (`pv_*`, `at_child_narrows`,
+    `at_same_member_two`).
 12. **Two types for one member clash** (`duplicate`) as soon as one thing has
     both: a parent's `comptime k: Int` and a `comptime k = 5` do, since the
     types differ by point 2. Two bounds never do, nor equal values. A child
@@ -167,6 +196,7 @@ The nearest programs that work are recorded (`wb_*`).
 - `dep_*`: members that use others. `wh_*`: in a `where`. `in_*`, `rt_*`: in
   the fields of a struct and in results. `it_*`: the library's `Iterator`,
   whose `Element` is such a member. `fn_*`: a member that is a function.
+- `kn_*`: a member that the trait fixes, `comptime E = Int`, in generic code.
 - `us_*`: defaults that meet another trait's requirement or not.
 - `cl_*`: two types for one member. `tv_*`, `tm_*`: when two defaults are
   reported. `wb_*`: two bounds for one member.

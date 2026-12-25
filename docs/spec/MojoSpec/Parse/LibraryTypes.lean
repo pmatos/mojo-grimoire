@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.anyWriter MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.libraryParts
+:::readable MojoGrimoire.Parse.anyWriter MojoGrimoire.Parse.hasNoTypes MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.unfitDecl MojoGrimoire.Parse.libraryParts
 *Definition: the library types of a program.* A program declares each type
 of dictionaries that it uses, after the type of its pairs, each type of sets, and the
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type of shared
@@ -19,7 +19,10 @@ methods name each other, come after `Layout[T]`.
 It declares each type `Atomic[T]` that it uses too. A type of vectors is
 declared once, and so is one of static tuples or of another collection, and the type of a parameter that takes
 any writer, of which the program knows only that it conforms to `Writer`. A
-counter is declared after the type of a key with its count.
+counter is declared after the type of a key with its count. The errors that a dictionary or an
+optional value raises have types that are declared before it. An iterator is
+declared after the iterators that it holds. Neither a type of iterators nor one of static tuples
+has a declaration when its arguments do not fit (`unfitDecl`).
 :::
 
 :::readable MojoGrimoire.Parse.neverDecl
@@ -30,9 +33,13 @@ of. It converts to no other type, and can be neither printed nor tested.
 ```pins
 MojoGrimoire.Parse.anyWriter 7316894492206864405
 
-MojoGrimoire.Parse.libraryDecl 9747772331470119699
+MojoGrimoire.Parse.libraryDecl 16624559168545040703
 
-MojoGrimoire.Parse.libraryParts 15601395888095039365
+MojoGrimoire.Parse.libraryParts 11425872879814118172
 
 MojoGrimoire.Parse.neverDecl 1127061108502249636
+
+MojoGrimoire.Parse.hasNoTypes 7056413144539508509
+
+MojoGrimoire.Parse.unfitDecl 9032259815189962894
 ```

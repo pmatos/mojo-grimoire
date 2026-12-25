@@ -143,6 +143,12 @@ includes a struct with no fields and an empty collection. The marker
 $`\bot` has no value to read.
 :::
 
+:::readable MojoGrimoire.Interp.unsetName MojoGrimoire.Interp.Value.settled MojoGrimoire.Interp.Value.settledFields
+*Definition: settled values.* A value is settled when each of its parts is initialized or is one
+that a list was told to leave without a value (`resizeUnset`). A part that was moved away or destroyed is
+neither. A list can hold any settled value.
+:::
+
 :::readable MojoGrimoire.Interp.Value.show
 *Definition: printing.* `print` writes a number as its text, a
 $`\mathsf{Bool}` as `True` or `False`, a String as its text without quotes, and a list or an array as its
@@ -150,12 +156,13 @@ elements written so, separated by `, ` between brackets: `[1, 2]`,
 `[[True], []]`, and `[]` when it is empty. An error prints its message.
 :::
 
-:::readable MojoGrimoire.Interp.Value.ofNumber MojoGrimoire.Interp.integerValue MojoGrimoire.Interp.Value.number?
+:::readable MojoGrimoire.Interp.Value.ofNumber MojoGrimoire.Interp.integerValue MojoGrimoire.Interp.addressText MojoGrimoire.Interp.Value.number?
 *Definition: numbers and values.* The value of a number of type
 $`\mathsf{Int}` is $`\mathsf{int}\ n`, and that of any other type $`n_t`. An integer
 taken as a value of an integer type wraps to it first (`integerValue`).
 Conversely each of these values is a number, and so is an integer literal
-expression, which is wrapped to an $`\mathsf{Int}`. No other value is.
+expression, which is wrapped to an $`\mathsf{Int}`. No other value is. An address is written as `0x` and
+its hexadecimal digits, without a sign.
 :::
 
 ```pins
@@ -234,4 +241,12 @@ MojoGrimoire.Interp.textByte 6377134388614874206
 MojoGrimoire.Interp.replaceByte 395040562287738097
 
 MojoGrimoire.Interp.Value.refilled 4819404349600876201
+
+MojoGrimoire.Interp.unsetName 4564319145923752540
+
+MojoGrimoire.Interp.Value.settled 10851559596666555262
+
+MojoGrimoire.Interp.Value.settledFields 8520946436551387759
+
+MojoGrimoire.Interp.addressText 13409963617708613046
 ```

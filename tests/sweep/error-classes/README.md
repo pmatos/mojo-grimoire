@@ -37,6 +37,24 @@ asks of it what the place asks:
    in a conformance list is `traitConformance`, and a trait as a field's
    type is `invalidType`.
 
+6. A member of a name (`N.x`) asks first what `N` is. For a function
+   declared once, a trait and a type, a member that it lacks is
+   `unknownAttribute`, read, assigned or called (`m_*`, `k891_*`). For an
+   overloaded function it is `ambiguousCall` (rule 2, `m_over_*`). A
+   parameter of a generic type is `arityMismatch`, since nothing gives it
+   (`m_type_param`, `m_gen_T_set`, `k1246_T`), and nothing in a trait can be
+   used through the trait's own name (`m_trait_Writer_write`).
+7. `Self` outside a struct is a name that nothing declares, in every place
+   (`k1000_*`), and `None` as an element type is a value of the wrong type,
+   whatever holds it (`k1554_*`). An expression in a parameter place is
+   converted as a literal is (`k1535_*`), and only one with a variable in it
+   is `valueAsType` (`k1535_var_sum`).
+8. The origin of a reference must be one of the function's parameters: a name
+   that nothing declares is `unknownVariable`, and anything else that is no
+   parameter `escapingReference` (`k440_*`). An element whose type has a
+   `__setitem__` and no `__getitem__` is `missingMethod` (`k310_*`), and an operand that fits
+   no overload of an operator `typeMismatch` (`k186_*`).
+
 The places come in two families, and only the family matters, never
 the position within it:
 
@@ -133,12 +151,18 @@ in a conformance list and as a type argument, reading an integer literal
 in a type as a value (`literalTy`). A trait is a type no value converts
 to, and its construction is `noMatchingInit`.
 
-It agrees with every `kind_K_P` probe, with `i1389` and `i638_2`, and
-with 319 of the 326 prelude probes. This folder's own `behind.json`
-lists the 17 it is behind on, all under #1596: 6 prelude probes of the
-three types it has no values of (`AddressSpace`, `OriginSet` and
-`RawFileDescriptor`); `List[None]` (#1554,
-`pre_None_list`); and 10 others, most of them of the folded examples below.
+It agrees with every `kind_K_P` probe and with 318 of the 326 prelude
+probes. The members of prelude names follow rule 6 (`Check/NamedValues.lean`,
+`Check/PreludeAttributes.lean`). This folder's own `behind.json` lists 21
+probes, two of them under other features (`k1216_self`, #1891, and
+`k1220_alloc`, #1822). The rest are:
+
+- the four prelude types that the model has no values of (`AddressSpace`,
+  `OriginSet`, `RawFileDescriptor` and `SIMDLength`, 8 probes);
+- a parameter of a type with its brackets (`m_param_of_applied`);
+- an element behind a getter, which has only a setter (`k310_getter_setter_only`), and two
+  constants in brackets (`k1535_const`, `k1535_unknown_sum`);
+- five of the folded programs below, and two of the review of the spec.
 
 ### The folded examples
 
@@ -161,39 +185,40 @@ The seventh, `i1557` ("expected argument name" for a parameter named
 `tests/parse/reserved_7.cases.json` already has it as
 `reserved_prose_113`, and the model agrees, so it is removed here.
 
+The `kNNNN_*` programs (`folded_1`, `folded_2`) are the examples that the folded
+issues give in words, with others of the same kind beside them.
+
 The rest of the folded examples (`i857`, `i922`, `i933`, `i1123`,
 `i1154`, `i1166`, `i1173`, `i1248`, `i1250`, `i1285`, `i1485`, `i1565`)
-are not about names of the wrong kind; whether the same rule explains
-them is the next set of probes.
+are not about names of the wrong kind.
 
 ## Found in the review of the spec
 
 `appendix.cases.json` holds disagreements that a review of the
 specification's Appendix A found on 2026-12-23. Lists and arrays of a struct
 without equality, compared with `==`, are `violatedConstraint` in the
-compiler; the model reports `implicitCopy`, or `typeMismatch` beside an empty
-literal (`eq_*`). A conformance to `List` is `invalidType`, and one of a
+compiler, and now in the model (`eq_*`). A conformance to `List` is `invalidType`, and one of a
 struct to itself `recursiveStruct` (`conforms_*`). A generic function that
 leaves its `out` result unset is `uninitializedAtExit`
 (`out_generic_unset`).
 
 ## Folded issues
 
-- #186, Report a struct or list operand that fits no operator as typeMismatch, not implicitCopy: no whole program; its examples are still to be written as probes
-- #310, Class a setter-only subscript assigned through a getter as missingMethod: no whole program; its examples are still to be written as probes
-- #440, Give an origin that names no parameter the compiler's class, not invalidOrigin: no whole program; its examples are still to be written as probes
+- #186, Report a struct or list operand that fits no operator as typeMismatch, not implicitCopy: `k186_*`
+- #310, Class a setter-only subscript assigned through a getter as missingMethod: `k310_*`
+- #440, Give an origin that names no parameter the compiler's class, not invalidOrigin: `k440_*`
 - #638, Classify a conformance that names a declaration which is not a trait: `i638_1`, `i638_2`
 - #857, Reject a struct that lacks the requirements of a prelude trait it declares: `i857`
-- #891, Report a field that a prelude type or trait lacks as unknownAttribute: no whole program; its examples are still to be written as probes
+- #891, Report a field that a prelude type or trait lacks as unknownAttribute: `k891_*`
 - #922, Report an assignment to Self in a method as immutablePlace: `i922`
 - #933, Report a field or method of a function's name as unknownAttribute: `i933`
 - #976, Reject a destructor that declares raises, as the compiler does: `i976`
-- #1000, Reject a declaration named Self, as the compiler does: no whole program; its examples are still to be written as probes
+- #1000, Reject a declaration named Self, as the compiler does: `k1000_*`
 - #1123, Reject a free function named __iadd__ that declares a result: `i1123`
 - #1154, Report missing __mlir_bool__ for a non-Bool result of __bool__ in if and while: `i1154`
 - #1166, Report print(Self) in a method as notPrintable, as for the struct name: `i1166`
 - #1173, Classify the argument and receiver errors of __new__: `i1173`
-- #1246, Report the other uses of the type List as the compiler does: List[Int].x, List = 1, print(List): no whole program; its examples are still to be written as probes
+- #1246, Report the other uses of the type List as the compiler does: List[Int].x, List = 1, print(List): `k1246_*`
 - #1248, Report an assignment to a struct's method used on its name, P.m = 1, as immutablePlace: `i1248`
 - #1250, Report a member that a struct lacks, used on Self, as unknownAttribute: `i1250`
 - #1285, Report an assignment to a list method name as immutablePlace: `i1285`
@@ -201,6 +226,6 @@ leaves its `out` result unset is `uninitializedAtExit`
 - #1436, Reject an unnamed function-type parameter before a named one without a positional-only separator: `i1436`
 - #1485, Classify missing and mismatched parameters of StringLiteral: `i1485`
 - #1553, Classify a dynamic call argument inside a collection element type: `i1553`
-- #1554, Classify None supplied as the element type of List or Array: no whole program; its examples are still to be written as probes
+- #1554, Classify None supplied as the element type of List or Array: `k1554_*`
 - #1557, Report a parameter's unbindable name at the comma before it: covered by `tests/parse` (`reserved_prose_113`)
 - #1565, Report a list as the index of an assigned Int element as typeMismatch: `i1565`

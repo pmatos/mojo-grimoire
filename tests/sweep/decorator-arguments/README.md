@@ -72,9 +72,6 @@ its message.
 
 The model follows these rules. `behind.json` lists what it leaves out:
 
-- a decorator before a struct whose text is no name with arguments (`x_s_dot*`, `x_s_fdot`, `x_s_idx`,
-  `x_s_str`), which it reports as a syntax error, as before a function;
-- the class of the error of `@f(1)` with a function `f` (`x_f_f1c`, `x_s_f1c`), and of a function of the
-  library that is not imported (`al_size`);
+- the class of the error of a function of the library that is not imported (`al_size`);
 - an alignment that is a parameter, whose value it does not check (`al_param_bad`);
 - a decorator before an `import` (`st_import`).

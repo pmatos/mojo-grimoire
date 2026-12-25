@@ -56,7 +56,7 @@ def TyEnv.decodedText (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (L
     | _ => none
   let [(e, u)] := args.get | none
   let made : Bool := match e with | .call g _ => (iteratorOutside g).isSome | _ => false
-  if made || e matches .list .unknown [] then
+  if made || u.any isIteratorTy || e matches .list .unknown [] then
     return (.call (noMatchName (if t == .string then "String" else "StringSpan")) (iteratorLeaves 64 e), none)
   if e matches .list .. then
     let (e, _) := env.retype prog (.list (.num (.int .uint8))) e

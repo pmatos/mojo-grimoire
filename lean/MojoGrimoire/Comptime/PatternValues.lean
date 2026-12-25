@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.Names
 import MojoGrimoire.Comptime.Matching
+import MojoGrimoire.Comptime.ExpectedMembers
 import MojoGrimoire.Comptime.TypeComparison
 
 /-!
@@ -105,6 +106,7 @@ def patternAnswer? (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M (
   let e :: p :: number := args | return none
   let some v ← matchedValue? r (← r.meaning sc .unknown e) | reject sc (.typeMismatch (.struct "AnyType") .unknown)
   if (markIn? [v]).isSome then return some v
+  let (sc, p) ← patternMembers r sc (matchingAll v) p
   let p ← r.expr sc p
   if let some mark := markIn? [p] then return some mark
   let text := s!"{Print.exprText 0 v} is {Print.exprText 0 p}"
@@ -137,6 +139,7 @@ def checkFits (r : Reader) (sc : Scope) (e p : Expr) : M Unit := do
   if m matches .type _ then if let some error := typePatternError? p then reject sc error
   let some v ← matchedValue? r m | return
   if (markIn? [v]).isSome then return
+  let (sc, p) ← patternMembers r sc (matchingAll v) p
   addExtra (matchingAll v (← r.expr sc p))
 
 end MojoGrimoire.Comptime

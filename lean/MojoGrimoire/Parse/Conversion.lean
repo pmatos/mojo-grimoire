@@ -13,6 +13,7 @@ import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Parse.TextIters
 import MojoGrimoire.Parse.TypeConstants
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Parse.UnsettledArguments
 
 /-!
 The conversions that a program writes as calls of a type: `T(x)` for a
@@ -61,6 +62,7 @@ def numberConversion (prog : Program) (t : NumTy) (e : Expr) (u : Option Ty) :
 an optional value gives the one that it holds, or none, and anything else
 stands for itself. Copies that the program sees are more than the list makes. -/
 def listed (prog : Program) (r : Expr × Option Ty) : Expr :=
+  if unsettled r.1 then (unsettledElement r).1 else
   let sees := prog.structs.any fun sd => sd.copyInit.isSome || sd.moveInit.isSome
   if sees || (r.2.bind (heldTy? prog)).isNone then r.1 else
   match borrowedTransfer r.1 with
@@ -91,6 +93,16 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
     | .list .unknown es => .list (.list u) es
     | e => e
   return (wholeView e, some view)
+
+/-- The list `List[u](x)` of the inferred arguments `rs`. An iterator that a
+variable could hold is walked for it (#1825). -/
+def TyEnv.listMade (prog : Program) (env : TyEnv) (u : Ty) (rs : List (Expr × Option Ty)) : Expr × Option Ty :=
+  let walked : Option (Expr × Option Ty) := do
+    let [(_, some t)] := rs | none
+    guard (isIteratorTy t)
+    env.iterValue? prog (appliedName "List" [Print.tyText u]) rs
+  walked.getD
+    (.listInit u (env.listSource prog (some u) (rs.map fun r => listed prog (iterPieces true r))), some (.list u))
 
 /-- The view `Span[T](x)` of the elements of the inferred `x` (`typedSpan`),
 which have the type that it names. A view that may change them needs an `x`
@@ -129,12 +141,12 @@ hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  if let some r := foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
+  if let some r := env.unsettledCall? prog f args <|> foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
   let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
   let args := if hashNames.contains f || f == "repr" then
       if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)
     else args.map fun args => walkedArgs prog f (lengthArgs prog f args)
-  if let some r := iterFunction prog f args then some r else
+  if let some r := iterFunction prog f args <|> env.iterValue? prog f args then some r else
   if let some r := vectorConversion prog f args <|> underivedInit? prog f args then some r else
   -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
   if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else

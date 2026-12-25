@@ -1,12 +1,15 @@
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.NamedBraces
 import MojoGrimoire.Parse.NumberOfList
+import MojoGrimoire.Core.Chain
+import MojoGrimoire.Parse.UnsettledArguments
 import MojoGrimoire.Check.Compare
 import MojoGrimoire.Check.String
 
 /-!
 The types that inference expects of literals, and of a literal compared
-with an array or a list (#166, #185).
+with an array or a list.
 
 A literal compared with an array or a list is converted to that operand's
 type, as the checker's `MojoGrimoire.Check.literalFits` decides from the
@@ -18,9 +21,8 @@ that fits then takes that type: inference gives each literal in it the
 type expected of it (`TyEnv.retype`), as it would have, had it expected
 that type from the start, without inferring the rest of it again.
 A comparison with a literal that holds a place whose value is not
-implicitly copyable keeps the expectations it had before #166
-(`TyEnv.heldCopy`), as the checker keeps its checks, unless its fit
-decides its order (#338). A literal passed to a `mut` or `ref` parameter
+implicitly copyable expects nothing of it (`TyEnv.heldCopy`), unless
+its fit decides its order. A literal passed to a `mut` or `ref` parameter
 that became an `Int` is put back in a literal, so that it stays a
 temporary (`literalArg`).
 
@@ -33,7 +35,7 @@ A literal compared with an array or a list is expected to have
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
 operand, and on the left, of a right operand that is no literal and
-whose comparison conforms (#166), and beside a literal that has a type
+whose comparison conforms, and beside a literal that has a type
 of its own, such as `List[u]()`, of that type. A comparison with a
 literal that holds a place whose value is not implicitly copyable keeps
 the expectations that the checker's fit gives it
@@ -44,7 +46,7 @@ Beside a literal on the left, whose type is an array, the right one is
 expected to have none either way.
 The right operand of `==` or `!=` whose left operand is a list is
 expected to have the list's type unless it does not fit it, also when its
-fit is not known (#185).
+fit is not known.
 -/
 
 namespace MojoGrimoire.Parse
@@ -76,9 +78,8 @@ def foldable : Expr → Bool
 
 /-- Whether `e` is an element of a list, `p[i]`: a literal `[e]` of type
 `Int` that holds one is kept too. It is a new value, built when its
-operation loads its operands, which copies the element then, as Mojo does
-(#1582): a late getter that changes the list later in the operation does
-not invalidate it. -/
+operation loads its operands, which copies the element then: a late getter
+that changes the list does not invalidate it. -/
 def listElement : Expr → Bool
   | .place (.index _ _) => true
   | _ => false
@@ -95,7 +96,7 @@ def placeIndex : Expr → Expr
 type `u`, where `own` is its type with none expected of it, and `t` with `u`
 expected: it has that type, or is a string literal where a `String` is
 shown. No element is converted to a struct or a list, so a literal of
-literals shows no lists (#1225). -/
+literals shows no lists. -/
 def showable (u : Ty) (own t : Option Ty) : Bool :=
   match u with
   | .list _ | .struct _ => own == some u
@@ -103,7 +104,7 @@ def showable (u : Ty) (own t : Option Ty) : Bool :=
 
 /-- The inferred value `r` of the raw `raw`, bound to a variable of the type
 `t`: no variable shows a literal, which would have no initializer of the
-view, as an argument does (#1225). -/
+view, as an argument does. -/
 def boundLiteral (t : Ty) (raw : Expr) (r : Expr × Option Ty) : Expr × Option Ty :=
   match t, raw, r.1 with
   | .listIter _ (.view _), .list .., .method (.deref _ (.list _ es)) .. => (.call tupleCall es, none)
@@ -119,11 +120,11 @@ An open singleton expected as `Int` becomes its element when that element
 is an `Int`, unless it is `foldable` or a `listElement`. Explicit
 annotations take precedence. A singleton expected as another number type
 is its element when that is a constant; any other keeps the type, for the
-walk of the subset to find (#1331). With nothing expected, the elements
+walk of the subset to find. With nothing expected, the elements
 merge to one type (`mergedElems`). Where a view is expected, a literal whose
-elements fit it is a list that lives as long as the view of it (#1225).
+elements fit it is a list that lives as long as the view of it.
 Where a vector is expected, a literal of as many elements as it has lanes
-makes it (#1813). Where a `Bool` is expected, one of float literals fits none of its
+makes it. Where a `Bool` is expected, one of float literals fits none of its
 initializers (`floatsForBool`). -/
 def literalResult (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
     Expr × Option Ty :=
@@ -153,7 +154,7 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
   else if let (true, [(e, te)]) := (numExpected && es.head?.any (·.2 == some expected), es) then
     (if e matches .num _ then e else .list expected [e], te)
   else
-    let es := if t == .unknown then mergedElems es else es
+    let es := if t == .unknown then (mergedElems es).map unsettledElement else es
     let t' := match t, es.head?.bind (·.2) with
       | .unknown, some u => .array (textual u) es.length
       | t, _ => t
@@ -222,7 +223,7 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
 
 /-- The type of a range element follows the first bound, through open
 literals. A Boolean range has this type before its numeric constraint
-is checked at instantiation (#1029). A literal of a float first gives a
+is checked at instantiation. A literal of a float first gives a
 `Float64`. -/
 def rangeElement (prog : Program) (env : TyEnv) : List Expr → Ty
   | .list .unknown es :: _ | .list .int es :: _ => rangeElement prog env es
@@ -258,7 +259,7 @@ def TyEnv.literalFit (prog : Program) (env : TyEnv) (t : Ty) (lit : Expr) :
 /-- Whether the literal `e` holds, at any depth, a place whose value is not
 implicitly copyable, as the checker's `MojoGrimoire.Check.heldCopy` finds
 it: a comparison with one keeps the expectations it had before #166,
-unless its fit decides its order (#338). -/
+unless its fit decides its order. -/
 def TyEnv.heldCopy (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   e matches .list .. &&
     (literalPlaces e).any fun p => (env.placeTy prog p).any (copyingOf prog · != .implicit)
@@ -288,13 +289,31 @@ def TyEnv.retypeList (prog : Program) (env : TyEnv) (u : Ty) :
   | e :: es => env.retype prog u e :: env.retypeList prog u es
 end
 
+/-- The argument `e` of `List[u](e)`. A literal whose first element is a `u` has
+elements of that type, so a literal after it, `[x]`, makes one `u` as it does
+where a `u` is expected. -/
+def TyEnv.nestedInList (prog : Program) (env : TyEnv) (u : Ty) (e : Expr) : Expr :=
+  match e with
+  | .list .unknown (x :: es) =>
+    if !(x matches .list ..) && es.any (· matches .list ..) && env.leafTy prog x == some u &&
+        env.literalFit prog (.list u) e == some true then (env.retype prog (.list u) e).1 else e
+  | _ => e
+
+/-- The arguments `as` of a call, the one argument of `List[u](…)` and of `__init__`
+on a list of the elements `init` borrowed (`borrowedTransfer`). -/
+def TyEnv.listSource (prog : Program) (env : TyEnv) (init : Option Ty) (as : List Expr) : List Expr :=
+  match init, as with
+  | some u, [a] => [borrowedTransfer (env.nestedInList prog u a)]
+  | _, as => as
+
 /-- A nested literal passed to the built-in `print` or `String`. The first element
 supplies the type for the others at each depth, even for an empty
-literal (#1158). A misfit stays open. When a conversion to `Bool` is
+literal. A misfit stays open. When a conversion to `Bool` is
 undecided, leave a nonempty argument as it was. With an empty literal,
 the context distinguishes an unresolved element from a `Bool`
 initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a value
-named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresolved too. -/
+named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresolved too. Braces with
+names are no value that can be printed. -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Expr :=
   match shownForeign arg with
   | (e@(.place (.field p m)), _) =>
@@ -304,12 +323,14 @@ def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Ex
       -- sole operand for own-expression errors, including subscripts.
       .list (.struct "$unresolvedMethod") [.place p]
     else e
-  | (e@(.list .unknown _), some t) =>
+  | (e@(.list .unknown es), some t) =>
+    if es.any namesSeveral then .call chainMisfit [] else
     if !holdsLiteral e then e else
     match env.literalFit prog t e with
     | some false => e
     | none => if holdsEmpty e then (env.retype prog t e).1 else e
     | some true => (env.retype prog t e).1
+  | (e@(.call _ es), _) => if isUntypedBraces e then .call chainMisfit es else e
   | (e, _) => e
 
 /-- The literal `lit`, inferred with no type expected, and its type, once
@@ -317,7 +338,7 @@ it is compared by `op` with an operand of type `t`, on the left when
 `left` holds. It takes `t` when the comparison converts a literal to it
 and it fits `t` (`TyEnv.literalFit`), and on the right of `==` or `!=`
 of a list also when its fit is not known, as the argument of the list's
-`__eq__` or `__ne__` (#185); otherwise its elements decide its type
+`__eq__` or `__ne__`; otherwise its elements decide its type
 (#166). -/
 def TyEnv.compared (prog : Program) (env : TyEnv) (op : BinOp) (t : Option Ty) (left : Bool)
     (lit : Expr × Option Ty) : Expr × Option Ty :=
@@ -334,7 +355,7 @@ def TyEnv.compared (prog : Program) (env : TyEnv) (op : BinOp) (t : Option Ty) (
 and the type `first`, and whose `n` other elements `rest` infers, given
 the types expected of them: an `Array[t, n + 1]` of the first's type `t`,
 each other element expected to have `t`; with no such type, as of an
-empty literal, it stays open, and nothing is expected of them (#341). -/
+empty literal, it stays open, and nothing is expected of them. -/
 def lenConverted (first : Expr × Option Ty) (n : Nat)
     (rest : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   match first with

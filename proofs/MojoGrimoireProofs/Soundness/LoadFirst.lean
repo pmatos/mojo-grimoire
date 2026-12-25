@@ -196,14 +196,14 @@ theorem loadFirst_read {α β : Type} (rank : α → Nat) (load : α → EvalM �
 raises no error. -/
 theorem ReadOnly.releasing {α : Type} {x : EvalM α} {release : EvalM Unit} {m : Machine} {a : α}
     (read : ReadOnly x m a) : ReadOnly (Interp.releasing release x) m a := by
-  intro depth
+  intro depth alone
   unfold Interp.releasing ReadsAs
   rw [runReadBind]
   change ((tryCatch x _ : EvalM α).solo {m with depth, deferred := []}) = _ ∨
     ((tryCatch x _ : EvalM α).solo {m with depth, deferred := []}).1 = _
   rw [runTryCatch]
   case exits => exact fun _ => rfl
-  have prior := read depth
+  have prior := read depth alone
   unfold ReadsAs at prior
   generalize x.solo {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res

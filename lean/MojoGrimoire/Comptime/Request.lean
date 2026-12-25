@@ -1,7 +1,8 @@
 import MojoGrimoire.Comptime.DefaultValues
+import MojoGrimoire.Comptime.CopiedPlaces
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Instructions
-import MojoGrimoire.Comptime.Reach
+import MojoGrimoire.Comptime.RepeatedNames
 import MojoGrimoire.Comptime.SystemCall
 
 /-!
@@ -40,13 +41,6 @@ def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : F
     M FunDecl := do
   withHidden key written (← stub r names fd)
 
-/-- The names in scope at the top of the body of `fd`: its arguments, then
-`names`. The receiver of a closure has no name there, since `self` is that of
-the method around it. -/
-def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Meaning) :=
-  let closure := fd.name.startsWith "__call__" && (names.lookup "self").isSome
-  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (bareName p.name, .dynamic)) ++ names
-
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. The type `type_of(e)` of an expression that has no type yet is no
 parameter that a body can be read with. -/
@@ -55,11 +49,13 @@ def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name
   if params.any fun p => if let .type (.struct s) := p.2 then s.startsWith "type_of(" else false then
     outside "`type_of` in a type with arguments"
   let some fd := st.source.funs[i]? | outside "a function that is not there"
-  let params := closedParams "" params
+  -- No argument of a function that takes only numbers and texts tells an origin.
+  let params := if fd.params.all (·.ty matches .num _ | .bool | .string) then params else closedParams "" params
   let key ← instanceKey s!"{fd.name}#{i}" params
   if let some x := st.instances.lookup key then return x
   let x ← instanceIdent fd.name params
   modify fun st => { st with instances := (key, x) :: st.instances }
+  recordTypes x params
   let env ← envOf fd.name
   let earlier := (st.source.funs.take i).countP (·.name == fd.name)
   let written := (signature? st.source (signatureKey none fd.name earlier)).getD {}
@@ -162,11 +158,13 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   if ((← get).structs.countP (·.2.1 == s)) ≥ mostInstances then outside "a struct with ever larger arguments"
   let x ← instanceIdent s params
+  recordTypes x params
   let i := (← get).out.structs.length
   let source := (← get).source
   unless params.isEmpty do
     let name := (printedName (← get).out s params).getD ""
     modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
+  let written := sd
   let (sd, inits) := withPlainInits source sd
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
@@ -186,6 +184,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let bracketsOf (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
   let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedField x sd f (← r.ty sc t))
+  let fields := fields ++ (← repeatedFields sd (params.map (·.1)))
   let sd ← conditioned r x sd params
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
@@ -193,6 +192,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let init ← sd.init.mapM (signature r names (x ++ ".__init__") ∘ own)
   let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
   setStruct i { done with init, replacedInits }
+  tellOpenInits x written
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
   let st ← get
   let kept (k : Nat) := (st.keptMethods.lookup (x, k)).isSome
@@ -240,6 +240,7 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   if let some m := (← get).instances.lookup key then return m
   let m ← instanceIdent fd.name params
   modify fun st => { st with instances := (key, m) :: st.instances }
+  recordTypes (x ++ "." ++ m) params
   let env ← envOf s
   let earlier := (sd.methods.take k).countP (·.name == fd.name)
   let written := (signature? (← get).source (signatureKey (some s) fd.name earlier)).getD {}
@@ -299,7 +300,8 @@ def readTask (r : Reader) (t : Task) : M Unit := do
     reading := t.slot :: st.reading, places := [], refs, kept := [],
     current := s!"{owner}.{t.source.name}({types})" }
   let sc : Scope :=
-    { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length }
+    { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length, seen := seenIn t.source }
+  noteOwn t.slot within
   let (names, ss) ← withPackNames r sc t.source.params t.source.body
   let body ← r.block { sc with names } ss
   modify fun st' => { st' with

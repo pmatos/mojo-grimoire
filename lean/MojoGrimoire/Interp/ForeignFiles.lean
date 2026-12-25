@@ -208,10 +208,6 @@ def libraryFunctions : List (Name × List IntKind) :=
    ("pthread_mutex_destroy", [.uint64]), ("sched_yield", []),
    ("$errno", []), ("$setErrno", [.int32])]
 
-/-- The number of the program among those that run. The machine gives it, and
-the model has always the same. -/
-def processNumber : Int := 1000
-
 /-- Runs the function `g` of `libraryFunctions` on `args`. -/
 def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
   let a := args.getD 0 0

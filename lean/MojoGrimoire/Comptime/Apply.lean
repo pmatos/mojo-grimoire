@@ -30,10 +30,24 @@ def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
   let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
   pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
 
-/-- The value that a use of the function `g` of the program is. -/
+/-- The value that a use of the function `g` of the program is. A call may mean
+one of its functions with parameters too, so where there is one, the name is of
+several functions, which a type that is expected tells apart. -/
 def functionValue (r : Reader) (g : Name) : M Meaning := do
   requestPlain r g
-  pure (.value (.place (.var g)) .unknown)
+  let open_ := (← candidates g).any fun (_, _, sig) => sig != {}
+  pure (.value (.place (.var (if open_ then ambiguousName g else g))) .unknown)
+
+/-- The argument `e` of a call that takes a type from its arguments. The name of
+several functions is there the one that takes no parameters, if just one does. -/
+def onlyPlain (e : Expr) : M Expr := do
+  let (keyword, .place (.var x)) := splitKeyword e | pure e
+  if !isAmbiguousName x then return e
+  match (← candidates (markedBaseName x)).filter fun (_, _, sig) => sig == {} with
+  | [_] =>
+    let e := Expr.place (.var (markedBaseName x))
+    pure (keyword.elim e (keywordArg · e))
+  | _ => pure e
 
 /-- What the declaration `g` with the parameters `sig` is after the arguments
 `args` in brackets, where `start` says what it had before: `whole` of the
@@ -79,12 +93,12 @@ def libraryWith (g : Name) (params : List (Name × Meaning)) : M Ty := do
     pure (libraryTy g ts.flatten)
 
 /-- What `reflect` is with the arguments `args` in brackets: the handle of a
-type. -/
+type. `List` with no brackets is no type. -/
 def reflected (r : Reader) (sc : Scope) (args : List BracketArg) : M Meaning := do
   let [(_, e)] := args | reject sc (.arityMismatch reflectWord 1 args.length)
   if let .place (.var x) := e then
-    if (nameParts x).isNone && (← r.known sc (.var x)).isNone && (← typeOrTraits? r sc e).isNone then
-      reject sc (.unknownVariable x)
+    if x != "List" && (nameParts x).isNone && (← r.known sc (.var x)).isNone && (← typeOrTraits? r sc e).isNone then
+      reject sc (if (libraryParams? (← get).source x).isSome then .typeMismatch (.struct "AnyType") .unknown else .unknownVariable x)
   let given := (argumentFor r sc sc { name := "T", bounds := ["AnyType"] } e).run (← get)
   match ← (match given with
     | .error (.rejected ⟨_, .invalidType t⟩) => reject sc (.typeMismatch (.struct "AnyType") t)
@@ -118,7 +132,15 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   | .fieldTypes t, [(none, e)] => return .type (← fieldTypeAt r sc t e)
   | .types _ ts texts, [(none, i)] => return ← typeAt r sc ts texts i
   | _, _ => pure ()
-  let .family g given closed := m | reject sc (.arityMismatch "" 0 args.length)
+  let st ← get
+  let subscripted := match m with
+    | .type (.struct a) => isArchetype st.out a
+    | .traits _ => true
+    | _ => false
+  if subscripted then reject sc (.notAList .unknown)
+  let .family g given closed := m
+    -- Brackets after a value that is no function are no type.
+    | reject sc (if m matches .value (.place _) _ | .type _ then .arityMismatch "" 0 args.length else .valueAsType "")
   if g == reflectWord then return ← reflected r sc args
   if let some (a, k, c) ← askedFamily? g then return ← askedMember r sc a k c args
   let start : Start := (given, closed)
@@ -133,7 +155,35 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   | none =>
     let one (c : Nat × FunDecl × CtSig) : M Meaning := boundTo r sc g c.2.2 start args fun params => do
       pure (.value (.place (.var (← requestFun r c.1 params))) .unknown)
-    firstOf (reject sc (.unknownVariable g)) one (← candidates g)
+    let all ← candidates g
+    -- Brackets that fit none of several functions leave the name of all of them.
+    let others := if all.length > 1 then [none] else []
+    let several := pure (.value (.place (.var (ambiguousName g))) .unknown)
+    firstOf (reject sc (.unknownVariable g)) (fun c => c.elim several one) (all.map some ++ others)
+
+/-- The mark of the error of the constant `s`, whose value is `e`, where a type
+stands. A function whose own signature names the constant cannot have its type
+before the constant has its value. -/
+def valueInType (sc : Scope) (s : Name) (e : Expr) : M Name := do
+  let f := match e with
+    | .place (.var x) => x
+    | _ => ""
+  let needs (fd : FunDecl) := fd.name == f && (fd.result :: fd.params.map (·.ty)).any fun t => (Ty.structNames t).contains s
+  markedUse sc e (if (← get).source.funs.any needs then .recursiveStruct s else .valueAsType s)
+
+/-- Rejects the value `v`, of which no type is known or expected, when it is the name
+of a function that `source` declares several times. -/
+def rejectSeveral (source : Program) (sc : Scope) (v : Expr) : M Unit := do
+  let .place (.var g) := v | return
+  let f := if isAmbiguousName g then markedBaseName g else g
+  if source.funs.countP (·.name == f) > 1 then reject sc (.ambiguousCall f)
+
+/-- Rejects the member `k` of the value `e` when that is a function that brackets
+made from one of the program. One that is written so has its error where it is used. -/
+def noMember (sc : Scope) (e : Expr) (k : Name) : M Unit := do
+  let .place (.var f) := e | pure ()
+  let st ← get
+  if (findFun st.out f).isSome && (findFun st.source f).isNone then reject sc (.unknownAttribute (baseName f) k)
 
 /-- What the member `k` of the declaration `m` is, some of whose parameters are
 open: a parameter that has a value, or a constant that needs none that is

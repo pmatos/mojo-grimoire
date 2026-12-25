@@ -92,4 +92,8 @@ private def resizes (head : String) (body : List String) (call : String) (expect
 #guard resizes "[W: Int](y: SIMD[DType.int32, W // 2]) -> Int32" ["return y[0]"]
   "f[4](SIMD[DType.int32, 2](5, 6))" (.error "typeMismatch")
 
+/-! # A number of lanes as an index -/
+#guard resizes "[T: Indexer](x: T) -> Int" ["return index(x)"]
+  "conforms_to(SIMDLength, Indexer), f(SIMDLength(2)), index(SIMD[DType.int32, 2](1, 2).length)" (.ok ["True 2 2"])
+
 end MojoGrimoireTest.Parse.VectorLengths

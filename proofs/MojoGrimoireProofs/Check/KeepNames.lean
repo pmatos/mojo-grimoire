@@ -17,25 +17,24 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
-/-- Each successful run keeps the record of `x` and only adds variables
+/-- Each successful run, where an error can reach the state, keeps the record of `x` and only adds variables
 before the others, none named `x`. -/
 def Settles (x : Name) (m : CheckM Unit) : Prop :=
-  ∀ s a out, m.run s = .ok (a, out) → visible x out = visible x s ∧
+  ∀ s a out, s.phantom = false → m.run s = .ok (a, out) → out.phantom = false ∧ visible x out = visible x s ∧
     ∃ new, out.vars.map VarState.name = new ++ s.vars.map VarState.name ∧ x ∉ new
 
-/-- Each successful run keeps the record of `x` and the names of all the variables. -/
+/-- Each successful run, where an error can reach the state, keeps the record of `x` and the names of all
+the variables. -/
 def ScopeKeeps (x : Name) (m : CheckM Unit) : Prop :=
-  ∀ s a out, m.run s = .ok (a, out) → visible x out = visible x s ∧
+  ∀ s a out, s.phantom = false → m.run s = .ok (a, out) → visible x out = visible x s ∧
     out.vars.map VarState.name = s.vars.map VarState.name
 
-theorem ScopeKeeps.keeps {x : Name} {m : CheckM Unit} (kept : ScopeKeeps x m) : Keeps x m :=
-  fun s a out run => (kept s a out run).1
-
 theorem Steady.settles {x : Name} {m : CheckM Unit} (steady : Steady x m) : Settles x m := by
-  intro s a out run
+  intro s a out reached run
   have same := steady s out a run
-  simp only [steadyView, Prod.mk.injEq] at same
-  exact ⟨same.1, [], by simp [same.2], by simp⟩
+  have quiet : out.phantom = false := (congrArg Prod.fst same).trans reached
+  simp only [steadyView, reached, quiet, Bool.false_eq_true, ite_false, Prod.mk.injEq, true_and] at same
+  exact ⟨quiet, same.1, [], by simp [same.2], by simp⟩
 
 /-- Dropping the records of the new names keeps the others, and the
 record of a name that is not new. -/
@@ -75,12 +74,12 @@ theorem endScope_vars (prog : Program) (n : Nat) (s out : State) (a : Unit)
 /-- A scope whose block settles `x` keeps it, and the names of all the variables. -/
 theorem checkScope_keeps (prog : Program) (sig : FunDecl) {x : Name} {b : List Stmt}
     (body : Settles x (checkBlock prog sig b)) : ScopeKeeps x (checkScope prog sig b) := by
-  intro s a out run
+  intro s a out reached run
   simp only [checkScope] at run
   obtain ⟨_, _, got, run⟩ := bind_success run
   cases got
   obtain ⟨_, mid, ran, run⟩ := bind_success run
-  obtain ⟨same, new, named, absent⟩ := body _ _ _ ran
+  obtain ⟨-, same, new, named, absent⟩ := body _ _ _ reached ran
   have len : mid.vars.length - s.vars.length = new.length := by
     have lengths := congrArg List.length named
     simp only [List.length_map, List.length_append] at lengths
@@ -108,6 +107,12 @@ theorem zipWith_names {merge : VarState → VarState → VarState} (keepName : �
 theorem joinStates_names {a b : State} (aligned : a.vars.map VarState.name = b.vars.map VarState.name) :
     (joinStates a b).vars.map VarState.name = a.vars.map VarState.name := by
   unfold joinStates
+  split
+  · show (a.vars.map phantomState).map VarState.name = _
+    rw [List.map_map]
+    refine List.map_congr_left fun v _ => ?_
+    simp only [Function.comp_apply, phantomState]
+    split <;> rfl
   split
   · exact aligned.symm
   split

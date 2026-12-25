@@ -3,12 +3,8 @@
   "behind": {
     "allocations/al_copykw_M": 1822,
     "allocations/al_infer_brace": 1822,
-    "allocations/al_nest": 1822,
     "allocations/al_new_T": 1822,
-    "allocations/al_span": 1822,
-    "allocations/am_generic": 1822,
     "allocations/am_isnone": 1822,
-    "allocations/am_noarg": 1822,
     "allocations/an_cond": 1822,
     "allocations/an_infer": 1822,
     "allocations/an_ret": 1822

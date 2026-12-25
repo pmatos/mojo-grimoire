@@ -36,7 +36,7 @@ Any other value has no conversion, and the program is rejected.
 writes its arguments as often as that does.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.TyEnv.valueConversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
+:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.TyEnv.valueConversion MojoGrimoire.Parse.elementsConversion MojoGrimoire.Parse.TyEnv.listMade (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
 zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. A call that is an
@@ -49,7 +49,8 @@ $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads i
 have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, which may be a list literal, and `List(x)` a list of copies
 of them, where $`x` is a list, an array, a view, a range or an optional value,
-which has one element or none. Other iterables give theirs to a loop
+which has one element or none. An iterator that a variable holds has a rule of its own (`TyEnv.iterValue?`), and
+`List[T](x)` walks one too. Other iterables give theirs to a loop
 (`TyEnv.gathers`), and any other $`x`, a parameter `*xs` among them, is
 `noMatchingInit`. `repr(xs)` names the type of a parameter `*xs`.
 :::
@@ -78,6 +79,8 @@ them, and `MutSpan[T](x)` needs an $`x` that can change. Any other $`x` is
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.listMade 11662940193323303630
+
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
 MojoGrimoire.Parse.numberConversion 17032494302344625515
@@ -100,7 +103,7 @@ MojoGrimoire.Parse.TyEnv.typedSpanOf 4341107232265878647
 
 MojoGrimoire.Parse.writtenLength 6010075089592506747
 
-MojoGrimoire.Parse.listed 14006080194925017334
+MojoGrimoire.Parse.listed 6873866025772149690
 
-MojoGrimoire.Parse.TyEnv.valueConversion 10020307446820385861
+MojoGrimoire.Parse.TyEnv.valueConversion 16206776590513939690
 ```

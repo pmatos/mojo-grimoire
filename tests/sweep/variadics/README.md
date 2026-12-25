@@ -70,7 +70,8 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
    beside it, and a `List`, a tuple or a function with fixed parameters
    cannot be used so (`sp_*`). A candidate with fixed parameters is not
    considered at all, even when `xs` has as many elements
-   (`sp_unp_overl_mixed`). The kind includes the convention: a `mut *xs` does
+   (`sp_unp_overl_mixed`, `su_a35` to `su_a39`). Errors in the arguments come
+   first (`su_a1` to `su_a4`). The kind includes the convention: a `mut *xs` does
    not go to a read `*ys` (`sp_unp_read_of_*`).
 
 5. **Beside it.** Parameters after `*xs` are keyword-only (`er_after`,
@@ -111,7 +112,8 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
    No program that shows it is recorded.
 
 9. `[*ns: Int]` takes values between the brackets: `len(ns)`, `ns[i]`, a
-   loop when the program runs or is compiled, `print(ns)` (`vp_*`, `pr_params`).
+   loop when the program runs or is compiled, `print(ns)` (`vp_*`, `pr_params`). They have
+   no `in`, `==` or truth value, and do not go into `List(…)` (`bv_*`).
    `g[*ns]` and `g[*Ts]` pass all of them on, and must be all that the parameter
    takes (`sb_*`).
 
@@ -144,7 +146,12 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
 13. **Passing on.** `f(**d^)` gives a whole `StringDict[X]`. No other keyword for `**k`
     may stand beside it, it fills no other parameter, and without `^` it would be an
     implicit copy, which the type does not allow (`kw_fwd*`, `kc_fwd*`, `ua_*`). A `Dict`
-    or a literal cannot be used so (`kc_dict*`, `ua_wrong*`).
+    or a literal cannot be used so (`kc_dict*`, `ua_wrong*`). A subscript takes `**d^` too,
+    `s[**d^]`, but not `*xs`. In `s[**d^] = v` the value goes by its name, so that never
+    fits (`si_*`).
+
+    A constant cannot be the result of a direct call of such a function, `comptime n =
+    f(a=1)`, but a function that is called for a constant may call it (`ck_*`).
 
 ### As a value
 
@@ -171,15 +178,29 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
 16. **Two functions in one place.** The name of a function has a type of its own, with the names and default
     values of its parameters. It converts to a type `def(…) thin`, never the other way. So
     `f if c else g` needs the same names and defaults in both, unless a declaration or an assignment
-    gives the type, or only one may raise. Beside a variable the name converts (`vl_j*`). The
-    elements of a list follow the same rule (`vl_j13`).
+    gives the type, or only one may raise. Beside a variable the name converts (`vl_j*`, `fm_t_*`).
+
+    The elements of a list find their type in the same way, from the left: the type so far and
+    that of the next element give one type (`fl_*`, `fm_l_*`). If only one of the two converts to
+    the other, the other is the type. Of two that convert to each other it is the one that is
+    not the type of a name. Then each element must convert to the last type, and what converted on
+    the way may not: `[f, x, r]` with a variable `x` and a name `r` that raises is an error
+    (`fm_l_f_x_r`). A function taken out of a list by a loop or by
+    `List(l)[i]` has a type of its own that has no call (`vl_b13`, `fl_n1`).
+
+### Parameters without a type
+
+17. Only the first parameter of a method may have no type. Any other is an error of the
+    signature, in its place among those of the other types, and before all errors in bodies,
+    also for a later `self`, `*a`, `var **k` and `a=1` (`nt_*`). In `lambda` see
+    [closures](../closures/README.md).
 
 ## Errors
 
 `*e` or `**e` in a call that cannot take it has the class `badUnpack`: for fixed
 parameters, beside other arguments for `*ys`, and in `print(*xs)`
-(`sp_unp_*`). With several declarations of the name, and for a construction, it
-is `noMatchingInit`.
+(`sp_unp_*`). With several declarations of the name, for a construction and for a
+function of the library, it is `noMatchingInit` (`su_*`).
 
 These rejections are part of the rule but not recorded. The first three are
 errors of the declaration's text, which the model gives as syntax errors
@@ -226,24 +247,21 @@ values and types passed on in brackets, `co_lit_` a conversion beside a copy.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done, and rules 1 to 16 are modelled
+Steps 1 to 3 of #1917 are done, and rules 1 to 17 are modelled
 ([design](../../../docs/decisions/semantics-variadics.md)). [behind.json](behind.json)
 lists the probes on which the model disagrees, by cause:
 
-- of `**k`: a call of it for a constant, which is an error (`kc_ctime`), its private
+- of `**k`: its private
   members (`ko__insert`, `ko_dictkw`), `enumerate(k)` (`ko_enumerate`), a dictionary literal for `Dict[String, X]` with an unknown `X` (`ub_infer*`), and the class of
-  some errors;
-- all the arguments of a pack given on as one value (`pk_a_pass`), the text
+  an error (`ko_idxint`);
+- all the arguments of a pack given on as one value (`pk_a_pass`) and the text
   of a tuple's type among the types of a pack
-  (`pk_b_list`), and `in` or `List(…)` on values in brackets (`vp_v20`, `vp_v23`);
+  (`pk_b_list`);
 - of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a parameter in
-  brackets that is one (`vl_a28`), a pack in a function type (`vl_b40`), the names of two functions that differ in a list
-  (`vl_j13`, `vl_j15`), a loop variable that is called, which is an error (`vl_b13`), the conversions
+  brackets that is one (`vl_a28`), a pack in a function type (`vl_b40`), a loop variable that is called, which is an error (`vl_b13`), the conversions
   of rule 14 where there is `**k` alone (`vl_d14`, `vl_d15`, `vl_d19`, `vl_d24`), the move of rule 15 in a function whose type is a
   parameter, which the model makes (`vl_e19`), and the class of some errors (`vl_random*`);
-- comprehensions on `xs` (`ty_compr`), `consume_elements`
-  (`lt_consume`), and `ref [xs.origin]` (`rt_ref2`);
-- `*e` with an unknown name, in `List[T](*e)`, and where a candidate with fixed
-  parameters fits the number of elements (`sp_unp_*`);
+- comprehensions on `xs` (`ty_compr`) and `consume_elements`
+  (`lt_consume`);
 - a value of the wrong type assigned to a subscript with several indices, and a
   member of one (`in_x_*`, `in_t*`, #1740).

@@ -4,8 +4,8 @@ import MojoGrimoire.Parse.TupleValues
 
 /-!
 The constructors of a list that take their arguments by keyword (#1891):
-`List[T](length=n, fill=v)`, `List[T](capacity=n)`, `List[T](copy=xs)` and
-`List[T](move=xs^)`. A text of the library declares the first two
+`List[T](length=n, fill=v)`, `List[T](capacity=n)`, `List[T](unsafe_uninit_length=n)`,
+`List[T](copy=xs)` and `List[T](move=xs^)`. A text of the library declares the first three
 (`MojoGrimoire.Parse.listSource`), and the others are those of any type
 (`MojoGrimoire.Parse.TyEnv.libraryCopy`).
 -/
@@ -47,7 +47,7 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
   if names.isEmpty && t.isNone then return unfit
   if let ([none], [.list .unknown es]) := (names, values) then
     if let some made := listOfLiteral t es (es.map (inferExpr prog env .unknown)) unfit then return made
-  guard (!given.isEmpty && !given.contains uninitLength)
+  guard !given.isEmpty
   if let ([some x], [e]) := (names, values) then
     if let some made := env.libraryCopy prog (t.map Ty.list) "List" x e then return made
   let call (g : Name) (t : Ty) (ps : List Param) : Expr :=
@@ -65,7 +65,8 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     let some t := t <|> (at_ "fill").bind fun r => materialized r.1 r.2 | some unfit
     some (if copies t then call "listFilled" t [⟨.read, "length", .int⟩, ⟨.read, "fill", t⟩] else unfit)
   | true, ["capacity"], some t => some (call "listReserved" t [⟨.read, "capacity", .int⟩])
-  | true, ["iterable"], some t => some (.listInit t values)
+  | true, [n], some t => if n == uninitLength then some (call "listUnset" t [⟨.read, n, .int⟩]) else
+    some (if n == "iterable" then .listInit t values else unfit)
   | true, ["iterable"], none => some (.call "List" values)
   | _, _, _ => some unfit
 
@@ -134,6 +135,10 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
   let scalar (r : TypedArg) : Bool := (materialized r.1 r.2).any fun u =>
     isTextSpan u || u matches .num _ | .bool | .string
   if !list then other args else
+  let several := match t, names, typed.get with
+    | none, [none], [r] => if unsettled r.1 then some (unsettledElement r).1 else none
+    | _, _, _ => none
+  if let some e := several then e else
   (env.newList prog t names values typed).getD <|
     if t.isNone && !values.isEmpty && names.all (·.isNone) && typed.get.all scalar then
       .call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))

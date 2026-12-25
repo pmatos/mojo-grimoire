@@ -1,0 +1,21 @@
+{
+  "note": "Probes of tests/sweep/iterator-values/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "iterator-values/b_1": 1825,
+    "iterator-values/b_optT": 1825,
+    "iterator-values/g_revrevm": 1825,
+    "iterator-values/g_revrevz": 1825,
+    "iterator-values/gv_k10": 1825,
+    "iterator-values/gv_k7": 1825,
+    "iterator-values/gv_k8": 1825,
+    "iterator-values/gv_k9": 1825,
+    "iterator-values/gv_m7": 1825,
+    "iterator-values/gv_t8": 1825,
+    "iterator-values/gv_w1": 1825,
+    "iterator-values/gv_y2": 1825,
+    "iterator-values/r_cycown2": 1825,
+    "iterator-values/r_ty4": 1825,
+    "iterator-values/x_param": 1825,
+    "iterator-values/x_paramiter": 1825
+  }
+}

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Print.Nested
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
@@ -113,7 +114,13 @@ def partTexts : List SlicePart → List String → List String
   | _ :: ps, a :: args => a :: partTexts ps args
   | _ :: ps, [] => "" :: partTexts ps []
 
-/-- The text of the ordering whose number has the text `k` (#2069). -/
+/-- The text of a slice that stands beside other indices, whose parts have the texts
+`ps`, `None` for one that is not written. -/
+def sliceText (ps : List String) : String :=
+  let shown := ps.map fun p => if p == "None" then "" else p
+  ":".intercalate (if shown.getLast? == some "" then shown.dropLast else shown)
+
+/-- The text of the ordering whose number has the text `k`. -/
 def orderingText (k : String) : String :=
   "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
 
@@ -181,9 +188,8 @@ when a field or a method follows it. -/
 def placeText : Place → String
   | .var x => x
   | .field p f => placeText p ++ "." ++ f
-  -- The written type is the whole subscript on a local collection
-  -- name. A call or another index can follow this place (#232). The space
-  -- after a name such as `Set` keeps it from needing its import (`usesGeneric`).
+  -- The written type is the whole subscript on a local collection name. The
+  -- space after one such as `Set` keeps it from needing its import (`usesGeneric`).
   | .index (.var "List") (.list t@(.list _) [])
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
   | .index p i => placeText p ++ (match p with
@@ -212,17 +218,19 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
   | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
+  | .call "$layout" args | .call "$braces" args => "{" ++ argsText args ++ "}"
   | .call "$span" (.list t [] :: args) => tyText t ++ "(" ++ argsText args ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
-    if f == isCall || f == isNotCall || f == inCall || f == notInCall then
+    if f == noOperator then parenIf (ctx > 0) (exprText 0 a ++ " var " ++ exprText 0 b)
+    else if f == isCall || f == isNotCall || f == inCall || f == notInCall then
       let (l, r) := operandPrecs .eq
       parenIf (ctx > binOpPrec .eq)
         (exprText l a ++ (if f == isCall then " is " else if f == inCall then " in "
           else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == elementsPart then "[" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "]"
-    else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
+    else if f == setCall || f == namedBraces || f == layoutCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
     else if f == counterCall then "Counter(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == dequeCall then "Deque(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == linkedListCall then "LinkedList(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
@@ -231,6 +239,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
     else callText f [exprText 0 a, exprText 0 b]
+  | .call "$slice" [a, b, c] => sliceText [exprText 0 a, exprText 0 b, exprText 0 c]
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   -- A name declared where a value stands, which the checker rejects.
@@ -238,6 +247,8 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$ref" [e] => "(ref " ++ exprText 14 e ++ ")"
   -- The part `*p` of a list pattern in a comprehension.
   | .call "$star" [e] => "*" ++ exprText 14 e
+  -- A name after `*` outside a list, and `var` between two operands, which no type has.
+  | .call "$operator" [e] => "*" ++ exprText 14 e
   | .call "$comp" [e] =>
     let (element, clauses) := compText e
     if compMethod e == "append" then "[" ++ element ++ clauses ++ "]" else "{" ++ element ++ clauses ++ "}"
@@ -249,10 +260,11 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ ((exprRaising? raises).elim "" raisingText) ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
-  | .call "$layout" args => "{" ++ argsText args ++ "}"
+  | .call "$late" [e] => "var " ++ exprText 0 e
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
     if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"
+    else if let some t := makerText? f then t ++ argsText args ++ ")"
     else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if f == unpackCall then "*" ++ argsText args
     else if let some x := keywordName? f then (if x == keywordsMark then x else x ++ "=") ++ argsText args
@@ -315,7 +327,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == Check.fromAddress then s!"{tyText t}.{Check.danglingName}()"
     else if (match t with | .struct s => heldStruct s == f || s == "Self" | _ => false) then
       -- The type of the struct itself, which its own members name `Self`. Brackets that
-      -- leave all open tell the type from a call of the struct (#1822).
+      -- leave all open tell the type from a call of the struct.
       tyText t ++ (if !Check.holdsPointer t || (tyText t).endsWith "]" then "" else "[...]") ++ "(" ++ argsText args ++ ")"
     else tyText t ++ "(" ++ exprText 0 (.call f args) ++ ")"
   | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
@@ -345,7 +357,11 @@ def compText : Expr → String × String
   | .call "$when" [c, e] =>
     let (element, clauses) := compText e
     (element, " if " ++ exprText 1 c ++ clauses)
-  | .call f [x, source, e] =>
+  | .call f [x, source, e] => Id.run do
+    -- A target that finds no place stands where the element would (`storedNowhere`).
+    if let .call "$each" [.list t [target]] := e then
+      if .list t [target] == storedNowhere target then
+        return ("0", " for " ++ exprText 0 target ++ " in " ++ exprText 1 source)
     let (element, clauses) := compText e
     let binding := ((loopBinding? f).map (·.keyword)).getD ""
     (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)

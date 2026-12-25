@@ -3,9 +3,10 @@ import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.FunctionDefaults
 import MojoGrimoire.Parse.Representation
 import MojoGrimoire.Parse.Hashing
-import MojoGrimoire.Parse.IteratorCalls
+import MojoGrimoire.Parse.IteratorValues
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.OptionalValues
+import MojoGrimoire.Parse.VariantValues
 import MojoGrimoire.Core.TypeValue
 
 /-!
@@ -261,9 +262,9 @@ def unmet (f : Name) (rs : List TypedArg) : Bool :=
 `libraryNames`) on the inferred arguments `args`: that of the declaration that takes them. One that
 none takes is a call of a function that no overload fits, or of the one
 declaration (`MojoGrimoire.Check.unfitSig`). An argument without a type has an
-error of its own. -/
-def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Thunk (List TypedArg)) :
-    Option (Expr × Option Ty) := do
+error of its own. An iterator that a loop is `walking` is no value. -/
+def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Thunk (List TypedArg))
+    (walking : Bool := false) : Option (Expr × Option Ty) := do
   let (given, f) := givenNames callee
   guard (f == Core.assertCall || libraryNames prog f)
   let some rs := settled f given args.get
@@ -274,7 +275,9 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   let fitting := do
     let r ← rs.head?
     env.fittingCall prog f (← materialized r.1 r.2) rs
-  if let some r := env.systemCall prog f rs <|> fitting <|> env.iteratorCall prog f (if f == "reversed" then rs else rs.map (walkedEntries prog)) (argumentFor prog env .int) then return r
+  if let some r := env.systemCall prog f rs <|> fitting then return r
+  if let some r := env.iteratorCall prog f (if f == "reversed" then rs else rs.map (walkedEntries prog)) (argumentFor prog env .int) then
+    return if walking then r else env.iteratorValue prog r
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)
@@ -282,7 +285,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
     guard (iterationFunctions.contains f)
     return (.call f (rs.map (borrowedTransfer ·.1)), none)
   -- An iterator among the arguments is no value, but what it walks is.
-  let values := if (iteratorFunctions ++ iterationFunctions).contains f then rs.flatMap (iteratorLeaves 64 ·.1) else rs.map (·.1)
+  let values := if ("reversed" :: iteratorFunctions ++ iterationFunctions).contains f then rs.flatMap (iteratorLeaves 64 ·.1) else rs.map (·.1)
   pure (.call (noMatchName f) (values.map borrowedTransfer), none)
 
 /-- The functions of the prelude whose one type a call may write in
@@ -298,10 +301,10 @@ def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Ex
   guard (libraryFunctions.contains f && builtinName prog f || allocationFunctions.contains f && prog.imported.contains f)
   let unfit := pure (.call (if (unfitSig f).isSome then f else noMatchName f) (infer []), none)
   if !typedFunctions.contains f then unfit else
-  let a := match a with
-    | .call v [] => ((typeValue? v).map (Expr.place <| .var ·)).getD a
-    | _ => a
-  let .ok t := typeArgTy prog (typeArgText a) | unfit
+  let some t := (match a with
+    | .call v [] => (typeValue? v).bind (typeArgTy prog · |>.toOption)
+    | .place (.index ..) | .call "$type" _ => typeOperand? prog a
+    | a => (typeArgTy prog (typeArgText a)).toOption) | unfit
   let t := if f == "alloc" then layoutTy t else if f == "dealloc" then allocationTy t else t
   let conv : Conv := if f == "swap" then .mutable else if f == "dealloc" then .owned else .read
   let args := infer (List.replicate (infer []).length ⟨conv, "x", t⟩)

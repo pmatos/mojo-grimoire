@@ -1,0 +1,9 @@
+{"template": "whole.template", "cases": [
+{"name": "lt_l1", "statements": ["def main():\n    comptime f: def(Int) -> Int = lambda x: x + 1\n    print(f(1))"], "outcome": "rejected", "class": "invalidType", "diagnostic": "lambda is not fully typed, add missing type annotations on arguments and parameters"},
+{"name": "lt_l2", "statements": ["def main():\n    var f: def(Int) -> Int = lambda x: x + 1\n    print(f(1))"], "outcome": "rejected", "class": "invalidType", "diagnostic": "lambda is not fully typed, add missing type annotations on arguments and parameters"},
+{"name": "lt_l3", "statements": ["def main():\n    comptime f = lambda x: x + 1\n    print(f(1))"], "outcome": "rejected", "class": "invalidType", "diagnostic": "lambda is not fully typed, add missing type annotations on arguments and parameters"},
+{"name": "lt_l4", "statements": ["def main():\n    var f = lambda x: x + 1\n    print(f(1))"], "outcome": "rejected", "class": "invalidType", "diagnostic": "lambda is not fully typed, add missing type annotations on arguments and parameters"},
+{"name": "lt_l5", "statements": ["def g(f: def(Int) thin -> Int): print(f(1))\n\n\ndef main():\n    g(lambda x: x + 1)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "lt_l6", "statements": ["def main():\n    comptime f: def(Int) -> Int = lambda (x: Int) -> Int: x + 1\n    print(f(1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'def `lambda_0(x: Int) thin -> Int' value to 'def(Int) -> Int'"},
+{"name": "lt_l7", "statements": ["def main():\n    comptime f: def(Int) thin -> Int = lambda x: x + 1\n    print(f(1))"], "outcome": "finished", "stdout": ["2"]}
+]}

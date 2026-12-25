@@ -141,9 +141,10 @@ def ownInits (sd : StructDecl) : List FunDecl :=
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets
 them all. A static requirement is met by a static method only, and any
-other by a method that is not static. The traits come in the order `conformedTraits` gives, and their
+other by a method that is not static. A type of the library meets its own. The traits come in the order `conformedTraits` gives, and their
 requirements in the order of their declarations. -/
 def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
+  if isAppliedName sd.name then none else
   let prelude := (boundNames prog (prog.structs.length + 1) sd.conformances).find? fun k =>
     !prog.structs.any (·.name == k) && (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
       fitsRequirement prog k sd.name req fd && !sd.statics.contains fd.name

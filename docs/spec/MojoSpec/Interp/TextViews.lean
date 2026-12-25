@@ -21,9 +21,8 @@ list. A limit of -1 is none, and a lower one stops the program.
 :::
 
 :::readable MojoGrimoire.Interp.firstPart MojoGrimoire.Interp.iterValue
-*Rule: iterators.* An iterator holds the text that is left. Taking a part gives its first
-part, or its last one for an iterator that goes backwards, and leaves the rest. When nothing is
-left, `next(it)` raises `StopIteration` and `it.next()` gives an empty `Optional`.
+*Rule: iterators.* An iterator asks the text that is left for its first part, or its last one when it
+goes backwards, and for the number of its parts.
 :::
 
 :::readable MojoGrimoire.Interp.viewResult
@@ -54,9 +53,9 @@ MojoGrimoire.Interp.cutText 2918098621908151387
 
 MojoGrimoire.Interp.pieceValues 4927190192902750006
 
-MojoGrimoire.Interp.firstPart 5539502307739507562
+MojoGrimoire.Interp.firstPart 6647792406419360531
 
-MojoGrimoire.Interp.iterValue 12698016873130467911
+MojoGrimoire.Interp.iterValue 1900380108608189600
 
 MojoGrimoire.Interp.characterValue 9673311652368065854
 ```

@@ -50,7 +50,8 @@ each `for` with what it may bind, each condition, and then the element, or
 the key and the value. In the rest of the statement it is a value of its type, and so is a
 list that a loop makes of an iterable. A loop over a struct of the program
 is outside the subset where `TyEnv.ownWalkable` says so, and `enumerate`, `zip`,
-`map` and `filter` of such a struct are too when it conforms to `Iterable`.
+`map` and `filter` of such a struct are too when it conforms to `Iterable`, unless its iterator is one
+that an iterator function can hold (`programIterable?`).
 :::
 
 :::readable MojoGrimoire.Parse.outsideGathered MojoGrimoire.Parse.TypedScope.gathered MojoGrimoire.Parse.TypedScope.elementsOutside
@@ -82,7 +83,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 2147456188685845825
+MojoGrimoire.Parse.Stmt.typedOutside 777292523482087506
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 15026205346436750836
 
@@ -94,7 +95,7 @@ MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
 MojoGrimoire.Parse.typedOutsideSubset 14692783968284590603
 
-MojoGrimoire.Parse.Declared.typedOutside 15044167099282513680
+MojoGrimoire.Parse.Declared.typedOutside 12464345821847158781
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
@@ -102,9 +103,9 @@ MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
 
 MojoGrimoire.Parse.inferExpr 1358909916134408924
 
-MojoGrimoire.Parse.TypedScope.loopOutside 4007370212155813225
+MojoGrimoire.Parse.TypedScope.loopOutside 18147456272648276574
 
-MojoGrimoire.Parse.TypedScope.iterableOutside 3310556652519620808
+MojoGrimoire.Parse.TypedScope.iterableOutside 10107839456664355071
 
 MojoGrimoire.Parse.TypedScope.clausesOutside 14986739107377276361
 

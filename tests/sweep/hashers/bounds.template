@@ -1,0 +1,13 @@
+def use[
+    X: Copyable & Hashable & Equatable
+](k: X, mut d: Dict[X, Int], d2: Dict[X, Int]) raises:
+#each
+    $body
+#end
+
+
+def main() raises:
+    var d = {1: 2, 3: 4}
+    var e = {5: 6}
+    use(1, d, e)
+    print(d)

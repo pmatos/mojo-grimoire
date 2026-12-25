@@ -123,6 +123,35 @@ A sample of each is recorded here, the generic ones as `gen_*`, those for initia
 `in_*` and `co_*`. `kinds_*` are pairs of kinds of
 parameters for `Int` arguments, and `ov_*` the hand-written ones.
 
+## Conversions by an initializer with brackets
+
+`@implicit def __init__[A: Writable](out self, x: A)` converts a value of any type
+that has the traits (`in_i_*`, and `ic_*` in `open_conversions_*`):
+
+1. An `@implicit` initializer without brackets that takes exactly the type of the value comes
+   first, whatever the order in the file. An `Int8` goes to the one with brackets, not to an
+   initializer that takes a `Float64` (`ic_ir1`, `ic_ir8`).
+2. Otherwise the value converts by the one initializer with brackets that the call `S(x)` could
+   run: default values in brackets and the `where` clause count (`ic_ip14`, `ic_iw3`), and
+   `Tuple[A, C]` or `Optional[A]` takes a value of that form alone (`ic_ip8`). When two take
+   it, nothing converts it: `typeMismatch` even where a call would prefer one (`ic_ir3`).
+3. It costs what any other conversion costs, so beside a parameter of the type `Float64` the
+   literal `1` is ambiguous (`ic_ka2`), and beside `Int` it is an `Int` (`ic_ka0`).
+4. `None` does not convert when the bounds name `Writable` (`ic_kn2`), although `print` writes
+   it. In any call the value `None` lacks `Writable`, `Defaultable`, `Equatable` and `Hashable`
+   (`ic_n1`, `ic_n7`, `ic_m3`, `ic_m4`, `ic_m6`), so `f(None)` runs for `[A: Copyable]` alone
+   (`ic_km0`). `NoneType` in brackets has the first two: `f[NoneType](None)` runs (`ic_n2`, `ic_m12`).
+5. A list literal never converts. When one initializer would take it, as a list, an array or, with one
+   element, a number, the error is `noMatchingInit`, and `typeMismatch` otherwise
+   (`ic_ik4`, `ic_ir5`, `ic_jp10`). That holds without brackets too. `{1}` is `S(1)` (`ic_ik10`).
+
+## The initializer that `Defaultable` gives
+
+In a struct with the trait, `S()` runs the initializer that the trait gives beside ones with
+brackets, whatever default values these have (`in_d4`, `in_d5`, `in_trait_def`, `ic_f9`). Beside
+one without brackets whose parameters all have default values it is `ambiguousCall` (`ic_f1`,
+`ic_f2`, `ic_f8`).
+
 ## The empty `*xs` may be a compiler bug
 
 The language reference says the opposite of the second sentence of part 1: "A
@@ -141,17 +170,15 @@ Steps 1 to 3 of #1917 are done, and the model follows the rule for functions,
 methods and initializers. [behind.json](behind.json) lists the probes on which it disagrees. They
 need something that it does not have yet:
 
-- conversions by an `@implicit` initializer with parameters in brackets (`in_i_*`): which
-  argument one converts is known only after the pass that copies it;
-- the initializer that `Defaultable` gives (`in_d4`, `in_d5`, `in_trait_def`), and a trait that
-  asks for an initializer (`in_trait*`);
-- `Bool(3)`, which the compiler counts as a constant (`co_w3`);
+- a conversion of a function or a closure by an `@implicit` initializer whose parameter in
+  brackets has a function type as its bound, which the model says that it does not cover (no
+  probe);
+- `X()` for a type parameter `X`, which always runs the initializer that `Defaultable` gives, also
+  beside one of the struct with default values (`ex_defaultable` of [defaults](../defaults/README.md));
 - several methods of one name that an operator or a `with` calls, one of them generic
   (`x_gen_*` of [with](../with/README.md)); the model says that it does not cover
   them;
 - two methods of a generic struct that have equal types for one type argument
   (`gen_mb_3`, `gen_mb_4`, `gen_iq_*`): each struct `Qq[Int]` would need the choice
   that was made for all types;
-- `Some[Trait]` (`kinds_12`, `kinds_44`),
-  and brackets on a name that has no parameters in brackets
-  (`gen_ex_plain`, `gen_tv_plain`, `gen_me_06_1`), which is another error.
+- `Some[Trait]` (`kinds_12`, `kinds_44`).

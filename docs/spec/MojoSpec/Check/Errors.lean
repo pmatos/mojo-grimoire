@@ -96,7 +96,7 @@ of these classes, each with the names or types it concerns:
   (`consumingManager`), an `__init__` that declares a result
   (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
-  an origin that names something other than a parameter passed as a
+  an origin that names a parameter not passed as a
   location (`invalidOrigin`);
 * ownership: a use of a part that is not initialized, such as a loop
   body that moves a value from before the loop, or a function's `out`

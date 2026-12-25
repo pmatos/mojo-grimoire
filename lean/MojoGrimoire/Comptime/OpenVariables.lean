@@ -75,7 +75,16 @@ def completedTy (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
   let (p, qs) := openTy source owner 100 true "_0" t
   if qs.isEmpty then return ← r.ty static t
   if holdsOpen source owner t then reject sc (.typeMismatch (.struct "AnyType") t)
-  if e == .list .unknown [] && isSequence p then reject sc (.noMatchingInit t)
+  let written : Bool := match e with
+    | .list .unknown _ => true
+    | .call f _ => f == setCall || f == dictCall
+    | _ => false
+  if (e == .list .unknown [] && isSequence p) || e == bracesCall [] [] then reject sc (.noMatchingInit t)
+  if let .call "$comp" [c] := e then
+    -- The elements come too late to give the parameters.
+    let made := [("append", "List"), ("add", "Set"), ("__setitem__", "Dict")].lookup (compMethod c)
+    let _ ← typeOf sc e
+    reject sc (if made == genericIn? p then .typeMismatch t .unknown else .missingMethod t (compMethod c))
   let some u ← typeOf sc e | return .unknown
   let u := match p, u with
     | .list _, .array u _ => if e matches .list .. then .list u else .array u 0
@@ -86,9 +95,8 @@ def completedTy (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
   if found.misfit || names.any fun x => (found.got.lookup x).isNone then
     -- An error of the brackets comes first.
     if let .struct s := t then let _ ← r.known static (.var s)
-    -- A literal of a list is no vector of an unknown length.
-    let literal := e matches .list .. && !(splitText (Print.tyText p)).2.isEmpty && (Print.tyText p).startsWith "SIMD["
-    reject sc (if literal then .noMatchingInit t else .typeMismatch t u)
+    -- A literal of elements is given to an initializer, and any other value converted.
+    reject sc (if written then .noMatchingInit t else .typeMismatch t u)
   let v ← r.ty { static with names := found.got ++ sc.names } p
   pure (if ← fitsLoosely r static p v u then u else v)
 

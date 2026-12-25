@@ -43,7 +43,8 @@ type in the same way, and `None` fits each such type.
 :::readable MojoGrimoire.Check.openedTy
 *Rule: the type of an element.* The element `t[0]` of the tuple above has the type
 `Pointer[Int, origin_of(a)]`, and so has the variable `p` after `var p, n = t`. What `o.value()`,
-`o.take()` and `o.or_else(q)` give for an optional value $`o` names its origins as well.
+`o.take()` and `o.or_else(q)` give for an optional value $`o` names its origins as well. A part that only reads what it shows, such as a view that
+an iterator over a text gives, does so in every tuple and optional value.
 :::
 
 :::readable MojoGrimoire.Check.tupleTypes? MojoGrimoire.Check.heldTy?
@@ -78,7 +79,7 @@ MojoGrimoire.Check.tupleOf 1285194120429891921
 
 MojoGrimoire.Check.optionalOf 14875989876811454261
 
-MojoGrimoire.Check.openedTy 12342330464025684655
+MojoGrimoire.Check.openedTy 15031268806061185431
 
 MojoGrimoire.Check.tupleTypes? 4732159732248835067
 

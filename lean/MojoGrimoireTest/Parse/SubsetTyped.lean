@@ -139,7 +139,7 @@ private def flagOf (m : String) (body : List String) : Option Outcome :=
 -- The first in the file wins, over a reversed range on a later line too.
 #guard outside (withList ["print(xs._storage)", "var s = reversed(range(1))"]) 3
   (outsideListMember "_storage")
-#guard outside (withList ["var s = reversed(range(1))", "print(xs._storage)"]) 3 outsideIterator
+#guard outside (withList ["var s = String(1).resize(2)", "print(xs._storage)"]) 3 (outsideStringMember "resize")
 -- In a function never called, and inside a struct's method.
 #guard outside ["def f(xs: List[Int]) -> Int:", "    return xs.unsafe_take_allocation(1)",
   "def main():", "    pass"] 2 (outsideListMember "unsafe_take_allocation")

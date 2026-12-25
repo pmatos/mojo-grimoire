@@ -3,10 +3,6 @@
   "behind": {
     "library-traits/bd_none": 1333,
     "library-traits/br_default_values": 1333,
-    "library-traits/br_indexer": 1333,
-    "library-traits/bs_round_struct": 1333,
-    "library-traits/bv_none": 1333,
-    "library-traits/by_dict_key": 1770,
     "library-traits/by_register_static": 1333,
     "library-traits/di_defaults_generic": 1333
   }
