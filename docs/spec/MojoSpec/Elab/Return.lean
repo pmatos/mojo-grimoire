@@ -52,7 +52,8 @@ that its parameters do not take by value are read where they are, in order.
 :::readable MojoGrimoire.Elab.copiedVar
 *Definition: a variable that `return` copies.* A variable whose type is copied
 by copying its bits and is not register-passable (`bitCopied`) is copied by
-`return x`, and then dies. A variable of any other type moves out at its last
+`return x`, and then dies. So is a variable of the type of a type parameter (`ofTypeParameter`).
+A variable of any other type moves out at its last
 use instead. In both cases the type must be implicitly copyable: `return x^`
 moves any variable.
 :::
@@ -60,8 +61,8 @@ moves any variable.
 :::readable MojoGrimoire.Elab.movable
 *Definition: a value that can move.* A variable, or a field of one, can move at
 its last use unless the variable is hidden, its copy is a bit copy of a struct
-that is not register-passable, or its type needs no destruction, where a copy
-and a move cannot be told apart.
+that is not register-passable, its type is that of a type parameter, or its type needs no
+destruction, where a copy and a move cannot be told apart.
 :::
 
 :::readable MojoGrimoire.Elab.elabReturn
@@ -117,7 +118,7 @@ MojoGrimoire.Elab.refOperands 4963611756762969320
 
 MojoGrimoire.Elab.elabReturn 11632533025642592955
 
-MojoGrimoire.Elab.copiedVar 13900068677846393746
+MojoGrimoire.Elab.copiedVar 9913545233079524157
 
 MojoGrimoire.Elab.copiesFrom 5953963861725506498
 
@@ -127,5 +128,5 @@ MojoGrimoire.Elab.copyUnread 17200625963209784350
 
 MojoGrimoire.Elab.dyingLast 1645208324149406385
 
-MojoGrimoire.Elab.movable 7811320009035707670
+MojoGrimoire.Elab.movable 6598592248575713027
 ```

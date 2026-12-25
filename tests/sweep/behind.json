@@ -57,7 +57,6 @@
     "operand-order/r_set_mi_getter": 1582,
     "syntax/in_list_literal": 1600,
     "transfers/cr_raises": 1594,
-    "transfers/cu_generic": 1594,
     "transfers/dn_ic_take_self": 1594,
     "transfers/dn_mo_take_self": 1594,
     "transfers/fl_ref_u": 1594,

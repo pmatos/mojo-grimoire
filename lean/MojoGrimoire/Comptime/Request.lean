@@ -60,6 +60,7 @@ def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name
   if let some x := st.instances.lookup key then return x
   let x ← instanceIdent fd.name params
   modify fun st => { st with instances := (key, x) :: st.instances }
+  recordTypes x params
   let env ← envOf fd.name
   let earlier := (st.source.funs.take i).countP (·.name == fd.name)
   let written := (signature? st.source (signatureKey none fd.name earlier)).getD {}
@@ -162,6 +163,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   if ((← get).structs.countP (·.2.1 == s)) ≥ mostInstances then outside "a struct with ever larger arguments"
   let x ← instanceIdent s params
+  recordTypes x params
   let i := (← get).out.structs.length
   let source := (← get).source
   unless params.isEmpty do
@@ -240,6 +242,7 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   if let some m := (← get).instances.lookup key then return m
   let m ← instanceIdent fd.name params
   modify fun st => { st with instances := (key, m) :: st.instances }
+  recordTypes (x ++ "." ++ m) params
   let env ← envOf s
   let earlier := (sd.methods.take k).countP (·.name == fd.name)
   let written := (signature? (← get).source (signatureKey (some s) fd.name earlier)).getD {}

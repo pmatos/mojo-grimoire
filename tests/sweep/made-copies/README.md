@@ -25,7 +25,8 @@ names that they and other functions take are in
    the last use of `x` moves it and an earlier one copies it (`cm_decl`,
    `cm_two`, `cm_field*`), in a loop, a branch and a `return` too (`cn_loop*`,
    `cp_branch`, `cn_ret*`). `x` needs a copy, which need not be implicit
-   (`rg_nocopy*`).
+   (`rg_nocopy*`). In a generic function, a value of its type parameter is
+   copied at its last use too ([type-parameter-copies](../type-parameter-copies/README.md)).
 3. **A copy does not move.** When `T(copy=x)` copies, the copy that the copy
    initializer makes is the value, with no move after it (`im_asg_c`,
    `q_live_li`).
@@ -63,14 +64,12 @@ passed in registers, and `types`, `whole` and `no_destructor` other types.
 
 ## Left
 
-The model agrees with 271 of the 292 probes. `behind.json` lists the others:
+The model agrees with 277 of the 292 probes. `behind.json` lists the others:
 
 - A type that has a copy or a move initializer and no destructor: the last
   use of its variables is not known, so they are copied where the compiler
   moves them, by `T(copy=x)` and by name (`keep_*`, `t1_l*`,
   `cp_struct_trivial_move`).
-- In a generic function, a value whose type is a type parameter is copied even at
-  its last use (`g1` to `gB`).
 - A `ref` bound to a part of a call's result, whose argument is not moved
   (`im_ref`), and a copy of a copy that nothing reads (`q_live_unread`).
 - `and` of a struct and a `Bool` (`q_and`, #2047).

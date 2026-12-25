@@ -71,18 +71,19 @@ def outlivesCopy (p : Place) : Expr → Bool
 /-- The statement `s`, before the statements `rest` of its block, when it
 copies a value into a variable that dies at once: the copy is not made
 (`unmadeOf`), or when a call builds the value there (`unreadOf`). A bit copy of
-what a returned reference points to is made once the call is done. `y = y`
+what a returned reference points to is made once the call is done, and a copy of a
+value of a type parameter is made too (`ofTypeParameter`). `y = y`
 copies nothing (`assignsSelf`). -/
 def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
   match s with
   | .decl y t (some e) =>
-    if copiesFrom prog env e && !isTempName y && !bitCopied prog t then
+    if copiesFrom prog env e && !isTempName y && !bitCopied prog t && !ofTypeParameter env t then
       (withoutDrop (.var y) rest).map (.decl y t (some (unmadeOf (.var y) e)) :: ·)
     else if buildsResult prog e && !copiesFrom prog env e && !isTempName y then
       (withoutDrop (.var y) rest).map (.decl y t (some (unreadOf (.var y) e)) :: ·)
     else none
   | .assign p e =>
-    if p.isPath && copiesFrom prog env e && !(placeTyOf prog env p).any (bitCopied prog) &&
+    if p.isPath && copiesFrom prog env e && !(placeTyOf prog env p).any (fun t => bitCopied prog t || ofTypeParameter env t) &&
         !copiesItself prog env (rootOf p) e && !assignsSelf p e && !outlivesCopy p e then
       (withoutDrop p rest).map (.assign p (unmadeOf p e) :: ·)
     else if p.isPath && e.copied?.isSome && !assignsSelf p e then

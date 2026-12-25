@@ -47,7 +47,7 @@ copies into owning destinations made moves (`elabMoved`). The initializers that 
 ```pins
 MojoGrimoire.Elab.elabDeinit 3875760379403150140
 
-MojoGrimoire.Elab.elabMoved 11294597368307572717
+MojoGrimoire.Elab.elabMoved 5722240562557743203
 
 MojoGrimoire.Elab.elabStruct 14891902626820930096
 
