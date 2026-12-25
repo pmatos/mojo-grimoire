@@ -98,8 +98,8 @@ private def lists : List String :=
 #guard rejection (numbers ++ ["for p in enumerate(xs): p[1] += 1"]) matches some (.immutablePlace ..)
 #guard printed (numbers ++ ["for var i, x in enumerate(xs):", "    x += i", "    print(x)"]) == some ["5", "7", "9"]
 
--- An iterator of others as a value is outside the subset.
-#guard runMain (numbers ++ ["var it = enumerate(xs)"]) |>.isNone
+-- An iterator of others is a value too (#1825).
+#guard printed (numbers ++ ["var it = enumerate(xs)", "for i, x in it: print(i, x)"]) == some ["0 5", "1 6", "2 7"]
 
 -- Two arguments of one `zip` may both read a list, and neither may change it.
 #guard rejection (numbers ++ ["for a, b in zip(xs, xs[1:]): print(a, b)"]) matches some (.argumentExclusivity _)

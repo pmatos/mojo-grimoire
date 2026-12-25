@@ -21,13 +21,14 @@ variables that the body uses and the list does not name.
 
 :::readable MojoGrimoire.Core.NestedHead MojoGrimoire.Core.NestedHead.places
 *Definition: heads.* The head of a `def` in a block has all the parts of a
-free function's head, and may have a capture list before its result. Without
+free function's head, the type of its errors included, and may have a capture list
+before its result. Without
 one, or with the empty one `{}`, it declares a function that captures nothing.
 With any other one it makes a value. A `lambda` has the same parts but for the
 name, the parameters in brackets and the claim, and may leave out the types.
 :::
 
-:::readable MojoGrimoire.Core.nestedCall MojoGrimoire.Core.lambdaCall MojoGrimoire.Core.lambdaSet MojoGrimoire.Core.convOrder MojoGrimoire.Core.kindOrder MojoGrimoire.Core.paramExpr MojoGrimoire.Core.bracketExpr MojoGrimoire.Core.NestedHead.toExprs MojoGrimoire.Core.nestedStmt MojoGrimoire.Core.lambdaExpr
+:::readable MojoGrimoire.Core.nestedCall MojoGrimoire.Core.lambdaCall MojoGrimoire.Core.lambdaSet MojoGrimoire.Core.convOrder MojoGrimoire.Core.kindOrder MojoGrimoire.Core.paramExpr MojoGrimoire.Core.bracketExpr MojoGrimoire.Core.raisingExpr MojoGrimoire.Core.NestedHead.toExprs MojoGrimoire.Core.nestedStmt MojoGrimoire.Core.lambdaExpr
 *Definition: marks.* The abstract syntax writes a `def` in a block as an
 `if` whose condition is the head under the mark `$def`, and a `lambda` as a
 call of the mark `$lambda` with its body and its head. No program can write
@@ -35,7 +36,7 @@ these marks. The body of a `lambda` may be an assignment, `x = e`, which is
 the call `$set(x, e)`.
 :::
 
-:::readable MojoGrimoire.Core.Expr.text? MojoGrimoire.Core.exprParam? MojoGrimoire.Core.exprBracket? MojoGrimoire.Core.exprCapture? MojoGrimoire.Core.NestedHead.ofExprs? MojoGrimoire.Core.Stmt.nested? MojoGrimoire.Core.Expr.lambda?
+:::readable MojoGrimoire.Core.Expr.text? MojoGrimoire.Core.exprParam? MojoGrimoire.Core.exprBracket? MojoGrimoire.Core.exprCapture? MojoGrimoire.Core.exprRaising? MojoGrimoire.Core.NestedHead.ofExprs? MojoGrimoire.Core.Stmt.nested? MojoGrimoire.Core.Expr.lambda?
 *Definition: reading the marks.* The head and the body can be read back from
 what the marks hold.
 :::
@@ -48,7 +49,7 @@ block has a head as well, which its value holds.
 ```pins
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 15297597562630113179
+MojoGrimoire.Core.NestedHead 15796676734588682485
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 
@@ -64,7 +65,7 @@ MojoGrimoire.Core.paramExpr 2961664703795839074
 
 MojoGrimoire.Core.bracketExpr 5271417022638628358
 
-MojoGrimoire.Core.NestedHead.toExprs 6184067184080867602
+MojoGrimoire.Core.NestedHead.toExprs 5894295231412258720
 
 MojoGrimoire.Core.nestedStmt 5625307629905021984
 
@@ -78,7 +79,7 @@ MojoGrimoire.Core.exprBracket? 13618656666838191655
 
 MojoGrimoire.Core.exprCapture? 13271738698684859939
 
-MojoGrimoire.Core.NestedHead.ofExprs? 1662460354962270228
+MojoGrimoire.Core.NestedHead.ofExprs? 3535163567995584911
 
 MojoGrimoire.Core.Stmt.nested? 3955561249131529491
 
@@ -89,4 +90,8 @@ MojoGrimoire.Core.NestedHead.places 9753618464128699422
 MojoGrimoire.Core.familyCall 14000425633756229554
 
 MojoGrimoire.Core.localFamily? 595779406786681874
+
+MojoGrimoire.Core.raisingExpr 10558385644611123407
+
+MojoGrimoire.Core.exprRaising? 11302868201827837544
 ```

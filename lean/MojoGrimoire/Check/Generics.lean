@@ -265,7 +265,10 @@ def Ty.substStructs (σ : List (Name × Ty)) : Ty → Ty
 /-- The parameters `ps` of a function type with the structs `σ` replaced. -/
 def FnParams.substStructs (σ : List (Name × Ty)) : FnParams → FnParams
   | .nil => .nil
-  | .cons x c t ps => .cons x c (Ty.substStructs σ t) (FnParams.substStructs σ ps)
+  | .cons x c t ps =>
+    let u := Ty.substStructs σ t
+    if x == some raisesName && u == errorType && t != u then FnParams.substStructs σ ps
+    else .cons x c u (FnParams.substStructs σ ps)
 end
 
 /-- The archetypes of the type parameters of the generic function `g`,
@@ -312,7 +315,9 @@ def bindTypes (prog : Program) (arch : List Name) :
       | .array u _ => bindTypes prog arch fuel binds p u
       | _ => binds
     | .fn ps r _, _, _ => match u with
-      | .fn us v _ => ((ps.types ++ [r]).zip (us.types ++ [v])).foldl
+      | .fn us v _ =>
+        let raised := ps.raised.toList.map (·, (Raising.ofFnTy u).errors)
+        ((ps.unraised.types ++ [r]).zip (us.unraised.types ++ [v]) ++ raised).foldl
           (fun acc (p, u) => bindTypes prog arch fuel acc p u) binds
       | _ => binds
     | _, some ps, some us =>
