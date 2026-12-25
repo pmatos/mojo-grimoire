@@ -110,3 +110,12 @@ Four are new: `invalidPattern`, `invalidCase`, `caseWithoutType` and
 - A struct pattern left of an assignment or in a `for`.
 - A literal compared by a program's own `__eq__` with a parameter of a
   literal's type (#1814).
+
+## A wrong target becomes the statements that fail
+
+A target may be any expression, and whether one finds a place needs its type.
+So the parser keeps the expression, with a mark where a `var` or `ref` makes a call
+in it wait for the value, and inference puts in the place of an assignment that
+finds none the statements that read the value and the target in the order of the
+errors, then a declaration that fails (`MojoGrimoire.Parse.WrongTargets`). The
+checker needs no rule for it.

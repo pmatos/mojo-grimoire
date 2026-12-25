@@ -100,14 +100,13 @@ def exprs (fuel : Nat) : P Expr := do
   return e
 
 /-- Reads what a statement binds, as `namePattern` does, where a part may be a
-place that exists already, one that a call finds if `calls` says so, which `placed` reads as
-such. -/
-def targetPattern (stop : Tok → Bool) (n : Nat) (calls : Bool := false)
-    (placed : Expr → P Expr := fun e => .place <$> targetPlace calls e) : P Expr :=
-  namePattern (do placed (← chain n).toExpr) (do
-    match ← expr n with
-    | .place p => placed (.place p)
-    | e => return .place (← callPlace e)) stop n
+place that exists already, which `placed` reads as such: one after `var` or
+`ref`, or in a `for`, if `loop` says so. -/
+def targetPattern (stop : Tok → Bool) (n : Nat) (loop : Bool := false)
+    (placed : Expr → P Expr := fun e => .place <$> targetPlace (!loop) e) : P Expr :=
+  let part : P Expr := do placed (← expr n)
+  -- The `in` of a `for` is no operator of its target.
+  namePattern (do placed (← chain n).toExpr) (if loop then do placed (← chain n).toExpr else part) part stop n
 
 /-- Whether a list pattern in the targets of an assignment, the tokens before
 its `=`, has a part `*p`. The token before is `last`, and `opens` says of each
@@ -150,7 +149,7 @@ def namedParts : Nat → List Expr → P (List Expr)
     | .call "$var" [p] => do pure (.call varPart (← namedParts n [p]))
     | .call "$ref" [p] => do pure (.call refPart (← namedParts n [p]))
     | .place p => pure (.place p)
-    | e => do pure (.place (← callPlace e))
+    | e => do pure (.place (← callPlace (unnamedBraces e)))
 
 /-- Records the lines of the statements `ss`, which one statement of the
 text stands for: its first is recorded already. -/

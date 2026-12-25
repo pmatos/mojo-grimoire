@@ -241,7 +241,8 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ (if raises then " raises" else "") ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
-  | .call "$layout" args => "{" ++ argsText args ++ "}"
+  | .call "$layout" args | .call "$braces" args => "{" ++ argsText args ++ "}"
+  | .call "$late" [e] => "var " ++ exprText 0 e
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
     if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"

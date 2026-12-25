@@ -53,6 +53,17 @@ part that follows it. `var a, b: Tuple[A, B] = e` gives the tuple its type.
 holds the value of $`e`, which the pattern takes apart and $`a` takes whole.
 :::
 
+:::readable MojoGrimoire.Parse.lateTarget MojoGrimoire.Parse.lateValue MojoGrimoire.Parse.latePlace
+*Definition: a place that is found late.* In `var f(x) = e` the call finds a place
+that exists, and the `var` declares nothing, but it makes the call run
+after $`e`. Such a target carries a mark until its place is found.
+:::
+
+:::readable MojoGrimoire.Parse.namedBraces MojoGrimoire.Parse.unnamedBraces
+*Definition: braces with names as a target.* `{x=a}` says no type of what it
+makes. As a target it is no place, whatever the names in it are.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.unpackPart 6233885443087014337

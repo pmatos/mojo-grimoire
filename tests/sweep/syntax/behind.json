@@ -31,8 +31,6 @@
     "syntax/cm_struct_deeper_str": 1600,
     "syntax/cm_struct_same_str": 1600,
     "syntax/co_params": 1600,
-    "syntax/de_ref_noinit": 1600,
-    "syntax/de_var_aug": 1600,
     "syntax/de_var_ref": 1600,
     "syntax/de_var_star": 1600,
     "syntax/df_backtick": 1600,

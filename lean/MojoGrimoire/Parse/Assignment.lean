@@ -87,7 +87,11 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
   | .names .var (.place (.var "_")), none =>
     pure [if l.ty == .unknown then .discard v else .decl "_" l.ty (some v)]
   | .names .var (.place (.var x)), none => pure [.decl x l.ty (some v)]
-  | .names .var (.place p), none => pure (typeOnly l.ty ++ [.assign p v])
+  | .names _ (.place p), none => pure (typeOnly l.ty ++ [.assign p v])
+  | .names _ (.place (.var x)), some _ => pure [.decl x .unknown none]
+  | .names _ (.place p), some op =>
+    -- What is changed in place is found first, with a `var` before it or not.
+    pure (typeOnly l.ty ++ [.expr (.call (augCallee op) [.place (latePlace p), v])])
   | .names .., _ => fail "expected `=` after a pattern"
   | .value (.call "$tuple" ps), none =>
     pure (unpackStmts .assign (← namedParts unpackDepth ps) l.ty v)
@@ -150,15 +154,13 @@ def chainStmts : List ChainLink → Expr → P (List Stmt)
 /-- Reads the names that a `var` or a `ref` declares, after it, with the
 type of a `var` or of a `ref` of one name. -/
 def namesTarget (kind : PatternKind) (n : Nat) : P ChainLink := do
-  let line := (← get).last
   let bound ← targetPattern (fun t => t == .sym "=" || t == .sym ":") n
   let bound := match bound with
     | .call "$var" [p] => p
     | p => p
   if kind == .ref then
-    let typed ← if bound matches .place (.var _) then acceptSym ":" else pure false
+    let typed ← if bound matches .call "$tuple" _ then pure false else acceptSym ":"
     return { target := .names .ref bound, ty := ← if typed then annotation n else pure .unknown }
-  if ← atSym "(" then throw ⟨line, "'var' patterns are only valid on the left side of an assignment"⟩
   return { target := .names .var bound, ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
 
 /-- Reads a target of a chain, or its value. -/
@@ -172,17 +174,57 @@ def target (n : Nat) : P ChainLink := do
     let e ← exprs n
     return { target := .value e, ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
 
+/-- The parts `ps` of a pattern that no `=` follows as the values that they are
+read as: a list literal where the pattern is one in brackets. -/
+def partValues : Nat → List Expr → List Expr
+  | 0, _ => []
+  | n + 1, ps => ps.map fun
+    | .call "$tuple" qs => .call tupleCall (partValues n qs)
+    | .call "$elements" qs => .list .unknown (partValues n qs)
+    | .call "$star" [p] => (partValues n [p]).headD p
+    | .place (.deref _ e) => lateValue e
+    | p => p
+
+/-- The types of the elements of the tuple type `t`, as a program writes it. -/
+def writtenTypes : Ty → List Ty
+  | .fn ps g _ => if appliedGeneric? g == some "Tuple" then ps.types else []
+  | _ => []
+
+/-- What `var` or `ref` before the pattern `p` stands for with the type `t` and no
+value: a name is declared with the type, and those of a tuple with the types of its
+elements, which must be one of as many, but those of a pattern in brackets are not
+declared at all. What a name stands for as a type of a tuple is not known here. Without a
+type its parts are read as values, as any other expression is (`lateTarget`). -/
+def unboundStmts (kind : PatternKind) (t : Ty) : Nat → Expr → Option (List Stmt)
+  | 0, _ => none
+  | n + 1, p => match p with
+    | .place (.var x) =>
+      if kind == .var then some [.decl x t none] else if t == .unknown then none else some (typeOnly t)
+    | .call "$tuple" ps =>
+      let ts := writtenTypes t
+      if ts.length == ps.length then (ps.zip ts).foldr (init := some []) fun (p, u) ss => do
+        pure ((← unboundStmts .var u n p) ++ (← ss))
+      else if t matches .struct _ then none
+      else if t != .unknown && ts.isEmpty then some [.decl "_" .noneType (some (.int 0))]
+      else some (ps.filterMap fun
+        | .place (.var x) => some (.decl x .unknown none)
+        | .place (.deref _ e) => some (.expr e)
+        | _ => none)
+    | .call "$elements" _ =>
+      some (if t != .unknown then typeOnly t else [.expr (.call lateTarget (partValues n [p]))])
+    | .place (.deref _ e) => some (typeOnly t ++ [.expr e])
+    | .place p => some (typeOnly t ++ [.expr (.place p)])
+    | _ => none
+
 /-- The statements of the target `l` that no `=` follows, a declaration or
 a type alone, or an expression. The variable of a type alone must be one
 that the function declares: whether another can be stored into, only its
 declaration says. -/
 def lastTarget (l : ChainLink) : P (List Stmt) := do
   match l.target with
-  | .names .var (.place (.var x)) => pure [.decl x l.ty none]
-  | .names .var (.call "$tuple" ps) =>
-    -- Each name of the pattern is declared with no type.
-    pure (ps.filterMap fun | .place (.var x) => some (.decl x .unknown none) | _ => none)
-  | .names .. => fail "expected `=` after a pattern"
+  | .names kind bound => match unboundStmts kind l.ty unpackDepth bound with
+    | some ss => pure ss
+    | none => fail (if l.ty matches .struct _ then "outside the subset: a named type of a pattern" else "expected `=` after a pattern")
   | .value e =>
     if l.ty == .unknown then return [exprStmt e]
     match e with
@@ -203,7 +245,7 @@ def ChainLink.placed (l : ChainLink) : P ChainLink :=
   match l.target with
   | .names .. | .value (.place _) | .value (.call "$tuple" _) | .value (.call "$elements" _)
   | .value (.list .unknown _) => pure l
-  | .value e => do pure { l with target := .value (.place (← callPlace e)) }
+  | .value e => do pure { l with target := .value (.place (← callPlace (unnamedBraces e))) }
 
 /-- Reads a declaration, an assignment or an expression statement, after
 the targets `ls` of its chain, the last first. -/

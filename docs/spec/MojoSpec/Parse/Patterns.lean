@@ -12,7 +12,7 @@ open MojoSpecSite
 
 `var`, `ref` and `for` bind one name, the parts of a tuple or the elements of a sequence.
 
-:::readable MojoGrimoire.Parse.namePattern MojoGrimoire.Parse.targetPlace MojoGrimoire.Parse.boundIn
+:::readable MojoGrimoire.Parse.namePattern MojoGrimoire.Parse.targetPlace MojoGrimoire.Parse.partOfCall MojoGrimoire.Parse.atPartName MojoGrimoire.Parse.boundIn
 *Definition: patterns.*
 $$`\begin{array}{lcl}
 \mathit{pattern} & ::= & \mathit{part}~(,~\mathit{part})^*~,^? \\
@@ -23,11 +23,11 @@ A pattern of a single name without a comma is that name. One in brackets names
 the elements of a sequence, where at most one part has a `*`. Any other names the
 parts of a tuple. The statement or the loop that holds such a pattern stands for
 several statements, all at its line. A `for` allows no comma after the last
-part, except inside parentheses. A part is a name or a place that exists
-already, such as `s.a` or `xs[0]` (`targetPlace`). In brackets it may be any
-expression, but storing into one that is no place, such as a literal, is
-`immutablePlace`. A place that a call finds is
-outside the subset, except in a `for`.
+part, except inside parentheses. A part is a name, a place that exists
+already, such as `s.a` or `xs[0]`, or any other expression (`targetPlace`). A
+call may find a place, before the value, or after it where a `var` or a `ref`
+stands before the pattern. Storing into an expression that finds no place is an
+error.
 :::
 
 :::readable MojoGrimoire.Parse.loopKeyword MojoGrimoire.Parse.ownBinding MojoGrimoire.Parse.loopTarget MojoGrimoire.Parse.storeTarget MojoGrimoire.Parse.isField

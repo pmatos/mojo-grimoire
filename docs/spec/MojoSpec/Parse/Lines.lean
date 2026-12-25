@@ -47,9 +47,9 @@ it there. In `elif` the test is a block of its own.
 
 :::readable MojoGrimoire.Parse.starsPart MojoGrimoire.Parse.startsElements MojoGrimoire.Parse.targetPattern MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts
 *Definition: assigning to parts.* What a statement binds is a pattern whose
-parts may be places that exist already. In $`p_1, \ldots, p_n = e`, with neither
-`var` nor `ref`, each part is a place, a call that returns a reference
-included. A line that starts with `[` is such a pattern only when `=` or a comma
+parts may be any expressions. In $`p_1, \ldots, p_n = e`, with neither
+`var` nor `ref`, each part must find a place, as a call that returns a reference
+does. A line that starts with `[` is such a pattern only when `=` or a comma
 follows the `]` that closes it, and an `=` stands on the line. So is a tuple before
 an `=` when a list in it has a part `*p` (`starsPart`). An augmented operator there applies to the tuple, which has none.
 :::

@@ -65,13 +65,23 @@ outside the subset, and so is a computed index in a target before the last.
 
 :::readable MojoGrimoire.Parse.lastTarget MojoGrimoire.Parse.targetRoot MojoGrimoire.Parse.assignment MojoGrimoire.Parse.ChainLink.placed
 *Rule: a target with no value.* `var x: T` declares a variable that has no
-value yet. `var (a, b)` with no value gives its names no type, an `invalidType`. A type after a place, `x: T`, stores nothing: $`T` must be a type,
+value yet. A type after a place, `x: T`, stores nothing: $`T` must be a type,
 and $`x` must be a variable that the program may assign to. After an element
 or a parameter it is outside the subset. An expression with neither a type nor
 an `=` is evaluated, and its value is discarded.
 
 A call may stand before an `=` too, as in `u.value() = e`. The value is then
 stored where the reference that the call returns points.
+:::
+
+:::readable MojoGrimoire.Parse.unboundStmts MojoGrimoire.Parse.writtenTypes MojoGrimoire.Parse.partValues
+*Rule: a pattern with no value.* `var (a, b): Tuple[X, Y]` declares $`a` with the
+type $`X` and $`b` with the type $`Y`. A type that is no tuple is a
+`typeMismatch`, and with no type the names have none, an `invalidType`. The names of a
+pattern in brackets are not declared: `var [a, b]` reads them, and `var [a]: T`
+does nothing but evaluate $`T`. After `var` or `ref`, a place such as `p.x` may
+stand with a type too, and is read. `ref a: T` with no value binds nothing.
+A tuple type that has a name of its own is outside the subset there.
 :::
 
 ```pins

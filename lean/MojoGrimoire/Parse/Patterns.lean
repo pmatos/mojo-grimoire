@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.Parser
-import MojoGrimoire.Parse.RunsCall
+import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.Unpacking
 
 /-!
@@ -11,20 +11,36 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- The place that the pattern `e` of a `for` or a `var` stores into. Only a `for` has
-one that a call finds (`calls`), once more than it has rounds (#1819). -/
-def targetPlace (calls : Bool) (e : Expr) : P Place := do
+/-- Whether the place `p` is a part of what a call gives. -/
+def partOfCall : Place → Bool
+  | .var _ => false
+  | .field p _ | .transferred p | .index p _ => partOfCall p
+  | .deref .. => true
+
+/-- The place that the pattern `e` of a `for` or a `var` stores into: that which a
+call finds, for an expression that is none itself. One that is `late` is found
+once the value is there (`lateTarget`). -/
+def targetPlace (late : Bool) (e : Expr) : P Place := do
   match e with
-  | .place p =>
-    if !calls && placeRunsCall p then fail "outside the subset: a pattern with a call in it" else pure p
-  | _ => fail "expected a name"
+  | .place p => if late && partOfCall p then callPlace (.call lateTarget [e]) else pure p
+  | e => let e := unnamedBraces e; callPlace (if late then .call lateTarget [e] else e)
+
+/-- Whether a name comes next that is the whole part of a pattern: a sign that
+ends the part comes after it. -/
+def atPartName : P Bool := do
+  let some (.ident _) ← peek | return false
+  pure <| match ← peek2 with
+    | some (.sym s) => [",", ")", "]", "=", ":", ";"].contains s || (augOps.lookup s).isSome
+    | some (.ident k) => k == "in"
+    | _ => true
 
 /-- Reads what `var`, `ref` or `for` binds, up to the symbol that `stop`
 tells, before which a comma may stand: a name, or a pattern `a, (b, c), _` as the tuple literal of its
-parts. In brackets a part may be any expression, which finds a place only where it
+parts. A part may be any expression, which finds a place only where it
 is one. The compiler has no pattern `*b`: its part is a name that no element
-of a tuple is bound to, but for a pattern in brackets. `value` reads a place that exists already, as `s.a`. -/
-def namePattern (value expression : P Expr) (stop : Tok → Bool) : Nat → P Expr
+of a tuple is bound to, but for a pattern in brackets. `value` reads a place that exists already, as `s.a`, `whole` a part outside of brackets
+and `expression` one in them. -/
+def namePattern (value whole expression : P Expr) (stop : Tok → Bool) : Nat → P Expr
   | 0 => fail "a pattern too long"
   | n + 1 => do
     let first ← part n
@@ -41,7 +57,8 @@ where
   /-- Reads one part after a `var` of its own. -/
   bare (n : Nat) : P Expr := do
     if ← acceptSym "(" then
-      let p ← namePattern value expression (· == .sym ")") n
+      if ← acceptSym ")" then return .call tupleCall []
+      let p ← namePattern value expression expression (· == .sym ")") n
       expectSym ")"
       pure p
     else if ← atSym "[" then
@@ -55,7 +72,8 @@ where
     else if ← acceptSym "*" then pure (.place (.var ("*" ++ (← declName))))
     else if (← peek2) == some (.sym ".") || (← peek2) == some (.sym "[") then
       value
-    else pure (.place (.var (← declName)))
+    else if ← atPartName then pure (.place (.var (← declName)))
+    else whole
   /-- Reads one part of a pattern in brackets. -/
   inBrackets (n : Nat) : P Expr := do
     let opens := (← peek).any fun t => [.sym "(", .sym "[", .sym "*", .ident "var", .ident "ref"].contains t
