@@ -89,7 +89,7 @@ theorem initCall {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
   have mem : sd ∈ q.structs := List.mem_of_find?_eq_some (plain_parts plain).1
   have fine : initializer q sd fd = true := by
     simp only [Ended.program, Bool.and_eq_true, List.all_eq_true] at good
-    have := good.1.1.2 sd mem
+    have := good.1.1.1.2 sd mem
     rwa [init] at this
   have solid : p.solid = true := by
     unfold initializer at fine

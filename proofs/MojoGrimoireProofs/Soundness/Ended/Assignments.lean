@@ -30,7 +30,7 @@ theorem stored_left (sc : Scope s.store S.store h env) (i : In κ env) (f : Fram
 omit [NoCopies prog] in
 theorem assign_eq {n : Nat} {x : Name} {b : Binding} (look : env.lookup x = some b) (al : b.alias = false) (e : Expr)
     (no : assignsSelf (.var x) e = false) (value : Expr → EvalM Value) :
-    (do if assignsSelf (.var x) e = true then storeSelf prog n (evaluators prog n env) (← placeRef prog n env (.var x))
+    (do if assignsSelf (.var x) e = true then storeSelf prog n (evaluators prog n env) env (.var x)
         else
           assignTo prog env (placeRef prog n env) (evalOperand prog n env) (loadOperand prog n env) (evalExpr prog n env) value
             (loadGetter prog n env) (storeMoved prog n (evaluators prog n env) env (.var x) e) (.var x) e
@@ -101,7 +101,7 @@ theorem self_acc {x : Name} {e : Expr} (self : assignsSelf (.var x) e = true) (k
     | place => exact around self k
     | _ => cases (ends self).2.2.2
   | twice is =>
-    obtain ⟨g₁, k₁, k₂⟩ := place_twice is k
+    obtain ⟨g₁, -, k₁, k₂⟩ := place_twice is k
     obtain ⟨all, rfl, rfl, inner⟩ := ends self
     obtain ⟨same, full⟩ := around inner k₁
     rw [List.append_nil, List.append_nil] at k₂
@@ -111,11 +111,14 @@ omit [NoCopies q] in
 /-- What the check says of a value that is assigned: ends around all of it, or none. -/
 theorem value_acc {e : Expr} (k : value q h e = some h') : expr q h e = some h' ∨
     ∃ a pre early post g, e = .withDrops (.withDrops a [] [] []) pre early post ∧ expr q h (.withDrops a [] [] []) = some g ∧
-      drops (pre ++ early ++ post) g = some h' := by
+      drops (pre ++ early ++ post) g = some h' ∧ (early = [] ∨ post ≠ []) := by
   unfold value at k
   split at k
-  · obtain ⟨g, k, k'⟩ := Option.bind_eq_some_iff.mp k
-    exact .inr ⟨_, _, _, _, g, rfl, k, k'⟩
+  · split at k
+    · cases k
+    rename_i late
+    obtain ⟨g, k, k'⟩ := Option.bind_eq_some_iff.mp k
+    exact .inr ⟨_, _, _, _, g, rfl, k, k', by simpa [Classical.or_iff_not_imp_left] using late⟩
   · exact .inl k
 
 omit [NoCopies q] in
@@ -127,7 +130,7 @@ theorem value_bare {e : Expr} (k : value q h e = some h') : Bare (stripExpr e) :
 omit [NoCopies q] in
 theorem value_self {x : Name} {e : Expr} (self : assignsSelf (.var x) e = true) (k : value q h e = some h') :
     Ended.set x true h' = Ended.set x true h ∧ h.full x = some true := by
-  rcases value_acc k with k | ⟨a, pre, early, post, g, rfl, k₁, k'⟩
+  rcases value_acc k with k | ⟨a, pre, early, post, g, rfl, k₁, k', -⟩
   · exact self_acc self k
   · unfold assignsSelf at self
     split at self
@@ -144,7 +147,7 @@ omit [NoCopies q] in
 theorem valueStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} (k : value q h e = some h')
     (g : Good s S) (sc : Scope s.store S.store h env) :
     Sim t T (evalExpr q n env e true) (fun N => evalExpr (stripProgram q) N env (stripExpr e) true) s S (ValQ h h' env s S) := by
-  rcases value_acc k with k | ⟨a, pre, early, post, g₁, rfl, k, k'⟩
+  rcases value_acc k with k | ⟨a, pre, early, post, g₁, rfl, inner, k', late⟩
   · exact E n (Nat.le_refl _) true true k g sc
   · rw [ends_strip]
     have outer : explicitBuiltinCopy q env (.withDrops (.withDrops a [] [] []) pre early post) =
@@ -152,16 +155,21 @@ theorem valueStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} (k : value 
     match n with
     | 0 => exact Sim.fuel
     | 1 =>
-      simp only [evalExpr, evalResult, outer]
+      simp only [evalExpr, outer]
       exact Sim.leftNested 1 Sim.fuel
     | n + 2 =>
-      simp only [evalExpr, evalResult, outer, ends_explicit k]
+      have whole : evalResult q (n + 1) env (.withDrops (.withDrops a [] [] []) pre early post) false true = nested 1 (do
+          let v ← evalExpr q n env (.withDrops a [] [] []) true
+          dropAll q n env (pre ++ early ++ post)
+          Pure.pure (.value v)) := by
+        rcases early with _ | ⟨_, _⟩ <;> rcases post with _ | ⟨_, _⟩ <;>
+          first | (exfalso; simp at late; done) | (simp only [evalResult, outer, ends_explicit inner]; rfl)
+      simp only [evalExpr, outer, whole]
       refine Sim.leftNested 1 (Sim.thenLeft (Q := ResQ h h' env s S) (Sim.leftNested 1 ?_) fun r w s' S' g ⟨e, f, m⟩ => ?_)
-      · exact (E n (by omega) true true k g sc).ends k'
+      · exact (E n (by omega) true true inner g sc).ends k'
       · subst e
         exact .pure ⟨g, rfl, f, m⟩
 
-omit [NoCopies q] in
 /-- The statement `x = x`. -/
 theorem selfStep {n : Nat} {x : Name} {e : Expr} (no : (Stmt.assign (.var x) e).unmade? = none)
     (no' : (Stmt.assign (.var x) (stripExpr e)).unmade? = none) (self : assignsSelf (.var x) e = true)
@@ -172,21 +180,25 @@ theorem selfStep {n : Nat} {x : Name} {e : Expr} (no : (Stmt.assign (.var x) e).
       (Left κ (some (set x true h)) env s.store S.store) (Back κ s.store S.store) := by
   simp only [execStmt, no, no', self, self', ite_true]
   refine Sim.level (Sim.noReturn ?_)
+  obtain _ | n := n
+  · exact Sim.fuel
+  refine Sim.succ ?_
   obtain ⟨b, v, at1, cell⟩ := sc.at1 full
   obtain ⟨b', look, path, al, mem, -, hx⟩ := sc.lookup full
   cases look.symm.trans at1.look
+  simp only [storeSelf_eq, bind_assoc]
   refine Sim.bindLeft (ownPlaceRef look n) fun r st ⟨e, e'⟩ => ?_
   subst e
   cases (congrArg St.store e' : st = _)
   refine Sim.bindRight (detPlaceRef look) ?_
-  refine Sim.bindLeft (ownSelf path cell at1.kept.1 n) fun _ st st₁ => ?_
-  obtain ⟨St', d, st₂⟩ := detSelf (T := T) (prog := stripProgram q) (env := env) path at1.cell at1.kept.1
+  refine Sim.bindLeft (ownSelf path cell at1.kept.1 (n + 1) _ _) fun _ st st₁ => ?_
+  obtain ⟨St', d, st₂⟩ := detSelf (T := T) (prog := stripProgram q) path at1.cell at1.kept.1
+    (· + 1) (fun N => evaluators (stripProgram q) (N + 1) env) (Interp.placeTy (stripProgram q) env (.var x))
   refine Sim.bindRight d (.pure ⟨g.output, g.system, st₁.size.trans (g.size.trans st₂.size.symm),
     st₁.plain (fun _ => at1.kept.1.plain) g.left, st₂.plain (fun _ => at1.kept.1.plain) g.right⟩ ?_)
   exact stored_left sc i f look hx (sc.owns full look) .refl ⟨_, st₁.new, at1.kept.1.plain.other⟩ ⟨_, st₂.new, at1.kept.1.plain.other⟩ (fun _ => ⟨_, at1.kept, st₁.new,
     st₂.new⟩) st₁.rest st₂.rest
 
-omit [NoCopies q] in
 /-- The statement `x = e`. -/
 theorem assignStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {x : Name} {e : Expr} (no : (Stmt.assign (.var x) e).unmade? = none)
     (no' : (Stmt.assign (.var x) (stripExpr e)).unmade? = none) (both : assignsSelf (.var x) e = assignsSelf (.var x) (stripExpr e))
@@ -242,7 +254,6 @@ theorem declared_flat {ty : Ty} (k : (ty == .int || ty == .bool || ty == .list .
   rintro rfl
   simp at k
 
-omit [NoCopies q] in
 theorem declareStep {n : Nat} (E : ExprOk q n) {x : Name} {ty : Ty} {e : Expr} (no :
     (Stmt.decl x ty (some e)).unmade? = none)
     (no' : (Stmt.decl x ty (some (stripExpr e))).unmade? = none) (dc : declared x ty = true) (k : expr q h e = some h')
@@ -258,7 +269,7 @@ theorem declareStep {n : Nat} (E : ExprOk q n) {x : Name} {ty : Ty} {e : Expr} (
   refine Sim.level (Sim.noReturn ?_)
   refine Sim.bind (E true true k g sc) fun v w s' S' g' ⟨e, fl, m⟩ => ?_
   subst e
-  simp only [fl.declared, pure_bind]
+  simp only [bound_still, pure_bind]
   have na := declared_noArray ht
   refine Sim.sureLeft (detAllocAs _ na _) (Sim.bindRight (detAllocAs _ na _).det (.pure (g'.push (fun _ => fl.narrow.plain) fun _ => fl.narrow.plain).noted ?_))
   exact declared_left g' m.scope i (m.frame sc i f) hx ty (declared_flat ht) rfl slot_list (fun _ => ⟨rfl, fl.kept⟩) ⟨fl.narrow.plain.other, fl.narrow.plain.other⟩

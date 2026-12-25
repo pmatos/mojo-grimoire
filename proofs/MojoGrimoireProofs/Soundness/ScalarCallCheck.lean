@@ -87,7 +87,7 @@ theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State}
     apply CheckReads.bind (tempOrigin_call (s := s) fragment ordinary (opExpr_free h) fits)
     rintro _ rfl
     simp only [Bool.false_eq_true, ite_false]
-    exact (requireDroppableReads prog _ t s).weaken fun _ _ => ⟨t, hty⟩
+    exact CheckReads.pure _ ⟨t, hty⟩
   cases e <;> first
     | exact (call ⟨_, _, rfl⟩).elim
     | exact absurd rfl (place _)
