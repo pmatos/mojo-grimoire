@@ -13,7 +13,9 @@ for the generators of programs and the property tests. The model,
 has seven libraries and an executable:
 
 - `MojoGrimoire`, the model;
-- `MojoGrimoireTest`, its tests;
+- `MojoGrimoireTest`, its tests. A test of a program that it writes as a
+  list of lines reads and runs it with `MojoGrimoireTest.SourceLines`, not
+  with a copy of those definitions;
 - `MojoGrimoireCheck`, which runs the axiom check, and
   `MojoGrimoireCheckImports`, the module it imports, which Lake generates;
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
@@ -27,8 +29,9 @@ has seven libraries and an executable:
   rebuilds no module. As `#eval`s of the module, interpreted on one core,
   they took over ten minutes on 30,000 programs, and changed the check's
   hash, so the kernel replay below ran again too (2026-12-22). The command
-  also checks the variants of generated programs, which took Lean's interpreter
-  an hour in CI (2026-12-25).
+  also runs the checks of generated programs that took Lean's interpreter from
+  minutes to an hour in CI (2026-12-25): a new check that generates and runs
+  many programs belongs here, not in an `#eval` of `MojoGrimoireTest`.
   It reads the cases files with a JSON reader of its own,
   `MojoGrimoireSuite.Json`: one import from Lean's own libraries links all
   of them into the executable, which then took 55 ms to start, not 10, and
@@ -114,7 +117,7 @@ derives `//` from truncating division. A failure names its seed and prints
 its program. Fixed seeds keep CI deterministic; the generator's own run on
 other seeds is the fuzzer's job (#493).
 
-`MojoGrimoireTest.Gen.Full` checks 200 programs of the whole subset
+`MojoGrimoireSuite.Generated` checks 200 programs of the whole subset
 (#501) the same way, but against no reference evaluator: each comes back
 from its printed text, is accepted, is still accepted after elaboration,
 never gets stuck, is defined, and ends by printing its checksum. It also
@@ -123,10 +126,13 @@ twenty of them uses each construct the generator writes, so that the
 generator cannot quietly lose one, and that shrinking one keeps it defined
 and makes it smaller.
 
-`MojoGrimoireTest.Gen.Reject` checks the rejected mutations of 40 of
+`MojoGrimoireSuite.Mutations` checks the rejected mutations of 40 of
 those programs (#503): each reads back from its text and is rejected with
 the class it is for. `MojoGrimoireSuite.Variants` checks that the
 variants of 40 programs (#504) are defined with their program's outcome.
+`MojoGrimoireSuite.CopyMethods` checks that a list copy of 200 programs
+spelled as a method changes nothing, and `MojoGrimoireSuite.Shrinking` the
+shrinker on the scalar fragment. `mojo-grimoire check-suite` runs these five.
 
 Rejected: Plausible's `#test` with fresh random seeds in the build, which
 would make CI flaky and a failure hard to reproduce.
