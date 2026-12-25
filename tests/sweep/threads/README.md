@@ -111,4 +111,8 @@ All steps of the loop are done. The threads of the model take turns
 agrees with every probe.
 
 Random programs without a race: 150 of 150 agree in each of four orders of
-turns.
+turns. Random programs with a mistake put in, such as an atomic operation made
+plain or an ordering made weaker: on 142 of them the model finds every race that
+`mojo build --sanitize thread` finds, in four orders of turns or, for two of the
+programs, in more. In 9 programs it finds a race that the compiler's detector
+did not see in three runs. More runs have shown 3 of them.
