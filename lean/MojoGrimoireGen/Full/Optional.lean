@@ -13,7 +13,9 @@ a struct or a tuple of structs. The value of an `Optional` is a place,
 `Var.minLen` says: after an assignment that gives it one, or in the branch
 of an `if` that tests for it. Elsewhere only what an empty one allows is
 done to it: tests, comparisons, `or_else`, and `o[]`, which raises, where an
-error has somewhere to go. `or_else` may follow a call too.
+error has somewhere to go. `or_else` may follow a call too. It is left out for
+a struct or a tuple whose copy only copies its bytes, since the model is
+behind on it (`c_orelse_trivial` in `tests/sweep/optional/`).
 
 A loop never empties an `Optional` from outside it that held a value before,
 as another iteration may read it.
@@ -72,6 +74,16 @@ def holdsOptional (env : Env) : Nat → Ty → Bool
   | n + 1, t => (heldTy? t).isSome || ((elemTys? t).getD (match t with
       | .struct s => ((env.struct? s).map (·.fields.map (·.2))).getD []
       | _ => [])).any (holdsOptional env n)
+
+/-- Whether a copy of a value of type `t` copies its bytes, looked for `n`
+types deep: no part of it is a string, a list or a dictionary. -/
+def copiesBytes (env : Env) : Nat → Ty → Bool
+  | 0, _ => false
+  | n + 1, t => isScalar t || match heldTy? t with
+    | some u => copiesBytes env n u
+    | none => ((elemTys? t).orElse fun _ => match t with
+        | .struct s => (env.struct? s).map (·.fields.map (·.2))
+        | _ => none).any (·.all (copiesBytes env n))
 
 /-- The value `e` of type `t` for a whole variable. Where `t` holds an
 `Optional`, the copy of a place is explicit: the compiler makes an implicit
