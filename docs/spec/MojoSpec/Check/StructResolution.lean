@@ -57,7 +57,9 @@ type is a tuple, an `Optional` or a `Dict` with a struct among its arguments
 element struct of a field of type `List[Array[S, 2]]` is resolved
 before the element struct of an earlier `Array[T, 2]` field.
 
-Then the fields, in two passes. First, a single list or array of a
+A struct whose only field is of its own type, with `@fieldwise_init`, is
+`duplicate`: its fieldwise initializer takes what the one that copies or moves
+takes. Then the fields, in two passes. First, a single list or array of a
 struct leads to that struct if it is still needed. A struct that
 declares no destructor, `__deinit__` or its older name `__del__`, gets
 one synthesized, which needs each such field's struct. So does a
@@ -132,7 +134,7 @@ MojoGrimoire.Check.PendingStruct 6802589160569996315
 
 MojoGrimoire.Check.fieldwiseCycle 12252178194615057500
 
-MojoGrimoire.Check.resolveStruct 7627576283301494072
+MojoGrimoire.Check.resolveStruct 17725375648338917181
 
 MojoGrimoire.Check.resolveRoot 15314193178183866241
 
