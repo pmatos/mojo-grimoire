@@ -174,4 +174,4 @@ A syntax error has no class, so these are not recorded here.
 ## Status
 
 See [closures](../closures/README.md#status). Of the 563 probes here, the
-model agrees with 557. The others are in this folder's `behind.json`.
+model agrees with 558. The others are in this folder's `behind.json`.

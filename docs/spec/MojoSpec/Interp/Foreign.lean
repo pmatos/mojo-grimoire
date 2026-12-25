@@ -10,18 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.foreignNumbers MojoGrimoire.Interp.foreignInt
-*Definition: what a C function gets.* A C function gets the numbers that its
-arguments hold, one after the other, and for a pointer its address. It takes the low bits of a number that is
+:::readable MojoGrimoire.Interp.foreignInt
+*Definition: what a C function takes.* A C function takes the low bits of a number that is
 wider than what it declares. A narrower number has upper bits that nothing
 defines, so such a call is outside the subset.
-:::
-
-:::readable MojoGrimoire.Interp.foreignResult
-*Definition: what a program gets.* A program takes the low bits of a result
-that is wider than the type it asks for, and for `Bool` the lowest bit. A
-struct or a tuple takes one result for each number in it. A pointer takes an
-address, and an `Optional` of a pointer holds nothing when that is 0.
 :::
 
 :::readable MojoGrimoire.Interp.magnitude MojoGrimoire.Interp.shiftLetter
@@ -42,7 +34,7 @@ than it reads there, is outside this semantics.
 
 - `abs`, `labs` and `llabs` give the magnitude of a number.
 - `toupper` and `tolower` change the case of a letter.
-- `ldiv` and `lldiv` give a quotient, rounded towards zero, and its remainder.
+- `div`, `ldiv` and `lldiv` give a quotient, rounded towards zero, and its remainder.
   A division by zero is outside the subset.
 - `isalpha` and its like test a character.
 - `usleep` waits, as `sleep` does.
@@ -54,9 +46,10 @@ The last five call the system, and give -1 for each of its errors, whose number
 they note.
 
 Those that work on memory, texts, files and floating-point numbers follow in
-the next sections. Any other C
-function is outside the subset, and so is a call with fewer
-arguments than the function takes. Further arguments change nothing.
+the next sections, and so do the instructions that set a mark and jump to it.
+Any other C function is outside the subset, and so is a call with fewer
+arguments than the function takes. Further arguments change nothing. Words and
+floating-point numbers have registers of their own, so `labs(1.5, -5)` gives 5.
 :::
 
 :::readable MojoGrimoire.Interp.startThread MojoGrimoire.Interp.runThread
@@ -67,10 +60,11 @@ function takes the word as its parameter, which may be a pointer. Its result is
 kept for `pthread_join`.
 :::
 
-:::readable MojoGrimoire.Interp.foreignDepth MojoGrimoire.Interp.callForeign
+:::readable MojoGrimoire.Interp.callForeign
 *Rule: calling a C function.* A call reads its arguments, runs the function on
 their numbers and makes a value of the type of the result. Only
-`pthread_create`, `qsort` and `bsearch` can take a function of the program.
+`pthread_create`, `qsort` and `bsearch` can call a function of the program. A format cannot
+have an argument that crosses in memory: such a call is outside the subset.
 No C function runs at compile time: the call fails.
 :::
 
@@ -81,31 +75,25 @@ first, and above 0 when it comes last.
 :::
 
 ```pins
-MojoGrimoire.Interp.runForeign 12640059497136102958
+MojoGrimoire.Interp.runForeign 8067617215964030125
 
 MojoGrimoire.Interp.shiftLetter 7561470145507936239
 
 MojoGrimoire.Interp.magnitude 15853143105615852306
 
-MojoGrimoire.Interp.foreignResult 1356419861493509205
-
 MojoGrimoire.Interp.foreignInt 7843030707880239408
 
-MojoGrimoire.Interp.foreignNumbers 7028859534934931825
-
-MojoGrimoire.Interp.callForeign 9150807950503743147
-
-MojoGrimoire.Interp.foreignDepth 14262368236175305799
+MojoGrimoire.Interp.callForeign 15356182350805022389
 
 MojoGrimoire.Interp.runSystemCall 10549184179454694260
 
-MojoGrimoire.Interp.foreignTables 11239574885607927318
+MojoGrimoire.Interp.foreignTables 15534730832816203052
 
-MojoGrimoire.Interp.startThread 11241850638363126256
+MojoGrimoire.Interp.startThread 11295307136697396335
 
 MojoGrimoire.Interp.elementsAt 7663484177179852519
 
-MojoGrimoire.Interp.orderElements 10681889234957323915
+MojoGrimoire.Interp.orderElements 7473134538069713513
 
-MojoGrimoire.Interp.runThread 3750190007743584299
+MojoGrimoire.Interp.runThread 14043778200902528164
 ```

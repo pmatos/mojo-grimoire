@@ -1,0 +1,8 @@
+{"template": "main.template", "cases": [
+{"name": "fr_d10", "statements": ["def main() raises:\n    var xs = mk(1)\n    for _ in xs:\n        print(\"body\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["move 1 move 2 ", "--", "body", "body", "del 1", "del 2", "end"]},
+{"name": "fr_d11", "statements": ["def main() raises:\n    var xs = [(T(1), 2)]\n    print()\n    for a, b in xs:\n        print(\"body\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["move 1 move 1 ", "body", "del 1", "end"]},
+{"name": "fr_d12", "statements": ["def main() raises:\n    var xs = [(T(1), 2)]\n    print()\n    for a, b in xs:\n        print(\"body\", b)\n    print(\"end\")"], "outcome": "finished", "stdout": ["move 1 move 1 ", "body 2", "del 1", "end"]},
+{"name": "fr_d13", "statements": ["def main() raises:\n    var n = 0\n    var xs = mk(1)\n    for p in xs:\n        n += 1\n    print(\"end\", n)"], "outcome": "finished", "stdout": ["move 1 move 2 ", "--", "del 1", "del 2", "end 2"]},
+{"name": "fr_d14", "statements": ["def main() raises:\n    var xs = mk(1)\n    try:\n        for p in xs: raise Error(\"x\")\n    except: print(\"exc\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["move 1 move 2 ", "--", "del 1", "del 2", "exc", "end"]},
+{"name": "fr_d15", "statements": ["def main() raises:\n    var xs = mk(1)\n    for p in xs:\n        if False: print(p.n)\n        print(\"body\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["move 1 move 2 ", "--", "del 1", "del 2", "body", "body", "end"]}
+]}

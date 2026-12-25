@@ -53,11 +53,10 @@ def sameType (t u : Ty) (equal : Bool) : M Expr := do
 For a parameter it is not known, unless both are the same. One of them must
 be more than `.int8`. -/
 def sameDType? (r : Reader) (sc : Scope) (a b : Expr) (equal : Bool) : M (Option Expr) := do
-  let short (e : Expr) : Bool := e matches .call .. && (dtypeName? e).isSome
-  if short a && short b then return none
-  let some x ← (if short a then pure (some (.bool true)) else dtypeOf? r sc a) | pure none
+  if isShortMember a && isShortMember b then return none
+  let some x ← (if isShortMember a then pure (some (.bool true)) else dtypeOf? r sc a) | pure none
   let some y ← dtypeOf? r sc b | pure none
-  let some x ← (if short a then dtypeOf? r sc a else pure (some x)) | pure none
+  let some x ← (if isShortMember a then dtypeOf? r sc a else pure (some x)) | pure none
   let st ← get
   let (a, b) := ((norm st.table false x).key, (norm st.table false y).key)
   if a == b || ((knownDType? x).isSome && (knownDType? y).isSome) then return some (.bool ((a == b) == equal))

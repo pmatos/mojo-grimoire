@@ -94,6 +94,8 @@ def RangeType.fields (r : RangeType) : List (Name × Ty) :=
 /-- The library declaration used for ordinary struct lookup. -/
 def RangeType.decl (r : RangeType) : StructDecl :=
   { name := r.name, fields := r.fields, copying := .implicit, registerPassable := true
-    fieldwiseInit := false, init := none, deinit := none, methods := [] }
+    fieldwiseInit := false, init := none, deinit := none, methods := []
+    conformances := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Iterable", "Iterator", "Sized",
+      "RegisterPassable", "TrivialRegisterPassable"] }
 
 end MojoGrimoire.Core

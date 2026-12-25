@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Parse.withDType
+:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Core.Program.withOwnStruct MojoGrimoire.Parse.withDType
 *Rule: `DType` is a type like others.* A value of `DType` names a number type.
 It is copied implicitly, kept in variables, fields, lists and optional values,
 passed and returned, compared with `==` and `!=`, and used as a key:
@@ -47,9 +47,11 @@ MojoGrimoire.Parse.dtypeSource 8523240204555111880
 
 MojoGrimoire.Parse.usesDType 7717183010958710956
 
-MojoGrimoire.Parse.withDType 8309697258308674611
+MojoGrimoire.Parse.withDType 18097576620181533921
 
 MojoGrimoire.Parse.dtypeAnswer? 8294511425302636061
 
 MojoGrimoire.Parse.dtypeQuestions 14238606839566529253
+
+MojoGrimoire.Core.Program.withOwnStruct 13650166742592031863
 ```

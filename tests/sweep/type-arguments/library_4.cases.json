@@ -1,0 +1,11 @@
+{"template": "library.template", "cases": [
+{"name": "lt_IndexList0a", "statements": ["from std.utils import IndexList\ndef f(d: IndexList[Int]): pass\ndef main() raises:\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'IndexList' parameter 'size' has 'Int' type, but value has type 'AnyStruct[Int]'"},
+{"name": "lt_IndexList0b", "statements": ["from std.utils import IndexList\ndef main() raises:\n    var d = IndexList[Int]()\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'IndexList' parameter 'size' has 'Int' type, but value has type 'AnyStruct[Int]'"},
+{"name": "lt_IndexList1a", "statements": ["from std.utils import IndexList\ndef f(d: IndexList[3, 3]): pass\ndef main() raises:\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "lt_IndexList1b", "statements": ["from std.utils import IndexList\ndef main() raises:\n    var d = IndexList[3, 3]()\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "lt_IndexList2a", "statements": ["from std.utils import IndexList\ndef f(d: IndexList[Int, Int]): pass\ndef main() raises:\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "lt_IndexList2b", "statements": ["from std.utils import IndexList\ndef main() raises:\n    var d = IndexList[Int, Int]()\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "lt_Optional0a", "statements": ["def f(d: Optional[Int, Int]): pass\ndef main() raises:\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "lt_Optional0b", "statements": ["def main() raises:\n    var d = Optional[Int, Int]()\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "lt_Variant0a", "statements": ["from std.utils import Variant\ndef f(d: Variant[]): pass\ndef main() raises:\n    print(1)"], "outcome": "finished", "stdout": ["1"]}
+]}

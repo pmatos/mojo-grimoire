@@ -20,6 +20,10 @@ def typeValueName (x : Name) : Name := "AnyStruct[" ++ x ++ "]"
 def typeValue? (s : Name) : Option Name :=
   if s.startsWith "AnyStruct[" && s.endsWith "]" then some ((s.drop 10).dropEnd 1).toString else none
 
+/-- What names the type of the member `value` of a literal of a text (#238): it is no value of a type's name,
+and no program can write it. -/
+def literalValueName : Name := "!kgen.string"
+
 /-- The type that the name `x` names. -/
 def namedTy (x : Name) : Ty :=
   match x with
@@ -28,9 +32,10 @@ def namedTy (x : Name) : Ty :=
   | "NoneType" => .noneType
   | x => ((NumTy.ofName? x).map Ty.num).getD (.struct x)
 
-/-- The type whose name is a value of the type `t`, if there is one. -/
+/-- The type whose name is a value of the type `t`, if there is one. What the member `value` of a literal
+is has a type of the same kind, but is a value (`literalValueName`). -/
 def typeValueOf? : Ty → Option Ty
-  | .struct s => (typeValue? s).map namedTy
+  | .struct s => ((typeValue? s).filter (· != literalValueName)).map namedTy
   | _ => none
 
 /-- The name that stands for the method `m` of the library's type `x` where a value
@@ -96,12 +101,20 @@ def moduleValueName (path : String) : Name := "$module$" ++ path.replace "." "/"
 /-- Whether `x` stands for a module (`moduleValueName`). -/
 def isModuleName (x : Name) : Bool := x.startsWith "$module$"
 
+/-- Whether the value of the type `t` is an origin that takes parameters, the member `_InteriorOrigin`
+of a list or a `String`: it exists at compile time alone. -/
+def isOriginGenerator (t : Ty) : Bool :=
+  match t with
+  | .struct s => (typeValue? s).any (·.endsWith "._InteriorOrigin")
+  | _ => false
+
 /-- The struct that declares the type of the value that the name of the type
-`x` is. That of a method (`methodValueOf`) has the traits of a function. -/
+`x` is. That of a method (`methodValueOf`) has the traits of a function. The member
+`value` of a literal is copied as a number is, and used by value. -/
 def typeValueDecl (x : Name) : StructDecl :=
-  let method := (methodValue? x).isSome
-  { name := typeValueName x, fields := [], copying := if method then .implicit else .none, fieldwiseInit := true
-    init := none, deinit := none, methods := [], registerPassable := method
-    conformances := if method then ["TrivialRegisterPassable"] else [] }
+  let value := x == literalValueName || (methodValue? x).isSome
+  { name := typeValueName x, fields := [], copying := if value then .implicit else .none, fieldwiseInit := true
+    conformances := if value then ["TrivialRegisterPassable"] else []
+    registerPassable := value, init := none, deinit := none, methods := [] }
 
 end MojoGrimoire.Core

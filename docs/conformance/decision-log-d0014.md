@@ -13,7 +13,7 @@ when it came to keep one line for each entry and the fields moved here
 
 - Date: 2026-11-26
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
-- Programs: three in `tests/conformance/arrays/`, `or_unevaluated_*`,
+- Programs: six in `tests/conformance/arrays/`, `*_unevaluated_*`,
   four in `tests/conformance/functions/`, `value_unused_*`, and ten corpus
   programs, listed [below](#programs).
 - Compiler: `var t = True; print(t or ([1] != [[1, 2, 3]]))` runs and
@@ -30,7 +30,7 @@ when it came to keep one line for each entry and the fields moved here
 
 ## Programs
 
-Three suite programs in `tests/conformance/arrays/`, each listed in
+Six suite programs in `tests/conformance/arrays/`, each listed in
 `known.json` under D-0014. Each is recorded from the default build, `-O3`,
 which runs it; the model rejects it as `-O0` does (`noMatchingInit`).
 
@@ -39,6 +39,12 @@ which runs it; the model rejects it as `-O0` does (`noMatchingInit`).
 | `or_unevaluated_literal_length` | `[1] != [[1, 2, 3]]` | `True` |
 | `or_unevaluated_literal_length_nested` | `aa == [[[x, x, 0], [2]], [[x, 0], [1, x]]]`, a list of lists | `True`, `1` |
 | `or_unevaluated_literal_length_call` | `[f(2), 1] < [[2, 0], [2, 0]]`, where `f` prints | `True`, `end` |
+
+Three more joined on 2026-12-25 for the neighbours that #346 named:
+`or_unevaluated_literal_length_constant`, with `(True or False)` on the left,
+`and_unevaluated_literal_length`, with `t and …` after `var t = False`, and
+`if_unevaluated_literal_length`, with the comparison in the `else` of `if t:` after
+`var t = True`.
 
 The first is the minimal shape:
 
@@ -81,7 +87,7 @@ These runs were made on 2026-11-26 with the pinned nightly
 | `var t = True; print(t or ([1] != [[1, 2, 3]]))` | `True` | rejected |
 | `print([1] != [[1, 2, 3]])` alone | rejected | rejected |
 | `var t = False; print(t or ([1] != [[1, 2, 3]]))` | rejected | rejected |
-| the three suite programs | run | rejected |
+| the three suite programs with `or` | run | rejected |
 
 Each rejection is "function instantiation failed", with the note
 "constraint failed: expected 1 elements in the SIMD list literal, found
@@ -93,10 +99,14 @@ So the optimizer drops the right operand of `or`, once it knows that the
 left one is `True`, before the operand's literal is instantiated, and
 with it the error. Only an `-O0` build instantiates it.
 
-Neighbours that the ruling does not name, asked on #346: a variable
-that holds `False` on the left of `and`, and a dead branch of an `if`,
-show the same level difference; a literal `True` on the left of `or`,
-or `False` on the left of `and`, runs at every level, `-O0` included.
+Neighbours that this ruling does not name (#346): a variable
+that holds `False` on the left of `and`, a dead branch of an `if`, and an
+`and` or `or` of two literals in the place of the variable
+show the same level difference, and the model rejects them as well. A
+literal `True` on the left of `or`,
+or `False` on the left of `and`, runs at every level, `-O0` included. The human
+ruled on 2026-12-20 that the model follows the compiler there: it instantiates
+nothing in such an operand (`tests/sweep/constant-tests/`).
 
 ## Evidence
 

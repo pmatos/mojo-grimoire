@@ -12,13 +12,14 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.openedName MojoGrimoire.Parse.isBareType MojoGrimoire.Parse.standsFor MojoGrimoire.Parse.bareDecl
 *Rule: a declaration with a bare type.* `var xs: List = e` is `var xs: T = e`
-with the type $`T` that $`e` has alone. `List`, `Array`, `SIMD`, `Scalar`, `Tuple` and `Span` can
+with the type $`T` that $`e` has alone. `List`, `Array`, `SIMD`, `Scalar`, `Tuple`, `Span` and `Variant` can
 stand so, also as `List[_]` and `List[...]`. A list literal
 gives a `List` of the type that its first element has, and the others convert to
 that type. An empty literal gives no type and one whose elements do not convert gives
 none that fits, which is $`\mathsf{noMatchingInit}`. So is a literal for a type of
 another kind. A value of another kind is a
 $`\mathsf{typeMismatch}`. A list or an array gives a `Span` a view of all its elements.
+A value that is no variant gives a `Variant` no types, which is a `violatedConstraint`.
 :::
 
 :::readable MojoGrimoire.Parse.joinsFirst MojoGrimoire.Parse.bareComprehension
@@ -36,9 +37,9 @@ would make a new value.
 :::
 
 ```pins
-MojoGrimoire.Parse.standsFor 11365807554496362281
+MojoGrimoire.Parse.standsFor 9145875761484578392
 
-MojoGrimoire.Parse.bareDecl 17452021062858494825
+MojoGrimoire.Parse.bareDecl 10485913577270575109
 
 MojoGrimoire.Parse.typedRef 15316676408260274471
 
@@ -48,7 +49,7 @@ MojoGrimoire.Parse.misfitRef 11529294950061272340
 
 MojoGrimoire.Parse.openedName 13299767109483281654
 
-MojoGrimoire.Parse.isBareType 5271251688888874074
+MojoGrimoire.Parse.isBareType 3490518504908086510
 
 MojoGrimoire.Parse.joinsFirst 11435420591823237155
 

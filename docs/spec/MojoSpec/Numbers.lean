@@ -18,6 +18,7 @@ import MojoSpec.Core.FloatOperands
 import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
 import MojoSpec.Core.Vector
+import MojoSpec.Core.Length
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -70,5 +71,7 @@ numbers.
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Vector "Vectors of numbers" MojoSpec.Core.Vector (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Length "The type of a number of lanes" MojoSpec.Core.Length (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.BitFunctions "Functions of the bits of an integer" MojoSpec.Core.BitFunctions (level := 1)}

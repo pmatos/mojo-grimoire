@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Overloads
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.LengthValues
 import MojoGrimoire.Parse.OpenConversions
 import MojoGrimoire.Parse.StaticTupleTypes
 
@@ -126,6 +127,7 @@ def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr 
     return (.call "Error" [textArg prog "Error" (borrowedTransfer r.1, r.2)], some t)
   let u ← r.2
   guard !(isTypeValueTy u)
+  if let some r := lengthAs? prog t r then return r
   if let some ts := variantTypes? prog t then
     let none := r.1 matches .call "$none" []
     if u != t && !(r.1 matches .list .unknown _) && (none || !ts.contains (textual u)) then return (otherType t, some t)

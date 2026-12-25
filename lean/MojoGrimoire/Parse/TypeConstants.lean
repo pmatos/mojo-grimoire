@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.NamedValues
+import MojoGrimoire.Core.TextConstants
 import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Core.Moves
 import MojoGrimoire.Parse.Dispatch
@@ -13,7 +14,8 @@ list or an array names. The value is not read, only its type is.
 A copy of a value is trivial when it copies the bytes alone: that of a number or
 a `Bool`, and of an array or a struct all of whose parts have one, unless the
 struct declares a copy initializer. A move is trivial likewise, also that of a
-`String` or a list, and a destruction, unless the struct declares `__deinit__`.
+`String` or a list, and a destruction, unless the struct declares `__deinit__`. A literal of a
+text and a view have all three.
 -/
 
 namespace MojoGrimoire.Parse
@@ -28,7 +30,7 @@ def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
   | n + 1, t =>
     let moves := m == "__unsafe_is_trivially_movable"
     match t with
-    | .num _ | .bool => some true
+    | .num _ | .bool | .str _ | .listIter _ (.view _) | .struct "StaticString[]" => some true
     | .string | .list _ => some moves
     | .array u _ => triviallyFlag prog m n u
     | .struct s => match findStruct prog s with
@@ -53,18 +55,24 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .array .., "device_type" => named (Print.tyText t)
     | .array .., "IteratorType" | .array .., "IteratorOwnedType"
     | .list _, "IteratorType" | .list _, "IteratorOwnedType" => named (Print.tyText t ++ "." ++ m)
+    | .string, "ConversionToPythonErrorType" | .str _, "ConversionToPythonErrorType" => named "Error"
+    | .string, "_InteriorOrigin" => named "String._InteriorOrigin"
+    | .string, m => (textNumber? m).map fun n => (.int n, some .int)
+    | .str _, "_From" => named "StringLiteral[_get_kgen_string[_]()]"
+    | .str _, "value" => named literalValueName
     | _, _ => none
 
-/-- `typeConstant?` for the place `p`, a member of a variable, a field of one, or
+/-- `typeConstant?` for the place `p`, a member of a variable, a field of one, a literal of a text, or
 the name of a type that no variable hides. -/
 def TyEnv.typeConstant (prog : Program) (env : TyEnv) : Place → Option (Expr × Option Ty)
   | .field (.var x) m => do
     let t ← match env.lookup x with
       | some t => some t
       | none =>
-        if (findStruct prog x).isSome || (preludeTypes.contains x || x == "List") && builtinName prog x then some (namedTy x)
+        if (findStruct prog x).isSome || (preludeTypes.contains x || x == "List") && builtinName prog x then some (Core.namedTy x)
         else if openTypes.contains (genericHead x) then (appliedArguments prog (tupleName [x])).bind (·.head?) else none
     typeConstant? prog t m
+  | .field (.deref _ (.str s)) m => typeConstant? prog (.str s) m
   | .field q m => do
     guard q.isPath
     typeConstant? prog (← env.placeTy prog q) m
@@ -105,7 +113,7 @@ program keeps it. -/
 def memberValueOutside : Expr → Option String
   | .call f [] => do
     let x ← typeValue? f
-    guard (isOriginName x)
+    guard (isOriginName x && !isOriginGenerator (.struct f))
     some s!"the origin `{x}` as a value"
   | _ => none
 

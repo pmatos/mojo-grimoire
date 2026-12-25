@@ -69,7 +69,8 @@ comparison of floats was a surprise (point 4).
    behind it, a value instead of a pointer, and a write through a read-only
    pointer are `noMatchingInit` (`st_wrongT`, `st_value`, `st_imm`).
    `Atomic.load(p)` takes the type from `p` (`st_noT`), and `Atomic[T].load(a)`
-   is `a.load()` (`st_self`).
+   is `a.load()` (`st_self`). An ordering in brackets stands after the name, as in
+   point 6: `Atomic[T].load[ordering=Ordering.relaxed](p)` (`stord_*`).
 6. **Orderings.** `ordering=` in brackets takes `Ordering.relaxed`,
    `acquire`, `release`, `acquire_release` or `sequential`
    (`ordering_2`, `ordrmw`, `ordvals`). It changes nothing for one thread.

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.DictVisits
 import MojoGrimoire.Check.ErrorEdge
 import MojoGrimoire.Check.Values
 
@@ -133,10 +134,10 @@ optional initializer, and introduces its slot. A value from `$rangeNext`, or fro
 `$takeFirst` of a list that is no field of a `union` (`isHeldField`),
 is the binding of one iteration of a `for` (#1029), and the current error may be
 missing (`State.holding`, #1918). The name of a type is no value of a variable
-(`typeAsValue`). -/
+(`typeAsValue`), nor is an origin with parameters (`isOriginGenerator`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   if let some e := openMember? t then throw e
-  if isTypeValueTy t then throw (.typeAsValue x)
+  if isTypeValueTy t then throw (if isOriginGenerator t then .notMaterializable t else .typeAsValue x)
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]
   let hs := if init.isSome then [[]] else []
@@ -271,6 +272,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q
       -- A loop over a view that a place holds begins with a call.
       if g == "__iter__" && x.startsWith "$items" then reachThrough prog (← placeTy prog q) (.place q)
+    startVisit prog x e
     bindReference prog x e t origins (m && !patternPart e)
   | .assign p e => checkAssign prog p e
   | .expr e => match e with

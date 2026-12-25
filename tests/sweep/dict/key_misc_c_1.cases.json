@@ -1,0 +1,20 @@
+{"template": "key_misc_c.template", "cases": [
+{"name": "cm_c01", "statements": ["def main() raises:\n    var d = Dict[Int, Int](capacity=-3)\n    d[1] = 2\n    print(d)"], "outcome": "finished", "stdout": ["{1: 2}"]},
+{"name": "cm_c02", "statements": ["def main() raises:\n    var d = Dict[Int, Int](capacity=e(5))\n    print(len(d))"], "outcome": "finished", "stdout": ["e 5", "0"]},
+{"name": "cm_c03", "statements": ["def main() raises:\n    var d = Dict[Int, Int](capacity=True)\n    print(len(d))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c04", "statements": ["def main() raises:\n    var d = Dict[Int, Int](capacity=\"a\")\n    print(len(d))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c05", "statements": ["def main() raises:\n    var d = Dict[Int, Int](capacity=1.5)\n    print(len(d))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "cm_c07", "statements": ["def main() raises:\n    var d = Dict[Int, Int](5)\n    print(len(d))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c08", "statements": ["def main() raises:\n    var d = Dict[Int, Int](foo=5)\n    print(len(d))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c09", "statements": ["def main() raises:\n    var d = Dict[Int, Int](5, capacity=4)\n    print(len(d))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c10", "statements": ["def main() raises:\n    var d: Dict[Int, Int] = Dict(capacity=4)\n    d[1] = 1\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c11", "statements": ["def main() raises:\n    var s = Set[Int](capacity=4)\n    print(len(s))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Set'; did you mean to import it from 'std.collections'? Add 'from std.collections import Set'"},
+{"name": "cm_c12", "statements": ["def main() raises:\n    var d: Dict[Int, Int] = Dict()\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c13", "statements": ["def main() raises:\n    var d = Dict[Int, Int]({1: 2})\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c14", "statements": ["def main() raises:\n    var d = Dict[Int, Int]({})\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c15", "statements": ["def main() raises:\n    var d: Dict[Int, Int] = Dict({1: 2})\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c16", "statements": ["def main() raises:\n    var a = {1: 2}\n    var d = Dict(a)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c17", "statements": ["def main() raises:\n    var a = {1: 2}\n    var d = Dict[Int, Int](a)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "cannot construct 'Dict[Int, Int]' with itself, you can remove the constructor call"},
+{"name": "cm_c18", "statements": ["def main() raises:\n    var a = {1: 2}\n    var d = Dict[Int, Int](a^)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "cannot construct 'Dict[Int, Int]' with itself, you can remove the constructor call"},
+{"name": "cm_c19", "statements": ["def main() raises:\n    var a = {1: 2}\n    var d = Dict[Int, Int](copy=a)\n    print(d, a)"], "outcome": "finished", "stdout": ["{1: 2} {1: 2}"]}
+]}

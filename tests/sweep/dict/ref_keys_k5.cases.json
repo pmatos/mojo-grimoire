@@ -1,0 +1,14 @@
+{"template": "ref_keys_k5.template", "cases": [
+{"name": "rk5a1", "statements": ["def main():\n    var s = S(); var i = 3; print(s.pop(i if i > 2 else 4))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "rk5a2", "statements": ["def main():\n    var s = S(); var i = 3; print(s[i if i > 2 else 4])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "rk5a3", "statements": ["def main():\n    var s = S(); var i = 3; print(s[5 if i > 2 else 4])"], "outcome": "finished", "stdout": ["5"]},
+{"name": "rk5a4", "statements": ["def main():\n    var s = S(); var i = 3; var j = 4; print(s[i if i > 2 else j])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk5a5", "statements": ["def main():\n    var s = R(); var i = 3; print(s[5 if i > 2 else 4])"], "outcome": "finished", "stdout": ["5"]},
+{"name": "rk5a6", "statements": ["def main():\n    var s = R(); var i = 3; print(s[i if i > 2 else 4])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "rk5a7", "statements": ["def main():\n    var s = R(); var i = 3; var j = 4; print(s[i if i > 2 else j])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'U'"},
+{"name": "rk5a8", "statements": ["def main():\n    var s = R(); var i = 3; var j = 4; print(s.pop(i + 1 if i > 2 else j - 1))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "rk5a9", "statements": ["def main():\n    var s = S(); var i = 3; var j = 4; print(s.pop(i + 1 if i > 2 else j - 1))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "rk5b1", "statements": ["def main():\n    var s = S(); var i = 3; print(s[None if i > 2 else 4])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'None' is not compatible with value of type 'IntLiteral[4]'"},
+{"name": "rk5b2", "statements": ["def main():\n    var s = S(); var i = 3; print(s[i if i > 2 else abs(4)])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "rk5b3", "statements": ["def main():\n    var s = S(); var i = 3; print(s[abs(i) if i > 2 else abs(4)])"], "outcome": "finished", "stdout": ["3"]}
+]}

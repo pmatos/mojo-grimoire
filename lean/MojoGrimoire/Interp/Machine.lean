@@ -44,9 +44,8 @@ that such a run stops with `outOfFuel`, a defined result. Each step of
 evaluation that holds the native stack while the steps inside it run, a
 function body, a statement, an expression, the arguments of a call or a
 value being destroyed, takes levels for as long as it runs, more for a
-step that holds more stack, so that the levels taken are those of the
-steps under way, as the native stack holds frames for each. The machine
-holds the levels left (`nested`), and a run that would need more stops.
+step that holds more stack. The machine holds the levels left (`nested`),
+and a run that would need more stops.
 -/
 
 namespace MojoGrimoire.Interp
@@ -114,10 +113,13 @@ inductive Signal where
 def raiseText (message : String) : Signal := .raised (.error message) builtinErrorType
 
 /-- What a thread waits for: the end of the thread whose result comes to the
-location `result`, or the time `time` on the clock. -/
+location `result`, or the time `time` on the clock. A thread that sets the mark
+`mark` in the buffer at `buffer`, or jumps to it, waits only to be told (#1947). -/
 inductive Wait where
   | thread (result : Nat)
   | clock (time : Nat)
+  | mark (buffer mark : Nat)
+  | jump (mark : Nat)
 
 /-- A thread that has been made and has not run yet: its number, its function,
 the locations of its arguments, and the one that its result comes to. -/

@@ -47,7 +47,7 @@ $`\mathsf{Int}`, gives the same error as `mut` does.
 ```pins
 MojoGrimoire.Check.sharedPlaces 11694803498671531539
 
-MojoGrimoire.Check.sharedLocs 7983826662028064605
+MojoGrimoire.Check.sharedLocs 11339935346326844751
 
 MojoGrimoire.Check.boundFit 520779683343939486
 ```

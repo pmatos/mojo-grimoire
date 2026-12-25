@@ -1,0 +1,20 @@
+{"template": "members.template", "cases": [
+{"name": "vm_r13", "statements": ["def main():\n    var v = Variant[Int, String](4)\n    _ = v.__init__"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of '__init__'"},
+{"name": "vm_r14", "statements": ["def main():\n    var v = Variant[Int, String](4)\n    _ = v.Ts"], "outcome": "finished"},
+{"name": "vm_r15", "statements": ["def main():\n    var v = Variant[Int, String](4)\n    print(v.isa())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'isa': failed to infer parameter 'T'"},
+{"name": "vm_r16", "statements": ["def main():\n    print(Variant[Int, String]._storage)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "cannot access instance field '_storage' without an instance of 'Variant[Int, String]'"},
+{"name": "vm_r17", "statements": ["def main():\n    print(Variant[Int, String].isa)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'def[T: AnyType](self: Variant[Int, String]) thin -> Bool' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "vm_r18", "statements": ["def main():\n    print(Variant[Int, String].Ts)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'TypeList[Int, String]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "vm_r19", "statements": ["def main():\n    var v = Variant[Int, String](4)\n    _ = v.write_to"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'write_to'"},
+{"name": "vm_r20", "statements": ["def main():\n    var v = Variant[Int, String](4)\n    _ = v.__eq__"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call '__eq__'"},
+{"name": "vm_s01", "statements": ["def main():\n    var v = Variant[Int, String].__init__[Int](4)\n    print(v[Int])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "vm_s02", "statements": ["def main():\n    var v = Variant[Int, String].__init__(4)\n    print(v[Int])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "vm_s03", "statements": ["def main():\n    var v = Variant[Int, String].__init__[String](\"a\")\n    print(v[String])"], "outcome": "finished", "stdout": ["a"]},
+{"name": "vm_s04", "statements": ["def main():\n    var v = Variant[Int, String].__init__[Float64](4)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Type does not exist in Variant."},
+{"name": "vm_s05", "statements": ["def main():\n    var v = Variant[Int, String].__init__[String](4)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to '__init__'"},
+{"name": "vm_s06", "statements": ["def main():\n    var v = Variant[Float64, String].__init__[Float64](3)\n    print(v[Float64])"], "outcome": "finished", "stdout": ["3.0"]},
+{"name": "vm_s07", "statements": ["def mk() -> Int: return 4\ndef main():\n    var v = Variant[Int, String].__init__[Int](init_with=mk)\n    print(v[Int])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to '__init__'"},
+{"name": "vm_s08", "statements": ["def main():\n    var v = Variant[Int, String].__init__[T=Int](4)\n    print(v[Int])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "vm_s09", "statements": ["def mk() -> Int: return 4\ndef main():\n    var v = Variant[Int, String].__init__(init_with=mk)\n    print(v[Int])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "vm_s10", "statements": ["def main():\n    var v = Variant[Int, String].__init__[Int, String](4)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to '__init__'"}
+]}

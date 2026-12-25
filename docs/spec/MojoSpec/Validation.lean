@@ -56,6 +56,7 @@ import MojoSpec.Check.Overloads
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
+import MojoSpec.Check.DeclaredOrigins
 import MojoSpec.Check.SliceMisfit
 import MojoSpec.Check.Methods
 import MojoSpec.Check.NoCopy
@@ -262,6 +263,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.DeclaredOrigins "Declared origins" MojoSpec.Check.DeclaredOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SliceMisfit "Parts that no slice takes" MojoSpec.Check.SliceMisfit (level := 1)}
 

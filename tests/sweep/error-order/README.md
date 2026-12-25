@@ -91,15 +91,14 @@ last point above; all 600 agree since.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 613 of the 629 probes here and
+Steps 1 to 5 of the loop are done. The model agrees with 614 of the 629 probes here and
 with all but five of the `generated/error_*` programs. The others wait for another
 feature, whose issue is beside each in the `behind.json`:
 
 - three `i1429_*`, two `operand_*` and four `generated/error_implicit_copy_*`: a function
   where a value of another function type is expected, which the compiler rejects late (#937);
 - `getter_a2`, `getter_a8`, `getter_b1` and `getter_b4`: a value that is no constant in the
-  brackets of a getter's type, and `operand_b42`: a literal whose type breaks a rule of the
-  library (#1596);
+  brackets of a getter's type (#1596);
 - four `order_c*` and `generated/error_type_mismatch_357`: a wrong value set through the
   index of a list of structs (#1599);
 - `origin_two_lit_*`: a number as an origin, which the model does not read (#1600).

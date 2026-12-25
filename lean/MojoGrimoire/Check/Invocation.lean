@@ -152,7 +152,7 @@ def shownPointer (e : Expr) : Expr :=
 pointer that may change it: `print(p, p)` passes two, and so does
 `print(p, a)` for a pointer `p` to `a` (#1822). -/
 def checkPointerAccess (prog : Program) (es : List Expr) : CheckM Unit := do
-  let env := scopeOrigins (← get).vars
+  let env := scopeOrigins prog (← get).vars
   let es := es.map shownPointer
   let held := es.map fun e => ((exprTyAt prog env e).map pointedParts).getD []
   if held.all (·.isEmpty) then return
@@ -170,7 +170,7 @@ def finishText (prog : Program) (construct : Bool) (args : List Expr) (ks : List
   checkPointerAccess prog args
   checkLayout prog construct args
   finishPrint prog args ks
-  let env := scopeOrigins (← get).vars
+  let env := scopeOrigins prog (← get).vars
   for e in args do
     if let some t := exprTyAt prog env e then reachThrough prog t e
 
@@ -261,6 +261,7 @@ def rejectStringMethod (prog : Program) (f : Name) (args : List Expr)
     throw (.notPrintable .noneType)
   inTypePhase typing
   if stringLiteralCall f && !literalHasMember m then throw (.unknownAttribute "StringLiteral" m)
+  if let some why := calledValue? (stringLiteralCall f) m then throw why
   let _ :: actual := args | throw err
   if m == "__len__" then
     if actual.isEmpty then throw .ambiguousStringLength

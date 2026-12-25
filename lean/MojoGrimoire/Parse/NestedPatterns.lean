@@ -11,8 +11,10 @@ before it gets its value. Values die in the reverse order.
 
 When `e` is a tuple of its own, the whole of it moves out first, element by
 element, and so does each tuple in it when its turn comes. An element moves
-straight to its name, but after a sequence, and in an assignment, it moves to a
-hidden variable, and from there to its name or place in its turn.
+straight to its name, but after a sequence, after a name of a `for` that has no `var`, and in an
+assignment, it moves to a hidden variable, and from there to its name or place in its turn. A tuple
+in the pattern of a `for` with such a name among its own parts stays whole: the name stands for the
+part of it, and a `var` beside it copies its own (#1825).
 -/
 
 namespace MojoGrimoire.Parse
@@ -29,6 +31,10 @@ def TyEnv.partWaits (env : TyEnv) (x : Name) : Bool := (env.lookup (plannedMark 
 /-- Whether the name `x` of a pattern is declared before it gets its value. -/
 def TyEnv.partAhead (env : TyEnv) (x : Name) : Bool := env.partWaits x || (env.lookup (plannedMark false x)).isSome
 
+/-- The name in scope that says that the tuple `h`, a value of its own, stays whole: a name of its
+pattern stands for a part of it. -/
+def wholeMark (h : Name) : Name := "$whole " ++ h
+
 /-- A name, or the hidden variable of a pattern, in a pattern for a tuple: its
 type where it is a name, and whether a sequence comes before it. -/
 structure PlannedPart where
@@ -44,9 +50,9 @@ def innerPattern? : Stmt → Option Name
 
 /-- The names and the patterns in the pattern of the statements `ms` that takes
 the tuple `h` of the type `t` apart, without what is in its sequences, and
-whether a sequence is among them or came before, as `after` says. `fuel` bounds
-how deep it nests. -/
-def plannedParts (prog : Program) (ms : List Stmt) : Nat → Bool → Name → Ty → Option (List PlannedPart × Bool)
+whether a sequence, or in a tuple that is `owned` a name that stands for its part, is among them or
+came before, as `after` says. `fuel` bounds how deep it nests. -/
+def plannedParts (prog : Program) (ms : List Stmt) (owned : Bool) : Nat → Bool → Name → Ty → Option (List PlannedPart × Bool)
   | 0, _, _, _ => none
   | fuel + 1, after, h, t => do
     let ts ← tupleTypes? prog t
@@ -56,9 +62,10 @@ def plannedParts (prog : Program) (ms : List Stmt) : Nat → Bool → Name → T
       match innerPattern? s, s with
       | some x, _ =>
         if isHeldSequence x then pure (found ++ [⟨x, none, after⟩], true) else do
-        let (inner, after') ← plannedParts prog ms fuel after x t
+        let (inner, after') ← plannedParts prog ms owned fuel after x t
         pure (found ++ ⟨x, none, after⟩ :: inner, after')
       | none, .decl x _ _ => pure (if x == "_" then found else found ++ [⟨x, some t, after⟩], after)
+      | _, .refDecl .. => pure (found, after || owned)
       | _, _ => pure (found, after)
 
 /-- What comes before the first part of the pattern of the statements `ms` for
@@ -70,7 +77,7 @@ def TyEnv.planPattern (env : TyEnv) (prog : Program) (ms : List Stmt) (h : Name)
     List Stmt × TyEnv :=
   let nested := (partsOf h ms).any (innerPattern? · |>.isSome)
   if !(nested || owned && assigns ms) || env.partAhead h then ([], env) else
-  match (env.lookup (if owned then ownedUnpack h else h)).bind (plannedParts prog ms unpackDepth false h) with
+  match (env.lookup (if owned then ownedUnpack h else h)).bind (plannedParts prog ms owned unpackDepth false h) with
   | none => ([], env)
   | some (parts, _) =>
     let stores := owned && assigns ms
