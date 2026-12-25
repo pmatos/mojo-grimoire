@@ -32,7 +32,8 @@ the field `x` of the place passed for `a`. A parameter `a` that is not passed
 must be one of these places, or a field in one of them. A pointer must point
 to such places only. Otherwise the call is `typeMismatch`. The element of a
 list is not in the list: with `ref a: List[T], ref [a] b: T`, the call
-`f(xs, xs[0])` is `typeMismatch`, and `ref [a[0]] b: T` takes the element.
+`f(xs, xs[0])` is `typeMismatch`, and `ref [a[0]] b: T` takes the element. When the call names the
+origin of the struct, `V[origin_of(x)].m(y)`, a parameter `ref [Self.o] b` takes only `x` or a field of it.
 :::
 
 :::readable MojoGrimoire.Check.boundFit
@@ -46,7 +47,7 @@ $`\mathsf{Int}`, gives the same error as `mut` does.
 ```pins
 MojoGrimoire.Check.sharedPlaces 11694803498671531539
 
-MojoGrimoire.Check.sharedLocs 6478356047557043113
+MojoGrimoire.Check.sharedLocs 7983826662028064605
 
 MojoGrimoire.Check.boundFit 520779683343939486
 ```
