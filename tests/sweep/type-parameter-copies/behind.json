@@ -8,15 +8,11 @@
     "type-parameter-copies/g2_twin": 1594,
     "type-parameter-copies/g2_twin_l": 1594,
     "type-parameter-copies/gc_opt": 1594,
-    "type-parameter-copies/gc_t": 1594,
-    "type-parameter-copies/gc_taket": 1594,
-    "type-parameter-copies/gd_eq_t": 1594,
     "type-parameter-copies/gd_opt_conc": 1594,
     "type-parameter-copies/gd_self_asg": 1594,
     "type-parameter-copies/gd_self_type": 1594,
     "type-parameter-copies/gd_stmt": 1594,
     "type-parameter-copies/gd_stmt_live": 1594,
-    "type-parameter-copies/ge_conc": 1594,
     "type-parameter-copies/ge_un": 1594
   }
 }
