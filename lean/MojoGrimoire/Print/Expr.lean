@@ -331,7 +331,11 @@ def compText : Expr → String × String
   | .call "$when" [c, e] =>
     let (element, clauses) := compText e
     (element, " if " ++ exprText 1 c ++ clauses)
-  | .call f [x, source, e] =>
+  | .call f [x, source, e] => Id.run do
+    -- A target that finds no place stands where the element would (`storedNowhere`).
+    if let .call "$each" [.list t [target]] := e then
+      if .list t [target] == storedNowhere target then
+        return ("0", " for " ++ exprText 0 target ++ " in " ++ exprText 1 source)
     let (element, clauses) := compText e
     let binding := ((loopBinding? f).map (·.keyword)).getD ""
     (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)
