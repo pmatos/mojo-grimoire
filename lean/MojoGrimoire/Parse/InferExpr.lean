@@ -36,7 +36,7 @@ copies come first (#338). A literal compared with an array or a list takes
 that operand's type when it fits (`Compared`). Where none is expected, it is an
 `Array[t, n]` of its `n` elements, with the type `t` of the first: inference
 gives it to what holds the literal, and leaves the literal's own type `unknown`,
-which tells it from a literal that initializes an expected type. Passed to
+unlike a literal that initializes an expected type (#46). Passed to
 the built-in `len`, it is expected to have the type `Array[t, n]` of its first
 element's type; an empty literal, or one whose first element is, has none
 (#341). What inference
