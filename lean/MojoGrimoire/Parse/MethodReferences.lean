@@ -44,7 +44,7 @@ def InferredPlace.value (q : InferredPlace) (prog : Program) (env : TyEnv) : Exp
     match env.placeTy prog p with
     | some t =>
       let n := methodsOf prog t m
-      if n == 0 || !soundOwner prog env p then (q.read, none) else (.funRef (methodReference (n == 1) m), none)
+      if n == 0 || !soundOwner prog env p then (q.read, none) else (.funRef (methodReference (n == 1) t m), none)
     | none => (q.read, none)
   | _, _ => (q.read, q.ty)
 

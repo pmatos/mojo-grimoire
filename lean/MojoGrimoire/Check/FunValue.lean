@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Pass
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Check.MethodReference
 import MojoGrimoire.Core.TextLayout
 
 /-!
@@ -10,21 +11,6 @@ converts to where a value of a function type is expected.
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
-
-/-- The name that the method `m` of a value has where it is not called: it is
-no value before something chooses what it is, as the name of several functions
-is not (`ambiguousName`). The name starts with a period, and with two when the
-value has several methods named `m`. -/
-def methodReference (only : Bool) (m : Name) : Name := ambiguousName ((if only then "." else "..") ++ m)
-
-/-- The error of the method that `f` stands for (`methodReference`), if it stands
-for one, where nothing chooses what it is: the only method of a name is a closure
-over its owner (`unsupportedBoundMethod`), and one of several is `ambiguousCall`. -/
-def referenceError? (f : Name) : Option CheckError :=
-  let m := markedBaseName f
-  if !isAmbiguousName f || !m.startsWith "." then none
-  else if m.startsWith ".." then some (.ambiguousCall (m.drop 2).toString)
-  else some (.unsupportedBoundMethod (m.drop 1).toString)
 
 /-- The type of the function `f` of the program used as a value
 (`funTy`), which instantiates `f` as a call of it does. The layout of a

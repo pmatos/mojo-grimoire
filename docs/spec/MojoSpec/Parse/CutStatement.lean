@@ -74,7 +74,7 @@ MojoGrimoire.Parse.cutMatch 7943909370269332641
 
 MojoGrimoire.Parse.cutInside 9310582483237751551
 
-MojoGrimoire.Parse.cutTry 0
+MojoGrimoire.Parse.cutTry 2488973782810797701
 
 MojoGrimoire.Parse.cutManagers 4768353941752320895
 ```

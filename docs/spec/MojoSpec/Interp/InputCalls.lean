@@ -69,8 +69,6 @@ MojoGrimoire.Interp.lookAt 3968520105428042407
 
 MojoGrimoire.Interp.looking 3870008994306738558
 
-MojoGrimoire.Interp.changing 7761689500286738548
-
 MojoGrimoire.Interp.makeParents 761292817896548945
 
 MojoGrimoire.Interp.openFile 12330366256816406531
@@ -82,8 +80,6 @@ MojoGrimoire.Interp.removeParents 10247376716745498350
 MojoGrimoire.Interp.readBytes 15935822166934749630
 
 MojoGrimoire.Interp.seekFrom 13532178605413533755
-
-MojoGrimoire.Interp.writeText 10929985735030661056
 
 MojoGrimoire.Interp.inputLine 6845825747945579981
 

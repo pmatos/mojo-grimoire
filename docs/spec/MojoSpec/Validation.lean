@@ -50,6 +50,7 @@ import MojoSpec.Check.InstCalls
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.OperandTy
+import MojoSpec.Check.MethodReference
 import MojoSpec.Check.FunValue
 import MojoSpec.Check.SetterIndex
 import MojoSpec.Check.OperatorNames
@@ -243,6 +244,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ArgOrder "The order of a call's errors" MojoSpec.Check.ArgOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.OperandTy "The type of an operand" MojoSpec.Check.OperandTy (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MethodReference "Methods named without a call" MojoSpec.Check.MethodReference (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FunValue "Functions as values" MojoSpec.Check.FunValue (level := 1)}
 

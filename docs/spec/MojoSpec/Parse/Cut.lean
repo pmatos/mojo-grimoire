@@ -92,6 +92,4 @@ MojoGrimoire.Parse.onlyDots 16086618529149978956
 MojoGrimoire.Parse.emptyLater 8874452108055448445
 
 MojoGrimoire.Parse.cutFile 16404917355330784547
-
-MojoGrimoire.Parse.cutTry 2488973782810797701
 ```

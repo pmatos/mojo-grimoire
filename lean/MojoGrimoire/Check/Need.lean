@@ -1,5 +1,6 @@
 import MojoGrimoire.Elab.Origins
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.MethodReference
 import MojoGrimoire.Check.Overloads
 
 /-!
@@ -214,7 +215,9 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
   | .list t es => Expr.argNeeds prog env es ++ [.type t, .holds t]
   | .listInit t es => .type (.list t) :: Expr.argNeeds prog env es ++ [.holds t]
   | .withDrops a .. | .temp _ a => Expr.needs prog env a
-  | .funRef f => [.name (if isAmbiguousName f then markedBaseName f else f)]
+  | .funRef f => match referencedMethod? f with
+    | some (m, owner) => (owner.map fun s => Need.member (.struct s) m).toList
+    | none => [.name (if isAmbiguousName f then markedBaseName f else f)]
   | .callValue _ c es =>
     Expr.needs prog env c ++ operandNeeds prog env "__call__" c ++ Expr.argNeeds prog env es
 

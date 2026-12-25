@@ -5,7 +5,6 @@
     "paths/pt_fspath": 2048,
     "paths/pt_fspath_own": 2048,
     "paths/pt_home": 2048,
-    "paths/pt_joinpath_list": 2048,
-    "paths/pt_name_field": 2048
+    "paths/pt_joinpath_list": 2048
   }
 }

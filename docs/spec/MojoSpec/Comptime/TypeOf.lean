@@ -48,4 +48,6 @@ MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 MojoGrimoire.Comptime.errorOf 16930709031564667512
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
+
+MojoGrimoire.Comptime.outputTy? 14766449249548981074
 ```

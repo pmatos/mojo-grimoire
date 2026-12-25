@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.methodReference MojoGrimoire.Check.referenceError? MojoGrimoire.Check.argumentAt MojoGrimoire.Check.unsettled MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne
+:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.argumentAt MojoGrimoire.Check.unsettled MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne
 *Definition: a function as a value.* The name of a function of the
 program, written where a value is expected and hidden by no variable, is
 a value of the function's type. Naming it instantiates the function, as a
@@ -34,8 +34,7 @@ converts to that type. Where a type is expected and none is chosen, the name is
 a `typeMismatch`, and where no type is expected, `ambiguousCall`. As an
 argument it waits for the type of its parameter, so it has no error of its own
 before the call is matched. The method of a value, named without a call, is such a name
-that nothing can choose: where it is an argument it is a `typeMismatch`, and elsewhere
-an `unsupportedBoundMethod`, or an `ambiguousCall` if several methods have that name.
+that nothing can choose: where it is an argument it is a `typeMismatch`.
 :::
 
 ```pins
@@ -48,10 +47,6 @@ MojoGrimoire.Check.funRefAt 13889442500097363546
 MojoGrimoire.Check.valueAt_of_ne 258206986263261534
 
 MojoGrimoire.Check.unsettled 10064035382013948912
-
-MojoGrimoire.Check.methodReference 6660944543149728410
-
-MojoGrimoire.Check.referenceError? 17796868000923197645
 
 MojoGrimoire.Check.argumentAt 11297974184098873451
 ```

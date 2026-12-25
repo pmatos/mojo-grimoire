@@ -44,16 +44,12 @@ be unrecognized.
 - An `else` block after a `for` or `while` loop
   ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
 - The statement `assert`.
-- Some forms of `with`
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): a
-  body with errors of two types that have none in common, under a generic
-  `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
 - A `match` of the running program on a type, a pattern `.c` for a member `c` of
   the subject's type that is no case, a list pattern on a number, and a struct
   pattern in an assignment or a `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the order of
+  ([#2048](https://github.com/pmatos/mojo-grimoire/issues/2048)): the order of
   the names in a directory that holds more than one, the size of a directory, a file's
   times and owner, bytes on an output that are not UTF-8, a program that ends because a
   write failed, and paths that lead out of the directory of the run to anything but
@@ -80,7 +76,7 @@ be unrecognized.
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
 - The errors of a call of a function with parameters in brackets, where only a branch
   of a `comptime if` that is not chosen has the call: a `try` around it does not count them
-  ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
+  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
