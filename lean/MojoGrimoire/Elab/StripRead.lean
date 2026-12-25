@@ -361,8 +361,8 @@ theorem stripBlock_wholeDrops (prog : Program) (sl : Slots) (env : TyEnv)
 `withDrops`, temporaries and `%`-named declarations are erased. -/
 theorem stripProgram_elabProgram (prog : Program) :
     stripProgram (elabProgram prog) = stripProgram prog := by
-  have hf : ∀ (fd : FunDecl) (init : Bool), stripFun (elabFun prog fd init) = stripFun fd := by
-    intro fd init
+  have hf : ∀ (prog : Program) (fd : FunDecl) (init : Bool), stripFun (elabFun prog fd init) = stripFun fd := by
+    intro prog fd init
     cases h : fd.resultOut with
     | none =>
       cases init <;>
@@ -371,9 +371,10 @@ theorem stripProgram_elabProgram (prog : Program) :
     | some p =>
       simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_withEdges, stripBlock_namedTemps,
         stripBlock_markBlock, stripBlock_ordered, stripBlock_wholeDrops]
-  have hm : ∀ (fd : FunDecl) (init : Bool), stripFun (elabMoved prog fd init) = stripFun fd := by
-    intro fd init
-    rw [← hf fd init]
+  have hm : ∀ (fd : FunDecl) (init : Bool) (owner : Option Name),
+      stripFun (elabMoved prog fd init owner) = stripFun fd := by
+    intro fd init owner
+    rw [← hf (seenIn prog (owner.elim fd.name (methodCallee · fd.name))) fd init]
     simp [stripFun, elabMoved, stripBlock_moveBlock]
   have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
     intro sd

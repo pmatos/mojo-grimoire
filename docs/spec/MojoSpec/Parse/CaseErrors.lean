@@ -22,17 +22,33 @@ array can be when what they hold can, and a vector always can.
 holds such a value.
 :::
 
+:::readable MojoGrimoire.Parse.caseMemberError
+*Rule: decorators and fields.* A decorator before a case is an
+`invalidDecorator`, and a field of an `enum` an `invalidCase`. The first of
+them in the text comes before every other error of the declaration.
+:::
+
+:::readable MojoGrimoire.Parse.caseShapeError MojoGrimoire.Parse.payloadError
+*Rule: valid cases.* The first case that breaks one of these rules is reported,
+with the first rule in this order:
+
+- its name is not that of a case before it, else `duplicate`;
+- a case of an `enum` has no parentheses, and one of a `union` has them, else
+  `invalidCase`;
+- no value has a name or a default, else `invalidCase`;
+- each value is a type, else `valueAsType`, with no `var` or `ref` before it, else
+  `invalidType`.
+:::
+
 :::readable MojoGrimoire.Parse.caseTypeError MojoGrimoire.Parse.withCases
 *Rule: valid types with cases.* The first type with cases that breaks one of
 these rules is reported, with the first rule in this order:
 
-- two cases, or a case and a method, with one name are a `duplicate`;
-- a value of a case has a type and no name, else `invalidCase`;
-- the cases of an `enum` have no parentheses, and those of a `union` have
-  them, else `invalidCase`;
+- its members and its cases are valid, by the two rules above;
+- a case and a method do not have one name, else `duplicate`;
 - a `union` does not hold itself, else `recursiveStruct`;
-- an `enum` has no fields, else `invalidCase`, and no destructor and no copy
-  initializer, else `traitConformance`;
+- an `enum` has no destructor and no copy initializer, else
+  `traitConformance`;
 - a case of a `union` does not hold a function, else `invalidCase`;
 - each value that a `union` holds, from the first case on, can be destroyed
   without a call, else `invalidCase`, unless the `union` opts out of
@@ -44,9 +60,15 @@ these rules is reported, with the first rule in this order:
 
 MojoGrimoire.Parse.holdsCopyable 7901629504271255603
 
-MojoGrimoire.Parse.caseTypeError 13421758533407141925
+MojoGrimoire.Parse.caseTypeError 7474485282685045240
 
 MojoGrimoire.Parse.withCases 5531876053432895949
 
 MojoGrimoire.Parse.holdsUndying 2670832772732687623
+
+MojoGrimoire.Parse.caseMemberError 10044721891374250987
+
+MojoGrimoire.Parse.caseShapeError 14323655472947890893
+
+MojoGrimoire.Parse.payloadError 17899083291961140390
 ```

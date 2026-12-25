@@ -136,4 +136,44 @@ def main():
 #guard prints (replacing "b") ["x", "del 1", "b", "2", "del 2"]
 #guard prints (replacing "True") ["del 1", "x", "b", "2", "del 2"]
 
+-- A condition is what `Bool(c)` gives, and a tuple gives nothing.
+#guard prints "def main():
+    comptime L: List[Int] = [1]
+    comptime if L and not \"\":
+        print(1)
+"
+  ["1"]
+#guard rejected "def main():
+    comptime if (1, 2):
+        print(1)
+"
+  "missingMethod" "main"
+
+-- `range` takes its bounds by name, and what is after `else` runs once.
+#guard prints "def main():
+    comptime for i in range(end=5, start=1, step=3):
+        print(i)
+    else:
+        print(\"e\")
+"
+  ["1", "4", "e"]
+
+-- A chain of known comparisons is known.
+#guard prints "comptime N: Int = 7
+def main():
+    var x: Int
+    if 2 < N < 9:
+        x = 1
+    print(x)
+"
+  ["1"]
+
+-- The running program does not go through a constant list.
+#guard rejected "def main():
+    comptime K: List[Int] = [1, 2]
+    for x in K:
+        print(x)
+"
+  "notMaterializable" "main"
+
 end MojoGrimoireTest.Comptime.Statements

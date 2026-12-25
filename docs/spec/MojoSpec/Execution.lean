@@ -20,6 +20,7 @@ import MojoSpec.Interp.FloatOperators
 import MojoSpec.Interp.Operators
 import MojoSpec.Interp.Operand
 import MojoSpec.Interp.Args
+import MojoSpec.Interp.MadeCopies
 import MojoSpec.Interp.Range
 import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Foreign
@@ -130,6 +131,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Operand "Operands and arguments" MojoSpec.Interp.Operand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Args "Arguments and helpers" MojoSpec.Interp.Args (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.MadeCopies "What a copy by keyword makes" MojoSpec.Interp.MadeCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Range "Range values" MojoSpec.Interp.Range (level := 1)}
 

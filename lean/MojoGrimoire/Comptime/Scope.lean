@@ -74,6 +74,8 @@ structure Scope where
   around : Nat := 0
   finding : List Name := []
   texts : List Name := []
+  /-- What the types of the program do not tell of variables (`withSeen`). -/
+  seen : List (Name × Ty × List Name) := []
 
 /-- What the name `x` in a call stands for: the function of the program that a
 name of a function inside another is, and otherwise `x`. -/

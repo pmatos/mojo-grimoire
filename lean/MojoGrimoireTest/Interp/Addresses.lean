@@ -16,6 +16,7 @@ construct outside the subset, gives `none`. -/
 private def outcome (before body : List String) : Option Outcome :=
   match parseSubset ("\n".intercalate (before ++ ["def main():"] ++ body.map ("    " ++ ·)) ++ "\n") with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 private def prints (body out : List String) (before : List String := []) : Bool :=

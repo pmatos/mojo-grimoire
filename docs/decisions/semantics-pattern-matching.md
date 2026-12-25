@@ -39,6 +39,13 @@ each case that holds values, a place that holds none or one, as an `Optional`
 does. `Program.cases` lists these types and their cases, for printing, for
 errors and for coverage. The values and the interpreter needed nothing new.
 
+The parser keeps what a declaration writes that no case can hold, a name, a
+default, a `var` or a value, in the body of the function that makes the case, and
+`MojoGrimoire.Parse.CaseErrors` finds the first error there. So the program can
+still be printed, and the order of the errors stands in one module. The room that
+`@align` leaves in a type is an error of instantiation: only a function that runs
+meets it.
+
 A name that may not change its part is a `ref` through a private function that
 gives the reference on without the right to change it. A variable of a tuple
 that a case takes apart has a hidden name with a mark, since the parts that no
@@ -85,6 +92,9 @@ before inference. So that pass asks: it numbers the members of a statement, read
 its head, lets inference tell the types, and then reads the statement again with
 `T.c` in their place (`MojoGrimoire.Comptime.ExpectedMembers`). Inference could
 have looked constants up itself, but it would have repeated how they are computed.
+Braces with names, `{x=1, y=2}`, use the same question: they become a call of `T`,
+which a call by name then binds as any other (`MojoGrimoire.Parse.NamedBraces`).
+Nested ones are asked again after those around them.
 
 A `match` whose subject turns out to be a type is a chain of `comptime if`
 (`MojoGrimoire.Comptime.typeChain`), since a type is no value of a running
@@ -99,7 +109,14 @@ Four are new: `invalidPattern`, `invalidCase`, `caseWithoutType` and
 
 ## What waits
 
-- `.c` for a constant in a default value and as an argument of a method.
-- A struct pattern left of an assignment or in a `for`.
-- A literal compared by a program's own `__eq__` with a parameter of a
-  literal's type (#1814).
+The `behind.json` of each folder names the issue that a program waits for. Most
+only get another class, as two errors are reported in another order (#1595).
+
+## A wrong target becomes the statements that fail
+
+A target may be any expression, and whether one finds a place needs its type.
+So the parser keeps the expression, with a mark where a `var` or `ref` makes a call
+in it wait for the value, and inference puts in the place of an assignment that
+finds none the statements that read the value and the target in the order of the
+errors, then a declaration that fails (`MojoGrimoire.Parse.WrongTargets`). The
+checker needs no rule for it.

@@ -48,12 +48,13 @@ def borrowArgs : List Bool → List Expr → List Expr
   | _, args => args
 
 mutual
-/-- The place `p` with the transfers that calls in its indices borrow
-written as borrowed places. -/
+/-- The place `p` with the transfers that calls in its indices borrow, and the call
+whose result it names, written as borrowed places. -/
 def borrowPlace (prog : Program) (env : TyEnv) : Place → Place
   | .field p f => .field (borrowPlace prog env p) f
   | .index p i => .index (borrowPlace prog env p) (borrowExpr prog env i)
   | .transferred p => .transferred (borrowPlace prog env p)
+  | .deref x e => .deref x (borrowExpr prog env e)
   | p => p
 
 /-- The expression `e` with each transfer that a call borrows written as
@@ -70,6 +71,8 @@ def borrowExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .unary op a => .unary op (borrowExpr prog env a)
   | .binary op a b => .binary op (borrowExpr prog env a) (borrowExpr prog env b)
   | .place p => .place (borrowPlace prog env p)
+  | .transfer p => .transfer (borrowPlace prog env p)
+  | .copy p => .copy (borrowPlace prog env p)
   | e => e
 
 /-- The expressions `es`, each as `borrowExpr` gives it. -/
@@ -77,6 +80,13 @@ def borrowExprs (prog : Program) (env : TyEnv) : List Expr → List Expr
   | [] => []
   | e :: es => borrowExpr prog env e :: borrowExprs prog env es
 end
+
+/-- The type of what the reference `e` names: a place, or what a call gives. -/
+def namedTy (prog : Program) (env : TyEnv) : Expr → Option Ty
+  | .place p => env.placeTy prog p
+  | .call f _ => (callSig prog f).toOption.map (·.result)
+  | .method p m es => do (← (methodSig prog (← env.placeTy prog p) m es.length).toOption).result
+  | _ => none
 
 mutual
 /-- The statement `s` with the transfers that its calls borrow written as
@@ -93,13 +103,14 @@ def borrowStmt (prog : Program) (env : TyEnv) : Stmt → Stmt
   | .ret value => .ret (value.map (borrowExpr prog env))
   | s => s
 
-/-- The block `b`, the types of whose variables `env` gives, as
+/-- The block `b`, the types of whose variables and references `env` gives, as
 `borrowStmt` gives each statement. -/
 def borrowBlock (prog : Program) (env : TyEnv) : List Stmt → List Stmt
   | [] => []
   | s :: rest =>
     let env' := match s with
-      | .decl x t _ => { env with vars := (x, t) :: env.vars }
+      | .decl x t _ => env.push x t
+      | .refDecl x e => (namedTy prog env e).elim env (env.push x)
       | _ => env
     borrowStmt prog env s :: borrowBlock prog env' rest
 end

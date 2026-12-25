@@ -119,6 +119,12 @@ def openMethods (p : Program) (tr : StructDecl) : List (FunDecl × Nat × CtSig)
   (tr.methods.zipIdx.map fun (fd, k) => (fd, k, (signature? p (methodKey tr k)).getD {})).filter
     fun (fd, _, sig) => !plainSignature fd || sig != {} || namesConstant p fd
 
+/-- The parameters of `fd`, and its result under no name, with their types as
+written, of which no value lacks a bound (`Scope.seen`). A `mut` parameter
+takes a new value as one of the type that it has in the program. -/
+def seenIn (fd : FunDecl) : List (Name × Ty × List Name) :=
+  ("", fd.result, []) :: (fd.params.filter fun p => p.conv != .mutable || p.ty matches .list _).map fun p => (p.name, p.ty, [])
+
 /-- The declaration `sd` of the program `p` with the methods `ms` that it takes
 from traits after its own, and the program with their signatures. -/
 def takingMethods (p : Program) (sd : StructDecl) (ms : List (StructDecl × FunDecl × CtSig)) :

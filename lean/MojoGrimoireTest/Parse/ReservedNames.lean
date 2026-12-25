@@ -131,9 +131,9 @@ private def operandLines (w : String) : List (List String × Nat) :=
 #guard expressionKeywords.all fun w => (operandLines w).all fun (ls, n) => syntaxAt ls (n + 1)
 #guard ["lambda", "class", "def", "struct"].all fun w =>
   (operandLines w).all fun (ls, n) => syntaxAt ls n
--- A missing name is reported at the line where it is missing, as the
--- compiler reports `var` alone at its own line.
-#guard syntaxAt ["def main():", "    var", "    print(1)"] 2
+-- `var` alone on its line stands before the expression of the next one: the
+-- program is read, and the checker finds no place in it.
+#guard readError ["def main():", "    var", "    print(1)"] == none
 
 -- `None` and `__is_run_in_comptime_interpreter` bind no declaration.
 #guard unbindableNames.all fun w => (bindings w).all fun (ls, n) => syntaxAt ls n

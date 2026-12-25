@@ -8,6 +8,9 @@ import MojoSpec.Comptime.Origins
 import MojoSpec.Comptime.Members
 import MojoSpec.Comptime.DefaultMethods
 import MojoSpec.Comptime.Promises
+import MojoSpec.Comptime.CopiedPlaces
+import MojoSpec.Comptime.KnownMembers
+import MojoSpec.Comptime.MemberValues
 import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Opened
@@ -48,12 +51,14 @@ import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.SystemCall
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
+import MojoSpec.Comptime.UnknownValues
 import MojoSpec.Comptime.TraitParts
 import MojoSpec.Comptime.PrintedName
 import MojoSpec.Comptime.Levels
 import MojoSpec.Comptime.Conditions
 import MojoSpec.Comptime.LiteralType
 import MojoSpec.Comptime.TypeExpressions
+import MojoSpec.Comptime.LocalConstants
 import MojoSpec.Comptime.TypeOf
 import MojoSpec.Comptime.Reflection
 import MojoSpec.Comptime.Rebind
@@ -147,6 +152,12 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Promises "What the bounds of a type parameter promise" MojoSpec.Comptime.Promises (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.CopiedPlaces "Copies in generic code" MojoSpec.Comptime.CopiedPlaces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.KnownMembers "Members that a trait fixes" MojoSpec.Comptime.KnownMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.MemberValues "Members where the struct is known" MojoSpec.Comptime.MemberValues (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Turns "Checks of compile-time code and their turns" MojoSpec.Comptime.Turns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Names "Looking a name up" MojoSpec.Comptime.Names (level := 1)}
@@ -226,6 +237,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.UnknownValues "Values that are not known" MojoSpec.Comptime.UnknownValues (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.TraitParts "Traits of types that hold values" MojoSpec.Comptime.TraitParts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.PrintedName "The name that a struct with parameters writes" MojoSpec.Comptime.PrintedName (level := 1)}
@@ -265,6 +278,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.PartsRead "Fields that a branch reads and sets" MojoSpec.Comptime.PartsRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.ErrorExit "The generic exit of a with statement" MojoSpec.Comptime.ErrorExit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.LocalConstants "Constants of a block" MojoSpec.Comptime.LocalConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
 

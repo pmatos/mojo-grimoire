@@ -1,0 +1,49 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+@fieldwise_init
+struct W(Copyable):
+    var m: Int
+
+    def rd(self, t: T):
+        print("rd", t.n)
+
+    def gt(self, t: T) -> Int:
+        return t.n + self.m
+
+
+def at(t: T) -> Int:
+    return t.n
+
+
+def made(t: T) -> W:
+    return W(t.n)
+
+
+def same(x: List[T]) -> Pointer[List[T], origin_of(x)]:
+    return Pointer(to=x)
+
+
+def two(x: T, y: T) -> Tuple[Pointer[T, origin_of(x)], Pointer[T, origin_of(y)]]:
+    return (Pointer(to=x), Pointer(to=y))
+
+
+def main() raises:
+#each
+    $body
+#end

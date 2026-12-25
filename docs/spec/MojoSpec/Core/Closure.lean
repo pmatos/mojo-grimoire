@@ -41,6 +41,11 @@ the call `$set(x, e)`. The struct that a closure becomes has a name of its own k
 what the marks hold.
 :::
 
+:::readable MojoGrimoire.Core.familyCall MojoGrimoire.Core.localFamily?
+*Definition: constants with parameters in a block.* `comptime M[n: Int] = e` in a
+block has a head as well, which its value holds.
+:::
+
 ```pins
 MojoGrimoire.Core.Capture 15691905324836400777
 
@@ -95,6 +100,10 @@ MojoGrimoire.Core.exprDecoratorArg? 9077176529822969458
 MojoGrimoire.Core.exprDecorator? 16583098765125888390
 
 MojoGrimoire.Core.exprDecorators? 12742929545110046459
+
+MojoGrimoire.Core.familyCall 14000425633756229554
+
+MojoGrimoire.Core.localFamily? 595779406786681874
 
 MojoGrimoire.Core.raisingExpr 10558385644611123407
 

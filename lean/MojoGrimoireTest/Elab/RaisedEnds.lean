@@ -1,6 +1,7 @@
+import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Interp.Run
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
 
 /-!
 What dies as the last call that may raise returns (#1593, rules 1 and 7 of
@@ -22,6 +23,12 @@ private def inMain (ls : List String) : Option Outcome :=
   (parse ("\n".intercalate (decls ++ "def main():" :: ls))).toOption.map (run · 100000)
 
 private def prints (ls out : List String) : Bool := inMain ls == some (.finished out)
+
+/-- Whether the program `ls` is accepted, and once more after its elaboration. -/
+private def rechecks (ls : List String) : Option Bool := do
+  let prog ← (parseSubset ("\n".intercalate ls)).toOption
+  let ir ← (checkSource (← SourceProgram.ofCore? prog)).toOption
+  pure (checkElaborated ir).isOk
 
 -- What only the handler needs dies as `give` returns, before the operands that follow.
 #guard prints ["    var v = T(1)", "    try:", "        print(give(7).n, last(3))",
@@ -56,5 +63,10 @@ private def mixes (value : String) (out : List String) : Bool :=
 #guard mixes "mix(p.b, K, count(3))" ["del 1", "mix 2 4 3", "7 2", "del 7", "del 2"]
 #guard mixes "mix(p.b, 4, count(3))" ["del 1", "mix 2 4 3", "7 2", "del 7", "del 2"]
 #guard mixes "mix(p.a, K, count(3))" ["mix 1 4 3", "del 1", "move 7", "7 2", "del 7", "del 2"]
+
+-- A handler whose error stays, since a call there never returns, is accepted once more after its elaboration.
+#guard (rechecks ["from std.os import abort", "@fieldwise_init", "struct E(Copyable):", "    var n: Int",
+  "def give(n: Int) raises E -> Int:", "    if n < 0:", "        raise E(1)", "    return n",
+  "def main():", "    try:", "        print(give(2))", "    except e:", "        abort()"]) == some true
 
 end MojoGrimoireTest.Elab.RaisedEnds

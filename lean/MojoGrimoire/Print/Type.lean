@@ -3,7 +3,7 @@ import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.Raising
 
-/-! Printing types, strings and the conventions of parameters. -/
+/-! Printing types, strings, the conventions of parameters and the names of atomic operations. -/
 
 namespace MojoGrimoire.Print
 
@@ -191,5 +191,12 @@ written. -/
 def raisingText : Raising → String
   | .error t => " raises " ++ tyText t
   | r => effectText r.effect
+
+/-- The name of the operation that `Atomic[T].m(…)` calls, whose method is named
+`m`: the one that a program writes, marked when an ordering stands beside it
+(`orderedForm`). -/
+def operationName (m : Name) : Name :=
+  let written (m : Name) : Name := if m.startsWith "$" then (m.drop 1).toString else m
+  ((orderedForm? m).map (orderedForm <| written ·)).getD (written m)
 
 end MojoGrimoire.Print

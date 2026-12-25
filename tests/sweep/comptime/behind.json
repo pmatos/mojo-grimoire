@@ -1,30 +1,17 @@
 {
   "note": "Probes of tests/sweep/comptime/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comptime/comp_key_constant": 1814,
-    "comptime/comp_key_local": 1814,
-    "comptime/comp_key_parameter": 1814,
-    "comptime/comp_key_part": 1814,
-    "comptime/comp_set_constant": 1814,
-    "comptime/const_list_for": 1814,
-    "comptime/const_multi_tuple": 1814,
-    "comptime/const_underscore": 1814,
-    "comptime/cw_nested": 1814,
-    "comptime/cw_noparam": 1814,
-    "comptime/decl_param_alias_bare": 1814,
     "comptime/ks_struct_named": 1814,
     "comptime/lit_dict": 1814,
     "comptime/lit_dict_mat": 1814,
-    "comptime/lit_int_shift": 1814,
-    "comptime/lit_lit_shift_neg": 1814,
     "comptime/lit_set": 1814,
-    "comptime/reach_assert_str_cond": 1814,
+    "comptime/lp_none": 1814,
     "comptime/reach_order_index2": 1814,
     "comptime/reach_ret_const": 1814,
     "comptime/reach_unused_eval_type": 1814,
     "comptime/run_sys_flush": 1814,
+    "comptime/up_us_param": 1814,
     "comptime/use_ct_paren_type": 1814,
-    "comptime/use_mat_type": 1814,
-    "comptime/use_optional_none": 1814
+    "comptime/use_mat_type": 1814
   }
 }

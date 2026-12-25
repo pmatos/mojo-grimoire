@@ -34,7 +34,9 @@ also as a field, a result or an argument that is passed on.
 subscript that a type lacks only because a condition does not hold is
 `violatedConstraint`, or `unprovenConstraint` where the condition is not known.
 So is printing a struct with parameters that is `Writable` and has a field that
-is not. Where a function or a type asks for the trait, the error is that of any
+is not. An initializer, one that copies or moves included, whose condition is
+false is no initializer of the struct, and the call is `noMatchingInit`. Where a
+function or a type asks for the trait, the error is that of any
 type without it. The errors of the conditions in the head of a struct come after
 those of all types, but for a field that cannot be copied.
 :::
@@ -75,7 +77,7 @@ MojoGrimoire.Comptime.checkDeclared 1605121629471311530
 
 MojoGrimoire.Comptime.declaredTypeError 2059200929591910536
 
-MojoGrimoire.Comptime.expand 13609430355278788905
+MojoGrimoire.Comptime.expand 11566507012886510646
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -83,7 +85,7 @@ MojoGrimoire.Comptime.declarationTypes 8736445164655088168
 
 MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 
-MojoGrimoire.Comptime.lackingWhere 16287916202285805945
+MojoGrimoire.Comptime.lackingWhere 14512158481159694954
 
 MojoGrimoire.Comptime.checkedState 1858728908931381595
 
