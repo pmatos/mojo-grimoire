@@ -104,7 +104,10 @@ place that exists already, one that a call finds if `calls` says so, which `plac
 such. -/
 def targetPattern (stop : Tok → Bool) (n : Nat) (calls : Bool := false)
     (placed : Expr → P Expr := fun e => .place <$> targetPlace calls e) : P Expr :=
-  namePattern (do placed (← chain n).toExpr) stop n
+  namePattern (do placed (← chain n).toExpr) (do
+    match ← expr n with
+    | .place p => placed (.place p)
+    | e => return .place (← callPlace e)) stop n
 
 /-- Whether a list pattern in the targets of an assignment, the tokens before
 its `=`, has a part `*p`. The token before is `last`, and `opens` says of each

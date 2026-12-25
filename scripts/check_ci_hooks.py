@@ -44,6 +44,7 @@ SEPARATE_WORKFLOW_HOOKS = {
     "kernels",
     "pinned-pr-body",
     "proofs",
+    "verified-by",
 }
 STAGE_ALIASES = {
     "commit": "pre-commit",

@@ -1,0 +1,3 @@
+{"template": "target6.template", "cases": [
+{"name": "jb_nolen", "statements": ["def main() raises:\n    var [a, b] = NL()\n    print(\"y\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'NL' does not conform to 'Sized'"}
+]}

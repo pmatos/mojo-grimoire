@@ -1,0 +1,38 @@
+{
+  "issue": 1431,
+  "title": "the compiler crashes on a struct field named `__deinit__`",
+  "ruled": "2026-12-20",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct S(Copyable):\n    var __deinit__: Int\n\n    def __init__(out self):\n        self.__deinit__ = 1\n\n\ndef main():\n    var s = S()\n    print(s.__deinit__)\n",
+  "compiler": "segfaults (exit status 139) with a stack dump, at the default level and with -O0, in `mojo build`, `mojo run` and `mojo doc`; a struct that is never used is enough",
+  "fixed": "builds it, and the program prints 1, as with a field named `__del__`",
+  "model": "accepts it and prints 1 (a guard in lean/MojoGrimoireTest/Parse/CopyField.lean)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler segfaults on a struct field named `__deinit__`\n\n### Bug description\n\nA struct with a field named `__deinit__` crashes the compiler with a segmentation fault. The struct does not have to be used. A field named `__init__`, `__copyinit__`, `__moveinit__`, `__del__`, `__len__` or `copy` does not crash it.\n\n### Steps to reproduce\n\n```mojo\nstruct S:\n    var __deinit__: Int\n\n\ndef main():\n    print(1)\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `1`, as it does when the field is named `__del__`. If the name is reserved for the destructor, the compiler reports that.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump; exit status 139.\n\n- It crashes with `mojo build`, `mojo run` and `mojo doc`, also with `-O0`.\n- It also crashes when the struct is `Copyable` and an initializer sets the field.\n- A `comptime __deinit__ = 1` in the struct crashes it too.\n- With a method `def __deinit__(deinit self)` beside the field, the compiler reports `invalid redefinition of '__deinit__'` and does not crash.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-25: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-25: a web search for a crash on a field of this name found no report of it; the issues of modular/modular were not searched themselves."
+  },
+  "notes": [
+    "2026-12-20: the human ruled that the model keeps accepting the field, and that the crash gets a record next to #1416, with no decision-log entry (#1431). Found by the review of #1400; 1.3.0.dev2026111905 crashes too.",
+    "2026-12-25: with a destructor beside the field the compiler rejects the program, `duplicate`, as it does for a field `__init__` beside an initializer. The model does so too since that day (tests/sweep/issue-examples/)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the human ruled that the model accepts the field; that the fixed compiler does so too is a guess"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-25",
+    "reproduces": true,
+    "result": "the crash, at the default level and with -O0; no newer nightly was run"
+  }
+}

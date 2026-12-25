@@ -90,9 +90,7 @@ defined:
 - a constant index is below the length its list has on every path;
 - calls are acyclic, so every program terminates;
 - `break` and `continue` stand under a test that reads a variable, and leave
-  no `finally`; in the body of a `try` with a handler, the branch that ends
-  with one raises nothing, since the model was behind on it when the
-  generator was written (`e_handler_value_used_break` in `tests/sweep/finally/`);
+  no `finally`;
 - a loop's test reads no field (D-0015), and no struct is both
   `@fieldwise_init` and has an `__init__` (D-0016);
 - a variable from outside a loop whose field the loop assigns is read
@@ -112,12 +110,8 @@ defined:
   module `MojoGrimoireGen.Full.Traits` names what is left out because the
   model is behind on it;
 - a test of an `if` that reads no variable is one of `Int`s and `Bool`s,
-  and the left side of `and` and `or` reads one if the right side does,
   since the compiler takes for dead code what a constant rules out, and the
-  model does not always (`u_const_*` in `tests/sweep/destruction/`);
-- `Bool(x)` of a number is not written yet: the model rejected it beside a
-  `Bool` literal in `and` and `or` until #346 (`o_or_bool_of` in
-  `tests/sweep/literal-types/`);
+  model does not always (`u_const_if_typed` in `tests/sweep/destruction/`);
 - a loop gives a string from outside it only texts that no other string
   goes into, so that none doubles at each step; `format` has a literal for
   its template; and no element of a list joins that list (`join_own_element` in

@@ -153,8 +153,4 @@ def entriesField : Name := "$entries"
 /-- The hidden list that holds the hash table. -/
 def tableField : Name := "$table"
 
-/-- The place that a reference returned by a method of the dictionary at `p`
-points into: the value of one of its pairs. -/
-def entryValue (p : Place) : Place := .field (.index (.field p entriesField) (.int 0)) "value"
-
 end MojoGrimoire.Core

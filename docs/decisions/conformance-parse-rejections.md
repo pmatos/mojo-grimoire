@@ -3,15 +3,13 @@
 This page continues [conformance.md](conformance.md) with the rejections
 the compiler makes while it parses a program. The suite cannot compare a
 model syntax error, exit 3, with a compiler result, so each of them is
-pinned by a `#guard` test and has no suite program.
+pinned by a `#guard` test in `lean/MojoGrimoireTest/Parse/` and has no suite
+program.
 
 ## The list
 
-A program that the compiler rejects while parsing, and that the model
-rejects with a syntax error, is pinned by a `#guard` test in
-`lean/MojoGrimoireTest/Parse/`, not by a suite program. The runner never
-matches a model syntax error, exit 3, with a compiler result, so no suite
-program can hold such a rejection. The human ruled this on 2026-11-18
+The runner never matches a model syntax error, exit 3, with a compiler result, so
+no suite program can hold such a rejection. The human ruled this on 2026-11-18
 (#104).
 
 The rejections it covers are below, each with the compiler's first error,
@@ -25,7 +23,8 @@ adds its programs ([moving the pin](conformance-pin.md#parse-rejections)).
 The list includes
 [struct bodies and docstrings](conformance-parse-docstrings.md). Which
 of several errors comes first is on
-[parse order](conformance-parse-order.md).
+[parse order](conformance-parse-order.md), and programs of several files are
+[here](conformance-parse-files.md).
 
 | Program | Compiler's first error | Guard |
 |---|---|---|

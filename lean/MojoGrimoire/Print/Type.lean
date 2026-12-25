@@ -46,6 +46,7 @@ def originPartText (p : OriginPart) : String :=
   p.root ++ String.join (p.steps.map fun
     | .field f => "." ++ f
     | .element | .index => "[0]"
+    | .indexBy path => "[" ++ ".".intercalate path ++ "]"
     | .pointee => "[]"
     | .origin => ".origin"
     | .mut _ => "")

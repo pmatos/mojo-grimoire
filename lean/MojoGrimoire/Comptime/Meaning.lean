@@ -113,7 +113,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   let t : Ty := match m with
     | .type t | .value _ t => t
     | _ => .unknown
-  if m matches .type _ && t == dtypeTy then
+  if m matches .type _ && t == dtypeTy && !isDTypeMethod k then
     if (← sourceStruct? "DType").all isLibraryDType then return some (.value (← dtypeMember sc k) t)
   if let some m ← laneMember? t k then return some m
   if m matches .type _ then
@@ -284,8 +284,9 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       return .value e' (if t == .unknown then lengthTy else t)
   if t == .unknown || t == dtypeTy then
     if let some e ← dtypeOf? r sc e then return .value e dtypeTy
-  if let .call f [.str k] := e then
-    if f == expectedMember then
+  if let .call f (.str k :: number) := e then
+    -- A member has a number while its type is asked (`numberMembers`).
+    if f == expectedMember && number.all (· matches .int _) then
       if t == .unknown then outside "a member of the type that is expected"
       if let some m ← memberMeaning r sc (.type t) k then return m
       -- A case of an `enum` is a value, which evaluation gives (#1810).

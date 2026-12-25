@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.WrittenOrigins
 import MojoGrimoire.Check.Env
 
 /-!
@@ -86,11 +87,11 @@ def referred (sig : Signature) (os : List OriginPart) (passed : List PassedOrigi
   let opened := passed.flatMap fun a =>
     ((sig.allParams.find? (·.name == a.name)).map fun p => bindOpen p.ty a.ty).getD []
   let located (o : OriginPart) : Option Located := do
-    let (ps, k) ← match opened.lookup o.root, passed.find? (·.name == o.root) with
-      | some (q, k), _ => some (q.places, k)
-      | none, some a => some (a.places, a.kind)
+    let (q, k) ← match opened.lookup o.root, passed.find? (·.name == o.root) with
+      | some r, _ => some r
+      | none, some a => some (a.origin, a.kind)
       | none, none => none
-    return ⟨t, .of (ps.map fun q => { q with steps := q.steps ++ o.bare.steps }),
+    return ⟨t, q.below o.bare.steps,
       if o.canChange? == some false then .reading else k⟩
   match os.filterMap located with
   | [] => if (originRoots os).any untrackedResults.contains then
@@ -144,7 +145,7 @@ def placeAt (prog : Program) (env : OriginEnv) : Place → Option Located
     | _ => pure ()
     l.element
   | .transferred p => placeAt prog env p
-  | .deref x e => env x <|> exprAt prog env e <|> do
+  | .deref x e => (env x).filter (!·.origin.places.isEmpty) <|> exprAt prog env e <|> env x <|> do
     let t ← exprTyAt prog env e
     return ⟨t, .parts [⟨x, []⟩], .reading⟩
 
@@ -172,7 +173,7 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
       return { shown with ty := sig.result, kind := if sig.result matches .listIter _ (.view .reading) then .reading else shown.kind }
     let self ← sig.self
     let given := l.held prog
-    let passed := ⟨self.name, l.ty, given.origin.places, passedKind self.conv (some l)⟩ ::
+    let passed := ⟨self.name, l.ty, given.origin, passedKind self.conv (some l)⟩ ::
       passedArgs prog env sig.params args
     referred sig os passed
   | _ => none
@@ -189,7 +190,7 @@ def exprTyAt (prog : Program) (env : OriginEnv) : Expr → Option Ty
     let l ← placeAt prog env p
     let sig ← (methodSig prog l.ty m args.length).toOption
     let self ← sig.self
-    return substOrigins sig.allParams (⟨self.name, l.ty, (l.givenTo prog env sig.result).origin.places, passedKind self.conv (some l)⟩ ::
+    return substOrigins sig.allParams (⟨self.name, l.ty, (l.givenTo prog env sig.result).origin, passedKind self.conv (some l)⟩ ::
       passedArgs prog env sig.params args) sig.result
   | .int _ => some .int
   | .num x => some (.num x.ty)
@@ -224,9 +225,9 @@ def passedArgs (prog : Program) (env : OriginEnv) : List Param → List Expr →
     let t := match l with
       | some l => some l.ty
       | none => exprTyAt prog env a
-    let places := if prm.conv == .owned || prm.conv == .deinit then [⟨consumedRoot, []⟩]
-      else (l.map (·.origin.places)).getD []
-    ⟨prm.name, t.getD .unknown, places, passedKind prm.conv l⟩ ::
+    let origin := if prm.conv == .owned || prm.conv == .deinit then .parts [⟨consumedRoot, []⟩]
+      else (l.map (·.origin)).getD (.parts [])
+    ⟨prm.name, t.getD .unknown, origin, passedKind prm.conv l⟩ ::
       passedArgs prog env prms args
   | _, _ => []
 end
@@ -236,11 +237,18 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
     (args : List Expr) : Signature :=
   if !(holdsPointer sig.result || sig.params.any (holdsPointer ·.ty)) then sig else
   let recv := match sig.self, self.bind (placeAt prog env) with
-    | some s, some l => [⟨s.name, l.ty, (l.givenTo prog env sig.result).origin.places, passedKind s.conv (some l)⟩]
+    | some s, some l => [⟨s.name, l.ty, (l.givenTo prog env sig.result).origin, passedKind s.conv (some l)⟩]
     | _, _ => []
   let passed := recv ++ passedArgs prog env sig.params args
   let subst := substOrigins sig.allParams passed
   { sig with params := sig.params.map (fun p => { p with ty := subst p.ty }), result := subst sig.result }
+
+/-- What `p[]` gives for the place `l`, as an origin names it: the target of a pointer, or the
+reference that the method `__getitem__` of a struct returns, such as that of the owner of a value. -/
+def Located.pointee (prog : Program) (l : Located) : Option Located := do
+  if isPointer l.ty then return ← l.element
+  let sig ← (methodSig prog l.ty "__getitem__" 0).toOption
+  referred sig (← sig.origin) [⟨(← sig.self).name, l.ty, (l.held prog).origin, passedKind .ref (some l)⟩]
 
 /-- What the origin part `p`, as a program writes it, names: a place, or
 the origin of a pointer or of an origin parameter. -/
@@ -249,8 +257,9 @@ def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEn
   (env p.root).bind fun l => p.steps.foldlM (init := l) fun l s => match s with
     | .field f => (fieldOf prog l.ty f).toOption.map (l.below s)
     | .index => l.element
+    | .indexBy path => if (indexError prog (fun x => (env x).map (·.ty)) path).isNone then l.element else none
     | .origin => if isPointer l.ty then l.element else if isView l.ty then some l else none
-    | .pointee => if isPointer l.ty then l.element else none
+    | .pointee => l.pointee prog
     | .mut can => some { l with kind := if can then l.kind else .reading }
     | .element => match l.ty with
       | .list t => some (l.below s t)

@@ -75,7 +75,7 @@ the arguments of a type: in $`t` of `Tuple[Pointer[T, o], Int]`, `Optional[Point
 and lists of these.
 :::
 
-:::readable MojoGrimoire.Parse.sharedParams MojoGrimoire.Parse.withPlaces MojoGrimoire.Parse.withShared
+:::readable MojoGrimoire.Parse.sharedParams MojoGrimoire.Parse.withPlaces MojoGrimoire.Parse.madeOrigins MojoGrimoire.Parse.withShared
 *Definition: what an origin parameter stands for.* When no pointer that the
 function takes has the origin $`o`, then in the type of the result and in the
 body, $`o` stands for the places passed for the parameters `ref [o] a: T`. So in
@@ -85,7 +85,8 @@ def f[o: Origin](ref [o] a: T) -> Pointer[T, o]:
 
 the result points to what is passed for `a`. A result `ref [b] T`, where the
 parameter `b` is written `ref [a, c] b: T`, is a reference into both `a` and
-`c`, whichever of them the call passes for `b`.
+`c`, whichever of them the call passes for `b`. In the type of the `self` that an initializer
+makes, what stands for a parameter `[o: MutOrigin]` of the struct can be changed (`madeOrigins`).
 :::
 
 :::readable MojoGrimoire.Parse.keywordInit
@@ -117,7 +118,7 @@ method, and recorded with it once the method is read.
 :::
 
 ```pins
-MojoGrimoire.Parse.funDecl 14245760422315856428
+MojoGrimoire.Parse.funDecl 6708941760021153155
 
 MojoGrimoire.Parse.sharedParams 1086528929780609681
 
@@ -140,4 +141,6 @@ MojoGrimoire.Parse.writtenParts 5453074168051194079
 MojoGrimoire.Parse.FnParams.writtenParts 7073588397371922396
 
 MojoGrimoire.Parse.markStatic 16182648551522817378
+
+MojoGrimoire.Parse.madeOrigins 6540637027611214978
 ```

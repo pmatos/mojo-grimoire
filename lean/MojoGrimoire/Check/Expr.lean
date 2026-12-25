@@ -26,15 +26,17 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .num x => pure (.num x.ty)
   | .bool _ => pure .bool
   | .str s => pure (.str s)
-  | .place p => do checkIndices prog p; usePlace prog asRef p
+  | .place p => do
+    checkIndices prog p
+    reachWhen prog (.place p) (← usePlace prog asRef p) (!asRef && copyCalls prog ·)
   | .transfer p => do
     requireOwnOrigin prog p (typePlace prog p); checkIndices prog p
     unless asRef do requireStorable prog p
-    transferPlace prog p
+    reachWhen prog (.transfer p) (← transferPlace prog p) (!asRef && moveCalls prog ·)
   | .copy p => do
     rejectNoneCopy prog p (typePlace prog p)
     checkIndices prog p
-    requireCopyable prog (← readPlace prog p)
+    reachWhen prog (.place p) (← requireCopyable prog (← readPlace prog p))
   | .call f args => do
     if let .place p :: rest := args then
       resolveCallee prog f (typePlace prog p)
@@ -75,7 +77,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         if writesText f then checkWriter prog f w ps (ownArgs prog ps) (printArgs prog ps) else builtin
       | _, _, _ => builtin
   | .method p m args => do
-    rejectLackedMember prog p m
+    rejectLackedCall prog p m
     checkMethodCall prog asRef p m args project (checkIndices prog p) (typeArgs prog args) (ownArgs prog args)
       (fun fit load prms => checkArgs prog fit m load prms args prms.length args.length)
       fun u => match args with
@@ -99,28 +101,23 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       if lacksBound prog u "Movable" then throw (CheckError.noMatchingInit (.list u))
       let u ← sharedPointer prog u (e :: es)
       checkSharedAccess u (e :: es)
-      checkArrayLiteral prog late e es u fun _ =>
-        checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-          es.length es.length
+      reachWhen prog l <| ← checkArrayLiteral prog late e es u fun _ =>
+        checkArgs prog .call literalCallee .operand (elemParams u es) es es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
-  | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e) e
-  | .list t@(.struct s) [e] => do
-    if (heldParts s).2.isEmpty then
-      return ← typedFirst (do rejectHiddenIndex prog t; ownArgs prog [e]) (throw (typeError prog t))
-    rejectOriginNames t
-    unless reachesHeld prog s do throw (.noMatchingInit t)
-    givenPointer t (← checkExprAs prog false e) e
+  | .list t@(.listIter ..) [e] | .list t@(.struct _) [e] =>
+    heldValue prog t e (typedFirst (do rejectHiddenIndex prog t; ownArgs prog [e]) (throw (typeError prog t)))
+      (checkExprAs prog false e)
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
-  | .list t es => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
+  | l@(.list t es) => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
     if !es.isEmpty && lacksBound prog u "Movable" then throw (CheckError.noMatchingInit t)
     checkSharedAccess u es
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
-      (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
-    loadStanding prog es (loadLiteral prog late es t)
+      (elemParams u es) es es.length es.length)
+    reachWhen prog l (← loadStanding prog es (loadLiteral prog late es t)) fun _ => !es.isEmpty
   | .listInit u [e] => do
     rejectTypeName prog u
     checkListSource prog u false e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
@@ -234,8 +231,7 @@ def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
     let u := textual (← lenFirst prog e)
     if (← sharedPointer prog u (e :: es)) == u then checkSharedAccess u (e :: es)
     checkArrayLiteral prog late e es u fun t =>
-      checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-        es.length es.length
+      checkArgs prog (.init t) literalCallee .operand (elemParams u es) es es.length es.length
   termination_by es => (sizeOf es, 3)
 
 /-- The type of the first element `e` of a literal passed to `len`
@@ -263,7 +259,10 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p f => do
     indicesOf prog typed p
-    if isElementField f then checkTupleIndex prog p f (← placeTy prog p)
+    if isElementField f then
+      let t ← placeTy prog p
+      checkTupleIndex prog p f t
+      reachThrough prog t (.place p)
   | .index p i => do
     rejectLackedMember prog p typeSubscript
     indicesOf prog typed p
@@ -277,6 +276,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     checkIndex prog base i
     subscript prog p k
     checkConstantIndex prog p i base
+    reachedElement prog base p
   | .transferred p => do
     requireOwnOrigin prog p (typePlace prog p)
     indicesOf prog typed p
@@ -380,7 +380,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
         checkSharedAccess u es
         withStanding stands do
           buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
-            (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
+            (elemParams u es) es es.length es.length)
         pure t
     expectLiteralArg fit callee prm.ty es t'
     pure (← nestedLocs prog (.list t es), ← mark)

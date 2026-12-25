@@ -114,6 +114,10 @@ are checked for, as arguments of its initializer. It is no identifier, so
 no function, method or struct of a program has it. -/
 def literalCallee : Name := "[]"
 
+/-- The parameters that the elements `es` of a literal are passed to: each
+takes its element, of the type `u`, by value. -/
+def elemParams (u : Ty) (es : List Expr) : List Param := es.map fun _ => ⟨.owned, "value", u⟩
+
 /-- A function's name could convert to the parameter type, but a value
 of its type cannot. Nested renaming, widening a convention and adding
 `raises` all fail after candidate selection (#1398, #1413). -/
@@ -225,7 +229,7 @@ and of `List[u](…)`, before its arguments are checked, as the compiler does
 (#193, #237). -/
 def rejectTypeName (prog : Program) (t : Ty) : CheckM Unit := do
   if let some e := typeNameError prog t then throw e
-  if holdsPointer t then rejectOriginNames t
+  if holdsPointer t then rejectOriginNames prog t
 
 /-- In a type-shaped expression such as `List[Int]`, a variable
 named `List`, even a loop counter, makes the application a subscript

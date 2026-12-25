@@ -130,8 +130,9 @@ lifetimes.
 
 The classes are in
 [conformance-classes-closures.md](../../../docs/decisions/conformance-classes-closures.md).
-Two of these messages have no class: that of `read x` and that of a `lambda` with
-the wrong number of parameters. `var x^` of a
+Three of these messages have no class: that of `read x`, that of a `lambda` with
+the wrong number of parameters, and that of a `struct` in a function, which is
+outside the model (`de_struct_inside`). `var x^` of a
 type that cannot move is `arityMismatch`, because the compiler reports the move
 initializer's missing argument (`mk_nomove`).
 
@@ -170,5 +171,5 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 562 probes here, the
+See [closures](../closures/README.md#status). Of the 563 probes here, the
 model agrees with 557. The others are in this folder's `behind.json`.

@@ -59,13 +59,15 @@ either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
 `noMatchingInit`, and so is a literal of a tuple, a set or a dictionary whose
 elements give no type, or of a tuple that holds the name of a type.
-An `in` whose right operand cannot be searched is `missingMethod`.
+An `in` whose right operand cannot be searched is `missingMethod`, and so is
+the call of an origin, `MutAnyOrigin()`.
 A chain of comparisons that give no one type passed by value is `typeMismatch`.
 The construction of a type parameter that can be moved and not copied is
 `arityMismatch` instead: the initializer that moves a value lacks its argument.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
-receiver as its first argument. A method called through a trait's name,
+receiver as its first argument. In `V[o].m(…)` the origin that the call names stands in
+that signature (`namedSignature`). A method called through a trait's name,
 $`K.m(x)`, is `unknownAttribute`: a trait is no value that has
 attributes. A call of an instance of a generic
 function that cannot exist has that instance's error (`instanceError`),
@@ -211,7 +213,7 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 11230274237022499691
+MojoGrimoire.Check.callSig 14856235463349150276
 
 MojoGrimoire.Check.methodSig 4653345353707195924
 
