@@ -78,7 +78,7 @@ MojoGrimoire.Check.isIterator 678780413462419971
 
 MojoGrimoire.Check.Located.join 2515578781658185622
 
-MojoGrimoire.Check.placeAt 16292192627838219787
+MojoGrimoire.Check.placeAt 4761738339058802045
 
 MojoGrimoire.Check.exprAt 3584728333193254770
 
