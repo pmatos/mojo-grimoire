@@ -85,6 +85,7 @@ def checkListSource (prog : Program) (u : Ty) (method : Bool) (e : Expr)
       iterableFits prog u t misfit
       pure t
   for q in ← changedArgs prog [⟨.ref, "iterable", t⟩] [e] do changePlace prog q
+  reachThrough prog t e
   pure (.list u)
 
 end MojoGrimoire.Check
