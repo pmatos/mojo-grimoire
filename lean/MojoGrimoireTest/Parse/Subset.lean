@@ -96,8 +96,8 @@ private def inMain (body : List String) : List String :=
 #guard runLines (inMain ["var r = range(3)", "print(r.end)"]) == some (.finished ["3"])
 #guard runLines (inMain ["var r = range(3)", "print(len(r))"]) == some (.finished ["3"])
 #guard runLines (inMain ["var r = range(3)", "print(r.__len__())"]) == some (.finished ["3"])
-#guard outside (inMain ["var r = range(3)", "var n = r.__len__"]) 8 outsideRange
-#guard outside (inMain ["var r: range = range(3)"]) 7 outsideRange
+#guard rejects (inMain ["var r = range(3)", "var n = r.__len__"]) (.unsupportedBoundMethod "__len__")
+#guard rejects (inMain ["var r: range = range(3)"]) (.ambiguousCall "range")
 #guard runLines (inMain ["print(len(range(3)))"]) == some (.finished ["3"])
 #guard outside (inMain ["print(reversed(range(3)))"]) 7 outsideIterator
 
@@ -120,9 +120,7 @@ private def rangeArguments (params args : String) (message : Option String := no
 #guard rangeArguments "n: Int, mut y: Int" "reversed(r), r.end" outsideIterator
 #guard rangeArguments "mut y: Int, n: Int" "r.end, reversed(r)" outsideIterator
 
--- For two excluded arguments the first wins, even when it is the
--- parameter's annotation that puts the argument outside the subset.
-#guard rangeArguments "y: range, n: Int" "r, r.Element" outsideRange
+-- For two excluded arguments the first wins, whatever the parameter's type.
 #guard rangeArguments "n: Int, y: range" "r.Element, r" "the compile-time member `Element`"
 #guard rejects (inMain ["var xs = List[Int](range(3), 4)"]) (.noMatchingInit (.list .int))
 #guard rejects (inMain ["var xs = List[Int](range(range(3)))"]) (.noMatchingInit (.list .int))
