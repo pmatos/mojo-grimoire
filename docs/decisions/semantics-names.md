@@ -84,13 +84,18 @@ the use needs. Only a few uses look at the name behind the type: an operator tha
 value of a `var` (`typeAsValue`) and the comparison of two types
 (`typeComparison`).
 
+A generic type without its parameters is written `List[_]` in that name
+(`openTypeName`), and one with them by its text. Such a type fits less than a
+complete one, which the few uses that tell them apart ask with `openTypeValue?`.
+
 The alternative was a new kind of expression for these names. Every step of the
 model would then have needed a case for it, all of them the case of a value with
 no methods.
 
 The name of several functions becomes the one whose type fits the function type
 expected, in inference. When none is chosen it keeps a mark
-(`ambiguousName`), and the use decides which of the two classes the error has.
+(`ambiguousName`), and the use decides which class the error has. An operator and a
+subscript decide it by the methods of the other operand (`Parse/Unsettled`).
 
 ## Names declared again in one file
 

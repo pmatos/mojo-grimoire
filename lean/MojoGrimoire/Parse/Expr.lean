@@ -323,12 +323,12 @@ def primary (fuel : Nat) : P Term :=
           return .place (.index (.var x) (.list t []))
       if x == "List" && !(← get).locals.contains x then
         let _ ← next
-        if (← atListField) || (← atSym "(") then return .place (.var "List")
+        if (← atListField) || !(← atSym "[") && !(← atSym ".") then return .place (.var "List")
         expectSym "["
         let t := typeArgument (← heldType (annotation n))
         let _ ← acceptSym ","
         expectSym "]"
-        if ← atVariantType then return .expr (typeValue (.list t))
+        unless (← atSym "(") || (← atSym ".") do return .expr (typeValue (.list t))
         expectSym "("
         match ← argList n with
         | [] => return .expr (.list (.list t) [])
@@ -351,6 +351,8 @@ def primary (fuel : Nat) : P Term :=
       if isSimdName x && (← bracketsFollow x) then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))
+      if x == "Array" && !(← get).locals.contains x && (← bracketsFollow x) then
+        if let some t ← typeAlone? (annotation n) then return .expr (typeValue t)
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next

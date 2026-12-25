@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Core.StaticTuple
+import MojoGrimoire.Parse.CallNames
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Parser
@@ -35,11 +36,16 @@ def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
   | .expr e => callPlace e
 
-/-- Whether the applied type just read ends an index in brackets, where the
-file imports `Variant`: in `v[List[Int]]` it is the type that a variant is asked
-for (#2059). -/
-def atVariantType : P Bool := do
-  pure ((← get).imports.contains "Variant" && ((← atSym "]") || (← atSym ",")))
+/-- The type that `type` reads, where it stands as a value: neither a call nor a
+member follows it, and no parameter of it is left open. Nothing is read
+otherwise. -/
+def typeAlone? (type : P Ty) : P (Option Ty) := do
+  match (do let t ← type; pure (t, (← atSym "(") || (← atSym "."))).run (← get) with
+  | .ok ((t, false), st) =>
+    if (Ty.structNames t).contains "_" then return none
+    set st
+    return some t
+  | _ => pure none
 
 /-- The arguments `args` of the construction of a variant, whose value may be
 given by its name, `value` (#2059). A name that no initializer has makes one
@@ -270,6 +276,10 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
 program gives it no arguments in brackets, if such a call is next: `args` reads
 the arguments of a call, and `values` those that no keyword gives. -/
 def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) := do
+  if importedGenerics.contains x && !(← peek2).any [.sym "(", .sym "[", .sym "."].contains && !(← get).locals.contains x &&
+      (← appliesHere x) then
+    let _ ← next
+    return some (.call (typeValueName (openTypeName x)) [])
   unless (← peek2) == some (.sym "(") do return none
   let read (p : P (List Expr)) : P (List Expr) := do
     let _ ← next
@@ -295,9 +305,9 @@ def takesBrackets (m : Name) : Bool :=
 member of it; or the value that the arguments after it make. `args` and
 `values` are as for `appliedCall`. -/
 def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
-  -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
-  if (← peek).any [.sym ",", .sym ")", .sym "]"].contains then return .expr (typeValue t)
   if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
+  -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
+  unless (← atSym "(") || (← atSym ".") do return .expr (typeValue t)
   let given : P (List Expr) := do
     expectSym "("
     args

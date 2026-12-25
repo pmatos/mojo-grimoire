@@ -260,10 +260,12 @@ def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM 
 /-- The error of a read subscript of a value of type `t` that declares
 `__setitem__` but no `__getitem__`: `missingMethod` of its getter, which
 Mojo reports once it has typed the receiver (#298), after the setter's
-resolution, whose error comes first (`structMisfit`, #231). -/
+resolution, whose error comes first (`structMisfit`, #231). A type with all of
+its parameters, `List[Int]`, takes no more of them (#1597). -/
 def missingGetter (prog : Program) (resolved : List Name) (t : Option Ty) : Option CheckError :=
   match t with
   | some t =>
+    if let some x := wholeTypeValue? t then some (.arityMismatch x 0 1) else
     if hasMethod prog t "__setitem__" then
       (lacks prog "__getitem__" (some t)).map fun err =>
         (structMisfit prog resolved t "__setitem__").getD err

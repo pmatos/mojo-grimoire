@@ -47,7 +47,9 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .type t => named (Print.tyText t)
   | .traits _ => named x
   | .types .. => erroneous sc (.valueAsType x)
-  | .family g .. => erroneous sc (.arityMismatch g 0 0)
+  | .family g .. =>
+    let source := (← get).source
+    if source.structs.any (·.name == g) && !source.cases.any (·.name == g) then named (openTypeName g) else erroneous sc (.arityMismatch g 0 0)
   | .handle _ | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))

@@ -66,7 +66,7 @@ MojoGrimoire.Comptime.firstOf 70696862025112287
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.reflected 14350339553179039792
+MojoGrimoire.Comptime.reflected 4157289489535209189
 
 MojoGrimoire.Comptime.openMember 2563034425130855678
 

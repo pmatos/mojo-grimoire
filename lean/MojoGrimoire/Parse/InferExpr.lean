@@ -32,8 +32,7 @@ index, and by either operand of an operator other than `and` and `or` whose
 other operand is an `Int` (#160), but for a literal on the left of a comparison
 or arithmetic operation that holds a place whose value is not implicitly
 copyable and an element that does not fit `Int`: it keeps its own type, so its
-copies come first (#338, #763). A literal compared with an array or a list takes
-that operand's type when it fits (`Compared`). Where none is expected, it is an
+copies come first (#338, #763). Where none is expected, it is an
 `Array[t, n]` of its `n` elements, with the type `t` of the first: inference
 gives it to what holds the literal, and leaves the literal's own type `unknown`,
 which tells it from a literal that initializes an expected type (#46). Passed to
@@ -119,6 +118,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .str s => (.str s, some (.str s))
   | .place (.index q i) =>
     let ⟨q', qt, _⟩ := inferBase prog env q
+    if let some r := unsettledSubscript? prog env q qt i fun _ => inferExpr prog env .unknown i then r else
     if textTy qt || viewsText qt then
       textIndex qt (stringReceiver q') (inferExpr prog env .unknown i).1
     else
@@ -142,7 +142,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | p => let r := inferPlace prog env p; env.copyOf prog r.place r.ty
   | .call "$turned" [e, _] => inferExpr prog env exp e
   | .call f args =>
-    if f == typeCall then (.call f args, none) else
+    if f == typeCall then writtenTypeValue prog f args else
     if let some g := boundName? f then
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else

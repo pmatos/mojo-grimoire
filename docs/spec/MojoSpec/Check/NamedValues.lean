@@ -17,13 +17,15 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.namesType MojoGrimoire.Check.overloadedFun MojoGrimoire.Check.missingIterError
+:::readable MojoGrimoire.Check.namesType MojoGrimoire.Check.namesGeneric MojoGrimoire.Check.namesPreludeTrait MojoGrimoire.Check.overloadedFun MojoGrimoire.Check.missingIterError
 *Definition: names that are no variables.* With no variable of the name in
 scope, a name is that of a type when the program declares such a struct or
 trait, or when it is a type of the prelude that no function of the program
-hides. A name that several functions of the program share is overloaded. A
+hides. The same holds for the name of a generic type of the library, `Optional`,
+and for a trait of the prelude, `Copyable`. A name that several functions of the program share is overloaded. A
 `for` over the name of a type that has `__iter__` is `typeMismatch`, since the
-name is no value of that type, and over any other value without the method
+name is no value of that type (`noMatchingMethod` for a type of the library with
+parameters), and over any other value without the method
 `missingMethod`.
 :::
 
@@ -43,9 +45,13 @@ MojoGrimoire.Check.namesType 1151888783367964666
 
 MojoGrimoire.Check.overloadedFun 6861103713317005701
 
-MojoGrimoire.Check.missingIterError 2596521214693755164
+MojoGrimoire.Check.missingIterError 3729910453523538431
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 15341461185368365658
+MojoGrimoire.Check.lackedError? 10941281687981133511
+
+MojoGrimoire.Check.namesGeneric 14453350859531303463
+
+MojoGrimoire.Check.namesPreludeTrait 6428332737771826821
 ```

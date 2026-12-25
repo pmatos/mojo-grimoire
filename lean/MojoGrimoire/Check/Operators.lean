@@ -40,9 +40,14 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
 /-- The error of a use of the method `m`, which a value of the type `t` lacks:
 `missingMethod`. The name of a type that has `m` is no value of that type, which
 is a mismatch of the method's `self`, unless `m` has several overloads, as the
-equality of a `String` has: then none fits (#1597). -/
+equality of a `String` has: then none fits (#1597). A generic type without its
+parameters cannot be compared. -/
 def lackedMethod (prog : Program) (t : Ty) (m : Name) : CheckError :=
-  match typeValueOf? t with
+  if (openTypeValue? t).isSome then
+    if ["__eq__", "__ne__"].contains m then .invalidType t else .missingMethod t m
+  else match typeValueOf? t with
+  | some (.struct x) => if hasMethod prog (.struct x) m || (libraryMethods x).contains m then .typeMismatch (.struct x) t
+    else .missingMethod t m
   | some .string => if ["__eq__", "__ne__"].contains m then .noMatchingMethod m
     else if hasMethod prog .string m then .typeMismatch .string t else .missingMethod t m
   | some u => if hasMethod prog u m then .typeMismatch u t else .missingMethod t m
