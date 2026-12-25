@@ -165,9 +165,9 @@ MojoGrimoire.Parse.memberTypes 8959211450393929506
 
 MojoGrimoire.Parse.collectionValue 8951300320015419991
 
-MojoGrimoire.Parse.openCollection? 5689726506057233863
+MojoGrimoire.Parse.openCollection? 6388894611208125219
 
-MojoGrimoire.Parse.appliedTerm 16902247142766971692
+MojoGrimoire.Parse.appliedTerm 12121750673597205708
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
 

@@ -299,7 +299,10 @@ def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) :
   if x == "Index" && (← get).imports.contains x && !(← get).locals.contains x then
     let es ← read values
     return some (.list (appliedTy "IndexList" [literalTy es.length]) es)
-  unless ["Variant", "StaticTuple", "IndexList", "Counter"].contains x || x != "Dict" && collectionNames.contains x do return none
+  unless ["Variant", "StaticTuple", "IndexList", "Counter"].contains x || collectionNames.contains x do return none
+  -- A program may have a `Dict` of its own, but none with this name of a parameter,
+  -- which the printer gives an argument that fits no initializer.
+  if x == "Dict" && (← peek3) != some (.ident "none0") then return none
   unless ← appliesHere x do return none
   if x == "Variant" then fail "a variant without its types"
   if x == "StaticTuple" || x == "IndexList" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
@@ -325,7 +328,9 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
   let lacks := match t with
     | .fn ps _ _ => Check.lacksArguments x ps.types.length
     | _ => false
-  if lacks && (← atSym "(") then return .expr (.call (noMatchName x) ((← given).map (splitKeyword · |>.2)))
+  if lacks && (← atSym "(") then
+    let es := (← given).map (splitKeyword · |>.2)
+    return .expr (.call (if x == "Dict" && es.isEmpty then x else noMatchName x) es)
   if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← given)))
   if x == "Variant" then return .expr (.list t (← variantValues (← given)))
   let copies := [some (.ident "copy"), some (.ident "move")].contains (← peek2) && (← peek3) == some (.sym "=")
