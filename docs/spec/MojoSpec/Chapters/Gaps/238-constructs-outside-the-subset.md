@@ -6,15 +6,16 @@ rejected program. Some limits depend on the values reached during a run.
 ```
 def main():
     var r = range(3)
-    var it = reversed(r)    # a reversed iterator
+    var b = r.bounds()      # how many elements are left
     var n = "a b".as_string_slice()   # a member of a literal not yet defined
 ```
 
-- A `for` loop over anything other than a range value
-  ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
-  a list, an array, a view, a text, a dictionary, a set or a list iterator,
-  such as an optional value
-  ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
+- Of an iterator that a variable holds: one as an argument of a function whose
+  parameter is an `Iterator` or an `Iterable`. When a value that an iterator
+  owns is passed on to another iterator, a value it no longer needs may die earlier than in
+  the compiler, and the tuple of a round of `enumerate` or `zip` may die after a variable
+  that was copied out of it
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)).
@@ -23,10 +24,7 @@ def main():
 - A range of floating-point numbers whose number of elements no `Int`
   holds, once an element is asked for
   ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)).
-- The iterator that `reversed(r)` or `r.__reversed__()` gives for a range `r`,
-  where a variable or a field keeps it
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)), and the method
-  `bounds` of a range, which gives a tuple
+- The method `bounds` of a range, which gives a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - On a function of the program: a transfer `f^` or a subscript `f[…]` of
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a

@@ -41,9 +41,6 @@
     "dict/so_fromkeys2": 1770,
     "dict/so_hash": 1770,
     "dict/so_items_unpack": 1770,
-    "dict/so_iter_len": 1770,
-    "dict/so_iter_next": 1770,
-    "dict/so_iter_print": 1770,
     "dict/so_keep_if": 1770,
     "dict/so_slice": 1770,
     "dict/sy_type_three": 1770,
@@ -75,7 +72,6 @@
     "dict/tk_own_set_lit": 1770,
     "dict/tk_set_key": 1770,
     "dict/tk_static_strkey": 1820,
-    "dict/wt_direct": 1770,
-    "dict/wt_keys": 1770
+    "dict/wt_direct": 1770
   }
 }
