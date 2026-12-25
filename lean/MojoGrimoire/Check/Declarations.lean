@@ -114,7 +114,8 @@ def checkTraitNames (prog : Program) (sd : StructDecl) : Except CheckError Unit 
       match sd.conformances.take i with
       | [] => .valueAsType c
       | ks => .missingMethod (.struct s!"AnyTrait[{" & ".intercalate ks}]") "__and__"
-    | _ => throw ((nameError prog false c).getD (.unknownVariable c))
+    -- A type of the library may have a trait that the program does not import.
+    | _ => unless isAppliedName sd.name do throw ((nameError prog false c).getD (.unknownVariable c))
 
 /-- Checks the list of traits of the struct or trait `sd`: a trait does not
 inherit itself, `@explicit_destroy` stands where it may

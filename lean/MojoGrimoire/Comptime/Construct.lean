@@ -46,7 +46,10 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
     let all := ((inits[c.index]?).map (·.1.params)).getD c.params
     let .ok given := filledBy source c.key all args | reject sc (.noMatchingInit (.struct x))
     bindParams r sc s c.sig names brackets fun f => inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r c.key all names args
-  match ← chosenRival r sc x call (written ++ if sd.fieldwiseInit then [fieldwise] else []) names args bind with
+  -- One with parameters in brackets does not keep `Defaultable` from giving its own.
+  let derived : List Rival := if !args.isEmpty || !derivesInit source (withPlainInits source sd).1 then [] else
+    [{ index := inits.length + 1, key := "", sig := {}, params := [] }]
+  match ← chosenRival r sc x call (written ++ (if sd.fieldwiseInit then [fieldwise] else []) ++ derived) names args bind with
   | .error f =>
     -- `S(copy=x)` copies when no initializer has a parameter of this name.
     let copies := args matches [.call "$keyword copy" _] | [.call "$keyword move" _]

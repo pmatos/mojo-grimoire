@@ -149,7 +149,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let ctps ← takeOrigins ctps
   if let some tps := plainTypeParams? ctps then modify fun s => { s with typeParams := tps }
   expectSym "("
-  let ps ← params expr annotation selfTy (f == "__init__") (untyped := false) fuel true
+  let ps ← params expr annotation selfTy (f == "__init__") fuel true
   let (ps, tps) := writerParams (← get).imports ps (← get).typeParams
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers

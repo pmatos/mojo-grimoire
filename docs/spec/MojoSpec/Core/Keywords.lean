@@ -27,7 +27,7 @@ name.
 that is a reference may have an origin before its name, `ref [o] a: T`. With them
 stand the facts of a declaration that has parameters in brackets, for the choice
 among overloads: their number, which parameters have the type that one of them
-gives or that of a literal, how many arguments stand for `*a: *Ts`, and the type of the values that `**k`
+gives or that of a literal, how many arguments stand for `*a: *Ts`, whether a trait supplied it as a default, and the type of the values that `**k`
 takes.
 :::
 
@@ -68,7 +68,7 @@ the call names, after the others, and with their names.
 :::
 
 ```pins
-MojoGrimoire.Core.Markers 17835578062632671241
+MojoGrimoire.Core.Markers 5863723540065230238
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 
@@ -80,11 +80,11 @@ MojoGrimoire.Core.keywordName? 16904487811905388006
 
 MojoGrimoire.Core.splitKeyword 17489638240860132040
 
-MojoGrimoire.Core.Misbinding 1756407288111789363
+MojoGrimoire.Core.Misbinding 1431230689609012606
 
-MojoGrimoire.Core.misboundCallee 3581267023135757158
+MojoGrimoire.Core.misboundCallee 16265161790295212170
 
-MojoGrimoire.Core.misbinding? 11919251293741635646
+MojoGrimoire.Core.misbinding? 6451437230380834895
 
 MojoGrimoire.Core.viaMethod 5686676972107286868
 

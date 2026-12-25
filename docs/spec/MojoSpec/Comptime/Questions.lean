@@ -45,6 +45,12 @@ is a condition that is not known.
 to the type of `x`.
 :::
 
+:::readable MojoGrimoire.Comptime.layoutMisfit?
+*Rule: questions about nothing.* A number or a text in the brackets of `simd_width_of`
+or `bit_width_of` is `noMatchingInit`, and a name that `DType` does not have
+`unknownAttribute`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.conforms 9873553976508323624
 
@@ -59,4 +65,6 @@ MojoGrimoire.Comptime.askedDType? 14383887338481923064
 MojoGrimoire.Comptime.laneMember? 12503673959923911647
 
 MojoGrimoire.Comptime.dtypeLayout 6355444816100564403
+
+MojoGrimoire.Comptime.layoutMisfit? 1483580142784942163
 ```

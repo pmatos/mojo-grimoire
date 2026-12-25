@@ -3,6 +3,7 @@ import MojoGrimoire.Comptime.Rounds
 import MojoGrimoire.Comptime.LocalConstants
 import MojoGrimoire.Comptime.ErrorExit
 import MojoGrimoire.Comptime.PartsRead
+import MojoGrimoire.Comptime.Updates
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.ExpectedMembers
 
@@ -116,7 +117,8 @@ def keeping (sc : Scope) (read : M Read) : M Read := do
 /-- The place `p` that an assignment writes. Its last step is the setter's
 alone, whatever the getter of the same part is (`placeStep`). -/
 def writtenPlace (r : Reader) (sc : Scope) (p : Place) : M Place := do
-  if (← openPart? r sc p).isNone then return ← r.place sc p
+  let some part ← openPart? r sc p | return ← r.place sc p
+  if !(← part.kind r sc (Print.exprText 0 (.place p))).1 then return ← r.place sc p
   match p with
   | .index q i => pure (.index (← r.place sc q) (← r.expr sc i))
   | .field q x => pure (.field (← r.place sc q) x)
@@ -148,6 +150,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       return { out := [], scope := { sc with names := (← localConstant sc c t init) ++ sc.names } }
     if (sc.names.lookup x) matches some (.held _) then reject sc (.duplicate x)
     let init := init.map (withTypes t)
+    let t := expectedOf t init
     let init_ := init
     if let some e := init then
       refuseFixed r sc t e
@@ -220,8 +223,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       | some m => unless m.isVariable do
         return simple (.expr (.call f [.place (← r.place sc p), ← r.expr sc e]))
       | none => pure ()
-      if (← openPart? r sc p).isSome || (← openPart? r sc p true).isSome then
-        outside "an operator that changes what a getter or a setter with parameters in brackets gives"
+      if let some out ← updateStep r sc f p e then return { out, scope := out.foldl Scope.after sc }
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e@(.place p) => do
     -- A type alone does nothing.
@@ -290,14 +292,18 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .ifElse c a b => do
     let (n, c) := numberOf c
     let c' ← r.expr sc c
-    let block (cond : Expr) (ss : List Stmt) : M (List Stmt) := do
+    let block (cond : Expr) (ss : List Stmt) (around : List Stmt → Stmt := (.ifElse cond · [])) : M (List Stmt) := do
       if ss.isEmpty then return []
-      let ss ← r.block (sc.inside fun rest => .ifElse cond rest []) ss
+      let ss ← r.block (sc.inside around) ss
       pure (if ss.isEmpty then [.pass] else if c matches .call "$except" _ then errorFirst ss else ss)
     let s : Stmt ← match ← decided? n (plainNorm c' true).truth? with
       | some true => pure (.ifElse (.bool true) (← block c' a) [])
       | some false => pure (.ifElse (.bool true) (← block c' b) [])
-      | none => pure (.ifElse c' (← block c' a) (← block c' b))
+      | none => do
+        let a ← block c' a
+        -- What a handler catches has the type of the errors before it (#1918).
+        let handles := c matches .call "$try" _ | .call "$except" _
+        pure (.ifElse c' a (← if handles then block c' b (.ifElse c' a) else block c' b))
     let s := match s with
       -- The rounds of a `comptime for` with no values are no loop.
       | .ifElse (.call "$else" []) a b =>
@@ -373,7 +379,7 @@ def blockStep (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
     if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
-    let (read, places) ← withPlaces (keeping sc (withMembers (stmtStep r) { sc with next := rest ++ sc.next } s))
+    let (read, places) ← withPlaces (keeping sc (withMembers r (stmtStep r) { sc with next := rest ++ sc.next } s))
     let read := { read with out := places ++ read.out }
     if read.goesOn then return read.out ++ (← blockStep r { read.scope with next := sc.next } rest)
     if s matches .ifElse (.call "$at" [_, .call "$ctif" _]) .. then computeRest r 10000 read.scope rest

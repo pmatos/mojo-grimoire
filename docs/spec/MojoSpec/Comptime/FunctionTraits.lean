@@ -37,7 +37,15 @@ parameter of that function, whatever its name, and `f(1)` passes 3 for the
 second, even where the function has another default value or none.
 :::
 
+:::readable MojoGrimoire.Comptime.bodyNames
+*Definition: the names in a body.* The body of a function sees its arguments, and behind them
+the names in scope where it is declared. In the call of a closure, `self` is the receiver of the
+method around it.
+:::
+
 ```pins
+MojoGrimoire.Comptime.bodyNames 16964592694057375469
+
 MojoGrimoire.Comptime.thinText 6169799324351638182
 
 MojoGrimoire.Comptime.traitType? 5569911682239614550

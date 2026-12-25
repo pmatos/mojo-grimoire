@@ -207,13 +207,13 @@ MojoGrimoire.Check.fieldOf 15470316784652088399
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 9424640056065941764
+MojoGrimoire.Check.typeName 1464303115138656191
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 14856235463349150276
+MojoGrimoire.Check.callSig 3168155357576977716
 
 MojoGrimoire.Check.methodSig 4653345353707195924
 
@@ -243,7 +243,7 @@ MojoGrimoire.Check.validParams 12171187392191892223
 
 MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
-MojoGrimoire.Check.keptByTransfer 14634347513381568848
+MojoGrimoire.Check.keptByTransfer 11712107525016448614
 
 MojoGrimoire.Check.namesOneOf 9690019290044825619
 ```

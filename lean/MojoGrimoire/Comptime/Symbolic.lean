@@ -77,7 +77,8 @@ def declared (r : Reader) : M Program := do
   let funs := ownSignatures source none source.funs
   modify fun st => { st with out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported
-      cases := source.cases, decorators := source.decorators.filter (·.1.startsWith constantKeyStart) } }
+      cases := source.cases, decorators := source.decorators.filter fun (k, _) =>
+        k.startsWith constantKeyStart || source.structs.any fun sd => sd.trait && sd.name == k } }
   -- The structs with no parameters, which those of an earlier one may name.
   for sd in source.structs do
     if !sd.trait && ((signature? source sd.name).getD {}).params.isEmpty then
@@ -159,7 +160,7 @@ def declared (r : Reader) : M Program := do
       let fields ← sd.fields.mapM fun (f, t) => do
         pure (f, ← noting (.fields sd.name) f do storedField sd.name sd f (← r.ty sc t))
       let outer := (((← get).structs.lookup sd.name).map (·.2)).getD []
-      let twice := (repeatedMember source (← asDeclared sd) (outer.map (·.1))).toList.flatMap fun x => [(x, .int), (x, .int)]
+      let twice ← repeatedFields ((source.structs[i]?).getD sd) (outer.map (·.1))
       -- The conditions of its head have their errors at the turn of the struct.
       let around ← takeExtra
       let sd ← conditioned r sd.name sd outer
@@ -180,6 +181,7 @@ def declared (r : Reader) : M Program := do
         overloadName o.name ((ms.take k).countP (·.name == o.name))
       let some done := (← get).out.structs[i]? | pure ()
       setStruct i { done with init := inits.init, replacedInits := inits.replacedInits, methods, statics }
+      tellOpenInits sd.name sd
   setFun false
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants
@@ -287,6 +289,7 @@ def declared (r : Reader) : M Program := do
       order := order ++ (← body (.func i) o.source (o.params ++ calledNames o.sig o.params) facts (o.params.map (·.1)))
       order := order ++ [d]
   order := order ++ (← ordered (declaredConstants r none [] (·.before ≥ decls.length)))
+  settleConversions r [] (pure ()) roundLimit
   let out := (← get).out
   let hasStruct (i : Nat) := order.any fun | .struct j _ => i == j | _ => false
   let hasFun (i : Nat) := order.any fun | .func j => i == j | _ => false

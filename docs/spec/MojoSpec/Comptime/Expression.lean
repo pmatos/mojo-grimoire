@@ -49,12 +49,12 @@ condition does not hold fits nothing. Two that fit equally well are `ambiguousCa
 if one condition says more than the other.
 :::
 
-:::readable MojoGrimoire.Comptime.partCall
+:::readable MojoGrimoire.Comptime.partCall MojoGrimoire.Comptime.readPart?
 *Rule: a getter or a setter with parameters in brackets.* `q[i]` runs the declaration of
 `__getitem__` that fits best, and `q[i] = e` that of `__setitem__`, as a call of the method
 by name does. The index and the value give the parameters. The same holds for an
 attribute. When no `__setitem__` fits and the struct has no `__getitem__`, the assignment is a
-`missingMethod` of the getter. An operator that stores, such as `q[i] += e`, is outside the subset here.
+`missingMethod` of the getter.
 :::
 
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
@@ -72,17 +72,17 @@ without operations.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 18211201832209011592
+MojoGrimoire.Comptime.use 8176606452730458193
 
-MojoGrimoire.Comptime.callOpen 17741846150851811969
+MojoGrimoire.Comptime.callOpen 5797441283148823556
 
-MojoGrimoire.Comptime.methodOpen 11097169922631093408
+MojoGrimoire.Comptime.methodOpen 4361027722328110755
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 10574600853175478075
+MojoGrimoire.Comptime.placeStep 2282321717841934449
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 
@@ -97,4 +97,6 @@ MojoGrimoire.Comptime.partCall 12862360939194252060
 MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
+
+MojoGrimoire.Comptime.readPart? 7400793207287065401
 ```

@@ -130,7 +130,8 @@ arguments and gives a stored String. A conversion of that value by
 A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list, array or range, or a number's own type for its
-element, and $`p\,\hat{}` the type of $`p`. A case `.c` has the type expected there. A literal has its own type, and
+element, and $`p\,\hat{}` the type of $`p`. A list of functions has the type of
+`functionLiteral?`. A case `.c` has the type expected there. A literal has its own type, and
 `p.copy()` the type of $`p`. An integer literal takes a number type expected
 of it (`given`). The signs keep a number's type, and a
 binary operator has the type given in *Choosing a binary operation*.
@@ -289,7 +290,7 @@ MojoGrimoire.Parse.inferPlace 10030239558057478076
 
 MojoGrimoire.Parse.inferExpr 1358909916134408924
 
-MojoGrimoire.Parse.literalResult 15780159645619119737
+MojoGrimoire.Parse.literalResult 16438263170102815458
 
 MojoGrimoire.Parse.inferArgs 9662830012869568668
 
@@ -315,15 +316,15 @@ MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
 MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 
-MojoGrimoire.Parse.TyEnv.binary 15258343017678605176
+MojoGrimoire.Parse.TyEnv.binary 12057390672281186932
 
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.getterSubscript 15838576977470050346
 
-MojoGrimoire.Parse.inferOwn 12630855101508344719
+MojoGrimoire.Parse.inferOwn 2222600603604350206
 
 MojoGrimoire.Parse.inferBase 2539385982984178505
 
-MojoGrimoire.Parse.indexGetter 16887289348298532951
+MojoGrimoire.Parse.indexGetter 6867489982801006572
 ```

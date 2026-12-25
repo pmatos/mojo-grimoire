@@ -28,6 +28,11 @@ def mayHaveMember (t : Ty) (k : Name) : Bool :=
     | none => false
   | _ => false
 
+/-- Whether the member `k` of the generic type `h` of the library needs the arguments
+of the type, so that the name `h` alone does not have it. -/
+def needsArguments (h k : Name) : Bool :=
+  (openLibrary.lookup h).any (·.any (·.1 == k)) || (h == "List" && mayHaveMember (.list .unknown) k)
+
 /-- The text of the member `k` of the place `q`, where that is the name of a generic
 type of the library with its arguments, or without them and the member is a type. -/
 def appliedMember? (q : Place) (k : Name) : Option Name := do

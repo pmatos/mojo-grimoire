@@ -1,3 +1,5 @@
+import MojoGrimoire.Comptime.OwnIndex
+import MojoGrimoire.Comptime.ParameterParts
 import MojoGrimoire.Comptime.Apply
 import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.MadeStructs
@@ -50,7 +52,10 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .type t => named (Print.tyText t)
   | .traits _ => named x
   | .types .. => erroneous sc (.valueAsType x)
-  | .family g .. => erroneous sc (.arityMismatch g 0 0)
+  | .family g .. =>
+    let source := (← get).source
+    if source.structs.any (·.name == g) && !source.cases.any (·.name == g) then named (openTypeName g) else
+      erroneous sc (if source.funs.countP (·.name == g) > 1 then .ambiguousCall g else .arityMismatch g 0 0)
   | .handle t => if (handledFunction? t).isSome then erroneous sc (.valueAsType x) else named s!"Reflected[{Print.tyText t}]"
   | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
@@ -162,13 +167,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
     pure (.call x (args ++ (← hiddenArgs x)))
   if (layoutQuestions.contains g && source.imported.contains g : Bool) then
     -- Neither declaration takes it, so the compiler says which it tried.
-    if brackets.any (·.2 matches .int _ | .num _ | .str _) then return ← erroneous sc (.noMatchingInit .unknown)
-    if let some e := brackets.findSome? fun (_, e) => do
-        let k ← dtypeName? e
-        if e matches .call .. then return .unknownAttribute "AnyType" k
-        guard ((dtypeCodes.lookup k).isNone && (dtypeMembers.kind? k).isNone)
-        return CheckError.unknownAttribute "DType" k then
-      return ← erroneous sc e
+    if let some e := layoutMisfit? (brackets.map (·.2)) then return ← erroneous sc e
   let cs ← candidates g
   let [(i, fd, sig)] := cs | do
     let rivals := cs.zipIdx.map fun ((i, fd, sig), k) => (({ index := k, key := key i, params := fd.params, sig } : Rival), i, fd)
@@ -227,7 +226,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     fitsOpened r sc fd.params (params ++ names) given
     pure params
   let [(i, fd, sig)] := all | do
-    let rivals := all.zipIdx.map fun ((i, fd, sig), k) =>
+    let rivals := throughTrait (← get) receiver m <| all.zipIdx.map fun ((i, fd, sig), k) =>
       (({ index := k, key := key i, params := (withSelf s fd).params, sig } : Rival), i, fd)
     let of (c : Rival) := (rivals.find? (·.1.index == c.index)).map (·.2)
     let bind (c : Rival) : M (List (Name × Meaning)) := do
@@ -310,6 +309,12 @@ def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr)
     let running := sc.names.any fun (x, m) => m.isVariable && Expr.names x i
     some <$> erroneous sc (if running then .valueAsType (placeRoot q) else .notPrintable t)
 
+/-- The call of the method with parameters in brackets that reads the place `p`, if one does. -/
+def readPart? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
+  if let some e ← parameterPart? r sc p then return some (← r.expr sc e)
+  let some part ← openPart? r sc p | return none
+  some <$> partCall r sc part (Print.exprText 0 (.place p))
+
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
@@ -322,7 +327,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some (.traits _) => pure p
   | some m => heldPlaceOf (← use r sc (placeRoot p) m)
   | none => do
-    if let some part ← openPart? r sc p then return ← heldPlaceOf (← partCall r sc part (Print.exprText 0 (.place p)))
+    if let some e ← readPart? r sc p then return ← heldPlaceOf e
     match p with
     | .var x => pure (.var x)
     | .field q k => do
@@ -340,6 +345,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
         if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
           return .index (← r.place sc q) (typeValue u)
       if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
+      let i ← ownIndex r sc (← r.place sc q) i
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do

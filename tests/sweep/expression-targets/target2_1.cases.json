@@ -1,0 +1,3 @@
+{"template": "target2.template", "cases": [
+{"name": "pe_5", "statements": ["def main():\n    comptime T = Tuple[Int, Int]\n    var (b, c): T\n    b = 1\n    print(b)"], "outcome": "finished", "stdout": ["1"]}
+]}

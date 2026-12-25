@@ -30,5 +30,24 @@ program with an iterator of its own are in
 - **`product` of three or four** is `product` of the first and of the rest, with a struct around it that makes one tuple of the two
   (`flatIterSource`).
 
-Left for later: functions with a parameter `I: Iterator`, the order in which some values without a name
-die, and iterators over a text, which are lists of views until they have a type of their own (#1820).
+- **An iterator over a text holds a view of the text that is left** (`TextIterSource`), of a type that names
+  the origin, or a `StaticString`. It asks the text for two things that no program can name, its first part and the
+  number of its parts (`IterOp`), and cuts the first part off by a slice. So `next()`, `peek_next()`, `nth` and the
+  bounds are Mojo text, and a change of the text invalidates the iterator, its parts and its `Optional`s by the rules of
+  held views. This replaced an iterator type of the text operations, for which each method was a case in
+  the checker and the interpreter. A loop or `List` over `s.codepoints()` itself still takes a list of the parts
+  (`iterPieces`), which is faster. In `enumerate` or `zip` the iterator makes the tuples, since the type of a tuple names
+  the origin of the view in it.
+- **The parts only read the text**, also where the program could change it: `StringSpan` has an origin that only reads.
+
+- **A function that is given iterators copies or moves them after it has all arguments.** The struct therefore has two more
+  initializers, one for each version of the function (`functionInits`), beside the plain one, which gets iterators that are already its
+  own. The text of these says how often each iterator moves. Rejected: to write the copy at the
+  call, since it then dies, and prints, before the other arguments are evaluated.
+- **`zip` holds a pointer to each iterator that it copies** (`borrowedIterator?`), since the compiler names their origins in its type:
+  they live as long as the `zip`, and may still be used.
+- **The hidden tuple of a round has its own place in the order of deaths** (`takenAfter`). Rejected: to declare the variable before the tuple,
+  which would change what each may refer to.
+
+Left for later: functions with a parameter `I: Iterator`, an `Optional` given to `zip`, the order in which some values
+without a name die.

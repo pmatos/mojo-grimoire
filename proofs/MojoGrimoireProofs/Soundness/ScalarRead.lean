@@ -57,23 +57,4 @@ theorem readBool (prog : Program) (fuel : Nat) (env : Env) (b : Bool) (m : Machi
     | zero => right; rfl
     | succ d => left; rfl
 
-/-- A scalar slot whose reference resolves to a complete value can be
-read, with or without the elements of a list, without changing the
-store. -/
-theorem readScalarSlot {m : Machine} {b : Binding} {t : Ty} {w : Value}
-    (slot : slotAt m b [] = some w) (typed : ScalarValue t w) (elements : Bool := true) :
-    (readRef b.ref elements).run m = (.ok w, m) := by
-  unfold slotAt at slot
-  cases root : m.store[b.ref.loc]? with
-  | none => simp [root] at slot
-  | some v =>
-    simp [root] at slot
-    have access : (inspectRef b.ref).run m = (.ok w, m) := by
-      have state : (get : StepM Machine) m = (.ok m, m) := rfl
-      simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, root, Value.part_get slot]
-      rfl
-    change inspectRef b.ref m = _ at access
-    simp [readRef, bind, ExceptT.bind, StateT.bind, access, ExceptT.bindCont]
-    cases typed <;> cases elements <;> rfl
-
 end MojoGrimoire.Soundness

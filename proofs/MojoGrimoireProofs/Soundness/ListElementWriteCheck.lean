@@ -106,6 +106,8 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
   have access := locals.access.notScalarAccess (List.mem_of_find?_eq_some found) (by rw [list]; simp)
   have change := changeListElementReads (prog := prog) i found list access locals.access.varOrigins
   have finish := finishListElementReads (prog := prog) i found list access
+  have plainElem : holdsPointer u = false := by
+    rcases locals.access.listScalar (List.mem_of_find?_eq_some found) list with rfl | rfl <;> rfl
   have noLiteral : listUnknown e = false ∧ wrongIntLiteral e = none := by
     cases e <;> first | (simp [opExpr] at rhs; done) | exact ⟨rfl, rfl⟩
   rw [Check.checkSimple_listElemPrefix fd i e found list] at ok
@@ -115,8 +117,11 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
   refine fun ok => (?_ : CheckReads _ s (fun _ =>
     ScalarTypedAs prog (Strict s) s.vars i .int ∧ ScalarTypedAs prog (Strict s) s.vars e u ∧
       v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true))) s.changes () s' ok
-  apply CheckReads.bind (elemIndicesReads mode found list noList noString (fun _ h => ScalarCheck.typed_fixed h) checkedIndex)
+  apply CheckReads.bind (elemIndicesReads mode found list
+    (locals.access.listScalar (List.mem_of_find?_eq_some found) list) noList noString (fun _ h => ScalarCheck.typed_fixed h) checkedIndex)
   intro _ typedIndex
+  apply CheckReads.bind (markReads s)
+  intro _ _
   apply CheckReads.bind (listElementGetterReads (prog := prog) i found list)
   rintro _ rfl
   simp only [Bool.false_eq_true, ↓reduceIte]
@@ -130,6 +135,7 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
   intro _ _
   apply CheckReads.bind (standingReads (ScalarAssign.assignmentValueReads
     (Q := ScalarTypedAs prog (Strict s) s.vars e) (fun t typed => ?_)
+    plainElem
     (listElementTypeReads (prog := prog) (s := booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) i found list)
     (checkedScalarExpr (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access rhs rhsUses false)))
   · intro _ typedRight

@@ -131,19 +131,9 @@ or one with origin parameters.
 A field or a method after the call of an element is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
-*Rule: programs with compile-time code.* A program has compile-time code when
-it has the word `comptime`, calls `materialize`, `conforms_to` or `rebind`, declares a
-constant, takes a parameter in brackets other than a type bounded by traits, or
-names a vector type whose parameters are not written out, or a type that leaves a
-parameter open, gives a generic
-function a type with arguments of its own, `f[Optional[Int]]`, other than a list
-or an array (`appliedArgumentLine`), asks for the name of a function with `reflect_fn`, or
-has a default value that must be computed (`computedDefault`). So does one that may give a
-type parameter a pointer or a view (`passesOrigins`).
-The word `comptime` as the name of a method, `s.comptime()`, is no such code.
-The program that runs as it does (the section "Compile-time code") takes its
-place, and the constructs outside the subset are looked for there, in the code
+:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn
+*Rule: programs with compile-time code.* The program that runs as such a program
+does (the section "Compile-time code") takes its place, and the constructs outside the subset are looked for there, in the code
 that is reached and in every declaration as it is checked. One is reported at
 the line where the first compile-time code stands.
 :::
@@ -205,14 +195,11 @@ MojoGrimoire.Parse.subsetProgram 9740410277791719892
 
 MojoGrimoire.Parse.callsElement 15871546835143457512
 
-MojoGrimoire.Parse.comptimeLine 4309767718779280603
-
 MojoGrimoire.Parse.programOutside 12340784870431309186
 
 MojoGrimoire.Parse.declaredOn 4143870658671404627
 
 MojoGrimoire.Parse.comptimeOutside 13861553538426913615
 
-MojoGrimoire.Parse.withLibrary 14273095416849669860
-
+MojoGrimoire.Parse.withLibrary 16528546652831748889
 ```

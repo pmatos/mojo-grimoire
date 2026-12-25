@@ -22,8 +22,8 @@ that of a constant, which stands for the type that is its value.
 `Deque`, `LinkedList` and `BinaryHeap` have parameters as a struct of the program
 does, and may leave them open or give them by name: `Array[_, 2]`, `SIMD[_, 4]`,
 `StaticTuple[size=2, T=_]`. The parameter of `Deque` and `LinkedList` is called
-`ElementType`, that of `Counter` is `V`. A struct or a constant of the program
-that has such a name hides the type.
+`ElementType`, that of `Counter` is `V`. `ArcPointer` and `OwnedPointer` have the parameter `T`, in a file that
+imports them. A struct or a constant of the program that has such a name hides the type.
 :::
 
 :::readable MojoGrimoire.Comptime.defaultedLibrary
@@ -64,9 +64,9 @@ MojoGrimoire.Comptime.renamedWords 9584472629053889744
 
 MojoGrimoire.Comptime.renamedTy 6493705099756607928
 
-MojoGrimoire.Comptime.openLibrary 17011998106786914151
+MojoGrimoire.Comptime.openLibrary 1751171248560806848
 
-MojoGrimoire.Comptime.libraryParams? 4506914039786793230
+MojoGrimoire.Comptime.libraryParams? 12859477898671929170
 
 MojoGrimoire.Comptime.libraryTy 365308964433133177
 

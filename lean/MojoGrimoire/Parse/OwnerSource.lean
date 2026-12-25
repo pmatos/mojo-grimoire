@@ -76,6 +76,6 @@ def singleOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := 
     (if writes then (read writtenSingleSource).toList else []))
   pure { sd with
     methods := sd.methods.map (FunDecl.origins prog)
-    conformances := ["Movable", "Deinitable"] ++ if writes then ["Writable"] else [] }
+    conformances := ["Movable", "Deinitable", "RegisterPassable"] ++ if writes then ["Writable"] else [] }
 
 end MojoGrimoire.Parse

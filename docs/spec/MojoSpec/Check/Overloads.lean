@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.ResArg.keepsLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.displaces MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.ownMismatch MojoGrimoire.Check.rejectsLiteral
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.ResArg.keepsLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.ownMismatch MojoGrimoire.Check.rejectsLiteral
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -37,7 +37,7 @@ litFit   \mathsf{litFit}
 constant \mathsf{constant}
 copied   \mathsf{copied}
 number   \mathsf{number}
-writes   \mathsf{writes}
+hasTrait \mathsf{hasTrait}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
@@ -145,8 +145,8 @@ more than one, each under a name of its own (`candidatesIn`). If a
 comparison trait supplies the same operands and result as a raising
 method, only the supplied method competes. A raising comparison with a
 different signature remains a candidate. In the same way a default of a trait
-takes the calls of a method of the struct that differs from it only in that it
-raises (`displaces`).
+takes the calls of a method of the struct with parameters of the same names and types that differs
+from it only in that it raises (`displaces`).
 An argument for `*xs`, or for a parameter whose type is a parameter in brackets
 that may be any type, is taken in memory (`memoryMismatches`). It mismatches a
 `read` one by nothing when it is a place of a type that is not used by value, by
@@ -179,7 +179,7 @@ mismatches both by one.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 15649166168711132114
+MojoGrimoire.Check.ResArg 17094860168738395676
 
 MojoGrimoire.Check.Score 17253420426597314598
 
@@ -187,7 +187,7 @@ MojoGrimoire.Check.Candidate 10374754656856043411
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 12286348166212922161
+MojoGrimoire.Check.argConversions 15133171375768554145
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
@@ -215,8 +215,6 @@ MojoGrimoire.Check.pickScored 10930904929023155116
 
 MojoGrimoire.Check.pickBound 14123947590265445429
 
-MojoGrimoire.Check.displaces 8913110319966086103
-
 MojoGrimoire.Check.boundParams 1978717908002995374
 
 MojoGrimoire.Check.memoryMismatches 10619299175959420704
@@ -225,7 +223,7 @@ MojoGrimoire.Check.defaultArg 17333043125230652461
 
 MojoGrimoire.Check.viewBindings 4754555457478777622
 
-MojoGrimoire.Check.originBindings 11707522041285869310
+MojoGrimoire.Check.originBindings 459577715049197537
 
 MojoGrimoire.Check.Given 12188873787865234827
 

@@ -84,6 +84,12 @@ borrowed forward iterator, of a list or of an array. The reverse method requires
 A consuming forward iterator needs only movable elements.
 :::
 
+:::readable MojoGrimoire.Check.displaces
+*Definition: a default in the place of a method.* A method of a struct that differs
+from the default of a trait only in that it raises gives way to the default in each
+call.
+:::
+
 ```pins
 MojoGrimoire.Check.suppliedComparison 5329584035369738693
 
@@ -120,4 +126,6 @@ MojoGrimoire.Check.registerTrait 11000991477125962206
 MojoGrimoire.Check.checkFieldEnds 6771109722616863153
 
 MojoGrimoire.Check.checkFieldMoves 17150844619279048242
+
+MojoGrimoire.Check.displaces 5937178512721494634
 ```

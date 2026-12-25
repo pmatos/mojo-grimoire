@@ -28,9 +28,6 @@ private def rejects (body : List String) (e : CheckError → Bool) (before : Lis
   | some (.rejected r) => r.decl == "main" && e r.error
   | _ => false
 
-private def outside (body : List String) (before : List String := []) : Bool :=
-  (outcome before body).isNone
-
 -- A `Slice` is made from its bounds, with or without a step; `slice` makes one too.
 #guard prints ["print(Slice(1, 2), Slice(1, 2, 3), Slice(None, None, -1))"]
   ["Slice(1, 2, None) Slice(1, 2, 3) Slice(None, None, -1)"]
@@ -107,8 +104,35 @@ private def setter : List String :=
 #guard prints ["var a = A(5)", "print(a[0], a[1:])"] ["get Slice(1, None, None)", "del 5", "0 5"]
   (struct_ (getter ++ ["def __getitem__(self, i: Int) -> Int:", "    return i"]))
 
--- Outside the subset: a bound that does not fit the getter of a struct.
-#guard outside ["var a = A(5)", "print(a[\"x\":])"] (struct_ getter)
-#guard outside ["var s = Slice(1, 2)", "print(s.indices(3)[0])"]
+-- The getters that take a slice are overloads like any other, and a part that is no
+-- number fits none of them (#2047).
+#guard prints ["var a = A(5)", "print(a[1:2], a[::num(3), 4])"] ["num 3", "del 5", "1 4"]
+  (struct_ ["def __getitem__(self, s: Slice) -> Int:", "    return 1",
+    "def __getitem__(self, s: Slice, i: Int) -> Int:", "    return i"])
+#guard rejects ["var a = A(5)", "print(a[\"x\":])"] (· matches .typeMismatch ..) (struct_ getter)
+
+private def pair : List String :=
+  ["def __getitem__(self, i: Int, s: Slice) -> Int:", "    print(\"get\", i, s)", "    return 5",
+   "def __setitem__(mut self, i: Int, s: Slice, v: Int):", "    print(\"set\", i, s, v)"]
+
+-- A slice stands beside other indices, by its name too, and is read in its turn.
+#guard prints ["var a = A(1)", "a[1, 2:3] = 4", "a[num(1), :] += 4", "print(a[s=num(2):num(3), i=0])"]
+  ["set 1 Slice(2, 3, None) 4", "num 1", "get 1 Slice(None, None, None)", "set 1 Slice(None, None, None) 9",
+   "num 2", "num 3", "get 0 Slice(2, 3, None)", "del 1", "5"] (struct_ pair)
+#guard rejects ["print(xs[1:2, 3])"] (· matches .noMatchingMethod _)
+
+-- `indices` gives the bounds for a length, the nearest ones inside it.
+#guard prints ["print(slice(1, 20, 2).indices(10), Slice(None, None, -1).indices(5), slice(-3, None, 1).indices(2))"]
+  ["(1, 10, 2) (4, -1, -1) (0, 2, 1)"]
+
+private def kinds : List String :=
+  "from std.builtin.builtin_slice import ContiguousSlice, StridedSlice" ::
+    struct_ ["def __getitem__(self, s: ContiguousSlice) -> Int:", "    return s.indices(10)[0]",
+      "def __getitem__(self, s: StridedSlice) -> String:", "    return String(s)"]
+
+-- A written slice is of the kind that a getter takes: strided when it has a step.
+#guard prints ["var a = A(1)", "print(a[-3:], a[1:None:None], a[::2])"] ["del 1", "7 1 Slice(None, None, 2)"] kinds
+#guard rejects ["print(ContiguousSlice(1, 2, None) == ContiguousSlice(1, 2, None))"] (· matches .missingMethod ..) kinds
+#guard rejects ["var s: ContiguousSlice = slice(1, 2)"] (· matches .typeMismatch ..) kinds
 
 end MojoGrimoireTest.Parse.StructSlices

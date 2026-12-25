@@ -37,7 +37,7 @@ The first statement goes on at `2`, though that line is no deeper, since an
 operand is missing after the `+`. The second one is complete after `a`, so its next line
 goes on with it only because it is deeper.
 
-:::readable MojoGrimoire.Parse.wordsBeforeOperand MojoGrimoire.Parse.endsOperand MojoGrimoire.Parse.carriesOn MojoGrimoire.Parse.startsTransferred MojoGrimoire.Parse.joins
+:::readable MojoGrimoire.Parse.wordsBeforeOperand MojoGrimoire.Parse.endsOperand MojoGrimoire.Parse.carriesOn MojoGrimoire.Parse.startsTransferred MojoGrimoire.Parse.isBinding MojoGrimoire.Parse.joins
 *Definition: complete and incomplete.* After an infix operator, or after a word
 such as `not`, `if` or `return`, an operand is still to come. An expression can
 end in a name, a literal, a closing bracket, `^` or `...`. A token *carries on*
@@ -45,7 +45,8 @@ such an expression when it is an infix operator, an opening bracket, a dot, or
 one of the words `if`, `and`, `or`, `in`, `is`, `not`, `raises` and `where`.
 After a `^`, a name, a literal or a `~` carries on too, since the `^` is then
 an exclusive or. A string right after a string, or a t-string right after a
-t-string, carries on too: the two are one text.
+t-string, carries on too: the two are one text. On a deeper line so do `var` and `ref`,
+unless the line before is a header or a decorator.
 :::
 
 :::readable MojoGrimoire.Parse.fileWords MojoGrimoire.Parse.Head MojoGrimoire.Parse.headOf
@@ -151,12 +152,6 @@ header and a deeper line follows, both belong to the block. At the end of the
 file every open block ends.
 :::
 
-:::readable MojoGrimoire.Parse.lexAll MojoGrimoire.Parse.lex
-*Definition: the tokens of a file.* The tokens of a file are the layout of its
-lines. An error in the characters is kept with them, and a file that has none
-is the sequence of its tokens.
-:::
-
 ```pins
 MojoGrimoire.Parse.wordsBeforeOperand 3863139061048694839
 
@@ -168,9 +163,9 @@ MojoGrimoire.Parse.startsTransferred 774685918079122506
 
 MojoGrimoire.Parse.fileWords 5325373545760558547
 
-MojoGrimoire.Parse.Head 10034890814376057558
+MojoGrimoire.Parse.Head 14614237624982531244
 
-MojoGrimoire.Parse.headOf 2508898111228313860
+MojoGrimoire.Parse.headOf 1705349556041236321
 
 MojoGrimoire.Parse.Bracket 17301108245425959616
 
@@ -184,7 +179,7 @@ MojoGrimoire.Parse.Layout.opensSignature 2171511210049586809
 
 MojoGrimoire.Parse.Layout.needs 4839941292920532069
 
-MojoGrimoire.Parse.Layout.goesOn 9522346792391493784
+MojoGrimoire.Parse.Layout.goesOn 8422841753829196187
 
 MojoGrimoire.Parse.Layout.goesOnInGroup 15089466842149060909
 
@@ -196,7 +191,7 @@ MojoGrimoire.Parse.docstringLine 6710740923276931703
 
 MojoGrimoire.Parse.closeBlocks 5085196706209022852
 
-MojoGrimoire.Parse.Layout.newLine 686773425266952559
+MojoGrimoire.Parse.Layout.newLine 4751927749693369342
 
 MojoGrimoire.Parse.Layout.step 12668164860968924856
 
@@ -206,9 +201,8 @@ MojoGrimoire.Parse.layoutLines 1574522906834745032
 
 MojoGrimoire.Parse.layout 18164303547620604763
 
-MojoGrimoire.Parse.lexAll 16105203908249052067
-
-MojoGrimoire.Parse.lex 7842317872575579965
 
 MojoGrimoire.Parse.joins 11457905936018361605
+
+MojoGrimoire.Parse.isBinding 15384122970618689819
 ```

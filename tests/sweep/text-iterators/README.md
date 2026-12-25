@@ -17,16 +17,22 @@ This rule explains the recorded result of every probe in this folder.
    `BytesIter` and `grapheme_indices()` a `GraphemeIndicesIter`, each with the
    origin of the text: that of `s`, or `ImmStaticOrigin` for a literal
    (`v_ty`, `v_ty2`, `v_ty4`). None of the names is in the prelude (`fn_1`). A literal has no
-   `bytes` (`ln_lit`).
+   `bytes` (`ln_lit`) and no `grapheme_indices` (`t_gi_lit`).
 2. **An iterator is a value that shows the text.**
    - A copy goes on by itself: `var j = it`, `it.copy()`, and each loop,
      `List(it)`, `enumerate(it)` or `zip(it, ...)`, which leaves `it` where it
      was (`v_cp`, `v_copy*`, `a_rest`, `q_38`). `it^` moves it (`a_move*`).
    - It can be assigned another iterator of the same type over the same text,
      and nothing else: `typeMismatch` (`a_assign*`).
+   - A list, a tuple, an `Optional` and a `ref` can hold one (`t_*_of`, `t_ref_*`), and
+     `iter(it)` is a copy (`t_iteriter`).
    - It is a view for the rule of invalidation: after a change of the text any
      use of it is `invalidatedReference` (`v_change*`, `q_9`, `q_29`). It
-     keeps what owns the text alive (`a_death`).
+     keeps what owns the text alive (`a_death`). The views it gives have the
+     origin of the text too, also in an `Optional` or a tuple: they are invalid
+     after a change (`t_kept_*`, `t_opt_mut`), and those of a literal are
+     `StaticString`s (`t_litstatic`, `t_static`). Code points and bytes are
+     values, which last (`t_kept_cp`, `t_kept_by`).
 3. **What it can do.**
    - `len(it)` counts the parts that are left, for all but
      `grapheme_indices()`, which is `noMatchingInit` (`ln_*`, `a_gi3`).
@@ -44,6 +50,23 @@ This rule explains the recorded result of every probe in this folder.
      parts from the end: `codepoint_slices()` and `graphemes()` have them. The
      two `_reversed()` iterators have what the forward ones have (`v_peek*`,
      `v_nextback`, `a_while*`).
+   - `nth(n)` gives the part with the number `n` as an `Optional`, empty when there
+     is none, and `count()` the number of parts left. Both work on a copy, so the
+     iterator stays (`t_nth_*`, `t_count_*`). A negative `n` stops the program,
+     for every iterator of the library and also when no part is left (`t_neg`,
+     `n_neg_*`).
+   - `bounds()` is `(0, None)` whatever is left, but `(n, n)` for `bytes()`
+     with `n` bytes left (`t_bounds_*`).
+   - `next()`, `next_back()` and `peek_back()` need an iterator that a place
+     holds, `immutablePlace` otherwise, and `peek_next()` does not (`t_*temp_*`).
+   - **Backwards only in rounds.** What a `_reversed()` iterator gives from the
+     end is what `next(it)`, `nth`, a loop, `List` and `enumerate` ask for.
+     `it.next()` and `it.peek_next()` take the first part that is left, and
+     `it.next_back()` and `it.peek_back()` the last one, as for the
+     forward iterators: `next(it)` and `it.next()` of `"abcde"` give `e` and `a`
+     (`t_ends_csr`, `t_ends_grr`, `r_*`).
+   - `grapheme_indices()` gives tuples of the byte where a cluster starts and
+     the cluster (`t_gi_*`).
    - It has no truth value (`noMatchingInit` for `Bool`, `bl_cp`), no
      subscript (`notAList`, `a_sub`), no `in` and no `==` (`missingMethod`,
      `in_1`, `a_eq`), and it cannot be printed (`notPrintable`, `pr_cp`).
@@ -65,6 +88,15 @@ This rule explains the recorded result of every probe in this folder.
      `q_41`).
    - The loop reads the text at the head of each round, so a change of it in
      the body is `invalidatedReference` (`a_enum_mut`, `q_34`, `q_43`).
+   - `zip` has a version that reads its arguments and one that owns them, and the
+     cheaper one runs. A list literal costs one to read and nothing to own. An
+     iterator that a variable holds costs nothing to read and two to own. One that
+     can be copied implicitly, as those of a list, a range or a text can, is only read,
+     and one that owns elements is only owned: together they are `noMatchingInit`
+     (`z_iterowned`, `z_rangeowned`). So `zip(e, [1])` reads `e`, an `enumerate`,
+     `zip(e, [1], [2])` is `ambiguousCall`, and with three literals the owning
+     version runs and `e` is `implicitCopy` (`z_enumlit*`, `z_namelit`,
+     `z_iterlit`, `z_textlit`).
 5. **`List(it)`** is a list of what the iterator still gives: views for
    `codepoint_slices()` and `graphemes()`, `Codepoint` or `UInt8` for the
    others (`li_*`, `a_rest2`). `List[T](it)` works where `T` is that type
@@ -93,6 +125,11 @@ This rule explains the recorded result of every probe in this folder.
 
 ## How it was checked
 
-The probes came in three rounds, and the rule was read from them. The model
-follows it: where it gives an answer, the answer is the recorded one, except on
-the programs that `behind.json` lists.
+The probes came in three rounds, and the rule was read from them. A fourth
+one, `t_*`, `r_*`, `z_*` and `n_*` in `taking_*.cases.json`, asked each kind of
+iterator the same questions when the model got iterators over a text as values.
+It corrected one guess, that `next()` of a backwards iterator goes
+backwards as well. The model
+follows the rule: where it gives an answer, the answer is the recorded one, except on
+the programs that `behind.json` lists, nearly all of which change, copy or
+nest a list of views.

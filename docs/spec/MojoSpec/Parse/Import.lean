@@ -22,7 +22,8 @@ $$`\begin{array}{lcl}
 An import stands among the declarations of a file. It may name `Atomic`, `Ordering`
 and `fence` of the module `std.atomic`, `Hasher`, `DefaultHasher`,
 `Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
-`std.collections`, and `DictEntry` of `std.collections.dict`. `BinaryHeap`, `BitSet`, `Counter`,
+`std.collections`, and `DictEntry`, `DictKeyError` and `EmptyDictError` of `std.collections.dict`, and
+`EmptyOptionalError` of `std.collections.optional`. `BinaryHeap`, `BitSet`, `Counter`,
 `Deque`, `LinkedList` and `StringDict` come from `std.collections` too, `Counter` with `CountTuple` also from its module `counter`,
 and `Deque` from `deque`. `Variant`,
 `StaticTuple`, `IndexList` and `Index` come from `std.utils`, or from its modules
@@ -44,7 +45,7 @@ chapter on compile-time code describes. Those stand in inner modules of
 for tests and for values held back in `std.testing.suite` and
 `std.benchmark.compiler`, and those that measure a function in
 `std.benchmark.benchmark` and `std.benchmark.bencher`. For files
-and input it may name
+and input it may name `IOError` and `IOErrorKind` of `std.io`,
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
 changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat`
@@ -102,6 +103,12 @@ of one of the two functions without a call has no effect.
 struct, a trait or a function with the name of an import is a `duplicate`.
 :::
 
+:::readable MojoGrimoire.Parse.memberGenerics
+*Definition: an imported generic type by its name alone.* A file that imports `Set` may name a
+member of it without its parameters, `Set.x`, as one may of a generic type that needs no
+import.
+:::
+
 ```pins
 MojoGrimoire.Parse.moduleName 545347457191048276
 
@@ -121,15 +128,17 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 16792933050689610781
+MojoGrimoire.Parse.withBuildImports 4373112467755406494
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 8397954489686852035
+MojoGrimoire.Parse.modelled 16286746474851308987
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
 MojoGrimoire.Parse.withUnknownTypes 2689351581520842078
 
 MojoGrimoire.Parse.structNames 15497095894489452394
+
+MojoGrimoire.Parse.memberGenerics 16845549266309967717
 ```

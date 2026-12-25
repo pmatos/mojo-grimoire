@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Expr
+import MojoGrimoire.Parse.PlainType
 import MojoGrimoire.Core.Pattern
 
 /-!
@@ -142,7 +142,7 @@ def patternPart (k : BindingKind) (fuel : Nat) : P Expr :=
       if x == "True" || x == "False" || x == "None" || keywords.contains x then patternValue n
       else if (← peek2) == some (.sym "[") then
         -- `List[Int]` and `G[Int]` are types, and `xs[0]` a value.
-        let t ← annotation n
+        let t ← plainType n
         if let some (t, c) := caseOfType? t then patternCase k t c n
         else if ← acceptSym "." then patternCase k t (← memberName) n
         else if ← acceptSym "(" then pure (.call "$struct" (.list t [] :: (← patternArgs k ")" n)))

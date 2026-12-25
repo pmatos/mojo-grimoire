@@ -1,4 +1,5 @@
 import MojoGrimoireGen.Checksum
+import MojoGrimoire.Core.DeclOrder
 import MojoGrimoire.Core.Decorator
 
 /-!

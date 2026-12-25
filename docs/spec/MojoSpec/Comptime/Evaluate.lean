@@ -44,7 +44,6 @@ runs to make it, but its destructor runs when it dies.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Stmt.valueDecl 9756054434365813429
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966

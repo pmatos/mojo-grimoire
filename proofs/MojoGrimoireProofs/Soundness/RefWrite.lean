@@ -82,7 +82,7 @@ theorem assignVar_found {prog : Program} {s out : Check.State} {x : Name} {e : E
       indicesOf_var, pure_bind] at ok
     have run := ScalarAssign.declarationPrefix x e _ ok
     have marked : mark.run s = .ok (s.changes.length, s) := rfl
-    rw [bindOk _ marked] at run
+    rw [bindOk _ marked, bindOk _ marked] at run
     have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
     obtain ⟨v, _, got, _⟩ := Check.CallInput.bind_success run
     unfold lookup at got

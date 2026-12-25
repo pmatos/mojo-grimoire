@@ -20,7 +20,7 @@ The types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.writtenParams
+:::readable MojoGrimoire.Parse.bareTy MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.writtenParams
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -72,7 +72,7 @@ time. A name with arguments in brackets is the type that a declaration with
 parameters makes of them, and a name after a type is a member of it. When a local value
 hides `List` or `Array`, the brackets denote a subscript on that
 value, as described under expressions. A type used as an index operand
-has the same spelling, `String` included. Any other name is the
+has the same spelling, `String` included. Any other expression may stand in the place of a type (`typeOrExpression`). Any other name is the
 name of a struct, which validation looks up. In the syntax, $`?` stands
 for a type that the program leaves to inference. $`\mathsf{None}` as the
 type argument of a list or an array is a value where Mojo expects a
@@ -96,7 +96,7 @@ MojoGrimoire.Parse.effects 17824087933242100734
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 14783203336477052908
+MojoGrimoire.Parse.ty 18321208960548702247
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -111,4 +111,6 @@ MojoGrimoire.Parse.fnDefault 17942278132807670486
 MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
+
+MojoGrimoire.Parse.bareTy 7684158215386679643
 ```

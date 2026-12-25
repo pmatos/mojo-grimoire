@@ -34,7 +34,8 @@ different conditions must be named itself. Anything else is `traitConformance`.
 *Rule: one method from two traits.* A struct that has no method of its own where two
 of its traits give one, a trait of the library included, is `traitConformance`. The
 error stands where the struct does among the bodies of the methods of traits, after
-the free functions.
+the free functions. For a method of `Writable`, `Hashable`, `Equatable` or `Comparable` it
+comes after the errors of the types in all bodies.
 :::
 
 :::readable MojoGrimoire.Comptime.addLate MojoGrimoire.Comptime.declaredConformances
@@ -72,5 +73,5 @@ MojoGrimoire.Comptime.possibleTraits 14594148121082289976
 
 MojoGrimoire.Comptime.declaredIteration 6683793675361603718
 
-MojoGrimoire.Comptime.declareDoubles 12460872435369556171
+MojoGrimoire.Comptime.declareDoubles 4785315805550478634
 ```

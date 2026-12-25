@@ -159,5 +159,5 @@ MojoGrimoire.Check.listsClash 5948642842157557419
 
 MojoGrimoire.Check.checkFileNames 9724492457314177438
 
-MojoGrimoire.Check.checkTraitNames 3740717386926547384
+MojoGrimoire.Check.checkTraitNames 12517462029099306644
 ```

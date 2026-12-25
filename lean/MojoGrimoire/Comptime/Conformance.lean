@@ -113,12 +113,16 @@ def addLate (sd : StructDecl) (e : CheckError) : M Unit :=
   modify fun st => { st with late := st.late ++ [⟨sd.name, e⟩] }
 
 /-- Declares the errors of the methods that two traits give the struct `sd`, where
-the struct stands among the bodies of the methods. -/
+the struct stands among the bodies of the methods. That of a method which a trait of the
+library gives too (`libraryDefaults`) comes after those of the types of the program. -/
 def declareDoubles (sd : StructDecl) : M Unit := do
-  let errors ← doubleDefaults sd
+  let (late, errors) := ((← doubleDefaults sd).map (·.2)).partition fun
+    | .traitConformance _ k => libraryDefaults.any (·.1 == k)
+    | _ => false
+  late.forM (addLate sd)
   if errors.isEmpty then return
   let before ← takeExtra
-  errors.forM fun (_, e) => addError e
+  errors.forM addError
   declareChecks sd.name (.member sd.name 0)
   before.forM addExtra
 

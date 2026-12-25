@@ -27,7 +27,7 @@ may use the parameters. -/
 def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name × Meaning))
     (fds : List FunDecl := []) : M (List (Name × Meaning)) := do
   let mut bound : List (Name × Meaning) := []
-  let plain := sig.params.filter (·.kind == .either)
+  let plain := sig.params.filter (·.kind.byPosition)
   if let some p := (plain.dropWhile (·.default.isNone)).find? (·.default.isNone) then
     addError (.invalidParameter p.name)
   for p in sig.params do

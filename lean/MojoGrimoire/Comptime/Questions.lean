@@ -98,4 +98,14 @@ def laneMember? (t : Ty) (k : Name) : M (Option Meaning) := do
   | "length" => pure (some (.value ((← get).sizeValue v.length) lengthTy))
   | _ => pure none
 
+/-- The error of the arguments `es` in the brackets of a question about the layout of a
+type (`layoutQuestions`), if one of them is a value or names no member of `DType`. -/
+def layoutMisfit? (es : List Expr) : Option CheckError :=
+  if es.any (· matches .int _ | .num _ | .str _) then some (.noMatchingInit .unknown) else
+  es.findSome? fun e => do
+    let k ← dtypeName? e
+    if e matches .call .. then return .unknownAttribute "AnyType" k
+    guard ((dtypeCodes.lookup k).isNone && (dtypeMembers.kind? k).isNone)
+    return .unknownAttribute "DType" k
+
 end MojoGrimoire.Comptime

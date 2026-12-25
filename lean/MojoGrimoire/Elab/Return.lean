@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Core.Unmade
 import MojoGrimoire.Elab.CallPlan
@@ -61,7 +62,8 @@ def copiedVar (prog : Program) (env : TyEnv) (p : Place) : Bool :=
 
 /-- Whether the variable or field `p`, of the type that `env` gives it, moves
 at its last use: it is in no hidden variable, and its copy is no bit copy of a
-type that is not register-passable (`bitCopied`). A value that needs no
+type that is not register-passable (`bitCopied`), and its type is that of no type
+parameter (`Program.copied`). A value that needs no
 destruction is left a copy, which a move of it does nothing more than. -/
 def movable (prog : Program) (env : TyEnv) (p : Place) : Bool :=
   p.isPath && !isTempName (rootOf p) && !copiedAt prog env p &&
@@ -73,6 +75,7 @@ where it is: a place, a call that returns a reference, or the element that a
 def copiesFrom (prog : Program) (env : TyEnv) : Expr → Bool
   | .place _ => true
   | .withDrops e pre early post => (Expr.withDrops e pre early post).moved?.isNone && copiesFrom prog env e
+  | .call f [x] => if isCopyMaker f then x.copied?.isNone && copiesFrom prog env x else (callSig prog f).toOption.any (·.origin.isSome)
   | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
   | .method p m es => m == "$element" || (methodSigOn prog env p m es.length).any (·.origin.isSome)
   | _ => false

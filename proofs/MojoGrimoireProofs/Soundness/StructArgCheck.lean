@@ -177,8 +177,8 @@ theorem fieldUse {prog : Program} {P : List (Name × Ty)} {s : Check.State} {p :
     CheckReads (checkExprAs prog asRef (.place p) late target arg) s
       (ScalarTypedAs prog strict s.vars (.place p)) := by
   obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
-  rw [Check.checkExprAs_place]
-  exact CheckReads.bind (checkIndicesFields prog s path) fun _ _ => fieldTyped strict root h asRef
+  exact ScalarCheck.placeUse (checkIndicesFields prog s path) (fieldTyped strict root h asRef)
+    (fun _ typed => typed.placePlain) late target arg
 
 /-- Validation rejects a mutable borrow of a field whose root is
 a read-only struct parameter. -/

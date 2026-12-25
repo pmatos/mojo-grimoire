@@ -92,8 +92,8 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
     · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
     · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
   obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇, f₉, g₁, g₂⟩ := facts
-  have shown (t : Option Ty) (r : Ref) : shownPointer t m r = Pure.pure Option.none := by
-    simp only [shownPointer, f₉, Bool.true_or, ite_true]
+  have shown (t : Option Ty) (r : Ref) : Interp.shownPointer t m r = Pure.pure Option.none := by
+    simp only [Interp.shownPointer, f₉, Bool.true_or, ite_true]
   have place : Interp.placeTy prog env (.var x) = some (.list u) := by rw [Interp.placeTy, look, Option.map_some, ty]
   have writes : Interp.writesBack prog env (.method (.var x) m args) = false := by
     unfold Interp.writesBack

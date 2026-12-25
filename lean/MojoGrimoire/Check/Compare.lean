@@ -58,7 +58,7 @@ lacks, then the misfit of a comparison of arrays or lists (`seqMisfit`). -/
 def binaryMisfit (prog : Program) (op : BinOp) (ta tb : Option Ty) : Option CheckError :=
   lacks prog (binaryMethod op) ta <|>
     (if op == .and || op == .or then lacks prog (binaryMethod op) tb else none) <|>
-    seqMisfit op ta tb
+    seqMisfit op ta tb <|> structOperand op ta tb
 
 /-- Whether the comparison `op` converts a literal operand to the type `t`
 of its other operand: an array whose comparison is modelled
@@ -351,11 +351,15 @@ and `tb`: a method that a type lacks first, or the misfit of a comparison
 of arrays or lists, then a `Bool` for such a comparison, and `binaryTy`
 for any other, which gives the operand of `and` and `or` that decides
 when both have the same struct type, which has `__bool__` (#191), or are
-both `Int`s or both lists (#187). -/
+both `Int`s or both lists (#187). `**` has two methods, so an exponent that
+fits neither is no misfit of one of them. -/
 def methodBinaryTy (prog : Program) (op : BinOp) (ta tb : Ty) : Except CheckError Ty :=
   match binaryMisfit prog op (some ta) (some tb) with
   | some err => throw err
-  | none => if (seqCompare op ta).isSome then pure .bool else binaryTy op ta tb
+  | none =>
+    if (seqCompare op ta).isSome then pure .bool else
+    if op == .pow && ta.isNum && !tb.isNum then throw (.noMatchingMethod (binaryMethod op)) else
+    binaryTy op ta tb
 
 /-- The signature of the method `m` called with `n` arguments on a value
 of type `t` (`methodSig`). When `t` has no such method but a field `m`,

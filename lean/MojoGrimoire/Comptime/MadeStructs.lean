@@ -38,6 +38,7 @@ def makeCase (t : CaseType) (fields : List (Name × Expr)) : Option Expr := do
   let .int k ← fields.lookup tagField | none
   let (c, _) ← t.cases[k.toNat]?
   let held := (List.range fields.length).filterMap fun i => fields.lookup (caseField c i)
+  if !t.union then return .place (.field (.var t.name) c)
   pure (.method (.var t.name) c (held.flatMap fun | .list _ es => es | _ => []))
 
 /-- Gives a value of the struct `x` of the program with these fields. It runs

@@ -18,5 +18,5 @@ open, so its name alone is `invalidType`, as those of the other types of literal
 :::
 
 ```pins
-MojoGrimoire.Comptime.typeOrTraits? 4029009794914935602
+MojoGrimoire.Comptime.typeOrTraits? 12493373624501968371
 ```

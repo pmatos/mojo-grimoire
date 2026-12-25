@@ -145,6 +145,13 @@ def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
     return .value (.bool (← triviallyFlag st.out k (st.out.structs.length + 20) t)) .bool
   (← valuesOf st (← genericIn? t) t).lookup k
 
+/-- The owner of memory, such as `ArcPointer` (#1822), that the type named `s` applies, with the types
+in its brackets. -/
+def ownerArguments? (prog : Program) (s : Name) : Option (Name × List Ty) := do
+  let g ← genericOf? s
+  guard (importedOwners.contains g)
+  pure (g, ← appliedArguments prog s)
+
 mutual
 /-- Compares the type `p` of a parameter of a call, in the scope `sc` of its
 declaration, with the type `u` of its argument, and gives what this tells of
@@ -188,6 +195,9 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         pure (if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f)
       | some ("Scalar", [.brackets [(_, t)]]), .num v => matchArg r sc n t (.value (st.dtypeOf v) dtypeTy) f
       | _, u => do
+        if let some (g, ps) := ownerArguments? st.out s then
+          let us := match u with | .struct i => ownerArguments? st.out i | _ => none
+          return ← matchAll r sc n ps ((us.filter (·.1 == g)).map (·.2) |>.getD []) f
         let some (g, sig, given, pairs) ← appliedOf r sc (heldStruct s) | return f
         let through (values : List (Name × Meaning)) := pairs.foldlM (init := f) fun f (q, e) =>
           match values.lookup q with
@@ -207,7 +217,9 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
       else match writtenTy (.struct i) with
       | .fn us g' _ =>
         if g == g' then matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f else pure f
-      | _ => pure f
+      | _ => match ownerArguments? st.out i with
+        | some (g', us) => if appliedGeneric? g == some g' then matchAll r sc n (ps.toList.map (·.2.2)) us f else pure f
+        | none => pure f
     | .fn ps g _, .fn us g' _ => do
       let f ← matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f
       let f ← ps.raised.elim (pure f) (matchTy r sc n · (Raising.ofFnTy u).errors f)

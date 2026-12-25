@@ -245,8 +245,8 @@ language does not have. The others have theirs in
 |---|---|
 | only traits may contain a comptime member without an initializer | `const_no_value` |
 | expected '…' after '…' | `const_expr_noparen`, `constants_*` |
-| '…' constants inside structs must be declared separately | `constants_up_struct*` |
-| cannot destructure into list patterns yet | `constants_up_bracket` |
+| '…' constants inside structs must be declared separately | `constants_prose_up_struct*` |
+| cannot destructure into list patterns yet | `constants_prose_up_bracket` |
 
 They are errors of syntax, so the programs are in `tests/parse/comptime.cases.json`
 and, the `constants_*`, in `tests/parse/constants.cases.json`, with the line of the error.

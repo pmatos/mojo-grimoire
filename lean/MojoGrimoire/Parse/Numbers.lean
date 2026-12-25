@@ -61,7 +61,7 @@ expected. -/
 def wholeView (r : Expr) : Expr :=
   match r with
   | .place p => .method p wholeSlice []
-  | .call .. | .method .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
+  | .call .. | .method .. | .listInit .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
   | e => e
 
 /-- Whether a view compares with, or copies, the operand `e` of type `t` as
@@ -112,7 +112,7 @@ def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := givenText exp r then r else
   match exp, r with
   | .listIter u (.view _), (e, some t) =>
-    if viewable t exp && !(e matches .list ..) then (wholeView e, some (.listIter u (.view .inferred))) else r
+    if viewable t exp && !(e matches .list .unknown _) then (wholeView e, some (.listIter u (.view .inferred))) else r
   | .listIter u (.held k o), (e, some t) =>
     let held (e : Expr) := (heldView e, some (Ty.listIter u (.held k o)))
     if let some (e, _) := givenText (heldViewTy u) (e, some t) then held e

@@ -18,6 +18,12 @@ functions of `std.benchmark` that hold a value back, and `run` and `Bench` of
 declares each of them in a program that imports it.
 :::
 
+:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
+*Definition: the small names of the library.* These are functions, types and
+constants of the library that a file must import, each with the module that has
+it. The exceptions are `debug_assert`, `breakpoint` and `InlineLevel`, which every file has.
+:::
+
 ```pins
 MojoGrimoire.Core.suiteNames 9376817049448738422
 
@@ -30,4 +36,8 @@ MojoGrimoire.Core.benchNames 733767540138240621
 MojoGrimoire.Core.benchmarkNames 5860060219854556419
 
 MojoGrimoire.Core.helperNames 247800102771983521
+
+MojoGrimoire.Core.smallNames 12085121087490830155
+
+MojoGrimoire.Core.randomNames 4558647430156373534
 ```

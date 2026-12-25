@@ -123,8 +123,8 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- For two excluded arguments the first wins, whatever the parameter's type.
 #guard rangeArguments "n: Int, y: range" "r.Element, r" "the compile-time member `Element`"
 #guard rejects (inMain ["var xs = List[Int](range(3), 4)"]) (.noMatchingInit (.list .int))
-#guard rejects (inMain ["var xs = List[Int](range(range(3)))"]) (.noMatchingInit (.list .int))
-#guard rejects (inMain ["var xs = List[Int](range(\"a\"))"]) (.noMatchingInit (.list .int))
+#guard rejects (inMain ["var xs = List[Int](range(range(3)))"]) (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejects (inMain ["var xs = List[Int](range(\"a\"))"]) (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects (inMain ["var x = f(1) + range(2)"]) (.typeMismatch .int (RangeType.mk .zero .int).ty)
 
 -- A variable or a parameter named `print` makes the `print` statement a
@@ -171,9 +171,9 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- '__getitem__'" and "… 'pop'". The nested range returns in #239, the
 -- string literals in #238.
 #guard rejects ["def main():", "    var xs = List[Int](range(\"a\"))", "    print(len(xs))"]
-  (.noMatchingInit (.list .int))
+  (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects ["def main():", "    var xs = List[Int](range(range(3)))", "    print(len(xs))"]
-  (.noMatchingInit (.list .int))
+  (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects ["def main():", "    var xs: List[Int] = [5, 6]", "    print(xs[\"a\"])"]
   (.noMatchingMethod "__getitem__")
 #guard rejects ["def main():", "    var xs: List[Int] = [5, 6]", "    print(xs.pop(\"a\"))"]
@@ -201,7 +201,7 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- its line but a `;`, as after any simple statement: `;;` is a syntax
 -- error, as the compiler fails to parse it.
 #guard readError (inMain ["while True:", "    break", "var = 1"]) ==
-  some (.syntax ⟨9, "expected a name"⟩)
+  some (.syntax ⟨9, "expected an expression"⟩)
 #guard readError (inMain ["while True:", "    break 1"]) ==
   some (.syntax ⟨8, "expected the end of the line"⟩)
 #guard match readError (inMain ["while True:", "    break;;"]) with

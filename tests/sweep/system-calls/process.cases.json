@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "g_process_number", "statements": ["from std.sys._assembly import inlined_assembly\ndef main():\n    var r = inlined_assembly[\"syscall\", Int, constraints=\"={rax},{rax},~{rcx},~{r11},~{memory}\", has_side_effect=True](39)\n    print(r > 0)"], "outcome": "finished", "stdout": ["True"]}
+]}

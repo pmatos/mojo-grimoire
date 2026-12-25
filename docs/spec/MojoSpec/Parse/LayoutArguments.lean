@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.layoutCall MojoGrimoire.Parse.layoutLength?
 *Definition: how many places.* `Layout[T](length=n)` and `Layout[T](count=n)` ask for
 $`n` places. Other arguments give `noMatchingInit`. Where the type is known, as in
-`alloc[T]({length = n})`, the braces name the argument alone.
+`alloc[T]({length = n})`, the braces name the argument alone. Braces with other names mean
+something only where the type is one that they can make (`bracesValue`).
 :::
 
 ```pins

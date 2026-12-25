@@ -167,4 +167,11 @@ def derivedEqualities (prog : Program) :
         throw (.traitConformance sd.name "Equatable")
       pure (sd.fields.reverse.flatMap fun (_, t) => equalityEvents prog "__ne__" t))
 
+/-- Whether the method `d`, a default of a trait, is what each call of the
+method `fd` of the struct runs, since the two differ only in that `fd` raises. One
+whose parameters have other names takes a call that gives them (`ownMismatch`). -/
+def displaces (d fd : FunDecl) : Bool :=
+  fd.raises && !d.raises && d.result == fd.result &&
+    d.params.map (fun p => (p.name, p.conv, p.ty)) == fd.params.map fun p => (p.name, p.conv, p.ty)
+
 end MojoGrimoire.Check
