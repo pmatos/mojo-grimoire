@@ -22,7 +22,7 @@ one of the struct `owner`. -/
 def elabMoved (prog : Program) (fd : FunDecl) (init : Bool := false) (owner : Option Name := none) : FunDecl :=
   let prog := seenIn prog (owner.elim fd.name (methodCallee · fd.name))
   let fd' := elabFun prog fd init
-  { fd' with body := moveBlock prog (paramEnv fd.params) fd'.body }
+  { fd' with body := moveBlock prog (bodyEnv prog fd) fd'.body }
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
 is a slot of its own, and those whose values are dropped are owned. A part

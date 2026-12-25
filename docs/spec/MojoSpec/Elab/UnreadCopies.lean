@@ -20,11 +20,12 @@ runs, and no destructor for what it would fill. A field dies there when it is
 assigned again before anything reads it. The rule is the same where the
 destruction first checks whether the variable still has a value, as after an
 assignment whose call may raise. A copy that copies the bits of a
-type that is not register-passable is made all the same, as is one of a type parameter
-in generic code (`copiedAt`), and so is the copy of
+type that is not register-passable is made all the same, and so are the copy of a
+value of a type parameter (`copiedAt`) and the copy of
 the target of a pointer into the variable that the pointer may point to. So is
 a copy through a reference that may refer to the old value of what it fills
-(`outlivesCopy`): `a = same(a)` copies $`a` though nothing reads it later.
+(`outlivesCopy`): `a = same(a)` copies $`a` though nothing reads it later. A variable
+that is given `T(copy=x)` and never read gets no value, and $`x` is neither copied nor moved.
 
 *Rule: a result that is not read.* A call that returns no reference and
 cannot raise itself builds its result in the new variable that it

@@ -289,8 +289,7 @@ listed in `behind.json` files under #1594, by cause:
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
 - Syntax the model does not read yet: a method or a field of a call's
-  result (`dn_*_mk`, `cf_store_unread`, `rv_qcopy`, `rv_xfield`), the
-  keyword `T(copy=x)` (`rp_rb_copykw`, `rv_ccopyT`).
+  result (`dn_*_mk`, `cf_store_unread`, `rv_qcopy`, `rv_xfield`).
 - `deinit` arguments: `dn_*_take_self`, which the model runs into an
   uninitialized value instead of rejecting (#658).
 - A variable passed by its bare name at its last use, with a `ref` name

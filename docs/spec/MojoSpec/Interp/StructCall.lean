@@ -58,7 +58,7 @@ part that it takes, but not the whole value, which only gets another name. A
 pattern in `[…]` takes a variable where it is: `[a, b] = xs^` does not move `xs`.
 :::
 
-:::readable MojoGrimoire.Interp.refersAtTop MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.endHeld MojoGrimoire.Interp.storeSelf
+:::readable MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.endHeld MojoGrimoire.Interp.storeSelf
 *Rule: what an assignment does to its value.* $`p = e` finds $`p` once, before
 it evaluates $`e`. It then destroys the old value of $`p`, if there still is
 one, and $`p` holds the value of $`e`. A value that $`e` makes is built in
@@ -142,7 +142,7 @@ The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 ```pins
 MojoGrimoire.Interp.returnedValue 6400059855666482293
 
-MojoGrimoire.Interp.constructWith 15199109896115788149
+MojoGrimoire.Interp.constructWith 2914907503727251776
 
 MojoGrimoire.Interp.runInit 11149306946885941843
 
@@ -164,9 +164,9 @@ MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
 MojoGrimoire.Interp.methodCallWith 10484491118524797710
 
-MojoGrimoire.Interp.heldAtTop 8383093634292865755
+MojoGrimoire.Interp.heldAtTop 13221813929047171075
 
-MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
+MojoGrimoire.Interp.heldAtTop.given 6345484114529851653
 
 MojoGrimoire.Interp.storeMoved 6533987509830739437
 
@@ -181,6 +181,4 @@ MojoGrimoire.Interp.literalOf 12492027251311778131
 MojoGrimoire.Interp.bound 1035815154708659123
 
 MojoGrimoire.Interp.endHeld 12911813657951304750
-
-MojoGrimoire.Interp.refersAtTop 7079829167466537655
 ```

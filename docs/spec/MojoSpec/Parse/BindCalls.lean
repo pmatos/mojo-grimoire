@@ -35,14 +35,13 @@ section on transfers of whole values says.
 
 :::readable MojoGrimoire.Parse.bindMade
 *Rule: new values.* A call, a list literal and a constructor of a list become what
-the sections on their keywords say. A value that `T(copy=e)` or `T(move=e)` makes
-of another moves once more only into a variable that is given it.
+the sections on their keywords say.
 :::
 
 :::readable MojoGrimoire.Parse.bindGiven
 *Rule: the value given to a variable.* In a declaration and in an assignment,
 a transfer of a whole value is kept until the statement is read, since it moves the
-value once more, and so is `T(copy=f())`. A conditional that chooses one of two variables of a view
+value once more. A conditional that chooses one of two variables of a view
 gives a copy of that view.
 :::
 
@@ -101,7 +100,7 @@ MojoGrimoire.Parse.turnCall 16316931514190888672
 
 MojoGrimoire.Parse.bindTurn 17708959770519871421
 
-MojoGrimoire.Parse.bindGiven 9140001103614025800
+MojoGrimoire.Parse.bindGiven 2813329681602054348
 
 MojoGrimoire.Parse.bindMade 8409867900107542464
 
