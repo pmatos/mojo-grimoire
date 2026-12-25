@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.WriterCalls
 import MojoGrimoire.Parse.NamedCalls
+import MojoGrimoire.Parse.VectorInits
 import MojoGrimoire.Parse.GetterCalls
 
 /-!
@@ -147,7 +148,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
-    if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
+    if let some r := counterCall? prog env f args.length (inferList prog env · args) <|>
+        env.bracedNumber prog f exp (.mk fun _ => inferList prog env [] args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
     if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
       (env.identity prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with

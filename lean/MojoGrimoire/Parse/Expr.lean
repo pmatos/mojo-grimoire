@@ -223,7 +223,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if ← castNext f then
         let u ← simdArguments "Scalar"
         noArguments
-        return ← trailers n (.expr (.call u.name [t.toExpr]))
+        return ← trailers n (.expr (.call (anyLengthPrefix ++ u.lane.dtypeName) [t.toExpr]))
       let p ← t.asPlace
       if Check.castMethods.contains f && (← atSym "[") then
         let _ ← next

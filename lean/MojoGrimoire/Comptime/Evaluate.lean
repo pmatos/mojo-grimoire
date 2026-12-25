@@ -13,7 +13,8 @@ it prints is lost. A run that fails rejects the program
 
 A value then stands in the program as an expression that gives it: a literal
 for a number, a `Bool` or a string, and a literal of its type for a list, an
-array, a tuple or an `Optional`. A struct of the program stands as the
+array, a tuple or an `Optional`, and the call `V(a, b)` with its lanes for a
+vector. A struct of the program stands as the
 function `make` tells, since no call of its own initializers may give it: a
 use of a constant runs no initializer.
 -/
@@ -119,7 +120,10 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
     | .list es _, .list u | .list es _, .array u _ => do
       pure (.list t (← reifyAll (reify prog make n) es.toList [u]))
     | .struct s fs, t =>
-      if isAppliedName s then do
+      if let some v := (VectorTy.ofName? s).filter fun _ => isVectorName s then do
+        let [(_, .list es _)] := fs | outside "a vector without lanes"
+        pure (.call s (← reifyAll (reify prog make n) es.toList [.num v.lane]))
+      else if isAppliedName s then do
         let ts := match tupleTypes? prog t, heldTy? prog t with
           | some ts, _ => ts
           | _, some u => [u]

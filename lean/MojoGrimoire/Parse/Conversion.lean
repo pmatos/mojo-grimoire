@@ -143,8 +143,9 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
   if let some r := tupleConversion prog f held <|> optionalConversion prog f held <|> ownerConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>
       hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
-  match numberCallee? prog f with
-  | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with
+  if let some r := vectorOfAny f args.get then some r else
+  match numberCallee? prog f <|> anyLengthOf? f with
+  | some t => if let some r := vectorToNumber t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))
     | [(e, u)] =>
       if t == .float .float64 && (textTy u || viewsText u) then

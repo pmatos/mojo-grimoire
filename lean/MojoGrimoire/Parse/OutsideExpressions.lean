@@ -136,7 +136,7 @@ the subset. -/
 def outsideValueLoop := "a `for ref` loop over a member of a call that returns a value"
 
 /-- The construct outside the subset that the slice `m` of the place `p`
-is (#1225). A slice of a list, an array or a view is the checker's. The
+is (#1225). A slice of a list, an array, a view, a number or a vector is the checker's. The
 slices of other values, but for
 those that the compiler rejects for their type, are not modelled. -/
 def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receiver : Option Ty)
@@ -144,8 +144,8 @@ def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receive
   (sliced m).bind fun _ =>
     let other := some "a slice of a value that is not a `List`"
     match receiver with
-    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType => none
-    | some (.struct n) => if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
+    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType | some (.num _) => none
+    | some (.struct n) => if isVectorName n then none else if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
 

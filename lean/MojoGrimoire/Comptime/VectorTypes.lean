@@ -61,7 +61,7 @@ def dtypeName? : Expr → Option Name
 
 /-- The members of `DType` that the model does not have: types of numbers, and
 static methods. -/
-def otherDTypes : List Name := ["invalid", "uint1", "uint2", "uint4", "float8_e3m4", "float6_e2m3fn", "float6_e3m2fn",
+def otherDTypes : List Name := ["float8_e3m4", "float6_e2m3fn", "float6_e3m2fn",
   "mantissa_width", "exponent_width", "max_exponent", "exponent_bias", "get_dtype", "_from_str"]
 
 /-- Whether `k` is a method of `DType`, which its name alone does not call. -/
@@ -155,6 +155,13 @@ def vectorApplied (r : Reader) (sc : Scope) (x : Name) (args : List BracketArg) 
     | [[n]] => pure (VectorTy.ty ⟨lane, (← numberIn r sc n).toNat⟩)
     | _ => reject sc (.arityMismatch x 2 1)
   | _ => reject sc (.arityMismatch x 1 0)
+
+/-- The callee of `SIMD[t](…)`, where `f` is `SIMD[t]`: the number of lanes is
+that of the argument. As a type, `SIMD[t]` lacks one. -/
+def anyLengthCallee? (r : Reader) (sc : Scope) (f : Name) : M (Option Name) := do
+  let some ("SIMD", [.brackets [(x, t)]]) := nameParts f | pure none
+  unless x.all (· == "dtype") && !isRest (x, t) && t != .place (.var "_") && (← get).source.structs.all (·.name != "SIMD") do return none
+  pure (some (anyLengthPrefix ++ (← laneTypeIn r sc t).dtypeName))
 
 /-- The name `f` of an operation on vectors with the numbers in its brackets
 written out: `slice[2]` for `slice[n]`. -/
