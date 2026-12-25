@@ -74,7 +74,7 @@ theorem destroy_struct {prog : Program} {c : Name} {sd : StructDecl} {fs : List 
     (plain : plainStruct prog c = some sd) (all : ∀ p ∈ fs, p.2.empty = false) (n : Nat) :
     Interp.destroy prog (n + 1) (.struct c fs) = nested 3 ((fs.map (·.2)).forM (Interp.destroy prog n)) := by
   obtain ⟨a, b, -⟩ := w.facts
-  simp only [Interp.destroy, a, b, plain_data plain, (plain_parts plain).2.1, Bool.true_or, ite_true, Bool.false_eq_true, ite_false]
+  simp only [Interp.destroy, initialized_settled _ a, b, Bool.false_and, plain_data plain, (plain_parts plain).2.1, Bool.true_or, ite_true, Bool.false_eq_true, ite_false]
   congr 1
   clear a b w
   induction fs with

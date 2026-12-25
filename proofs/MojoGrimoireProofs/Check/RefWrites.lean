@@ -124,7 +124,7 @@ theorem checkAssign_refVar {prog : Program} {s out : State} {r y : Name} {v : Va
     simp only [hd, ite_true, Bool.false_eq_true, ite_false] at ok
   all_goals
     try rw [bind_value find] at ok
-    simp only [Option.isNone_some, Bool.false_eq_true, ite_false, rejectSubscriptTarget_var,
+    simp only [Option.isNone_some, Bool.false_and, Bool.false_eq_true, ite_false, rejectSubscriptTarget_var,
       rejectSetterOnly, valueSubscript, range, indices, var_indices prog r,
       pure_bind] at ok
   all_goals
