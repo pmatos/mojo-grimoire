@@ -50,7 +50,7 @@ copied, and is `violatedConstraint` otherwise.
 A call of a field, $`S.f(e^*)`, is `unknownVariable` of $`S`, as other
 uses of a field with no value of the struct are. A call of a member that
 $`S` has and does not declare is an unknown attribute.
-The same holds of an optional value and what it holds. An `OwnedPointer` has no
+The same holds of an optional value and what it holds, and of an iterator that owns its elements. An `OwnedPointer` has no
 `copy`, whatever it owns, and a hasher cannot be copied.
 :::
 
@@ -86,7 +86,7 @@ MojoGrimoire.Check.implicitMembers 11426641313847022288
 
 MojoGrimoire.Check.hasMember 3274137854846114089
 
-MojoGrimoire.Check.uncopyable 4715558710355288100
+MojoGrimoire.Check.uncopyable 15032106062243237911
 
 MojoGrimoire.Check.lackedMember 17031351869270479104
 

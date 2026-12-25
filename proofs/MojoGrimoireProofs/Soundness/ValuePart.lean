@@ -44,6 +44,24 @@ theorem initialized_present {v : Value} (h : v.initialized = true) : v.empty = f
   | false => rfl
   | true => rw [empty_unreadable v e] at h; cases h
 
+mutual
+/-- A value that can be read has no part that was taken away. -/
+theorem initialized_settled : (v : Value) → v.initialized = true → v.settled = true
+  | .uninit, h => by simp [Value.initialized] at h
+  | .struct s fs, h => by
+    simp only [Value.settled, initializedFields_settled fs h, Bool.or_true]
+  | .list .., h => h
+  | .int _, _ | .intLit _, _ | .num _, _ | .bool _, _ | .string _, _ | .error _, _
+  | .none, _ | .listIter .., _ | .view .., _ | .fn _, _ | .pointer _, _ => rfl
+
+theorem initializedFields_settled : (fs : List (Name × Value)) → Value.initializedFields fs = true →
+    Value.settledFields fs = true
+  | [], _ => rfl
+  | x :: fs, h => by
+    simp only [Value.initializedFields, Bool.and_eq_true] at h
+    simp only [Value.settledFields, initialized_settled x.2 h.1, initializedFields_settled fs h.2, Bool.and_self]
+end
+
 /-- Looking up a field once the fields named `f` hold `new`. -/
 theorem lookup_replace (f g : Name) (new : Value) (fs : List (Name × Value)) :
     (fs.map fun x => if x.1 = f then (x.1, new) else (x.1, x.2)).lookup g =

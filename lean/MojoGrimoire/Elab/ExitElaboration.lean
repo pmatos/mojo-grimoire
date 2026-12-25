@@ -13,10 +13,15 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 variable (x : Exits)
 
+/-- What an operation takes at its last use does not depend on the exits. -/
+theorem givenLast_exits (prog : Program) (sl : Slots) (env : TyEnv) (x : Exits) (e : Expr) (post : List Place) :
+    givenLast prog { sl with exits := x } env e post = givenLast prog sl env e post := by
+  simp only [givenLast, uses_exits]
+
 theorem opAt_exits (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated.opAt (ctx.withExits x) top src e u pre post inner moved =
       Elaborated.opAt ctx top src e u pre post inner moved := by
-  simp only [Elaborated.opAt, withExits_sl, locSlots_exits]
+  simp only [Elaborated.opAt, endDrops, withExits_sl, givenLast_exits, locSlots_exits]
   rfl
 
 theorem indexExpr_exits (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool) (i : Expr)

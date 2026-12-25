@@ -19,11 +19,12 @@ The type of a t-string that is an argument is that of its text with its values, 
 parameter that takes a `Writable` accepts.
 :::
 
-:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.evaluate
+:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A run that raises, that
-indexes out of bounds, that crashes (`crashReport`) or that fails in any other way is
+indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
+the width of the type or that fails in any other way is
 `failedEvaluation`.
 :::
 
@@ -45,7 +46,6 @@ runs to make it, but its destructor runs when it dies.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Stmt.valueDecl 9756054434365813429
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
@@ -56,7 +56,7 @@ MojoGrimoire.Comptime.writtenTy 2479177453717096174
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 76099142207882339
+MojoGrimoire.Comptime.evaluate 9588970626795378015
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
@@ -79,4 +79,6 @@ MojoGrimoire.Comptime.neededBy 9182424501234067298
 MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
 
 MojoGrimoire.Comptime.inferWhere 15976246319448015675
+
+MojoGrimoire.Comptime.neverComputed 8262868366368523180
 ```

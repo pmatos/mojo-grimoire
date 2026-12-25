@@ -3,8 +3,6 @@
   "behind": {
     "dict/en_o_def_int_thin_int": 1332,
     "dict/er_noraise_vs_type": 1770,
-    "dict/er_typed_raises_fn": 1770,
-    "dict/er_typed_raises_mismatch": 1770,
     "dict/im_type_use": 1770,
     "dict/im_use_value": 1770,
     "dict/l_ctor_bare": 1770,
@@ -22,7 +20,6 @@
     "dict/mg_eq_ctx": 1770,
     "dict/mg_list_vals": 1770,
     "dict/mg_or_ctx": 1770,
-    "dict/mg_struct_brace_kw": 1770,
     "dict/oo_get_ref_param": 1770,
     "dict/oo_lit_raise_missing": 1770,
     "dict/oo_two_take_T": 1770,

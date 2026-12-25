@@ -19,9 +19,8 @@ that page has the evidence.
   the iterator refers to is kept in a hidden variable of its own.
 - **`else`** stands before the `break` of that handler (`asksFirst?`).
 - **`StopIteration`** is a struct of the library, declared where the program names
-  it (`stopSource`). `next` of a range raises it then, and an `Error` with that
-  text in a program that never names it (`stopTy`), since no such program can
-  tell the two apart.
+  it or calls `next` (`stopSource`). `next` of a range raises it then. In another
+  program no error of an iterator can be seen (`stopTy`).
 - **No trait is needed** for a loop. `next(it)` and `iter(r)` are method calls
   where the struct declares `Iterator` or `Iterable`. A struct that declares one
   of them needs its member and its method (`iterationTraits`):

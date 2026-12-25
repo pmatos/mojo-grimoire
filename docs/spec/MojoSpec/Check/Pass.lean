@@ -146,7 +146,7 @@ also be a place the function may change, before its type is matched:
 a `read` parameter `b: Bool` passed to `mut a: Int` is `immutablePlace`.
 A range subscript passed `mut` gives the same error.
 A place passed `var` or `deinit`
-is copied implicitly, and a function copied so, or passed `read`,
+is copied implicitly, but explicitly in `T(copy=x)`, and a function copied so, or passed `read`,
 converts as any value of its type does. A place passed `mut` or `ref` is
 bound, so its type may differ from the parameter's in the names of the
 parameters of functions in it, at any depth. No argument may be passed
@@ -233,7 +233,7 @@ MojoGrimoire.Check.recheckIntElemArgs_place 12627493560792700517
 
 MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
-MojoGrimoire.Check.passPlace 8340558520331332837
+MojoGrimoire.Check.passPlace 12829062311786903544
 
 MojoGrimoire.Check.typeFirst 4489532918288804615
 

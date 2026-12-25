@@ -71,7 +71,7 @@ dictionary and a set opt out of `Movable`, and of `Deinitable`, when a type they
 lacks it.
 :::
 
-:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy MojoGrimoire.Check.typeNameTy.preludeTy
+:::readable MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy MojoGrimoire.Check.typeNameTy.preludeTy
 *Definition: a type argument.* A type argument is a function type
 (`functionKey`) or a type's name: a number
 type's, `Bool`, `String`, `StaticString`, `Error`, `NoneType`, or a struct's or
@@ -107,7 +107,8 @@ an instance.
 :::readable MojoGrimoire.Check.genericDecl MojoGrimoire.Check.genericParams MojoGrimoire.Check.genericMethod
 *Definition: a generic method.* A generic method is named by its struct
 and its name, `S.m`. Its type parameters are inferred from its arguments
-after `self`, and a call `x.m(...)` on a value of the struct calls it.
+after `self`, and a call `x.m(...)` on a value of the struct calls it. An `out`
+parameter is the result of the function, and no argument fills it.
 :::
 
 :::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes
@@ -140,13 +141,11 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsTo 400150227198909415
+MojoGrimoire.Check.conformsTo 1774304950727116258
 
-MojoGrimoire.Check.conformsTo.meets 4144677976865952475
+MojoGrimoire.Check.conformsTo.meets 5669709768512329018
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
-
-MojoGrimoire.Check.tyKey 7272288245589720273
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
@@ -158,7 +157,7 @@ MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 4024731155064711247
 
-MojoGrimoire.Check.genericCall 1265353672578911748
+MojoGrimoire.Check.genericCall 7335872007983305857
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -166,7 +165,7 @@ MojoGrimoire.Check.lacksBound 5210174960770790292
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 
-MojoGrimoire.Check.genericParams 2551784713939311589
+MojoGrimoire.Check.genericParams 14723326136630779964
 
 MojoGrimoire.Check.genericMethod 6194633863241807213
 
@@ -189,5 +188,4 @@ MojoGrimoire.Check.typeTextTy 3982664231271805056
 MojoGrimoire.Check.typeNameTy 10883491858235112322
 
 MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
-
 ```

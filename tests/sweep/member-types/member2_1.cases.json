@@ -1,0 +1,14 @@
+{"template": "member2.template", "cases": [
+{"name": "ma_v5", "statements": ["def f[T: Copyable & Writable](n: T, m: T = .MAX) -> Int: return 1\n\n\ndef main():\n    print(f(3))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Writable & Copyable' value has no attribute 'MAX'"},
+{"name": "me_12", "statements": ["def f[T: Writable](x: T) -> Int: return 1\n\n\ndef main():\n    print(f(.MAX))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'f': failed to infer parameter 'T'"},
+{"name": "na_9", "statements": ["def g[T: Copyable & Writable](a: T, b: T):\n    print(a, b)\n\n\ndef main():\n    g(1, .MAX)\n    g(UInt8(1), .MAX)"], "outcome": "finished", "stdout": ["1 9223372036854775807", "1 255"]},
+{"name": "na_10", "statements": ["def g[T: Copyable & Writable](a: T, b: T):\n    print(a, b)\n\n\ndef main():\n    g(.MAX, 1)"], "outcome": "finished", "stdout": ["9223372036854775807 1"]},
+{"name": "na_11", "statements": ["def g[T: Copyable & Writable](a: T, b: List[T]):\n    print(a, b[0])\n\n\ndef main():\n    g(1, [.MAX])"], "outcome": "finished", "stdout": ["1 9223372036854775807"]},
+{"name": "na_12", "statements": ["def g[T: Copyable & Writable](a: List[T], b: T):\n    print(a[0], b)\n\n\ndef main():\n    g([1, 2], .MAX)"], "outcome": "finished", "stdout": ["1 9223372036854775807"]},
+{"name": "na_13", "statements": ["def g[T: Copyable & Writable](a: T, b: T):\n    print(a, b)\n\n\ndef main():\n    g(\"a\", .MAX)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'String' value has no attribute 'MAX'"},
+{"name": "na_14", "statements": ["def g[T: Copyable & Writable](a: T, b: T):\n    print(a, b)\n\n\ndef main():\n    g(1.5, .MAX_FINITE)"], "outcome": "finished", "stdout": ["1.5 1.7976931348623157e+308"]},
+{"name": "na_15", "statements": ["def g[T: Copyable & Writable](a: T, b: T):\n    print(a, b)\n\n\ndef main():\n    g(Int(1), b=.MIN)"], "outcome": "finished", "stdout": ["1 -9223372036854775808"]},
+{"name": "na_16", "statements": ["def g[T: Copyable & Writable](a: T, b: T):\n    print(a, b)\n\n\ndef main():\n    g[Int](.MAX, .MIN)"], "outcome": "finished", "stdout": ["9223372036854775807 -9223372036854775808"]},
+{"name": "na_34", "statements": ["enum E(ImplicitlyCopyable):\n    case a\n    case b\n\n\ndef g[T: Copyable](a: T, b: T): print(\"g\")\n\n\ndef main():\n    g(E.a, .b)"], "outcome": "finished", "stdout": ["g"]},
+{"name": "na_35", "statements": ["enum E(ImplicitlyCopyable):\n    case a\n    case b\n\n\ndef g[T: Copyable](a: T, b: T): print(\"g\")\n\n\ndef main():\n    g(.a, E.b)"], "outcome": "finished", "stdout": ["g"]}
+]}

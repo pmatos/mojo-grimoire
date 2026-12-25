@@ -24,13 +24,13 @@ place.
 
 ```pins
 
-MojoGrimoire.Parse.partMethod 7081679430187711204
+MojoGrimoire.Parse.partMethod 17165710893486127325
 
 MojoGrimoire.Parse.loopSources 2296901917103890678
 
 MojoGrimoire.Parse.placeRoot 6418419537870891347
 
-MojoGrimoire.Parse.viewRoot 6666033503850187696
+MojoGrimoire.Parse.viewRoot 14471603464114779694
 
 MojoGrimoire.Parse.clausesRoot 1096609049011840669
 

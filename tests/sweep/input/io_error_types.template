@@ -1,0 +1,9 @@
+from std.pathlib import Path, cwd
+from std.os import remove, unlink, mkdir, makedirs, rmdir, removedirs, listdir, symlink, link, chdir, stat, lstat
+from std.os.path import getsize, realpath, expanduser, split_extension
+from std.tempfile import mkdtemp, gettempdir, NamedTemporaryFile
+
+
+#each
+$body
+#end

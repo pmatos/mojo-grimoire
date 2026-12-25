@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.osSources
 *Rule: the functions of `std.os`.* Each takes a `Path`, to which a `String`
-converts, and raises when the operation fails. `unlink` is `remove`. `makedirs`
+converts, and raises an `IOError` when the operation fails. `unlink` is `remove`. `makedirs`
 makes the directories on the way too. With `exist_ok=True` a directory that is
 there already is no error. `removedirs` removes the directory, which must be
 empty, and then those around it, until one is not empty. The argument `mode` is
@@ -50,7 +50,7 @@ written to `stderr` is no part of what the program prints.
 :::
 
 ```pins
-MojoGrimoire.Parse.osSources 11065496453443767830
+MojoGrimoire.Parse.osSources 8890001274033040220
 
 MojoGrimoire.Parse.osPathSources 786157903339322022
 

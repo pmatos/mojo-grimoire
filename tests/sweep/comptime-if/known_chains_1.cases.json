@@ -1,0 +1,13 @@
+{"template": "whole.template", "cases": [
+{"name": "kc_and", "statements": ["comptime N: Int = 7\ndef main():\n    var x: Int\n    if 2 < N and N < 9:\n        x = 1\n    print(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "kc_ct", "statements": ["comptime N: Int = 7\ndef main():\n    var x: Int\n    if 2 < N < 9 < 10:\n        x = 1\n    print(x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "kc_false", "statements": ["comptime N: Int = 7\ndef main():\n    var x: Int\n    if 2 < N < 5:\n        print(\"no\")\n    else:\n        x = 1\n    print(x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "kc_lit", "statements": ["def main():\n    var x: Int\n    if 2 < 7 < 9:\n        x = 1\n    print(x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "kc_not", "statements": ["comptime N: Int = 7\ndef main():\n    var x: Int\n    if not (2 < N < 5):\n        x = 1\n    print(x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "kc_param", "statements": ["def f[n: Int]():\n    var x: Int\n    if 2 < n < 9:\n        x = 1\n    print(x)\ndef main():\n    f[7]()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "kc_ret", "statements": ["def f[n: Int]() -> Int:\n    if 2 < 3 < 4:\n        return n\ndef main():\n    print(f[1]())"], "outcome": "finished", "stdout": ["1"]},
+{"name": "kc_run", "statements": ["comptime N: Int = 7\ndef main():\n    var x: Int\n    var k = 9\n    if 2 < N < k:\n        x = 1\n    print(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "kc_run2", "statements": ["comptime N: Int = 7\ndef main():\n    var x: Int\n    var k = 9\n    if N < 2 < k:\n        print(\"no\")\n    else:\n        x = 1\n    print(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "kc_tern", "statements": ["def main():\n    var x: Int\n    if (True if 1 < 2 else False):\n        x = 1\n    print(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "kc_while", "statements": ["comptime N: Int = 7\ndef f() -> Int:\n    while 2 < N < 9:\n        pass\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]}
+]}

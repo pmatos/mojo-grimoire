@@ -32,13 +32,14 @@ called as a value of the running program is: a type with no `__call__` is
 the call, so a list is no `notMaterializable` here.
 :::
 
-:::readable MojoGrimoire.Comptime.structScope MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.constructOpen
+:::readable MojoGrimoire.Comptime.structScope MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.givenInits MojoGrimoire.Comptime.constructOpen
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
 `noMatchingInit`, and without brackets so is a call of a struct whose claim does not
-hold. The initializer that `Defaultable` derives is tried last, for a construction
-without arguments. The initializers of that instance then compete as above.
+hold. The initializer that `Defaultable` derives, under a condition or not, is tried
+last, for a construction without arguments, and so are those of `Box(copy=b)` and
+`Box(move=b^)`, which take the parameters from `b`. The initializers of that instance then compete as above.
 :::
 
 ```pins
@@ -50,7 +51,9 @@ MojoGrimoire.Comptime.callOf 9065998734596557668
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
-MojoGrimoire.Comptime.constructOpen 6294339421936619736
+MojoGrimoire.Comptime.constructOpen 1398778028929779682
 
 MojoGrimoire.Comptime.structScope 4262812064832458511
+
+MojoGrimoire.Comptime.givenInits 7576949656544247563
 ```

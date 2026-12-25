@@ -45,7 +45,8 @@ match.
    - A target in brackets may be any expression. An unknown name is
      `unknownVariable`, and what is no place, such as a literal or a call,
      `immutablePlace`. Where no error may be raised, `raisingCall` comes first
-     (`va_*`, `wa_*`).
+     (`va_*`, `wa_*`). [expression-targets](../expression-targets/README.md)
+     has the rule for every target.
    - `[a, b] += e` is `immutablePlace`, as a list literal is a new value
      (`lb_aug`). In a chain, `a = [b, c] = e`, the value of the pattern is what it
      took apart, so an array needs a copy that is not allowed (`wa_1`, `wa_2`,
@@ -94,9 +95,9 @@ not do yet is in `behind.json`:
 
 - the move of an array moves each of its elements, and in the model only the
   whole (`n_*`, #1593);
-- forms that are no pattern left of an assignment, such as braces or
-  `Pt(x=a) = p`, are rejected without the class that the compiler gives
-  (`ls_*`, `va_12`, `va_26`, `wa_11`), and so are some `ref` names
-  (`fa_5`, `jb_enum`);
-- in a `for`, the error of a wrong target comes after that of the raise
-  (`va_14`, `ya_11`, `ya_12`).
+- a `ref` name of a value that has no place for it, and a value that is no
+  sequence, are rejected with another class (`fa_5`, `jb_enum`);
+- a tuple of targets that gives its value to the target before it (`va_24`,
+  `va_25`);
+- in a `for`, an error of the body comes after that of the raise
+  (`ya_11`, `ya_12`).

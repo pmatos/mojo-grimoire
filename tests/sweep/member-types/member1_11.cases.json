@@ -1,0 +1,9 @@
+{"template": "member1.template", "cases": [
+{"name": "pa_9", "statements": ["def main():\n    var x: Bool = .MAX\n    var o: Optional[Bool] = Bool.MIN\n    print(x, o.value())"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "qa_1", "statements": ["def main():\n    var b = True\n    match b:\n        case .MAX: print(\"a\")\n        case _: print(\"b\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'MAX' is not a case of 'Bool'"},
+{"name": "qa_2", "statements": ["def main():\n    var b = True\n    match b:\n        case Bool.MAX: print(\"a\")\n        case _: print(\"b\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'MAX' is not a case of 'Bool'"},
+{"name": "qa_3", "statements": ["def main():\n    var b = (True, 1)\n    match b:\n        case (.MIN, _): print(\"a\")\n        case _: print(\"b\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'MIN' is not a case of 'Bool'"},
+{"name": "qa_4", "statements": ["def f[b: Bool]():\n    comptime match b:\n        case Bool.MAX: print(\"a\")\n        case _: print(\"b\")\n\n\ndef main():\n    f[True]()"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'MAX' is not a case of 'Bool'"},
+{"name": "qa_5", "statements": ["def main():\n    var b = True\n    match b:\n        case .NOPE: print(\"a\")\n        case _: print(\"b\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'NOPE' is not a case of 'Bool'"},
+{"name": "qa_6", "statements": ["def f[b: Bool]():\n    comptime match b:\n        case .MIN: print(\"a\")\n        case .MAX: print(\"b\")\n\n\ndef main():\n    f[True]()"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'MIN' is not a case of 'Bool'"}
+]}

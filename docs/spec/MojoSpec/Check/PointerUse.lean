@@ -77,7 +77,7 @@ MojoGrimoire.Check.openedPlaces 17517158746480852922
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 
-MojoGrimoire.Check.scopeOrigins 34483076071983210
+MojoGrimoire.Check.scopeOrigins 11693354138456591647
 
 MojoGrimoire.Check.scopeOrigins.byCaller 1951474122755903685
 
