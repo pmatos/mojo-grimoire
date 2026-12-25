@@ -58,12 +58,13 @@ def operandFor (prog : Program) (prm : Param) (r : Expr × Option Ty) : Expr × 
 /-- Whether a value of the type `u` fits the parameter `p`, also by a
 conversion that its type declares. -/
 def fitsParam (prog : Program) (u : Ty) (p : Param) : Bool :=
-  implicitlyFits u p.ty || (implicitInit? prog u p.ty).isSome
+  implicitlyFits u p.ty || (implicitInit? prog u p.ty).isSome || isLength prog (some u) && lengthFits p.ty
 
 /-- The elements of a literal that no type is expected of, where one that is
 an optional value, or whose type has conversions, gives the others its type
 (`mergedOptionals`, `converted?`). -/
 def mergedValues (prog : Program) (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
+  if let some es := lengthElements? prog es then es else
   let target := es.findSome? fun (_, t) => t.filter fun t =>
     es.any fun (_, u) => u.any fun u => (implicitInit? prog u t).isSome
   match target with

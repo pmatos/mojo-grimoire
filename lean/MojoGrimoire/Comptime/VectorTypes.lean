@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Core.Length
 import MojoGrimoire.Core.Vector
 
 /-!
@@ -11,16 +12,14 @@ number fails.
 
 A parameter of the type `SIMDLength` is a number of lanes. An argument tells
 what it is, which it never does for an `Int` in the same place. It converts to
-an `Int`, and the arithmetic on one gives another, which has no text
-(`tests/sweep/simd/README.md`).
+an `Int`, and the arithmetic on one gives another
+(`tests/sweep/simd/README.md`). In the running program it is a value of the
+struct in `MojoGrimoire.Parse.LengthSource`.
 -/
 
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- The type of the number of lanes of a vector. -/
-def lengthTy : Ty := .struct "SIMDLength"
 
 /-- The size that is the value of `e`, which is not known: a number that no
 array and no vector of the program has, the same for equal values. `what`
@@ -169,8 +168,34 @@ def vectorCallee (r : Reader) (sc : Scope) (f : Name) : M Name := do
     pure ((x.elim "" (· ++ "=")) ++ text)
   pure s!"{g}[{", ".intercalate args}]"
 
-/-- The operators that give a number of lanes for one on their left. -/
-def lengthOperators : List BinOp := [.add, .sub, .mul, .floorDiv, .mod, .pow, .bitAnd, .bitOr, .bitXor]
+/-- The methods that give vectors with twice as many lanes, or half as many. -/
+def resizing : List Name := ["join", "interleave", "split", "deinterleave"]
+
+/-- The name of the method `m` of `resizing` where a vector of the type `t`
+calls it. When the number of lanes of that is unknown, the brackets hold the one of the
+result. Twice an unknown number is what the program can write so. Half of one
+is a number of its own, but for the `split` of a parameter that is a
+`SIMDLength`, which is `W // 2`. -/
+def resizedName (sc : Scope) (m : Name) (t : Option Ty) : M Name := do
+  let some v := (t.bind Ty.lanes?).filter (·.isOpen) | pure m
+  let st ← get
+  let key (e : Expr) := norm st.table false e
+  let e := st.sizeValue v.length
+  let n := (key e).key
+  let isLength := sc.names.any fun
+    | (_, .value e t) => t == lengthTy && (key e).key == n
+    | _ => false
+  let made : Norm := if m == "join" || m == "interleave" then key (.binary .mul e (.int 2))
+    else if m == "split" && isLength then key (.binary .floorDiv e (.int 2))
+    else .other s!"SIMDLength({n}) {if m == "split" then "//" else "/"} 2"
+  pure s!"{m}[lanes={← sizeOf (← symbolFor made .int)}]"
+
+/-- The number of lanes `a op b`. A quotient of two known ones is computed, unlike
+that of two `Int`s (`tests/sweep/vector-lengths/README.md`). -/
+def lengthOperation (op : BinOp) (a b : Expr) : Expr :=
+  match op, (plainNorm a).int?, (plainNorm b).int? with
+  | .floorDiv, some m, some n => if n > 0 then .int (m.fdiv n) else .binary op a b
+  | _, _, _ => .binary op a b
 
 /-- What the expression `e` is as an `Int` when it is a number of lanes: a
 parameter of that type, or arithmetic on one. -/
@@ -180,22 +205,12 @@ def lengthIn? (r : Reader) (sc : Scope) : Expr → M (Option Expr)
       if t == lengthTy then return some e
     pure none
   | .binary op a b => do
-    unless lengthOperators.contains op do return none
+    unless lengthOperators.contains op && !compares op do return none
     let some a ← lengthIn? r sc a | pure none
-    pure (some (.binary op a ((← lengthIn? r sc b).getD (← r.expr sc b))))
+    pure (some (lengthOperation op a ((← lengthIn? r sc b).getD (← r.expr sc b))))
   | .unary op a => do
     unless op matches .neg | .pos do return none
     pure ((← lengthIn? r sc a).map (.unary op))
   | _ => pure none
-
-/-- The expression `e` where a number of lanes becomes an `Int`. -/
-def asInt (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
-  match ← lengthIn? r sc e with
-  | some e => pure e
-  | none => r.expr sc e
-
-/-- The functions of the prelude that a number of lanes may be an argument
-of. -/
-def takesLength (f : Name) : Bool := f == "range" || NumTy.all.any (·.name == f)
 
 end MojoGrimoire.Comptime

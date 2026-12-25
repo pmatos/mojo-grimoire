@@ -220,8 +220,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
       if env.unchangeable prog p' then (.assign p' (inferExpr prog env .unknown e).1, env) else
+      let value (u : Ty) := let r := inferExpr prog env u e; (t.bind (lengthAs? prog · r)).getD r
       let vectors := if (lanesOf (.place p', t)).isNone then none else
-        let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
+        let (a, b) := balanced op (.place p', t) (value .unknown)
         vectorOperator op a b
       if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then
@@ -239,7 +240,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         (.expr (inPlaceCall prog env s op (.place p') e), env)
       | _ =>
         let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
-        let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)
+        let (_, rhs) := balanced op (.place p', t) (value u)
         (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e =>

@@ -94,12 +94,12 @@ def completedTy (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
 
 /-- The type `t` and the first value `e` of a variable. -/
 def openVariable (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M (Ty × Expr) := do
-  let value := if t == .int then asInt r sc e else r.expr sc e
+  let value := r.expr sc e
   let source ← sourceWithLocals sc
   if t == .unknown || isBareType source t then return (t, ← value)
   if (openTy source (← ownerOf sc) 100 true "_0" t).2.isEmpty then
     let t ← r.ty { sc with static := true } t
-    return (t, ← if t == .int then asInt r sc e else r.expr sc e)
+    return (t, ← value)
   let e ← value
   pure (← completedTy r sc t e, e)
 

@@ -57,7 +57,7 @@ default type here, so `1` converts through an `Int` and not through a
 `Float64`. The conversion of `e` is the construction `S(e)`, with the default
 values of any other parameter. A transfer `e` that the parameter only borrows
 moves nothing. Any value that can be written converts to the library's `Error`,
-which takes its text.
+which takes its text. A `SIMDLength` converts to a number type and to a vector.
 A variant holds a value only of exactly one of its types. A value of any other
 type is an error of the instance (`otherType`). The name of a type converts to
 no struct. A list of indices converts a

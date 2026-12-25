@@ -40,7 +40,7 @@ converts, while in `2 + a` nothing does.
 :::readable MojoGrimoire.Parse.mergedValues
 *Rule: elements that convert to another.* In a list literal of which no type
 is expected, an element whose type the others convert to gives the list its
-type: `[C(1), 2]` is a list of `C`.
+type: `[C(1), 2]` is a list of `C`. Numbers of lanes have their own rule.
 :::
 
 ```pins

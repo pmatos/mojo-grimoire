@@ -133,7 +133,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
   let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
   let args := if hashNames.contains f || f == "repr" then
       if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)
-    else args.map (walkedArgs prog f)
+    else args.map fun args => walkedArgs prog f (lengthArgs prog f args)
   if let some r := iterFunction prog f args then some r else
   if let some r := vectorConversion prog f args <|> underivedInit? prog f args then some r else
   -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
@@ -193,7 +193,10 @@ where
     let v ← match env.lookup x with
       | some t => t.vector?
       | none => ((numberCallee? prog x).map (⟨·, 1⟩)) <|> VectorTy.ofName? x
-    if m == "length" && v.length != 1 then return (.int v.length, some .int)
+    if m == "length" && (v.length != 1 || (env.lookup x).isSome) then
+      if (findStruct prog "SIMDLength").any isLibraryLength then
+        return (.call "SIMDLength" [.int v.length], some lengthTy)
+      if v.length != 1 then return (.int v.length, some .int)
     let bound ← numberBound v.lane m
     return if v.length == 1 then (bound, some v.ty) else filled v v.lane bound
   | .field p m => do caseOfEnum prog (← env.placeTy prog p) m

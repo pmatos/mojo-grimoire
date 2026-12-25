@@ -33,7 +33,8 @@ operation is called on.
   gives one.
 - `join` and `interleave` give a vector with twice as many lanes. `split` and
   `deinterleave` give a tuple of two with half as many, and `divmod` a tuple of
-  the quotients and the remainders.
+  the quotients and the remainders. When the number is not known, the result has
+  the one that stands for twice or half of it.
 - `min`, `max`, `clamp` and `fma` take vectors of the type $`v` and give one.
 - A function of numbers that is not defined on the type of the lanes takes and
   gives what the table of these functions says.

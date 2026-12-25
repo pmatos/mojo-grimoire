@@ -28,6 +28,7 @@ conversion, which is an error of its own. -/
 def argumentFor (prog : Program) (env : TyEnv) (t : Ty) (r : TypedArg) : Option Expr :=
   let read := fun e => some (borrowedTransfer e)
   if materialized r.1 r.2 == some t then read (given t r).1
+  else if let some r := lengthAs? prog t r then read r.1
   else if let .num _ := t then
     if (literalNumber? r.1).isSome then read (given t r).1 else none
   else if t.lanes?.isSome && (given t r).2 == some t then read (given t r).1

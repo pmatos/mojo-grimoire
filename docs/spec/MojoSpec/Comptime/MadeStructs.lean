@@ -24,6 +24,12 @@ one: `print(dt)` in `def f[dt: DType]()` prints `int8` for the call
 `f[DType.int8]()`.
 :::
 
+:::readable MojoGrimoire.Comptime.runningLength
+*Rule: a number of lanes of compile time in the running program.* A parameter or a
+constant of the type `SIMDLength` is an ordinary value there too: `var n = W`
+makes a variable of that type.
+:::
+
 :::readable MojoGrimoire.Comptime.shownField?
 *Definition: a field of a value.* A value of compile time that shows its fields
 gives each of them.

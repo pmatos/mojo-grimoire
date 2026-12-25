@@ -43,7 +43,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
       | .traits _ => pure none
       | .type t => pure (some t)
       | _ => reject sc (.valueAsType k)
-    | none => if isStaticType k && (← sourceStruct? k).all isLibraryDType then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
+    | none => if isStaticType k && (← sourceStruct? k).all (fun sd => isLibraryDType sd || isLibraryLength sd) then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
   | _ => pure none
 
 /-- The traits that bound the type parameter `p`: a bound may be a constant

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Parse.withDType
+:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Core.Program.withOwnStruct MojoGrimoire.Parse.withDType
 *Rule: `DType` is a type like others.* A value of `DType` names a number type.
 It is copied implicitly, kept in variables, fields, lists and optional values,
 passed and returned, compared with `==` and `!=`, and used as a key:

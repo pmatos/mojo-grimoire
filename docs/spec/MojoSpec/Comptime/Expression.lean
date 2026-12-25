@@ -18,8 +18,8 @@ implicitly is made so. For any other type, such as a list, the use is
 time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there. A constant that
 holds a type gives the running program the value that the name of the type is.
-A number of lanes of the type `SIMDLength` makes no value of the running program
-here, and a `DType` makes one of the struct `DType`.
+A number of lanes makes a value of the struct `SIMDLength`, and a `DType` one of
+the struct `DType`.
 :::
 
 :::readable MojoGrimoire.Comptime.bracketChecks

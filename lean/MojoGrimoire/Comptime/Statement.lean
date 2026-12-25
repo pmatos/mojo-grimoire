@@ -274,7 +274,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
           if (findStruct st.out a).any fun sd => sd.archetype && (hiddenBounds st.source sd m).contains "Writable" then
             reject sc (.notPrintable ((← typeOf sc e).getD .unknown))
     pure (simple (.print es))
-  | .ret e => do pure { simple (.ret (← e.mapM (if sc.within.result == .int then asInt r sc else r.expr sc))) with goesOn := false }
+  | .ret e => do pure { simple (.ret (← e.mapM (r.expr sc))) with goesOn := false }
   | .ifElse (.call "$def" head) body _ => do
     let some h := NestedHead.ofExprs? head | outside "a function with a head that no text gives"
     nestedStep r sc h body

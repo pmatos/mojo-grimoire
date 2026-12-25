@@ -168,7 +168,8 @@ where
       let k ← laneNumber args 0 "size_out" (some 1)
       return call { fn, self := v, to := { v with length := k.toNat } } []
     match fn with
-    | "reduce_bit_count" | "split" | "deinterleave" | "is_power_of_two" | "reversed" => guard args.isEmpty; call { fn, self := v } []
+    | "reduce_bit_count" | "is_power_of_two" | "reversed" => guard args.isEmpty; call { fn, self := v } []
+    | "split" | "deinterleave" => call { fn, self := v, to := { v with length := ← made args (v.length / 2) } } []
     | "cast" => call { fn, self := v, to := ⟨← laneType args 0 "target", v.length⟩ } []
     | "to_bits" => guard args.isEmpty; call { fn, self := v, to := ⟨← (v.lane.bits?).bind unsignedOf?, v.length⟩ } []
     | "slice" =>
@@ -179,9 +180,11 @@ where
     | "shuffle" => call { fn, args := ← lanePicks args, self := v } []
     | _ => none
   | [a] =>
-    if (maskMethods.lookup fn).isSome || fn == "join" || fn == "interleave" then
+    if (maskMethods.lookup fn).isSome then
       guard args.isEmpty
       return call { fn, self := v } [asVector v a]
+    if fn == "join" || fn == "interleave" then
+      return call { fn, self := v, to := { v with length := ← made args (2 * v.length) } } [asVector v a]
     match fn with
     | "insert" =>
       -- A literal has no lanes to insert.
@@ -200,6 +203,13 @@ where
       call { fn, self := v, to := w } [asVector w a, asVector w b]
     | _ => none
   | _ => none
+  /-- The number of lanes that a vector is made with: `n`, unless its brackets hold one
+  that is not known (`MojoGrimoire.Comptime.resizedName`). -/
+  made (args : List (Option Name × LaneArg)) (n : Nat) : Option Nat :=
+    match args with
+    | [] => some n
+    | [(some "lanes", .int k)] => some k.toNat
+    | _ => none
   /-- The lanes that a `shuffle` picks. -/
   lanePicks (args : List (Option Name × LaneArg)) : Option (List Int) :=
     args.mapM fun

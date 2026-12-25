@@ -209,7 +209,8 @@ is a value behind a subscript, not a place of its own.
       `1 + W` an `Int` (`w_o_radd`, `w_o_addk`). It compares, shifts, indexes
       and counts in `range`, and has no text, no truth and no `abs`
       (`w_o_lt`, `w_o_shift`, `w_o_list`, `w_l_range`, `w_o_str`, `w_o_bool`,
-      `w_o_call`).
+      `w_o_call`). The whole rule, with the lanes of `join` and `split`, is in
+      [vector-lengths](../vector-lengths/README.md).
     - `.t` is `DType.t` wherever a `DType` is expected: in brackets, in a
       comparison, and as an argument (`dt_eq`, `dt_bitcast`, `dt_arg`).
 
@@ -245,10 +246,7 @@ predicts. This folder's own `behind.json` lists the others under #1813:
   `p_tylen`), and a `DType` in the running program (`dt_arg`, `dt_eq_run`).
 - An unknown name after `DType` (`x_params_dbad`, `x_params_shortbad`), and a list
   of vectors with a length that is no power of two (`x_len_list_only`).
-- `join`, `split`, `interleave` and `deinterleave` on a number of lanes that is a
-  parameter (`w_l_mul*`, `w_s_split`), and a `SIMDLength` in a variable or an
-  argument (`w_o_var*`, `w_o_user`). The model says that both are outside its
-  subset.
+- `pack_bits` of a mask whose number of lanes is a parameter (`w_s_pack_un`).
 - A float out of range cast to an integer in one lane, where only another lane
   is read (`k_nan_int`).
 - Other features inside a probe: `in`, chained comparisons, t-strings, braces
