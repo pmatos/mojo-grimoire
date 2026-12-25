@@ -81,7 +81,7 @@ struct Pairs:
         else:
             self._entries[i] = entry^
 
-    def __getitem__(ref self, key: K) raises -> ref [self] V:
+    def __getitem__(ref self, key: K) raises -> ref [self._entries[0].value] V:
         var i = self._find(key, self._hash(key))
         if i < 0:
             raise Error(\"DictKeyError[KEY]()\")
@@ -96,7 +96,7 @@ struct Pairs:
     def __bool__(self) -> Bool:
         return len(self._entries) != 0
 
-    def setdefault(mut self, var key: K, var default: V) -> ref [self] V:
+    def setdefault(mut self, var key: K, var default: V) -> ref [self._entries[0].value] V:
         self._makeRoom()
         var hash = self._hash(key)
         var i = self._find(key, hash)

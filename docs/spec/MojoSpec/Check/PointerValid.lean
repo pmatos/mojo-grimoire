@@ -31,7 +31,7 @@ even `p == p`.
 - A change of a list invalidates the pointers to its elements. A later use of
   one is `invalidatedReference`.
 - A pointer whose target was moved away is `uninitializedUse` when the use may
-  reach the target, or when the target was an element of a list or memory that
+  reach the target, as any call that is given the pointer may, or when the target was an element of a list or memory that
   was given away. Otherwise,
   as in a copy of the pointer, it is `partiallyDestroyed`.
 
@@ -44,7 +44,7 @@ part of it was moved away, it is `partiallyDestroyed`, whichever part `r`
 names.
 :::
 
-:::readable MojoGrimoire.Check.signatureOriginError MojoGrimoire.Check.rejectOriginNames
+:::readable MojoGrimoire.Check.originIndexError MojoGrimoire.Check.signatureOriginError MojoGrimoire.Check.rejectOriginNames
 *Rule: names in an origin.* A name in an origin must be in scope. In a
 signature it must be a parameter or an origin parameter of the function.
 Otherwise it is `unknownVariable`. A variable written where an origin is
@@ -52,7 +52,7 @@ expected, as in `Pointer[Int, x]`, is `valueAsType`. An origin that does not fit
 :::
 
 ```pins
-MojoGrimoire.Core.OriginPart.shape 6848258549898030710
+MojoGrimoire.Core.OriginPart.shape 13174762012287284476
 
 MojoGrimoire.Check.originShapes 13554539721301911640
 
@@ -62,15 +62,17 @@ MojoGrimoire.Check.openStates 12250543975056026626
 
 MojoGrimoire.Check.requireFresh 5211141056693598404
 
-MojoGrimoire.Check.requireTargets 732101671093384988
+MojoGrimoire.Check.requireTargets 10122230158594650924
 
 MojoGrimoire.Check.requirePointers 10691934638915890735
 
 MojoGrimoire.Check.readAgain 9906333739913519397
 
-MojoGrimoire.Check.requireWhole 4174591730411110251
+MojoGrimoire.Check.requireWhole 15912223739056123103
 
-MojoGrimoire.Check.signatureOriginError 12020646079074213290
+MojoGrimoire.Check.signatureOriginError 13714113227956412473
 
-MojoGrimoire.Check.rejectOriginNames 14633337941751893613
+MojoGrimoire.Check.rejectOriginNames 12521499962188731847
+
+MojoGrimoire.Check.originIndexError 13248752730297587491
 ```

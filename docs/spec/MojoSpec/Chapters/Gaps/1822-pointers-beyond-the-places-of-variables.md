@@ -28,7 +28,8 @@ of these
 - Some of the calls that end a reference to an element of a list: `Bool(s)` and `s.copy()` for a
   view `s` of lists, a loop over `reversed` or `enumerate` of a view that no variable holds, and a call that
   is given a parameter `s: Span[List[T], _]` of the function. The specification lets the reference stay valid.
-- A static method that is called with the origins of its struct, `V[origin_of(x)].make(x)`.
+- A loop over a dictionary, which ends references to its values: after `ref r = d[1]` and `for k in d`, a use of
+  `r` is an error. The specification lets the reference stay valid.
 - A type of a struct that names some of its parameters, some of them origins, and leaves the
   rest open with `...`, as in `V[n=3, ...]`.
 - A view in brackets whose type names a whole variable, as in
@@ -40,10 +41,8 @@ of these
   pointer with an origin of any value, such as `MutUnsafeAnyOrigin`, as `p == q` does, and a call that is given
   such a pointer when no variable holds it.
 - A parameter of the type `Pointer` with no argument in brackets.
-- An index in an origin that is no number, as in `ref [self.xs[i]] T`, and a
+- An index in an origin that is an operation or a call, as in `ref [self.xs[i + 1]] T`, and a
   reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.
 - An origin that the call writes, as in `f[origin_of(x)](x)`.
 - An index into what a call or an operator gives, such as `(p + 1)[]` and
   `[1, 2][0]` ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).
-- The origin of a literal, `origin_of(3)`, which the compiler rejects as
-  `escapingReference`.
