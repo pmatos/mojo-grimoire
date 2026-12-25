@@ -25,8 +25,9 @@ pattern moves a recorded class. The `behind-list` hook guards behind.json.
 Usage: scripts/check_judged_results.py
     Compares the working tree with the base commit: $JUDGE_BASE, which CI sets
     to the merge's first parent, or else the merge base of origin/main and
-    HEAD, with the merge that is being committed, if any. The base's own copy of this script and of the scripts that it
-    imports decides, so that a change to them judges only later changes.
+    HEAD, with the merge that is being committed, if any. The base's own copy
+    of this script and of the scripts that it imports decides, so that a
+    change to them judges only later changes.
 """
 
 from __future__ import annotations
