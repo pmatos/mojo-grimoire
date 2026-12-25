@@ -300,13 +300,15 @@ theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRe
 
 /-- A place passed to an owned parameter with nothing after it has its indices
 checked, and is then copied against the parameter's type. -/
-theorem checkArg_ownedPlace (prog : Program) (fit : Fit) (callee x : Name) (t : Ty) (load : ArgLoad) (p : Place)
+theorem checkArg_ownedPlace (prog : Program) (fit : Fit) {callee : Name} (other : isCopyMaker callee = false)
+    (x : Name) (t : Ty) (load : ArgLoad) (p : Place)
     (literal : literalOnly callee ⟨.owned, x, t⟩ = false) :
     checkArg prog fit callee ⟨.owned, x, t⟩ load (.place p) none = (do
       checkIndices prog p
       expectArg fit t (← usePlace prog false p)
       pure (← lateLocs prog (.place p), ← mark)) := by
-  have pass : passPlace prog fit callee .owned t p = (do expectArg fit t (← usePlace prog false p)) := rfl
+  have pass : passPlace prog fit callee .owned t p = (do expectArg fit t (← usePlace prog false p)) := by
+    rw [passPlace, other]; rfl
   rw [checkArg_placeValue _ _ _ _ _ _ _ rfl literal]
   simp only [deferMatch?, pass, bind_assoc]
 

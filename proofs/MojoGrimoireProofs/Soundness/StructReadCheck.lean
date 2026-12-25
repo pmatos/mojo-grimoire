@@ -4,6 +4,7 @@ import MojoGrimoireProofs.Check.LocationReads
 import MojoGrimoireProofs.Soundness.CheckerReads
 import MojoGrimoireProofs.Soundness.ScalarCheck
 import MojoGrimoireProofs.Check.PlaceCases
+import MojoGrimoireProofs.Check.StateReads
 
 /-!
 The check of a read of a field of a struct variable, `x.f.g`. The checker
@@ -199,6 +200,10 @@ theorem CheckReads.ofRun {α : Type} {x : CheckM α} {s : Check.State} {a : α} 
   cases ok
   exact ⟨rfl, h⟩
 
+/-- What a read asks of a case of an `enum` only reads the state. -/
+theorem roomReads (prog : Program) (s : Check.State) (p : Place) : CheckReads (Check.requireRoom prog p) s (fun _ => True) :=
+  CheckReads.ofReadOnly (TypeCleanup.room_readonly prog p) s
+
 /-- Reading a place of fields of a variable that is no reference bound
 with `ref` changes nothing, and success gives the type the path of fields
 leads to. -/
@@ -210,7 +215,8 @@ theorem readPlaceFields {prog : Program} {s : Check.State} {x : Name} {v : VarSt
   rw [Check.readPlace_eq]
   apply CheckReads.bind (placeTyFields found path typed)
   rintro _ rfl
-  refine CheckReads.bind (P := fun _ => True) (fun c a s' ok => ?_) fun _ _ => CheckReads.pure _ rfl
+  refine CheckReads.bind (P := fun _ => True) (fun c a s' ok => ?_) fun _ _ =>
+    CheckReads.bind (roomReads prog s p) fun _ _ => CheckReads.pure _ rfl
   exact requireInitReads v p s c a s' (Check.requireReadable_init (s := {s with changes := c})
     (by rw [(splitPlace_fields path).1]; exact found) notAlias single ok)
 

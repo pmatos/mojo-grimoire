@@ -33,7 +33,7 @@ leaves each whole. The store only grows, and the call gives back a value
 of the function's result type, provided `fin` keeps the cells of `base`. -/
 theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : List Arg}
     {fin : Result → List Arg → EvalM Unit} {raised : List Arg → EvalM Unit} (base : Array Value) (s : Machine)
-    (j : Nat) (gather : isGather fd.name = false) (mem : fd ∈ prog.funs)
+    (j : Nat) (gather : isGather fd.name = false ∧ isCopyMaker fd.name = false) (mem : fd ∈ prog.funs)
     (calls : SafeCalls prog (j + 1)) (lenAs : as.length = fd.params.length)
     (typedAs : ∀ prm a, (prm, a) ∈ fd.params.zip as → ArgAt prog env s.store prm a)
     (distinct : (argLocs fd.params as).Nodup) (tempDistinct : (tempLocs as).Nodup)
@@ -106,7 +106,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
   | succ j =>
     refine RunsAs.executes (callOrder (Q := fun r s => Returns fd.result r ∧ Overwrites env m.store s.store)
       callee.ordinary (findStruct_free callee.ordinary callee.free) callee.found callee.noOut callee.origin
-      (evalArgs_typed (setterCallee_ordinary callee.ordinary) fd.params args [] j m callee.params argsRun.arity
+      (evalArgs_typed (setterCallee_ordinary callee.ordinary) callee.ordinary.maker fd.params args [] j m callee.params argsRun.arity
         argsRun.typed argsRun.places argsRun.runs (calls.mono (Nat.le_succ j))
         frame).runs
       ?_ ?_ ?_)
