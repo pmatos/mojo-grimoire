@@ -80,9 +80,16 @@ two parts only: no instruction in the list gives another number.
 [tests/sweep/library-names](../../tests/sweep/library-names/README.md)) take the
 same way: `smallSource` declares each as a text in the language.
 
-- `platform_map`, `get_function_name` and the limits of numbers take all that
-  they need in brackets, so `smallCalls` puts an expression in the place of the
-  call. A declaration would need a parameter whose type is another parameter.
+- `platform_map` and `get_function_name` take all that they need in brackets, so
+  `smallCalls` puts an expression in the place of the call. A declaration would
+  need a parameter whose type is another parameter.
+- The limits of numbers, `FPUtils` and `Endian` (`NumericSource`) are declarations
+  with a `DType` as a parameter, so that a parameter of the program works in their
+  brackets too. `Endian` is an `enum`, which is completed apart from those of the
+  program (`completeCases`), since the program is completed before.
+- `x.as_bytes[endian=e]()` and `T.from_bytes[endian=e](bs)` are operations on
+  vectors. The order is a number in the operation's name, which compile-time code
+  works out when it is a parameter (`byteOrderCallee`).
 - What a program does with a failed `debug_assert`, or with the path of its own
   file, depends on where the file is. It is outside the subset.
 - `global_constant[c]()` is a hidden variable of the block that asks for it.

@@ -188,7 +188,7 @@ those of the prelude. Only a program that imports one has it. -/
 def mathFunctions : List Name :=
   ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
    "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
-   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos"]
+   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos", "nextafter"]
 
 /-- The asserts of `std.testing` that a text of the library declares. Only a
 program that imports one has it. -/
@@ -381,7 +381,8 @@ def smallNames : List (Name × String) :=
    ("get_function_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
    ("Level", "std.logger"), ("Logger", "std.logger"),
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
-    ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics") ++
-    [("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
+    ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan", "get_accum_type", "FPUtils"].map
+      (·, "std.utils.numerics") ++
+    [("Endian", "std.sys"), ("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
 
 end MojoGrimoire.Core

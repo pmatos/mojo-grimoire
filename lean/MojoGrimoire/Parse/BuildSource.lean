@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.SystemCalls
 import MojoGrimoire.Parse.Brackets
+import MojoGrimoire.Parse.CaseTypes
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.LoggerSource
@@ -191,8 +192,8 @@ def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String)
   let places := asked.contains "Logger" && toks.any (·.tok == .ident "location")
   let (small, build) := asked.partition fun x => smallNames.any (·.1 == x)
   let texts := helpers ++ build.map (fun x => buildSource x (callCounts x toks) (asked.contains "CompilationTarget")) ++
-    (small.map (smallSource (messageCounts toks))).eraseDups ++
-    (if places && !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
+    (small.map smallSource).eraseDups ++
+    (if (places || small.contains "debug_assert") && !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
     (if small.contains "Logger" then [levelSource, loggerSource (methodCounts toks) places]
       else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
     randomSource small
@@ -227,6 +228,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
   match buildLibrary toks asked helpers with
   | .error _ => prog
   | .ok own =>
+    let own := completeCases own
     let prog := if helpers.isEmpty then prog else mapFuns prog (FunDecl.mapIn id (bindDiscovery toks))
     -- A suite reads the arguments of the program, and what measures a function
     -- the clock, which the program itself need not import.
@@ -245,6 +247,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       generics := prog.generics ++ own.generics
       defaults := prog.defaults ++ own.defaults
       markers := prog.markers ++ own.markers
+      cases := prog.cases ++ own.cases
       constants := prog.constants ++ own.constants.map fun c =>
         if c.owner.isNone then { c with before := c.before + prog.order.length } else c
       signatures := prog.signatures ++ own.signatures }

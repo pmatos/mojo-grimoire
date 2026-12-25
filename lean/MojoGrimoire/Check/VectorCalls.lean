@@ -67,13 +67,20 @@ def _root_.MojoGrimoire.Core.VectorCall.types (c : VectorCall) : Option (List Ty
   | "min" | "max" => some (List.replicate (c.args.headD 2).toNat v, v)
   | "clamp" | "fma" => some ([v, v, v], v)
   | "is_power_of_two" => some ([v], c.self.mask.ty)
+  | "as_bytes" => c.self.bytes?.map fun k => ([v], bytes k)
+  | "from_bytes" => some ([bytes (c.args.getLastD 0).toNat], v)
   | f => mathTypes? f c.self
+where
+  /-- An array of `k` bytes. -/
+  bytes (k : Nat) : Ty := .array (.num (.int .uint8)) k
 
 /-- Whether the condition that the operation `c` puts on its types and its
 numbers holds. -/
 def _root_.MojoGrimoire.Core.VectorCall.holds (c : VectorCall) : Bool :=
   let (n, t, k) := (c.self.length, c.self.lane, c.args.headD 0)
   let whole := t.isInt || t == .bool
+  -- Only whole numbers have an order with the greatest byte first.
+  let ordered := k == 0 || t.isInt
   if let some op := binaryNamed? c.fn then
     if compares op then op == .eq || op == .ne || n == 1
     else hasOperator op t c.to.lane && (c.to == c.self || op == .pow && c.to.length == 1 && c.to.lane.isInt)
@@ -97,6 +104,8 @@ def _root_.MojoGrimoire.Core.VectorCall.holds (c : VectorCall) : Bool :=
   | "is_power_of_two" => t.isInt
   | "fma" | "divmod" => t != .bool
   | "bitcast" => t.bits?.any fun a => c.to.lane.bits?.any fun b => a * n == b * c.to.length
+  | "as_bytes" => ordered
+  | "from_bytes" => ordered && c.self.bytes?.map Int.ofNat == c.args.getLast?
   | "pack_bits" => c.to.lane.bits?.any fun b => unsignedOf? b == some c.to.lane && b * c.to.length == n
   | f => !mathConstrains f
 

@@ -25,10 +25,11 @@ the subset.
 :::
 
 :::readable MojoGrimoire.Parse.exactPairSource MojoGrimoire.Parse.copySignSource
-*Rule: `copysign` and `remainder`.* `copysign(x, y)` is $`x` with the sign
+*Rule: `copysign`, `remainder` and `nextafter`.* `copysign(x, y)` is $`x` with the sign
 of $`y`. Among integers, 0 has no sign of its own and counts as positive.
 `remainder(x, y)` takes floating-point numbers alone. It is what is left
 of $`x` after the whole multiple of $`y` that is nearest to it.
+`nextafter(x, y)` is the number that comes after $`x` on the way to $`y`.
 :::
 
 :::readable MojoGrimoire.Parse.fmaSource
@@ -103,7 +104,7 @@ MojoGrimoire.Parse.exactSource 11919318988641829305
 
 MojoGrimoire.Parse.wholeSource 6473510417893839380
 
-MojoGrimoire.Parse.exactNames 4117351463334801873
+MojoGrimoire.Parse.exactNames 16156657188983906550
 
 MojoGrimoire.Parse.exactPairSource 13724820495075737164
 
@@ -141,5 +142,5 @@ MojoGrimoire.Parse.permSource 10837827524067671204
 
 MojoGrimoire.Parse.combSource 6399476793527856147
 
-MojoGrimoire.Parse.mathSource 2319540290240116179
+MojoGrimoire.Parse.mathSource 8170237064405562684
 ```

@@ -111,6 +111,10 @@ def importedNames (m : String) (parens : Bool) : Nat → P Unit
     let x ← name
     unless ((importable.lookup m).getD []).contains x do fail s!"outside the subset: an import of `{x}` from `{m}`"
     if ← atKw "as" then fail "outside the subset: an import under another name"
+    if m.startsWith "std.complex" then
+      let toks := (← get).toks
+      if (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && b.tok == .sym "(" then
+        fail s!"outside the subset: the function `{x}` of `{m}`"
     if let some c := foreignImport? x then
       modify fun st => { st with constants := st.constants.filter (· != c) ++ [c] }
     if ← acceptSym "," then

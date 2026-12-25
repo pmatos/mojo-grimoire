@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.NumericSource
 
 /-!
 The small functions and constants of the library (#2079), as declarations in
@@ -15,19 +16,24 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- `debug_assert` with `n` messages. It is off in an ordinary build; one that is
-on and fails stops the program with a text that names the file. -/
-def debugAssertSource (n : Nat) : String :=
-  let name (k : Nat) := if k == 0 then "message" else s!"message{k}"
-  let types := String.join ((List.range n).map fun k => s!"T{k}: Writable, ")
-  let messages := String.join ((List.range n).map fun k => s!", {name k}: T{k}")
-  s!"
-def debug_assert[{types}{if n == 0 then "" else "//, "}assert_mode: StaticString = \"none\", cpu_only: Bool = False](cond: Bool{messages}):
+/-- `debug_assert`, whose condition is a value or a function that gives one. It is
+off in an ordinary build, and calls no function then; one that is on and fails
+stops the program with a text that names the file. -/
+def debugAssertSource : String :=
+  let one (params args test : String) := s!"
+def debug_assert[{params}]({args}):
     comptime assert assert_mode == \"none\" or assert_mode == \"safe\"
     comptime if assert_mode == \"safe\":
-        if not cond:
+        if not {test}:
             _outside(\"{crashReport}a `debug_assert` that fails\")
 "
+  let mode := "assert_mode: StaticString = \"none\""
+  let messages := ", *messages: *Ts, location: Optional[SourceLocation] = None"
+  let form (cond condition test : String) :=
+    one (cond ++ mode ++ ", *Ts: Writable, cpu_only: Bool = False") (condition ++ messages) test
+  let short (args : String) := one (mode ++ ", cpu_only: Bool = False") args "cond"
+  form "Cond: def() -> Bool, " "cond: Cond" "cond()" ++ form "" "cond: Bool" "cond" ++
+    short "cond: Bool" ++ short "cond: Bool, message: StaticString"
 
 /-- The place of a call: its line, its column and its file. The file of a place in
 the program, for which `?` stands, depends on where the program is. -/
@@ -65,11 +71,10 @@ def source_location(line: Int, column: Int) -> SourceLocation:
     return SourceLocation(line, column, \"?\")
 "
 
-/-- The text of the name `x` of `smallNames` for a program that calls
-`debug_assert` with the numbers `ns` of messages. -/
-def smallSource (ns : List Nat) (x : Name) : String :=
-  if randomNames.contains x then "" else match x with
-  | "debug_assert" => String.join (ns.map debugAssertSource)
+/-- The text of the name `x` of `smallNames`. -/
+def smallSource (x : Name) : String :=
+  if let some text := numericSources.lookup x then text else match x with
+  | "debug_assert" => debugAssertSource
   | "breakpoint" => s!"
 def breakpoint():
     _outside(\"{crashReport}a breakpoint\")
@@ -90,9 +95,8 @@ struct InlineLevel(TrivialRegisterPassable, Equatable):
     comptime never = Self(3)
 "
   | "platform_map" => "
-def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]() -> Int:
+def platform_map[operation: StaticString = \"\"]():
     comptime assert False
-    return 0
 "
   | "get_defined_string" => "
 def get_defined_string[name: StaticString]() -> StaticString:
@@ -133,19 +137,13 @@ def _globalConstant():
     pass
 "
   | "SourceLocation" | "source_location" => locationSource
-  | "Level" | "Logger" => ""
   | "default_level" | "DEFAULT_LEVEL" => s!"
 comptime {x} = Level.notset
 "
   | "sep" | "dir_separator" => s!"
 comptime {x}: StaticString = \"/\"
 "
-  | "get_function_name" => ""
-  | x => s!"
-def {x}[number: Bool]() -> Float64:
-    comptime assert number
-    return 0
-"
+  | _ => ""
 
 /-- The types that a text of the library declares beside a name that a program
 asks for. -/
@@ -165,23 +163,5 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       else t
     | _ => t
-
-/-- The numbers of messages for which the tokens `toks` may call
-`debug_assert`: every number up to the most arguments of a call. -/
-def messageCounts (toks : List Token) : List Nat :=
-  let rec go (inside : Option (Nat × Nat)) (most : Nat) : List Token → Nat
-    | [] => most
-    | t :: ts =>
-      let opens := [.sym "(", .sym "[", .sym "{"].contains t.tok
-      let closes := [.sym ")", .sym "]", .sym "}"].contains t.tok
-      match inside with
-      | none => go (if t.tok == .ident "debug_assert" then some (0, 0) else none) most ts
-      | some (depth, commas) =>
-        let depth := if opens then depth + 1 else if closes then depth - 1 else depth
-        let commas := if t.tok == .sym "," && depth == 1 then commas + 1 else commas
-        let after := ts.head?.map (·.tok)
-        if depth == 0 && !(closes && after == some (.sym "(")) then go none (max most commas) ts
-        else go (some (depth, if closes && depth == 0 then 0 else commas)) most ts
-  List.range (go none 0 toks + 1)
 
 end MojoGrimoire.Parse

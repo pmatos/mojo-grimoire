@@ -32,7 +32,7 @@ MojoGrimoire.Parse.packageModules 10234180498763351528
 
 MojoGrimoire.Parse.packageNames 15830586138054809367
 
-MojoGrimoire.Parse.packageOwn 15672577955716960760
+MojoGrimoire.Parse.packageOwn 4923738403924089177
 
 MojoGrimoire.Parse.packageRow 10179418567799341194
 

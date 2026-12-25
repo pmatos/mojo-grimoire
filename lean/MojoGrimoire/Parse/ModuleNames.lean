@@ -113,6 +113,7 @@ of that name (`packageOwn`), one that the model has (`importable`), a module,
 or one that the model lacks. -/
 def libraryEntity (path : List Name) (n : Name) : Option Entity :=
   if path == ["std", "prelude"] && inPrelude n then some (.prelude n)
+  else if path.take 2 == ["std", "complex"] && ((packageRow packageOwn path).getD []).contains n then some (.unread n)
   else if ((importable.lookup (showPath path)).getD []).contains n then
     some (if inPrelude n then .prelude n else .library n)
   else if libraryHas path n != some true then none

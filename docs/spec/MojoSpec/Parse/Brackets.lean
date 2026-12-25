@@ -57,13 +57,14 @@ parentheses is a type, which may have members and arguments in brackets after
 it, as in `type_of(p).n`. It too is a name with one spelling.
 :::
 
-:::readable MojoGrimoire.Parse.called MojoGrimoire.Parse.appliedPlace
+:::readable MojoGrimoire.Parse.called MojoGrimoire.Parse.byteMethods MojoGrimoire.Parse.appliedPlace
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they
 hold several of them, one with the name of its parameter, a type that is
 no value, or nothing before the arguments of a call, as in `f[](x)`. So does a
 single value after the name of a method of vectors that is called,
-`v.slice[4]()`, or of a method of a variant. Any other single value, or a slice, reads as an index, and is an argument
+`v.slice[4]()`, of a method that takes an order of bytes, `x.as_bytes[endian=e]()`, or of
+a method of a variant. Any other single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
 :::
 
@@ -95,7 +96,7 @@ MojoGrimoire.Parse.bracketText 4286239752796132433
 
 MojoGrimoire.Parse.typeSuffix 17896807311130682847
 
-MojoGrimoire.Parse.appliedPlace 6518620852175391648
+MojoGrimoire.Parse.appliedPlace 16865257024555964179
 
 MojoGrimoire.Parse.called 11689167315280487961
 
@@ -130,4 +131,6 @@ MojoGrimoire.Parse.appliedArgumentLine 6450200167069116119
 MojoGrimoire.Parse.spelledGenerics 5717085764547358798
 
 MojoGrimoire.Parse.spelledOut 2426861626165185533
+
+MojoGrimoire.Parse.byteMethods 5164270345528854437
 ```

@@ -38,9 +38,10 @@ def FnParams.withSelf (s : Name) : FnParams → FnParams
 end
 
 mutual
-/-- The place `p` with `Self` replaced by `s` in its indices. -/
+/-- The place `p` with `Self` replaced by `s` in its indices, and before a member. -/
 def Place.withSelf (s : Name) : Place → Place
   | .var x => .var x
+  | .field (.var "Self") f => .field (.var s) f
   | .field p f => .field (Place.withSelf s p) f
   | .index p i => .index (Place.withSelf s p) (Expr.withSelf s i)
   | .transferred p => .transferred (Place.withSelf s p)

@@ -143,6 +143,7 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
   match env.namesType? prog p with
   | some t =>
     if m == "__init__" then env.construction prog t args else
+    if let some e := bytesRead? t m (fun t e => (inferExpr prog env t e).2) args then e else
     match args with
     | r :: rest => do
       let literal := writtenNumber r

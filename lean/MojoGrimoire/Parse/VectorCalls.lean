@@ -97,10 +97,12 @@ def vectorToNumber (f : Name) (t : NumTy) (args : List Operand) : Option Operand
 /-! # Arguments in brackets -/
 
 /-- An argument in brackets of an operation on vectors: a number, which also
-stands for a truth value, or the name of a member of `DType`. -/
+stands for a truth value, the name of a member of `DType`, or an order of bytes, whether
+the greatest one comes first. -/
 inductive LaneArg where
   | int (n : Int)
   | dtype (t : NumTy)
+  | order (greatest : Bool)
 
 /-- The argument that the tokens `ts` are. -/
 def laneArg? : List Tok → Option LaneArg
@@ -108,6 +110,8 @@ def laneArg? : List Tok → Option LaneArg
   | [.sym "-", .int n] => some (.int (-n))
   | [.ident "True"] => some (.int 1)
   | [.ident "False"] => some (.int 0)
+  | [.sym ".", .ident "big"] => some (.order true)
+  | [.sym ".", .ident "little"] => some (.order false)
   | [.ident "DType", .sym ".", .ident t] | [.sym ".", .ident t] => (NumTy.ofDType? t).map .dtype
   | _ => none
 
@@ -142,6 +146,28 @@ def laneType (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) : Optio
   | some (.dtype t) => some t
   | _ => none
 
+/-- Whether the arguments `args` of `as_bytes` or `from_bytes` ask for the greatest
+byte first, if they fit: at most one, by its name (#2079). -/
+def greatestFirst? : List (Option Name × LaneArg) → Option Int
+  | [] => some 0
+  | [(some "endian", .order greatest)] => some greatest.toNat
+  | _ => none
+
+/-- The call `T.from_bytes(bs)` for the type `t` of numbers, named `m` with its
+brackets, on the bound arguments `args`: an operation on an array of bytes, as
+long as the type of `bs` or the literal is. -/
+def bytesRead? (t : Ty) (m : Name) (infer : Ty → Expr → Option Ty) (args : List Expr) : Option Expr := do
+  let ("from_bytes", given) ← laneArgs? m | none
+  let v ← t.vector?
+  let _ ← v.bytes?
+  let [e] := args.map (splitKeyword · |>.2) | none
+  let n ← match e with
+    | .list .unknown es => some es.length
+    | e => match infer .unknown e with
+      | some (.array _ n) => some n
+      | _ => v.bytes?
+  pure (.call { fn := "from_bytes", args := [← greatestFirst? given, n], self := v : VectorCall }.name [e])
+
 /-! # Methods and functions -/
 
 /-- The call of the method `m` on the vector or number `self` with the
@@ -170,6 +196,11 @@ where
     match fn with
     | "reduce_bit_count" | "split" | "deinterleave" | "is_power_of_two" | "reversed" => guard args.isEmpty; call { fn, self := v } []
     | "cast" => call { fn, self := v, to := ⟨← laneType args 0 "target", v.length⟩ } []
+    | "as_bytes" =>
+      -- The bits of a `Bool` lane have no meaning here, nor has another order.
+      if v.bytes?.isNone || args matches [(some "endian", .int _)] then return (.call vectorOutside [e], none)
+      let k ← greatestFirst? args
+      call { fn, args := [k], self := v } []
     | "to_bits" => guard args.isEmpty; call { fn, self := v, to := ⟨← (v.lane.bits?).bind unsignedOf?, v.length⟩ } []
     | "slice" =>
       let k ← laneNumber args 0 "output_width"

@@ -189,7 +189,7 @@ MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
 MojoGrimoire.Core.libraryHelpers 918309622694730603
 
-MojoGrimoire.Core.mathFunctions 6708662531802972853
+MojoGrimoire.Core.mathFunctions 10094751907564752422
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
@@ -287,7 +287,7 @@ MojoGrimoire.Core.orderedForm 2970131445786515002
 
 MojoGrimoire.Core.orderedForm? 12348010419780051706
 
-MojoGrimoire.Core.smallNames 7327918836199414205
+MojoGrimoire.Core.smallNames 14905589883950358499
 
 MojoGrimoire.Core.randomNames 4558647430156373534
 

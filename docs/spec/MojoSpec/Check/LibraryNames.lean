@@ -113,7 +113,7 @@ MojoGrimoire.Check.libraryGetter 8160876373639193374
 
 MojoGrimoire.Check.viewParameters 2032114059515036294
 
-MojoGrimoire.Check.mathParameters 8828152430808772598
+MojoGrimoire.Check.mathParameters 3621481323643967982
 
 MojoGrimoire.Check.assertParameters 14237413927124203834
 

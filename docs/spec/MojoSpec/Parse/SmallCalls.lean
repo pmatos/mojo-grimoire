@@ -26,7 +26,7 @@ another function with a parameter of the type `String` takes no t-string.
 *Rule: `platform_map`.* `platform_map["name", linux=a, macos=b]()` of
 `std.sys.info` is $`a`, since programs run on Linux. The two values have to be of
 one type. Without a value for Linux the call is a `violatedConstraint` where the
-program reaches it.
+program reaches it. Without either it is a call of a function that gives nothing.
 :::
 
 :::readable MojoGrimoire.Parse.functionNameValue
@@ -35,22 +35,8 @@ name of the function $`f` as it is declared. It has no meaning here for a
 function with more than one declaration, or for one that a parameter holds.
 :::
 
-:::readable MojoGrimoire.Parse.limitValue MojoGrimoire.Parse.limitFunctions
-*Rule: the limits of a type of numbers.* The functions of `std.utils.numerics`
-take a `DType` $`d` in brackets:
-
-- `max_finite[d]()` and `min_finite[d]()` are the greatest and the least finite
-  number of the type, and `True` and `False` for `DType.bool`;
-- `max_or_inf[d]()` and `min_or_neg_inf[d]()` are the greatest and the least
-  value of the type, an infinity for a type of floating-point numbers;
-- `inf[d]()`, `neg_inf[d]()` and `nan[d]()` are the values of those names, and a
-  `violatedConstraint` for another type.
-
-Here $`d` has to be written out, as `DType.float32` or `.float32`.
-:::
-
 ```pins
-MojoGrimoire.Parse.smallCalls 6085932429362513509
+MojoGrimoire.Parse.smallCalls 5009001031236159472
 
 MojoGrimoire.Parse.bracketGroup 5837356862632227375
 
@@ -58,13 +44,9 @@ MojoGrimoire.Parse.commaParts 10793993123061238629
 
 MojoGrimoire.Parse.namedPart 597366318737487674
 
-MojoGrimoire.Parse.platformValue 2402579026062761690
+MojoGrimoire.Parse.platformValue 10933765131619875392
 
 MojoGrimoire.Parse.functionNameValue 2304956221903772611
-
-MojoGrimoire.Parse.limitValue 1050056050542779512
-
-MojoGrimoire.Parse.limitFunctions 16492915812145230400
 
 MojoGrimoire.Parse.abortTexts 1423690932666063197
 ```

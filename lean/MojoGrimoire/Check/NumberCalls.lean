@@ -38,6 +38,7 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
 
 /-- The names of the functions of numbers: those of one or two floating-point
 numbers, those whose steps depend on the type and whether they have a result, the
+the next number, the
 product and sum of three, a number times a power of two, the
 root of an integer, its digits in a base, a power by a modulus and whether
 there is one, those of the bits of an integer and a turn of them, and the end
@@ -45,7 +46,7 @@ of the run with an integer as its code. -/
 def numberFunctions : List Name :=
   floatFunctions.map (·.1) ++ scalarFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++
     bitFunctionTable.map (·.1) ++
-    ["hassin", "hascos", "fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop",
+    ["hassin", "hascos", "next", "fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop",
       "enter", "leave", "fence"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
@@ -61,7 +62,7 @@ def numberSig (f : Name) : Option Signature := do
   | "digits" => some (readingSig [t, .int] .string)
   | "turn" => some (readingSig [t, .int] t)
   | "powmod" | "fma" => some (readingSig [t, t, t] t)
-  | "copysign" | "remainder" => some (readingSig [t, t] t)
+  | "copysign" | "remainder" | "next" => some (readingSig [t, t] t)
   | "scale" => some (readingSig [t, .num (.int .int32)] t)
   | "haspowmod" => some (readingSig [t, t, t] .bool)
   | "hassin" | "hascos" => some (readingSig [t] .bool)
@@ -96,7 +97,7 @@ def mathSig (f : Name) : Option Signature :=
   | "sqrt" | "floor" | "ceil" | "trunc" | "isnan" | "isinf" | "isfinite" | "modf" | "frexp"
   | "log" | "sin" | "cos"
   | "assert_true" | "assert_false" => some (numbers 1)
-  | "copysign" | "remainder" | "align_up" | "align_down" | "ldexp" => some (numbers 2)
+  | "copysign" | "nextafter" | "remainder" | "align_up" | "align_down" | "ldexp" => some (numbers 2)
   | "isclose" => some (readingSig ([number, number] ++ closeness) .bool)
   | "assert_almost_equal" => some (readingSig ([number, number, .string] ++ closeness) .noneType)
   | "fma" | "clamp" => some (numbers 3)

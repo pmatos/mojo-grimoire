@@ -54,6 +54,7 @@ def mathParameters : Name → List (List Formal)
   | "isnan" | "isinf" | "isfinite" => [required ["val"]]
   | "copysign" => [required ["magnitude", "sign"]]
   | "remainder" => [required ["x", "y"]]
+  | "nextafter" => [required ["arg0", "arg1"]]
   | "fma" => [required ["a", "b", "c"]]
   | "clamp" => [required ["val", "lower_bound", "upper_bound"]]
   | "ceildiv" => [required ["numerator", "denominator"], required ["numerator", "denominator"]]

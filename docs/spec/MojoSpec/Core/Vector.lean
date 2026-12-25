@@ -80,6 +80,13 @@ same total width, are the value of `bitcast` and of `to_bits`. The bits of
 boolean scalars and of the four-bit format are not described here.
 :::
 
+:::readable MojoGrimoire.Core.VectorTy.bytes? MojoGrimoire.Core.laneBytes? MojoGrimoire.Core.lanesOfBytes?
+*Definition: the bytes of a vector.* They are those of its lanes, those of the lane
+0 first. In each lane the least byte comes first, or the greatest one if the order
+$`\mathsf{big}` is asked for:
+$$`\mathsf{Int32}(1) \mapsto [1, 0, 0, 0] \qquad \mathsf{Int32}(1) \mapsto_{\mathsf{big}} [0, 0, 0, 1]`
+:::
+
 :::readable MojoGrimoire.Core.packTruths MojoGrimoire.Core.unsignedOf?
 *Definition: the bits of a mask.* `pack_bits` gives the number whose bit $`i` is
 set when the lane $`i` of a vector of boolean scalars is true.
@@ -126,7 +133,7 @@ MojoGrimoire.Core.vectorOutside 14061019222157286208
 
 MojoGrimoire.Core.fillCallee 10044994884511140556
 
-MojoGrimoire.Core.vectorMethods 9651892701812257439
+MojoGrimoire.Core.vectorMethods 3763437115776667315
 
 MojoGrimoire.Core.vectorParameters 3359843064741053203
 
@@ -171,4 +178,10 @@ MojoGrimoire.Core.VectorCall.isOpen 6378823081204499940
 MojoGrimoire.Core.VectorTy.key 3712955121025653120
 
 MojoGrimoire.Core.VectorTy.ofKey? 11478109979262480040
+
+MojoGrimoire.Core.VectorTy.bytes? 13482719854452203842
+
+MojoGrimoire.Core.laneBytes? 15259960146976809024
+
+MojoGrimoire.Core.lanesOfBytes? 13930212461955780014
 ```

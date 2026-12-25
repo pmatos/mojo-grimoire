@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Check.numberCallee MojoGrimoire.Check.numberCall? MojoGrimoire.Check.numberFunctions MojoGrimoire.Check.numberSig MojoGrimoire.Check.codepointSig
 *Definition: the hidden functions of numbers.* For each type of numbers
-there are functions that give a whole number near a value, a square root, the
+there are functions that give a whole number near a value, the number of the type that
+follows it on the way to another, a square root, the
 parts of a number, a product and a sum rounded once, a number times a power of
 two, an exponential, a logarithm, a sine and a cosine, the digits of an integer, a power by a modulus, and the text of the
 codepoint with a number, or say whether there is such a power, such a
@@ -58,15 +59,15 @@ MojoGrimoire.Check.numberCallee 2653215002268210483
 
 MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 1358542339241379164
+MojoGrimoire.Check.numberFunctions 9724245814044608630
 
-MojoGrimoire.Check.numberSig 16253362487105146916
+MojoGrimoire.Check.numberSig 6754417110380774470
 
 MojoGrimoire.Check.unfitSig 15253027320706023789
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 5919654055108182855
+MojoGrimoire.Check.mathSig 13574466864701505658
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 

@@ -249,6 +249,7 @@ def mathSource (g : Name) (ts : List Ty) : Option String :=
   | "sin" | "cos" => some (sineSource g.capitalize)
   | "copysign" => some (if float then exactPairSource "CopySign" else copySignSource)
   | "remainder" => some (exactPairSource "Remainder")
+  | "nextafter" => some (exactPairSource "Next")
   | "fma" => some (fmaSource float)
   | "clamp" => some clampSource
   | "ceildiv" => some (ceildivSource float)
@@ -269,7 +270,7 @@ def mathSource (g : Name) (ts : List Ty) : Option String :=
 (`numberFunctions`). -/
 def exactNames : List (Name × Name) :=
   [("Floor", "floor"), ("Ceil", "ceil"), ("Sqrt", "sqrt"), ("Root", "root"), ("Fma", "fma"),
-   ("CopySign", "copysign"), ("Remainder", "remainder"), ("Fraction", "fraction"),
+   ("CopySign", "copysign"), ("Remainder", "remainder"), ("Next", "next"), ("Fraction", "fraction"),
    ("Exponent", "exponent"), ("Scale", "scale"), ("Exp", "exp"), ("Log", "log"), ("Sin", "sin"),
    ("Cos", "cos"), ("HasSin", "hassin"), ("HasCos", "hascos")]
 

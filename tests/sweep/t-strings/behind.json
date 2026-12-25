@@ -11,7 +11,6 @@
     "t-strings/ts_list": 1820,
     "t-strings/ts_list_same": 1820,
     "t-strings/tx_annot2": 1820,
-    "t-strings/tx_generic": 1820,
     "t-strings/tx_list_diff": 1820,
     "t-strings/tx_method_bound": 1820,
     "t-strings/tx_nested_quote": 1820,
@@ -20,7 +19,6 @@
     "t-strings/tx_ret_dangling": 1820,
     "t-strings/tx_tuple": 1820,
     "t-strings/ty_6": 1820,
-    "t-strings/ty_9": 1820,
-    "t-strings/ub_9": 1820
+    "t-strings/ty_9": 1820
   }
 }

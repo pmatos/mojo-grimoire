@@ -37,7 +37,8 @@ that does not hold is. There is no GPU, so each question about one gives
 *Note.* The answer is a constant, but nothing is known of it where the
 declarations are checked, as of the result of any function. So it proves no
 claim after `where`, and a variable that only a branch for Linux gives a value
-may have none after it.
+may have none after it. A type of the library with cases, such as `Endian`, is declared
+in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.targetSource MojoGrimoire.Parse.processorFeatures
@@ -92,7 +93,7 @@ the file calls it with.
 :::
 
 ```pins
-MojoGrimoire.Parse.withBuildSources 12088482220822550798
+MojoGrimoire.Parse.withBuildSources 5380295824809700760
 
 MojoGrimoire.Parse.buildSource 15006416444451766883
 
@@ -110,7 +111,7 @@ MojoGrimoire.Parse.callCounts 10753585658833228658
 
 MojoGrimoire.Parse.argumentCount 9258381618653035863
 
-MojoGrimoire.Parse.buildLibrary 16809418102439937707
+MojoGrimoire.Parse.buildLibrary 5335634018745953512
 
 MojoGrimoire.Parse.methodCounts 9702337105849305654
 

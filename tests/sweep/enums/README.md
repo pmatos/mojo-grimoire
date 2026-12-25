@@ -17,7 +17,8 @@ does with them, the points 4 to 8, and
      (`en_method`, `en_case_after_def`, `en_static`, `en_comptime`,
      `en_init`), and take traits (`en_trait`) and parameters (`en_generic`,
      [generic-cases](../generic-cases/README.md)).
-     Inside it, a parameter `X` is written `Self.X`, else it is
+     Inside it, a case `a` is written `Self.a` (`own_static_case`), and a
+     parameter `X` `Self.X`, else it is
      `unknownVariable` (`un_generic_infer`).
      It has no fields (`en_var`).
    - **`union K:`** is the same, but each case has parentheses, with the

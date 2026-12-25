@@ -25,6 +25,7 @@ def numberResult (f : Name) (args : List Value) : Option Value := do
   | "turn", [.int x, .int k] => some (.ofNumber (.int (x.rotate k.toInt)))
   | "root", [.int x] => some (.ofNumber (.int x.root))
   | "scale", [.float x, .int e] => some (.ofNumber (.float (x.scaleBy e.toInt)))
+  | "next", [.float x, .float y] => some (.ofNumber (.float (x.next y)))
   | "fma", [.float x, .float y, .float z] =>
     some (.ofNumber (.float (.round x.format ((x.value.mul y.value).add z.value))))
   | g, [.int x] => do some (.ofNumber (.int (.ofInt x.kind ((← bitFunctionTable.lookup g) x))))

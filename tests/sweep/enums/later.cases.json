@@ -1,0 +1,3 @@
+{"template": "set1.template", "cases": [
+{"name": "own_static_case", "statements": ["enum Order(Equatable, ImplicitlyCopyable):\n    case big\n    case little\n\n    @staticmethod\n    def native() -> Self:\n        return Self.little\n\n\ndef main():\n    print(Order.native() == Order.big, Order.native() == .little)"], "outcome": "finished", "stdout": ["False True"]}
+]}

@@ -47,6 +47,7 @@ not have is an error.
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
 not even used. `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
 `T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`.
+`T.from_bytes(e)` for a type of numbers makes a number of the bytes `e`.
 :::
 
 ```pins
@@ -73,7 +74,7 @@ MojoGrimoire.Parse.TyEnv.numberMethod 12646933526248784976
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15618430275570225891
 
-MojoGrimoire.Parse.TyEnv.namedMember 7526587712610249040
+MojoGrimoire.Parse.TyEnv.namedMember 5334764260329758887
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 ```

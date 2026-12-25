@@ -17,7 +17,7 @@ first argument, a number type or a type of vectors.
 - `sqrt`, `floor`, `ceil`, `trunc`, `exp`, `log`, `sin` and `cos` take one value
   of the type $`v` and give one. So do the functions of `std.bit`, and a turn
   of the bits takes a count too, an $`\mathsf{Int}` in brackets.
-- `copysign`, `remainder`, `ceildiv`, `align_up` and `align_down` take two, and
+- `copysign`, `nextafter`, `remainder`, `ceildiv`, `align_up` and `align_down` take two, and
   `fma` and `clamp` three.
 - `isnan`, `isinf`, `isfinite` and `isclose` give a $`\mathsf{Bool}` for
   numbers, and for vectors a mask. The tolerances of `isclose` are of the type
@@ -40,11 +40,13 @@ takes a vector.
   defined on all numbers and on boolean scalars.
 - `copysign`, `ceildiv`, `fma`, `modf` and `round` with a number of digits are
   defined on integers and floating-point numbers.
+- `nextafter` is defined on numbers of the types $`\mathsf{Float32}` and
+  $`\mathsf{Float64}`.
 - `align_up`, `align_down` and the functions of `std.bit` are defined on
   integers, and all others on floating-point numbers.
 
-`copysign`, `ceildiv`, `fma`, `modf`, `round`, `isclose` and the functions of
-`std.bit` state this as a constraint, which is judged where the call is
+`copysign`, `nextafter`, `ceildiv`, `fma`, `modf`, `round`, `isclose` and the
+functions of `std.bit` state this as a constraint, which is judged where the call is
 instantiated: a call with other numbers is then `violatedConstraint`, after
 every error in the types.
 :::
@@ -56,13 +58,13 @@ MojoGrimoire.Check.MathResult 4803421587499421382
 
 MojoGrimoire.Check.pairTy 18338645395995530328
 
-MojoGrimoire.Check.mathShape? 13682637573475566041
+MojoGrimoire.Check.mathShape? 9501910467141607493
 
 MojoGrimoire.Check.mathTypes? 11745966145446187184
 
 MojoGrimoire.Check.mathOnVectors 5669254966770071311
 
-MojoGrimoire.Check.mathTakes 2630567816327655275
+MojoGrimoire.Check.mathTakes 7360251789345885045
 
-MojoGrimoire.Check.mathConstrains 14672038065346886601
+MojoGrimoire.Check.mathConstrains 17445969925074651286
 ```

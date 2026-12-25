@@ -36,7 +36,8 @@ place, an expression or a statement holds: the type of a declared
 variable, of a list literal, of $`\mathsf{List}[u](\ldots)` and of a call
 of a value. It is
 also the struct's name as the receiver of a method call written through
-it, $`\mathtt{Self}.m(\ldots)`, which calls the method of the struct.
+it, $`\mathtt{Self}.m(\ldots)`, which calls the method of the struct, and before a
+member, as in `Self.little`.
 In an index inside a type, `Self` continues to mean $`S` even if a
 local variable named $`S` is in scope. This applies to `(Self)` and
 to operands of an arithmetic expression. A name such as `Selfish`
@@ -63,7 +64,7 @@ type in `Box` uses a getter of `U`, the getter's result `Self` denotes
 ```pins
 MojoGrimoire.Parse.Ty.withSelf 14819159610035077295
 
-MojoGrimoire.Parse.Place.withSelf 14121006113796392296
+MojoGrimoire.Parse.Place.withSelf 2881286473932088803
 
 MojoGrimoire.Parse.Expr.withSelf 11924660245409636536
 

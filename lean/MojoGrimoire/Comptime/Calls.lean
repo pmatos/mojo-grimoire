@@ -1,10 +1,10 @@
+import MojoGrimoire.Comptime.ByteOrder
 import MojoGrimoire.Comptime.Called
 import MojoGrimoire.Comptime.Clauses
 import MojoGrimoire.Comptime.Construct
 import MojoGrimoire.Comptime.Reflection
 import MojoGrimoire.Comptime.Rebind
 import MojoGrimoire.Comptime.Lambdas
-import MojoGrimoire.Comptime.Foreign
 import MojoGrimoire.Comptime.PackTargets
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.OpenCalls
@@ -241,10 +241,11 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
     if let some (.type t) ← r.known sc p then
       if t == dtypeTy then let _ ← dtypeMember sc g
   match bracketed? (.var m) with
-  | some (m', brackets) => do
-    if vectorParameters.contains m' && !(← isOpenMethod m') then
-      methodCall r sc p (← vectorCallee r sc m) [] args
-    else methodCall r sc p m' brackets args
+  | some (n, brackets) => do
+    let bytes := byteMethods.contains n
+    if (bytes || vectorParameters.contains n) && !(← isOpenMethod n) then
+      methodCall r sc p (← if bytes then byteOrderCallee r sc n brackets else vectorCallee r sc m) [] args
+    else methodCall r sc p n brackets args
   | none => methodCall r sc p m [] args
 
 /-- One step of the reading of an expression. -/

@@ -38,6 +38,7 @@ import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Operators
 import MojoSpec.Comptime.CasePatterns
 import MojoSpec.Comptime.Clauses
+import MojoSpec.Comptime.ByteOrder
 import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.SystemCall
 import MojoSpec.Comptime.Made
@@ -83,6 +84,7 @@ import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
 import MojoSpec.Parse.Places
 import MojoSpec.Parse.SmallCalls
+import MojoSpec.Parse.NumericSource
 import MojoSpec.Parse.SmallSource
 import MojoSpec.Parse.LoggerSource
 import MojoSpec.Parse.RandomSource
@@ -201,6 +203,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.ByteOrder "The order of bytes" MojoSpec.Comptime.ByteOrder (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
@@ -281,6 +285,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SmallSource "Small functions of the library" MojoSpec.Parse.SmallSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.NumericSource "Limits and parts of numbers" MojoSpec.Parse.NumericSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}
 
