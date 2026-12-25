@@ -139,7 +139,8 @@ def typedFirst {α : Type} (typing : CheckM Unit) (check : CheckM α) : CheckM �
 
 /-- Whether the place `p` goes through a subscript of a struct that
 declares `__getitem__` or `__setitem__`, which the model types only
-through the call that inference makes of it (#198): such a place has no
+through the call that inference makes of it (#198), and not of a number, whose
+one element has a type (#1515): such a place has no
 type here, and is left to the checks that report its error, as
 `rejectSetterOnly` leaves it. -/
 def throughGetter (prog : Program) : Place → CheckM Bool
@@ -147,7 +148,7 @@ def throughGetter (prog : Program) : Place → CheckM Bool
   | .field p _ | .transferred p => throughGetter prog p
   | .index p _ => do
     let t ← tryCatch (placeTy prog p) fun _ => pure .unknown
-    if hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__" then pure true
+    if !t.isNum && (hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__") then pure true
     else throughGetter prog p
 
 /-- Checks the call of the method `m`, of signature `sig`, on the place `p`

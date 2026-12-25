@@ -68,10 +68,12 @@ parameters that come before it; any other name is `unknownVariable`. A
 parameter that is passed by value there is `escapingReference`.
 :::
 
-:::readable MojoGrimoire.Check.checkOrigin
+:::readable MojoGrimoire.Check.checkOrigin MojoGrimoire.Check.strayOrigin
 *Rule: declared origins.* The origin of a function that returns a
 reference names only parameters passed as `read`, `mut`, `ref` or
-`var`. A `read` parameter of a type used by value
+`var`. Another name that is declared, such as that of a function or of a type,
+has no memory origin, $`\mathsf{escapingReference}`, and one that nothing
+declares is $`\mathsf{unknownVariable}` (`strayOrigin`). A `read` parameter of a type used by value
 (`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
 struct, is passed by value and has no memory origin, which is
 $`\mathsf{escapingReference}`: where a body first uses the function,

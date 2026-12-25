@@ -289,9 +289,9 @@ def leastDepth (p : Param) : Option Nat :=
   | _ => some 2
 
 /-- Resolves the signature of the `i`-th free function: each parameter in
-turn, then the result. Entering it again before its end is a cycle. The
-names of its origin are resolved with it where a body uses the function
-(`used`), and else with its own body. -/
+turn, then the result, then its origins (#1031). Entering it again before its
+end is a cycle. The conventions of its parameters are checked with it where a
+body uses the function (`used`), and else with its own body. -/
 def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
   | 0, _ => pure ()
   | fuel + 1, i => do
@@ -318,8 +318,8 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
     resolveUses prog (resolveFun prog true fuel) fd.name (some 1) (usesIn prog fd.result)
     let structs ← resolveSignature prog (← get).structs { fd with params := [] }
     modify ({ · with structs })
-    if used then
-      own (checkConventions fd.name fd.params)
+    if used then own (checkConventions fd.name fd.params)
+    if used || fd.name != "main" then
       own (checkSignature prog fd)
       own (refsPresent prog fd.name fd)
       own (originNames prog fd (Thunk.pure true) fd.originNames)

@@ -49,16 +49,15 @@ inner one, since a function takes no parameters in brackets there. A subscript o
 kind: it gives the type parameters, by the rule of members of a type's name.
 :::
 
-:::readable MojoGrimoire.Check.augmentsSelf MojoGrimoire.Check.valueRoots MojoGrimoire.Check.valuesRoots MojoGrimoire.Check.placeRoots MojoGrimoire.Check.typeValueFirst MojoGrimoire.Check.rejectDeclaration MojoGrimoire.Check.rejectDeclaration_fails
-*Definition: rejecting a declaration as a target.* A value augments the
+:::readable MojoGrimoire.Check.augmentsSelf MojoGrimoire.Check.checkAlone MojoGrimoire.Check.typeValueFirst MojoGrimoire.Check.rejectDeclaration MojoGrimoire.Check.rejectDeclaration_fails
+*Rule: rejecting a declaration as a target.* A value augments the
 name $`x` when it is $`x + e'`, $`x - e'` or $`x * e'`, as an augmented
-assignment reads. The roots of a value are the names it reads as
-variables, from left to right. Rejecting a declaration $`x` assigned the
-value $`e`, when $`x` is a name of the prelude whose value comes first and
-$`e` does not augment it, first reports the first root of $`e` that names
-nothing in scope: no variable, not `Self`, no name of the prelude, and no
-struct or function of the program. It reports the root as a lookup of it
-would (`unknownName`). It then reports that $`x` may not change.
+assignment reads. When a declaration $`x` is assigned the
+value $`e`, where $`x` is a name of the prelude whose value comes first and
+$`e` does not augment it, the errors of $`e` come first (`checkAlone`): those of
+its types, and of the implicit copies inside it. A place alone is not copied, so
+`None = c` is the error of `None` whatever the type of `c`. Then comes the error
+that $`x` may not change.
 
 *Fact: rejecting a declaration fails.* Rejecting a declaration as a target
 never succeeds.
@@ -81,9 +80,4 @@ MojoGrimoire.Check.rejectDeclaration 8643775487440674167
 
 MojoGrimoire.Check.rejectDeclaration_fails 9971762176883140962
 
-MojoGrimoire.Check.valueRoots 17496858232382911826
-
-MojoGrimoire.Check.valuesRoots 9446116054356052247
-
-MojoGrimoire.Check.placeRoots 14408023403019485412
 ```

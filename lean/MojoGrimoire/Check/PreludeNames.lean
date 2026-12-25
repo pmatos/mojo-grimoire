@@ -175,9 +175,7 @@ it reports that the name may not change: `None` and
 `__is_run_in_comptime_interpreter`. The compiler reports `None = zz` as
 "use of unknown declaration 'zz'", where it reports `len = zz` as
 "expression must be mutable in assignment"; an augmented assignment,
-`None += zz`, reports the name first, as for any other. The model reports
-first only a name of the value that names nothing in scope: the value's
-other errors, which the compiler also reports first, are #942's. -/
+`None += zz`, reports the name first, as for any other (#942). -/
 def valueFirstPreludeNames : List Name :=
   ["None", "__is_run_in_comptime_interpreter"]
 

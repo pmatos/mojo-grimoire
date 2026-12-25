@@ -1,0 +1,25 @@
+{
+  "note": "Probes of tests/sweep/error-order/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "error-order/assign_28": 1595,
+    "error-order/i1429_04": 1595,
+    "error-order/i1429_06": 1595,
+    "error-order/i1429_07": 1595,
+    "error-order/i1429_08": 1595,
+    "error-order/i1429_11": 1595,
+    "error-order/i1429_12": 1595,
+    "error-order/i1429_14": 1595,
+    "error-order/i1429_16": 1595,
+    "error-order/i1543_dyn_0": 1595,
+    "error-order/i1543_dyn_1": 1595,
+    "error-order/i1543_names_0": 1595,
+    "error-order/i1543_names_1": 1595,
+    "error-order/i1543_one_name_0": 1595,
+    "error-order/i1543_one_name_1": 1595,
+    "error-order/i1543_rev_0": 1595,
+    "error-order/i1543_rev_1": 1595,
+    "error-order/origin_two_lit_fs": 1600,
+    "error-order/origin_two_lit_sf": 1600,
+    "error-order/print_operand_25": 1595
+  }
+}

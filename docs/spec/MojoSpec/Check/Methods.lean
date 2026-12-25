@@ -195,7 +195,8 @@ a later phase comes only once the type phase has passed it. A place that
 goes through a subscript of a struct that declares `__getitem__` or
 `__setitem__` has no type here, since the model types such a subscript
 only through the call that inference makes of it, and is left to
-the checks that report its error (`throughGetter`).
+the checks that report its error (`throughGetter`). A number has one element,
+whose type is known, and is no such struct.
 :::
 
 :::readable MojoGrimoire.Check.rejectCalledVar

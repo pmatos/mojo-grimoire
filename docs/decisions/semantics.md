@@ -155,10 +155,9 @@ two disagree, the model follows the compiler.
   `NAME = 1` and `NAME += 1` also finds `List`. Assigning to this type
   exits 3. A name of no declaration, such as
   `Set` or `sum`, keeps `unknownVariable`, as the compiler's "implicit
-  declaration" has no class. `None = zz` and
-  `__is_run_in_comptime_interpreter = zz` report an unknown name of the
-  value first, as the pin does; `None += zz` is `immutablePlace`, and the
-  value's other errors come after the name (#942).
+  declaration" has no class; the errors of the value come before it (#1512).
+  `None = e` and `__is_run_in_comptime_interpreter = e` report the errors of the
+  value first too, as the pin does (#942); `None += zz` is `immutablePlace`.
   A struct or a function of the program, whatever its name, is
   `immutablePlace` when it is the target of an assignment (#431), as is a
   subscript of a prelude name, `len[0] = 5`: an index

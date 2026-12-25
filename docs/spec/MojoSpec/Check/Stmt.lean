@@ -165,6 +165,8 @@ A range subscript follows the rule for computed values (`rangeIndexBase`).
   $`\mathsf{invalidatedReference}`. It then types $`p` in full, its fields
   and its subscripts, before $`e`, as Mojo does, unless $`p` goes through a struct's getter (`throughGetter`). It
   then needs a place the function may change, and checks $`e`.
+  Where $`p` is a name that nothing declares, the errors of $`e` come before it
+  (`checkAlone`), unless the assignment is an augmented one.
   A value that is a literal with no element type or an
   $`\mathsf{Int}` literal of the wrong length is checked as an initializer
   of $`p`'s type first (`listUnknown`, `wrongIntLiteral`); any other value is

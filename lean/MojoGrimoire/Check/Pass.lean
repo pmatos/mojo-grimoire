@@ -316,8 +316,8 @@ not checked (`copyChecks`), neither that copy nor a conversion
 that only a function name permits counts (`expectArg`), and a function's name converts as `nameConverts`
 says (#1398). Errors of a later pass do not count there, nor an index with no type here, such as a
 literal of `Int`s of the wrong length or of elements that do not fit, which
-the call reports later. The
-state is left as it was. -/
+the call reports later, nor a misfit when the getter takes another number of
+arguments, which the call reports (#1537). The state is left as it was. -/
 def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     CheckM Unit := do
   let s0 ← get
@@ -328,7 +328,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
         let ty ← tryCatch t fun err => do
           unless a matches .list .. && err matches .noMatchingInit _ do throw err
           pure .unknown
-        unless ty == .unknown || a matches .funRef _ && nameConverts ty prm.ty do
+        unless ty == .unknown || sig.params.length != rest.length + 1 || a matches .funRef _ && nameConverts ty prm.ty do
           expectArg .call prm.ty ty
           if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
               copyingOf prog ty != .implicit then

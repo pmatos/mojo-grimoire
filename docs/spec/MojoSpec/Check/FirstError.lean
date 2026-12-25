@@ -92,7 +92,9 @@ parts of a struct may use the struct itself.
 :::readable MojoGrimoire.Check.resolveFun MojoGrimoire.Check.resolveUsed MojoGrimoire.Check.resolveName
 *Rule: using a function.* A use of a function needs the signatures of all
 functions of that name, whichever one it calls, and rejects two of the same
-signature. A signature takes its parameters in order and then its result. When
+signature. A signature takes its parameters in order, then its result, and then the
+origins that it names, so an error in the origin of a function comes before one in a
+method of any struct, also of a struct declared earlier. When
 a signature needs itself, as in `def f(a: f)`, it is a cycle, reported at
 the function that is entered for the second time.
 :::

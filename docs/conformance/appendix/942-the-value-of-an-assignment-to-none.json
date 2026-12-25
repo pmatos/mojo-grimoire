@@ -1,7 +1,0 @@
-{
-  "program": 243097917364519,
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "noMatchingMethod",
-  "diagnostic": "no matching method in call to '__add__'"
-}

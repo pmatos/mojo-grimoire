@@ -49,9 +49,9 @@ An assignment to a name of a declaration that no variable in scope hides is
 `immutablePlace` before the value, as for a name of the standard library's
 prelude, `len = 5` or `len += 1`, and for one of the program's own structs
 or functions, `P = 5` and `f = 5` (#411, #431); for a name of
-`valueFirstPreludeNames`, a name of the value that names nothing in scope
-comes first, but in an augmented assignment (`rejectDeclaration`, #890;
-the value's other errors are #942's). So is an assignment to a
+`valueFirstPreludeNames`, and for a name that nothing declares, the errors of
+the value come first, but in an augmented assignment (`checkAlone`, #890, #942,
+#1512). So is an assignment to a
 subscript of a prelude name, such as `len[0] = 5`, once each index
 expression's own error is reported and before the index's misfit
 (`rejectSubscriptTarget`).
@@ -165,6 +165,8 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let .var x := p then
     if declarationTarget prog x then
       if (← findVar x).isNone then rejectDeclaration prog x e
+    -- The errors of the value come before a name that nothing declares.
+    else if (← findVar x).isNone && !augmentsSelf x e then checkAlone prog e
   rejectSubscriptTarget prog p
   let value := checkExprAs prog false e false (some p)
   rejectSetterOnly prog p

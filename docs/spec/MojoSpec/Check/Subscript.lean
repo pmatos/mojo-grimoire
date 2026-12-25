@@ -42,7 +42,9 @@ destructions, and the getter's load is checked once the value is.
 *Definition: a subscript read through its getter.* A subscript `q[i]` of
 a struct that declares `__getitem__` but not `__setitem__` is what its
 getter gives: the call `S.__getitem__(q, i)`. An attribute that `__getattr__`
-answers without a `__setattr__` is read so too.
+answers without a `__setattr__` is read so too. When `q` has an error, that of an
+index inside it comes before that of a member that is missing: `xs[zz].bad[0] = 9`
+is the error of `zz`.
 :::
 
 :::readable MojoGrimoire.Check.rejectSetterOnly
