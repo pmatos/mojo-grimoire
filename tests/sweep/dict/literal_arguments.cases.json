@@ -1,0 +1,14 @@
+{"template": "literal_arguments.template", "cases": [
+{"name": "la_plain", "statements": ["print(f({1: S1(10)}, S2(1), S2(2)).f0)"], "outcome": "finished", "stdout": ["~S1 10", "~S1 10", "f", "~S1 10", "~S2 2", "~S2 1", "4", "~S1 4"]},
+{"name": "la_late", "statements": ["print(late(S2(1), {1: S1(10)}, S2(2)).f0)"], "outcome": "finished", "stdout": ["~S1 10", "~S1 10", "f", "~S1 10", "~S2 2", "~S2 1", "4", "~S1 4"]},
+{"name": "la_two", "statements": ["print(two({1: S1(10)}, {2: S1(20)}).f0)"], "outcome": "finished", "stdout": ["~S1 10", "~S1 10", "~S1 20", "~S1 20", "f", "~S1 20", "~S1 10", "4", "~S1 4"]},
+{"name": "la_call", "statements": ["print(f(mk(), S2(1), S2(2)).f0)"], "outcome": "finished", "stdout": ["~S1 10", "~S1 10", "f", "~S2 2", "~S2 1", "~S1 10", "4", "~S1 4"]},
+{"name": "la_call_and_literal", "statements": ["print(two(mk(), {2: S1(20)}).f0)"], "outcome": "finished", "stdout": ["~S1 10", "~S1 10", "~S1 20", "~S1 20", "f", "~S1 20", "~S1 10", "4", "~S1 4"]},
+{"name": "la_literal_and_call", "statements": ["print(two({2: S1(20)}, mk()).f0)"], "outcome": "finished", "stdout": ["~S1 10", "~S1 10", "~S1 20", "~S1 20", "f", "~S1 20", "~S1 10", "4", "~S1 4"]},
+{"name": "la_typed", "statements": ["print(f(Dict[Int, S1](), S2(1), S2(2)).f0)"], "outcome": "finished", "stdout": ["f", "~S2 2", "~S2 1", "4", "~S1 4"]},
+{"name": "la_list", "statements": ["print(g([S1(10)], S2(1), S2(2)).f0)"], "outcome": "finished", "stdout": ["f", "~S1 10", "~S2 2", "~S2 1", "4", "~S1 4"]},
+{"name": "la_var_parameter", "statements": ["print(f3({1: S1(10)}, S2(1), S2(2), S2(3)).f0)"], "outcome": "finished", "stdout": ["~S1 10", "~S1 10", "~S2 3", "f", "~S1 10", "~S2 2", "~S2 1", "4", "~S1 4"]},
+{"name": "la_generic", "statements": ["print(fg({1: S1(10)}, S2(1), S2(2), S2(3)).f0)"], "outcome": "finished", "stdout": ["~S1 10", "~S1 10", "~S2 3", "f", "~S1 10", "~S2 2", "~S2 1", "4", "~S1 4"]},
+{"name": "la_result_kept", "statements": ["var x = f({1: S1(10)}, S2(1), S2(2))\nprint(\"end\", x.f0)"], "outcome": "finished", "stdout": ["~S1 10", "~S1 10", "f", "~S1 10", "~S2 2", "~S2 1", "end 4", "~S1 4"]},
+{"name": "la_result_stored", "statements": ["var d: Dict[Int, S1] = {3: S1(9)}\nd[3] = f({1: S1(10)}, S2(1), S2(2))\nprint(\"end\", len(d))"], "outcome": "finished", "stdout": ["~S1 9", "~S1 9", "~S1 10", "~S1 10", "f", "~S1 10", "~S2 2", "~S2 1", "~S1 9", "~S1 4", "end 1"]}
+]}

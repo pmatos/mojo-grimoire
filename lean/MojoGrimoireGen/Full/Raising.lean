@@ -15,21 +15,17 @@ after any step of the body, the `else` and the handler. What it moves or
 gives a value holds in what follows the statement. Nothing in a `finally`
 raises.
 
-More shapes on which the model is behind the compiler are left out
-(`tests/sweep/raising/`):
+No block of a `try` replaces a part of a struct or tuple from outside it when
+the part is a struct, a tuple or a list itself, nor does a function that may
+raise with what it takes as `mut`: where a call may raise, the compiler
+rejects some of these programs (`tests/sweep/split-paths/`).
 
-- a block of a `try` assigns a struct or tuple from outside it whole, or
-  such a part of one
-  (`try_declared_outside`, `try_set_outside`, `try_assign_after_raise`,
-  `a_S_handler_assigns`, `try_else_assign`, `try_part_assign`);
+Two more shapes are left out (`tests/sweep/raising/`):
+
 - a variable whose end shows is used by the handler, but not after the
-  statement (`try_kept_for_handler`, `try_else_after_inner`);
-- a function that may raise assigns a struct or tuple that it takes as
-  `mut` whole, or such a part of one (`g_mut_assign.mojo.held`);
-- the result of a call that may raise is never read (`a_unread_result`);
-- a body that holds a loop ends with a `raise` under no `if`
-  (`try_handler_value_loop`);
-- a destructor calls a function (`raise_destructor_calls`).
+  statement (`try_kept_for_handler`), on which the model was once behind;
+- a destructor calls a function (`raise_destructor_calls`), on which it
+  still is.
 -/
 
 namespace MojoGrimoireGen.Full
@@ -55,9 +51,6 @@ def tryCatch (body : List Stmt) (handler? : Option (List Stmt)) (other last : Li
   match inner, last with
   | [s], [] => s
   | ss, last => .ifElse (.call "$finally" []) ss last
-
-/-- Whether a loop stands among the statements `ss`. -/
-def hasLoop (ss : List Stmt) : Bool := ss.any (· matches .whileLoop ..)
 
 /-- The variables `pre` after some step of blocks that began with them and
 end as each of `ends`. -/

@@ -25,16 +25,17 @@ the type has an `__exit__` too, nothing would be left to call it on, which is
 errors of the target and of the body.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.entering MojoGrimoire.Parse.TyEnv.entersInRegisters MojoGrimoire.Parse.BodyScope.implied
+:::readable MojoGrimoire.Parse.TyEnv.entering MojoGrimoire.Parse.TyEnv.entersInRegisters MojoGrimoire.Parse.inRegisters MojoGrimoire.Parse.BodyScope.implied
 *Rule: entering.* The value that `__enter__` returns goes to the target. When
 the target is a place such as `xs[f()]`, the type of the value decides what
-comes first. A value that is passed in registers, such as an `Int`, is ready
+comes first. A value that is passed in registers, such as an `Int` or an
+`Optional[Int]`, is ready
 before `f()` runs. Any other value is built in its place, so `f()` runs, and
 the value that was there dies, before `__enter__` is called, as in an
 assignment.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.within MojoGrimoire.Parse.BodyScope.leaving MojoGrimoire.Parse.TyEnv.enteringBody
+:::readable MojoGrimoire.Parse.BodyScope.within MojoGrimoire.Parse.BodyScope.leaving MojoGrimoire.Parse.BodyScope.asOneError MojoGrimoire.Parse.TyEnv.enteringBody
 *Rule: leaving.* What happens on the way out depends on the type of the
 manager.
 
@@ -54,19 +55,40 @@ manager.
   where `Held` has no `__exit__`, `x` dies after `still` is printed.
 - With an `__exit__` for errors, an error of the body goes to that one, and
   every other way out to the plain one.
+
+A body that no `__exit__` for errors leaves gives its errors one type, that of the
+error in a handler for all of them. So when the body calls a function that raises
+`EA` and one that raises `EB`, an `Error` leaves the `with`, and `except EA`
+around it does not take that.
+
+A static `__exit__` is given the manager as an argument. One that has no other
+parameter is called in a function that cannot raise, and is `arityMismatch` in
+one that can.
 :::
 
-:::readable MojoGrimoire.Parse.errorExit? MojoGrimoire.Parse.takesError MojoGrimoire.Parse.neverExit MojoGrimoire.Parse.TyEnv.errorExitAt?
+:::readable MojoGrimoire.Parse.errorExit? MojoGrimoire.Parse.takesError MojoGrimoire.Parse.paramsAfterSelf MojoGrimoire.Parse.openExit? MojoGrimoire.Parse.TyEnv.errorExitAt?
 *Definition: the `__exit__` for errors.* It is chosen before the type of the
 error is known: it is the only `__exit__` that can be called with one
 argument by position, whatever type its parameter has. One that takes the
 error `mut` or by keyword only, or that needs another argument, is none. When
 two of them fit, neither is called, and the plain one runs on an error too. One
-with parameters in brackets is not called when a bound is a trait such as
-`Writable`, which not every error has, or beside one that fits without them.
+with parameters in brackets fits when the type of its error is one of them, `Q`,
+and asks for nothing but to be moved, copied or destroyed. A bound such as
+`Writable`, which not every error has, does not fit, and nor does `List[Q]`. It is
+called only when none without parameters in brackets fits. `Q` is then the type
+that the error has in a handler for all errors of the body:
+
+```
+def __exit__(self): ...
+def __exit__[Q: AnyType](self, e: Q) -> Bool: ...
+```
+
+A static one that takes an error fits, if there is none with a receiver, but no
+call of it does, since it is given the manager too: it is
+`noMatchingMethod` in a function that may raise and in a `try`.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.errorHandler MojoGrimoire.Parse.exitErrorTy
+:::readable MojoGrimoire.Parse.BodyScope.errorHandler MojoGrimoire.Parse.BodyScope.raisedAgain MojoGrimoire.Parse.exitErrorTy
 *Rule: stopping an error.* The result of the `__exit__` for errors is a
 condition. When it holds, the error ends there and the statement after the
 `with` runs next. Otherwise the error is raised again. Each error of
@@ -101,27 +123,35 @@ MojoGrimoire.Parse.TyEnv.notEntered? 4617286237512257272
 
 MojoGrimoire.Parse.TyEnv.entering 4069412629534967746
 
-MojoGrimoire.Parse.TyEnv.entersInRegisters 17166591056399310258
+MojoGrimoire.Parse.TyEnv.entersInRegisters 12620092634404651065
 
 MojoGrimoire.Parse.BodyScope.implied 12857048396532229025
 
-MojoGrimoire.Parse.BodyScope.within 12130073710608321175
+MojoGrimoire.Parse.BodyScope.within 13057371821866484162
 
-MojoGrimoire.Parse.BodyScope.leaving 3348164521070211225
+MojoGrimoire.Parse.BodyScope.leaving 1671895479734767081
 
-MojoGrimoire.Parse.errorExit? 2159163217630871613
+MojoGrimoire.Parse.errorExit? 14391715405181341635
 
-MojoGrimoire.Parse.takesError 14819984862275865995
+MojoGrimoire.Parse.takesError 3481262158758721032
 
-MojoGrimoire.Parse.BodyScope.errorHandler 12114143488607796142
+MojoGrimoire.Parse.BodyScope.errorHandler 10994453494365836009
 
-MojoGrimoire.Parse.TyEnv.wrongExit? 6418471444889488391
+MojoGrimoire.Parse.TyEnv.wrongExit? 6817846801368830424
 
-MojoGrimoire.Parse.TyEnv.enteringBody 7854777682139254076
+MojoGrimoire.Parse.TyEnv.enteringBody 15042516936857195038
 
-MojoGrimoire.Parse.TyEnv.errorExitAt? 15293538017442139118
+MojoGrimoire.Parse.TyEnv.errorExitAt? 14150912543313815987
 
-MojoGrimoire.Parse.exitErrorTy 18072822236811147166
+MojoGrimoire.Parse.exitErrorTy 15972726744668572487
 
-MojoGrimoire.Parse.neverExit 17656419039097270386
+MojoGrimoire.Parse.paramsAfterSelf 4608457686697154172
+
+MojoGrimoire.Parse.openExit? 18159301546671060246
+
+MojoGrimoire.Parse.inRegisters 13440706919130825446
+
+MojoGrimoire.Parse.BodyScope.asOneError 7010292806546770405
+
+MojoGrimoire.Parse.BodyScope.raisedAgain 8266177646215040355
 ```
