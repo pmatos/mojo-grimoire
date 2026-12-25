@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.ForeignTexts
 import MojoGrimoire.Parse.TextValues
+import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Check.Env
 import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Core.Keywords
@@ -28,10 +29,21 @@ def heldForeign (e : Expr) : Place :=
   | .place p => p
   | e => .deref "$refPointer" e
 
-/-- The argument `r` of `print`, inferred: a text for C is shown as a view, so
-that what it points to lives until it is written. -/
+/-- The argument `r` of `print` or `String`, inferred: a text for C is shown as a view, so
+that what it points to lives until it is written, and any other pointer as its address. -/
 def shownForeign (r : Expr × Option Ty) : Expr × Option Ty :=
-  if r.2.any isForeignText then (.method (heldForeign r.1) shownMethod [], none) else r
+  if r.2.any isForeignText then (.method (heldForeign r.1) shownMethod [], none)
+  else if r.2.any isPointer then (.method (heldForeign r.1) pointerText [], some .string) else r
+
+/-- What `repr` gives for the pointer `e` of the type `t`: whether its target may change, the type of
+that, and the address (#1822). -/
+def pointerRepr (prog : Program) (e : Expr) (t : Option Ty) : Option Expr := do
+  let some (.listIter u (.pointer k _)) := t | none
+  guard (!t.any isForeignText)
+  let changing ← match k with | .changing => some "True" | .reading => some "False" | _ => none
+  let target ← typeText (structText prog 64) 1 u
+  pure (.call "String" [.str s!"Pointer[mut={changing}, {target}, address_space=AddressSpace.generic](",
+    .method (heldForeign e) pointerText [], .str ")"])
 
 /-- The call of the prelude's function `f` with the inferred `args`, when one
 of them is a text for C: its length, its text, or what `repr` writes. No other
@@ -40,6 +52,8 @@ def foreignTextCall (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
     Option (Expr × Option Ty) := do
   guard (["len", "repr", "String"].contains f && builtinName prog f)
   let [(e, t)] := args.get | none
+  if f == "repr" then
+    if let some text := pointerRepr prog e t then return (text, some .string)
   guard (t.any isForeignText)
   match f with
   | "len" => some (.call foreignLength [e], some .int)

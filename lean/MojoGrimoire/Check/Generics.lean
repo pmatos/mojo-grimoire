@@ -306,6 +306,9 @@ def bindTypes (prog : Program) (arch : List Name) :
     | .list p, _, _ => match u with
       | .list u => bindTypes prog arch fuel binds p u
       | _ => binds
+    | .listIter p (.pointer ..), _, _ => match u with
+      | .listIter u (.pointer ..) => bindTypes prog arch fuel binds p u
+      | _ => binds
     | .array p _, _, _ => match u with
       | .array u _ => bindTypes prog arch fuel binds p u
       | _ => binds

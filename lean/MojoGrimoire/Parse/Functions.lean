@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.IteratorCalls
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.OptionalValues
+import MojoGrimoire.Parse.VariantValues
 import MojoGrimoire.Core.TypeValue
 
 /-!
@@ -295,10 +296,10 @@ def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Ex
   guard (libraryFunctions.contains f && builtinName prog f || allocationFunctions.contains f && prog.imported.contains f)
   let unfit := pure (.call (if (unfitSig f).isSome then f else noMatchName f) (infer []), none)
   if !typedFunctions.contains f then unfit else
-  let a := match a with
-    | .call v [] => ((typeValue? v).map (Expr.place <| .var ·)).getD a
-    | _ => a
-  let .ok t := typeArgTy prog (typeArgText a) | unfit
+  let some t := (match a with
+    | .call v [] => (typeValue? v).bind (typeArgTy prog · |>.toOption)
+    | .place (.index ..) | .call "$type" _ => typeOperand? prog a
+    | a => (typeArgTy prog (typeArgText a)).toOption) | unfit
   let t := if f == "alloc" then layoutTy t else if f == "dealloc" then allocationTy t else t
   let conv : Conv := if f == "swap" then .mutable else if f == "dealloc" then .owned else .read
   let args := infer (List.replicate (infer []).length ⟨conv, "x", t⟩)

@@ -46,6 +46,7 @@ address.
 - `Span(unsafe_ptr=p, length=n)` is a view of $`n` elements from the target
   of `p` on. With $`n = 0` it needs no memory.
 - A cast of a pointer leaves its address as it is.
+- The text of a pointer is its address (`addressText`).
 :::
 
 :::readable MojoGrimoire.Interp.shownBytesName MojoGrimoire.Interp.shownPointer
@@ -61,7 +62,7 @@ MojoGrimoire.Interp.freeMemory 591925673500383179
 
 MojoGrimoire.Interp.ValueSteps 2763794302852336570
 
-MojoGrimoire.Interp.pointerRun 13596941333225809705
+MojoGrimoire.Interp.pointerRun 1738326797184972819
 
 MojoGrimoire.Interp.pointerCall 17055418269512199376
 

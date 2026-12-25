@@ -26,6 +26,9 @@ def offsetPlace : Name := "$offset"
 (#1903). -/
 def pointerAddress : Name := "$address"
 
+/-- The method of a pointer that gives its text, the address as `hex` writes it. -/
+def pointerText : Name := "$hex"
+
 /-- The call that makes a pointer of an address, Mojo's
 `Pointer[T, o](unsafe_from_address=n)` (#1903). -/
 def fromAddress : Name := "$fromAddress"
@@ -235,6 +238,7 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
   | .pointer .., "$held" => some ⟨some ⟨.ref, pointedSelf, self⟩, [], pointerTo t pointedSelf, none, false⟩
   | .pointer .., "$free" | .pointer .., "unsafe_free" => some ⟨some read, [], .noneType, none, false⟩
   | .pointer .., "$address" => some ⟨some read, [], .int, none, false⟩
+  | .pointer .., "$hex" => some ⟨some read, [], .string, none, false⟩
   | .pointer .., "unsafe_write" | .pointer .., "unsafe_store" | .pointer .., "$write" =>
     some ⟨some read, [⟨.owned, "value", t⟩], .noneType, none, false⟩
   | .pointer .., "unsafe_take_pointee" | .pointer .., "$take" | .pointer .., "unsafe_load" => some ⟨some read, [], t, none, false⟩

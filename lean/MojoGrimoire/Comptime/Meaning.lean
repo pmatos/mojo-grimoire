@@ -364,6 +364,8 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     if let some params := (appliedGeneric? u).bind (openLibrary.lookup ·) then
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
+    -- The name of a range is no text that names a type in brackets.
+    if (appliedGeneric? u).isSome && ps.any (rangeType? ·.2.2 |>.isSome) then outside "a range as the argument of a type"
     pure (.fn (.ofList ps) (← r.ty sc u) effect)
   | t => pure t
 
