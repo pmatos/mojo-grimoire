@@ -72,7 +72,8 @@ A vector among the elements gives them all its type.
 
 :::readable MojoGrimoire.Parse.foldIntegers MojoGrimoire.Parse.foldBinary MojoGrimoire.Parse.foldUnary (pin := MojoGrimoire.Core.IntOp.evalLiteral) (pin := MojoGrimoire.Core.FloatOp.evalLiteral) (pin := MojoGrimoire.Core.FloatCmp.eval)
 *Rule: operations on literals.* An operation on integer literals gives the
-literal of its exact value, and so does one with a floating-point literal:
+literal of its exact value (0 for a shift by a negative count), and so does one with
+a floating-point literal:
 `0.1 + 0.2` is exactly $`3/10`. A power of a floating-point literal is that
 of `Float64`s. A comparison of two literals gives a
 $`\mathsf{Bool}`, also when they are too large for $`\mathsf{Int}`.
@@ -129,7 +130,7 @@ MojoGrimoire.Parse.float64 16545909385476394634
 
 MojoGrimoire.Parse.powerOperands 14069520154839847929
 
-MojoGrimoire.Parse.foldIntegers 11696251744585581405
+MojoGrimoire.Parse.foldIntegers 7116090634915931424
 
 MojoGrimoire.Core.FloatOp.evalLiteral 7360747101960458692
 

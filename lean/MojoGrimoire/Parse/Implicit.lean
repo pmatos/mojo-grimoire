@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.OptionalValues
 
@@ -33,14 +34,15 @@ def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty
 
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
-passed in registers, or from a literal. -/
+passed in registers, or from a literal, but a member or braces with no type before them take that of
+the parameter. -/
 def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
   if exp == .unknown then
     let r := infer exp
     (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted? prog prm.ty r).getD r
-  else if (prm.conv == .mutable || prm.conv == .ref) && exp matches .struct _ then
+  else if (prm.conv == .mutable || prm.conv == .ref) && !isUntypedMember a && exp matches .struct _ then
     let r := infer .unknown
     if r.1 matches .place _ || !r.2.any (fun t => byValueIn prog t || t matches .str _ | .noneType) then r
     else if let some u := heldTy? prog exp then (wrapped exp u r).getD r

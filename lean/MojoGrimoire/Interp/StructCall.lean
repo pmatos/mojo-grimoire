@@ -155,14 +155,6 @@ def bound (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (x : Name)
   let whole := isHeldSequence x && e.asTransfer matches .transfer (.var _)
   if isTakenWhole x || whole || x.startsWith turnMark then pure v else movedFrom prog fuel ev env e v
 
-/-- Whether the operation at the top of `e` is a call that returns a
-reference, where `tyOf` gives the type of a place. -/
-def refersAtTop (prog : Program) (tyOf : Place → Option Ty) : Expr → Bool
-  | .withDrops e .. => refersAtTop prog tyOf e
-  | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
-  | .method p m es => ((tyOf p).bind (methodSig prog · m es.length |>.toOption)).any (·.origin.isSome)
-  | _ => false
-
 /-- Whether the operation at the top of `e` runs while `p` holds its value:
 values die between it and the store (`beforeStore` of the elaboration), `p`
 dies once it is done, or its receiver or an argument of it is a transfer
@@ -176,7 +168,7 @@ def heldAtTop (p : Place) (refers : Bool) : Expr → Bool
   | .call _ es | .callValue _ _ es | .method _ _ es => !refers && given es
   | _ => false
 where
-  given (es : List Expr) : Bool := es.any fun
+  given (es : List Expr) : Bool := es.any fun e => match e.asTransfer with
     | .transfer q => overlaps p q
     | _ => false
 
@@ -252,7 +244,8 @@ def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (f : Name) (sd
     let load t o := do
       let v ← loadOperand o
       if isTupleName sd.name && o matches .moved _ true then moved prog fuel ev (some t) v else pure v
-    let operand e := if isOptionalName sd.name then Operand.held <$> operand e else operand e
+    let operand e := if isOptionalName sd.name then Operand.held <$> operand (heldArgument ev.argument e) else
+      operand (if isTupleName sd.name then e else ev.argument e)
     let v ← fieldwiseValue prog sd operand load destroy args getter (calleeTurns f).1
     let moves := fieldsMoved prog fuel ev sd v
     dropPre
@@ -285,7 +278,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure v) []
     return .value v
-  let r ← ev.placeRef p
+  let r ← ev.placeRef (receiverOf prog env p m args)
   if m == "$takeFirst" && p matches .transferred _ then
     let v ← take r
     dropPre
@@ -335,7 +328,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
     listCall equal t ev.operand (loadResult ev.load ev.getter) ev.destroy
-      (copied prog fuel ev) move dropPre (fin 0 [] · []) fuel r m args
+      (copied prog fuel ev) move dropPre (fin 0 [] · []) fuel r m (args.map ev.argument)
   | .pointer target => do
     let t := placeTy prog env p
     let held := t.bind fun | .listIter u _ => some u | _ => none

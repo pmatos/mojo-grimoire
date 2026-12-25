@@ -15,9 +15,14 @@ a requirement, is in [traits](../traits/README.md) (#1333).
    stand in the list, of a trait and of a struct (`rf_inherit_comp`,
    `rf_inherit_alias`, `rf_comp_alias*`). Naming a trait twice, or by two
    ways, changes nothing (`rf_inherit_twice`, `rf_comp_twice`, `rf_diamond`).
+   What the library gives a struct for `Equatable` and `Comparable` it gives
+   also through a trait of the program (`ld_eq_library`, `ld_eq_grandchild`,
+   `ld_lt_*`).
 2. **`P & Q`** is met by a type that conforms to each, in any order
-   (`rf_pass_comp*`). It combines traits only (`rf_comp_with_type`,
-   `rf_comp_struct_list`: `missingMethod`).
+   (`rf_pass_comp*`). It combines traits only: with a type on the
+   right it is `missingMethod`, wherever it stands, for `P & Int` calls
+   `__and__` on a value that has none (`rf_comp_with_type`,
+   `rf_comp_struct_list`, `rf_comp_alias_deinit`).
 3. **A trait inherits traits only**: a struct is `traitConformance`, a
    function `valueAsType`, and a cycle `recursiveStruct`
    (`rf_inherit_struct`, `rf_inherit_int`, `rf_inherit_fn`, `rf_cycle`,
@@ -53,7 +58,13 @@ a requirement, is in [traits](../traits/README.md) (#1333).
    no method of its own there, whether the traits are unrelated or parent and
    child (`rf_two_defaults`, `rf_child_two_defaults`,
    `df_writable_default`, `tw_defaults_known`), and no error without such a struct
-   (`rf_child_two_defaults_unused`, `rf_two_defaults_own`).
+   (`rf_child_two_defaults_unused`, `rf_two_defaults_own`). **The traits of the
+   library count**: `Writable` gives `write_to` and `write_repr_to`, `Equatable`
+   gives `__eq__` and `__ne__`, `Comparable` also `__gt__`, `__le__` and
+   `__ge__`, and `Copyable` gives `copy`, so a program's trait with a default for one
+   of these needs a struct with its own (`ld_write_*`, `ld_repr`, `ld_eq`,
+   `ld_ne`, `ld_le`, `ld_copy`). `__lt__`, `__len__`, `__bool__` and `__int__`
+   have none in the library (`ld_lt`, `ld_len*`, `ld_bool`, `ld_int`).
 7. **A default is one more overload of the struct**, unless a method of the
    struct meets the requirement, where `Self` is the struct (`df_self_*`,
    `tw_self_written`). So it stands beside methods with other
@@ -90,7 +101,11 @@ a requirement, is in [traits](../traits/README.md) (#1333).
        (`fn`);
     2. the members of traits and structs: an unknown name in a bound
        (`unkbound`), a default of the wrong type, the body of a default
-       (`body`), two defaults of one method (`twodef`);
+       (`body`), two defaults of one method (`twodef`).
+       Two defaults stand where the struct does. A call of that very method in
+       a function's body, which is read before, finds them there (`tx_q_use`,
+       `ty_err_after`); making the struct, its other members and a signature
+       that names it do not (`ty_*`);
     3. a member or a method that is missing or does not fit (`conf`, `bound`);
     4. a `comptime` member declared again with another type (`redef`);
     5. what the paths do with the variables (`flow`).
@@ -114,4 +129,5 @@ the struct lacks a method of its own, and `typeMismatch` for "cannot bind type
 
 `rf_*`: inheriting and combining. `df_*`: default bodies. `er_*`: pairs of
 errors. `tw_*`: one method in two traits. `ls_*`: `List[Self]` in a method of a
-trait.
+trait. `ld_*`: a trait of the program beside or above one of the library.
+`tx_*`, `ty_*`: where two defaults of one method are an error.

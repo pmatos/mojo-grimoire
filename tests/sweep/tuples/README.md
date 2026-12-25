@@ -228,13 +228,12 @@ a name never declared, `a, b = (1, 2)`
 ## Status
 
 The model has tuple types, literals, elements, comparisons, printing and
-unpacking. It agrees on 574 of the 584 probes, all but the ones that
+unpacking. It agrees on 576 of the 584 probes, all but the ones that
 `behind.json` lists, and on 2,200 more random functions, whose
 output the rules here predict, and on 2,000 programs that mix tuples with
 [Optional](../optional/README.md). The rest, by cause:
 
-- Errors of a pattern or a loop with a class of their own
-  (`c_set_call_target`, `c_set_literal_target`, `c_for_tuple`).
+- An error of a loop with a class of its own (`c_for_tuple`).
 - `in` for a type that no element has (`g_in_absent_type`), `.reverse()` and
   `.concat(u)` (`g_reverse`, `g_concat`), an index that calls a function
   while the program is compiled (`b_call`), and `t[]`

@@ -62,6 +62,7 @@ def TyEnv.takeElement (env : TyEnv) (prog : Program) (s : Stmt) : Stmt :=
     let u := (env.sequencePart e).bind (·.2) |>.bind (sequenceElement? prog)
     part e fun e => .refDecl x (u.elim e (fixedPlace · e))
   | .assign p e =>
+    let p := latePlace p
     let e' := part e fun e => .assign p e
     -- No variable can take the view that `*` gives: its type names the sequence.
     if e matches .place (.index _ (.call "$rest" _)) && isViewOf env e then

@@ -244,9 +244,18 @@ case and what the case holds. -/
 def makeCall : Name := "$make"
 
 /-- The body of the static method that makes a value of the `k`th case of a
-type from the parameters `xs`. -/
-def makerBody (k : Nat) (xs : List Name) : List Stmt :=
-  [.ret (some (.call makeCall (.int k :: xs.map fun x => .transfer (.var x))))]
+type from `held`: its parameters, each moved. What a declaration writes that no
+case can hold stands in the place of the parameter (`caseValue`). -/
+def makerBody (k : Nat) (held : List Expr) : List Stmt := [.ret (some (.call makeCall (.int k :: held)))]
+
+/-- What the declaration of a case with the body `b` holds (`makerBody`). -/
+def heldBy? : List Stmt → List Expr
+  | [.ret (some (.call "$make" (_ :: held)))] => held
+  | _ => []
+
+/-- The key under which a program keeps the decorators written before the `k`th
+case of the type `t`, which takes none. -/
+def caseKey (t : Name) (k : Nat) : Name := "case " ++ t ++ "." ++ toString k
 
 /-- Whether `b` is the body of the static method that stands for a case
 (`makerBody`). -/

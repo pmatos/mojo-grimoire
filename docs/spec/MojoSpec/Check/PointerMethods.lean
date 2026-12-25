@@ -138,7 +138,7 @@ MojoGrimoire.Check.danglingName 16081533698999480460
 
 MojoGrimoire.Check.danglingPointer 12058928834611158674
 
-MojoGrimoire.Check.elementsPointer 1330700582987872042
+MojoGrimoire.Check.elementsPointer 11991353854958773092
 
 MojoGrimoire.Check.textPointer 12389135322582095914
 

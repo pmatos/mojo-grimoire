@@ -23,6 +23,5 @@ Part of the feature of #1810
 
 ## Status
 
-Steps 1 to 4 of the loop are done, and the model follows the rule but for what
-`behind.json` lists: a payload that names a parameter without `Self.`, which
-the model accepts (`gu_unq`).
+Steps 1 to 4 of the loop are done, and the model follows the rule on every
+probe.

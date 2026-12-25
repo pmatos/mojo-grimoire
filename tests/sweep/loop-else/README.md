@@ -147,15 +147,12 @@ prints its argument and returns it, so it shows when the target is evaluated.
 ## Status
 
 The model follows the rules above (#1819). It also agreed with a prediction
-on 2,000 random programs of loops with an `else`. `behind.json` lists the 12
+on 2,000 random programs of loops with an `else`. `behind.json` lists the 9
 probes on which it is behind:
 
-- a call in parentheses whose result is no place, and one among several targets
-  (`tf_val_paren`, `tp_call_value`);
 - several places that take the values of a new tuple, which it copies instead of
   moving them (`tp_T`), a tuple of another length, for which it gives another error
   (`tp_wrong_len`), and a place that `enumerate` reads (`tp_enum_place`, #1822);
-- a field of a value, which it assigns to (`tf_val_call_field`);
 - a target whose call can raise (`tf_raise*`, see above);
 - moves into an array literal, which are missing without a target too
   (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`), and a copy of a place into itself

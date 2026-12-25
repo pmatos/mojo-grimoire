@@ -1,0 +1,6 @@
+{"template": "places.template", "cases": [
+{"name": "cn_copy_xfer_rd", "statements": ["def main() raises:\n    var t = MV(1)\n    rd(MV(copy=t^))\n    print(\"m\")"], "outcome": "finished", "stdout": ["rd 1", "del 1", "m"]},
+{"name": "cn_copy_xfer_pr", "statements": ["def main() raises:\n    var t = MV(1)\n    print(MV(copy=t^).n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "1", "del 1", "m"]},
+{"name": "cn_copy_xfer_li", "statements": ["def main() raises:\n    var t = MV(1)\n    var l = [MV(copy=t^)]\n    print(\"m\", len(l))"], "outcome": "finished", "stdout": ["move 1", "move 1", "del 1", "m 1"]},
+{"name": "cn_copy_xfer_di", "statements": ["def main() raises:\n    var t = MV(1)\n    _ = MV(copy=t^)\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "del 1", "m"]}
+]}

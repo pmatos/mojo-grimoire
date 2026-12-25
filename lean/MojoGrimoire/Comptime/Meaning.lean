@@ -2,6 +2,7 @@ import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.FunctionTypes
 import MojoGrimoire.Comptime.TypeExpressions
+import MojoGrimoire.Comptime.UnknownValues
 
 /-!
 What an expression of compile-time code is: a value, a type, a combination of
@@ -15,29 +16,6 @@ a constant is a constant too, and takes no value of the whole
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- The value of the expression `e` in the pass that checks every declaration,
-which computes nothing: what its normal form tells of it. A statement of the
-program checks the expression where it stands. -/
-def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
-  let st ← get
-  let checks (t : Ty) : Stmt := if t == .unknown then .discard e else .decl s!"check__v{st.fresh}" t (some e)
-  if let .call f [] := e then
-    if let some _ := st.table f then
-      if let some fd := findFun st.out f then
-        if t == .unknown || t == fd.result then return .value e fd.result
-  addExtra (checks t)
-  modify fun st => { st with fresh := st.fresh + 1 }
-  if markIn? [e] |>.isSome then return .value (.call (← marked .failedEvaluation) []) t
-  match ← typeWhere st.out (declScope sc.within.name) id t e with
-  | none => pure (.value (.call (← marked .failedEvaluation) []) t)
-  | some (u, _) =>
-    let u := settledTy u
-    let n := match norm st.table false e, u with
-      | .other k, .num (.int j) => .atom j k
-      | n@(.int ..), .num _ | n@(.bool _), .bool | n@(.bool _), .num .bool => n
-      | n, _ => .other n.key
-    pure (.value (← symbolFor n u) u)
 
 /-- The value of the expression `e`, which names nothing of compile-time code
 any more, where the type `t` is expected. The bodies that it may run are read
@@ -88,6 +66,9 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
     return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g [] []))
   if isTypeOf x then return some (← typeOfMeaning r sc x)
   if isTypeExpression x then return some (← typeExpression r sc x)
+  -- A parameter of the struct is `Self.x`, and hides what the file declares as `x`.
+  if let some (.type (.struct s)) := sc.names.lookup "Self" then
+    if (((← get).structs.lookup (heldStruct s)).bind (·.2.lookup x)).isSome then reject sc (.unknownVariable x)
   if let some m ← constantOf none "" [] x then return some m
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
@@ -218,7 +199,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
         | some m, .brackets args => if m.subscripts then pure none else some <$> applied r sc m args
         | some m, .member k => do
           match ← memberMeaning r sc m k with
-          | some m => pure (some m)
+          | some m => some <$> asPromised r sc h k m
           | none =>
             -- A call that needs a member of its type finds that a
             -- trait asks for one not there.
@@ -256,7 +237,9 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let found ← memberMeaning r sc m k
       if found.isNone && m matches .family .. then
         if !(← get).source.structs.any fun sd => sd.methods.any (·.name == k) then reject sc (.unknownAttribute (placeRoot q) k)
-      pure found
+      match q with
+      | .var x => found.mapM (asPromised r sc x k)
+      | _ => pure found
   | .index (.var g) i => match ← if (nameParts g).isSome then r.known sc (.var g) else headOf r sc g true with
     | some m => match ← force r sc m with
       | m@(.family ..) | m@(.fieldTypes _) | m@(.types ..) => some <$> applied r sc m (indexArgs i)
@@ -286,15 +269,15 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     if let some e' ← lengthIn? r sc e then
       let .value e' _ ← valueOf r sc .int e' | reject sc (.typeMismatch .int .unknown)
       return .value e' (if t == .unknown then lengthTy else t)
-  if t == .unknown || t == dtypeTy then
-    if let some e ← dtypeOf? r sc e then return .value e dtypeTy
   if let .call f (.str k :: number) := e then
-    -- A member has a number while its type is asked (`numberMembers`).
     if f == expectedMember && number.all (· matches .int _) then
-      if t == .unknown then outside "a member of the type that is expected"
+      if t == .unknown then reject sc .caseWithoutType
+      if t == dtypeTy then if let some e ← dtypeOf? r sc e then return .value e dtypeTy
       if let some m ← memberMeaning r sc (.type t) k then return m
       -- A case of an `enum` is a value, which evaluation gives (#1810).
-      if (casesOf? (← get).out t).isNone then reject sc (.unknownAttribute (Print.tyText t) k)
+      if (casesOf? (← get).out t).isNone then return ← expectedMeaning r sc t k
+  if t == .unknown || t == dtypeTy then
+    if let some e ← dtypeOf? r sc e then return .value e dtypeTy
   -- `None` is a value where one is expected.
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m
@@ -312,10 +295,6 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     if let some ma ← typeOrTraits? r sc a then
       let .value c _ ← r.meaning sc .bool c | reject sc (.typeMismatch .bool .unknown)
       return ← if c == .bool true || c == .call "Bool" [.bool true] then pure ma else r.meaning sc t b
-  | .binary op a b =>
-    if op == .bitAnd then
-      if let some (.traits ks) ← typeOrTraits? r sc a then
-        if let .traits ls ← r.meaning sc .unknown b then return .traits (ks ++ ls)
   | .place p => match ← r.known sc p with
     | some m@(.value v u) =>
       if t == .unknown && u == .unknown then rejectSeveral library sc v
@@ -335,6 +314,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         if (← headOf r sc x).isNone && (libraryParams? library x).isSome then return .family x [] []
       | _ => pure ()
   | _ => pure ()
+  let (sc, e) ← constantMembers r sc t e
   valueOf r sc t (← r.expr sc e)
 
 /-- One step of the reading of a type. -/

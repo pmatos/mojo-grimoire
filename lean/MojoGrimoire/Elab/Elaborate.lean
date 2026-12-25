@@ -10,6 +10,7 @@ import MojoGrimoire.Elab.Mark
 import MojoGrimoire.Elab.Arms
 import MojoGrimoire.Elab.KeepTemps
 import MojoGrimoire.Elab.RaisedEnds
+import MojoGrimoire.Elab.TypeParameters
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -320,7 +321,7 @@ field by field, each field a slot of its own, and the fields of one such
 parameter that die at one operation die in the order it reads them (#842).
 One assigned whole dies whole first (`wholeDrops`). -/
 def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
-  let env := paramEnv fd.params
+  let env := bodyEnv prog fd
   let dying := dyingParams prog fd.params
   let parts := keptParts dying (assignedParts prog env fd.params fd.body)
   let body := namedTemps prog env (markBlock prog env fd.body)

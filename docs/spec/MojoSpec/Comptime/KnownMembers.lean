@@ -1,0 +1,73 @@
+import VersoManual
+import MojoGrimoire.Comptime.KnownMembers
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Members that a trait fixes: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.fixedMember? MojoGrimoire.Comptime.holdsFixed MojoGrimoire.Comptime.givenLiteral? MojoGrimoire.Comptime.refuseFixed MojoGrimoire.Comptime.refuseAssigned
+*Rule: a literal for a member that a trait fixes.* With `comptime E = Int` in a
+trait, `T.E` is an `Int` in generic code, but a literal of a number does not
+convert to it: `var a: T.E = 3`, `return 3` and `a = 3` are `typeMismatch`, also
+with `-3` and `3 + 4`. A value converts. A list or an `Optional` of `T.E` is not
+made of single values at all, which is `unprovenConstraint`. The argument of a
+call converts as it does for `Int`.
+:::
+
+:::readable MojoGrimoire.Comptime.needsNothing MojoGrimoire.Comptime.refuseHeld
+*Rule: a list of such members.* `List[T.E]` is a list of a type of which nothing
+is known. A method that asks something of the elements, as `append`, `copy` and
+`pop` do, is `unprovenConstraint`. An element can be read and replaced, and the
+list has a length and can be gone through.
+:::
+
+:::readable MojoGrimoire.Comptime.seenAs MojoGrimoire.Comptime.lackedBy MojoGrimoire.Comptime.withSeen
+*Rule: what a variable lacks.* What a method of a trait gives as `Self.E` has the
+bounds that this trait knows. A variable without a type that takes it has the same
+bounds, and so have the elements of a list that the method gives. Such a list does
+not convert to a list whose elements have more bounds.
+:::
+
+:::readable MojoGrimoire.Comptime.refuseDouble
+*Rule: to call a method that two traits give.* Such a method is an error of the
+struct, which has none of its own. A function that calls it on a value of the
+struct has this error where the call stands. A call of another method does not.
+:::
+
+:::readable MojoGrimoire.Comptime.callMember
+*Rule: to call a member of a type parameter.* `T.E(3)` is `noMatchingInit` when a
+trait fixes `E` as the type of a number. A member that a trait asks for as a
+function cannot be called through the type parameter: `noMatchingMethod`.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.fixedMember? 3352600907689455275
+
+MojoGrimoire.Comptime.holdsFixed 14639421964727322822
+
+MojoGrimoire.Comptime.givenLiteral? 5715690197326923818
+
+MojoGrimoire.Comptime.refuseFixed 9370857733612423323
+
+MojoGrimoire.Comptime.refuseAssigned 4153661427887776454
+
+MojoGrimoire.Comptime.needsNothing 4778525440840766300
+
+MojoGrimoire.Comptime.refuseHeld 3161372201119519029
+
+MojoGrimoire.Comptime.seenAs 10787171832595163980
+
+MojoGrimoire.Comptime.lackedBy 9721836236502826513
+
+MojoGrimoire.Comptime.withSeen 2516553664058957047
+
+MojoGrimoire.Comptime.refuseDouble 3526116226192317475
+
+MojoGrimoire.Comptime.callMember 12337685114403764304
+```

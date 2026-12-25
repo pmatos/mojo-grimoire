@@ -93,7 +93,7 @@ MojoGrimoire.Comptime.boundedType 14125065862314160906
 
 MojoGrimoire.Comptime.Meaning 1568578513846632147
 
-MojoGrimoire.Comptime.Scope 10249371466412311407
+MojoGrimoire.Comptime.Scope 16727253774945025411
 
 MojoGrimoire.Comptime.Scope.dynamics 8447391553360699254
 
@@ -103,7 +103,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 9616646588340471359
+MojoGrimoire.Comptime.State 15073268764984751642
 
 MojoGrimoire.Comptime.M 10323409292544954956
 

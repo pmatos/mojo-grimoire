@@ -237,15 +237,15 @@ the files holds before a digit (#1817), and `modules` gives the names of the
 files as modules, by their numbers. A struct that stands for one with values
 for its parameters writes itself under the name that `shown` gives, which is
 empty when the model has no text for a parameter (#1814). A declaration whose parameters in
-brackets are more than such type parameters has them in `signatures`, under
-its name or `S.m` for a method (`signatureKey`), with the claims of its
-`where`; `constants` holds the constants of the file and of its structs and
+brackets are more than such type parameters has them in `signatures`
+(`signatureKey`), with the claims of its `where`; `constants` holds the constants of the file and of its structs and
 traits (#1814). `decorators` holds the decorators of a function or a method,
 under the name that `defaults` uses, and of a struct or a trait under its
 name, but for `@fieldwise_init`, `@staticmethod` and `@implicit`, which the
 struct records (#1819). `imported` are the names of the library that the files
 import and that no program has otherwise (#1824). `cases` says which of the
-structs stand for an `enum` or a `union`, and names their cases (#1810). -/
+structs stand for an `enum` or a `union`, and names their cases (#1810). `copied`
+holds the places that a function copies and never moves, `typeArgs` the types given to parameters. -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
@@ -262,6 +262,8 @@ structure Program where
   decorators : List (Name × List Decorator) := []
   imported : List Name := []
   cases : List CaseType := []
+  copied : List (Name × Place) := []
+  typeArgs : List (Name × List Ty) := []
   deriving BEq
 
 /-- The name `n` of a declaration as its file writes it, without the number
@@ -332,55 +334,6 @@ def typeArgTexts : List Expr → List String
   | e :: es => typeArgText e :: typeArgTexts es
 end
 
-
-/-- The order of the members of the struct `sd` when none was recorded:
-its fields, then its `__init__`, its `__deinit__` and its other methods. -/
-def StructDecl.defaultMembers (sd : StructDecl) : List Member :=
-  (List.range sd.fields.length).map .field ++ (sd.init.map fun _ => Member.init).toList ++
-    (sd.deinit.map fun _ => Member.deinit).toList ++ (List.range sd.methods.length).map .method
-
-/-- Whether these indices visit exactly the entries of a list of length
-`size`, each once. The parser numbers each kind of declaration in source
-order, so its indices already equal the range. A hand-built permutation may
-also visit them in a different order. -/
-def completeIndices (indices : List Nat) (size : Nat) : Bool :=
-  let expected := List.range size
-  indices == expected || indices.mergeSort == expected
-
-/-- Each valid index order is a permutation of all the indices in bounds. -/
-theorem completeIndices_perm {indices : List Nat} {size : Nat}
-    (h : completeIndices indices size = true) : indices.Perm (List.range size) := by
-  simp only [completeIndices, Bool.or_eq_true, beq_iff_eq] at h
-  rcases h with same | sorted
-  · rw [same]
-  · rw [← sorted]
-    exact (List.mergeSort_perm indices _).symm
-
-/-- Whether the order lists every field, method and defined special member of
-the struct once. The last explicit initializer occupies its source position;
-the earlier initializers in `replacedInits` have no separate member entry. -/
-def StructDecl.completeMembers (sd : StructDecl) (ms : List Member) : Bool :=
-  completeIndices (ms.filterMap fun | .field i => some i | _ => none) sd.fields.length &&
-  completeIndices (ms.filterMap fun | .method i => some i | _ => none) sd.methods.length &&
-  ms.count .init == sd.init.isSome.toNat && ms.count .deinit == sd.deinit.isSome.toNat
-
-/-- Whether the recorded order covers each declaration and its members once.
-Look up structs by index in an array during the member check. -/
-def Program.completeOrder (prog : Program) : Bool :=
-  let structs := prog.structs.toArray
-  completeIndices (prog.order.filterMap fun | .func i => some i | _ => none) prog.funs.length &&
-  completeIndices (prog.order.filterMap fun | .struct i _ => some i | _ => none) structs.size &&
-  prog.order.all fun
-    | .func _ => true
-    | .struct i ms => structs[i]?.any (·.completeMembers ms)
-
-/-- The order used by later passes. A complete recorded order preserves the
-source's order. With empty or malformed metadata, use every struct in its
-default member order followed by every function (#458). -/
-def Program.declOrder (prog : Program) : List Decl :=
-  if !prog.order.isEmpty && prog.completeOrder then prog.order else
-    ((List.range prog.structs.length).zip prog.structs).map (fun (i, sd) => .struct i sd.defaultMembers) ++
-      (List.range prog.funs.length).map .func
 
 /-- Whether the struct `sd` is register-passable: it declares
 `TrivialRegisterPassable` or `RegisterPassable`. -/
