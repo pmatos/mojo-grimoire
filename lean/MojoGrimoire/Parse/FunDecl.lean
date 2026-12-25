@@ -110,6 +110,14 @@ def withPlaces (shared : List (Name × List Name)) (t : Ty) : Ty :=
       | none => (k, o)
     | o => (k, o)) t
 
+/-- The type `t` of the `self` that an initializer makes, where the struct has the origin parameters `own`:
+what is given for `[o: MutOrigin]` can be changed. -/
+def madeOrigins (own : List (Name × PointerKind)) : Ty → Ty
+  | .struct s =>
+    let (b, os) := heldParts s
+    .struct (heldName b (os.zipIdx.map fun ((k, o), i) => (if (own[i]?).any (·.2 == .changing) then .changing else k, o)))
+  | t => t
+
 /-- Reads the effects of a function, `raises` with the type of the errors, when it
 is written, and `abi("…")` (`effects`). -/
 def raising (fuel : Nat) : P Raising := do
@@ -147,7 +155,9 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let m := (← get).paramMarkers
   let shared := sharedParams m.refs (ps.filter (·.conv != .out))
   modify fun s => { s with sharedParams := shared }
-  let ps := ps.map fun p => if p.conv == .out then { p with ty := withPlaces shared p.ty } else p
+  let own := (← get).ownOrigins
+  let ps := ps.map fun p => if p.conv != .out then p else
+    { p with ty := withPlaces shared (if p.name == "self" then madeOrigins own p.ty else p.ty) }
   let named := (m.refs.flatMap (·.2) ++ ps.flatMap (writtenParts ·.ty)).map (·.root)
   unless ps.any (·.ty matches .listIter _ (.view _)) do
     for (o, _) in (← get).originParams do
