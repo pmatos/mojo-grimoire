@@ -1,5 +1,6 @@
 import MojoGrimoireProofs.Soundness.Ended.Frame
 import MojoGrimoireProofs.Soundness.Ended.Temporaries
+import MojoGrimoireProofs.Soundness.Ended.Registers
 
 /-!
 How a call binds its parameters.
@@ -76,7 +77,7 @@ structure Bound (g : Held) (env : Env) (k : Nat) (ps : List Param) (ms : List Na
   named : ∀ p ∈ e, p.1 ≠ "$frame"
   length : e.length = ps.length
   ins : ∀ p ∈ e, p.2.conv ≠ some .out
-  lent : ∀ p ∈ e, Ended.lent p.2 = true → (∃ x b, env.lookup x = some b ∧ x ≠ "$frame" ∧ p.2.ref.loc = b.ref.loc) ∨ k ≤ p.2.ref.loc
+  lent : ∀ p ∈ e, Ended.lent p.2 = true → (∃ x b, env.lookup x = some b ∧ x ≠ "$frame" ∧ p.2.ref.loc = b.ref.loc) ∨ k ≤ p.2.ref.loc ∨ s.store.size ≤ p.2.ref.loc
 
 theorem Bound.size {g : Held} {ps : List Param} {ms : List Name} {e : Env} {k : Nat} (b : Bound g env k ps ms s S e s' S') :
     s.store.size ≤ s'.store.size := b.grown.size
@@ -130,7 +131,7 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
         | tail _ hp => exact b'.named p hp
       · cases b with
         | place look no e => exact .inl ⟨_, _, look, no, e⟩
-        | temp _ le => exact .inr le
+        | temp _ le => exact .inr (.inl le)
       · refine (b'.lent p hp is).imp id fun h => ?_
         cases b with
         | place => exact h
@@ -275,5 +276,47 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
       · simp [b'.length]
       · exact List.forall_mem_cons.mpr ⟨by simpa using out, b'.ins⟩
       · exact List.forall_mem_cons.mpr ⟨fun is => (by rw [flat] at is; cases is), b'.lent⟩
+  | @copied k prm ps ms as w p one is fits given ih =>
+    intro g₀ known all nodup start sc
+    obtain ⟨c, g₁, name, one', rest, rfl⟩ := params_cons known
+    rw [one] at one'
+    cases one'
+    obtain ⟨-, e⟩ | ⟨sn, _, ty, conv, -, -⟩ := param_cases one
+    · cases e
+    have mt : (prm.conv == .mutable) = false := by rw [conv]; rfl
+    have out : (prm.conv == .out) = false := by rw [conv]; rfl
+    have own : (prm.conv == .owned) = false := by rw [conv]; rfl
+    simp only [bindParams, out, own, (param_whole one fits).facts.2.2, Bool.false_and, Bool.false_eq_true, ite_false]
+    refine (ih rest all nodup start sc).bind fun e E s' S' g ⟨eq, b'⟩ => ?_
+    subst eq
+    have no : NoArray prm.ty := by rw [ty]; exact nofun
+    have struct {x : Value} : isStruct w = false → Plain x := fun h => by rw [is] at h; cases h
+    simp only [pure_bind]
+    refine Sim.sureLeft (detAllocAs _ no w) (Sim.bindRight (detAllocAs _ no w).det ?_)
+    rw [← g.size]
+    have new := push_get (a := s'.store) (w := w)
+    have new' := push_get (a := S'.store) (w := w)
+    have old := b'.size
+    have old' : S.store.size ≤ S'.store.size := start.size ▸ g.size ▸ b'.size
+    have lends : lent ⟨⟨s'.store.size, []⟩, false, prm.ty, false, prm.conv⟩ = true := by unfold lent; rw [ty]
+    have noOut : some prm.conv ≠ some Conv.out := by rw [conv]; decide
+    have there : Lent (s'.store.push w) (S'.store.push w) p ⟨s'.store.size, []⟩ :=
+      ⟨w, w, new.2, by rw [g.size]; exact new'.2, is, Value.get_nil, fits⟩
+    refine .pure (g.push struct struct).noted ⟨rfl, .lent name rfl rfl lends ⟨rfl, rfl, by simpa using noOut⟩ rfl there
+        (b'.scope.keep .push .push fun l hl => ?_), b'.grown.trans .push, b'.grown'.trans .push,
+      fun l lt => (new.1 l (by omega)).trans (b'.left l lt), fun l lt => (new'.1 l (by omega)).trans (b'.right l lt), ?_, ?_, ?_,
+      List.forall_mem_cons.mpr ⟨name, b'.named⟩, by simp [b'.length], List.forall_mem_cons.mpr ⟨noOut, b'.ins⟩,
+      List.forall_mem_cons.mpr ⟨fun _ => .inr (.inr old), b'.lent⟩⟩
+    · obtain ⟨v, f, a, a'⟩ := b'.scope.same l hl
+      have lt := b'.scope.lt l (held_sub b'.scope l hl)
+      exact ⟨v, f, (new.1 l lt).trans a, (new'.1 l (g.size ▸ lt)).trans a'⟩
+    · rw [cells_lent lends, List.map_cons, mutCells, mt]; exact b'.cells
+    · rintro l ⟨p, hp, o, eq⟩
+      cases hp with
+      | head => cases o
+      | tail _ hp => exact b'.owned l ⟨p, hp, o, eq⟩
+    · intro l hl
+      rw [List.map_cons, mutCells, mt] at hl
+      exact b'.muts l hl
 
 end MojoGrimoire.Soundness.Ended
