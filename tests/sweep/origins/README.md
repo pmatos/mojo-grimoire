@@ -48,7 +48,9 @@ or a reference may point into, and is a part of its type:
    A value is in D when D names it, a struct it is a field of, or the array it
    is an element of. The elements of a list, the value of an `OwnedPointer`,
    an `Optional` or a `Dict` are **not** in their owner: `Pointer(to=xs[0])`
-   does not convert to `Pointer[Int, origin_of(xs)]` (`va_un_sub_list`).
+   does not convert to `Pointer[Int, origin_of(xs)]` (`va_un_sub_list`). A field of such an element is not in
+   the origin of the elements: `Pointer(to=xs[0].n)` does not convert to `Pointer[Int, origin_of(xs[0])]`, and a
+   function with the result `ref [self.xs[0]] Int` does not return `self.xs[0].n` (`wi_*`).
    An untracked origin names no values, so it is in every origin of its kind.
    Everything is in `MutUnsafeAnyOrigin` and `ImmUnsafeAnyOrigin` (rule 15), and a
    pointer with one of them converts to nothing else.
@@ -219,6 +221,23 @@ or a reference may point into, and is a part of its type:
 17. **An origin for `[o: MutOrigin]`** (`mb_*`) must be one that can change. One
    that only reads, and that of a `ref` parameter, are `typeMismatch` where the type is written (`mb_a`, `mb_f`,
    `mb_k`). Where the origin is found from the arguments, the call is `noMatchingInit` (`mb_b`, `mb_h`).
+18. **What may be written as an origin** (`wr_*`). Where a type or a signature expects one, a type, a
+   literal, a function or `None` is `typeMismatch`, a name that nothing has `unknownVariable`, and a
+   variable that is no origin `valueAsType`. In `origin_of(…)` a type, a literal and a function are
+   `escapingReference`. The error is the same in a signature, in the type of a variable and in a call.
+19. **An index in an origin** (`ix_*`), `origin_of(xs[i])`. The index is not read, and the origin is that
+   of every element, as for a number. It must have a type that an index may have (`noMatchingMethod`), its name
+   must be known (`unknownVariable`), and so must its fields (`unknownAttribute`).
+20. **Methods called on a struct with origins** (`st_*`, `sm_*`). In `V[origin_of(a)].make(p)` the
+   origin is `Self.o` in the types of the parameters and of the result, so a pointer to `b` is
+   `typeMismatch` (`st_makeb`, `st_ofb`), and `V[origin_of(a, b)].make(Pointer(to=a))` has the type
+   `V[origin_of(a, b)]` (`st_makeab`). `V.make(p)` and `V[_].make(p)` find the origin from `p`.
+   `V.two()`, whose parameters say nothing of it, is `arityMismatch`, inside `V` too (`st_two0`, `sm_own2`), but
+   `Self.two()`, and `v.two()` on a value, give their own (`sm_self2`, `sm_val2`).
+21. **A reference from a subscript that is looked up late** (`lg_*`). In `f(d[k], g(d))`, `d[k] += g(d)` and
+   `print(d[k], g(d))` the lookup `d[k]` runs after `g`, when `d` is a dictionary or a struct with a setter (rule 4 of
+   `../dict/README.md`). So what `g` changes ends no reference that `d[k]` gives. A struct with no setter runs
+   its getter first, and then the same call is `invalidatedReference` (`lg_n_*`). So is `f(Pointer(to=d[k]), g(d))`.
 
 ## Not recorded
 
@@ -228,7 +247,6 @@ compiles, and reads freed memory.
 | Program | The compiler's error |
 |---|---|
 | `Pointer[T, origin_of(T(1))]` | origin in origin specifier must outlive the expression naming it |
-| `Pointer[Int, 3]` | value passed to 'origin' cannot be converted from 'IntLiteral[3]' to 'Origin[mut=$0]', … |
 
 ## Tested by prediction
 
