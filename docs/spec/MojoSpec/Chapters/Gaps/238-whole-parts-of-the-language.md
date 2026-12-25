@@ -41,12 +41,9 @@ be unrecognized.
   constructs it rejects.
 - A target of a `for` loop that is no name, such as `xs[0]`
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
-- An `else` block after a `for` or `while` loop
-  ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
-- The statement `assert`.
-- A `match` of the running program on a type, a pattern `.c` for a member `c` of
-  the subject's type that is no case, a list pattern on a number, and a struct
-  pattern in an assignment or a `for` loop
+- A member `.c` with no type before it that is no case of an `enum`, in a default
+  value or as an argument of a method, and a struct pattern in an assignment or a
+  `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
   ([#2048](https://github.com/pmatos/mojo-grimoire/issues/2048)): the order of
@@ -54,9 +51,6 @@ be unrecognized.
   times and owner, bytes on an output that are not UTF-8, a program that ends because a
   write failed, and paths that lead out of the directory of the run to anything but
   `/dev/null` and `/dev/stdin`.
-- Overloaded operators and the other overloaded methods that the
-  language calls by a construct of its own
-  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
   with a call among the indices, and names in backticks with other characters than
   letters, digits and `_`
@@ -77,6 +71,9 @@ be unrecognized.
 - The errors of a call of a function with parameters in brackets, where only a branch
   of a `comptime if` that is not chosen has the call: a `try` around it does not count them
   ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
+- The text of a library's error whose argument has an origin, such as that of an empty
+  `Optional` of pointers
+  ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
@@ -92,11 +89,9 @@ be unrecognized.
   `Bench.bench_function` of a closure that owns what it captured and takes no
   `Bencher`, and `Bencher.iter` in a function that cannot raise
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
-- Chained comparisons, such as `1 < 2 < 3`
-  ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).
 - Of a loop over a struct of the program with an iterator of its own: a
   `__next__` that returns a reference or raises another error than
-  `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,
-  `zip` and `List(r)` over such a struct, and a loop over a value whose type
+  `StopIteration`, an `__iter__` whose result has no `__next__`,
+  `List(r)` of such a struct, and a loop over a value whose type
   is a parameter that is `Iterable`
   ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).

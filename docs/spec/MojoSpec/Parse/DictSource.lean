@@ -25,7 +25,8 @@ table is built anew, every pair in it moves twice, in the order of the places.
   value replace the old ones, and otherwise the pair goes to the slot that
   its hash gives. Room is made first.
 - `d[k]` returns a reference to the value of $`k`, or raises
-  `DictKeyError` when there is none. `k in d` is
+  `DictKeyError` when there is none. The reference has the origin of the values, so it ends when the dictionary
+  changes, whichever key the change names. `k in d` is
   `d.__contains__(k)`.
 - `d.setdefault(k, x)` stores the pair only where $`k` is no key yet, and
   returns a reference to its value.
@@ -62,7 +63,7 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 ```pins
 MojoGrimoire.Parse.entrySource 14389146055395154569
 
-MojoGrimoire.Parse.dictSource 9875035152272845375
+MojoGrimoire.Parse.dictSource 9729073904728986366
 
 MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 

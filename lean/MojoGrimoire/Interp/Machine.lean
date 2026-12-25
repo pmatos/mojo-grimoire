@@ -3,6 +3,7 @@ import MojoGrimoire.Core.System
 import MojoGrimoire.Interp.AddressBook
 import MojoGrimoire.Interp.InitReturns
 import MojoGrimoire.Interp.Pausing
+import MojoGrimoire.Interp.Races
 import MojoGrimoire.Check.Cycles
 import MojoGrimoire.Check.Quick.Callees
 import MojoGrimoire.Check.Places
@@ -78,6 +79,9 @@ inductive RunError where
   /-- A program used an address where no value is, or no longer (#1903). The
   compiler gives such a program no defined result. -/
   | noValueAt (address : Nat) (what : String)
+  /-- Two threads used one place, one of them to write to it, with nothing to
+  say which came first (#2069). -/
+  | dataRace (what : String)
   | raised (message : String)
   /-- `exit(code)` (#1906). -/
   | exited (code : Int)
@@ -115,20 +119,23 @@ inductive Wait where
   | thread (result : Nat)
   | clock (time : Nat)
 
-/-- A thread that has been made and has not run yet: its function, the
-locations of its arguments, and the one that its result comes to. -/
+/-- A thread that has been made and has not run yet: its number, its function,
+the locations of its arguments, and the one that its result comes to. -/
 structure NewThread where
+  number : Nat
   fd : FunDecl
   args : List Ref
   result : Nat
 
 /-- What the thread that runs tells about the threads (#2069): how many
 others have not ended, those that it has made since its turn began, and what
-it waits for at the end of its turn. -/
+it waits for at the end of its turn. Once there has been more than one thread,
+`races` tells who has used which place. -/
 structure Threads where
   others : Nat := 0
   made : List NewThread := []
   wait : Option Wait := none
+  races : Option Races := none
 
 /-- The machine: the store, the lines printed so far, and how many more
 levels of the depth of calls are left (`nested`). -/
@@ -165,6 +172,28 @@ abbrev StepM := ExceptT Signal (StateM Machine)
 /-- Stops the run in a state that a checked program never reaches. -/
 @[always_inline, inline] def stuck {m : Type → Type} [MonadExceptOf Signal m] {α : Type}
     (what : String) : m α := fail (.stuck what)
+
+/-- Notes with `f` what the thread that runs does, once there has been more
+than one thread, and what a race that it finds is. -/
+def withRaces (f : Races → Option Race × Races) : StepM Unit := do
+  let some s ← modifyGet fun m => (m.threads.races, { m with threads := { m.threads with races := none } }) | pure ()
+  let (race, s) := f s
+  modify fun m => { m with threads := { m.threads with races := some s } }
+  let some race := race | pure ()
+  match ((← get).system.map (·.onRace)).getD .stop with
+  | .note => modify fun m => { m with system := m.system.map fun s =>
+      { s with errorOutput := s.errorOutput.push s!"data race: {race.text}\n" } }
+  | .stop => fail (.dataRace race.text)
+
+/-- Notes an access of the thread that runs to the place `r` (`Races.access`). -/
+@[inline] def noteAccess (r : Ref) (k : AccessKind) (header := false) : StepM Unit := do
+  if (← get).threads.races.isSome then withRaces (·.access r k header)
+
+/-- Notes that a pointer leads to the location `loc`, through which another
+thread can reach it. -/
+@[inline] def noteReachable (loc : Nat) : StepM Unit := do
+  if (← get).threads.races.isSome then
+    withRaces fun s => (none, { s with reachable := s.reachable.insert loc })
 
 /-- A new location holding `v`. The store is changed in place: no other
 reference to the machine is held while it changes, so the array is not
@@ -223,6 +252,9 @@ def goneAt (r : Ref) : StepM Unit := do
 such as locating an index, only needs the list itself to be present. -/
 def readRef (r : Ref) (elements := true) : StepM Value := do
   let v ← inspectRef r
+  -- Another part than the elements is only looked at to find whether it is there.
+  if elements then noteAccess r .read
+  else if v matches .list .. | .string _ then noteAccess r .read (header := true)
   if v matches .uninit && r.throughBytes then throw (.outside "reading bytes that no number has")
   if !elements && v matches .list .. then return v
   unless v.initialized do goneAt r
@@ -237,6 +269,7 @@ def writeRef (r : Ref) (w : Value) : StepM Unit := do
     if r.path.getLast? matches some (.listLength _) then fail .indexOutOfBounds
     else missingPart r
   modify fun m => { m with store := m.store.set! r.loc v' }
+  noteAccess r .write
 
 /-- Takes the value out of the reference `r`, and leaves what is left of
 it, `Value.blank`, in its place. -/

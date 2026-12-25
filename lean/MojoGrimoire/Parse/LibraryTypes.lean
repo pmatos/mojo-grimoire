@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.DequeTypes
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Parse.IteratorTypes
 import MojoGrimoire.Parse.OwnerSource
 import MojoGrimoire.Parse.StaticTupleTypes
 import MojoGrimoire.Parse.TextTypes
@@ -75,9 +76,16 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "Hasher", [t] => hashDecl prog s t
   | some "Never", [] => some neverDecl
   | some "EmptyDictError", [] => fromSource [("EmptyDictError", .struct s)] [] (emptyErrorSource "EmptyDictError()")
-  | some g, [_] => if emptyErrors.contains g then
-      fromSource [("EmptyDictError", .struct s)] [] (emptyErrorSource s!"{g}[{held}]()") else none
-  | _, _ => none
+  | g, ts =>
+    if isIteratorTy (.struct s) then iteratorDecl prog s ts else
+    match g.filter emptyErrors.contains, ts with
+    | some g, [_] =>
+      (fromSource [("EmptyDictError", holderTy s)] [] (emptyErrorSource s!"{g}[{held}]()")).map ({ · with name := s })
+    | _, _ => none
+
+/-- Whether the types `ts` do not fit the type named `s`, which has no declaration then. -/
+def unfitDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Bool :=
+  (isStaticTupleName s || isIteratorTy (.struct s)) && (libraryDecl prog s ts held).isNone
 
 /-- The types that the declaration of the type named `s` names, `ts` being
 its arguments. -/

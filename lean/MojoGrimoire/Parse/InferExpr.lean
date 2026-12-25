@@ -147,7 +147,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
-    if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
+    if let some r := declaredValue? f args <|> (expectedCase prog exp f args (inferArgs prog env · args)).or
       (env.identity prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
@@ -254,9 +254,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
-    let args' : List Expr := (inferList prog env [] args).map fun r => listed prog (iterPieces true r)
-    (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
-      some (.list u))
+    env.listMade prog u (inferList prog env [] args)
   | .withDrops e pre early post =>
     let (e', t) := inferExpr prog env exp e
     (.withDrops e' pre early post, t)

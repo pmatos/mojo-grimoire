@@ -1,19 +1,8 @@
 {
   "note": "Probes of tests/sweep/typed-errors/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "typed-errors/le_n1": 1825,
-    "typed-errors/le_n2": 1825,
-    "typed-errors/le_n3": 1825,
-    "typed-errors/le_n4": 1825,
-    "typed-errors/le_n5": 1825,
-    "typed-errors/le_stop_error_first": 1825,
-    "typed-errors/le_stop_noimp": 1825,
-    "typed-errors/le_stop_own_iter": 1825,
-    "typed-errors/le_stop_unimp": 1825,
     "typed-errors/le_ti1": 1820,
     "typed-errors/le_ti6": 1820,
-    "typed-errors/li_iter": 1825,
-    "typed-errors/li_iter_h": 1825,
     "typed-errors/ty_call": 1600
   }
 }

@@ -25,6 +25,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-11-15-1908](2026-11-15-1908-the-model-is-independent-of-the-isabelle-formalisation.md) | [semantics](../decisions/semantics.md) | The model is independent of the Isabelle formalisation of Mojo | this ADR |
 | [ADR-2026-11-15-2030](2026-11-15-2030-the-spec-is-lean-rendered-with-verso-as-readable-blocks.md) | [spec](../decisions/spec.md) | The spec is Lean rendered with Verso, shown as readable blocks checked against the Lean, from the first module on | this ADR |
 | [ADR-2026-11-21-1941](2026-11-21-1941-the-checker-reports-errors-in-the-compilers-three-tiers.md) | [semantics](../decisions/semantics.md) | The checker reports errors in the compiler's three tiers | this ADR |
+| [ADR-2026-11-24-1328](2026-11-24-1328-a-change-is-verified-by-a-judge-it-cannot-edit.md) | [process](../decisions/process.md) | A change is verified by a judge that the change cannot edit, and its PR names that judge | this ADR |
 | [ADR-2026-12-03-1316](2026-12-03-1316-state-soundness-at-the-interpreter-entry.md) | [semantics](../decisions/semantics.md) | State soundness at the interpreter entry | this ADR |
 | [ADR-2026-12-04-1042](2026-12-04-1042-proofs-use-characterization-lemmas-not-checker-internals.md) | [lean-model](../decisions/lean-model.md) | Proofs use characterization lemmas, not the checker's internals | this ADR |
 | [ADR-2026-12-04-1122](2026-12-04-1122-a-page-that-grows-by-one-result-per-pr-keeps-one-file-per-result.md) | [process](../decisions/process.md) | A page that grows by one result per PR keeps one file per result | this ADR |
@@ -39,6 +40,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-12-17-2055](2026-12-17-2055-every-recorded-probe-is-checked-on-every-change.md) | [process](../decisions/process.md) | Every recorded probe is checked on every change | this ADR |
 | [ADR-2026-12-23-0624](2026-12-23-0624-a-use-of-memory-that-is-gone-stops-the-model.md) | [semantics](../decisions/semantics.md) | A run that uses memory after its value has gone stops with an error of the model's own | this ADR |
 | [ADR-2026-12-23-0720](2026-12-23-0720-a-run-is-a-function-of-its-surroundings.md) | [semantics](../decisions/semantics.md) | A run is a function of the program and what surrounds it | this ADR |
+| [ADR-2026-12-23-2355](2026-12-23-2355-a-data-race-stops-the-model.md) | [semantics](../decisions/semantics.md) | A run in which two threads race for a place stops with an error of the model's own | this ADR |
 
 ## Implementation
 

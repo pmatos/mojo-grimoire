@@ -70,12 +70,13 @@ assignment replaces it, or as a value that no variable holds. A program that is
 not rejected runs as the rules of destruction say.
 :::
 
-:::readable MojoGrimoire.Check.takenBodies MojoGrimoire.Check.uncheckedEnds
+:::readable MojoGrimoire.Check.takenBodies MojoGrimoire.Check.uncheckedEnds MojoGrimoire.Check.BodyEnds MojoGrimoire.Check.bodyEnds MojoGrimoire.Check.BodyEnds.abandonedAt
 *Rule: bodies that are not looked at again.* The body of a default method is
 looked at in its trait, where `self` has only what the trait gives, and not once
 more in each struct that takes it. The methods of the library's types end every
 such value, or cannot be called with one. A requirement of a trait has no body,
-so nothing dies in it.
+so nothing dies in it. Every other body is looked at with the structs that the
+declarations before it resolve.
 :::
 
 ```pins
@@ -127,11 +128,17 @@ MojoGrimoire.Check.splitsWhole 5731484183555137346
 
 MojoGrimoire.Check.anySplitsWhole 3337811824020640402
 
-MojoGrimoire.Check.abandonedValue 13427645665893151064
+MojoGrimoire.Check.abandonedValue 15640722831377824856
 
-MojoGrimoire.Check.takenBodies 6495393542706800329
+MojoGrimoire.Check.BodyEnds 6920759937564996830
 
-MojoGrimoire.Check.uncheckedEnds 18380946044113484082
+MojoGrimoire.Check.bodyEnds 17538942824016252942
+
+MojoGrimoire.Check.BodyEnds.abandonedAt 1859514457704106066
+
+MojoGrimoire.Check.takenBodies 15331106335324100099
+
+MojoGrimoire.Check.uncheckedEnds 7599198340439232057
 
 MojoGrimoire.Check.endsUnread 15500814003417057658
 

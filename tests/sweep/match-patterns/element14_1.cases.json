@@ -1,0 +1,5 @@
+{"template": "element14.template", "cases": [
+{"name": "ce_move", "statements": ["def main():\n    var s = SM()\n    match s:\n        case [a, var b]: print(\"x\", a.n, b.n)\n        case _: print(\"no\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["len", "get 0", "new 0", "get 1", "new 1", "x 0 1", "del 1", "del 0", "end"]},
+{"name": "ce_move2", "statements": ["def main():\n    match SM():\n        case [M(n=0), var b]: print(\"x\", b.n)\n        case _: print(\"no\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["len", "get 0", "new 0", "del 0", "get 1", "new 1", "x 1", "del 1", "end"]},
+{"name": "da_guardvarM", "statements": ["def main():\n    var s = SM()\n    match s:\n        case [var a, _] if a.n == 0: print(\"x\", a.n)\n        case _: print(\"no\")\n    print(\"end\")"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'M' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"}
+]}

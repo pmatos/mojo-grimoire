@@ -1,0 +1,5 @@
+{"template": "element16.template", "cases": [
+{"name": "da_inner", "statements": ["def main():\n    var s = S3()\n    match s:\n        case [T3(v=V(n=1)), _]: print(\"w\")\n        case [T3(v=V(n=0), k=2), _]: print(\"x\")\n        case _: print(\"no\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["get 0", "new 0", "move 0", "del 1000", "get 0", "new 0", "move 0", "del 1000", "no", "end"]},
+{"name": "da_innername", "statements": ["def main():\n    var s = S3()\n    match s:\n        case [T3(v=v, k=k), _]: print(\"x\", v.n, k)\n        case _: print(\"no\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["get 0", "new 0", "move 0", "x 1000 2", "del 1000", "end"]},
+{"name": "da_innervar", "statements": ["def main():\n    var s = S3()\n    match s:\n        case [T3(v=var v, k=k), _]: print(\"x\", v.n, k)\n        case _: print(\"no\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["get 0", "new 0", "move 0", "copy 1000", "x 1100 2", "del 1100", "del 1000", "end"]}
+]}

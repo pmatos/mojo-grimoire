@@ -222,12 +222,12 @@ has this form.
 `P[..., 3]` and `P[..., ...]` (`al_dots_first`, `al_dots_twice`), `_` and `*_`
 for a variadic parameter (`va_tuple_part`,
 `va_tuple_star`), and `//` at the start or twice (`io_first`,
-`io_two_slashes`) are errors of syntax for the model.
+`io_two_slashes`) are errors of syntax. All but `va_tuple_part` are in
+`tests/parse/comptime.cases.json`, with the line of the error.
 
 ## What the model does not do
 
-730 of the 759 probes agree with the model. The others, in
-[behind.json](behind.json), need:
+The probes in [behind.json](behind.json) need:
 
 - `x[i].n` in brackets of a type (`ar_ref_result`);
 - parameters of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
@@ -236,7 +236,7 @@ for a variadic parameter (`va_tuple_part`,
 - a struct with a variadic parameter as the type of an argument
   (`ar_star_params*`);
 - a constant with parameters in a block (`pa_local*`), and an open `Tuple`
-  (`ar_tuple_bare`, `va_tuple_*`);
+  (`ar_tuple_bare`, `va_tuple_dots`);
 - the weak bounds of rule 22, where the model lets an element be copied and destroyed;
 - a bound of the program that does not imply the library's own (`co_co_infer`);
 - `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`), and the

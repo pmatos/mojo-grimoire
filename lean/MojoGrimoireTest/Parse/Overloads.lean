@@ -50,6 +50,15 @@ private def twoMethods (a b : String) : List String :=
 error nor outside the subset, so that the checker decides it. -/
 private def inSubset (ls : List String) : Bool := readLines ls matches .ok _
 
+-- Several functions of the program may have the name of one of the library, which
+-- they hide (#417). A loop over a list does not call the program's `len`.
+#guard ["len", "print", "range"].all fun f =>
+  inSubset [s!"def {f}(x: Bool) -> Int:", "    return 1", s!"def {f}(x: Int) -> Int:", "    return 2",
+    "def main():", s!"    _ = {f}(3)"]
+#guard runLines ["def len(x: Bool) -> Int:", "    return 1", "def len(x: Int) -> Int:", "    return 2",
+    "def main():", "    var xs: List[Int] = [5]", "    for x in xs:", "        print(len(True), len(x), xs.__len__())"] ==
+  some (.finished ["1 2 1"])
+
 private def overloadedM : String := outsideOverload (some "S") "m"
 
 private def dupF : Option Outcome := some (.rejected ⟨"", .duplicate "f"⟩)
@@ -125,9 +134,9 @@ private def twoDestructors (n : String) (a b : String) : List String :=
 #guard inSubset ["def f(k: Int) -> Int:", "    return k", "def main():", "    print(f(3))",
   "def f(k: Bool) -> Int:", "    return 7"]
 #guard outside ["def f(k: Int) -> Int:", "    return k", "def f(k: Bool) -> Int:",
-  "    return y", "def main():", "    var s = reversed(range(1))"] 6 outsideIterator
-#guard outside ["def main():", "    var s = reversed(range(1))", "def f(k: Int) -> Int:", "    return k",
-  "def f(k: Bool) -> Int:", "    return 7"] 2 outsideIterator
+  "    return y", "def main():", "    var s = String(1).resize(2)"] 6 (outsideStringMember "resize")
+#guard outside ["def main():", "    var s = String(1).resize(2)", "def f(k: Int) -> Int:", "    return k",
+  "def f(k: Bool) -> Int:", "    return 7"] 2 (outsideStringMember "resize")
 -- A program outside the subset by an overload is so whatever other error
 -- it has, a redefinition of another name included.
 #guard runLines ["def f(k: Int) -> Int:", "    return 1", "def f(k: Bool) -> Int:",

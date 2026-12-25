@@ -22,20 +22,6 @@ is written, compared for equality, ordered and hashed when all of its elements
 are. It has a default value, and is passed in registers, when all of them have one or are so.
 :::
 
-:::readable MojoGrimoire.Parse.tuplePart MojoGrimoire.Parse.tupleComparison MojoGrimoire.Parse.tupleEquality MojoGrimoire.Parse.tupleOrder
-*Rule: comparisons of tuples.* `==` and `!=` compare the elements in order
-and stop at the first pair that differs. `<`, `<=`, `>` and `>=` are
-lexicographic: the first pair of elements that differ decides, and tuples
-without one are equal. Both tuples have the same type.
-:::
-
-:::readable MojoGrimoire.Parse.tupleWriter
-*Rule: the text of a tuple.* A tuple is written as its elements between
-parentheses, separated by a comma and a space. A tuple of one element has a
-comma after it, `(7,)`, and the empty tuple is `()`. There is an empty piece
-after the first parenthesis and another before what follows the last element.
-:::
-
 :::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
@@ -47,7 +33,7 @@ or a view with an origin of places (`tupleOf`).
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
 one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
 tuples, whose elements `staticElement` allows. `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
-`BitSet[n]` name types of the other collections. The elements of a heap must be `ordered`. A $`K` that cannot be the type
+`BitSet[n]` name types of the other collections, and a type of iterators the types of what it holds. The elements of a heap must be `ordered`. A $`K` that cannot be the type
 of a key (`keyTy`) is a `typeMismatch` wherever the type is written.
 Once the type before it has its name, `Atomic[T].m(…)` is a call of a method of that type.
 :::
@@ -105,15 +91,9 @@ MojoGrimoire.Parse.tupleDecl 9892169148695384087
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 
-MojoGrimoire.Parse.tupleEquality 14746945021260389601
-
-MojoGrimoire.Parse.tupleOrder 4713019183683452646
-
-MojoGrimoire.Parse.tupleWriter 9293986706815566267
-
 MojoGrimoire.Parse.elementTy 10918267772702486850
 
-MojoGrimoire.Parse.Ty.withTuples 18088999257061565746
+MojoGrimoire.Parse.Ty.withTuples 6002769433782516842
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -125,13 +105,9 @@ MojoGrimoire.Parse.appliedArguments 16100233940435319173
 
 MojoGrimoire.Parse.programTuples 6012371407408022634
 
-MojoGrimoire.Parse.declareTuple 9764763972876656186
+MojoGrimoire.Parse.declareTuple 18339271507738753760
 
 MojoGrimoire.Parse.writtenTuples 12946784319694470705
-
-MojoGrimoire.Parse.tuplePart 3580742161669009174
-
-MojoGrimoire.Parse.tupleComparison 7362675288113613462
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 

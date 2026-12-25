@@ -62,8 +62,14 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
   let sd ← ownIterable? prog t
   let suffix := toString env.vars.length
   let it := iteratorName ++ suffix
+  let asked := bindMethod prog env (iteratedPlace ("$ref" ++ it) source) "__iter__" []
+  -- An iterator that no variable holds is not copied.
+  let into := Expr.method (iteratedPlace ("$ref" ++ it) source) "$into" []
   let (start, u) := inferExpr prog env .unknown
-    (bindMethod prog env (iteratedPlace ("$ref" ++ it) source) "__iter__" [])
+    (match source with
+      | .call f _ => if f == iterCall then source else if isIteratorTy t then into else asked
+      | .place _ => asked
+      | _ => if isIteratorTy t then into else asked)
   let u := u.getD .unknown
   let outer := env.push it u
   let (call, elem) := inferExpr prog outer .unknown (bindMethod prog outer (.var it) "__next__" [])
@@ -96,9 +102,10 @@ element: over a struct of the program (`ownLoop?`), or over what the library has
 (`libraryLoop`). -/
 def TyEnv.loopOver (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (b : LoopBinding)
     (body : List Stmt) : Name × ForLoop :=
+  let source := env.askedSource prog source
   let (inferred, t) := env.loopSource prog source
   let t := t.getD .unknown
-  match env.ownLoop? prog x source t b body with
+  match (env.referenceLoop? prog x inferred t b).map (x, ·) <|> env.ownLoop? prog x source t b body with
   | some found => found
   | none =>
     let (x, b) := env.loopTuple prog x inferred t b body
@@ -110,7 +117,7 @@ raises nothing but `StopIteration` and returns a value. A loop that cannot call
 `__iter__` fails for that reason alone. -/
 def TyEnv.ownWalkable (env : TyEnv) (prog : Program) (source : Expr) (t : Ty) : Bool :=
   let iterator := (inferExpr prog env .unknown (bindMethod prog env (iteratedPlace "$ref" source) "__iter__" [])).2
-  ((ownIterable? prog t).bind (notAsked? · t "__iter__")).isSome ||
+  isIteratorTy t || ((ownIterable? prog t).bind (notAsked? · t "__iter__")).isSome ||
   match iterator.filter (· != .unknown) with
     | none => true
     | some u => (ownIterable? prog u).any fun sd =>

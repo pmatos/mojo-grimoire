@@ -110,7 +110,12 @@ def askedMethod? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : 
   let _ ← ownIterable? prog t
   guard (f != "next" || env.mutableAt prog a)
   guard (conformsTo prog t (if f == "next" then "Iterator" else "Iterable"))
-  return bindMethod prog env (iteratedPlace ("$ref$" ++ f) a) (if f == "next" then "__next__" else "__iter__") []
+  let p := iteratedPlace ("$ref$" ++ f) a
+  if f != "next" then return bindMethod prog env p "__iter__" []
+  if isIteratorTy t then return .method p "$next" []
+  let given := bindMethod prog env p "__next__" []
+  -- `next` moves the element once more than `__next__` does.
+  return if declaresInit prog false then .method (.transferred (.deref "$refNext" given)) "$takeFirst" [] else given
 
 /-- The place and the method that the call `p.m(…)` calls: when `m` is a field whose struct has a `__call__`
 that takes any number of arguments, that method of `p.m` (#1917). -/

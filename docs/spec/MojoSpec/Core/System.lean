@@ -42,8 +42,8 @@ the standard error output, whose texts are kept with them. The first bytes of a
 character that the program writes to one of these two are kept until the others
 come. The state of the
 random numbers that the program shares is kept here too, and so are what the C
-library keeps, such as the number of its last error, and the order in which the
-threads of the program take turns.
+library keeps, such as the number of its last error, the order in which the
+threads of the program take turns, and what becomes of a data race.
 :::
 
 :::readable MojoGrimoire.Core.Answer MojoGrimoire.Core.FileError MojoGrimoire.Core.FileError.number MojoGrimoire.Core.instMonadAnswer
@@ -118,7 +118,7 @@ gone.
 :::
 
 ```pins
-MojoGrimoire.Core.System 1205098587574384776
+MojoGrimoire.Core.System 16023283625340219538
 
 MojoGrimoire.Core.FilePlace 12546638905021881111
 

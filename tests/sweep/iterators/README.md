@@ -184,24 +184,21 @@ and then moved a fixed number of times.
 ## In the model
 
 `Parse/IteratorCalls` chooses the version (rule 5) and `Parse/Iterators`
-gives the steps of a loop (rules 2 to 4). Not modelled yet:
+gives the steps of a loop (rules 2 to 4). An iterator as a value has a folder
+of its own, [iterator-values](../iterator-values/README.md). Left, in
+`behind.json`:
 
-- an iterator of others as a value: `var it = enumerate(xs)`, `List(it)`,
-  `iter(xs)` and `next(it)` of a list, `reversed` of a range outside a loop;
-- `filter` inside `zip` after another iterable (`i2_5`);
-- patterns that mix `var` or `ref` with plain names, `i, var x`;
-- a `lambda` as the function of `map` and `filter` (#937);
-- loops over a `Dict`, a `Set`, an `Optional` or a type with an iterator of
-  its own inside these functions. The functions of `std.itertools` have a
-  folder of their own, [itertools](../itertools/README.md);
-- `reversed` of a slice or a view (`rv_slice`, `rv_view`);
-- `enumerate` of a list or of its `reversed`, which ends the references into
-  the list and its views, as a change of the list does (`en_ends_*`); that of
-  a slice, a view or a `zip` does not (`en_keeps_*`, `en_view_ends_view`);
+- `for i, var x`: the parts of the pair die in another order (`en_Tvar`), and
+  a call with such a pattern that fits two versions is not refused (`i3_21`);
+- `map(xs, f)`, whose arguments stand in the wrong order (`mp_ref`);
+- `iter(a^)` of an array whose elements are of a type of the program
+  (`dl_iterv`), and `reversed` of a `Set` (`rv_set`);
+- `enumerate` of a list, which ends the references into it in the same
+  statement, as a change of the list does (`en_ends_operand`, `en_ends_print`);
 - `zip(p, p)` and `zip(p, p[1:])` of a parameter `p: Span`, which are
   `argumentExclusivity` (`zp_view*`);
 - a slice as an owned argument in the costs of point 5: `zip(xs, a[0:], b[0:])`
   is `ambiguousCall`, as with two list literals (`zp_two_slices*`);
-- the names of parameters other than `start` (#1740);
-- the moves that an owned array costs, and a list that dies before the body
-  of a loop over it that names nothing (`mt_L_p`, `mt_rv_p`).
+- one move of the element that `next` of an `enumerate` gives (`zmnext*`),
+  and a list that dies before the body of a loop over it that names nothing
+  (`mt_L_p`, `mt_rv_p`).

@@ -1,8 +1,8 @@
 import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Parse.IteratorNames
 import MojoGrimoire.Parse.IteratorSteps
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.OverloadCalls
-import MojoGrimoire.Parse.TupleTypes
 
 /-!
 The functions of the prelude that make an iterator of others (#1825):
@@ -17,50 +17,6 @@ owns, and then moves it as many times as the iterators hand it on.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The functions that make an iterator of other iterables. -/
-def iteratorFunctions : List Name := ["enumerate", "zip", "map", "filter"]
-
-/-- The callee of a call of the iterator function `f`, once its arguments are
-known to fit. No program can write it. -/
-def iteratorCallee (f : Name) : Name := "$iterator " ++ f
-
-/-- The iterator function whose call has the callee `f`, if it is one
-(`iteratorCallee`). -/
-def iteratorCallee? (f : Name) : Option Name :=
-  ("reversed" :: iteratorFunctions ++ iterationFunctions).find? (iteratorCallee · == f)
-
-/-- The type of an iterator that gives elements of the type `t`, and owns what
-it walks when `owns` holds. No program can write it. -/
-def iteratorTy (owns : Bool) (t : Ty) : Ty :=
-  .struct (appliedName (if owns then "$owning" else "$reading") [Print.tyText t])
-
-/-- Whether the iterator of the type `t` owns what it walks, and the type of
-its elements, if `t` is the type of an iterator (`iteratorTy`). -/
-def iteratorElement? (prog : Program) : Ty → Option (Bool × Ty)
-  | .struct s => do
-    let g ← genericOf? s
-    guard (g == "$owning" || g == "$reading")
-    let inner := ((s.drop (g.length + 1)).dropEnd 1).toString
-    pure (g == "$owning", ← (← appliedArguments prog (tupleName [inner])).head?)
-  | _ => none
-
-/-- What stands for an owned iterable that an iterator only reads: its
-elements are copied, and it dies after the loop. -/
-def keptArgument : Name := "$kept"
-
-/-- What stands for a place that an iterator takes to own. -/
-def givenArgument : Name := "$given"
-
-/-- What stands for `reversed` of a list or an array that no place holds, which
-lives until the loop ends and is walked by reference, or of a view. -/
-def reversedArgument : Name := "$reversedValue"
-
-/-- The method that walks a list or an array of the type `t` from the end. -/
-def reversingMethod (t : Ty) : Name := if t matches .array .. then "$reverse" else "__reversed__"
-
-/-- The argument `a` of an iterator function, with its type `t`. -/
-def typedArgument (t : Ty) (a : Expr) : Expr := .callValue t a []
 
 /-- What `containerLoop` says, also over `reversed` of a view, and of a value that
 no place holds, which a variable of its own then keeps. -/
@@ -102,7 +58,7 @@ iterator functions take. -/
 def iterated? (prog : Program) (t : Ty) : Option Ty :=
   match t with
   | .list u | .array u _ | .listIter u _ => some u
-  | t => (rangeType? t).map (·.elem) <|> (iteratorElement? prog t).map (·.2)
+  | t => (rangeType? t).map (·.elem) <|> (iteratorElement? prog t).map (·.2) <|> collectionElem? prog t
 
 /-- The statement `s` that makes the iterator of a list, where the list is one
 that may change, as it is for `enumerate`: that changes all of it. -/
@@ -145,6 +101,8 @@ def TyEnv.steps (prog : Program) : Nat → TyEnv → List (Name × Ty) → Expr 
       -- The elements of a range, by their positions from the last one.
       let (r, u) ← typed r
       let range ← rangeType? u
+      let .num (.int k) := range.elem | none
+      guard k.signed
       let name := "$range" ++ toString env.vars.length
       let at' := "$position" ++ toString env.vars.length
       let place := Expr.place (.var at')
@@ -294,7 +252,7 @@ or fails because no declaration, or more than one, takes the call. -/
 def TyEnv.walkable (env : TyEnv) (prog : Program) (source : Expr) (t : Ty) : Bool :=
   (t matches .list _ | .array .. | .listIter ..) || (rangeType? t).isSome || lacksIter prog t || source matches .funRef _ ||
     (env.steps prog 64 [] source t).isSome || match source with
-    | .call f _ =>
+    | .call f _ => f.startsWith unmetMark ||
       let imported := iterationFunctions.filter prog.imported.contains
       let plain := (givenNames f).2
       (iteratorFunctions ++ imported ++ ["reversed"]).contains (markedBaseName f) ||
@@ -316,20 +274,21 @@ says: those over an iterator that another makes own what they get. A `for ref`
 over `reversed` of a list changes the list, and one over `reversed` of a range
 binds a number of its own. -/
 def TyEnv.bindable (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr) (t : Ty) : Bool :=
-  if lacksIter prog t || (iteratorElement? prog t).isNone && env.coveredBinding prog b source t then true else match iteratorElement? prog t, source with
-    | some (_, u), .call f _ => b == .plain && !(u matches .list _ | .listIter ..) || b == .var || f == iteratorCallee "reversed"
+  let wrong := match source with | .call f _ => f.startsWith (ambiguousName "") || f.startsWith unmetMark | _ => false
+  if wrong || lacksIter prog t || (iteratorElement? prog t).isNone && env.coveredBinding prog b source t then true else match iteratorElement? prog t, source with
+    | some (_, u), .call f _ => b == .plain && !(u matches .list _ | .listIter ..) || b != .plain || f == iteratorCallee "reversed"
     | _, .method _ m [] => ["__reversed__", "$reverse"].contains m
     | _, .call f [.callValue u _ []] => f == reversedArgument && u matches .listIter .. || b == .var
     | _, _ => b == .var && t matches .listIter ..
 
 /-- The statements that give the element `e` of the type `t`, which the loop
 made, to the name `x`, as `b` says, by way of the variable `h`. A plain name
-takes it as it is, and may not change. -/
+takes it as it is, and may not change; `ref` names a value that nothing else holds. -/
 def namedElement (h : Name) (b : LoopBinding) (x : Name) (t : Ty) (e : Expr) : List Stmt :=
   if b == .plain && !x.startsWith (unusedName "") && x != "_" then
     [.decl h t (some e),
       .decl x t (some (.method (.transferred (.var h)) "$takeFirst" []))]
-  else ownElement h b x t e
+  else ownElement h (if b == .ref then .var else b) x t e
 
 /-- The loop `loop`, whose plain name `x` no assignment changes when it stands
 for a view or for a value that a text was cut into (#1820). -/
