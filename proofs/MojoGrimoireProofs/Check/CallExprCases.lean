@@ -61,7 +61,7 @@ theorem checkInvocation_ordinary (prog : Program) {f : Name} (sig : Signature) (
   unfold checkInvocation
   simp only [ordinary.string, ordinary.struct prog, name, textFit, ordinary.unturned, lateResolution, ordinary.early, ordinary.address,
     Bool.false_and, Bool.false_eq_true, ite_false, ite_true, List.isEmpty_nil,
-    Bool.not_true, ordinary.noFault]
+    Bool.not_true, ordinary.noFault, ordinary.pick, Option.isSome_none]
   rfl
 
 /-- The signature of an ordinary callee depends on its arguments only by the

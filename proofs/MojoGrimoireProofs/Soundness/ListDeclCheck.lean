@@ -80,6 +80,8 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
   apply CheckReads.bind literal
   intro w hw
   subst w
+  have movable : lacksBound prog u "Movable" = false := by rcases elem with rfl | rfl <;> rfl
+  simp only [movable, Bool.and_false, Bool.false_eq_true, ite_false]
   have params : ∀ prm ∈ es.map (fun _ => (⟨.owned, "value", u⟩ : Param)), ArgParam prog prm := by
     intro prm mem
     obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem

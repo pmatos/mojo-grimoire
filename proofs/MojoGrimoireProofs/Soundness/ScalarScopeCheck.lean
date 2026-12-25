@@ -17,14 +17,13 @@ theorem endReads (prog : Program) (s : Check.State) (v : VarState) :
   unfold checkEnd
   extract_lets
   split
-  · refine CheckReads.bind (P := fun _ => True) ?_ fun _ _ => ScalarAssign.abandonedReads prog s v
-    unfold flowThrowAt flowCheckAt
+  · unfold flowThrowAt flowCheckAt
     apply CheckReads.bindGet
     intro c
     split
     · exact CheckReads.fail _
     · exact CheckReads.pure _ trivial
-  · exact ScalarAssign.abandonedReads prog s v
+  · exact CheckReads.pure _ trivial
 
 /-- The final checker variables are the suffix of the body variables that
 remains when returning to the enclosing scope. The phase, the

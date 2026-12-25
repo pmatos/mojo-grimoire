@@ -37,7 +37,9 @@ theorem withDropsOf_keeps (q : Place) (e : Expr) (pre early post : List Place)
 theorem opAt_keeps (ctx : Ctx) (q : Place) (top : Bool) (src e : Expr) (used pre post inner moved : List Place)
     (a : q ∉ pre) (b : q ∉ post) (c : q ∉ exprDrops e) :
     q ∉ exprDrops (Elaborated.opAt ctx top src e used pre post inner moved).out := by
-  cases top <;> apply withDropsOf_keeps <;> simp [splitPost, diff, a, b, c]
+  cases top <;> apply withDropsOf_keeps
+  case true.c => split <;> simp [splitPost, diff, b]
+  all_goals simp [splitPost, diff, a, b, c]
 
 /-- A place cannot be chosen for cleanup if it is live afterward or absent
 from the owned slots. The relative premise also handles nested subscript contexts. -/
