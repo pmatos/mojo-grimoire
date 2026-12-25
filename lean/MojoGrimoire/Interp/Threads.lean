@@ -25,6 +25,7 @@ structure Mark where
 /-- A thread between two of its turns: what it has left to do, what it waits
 for, and what the machine holds for it alone. `main` is one. -/
 structure Thread where
+  number : Nat
   rest : Machine → Part Signal Machine Result
   isMain : Bool
   wait : Option Wait
@@ -129,13 +130,15 @@ def takeTurns (start : NewThread → EvalM Result) (depth : Nat) :
       | some (t, others) =>
         let m := { m with system := m.system.map ({ · with order, foreign.error := t.error }) }
         let m := passTime others (Wait.ended m t.wait)
+        let races := m.threads.races.map fun s => { s with self := t.number }
+        let m := { m with threads := { m.threads with races } }
         match t.rest { m with depth := t.depth, raisedAt := t.raisedAt, deferred := t.deferred } with
         | .stopped e m => (.error (t.stopping e), m)
         | .done r m =>
           if t.isMain then (.ok r, m) else
             let made := m.threads.made.reverse.map new
             takeTurns start depth n (others ++ made)
-              { m with threads := { others := m.threads.others - 1 } }
+              { m with threads := { others := m.threads.others - 1, races := m.threads.races } }
         | .paused m rest =>
           let made := m.threads.made.reverse.map new
           let t := { t with rest, wait := m.threads.wait, depth := m.depth, raisedAt := m.raisedAt, deferred := m.deferred, error := lastError m }
@@ -144,24 +147,25 @@ def takeTurns (start : NewThread → EvalM Result) (depth : Nat) :
             | some t => t :: (others ++ made)
             | none => others ++ made ++ [t]
           takeTurns start depth n threads
-            { m with threads := { others := m.threads.others } }
+            { m with threads := { others := m.threads.others, races := m.threads.races } }
 where
   /-- A thread that has not run yet. -/
-  new (t : NewThread) : Thread := { rest := start t, isMain := false, wait := none, depth }
+  new (t : NewThread) : Thread := { number := t.number, rest := start t, isMain := false, wait := none, depth }
 
 /-- Runs `main`, which is what `x` does, and the threads that it makes. -/
 def runThreads (prog : Program) (fuel : Nat) (x : EvalM Result) (m : Machine) :
     Except Signal Result × Machine :=
   takeTurns (runThread prog (callFun prog fuel · ·)) m.depth (fuel + 1)
-    [{ rest := x, isMain := true, wait := none, depth := m.depth, error := lastError m }] m
+    [{ number := 0, rest := x, isMain := true, wait := none, depth := m.depth, error := lastError m }] m
 
 /-- A `main` that never pauses runs as if there were no turns. -/
 theorem runThreads_alone (prog : Program) (fuel : Nat) (x : EvalM Result) (m : Machine)
-    (raisedAt : m.raisedAt = none) (deferred : m.deferred = [])
+    (raisedAt : m.raisedAt = none) (deferred : m.deferred = []) (races : m.threads.races = none)
     (alone : ∀ m' rest, x m ≠ .paused m' rest) : runThreads prog fuel x m = x.run m := by
   obtain ⟨store, output, depth, trivial, raised, dead, system, book, threads⟩ := m
-  simp only at raisedAt deferred
-  subst raisedAt deferred
+  obtain ⟨others, made, wait, noted⟩ := threads
+  simp only at raisedAt deferred races
+  subst raisedAt deferred races
   have same : (system.map fun s => { s with order := (system.map (·.order)).getD .inTurn, foreign.error := (system.map (·.foreign.error)).getD 0 }) = system := by
     cases system <;> rfl
   simp only [runThreads, takeTurns, List.countP_cons, List.countP_nil, Wait.over, Wait.ended, passTime,

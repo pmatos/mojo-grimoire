@@ -88,7 +88,7 @@ def endOnceRead (st : Standing) (ds : List Place) (args : List Expr) (e : Expr) 
 
 /-- Whether a call of a function value of the type `t` may raise. -/
 def valueRaises : Ty → Bool
-  | .fn _ _ effect => effect == .mayRaise
+  | t@(.fn ..) => t.callRaises
   | _ => true
 
 /-- Whether `e` picks its value with `and` or `or`, where the right operand

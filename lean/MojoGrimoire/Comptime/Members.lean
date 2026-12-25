@@ -92,7 +92,7 @@ def traitAndParents (p : Program) (k : Name) : List Name :=
 code, nor `Self` inside another type, as in `List[Self]`. -/
 def plainSignature (fd : FunDecl) : Bool :=
   let plain (t : Ty) := (Ty.structNames t).all fun s => s != "Self" && (nameParts s).isNone
-  plain fd.result && fd.params.all (plain ·.ty)
+  plain fd.result && fd.params.all (plain ·.ty) && (fd.raises matches .none || plain fd.raises.type)
 
 /-- The signature in brackets of the declaration `key` of the program, its
 plain type parameters included. -/

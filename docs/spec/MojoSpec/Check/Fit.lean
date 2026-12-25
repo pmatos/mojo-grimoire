@@ -159,7 +159,7 @@ MojoGrimoire.Check.arityMisfit 183623437602831817
 
 MojoGrimoire.Check.Fit 3562491815330964113
 
-MojoGrimoire.Check.extendShape 16716996214855975815
+MojoGrimoire.Check.extendShape 3704408080658960761
 
 MojoGrimoire.Check.extendParams 11275979340126317544
 
@@ -177,7 +177,7 @@ MojoGrimoire.Check.passValue 6286353536102490153
 
 MojoGrimoire.Check.notPlaceError 18065505512673640015
 
-MojoGrimoire.Check.rejectTypeName 10254031970043312516
+MojoGrimoire.Check.rejectTypeName 16908376183118789929
 
 MojoGrimoire.Check.expectBound 10572504783260065496
 

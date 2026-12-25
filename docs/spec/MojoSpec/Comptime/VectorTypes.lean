@@ -20,7 +20,7 @@ unknown number of lanes, as `split` gives, is outside the subset. A number of an
 `typeMismatch`, and a variable of the running program is `valueAsType`.
 :::
 
-:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.otherDTypes MojoGrimoire.Comptime.isDTypeMethod MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
+:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.isShortMember MojoGrimoire.Comptime.otherDTypes MojoGrimoire.Comptime.isDTypeMethod MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
 *Definition: values of `DType`.* `DType.uint8` is a value at compile time that
 names the type of a scalar. A constant or a parameter may be one, and `.uint8`
 is short for it where a `DType` is expected: in the brackets of a vector type,
@@ -28,7 +28,8 @@ of `pack_bits` and `bitcast`, and of a declaration with such a parameter.
 It may be computed, as any value of compile time: `Scalar[wide(a)]` for a
 function `wide` that gives a `DType`. A conditional such as
 `DType.uint64 if W else DType.uint32` is the arm that its test picks. While `W` is an
-unknown parameter it is neither, unless both arms are the same. A variable of the running program is no
+unknown parameter it is neither, unless both arms are the same. When one arm is short, the other
+tells whose member it is: `.MAX if c else Int.MIN` is no `DType`. A variable of the running program is no
 such value (`valueAsType`), and a name that is no member is `unknownAttribute`.
 The members that name types without a section here, such as `invalid`, are
 outside the subset, and so are the static methods of `DType`.
@@ -89,7 +90,7 @@ MojoGrimoire.Comptime.dtypeName? 7801140978316195839
 
 MojoGrimoire.Comptime.dtypeMember 6260103190241570996
 
-MojoGrimoire.Comptime.dtypeOf? 12711510418000336396
+MojoGrimoire.Comptime.dtypeOf? 14876421101509419388
 
 MojoGrimoire.Comptime.laneTypeIn 2252048247818658313
 
@@ -126,4 +127,6 @@ MojoGrimoire.Comptime.State.doubledKey? 10675055539115009542
 MojoGrimoire.Comptime.noteLanes 484739185926842250
 
 MojoGrimoire.Comptime.isDTypeMethod 6249985068239584011
+
+MojoGrimoire.Comptime.isShortMember 3638427815091698760
 ```

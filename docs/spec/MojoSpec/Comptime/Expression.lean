@@ -67,7 +67,8 @@ could not have the value either.
 made for the use. An element of a tuple needs an index known at compile time:
 a literal, a constant or a parameter. The index of a variant is a type. A type
 that takes no parameters has no brackets: `arityMismatch`. The name of a type or
-a trait where a place is expected stays that name. The two parts of a
+a trait where a place is expected stays that name, and `S.m` is the method `m` of the
+struct `S` as a value. The two parts of a
 pack of registers are values and no places. An index that is only known when the
 program runs is `valueAsType` there, and what another index gives has a type
 without operations.
@@ -86,7 +87,7 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 5183064027573701810
+MojoGrimoire.Comptime.placeStep 10926783143930047377
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 

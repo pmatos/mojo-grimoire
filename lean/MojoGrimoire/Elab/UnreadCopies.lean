@@ -41,7 +41,7 @@ def buildsResult (prog : Program) : Expr → Bool
   | .call f _ => !callRaises prog f && f != caughtCall
   | .method _ "$takeFirst" _ => false
   | .method _ m _ => !methodRaises prog m
-  | .callValue (.fn _ _ effect) _ _ => effect != .mayRaise
+  | .callValue t@(.fn ..) _ _ => !t.callRaises
   | .copy _ | .listInit _ [_] => true
   | _ => false
 

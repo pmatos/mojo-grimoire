@@ -333,7 +333,12 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
         if (← r.known sc (.var h)).any (·.subscripts) then
           if let some p := subscriptOf h parts then return ← r.place sc p
       pure (.var x)
-    | .field q k => pure (.field (← r.place sc q) k)
+    | .field q k => do
+      let q' ← r.place sc q
+      -- `S.m` may name a method of the struct `S`, as a value that something calls.
+      if let .var s := q' then
+        unless (sc.names.lookup s).any (·.isVariable) do callMethod r (some s) k
+      pure (.field q' k)
     | .index q i => do
       if let some (.pack a n texts) ← r.known sc q then
         return .var (packSlot (bareName a.name) (← packIndex r sc n texts i))

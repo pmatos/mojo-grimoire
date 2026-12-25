@@ -86,6 +86,13 @@ def dtypeName? : Expr → Option Name
   | .call "$case" [.list .unknown [], .str k] => some k
   | _ => none
 
+/-- Whether `e` names a member with no type before it, as `.int8`, or picks one of
+two such. It is one of `DType` only where a `DType` is expected. -/
+def isShortMember : Expr → Bool
+  | .place _ => false
+  | .call "$if" [_, a, b] => isShortMember a && isShortMember b
+  | e => (dtypeName? e).isSome
+
 /-- The members of `DType` that the model does not have: types of numbers, and
 static methods. -/
 def otherDTypes : List Name := ["invalid", "uint1", "uint2", "uint4", "float8_e3m4", "float6_e2m3fn", "float6_e3m2fn",
@@ -121,6 +128,8 @@ def dtypeOf? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
   if let some k := dtypeName? e then return some (← dtypeMember sc k)
   match e with
   | .call "$if" [c, a, b] => do
+    -- What the other arm is tells whose member a short one is.
+    if isShortMember a && (← dtypeOf? r sc b).isNone then return none
     let some a ← dtypeOf? r sc a | pure none
     let some b ← dtypeOf? r sc b | pure none
     let .value c _ ← r.meaning sc .bool c | reject sc (.typeMismatch .bool .unknown)

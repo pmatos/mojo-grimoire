@@ -48,7 +48,7 @@ run does what `main` does by itself.
 :::
 
 ```pins
-MojoGrimoire.Interp.Thread 8729754258504222643
+MojoGrimoire.Interp.Thread 8427766589057243459
 
 MojoGrimoire.Interp.Wait.over 1046090838303797617
 
@@ -60,11 +60,11 @@ MojoGrimoire.Interp.nextTime 16520581171362189729
 
 MojoGrimoire.Interp.takeReady 5702958967284730632
 
-MojoGrimoire.Interp.takeTurns 7499894983961878084
+MojoGrimoire.Interp.takeTurns 7473563744502140234
 
-MojoGrimoire.Interp.runThreads 4785209182225194524
+MojoGrimoire.Interp.runThreads 15132791663582292118
 
-MojoGrimoire.Interp.runThreads_alone 8023621060273970037
+MojoGrimoire.Interp.runThreads_alone 6820840881495988595
 
 MojoGrimoire.Interp.lastError 9606374530977466078
 
