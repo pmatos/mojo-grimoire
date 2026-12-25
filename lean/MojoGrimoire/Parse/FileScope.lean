@@ -139,7 +139,8 @@ body, whose tokens start with `ts`, outside the blocks in them. It takes the
 first token of a line, or of a part of one after a `;`, and the tokens after
 it, with whether it is the first part and whether a decorator stands before
 it. What follows a decorator stands at its column, or it is the error. A string
-literal alone on the line after a constant or a field is its docstring. `body` holds for a type's body, which its last dedent ends. -/
+literal alone on the line after a constant or a field is its docstring. `body` holds for a type's body, which its last dedent ends. In a file, whose first line may be indented, a
+line left of that one is an error. -/
 def walkLines (error : Token → List Token → Bool → Bool → Option SyntaxError) (body : Bool) (w : LineWalk) :
     List Token → Option SyntaxError
   | [] => none
@@ -149,7 +150,9 @@ def walkLines (error : Token → List Token → Bool → Bool → Option SyntaxE
       walkLines error body { w with depth := w.depth + 1, constant := false } ts
     | .dedent =>
       if let (some line, true) := (w.decorator, w.whole) then some ⟨line, "expected a declaration after a decorator"⟩ else
-      if body && w.depth == 0 then none else walkLines error body { w with depth := w.depth - 1 } ts
+      if w.depth == 0 then
+        if body then none else some ⟨t.line, "statement indentation must match the rest of the file"⟩
+      else walkLines error body { w with depth := w.depth - 1 } ts
     | .newline => walkLines error body { w with start := true, first := true } ts
     | .sym ";" => if w.start && w.first && w.depth == 0 && !w.docstring then some ⟨t.line, "expected an expression"⟩ else
         walkLines error body { w with start := w.depth == 0 && w.parts, first := false, constant := false, docstring := false } ts

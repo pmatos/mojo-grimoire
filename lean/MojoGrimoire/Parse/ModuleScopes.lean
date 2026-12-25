@@ -28,11 +28,14 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- What a name of a block is bound to: nothing that a file declares; the
-module that a local `import` names; or the name that a local `from` import
-takes from a module. -/
+/-- What a name of a block is bound to: nothing that a file declares, as a
+variable is; the same for a parameter in brackets; what the program calls by
+the name `n` instead (`redeclaredName`); the module that a local `import` names; or
+the name that a local `from` import takes from a module. -/
 inductive LocalBinding where
   | hidden
+  | parameter
+  | own (n : Name)
   | module (m : ModulePath) (renamed : Bool) (line : Nat)
   | name (m : ModulePath) (n : Name) (line : Nat)
 
@@ -77,6 +80,11 @@ file. -/
 def joinedName (mark : String) (k : Nat) (n : Name) : Name :=
   if k == 0 && n == "main" then n else n ++ mark ++ toString k
 
+/-- The name in the joined program of a constant, a parameter in brackets or a
+variable of a declaration that is named `n` like something else that the
+declaration can see: a name of the prelude, or a parameter in brackets. -/
+def redeclaredName (mark : String) (n : Name) : Name := n ++ mark ++ "00"
+
 /-- The name that stands for the error number `i`. -/
 def errorName (mark : String) (i : Nat) : Name := s!"unresolved{mark}0_{i}"
 
@@ -94,7 +102,8 @@ def attempt {α : Type} (l : Link α) : Walk (Except LinkError α) :=
   ((do try return .ok (← l) catch e => return .error e.toError : Link (Except LinkError α)) : Link _)
 
 /-- What a name of the blocks `bs` refers to: `none` when none of them has
-it, and `some none` when it hides the names of the file. -/
+it, and `some none` when it hides the names of the file. A name with one of its
+own (`redeclaredName`) is left as that one is, like a name of the prelude. -/
 def lookupLocal (r : ReadModule) (n : Name) : List Block → Link (Option (Option Entity))
   | [] => pure none
   | b :: bs => do
@@ -103,7 +112,8 @@ def lookupLocal (r : ReadModule) (n : Name) : List Block → Link (Option (Optio
     let mut got : Imported := {}
     for x in bound.reverse do
       match x with
-      | .hidden => return some none
+      | .hidden | .parameter => return some none
+      | .own n => return some (some (.prelude n))
       | .module m renamed line =>
         let found ← locate linkFuel r.found.file line m
         if renamed then return some (some (.module found.path []))
@@ -171,10 +181,15 @@ def splitParts (sep : Tok) : Nat → List Token → List (List Token)
     | (p, _ :: rest) => p :: splitParts sep n rest
     | (p, []) => [p]
 
-/-- The names among the tokens `ts` that a pattern binds. -/
+/-- The names among the tokens `ts` that a pattern binds. A word such as `mut`
+is a convention only before a name or a bracket, and else a name itself. -/
 def patternNames (ts : List Token) : List Name :=
-  ts.filterMap fun t => match t.tok with
-    | .ident x => if conventionWords.contains x then none else some x
+  (ts.zip ((ts.drop 1).map (some ·.tok) ++ [none])).filterMap fun (t, next) => match t.tok with
+    | .ident x =>
+      let before := next.any fun
+        | .ident _ | .sym "(" | .sym "[" => true
+        | _ => false
+      if conventionWords.contains x && before then none else some x
     | _ => none
 
 /-- The names that the comprehensions directly inside a bracket bind, given
@@ -228,14 +243,31 @@ def resolveName (bs : List Block) (n : Name) : Walk (Except LinkError (Option En
   | .ok (some e) => return .ok e
   | .ok none => attempt (lookupName linkFuel r.found n false [])
 
+/-- Whether a name among the tokens `ts` of an expression refers to nothing in
+the blocks `bs` and the file, nor to what the library has. -/
+def namesNothing (bs : List Block) (ts : List Token) : Walk Bool := do
+  let mut prev : Option Tok := none
+  for t in ts do
+    if let .ident x := t.tok then
+      unless prev == some (.sym ".") || expressionWords.contains x || inPrelude x || bs.any (·.names.any (·.1 == x)) do
+        if (← resolveName bs x) matches .ok none | .error _ then return true
+    prev := some t.tok
+  return false
+
 /-- The tokens `ts` of an expression, or of anything else that binds no name
-of its own, with each name that a file declares renamed. -/
+of its own, with each name that a file declares renamed. A name before `=` in
+brackets is that of a parameter of what stands before them. -/
 def renameUses (bs : List Block) (ts : List Token) : Walk (List Token) := do
   let mut out : Array Token := #[]
   let mut rest := ts
   let mut prev : Option Tok := none
   let mut inner : List (List Name) := []
+  let mut callees : List (Option Tok) := []
   let mark := (← get).mark
+  let items := (← read).items
+  let isFunction (t : Option Tok) := items.any fun i => match i.form with
+    | .declares .function f => t == some (.ident f)
+    | _ => false
   for _ in ts do
     let t :: after := rest | break
     rest := after
@@ -245,7 +277,17 @@ def renameUses (bs : List Block) (ts : List Token) : Walk (List Token) := do
       let nextName := match next with
         | some (.ident y) => !expressionWords.contains y
         | _ => false
-      if prev == some (.sym ".") || expressionWords.contains x || (next == some (.sym "=") && !inner.isEmpty) ||
+      -- `raises` is a word of the type of a function after its `)` or another
+      -- word of it, and else a name.
+      let word := expressionWords.contains x && (x != "raises" || prev.any fun
+        | .sym ")" => true
+        | .ident y => !expressionWords.contains y
+        | _ => false)
+      if x == "Self" && !bs.isEmpty && !bs.any (·.type) then
+        out := out.push ⟨.ident (redeclaredName mark x), t.line⟩
+      else if next == some (.sym "=") && inPrelude x && callees.head?.any isFunction then
+        out := out.push ⟨.ident (redeclaredName mark x), t.line⟩
+      else if prev == some (.sym ".") || word || (next == some (.sym "=") && !inner.isEmpty) ||
           (conventionWords.contains x && nextName) || inner.any (·.contains x) then
         out := out.push t
       else
@@ -261,9 +303,11 @@ def renameUses (bs : List Block) (ts : List Token) : Walk (List Token) := do
           out := out.push ⟨.ident y, t.line⟩
     | .sym "(" | .sym "[" | .sym "{" =>
       inner := comprehensionNames after :: inner
+      callees := (if t.tok == .sym "[" then prev else none) :: callees
       out := out.push t
     | .sym ")" | .sym "]" | .sym "}" =>
       inner := inner.drop 1
+      callees := callees.drop 1
       out := out.push t
     | _ => out := out.push t
     prev := some t.tok

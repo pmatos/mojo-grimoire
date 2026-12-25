@@ -375,13 +375,14 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
   let pending := pendingArgs callee args
   let loaded ← loadedArgs prog callee sig.params pending
   let order := callLoadOrder prog callee sig.params
+  prepareArgs prog sig.params args
   recheckArgs prog loaded marks
   unless late && lateGetter prog callee do
     let _ ← finishGetterLoads prog loaded order .noneType
     pending.forM (checkArgLiteralDrops prog)
   for q in takenArgs sig.params pending do markMoved prog q
   leaveEdge
-  recordCall prog late callee loaded order (← changed)
+  recordCall prog late callee loaded order ((← changed) ++ (← reachedArgs prog sig.params args))
   recheckIntElemArgs prog sig.params args marks
   backDrops prog sig.params args
   instCall prog callee

@@ -36,7 +36,8 @@ fits. Every class of the file is reached:
   body is a `break`;
 - `recursiveStruct`, `uncopyableField`, `traitConformance`,
   `notCopyable`, `notPrintable`, `missingMethod`, `valueAsType`,
-  `noMatchingInit` and `partiallyDestroyed` by a struct that holds itself,
+  `noMatchingInit` and `partiallyDestroyed` by a struct that holds itself
+  and an `Int`,
   a copyable struct with a field that is not, a `TrivialRegisterPassable`
   struct with a list field, or a use of one of the program's structs that
   it does not allow;
@@ -248,7 +249,7 @@ def generics : List (String × (Program → Program)) := [
 /-- The structs, and uses of them, that make the program rejected with
 each class. -/
 def structs : List (String × (Program → Program)) := [
-  ("recursiveStruct", fun p => addStruct p (plainStruct "M1" [("a", .struct "M1")])),
+  ("recursiveStruct", fun p => addStruct p (plainStruct "M1" [("a", .struct "M1"), ("b", .int)])),
   ("uncopyableField", fun p => match (structsOf p).find? (·.copying == .none) with
     | some sd => addStruct p (plainStruct "M1" [("a", .struct sd.name)] .explicit)
     | none => addStruct p (plainStruct "M1" [("a", .list .int)] .implicit)),

@@ -35,6 +35,7 @@ import MojoSpec.Check.State
 import MojoSpec.Check.Places
 import MojoSpec.Check.PointerValid
 import MojoSpec.Check.PointerUse
+import MojoSpec.Check.PointerCalls
 import MojoSpec.Check.PassedLoc
 import MojoSpec.Check.Loc
 import MojoSpec.Check.SharedOrigin
@@ -227,6 +228,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.LiteralFit "Literals and list sources that fit" MojoSpec.Check.LiteralFit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Change "Changes and late re-checks" MojoSpec.Check.Change (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerCalls "What a call may change through a pointer" MojoSpec.Check.PointerCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ConstantOperand "Constant operands" MojoSpec.Check.ConstantOperand (level := 1)}
 

@@ -1,0 +1,20 @@
+struct S:
+    var a: Int
+    var b: String
+
+    def __init__(out self, a: Int):
+        self.a = a
+        self.b = "x"
+
+    def __deinit__(deinit self):
+        print("del", self.a, self.b)
+
+
+# A field gets a new value, a method reads it for the last time, and a later
+# argument reads another field. The compiler destroys `s` whole after the
+# `print`. The model destroys `s.b` right after the method's call and gets
+# stuck, as for `u_call_then_part`.
+def main():
+    var s = S(1)
+    s.b = "y"
+    print(s.b.lower(), s.a)
