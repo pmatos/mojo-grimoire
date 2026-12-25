@@ -18,7 +18,8 @@ human chose these rules that day:
   while it is claimed, and an issue that an open PR names is taken.
 - Any number of open PRs may change the same module of `lean/`. Those whose
   Lean conflicts merge in the order they were opened, and a finished change
-  opens as a draft at once to take its place (AGENTS.md has the command).
+  opens as a draft at once to take its place
+  ([the command](#prs-that-conflict-with-yours)).
   The queue tests the merged tree, so this only saves rework. It replaces,
   on 2026-12-23, one open PR at a time on seven hot modules, which landed
   one an hour while 18 agents waited. Rejected: keeping a conflicting change
@@ -29,6 +30,24 @@ human chose these rules that day:
 
 Rejected: holding reviewed PRs as drafts for an orchestrator to admit one at
 a time, which left the queue idle about 22 of 48 hours while PRs waited.
+
+## PRs that conflict with yours
+
+Commit your change, then run this in the repository. It prints the Lean files
+in which each open PR conflicts with yours:
+
+```sh
+repo=repos/pmatos/mojo-grimoire/pulls
+for n in $(gh api "$repo?state=open&base=main&per_page=100" --jq \
+    '.[] | select(.head.ref | startswith("mergify/") | not) | .number'); do
+  git fetch -q origin "refs/pull/$n/head" && echo "#$n" &&
+    git merge-tree --write-tree --name-only --no-messages HEAD FETCH_HEAD |
+      grep '^lean/'
+done
+```
+
+If it prints a file for a PR with a lower number, yours stays a draft until
+that one has merged.
 
 ## Groups of features
 
