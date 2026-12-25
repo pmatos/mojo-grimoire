@@ -10,7 +10,7 @@
   "reproducer": "struct Word:\n    var text: String\n\n    def __init__(out self, text: String):\n        self.text = text\n\n    def __eq__(self, other: StringLiteral) -> Bool:\n        \"\"\"Compares without regard to case.\"\"\"\n        return self.text.lower() == String(other).lower()\n\n\ndef main():\n    match Word(\"yes\"):\n        case \"yes\":\n            print(\"first\")\n        case \"YES\":\n            print(\"second\")\n        case _:\n            print(\"other\")\n",
   "compiler": "accepts the program, which prints `second` at the default level and with -O0",
   "fixed": "prints `first`: the first case that matches runs",
-  "model": "rejects the program (`invalidType`): a literal compared by a program's own `__eq__` waits (docs/decisions/semantics-pattern-matching.md)",
+  "model": "rejects the program (`invalidType`), since a parameter of the type `StringLiteral` waits (#1814). For the two `Float` programs of the draft it does what the fixed compiler would: `first` and `second`",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -23,7 +23,8 @@
   },
   "notes": [
     "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a record and no decision-log entry. Found by the probes of pattern matching (#1810). The programs ran on the pin at the default level and with -O0, and under two other file names.",
-    "2026-12-22: neighbouring cases that test one part with literals are sorted by spelling (`10` before `2`, `\"B\"` before `\"b\"`). A negative literal, a value with `==`, and a pattern with `|` or `as` are each tested in their place."
+    "2026-12-22: neighbouring cases that test one part with literals are sorted by spelling (`10` before `2`, `\"B\"` before `\"b\"`). A negative literal, a value with `==`, and a pattern with `|` or `as` are each tested in their place.",
+    "2026-12-25: integers show it too, with no `__eq__` of one's own. For `x` equal to 1, `match x` with `case 1` before `case 0x1` runs the second, as `0x1` sorts first."
   ],
   "confirmation": {
     "status": "pending",

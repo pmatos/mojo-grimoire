@@ -1,5 +1,7 @@
 import MojoGrimoire.Parse.MatchTree
+import MojoGrimoire.Parse.PatternCoverage
 import MojoGrimoire.Parse.MatchTake
+import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.Shadows
 
 /-!
@@ -66,6 +68,8 @@ def BodyScope.subject (sc : BodyScope) (e : Expr) : LowerM Subject := do
     sc.emit (.refDecl h e)
     pure ⟨.var h, t, false, none⟩
   | .transfer p, _ =>
+    -- A field does not move: the match takes it where it is.
+    if p matches .field .. && matchedInPlace p then return ⟨p, t, true, none⟩
     sc.emit (.discard e)
     pure ⟨p, t, e' matches .transfer _, none⟩
   | _, _ =>
@@ -76,12 +80,23 @@ def BodyScope.subject (sc : BodyScope) (e : Expr) : LowerM Subject := do
       sc.emit (.decl h .unknown (some e))
       pure ⟨.var h, t, true, some e⟩
 
+/-- Whether the subject is a literal: a number that a variable holds is a
+sequence, and a literal is none. -/
+def Subject.isLiteral (s : Subject) : Bool := s.value.any Parse.isLiteral
+
+/-- Whether the pattern looks at the elements of the value that it is for. -/
+def asksElements : Expr → Bool
+  | .call "$elements" _ => true
+  | .call "$or" [p, q] => asksElements p || asksElements q
+  | .call "$as" [p, _] => asksElements p
+  | _ => false
+
 /-- How the name of the part `p` of the subject `s` gets its value, when the
 case does not take the subject apart. -/
 def Subject.way (s : Subject) (p : Part) : BindingWay :=
   match p.kind with
   | .plain => .refers true
-  | .ref => .refers s.owned
+  | .ref => .refers (s.owned && !p.made)
   | .var => .copies
 
 /-- The part `p` of the subject `s`, when the case does not take the subject
@@ -89,12 +104,33 @@ apart. -/
 def Subject.bound (s : Subject) (p : Part) : Part :=
   { p with way := s.way p, owned := s.owned }
 
+/-- The names `var x` of the case `c` whose parts are new values that it read,
+with the hidden variables that hold them: such a name is the variable itself,
+but where an `if` clause looks at the names first, it takes the value from it. -/
+def MatchCase.reading (c : MatchCase) (parts : List Part) : List (Nat × Name × Name × Ty) :=
+  if c.guarded.isSome then [] else parts.filterMap fun p => match p.place, p.kind, p.made with
+    | .var h, .var, true => (c.names[p.index]?).map fun (_, x) => (p.index, x, h, p.ty)
+    | _, _, _ => none
+
 /-- The variable that stands for `x`, when the pattern `e` is `var x` for the
 whole subject `s`, which is one. -/
 def Subject.renamed? (s : Subject) (e : Expr) (names : List (BindingKind × Name)) : Option (Name × Name) := do
   let (.var, i) ← patternName? e | none
   let .var y := s.place | none
   pure ((← names[i]?).2, y)
+
+/-- The place `q` with `p` in place of the variable `x` that it starts with. -/
+def startedAt (x : Name) (p : Place) : Place → Place
+  | .var y => if x == y then p else .var y
+  | .field q f => .field (startedAt x p q) f
+  | q => q
+
+/-- The statements `block`, where the name `x` stands for the place `p`: a value
+that moves out of `x` moves out of `p`. Any other use is one of a reference. -/
+def movingFrom (x : Name) (p : Place) (block : List Stmt) : List Stmt :=
+  Stmt.blockMapIn id (fun
+    | .transfer q => .transfer (startedAt x p q)
+    | e => e) block
 
 /-- The statements of the case `c`, once its tests hold, where its names
 stand for the first of `choices` whose hidden variables have their values.
@@ -110,12 +146,17 @@ def BodyScope.runCase (sc : BodyScope) (base : Name) (s : Subject) (c : MatchCas
       if let some (x, y) := s.renamed? c.pattern c.names then
         let env := { env.push x s.ty with parts := n.parts.map ({ · with way := .taken }) }
         return (Stmt.blockUnshadow [[(x, y)]] 0 shadowName (c.code env)).1
+      if s.place matches .field .. && (patternName? c.pattern).isSome then
+        let block := c.code { env with parts := n.parts.map ({ · with way := .refers false }) }
+        return c.names.foldl (fun block (_, x) => movingFrom x s.place block) block
       return ← asBlock do
         sc.takeWhole (fun i => ((c.names[i]?).map (·.2)).getD "_") s.place s.ty c.pattern
         let env := { (← get).env with parts := n.parts.map ({ · with way := .taken }) }
         modify fun st => { st with done := (c.code env).reverse ++ st.done }
-    let parts := n.parts.map s.bound
-    let block := c.code { env with parts }
+    let held := c.reading n.parts
+    let parts := n.parts.map fun p => if held.any (·.1 == p.index) then { p with way := .taken } else s.bound p
+    let env := held.foldl (fun env (_, x, _, t) => env.push x t) env
+    let block := (Stmt.blockUnshadow [held.map fun (_, x, h, _) => (x, h)] 0 shadowName (c.code { env with parts })).1
     if rest.isEmpty then return block
     let chosen (n : Nat × Bool) : Expr :=
       let h : Expr := .place (.var (choiceName base n.1))
@@ -142,6 +183,11 @@ def rejectTwice (names : List (BindingKind × Name)) : LowerM Unit := do
     let decl : Stmt := .decl x .int (some (.int 0))
     addInferred (neverRun [decl, decl])
 
+/-- The numbers of the hidden variables that remember which alternative of the
+patterns `ms` matched. -/
+def choicesOf (ms : List PatternMeaning) : List Nat :=
+  (ms.flatMap fun m => m.names.flatMap (·.chosen.map (·.1))).eraseDups
+
 /-- The statements that a match of the subject `e` by the `cases` is, with
 what runs when none of them matches, `other`. When `whole` holds, the cases
 may cover the type of the subject together, else only one that matches
@@ -152,17 +198,20 @@ def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List M
   if s.ty == .unknown then return ← sc.emit (.discard e)
   let env := (← get).env
   let base : Name := "$match" ++ toString env.mark
-  let meanings := (cases.mapM fun c => patternMeaning sc.prog env s.place s.ty false c.pattern).run 0
+  if s.isLiteral && cases.any (asksElements ·.pattern) then
+    return ← sc.emit (.expr (.call (CaseFault.pattern "a list pattern for a literal").callee []))
+  let meanings := (cases.mapM fun c => patternMeaning sc.prog env s.place s.ty .whole c.pattern).run true |>.run 0
   match meanings with
   | .error fault => sc.emit (.expr (.call fault.callee []))
-  | .ok (ms, choices) =>
-    for n in List.range choices do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
+  | .ok (ms, _) =>
+    for n in choicesOf ms do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
     let before (k : Nat) : List Matched := ((cases.zip ms).take k).filterMap fun (c, m) =>
       if c.guarded.isNone || c.guarded == some true && !m.matched.refutable then some m.matched else none
     for c in cases do rejectTwice c.names
     if let some e := ms.findSome? (s.unreferable? sc.prog) then sc.emit (.refDecl "$ref" e)
     if !(ms.all (·.tests.isEmpty)) then
-      addInferred (neverRun (← asBlock (ms.forM fun m => sc.runTests base (m.tests.map (·.literally s.place s.value)))))
+      addInferred (neverRun (← ms.mapM fun m => do
+        pure (tried (← asBlock (sc.runTests base (m.tests.map (·.literally s.place s.value)))) [])))
     let certain (k : Nat) : Bool :=
       if (before k).any (fun m => match m with | .literal e => s.value == some e | _ => false) then true else
       if whole then covered sc.prog s.ty (before k) else (before k).any (!·.refutable)
@@ -176,7 +225,11 @@ def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List M
     let fuel := live.foldl (fun k r => k + r.tests.length + 1) 1
     let (tree, ran) ← sc.caseTree base n.isSome fuel live
     let dead ← (rows.filter fun r => repeated r || !ran.contains r.number).mapM fun r => do
-      pure (tried (← r.run) [])
+      let block ← asBlock do
+        sc.runReads base ((ms[r.number]?).elim [] (·.tests))
+        let run ← r.run
+        modify fun st => { st with done := run.reverse ++ st.done }
+      pure (tried block [])
     if !dead.isEmpty then addInferred (neverRun dead)
     addInferred (tried tree (other (← get).env))
 
@@ -188,26 +241,20 @@ def BodyScope.guarded (sc : BodyScope) (p e : Expr) (names : List (BindingKind �
   if s.ty == .unknown then return ← sc.emit (.discard e)
   let env := (← get).env
   let base : Name := "$match" ++ toString env.mark
-  match (patternMeaning sc.prog env s.place s.ty false p).run 0 with
+  match (patternMeaning sc.prog env s.place s.ty .whole p).run true |>.run 0 with
   | .error fault => sc.emit (.expr (.call fault.callee []))
-  | .ok (m, choices) =>
-    for n in List.range choices do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
+  | .ok (m, _) =>
+    for n in choicesOf [m] do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
     rejectTwice names
     let row := CaseRow.mk 0 m.tests (pure []) false
     let (tree, _) ← sc.caseTree base (!m.matched.refutable) (m.tests.length + 2) [row]
     addInferred (tried tree (other (← get).env))
+    sc.runReads base m.tests
     let parts := (m.names.head?.getD {}).parts
     let takes := s.owned && names.any (·.1 == .var) && takesApart sc.prog 64 s.ty p
     if takes then sc.takeWhole (fun i => ((names[i]?).map (·.2)).getD "_") s.place s.ty p
     let bound (p : Part) : Part := if takes then { p with way := .taken } else s.bound p
     modify fun st => { st with env := { st.env with parts := parts.map bound } }
-
-/-- Whether the place `e` is a new value: what a getter gives that returns no
-reference. -/
-def BodyScope.isNew (sc : BodyScope) (env : TyEnv) (e : Expr) : Bool :=
-  match (inferExpr sc.prog env .unknown e).1 with
-  | .place _ | .transfer _ => false
-  | e' => !env.refResult sc.prog e'
 
 /-- Gives the name `x` of the part `p` the new value `e`: `var x` is a variable
 of its own, and `x` alone one that does not change, but for a view. No `ref x` can be bound to
@@ -217,7 +264,10 @@ def BodyScope.bindNew (sc : BodyScope) (x : Name) (p : Part) (e : Expr) (used : 
   else if !used then sc.emit (.discard e)
   else if p.kind == .var then sc.emit (.decl x .unknown (some e))
   else match (inferExpr sc.prog (← get).env .unknown e).2 with
-    | none | some .unknown | some (.listIter _ (.view _)) => sc.emit (.decl x .unknown (some e))
+    | none | some .unknown => sc.emit (.decl x .unknown (some e))
+    | some (.listIter _ (.view _)) =>
+      sc.emit (.decl x .unknown (some e))
+      modify fun st => { st with env := { st.env with loopViews := x :: st.env.loopViews } }
     | some t =>
       let h : Name := "$part" ++ toString (← get).env.mark
       sc.emit (.decl h .unknown (some e))
@@ -226,10 +276,10 @@ def BodyScope.bindNew (sc : BodyScope) (x : Name) (p : Part) (e : Expr) (used : 
 /-- The value of the elements `r` of the sequence of the part `p`. A view of a
 subject that the match owns only reads it. -/
 def BodyScope.restValue (sc : BodyScope) (p : Part) (r : Rest) : LowerM Expr := do
-  if !p.owned then return r.value p.place
+  if !p.owned then return r.value p.ty p.place
   let h : Name := "$whole" ++ toString (← get).env.mark
   sc.emit (.refDecl h (fixedPlace p.ty (.place p.place)))
-  return r.value (.var h)
+  return r.value p.ty (.var h)
 
 /-- The statements that the statement `s` at the start of a case stands for,
 before the statements `rest`, if it declares a name of the pattern or is the
@@ -249,7 +299,7 @@ def BodyScope.caseStmt (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List St
     some <| run do
       let place : Expr := .place p.place
       if let some r := p.rest then return ← sc.bindNew x p (← sc.restValue p r) used
-      if p.element && sc.isNew env place then return ← sc.bindNew x p place used
+      if p.element && env.makesNew sc.prog (inferExpr sc.prog env .unknown place).1 then return ← sc.bindNew x p place used
       match p.way with
       | .taken => pure ()
       | .copies =>
