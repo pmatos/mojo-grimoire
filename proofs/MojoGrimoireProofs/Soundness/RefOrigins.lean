@@ -96,8 +96,8 @@ theorem RefFrame.push {vars : List VarState} {env : Env} (frame : RefFrame vars 
 /-- Running a `ref` binding to a place adds one variable that the function
 does not own, bound to a reference that locating the place gives. -/
 theorem execRef_ok {prog : Program} {fuel : Nat} {refs : Bool} {env env' : Env} {x : Name} {p : Place}
-    {m m' : Machine} (ok : (execStmt prog fuel refs env (.refDecl x (.place p))).run m = (.ok env', m')) :
-    ∃ n s s' r, (placeRef prog n env p).run s = (.ok r, s') ∧
+    {m m' : Machine} (ok : (execStmt prog fuel refs env (.refDecl x (.place p))).solo m = (.ok env', m')) :
+    ∃ n s s' r, (placeRef prog n env p).solo s = (.ok r, s') ∧
       env' = (x, ⟨r, false, refTy prog env (.place p), true, none⟩) :: env := by
   cases fuel with
   | zero => simp only [execStmt] at ok; cases ok

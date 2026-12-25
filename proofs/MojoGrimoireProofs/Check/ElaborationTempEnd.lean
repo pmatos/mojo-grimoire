@@ -14,7 +14,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab TempPrefixPreservation SlotPreservation
 theorem issued_distinct {p : Program} {k : Nat} {out : Temps} (h : Allocates p (k,[]) out) : (out.2.map Prod.fst).Nodup := by
   induction h with
   | same => simp
-  | @issue n cells before ty _ ih =>
+  | @issue n cells before _ _ ty _ ih =>
     apply List.nodup_cons.mpr; refine ⟨?_,ih⟩
     intro mem
     obtain ⟨x,hit,eq⟩ := List.mem_map.mp mem

@@ -157,7 +157,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
         (source.checkedFilled ok setting.fragment setting.structs setting.params ((frame.reset _).booked _) path) step
     let w := receiverAssigned prog v (splitPlace p).2
     have assigned : PartsLinked prog 0 w :=
-      assigned_linked ok linked (by rw [frame.typed]; exact path.declared.declaredNames)
+      assigned_linked ok setting.structs.named linked (by rw [frame.typed]; exact path.declared.declaredNames)
     obtain ⟨ends, u, final, endLinked, paths, run⟩ :=
       ih ((frame.reset _).set (w := w) rfl rfl rfl update) assigned later
     have active : mid.live = s.live := by rw [update]
@@ -181,7 +181,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
     cases Option.some.inj (slot.symm.trans same)
     have complete : w.uninit = [] := assigned_complete linked permit
     rw [complete] at filled
-    exact .inr (filled.whole ok)
+    exact .inr (filled.whole ok setting.structs)
   | branch test _ _ rest l r tail => exact .branch setting test l r tail
   | loop test inner _ bodyRun tail => exact .loop setting test inner.quiet.2 bodyRun tail
 
@@ -217,7 +217,7 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
   have ⟨ok, _, noDeinit, structs, each⟩ := setting
   obtain ⟨unique, result, origin, last, block, exit⟩ := accepted_initializer_block structs ok found init (by
     rw [signature]
-    exact List.forall_mem_cons.mpr ⟨rfl, fun p mem => plainParam (each p mem)⟩)
+    exact List.forall_mem_cons.mpr ⟨holdsPointer_struct found.2, fun p mem => plainParam (each p mem)⟩)
   rw [signature, List.map_cons] at unique
   have unique := markedNames
     (fun p mem => structs.unmarkedInit sd found.mem fd init p (by rw [signature]; exact List.mem_cons_of_mem _ mem)) unique
@@ -226,7 +226,7 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
     (List.nodup_cons.mp (List.nodup_cons.mp unique).2).1 (eq ▸ List.mem_map_of_mem mem)
   have frame : ReceiverFrame sd.name params (funStart prog fd .flow) v := by
     refine ⟨?_, rfl, rfl, rfl, rfl, rfl, unique, rfl,
-      fun p mem => ⟨fun u k eq => ?_, plainParam (each p mem)⟩⟩
+      fun p mem => ⟨fun u k eq => ?_, plainParam (each p mem)⟩, holdsPointer_struct found.2⟩
     rotate_left
     · rcases each p mem with scalar | struct
       · rcases (scalarParam_parts scalar).2 with h | h <;> rw [h] at eq <;> cases eq
@@ -263,7 +263,7 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
       have smaller : InitializerCalls prog sd.name k := by
         refine ⟨ordinary, ?_⟩
         intro decl ctor selected chosen
-        cases Option.some.inj (selected.symm.trans found)
+        cases selected.unique found
         cases Option.some.inj (chosen.symm.trans init)
         exact ⟨named, ih k lt (fun fragment => (ordinary fragment).mono (Nat.sub_le _ _))⟩
       exact writes.run setting callee found init signature result origin rfl frame linked safe block

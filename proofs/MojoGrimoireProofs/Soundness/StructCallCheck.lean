@@ -83,10 +83,31 @@ theorem opActuals_parts {prog P} : ∀ {args params}, opActuals prog P args para
           exact h.1
         · exact paired b q mem
 
+/-- An argument that is a place holds no pointer where no variable does. -/
+theorem plainArgument {prog : Program} {s : Check.State} {P : List (Name × Ty)} {p : Place}
+    (h : opArg prog P (.place p) = true) (plain : ∀ v ∈ s.vars, holdsPointer v.ty = false)
+    (roots : ∀ x t v, P.lookup x = some t → s.vars.find? (·.name == x) = some v → v.ty = t)
+    (indexed : ∀ q i, p = .index q i → ScalarCheck.PlainPlace prog s p) : ScalarCheck.PlainPlace prog s p := by
+  cases p with
+  | var x =>
+    refine ⟨by rw [Check.checkIndices_var]; exact CheckReads.pure _ trivial, ?_⟩
+    rw [Check.placeTy_var]
+    exact CheckReads.bind (lookupFound x s) fun v found =>
+      CheckReads.pure _ (plain v (List.mem_of_find?_eq_some found))
+  | field q f =>
+    obtain ⟨x, t, u, steps, inP, path, typed, scalar, -⟩ :=
+      fieldRead_parts (show fieldRead prog P (.field q f) = true by simpa [opArg, opExpr] using h)
+    exact plainFields path fun v found => ⟨u, by rw [roots x t v inP found]; exact typed, by
+      rcases scalar with rfl | rfl <;> rfl⟩
+  | index q i => exact indexed q i rfl
+  | transferred q => simp [opArg, opExpr, fieldRead] at h
+  | deref x e => simp [opArg, opExpr, fieldRead] at h
+
 /-- Checking a forwarded place reads its fields from the caller's
 parameter and compares the resulting struct type with the callee's. -/
 theorem checkForwarded {prog : Program} {s : Check.State} {P : List (Name × Ty)}
-    {a : Expr} {prm : Param} (readOnly : ReadOnlyRoot P s.vars a) (param : structParam prog prm = true)
+    {a : Expr} {prm : Param} (plain : ∀ v ∈ s.vars, holdsPointer v.ty = false)
+    (readOnly : ReadOnlyRoot P s.vars a) (param : structParam prog prm = true)
     (borrowed : forwardPlace prog P a = true) (fit : Fit) {f : Name} (ordinary : OrdinaryCallee f) (load : ArgLoad)
     (rest : Option (CheckError → CheckM Unit)) :
     CheckReads (checkArg prog fit f prm load a rest) s (fun _ => Forwarded prog s.vars a prm) := by
@@ -94,7 +115,7 @@ theorem checkForwarded {prog : Program} {s : Check.State} {P : List (Name × Ty)
   obtain ⟨steps, path⟩ := fieldSteps_of_root root typed
   have conv := (passedByValue_struct param).2
   have value : CheckReads (checkExprAs prog (prm.conv == .read) (.place p)) s
-      (fun u => u = .struct S ∧ (prm.ty = .struct S → Forwarded prog s.vars (.place p) prm)) := by
+      (fun u => (u = .struct S ∧ holdsPointer u = false) ∧ (prm.ty = .struct S → Forwarded prog s.vars (.place p) prm)) := by
     rw [conv, show (Conv.read == Conv.read) = true from rfl, Check.checkExprAs_place]
     apply CheckReads.bind (checkIndicesFields prog s path)
     intro _ _
@@ -110,10 +131,14 @@ theorem checkForwarded {prog : Program} {s : Check.State} {P : List (Name × Ty)
       rw [← type] at typed
       refine (readPlaceFields found (by intros; simp [read]) (by intros; simp [read]) path typed).weaken ?_
       rintro _ rfl
-      exact ⟨rfl, fun ty => ⟨param, p, x, v, rfl, root, found, read, structTy, by rw [ty]; exact typed⟩⟩
-  refine (ScalarCheck.placeArgument (.inl conv) fit ordinary load rest (plainParam (.inr param)) ?_ value).weaken fun _ h => h.2 h.1
-  rintro _ ⟨rfl, -⟩
-  rfl
+      exact ⟨⟨rfl, pathTy_plain typed (plain v (List.mem_of_find?_eq_some found))⟩, fun ty => ⟨param, p, x, v, rfl, root, found, read, structTy, by rw [ty]; exact typed⟩⟩
+  refine (ScalarCheck.placeArgument (.inl conv) fit ordinary load rest (plainParam (.inr param))
+    (.inr (plainFields path fun v found => ?_)) ?_ value).weaken fun _ h => h.2 h.1.1
+  · obtain ⟨type, -⟩ := readOnly p x t v rfl root named found
+    rw [← type] at typed
+    exact ⟨_, typed, pathTy_plain typed (plain v (List.mem_of_find?_eq_some found))⟩
+  rintro _ ⟨⟨rfl, none⟩, -⟩
+  simp only [ScalarCheck.fixedTy, none, Bool.not_false]
 
 /-- Arguments typed at the fields of a fieldwise initializer are typed at
 the struct's fields. -/
@@ -143,7 +168,9 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
     (fields : opActuals prog P args sig.params = true) (fit : Fit) (typing : CheckM Unit) (misfit : Option CheckError)
     (asRef late : Bool) (noElemMut : NoMutableElement args sig.params)
     (argChecks : ∀ a ∈ args, opArg prog P a = true → ∀ k ref,
-      CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a)) :
+      CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a))
+    (indexed : ∀ a ∈ args, opArg prog P a = true → ∀ q i, a = .place (.index q i) → ∀ k,
+      ScalarCheck.PlainPlace prog (booked s k) (.index q i)) :
     CheckReads (do
       let locs ← locationArgs prog sig.params args
       Check.callOrder typing misfit locs
@@ -182,14 +209,19 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
       by_cases field : opArg prog P a = true
       · have mutableField : prm.conv = .mutable → ∀ q f, a = .place (.field q f) → ReadOnlyRoot P s.vars a :=
           fun mutableParam q f eq => (locals.fields a prm mem).resolve_right (fun h => h.2 mutableParam q f eq)
-        exact (ScalarCheck.scalarArgument (s := s1) fragment field mutableField (params _ hp) fit ordinary .call
+        exact (ScalarCheck.scalarArgument (s := s1) fragment field mutableField (params _ hp)
+          (fun p eq => .inr (by
+            subst eq
+            exact plainArgument (s := s1) field locals.varOrigins.plain locals.roots fun q i eq => by
+              subst eq
+              exact indexed _ ha field q i rfl ⟨true, s.deferred.size, s.standing⟩)) fit ordinary .call
           (noElemMut _ _ mem) (fun k ref => argChecks a ha field k ref) rest).weaken
             fun _ ⟨typed, rest⟩ => ⟨fun _ => typed, rest⟩
       · obtain ⟨param, borrow⟩ := (paired a prm mem).resolve_left field
         have read := (passedByValue_struct param).2
         have immutable : prm.conv ≠ .mutable := by simp [read]
         have root := (locals.fields a prm mem).resolve_right (fun h => field h.1)
-        exact (checkForwarded (s := s1) root param borrow fit ordinary .call rest).weaken fun _ forward =>
+        exact (checkForwarded (s := s1) locals.varOrigins.plain root param borrow fit ordinary .call rest).weaken fun _ forward =>
           ⟨fun no => absurd forward no, fun m => absurd m immutable, fun m => absurd m immutable⟩
   · rintro ks ⟨arity, each, exclusive⟩
     refine (ScalarCheck.finishReads (s := {s with slotFrom := s.deferred.size}) ⟨mode.phase, mode.quiet⟩ fragment

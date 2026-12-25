@@ -47,7 +47,7 @@ theorem checkInit_block {prog : Program} {s : Name} {fd : FunDecl} {r : BodyResu
   obtain ⟨_, _, ok⟩ := except_bind ok
   obtain ⟨⟨missing, last⟩, body, ok⟩ := except_bind ok
   obtain ⟨⟨⟩, st, block, body⟩ := CallInput.bind_success body
-  rw [Check.openStates_plain params, List.append_nil] at block
+  rw [Check.openStates_plain prog params, List.append_nil] at block
   refine ⟨signature, result, origin, st, block, fun live quiet => ?_⟩
   rw [quiet] at body
   obtain ⟨_, _, got, body⟩ := CallInput.bind_success body

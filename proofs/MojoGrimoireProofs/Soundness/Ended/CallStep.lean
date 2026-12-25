@@ -115,7 +115,8 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
         (by rw [strip_findFun, k]; rfl) D N
       rw [e]
       simp only [fun N => (right N).2]
-      refine Sim.level ?_
+      refine Sim.level (Sim.bind (Sim.turn g) fun _ _ _ _ _ ⟨e, e'⟩ => ?_)
+      subst e e'
       refine (writtenStep (oks n (Nat.le_refl _)).2.2.1 k₁ k₂ g sc _ _).bind fun r r' s' S' g ⟨e, f, f', m⟩ => ?_
       rw [e]
       simp only [destroyWritten_flat f, destroyWritten_flat f']

@@ -84,11 +84,11 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
   have facts : boundRangeMethod m = false ∧ (m == "__init__") = false ∧ (m == "$takeFirst") = false ∧ (m == "$move_at") = false ∧
       (m == "$swap_at") = false ∧ (m == pointerMaker) = false ∧
       ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m = false ∧ BinOp.ofMethod m = none ∧
-      (m != "unsafe_ptr") = true := by
+      (m != "unsafe_ptr") = true ∧ (m == viewHeld) = false ∧ (m == heldShown) = false := by
     rcases listMethod_cases is with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇, f₉⟩ := facts
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇, f₉, g₁, g₂⟩ := facts
   have shown (t : Option Ty) (r : Ref) : shownPointer t m r = Pure.pure Option.none := by
     simp only [shownPointer, f₉, Bool.true_or, ite_true]
   have place : Interp.placeTy prog env (.var x) = some (.list u) := by rw [Interp.placeTy, look, Option.map_some, ty]
@@ -106,7 +106,7 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
     (.method (.var x) m args) early [] post d hid
   refine ⟨hid, onReceiver prog env (n + 1) (evaluators prog (n + 1) env) ends (dropAll prog (n + 1) env pre) (.var x) m args, none, ?_, ?_, ?_⟩
   · rw [evalCall]
-    simp only [writes, keep, lateDrops, methodCallWith, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, shown, seq, Bool.false_eq_true, ite_false,
+    simp only [writes, keep, lateDrops, methodCallWith, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, g₁, g₂, shown, seq, Bool.false_eq_true, ite_false,
       Bool.false_and, Bool.or_false, pure_bind, bind_assoc]
     rfl
   · intro r es cap
@@ -154,7 +154,7 @@ theorem evalCall_len {a : Expr} (plain : plainCallee prog "len" = true)
     exact ne (List.cons.inj e).1
   have ordinary : plainName "len" = true := by
     simp only [plainName, start "$" '$' rfl (by decide), start "#" '#' rfl (by decide), method]
-    rfl
+    decide +kernel
   have none₂ : Check.numInPlaceOp "len" = none :=
     Option.map_eq_none_iff.mp (plainName_external ordinary).2.1
   have none₃ : VectorCall.ofName? "len" = none := by decide +kernel
@@ -164,16 +164,13 @@ theorem evalCall_len {a : Expr} (plain : plainCallee prog "len" = true)
   have none₇ : Check.tableSig "len" = none := Option.isNone_iff_eq_none.mp (by decide +kernel)
   have none₈ : Check.systemCall? "len" = none := by decide +kernel
   have none₉ : Check.foreignSig "len" = none := by decide +kernel
+  have none₀ : atomicStep? "len" = none := by decide +kernel
   rw [evalCall]
-  simp only [writes, keep, lateDrops, callEnds, struct, callee, turns, builtinResult, none₁, none₂, none₃, none₄, none₅, none₆, none₇, none₈, none₉,
+  simp only [writes, keep, lateDrops, callEnds, struct, callee, turns, builtinResult, none₁, none₂, none₃, none₄, none₅, none₆, none₇, none₈, none₉, none₀,
     Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   congr 1
   split
   · contradiction
-  · contradiction
-  · rename_i e; exact absurd e (by decide)
-  · rename_i e; exact absurd e (by decide)
-  · rename_i e; exact absurd e (by decide)
   simp only [seqRight_eq_bind, bind_assoc]
   cases d <;> rfl
 

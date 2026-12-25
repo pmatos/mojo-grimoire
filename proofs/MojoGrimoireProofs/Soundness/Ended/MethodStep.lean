@@ -13,9 +13,9 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
 theorem drops_append (a b : List Place) (h : Held) : drops (a ++ b) h = (drops a h).bind (drops b) := List.foldlM_append
 
 /-- The value that `len` gives, or none when it stops the run. -/
-theorem lenOf_flat (f : Flat v) : ∃ k, (∀ x, Interp.lenOf x = x >>= k) ∧ ((∃ e, k v = fail e) ∨ ∃ w, Flat w ∧ k v = Pure.pure w) := by
+theorem lenOf_flat (f : Flat v) : ∃ k, (∀ x, Interp.lenOf x = x >>= k) ∧ ((∃ e, Hard (.error e) ∧ k v = fail e) ∨ ∃ w, Flat w ∧ k v = Pure.pure w) := by
   refine ⟨_, fun _ => rfl, ?_⟩
-  cases v <;> first | exact .inr ⟨_, flat_int, rfl⟩ | exact .inl ⟨_, rfl⟩ | (simp [Flat] at f; done)
+  cases v <;> first | exact .inr ⟨_, flat_int, rfl⟩ | exact .inl ⟨.stuck _, trivial, rfl⟩ | (simp [Flat] at f; done)
 
 omit [NoCopies prog] in
 /-- The value of a variable, the elements of a list not checked. -/
@@ -87,9 +87,9 @@ theorem lenStep {n : Nat} (plain : plainCallee q "len" = true) (k : findFun q "l
     subst e
     cases congrArg St.store e'
     refine Sim.bindRight (detListArg at1) ?_
-    rcases res with ⟨e, res⟩ | ⟨u, fu, res⟩
+    rcases res with ⟨e, hard, res⟩ | ⟨u, fu, res⟩
     · rw [res]
-      exact .throwHard g trivial
+      exact .throwHard g hard
     · rw [res]
       simp only [pure_bind]
       refine Sim.bindLeft (ownDropAll sc k₂ n) fun _ st fewer => ?_
@@ -216,9 +216,9 @@ theorem changeStep {n : Nat} {x m : Name} {b : Binding} {vs : List Value} {ty ty
   · obtain ⟨es, cap, rfl⟩ := list
     rw [on]
     simp only [fun N => (right N).2.1]
-    rcases listMethodOn_flat is at1.flat flat with ⟨e, stop⟩ | ⟨w, u, f, kept, run⟩
+    rcases listMethodOn_flat is at1.flat flat with ⟨e, hard, stop⟩ | ⟨w, u, f, kept, run⟩
     · rw [stop]
-      exact .throwHard g trivial
+      exact .throwHard g hard
     · rw [run]
       exact (simWrite g sc look full kept).bind fun _ _ s' S' g ⟨m, _, _⟩ => .pure g ⟨w, rfl, rfl, f, m⟩
   · have no : ∀ es cap, w ≠ .list es cap := fun es cap e => list ⟨es, cap, e⟩

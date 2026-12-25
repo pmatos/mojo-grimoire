@@ -63,12 +63,12 @@ whose references are `R` and whose struct parameters are `P`: each is a
 reference of `R` or held as a scalar variable is, named by no reference.
 One that `P` does not name is an `Int` or a `Bool` unless `L` names it, and
 then a list of either; one that `P` names is a `read` parameter of the
-struct type that `P` gives it. -/
+struct type that `P` gives it, which names no origins. -/
 def LocalVars (L R : List Name) (P : List (Name × Ty)) (vars : List VarState) : Prop :=
   ∀ v ∈ vars, (ScalarAccess v.access ∧ v.name ∉ R ∧
     (P.lookup v.name = none ∧ (v.name ∉ L ∧ (v.ty = .int ∨ v.ty = .bool) ∨
       v.name ∈ L ∧ ∃ u, v.ty = .list u ∧ (u = .int ∨ u = .bool)) ∨
-    P.lookup v.name = some v.ty ∧ v.access = .readOnly ∧ ∃ S, v.ty = .struct S)) ∨
+    P.lookup v.name = some v.ty ∧ v.access = .readOnly ∧ ∃ S, v.ty = .struct S ∧ S.endsWith "}" = false)) ∨
   RefLocal L R P v
 
 /-- A variable that is no reference, or a reference into one whole
@@ -129,7 +129,7 @@ theorem LocalVars.list {L R : List Name} {P : List (Name × Ty)} {vars : List Va
 theorem LocalVars.ty {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
     (h : LocalVars L R P vars) {v : VarState} (mem : v ∈ vars) :
     (v.ty = .int ∨ v.ty = .bool) ∨ (∃ u, v.ty = .list u) ∨ ∃ S, v.ty = .struct S := by
-  rcases h v mem with ⟨-, -, ⟨-, ⟨-, ty⟩ | ⟨-, u, ty, -⟩⟩ | ⟨-, -, S, ty⟩⟩ | ⟨-, -, -, ty, -⟩
+  rcases h v mem with ⟨-, -, ⟨-, ⟨-, ty⟩ | ⟨-, u, ty, -⟩⟩ | ⟨-, -, S, ty, -⟩⟩ | ⟨-, -, -, ty, -⟩
   · exact .inl ty
   · exact .inr (.inl ⟨u, ty⟩)
   · exact .inr (.inr ⟨S, ty⟩)
@@ -140,7 +140,7 @@ the struct type they give it. -/
 theorem LocalVars.struct {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
     (h : LocalVars L R P vars) {v : VarState} (mem : v ∈ vars) {t : Ty} (inP : P.lookup v.name = some t) :
     v.ty = t ∧ v.access = .readOnly ∧ ∃ S, v.ty = .struct S := by
-  rcases h v mem with ⟨-, -, ⟨none, -⟩ | ⟨named, ro, S, ty⟩⟩ | ⟨-, -, none, -⟩
+  rcases h v mem with ⟨-, -, ⟨none, -⟩ | ⟨named, ro, S, ty, -⟩⟩ | ⟨-, -, none, -⟩
   · rw [none] at inP; cases inP
   · rw [named] at inP
     exact ⟨Option.some.inj inP, ro, S, ty⟩
@@ -151,11 +151,11 @@ theorem LocalVars.varOrigins {L R : List Name} {P : List (Name × Ty)} {vars : L
     (h : LocalVars L R P vars) : Check.RefFacts.VarOrigins vars := by
   refine ⟨fun v mem os ss m tmp access => ?_, fun v mem => ?_⟩
   case refine_2 =>
-    rcases h v mem with ⟨-, -, ⟨-, ⟨-, ty | ty⟩ | ⟨-, u, ty, scalar⟩⟩ | ⟨-, -, S, ty⟩⟩ | ⟨-, -, -, ty, -⟩
+    rcases h v mem with ⟨-, -, ⟨-, ⟨-, ty | ty⟩ | ⟨-, u, ty, scalar⟩⟩ | ⟨-, -, S, ty, own⟩⟩ | ⟨-, -, -, ty, -⟩
     · rw [ty]; rfl
     · rw [ty]; rfl
     · rw [ty]; rcases scalar with rfl | rfl <;> rfl
-    · rw [ty]; rfl
+    · rw [ty]; exact holdsPointer_struct own
     · rcases ty with ty | ty <;> rw [ty] <;> rfl
   rcases h v mem with ⟨scalar, -⟩ | ⟨-, -, -, -, y, ss', m', alias, shape⟩
   · rcases scalar with h | h | h <;> rw [h] at access <;> cases access

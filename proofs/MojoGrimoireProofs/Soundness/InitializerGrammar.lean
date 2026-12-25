@@ -78,12 +78,12 @@ def initializerField (prog : Program) (name : Name) : Place → Option Ty
   | _ => none
 
 /-- An ordinary struct built field by field from integers, Booleans and
-other structs, which is neither passed in registers nor one that can be
+other structs, none with origins in its type, which is neither passed in registers nor one that can be
 printed: what `constructs` asks of a struct with no initializer. -/
 def fieldwiseStruct (prog : Program) (f : Name) (sd : StructDecl) : Bool :=
   (f != "len" && ordinaryName f) && (calleeMethod f).isNone && !sd.registerPassable &&
-    (!printable prog (.struct f) && !ownMembers f) && sd.init.isNone && sd.fieldwiseInit &&
-    sd.fields.all fun d => (d.2 == .int || d.2 == .bool || (d.2 matches .struct _)) && !isTypeValueTy d.2
+    (!printable prog (.struct f) && !ownMembers f) && sd.init.isNone && (sd.fieldwiseInit && (refOrigins prog f).isEmpty) &&
+    sd.fields.all fun d => (d.2 == .int || d.2 == .bool || (d.2 matches .struct _)) && !isTypeValueTy d.2 && !holdsPointer d.2
 
 /-- A source other than a scalar expression can construct a struct field
 when the receiver is known empty. Only fieldwise construction from atoms

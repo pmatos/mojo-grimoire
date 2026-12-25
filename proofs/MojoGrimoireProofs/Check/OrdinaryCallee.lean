@@ -45,12 +45,13 @@ the internal name of such a call. -/
 def standardCall (f : Name) : Bool :=
   ["String", "range", "iter", "next", "Error", "$caught", "$raise", "$String$write", "$success",
     "$leaving", "$broken", "$typeMissing",
-    "$catch", "$throw", "$unhandled", "$noCommon", "$misraised", rangeMore, rangeNext].contains f
+    "$catch", "$throw", "$unhandled", "$noCommon", "$misraised", rangeMore, rangeNext,
+    stringWriteAll, stringWritePart, stringWriteRepr, stringWriteOpen, stringWriteClose].contains f
 
 /-- A callee that is no internal name of an operation of the model: not an
 operation on strings, numbers, hashes, tables or vectors, not a tuple, a
-set, a `None`, an `in` or an `is` call, not what gathers the arguments of a `*xs`, not a chain of comparisons with no common type, not an operation of a pattern, not a call with a misbound keyword, not one whose arguments
-have turns, and not the head of a guarded block (`try`, `finally`, `match`). Nor is it a
+set, a `None`, an `in` or an `is` call, not what gathers the arguments of a `*xs`, not a chain of comparisons with no common type, not an operation of a pattern, not the use of a trait that a type lacks, not a call with a misbound keyword, not one whose arguments
+have turns, not the name of a type that names origins, and not the head of a guarded block (`try`, `finally`, `match`). Nor is it a
 function of the standard library but `len` and `print` (`standardCall`). -/
 structure OrdinaryCallee (f : Name) : Prop where
   string : stringOp f = none
@@ -69,6 +70,7 @@ structure OrdinaryCallee (f : Name) : Prop where
   within : (f == inCall || f == notInCall) = false
   chain : (f == chainMisfit) = false
   falls : (f == fallsCall) = false
+  lacks : lackedTrait? f = Option.none
   fault : caseFault? f = Option.none
   turns : f.startsWith "#" = false
   noMethod : calleeMethod f = Option.none
@@ -77,6 +79,7 @@ structure OrdinaryCallee (f : Name) : Prop where
   block : (f == "$finally" || f == "$try" || f == "$cases") = false
   notLiteral : stringLiteralCall f = false
   gather : isGather f = false
+  unheld : f.endsWith "}" = false
 
 /-- Whether `f` is no internal name of an operation of the model
 (`OrdinaryCallee`). -/
@@ -85,15 +88,15 @@ def ordinaryName (f : Name) : Bool :=
     !(f == tupleCall || f == dictCall) && !(f == fromAddress) && !(f == noneCall) && (VectorCall.ofName? f).isNone && !(f == isCall) && !(f == isNotCall) &&
     (misbinding? f).isNone && (missingInPlace f).isNone && (unmetMethod? f).isNone && !(f == setCall) &&
     !(f == inCall || f == notInCall) && !(f == chainMisfit) &&
-    !(f == fallsCall) && (caseFault? f).isNone && !f.startsWith "#" &&
+    !(f == fallsCall) && (lackedTrait? f).isNone && (caseFault? f).isNone && !f.startsWith "#" &&
     (calleeMethod f).isNone && (stringMethod f).isNone &&
-    !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f && !isGather f
+    !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f && !isGather f && !f.endsWith "}"
 
 /-- A name of no internal operation is an ordinary callee. -/
 theorem ordinaryName_callee {f : Name} (h : ordinaryName f = true) : OrdinaryCallee f := by
   simp only [ordinaryName, Bool.and_eq_true, Bool.not_eq_true', Option.isNone_iff_eq_none] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a, b⟩, c⟩, d⟩, ad⟩, e⟩, f⟩, g⟩, h⟩, i⟩, j⟩, k⟩, s⟩, w⟩, t⟩, x⟩, y⟩, l⟩, n⟩, o⟩, p⟩, m⟩, q⟩, r⟩ := h
-  exact ⟨a, b, c, d, ad, e, f, g, h, i, j, k, s, w, t, x, y, l, n, o, p, m, q, r⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a, b⟩, c⟩, d⟩, ad⟩, e⟩, f⟩, g⟩, h⟩, i⟩, j⟩, k⟩, s⟩, w⟩, t⟩, x⟩, z⟩, y⟩, l⟩, n⟩, o⟩, p⟩, m⟩, q⟩, r⟩, u⟩ := h
+  exact ⟨a, b, c, d, ad, e, f, g, h, i, j, k, s, w, t, x, z, y, l, n, o, p, m, q, r, u⟩
 
 /-- Whether a unary operator is one of `-`, `+`, `~` and `not`, or the test of
 a condition: every one but the conversion to a named number type. -/
@@ -104,7 +107,7 @@ def noCast : UnOp → Bool
 /-- An ordinary callee has a name of no internal operation. -/
 theorem OrdinaryCallee.named {f : Name} (h : OrdinaryCallee f) : ordinaryName f = true := by
   simp only [ordinaryName, h.string, h.inPlace, h.library, h.tuple, h.address, h.none, h.vectorCall, h.isNone, h.isNotNone, h.bound, h.method,
-    h.met, h.set, h.within, h.chain, h.falls, h.fault, h.turns, h.noMethod, h.text, h.standard, h.block, h.notLiteral, h.gather]
+    h.met, h.set, h.within, h.chain, h.falls, h.lacks, h.fault, h.turns, h.noMethod, h.text, h.standard, h.block, h.notLiteral, h.gather, h.unheld]
   rfl
 
 /-- An ordinary callee is no operation on vectors. -/
@@ -128,27 +131,29 @@ theorem OrdinaryCallee.struct {f : Name} (h : OrdinaryCallee f) (prog : Program)
 theorem OrdinaryCallee.stringSig {f : Name} (h : OrdinaryCallee f) : stringSig f = Option.none := by
   simp [Check.stringSig, h.string]
 
-/-- A call of a `@fieldwise_init` struct that declares no `__init__` calls
-its fieldwise initializer, which takes each field `var`. -/
+/-- A call of a `@fieldwise_init` struct that declares no `__init__` and has no origin
+parameters calls its fieldwise initializer, which takes each field `var`. -/
 theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinary : OrdinaryCallee f)
     (found : findStruct prog f = some sd) (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true)
+    (unheld : refOrigins prog sd.name = [])
     (values : sd.fields.any (isTypeValueTy ·.2) = false) :
     callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩ := by
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
-    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, Bool.or_false,
-    ordinary.struct, found, init, fieldwise, values, ite_true, Bool.false_eq_true, ite_false]
+    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.lacks, ordinary.fault, Option.isSome_none, Bool.or_false,
+    ordinary.struct, found, init, fieldwise, values, ownType, unheld, List.flatMap_nil, heldName, List.isEmpty_nil, ite_true, Bool.false_eq_true, ite_false]
   rfl
 
 /-- A call of a struct that declares an `__init__` takes its parameters
-after `self`. -/
+after `self`, and gives a value of the struct if `self` is one. -/
 theorem callSig_declaredInit {prog : Program} {f : Name} {sd : StructDecl} {fd : FunDecl}
-    (ordinary : OrdinaryCallee f) (found : findStruct prog f = some sd) (init : sd.init = some fd) :
+    (ordinary : OrdinaryCallee f) (found : findStruct prog f = some sd) (init : sd.init = some fd)
+    (own : fd.params.head?.elim (.struct sd.name) (·.ty) = .struct sd.name) :
     callSig prog f = .ok ⟨none, fd.params.tail, .struct sd.name, none, false⟩ := by
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
-    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, Bool.or_false,
-    ordinary.struct, found, init, Bool.false_eq_true, ite_false]
+    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.lacks, ordinary.fault, Option.isSome_none, Bool.or_false,
+    ordinary.struct, found, init, own, ite_self, Bool.false_eq_true, ite_false]
   rfl
 
 theorem funSig_origin (fd : FunDecl) (method : Bool) :
@@ -185,7 +190,7 @@ theorem resultOut_none {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out)
 /-- A function whose result refers to no parameter keeps the convention of
 each of its parameters. -/
 theorem originParam_none {fd : FunDecl} (h : fd.origin = none) (prm : Param) : originParam fd prm = prm := by
-  simp [originParam, h]
+  simp [originParam, FunDecl.originNames, originRoots, h]
 
 /-- The non-method signature keeps all the declared parameters when
 the result is not passed through an output parameter and refers to none

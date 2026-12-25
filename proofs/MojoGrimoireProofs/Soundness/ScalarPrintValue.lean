@@ -83,13 +83,17 @@ theorem evalCall_print {prog : Program} {ctx : EvalContext prog} {vars : List Va
         (dropAll prog j env []) (Interp.finishCall (destroy prog j) (dropAll prog j env) [] [] discard ⟨[], []⟩ [] 0 [])
         (loadGetter prog j env)) m (fun r store => r = .value .none ∧ OverwritesAt ctx.fields env m.store store) := by
       unfold writingResult
-      have noWrite : ("print" == Check.stringWrite) = false := by decide
+      have noWrite : Check.writesText "print" = false := by decide +kernel
       have noText : ("print" == "String") = false := by decide
       rw [printLine_plain bare]
       simp only [noWrite, noText, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
-      refine (RunsAs.executes (post := fun w store => OverwritesAt ctx.fields env m.store store ∧
+      refine Executes.bind (RunsAs.executes (post := fun _ store => store = m.store)
+        ((turnRuns m).weaken fun _ _ h => by rw [h])) ?_
+      rintro _ m₀ same
+      rw [← same] at frame ⊢
+      refine (RunsAs.executes (post := fun w store => OverwritesAt ctx.fields env m₀.store store ∧
         destroyWritten (loadGetter prog j env) w.2 = pure ())
-        ((writtenOrder bare (partsPrint (vars := vars) (ctx.mono calls (Nat.le_succ j)) args types m arity frame
+        ((writtenOrder bare (partsPrint (vars := vars) (ctx.mono calls (Nat.le_succ j)) args types m₀ arity frame
           fun a t h => ⟨typed a t h, scalar t (List.of_mem_zip h).2⟩) fun _ _ held => held.1).weaken
           fun _ _ ⟨_, held, _, dies⟩ => ⟨held.2, dies⟩)).bind ?_
       rintro ⟨written, temps⟩ s ⟨grown, dies⟩

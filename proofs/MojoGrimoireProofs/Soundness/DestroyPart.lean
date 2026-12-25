@@ -83,7 +83,7 @@ theorem writeRun {m : Machine} {r : Ref} {v v' w : Value} (slot : m.store[r.loc]
     (writeRef r w).run m = (.ok (), {m with store := m.store.set! r.loc v'}) := by
   unfold writeRef
   rw [runStepBind, runStepGet]
-  simp only [show m.book.readOnly = [] from writable, List.contains_nil, Bool.false_eq_true, ite_false]
+  simp only [show m.book.readOnly = [] from writable.1, List.contains_nil, Bool.false_eq_true, ite_false]
   rw [runStepBind, runStepGet]
   simp only [slot, Value.put_set set]
   rfl
@@ -111,7 +111,7 @@ theorem writeStuck {m : Machine} {r : Ref} {v w : Value} (only : FieldsOnly r.pa
     (writeRef r w).run m = (.error (.error (.stuck "no such part")), m) := by
   unfold writeRef
   rw [runStepBind, runStepGet]
-  simp only [show m.book.readOnly = [] from writable, List.contains_nil, Bool.false_eq_true, ite_false]
+  simp only [show m.book.readOnly = [] from writable.1, List.contains_nil, Bool.false_eq_true, ite_false]
   rw [runStepBind, runStepGet]
   simp only [slot, show v.set r.path w = none from replace_fields only set, missingPart]
   split
@@ -202,7 +202,7 @@ addresses, is stuck once there is fuel for it, so a run that is never stuck make
 theorem destroyed_once {prog : Program} {fuel : Nat} {m : Machine} {r : Ref} {w : Value} (writable : Writable m)
     (unnoted : m.book.arrays[r.loc]? = none)
     (only : FieldsOnly r.path) (part : partAt m.store r = some w) (empty : w.empty = true) :
-    ∃ what, ((destroyRef r (destroy prog (fuel + 1))).run m).1 = .error (.error (.stuck what)) := by
+    ∃ what, ((destroyRef r (destroy prog (fuel + 1))).solo m).1 = .error (.error (.stuck what)) := by
   unfold destroyRef
   rw [runReadBind, runLift, inspectRun part]
   simp only [fields_throughBytes only, Bool.or_false, Bool.false_and, Bool.false_eq_true, ite_false]

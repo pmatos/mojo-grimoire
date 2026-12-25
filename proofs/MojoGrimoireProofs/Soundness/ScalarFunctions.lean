@@ -118,7 +118,7 @@ theorem funStart_scalarVars {prog : Program} {L R : List Name} {fd : FunDecl} (p
       rw [name]
       exact found
     · obtain ⟨name, ty, readOnly, -⟩ := paramState_struct param
-      refine .inl ⟨.inr (.inl readOnly), name ▸ notRef prm hp, .inr ⟨?_, readOnly, ty ▸ structParam_ty param⟩⟩
+      refine .inl ⟨.inr (.inl readOnly), name ▸ notRef prm hp, .inr ⟨?_, readOnly, ty ▸ structParam_own param⟩⟩
       simp only [param, ite_true] at found
       rw [name, ty]
       exact found
