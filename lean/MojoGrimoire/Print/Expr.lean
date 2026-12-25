@@ -218,7 +218,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
   | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
-  | .call "$layout" args => "{" ++ argsText args ++ "}"
+  | .call "$layout" args | .call "$braces" args => "{" ++ argsText args ++ "}"
   | .call "$span" (.list t [] :: args) => tyText t ++ "(" ++ argsText args ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
@@ -230,7 +230,7 @@ def exprText (ctx : Nat) : Expr → String
           else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == elementsPart then "[" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "]"
-    else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
+    else if f == setCall || f == namedBraces || f == layoutCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
     else if f == counterCall then "Counter(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == dequeCall then "Deque(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == linkedListCall then "LinkedList(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
@@ -260,6 +260,7 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ ((exprRaising? raises).elim "" raisingText) ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
+  | .call "$late" [e] => "var " ++ exprText 0 e
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
     if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"
@@ -353,7 +354,11 @@ def compText : Expr → String × String
   | .call "$when" [c, e] =>
     let (element, clauses) := compText e
     (element, " if " ++ exprText 1 c ++ clauses)
-  | .call f [x, source, e] =>
+  | .call f [x, source, e] => Id.run do
+    -- A target that finds no place stands where the element would (`storedNowhere`).
+    if let .call "$each" [.list t [target]] := e then
+      if .list t [target] == storedNowhere target then
+        return ("0", " for " ++ exprText 0 target ++ " in " ++ exprText 1 source)
     let (element, clauses) := compText e
     let binding := ((loopBinding? f).map (·.keyword)).getD ""
     (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)

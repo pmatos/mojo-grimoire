@@ -43,11 +43,11 @@ cannot find stays `unknown`, which the checker rejects (#123). Nothing is
 expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
 `ref`, which borrows `p^`. Calls of values are in `InferFn`. A method call
 whose receiver names a struct and no variable in scope is a call of the function
-`S.m` (#387); `Self` in a struct's own methods is its name (`resolveSelf`).
+`S.m`; `Self` in a struct's methods is its name (`resolveSelf`).
 
 An operator, a subscript, an in-place operator and a call whose operand is a
 struct that declares the method become calls of the method, as `Dispatch`
-decides (#191); a literal operand is inferred as an argument of the method's
+decides; a literal operand is inferred as an argument of the method's
 other parameter (`inferArg`, `literalArg`), so that one passed `mut` or `ref`
 stays a temporary. No method is chosen whose `mut` parameter an operand cannot
 be passed to. The value of an assignment through a setter is read when evaluated
@@ -153,7 +153,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | some r => r
     | none =>
       let hidden := (env.lookup f).isSome
-      let typed := Thunk.mk fun _ => inferList prog env [] args
+      let typed := Thunk.mk fun _ => inferList prog env (sameTypeMembers prog f args (inferList prog env [] args)) args
       if let some r := (if hidden then none else env.conversion prog f typed) then r else
       if let some r := (if hidden then none else sharedConversion prog f typed (inferArgs prog env · args)) then r else
       if !hidden && builtinIteration prog f then
@@ -204,7 +204,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | _ => none
     if let some r := element then r else
     let ⟨p', pt, _⟩ := inferBase prog env p
-    if let some r := env.earlyCall prog p' pt m typed then r else
+    if let some r := calledCase prog p' pt m (inferArgs prog env · args) <|> env.earlyCall prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
     if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else
@@ -246,8 +246,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
-    let x := inferExpr prog env (besideCase (env.leafTy prog b) a) a
-    env.binary prog op a b x (inferExpr prog env (besideCase x.2 b) b)
+    let x := inferExpr prog env (besideMember prog op true (inferExpr prog env .unknown b).2 a) a
+    env.binary prog op a b x (inferExpr prog env (besideMember prog op false x.2 b) b)
   | .list t es =>
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) <|>

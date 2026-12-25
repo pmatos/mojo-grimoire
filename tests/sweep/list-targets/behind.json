@@ -1,21 +1,11 @@
 {
   "note": "Probes of tests/sweep/list-targets/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "list-targets/fa_5": 1810,
-    "list-targets/jb_enum": 1810,
+    "list-targets/fa_5": 1595,
+    "list-targets/jb_enum": 1595,
     "list-targets/la_custom_star": 1810,
-    "list-targets/ls_brace": 1810,
-    "list-targets/ls_brace2": 1810,
-    "list-targets/ls_ref": 1810,
-    "list-targets/ls_set1": 1810,
-    "list-targets/ls_var": 1810,
-    "list-targets/ls_varin2": 1810,
     "list-targets/n_TxT_forvt": 1593,
-    "list-targets/va_12": 1810,
-    "list-targets/va_14": 1810,
-    "list-targets/va_26": 1810,
-    "list-targets/wa_11": 1810,
-    "list-targets/ya_11": 1810,
-    "list-targets/ya_12": 1810
+    "list-targets/ya_11": 1595,
+    "list-targets/ya_12": 1595
   }
 }

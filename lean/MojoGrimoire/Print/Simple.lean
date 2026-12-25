@@ -70,6 +70,7 @@ def partMark (kind : PatternKind) (s : Stmt) : String :=
   | .ref, .decl .. => if takesRest s then "" else "var "
   | .assign, .decl .. => "var "
   | .var, .refDecl .. | .assign, .refDecl .. | .var, .discard _ => "ref "
+  | .assign, .assign (.deref _ (.call "$late" _)) _ => "var "
   | _, _ => ""
 
 /-- The texts `parts` of a pattern in brackets for the hidden variable `h` with
@@ -101,10 +102,12 @@ def patternText (kind : PatternKind) (ms : List Stmt) (inner : Bool := false) : 
         | .decl x _ _ =>
           if isUnpacked x || isHeldSequence x then patternText kind ms true fuel x else partMark kind s ++ x
         | .refDecl x _ => partMark kind s ++ x
+        | .assign (.deref _ (.call "$late" [e])) _ => partMark kind s ++ exprText 0 e
         | .assign (.deref x e) _ => if isHeldSequence h && x != "$refNone" then exprText 0 e else placeText (.deref x e)
         | .assign p _ => placeText p
         | s => partMark kind s ++ "_"
     if isHeldSequence h then "[" ++ ", ".intercalate (withSkipped h ms parts) ++ "]" else
+    if parts.isEmpty then "()" else
     let text := ", ".intercalate parts ++ (if parts.length == 1 then "," else "")
     if inner then "(" ++ text ++ ")" else text
 
@@ -119,9 +122,13 @@ def patternWord (ms : List Stmt) : String × PatternKind :=
   let bound := ms.filter fun
     | .decl x .. => !isUnpacked x && !isHeldSequence x
     | s => !(s matches .expr _)
-  if bound.any (· matches .assign (.var _) _) then ("", .assign)
+  let late := bound.any (· matches .assign (.deref _ (.call "$late" _)) _)
+  let early := bound.any fun
+    | .assign (.deref x e) _ => x.startsWith "$ref" && !(e matches .call "$late" _)
+    | s => s matches .assign (.var _) _
+  if early then ("", .assign)
   else if bound.any (· matches .decl ..) then ("var ", .var)
-  else if bound.any (· matches .refDecl ..) then ("ref ", .ref) else ("", .assign)
+  else if bound.any (· matches .refDecl ..) then ("ref ", .ref) else if late then ("var ", .var) else ("", .assign)
 
 /-- The text of `var a, b: T`, `ref a, b` or `a, b`, whose pattern is the
 statements `ms`. -/
@@ -157,7 +164,7 @@ def chainTargets : List Stmt → List String
     | none => if (patternOwner? s).isSome then chainTargets rest else []
 
 /-- The type of names that are declared together, with one type that is not that of a
-tuple of as many (`declareOnly`). -/
+tuple of as many (`unboundStmts`). -/
 def misfitTy : Ty := Check.indexErrorType (.typeMismatch .unknown .unknown)
 
 /-- The lines at the depth `d` of the statement `s` of a pattern, before the

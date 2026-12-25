@@ -292,7 +292,7 @@ before is true. One of literals alone has its value at once. -/
 def BodyScope.lowerChain (sc : BodyScope) (compare : Expr → Expr → Expr) (a b : Expr) (links : List Expr) :
     LowerM Expr := do
   if let some v := sc.literalChain? (← get).env (compare a b) b links then return .bool v
-  let x ← sc.hoist (← sc.lower .unknown a)
+  let x ← if isUntypedMember a then pure a else sc.hoist (← sc.lower .unknown a)
   let (first, last) ← sc.twoUses true (compare x) (← sc.lower .unknown b)
   let h ← hiddenName
   sc.emit (.decl h .unknown (some (compare x first)))

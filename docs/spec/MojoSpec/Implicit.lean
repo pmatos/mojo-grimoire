@@ -95,6 +95,7 @@ import MojoSpec.Parse.VariableUses
 import MojoSpec.Parse.StoredTarget
 import MojoSpec.Parse.InferUnpack
 import MojoSpec.Parse.ChainValues
+import MojoSpec.Parse.WrongTargets
 import MojoSpec.Parse.InferLine
 import MojoSpec.Parse.UnreadPlaces
 import MojoSpec.Parse.WholeValues
@@ -318,6 +319,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.VariableUses "The variables that a statement uses" MojoSpec.Parse.VariableUses (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.WrongTargets "Targets that find no place" MojoSpec.Parse.WrongTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.UnreadPlaces "Statements that only name a place" MojoSpec.Parse.UnreadPlaces (level := 1)}
 

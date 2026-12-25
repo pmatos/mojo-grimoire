@@ -17,5 +17,14 @@
 {"name": "pattern_prose_ct_match_for", "statements": ["def main():\n    comptime match 1:\n        case 1:\n        case _: print(2)"], "line": 3, "diagnostic": "body must not be empty; use 'pass' or check that the lines below are indented"},
 {"name": "pattern_prose_ct_match_else", "statements": ["def main():\n    comptime match 1:\n        case 1: print(1)\n    else: print(2)"], "line": 4, "diagnostic": "unexpected token in expression"},
 {"name": "pattern_prose_ct_match_no_case", "statements": ["def f[n: Int]():\n    comptime match n:\n    print(n)\ndef main():\n    f[1]()"], "line": 2, "diagnostic": "'match' statement must have at least one 'case' block"},
-{"name": "pattern_prose_list_two_stars", "statements": ["def main():\n    var [*a, *b] = [1, 2]\n    print(len(a), len(b))"], "line": 2, "diagnostic": "multiple starred expressions in list pattern"}
+{"name": "pattern_prose_list_two_stars", "statements": ["def main():\n    var [*a, *b] = [1, 2]\n    print(len(a), len(b))"], "line": 2, "diagnostic": "multiple starred expressions in list pattern"},
+{"name": "pattern_prose_enum_in_def", "statements": ["def main():\n    enum K:\n        case a\n        case a\n    print(\"x\")"], "line": 2, "diagnostic": "enum inside a function not supported here"},
+{"name": "pattern_prose_union_in_def", "statements": ["def main():\n    union K:\n        case a(Int)\n    print(\"x\")"], "line": 2, "diagnostic": "union inside a function not supported here"},
+{"name": "pattern_prose_enum_in_struct", "statements": ["struct S:\n    enum K:\n        case a\n\n\ndef main():\n    print(\"x\")"], "line": 2, "diagnostic": "nested enum not supported here"},
+{"name": "pattern_prose_union_in_struct", "statements": ["struct S:\n    union K:\n        case a(Int)\n\ndef main(): print(\"x\")"], "line": 2, "diagnostic": "nested union not supported here"},
+{"name": "pattern_prose_enum_in_enum", "statements": ["enum S:\n    case b\n    enum K:\n        case a\n\ndef main(): print(\"x\")"], "line": 3, "diagnostic": "nested enum not supported here"},
+{"name": "pattern_prose_enum_in_trait", "statements": ["trait S:\n    enum K:\n        case a\n\ndef main(): print(\"x\")"], "line": 2, "diagnostic": "nested enum in a trait not supported here"},
+{"name": "pattern_prose_enum_in_if", "statements": ["def main():\n    if True:\n        enum K:\n            case a\n    print(\"x\")"], "line": 3, "diagnostic": "enum inside a function not supported here"},
+{"name": "pattern_prose_union_star", "statements": ["union K:\n    case a(*Int)\n\ndef main(): print(\"x\")"], "line": 2, "diagnostic": "can't use starred expression here"},
+{"name": "pattern_prose_union_mut_name", "statements": ["union K:\n    case a(mut x: Int)\n\ndef main(): print(\"x\")"], "line": 2, "diagnostic": "union case must have the form 'case name()' or 'case name(T, ...)'"}
 ]}

@@ -78,7 +78,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       return .call (x ++ (f.drop 4).toString) (← args')
   if let some e ← casePattern? r sc f args then return e
   let e : Expr := .call f args
-  if f.startsWith "$" then
+  if f.startsWith "$" && (sc.names.lookup f).isNone then
     -- A function of the library under a name that no program can write (#1821).
     requestPlain r f
     return knownChain f (← args')
@@ -300,7 +300,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     callStep r sc f (← ownIndices r sc f args)
   | .method p m args => methodStep r sc p m args
   | .unary op a => .unary op <$> r.expr sc a
-  | .binary op a b =>
+  | .binary op _ _ =>
+    let (sc, .binary _ a b) ← if sc.static then constantMembers r sc .unknown e else pure (sc, e) | pure e
     if compares op then if let some e ← typesCompared? r sc op a b then return e
     if op == .eq || op == .ne then
       if let some e ← sameDType? r sc a b (op == .eq) then return e

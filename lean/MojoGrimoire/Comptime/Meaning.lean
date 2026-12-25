@@ -88,6 +88,9 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
     return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g [] []))
   if isTypeOf x then return some (← typeOfMeaning r sc x)
   if isTypeExpression x then return some (← typeExpression r sc x)
+  -- A parameter of the struct is `Self.x`, and hides what the file declares as `x`.
+  if let some (.type (.struct s)) := sc.names.lookup "Self" then
+    if (((← get).structs.lookup (heldStruct s)).bind (·.2.lookup x)).isSome then reject sc (.unknownVariable x)
   if let some m ← constantOf none "" [] x then return some m
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
@@ -288,15 +291,15 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     if let some e' ← lengthIn? r sc e then
       let .value e' _ ← valueOf r sc .int e' | reject sc (.typeMismatch .int .unknown)
       return .value e' (if t == .unknown then lengthTy else t)
-  if t == .unknown || t == dtypeTy then
-    if let some e ← dtypeOf? r sc e then return .value e dtypeTy
   if let .call f (.str k :: number) := e then
-    -- A member has a number while its type is asked (`numberMembers`).
     if f == expectedMember && number.all (· matches .int _) then
-      if t == .unknown then outside "a member of the type that is expected"
+      if t == .unknown then reject sc .caseWithoutType
+      if t == dtypeTy then if let some e ← dtypeOf? r sc e then return .value e dtypeTy
       if let some m ← memberMeaning r sc (.type t) k then return m
       -- A case of an `enum` is a value, which evaluation gives (#1810).
-      if (casesOf? (← get).out t).isNone then reject sc (.unknownAttribute (Print.tyText t) k)
+      if (casesOf? (← get).out t).isNone then return ← expectedMeaning r sc t k
+  if t == .unknown || t == dtypeTy then
+    if let some e ← dtypeOf? r sc e then return .value e dtypeTy
   -- `None` is a value where one is expected.
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m
@@ -333,6 +336,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         if (← headOf r sc x).isNone && (libraryParams? library x).isSome then return .family x [] []
       | _ => pure ()
   | _ => pure ()
+  let (sc, e) ← constantMembers r sc t e
   valueOf r sc t (← r.expr sc e)
 
 /-- One step of the reading of a type. -/

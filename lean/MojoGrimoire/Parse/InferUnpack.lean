@@ -83,7 +83,7 @@ def targetTy (prog : Program) (env : TyEnv) (ms : List Stmt) : Nat → Name → 
   | 0, _ => none
   | fuel + 1, h => do
     let ts ← (partsOf h ms).mapM fun
-      | .assign p _ => ((inferPlace prog env p).ty).filter (· != .unknown)
+      | .assign p _ => ((inferPlace prog env (latePlace p)).ty).filter (· != .unknown)
       | .decl x _ _ => if isUnpacked x then targetTy prog env ms fuel x else none
       | _ => none
     pure (tupleOf ts)
@@ -105,7 +105,7 @@ def unpackError (prog : Program) (ps : List Stmt) (e : Expr) (u : Ty) : List Stm
   match tupleTypes? prog u with
   | some ts =>
     if ts.length == ps.length && !ps.any starred then []
-    else if assigns ps then misfit
+    else if (ps.head?.any (· matches .assign ..)) then misfit
     else [.decl (match ps with | .decl x .. :: _ | .refDecl x _ :: _ => x | _ => "_") .unknown none]
   | none => if isTupleTy u then [] else misfit
 

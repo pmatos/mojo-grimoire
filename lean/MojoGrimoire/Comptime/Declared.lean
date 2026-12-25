@@ -197,7 +197,7 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
       match ← declaredStep r sc s with
       | some read => pure read
       | none => stmtStep r sc s
-    let (read, places) ← withPlaces <| caught (withMembers step sc s)
+    let (read, places) ← withPlaces <| caught (withMembers r step sc s)
       fun e => do
         let error ← errorStmt e
         let bound ← match s with

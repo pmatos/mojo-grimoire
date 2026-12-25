@@ -208,6 +208,7 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     else if namesPlaces exp then
       some (env.settle prog (.list exp (typedArguments exp ((elements (List.replicate n .int)).map (·.1))), some exp))
     else none
+  else if f == namedBraces || f == askedBraces then some (bracesWithNames exp (f == askedBraces) ((elements []).map (·.1)))
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == setCall then some (setLiteral prog env exp n elements)
   else if f == inCall then containsCall prog elements
