@@ -66,8 +66,8 @@ private def rejection (e : String) : Option CheckError :=
 #guard rejection "product(ts, take(ts, 1))" matches some (.argumentExclusivity ..)
 #guard (elements "product(ts, ts)").map (·.length) == some 4
 
--- Outside the subset: an iterator as a value, and `drop_while` after another.
-#guard (runMain ["var it = take(ts, 1)"]).isNone
-#guard (runMain ["for a, b in zip(ts, drop_while(ts, small)): print(a, b)"]).isNone
+-- An iterator as a value, and `drop_while` after another (#1825).
+#guard runMain ["var it = take(ts, 1)", "for t in it: print(t)"] == some (.finished ["1"])
+#guard (runMain ["for a, b in zip(ts, drop_while(ts, small)): print(a, b)"]) matches some (.finished _)
 
 end MojoGrimoireTest.Parse.Itertools

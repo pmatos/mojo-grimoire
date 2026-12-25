@@ -92,6 +92,18 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
     | e => e
   return (wholeView e, some view)
 
+/-- The list `List[u](x)` of the inferred arguments `rs`. An iterator that a
+variable could hold is walked for it (#1825). -/
+def TyEnv.listMade (prog : Program) (env : TyEnv) (u : Ty) (rs : List (Expr × Option Ty)) : Expr × Option Ty :=
+  let walked : Option (Expr × Option Ty) := do
+    let [(_, some t)] := rs | none
+    guard (isIteratorTy t)
+    env.iterValue? prog (appliedName "List" [Print.tyText u]) rs
+  walked.getD
+    (.listInit u (match rs.map fun r => listed prog (iterPieces true r) with
+      | [e] => [borrowedTransfer e]
+      | es => es), some (.list u))
+
 /-- The view `Span[T](x)` of the elements of the inferred `x` (`typedSpan`),
 which have the type that it names. A view that may change them needs an `x`
 that may change; what fits no initializer keeps the type, which has none. -/
@@ -134,7 +146,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
   let args := if hashNames.contains f || f == "repr" then
       if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)
     else args.map (walkedArgs prog f)
-  if let some r := iterFunction prog f args then some r else
+  if let some r := iterFunction prog f args <|> env.iterValue? prog f args then some r else
   if let some r := vectorConversion prog f args <|> underivedInit? prog f args then some r else
   -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
   if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
