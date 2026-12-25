@@ -38,7 +38,7 @@ def targetText : List Stmt → String
 /-- The text of the head of a `with`, after its keyword: the manager and its
 target, from the statements `held` that it holds (`withForm`). -/
 def withText : List Stmt → String
-  | [.ifElse (.call "$within" [.place m]) taken _] => placeText m ++ targetText taken
+  | [.ifElse (.call "$within" (.place m :: _)) taken _] => placeText m ++ targetText taken
   | [.decl _ _ (some e), .ifElse _ taken _] => exprText 0 e ++ targetText taken
   | _ => ""
 

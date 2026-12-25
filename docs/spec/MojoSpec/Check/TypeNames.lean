@@ -63,6 +63,12 @@ overloaded. The prelude's names have the kinds its tables give
 the declaration, as for any type.
 :::
 
+:::readable MojoGrimoire.Check.needlessBrackets
+*Rule: brackets on what takes none.* A type or a function without parameters
+that is given one where a type stands, as in `Int[0]`, is `arityMismatch`,
+whatever is in the brackets. A trait is `notAList`.
+:::
+
 :::readable MojoGrimoire.Check.typeArgumentMismatch MojoGrimoire.Check.nameError
 *Rule: the error of a name by its place.* The places where a type is
 written come in two families, and only the family decides the error. In
@@ -197,7 +203,7 @@ MojoGrimoire.Check.isTraitTy 13552270037642767101
 
 MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
-MojoGrimoire.Check.nameError 3988497642199668925
+MojoGrimoire.Check.nameError 7701789674814619194
 
 MojoGrimoire.Check.annotationErrorIn 242264641527643898
 
@@ -206,4 +212,6 @@ MojoGrimoire.Check.argumentError 3138904413754854658
 MojoGrimoire.Check.calleeStruct 13830329785833644662
 
 MojoGrimoire.Check.archetypeName 15880518158240584641
+
+MojoGrimoire.Check.needlessBrackets 382439050198808140
 ```

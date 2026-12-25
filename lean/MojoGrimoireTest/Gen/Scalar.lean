@@ -3,9 +3,8 @@ import MojoGrimoireGen.Scalar
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
-import MojoGrimoire.Soundness.Statement
+import MojoGrimoireSuite.Properties
 import MojoGrimoireTest.Gen.Reference
-import MojoGrimoireTest.Gen.Recheck
 
 /-!
 The property tests of the model on generated programs of the scalar
@@ -27,7 +26,7 @@ generated program:
 namespace MojoGrimoireTest.Gen.Scalar
 
 open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Elab
-  MojoGrimoire.Interp MojoGrimoire.Soundness MojoGrimoireGen
+  MojoGrimoire.Interp MojoGrimoireSuite MojoGrimoireGen
 
 /-- The seeds that every build checks. -/
 def seeds : List Nat := List.range 300
@@ -35,14 +34,6 @@ def seeds : List Nat := List.range 300
 /-- The fuel of each run: far more than a program of bounded loops of the
 default shape takes. -/
 def fuel : Nat := 1000000
-
-/-- Whether a program after inference is a `main` of the scalar fragment,
-`ScalarMain` as a test. -/
-def scalarMain (prog : Program) : Bool :=
-  prog.structs.isEmpty && match prog.funs with
-    | [fd] => fd.name == "main" && fd.params.isEmpty && fd.result == .noneType &&
-      fd.origin.isNone && scalarBlock fd.body
-    | _ => false
 
 /-- The properties that the program generated from `seed` breaks. -/
 def problems (seed : Nat) : List String :=

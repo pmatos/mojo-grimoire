@@ -49,7 +49,7 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
         let fd ← findMethod sd c
         let args := infer (⟨.read, "case", .string⟩ :: (funSig fd false).params)
         pure (.call (methodCallee s c) args.tail, some fd.result)
-      made.getD (.place (.field (.var s) c), none)
+      made.getD (if s == "DType" then .call (CaseFault.member s c).callee [] else .place (.field (.var s) c), none)
     | _, _ => (.call CaseFault.untyped.callee [], none)
 
 /-- The type that one side `e` of an operator is expected to have, beside
