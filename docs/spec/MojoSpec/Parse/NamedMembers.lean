@@ -51,7 +51,6 @@ not even used. `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
 :::
 
 ```pins
-
 MojoGrimoire.Parse.TyEnv.namesType? 12916688420832839545
 
 MojoGrimoire.Parse.makesNoNumber 16777628455969942815
@@ -70,7 +69,7 @@ MojoGrimoire.Parse.namedFunction? 1239211265025883903
 
 MojoGrimoire.Parse.writtenNumber 166313804457964830
 
-MojoGrimoire.Parse.TyEnv.numberMethod 12646933526248784976
+MojoGrimoire.Parse.TyEnv.numberMethod 13594846712960030132
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15618430275570225891
 

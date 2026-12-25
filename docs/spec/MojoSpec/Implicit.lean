@@ -46,6 +46,8 @@ import MojoSpec.Parse.IteratorLoops
 import MojoSpec.Parse.StaticTuples
 import MojoSpec.Parse.Deques
 import MojoSpec.Parse.Counters
+import MojoSpec.Parse.Unsettled
+import MojoSpec.Parse.UnsettledArguments
 import MojoSpec.Parse.VariantValues
 import MojoSpec.Parse.Iterators
 import MojoSpec.Parse.IteratorCalls
@@ -68,6 +70,7 @@ import MojoSpec.Parse.Templates
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.MethodValues
 import MojoSpec.Parse.Initializers
+import MojoSpec.Parse.OpenConversions
 import MojoSpec.Parse.DefaultInits
 import MojoSpec.Parse.Implicit
 import MojoSpec.Parse.Binary
@@ -80,6 +83,7 @@ import MojoSpec.Parse.WrittenOrigins
 import MojoSpec.Parse.PointerTemps
 import MojoSpec.Parse.GetterCalls
 import MojoSpec.Parse.InferExpr
+import MojoSpec.Parse.GenericValues
 import MojoSpec.Parse.InferFn
 import MojoSpec.Parse.BorrowedArgs
 import MojoSpec.Parse.RefValues
@@ -93,6 +97,7 @@ import MojoSpec.Parse.NestedPatterns
 import MojoSpec.Parse.VariableUses
 import MojoSpec.Parse.StoredTarget
 import MojoSpec.Parse.InferUnpack
+import MojoSpec.Parse.ChainValues
 import MojoSpec.Parse.InferLine
 import MojoSpec.Parse.UnreadPlaces
 import MojoSpec.Parse.WholeValues
@@ -237,6 +242,12 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.GenericValues "Generic functions as values" MojoSpec.Parse.GenericValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Unsettled "Names of several functions as operands" MojoSpec.Parse.Unsettled (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UnsettledArguments "Names of several functions as arguments" MojoSpec.Parse.UnsettledArguments (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TextFunctions "Functions of a text" MojoSpec.Parse.TextFunctions (level := 1)}
@@ -264,6 +275,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MethodValues "Methods by their names" MojoSpec.Parse.MethodValues (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.OpenConversions "Conversions by initializers with brackets" MojoSpec.Parse.OpenConversions (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DefaultInits "The initializer that `Defaultable` gives" MojoSpec.Parse.DefaultInits (level := 1)}
@@ -319,6 +332,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.WholeValues "Transfers of whole values" MojoSpec.Parse.WholeValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.CopyCalls "Copies and moves by keyword" MojoSpec.Parse.CopyCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ChainValues "The values in a chain of assignments" MojoSpec.Parse.ChainValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 

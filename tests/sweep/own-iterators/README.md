@@ -86,7 +86,9 @@ and it held (`it_manual`, `it_manual_ok`).
      (`it_elem_moves`).
    - A reference is bound as for a list: `x` reads it, `ref x` can change
      what it refers to if the iterator's origin can change, `var x` copies
-     (`rf_ptr`, `rf_ptr_ref_self`, `rf_ro_mut`, `rf_plain_mut`).
+     (`rf_ptr`, `rf_ptr_ref_self`, `rf_ro_mut`, `rf_plain_mut`). A temporary `r` cannot
+     change (`ri_tmp_ref`), and `x` is a name of its own beside a variable `x`
+     outside (`ri_target`).
    - A tuple can be taken apart, `for a, b in r` (`it_tuple_elem`,
      `it_pack`). Comprehensions are the same loops (`it_compr`).
 5. **Which error.** The iterable is checked before the body
@@ -115,13 +117,10 @@ printed the same. 30 are `random_*`.
 
 ## In the model
 
-The model agrees with 91 of the 104 probes and [behind.json](behind.json)
-lists the other 13:
+The model agrees with 118 of the 124 probes and [behind.json](behind.json)
+lists the other 6:
 
-- a `__next__` that returns a reference, and iterators whose fields hold a
-  pointer (`rf_*`), which wait for pointers in fields (#1822);
-- `enumerate`, `zip` and `List(r)` over a struct of the program (`it_conf`,
-  `it_list_of`);
+- `List(r)` over a struct of the program (`it_list_of`);
 - a loop in a function whose type parameter is `Iterable` (`it_generic`,
   `it_generic_ok`);
 - an `__iter__` that gives something without a `__next__`, which has no class

@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Statement
+import MojoGrimoire.Comptime.RepeatedNames
 
 /-!
 The statements of a program with their compile-time code replaced by plain
@@ -55,7 +56,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
     if let some c := constName? x then
       let n := (← get).fresh
       modify fun st => { st with fresh := n + 1 }
-      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (withTypes t (init.getD (.bool false)))
+      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c (expectedOf t (init.map (withTypes t))) (withTypes t (init.getD (.bool false)))
       unless ← inOtherFile do
         let st ← get
         let place := (st.reading.head?.map (·.place st.out)).getD ""
@@ -153,14 +154,6 @@ def blockNames (sc : Scope) : M (List (Name × Bool)) := do
   let own := (← get).own
   let names := if sc.wrap [.pass] matches [.pass] then sc.within.params.map (·.name) ++ own else []
   pure (names.map (·, false))
-
-/-- A name that the struct `sd` of `source` declares twice, where one of the two
-is a constant or one of its parameters in brackets `params`. -/
-def repeatedMember (source : Program) (sd : StructDecl) (params : List Name) : Option Name :=
-  let constants := source.constants.flatMap fun c => if c.owner == some sd.name then c.name.splitOn ", " else []
-  let others := sd.fields.map (·.1) ++ sd.methods.map (·.name)
-  params.find? (constants ++ others).contains <|>
-    constants.find? fun x => others.contains x || constants.count x > 1
 
 /-- Declares the check that no constant of the file has the name of an earlier
 declaration, nor an earlier constant that of a declaration, and that none is

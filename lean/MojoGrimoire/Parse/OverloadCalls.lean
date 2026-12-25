@@ -102,7 +102,7 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
   let wraps := fun u => t.any (viewable · u) ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
-  ⟨t, form, litFit, constantArg e, numLiteral e, t.any (conformsTo prog · "Writer"),
+  ⟨t, form, litFit, constantArg e, numLiteral e, fun k => t.any (conformsTo prog · k),
     constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype

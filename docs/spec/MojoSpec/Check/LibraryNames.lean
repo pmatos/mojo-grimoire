@@ -81,9 +81,13 @@ unknown attribute, whatever its arguments. An array has none of the methods that
 change the length of a list or search in it.
 :::
 
-:::readable MojoGrimoire.Check.uninitLength MojoGrimoire.Check.unmodelledParameters
-*Limit: parameters that are not covered.* `resize(unsafe_uninit_length=n)` on a
-list, which leaves elements with no value, and the `location` of an assert.
+:::readable MojoGrimoire.Check.uninitLength
+*Definition: a length without values.* `unsafe_uninit_length` is the parameter of
+the forms of `resize` and of `List[T](…)` that leave elements with no value.
+:::
+
+:::readable MojoGrimoire.Check.unmodelledParameters
+*Limit: parameters that are not covered.* The `location` of an assert.
 :::
 
 ```pins
@@ -111,7 +115,7 @@ MojoGrimoire.Check.uninitLength 14685635168910470201
 
 MojoGrimoire.Check.libraryGetter 8160876373639193374
 
-MojoGrimoire.Check.viewParameters 2032114059515036294
+MojoGrimoire.Check.viewParameters 1139639322223702919
 
 MojoGrimoire.Check.mathParameters 3621481323643967982
 
@@ -119,7 +123,7 @@ MojoGrimoire.Check.assertParameters 14237413927124203834
 
 MojoGrimoire.Check.keywordOnly 17585106284451941950
 
-MojoGrimoire.Check.unmodelledParameters 6604695525728762356
+MojoGrimoire.Check.unmodelledParameters 16696965968870481044
 
 MojoGrimoire.Check.systemParameters 1362738923750731608
 

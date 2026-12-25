@@ -1,16 +1,18 @@
 import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Core.LoopNames
-import MojoGrimoire.Interp.ListMethods
+import MojoGrimoire.Interp.Evaluators
 import MojoGrimoire.Interp.Loop
+import MojoGrimoire.Interp.RegisterArgs
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Pointer
+import MojoGrimoire.Interp.UnsetElements
 
 /-!
 A method call on a place, and the copies and moves that run a struct's own
 copy or move initializer (#1594, `tests/sweep/transfers/README.md`).
 
-Evaluation passes its own functions here as `Evaluators`, so that the
-method call and the initializers run inside its recursion.
+Evaluation passes its own functions as `Evaluators`, so that calls
+and initializers run inside its recursion.
 
 A copy of a value whose struct declares a copy initializer,
 `__init__(out self, *, copy: Self)`, runs it with `copy` borrowing the
@@ -18,37 +20,12 @@ value. A move of a value whose struct declares a move initializer,
 `__init__(out self, *, deinit move: Self)`, runs it with `move` taking the
 value, whose destructor then does not run. A struct with neither copies
 or moves its fields one by one, and so a list its elements: each field or
-element with an initializer of its own runs it.
+element with its own initializer runs it.
 -/
 
 namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The functions of evaluation that a method call and the initializers
-use: locating a place, evaluating an expression, an operand and loading
-it, calling a getter read late, destroying a value, dropping places,
-calling a function with what to do once it returns, evaluating and
-loading arguments, and reading an iterable. -/
-structure Evaluators where
-  placeRef : Place → EvalM Ref
-  expr : Expr → EvalM Value
-  operand : Expr → EvalM Operand
-  load : Operand → EvalM Value
-  getter : GetterCall
-  destroy : Value → EvalM Unit
-  dropAll : List Place → EvalM Unit
-  call : FunDecl → List Arg → (Result → List Arg → EvalM Unit) → (List Arg → EvalM Unit) → EvalM Result
-  args : List Param → List Expr → EvalM (List Pending)
-  loadArgs : List Pending → EvalM (List Arg)
-  listArg : Expr → EvalM Value
-
-/-- The evaluators of a run out of fuel: each stops it with `outOfFuel`. -/
-def Evaluators.outOfFuel : Evaluators :=
-  ⟨fun _ => fail .outOfFuel, fun _ => fail .outOfFuel, fun _ => fail .outOfFuel,
-    fun _ => fail .outOfFuel, fun _ _ _ _ _ => fail .outOfFuel, fun _ => fail .outOfFuel,
-    fun _ => fail .outOfFuel, fun _ _ _ _ => fail .outOfFuel, fun _ _ => fail .outOfFuel,
-    fun _ => fail .outOfFuel, fun _ => fail .outOfFuel⟩
 
 /-- Runs the initializer `fd` of the struct `sd` with the argument `a`
 after `self`, and gives the value it builds. -/
@@ -348,12 +325,17 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   if m == viewHeld || m == heldShown then
     let v ← readRef r
     return ← give (← if m == viewHeld then pure (.value v) else do pure (.ref (← alloc v)))
+  let t := placeTy prog env p
+  let move := if ownsInits prog false then some (movedElement prog fuel ev t) else none
+  if m == unsetResize then
+    resizeUnset prog fuel ev.destroy move t r (load [⟨.read, "", .int⟩] args <* dropPre)
+    fin 0 [] (pure .none) []
+    return .value .none
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
-    listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
-      (copied prog fuel ev) (if ownsInits prog false then some (movedElement prog fuel ev (placeTy prog env p)) else none)
-      dropPre (fin 0 [] · []) fuel r m args
+    listCall equal t ev.operand (loadResult ev.load ev.getter) ev.destroy
+      (copied prog fuel ev) move dropPre (fin 0 [] · []) fuel r m args
   | .pointer target => do
     let t := placeTy prog env p
     let held := t.bind fun | .listIter u _ => some u | _ => none
@@ -363,7 +345,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
     else
-    let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
+    let some fd := (findStruct prog s).bind (findMethod · m) | unsetMethod s m
     let some (self, ps) := methodParams fd args | stuck "a method with no self"
     let rest ← ev.args (if s.startsWith typeMark then ps.map standing else ps) args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)

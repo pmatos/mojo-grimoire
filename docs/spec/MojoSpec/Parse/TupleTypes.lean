@@ -100,7 +100,6 @@ its elements.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.tupleDecl 9892169148695384087
 
 MojoGrimoire.Parse.ordered 5909451493399574037
@@ -121,11 +120,11 @@ MojoGrimoire.Parse.FunDecl.withTuples 8352642326874072036
 
 MojoGrimoire.Parse.namesTuples 9217875235653978446
 
-MojoGrimoire.Parse.appliedArguments 16100233940435319173
+MojoGrimoire.Parse.appliedArguments 3142552073139819225
 
 MojoGrimoire.Parse.programTuples 6012371407408022634
 
-MojoGrimoire.Parse.declareTuple 2955152703469481918
+MojoGrimoire.Parse.declareTuple 17915080885766851612
 
 MojoGrimoire.Parse.writtenTuples 12946784319694470705
 

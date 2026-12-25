@@ -94,7 +94,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
          refine viaResult.bind ?_
          rintro r s ⟨⟨v, rfl, hv⟩, grown⟩
          simp only [byValue, ite_true]
-         exact Executes.pure ⟨hv.scalar scalarTy, grown, rfl⟩)
+         exact Executes.pure ⟨.inl (hv.scalar scalarTy), grown, rfl⟩)
   · have names : mutNames [a] [prm] = [] := by simp [mutNames, conv]
     rw [names]
     unfold prepareArg

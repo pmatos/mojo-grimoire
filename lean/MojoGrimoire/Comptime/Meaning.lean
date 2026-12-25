@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Calls
+import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.FunctionTypes
-import MojoGrimoire.Comptime.TypeOf
+import MojoGrimoire.Comptime.TypeExpressions
 
 /-!
 What an expression of compile-time code is: a value, a type, a combination of
@@ -74,6 +75,7 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       reject sc (.typeMismatch t .string)
   if (← get).checking then return ← unknownValue sc t e
   drainFor r e 1000000
+  settleConversionsOf r t e (drainFor r e 1000000)
   let (e, u) ← evaluate (← get).out makeStruct sc t e
   pure (.value (if u == dtypeTy then namedDType e else e) (settledTy u))
 
@@ -85,6 +87,7 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
     let .nested g := m | return some m
     return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g [] []))
   if isTypeOf x then return some (← typeOfMeaning r sc x)
+  if isTypeExpression x then return some (← typeExpression r sc x)
   if let some m ← constantOf none "" [] x then return some m
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
@@ -130,13 +133,16 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   | .fieldTypes t =>
     if k == "length" then return some (.value (← fieldCount sc t) .int)
     reject sc (.unknownAttribute "TypeList" k)
-  | .type t => match ← memberOf t k, t with
+  | .type t => do
+    if let some x ← repeatedIn? t then reject sc (.duplicate x)
+    match ← memberOf t k, t with
     | some m, _ => some <$> forceOf r sc (← memberKey t k) m (← isGiven sc t)
     | none, .array _ n =>
       if k == "length" then return some (.value ((← get).sizeValue n) .int)
       pure none
     | none, _ => if isLiteralType t then reject sc (.unknownAttribute (Print.tyText t) k) else pure none
   | .value e t =>
+    noMember sc e k
     if t == dtypeTy && (← sourceStruct? "DType").all isLibraryDType then reject sc (.unknownAttribute "DType" k)
     if let some m ← memberOf t k then return some (← forceOf r sc (← memberKey t k) m)
     let out := (← get).out
@@ -312,6 +318,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         if let .traits ls ← r.meaning sc .unknown b then return .traits (ks ++ ls)
   | .place p => match ← r.known sc p with
     | some m@(.value v u) =>
+      if t == .unknown && u == .unknown then rejectSeveral library sc v
       if ← isCheck v then
         let st ← get
         -- An unknown value has nothing to check, and its type may not say how to destroy it.
@@ -330,14 +337,6 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | _ => pure ()
   valueOf r sc t (← r.expr sc e)
 
-/-- The type `t` where it is an argument in brackets itself: one with open
-parameters is none there. -/
-def elementTy (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
-  if let .struct s := t then
-    if s == "_" || (libraryParams? (← get).source (openedName s)).isSome || !s.startsWith "$" && ((← r.known sc (.var s)) matches some (.family ..)) then
-      reject sc (.typeMismatch (.struct "AnyType") t)
-  r.ty sc t
-
 /-- One step of the reading of a type. -/
 def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   match t with
@@ -355,7 +354,8 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     | some (.type t) => pure t
     | some (.family ..) => reject sc (.invalidType t)
     | some (.types ..) => reject sc (.valueAsType s)
-    | some (.value e _) => .struct <$> markedUse sc e (.valueAsType s)
+    | some (.value e _) => .struct <$> valueInType sc s e
+    | some (.traits (k :: _)) => pure (if isTypeExpression s then .struct k else t)
     | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else
       pure (if s == "Never" && (← sourceStruct? s).isNone then neverType else t)
     | _ => pure t
@@ -368,6 +368,8 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
     let raised ← ps.raised.mapM (r.ty sc)
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
+    -- A range has no such name.
+    if (appliedGeneric? u).isSome && ps.any (rangeType? ·.2.2 |>.isSome) then outside "a range as the argument of a type"
     functionTy r sc raised ps u effect
   | t => pure t
 

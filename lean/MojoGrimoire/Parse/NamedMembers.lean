@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Moves
+import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Parse.ListConstructors
 
 /-!
@@ -93,6 +94,11 @@ def TyEnv.numberMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (ar
   let x := receiverValue p
   let t ← (inferExpr prog env .unknown x).2
   guard (t matches .int | .num _ | .bool)
+  if m == "__mlir_index__" then
+    guard (args.isEmpty && t != .bool && (findStruct prog machineIndexName).isSome)
+    -- A number that is no integer is no index, of a list either.
+    return .call machineIndexName [if t matches .num (.float _) then
+      .place (.index (.deref "$ref" (.list (.list .int) [.int 0])) x) else .call "Int" [x]]
   if let some f := namedFunction? m then
     -- A literal has a type of its own, which lacks these methods.
     guard (!writtenNumber x && (t != .bool || ["Bool", "Int", "Float64"].contains f))

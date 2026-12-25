@@ -1,4 +1,4 @@
-# Views of other values, and some slices of structs
+# Views of other values
 
 ```
 def main():
@@ -26,11 +26,6 @@ a program that holds one of these as outside the subset:
 - A list, a tuple or another generic value whose parts are views, and the
   origin of a whole variable, `origin_of(xs)`
   ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
-- A slice of a struct whose bound has a type that is no integer, and the
-  member `indices` of a `Slice`
-  ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
-- A struct with several `__getitem__`, such as one for a `Slice` and one for
-  an `Int` ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - A `ref` bound to the list that a slice gives, as in `ref r = xs[::2]`
   ([#124](https://github.com/pmatos/mojo-grimoire/issues/124)).
 

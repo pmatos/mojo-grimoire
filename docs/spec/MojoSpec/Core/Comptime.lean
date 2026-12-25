@@ -10,12 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.CtKind MojoGrimoire.Core.CtParam MojoGrimoire.Core.CtSig
+:::readable MojoGrimoire.Core.CtKind MojoGrimoire.Core.CtKind.byPosition MojoGrimoire.Core.CtParam MojoGrimoire.Core.CtSig
 *Definition: parameters in brackets.* A function, a method or a struct may
 have parameters in brackets, which take values or types that are known
 before the program runs. After the `:` of a parameter stand the traits that
 its type must have, or the type of its value. A parameter takes its argument
-by position or by name (`either`), by name only when it stands after `*`
+by position or by name (`either`), by position only when it stands before a `/` (`positional`), by name only when it stands after `*`
 (`keyword`), only from the types of the arguments of a call when it stands
 before `//` (`inferred`), or it takes all the arguments that are left,
 `*ns: Int` (`variadic`). A claim after `where` must hold for the arguments
@@ -53,7 +53,7 @@ the number of the earlier declarations of that name when there are any.
 :::
 
 ```pins
-MojoGrimoire.Core.CtKind 882598854894915292
+MojoGrimoire.Core.CtKind 2703038651096093944
 
 MojoGrimoire.Core.CtParam 16437357331047311460
 
@@ -84,4 +84,6 @@ MojoGrimoire.Core.expectedMember 4786348529380023397
 MojoGrimoire.Core.madeMark 9349384147257307921
 
 MojoGrimoire.Core.madeConstant 13321124467042523983
+
+MojoGrimoire.Core.CtKind.byPosition 8908560147348273189
 ```

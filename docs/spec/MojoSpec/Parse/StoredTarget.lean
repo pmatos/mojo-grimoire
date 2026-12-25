@@ -15,11 +15,11 @@ open MojoSpecSite
 expression, which each round finds as the place of a target like `xs[0]`. So the calls
 in it run once in each round.
 A literal, or what a call returns by value, is no place to assign to:
-`immutablePlace`. When a comma follows, the target is a pattern instead.
+`immutablePlace`. When no `in` follows, the target is a pattern or a longer expression instead (`loopPattern`).
 :::
 
 ```pins
-MojoGrimoire.Parse.storedTarget 2975257813399934024
+MojoGrimoire.Parse.storedTarget 5381740724504814874
 
 MojoGrimoire.Parse.isStored 4399845273080579209
 ```

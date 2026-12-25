@@ -17,8 +17,7 @@ arguments. One that is named with its origins, `V[origin_of(a)].make(p)`, has th
 is called, as in `Self.T()`. A function or a method that takes no parameters in
 brackets has no brackets: `arityMismatch`, or `unexpectedKeyword` when they name
 one. The index in `t.get[i]()` of a static tuple is a
-constant. The numbers in the brackets of a method of vectors
-may be constants or parameters. A method that doubles or halves a number of
+constant. A method that doubles or halves a number of
 lanes that is not known, such as `join`, is outside the subset.
 A closure has no method that the program can name, and a member of one is a variable that it
 captures by `var`. A constant or a parameter that is declared as a `StaticString`
@@ -42,11 +41,11 @@ others choose the instance. The origins stay in the type of the value.
 ```pins
 MojoGrimoire.Comptime.staticOpen 14022642036024319863
 
-MojoGrimoire.Comptime.methodCall 4480741624028856632
+MojoGrimoire.Comptime.methodCall 10074559933628739863
 
-MojoGrimoire.Comptime.methodStep 14608937656828517133
+MojoGrimoire.Comptime.methodStep 1396445761497159497
 
-MojoGrimoire.Comptime.callStep 9713955384236606185
+MojoGrimoire.Comptime.callStep 10598763014227397357
 
-MojoGrimoire.Comptime.exprStep 6194454938998232473
+MojoGrimoire.Comptime.exprStep 1593899481508566397
 ```

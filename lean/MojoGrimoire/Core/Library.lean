@@ -62,7 +62,7 @@ type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
 numbers, so that no program names one. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "StringDict[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
-    s.startsWith "Writer[" ||
+    s.startsWith "Writer[" || s.startsWith "SomeHasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
     s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
@@ -112,7 +112,7 @@ def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
    "TemporaryDirectory", "ErrNo"].map (appliedName · [])
 
-/-- The name of the type of the hashers that a `__hash__` takes. -/
+/-- The name of the type of the library's hashers, `DefaultHasher`. -/
 def hasherName : Name := "Hasher[]"
 
 /-- The name by which a program imports the type of the library's hashers
@@ -293,12 +293,12 @@ def reprWriter : Name := "write_repr"
 program can name. -/
 def libraryHelpers : List Name :=
   [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
-   "sort_merge", "otherType"]
+   "sort_merge", "otherType", "flush"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
-  ["listFilled", "listReserved", "listSum", "listAdd", "listProduct", "listRepeat",
+  ["listFilled", "listReserved", "listUnset", "listSum", "listAdd", "listProduct", "listRepeat",
    "listFind", "listEach", "listEachRead", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
    "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead"]

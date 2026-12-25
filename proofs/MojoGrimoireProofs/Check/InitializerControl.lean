@@ -44,13 +44,15 @@ theorem joinStates_live {a b : State} (left : a.live = true) (right : b.live = t
       stale := union a.stale b.stale} := by
   simp [joinStates, left, right, reachedLeft, reachedRight]
 
-/-- Only an arm that can reach the join contributes its pending paths. -/
-theorem joinStates_deadLeft {a b : State} (dead : a.live = false) : joinStates a b = b := by
-  simp [joinStates, dead]
+/-- Only an arm that can reach the join contributes its pending paths, where an error can reach the
+arms. -/
+theorem joinStates_deadLeft {a b : State} (dead : a.live = false) (reached : a.phantom = false) :
+    joinStates a b = b := by
+  simp [joinStates, dead, reached]
 
-theorem joinStates_deadRight {a b : State} (alive : a.live = true) (dead : b.live = false) :
-    joinStates a b = a := by
-  simp [joinStates, alive, dead]
+theorem joinStates_deadRight {a b : State} (alive : a.live = true) (dead : b.live = false)
+    (reached : a.phantom = false) : joinStates a b = a := by
+  simp [joinStates, alive, dead, reached]
 
 /-- Adding uninitialized paths that the list already covers changes nothing. -/
 theorem joinUninit_of_subset (parts remaining : List Path) (subset : remaining ⊆ parts) :

@@ -128,7 +128,10 @@ where
 
 #guard go ["def main():", "    var l: List[Int] = [1]", "    l[0]: = 3", "    print(l[0])"] == none
 
-#guard go ["def main():", "    var x = 1", "    x:", "    print(x)"] == none
+#guard go ["def main():", "    var x = 1", "    x:"] == none
+
+-- The type may stand on the next line.
+#guard (go ["def main():", "    var x = 1", "    x:", "    Int", "    print(x)"]).isSome
 
 -- A typed discard puts no `_` in scope, so `_` as a type names no
 -- variable.

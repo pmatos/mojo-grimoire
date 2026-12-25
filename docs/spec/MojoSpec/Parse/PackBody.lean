@@ -53,13 +53,24 @@ def f(var *xs: A):
 ```
 :::
 
-:::readable MojoGrimoire.Parse.misusedUnpack MojoGrimoire.Parse.unpackIn MojoGrimoire.Parse.Pack.spread MojoGrimoire.Parse.Pack.unpacked
+:::readable MojoGrimoire.Parse.misusedUnpack MojoGrimoire.Parse.unpackIn MojoGrimoire.Parse.Pack.spread MojoGrimoire.Parse.Pack.unpacked MojoGrimoire.Parse.unpacked? MojoGrimoire.Parse.severalOf MojoGrimoire.Parse.calledIn MojoGrimoire.Parse.unpackFits MojoGrimoire.Parse.PackDecl.copyCallee MojoGrimoire.Parse.PackDecl.besideFixed MojoGrimoire.Parse.unpackCallee MojoGrimoire.Parse.listInitWith
 *Rule: `*e` in a call.* `g(*xs)` gives all the elements of `xs` to the `*ys` of
 `g`, which must have the convention and the type of `*xs`; any other `e` there is
 a `typeMismatch`. Fixed parameters before `*ys` take the arguments before `*xs`,
 and those after it take theirs by keyword. `*e` for a fixed parameter, beside
 other arguments for `*ys`, or in a call of a function that takes no `*ys`, is
-`badUnpack`, and `noMatchingInit` when several declarations have the name.
+`badUnpack`, and `noMatchingInit` when several declarations have the name, for a
+construction and for a function of the library, `List[Int](*xs)`. Errors in the
+arguments come first. Of several declarations only those with a `*ys` can take
+`*xs`, however many elements it has:
+
+```
+def g(a: Int): ...
+def g(*a: Int): ...
+
+def f(*xs: Int):
+    g(*xs)  # the second g, also for one element
+```
 :::
 
 ```pins
@@ -99,7 +110,7 @@ MojoGrimoire.Parse.packIndex 10184420716318984250
 
 MojoGrimoire.Parse.Pack.place 13274713902553082620
 
-MojoGrimoire.Parse.Pack.expr 2958360778029183039
+MojoGrimoire.Parse.Pack.expr 13818445627544734098
 
 MojoGrimoire.Parse.Pack.text 13437257566792005959
 
@@ -109,13 +120,29 @@ MojoGrimoire.Parse.Pack.block 2566977461916539787
 
 MojoGrimoire.Parse.Pack.loopBody 17357189404834547491
 
-MojoGrimoire.Parse.misusedUnpack 10026213959974906794
+MojoGrimoire.Parse.misusedUnpack 12579101947574886486
 
-MojoGrimoire.Parse.unpackIn 10222151576114691086
+MojoGrimoire.Parse.unpackIn 11082691381916936485
 
 MojoGrimoire.Parse.Pack.spread 6512710186919364107
 
-MojoGrimoire.Parse.Pack.unpacked 11750621150953862352
+MojoGrimoire.Parse.Pack.unpacked 14724763090679891079
 
 MojoGrimoire.Parse.unusedBefore 897724848179013142
+
+MojoGrimoire.Parse.unpacked? 17894974584937196359
+
+MojoGrimoire.Parse.severalOf 14505903178312178159
+
+MojoGrimoire.Parse.calledIn 7058671558154927751
+
+MojoGrimoire.Parse.unpackFits 13269064970856789482
+
+MojoGrimoire.Parse.PackDecl.copyCallee 17545387370372326178
+
+MojoGrimoire.Parse.PackDecl.besideFixed 15830194596579150102
+
+MojoGrimoire.Parse.unpackCallee 13600727816182158785
+
+MojoGrimoire.Parse.listInitWith 11054416294290228294
 ```

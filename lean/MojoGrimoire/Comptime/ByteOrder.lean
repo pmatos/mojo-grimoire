@@ -1,9 +1,11 @@
 import MojoGrimoire.Comptime.ExpectedMembers
 import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.OpenGetters
+import MojoGrimoire.Comptime.VectorTypes
 
 /-!
 The order of the bytes in the brackets of `as_bytes` and `from_bytes`
-(`byteOrderCallee`).
+(`byteOrderCallee`), and the constants in those of a method (`constantCallee?`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -29,5 +31,13 @@ def byteOrderCallee (r : Reader) (sc : Scope) (m : Name) (brackets : List Bracke
     | _ => pure ()
   | _ => pure ()
   pure s!"{m}[0]"
+
+/-- The name of the method `m`, which is `n` with `brackets`, with the constants in
+its brackets written out, when it is a method of vectors or `as_bytes` or
+`from_bytes`, and no struct of the program has a method of that name. -/
+def constantCallee? (r : Reader) (sc : Scope) (m n : Name) (brackets : List BracketArg) : M (Option Name) := do
+  let bytes := byteMethods.contains n
+  if !(bytes || vectorParameters.contains n) || (← isOpenMethod n) then return none
+  some <$> if bytes then byteOrderCallee r sc n brackets else vectorCallee r sc m
 
 end MojoGrimoire.Comptime

@@ -1,0 +1,14 @@
+{"template": "whole.template", "cases": [
+{"name": "list_target_00", "statements": ["def main():\n    List = 1\n    print(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "list_target_01", "statements": ["def main():\n    List += 1\n    print(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "list_target_02", "statements": ["def main():\n    List = zz\n    print(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "list_target_03", "statements": ["def main():\n    List = List\n    print(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "list_target_04", "statements": ["def main():\n    List[0] = 1\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'IntLiteral[0]'"},
+{"name": "list_target_05", "statements": ["def main():\n    List[zz] = 1\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "list_target_06", "statements": ["def main():\n    List[Int] = 1\n    print(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "list_target_07", "statements": ["def main():\n    List = 1\n    print(zz)\n    print(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "list_target_08", "statements": ["def main():\n    Optional = List\n    print(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "list_target_09", "statements": ["def main():\n    Sized[0] = 1\n    print(1)"], "outcome": "rejected", "class": "notAList", "diagnostic": "types are not subscriptable"},
+{"name": "list_target_10", "statements": ["def main():\n    Sized[zz] = 1\n    print(1)"], "outcome": "rejected", "class": "notAList", "diagnostic": "types are not subscriptable"},
+{"name": "list_target_11", "statements": ["def main():\n    List, Optional = 1, 2\n    print(1)"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet"}
+]}

@@ -21,11 +21,11 @@ mutual
 def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => if v.empty then stuck "destroying an uninitialized value" else nested 3 do
+  | n + 1 => if v.empty && !v.settled then stuck "destroying an uninitialized value" else nested 3 do
     match v with
     | .struct s fs => do
-      unless v.initialized || isTupleName s do stuck s!"destroying a partly built {s}"
-      let some sd := dataStruct prog s | stuck s!"unknown struct {s}"
+      unless v.settled || isTupleName s do stuck s!"destroying a partly built {s}"
+      let some sd := dataStruct prog s | endUnset s
       match sd.deinit with
       | some body => do
         let r ← alloc v
@@ -263,7 +263,7 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| if isGather fd.name then gathered fd args fin else releasingBacks (destroy prog n) args do
-    let bound ← bindParams prog n fd.params args
+    let bound ← bindParams prog n fd.params (← registerArgs prog fd args)
     let r ← outResult prog fd bound (← releasing (raised args)
       (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))
     fin r args

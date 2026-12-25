@@ -30,7 +30,10 @@ def simpleText : Stmt → String
     "var " ++ x ++ annot ++ (init.map (" = " ++ exprText 0 ·)).getD ""
   | .refDecl x (.call "$typed" [.list t _, e]) => "ref " ++ x ++ ": " ++ tyText t ++ " = " ++ exprText 0 e
   | .refDecl x e => "ref " ++ x ++ " = " ++ exprText 0 e
-  | .assign p e => placeText p ++ " = " ++ exprText 0 e
+  | .assign p e =>
+    -- A name after `*` is one only after `var`.
+    let text := placeText p
+    (if text.startsWith "*" then "var " else "") ++ text ++ " = " ++ exprText 0 e
   | .expr (.call "$raise" []) => "raise"
   | .expr (.call "$ctassert" args) => "comptime assert " ++ argsText args
   | .expr (.call "assert" args) => "assert " ++ argsText args
@@ -39,6 +42,7 @@ def simpleText : Stmt → String
     | some op => placeText p ++ " " ++ op ++ " " ++ exprText 0 e
     | none => exprStmtText (.call f [.place p, e])
   | .expr e => exprStmtText e
+  | .discard (.call "$operator" [e]) => "var *" ++ exprText 14 e ++ ", = (0,)"
   | .discard e => "_ = " ++ exprText 0 e
   | .print args => "print(" ++ argsText args ++ ")"
   | .ret none => "return"
@@ -148,12 +152,17 @@ def chainTargets : List Stmt → List String
     | some x => x :: if s matches .decl "$unlist" .. then chainTargets rest else []
     | none => if (patternOwner? s).isSome then chainTargets rest else []
 
+/-- The type of names that are declared together, with one type that is not that of a
+tuple of as many (`declareOnly`). -/
+def misfitTy : Ty := Check.indexErrorType (.typeMismatch .unknown .unknown)
+
 /-- The lines at the depth `d` of the statement `s` of a pattern, before the
 statements `rest`, if it is one: those of the whole pattern stand on the
 line of the tuple that it takes apart, or in the head of a `for`. A place
-with a type and its value are two statements too (`typedName`), and so is
-the place that a `for` stores into (`targetName`). A chain with a list pattern
-stands on the line of its value (`chainTargets`). -/
+with a type and its value are two statements too (`typedName`), and so are
+the place that a `for` stores into (`targetName`), a place of which only the type is
+written (`mutableCall`), and names whose one type is not that of a tuple of as many.
+A chain with a list pattern stands on the line of its value (`chainTargets`). -/
 def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) :=
   if (chainTarget? s rest).isSome then some [] else
   match s, rest with
@@ -163,6 +172,11 @@ def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) 
   | .decl "$unlist" t (some e), rest => some (line d (unpackText (patternSplit rest).1 sequenceName t e))
   | .decl "$typed" t (some e), .assign p _ :: _ =>
     some (line d (placeText p ++ ": " ++ tyText t ++ " = " ++ exprText 0 e))
+  | .decl "_" t none, .expr (.call "$mutable" [.place p]) :: _ => some (line d (placeText p ++ ": " ++ tyText t))
+  | .decl "_" t none, .decl "_" u none :: _ =>
+    if u == misfitTy then some (line d ("var _, _: " ++ tyText t)) else none
+  | .decl "_" t none, _ => if t == misfitTy then some [] else none
+  | .expr (.call "$mutable" _), _ => some []
   | .assign _ (.transfer (.var "$typed")), _ | .assign _ (.place (.var "$target")), _
   | .refDecl "$place" _, _ => some []
   | s, _ => (patternOwner? s).map fun _ => []

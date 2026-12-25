@@ -69,13 +69,16 @@ method's result type. -/
 theorem checkedListMutationInit {prog : Program} {s : Check.State} {x name : Name} {args : List Expr}
     (target : Ty) {asRef : Bool}
     (checked : CheckReads (checkExprAs prog asRef (.method (.var x) name args)) (booked s ⟨s.slotted, s.slotFrom, false⟩)
-      (ListMutation prog (Strict s) s.vars (.method (.var x) name args))) :
+      (ListMutation prog (Strict s) s.vars (.method (.var x) name args)))
+    (plain : holdsPointer target = false) :
     CheckReads (checkInitValue prog target (.method (.var x) name args)
       (checkExprAs prog asRef (.method (.var x) name args))) s
       (fun _ => ListMutation prog (Strict s) s.vars (.method (.var x) name args) target) := by
   unfold checkInitValue
   apply CheckReads.bind (ScalarCheck.convertLiteral_reads prog _ _ s)
   intro _ _
+  refine CheckReads.bind (P := fun _ => ListMutation prog (Strict s) s.vars (.method (.var x) name args) target) ?_
+    fun _ typed => (ScalarCheck.convertPointerReads plain _ s).weaken fun _ _ => typed
   exact ScalarCheck.standingReads (CheckReads.typedFirst _
     (CheckReads.catchAll (CheckReads.copyLast (ScalarCheck.resultCopyRetry .call target
       (fun r => if r = true then checkExprAs prog true (.method (.var x) name args)
@@ -122,7 +125,7 @@ theorem checkedListMutationDecl {prog : Program} {fd : FunDecl} {s s' : Check.St
     (ok : (checkSimple prog fd (.decl x t (some (.method (.var recv) name args)))).run s = .ok ((), s')) :
     (Strict s → RunsStmt prog res s.vars s'.vars true (.decl x t (some (.method (.var recv) name args)))) ∧
       (∀ v ∈ s.vars, v.name ≠ x) ∧ s' = {s with vars := scalarLocal x t true :: s.vars, changes := s'.changes} := by
-  have method := checkedListMutationInit t checked
+  have method := checkedListMutationInit t checked (by rcases scalar with rfl | rfl <;> rfl)
   obtain ⟨fresh, init, state⟩ := checkedDecl (Q := fun e => ListMutation prog (Strict s) s.vars e t)
     reached named (ScalarStmtCheck.scalar_visible prog scalar) (ScalarStmtCheck.scalar_declarable prog scalar)
     (by rcases scalar with rfl | rfl <;> rfl) (by rcases scalar with rfl | rfl <;> rfl) (by rintro _ ⟨⟩ typed; cases typed <;> rfl)

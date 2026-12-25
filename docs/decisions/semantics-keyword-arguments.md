@@ -85,6 +85,11 @@ The lexer reads `` `a` `` as `a`. A reserved word keeps its backticks in its
 name, so that the parser takes it for no keyword. A word that has a meaning only
 by its place, such as `mut`, keeps that meaning in backticks, as in Mojo.
 
+A name may hold any characters there. The model makes up names with characters that no plain
+name has, such as `f*2` for a copy of `f`, so an ASCII character of that kind is stored
+as another one, moved to a private range of Unicode (`Core.Name.hidden`), and moved back where
+a value's text shows the name (`Core.Name.shown`).
+
 ## What waits
 
 A parameter `*xs` is not supported, nor is a type argument written in a call of a method.

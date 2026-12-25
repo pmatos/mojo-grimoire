@@ -55,8 +55,14 @@ theorem scalarUnaryReads {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
     apply CheckReads.bind (CheckReads.lift s _)
     intro t ok
     apply CheckReads.bind (constraintReads _ s)
-    exact fun _ _ => CheckReads.pure _ <| .unary typed (opExpr_notConstruct h) plain
-        (unaryTyOfMethod (typed.valueTy (opExpr_notConstruct h)) plain ok)
+    intro _ _
+    have value := typed.valueTy (opExpr_notConstruct h)
+    have reached : reachedReceiver prog ta "__bool__" a = pure [] := by
+      rcases value with rfl | rfl | rfl <;> exact Check.reachedReceiver_plain prog rfl _ rfl a
+    have last : CheckReads (pure t) s (ScalarTypedAs prog (Strict s) s.vars (.unary op a)) :=
+      CheckReads.pure _ <| .unary typed (opExpr_notConstruct h) plain (unaryTyOfMethod value plain ok)
+    rw [reached]
+    split <;> exact last
   exact result
 
 end MojoGrimoire.Soundness

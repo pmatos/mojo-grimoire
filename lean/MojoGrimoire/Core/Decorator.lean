@@ -41,6 +41,16 @@ def Decorator.knowing (d : Decorator) (xs : List Name) : Decorator :=
       | .other ys => .other (ys.filter (!xs.contains ·))
       | a => a) }
 
+/-- The name of a decorator that is another expression than a name with or without
+arguments (#1600), which only a struct, an `enum`, a `union` or a trait may have. Its
+arguments are the names in it that are no constants, and the attribute read when it is
+`x.a`. No program can write this name. -/
+def expressionDecorator : Name := "$expression"
+
+/-- The name in place of `expressionDecorator` for a call `x.f(…)` and for a constant alone,
+which a function may have too. -/
+def calledDecorator : Name := "$called"
+
 /-- How much a function is inlined into its callers: as the compiler sees
 fit; always; always, and without a trace for a debugger; always, by evaluating it
 itself, `"builtin"`; or never. -/
