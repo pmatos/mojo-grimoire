@@ -9,7 +9,6 @@
     "writers/ow_own_write": 2056,
     "writers/ow_print_file": 2056,
     "writers/wt_print_struct_none": 2056,
-    "writers/wt_span_field": 2056,
     "writers/wt_var": 2056
   }
 }

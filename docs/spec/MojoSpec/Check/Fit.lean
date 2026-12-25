@@ -119,7 +119,7 @@ element, match its type before checking the write-back.
 *Definition: a view passed `mut`.* A `mut` parameter that takes a view may be
 assigned another one. So it takes a variable that may be: a local one, or a `var` or
 `mut` parameter, whatever the elements that the view shows allow. A `read` or `ref`
-parameter is `immutablePlace`.
+parameter is `immutablePlace`, and so is a reference to a `ref` one.
 :::
 
 :::readable MojoGrimoire.Check.temporaryPassedMut
@@ -198,7 +198,7 @@ MojoGrimoire.Check.requireMutable 7826170288325141847
 
 MojoGrimoire.Check.requireMutableArg 81686143620044043
 
-MojoGrimoire.Check.VarState.assignableView 16944180868566775142
+MojoGrimoire.Check.VarState.assignableView 17972761681998185310
 
 MojoGrimoire.Check.requirePassedMut 920056969808702710
 

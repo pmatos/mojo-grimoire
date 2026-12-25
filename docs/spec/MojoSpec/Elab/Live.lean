@@ -276,5 +276,5 @@ MojoGrimoire.Elab.declaredNamesBlock 8413700122978885934
 
 MojoGrimoire.Elab.declaredAgain 16374975779912114650
 
-MojoGrimoire.Elab.declUses 0
+MojoGrimoire.Elab.declUses 10298775029620957098
 ```

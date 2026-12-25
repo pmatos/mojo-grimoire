@@ -94,9 +94,10 @@ def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopB
   if let some loop := env.viewTupleLoop? sc.prog x source then
     (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
     return loop.inner
-  unless storage == invalidRangeResult || env.walkable sc.prog source storage && !isTextSpan storage do
+  let valueless := env.valueless sc.prog source
+  unless valueless || storage == invalidRangeResult || env.walkable sc.prog source storage && !isTextSpan storage do
     throw .loopHeader
-  unless env.bindable sc.prog b source storage do throw (.expression outsideBinding)
+  unless valueless || env.bindable sc.prog b source storage do throw (.expression outsideBinding)
   (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
   if let .place p := source then
     if b == .ref && env.valueRooted sc.prog p then throw (.expression outsideValueLoop)

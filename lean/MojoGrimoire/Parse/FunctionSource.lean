@@ -280,6 +280,8 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
+  | "listEachClosure", _ :: _ :: held => some (eachClosureSource (heldVars held))
+  | "listWalked", [t, _] => some (walkedSource (isOptionalTy t))
   | "arrayFilled", [.array _ n] => some (filledArraySource n)
   | "arrayMade", [.array _ n] => some (madeArraySource n)
   | "arrayEach", [.array _ n] => some (eachArraySource true n)
@@ -306,10 +308,10 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
   let numbers := match t with
     | .array u _ => ("Element", u) :: numbers
     | _ => numbers
-  ("Never", .struct neverName) :: ("Stop", .struct (numberCallee "stop" (.int .int))) ::
+  (heldVars (ts.drop 2)).zipIdx.map (fun ((_, _, t), i) => (s!"Held{i}", t)) ++ ("Never", .struct neverName) :: ("Stop", .struct (numberCallee "stop" (.int .int))) ::
     ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
     ("Close", .struct (functionName "isclose" ([t, t, .num (.float .float64), .num (.float .float64), .bool].map Print.tyText))) ::
-    ("M", ts.getLastD .unknown) :: numbers
+    ("M", if ts.length > 2 then ts.getD 1 t else ts.getLastD .unknown) :: numbers
 
 /-- A function that only reads `n` values, which keeps them alive until it runs:
 a t-string holds the values of its holes together (#1820). -/

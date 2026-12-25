@@ -41,9 +41,10 @@ copy that takes its place is made, before the next element.
 - `fill` copies its argument into each element, and `copy_from` copies the
   elements of a view or a list of the same length.
 - `reverse` reverses the elements in place.
-- `swap_elements` exchanges two elements. It copies and destroys nothing.
+- `swap_elements` exchanges two elements, with the moves that a list makes. It copies and
+  destroys nothing. It raises an `Error` when an index is greater than the length.
 
-A copy from a view of another length, and a swap at an index outside the
+A copy from a view of another length, and any other swap at an index outside the
 view, have no defined behaviour.
 :::
 
@@ -52,5 +53,5 @@ MojoGrimoire.Interp.viewSlice 2233348923259280335
 
 MojoGrimoire.Interp.viewStore 4291788276661491739
 
-MojoGrimoire.Interp.viewMethodRun 11086999150940933175
+MojoGrimoire.Interp.viewMethodRun 7182736155032780928
 ```

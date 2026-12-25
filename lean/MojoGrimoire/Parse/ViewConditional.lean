@@ -87,4 +87,11 @@ def TyEnv.knownViews (prog : Program) (env : TyEnv) (a b : Expr) : Bool :=
   let unlike := (elem a).any fun t => (elem b).any (t != ·)
   unlike || (env.picked prog a b).isSome || (env.viewArms? prog a b).isSome || alone a b || alone b a
 
+/-- Whether the inferred `e` is a conditional of which it is known that it gives no
+value, as its arms, one of them a view, have no type in common. -/
+def TyEnv.valueless (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
+  match e with
+  | .call f [_, a, b] => f == condCall && (inferExpr prog env .unknown e).2.isNone && env.knownViews prog a b
+  | _ => false
+
 end MojoGrimoire.Parse

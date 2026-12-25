@@ -29,9 +29,9 @@ boolean scalar is expected, even `2.0` is `violatedConstraint`. Where a
 boolean scalar is expected, a $`\mathsf{Bool}` converts to one. Where a vector
 is expected, a number may fill its lanes (`filled?`). Nothing else
 converts by being expected.
-A list, an array or a view that a place holds, or that a call gives,
+A list, an array or a view that a place holds, or that a call or a copy gives,
 converts to a view where a view is expected, and shows all of its elements,
-as the slice `a[:]` does. A view converts
+as the slice `a[:]` does. A transfer `a^` there is a place that the view borrows. A view converts
 to a list of copies of its elements where a list is expected. `Span(a)`
 of a view $`a` only reads the elements. A parameter
 taken `mut` or `ref` accepts no converted argument (`keepsPlace`).
@@ -47,7 +47,8 @@ with that origin. Every read of such a field gives a plain view.
 *Rule: a literal beside a number.* A literal operand takes the type of the
 other operand, on either side of the operator, but for a power.
 A $`\mathsf{Bool}` beside a boolean scalar converts to one, except under
-`and` and `or`.
+`and` and `or`. A list or an array beside a view stays what it is, except under `==`
+and `!=`.
 
 Two literals keep their exact values, and an integer literal counts as a
 floating-point one beside one. But an integer literal on the left of a
@@ -101,7 +102,7 @@ MojoGrimoire.Parse.given 9408055939962003180
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.balanced 4749072097670899197
+MojoGrimoire.Parse.balanced 10860134965540415882
 
 MojoGrimoire.Parse.mergedElems 15036537233163404842
 
@@ -143,7 +144,7 @@ MojoGrimoire.Core.Param.keepsPlace 15962961826977909443
 
 MojoGrimoire.Parse.wholeSlice 2135124133628709844
 
-MojoGrimoire.Parse.wholeView 12940774463698990773
+MojoGrimoire.Parse.wholeView 14026220063510774801
 
 MojoGrimoire.Parse.takenAsList 4326356162506300392
 

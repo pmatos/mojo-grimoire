@@ -7,18 +7,10 @@
     "view-parameters/rr_pf_m": 1822,
     "view-parameters/rr_pf_mw": 1822,
     "view-parameters/rr_pf_v": 1822,
-    "view-parameters/rs_lit_w": 1225,
-    "view-parameters/rs_rf_ref": 1225,
-    "view-parameters/rs_rfw_ref": 1225,
-    "view-parameters/rt_l14": 1225,
-    "view-parameters/rt_l4": 1225,
-    "view-parameters/rt_s11": 1820,
     "view-parameters/rt_s9": 1820,
     "view-parameters/rv_zip_ref": 1825,
     "view-parameters/rv_zip_refs": 1825,
     "view-parameters/rv_zip_sl": 1825,
-    "view-parameters/rv_zip_ss": 1825,
-    "view-parameters/rv_zip_w": 1825,
-    "view-parameters/rv_zip_w2": 1825
+    "view-parameters/rv_zip_ss": 1825
   }
 }

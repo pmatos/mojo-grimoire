@@ -135,8 +135,20 @@ def TyEnv.listMethodCall (prog : Program) (env : TyEnv) (pt : Option Ty) (p : Pl
     guard (lacksBound prog t "Deinitable" && args.get.length == (if m == "clear" then 0 else 1))
     env.listFunction prog m m t [] false .noneType ((false, .list t, self) :: args.get.map fun r => (false, .int, r))
   | "deinit_with" =>
-    env.listFunction prog (if reads () then "listEachRead" else "listEach") m t [] true .noneType
-      ((true, .list t, self) :: args.get.map fun r => (false, .unknown, r))
+    let given := (true, Ty.list t, self) :: args.get.map fun r => (false, .unknown, r)
+    match args.get with
+    | (_, some f@(.struct s)) :: _ =>
+      -- A closure, with the variables that it refers to, or a value that cannot be called.
+      match (structNamed prog s).bind fun sd => sd.methods.find? (·.name == "__call__") with
+      | some call =>
+        let held := (call.params.drop 2).flatMap fun p => [if p.conv == .mutable then .bool else .noneType, .struct p.name, p.ty]
+        env.listFunction prog "listEachClosure" m t ((if call.effect == .plain then f else .noneType) :: held) true .noneType given
+      | none => env.listFunction prog "listEach" m t [] true .noneType given
+    | [(.place (.var f), some (.fn ..))] =>
+      -- The function itself, whose name the call knows, and no variable that holds one.
+      if (env.lookup f).isSome then env.listFunction prog "listEachClosure" m t [.noneType] true .noneType given
+      else env.listFunction prog (if reads () then "listEachRead" else "listEach") m t [] true .noneType given
+    | _ => env.listFunction prog (if reads () then "listEachRead" else "listEach") m t [] true .noneType given
   | _ => none
 
 end MojoGrimoire.Parse

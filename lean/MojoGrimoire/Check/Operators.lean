@@ -48,6 +48,17 @@ def lackedMethod (prog : Program) (t : Ty) (m : Name) : CheckError :=
   | some u => if hasMethod prog u m then .typeMismatch u t else .missingMethod t m
   | none => .missingMethod t m
 
+/-- The misfit of a view of type `tb` on the right of the operator `op`, whose left
+operand, a list or an array of type `ta`, has the operator's method: the view becomes
+no list and no array (#1225). -/
+def viewOperandMisfit (op : BinOp) (ta tb : Option Ty) : Option CheckError :=
+  match ta, tb with
+  | some a, some b =>
+    if (a matches .list _ | .array ..) && b matches .listIter _ (.view _) && op != .and && op != .or then
+      some (.typeMismatch a b)
+    else none
+  | _, _ => none
+
 /-- Whether a value of the type `t` is tested by the `__bool__` that the
 model gives it, beside a `Bool`: a number, a `String`, a list (#187) or a
 view (#1225). -/

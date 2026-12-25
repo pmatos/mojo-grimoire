@@ -1,15 +1,12 @@
 {
   "note": "Probes of tests/sweep/views/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "views/er_uninit_vs_inval": 1225,
-    "views/hu_list_of_span": 1225,
-    "views/hu_list_of_span_ok": 1225,
-    "views/lf_temp_stmt": 1225,
-    "views/mx_late_list_elem_store": 1225,
-    "views/mx_xfer_recv": 1225,
-    "views/qd_ret_elem_span_self": 1225,
-    "views/qd_uninit_vs_inval_ref": 1225,
-    "views/tn_life_loop": 1225,
+    "views/er_uninit_vs_inval": 1596,
+    "views/hu_list_of_span": 1820,
+    "views/hu_list_of_span_ok": 1820,
+    "views/mx_late_list_elem_store": 1740,
+    "views/qd_ret_elem_span_self": 1822,
+    "views/qd_uninit_vs_inval_ref": 1596,
     "views/tn_nested": 1225
   }
 }

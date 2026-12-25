@@ -25,6 +25,9 @@ a program that holds one of these as outside the subset:
 - A slice of a struct whose bound has a type that is no integer, and the
   member `indices` of a `Slice`
   ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
+- The representation, `repr(s)`, of a parameter `s: Span[T, _]`, which tells
+  whether the view that the caller gives may change its elements
+  ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
 - A struct with several `__getitem__`, such as one for a `Slice` and one for
   an `Int` ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - A `ref` bound to the list that a slice gives, as in `ref r = xs[::2]`

@@ -33,6 +33,7 @@ value only when `f` is no function with parameters in brackets, and is then
 outside the subset (`outsideValueCall`). -/
 def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
+  | .expr (.transfer p) => pure (.transferred p)
   | .expr e => callPlace e
 
 /-- Whether the applied type just read ends an index in brackets, where the

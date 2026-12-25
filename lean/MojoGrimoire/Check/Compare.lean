@@ -54,11 +54,12 @@ open MojoGrimoire.Core
 /-- The error of the operator `op` that the types `ta` and `tb` of its
 operands give, when they are known: the method that the left operand's
 type lacks, or, for `and` and `or`, `__bool__` that the right one's
-lacks, then the misfit of a comparison of arrays or lists (`seqMisfit`). -/
+lacks, then the misfit of a view (`viewOperandMisfit`), or of a comparison of arrays or lists
+(`seqMisfit`). -/
 def binaryMisfit (prog : Program) (op : BinOp) (ta tb : Option Ty) : Option CheckError :=
   lacks prog (binaryMethod op) ta <|>
     (if op == .and || op == .or then lacks prog (binaryMethod op) tb else none) <|>
-    seqMisfit op ta tb
+    viewOperandMisfit op ta tb <|> seqMisfit op ta tb
 
 /-- Whether the comparison `op` converts a literal operand to the type `t`
 of its other operand: an array whose comparison is modelled

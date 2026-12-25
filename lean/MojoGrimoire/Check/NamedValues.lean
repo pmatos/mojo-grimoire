@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.MemberKinds
+import MojoGrimoire.Core.Slice
 import MojoGrimoire.Core.TypeValue
 
 /-!
@@ -42,8 +43,9 @@ assignment changes a flag that every struct has (`triviallyFlags`). A subscript
 (`typeSubscript`) gives a type its parameters, which these have none of, but some
 origins, which take theirs by name; a trait takes none at all (#1597). A function
 has no members and no parameters either, and one of several of a name is
-`ambiguousCall`. -/
+`ambiguousCall`. A slice gives parameters as an index does. -/
 def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
+  let m := if (sliceOf m).isSome then typeSubscript else m
   if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)
   else if (findFun prog x).isSome then
     some (if overloadedFun prog x then .ambiguousCall x

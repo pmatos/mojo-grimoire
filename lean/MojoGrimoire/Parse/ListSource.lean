@@ -133,6 +133,42 @@ def F(var this: List[T], deinit_func: def({if owned then "var " else ""}T) thin 
         deinit_func(this._takeFirst())
 "
 
+/-- The variables that a closure refers to, from the types `ts` that `listEachClosure` has for them:
+for each `Bool` if the closure may change it and `None` otherwise, a type with the name of the
+closure's parameter, and the type of the variable. -/
+def heldVars : List Ty → List (Bool × Name × Ty)
+  | changed :: .struct x :: t :: ts => (changed == .bool, x, t) :: heldVars ts
+  | _ => []
+
+/-- `xs^.deinit_with(f)` with a closure `f` of the type `M` (`eachSource`), whose call also
+takes the variables `held` that it refers to, by name (`heldVars`). -/
+def eachClosureSource (held : List (Bool × Name × Ty)) : String :=
+  let params := held.zipIdx.map fun ((changed, x, _), i) => s!", {if changed then "mut " else ""}{x}: Held{i}"
+  let args := held.map fun (_, x, _) => s!", {x}={x}"
+  s!"
+def F(var this: List[T], deinit_func: M{String.join params}):
+    while len(this) > 0:
+        deinit_func.__call__(this._takeFirst(){String.join args})
+"
+
+/-- `List(xs)` of an optional value, when `gives` holds, or of a dictionary or a set
+(#1891): one iterator says how many elements there are, and a loop over another one
+gives them. The loop makes a copy of an element that the iterator only refers to,
+and each is moved twice more on its way into the list, whose type has `M`. -/
+def walkedSource (gives : Bool) : String :=
+  let (hint, one, first) := if gives then ("_iter(this)._least()", "var each", "")
+    else ("len(this)", "held", "        var each = held.copy()\n")
+  s!"
+def F(this: T) -> List[M]:
+    var made = List[M]()
+    made.reserve({hint})
+    for {one} in this:
+{first}        var taken = each^
+        var kept = taken^
+        made.append(kept^)
+    return made^
+"
+
 /-- `a^.deinit_with(f)` of an array of `n` elements (`eachSource`). -/
 def eachArraySource (owned : Bool) (n : Nat) : String := s!"
 def F(var this: T, deinit_func: def({if owned then "var " else ""}Element) thin -> None):

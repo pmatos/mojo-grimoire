@@ -64,7 +64,7 @@ MojoGrimoire.Check.Probe.Node.probeLoc 6286004635662847229
 
 MojoGrimoire.Check.Probe.Node.normal 15904214138484454369
 
-MojoGrimoire.Check.Probe.Node.pass 0
+MojoGrimoire.Check.Probe.Node.pass 11266203887388287384
 
 MojoGrimoire.Check.Probe.Node.pass_eq 16995647905046547897
 

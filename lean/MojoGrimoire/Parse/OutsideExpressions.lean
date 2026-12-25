@@ -332,7 +332,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
     (params : List Param := []) : Option String :=
   match es with
   | [] => none
-  | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|>
+  | e :: es => Expr.typedOutside sc env e <|>
       env.pointerArgOutside sc.prog params.head? e <|> sc.foreignTextOutside env params.head? e <|>
       Expr.listTypedOutside sc env es params.tail
 end

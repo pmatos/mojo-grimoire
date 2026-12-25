@@ -37,6 +37,11 @@ another list, `xs[1:] if c else ys`, which is `typeMismatch`. A variable of a
 view beside a list is outside the subset, because the view may show that list.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.valueless
+*Rule: a loop over arms of two types.* A `for` over such a conditional that has no type is
+`typeMismatch`, as the conditional is anywhere else.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.ViewArm 11954191084704823093
@@ -48,4 +53,6 @@ MojoGrimoire.Parse.TyEnv.shownElem? 11530828443478798525
 MojoGrimoire.Parse.TyEnv.viewArms? 18402998673589969602
 
 MojoGrimoire.Parse.TyEnv.knownViews 6924598044440135004
+
+MojoGrimoire.Parse.TyEnv.valueless 8601290617023193379
 ```

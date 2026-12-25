@@ -80,8 +80,8 @@ stores back being a place, which may change when its receiver may
 no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
 known to fit, it does not); whether it is a constant (`constantArg`); and
 the types that it converts to, those of optional values that hold it (#1332)
-or of views of it (#1225), and those with an initializer that takes it
-(#1753). -/
+or of views of it (#1225), those with an initializer that takes it
+(#1753), and whether it may change what it shows, when it is a view. -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   -- A view that a call gives is a value, although it has an origin.
   let given : Expr → ArgForm := fun e => if t.any isView then .value else match e with
@@ -102,8 +102,13 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
   let wraps := fun u => t.any (viewable · u) ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
+  let changes := match t with
+    | some (.listIter _ (.view .changing)) => some true
+    | some (.listIter _ (.view .reading)) => some false
+    | some (.listIter _ (.view .inferred)) => some (env.mutableAt prog e)
+    | _ => none
   ⟨t, form, litFit, constantArg e, numLiteral e, t.any (conformsTo prog · "Writer"),
-    constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false⟩
+    constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false, changes⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a

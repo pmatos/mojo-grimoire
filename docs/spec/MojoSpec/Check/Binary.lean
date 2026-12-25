@@ -280,9 +280,9 @@ MojoGrimoire.Check.emptyMisfit 8135632517607049589
 
 MojoGrimoire.Check.rejectEmpty 17029744637026339620
 
-MojoGrimoire.Check.expectLiteralArg 9992840233168718184
+MojoGrimoire.Check.expectLiteralArg 3472615614482575666
 
-MojoGrimoire.Check.expectLiteralArg_notBool 18179667447071916932
+MojoGrimoire.Check.expectLiteralArg_notBool 17067610632781076980
 
 MojoGrimoire.Check.failedOperands 3164771354831352734
 

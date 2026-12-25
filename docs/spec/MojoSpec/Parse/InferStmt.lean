@@ -116,7 +116,8 @@ own: the `print` statement, whose value is $`\mathsf{None}`, or a call,
 whose value is discarded. The value of the typed discard $`\_ : t = e`
 is expected to have the type $`t`, and $`\_` stays out of scope.
 A stand-alone call of an array's `unsafe_get` discards its returned
-reference without copying the element.
+reference without copying the element, and a view on a line of its own is discarded
+as `_ = e` does.
 A `ref` bound to an explicit copy of a range or to `iter(r)` names a
 fresh variable, even for a range in an array. A direct binding of
 `r.__iter__()` stays a reference binding. The element given by `next(r)`
@@ -155,7 +156,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 5168040282512425711
 
-MojoGrimoire.Parse.inferSimpleStmt 0
+MojoGrimoire.Parse.inferSimpleStmt 15835506115076811766
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 

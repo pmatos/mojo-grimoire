@@ -52,6 +52,8 @@ the possible origins, their shapes, mutability and any temporary or
 consumed storage. A reference bound to a call that returns one points to a
 part of its origins that only the callee knows, so each of its shapes ends
 in the step $`\ast_r` of that reference (see invalidation).
+A reference to a view that may not be replaced by another one, such as that of a `ref`
+parameter, may not be assigned another view either.
 A list of views refers to the text that it was cut from, as each view in it
 does, so a change of the text ends the use of the list and of what is taken from it.
 :::
@@ -228,7 +230,7 @@ MojoGrimoire.Check.checkValueCall 1773768288207643796
 
 MojoGrimoire.Core.calleeMethod 6793433009822997282
 
-MojoGrimoire.Check.bindReference 346238585068516466
+MojoGrimoire.Check.bindReference 5299981634603977961
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 

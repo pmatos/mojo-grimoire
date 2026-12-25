@@ -42,14 +42,16 @@ comparison is that of the values.
 and `xs.__imul__(n)` are the operators called by name. `try_index` needs
 elements that are `Equatable`. A stop of `None` is as none given.
 `deinit_with` takes its list, or its array, with its elements, so the call has to
-transfer it or to be made on a new one. `clear` and `shrink` need elements that
+transfer it or to be made on a new one. It takes a function by its name, or a closure
+that does not raise. A variable that holds a function is `typeMismatch`, and so is one that holds a
+closure with no captures. `clear` and `shrink` need elements that
 are `Deinitable`.
 The comparisons can be called by name too, also on an array.
 :::
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.listMethodCall 8543010966622953666
+MojoGrimoire.Parse.TyEnv.listMethodCall 503193575905672977
 
 MojoGrimoire.Parse.TypedArg 5473650941349002676
 

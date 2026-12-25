@@ -198,7 +198,8 @@ which no program can write. -/
 def iterCall : Name := "$iter"
 
 /-- The call `iter(x)` of the prelude on the inferred `x`, a list, an array or a
-view, and `List(x)`, `any(x)` and `all(x)` of an iterator that a variable holds. -/
+view, and `List(x)`, `any(x)` and `all(x)` of an iterator that a variable holds, or
+`List(x)` of the iterator over a dictionary, a set or an optional value `x`. -/
 def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   if f == iterCall then
@@ -218,12 +219,16 @@ def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (Li
     guard (t matches .list _ | .array .. | .listIter _ (.view _) || (collectionEntry? prog t).isSome || isOptionalTy t)
     let (e, t) ← env.iteratorOver prog false t e
     return (e, some t)
-  guard (isIteratorTy t)
-  let u ← iteratorElem? prog t
+  let u ← iteratorElem? prog t <|> collectionElem? prog t
   guard (f == "List" || appliedName "List" [Print.tyText u] == f)
   -- One that cannot be copied is no iterable that a list is made of.
   if copyingOf prog t == .none then return (.call (noMatchName "List") [borrowedTransfer e], none)
   if unboundedRange prog t then return (.call (unmetMark ++ "List") [borrowedTransfer e], none)
+  if !isIteratorTy t then
+    -- A program that sees each copy and move also sees those of the iterator.
+    guard (prog.structs.any fun sd => sd.copyInit.isSome || sd.moveInit.isSome)
+    guard ((collectionEntry? prog t).isSome || isOptionalTy t)
+    return (.call (functionName "listWalked" [Print.tyText t, Print.tyText u]) [borrowedTransfer e], some (.list u))
   let p := match e with
     | .place p => p
     | .transfer p => .transferred p

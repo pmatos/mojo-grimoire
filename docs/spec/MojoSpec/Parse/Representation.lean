@@ -23,7 +23,8 @@ section on the declarations of tuple types gives it.
   name `StringSpan[{}, {}]`.
 - An error is `Error('x')`, with the representation of its message.
 - A list or an array is the name of its type, then `([`, the
-  representations of its elements separated by `, `, and `])`.
+  representations of its elements separated by `, `, and `])`. A view is written so
+  too.
 - A vector is the name of its type, then in parentheses its lanes as they are
   printed: `SIMD[DType.int32, 2](1, 2)`. A type of vectors has its name
   everywhere.
@@ -86,7 +87,7 @@ MojoGrimoire.Parse.reprSource 9888651788516257516
 
 MojoGrimoire.Parse.reprDecl 6239063345037525013
 
-MojoGrimoire.Parse.representable 15369720328692569571
+MojoGrimoire.Parse.representable 16186746343323253077
 
 MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 
@@ -98,7 +99,7 @@ MojoGrimoire.Parse.reprRowSource 4042749113359313855
 
 MojoGrimoire.Parse.headPieces 2083345439961942975
 
-MojoGrimoire.Parse.reprWriterSource 10858002106014255524
+MojoGrimoire.Parse.reprWriterSource 1448273440296596620
 
 MojoGrimoire.Parse.packHead 15315667468061630206
 

@@ -351,12 +351,11 @@ def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
       apply Prod.Lex.left
       omega
 
-/-- Checks one argument against `prm` and gives the places read late
-with their mark. `rest` checks what follows (`argRest`). A string fits
-no overload. An untyped literal holding an empty one needs a
-list or array (#341). Its written type is checked before its convention
-(#367). For `extend`, even the literal's elements must fit the overload
-(#907). -/
+/-- Checks an argument against `prm` and gives places read late
+and their mark. `rest` checks what follows. A string fits no overload.
+An untyped literal with an empty one needs a list or array (#341).
+Its type comes before its convention (#367). For `extend` its
+elements must (#907). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → (rest : Option (CheckError → CheckM Unit) := none) → CheckM (List Place × Nat)
   | .place p, rest => do
@@ -367,7 +366,8 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     rejectTypeName prog t
     passValue fit callee prm.conv
     let stands ← literalStands callee load
-    let t' ← if t == .int && es.length != 1 then do
+    let t' ← if ← refusesLiteral prog fit prm es (ownArgs prog es) then pure prm.ty
+      else if t == .int && es.length != 1 then do
         rejectIntElems prog fit es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
         pure prm.ty
       else if t == .unknown && holdsEmpty (.list t es)
@@ -384,7 +384,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
         pure t
-    expectLiteralArg prog fit callee prm es t'
+    expectLiteralArg fit callee prm es t'
     pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (requireOwnOrigin prog p (typePlace prog p)) (checkIndices prog p) rest

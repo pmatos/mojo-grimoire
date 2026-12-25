@@ -96,7 +96,7 @@ MojoGrimoire.Check.elemTyAt 12184528933862307497
 
 MojoGrimoire.Check.passedKind 9882600311808043552
 
-MojoGrimoire.Check.passedArgs 0
+MojoGrimoire.Check.passedArgs 2570120892246822584
 
 MojoGrimoire.Check.referred 9952606184077978756
 
@@ -117,9 +117,9 @@ MojoGrimoire.Check.partAt 10238747113167944497
 
 MojoGrimoire.Check.Located.givenTo 7063966435239946915
 
-MojoGrimoire.Check.Located.pointee 0
+MojoGrimoire.Check.Located.pointee 4114851766406153075
 
-MojoGrimoire.Check.Located.passedTy 0
+MojoGrimoire.Check.Located.passedTy 6159099546671323286
 
-MojoGrimoire.Check.argTyAt 0
+MojoGrimoire.Check.argTyAt 11546138470215446910
 ```

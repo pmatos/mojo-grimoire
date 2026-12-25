@@ -75,6 +75,19 @@ move. When `f` borrows it, it is destroyed after the call, so its type must be
 `Deinitable`. An array has the same method.
 :::
 
+:::readable MojoGrimoire.Parse.heldVars MojoGrimoire.Parse.eachClosureSource
+*Rule: `deinit_with` of a closure.* The closure is borrowed for the whole call. Each
+call of it also gets the variables that it refers to, by their names, and those that it
+captures `mut` may change.
+:::
+
+:::readable MojoGrimoire.Parse.walkedSource
+*Rule: a list of a dictionary, a set or an optional value.* `List(xs)` borrows `xs`. A loop over
+it copies each key or element, and each copy moves three times on its way into the list. An `Optional`
+gives its value to two iterators in turn, each with a copy that moves twice: the first only says how
+many elements there are. The value that the second gives moves five times.
+:::
+
 :::readable MojoGrimoire.Parse.listSource
 *Definition: the texts by name.* Each of these functions on lists has one
 declaration for each type of the elements. That of `try_index` also depends
@@ -82,6 +95,8 @@ on how many bounds the call gives.
 :::
 
 ```pins
+MojoGrimoire.Parse.walkedSource 7989203684630108167
+
 MojoGrimoire.Parse.listSource 7833797981941521405
 
 MojoGrimoire.Parse.filledSource 4462184482140493363
@@ -117,4 +132,8 @@ MojoGrimoire.Parse.beforeArraySource 476395000091084949
 MojoGrimoire.Parse.eachArraySource 9144066122352534297
 
 MojoGrimoire.Parse.builtArraySource 10873192532494741048
+
+MojoGrimoire.Parse.heldVars 1174241702216901015
+
+MojoGrimoire.Parse.eachClosureSource 10670376583805369634
 ```

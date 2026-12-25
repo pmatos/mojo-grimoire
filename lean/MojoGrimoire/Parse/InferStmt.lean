@@ -253,9 +253,11 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e =>
-    let (e', _) := inferExpr prog env .unknown e
+    let (e', t) := inferExpr prog env .unknown e
+    let view := t.any isView
     match e' with
-    | .method _ m _ => if m == arrayGetName then (.discard e', env) else (.expr e', env)
+    | .method _ m _ => if view || m == arrayGetName then (.discard e', env) else (.expr e', env)
+    | .call .. => (if view then .discard e' else .expr (writtenSetter prog env (unkeptPieces e')), env)
     | _ => (.expr (writtenSetter prog env (unkeptPieces e')), env)
   | .discard (.call "print" args) =>
     match inferPrint prog env args with

@@ -85,6 +85,11 @@ def bindReference (prog : Program) (x : Name) (e : Expr) (t : Ty) (origins : Lis
       let steps ← shownSteps prog false x e
       pure (shapes.map fun (y, s) => (y, s ++ steps ++ [.part x]))
     else pure shapes
+  -- A reference to a parameter that may not be given another view may not either.
+  let fixed ← match e with
+    | .place (.var y) => do pure (isView t && !((← findVar y).any (·.assignableView)))
+    | _ => pure false
+  let shapes := if fixed then shapes ++ [(x, [.part refPart])] else shapes
   let tmp ← tempOrigin prog true e
   let dead ← consumedTemp prog e
   modify fun s => { s with vars := bindOrigins x t origins shapes m tmp dead s.vars }

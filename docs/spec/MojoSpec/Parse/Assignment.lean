@@ -102,7 +102,7 @@ MojoGrimoire.Parse.linkValue 12336079504239212178
 
 MojoGrimoire.Parse.fixedIndices 13720559111686836488
 
-MojoGrimoire.Parse.lastTarget 0
+MojoGrimoire.Parse.lastTarget 3170938778222308532
 
 MojoGrimoire.Parse.targetRoot 8525670451697985976
 
@@ -112,7 +112,7 @@ MojoGrimoire.Parse.ChainLink.placed 13063216427673206569
 
 MojoGrimoire.Parse.hasElement 7317675265604868091
 
-MojoGrimoire.Parse.ChainLink.takesElements 0
+MojoGrimoire.Parse.ChainLink.takesElements 6355822090783989702
 
-MojoGrimoire.Parse.declaredView 0
+MojoGrimoire.Parse.declaredView 7306547752799964353
 ```

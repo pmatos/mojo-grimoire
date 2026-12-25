@@ -176,7 +176,7 @@ mismatches both by one.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 1317570749051561842
+MojoGrimoire.Check.ResArg 14700510000420595508
 
 MojoGrimoire.Check.Score 6738584205347346156
 
@@ -184,7 +184,7 @@ MojoGrimoire.Check.Candidate 10374754656856043411
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 12286348166212922161
+MojoGrimoire.Check.argConversions 468435861030413188
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 

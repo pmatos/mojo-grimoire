@@ -29,19 +29,4 @@ def viewedAs (prog : Program) (fit : Fit) (prm : Param) (e : Expr) (t : Ty) : Ch
         throw (fit.misfit (.typeMismatch prm.ty (.listIter u (.view .reading))))
   return t
 
-/-- Whether a literal of the type `u` holds the elements of a value of the type `t`:
-numbers for numbers, what converts to it for any other, and at any depth a literal
-for a list. -/
-def literalHolds (prog : Program) : Ty → Ty → Bool
-  | .array u _, .list t | .list u, .list t => literalHolds prog u t
-  | .num _, .num _ => true
-  | u, t => implicitlyFits u t || heldTy? prog t == some u
-
-/-- Whether a literal of the type `u` is made for a view that the parameter
-`prm` takes `ref`: no initializer makes one from it. -/
-def refusesLiteral (prog : Program) (prm : Param) (u : Ty) : Bool :=
-  prm.conv == .ref && match prm.ty with
-    | .listIter t (.view .inferred) => literalHolds prog u (.list t)
-    | _ => false
-
 end MojoGrimoire.Check

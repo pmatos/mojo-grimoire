@@ -49,7 +49,7 @@ have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord
 `Span(x)` is a view of the elements of $`x`, which may be a list literal, and `List(x)` a list of copies
 of them, where $`x` is a list, an array, a view, a range or an optional value,
 which has one element or none. An iterator that a variable holds has a rule of its own (`TyEnv.iterValue?`), and
-`List[T](x)` walks one too. Other iterables give theirs to a loop
+`List[T](x)` walks one too. `List(a, b)`, with more than one value, is `noMatchingInit`. Other iterables give theirs to a loop
 (`TyEnv.gathers`), and any other $`x`, a parameter `*xs` among them, is
 `noMatchingInit`. `repr(xs)` names the type of a parameter `*xs`.
 :::
@@ -92,7 +92,7 @@ MojoGrimoire.Parse.TyEnv.typeMember 15998138164239030778
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Parse.elementsConversion 5733783172460259647
+MojoGrimoire.Parse.elementsConversion 10543848478268937527
 
 MojoGrimoire.Parse.TyEnv.errorOfValues 923725861094762842
 
@@ -102,5 +102,5 @@ MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 14006080194925017334
 
-MojoGrimoire.Parse.TyEnv.listMade 17026985141644704438
+MojoGrimoire.Parse.TyEnv.listMade 17253421846843720308
 ```

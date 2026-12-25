@@ -34,7 +34,8 @@ iterator `reversed(r)` of a range of floating-point numbers has no bounds: to as
 *Rule: `iter`, `List`, `any` and `all`.* `iter(x)` takes a list, an array, a view, a dictionary, a set, an
 `Optional` or an iterator. `List(it)` and `List[T](it)` give the list of the
 elements of a copy of `it`, where `T` is the type of the elements. An iterator that cannot be copied is
-`noMatchingInit` there. `any(it)` and `all(it)` walk a copy too.
+`noMatchingInit` there. `any(it)` and `all(it)` walk a copy too. `List(x)` of a dictionary, a set or an
+`Optional` walks it by `walkedSource`, where the copies and moves of its elements can be seen.
 :::
 
 ```pins
@@ -57,5 +58,5 @@ MojoGrimoire.Parse.walkedPlace 383376770327080640
 
 MojoGrimoire.Parse.iterCall 4599930450959354962
 
-MojoGrimoire.Parse.TyEnv.iterValue? 6766861547172207402
+MojoGrimoire.Parse.TyEnv.iterValue? 16258503288216055184
 ```

@@ -138,7 +138,7 @@ def Located.passedTy (prog : Program) (env : OriginEnv) (prm : Param) (l : Locat
   | some u =>
     let sig := viewHeldSig u
     substOrigins sig.allParams
-      [⟨"self", l.ty, (l.givenTo prog env sig.result).origin.places, passedKind .ref (some l)⟩] sig.result
+      [⟨"self", l.ty, (l.givenTo prog env sig.result).origin, passedKind .ref (some l)⟩] sig.result
   | none => l.ty
 
 mutual

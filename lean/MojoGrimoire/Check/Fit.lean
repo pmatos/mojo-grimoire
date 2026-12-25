@@ -176,11 +176,12 @@ def staticArg (callee : Name) (prm : Param) (t : Ty) : CheckM Ty := do
   pure t
 
 /-- Whether the variable `v` holds a view that may be assigned another one: every
-view but one passed to a `read` or a `ref` parameter (`paramState`, #1225). -/
+view but one passed to a `read` or a `ref` parameter (`paramState`, #1225), or a
+reference to such a parameter (`bindReference`). -/
 def VarState.assignableView (v : VarState) : Bool :=
   match v.access with
   | .alias _ shapes _ _ =>
-    isView v.ty && shapes != [(v.name, [])] && shapes != [(v.name, [.part refPart])]
+    isView v.ty && shapes != [(v.name, [])] && !shapes.contains (v.name, [.part refPart])
   | _ => false
 
 /-- Rejects unless the place `p` may be changed: not through `q^`. It

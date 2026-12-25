@@ -205,7 +205,7 @@ MojoGrimoire.Check.typedPrefix 10143429120434420934
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
-MojoGrimoire.Check.checkAssign 0
+MojoGrimoire.Check.checkAssign 15277756475823256399
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 

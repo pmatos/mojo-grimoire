@@ -53,7 +53,8 @@ that it consumes, in order. A copy that a method makes is made in place.
 :::readable MojoGrimoire.Interp.moveElements MojoGrimoire.Interp.withMoves
 *Definition: a method with its moves.* A move of an element runs the move
 initializer of its type, or those of its parts. A list that is an element
-moves as a whole, with no move of its own elements. When no type of the
+moves as a whole, with no move of its own elements. `swap_elements` of a view moves
+the elements that it exchanges in the same order. When no type of the
 program declares a move initializer, no move can be seen.
 :::
 
@@ -72,5 +73,5 @@ MojoGrimoire.Interp.movesInto 13281095454993011575
 
 MojoGrimoire.Interp.moveElements 12682058381595175535
 
-MojoGrimoire.Interp.withMoves 5484190809054877798
+MojoGrimoire.Interp.withMoves 13341928378982806514
 ```

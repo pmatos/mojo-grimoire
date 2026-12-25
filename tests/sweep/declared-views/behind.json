@@ -2,9 +2,6 @@
   "note": "Probes of tests/sweep/declared-views/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "declared-views/vc_16": 1820,
-    "declared-views/vf_7": 1820,
-    "declared-views/vj_1": 1820,
-    "declared-views/vj_3": 1820,
     "declared-views/vj_4": 1820,
     "declared-views/vj_5": 1820,
     "declared-views/vj_6": 1820,

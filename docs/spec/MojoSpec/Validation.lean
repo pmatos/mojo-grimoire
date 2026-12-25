@@ -92,6 +92,8 @@ import MojoSpec.Check.Invocation
 import MojoSpec.Check.Ref
 import MojoSpec.Check.BorrowedViews
 import MojoSpec.Check.ViewAccess
+import MojoSpec.Check.RefusedLiterals
+import MojoSpec.Check.ViewConversions
 import MojoSpec.Check.ViewParams
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
@@ -249,6 +251,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.ViewConversions "Views among overloads" MojoSpec.Check.ViewConversions (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Decorators "Decorators" MojoSpec.Check.Decorators (level := 1)}
@@ -318,6 +322,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewParams "What a parameter that takes a view accepts" MojoSpec.Check.ViewParams (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.RefusedLiterals "List literals given to a view taken by reference" MojoSpec.Check.RefusedLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.BorrowedViews "Views among the operands of an operation" MojoSpec.Check.BorrowedViews (level := 1)}
 

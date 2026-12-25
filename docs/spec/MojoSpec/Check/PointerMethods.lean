@@ -181,13 +181,13 @@ MojoGrimoire.Check.heldShown 14279511813677129652
 
 MojoGrimoire.Check.viewHeldSig 1755154761758130295
 
-MojoGrimoire.Check.pointerOnly 0
+MojoGrimoire.Check.pointerOnly 11607689418876455170
 
-MojoGrimoire.Check.pointerText 0
+MojoGrimoire.Check.pointerText 7408285378292199880
 
-MojoGrimoire.Check.viewMade 0
+MojoGrimoire.Check.viewMade 4211362059204879817
 
-MojoGrimoire.Check.makesHeld 0
+MojoGrimoire.Check.makesHeld 10136256995770822630
 
-MojoGrimoire.Check.heldFrom? 0
+MojoGrimoire.Check.heldFrom? 5303057362812045002
 ```

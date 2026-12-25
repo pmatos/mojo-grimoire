@@ -55,12 +55,13 @@ def _root_.MojoGrimoire.Core.Param.keepsPlace (prm : Param) : Bool :=
 def wholeSlice : Name := Slice.name ⟨.absent, .absent, .absent⟩
 
 /-- The view of the whole of the value `r`, the slice `r[:]`, when it is a
-place or a reference that a call returns, and a view of its elements is
-expected. -/
+place, also a transferred one, which the view borrows, or a reference that a
+call returns, and a view of its elements is expected. -/
 def wholeView (r : Expr) : Expr :=
   match r with
   | .place p => .method p wholeSlice []
-  | .call .. | .method .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
+  | .transfer p => .method (.transferred p) wholeSlice []
+  | .call .. | .method .. | .copy _ | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
   | e => e
 
 /-- Whether a view compares with, or copies, the operand `e` of type `t` as
@@ -160,7 +161,11 @@ def balanced (op : BinOp) (a b : Expr × Option Ty) :
   | some _, none => (given (b.2.getD .unknown) a, b)
   | none, none =>
     if op == .and || op == .or then (a, b)
-    else (given (b.2.getD .unknown) a, given (a.2.getD .unknown) b)
+    else
+      -- A list beside a view stays a list: no operator but `==` takes the two (#1225).
+      let beside (r other : Expr × Option Ty) := if other.2.any isView && r.2.any fun t => t matches .list _ | .array ..
+        then r else given (other.2.getD .unknown) r
+      (beside a b, beside b a)
 
 /-- The elements of a literal that no type is expected of, where the
 literals of numbers take the type of the first number among them that has

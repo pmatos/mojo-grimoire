@@ -34,8 +34,9 @@ $`S`, or `notCopyable` for `copy`. A member that $`S` has leaves $`S` to be
 looked up, which is `unknownVariable`. The names of the types of the prelude, of
 functions and of modules follow the same rule. A subscript of a type's name
 gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
-none, and `notAList` for a trait or a module. An origin such as `AnyOrigin` takes a
-parameter by its name, so its subscript is `arityMismatch` too, and that of any other origin is `notAList`. Any member or subscript of the
+none, and `notAList` for a trait or a module. A slice there, $`S[0:1]`, is a subscript too. An
+origin such as `AnyOrigin` takes a parameter by its name, so its subscript is `arityMismatch` too,
+and that of any other origin is `notAList`. Any member or subscript of the
 name of several functions is `ambiguousCall`.
 :::
 
@@ -56,7 +57,7 @@ MojoGrimoire.Check.missingIterError 2596521214693755164
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 14952133903477603435
+MojoGrimoire.Check.lackedError? 6563178476725721559
 
 MojoGrimoire.Check.lackedPart? 14991066121651149211
 

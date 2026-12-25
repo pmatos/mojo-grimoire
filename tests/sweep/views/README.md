@@ -96,6 +96,13 @@ The probes named `cv_*`, `op_*`, `mb_*`, `sl_*` and `mt_ty_*` are in `view-types
    last use reads a number, such as `len(a)`, or copies an element, the list
    dies before the call that takes it (`lf_len`, `pass_va`); when it lends
    an element, after (`pass_rd`).
+   - A place in parentheses with `^`, such as `(xs^)[1:]` or `(x^).n`, is only
+     read, and by reference: nothing moves, a view of it cannot change its
+     elements, and `xs` lives on by its own uses (`mx_xfer_recv`, `tr_*`,
+     `tf_*`; [transfers](../transfers/README.md)). Without the parentheses,
+     `xs^[0:]` is a syntax error (below).
+   - A view on a line of its own is made, with its bounds checked, and
+     dropped: a temporary under it dies there (`lf_temp_stmt`, `dr_*`).
 7. **Invalidation.** A change of the list *itself* makes every view of its
    elements invalid; a later use is `invalidatedReference`.
    - Such a change is an assignment to the list, or to a value that holds
@@ -173,8 +180,8 @@ Some rejections have no error class yet, so their programs are listed here:
 |---|---|
 | a view returned, or assigned, where only one of another origin that cannot change its elements fits | invalid call to '\_\_init\_\_': lacking evidence to prove correctness |
 | `var a: Span[Int, origin_of(xs)] = xs` | the same: a list's elements are not `xs` itself |
-| `s.fill(3)`, where `s: Span[Int, _]` is a parameter | invalid call to 'fill': lacking evidence to prove correctness |
 | `xs^[0:]`; `(xs^)[0:]` is accepted (`mx_xfer_recv`) | expected ']' in list expression |
+| `s.fill(3)`, where `s: Span[Int, _]` is a parameter | invalid call to 'fill': lacking evidence to prove correctness |
 
 A view taken through a function that returns part of its argument, with the
 whole argument as its origin, goes wrong as a `ref` does: the compiler
@@ -225,27 +232,31 @@ copy and `M` can only move.
   `literals.template` and `literals_order.template` declare.
 - `or_`: order and raising; `er_`: two errors, and strided slices as values;
   `mx_`: mixes; `r_N`: random functions.
+- `tr_`, `tf_`: transferred places that are sliced, indexed or passed; `dr_`: views on a
+  line of their own; `sw_`: `swap_elements`, `reverse` and `copy_from` on
+  elements that show their moves.
 - `tn_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
   `sort`; `lit_`: slices of literals.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 935 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 1,080 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 901 of them. The other 34
-are in the two folders' `behind.json` under #1225. They wait for:
+each result. The model has the rule: it agrees on 1,032 of them. The others
+are in the two folders' `behind.json`, each under the issue it waits for:
 
 - structs with several getters
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)), and the types
-  `ContiguousSlice` and `StridedSlice`, which need `import` (`sl_*`);
-- structs with parameters for an origin, `import`, and `Span()`;
+  `ContiguousSlice` and `StridedSlice`, which need `import` (`sl_*`, `cv_*`);
 - conditional expressions in an arm of another that gives a view
-  (`tn_nested`), or looped over when they have no type (`tn_life_loop`), and a
-  view declared with no initial value;
-- slices of transferred lists, such as `(xs^)[0:]`, and a slice as a statement
-  of its own;
-- a list or a tuple of views;
-- a new value for the element of a `for ref` loop, by an assignment, `+=`, a
-  `mut` parameter or a method, which ends every other reference into the list
-  (`fr_*`, found by generated programs);
-- `reversed` as a value, `enumerate`, `max` and `repr`.
+  (`tn_nested`);
+- lists of views (`hu_list_of_span*`), and `repr` of a view parameter with an
+  open origin (`rp_5`, #1820);
+- which of two errors of one call comes first (`er_uninit_vs_inval`,
+  `qd_uninit_vs_inval_ref`, #1596);
+- a store into what a getter gives by value (`mx_late_list_elem_store`, #1740);
+- the type `ImmutAnyOrigin` for a view, `Span[T, o]()`, `ref [s]` of a view
+  parameter, and `origin_of(xs["element"])` in the type of a view (`wo_*`,
+  `cv_ctor_empty`, `mt_ty_origin_interior`, `qd_ret_elem_span_self`, #1822);
+- slices of a `range` (`sl_range`, `sl_rg_*`, #1599);
+- a slice given to a value parameter (`sl_fn_6`, #1814).
