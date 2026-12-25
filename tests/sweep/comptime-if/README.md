@@ -65,6 +65,8 @@ does what the same code would do at run time.
      only; comparisons of integer constants, such as `K > 2`, and `n == n`
      for a parameter `n`; `==`, `!=`, `not` and `&` on `Bool` constants;
      `conforms_to`; `N == Int` where `N` is a constant that holds a type.
+   - Any other value is asked for its `__bool__`: an empty text is false (`if_text*`), and
+     a list or a tuple has none (`if_list`, `if_tuple`).
    - `and`, `or` and a conditional expression are known in `comptime if`
      when the left side is known and either decides or leaves a known right
      side. In a run-time `if` they never are (`known_and`, `known_rt_and`,
@@ -106,7 +108,7 @@ with the line of the error.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 433 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 437 probes.
 In `again_init_raise_again` one branch raises and the other replaces a field;
 the model destroys the old value too late, with a run-time `if` too (#1592).
 The model has no arguments by keyword in the `range` of a `comptime for`

@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "if_text", "statements": ["def main():\n    comptime if \"a\":\n        print(1)\n    comptime if \"\":\n        print(2)\n    else:\n        print(3)"], "outcome": "finished", "stdout": ["1", "3"]},
+{"name": "if_text_named", "statements": ["def f[s: StringLiteral]():\n    comptime if not s:\n        print(\"none\")\n    else:\n        print(s)\n\n\ndef main():\n    comptime t = \"ab\"\n    comptime if t:\n        print(t)\n    f[\"\"]()\n    f[\"c\"]()"], "outcome": "finished", "stdout": ["ab", "none", "c"]},
+{"name": "if_list", "statements": ["def main():\n    comptime if [1, 2]:\n        print(1)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Array[Int, Int(2)]' does not implement the '__bool__' method"},
+{"name": "if_tuple", "statements": ["def main():\n    comptime if (1, 2):\n        print(1)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Tuple[Int, Int]' does not implement the '__bool__' method"}
+]}

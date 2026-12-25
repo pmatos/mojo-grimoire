@@ -64,7 +64,7 @@ private def errorLine (ls : List String) : Option Nat :=
 
 -- An excluded construct of such a program is reported at the first line of
 -- compile-time code.
-#guard match parseSubset "def main():\n    print(1)\n    comptime if \"a\":\n        print(2)\n" with
+#guard match parseSubset "def main():\n    print(1)\n    comptime if [i for i in range(3)][0] == 0:\n        print(2)\n" with
   | .error (.outside o) => o.line == 3
   | _ => false
 
