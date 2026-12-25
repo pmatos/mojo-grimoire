@@ -180,6 +180,12 @@ as it was.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
+:::readable MojoGrimoire.Check.readIndex MojoGrimoire.Check.elementParams
+*Definition: an index and an element.* An index of a number is an $`\mathsf{Int}`, and a
+place of another type misfits before it is copied. Each element of a literal is passed as
+to a `var` parameter of the element type.
+:::
+
 ```pins
 MojoGrimoire.Check.Below 16582498270125715131
 

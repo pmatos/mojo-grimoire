@@ -100,8 +100,11 @@ rejections. A sample is recorded as `random_*`.
    `e`, and no variable from outside, so that using one is `uninitializedUse`
    (`th_unreach`, `th_dup`, `th_conv_first`, `ud_*`, `dh_*`). Only a `read`
    parameter passed by value keeps its value. What the handler makes itself
-   has a value up to the next branch, loop or call that may raise, and the result
-   of such a call has none (`dh_c*`, `dh_h*`). In a
+   has a value up to the next point where two ways meet, even if one of them
+   leaves the function: after an `if`, a `try` or a `with`, and in and after a
+   loop (`dd_*`). So a branch may use it, and the code after the branch may not.
+   It has none after a call that may raise either, and nor has the result
+   of such a call (`dh_c*`, `dh_h*`). In a
    function with `raises`, inside a `finally` with no other handler around it, a
    `raise` in it is a use of `__error__`, and a `return` leaves
    `__result__` uninitialized (`dh_b*`, `dh_rr*`, `dh_z*`). What it

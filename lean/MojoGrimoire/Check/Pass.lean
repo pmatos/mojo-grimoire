@@ -154,6 +154,15 @@ def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)
 
+/-- Reads the index `i` of a value that is no collection, given its `check`. The
+misfit of a place comes before its copy. -/
+def readIndex (i : Expr) (check : CheckM Ty) : CheckM Unit :=
+  let read := do expect .int (← check)
+  if i matches .place _ then copyLast read else read
+
+/-- The parameters that take the elements `es` of a literal, each a `u` of its own. -/
+def elementParams (u : Ty) (es : List Expr) : List Param := es.map fun _ => ⟨.owned, "value", u⟩
+
 /-- Checks a range element or an integer lane `k[i]` passed to a `mut`
 or `ref` parameter (#222, #239). A range element cannot be passed `mut`.
 For an integer lane the compiler passes a

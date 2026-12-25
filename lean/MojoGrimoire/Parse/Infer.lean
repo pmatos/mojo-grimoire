@@ -111,9 +111,9 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       inferBlock prog result out env rest
   | .ifElse c a b :: rest =>
     if c == withHead then .ifElse (.bool true) (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
-    else if let .call "$within" [.place m] := c then
-      let inner := { env with errors := { env.errors with exits := (env.errorExitAt? prog m).map exitErrorTy } }
-      BodyScope.within { prog, result, out } env env m (inferBlock prog result out inner a) ++ inferBlock prog result out env rest
+    else if let .call "$within" (.place m :: told) := c then
+      let inner := { env with errors := { env.errors with exits := (env.errorExitAt? prog m told).map exitErrorTy } }
+      BodyScope.within { prog, result, out } env env m told (inferBlock prog result out inner a) ++ inferBlock prog result out env rest
     else if c == .call "$else" [] && a matches [.whileLoop (.call "$ifcase" _) _] then
       .ifElse caseElse (inferBlock prog result out env a) (inferBlock prog result out env b) ::
         inferBlock prog result out env rest

@@ -201,9 +201,10 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let several (m : Name) := sd.methods.countP (·.name == m) > 1
   let signatureAt (fd : FunDecl) (k : Nat) := bracketsOf fd.name ((sd.methods.take k).countP (·.name == fd.name))
   let (methods, opened) := sd.methods.zipIdx.partition fun (fd, k) => kept k || (signatureAt fd k).isNone
-  -- A `with` or a loop calls the one that fits best, which only the calls of `calledByOperator` and those by name find.
+  -- A `with` or a loop calls the one that fits best, which only the calls of `calledByOperator`, those by name and,
+  -- for an `__exit__`, `errorExitOf` find.
   if let some (fd, _) := opened.find? fun (fd, k) => calledByLanguage fd.name && several fd.name && !calledByOperator fd.name &&
-      (whereOf source sd k).isNone && !(signatureAt fd k).any (neverExit source s fd.name (methods.map (·.1))) then
+      (whereOf source sd k).isNone && !(fd.name == "__exit__" && fd.params.length > 1) then
     outside s!"one of several `{fd.name}` with parameters in brackets"
   let cases := (source.cases.filter (·.name == s)).flatMap fun t => t.cases.map (·.1)
   let (now, later) := methods.partition fun (fd, k) =>

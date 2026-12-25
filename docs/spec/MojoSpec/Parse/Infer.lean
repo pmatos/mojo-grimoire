@@ -120,7 +120,7 @@ parameters, for one choice of them, or is a method of a struct made so.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 7578706585084293579
 
-MojoGrimoire.Parse.inferBlock 14222884383399042191
+MojoGrimoire.Parse.inferBlock 8703637111174240635
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 

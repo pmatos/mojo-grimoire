@@ -38,7 +38,8 @@ as the receiver, is `Self`. A closure in a method keeps `Self` as the type of th
 has the closure's name.
 An operator with one operand, a loop or a `with` calls a method that the program does not name. When
 several have that name and one has parameters in brackets, this specification does
-not cover the struct. An `__exit__` that no `with` calls (`neverExit`) is no obstacle.
+not cover the struct. An `__exit__` with a parameter for an error is no obstacle
+(`errorExitOf`).
 An operator of `P[n]` that gives a `P[n + 1]`
 needs ever more structs: such a program is outside this semantics, after
 `mostInstances` of them.

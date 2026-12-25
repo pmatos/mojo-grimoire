@@ -40,8 +40,11 @@ selects among them (`State.taking`).
 The compiler rejects most programs that do anything with a value in a handler
 that no error of the body can reach, although the manual promises a warning. The
 model does the same: such a handler starts from a state in which nothing has a
-value (`phantomOf`), and it does so again after each branch, loop and call that
-may raise. This follows a compiler bug that is reported and open
+value (`phantomOf`), and it does so again wherever two ways meet and after each
+call that may raise. Three places where ways meet are left out, since only a
+program that has such a handler shows them: after an `and` or `or`, after a loop
+that only a `break` leaves, and a variable that a conditional expression gives
+its value, which the compiler lets the program use. This follows a compiler bug that is reported and open
 (modular/modular#7812). The code for it is a flag of the state, `phantom`, so that
 it can go when the pin moves past the fix.
 
@@ -50,7 +53,10 @@ it can go when the pin moves past the fix.
 A `with` whose manager has an `__exit__` for errors is a `try` whose handler
 calls it. The body has an error type of its own, the one that `__exit__` takes,
 and the error that leaves the `with` is raised again in the type of the `try`
-around it. The compiler also counts such a body as raising wherever it is left by
+around it. A generic `__exit__` gets the type of the error from the errors of
+the body, so the pass that expands compile-time code reads the call of it as if
+it stood in a handler for all of them, and keeps it beside the manager
+(`toldExit`). The compiler also counts such a body as raising wherever it is left by
 `return`, `break` or `continue`, with an error that is only raised again, so the
 check adds that edge (`checkEnds`).
 
