@@ -41,15 +41,17 @@ before the program runs, so that evaluating it does nothing.
 ```pins
 MojoGrimoire.Parse.answersName 13053587600325936039
 
-MojoGrimoire.Parse.TyEnv.getterCall 11904622381906358854
+MojoGrimoire.Parse.TyEnv.getterCall 15354917028893793774
 
 MojoGrimoire.Parse.TyEnv.getterSelf 11028570763838146369
 
-MojoGrimoire.Parse.TyEnv.boundGetter 6175553731644537601
+MojoGrimoire.Parse.TyEnv.boundGetter 13731887439898449775
 
 MojoGrimoire.Parse.TyEnv.getterArgument 2650427786862354796
 
 MojoGrimoire.Parse.TyEnv.setterCall 15783267735893533554
 
 MojoGrimoire.Parse.fixedIndex 8879325866665881253
+
+MojoGrimoire.Parse.TyEnv.getterBuild 583484466533858669
 ```

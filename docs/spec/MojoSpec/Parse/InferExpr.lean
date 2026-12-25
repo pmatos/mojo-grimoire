@@ -325,5 +325,5 @@ MojoGrimoire.Parse.inferOwn 17342732123001394312
 
 MojoGrimoire.Parse.inferBase 2539385982984178505
 
-MojoGrimoire.Parse.indexGetter 16887289348298532951
+MojoGrimoire.Parse.indexGetter 6867489982801006572
 ```
