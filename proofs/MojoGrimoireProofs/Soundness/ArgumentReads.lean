@@ -158,9 +158,9 @@ theorem passExprReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → 
     dsimp only
     split
     · exact absurd rfl (notStr _)
-    simp only [notOut, notMut, argTurn_ordinary ordinary, Bool.false_and, Bool.false_eq_true, ite_false, pure_bind]
+    simp only [notOut, notMut, argTurn_ordinary ordinary, ordinary.maker, Bool.or_false, Bool.false_and, Bool.false_eq_true, ite_false, pure_bind]
     split
-    · exact takenValueReads rest fit u _ _ notFun fixed checked
+    · exact takenValueReads rest fit u _ _ notFun fixed fun _ => checked _
     apply CheckReads.bind (CheckReads.ofReadOnly (locOf_readonly prog e) s)
     intro r _
     split
@@ -170,7 +170,7 @@ theorem passExprReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → 
       rintro _ rfl
       exact CheckReads.bind (passedLocsReads prog e _ _ s) fun _ _ =>
         CheckReads.bind (markReads s) fun _ _ => CheckReads.pure _ typed
-    · exact takenValueReads rest fit u _ _ notFun fixed checked
+    · exact takenValueReads rest fit u _ _ notFun fixed fun _ => checked _
 
 /-- An argument that is no place, text or subscript read late, and that is
 located nowhere or cannot be changed there, cannot be passed `mut`. -/

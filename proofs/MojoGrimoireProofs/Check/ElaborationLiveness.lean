@@ -34,12 +34,24 @@ theorem withDropsOf_keeps (q : Place) (e : Expr) (pre early post : List Place)
   unfold withDropsOf
   split <;> simp [exprDrops, a, b, c, inner]
 
+/-- A slot that dies before an operation, since an operand takes its value, is among those that die after it. -/
+theorem mem_givenLast {prog : Program} {sl : Slots} {env : TyEnv} {e : Expr} {post : List Place} {q : Place}
+    (h : q ∈ givenLast prog sl env e post) : q ∈ post := by
+  unfold givenLast at h
+  split at h
+  · cases h
+  · exact (List.mem_filter.mp h).1
+
 theorem opAt_keeps (ctx : Ctx) (q : Place) (top : Bool) (src e : Expr) (used pre post inner moved : List Place)
     (a : q ∉ pre) (b : q ∉ post) (c : q ∉ exprDrops e) :
     q ∉ exprDrops (Elaborated.opAt ctx top src e used pre post inner moved).out := by
-  cases top <;> apply withDropsOf_keeps
-  case true.c => split <;> simp [splitPost, diff, b]
-  all_goals simp [splitPost, diff, a, b, c]
+  have given : q ∉ givenLast ctx.prog ctx.sl ctx.env src post := fun mem => b (mem_givenLast mem)
+  have late : q ∉ (Elab.endDrops ctx top src e post).1 ∧ q ∉ (Elab.endDrops ctx top src e post).2 := by
+    unfold Elab.endDrops
+    constructor
+    · cases top <;> simp [splitPost, diff, b]
+    · dsimp only; split <;> cases top <;> simp [splitPost, diff, b]
+  exact withDropsOf_keeps _ _ _ _ _ (by simp [a, given]) late.1 late.2 c
 
 /-- A place cannot be chosen for cleanup if it is live afterward or absent
 from the owned slots. The relative premise also handles nested subscript contexts. -/

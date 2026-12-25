@@ -86,7 +86,9 @@ theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
   | succ n =>
     rw [callFun]
     apply Executes.nested 1
-    rw [ite_eq_right (by simp only [initReturns, isInit]; decide +kernel)]
+    rw [ite_eq_right (by
+      rw [Check.givesCopy_none (by rw [show (initReturns fd).name = "__init__" from isInit]; decide +kernel)]
+      simp only [initReturns, isInit]; decide +kernel)]
     have head : (initReturns fd).params = ⟨.out, "self", .struct sd.name⟩ :: params := signature
     unfold releasingBacks
     apply Executes.releasing
@@ -150,7 +152,7 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
   apply (allocateInitializer_of_check structs found).bind
   rintro _ a ⟨rfl, existing, blank, entry, shape, empty⟩
   have allocated := existing.overwrites env
-  apply (evalArgs_typed setterCallee_empty params args [] n a each argsRun.arity argsRun.typed argsRun.places
+  apply (evalArgs_typed setterCallee_empty (by decide +kernel) params args [] n a each argsRun.arity argsRun.typed argsRun.places
     argsRun.runs calls (frame.overwrite allocated)).bind
   rintro ps s ⟨_, rfl, len, pending, locs, grown, distinct, temps⟩
   have loads : ∀ p ∈ ps, PendingLoads s.store p := by
