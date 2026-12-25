@@ -39,8 +39,9 @@ as in `var o: Optional[Int] = 1 if c else None` and in
 `var x: Float64 = 1 if c else 2`. Otherwise two literals of one kind have
 their default type, so `1 if c else 2` alone is an `Int`, and any other
 conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A list literal
-in an arm takes the type expected of the conditional; no other arm is
-expected to have one.
+in an arm takes the type expected of the conditional. So does a member with no type
+before it, `.a`, which takes the type of the other arm when none is expected. No
+other arm is expected to have one.
 
 The conditional then converts to the type expected of it as any value of its
 type does. `var x: Float64 = 1 if c else 1` is a `typeMismatch`, because an
@@ -103,7 +104,7 @@ MojoGrimoire.Parse.mergedTy 4083314106988511630
 
 MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 
-MojoGrimoire.Parse.armExpected 6262842867822044976
+MojoGrimoire.Parse.armExpected 5649253012597319230
 
 MojoGrimoire.Parse.truthTest 18319633557194169452
 
@@ -111,7 +112,7 @@ MojoGrimoire.Parse.TyEnv.namesStorage 4182632393019395239
 
 MojoGrimoire.Parse.TyEnv.picked 8164939392928784747
 
-MojoGrimoire.Parse.TyEnv.conditional 15768881719698224457
+MojoGrimoire.Parse.TyEnv.conditional 10640868401568340285
 
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 
