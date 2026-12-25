@@ -89,18 +89,6 @@ import MojoSpec.Comptime.Expand
 import MojoSpec.Comptime.Program
 import MojoSpec.Comptime.Conformance
 import MojoSpec.Comptime.Requirements
-import MojoSpec.Comptime.Captures
-import MojoSpec.Comptime.CaptureList
-import MojoSpec.Comptime.Closures
-import MojoSpec.Comptime.Taken
-import MojoSpec.Comptime.ResultOrigins
-import MojoSpec.Comptime.NestedDecorators
-import MojoSpec.Comptime.Lambdas
-import MojoSpec.Comptime.Hidden
-import MojoSpec.Comptime.ValueCalls
-import MojoSpec.Comptime.FunctionTraits
-import MojoSpec.Comptime.HeldFunctions
-import MojoSpec.Comptime.FunctionTypes
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
 import MojoSpec.Parse.Places
@@ -142,8 +130,7 @@ compile time is replaced by the ordinary code that it stands for, and the later
 chapters say what that does.
 
 A function inside a function is replaced in the same way, by a function or a
-struct of the program. The last sections of this chapter say what a closure is,
-what it captures and how long that lives.
+struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Parse.ComptimeLine "Programs with compile-time code" MojoSpec.Parse.ComptimeLine (level := 1)}
 
@@ -320,30 +307,6 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Expand "The program without compile-time code" MojoSpec.Comptime.Expand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Program "The program that runs" MojoSpec.Comptime.Program (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.Captures "The variables that a body uses" MojoSpec.Comptime.Captures (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.CaptureList "Capture lists" MojoSpec.Comptime.CaptureList (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.Taken "What a closure refers to" MojoSpec.Comptime.Taken (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.ResultOrigins "References as results of closures" MojoSpec.Comptime.ResultOrigins (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.Closures "Functions inside functions" MojoSpec.Comptime.Closures (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.NestedDecorators "Decorators of a function inside another" MojoSpec.Comptime.NestedDecorators (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.Lambdas "Functions without a name" MojoSpec.Comptime.Lambdas (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.Hidden "What a call passes for a closure" MojoSpec.Comptime.Hidden (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.ValueCalls "Calls of values" MojoSpec.Comptime.ValueCalls (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.FunctionTraits "Function types as traits" MojoSpec.Comptime.FunctionTraits (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.HeldFunctions "Functions given for a function type as a trait" MojoSpec.Comptime.HeldFunctions (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.FunctionTypes "Function types at compile time" MojoSpec.Comptime.FunctionTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
 

@@ -41,15 +41,6 @@ that is not positional-only, makes the annotation invalid. Each function type ha
 including a function type in a parameter, result, list or array.
 :::
 
-:::readable MojoGrimoire.Check.indexInvalidType MojoGrimoire.Check.isIndexInvalid
-*Order of errors across signatures.* The rule for unnamed parameters
-applies to the written signature. A method reached through a subscript
-has a signature of its own. Its malformed parameter list gives
-`invalidType` for the offending type when the subscript reaches that
-method. An unknown name earlier in the enclosing signature still
-takes precedence.
-:::
-
 :::readable MojoGrimoire.Check.NameKind MojoGrimoire.Check.nameKind MojoGrimoire.Check.isTraitName MojoGrimoire.Check.isTraitTy
 *Definition: what a name denotes.* A name written where a type is
 expected denotes one of eight kinds of thing: a type that values may
@@ -123,18 +114,11 @@ parameter with a name, and any other name is `unknownVariable`. A field that the
 `unknownAttribute`. Both come after the errors of the parameters.
 :::
 
-:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError MojoGrimoire.Check.indexMissing MojoGrimoire.Check.indexNoMatch MojoGrimoire.Check.indexCall MojoGrimoire.Check.indexCallError MojoGrimoire.Check.indexErrorType
+:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
 *Definition: the error of a name in a type.* Incorrect parameter order
 gives `invalidType` before names are resolved. A variable used as a type
 is `valueAsType`. Brackets on a variable named `List` or `Array` are
 a subscript. Its error is the error of the type at this position.
-For example, the sum in `List[True + 1]` fails because a Boolean
-lacks `__add__`. The same sum with the operands reversed has no
-matching method for the integer literal. A failed call within the
-subscript retains its error, including the name for an invalid
-declaration, convention or origin, the missing conformance for
-`traitConformance`, the argument counts for `arityMismatch` and the
-unwritable operand for `immutablePlace`.
 A successful subscript in a type position gives `valueAsType`, even
 inside a further subscript.
 A type as an index of an `Int` is `typeMismatch`, and two arguments
@@ -188,20 +172,6 @@ MojoGrimoire.Check.repeatedParam 6314885133095317404
 MojoGrimoire.Check.typeError 4234186246594220466
 
 MojoGrimoire.Check.dataStruct 3979353048950635737
-
-MojoGrimoire.Check.indexInvalidType 15802102634424194906
-
-MojoGrimoire.Check.isIndexInvalid 12347953731298580096
-
-MojoGrimoire.Check.indexMissing 1132771641208717847
-
-MojoGrimoire.Check.indexNoMatch 5826600296834221660
-
-MojoGrimoire.Check.indexCall 4792847060540609736
-
-MojoGrimoire.Check.indexCallError 15984946981910918739
-
-MojoGrimoire.Check.indexErrorType 11017402335989670639
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 

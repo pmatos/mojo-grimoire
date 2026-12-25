@@ -5,6 +5,7 @@ import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
+import MojoSpec.Check.IndexErrors
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
@@ -154,6 +155,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.RangeMethods "The methods of a range" MojoSpec.Check.RangeMethods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.IndexErrors "Errors of a subscript in a type" MojoSpec.Check.IndexErrors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
