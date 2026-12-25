@@ -125,7 +125,7 @@ theorem constructorCall_ops {prog f} (shape : SourceShape prog) (source : source
   | some fd =>
     simp only [eq] at init
     have ordinary := sourceCallee_ordinary source
-    have first : prog.structs.find? (·.name == f) = some sd := shape.plain.declares found
+    have first : prog.structs.find? (·.name == f) = some sd := (shape.plain.declares found ordinary.unheld).first
     have eligible := eligible_ops shape (List.mem_of_find?_eq_some first) eq init
     simp only [sourceCallee, found, Bool.and_eq_true] at source
     obtain ⟨-, ⟨⟨len, reg⟩, print⟩, own⟩ := source

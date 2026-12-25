@@ -56,7 +56,8 @@ theorem constructs_notRange {prog : Program} {S : Name} (h : constructs prog S =
     rangeType? (.struct S) = none := by
   simp only [constructs, Bool.and_eq_true, Option.any_eq_true, Bool.not_eq_true'] at h
   obtain ⟨-, sd, -, ⟨-, -, own⟩, -⟩ := h
-  exact Option.isSome_eq_false_iff.mp ((Bool.or_eq_false_iff.mp (Bool.or_eq_false_iff.mp own).1).2) |> Option.isNone_iff_eq_none.mp
+  simp only [ownMembers, Bool.or_eq_false_iff, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at own
+  simp_all
 
 /-- The only value of the fragment's expressions that has a length is an `Int`. -/
 theorem lenMisfit_typed {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
@@ -83,7 +84,7 @@ theorem lenMisfit_typed {prog : Program} {strict : Prop} {vars : List VarState} 
 theorem printable_scalar {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
     (typed : ScalarTypedAs prog strict vars a t) (pr : printable prog t = true) :
     t = .int ∨ t = .bool := by
-  have none : printable prog .noneType = false := by unfold printable; rw [printableIn] <;> (intros; contradiction)
+  have none : printable prog .noneType = false := by simp [printable]
   rcases typed.valueOrStruct with (rfl | rfl | rfl) | ⟨S, rfl⟩
   · exact .inl rfl
   · exact .inr rfl

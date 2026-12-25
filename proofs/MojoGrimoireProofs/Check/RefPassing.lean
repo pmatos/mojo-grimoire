@@ -42,7 +42,7 @@ theorem deferMatch?_ok {α : Type} {rest : Option (CheckError → CheckM Unit)} 
       cases bad
 
 /-- Matching a value bound to a parameter changes nothing. -/
-theorem expectBound_readonly (fit : Fit) (t u : Ty) : ReadOnly (expectBound fit t u) := by
+theorem expectBound_readonly (prog : Program) (fit : Fit) (t u : Ty) : ReadOnly (expectBound prog fit t u) := by
   unfold expectBound
   split
   · exact Preserves.pure _
@@ -55,7 +55,7 @@ to the variable `y`. -/
 theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} {load : ArgLoad}
     {rest : Option (CheckError → CheckM Unit)} {s out : State} {r y : Name} {v : VarState} {ss : List Shape} {m tmp : Bool} {res : List Place × Nat}
     (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
-    (plain : holdsPointer t = false)
+    (plain : holdsPointer t = false) (noStruct : ∀ u, t ≠ .struct u)
     (ok : (checkArg prog fit callee ⟨.mutable, n, t⟩ load (.place (.var r)) rest).run s = .ok (res, out)) :
     m = true ∧ out = s ∧ res = ([.var r], s.changes.length) ∧
       (s.live = true → s.phase = .flow →
@@ -69,7 +69,7 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
   rw [passPlace_mutable] at pass
   replace pass := readPassed_ok (fun u s r h ok => by
     obtain ⟨_, _, _, fits⟩ := bind_success ok
-    exact expectBound_pointer h plain _ _ fits) pass
+    exact expectBound_pointer h plain noStruct _ _ fits) pass
   obtain ⟨ty, s3, read, pass⟩ := bind_success pass
   have same : s3 = s := read_readonly prog (.var r) s s3 ty read
   rw [same] at pass
@@ -86,7 +86,7 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
   | false => cases req
   | true =>
     cases req
-    have kept : s2 = s := expectBound_readonly fit t ty s s2 _ fits
+    have kept : s2 = s := expectBound_readonly prog fit t ty s s2 _ fits
     rw [kept] at ok
     cases ok
     exact ⟨rfl, rfl, rfl, readAlias_refVar read found access⟩

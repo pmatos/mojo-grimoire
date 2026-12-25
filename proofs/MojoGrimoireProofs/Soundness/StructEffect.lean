@@ -30,7 +30,7 @@ theorem WholeValue.retype (before : WholeValue prog t v) (after : WholeValue pro
     cases after with
     | scalar sc => cases sc
     | struct found' next =>
-      cases found.symm.trans found'
+      cases found.unique found'
       cases observed with
       | scalar sc => cases sc
       | struct decl seen => exact .struct decl (ih next seen)
@@ -64,6 +64,12 @@ theorem WholeFields.declared {ds fs} {f : Name} (whole : WholeFields prog ds fs)
       exact ⟨t, by simpa only [beq_false_of_ne diff, Bool.false_eq_true] using decl, typed⟩
   | _ => trivial
 
+/-- The type of a whole value holds no pointer. -/
+theorem WholeValue.bare (whole : WholeValue prog t v) : holdsPointer t = false := by
+  cases whole with
+  | scalar sc => cases sc <;> rfl
+  | struct found => exact holdsPointer_struct found.2
+
 /-- Every part reached within a whole value follows declared fields. -/
 theorem WholeValue.reached {q : List Step} (whole : WholeValue prog t v) (read : v.part q = some w) :
     ∃ path : Path, q = path.map Step.field ∧ ∃ u, FieldPath prog t q u ∧ WholeValue prog u w := by
@@ -79,7 +85,7 @@ theorem WholeValue.reached {q : List Step} (whole : WholeValue prog t v) (read :
         obtain ⟨_, look, get⟩ := Option.bind_eq_some_iff.mp read
         obtain ⟨_, decl, child⟩ := fields.declared look
         obtain ⟨path, rfl, u, rest, typed⟩ := ih child get
-        exact ⟨f :: path, rfl, u, .field found decl rest, typed⟩
+        exact ⟨f :: path, rfl, u, .field found (declaredTy_some.mpr ⟨decl, child.bare⟩) rest, typed⟩
 
 /-- A typed write preserves the type of every whole observation,
 including those that contain it or lie within it. -/
@@ -176,8 +182,8 @@ theorem FieldWrite.overwrites {base : Ref} {s : Name} {path : Path} {prior after
     simp [r, Value.part_append, borrow, get]
   have only : FieldsOnly r.path := effect.only.append (.map path)
   obtain ⟨next, update⟩ := set_of_get w r.path only read (by rintro rfl; cases full.initialized)
-  have run := effect.run (freshMachine prior) rfl rfl
-  erw [writeRun (r := r) (m := (atStore prior)) slot update rfl] at run
+  have run := effect.run (freshMachine prior) rfl ⟨rfl, rfl⟩
+  erw [writeRun (r := r) (m := (atStore prior)) slot update ⟨rfl, rfl⟩] at run
   cases run
   obtain ⟨b, mem, eq⟩ := inside
   exact full.overwritePart whole slot only read update ⟨b, mem, by rw [eq]⟩ allowed

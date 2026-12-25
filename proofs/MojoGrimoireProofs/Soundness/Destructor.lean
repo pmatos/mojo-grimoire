@@ -270,7 +270,7 @@ theorem Wholes.field {prog : Program} {W : Ty → Value → Prop} (rel : Wholes 
   obtain ⟨fs, rfl⟩ := rel.struct whole
   obtain ⟨-, sd', found', names, typed⟩ := rel.fields whole
   cases found.unique found'
-  obtain ⟨w, look, field⟩ := lookup_declared fs sd.fields names typed declared
+  obtain ⟨w, look, field⟩ := lookup_declared fs sd.fields names typed (Check.declaredTy_some.mp declared).1
   exact ⟨w, by simp [Value.part, look], field⟩
 
 end MojoGrimoire.Soundness

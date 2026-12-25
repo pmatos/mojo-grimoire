@@ -54,7 +54,7 @@ theorem checkInvocation_ordinary (prog : Program) {f : Name} (sig : Signature) (
     (typing : CheckM Unit) (locations : CheckM (List PassedLoc)) (check : Fit → CheckM (List (List Place × Nat)))
     (finish : List (List Place × Nat) → CheckM Ty) (ordinary : OrdinaryCallee f) :
     checkInvocation prog f sig n typing locations check finish = (do
-      let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
+      let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else boundFit prog f sig.params .call
       let locs ← locations
       callOrder typing (arityMisfit fit f sig.params.length n) locs (check fit) finish) := by
   have name : calleeName f = f := by simp [calleeName, ordinary.unturned]
@@ -68,7 +68,7 @@ theorem checkInvocation_ordinary (prog : Program) {f : Name} (sig : Signature) (
 places that its pointers may point to. -/
 theorem literalResult_ordinary (prog : Program) {f : Name} (sig : Signature) (args : List Expr)
     (ordinary : OrdinaryCallee f) : literalResult prog f sig args = settledSig prog sig none args := by
-  simp [literalResult, checkTextPosition, ordinary.string, ordinary.notLiteral]
+  simp [literalResult, checkTextPosition, checkTextWriters, ordinary.string, ordinary.notLiteral, ordinary.lacks]
 
 /-- A signature without pointers is the same for all arguments. -/
 theorem settledSig_plain (prog : Program) {sig : Signature} (self : Option Place) (args : List Expr)
@@ -127,10 +127,10 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
       requireInPlace f args
       rejectCalledVar prog f (typeArgs prog args)
       match callSig prog f with
-      | .ok sig =>
-        let sig ← settledSig prog sig none args
-        let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
-        let locs ← locationArgs prog sig.params args
+      | .ok declared =>
+        let sig ← settledSig prog declared none args
+        let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else boundFit prog f sig.params .call
+        let locs ← (do pure ((← sharedLocs prog f declared none args) ++ (← locationArgs prog sig.params args)))
         callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
           (checkArgs prog fit f .call sig.params args sig.params.length args.length)
           (finishCall prog asRef false f sig args)
@@ -142,6 +142,9 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
   have other := ordinary.standard
   simp only [standardCall, List.contains_eq_mem, List.mem_cons, List.not_mem_nil, or_false, decide_eq_false_iff_not,
     not_or] at other
+  have noWriter : writesText f = false := by
+    simp only [writesText, stringWrite, List.contains_eq_mem, List.mem_cons, List.not_mem_nil, or_false, decide_eq_false_iff_not, not_or]
+    exact ⟨by simp_all [stringCallee], by simp_all, by simp_all, by simp_all, by simp_all, by simp_all⟩
   have notString : (f == "String") = false := beq_eq_false_iff_ne.mpr other.1
   simp only [notString, id]
   by_cases len : f = "len"
@@ -184,7 +187,29 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
       case h_2 => exact absurd rfl len
       case h_3 => exact absurd rfl print
       case h_4 => exact absurd ordinary.standard (by decide +kernel)
-      case h_5 => exact absurd ordinary.standard (by decide +kernel)
+      case h_5 => rw [noWriter]; rfl
       case h_6 => rfl
+
+/-- The same for a callee whose parameters have no origins of their own. -/
+theorem checkExprAs_plainCall (prog : Program) (asRef : Bool) {f : Name} (args : List Expr) (late : Bool)
+    (target : Option Place) (arg : Bool) (ordinary : OrdinaryCallee f) (unbound : refOrigins prog f = []) :
+    checkExprAs prog asRef (.call f args) late target arg = (do
+      if let .place p :: rest := args then
+        resolveCallee prog f (typePlace prog p)
+        typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
+      else resolveCallee prog f
+      requireInPlace f args
+      rejectCalledVar prog f (typeArgs prog args)
+      match callSig prog f with
+      | .ok declared =>
+        let sig ← settledSig prog declared none args
+        let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
+        let locs ← locationArgs prog sig.params args
+        callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
+          (checkArgs prog fit f .call sig.params args sig.params.length args.length)
+          (finishCall prog asRef false f sig args)
+      | .error err => missingCall prog f args err) := by
+  rw [checkExprAs_call prog asRef args late target arg ordinary]
+  simp only [boundFit_plain unbound, sharedLocs_plain unbound, pure_bind, List.nil_append, bind_pure]
 
 end MojoGrimoire.Check

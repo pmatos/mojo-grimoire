@@ -35,20 +35,20 @@ theorem noElement {prog P args ps} (h : arguments prog P args ps = true) :
   · rfl
 
 mutual
-theorem expr_ops {prog : Program} (source : SourceShape prog) (P : List (Name × Ty)) :
+theorem expr_ops {prog : Program} {P : List (Name × Ty)} (source : ShapeAt prog P) :
     (e : Expr) → expr prog P e = true → sourceExpr prog e = true → opExpr prog P e = true
   | .call f args, h, calls => by
     simp only [sourceExpr, Bool.and_eq_true] at calls
     simp only [expr, opExpr, Bool.and_eq_true] at h ⊢
-    exact ⟨⟨h.1.1, opFree_of_source h.1.2 calls.1⟩, arguments_ops source P args _ h.2 calls.2⟩
+    exact ⟨⟨h.1.1, opFree_of_source h.1.2 calls.1⟩, arguments_ops source args _ (source.callee calls.1) h.2 calls.2⟩
   | .unary _ a, h, calls => by
     simp only [sourceExpr, Bool.and_eq_true] at calls
     simp only [opExpr, Bool.and_eq_true]
-    exact ⟨calls.1, expr_ops source P a (by simpa only [expr] using h) calls.2⟩
+    exact ⟨calls.1, expr_ops source a (by simpa only [expr] using h) calls.2⟩
   | .binary _ a b, h, calls => by
     simp only [sourceExpr, Bool.and_eq_true] at calls
     simp only [expr, Bool.and_eq_true] at h
-    simp [opExpr, expr_ops source P a h.1 calls.1, expr_ops source P b h.2 calls.2]
+    simp [opExpr, expr_ops source a h.1 calls.1, expr_ops source b h.2 calls.2]
   | .place (.var _), h, _ => by simpa only [expr, opExpr] using h
   | .place (.field ..), h, _ => by simpa only [expr, opExpr, readsField_eq source] using h
   | .int _, _, _ | .bool _, _, _ => by simp [opExpr]
@@ -57,7 +57,7 @@ theorem expr_ops {prog : Program} (source : SourceShape prog) (P : List (Name ×
   | .temp .., h, _ | .funRef _, h, _ | .callValue .., h, _ => by
     simp [expr, readsField] at h
 
-theorem argument_ops {prog : Program} (source : SourceShape prog) (P : List (Name × Ty)) :
+theorem argument_ops {prog : Program} {P : List (Name × Ty)} (source : ShapeAt prog P) :
     (e : Expr) → argument prog P e = true → sourceExpr prog e = true → opArg prog P e = true
   | .call f args, h, calls => by
     simp only [sourceExpr, Bool.and_eq_true] at calls
@@ -65,27 +65,31 @@ theorem argument_ops {prog : Program} (source : SourceShape prog) (P : List (Nam
     obtain ⟨⟨unbound, free | ctor⟩, argsOk⟩ := h
     · apply opArg_of_expr
       simp only [opExpr, Bool.and_eq_true]
-      exact ⟨⟨unbound, opFree_of_source free calls.1⟩, arguments_ops source P args _ argsOk calls.2⟩
-    · simp only [opArg, constructorCall_ops source calls.1 ctor, ite_true, Bool.and_eq_true]
-      exact ⟨⟨unbound, arguments_ops source P args _ argsOk calls.2⟩, noElement argsOk⟩
+      exact ⟨⟨unbound, opFree_of_source free calls.1⟩, arguments_ops source args _ (source.callee calls.1) argsOk calls.2⟩
+    · simp only [opArg, constructorCall_ops source.toSourceShape calls.1 ctor, ite_true, Bool.and_eq_true]
+      exact ⟨⟨unbound, arguments_ops source args _ (source.callee calls.1) argsOk calls.2⟩, noElement argsOk⟩
   | .int _, h, calls | .bool _, h, calls | .str _, h, calls | .place _, h, calls | .transfer _, h, calls
   | .copy _, h, calls | .method .., h, calls | .unary .., h, calls | .binary .., h, calls | .list .., h, calls
   | .listInit .., h, calls | .withDrops .., h, calls | .temp .., h, calls | .num _, h, calls | .funRef _, h, calls
   | .callValue .., h, calls =>
-    opArg_of_expr (expr_ops source P _ (by simpa only [argument] using h) calls)
+    opArg_of_expr (expr_ops source _ (by simpa only [argument] using h) calls)
 
-theorem arguments_ops {prog : Program} (source : SourceShape prog) (P : List (Name × Ty)) :
-    (args : List Expr) → (ps : List Param) → arguments prog P args ps = true → sourceExprs prog args = true →
-      opActuals prog P args ps = true
-  | [], _, _, _ => by simp [opActuals]
-  | a :: rest, ps, h, calls => by
+theorem arguments_ops {prog : Program} {P : List (Name × Ty)} (source : ShapeAt prog P) :
+    (args : List Expr) → (ps : List Param) → (∀ p ∈ ps, ownType p.ty = true) → arguments prog P args ps = true →
+      sourceExprs prog args = true → opActuals prog P args ps = true
+  | [], _, _, _, _ => by simp [opActuals]
+  | a :: rest, ps, own, h, calls => by
+    have head : ps.head?.any (structParam prog) = ps.head?.any (Soundness.structParam prog) := by
+      cases ps with
+      | nil => rfl
+      | cons p _ => exact structParam_eq prog (own p (.head _))
     simp only [sourceExprs, Bool.and_eq_true] at calls
-    simp only [arguments, opActuals, Bool.and_eq_true, Bool.or_eq_true, borrow_eq source] at h ⊢
-    exact ⟨h.1.imp_left (argument_ops source P a · calls.1), arguments_ops source P rest _ h.2 calls.2⟩
+    simp only [arguments, opActuals, Bool.and_eq_true, Bool.or_eq_true, borrow_eq source, head] at h ⊢
+    exact ⟨h.1.imp_left (argument_ops source a · calls.1), arguments_ops source rest _ (fun p mem => own p (List.mem_of_mem_tail mem)) h.2 calls.2⟩
 end
 
 mutual
-theorem argument_uses {prog L P} (source : SourceShape prog) :
+theorem argument_uses {prog L P} (source : ShapeAt prog P) :
     (e : Expr) → argument prog P e = true → avoids prog L e = true → opListUses prog L [] e = true
   | .int _, _, _ | .bool _, _, _ | .place (.field ..), _, _ => by simp [opListUses]
   | .place (.var _), _, avoid => by simpa [opListUses, avoids] using avoid
@@ -105,7 +109,7 @@ theorem argument_uses {prog L P} (source : SourceShape prog) :
   | .temp .., h, _ | .place (.deref ..), h, _ | .num _, h, _ | .funRef _, h, _ | .callValue .., h, _ => by
     simp [argument, expr, readsField] at h
 
-theorem arguments_uses {prog L P} (source : SourceShape prog) :
+theorem arguments_uses {prog L P} (source : ShapeAt prog P) :
     (args : List Expr) → (ps : List Param) → arguments prog P args ps = true → avoidsList prog L args = true →
       opListUsesArgs prog L [] args = true
   | [], _, _, _ => by simp [opListUsesArgs]
@@ -120,12 +124,12 @@ theorem arguments_uses {prog L P} (source : SourceShape prog) :
     cases p <;> simp_all [opListUses, avoids, placeRoot]
 end
 
-theorem operand {prog L P e} (source : SourceShape prog) (h : expr prog P e = true) (avoid : avoids prog L e = true)
+theorem operand {prog L P e} (source : ShapeAt prog P) (h : expr prog P e = true) (avoid : avoids prog L e = true)
     (calls : sourceExpr prog e = true) : opExpr prog P e = true ∧ opListUses prog L [] e = true :=
-  ⟨expr_ops source P e h calls, argument_uses source e (argument_of_expr h) avoid⟩
+  ⟨expr_ops source e h calls, argument_uses source e (argument_of_expr h) avoid⟩
 
 mutual
-theorem stmt_ops {prog : Program} (source : SourceShape prog) (L : List Name) (P : List (Name × Ty)) :
+theorem stmt_ops {prog : Program} {P : List (Name × Ty)} (source : ShapeAt prog P) (L : List Name) :
     (s : Stmt) → stmt prog L P s = true → sourceStmt prog s = true → opStmt prog L [] P s = true
   | .pass, _, _ | .ret none, _, _ => rfl
   | .expr (.call f args), h, calls => by
@@ -175,12 +179,12 @@ theorem stmt_ops {prog : Program} (source : SourceShape prog) (L : List Name) (P
     simp only [stmt, Bool.and_eq_true] at h
     simp only [opStmt, Bool.and_eq_true]
     exact ⟨⟨operand source h.1.1.1 h.1.1.2 calls.1.1,
-      block_ops source L P yes h.1.2 calls.1.2⟩, block_ops source L P no h.2 calls.2⟩
+      block_ops source L yes h.1.2 calls.1.2⟩, block_ops source L no h.2 calls.2⟩
   | .whileLoop c body, h, calls => by
     simp only [sourceStmt, Bool.and_eq_true] at calls
     simp only [stmt, Bool.and_eq_true] at h
     simp only [opStmt, Bool.and_eq_true]
-    exact ⟨operand source h.1.1 h.1.2 calls.1, block_ops source L P body h.2 calls.2⟩
+    exact ⟨operand source h.1.1 h.1.2 calls.1, block_ops source L body h.2 calls.2⟩
   | .expr (.int _), h, _ | .expr (.bool _), h, _ | .expr (.str _), h, _ | .expr (.place _), h, _
   | .expr (.transfer _), h, _ | .expr (.copy _), h, _ | .expr (.method ..), h, _ | .expr (.unary ..), h, _
   | .expr (.binary ..), h, _ | .expr (.list ..), h, _ | .expr (.listInit ..), h, _
@@ -191,27 +195,29 @@ theorem stmt_ops {prog : Program} (source : SourceShape prog) (L : List Name) (P
   | .refDecl .., h, _ | .discard _, h, _ | .drop _, h, _ | .dropIfPresent _, h, _ | .loopExit _, h, _ => by
     simp [stmt] at h
 
-theorem block_ops {prog : Program} (source : SourceShape prog) (L : List Name) (P : List (Name × Ty)) :
+theorem block_ops {prog : Program} {P : List (Name × Ty)} (source : ShapeAt prog P) (L : List Name) :
     (body : List Stmt) → block prog L P body = true → sourceBlock prog body = true → opBlock prog L [] P body = true
   | [], _, _ => rfl
   | s :: rest, h, calls => by
     simp only [sourceBlock, Bool.and_eq_true] at calls
     simp only [block, Bool.and_eq_true] at h
     simp only [opBlock, Bool.and_eq_true]
-    exact ⟨stmt_ops source L P s h.1 calls.1, block_ops source L P rest h.2 calls.2⟩
+    exact ⟨stmt_ops source L s h.1 calls.1, block_ops source L rest h.2 calls.2⟩
 end
 
 /-- Every program in the public fragment is in the shared proof grammar. -/
 theorem ops {prog : Program} (h : StructFunctions.v1 prog) (source : SourceShape prog) : OpFunctions prog := by
-  refine ⟨h.1, fun fd mem => ?_, source.errors⟩
+  refine ⟨h.1, fun fd mem => ?_, source.errors, source.origins⟩
   have fn := h.2 fd mem
-  have sameParam : structParam prog = Soundness.structParam prog := rfl
-  have sameParams : structParams prog fd = Soundness.structParams prog fd := rfl
-  simp only [function, Bool.and_eq_true, sameParam, sameParams] at fn
-  have ops := block_ops source _ _ fd.body fn.2 (source.funs fd mem)
+  have own := source.types fd mem
+  have sameParams := structParams_eq (prog := prog) own
+  have atFun : ShapeAt prog (Soundness.structParams prog fd) :=
+    { source with own := fun x t named => ownLookup own named }
+  simp only [function, Bool.and_eq_true, sameParams, List.all_eq_true] at fn
+  have ops := block_ops atFun _ fd.body fn.2 (source.funs fd mem)
   have refs := refNamesBlock_of_op prog _ _ _ ops
-  simp only [opFun, refs, List.contains_nil, Bool.not_false, Bool.and_true, Bool.and_eq_true]
-  exact ⟨fn.1, ops⟩
+  simp only [opFun, refs, List.contains_nil, Bool.not_false, Bool.and_true, Bool.and_eq_true, List.all_eq_true]
+  exact ⟨⟨⟨fun p here => by rw [← structParam_eq prog (own p here)]; exact fn.1.1.1 p here, fn.1.1.2⟩, fn.1.2⟩, ops⟩
 
 end StructFunctions.v1
 

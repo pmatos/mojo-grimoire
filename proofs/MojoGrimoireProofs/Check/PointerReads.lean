@@ -2,6 +2,7 @@ import MojoGrimoireProofs.Check.ElaborationCallState
 import MojoGrimoire.Check.PointerUse
 import MojoGrimoire.Check.PassedLoc
 import MojoGrimoire.Check.PointerValid
+import MojoGrimoire.Check.SharedOrigin
 
 /-!
 What the checker asks about pointers (#1822) for values that hold none. The
@@ -14,15 +15,39 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- A callee whose parameters have no origins of their own is called as any
+other. -/
+theorem boundFit_plain {prog : Program} {f : Name} (none : refOrigins prog f = []) (params : List Param) (fit : Fit) :
+    boundFit prog f params fit = fit := by
+  simp [boundFit, none]
+
+/-- Such a callee asks nothing of the places that a call passes. -/
+theorem sharedLocs_plain {prog : Program} {f : Name} (none : refOrigins prog f = []) (sig : Signature)
+    (self : Option Place) (args : List Expr) : sharedLocs prog f sig self args = pure [] := by
+  simp [sharedLocs, none]
+
+/-- A type that holds no pointer leaves no origin out. -/
+theorem leavesOrigin_plain {t : Ty} (h : holdsPointer t = false) : leavesOrigin t = false := by
+  unfold leavesOrigin
+  split
+  · simp [holdsPointer] at h
+  · simp [holdsPointer] at h
+  · simp only [holdsPointer, Bool.not_eq_false', List.isEmpty_iff] at h
+    simp [h]
+  · rfl
+
 /-- A type that holds no pointer names no place that one may point to. -/
 theorem originParts_plain : ∀ {t : Ty}, holdsPointer t = false → originParts t = []
   | .list t, h => by simpa only [originParts] using originParts_plain (t := t) (by simpa only [holdsPointer] using h)
   | .array t _, h => by simpa only [originParts] using originParts_plain (t := t) (by simpa only [holdsPointer] using h)
   | .listIter t k, h => by
     cases k with
-    | pointer => simp [holdsPointer] at h
+    | pointer | held => simp [holdsPointer] at h
     | _ => simpa only [originParts] using originParts_plain (t := t) (by simpa only [holdsPointer] using h)
-  | .num _, _ | .bool, _ | .string, _ | .str _, _ | .struct _, _ | .fn .., _ | .noneType, _ | .unknown, _ => rfl
+  | .num _, _ | .bool, _ | .string, _ | .str _, _ | .fn .., _ | .noneType, _ | .unknown, _ => rfl
+  | .struct s, h => by
+    have none : (heldParts s).2 = [] := by simpa [holdsPointer] using h
+    simp [originParts, none]
 
 /-- A type that holds no pointer is no pointer. -/
 theorem pointerTy_plain {t : Ty} (h : holdsPointer t = false) : pointerTy? t = none := by
@@ -36,10 +61,6 @@ theorem isPointer_plain {t : Ty} (h : holdsPointer t = false) : isPointer t = fa
 /-- A type that holds no pointer has no shape that a change invalidates. -/
 theorem originShapes_plain {t : Ty} (h : holdsPointer t = false) : originShapes t = [] := by
   simp [originShapes, originParts_plain h]
-
-/-- A type that holds no pointer needs no shape to stay. -/
-theorem neededShapes_plain {prog : Program} {t : Ty} (h : holdsPointer t = false) : neededShapes prog t = pure [] := by
-  simp [neededShapes, originParts_plain h]
 
 /-- A variable that holds no pointer passes the check of the targets of its
 pointers. -/
@@ -57,21 +78,30 @@ theorem requireWhole_plain {t : Ty} (h : holdsPointer t = false) : requireWhole 
 /-- A parameter that holds no pointer adds no location to those of the call. -/
 theorem pointerLocs_plain (prog : Program) {prm : Param} (h : holdsPointer prm.ty = false) (a : Expr) :
     pointerLocs prog prm a = pure [] := by
-  simp [pointerLocs, pointerTy_plain h]
+  simp [pointerLocs, h]
 
 /-- The body of a function that takes no pointer finds no target of one. -/
-theorem openTargets_plain : ∀ {t : Ty}, holdsPointer t = false → openTargets t = []
-  | .list t, h => by simpa only [openTargets] using openTargets_plain (t := t) (by simpa only [holdsPointer] using h)
-  | .array t _, h => by simpa only [openTargets] using openTargets_plain (t := t) (by simpa only [holdsPointer] using h)
-  | .listIter t k, h => by
+theorem openTargets_plain (prog : Program) : ∀ {n : Nat} {t : Ty}, holdsPointer t = false → openTargets prog n t = []
+  | 0, _, _ => by simp only [openTargets]
+  | n + 1, .list t, h => by
+    simpa only [openTargets] using openTargets_plain prog (n := n) (t := t) (by simpa only [holdsPointer] using h)
+  | n + 1, .array t _, h => by
+    simpa only [openTargets] using openTargets_plain prog (n := n) (t := t) (by simpa only [holdsPointer] using h)
+  | n + 1, .listIter t k, h => by
     cases k with
-    | pointer => simp [holdsPointer] at h
-    | _ => simpa only [openTargets] using openTargets_plain (t := t) (by simpa only [holdsPointer] using h)
-  | .num _, _ | .bool, _ | .str _, _ | .string, _ | .noneType, _ | .struct _, _ | .unknown, _ | .fn .., _ => rfl
+    | pointer | held => simp [holdsPointer] at h
+    | _ => simpa only [openTargets] using openTargets_plain prog (n := n) (t := t) (by simpa only [holdsPointer] using h)
+  | _ + 1, .struct s, h => by
+    have none : (heldParts s).2.isEmpty = true := by simpa only [holdsPointer, Bool.not_eq_false'] using h
+    simp only [openTargets, none, ite_true]
+  | _ + 1, .num _, _ | _ + 1, .bool, _ | _ + 1, .str _, _ | _ + 1, .string, _ | _ + 1, .noneType, _ | _ + 1, .unknown, _
+  | _ + 1, .fn .., _ => by simp only [openTargets]
 
-theorem openStates_plain {fd : FunDecl} (plain : ∀ p ∈ fd.params, holdsPointer p.ty = false) : openStates fd = [] := by
-  simp only [openStates, List.flatMap_eq_nil_iff]
-  exact fun p mem => openTargets_plain (plain p mem)
+theorem openStates_plain (prog : Program) {fd : FunDecl} (plain : ∀ p ∈ fd.params, holdsPointer p.ty = false) :
+    openStates prog fd = [] := by
+  have none : (fd.params.flatMap fun p => openTargets prog (prog.structs.length + 8) p.ty) = [] :=
+    List.flatMap_eq_nil_iff.mpr fun p mem => openTargets_plain prog (plain p mem)
+  simp only [openStates, none, List.foldl_nil]
 
 /-- A receiver that is no pointer is read again after the arguments. -/
 theorem readAgain_plain {t : Ty} (h : holdsPointer t = false) (reads : Bool) (m : Name) : readAgain reads t m = reads := by
@@ -83,11 +113,21 @@ theorem readTarget_plain {t : Ty} (h : holdsPointer t = false) (m : Name) (asRef
 
 /-- Nothing that is no pointer converts to one or is converted to one. -/
 theorem pointerConverts_plain {t : Ty} (h : holdsPointer t = false) (u : Ty) : pointerConverts t u = false := by
-  simp [pointerConverts, pointerTy_plain h]
+  simp only [pointerConverts, pointerTy_plain h]
+  cases pointerTy? u with
+  | some _ => rfl
+  | none =>
+    cases t with
+    | struct s =>
+      have none : (heldParts s).2.isEmpty = true := by simpa only [holdsPointer, Bool.not_eq_false'] using h
+      cases u <;> simp only [none, Bool.not_true, Bool.false_and]
+    | _ => rfl
 
-/-- A value that holds a pointer does not fit where the wanted type holds none. -/
+/-- A value that holds a pointer does not fit where the wanted type holds none
+and is no struct. A struct with pointers fits the same struct with none named. -/
 theorem expectArg_pointer {fit : Fit} {target t : Ty} (h : holdsPointer t = true) (plain : holdsPointer target = false)
-    (s : State) (r : Unit × State) : (expectArg fit target t).run s ≠ .ok r := by
+    (noStruct : ∀ u, target ≠ .struct u) (s : State) (r : Unit × State) :
+    (expectArg fit target t).run s ≠ .ok r := by
   have other : (target == t) = false := by
     rw [beq_eq_false_iff_ne]
     rintro rfl
@@ -96,7 +136,12 @@ theorem expectArg_pointer {fit : Fit} {target t : Ty} (h : holdsPointer t = true
   have index : numberIndex fit target t = false := by
     cases t <;> first | (simp only [holdsPointer] at h; cases h; done) | simp [numberIndex, Ty.isNum]
   have converted : converts t target = false := by
-    have pointers : pointerConverts t target = false := by simp [pointerConverts, pointerTy_plain plain]
+    have pointers : pointerConverts t target = false := by
+      simp only [pointerConverts, pointerTy_plain plain]
+      cases pointerTy? t with
+      | some _ => rfl
+      | none =>
+        cases target <;> first | exact absurd rfl (noStruct _) | (cases t <;> rfl)
     have views : viewConverts t target = false := by
       unfold viewConverts
       split
@@ -134,18 +179,20 @@ theorem sameShape_holds : ∀ {t u : Ty}, sameShape t u true = true → holdsPoi
       exact sameShape_holds (by simp at h; exact h.2)
     · rw [eq_of_beq h]
 
-theorem expectBound_pointer {fit : Fit} {target t : Ty} (h : holdsPointer t = true) (plain : holdsPointer target = false)
-    (s : State) (r : Unit × State) : (expectBound fit target t).run s ≠ .ok r := by
+theorem expectBound_pointer {prog : Program} {fit : Fit} {target t : Ty} (h : holdsPointer t = true)
+    (plain : holdsPointer target = false) (noStruct : ∀ u, target ≠ .struct u) (s : State) (r : Unit × State) :
+    (expectBound prog fit target t).run s ≠ .ok r := by
   have other : sameShape t target true = false := by
     rw [Bool.eq_false_iff]
     intro same
     rw [sameShape_holds same, plain] at h
     cases h
+  have writer : (target == .struct writerName) = false := beq_eq_false_iff_ne.mpr (noStruct _)
   unfold expectBound
-  simp only [other, Bool.false_eq_true, ite_false]
+  simp only [other, writer, Bool.false_and, Bool.or_false, Bool.false_eq_true, ite_false]
   cases t <;> first
     | (simp only [holdsPointer] at h; cases h; done)
-    | exact expectArg_pointer h plain s r
+    | exact expectArg_pointer h plain noStruct s r
 
 /-- Reading an argument or a receiver that holds no pointer reads its place. -/
 theorem readPassed_plain (prog : Program) (callee : Name) {p : Place} {s : State} {t : Ty}

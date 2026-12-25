@@ -84,7 +84,7 @@ checked before rechecking the receiver and recording the call's changes. -/
 theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args : List Expr)
     (u r : Ty) (params : List Param) (generic : Bool) (typing : CheckM Unit)
     (check : Fit → CheckM (List (List Place × Nat))) (plain : PlainListMethod name)
-    (clean : gettersHaveCleanup prog args = false)
+    (unbound : refOrigins prog name = []) (clean : gettersHaveCleanup prog args = false)
     (noDrops : ∀ e ∈ args, ∀ inner pre early post, e ≠ .withDrops inner pre early post)
     (taken : takenArgs params args = []) :
     methodCall prog ref (.var x) (.list u) name args
@@ -123,8 +123,9 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
     rw [receiverEvaluated, bne, plain.init]
     rfl
   have whole : passedByValue prog ⟨.mutable, "self", .list u⟩ = false := passedByValue_mutable prog rfl
+  have key : methodKey (.list u) name = name := rfl
   unfold methodCall
-  simp only [structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, plain.equality, Bool.and_false, got, view, kept, copied,
+  simp only [key, boundFit_plain unbound, sharedLocs_plain unbound, structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, plain.equality, Bool.and_false, got, view, kept, copied,
     refResult_none prog ref args (sig := ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩) rfl,
     evaluated, whole, again, target, forM_checkArgLiteralDrops_other prog args noDrops, rejectMisfit, pure_bind,
     Option.isNone_none, Option.isSome_none, Bool.false_and, Bool.or_false, Bool.true_or,

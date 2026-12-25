@@ -45,6 +45,7 @@ structure ReceiverFrame (name : Name) (ps : List Param) (s : Check.State) (v : V
   unique : (frameMark.1 :: "self" :: ps.map Param.name).Nodup
   quiet : errorEdges s = (false, [], builtinErrorType, false)
   views : ∀ p ∈ ps, (∀ u k, p.ty ≠ .listIter u (.view k)) ∧ holdsPointer p.ty = false
+  bare : holdsPointer (.struct name) = false
 
 variable {prog : Program} {name : Name} {ps : List Param} {s : Check.State} {v : VarState}
   {rest : Env} {loc : Nat} {m : Machine}
@@ -97,11 +98,11 @@ theorem ReceiverFrame.origins (frame : ReceiverFrame name ps s v) : RefFacts.Var
       rw [Check.paramState_ty]
       exact (frame.views p (List.mem_reverse.mp hp)).2
     · rw [frame.typed]
-      rfl⟩
+      exact frame.bare⟩
 
 theorem ReceiverFrame.reset (frame : ReceiverFrame name ps s v) (changes : ChangeLog) :
     ReceiverFrame name ps {s with changes} v :=
-  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views⟩
+  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
 
 theorem ReceiverFrame.set {s' : Check.State} {w : VarState} (frame : ReceiverFrame name ps s v)
     (same : w.name = v.name) (typed : w.ty = v.ty) (out : w.access = v.access)
@@ -109,7 +110,7 @@ theorem ReceiverFrame.set {s' : Check.State} {w : VarState} (frame : ReceiverFra
     ReceiverFrame name ps s' w := by
   rw [update]
   refine ⟨?_, same.trans frame.named, typed.trans frame.typed, out.trans frame.out, frame.flow,
-    frame.ending, frame.unique, frame.quiet, frame.views⟩
+    frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
   simp only [frame.vars, SlotPreservation.replace_visible v w same _ [] frame.skip]
 
 /-- Every named parameter still denotes the cell supplied at entry,
@@ -243,7 +244,7 @@ theorem ReceiverFrame.operands {w : Value} (frame : ReceiverFrame name ps s v)
     · exact absurd (access u mem) other
     · refine ⟨_, here, frame.out, ⟨rfl, frame.typed.symm⟩, rfl, w, slot, ready.notScalar, ?_⟩
       rw [frame.typed]
-      exact fun path filled => ready.read ok path filled
+      exact fun path filled => ready.read ok structs path filled
   · intro a ha b hb ne ra rb la lb na nb over
     rw [frame.vars, List.mem_append, List.mem_singleton] at ha hb
     rcases ha with ha | rfl <;> rcases hb with hb | rfl

@@ -199,12 +199,13 @@ theorem ReadOnly.releasing {α : Type} {x : EvalM α} {release : EvalM Unit} {m 
   intro depth
   unfold Interp.releasing ReadsAs
   rw [runReadBind]
-  change ((tryCatch x _ : EvalM α).run {m with depth, deferred := []}) = _ ∨
-    ((tryCatch x _ : EvalM α).run {m with depth, deferred := []}).1 = _
+  change ((tryCatch x _ : EvalM α).solo {m with depth, deferred := []}) = _ ∨
+    ((tryCatch x _ : EvalM α).solo {m with depth, deferred := []}).1 = _
   rw [runTryCatch]
+  case exits => exact fun _ => rfl
   have prior := read depth
   unfold ReadsAs at prior
-  generalize x.run {m with depth, deferred := []} = res at prior ⊢
+  generalize x.solo {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   rcases prior with ok | out
   · cases ok; exact .inl rfl

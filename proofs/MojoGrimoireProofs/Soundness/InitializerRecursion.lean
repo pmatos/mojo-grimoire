@@ -32,7 +32,7 @@ theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : 
   cases found.name
   apply (checkedInitializerRecur callee found init signature fragment frame ordinary each forwards fields).weaken
   rintro _ ⟨rfl, arguments⟩
-  refine ⟨rfl, fun strict _ => ?_⟩
+  refine ⟨by simp [ScalarCheck.fixedTy, frame.bare], fun strict _ => ?_⟩
   have arguments := arguments strict
   intro store rest loc val input fuel calls state left ended same n lt
   let env := receiverEnv sd.name loc rest
@@ -49,7 +49,7 @@ theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : 
       let w := {v with uninit := [[]]}
       let vars := ps.reverse.map paramState ++ [w]
       have reset : ReceiverFrame sd.name ps {s with vars} w :=
-        ⟨rfl, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views⟩
+        ⟨rfl, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
       have ready : ReceiverPathReady prog (.struct sd.name) [[]] left :=
         ReceiverPathReady.blank (ended.typed input.ready.typed)
       have slot : state.store[loc]? = some left := by

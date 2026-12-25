@@ -116,17 +116,21 @@ theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) 
       (fun w s' S' _ g _ => .pure g trivial) d
     refine ⟨K, fun N D hN hD => ?_⟩
     simp only [Option.map_some]
-    change Alike (ended parts ((callFun q n fd []).run (s.at t d)))
-      (ended parts ((callFun (stripProgram q) N (stripFun fd) []).run (S.at T D)))
-    generalize (callFun q n fd []).run (s.at t d) = p at sim ⊢
+    change Alike (ended parts (runThreads q n (callFun q n fd []) (s.at t d)))
+      (ended parts (runThreads (stripProgram q) N (callFun (stripProgram q) N (stripFun fd) []) (S.at T D)))
+    have alone {q : Program} {n : Nat} {x : EvalM Result} {s : St} {t : Thunk (List Name)} {d : Nat} {p : Except Signal Result × Machine}
+        (e : x.solo (s.at t d) = p) (ends : p.1 ≠ .error (.error (.exited 0))) : runThreads q n x (s.at t d) = p := by
+      rw [runThreads_solo rfl rfl (by rw [e]; exact ends), e]
+    generalize e₀ : (callFun q n fd []).solo (s.at t d) = p at sim
     cases sim with
-    | fuel => exact .budget
-    | stuck h => obtain ⟨w, M, e⟩ := h N D hN hD; rw [e]; exact .stuck
-    | ok g _ h => rw [h N D hN hD]; simp only [ended, St.at, runMainIn.outcome, g.output, g.system]; exact .same
+    | fuel => rw [alone e₀ nofun]; exact .budget
+    | stuck h => obtain ⟨w, M, e⟩ := h N D hN hD; rw [alone e nofun]; exact .stuck
+    | ok g _ h => rw [alone e₀ nofun, alone (h N D hN hD) nofun]; simp only [ended, St.at, runMainIn.outcome, g.output, g.system]; exact .same
     | returned _ k => exact k.elim
     | @hard e _ k h =>
       obtain ⟨M, e', o, y⟩ := h N D hN hD
-      rw [e']
+      have ends : (.error e : Except Signal Result) ≠ .error (.error (.exited 0)) := by rintro ⟨⟩; exact k
+      rw [alone e₀ ends, alone e' ends]
       cases e <;> first | exact k.elim | (simp only [ended, runMainIn.outcome, o, y]; exact .same)
 
 /-- The elaboration of a program of the source, if it passes the check, runs as the program does

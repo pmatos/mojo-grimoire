@@ -106,11 +106,22 @@ theorem ReceiverFrame.readOnlyRoot (frame : ReceiverFrame name ps s v) {p : Plac
   rw [Check.paramState_ty]
   exact ⟨rfl, (paramState_struct struct).2.2.1, structParam_ty struct⟩
 
+/-- The table of struct places gives the receiver and each borrowed parameter its type. -/
+theorem ReceiverFrame.placeTypes (frame : ReceiverFrame name ps s v) (x : Name) (t : Ty) (w : VarState)
+    (named : (initializerPlaces prog name ps).lookup x = some t) (found : s.vars.find? (·.name == x) = some w) :
+    w.ty = t := by
+  by_cases self : x = "self"
+  · subst self
+    rw [frame.found] at found
+    cases found
+    simpa [initializerPlaces, frame.typed] using named
+  · exact (frame.readOnlyRoot (prog := prog) (p := .var x) rfl self (.var x) x t w rfl rfl named found).1
+
 theorem ReceiverFrame.callVars (frame : ReceiverFrame name ps s v) {args : List Expr} {params : List Param}
     (each : ∀ a ∈ args, initializerBorrow prog name ps a = false → InitializerExpr prog name ps a)
     (fields : ∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∀ q g, a ≠ .place (.field q g)) :
     CallVars prog (initializerPlaces prog name ps) s.vars args params := by
-  refine ⟨fun w mem => .inl (frame.noAlias w mem), frame.origins, ?_⟩
+  refine ⟨fun w mem => .inl (frame.noAlias w mem), frame.origins, ?_, frame.placeTypes⟩
   intro a prm mem
   cases borrowed : initializerBorrow prog name ps a with
   | false => exact .inr ⟨opArg_of_expr (each a (List.of_mem_zip mem).1 borrowed).operand, fields a prm mem⟩
@@ -123,7 +134,7 @@ theorem ReceiverFrame.callVars (frame : ReceiverFrame name ps s v) {args : List 
 to the frame. -/
 theorem ReceiverFrame.booked (frame : ReceiverFrame name ps s v) (k : Booking) :
     ReceiverFrame name ps (Soundness.booked s k) v :=
-  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views⟩
+  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
 
 /-- The remaining bindings are scalar parameters. -/
 theorem ReceiverFrame.scalar (frame : ReceiverFrame name ps s v)
@@ -197,7 +208,7 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name ps e) (fragment :
     have sig := callSig_of_found callee.ordinary callee.free callee.found
     have h := InitializerExpr.call other named free found fields each forwards
     have actuals := (opArg_call (opArg_of_expr h.operand)).2.1
-    rw [Check.checkExprAs_call prog asRef args false none false named]
+    rw [Check.checkExprAs_plainCall prog asRef args false none false named (fragment.2.2.2.refs f)]
     dsimp only
     split
     all_goals (apply CheckReads.bind (resolveCalleeReads prog f _ s); intro _ _)
@@ -212,6 +223,7 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name ps e) (fragment :
       rw [callee.settled fragment, pure_bind]
       exact checkedNamedCall frame.mode fragment (frame.callVars each fields) callee unbound actuals
         (opNoElemMut_noElem fun a mem => initializerArg_noIndex (each a mem))
-        (fun a mem arg k ref => ih a mem (initializerBorrow_false arg) (frame.booked k) ref) _ _ _ asRef false
+        (fun a mem arg k ref => ih a mem (initializerBorrow_false arg) (frame.booked k) ref)
+        (fun a mem _ q i eq => absurd eq (initializerArg_noIndex (each a mem) q i)) _ _ _ asRef false
 
 end MojoGrimoire.Soundness

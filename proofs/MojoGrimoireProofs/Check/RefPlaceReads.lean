@@ -197,12 +197,17 @@ theorem refShapes_readonly (prog : Program) (p : Place) : ReadOnly (refShapes pr
     exact (intElemBool_preserves prog p).bind fun b => by cases b <;> exact Preserves.pure _
   apply places.bind; intro ps
   refine Preserves.bind (Preserves.loop _ _ _ fun q _ _ => ?_) fun _ => Preserves.pure _
-  refine Preserves.bind (readonly_try ?_ fun _ => Preserves.pure _) fun _ => Preserves.pure _
-  unfold placeShapes
-  apply (shape_readonly prog q).bind; intro ⟨_, steps⟩
-  apply Preserves.get.bind; intro st
-  dsimp only
-  split <;> exact Preserves.pure _
+  have shapes (p : Place) : ReadOnly (placeShapesOr prog p) := by
+    refine readonly_try ?_ fun _ => Preserves.pure _
+    unfold placeShapes
+    apply (shape_readonly prog p).bind; intro ⟨_, steps⟩
+    apply Preserves.get.bind; intro st
+    dsimp only
+    split <;> exact Preserves.pure _
+  split
+  · exact (readonly_try (CallInput.type_readonly prog _) fun _ => Preserves.pure _).bind fun _ =>
+      (Preserves.pure _).bind fun _ => (shapes _).bind fun _ => Preserves.pure _
+  · exact (Preserves.pure _).bind fun _ => (shapes _).bind fun _ => Preserves.pure _
 
 /-- Reading a place's subscript container and locating the place, then
 taking the reference it gives, locates the place and changes nothing. -/

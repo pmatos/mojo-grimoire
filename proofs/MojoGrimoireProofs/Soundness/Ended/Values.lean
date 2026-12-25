@@ -28,7 +28,7 @@ theorem Plain.blank (h : Plain v) : v.blank = .uninit := by
 /-- A value has all the memory it needs where no memory has an address. -/
 theorem sureOwn (v : Value) : Sure T (ownMemory v) S v S := by
   intro D
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+  have state : (get : EvalM Machine).solo (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold ownMemory
   rw [runReadBind, state]
   simp only [St.at, S.quiet.entries]
@@ -81,16 +81,6 @@ theorem Flat.declared (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators) 
   · exact h.movedFrom ..
 
 theorem Flat.shown (h : Flat v) : shownList v = pure v := by cases v <;> simp_all [Flat, shownList]
-
-theorem Flat.written {v : Value} (h : Flat v) (call : GetterCall) : writeValue call v = pure v.show := by
-  cases v with
-  | list es c =>
-    have all : ∀ v ∈ es.toList, writeValue call v = pure v.show := fun v hv => ((Flat.list.mp h).2 v hv).written call
-    rw [writeValue, Value.show, List.mapM_subtype (g := writeValue call) fun _ _ => rfl, List.unattach_attach,
-      mapM_pure all, pure_bind, List.map_subtype (g := Value.show) fun _ _ => rfl, List.unattach_attach]
-  | _ => simp_all [Flat, writeValue]
-termination_by sizeOf v
-decreasing_by subst_vars; simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem hv; omega
 
 theorem Flat.destroyWith {v : Value} (h : Flat v) (call : GetterCall) : destroyWith call v = pure () := by
   cases v with
@@ -455,7 +445,7 @@ theorem still_binary (op : BinOp) {a b : Value} (ha : Flat a) (hb : Flat b) (c :
       | (simp only []; split <;> first | exact .pure flat_int | exact .pure flat_intLit | exact .pure flat_bool | exact .stuck _)
 
 theorem run_bind_ok {α β : Type} {x : EvalM α} {f : α → EvalM β} {b : β} {m m' : Machine}
-    (h : (x >>= f).run m = (.ok b, m')) : ∃ a m'', x.run m = (.ok a, m'') ∧ (f a).run m'' = (.ok b, m') := by
+    (h : (x >>= f).solo m = (.ok b, m')) : ∃ a m'', x.solo m = (.ok a, m'') ∧ (f a).solo m'' = (.ok b, m') := by
   rw [runReadBind] at h
   split at h
   · exact ⟨_, _, by assumption, h⟩

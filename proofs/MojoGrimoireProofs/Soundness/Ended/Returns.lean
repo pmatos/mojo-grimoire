@@ -19,6 +19,8 @@ theorem printStep {n : Nat} (O : OperandOk q n) {args : List Expr} {ls : List (O
   simp only [execStmt, Stmt.unmade?, printStmt, printLine_unmarked (written_unmarked k).1,
     printLine_unmarked (written_unmarked k).2, bind_assoc, pure_bind]
   refine Sim.level (Sim.noReturn ?_)
+  refine Sim.bind (Sim.turn g) fun _ _ _ _ _ ⟨e, e'⟩ => ?_
+  subst e e'
   refine Sim.bind (writtenStep O k k' g sc _ _) fun r r' s' S' g' ⟨e, fl, fl', m⟩ => ?_
   obtain ⟨w, ts⟩ := r
   obtain ⟨w', ts'⟩ := r'
@@ -215,7 +217,7 @@ theorem Sim.known {α β : Type} {x : EvalM α} {y : Nat → EvalM β} {b : β} 
   obtain ⟨K, sim⟩ := sim k
   obtain ⟨K', d⟩ := d
   refine ⟨K, ?_⟩
-  generalize x.run (s.at t k) = p at sim ⊢
+  generalize x.solo (s.at t k) = p at sim ⊢
   cases sim with
   | fuel => exact .fuel
   | stuck h => exact .stuck h

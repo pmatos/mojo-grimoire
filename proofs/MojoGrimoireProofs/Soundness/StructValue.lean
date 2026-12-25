@@ -141,7 +141,7 @@ theorem WholeValue.part {prog : Program} {t u : Ty} {path : List Step} (typed : 
     | scalar typed => cases typed
     | struct found' fields =>
       cases found.unique found'
-      obtain ⟨w, look, whole⟩ := fields.lookup declared
+      obtain ⟨w, look, whole⟩ := fields.lookup (Check.declaredTy_some.mp declared).1
       obtain ⟨w', get, whole'⟩ := ih whole
       exact ⟨w', by simp [Value.part, look, get], whole'⟩
 

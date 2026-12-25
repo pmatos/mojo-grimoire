@@ -74,13 +74,16 @@ theorem changedArgs_readonly (prog : Program) : (ps : List Param) → (args : Li
 /-- The shapes of what an operand refers to are read from the state. -/
 theorem refShapes_reads (prog : Program) (e : Expr) : ReadOnly (refShapes prog e) := by
   unfold refShapes
-  have loop (ps : List Place) (acc : List Shape) : ReadOnly (forIn ps acc fun p shapes => do
-      pure (ForInStep.yield (shapes ++ (← placeShapesOr prog p))) : CheckM (List Shape)) := by
-    apply Preserves.loop
-    intro p _ _
-    exact (readonly_try (placeShapes_readonly prog p) fun _ => Preserves.pure _).bind fun _ => Preserves.pure _
-  have origins := originPlaces_readonly prog
-  reads
+  have shapes (p : Place) : ReadOnly (placeShapesOr prog p) :=
+    readonly_try (placeShapes_readonly prog p) fun _ => Preserves.pure _
+  dsimp only
+  split <;>
+  refine (originPlaces_readonly prog _).bind fun ps => Preserves.bind (Preserves.loop _ _ _ fun p _ _ => ?_) fun _ => Preserves.pure _
+  all_goals split
+  all_goals first
+    | exact (readonly_try (CallInput.type_readonly prog _) fun _ => Preserves.pure _).bind fun _ =>
+        (Preserves.pure _).bind fun _ => (shapes _).bind fun _ => Preserves.pure _
+    | exact (Preserves.pure _).bind fun _ => (shapes _).bind fun _ => Preserves.pure _
 
 mutual
 /-- What a view shows is read from the state. -/

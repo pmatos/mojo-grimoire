@@ -245,7 +245,7 @@ end ListFunctions.v2
 /-- The updated list fragment is covered by the shared grammar. -/
 theorem ListFunctions.v2.ops {prog : Program} (h : ListFunctions.v2 prog) (source : SourceShape prog) :
     OpFunctions prog := by
-  refine ⟨h.1, fun fd mem => ?_, source.errors⟩
+  refine ⟨h.1, fun fd mem => ?_, source.errors, source.origins⟩
   have listed := (h.2 fd mem).1
   simp only [ListFunctions.v2.function, Bool.and_eq_true, List.all_eq_true] at listed
   have noStructParams : structParams prog fd = [] :=

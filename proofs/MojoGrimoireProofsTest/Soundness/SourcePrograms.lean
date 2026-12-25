@@ -30,6 +30,11 @@ private def plainCalls (p : Program) : Bool := p.funs.all fun fd => sourceBlock 
 -- A function that names the type of its errors, and one that raises Mojo's `Error`.
 #guard !decide (PlainErrors { program with funs := program.funs.map ({ · with raises := .error .int }) })
 #guard decide (PlainErrors { program with funs := program.funs.map ({ · with raises := .plain }) })
+-- A parameter with an origin of its own, and the types that name one.
+#guard decide (PlainOrigins program)
+#guard !decide (PlainOrigins { program with markers := [("twice", { refs := [("o", [])] })] })
+#guard ownType (.struct "Pair") && ownType (.list .int)
+#guard !ownType (.struct "Holder{o}")
 -- The model's own names, and a conversion.
 #guard !plainCalls (printing (.call "$is" [.int 1, .int 2]))
 #guard !plainCalls (printing (.call "#1,0#twice" [.int 1]))

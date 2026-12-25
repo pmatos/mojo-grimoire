@@ -111,7 +111,7 @@ theorem evalCall_len {fields : List Ref} {prog : Program} {env : Env} {m : Machi
     rw [number] at library
     have input : Check.inputSig "len" = none := by
       cases h : Check.inputSig "len" <;> simp_all
-    have plain : builtinResult prog j env "len" [a] (evalRef prog j env) (fun x => evalListArg prog j env x false)
+    have plain : builtinResult prog j (loadGetter prog j env) env "len" [a] (evalRef prog j env) (fun x => evalListArg prog j env x false)
         (evalArgs prog j env) (loadArgs prog j env) (dropAll prog j env [])
         (Interp.finishCall (destroy prog j) (dropAll prog j env) [] [] discard ⟨[], []⟩ [] 0) = (do
           let v ← Interp.lenOf (evalListArg prog j env a false)
@@ -123,6 +123,7 @@ theorem evalCall_len {fields : List Ref} {prog : Program} {env : Env} {m : Machi
       generalize Check.stringSig "len" = sig
       generalize Check.numInPlaceOp "len" = op
       rcases op with _ | ⟨_, _, _⟩ <;> rfl
+    have writes : Check.writesText "len" = false := by decide +kernel
     split
     all_goals try (exfalso; simp_all; done)
     rw [plain]

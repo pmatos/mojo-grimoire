@@ -78,7 +78,7 @@ theorem simBinary {n : Nat} (O : OperandOk q n) {op : BinOp} {a b : Expr} {ga gb
 /-! # Literals -/
 
 /-- Whatever `x` gives meets `P`. -/
-def Gets (x : EvalM α) (P : α → Prop) : Prop := ∀ m a m', x.run m = (.ok a, m') → P a
+def Gets (x : EvalM α) (P : α → Prop) : Prop := ∀ m a m', x.solo m = (.ok a, m') → P a
 
 theorem Gets.pure {a : α} {P : α → Prop} (h : P a) : Gets (Pure.pure a : EvalM α) P := by
   intro m b m' e; cases e; exact h
@@ -112,7 +112,7 @@ theorem Sim.gets {x : EvalM α} {y : Nat → EvalM β} {P : α → Prop} (sim : 
   obtain ⟨K, this⟩ := sim d
   have got := h (s.at t d)
   refine ⟨K, ?_⟩
-  generalize x.run (s.at t d) = p at this got ⊢
+  generalize x.solo (s.at t d) = p at this got ⊢
   cases this with
   | fuel => exact .fuel
   | stuck h => exact .stuck h

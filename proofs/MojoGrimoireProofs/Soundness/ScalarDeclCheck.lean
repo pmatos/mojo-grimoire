@@ -93,7 +93,7 @@ theorem checkedDecl {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : N
       (List.any_eq_false.mp present v mem) (by simp [eq])
     refine ⟨fresh, ?_⟩
     simp only [present, Bool.false_eq_true, ite_false, declarable, Bool.true_or, ite_true,
-      noPointer, bind_pure_unit] at input
+      noPointer, Check.leavesOrigin_plain noPointer, Bool.and_false, Bool.false_and, bind_pure_unit] at input
     cases init with
     | none =>
       cases input
