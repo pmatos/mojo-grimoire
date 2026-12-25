@@ -32,4 +32,6 @@ MojoGrimoire.Comptime.openCallee 7972768601262378897
 MojoGrimoire.Comptime.inferThrough 5588332463026169502
 
 MojoGrimoire.Comptime.callFamily 12531285842484568247
+
+MojoGrimoire.Comptime.receiverMeaning 11666259682274414262
 ```
