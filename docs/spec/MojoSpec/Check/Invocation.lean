@@ -168,4 +168,6 @@ MojoGrimoire.Check.textFit 3216286500976583278
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
 
 MojoGrimoire.Check.checkTextWriters 12394272537624227114
+
+MojoGrimoire.Check.shownPointer 2570531892872860057
 ```
