@@ -239,9 +239,13 @@ and agrees with all but those in the folders' `behind.json`:
   literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1814).
 - Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`), and the
   class of a value as a case for a type (`ta_9`).
-- A member with no type before it as an argument of `print` (`sb_11`), and one for a
-  constant that `==` has to convert (`ra_6`). [member-types](../member-types/README.md)
-  has more of them.
+- A member with no type before it as an argument of `print` (`sb_11`).
+  [member-types](../member-types/README.md) has more of them.
+- `Q(4)` where two initializers fit alike and one has `@implicit`: the other one is
+  called (`ra_6`, #1917).
+- A field that nothing reads again before it is assigned in a case dies before the
+  case starts, as in the body of an `if` (`rs_reassign_field_other`, #1593). The
+  model keeps it up to the assignment, in the body of a `while` too.
 - A later `case` less deep than the first but deeper than its `match`
   (`ln_shallower_case`).
 
