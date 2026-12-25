@@ -16,6 +16,7 @@ type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
 two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
 the type of variants, takes any number of types but none (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
 take the number of their elements. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
+`DictKeyError[K]` and `EmptyOptionalError[T]` are the types of the errors of a missing value.
 The types of iterators name the types of what they hold, one for `zip` any number.
 The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
@@ -66,24 +67,19 @@ an empty text. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
-:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
-*Definition: the small names of the library.* These are functions, types and
-constants of the library that a file must import, each with the module that has
-it. The exceptions are `debug_assert`, `breakpoint` and `InlineLevel`, which every file has.
-:::
-
 :::readable MojoGrimoire.Core.crashReport
 *Definition: a crash.* A program ends by a crash at a call of `abort` or
 `breakpoint`, at a `debug_assert` that is on and fails, and after a critical
 message of the logger. What the machine then reports has no meaning here.
 :::
 
-:::readable MojoGrimoire.Core.hiddenFileTypes
+:::readable MojoGrimoire.Core.hiddenFileTypes MojoGrimoire.Core.hiddenFile?
 *Definition: the hidden types of the library.* A program that uses `open` but does
 not import `Path`, or that declares a type `Path` or `FileHandle` of its own,
 is read with the library's type under a name that no program can write. So is one
 that imports `Logger` but not `Level`, `source_location` but not
-`SourceLocation`, or `stat` but not `stat_result`.
+`SourceLocation`, `stat` but not `stat_result`, or that uses files but does not import
+`IOError` or `IOErrorKind`. Such a type is still written with its name in the library.
 :::
 
 :::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
@@ -176,9 +172,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 12088384500526080214
+MojoGrimoire.Core.libraryGenerics 13809740661713841989
 
-MojoGrimoire.Core.isLibraryName 1875027545117235846
+MojoGrimoire.Core.isLibraryName 14227664173776802539
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -188,7 +184,7 @@ MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 2409167304371988199
+MojoGrimoire.Core.libraryHelpers 10300361280148028507
 
 MojoGrimoire.Core.mathFunctions 6708662531802972853
 
@@ -214,7 +210,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 15823273616944479605
+MojoGrimoire.Core.hiddenFileTypes 11146012164959427928
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 
@@ -288,11 +284,9 @@ MojoGrimoire.Core.orderedForm 2970131445786515002
 
 MojoGrimoire.Core.orderedForm? 12348010419780051706
 
-MojoGrimoire.Core.smallNames 7327918836199414205
-
-MojoGrimoire.Core.randomNames 4558647430156373534
-
 MojoGrimoire.Core.crashReport 6986266872778612960
 
 MojoGrimoire.Core.iterationFunctions 6323366109861720721
+
+MojoGrimoire.Core.hiddenFile? 10387431718742942482
 ```

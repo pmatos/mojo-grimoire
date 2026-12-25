@@ -104,11 +104,16 @@ trait's list, both `traitConformance` (#2051). -/
 def checkTraitNames (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
   if let some c := sd.conformances.find? fun c => malformedEntry c || (sd.trait && (optedOut c).isSome) then
     throw (.traitConformance sd.name (entryTrait c))
-  for e in sd.conformances do
+  for (e, i) in sd.conformances.zipIdx do
     let c := entryTrait e
     match nameKind prog c with
     | .trait => pure ()
-    | .type | .generic => throw (if sd.archetype then .valueAsType c else .traitConformance sd.name c)
+    | .type | .generic => throw <|
+      if !sd.archetype then .traitConformance sd.name c else
+      -- `P & Int` asks the combination of the traits before it for an operator.
+      match sd.conformances.take i with
+      | [] => .valueAsType c
+      | ks => .missingMethod (.struct s!"AnyTrait[{" & ".intercalate ks}]") "__and__"
     -- A type of the library may have a trait that the program does not import.
     | _ => unless isAppliedName sd.name do throw ((nameError prog false c).getD (.unknownVariable c))
 

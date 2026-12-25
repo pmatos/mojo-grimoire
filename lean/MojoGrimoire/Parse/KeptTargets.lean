@@ -75,6 +75,7 @@ side: the indices of a struct with a setter (`keptIndex`), or a reference to a
 place inside an element. A variable, and a field of one, needs nothing. -/
 def keptTarget (prog : Program) (env : TyEnv) (h : Name) (k : Nat) (p : Place) : List Stmt × Place :=
   let kept := keptName h k
+  if p matches .deref _ (.call "$late" _) then ([], p) else
   if env.locatedLast prog p then keptPart prog env kept p else
   match p with
   | .index q i =>
@@ -114,7 +115,7 @@ def foundPlace (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Place :=
     let held : Stmt → Bool
       | .decl x .. | .refDecl x _ => (env.lookup x).isSome
       | _ => true
-    if ss.all held then q else p
+    latePlace (if ss.all held then q else p)
   | none => p
 
 end MojoGrimoire.Parse

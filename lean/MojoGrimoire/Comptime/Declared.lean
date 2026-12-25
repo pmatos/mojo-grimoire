@@ -30,7 +30,7 @@ def visitedType (r : Reader) (sc : Scope) (e : Expr) : M Ty := do
   let sc := { sc with static := true }
   if let .call "range" args := e then
     if (sc.names.lookup "range").isNone then
-      for a in args do
+      for a in ← rangeBounds sc args do
         let _ ← r.meaning sc .int a
       return .int
   if let some (q, .types ..) ← heldBy? r sc e then reject sc (.missingMethod (.struct (placeRoot q)) "__iter__")
@@ -54,14 +54,16 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
   match s with
   | .decl x t init =>
     if let some c := constName? x then
-      let n := (← get).fresh
-      modify fun st => { st with fresh := n + 1 }
-      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c (expectedOf t (init.map (withTypes t))) (withTypes t (init.getD (.bool false)))
+      let ms ← localConstant sc c t init
+      let after := { sc with names := ms ++ sc.names }
+      if let some (h, e) := init.bind localFamily? then
+        return some { out := ← familyChecks r sc h e, scope := after }
+      if let some e := init then checkUnpacked r static c e
       unless ← inOtherFile do
         let st ← get
         let place := (st.reading.head?.map (·.place st.out)).getD ""
         for (_, m) in ms do setTurn (← checkerOf r sc m) (.unused place)
-      return some { out := [], scope := { sc with names := ms ++ sc.names } }
+      return some { out := [], scope := after }
     if (← get).own.contains x then return ← goOn [← errorStmt (.duplicate x)]
     pure none
   | .expr (.call "$ctassert" (c :: message)) => do
@@ -88,6 +90,14 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
       let place := (st.reading.head?.map (·.place st.out)).getD ""
       set { st with unchosen := (place, if k then b else a) :: st.unchosen }
     goOn [.ifElse head a b]
+  -- What an `else` block returns does not end a function: the loop might.
+  | .ifElse (.call "$else" []) [loop@(.whileLoop (.call "$ctfor" _) _)] b => do
+    unless ends 100 b do return none
+    let again ← symbolFor (.other s!"rounds {(← get).fresh}") .bool
+    modify fun st => { st with fresh := st.fresh + 1 }
+    let a ← branch [] (fun rest => .ifElse again rest []) [loop]
+    let b ← branch [] (fun rest => .ifElse again rest []) b
+    goOn (a ++ [.ifElse again b []])
   | .ifElse c a b => do
     let (n, c) := numberOf c
     if let .call f _ := c then if f.startsWith "$" && f != condCall then return none
@@ -189,7 +199,7 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
       match ← declaredStep r sc s with
       | some read => pure read
       | none => stmtStep r sc s
-    let (read, places) ← withPlaces <| caught (withMembers step sc s)
+    let (read, places) ← withPlaces <| caught (withMembers r step sc s)
       fun e => do
         let error ← errorStmt e
         let bound ← match s with

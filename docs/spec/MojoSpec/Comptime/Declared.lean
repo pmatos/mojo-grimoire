@@ -42,11 +42,11 @@ of its methods.
 :::
 
 ```pins
-MojoGrimoire.Comptime.visitedType 7720293290628459117
+MojoGrimoire.Comptime.visitedType 3132693066702197628
 
-MojoGrimoire.Comptime.declaredStep 12151013620677341426
+MojoGrimoire.Comptime.declaredStep 5726245320531605377
 
-MojoGrimoire.Comptime.declaredBlock 9457157120498138452
+MojoGrimoire.Comptime.declaredBlock 733712790149055500
 
 MojoGrimoire.Comptime.inOtherFile 16877179063336724805
 

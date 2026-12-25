@@ -26,6 +26,7 @@ import MojoSpec.Check.MemberKinds
 import MojoSpec.Check.BoundMembers
 import MojoSpec.Check.NamedValues
 import MojoSpec.Check.LibraryFunctions
+import MojoSpec.Check.CaseRoom
 import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
@@ -201,6 +202,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Phase "The phases of validation" MojoSpec.Check.Phase (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CaseRoom "Room beside a case" MojoSpec.Check.CaseRoom (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Places "Variables and places" MojoSpec.Check.Places (level := 1)}
 

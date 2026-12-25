@@ -27,9 +27,15 @@ def heldSlotsIn (toks : List Token) : List Name :=
     | .ident x => if x.startsWith "held" && (x.drop 4).toString.isNat then some ("Self." ++ x) else none
     | _ => none).eraseDups
 
-/-- The origin parameters of the struct of the library named `s`. -/
+/-- The origin parameters of the struct of the library named `s`, in the order of their
+numbers. That of a pointer comes before those of what it points to, which the name writes
+first: `Pointer[V[Self.held1], Self.held0]`. -/
 def slotsOf (s : Name) : List Name :=
-  if (s.splitOn "Self.held").length < 2 then [] else heldSlotsIn ((lex s).toOption.getD [])
+  if (s.splitOn "Self.held").length < 2 then [] else
+  let slots := heldSlotsIn ((lex s).toOption.getD [])
+  slots.mergeSort fun a b => slotNumber a ≤ slotNumber b
+where
+  slotNumber (x : Name) : Nat := (x.drop "Self.held".length).toNat?.getD 0
 
 /-- The type of `self` in the struct of tuples or of optional values named `s`:
 the struct with its own origin parameters. -/
@@ -74,17 +80,17 @@ def wrapped (exp u : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) :=
   else none
 
 /-- The members that every `Optional[T]` has, whose type is named `s`. The error
-of `o[]` on an empty `o` names the type `t` `held`. -/
-def optionalMembers (s : Name) (t : Ty) (held : String) : List FunDecl :=
+of `o[]` on an empty `o` is an `EmptyOptionalError[t]`. -/
+def optionalMembers (s : Name) (t : Ty) : List FunDecl :=
   let self (c : Conv) : Param := ⟨c, "self", holderTy s⟩
   let reads (m : Name) := (⟨m, [self .ref], t, [.ret (some (.place (heldValue "self")))], some ["self"], false⟩ : FunDecl)
   let takes (m : Name) := (⟨m, [self .mutable], t, [.ret (some (.method (heldIn "self") "pop" []))], none, false⟩ : FunDecl)
   let ends : Stmt := .ifElse (holds "self") [.expr (.call "deinit_func" [.method (heldIn "self") "pop" []])] []
-  let error := "EmptyOptionalError[" ++ held ++ "]()"
+  let error := appliedName "EmptyOptionalError" [Print.tyText t]
   [reads "value", reads "unsafe_value", takes "take", takes "unsafe_take",
     { reads "__getitem__" with
-      raises := .plain
-      body := [.ifElse (holds "self") [] [.expr (.call "$raise" [.call "Error" [.str error]])],
+      raises := .error (.struct error)
+      body := [.ifElse (holds "self") [] [.expr (.call "$raise" [.call error []])],
         .ret (some (.place (heldValue "self")))] },
     ⟨"__bool__", [self .read], .bool, [.ret (some (holds "self"))], none, false⟩,
     ⟨"__invert__", [self .read], .bool, [.ret (some (.unary .not (holds "self")))], none, false⟩,
@@ -112,14 +118,13 @@ def optionalWriter (s : Name) : FunDecl :=
   ⟨"write_to", [⟨.read, "self", holderTy s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType,
     [.ifElse (holds "self") (writeParts [.place (heldValue "self")]) (writeParts [.str "None"])], none, false⟩
 
-/-- The struct of the optional values of the type `t`, named `s`, which an error
-names `held` (`optionalMembers`). -/
-def optionalDecl (prog : Program) (s : Name) (t : Ty) (held : String) : StructDecl :=
+/-- The struct of the optional values of the type `t`, named `s`. -/
+def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
   let writes := t != .noneType && printable prog t
   let equal := t != .noneType && equatable prog t
   { name := s, fields := [(heldField, .list t)], copying := copyingOf prog t, fieldwiseInit := true
     init := none, deinit := none
-    methods := (optionalMembers s t held).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
+    methods := (optionalMembers s t).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
       (if writes then [optionalWriter s] else [])
     conformances := ownTraits prog [t] ++ ["Boolable", "Defaultable", "Iterable", "IterableOwned"] ++
       (if equal then ["Equatable"] else []) ++ (if t != .noneType && conformsTo prog t "Writable" then ["Writable"] else []) }

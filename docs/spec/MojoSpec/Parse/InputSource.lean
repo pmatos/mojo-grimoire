@@ -26,7 +26,7 @@ gets, so the file closes at the end of the block.
 - `seek(offset, whence)` moves the position and gives it, counted from the
   start as a `UInt64`.
 - `write` writes at the position. It needs a handle that can change, and never
-  raises.
+  raises. The other operations raise an `IOError` when they fail.
 :::
 
 :::readable MojoGrimoire.Parse.stopSource
@@ -81,7 +81,8 @@ as the function that asks for it.
 and does not declare it is read with the declarations of the library after its
 own. One that imports `Logger` has the type of `stdout`, which a logger holds.
 `Path` stays unknown in a program that does not import it. The library's
-functions then use the type by a name that no program can write. The names mean the
+functions then use the type by a name that no program can write, and so for `IOError` and
+`IOErrorKind`. A program that calls `next` has `StopIteration` too. The names mean the
 same in the value of a constant.
 :::
 
@@ -94,11 +95,11 @@ give views of its parts, those of a file that write bytes, and the fields of wha
 ```pins
 MojoGrimoire.Parse.stackTraceSource 827338545439351581
 
-MojoGrimoire.Parse.handleSource 11868658275169528535
+MojoGrimoire.Parse.handleSource 18086178568923713120
 
-MojoGrimoire.Parse.openSource 14608007806829039972
+MojoGrimoire.Parse.openSource 12188989998018804260
 
-MojoGrimoire.Parse.pathSource 3698011043708228364
+MojoGrimoire.Parse.pathSource 7497422930854992846
 
 MojoGrimoire.Parse.inputSource 4286310652506799905
 
@@ -114,7 +115,7 @@ MojoGrimoire.Parse.bindWhence 5759409680395468435
 
 MojoGrimoire.Parse.callsName 12615211201118067544
 
-MojoGrimoire.Parse.withDeclarations 11923281425228961313
+MojoGrimoire.Parse.withDeclarations 13068916490100386024
 
 MojoGrimoire.Parse.inputLibrary 2021499806099382709
 

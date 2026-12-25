@@ -1,11 +1,8 @@
-import MojoGrimoire.Check.PointerMethods
-import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Term
-import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.TextTemplate
 import MojoGrimoire.Parse.ArgNames
 import MojoGrimoire.Parse.LayoutArguments
@@ -362,12 +359,12 @@ def primary (fuel : Nat) : P Term :=
       pure (.expr e)
     | some (.sym ".") => .expr <$> memberOfExpected (argList n)
     | some (.sym "[") =>
-      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+      if let some e ← comprehension? (expr n) (arith n binaryLevels) (do orRest n (← andExpr n)) n then
         return .expr e
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
     | some (.sym "{") =>
-      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+      if let some e ← comprehension? (expr n) (arith n binaryLevels) (do orRest n (← andExpr n)) n then
         return .expr e
       let _ ← next
       .expr <$> braces n [] []
@@ -401,10 +398,10 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
   | 0 => fail "a list too long"
   | n + 1 => do
     if ← acceptSym close then return []
-    let x? ← argName seen (close == "]")
+    let x? ← argName seen (close != ")")
     let named := x?.toList.filter (· != valuesMark)
     let e := argument x? (← if close == "]" then keywordIndex n !(named.erase keywordsMark).isEmpty else expr n)
-    if ← acceptSym "," then pure (e :: (← argList n (named ++ seen) close))
+    if ← acceptSym "," then pure (e :: (← argList n (if close == "}" then [] else named ++ seen) close))
     else
       expectSym close
       pure [e]
@@ -416,7 +413,9 @@ def braces (fuel : Nat) (ks vs : List Expr) : P Expr :=
   | 0 => fail "braces too long"
   | n + 1 => do
     if ← acceptSym "}" then return bracesCall ks vs
-    if ks.isEmpty && (← peek2) == some (.sym "=") then return .call layoutCall (← argList n [] "}")
+    if vs.isEmpty && (← peek2) == some (.sym "=") then
+      let args := ks ++ (← argList n [] "}")
+      return .call (if (layoutLength? args).isSome then layoutCall else namedBraces) args
     let ks := ks ++ [← expr n]
     let vs ← if ks.length == vs.length + 1 && (ks.length == 1 || !vs.isEmpty) && (← acceptSym ":")
       then pure (vs ++ [← expr n]) else pure vs

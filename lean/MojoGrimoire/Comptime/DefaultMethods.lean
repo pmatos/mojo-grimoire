@@ -80,22 +80,23 @@ def libraryDefaults : List (Name × Name × Ty × Bool) :=
    ("Comparable", "__gt__", .bool, true), ("Comparable", "__le__", .bool, true), ("Comparable", "__ge__", .bool, true)]
 
 /-- The trait of the library that gives the struct `sd` a method for the same calls as the
-default `d`, if one does (`tests/sweep/writers/README.md`). -/
+default `d`, if one does (`tests/sweep/writers/README.md`). `Copyable` gives `copy`. -/
 def Default.libraryClash? (p : Program) (sd : StructDecl) (d : Default) : Option Name := do
+  if d.source.name == "copy" && d.source.params.length == 1 && conformsTo p (.struct sd.name) "Copyable" then return "Copyable"
   let [_, other] := d.source.params | none
   let t := typeIn p sd (Ty.renameStruct d.trait.name sd.name other.ty)
   let any := (openTrait? t).isSome || d.sig.params.any fun q => other.ty == .struct q.name
   (·.1) <$> libraryDefaults.find? fun (k, m, u, own) => m == d.source.name && u == d.source.result &&
     (if own then t == typeIn p sd (.struct sd.name) else any) && conformsTo p (.struct sd.name) k
 
-/-- The error of the struct `sd` for each method that two of its traits give
-it. -/
-def doubleDefaults (sd : StructDecl) : M (List CheckError) := do
+/-- The methods that two traits of the struct `sd` give it, one of which may be a
+trait of the library (`Default.libraryClash?`), each with its error. -/
+def doubleDefaults (sd : StructDecl) : M (List (Name × CheckError)) := do
   let p := (← get).source
   let given := offeredDefaults p (← asDeclared sd)
-  pure <| (given.filterMap fun d => (d.libraryClash? p sd).map (.traitConformance sd.name ·)) ++ (given.zipIdx.filter fun (d, k) => (given.take k).any fun e =>
-      Default.same p sd d e).map
-    fun (d, _) => .traitConformance sd.name d.trait.name
+  let library := given.filterMap fun d => (d.libraryClash? p sd).map fun k => (d.source.name, .traitConformance sd.name k)
+  pure <| library ++ (given.zipIdx.filter fun (d, k) => (given.take k).any fun e => Default.same p sd d e).map
+    fun (d, _) => (d.source.name, .traitConformance sd.name d.trait.name)
 
 /-- The program `p` and the declaration `sd` with the initializer `d` of a trait,
 last among those that `sd` declares. -/

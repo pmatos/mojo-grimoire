@@ -44,7 +44,7 @@ def missingCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
   | "print", ps, .unknownVariable _ => checkWriting prog f ps (ownArgs prog ps) (printArgs prog ps)
   | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
-  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. => rejectAfter (typeArgs prog args) err
+  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack => rejectAfter (typeArgs prog args) err
   | _, _, _ => throw err
 
 /-- The arguments and the result of a call of an ordinary callee: the
@@ -93,7 +93,7 @@ theorem builtinCall_ordinary (prog : Program) {f : Name} (args : List Expr) (err
     (check : List Param → CheckM (List (List Place × Nat)))
     (indices : Below Place Unit args) (typeArg expr : Below Expr Ty args) (ordinary : OrdinaryCallee f) :
     builtinCall prog f args err typing owning printing check indices typeArg expr = (match err with
-      | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. =>
+      | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. | .badUnpack =>
         rejectAfter typing err
       | _ => throw err) := by
   have other := ordinary.standard
@@ -168,7 +168,7 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
       | ok sig => rfl
       | error err => cases err <;> first | rfl | exact (bind_pure _).symm | exact bind_pure _
   have missing (err : CheckError) : missingCall prog f args err = (match err with
-      | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. =>
+      | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. | .badUnpack =>
         rejectAfter (typeArgs prog args) err
       | _ => throw err) := by
     cases err <;> simp [missingCall, len, print]

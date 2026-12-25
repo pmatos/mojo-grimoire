@@ -1,7 +1,9 @@
+import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Check.ErrorTypes
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.IteratorSource
+import MojoGrimoire.Parse.TextIterSource
 import MojoGrimoire.Parse.PointerOrigins
 
 /-!
@@ -112,6 +114,12 @@ def reversedWalk? (e : Expr) (t : Ty) : Option Ty := do
   guard ((g == "_ValueIter" || g == "_EntryIter") && e matches .list (.struct _) [.call ..])
   pure (.struct ("_Reversed" ++ s.drop 1))
 
+/-- The iterator that a pointer of the type `t` points to: `zip` holds one to each
+iterator that it copies. -/
+def borrowedIterator? : Ty → Option Ty
+  | .listIter t (.pointer ..) => if isIteratorTy t then some t else none
+  | _ => none
+
 /-- What an iterator of the kind `g` that holds a value of the type `t` walks:
 the type of the elements, how many there are, one of them, and the one at the
 position that a text says. -/
@@ -150,6 +158,9 @@ applies. -/
 def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl := do
   let g ← genericOf? s
   let self := holderTy s
+  -- A `zip` holds pointers to the iterators that it copies.
+  let args := ts
+  let ts := if g == "_ZipIterator" then args.map fun t => (borrowedIterator? t).getD t else args
   let elems := ts.map (iteratorElem? prog)
   let stops := stopTy prog != errorTy prog
   let stop := if stops then "raise StopIteration()" else "raise Error(\"StopIteration\")"
@@ -167,25 +178,26 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
     let made : Expr → Expr
       | .call f es => match σ.lookup f, es with
         | some (.num n), [e] => .unary (.cast n) e
-        | some t, _ => .list t es
+        | some t, _ => if isIteratorTy t then construction t es else .list t es
         | none, _ => .call f es
       | e => e
     let mapped := FunDecl.mapIn (Ty.substStructs σ) made
     let sd := { sd with
       name := s, fields := sd.fields.map fun (f, t) => (f, Ty.substStructs σ t)
-      init := sd.init.map mapped, methods := sd.methods.map mapped }
+      init := sd.init.map mapped, replacedInits := []
+      methods := sd.methods.map mapped ++ sd.earlierInits.mapIdx fun i fd => { mapped fd with name := overloadName fd.name (i + 1) } }
     let all := { prog with structs := prog.structs ++ [sd], markers := if (slotsOf s).isEmpty then prog.markers else
       prog.markers ++ [(s, { refs := (slotsOf s).map fun o => (o, [⟨openRoot o, []⟩]) })] }
     pure { sd with init := sd.init.map (FunDecl.origins all), methods := sd.methods.map (FunDecl.origins all) }
   let walking (copying : Copying) := if copying == .none then [movedIterSource] else [copiedIterSource, listedIterSource]
   let tested (elem : Ty) := if elem == .bool then [testedIterSource] else []
   let walk (i : Ty) (elem : Ty) (more : List (Name × Ty)) (texts : List (String × String)) (source : String)
-      (bound : String × String) : Option StructDecl := do
+      (bound : String × String) (inits := functionInits (!copies.contains .none)) : Option StructDecl := do
     let copying := if copies.contains .none then Copying.none else .explicit
     let listed := takeText self "self"
-    let sd ← read elem (("I", i) :: more) (("TAKE2", takeText ((ts[1]?).getD .unknown) "self.rest") :: ("TAKEN", listed) ::
+    let sd ← read elem (("I", i) :: more) (("AGAIN", takeText ((ts[1]?).getD .unknown) "self.rest") :: ("TAKEN", listed) ::
       texts ++ [("TAKE", takeText i "self.inner"), ("LEAST", bound.1), ("MOST", bound.2)])
-      ([source, nextIterSource, boundsIterSource, takenIterSource] ++ walking copying ++ tested elem)
+      ([inits source, nextIterSource, boundsIterSource, takenIterSource] ++ walking copying ++ tested elem)
     pure { sd with copying, conformances := ["Movable", "Deinitable", "Iterator", "Iterable"] ++ if copying == .none then [] else ["Copyable"] }
   let tuple (ts : List Ty) := tupleOf ts
   let inner (i : Ty) := boundTexts i "self.inner"
@@ -207,6 +219,18 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
       some { fd with name := "$read", origin := fd.origin.map (·.map fun o => { o with steps := o.steps.filter (!· matches .mut _) ++ [.mut false] }) }
     return { sd with methods := sd.methods ++ read, copying := .implicit
                      conformances := ["Movable", "Deinitable", "Iterator", "Iterable", "Copyable", "ImplicitlyCopyable"] }
+  -- An iterator over a text only shows it.
+  if let some (m, _) := textIterKinds.find? (·.2 == g) then
+    let p := match ← ts.head? with
+      | .listIter t (.held _ o) => Ty.listIter t (.held .reading o)
+      | t => t
+    let u := if m == "codepoints" then codepointTy else if m == "bytes" then .num (.int .uint8)
+      else if m == "grapheme_indices" then tuple [.int, p] else p
+    let count := if m == "bytes" then "self.__len__()" else ""
+    let sd ← read u [("P", p)] [("TAKEN", "self.__next__()"), ("LEAST", if count == "" then "0" else count), ("MOST", if count == "" then "-1" else count)]
+      (textIterSources m ++ [nextIterSource, boundsIterSource, takenIterSource, copiedIterSource, listedIterSource])
+    return { sd with copying := .implicit, conformances := (if m == "grapheme_indices" then [] else ["Sized"]) ++
+                      ["Movable", "Deinitable", "Iterator", "Iterable", "Copyable", "ImplicitlyCopyable"] }
   match g, ts, elems with
   | "_OwnedIter", [.list u], _ => owning u (.list u) ownedIterSource "len(self.items)" .none
   | "_OwnedKeyIter", [t], _ => do owning (← collectionPart? prog "_KeyIter" t).1 t ownedKeySource "len(self.items._entries)" .none
@@ -218,11 +242,11 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
   | "_Enumerate", [i], [some u] => walk i (tuple [.int, u]) [] [] enumerateIterSource (inner i)
   | "_ZipIterator", is, us => do
     let us ← us.mapM id
-    let types := is.zipIdx.map fun (i, k) => (s!"I{k}", i)
+    let types := (is.zipIdx.map fun (i, k) => (s!"I{k}", i)) ++ args.zipIdx.map fun (p, k) => (s!"P{k}", p)
     let each := is.zipIdx.map fun (i, k) => boundTexts i s!"self.inner{k}"
     let most := each.map fun (_, m) => if m == "-1" then "Int.MAX" else s!"({m} if {m} >= 0 else Int.MAX)"
     walk (is.headD .unknown) (tuple us) types (is.zipIdx.map fun (i, k) => (s!"TAKE{k}", takeText i s!"self.inner{k}"))
-      (zipIterSource is.length) (leastText (each.map (·.1)), s!"(-1 if {leastText most} == Int.MAX else {leastText most})")
+      (zipIterSource (!copies.contains .none) (args.map (borrowedIterator? · |>.isSome))) (leastText (each.map (·.1)), s!"(-1 if {leastText most} == Int.MAX else {leastText most})") id
   | "_MapIterator", [i, f@(.fn (.cons _ conv _ .nil) r _)], _ =>
     walk i r [("F", f)] [("ARG", if conv == .owned then "x^" else "x")] mapIterSource (inner i)
   | "_FilterIterator", [i, f], some u :: _ => walk i u [("F", f)] [] filterIterSource ("0", (inner i).2)
@@ -245,7 +269,30 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
   | "_FlatIterator", [i], [some u] => do
     let [a, rest] ← tupleTypes? prog u | none
     let others ← tupleTypes? prog rest
-    walk i (tuple (a :: others)) [] [] (flatIterSource (others.length + 1)) (inner i)
+    let (first, second) ← pairParts i
+    let parts := (first, none) :: (← flatParts others.length second)
+    let each := parts.zipIdx.map fun ((i, _), k) => (s!"I{k}", i)
+    let pairs := parts.zipIdx.filterMap fun ((_, q), k) => q.map (s!"Q{k}", ·)
+    let sd ← walk i (tuple (a :: others)) (each ++ pairs) [] (flatIterSource (!copies.contains .none) (others.length + 1)) (inner i) id
+    -- Its step takes two tuples apart, each in a hidden variable of its own.
+    pure { sd with methods := sd.methods.map FunDecl.unshadow }
   | _, _, _ => none
+where
+  /-- The iterators that the pair of the type `t` holds. -/
+  pairParts (t : Ty) : Option (Ty × Ty) := do
+    let .struct s := t | none
+    let fields := (← findStruct prog (typeName t)).fields
+    pure (openedTy s (← fields.lookup "inner"), openedTy s (← fields.lookup "second"))
+  /-- The `n` iterators that `product` made the one of the type `t` of, each with
+  the type of the product that starts with it. -/
+  flatParts : Nat → Ty → Option (List (Ty × Option Ty))
+    | n + 1, t => do
+      let .struct s := t | none
+      if n == 1 then
+        let (first, second) ← pairParts t
+        return [(first, some t), (second, none)]
+      let (first, second) ← pairParts (openedTy s (← (← findStruct prog (typeName t)).fields.lookup "inner"))
+      return (first, some t) :: (← flatParts n second)
+    | _, _ => none
 
 end MojoGrimoire.Parse

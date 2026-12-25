@@ -296,4 +296,96 @@ def main():
 "
   ["gen s", "1 7"]
 
+/-- A trait that fixes `E`, a struct of it, and `g` with the body `body`. -/
+private def fixes (params body : String) : String :=
+  s!"trait D:
+    comptime E = Int
+@fieldwise_init
+struct A(D):
+    pass
+def g[X: D]({params}) -> Int:
+{body}
+def main():
+    print(1)
+"
+
+-- A value of the type that a trait fixes converts, and a literal does not.
+#guard prints (fixes "n: Int" "    var a: X.E = n\n    a += 3\n    return a") ["1"]
+#guard rejected (fixes "n: Int" "    var a: X.E = 3\n    return a") "typeMismatch" "g"
+#guard rejected (fixes "n: Int" "    var a: X.E = 3 + 4\n    return a") "typeMismatch" "g"
+#guard rejected (fixes "n: Int" "    return X.E(n)") "noMatchingInit" "g"
+
+-- Of the elements of `List[X.E]` nothing is known.
+#guard prints (fixes "a: List[X.E]" "    return a[0] + len(a)") ["1"]
+#guard rejected (fixes "mut a: List[X.E]" "    return a.pop()") "unprovenConstraint" "g"
+#guard rejected (fixes "n: Int" "    var a = List[X.E]()\n    a.append(n)\n    return a[0]") "unprovenConstraint" "g"
+
+/-- A trait of the program with the default method `m` beside the library's
+trait `k`, and a struct that takes it. -/
+private def beside (k m rest : String) : String :=
+  s!"trait P({k}):
+    def {m}:
+        return True
+@fieldwise_init
+struct A(P):
+    var n: Int
+{rest}
+def main():
+    print(A(1).n)
+"
+
+-- The library's `Comparable` has a default for `__le__` and none for `__lt__`.
+#guard rejected (beside "Comparable" "__le__(self, other: Self) -> Bool"
+  "    def __lt__(self, other: Self) -> Bool:\n        return self.n < other.n") "traitConformance" "A"
+#guard prints (beside "Comparable" "__lt__(self, other: Self) -> Bool" "") ["1"]
+
+-- What `Comparable` gives comes also through a trait of the program.
+#guard prints "trait P(Comparable):
+    pass
+@fieldwise_init
+struct A(P):
+    var n: Int
+    def __lt__(self, other: Self) -> Bool:
+        return self.n < other.n
+def main():
+    print(A(1) == A(1), A(2) != A(2), A(1) >= A(2))
+"
+  ["True False False"]
+
+-- A default value in brackets is the trait's in generic code, the struct's else.
+#guard prints "trait P:
+    def m[n: Int = 2](self) -> Int:
+        ...
+@fieldwise_init
+struct A(P):
+    def m[k: Int = 5](self) -> Int:
+        return k
+def g[X: P](x: X) -> Int:
+    return x.m()
+def main():
+    print(g(A()), A().m())
+"
+  ["2 5"]
+
+-- `&` combines traits only.
+#guard rejected "trait P:
+    pass
+def g[X: P & Int](x: X):
+    pass
+def main():
+    print(1)
+"
+  "missingMethod" "_X_g"
+
+-- A parameter is inferred through a member that names it.
+#guard prints "struct S[Z: Copyable & Deinitable]:
+    comptime E = Self.Z
+    var v: Self.E
+    def __init__(out self, var v: Self.E):
+        self.v = v^
+def main():
+    print(S(3).v)
+"
+  ["3"]
+
 end MojoGrimoireTest.Comptime.Traits

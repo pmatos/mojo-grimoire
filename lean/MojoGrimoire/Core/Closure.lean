@@ -148,6 +148,16 @@ def Stmt.nested? : Stmt → Option (NestedHead × List Stmt)
   | .ifElse (.call "$def" es) body _ => (NestedHead.ofExprs? es).map (·, body)
   | _ => none
 
+/-- The callee that marks the value of a constant of a block that has
+parameters in brackets: its arguments are the value and the head. -/
+def familyCall : Name := "$family"
+
+/-- The head and the value of the constant with parameters that the value `e`
+of a constant of a block stands for, if it does. -/
+def localFamily? : Expr → Option (NestedHead × Expr)
+  | .call "$family" (e :: head) => (NestedHead.ofExprs? head).map (·, e)
+  | _ => none
+
 /-- The `lambda` with the head `h` and the body `body`. -/
 def lambdaExpr (h : NestedHead) (body : Expr) : Expr := .call lambdaCall (body :: h.toExprs)
 

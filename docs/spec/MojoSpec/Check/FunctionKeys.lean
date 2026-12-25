@@ -13,8 +13,9 @@ open MojoSpecSite
 A generic function takes a function as any other value: `gen(f)` runs the
 instance `gen[def(Int) thin -> Int]`.
 
-:::readable MojoGrimoire.Check.functionKey MojoGrimoire.Check.saysAll MojoGrimoire.Check.paramsSayAll
-*Definition: the name of a function type.* A function type is a type argument under
+:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.functionKey MojoGrimoire.Check.saysAll MojoGrimoire.Check.paramsSayAll
+*Definition: the name of a type argument.* An instance is named by the text of its type arguments, `Span[Int]` for a
+view whatever its origin is. A function type is a type argument under
 its text, with the names of its parameters, their conventions `mut` and `var`, the
 marks `*` and `/`, default values, and whether it raises. It has no name when a
 parameter takes any number of arguments, when it follows the conventions of another
@@ -30,6 +31,7 @@ its name alone, and one before `/` by its position alone.
 :::
 
 ```pins
+MojoGrimoire.Check.tyKey 16283088885420786820
 
 MojoGrimoire.Check.functionKey 14594947524669283667
 
