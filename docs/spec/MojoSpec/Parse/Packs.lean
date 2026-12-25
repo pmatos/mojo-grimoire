@@ -35,7 +35,7 @@ parameters. A copy of a method belongs to its struct, and a copy of an
 initializer makes a value as it does.
 :::
 
-:::readable MojoGrimoire.Parse.withoutUnpacks MojoGrimoire.Parse.withoutPrintedUnpacks MojoGrimoire.Parse.withPacks
+:::readable MojoGrimoire.Parse.withoutUnpacks MojoGrimoire.Parse.withoutPrintedUnpacks MojoGrimoire.Parse.unpacksIn MojoGrimoire.Parse.withPacks
 *Rule: `*e` elsewhere.* Outside a function with `*xs` no value can stand in `*e`.
 :::
 
@@ -72,5 +72,7 @@ MojoGrimoire.Parse.withoutUnpacks 11222513366566827521
 
 MojoGrimoire.Parse.withoutPrintedUnpacks 8825392729221370648
 
-MojoGrimoire.Parse.withPacks 3139704890982104305
+MojoGrimoire.Parse.withPacks 14207326951652585350
+
+MojoGrimoire.Parse.unpacksIn 6115778401514322477
 ```

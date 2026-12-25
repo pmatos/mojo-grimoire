@@ -191,6 +191,12 @@ inductive Decl where
   | struct (i : Nat) (members : List Member)
   deriving BEq, Repr
 
+/-- Whether the subscripts of the struct are read late: it has a getter and the
+setter for it. -/
+def StructDecl.readsLate (sd : StructDecl) : Bool :=
+  let has (m : Name) : Bool := sd.methods.any (·.name == m)
+  has "__getitem__" && has "__setitem__" || has "__getattr__" && has "__setattr__"
+
 /-- Tables that find the declarations of the lists `structs` and `funs` by
 their names, with the names that several functions have, and what the names of
 methods as callees stand for (`calleeMethod`). Each table says what a search
@@ -204,12 +210,14 @@ structure Index where
   methodAt : Thunk (Std.HashMap Name (Option (Name × Name × Bool)))
   copyInits : Bool
   moveInits : Bool
+  late : Thunk Bool
   structAt_eq (s : Name) : structAt.get[s]? = structs.find? (·.name == s)
   funAt_eq (f : Name) : funAt.get[f]? = funs.find? (·.name == f)
   repeated_eq (f : Name) : repeated.get.contains f = decide (1 < (funs.filter (·.name == f)).length)
   methodAt_eq (f : Name) : ∀ m ∈ methodAt.get[f]?, calleeMethod f = m
   copyInits_eq : copyInits = structs.any (·.copyInit.isSome)
   moveInits_eq : moveInits = structs.any (·.moveInit.isSome)
+  late_eq : late.get = structs.any (·.readsLate)
 
 /-- All values of `Squash` are equal. -/
 instance {α : Type} : BEq (Squash α) := ⟨fun _ _ => true⟩
@@ -404,14 +412,5 @@ where
 /-- The destructor of the struct `s`, whose body is `body`, as a function. -/
 def deinitDecl (s : Name) (body : List Stmt) : FunDecl :=
   ⟨"__deinit__", [⟨.deinit, "self", .struct s⟩], .noneType, body, none, false⟩
-
-/-- Whether several functions of the program have the name `f`. -/
-def repeats (prog : Program) (f : Name) : Bool :=
-  decide (1 < (prog.funs.filter (·.name == f)).length)
-
-/-- Whether a struct of the program declares a copy initializer, with `copy`,
-or a move initializer. -/
-def declaresInit (prog : Program) (copy : Bool) : Bool :=
-  prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
 
 end MojoGrimoire.Core
