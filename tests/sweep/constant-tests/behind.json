@@ -1,0 +1,31 @@
+{
+  "note": "Probes of tests/sweep/constant-tests/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "constant-tests/ic_14": 346,
+    "constant-tests/ic_7": 346,
+    "constant-tests/if_1": 346,
+    "constant-tests/if_10": 346,
+    "constant-tests/if_11": 346,
+    "constant-tests/if_12": 346,
+    "constant-tests/if_13": 346,
+    "constant-tests/if_15": 346,
+    "constant-tests/if_2": 346,
+    "constant-tests/if_3": 346,
+    "constant-tests/if_4": 346,
+    "constant-tests/if_5": 346,
+    "constant-tests/if_6": 346,
+    "constant-tests/if_7": 346,
+    "constant-tests/if_8": 346,
+    "constant-tests/if_9": 346,
+    "constant-tests/ig_10": 346,
+    "constant-tests/ig_11": 346,
+    "constant-tests/ig_12": 346,
+    "constant-tests/ig_13": 346,
+    "constant-tests/ig_14": 346,
+    "constant-tests/ig_3": 346,
+    "constant-tests/ig_4": 346,
+    "constant-tests/ig_5": 346,
+    "constant-tests/ig_7": 346,
+    "constant-tests/ig_8": 346
+  }
+}

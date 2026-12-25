@@ -160,6 +160,9 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
     | [] => some (.bool false, some .bool)
     | [(.int n, _)] => some (.unary .truth (.num (.bool (n != 0))), some .bool)
     | [(.num (.literal x), _)] => some (.unary .truth (.num (.bool x.literalBool)), some .bool)
+    -- Not even the call `Bool(True)` is a constant.
+    | [(e, some .bool)] =>
+      some (.unary .truth (if (Expr.folding e).test.isSome then .unary (.cast .bool) e else borrowedTransfer e), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
       else structConversion prog "Boolable" "__bool__" e u <|> u.map fun t =>
@@ -174,7 +177,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
   match t.map fun t => (t, args.get) with
   | some (t, [r]) => match valueOfList (env.leafTy prog) f t r with
     | .ok r => env.valueConversion prog f [r]
-    | .error e => some (e, none)
+    | .error r => some r
   | _ => env.valueConversion prog f args
 
 /-- The number of elements that the type `x` has, written `Array[T, n]`, as

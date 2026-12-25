@@ -21,6 +21,13 @@ def onlyValue : Expr → Option Expr
   | .list .. => none
   | e => some e
 
+/-- The conversion to `t`, a number type or `Bool`, of the literal `e`, which only fails
+once the call is instantiated, so not in code that never runs (#346). -/
+def lateMisfit (t : Ty) (e : Expr) : Expr × Option Ty :=
+  match t with
+  | .num k => (.unary (.cast k) e, some t)
+  | _ => (.unary .truth (.unary (.cast .bool) e), some .bool)
+
 /-- What the call `T(e)` of a list literal `e` converts, for the number type or
 `Bool` `t` with the name `f`: the one value in `e`, with its type, or the error of
 the call. The values in `e` are literals of numbers, `Bool`s, or, for a number type, numbers
@@ -28,16 +35,18 @@ of any type, which `tyOf` gives. A float literal among them is no
 integer and no `Bool`, however many there are. A `Bool` converts as a boolean scalar, which
 gives a number of any type. Any other expression is converted as it is. -/
 def valueOfList (tyOf : Expr → Option Ty) (f : Name) (t : Ty) (r : Expr × Option Ty) :
-    Except Expr (Expr × Option Ty) :=
+    Except (Expr × Option Ty) (Expr × Option Ty) :=
   if !(r.1 matches .list .unknown _) then .ok r else
   let values := literalLeaves r.1
   let fits (e : Expr) := literalNumber e || (tyOf e).any fun u => u == .bool || (u.isNum && t.isNum)
-  let misfit := Except.error (.call (noMatchName f) values)
-  if !values.all fits then misfit else
+  if !values.all fits then .error (.call (noMatchName f) values, none) else
   match if t matches .num (.float _) then none else values.find? (· matches .num (.literal _)) with
-  | some e => .error (given .int (e, some float64)).1
-  | none => (onlyValue r.1).elim misfit fun e =>
-    .ok (if t.isNum && tyOf e == some .bool then laneGiven .bool (e, some .bool) else (e, tyOf e))
+  | some e => .error (lateMisfit t e)
+  | none => match onlyValue r.1 with
+    | some e =>
+      .ok (if t.isNum && tyOf e == some .bool then laneGiven .bool (e, some .bool) else (e, tyOf e))
+    -- Any literal of `Int`s of the wrong length has this error.
+    | none => .error (lateMisfit t (.list .int [.int 0, .int 0]))
 
 /-- Whether the literal of the elements `es` holds only literals of numbers, one of them
 no integer, so that no initializer of a `Bool` takes it where a `Bool` is expected.
