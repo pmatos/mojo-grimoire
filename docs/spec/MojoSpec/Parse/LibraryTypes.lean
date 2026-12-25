@@ -24,7 +24,8 @@ counter is declared after the type of a key with its count.
 
 :::readable MojoGrimoire.Parse.neverDecl
 *Definition: the type `Never`.* It is a struct that nothing can make a value
-of. It converts to no other type, and can be neither printed nor tested.
+of. It converts to no other type, and can be neither printed nor tested. It can
+be the argument of a type parameter, `List[Never]`.
 :::
 
 ```pins
@@ -34,5 +35,5 @@ MojoGrimoire.Parse.libraryDecl 9747772331470119699
 
 MojoGrimoire.Parse.libraryParts 15601395888095039365
 
-MojoGrimoire.Parse.neverDecl 1127061108502249636
+MojoGrimoire.Parse.neverDecl 16350367474871061925
 ```

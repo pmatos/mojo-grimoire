@@ -49,4 +49,8 @@ def staticStringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
    "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
 
+/-- The traits of `Never`: those that a type has whose values need nothing. -/
+def neverTraits : List Name :=
+  ["AnyType", "Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable", "TrivialRegisterPassable"]
+
 end MojoGrimoire.Check

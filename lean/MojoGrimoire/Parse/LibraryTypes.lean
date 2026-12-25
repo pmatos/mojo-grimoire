@@ -31,7 +31,7 @@ def anyWriter : StructDecl :=
 /-- The type `Never`: a struct that nothing can make a value of. -/
 def neverDecl : StructDecl :=
   { name := neverName, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none,
-    methods := [], conformances := ["Movable", "Deinitable"] }
+    methods := [], conformances := neverTraits }
 
 /-- The declaration of the type named `s`, the generic type of
 `MojoGrimoire.Core.libraryGenerics` applied to `ts`. An error names the first

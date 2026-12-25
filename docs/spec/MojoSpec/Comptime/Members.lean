@@ -32,7 +32,7 @@ the trait.
 :::
 
 ```pins
-MojoGrimoire.Comptime.preludeType? 9585822423802630004
+MojoGrimoire.Comptime.preludeType? 7997388557074489734
 
 MojoGrimoire.Comptime.writtenType 16645999583005569827
 

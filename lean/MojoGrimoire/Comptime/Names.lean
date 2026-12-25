@@ -114,7 +114,7 @@ def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
 
 /-- Declares the function that checks the constant `m`, if there is none yet,
 and gives its name. A type that names a struct of the program is checked as
-that of a variable, but for that of a literal, which nothing declares, and
+that of a variable, but for `Never` and that of a literal, which nothing declares, and
 `type_of(e)`, which is checked where the variables of `e` are in scope. -/
 def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
   let .later key _ _ _ within _ := m | pure ""
@@ -126,7 +126,7 @@ def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
       match ← compute r sc m with
       | .type t =>
         let ss := Ty.structNames t
-        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || isLiteralType (.struct s)) then addExtra (.decl "check__type" t none)
+        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || ["Never", neverName].contains s || isLiteralType (.struct s)) then addExtra (.decl "check__type" t none)
       | .value e .unknown => if ← isCheck e then addExtra (.expr e)
       | _ => pure ()
       pure []) fun e => do pure [Stmt.expr (.call (← marked e) [])]

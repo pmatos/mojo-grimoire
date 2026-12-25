@@ -47,6 +47,8 @@ before those of the statement that uses it, at the place of the use among what
 that statement needs: in `f(zz, N)` the unknown `zz` comes before an error in
 the value of `N`. So `comptime A = B` reports the error of `B` before its own.
 A constant that is wrong is an error only once, however often it is used.
+A constant can be any type, `Never` too: a function that raises such a constant
+raises nothing.
 :::
 
 :::readable MojoGrimoire.Comptime.memberOf MojoGrimoire.Comptime.isMemberName
@@ -120,7 +122,7 @@ MojoGrimoire.Comptime.forceOf 8211945508216084212
 
 MojoGrimoire.Comptime.compute 14981228321074564138
 
-MojoGrimoire.Comptime.checkerOf 9510056983735619928
+MojoGrimoire.Comptime.checkerOf 4062793032796219182
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
 

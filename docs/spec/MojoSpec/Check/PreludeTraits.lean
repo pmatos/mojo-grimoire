@@ -26,7 +26,7 @@ when the Lean changes under it.
 `Equatable & Hashable & Movable`.
 :::
 
-:::readable MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits
+:::readable MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits MojoGrimoire.Check.neverTraits
 *Rule: the traits of the prelude's types.* All of these types can be copied
 implicitly, moved, destroyed and written. All but `Error` are also `Equatable`,
 `Hashable`, `Boolable` and `Defaultable`, and so `KeyElement`. Numbers, `Bool` and
@@ -34,7 +34,8 @@ implicitly, moved, destroyed and written. All but `Error` are also `Equatable`,
 `Roundable` and `Sized`, with the length 1, and a `Bool` is `Intable` and
 `Floatable`. A `String` is not `Sized`. It is `IntableRaising` and
 `FloatableRaising`, since a conversion of a text to a number may raise. Numbers,
-`Bool` and `StaticString` are `TrivialRegisterPassable`.
+`Bool` and `StaticString` are `TrivialRegisterPassable`. `Never`, which has no values,
+has only the traits that say how a value is copied, moved, passed and destroyed.
 :::
 
 ```pins
@@ -50,4 +51,6 @@ MojoGrimoire.Check.stringTraits 12556299054792791993
 MojoGrimoire.Check.errorTraits 18312651608359429847
 
 MojoGrimoire.Check.staticStringTraits 15819012429600606402
+
+MojoGrimoire.Check.neverTraits 4571406003567661497
 ```
