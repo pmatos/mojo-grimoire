@@ -180,8 +180,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   checkIndices prog (← bareIntElemIndices prog p)
   let located ← mark
   if let .field q m := p then
-    if boundListMethod m then
-      if (← operandTy prog (.place q)) matches some (.list _) then throw (.immutablePlace p)
+    if (← operandTy prog (.place q)).any (fixedMember prog · m) then throw (.immutablePlace p)
   if let .var x := p then
     let v ← lookup x
     -- The type of a view that a loop holds says what it shows.

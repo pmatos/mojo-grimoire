@@ -28,13 +28,15 @@ def checkFileNames (prog : Program) : Except CheckError Unit := do
   if let some s := structs.find? fun s => (findFun prog s).isSome then throw (.duplicate s)
   if structs.contains "std" || (findFun prog "std").isSome then throw (.duplicate "std")
 
-/-- Rejects a struct `sd` with two fields of one name, or with a method
-named as one of its fields, `duplicate`, the first of the fields and
-then of the methods in their order. -/
+/-- Rejects a struct `sd` with two fields of one name, or with a method, an
+initializer or a destructor named as one of its fields, `duplicate`, the first of
+the fields and then of the methods in their order. -/
 def checkFieldNames (sd : StructDecl) : Except CheckError Unit := do
   checkDistinct (sd.fields.map (·.1))
   for fd in sd.methods do
     if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
+  if sd.init.isSome && (fieldTy sd "__init__").isSome then throw (.duplicate "__init__")
+  if sd.deinitDecls.any (·.name == "__deinit__") && (fieldTy sd "__deinit__").isSome then throw (.duplicate "__deinit__")
 
 /-- Checks the signature of the function `fd`: its parameters have distinct
 names and declarable types, and its result is declarable or `None`. The

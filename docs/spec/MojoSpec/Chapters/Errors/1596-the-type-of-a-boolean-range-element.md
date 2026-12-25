@@ -14,4 +14,4 @@ difference occurs with `r.__next__()`, the field `r.end`, the subscript
 through a local variable whose type is inferred.
 With a plain `Bool` such as `True`, or a variable annotated `Bool`,
 both report `missingMethod`
-([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7760210944)).
+([#1596](https://github.com/pmatos/mojo-grimoire/issues/1596)).

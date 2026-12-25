@@ -109,7 +109,7 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 -- Existing boundaries. A local declaration of a name takes precedence.
 #guard prints ["var r = range(3)", "print(len(r))"] ["3"]
 #guard prints ["var r = range(3)", "print(r.__len__())"] ["3"]
-#guard outside ["var r = range(3)", "var f = r.__len__"] 2
+#guard rejects ["var r = range(3)", "var f = r.__len__"] "unsupportedBoundMethod"
 #guard prints ["var r = range(3)", "var s = reversed(r)", "print(len(s))", "for x in s: print(x)"]
   ["3", "2", "1", "0"]
 #guard prints ["var r = range(3)", "var s = r.__reversed__()", "print(len(s))",
@@ -118,15 +118,15 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard rejects ["var r = range(3)", "print(r.__next__())"] "raisingCall"
 #guard outside ["var r = range(3)", "print(r.bounds())"] 2
 #guard outside ["var r = range(3)", "print(r.dtype)"] 0
-#guard outside ["var r = range(3)", "var f = r.__iter__"] 2
+#guard rejects ["var r = range(3)", "var f = r.__iter__"] "unsupportedBoundMethod"
 #guard outside ["print(range(3).end)"] 1
 #guard prints ["var r = range(3)", "r.curr = 1", "print(List[Int](r))"] ["[1, 2]"]
 #guard prints ["var r = range(2, 4)", "ref y = r.start", "y = 3", "print(r.start)"] ["3"]
 #guard prints ["var r = range(2, 4)", "bump(r.start)", "print(r.start)"] ["4"] bump
 #guard prints ["var r = range(3)", "r.end[0] = 1", "print(r.end)"] ["1"]
 #guard rejects ["var r = range(3)", "var len = 5", "print(len(r))"] "missingMethod"
-#guard outside ["var r = range(3)", "var s: range = r"] 2
-#guard outside ["var r = range(3)", "var t: range = r.__iter__()"] 2
+#guard rejects ["var r = range(3)", "var s: range = r"] "ambiguousCall"
+#guard rejects ["var r = range(3)", "var t: range = r.__iter__()"] "ambiguousCall"
 #guard rejects ["var s: range = 1"] "ambiguousCall"
 #guard prints ["var r: range = range(3)", "print(r.x)"] ["3"]
   ["@fieldwise_init", "struct range:", "    var x: Int"]
@@ -189,12 +189,12 @@ private def rechecks (body : List String) : Bool :=
 #guard rejects ["var r = range(3)", "print(iter(r))"] "typeMismatch"
   ["def iter(i: Int) -> Int:", "    return i"]
 
--- A name used as a parameter type has the same boundary as one used
--- in a declaration. Only a range argument uses the excluded form.
+-- `range` names overloaded functions, so it is no type of a parameter, as it is
+-- none of a variable, whatever the argument (#239).
 private def first := ["def first(r: range) -> Int:", "    return 3"]
 
-#guard outside ["print(first(range(3)))"] 1 first
-#guard outside ["var r = range(3)", "print(first(r.__iter__()))"] 2 first
+#guard rejects ["print(first(range(3)))"] "ambiguousCall" first
+#guard rejects ["var r = range(3)", "print(first(r.__iter__()))"] "ambiguousCall" first
 #guard rejects ["print(first(1))"] "ambiguousCall" first
 #guard rejects ["print(first(bad, 1))"] "ambiguousCall"
   ["def first(i: Int, r: range) -> Int:", "    return i"]
