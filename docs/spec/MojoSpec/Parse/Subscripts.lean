@@ -53,15 +53,15 @@ indices; else an error of `v`; and else that the setter does not take them.
 *Rule: a subscript as a place.* `s[i, j].f` is a place, as `s[i].f` is, and so are
 `s[i, j][k]` and, where there is a setter, `s[i, j]`: they are read, changed and
 stored by the same rules, and `s[i, j]^` is no transfer. This holds when
-the getter and the setter take the same indices, neither takes any number of them
-(`*i`), and no index that has an
-effect stands before one of an earlier parameter.
+one getter takes the indices, and one setter takes the same ones, whatever other
+declarations the struct has. Either may take any number of indices (`*i`).
 :::
 
 :::readable MojoGrimoire.Parse.storeIndices
 *Rule: assignment.* `s[i, j] = v` binds the indices to the getter first, which the
 struct must have, and then to the setter, which it calls with the indices and
-`v`.
+`v`. Before that, `v` takes the type that the getter gives (see the value of an
+assignment to a subscript).
 :::
 
 :::readable MojoGrimoire.Parse.augmentIndices
@@ -81,7 +81,7 @@ MojoGrimoire.Parse.bindIndices 7752533487671136839
 
 MojoGrimoire.Parse.readIndices 14318962075181354138
 
-MojoGrimoire.Parse.storeIndices 3917910509649919849
+MojoGrimoire.Parse.storeIndices 1835072948675354716
 
 MojoGrimoire.Parse.augmentIndices 16735968325278603165
 
@@ -95,5 +95,5 @@ MojoGrimoire.Parse.misfit? 14788257245804677979
 
 MojoGrimoire.Parse.textSubscript 10889922308319501249
 
-MojoGrimoire.Parse.memberBase 2408073064577526898
+MojoGrimoire.Parse.memberBase 3340597153111646574
 ```

@@ -100,6 +100,13 @@ def indices? : Expr → Option (List Expr)
 one for each parameter of the getter, in its order. -/
 def boundIndicesCall : Name := "$bound"
 
+/-- Whether the callee `f` stands for the indices of a subscript once they are
+bound, to whatever declarations (`indicesFor`). -/
+def isBoundIndices (f : Name) : Bool := f == boundIndicesCall || f.startsWith (boundIndicesCall ++ " ")
+
+/-- Whether `i` holds the indices of a subscript once they are bound. -/
+def severalIndices (i : Expr) : Bool := if let .call f _ := i then isBoundIndices f else false
+
 /-- Why the arguments of a call do not fill the parameters of its callee:
 the parameter `x`, which has no default value, is not filled; a positional
 argument has no parameter; the keyword `x` fills none; or `*e` is given to a

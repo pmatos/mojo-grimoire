@@ -111,8 +111,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 5856907419283722033
-
+MojoGrimoire.Parse.Stmt.typedOutside 13627650636272701265
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 15026205346436750836
 
@@ -129,7 +128,6 @@ MojoGrimoire.Parse.Declared.typedOutside 5997058217375040513
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
 MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
-
 
 MojoGrimoire.Parse.inferExpr 1358909916134408924
 
@@ -167,6 +165,5 @@ MojoGrimoire.Parse.TypedScope.gathered 7847890096394566593
 
 MojoGrimoire.Parse.TypedScope.elementsOutside 6663143480518778547
 
-MojoGrimoire.Parse.TypedScope.ownPattern 1442690406918291552
-
+MojoGrimoire.Parse.TypedScope.ownPattern 7157316221706931168
 ```

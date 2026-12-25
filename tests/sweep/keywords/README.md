@@ -245,15 +245,13 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,222 of the 1,246 probes. This folder's own `behind.json`
+The model agrees with 1,225 of the 1,246 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
 - members and functions of the standard library that it lacks (`lb_*`);
 - `T(copy=x)` at the last use of `x`, which it copies (`lk_cs_last*`), and the
   copy of a value given to a method (`lk_cs_value_*`);
-- `s[i, j] op= v`, or a member of `s[i, j]`, with keywords that have effects
-  out of the order of the parameters (`rc_set_kw_order`);
 - a setter called by its name, with its value before its index, when the
   getter gives another type than the setter takes (`mx_lib_s1`);
 - a call of a function value whose keywords have effects out of the order of

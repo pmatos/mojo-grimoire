@@ -29,7 +29,6 @@
     "own-methods/ix_mlir": 2047,
     "own-methods/ix_range": 2047,
     "own-methods/la_empty_set": 2047,
-    "own-methods/la_var_getset": 2047,
     "own-methods/ln_mut": 2047,
     "own-methods/mt_round": 2047
   }

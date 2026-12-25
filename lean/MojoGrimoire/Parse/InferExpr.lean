@@ -290,7 +290,7 @@ def indexGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : 
     Option (Expr × Option Ty × FunDecl) :=
   match i with
   | .call f args =>
-    if f == boundIndicesCall then env.boundGetter prog q t (inferArgs prog env · args)
+    if isBoundIndices f then env.boundGetter prog q t i (inferArgs prog env · args)
     else env.getterCall prog q t (.call f args) fun t => inferExpr prog env t (.call f args)
   | i => env.getterCall prog q t i fun t => inferExpr prog env t i
   termination_by (sizeOf i, 2)

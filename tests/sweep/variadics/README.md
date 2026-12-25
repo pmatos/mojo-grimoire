@@ -262,6 +262,4 @@ lists the probes on which the model disagrees, by cause:
   of rule 14 where there is `**k` alone (`vl_d14`, `vl_d15`, `vl_d19`, `vl_d24`), the move of rule 15 in a function whose type is a
   parameter, which the model makes (`vl_e19`), and the class of some errors (`vl_random*`);
 - comprehensions on `xs` (`ty_compr`) and `consume_elements`
-  (`lt_consume`);
-- a value of the wrong type assigned to a subscript with several indices, and a
-  member of one (`in_x_*`, `in_t*`, #1740).
+  (`lt_consume`).

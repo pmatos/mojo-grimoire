@@ -61,16 +61,41 @@ a setter.
   indices.
 - `wy_*`: a whole `s[i]` or `s[i, j]` beside other operands
   (`whole.template`).
+- `xs_*` and `xo_*`: what an assigned value is converted to, and which getter
+  and setter run (`conversions.template`). `xs_*` name the parameters (`one`,
+  `two`, `kw` for keywords, `mix` for a `*j` after an index, `pack` for `*i`, `conv`
+  for an index that is converted), the types that the getter gives and the setter
+  takes (`I` an `Int`, `F` a `Float64`, `A` a struct that an `Int` converts to), and
+  the value. `xo_*` with two numbers have several getters or setters, and the
+  others read, change and store such a subscript in each kind of statement.
 - `d_*`: members of the elements of a dictionary, with `Int`, `UInt32` and
   `String` keys (`dictionaries.template`).
 - `i198_*`: the examples of #198, folded into the feature.
 
+## Rules for what is stored
+
+1. **Two conversions.** In `s[i] = v`, `v` is converted to the type that the
+   getter gives, and then to the type of the setter's last parameter. An
+   error in the first is an error of the program, even when the setter would
+   take `v` itself.
+2. **One evaluation.** The indices are evaluated once, in the order of the
+   text, then the value. The getter runs late, at each read, and then the
+   setter, both with the same indices.
+3. **Overloads.** The indices choose the getter among several, and with the
+   converted value the setter. The two need not be declared alike: one may take
+   `*i` where the other takes `i, j`.
+4. **Augmented.** `s[i] op= v` converts the result of the operator, as an
+   assignment converts its value.
+
 ## Status
 
-The model agrees with 1,220 of the 1,242 probes, and `behind.json` lists
-the other 22. It reads and changes a part of a late subscript as rules 4 and 5
-say, with one index or several. Some wait for `-> ref [self.f]`.
-A few are rare forms of rule 5: keywords whose effects stand in
-another order than the parameters (`wm_r_kn`, `wm_w_kn`), a pattern that
+The model agrees with 1,584 of the 1,620 probes, and `behind.json` lists
+the other 36. It reads and changes a part of a late subscript as rules 4 and 5
+of members-places say, with one index or several, and stores as the rules above
+say. Some wait for `-> ref [self.f]`.
+A few are rare forms of rule 5: a pattern that
 assigns to an element of a list in a late subscript, a `for` whose target is
-a part of one, and a tuple literal inside another.
+a part of one, and a tuple literal inside another. Of the rules above, those of
+#1740 are left: one index with several setters that take it, `op=` whose
+getter and setter have several declarations or other types, and an index that
+is converted again at each read (`xo_conv_*`).

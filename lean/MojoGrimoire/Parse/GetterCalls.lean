@@ -46,12 +46,12 @@ def TyEnv.getterSelf (prog : Program) (env : TyEnv) (q : Place) (fd : FunDecl) :
   | _, _ => .place q
 
 /-- The call of the one getter that reads the place of the struct `t`'s value
-`q` at several indices, which `infer` infers for its parameters, with its result
-and its declaration (`TyEnv.getterCall`, #1599). -/
-def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty)
+`q` at the several indices `i`, which `infer` infers for its parameters, with its
+result and its declaration (`TyEnv.getterCall`, #1599). -/
+def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
     (infer : List Param → List Expr) : Option (Expr × Option Ty × FunDecl) :=
-  (declaredMethod prog t "__getitem__").map fun (s, fd) =>
-    (.call (methodCallee s "__getitem__") (env.getterSelf prog q fd :: infer fd.params.tail), some fd.result, fd)
+  (declaredMethod prog t (getterOf i)).map fun (s, fd) =>
+    (.call (methodCallee s (getterOf i)) (env.getterSelf prog q fd :: infer fd.params.tail), some fd.result, fd)
 
 /-- The call of the getter that reads the place of the struct `t`'s value `q` at
 the index `i`, with its result and its declaration: the overload that fits

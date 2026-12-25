@@ -44,7 +44,7 @@ def TyEnv.readAgain (prog : Program) (env : TyEnv) : Place → Place
 /-- The index `i`, or each of several, as `readAgain` gives it, where `taken`
 says which the getter takes (`takesIndex`). -/
 def TyEnv.indexAgain (prog : Program) (env : TyEnv) (taken : List Bool) : Expr → Expr
-  | .call f es => if f == boundIndicesCall then .call f (env.indicesAgain prog taken es) else .call f es
+  | .call f es => if isBoundIndices f then .call f (env.indicesAgain prog taken es) else .call f es
   | .place p => if taken.headD false then .place p else .place (env.readAgain prog p)
   | .transfer p => if isCondValue (.transferred p) && !taken.headD false then .place p else .transfer p
   | e => e
@@ -125,7 +125,7 @@ def BodyScope.readFirst (sc : BodyScope) (prm : Option Param) (e : Expr) : Lower
 
 /-- The index `i`, or each of several, as `readFirst` gives it. -/
 def BodyScope.readIndexFirst (sc : BodyScope) : Expr → LowerM Expr
-  | .call "$bound" es => do pure (.call boundIndicesCall (← es.mapM (sc.readFirst none)))
+  | .call f es => do if isBoundIndices f then pure (.call f (← es.mapM (sc.readFirst none))) else sc.readFirst none (.call f es)
   | i => sc.readFirst none i
 
 /-- Stores the value `v` into the place `p`, whose indices are evaluated: into
