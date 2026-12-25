@@ -32,24 +32,17 @@ theorem pathTy_field {prog : Program} {t u : Ty} {q : Place} {f : Name}
       exact ⟨s, sd, typed, ⟨found, ends_of_own plain.1⟩, declared, plain⟩
   · cases h
 
-/-- A declared field of a struct with no members of its own is a member of
-its declared type, unless a method has its name. -/
+/-- A declared field of a struct is a member of its declared type, if it has
+one: no method of the struct has its name. -/
 theorem memberTy_declared {prog : Program} {s f : Name} {sd : StructDecl} {u : Ty} (found : Declares prog s sd)
-    (declared : declaredTy sd f = some u) (own : ownMembers s = false) {r : Ty}
-    (ok : memberTy prog f (.struct s) = .ok r) : r = u := by
-  simp only [ownMembers, Bool.or_eq_false_iff, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at own
-  replace own := own.1.1
+    (declared : declaredTy sd f = some u) {r : Ty} (ok : memberTy prog f (.struct s) = .ok r) : r = u := by
   have field := Check.fieldOf_found found.found (Check.fieldTy_declared declared) (declaredTy_some.mp declared).2
   unfold memberTy at ok
   split at ok
-  · next eq => cases eq
-  · next eq => cases eq
-  · next eq => cases eq
-  · next eq => cases eq; exact absurd own.1.2 (by decide)
-  · simp only [isOptionalTy, isView, own.1.1, own.2, field, Option.isSome_none, Bool.or_self, Bool.false_and, Bool.and_false,
-      Bool.false_eq_true, ite_false] at ok
-    split at ok <;> cases ok
-    rfl
+  · cases ok
+  · split at ok <;> split at ok <;> first
+      | contradiction
+      | (rw [field] at ok; cases ok; rfl)
 
 /-- A path of fields followed by one more field. -/
 theorem FieldPath.snoc {prog : Program} {t mid u : Ty} {steps : List Step} {f : Name}
@@ -141,13 +134,24 @@ theorem placeTy_fields {prog : Program} {s out : Check.State} {r : Ty} {x : Name
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, -⟩ := eq
-    obtain ⟨k, sd, before, declares, declared, own, -⟩ := pathTy_field typed
+    obtain ⟨k, sd, before, declares, declared, -, -⟩ := pathTy_field typed
     have member : (rejectLackedMember prog q f).run s = .ok ((), s) := by
-      rw [rejectLackedMember_run]
       cases q with
       | var z =>
         simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at hq
-        simp [hq.1, found]
+        exact Check.rejectLackedMember_found prog f (hq.1 ▸ found)
+      | field q g =>
+        rw [rejectLackedMember_run]
+        cases q with
+        | var z =>
+          obtain ⟨⟨z', _⟩, at', eq⟩ := fieldSteps_field hq
+          simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at at' eq
+          obtain rfl : z = y := at'.1.trans eq.1
+          dsimp only [lackedOf?]
+          cases lackedPart? prog z g f with
+          | none => rfl
+          | some err => simp only [found, Option.isNone_some, Bool.false_eq_true, ite_false]
+        | _ => rfl
       | _ => rfl
     rw [Check.placeTy_field, ScalarCheck.bindOk _ member] at ok
     obtain ⟨t, mid, inside, last⟩ := CallInput.bind_success ok
@@ -157,7 +161,7 @@ theorem placeTy_fields {prog : Program} {s out : Check.State} {r : Ty} {x : Name
     | ok t =>
       rw [typed] at last
       cases last
-      exact ⟨memberTy_declared declares declared own typed, rfl⟩
+      exact ⟨memberTy_declared declares declared typed, rfl⟩
   | .index .., _, _, path, _, _ | .transferred _, _, _, path, _, _ => by simp [fieldSteps] at path
 
 /-- Typing a place of fields changes nothing, and success gives the type that

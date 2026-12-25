@@ -13,8 +13,8 @@ be unrecognized.
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
-- A program's own hashers, structs that conform to `Hasher`, and the hash
-  of a dictionary
+- A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
+  and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
 - Of `Variant` the methods `deinit_with` and `is_type_supported`, the
   constructors with `copy=`, `move=` and `init_with=`, the type without its
@@ -50,13 +50,11 @@ be unrecognized.
   `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the type
-  `IOError` of the error that opening a file raises, the order of the names in
-  a directory that holds more than one, the size of a directory, a file's
+  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the order of
+  the names in a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
-- Type arguments in a call of a method, a member of `s[i, j]`, and `s[i, j] op= v`
-  with a call among the indices
+- Type arguments in a call of a method and a member of `s[i, j]`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
   ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): an overloaded function
@@ -71,8 +69,9 @@ be unrecognized.
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
-- The library's own types of errors but `StopIteration`, such as
-  `DictKeyError`, each of which is an `Error` here
+- A type of the library's errors whose argument is left out, as in
+  `raise DictKeyError()`, and the text of such an error whose argument has an origin,
+  such as that of an empty `Optional` of pointers
   ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
@@ -90,8 +89,7 @@ be unrecognized.
   `Bencher`, and `Bencher.iter` in a function that cannot raise
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
 - Of a loop over a struct of the program with an iterator of its own: a
-  `__next__` that returns a reference or raises another error than
-  `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,
-  `zip` and `List(r)` over such a struct, and a loop over a value whose type
+  `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`,
+  `List(r)` of such a struct, and a loop over a value whose type
   is a parameter that is `Iterable`
   ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).

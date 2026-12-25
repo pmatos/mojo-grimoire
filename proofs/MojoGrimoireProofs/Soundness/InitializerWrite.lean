@@ -112,11 +112,7 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
       apply Executes.nested 1
       apply (placeRef_fields (prog := prog) lookup m p _ k path.declared path.steps).bindExec
       have read : ReadOnly (readRef r) m old := by
-        unfold readRef readValue
-        rw [lift_bind]
-        refine (inspectPart (r := r) slot part).bind ?_
-        simp only [whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
-        exact ReadOnly.pure _ _
+        exact (inspectPart (r := r) slot part).readRef whole.initialized _
       have writes {s : Machine} {v v' u : Value} (at_ : s.store[loc]? = some v) (put : v.put r.path u = some v') :
           Executes (writeRef r u) s (fun _ store => store = s.store.setIfInBounds loc v') := by
         intro depth writable

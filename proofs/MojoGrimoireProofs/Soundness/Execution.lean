@@ -16,21 +16,24 @@ open MojoGrimoire.Interp
 /-- What a run may end with before it has its result: exhaustion, an index
 out of bounds, a negative exponent or an operation outside the subset. A
 `return` gives a result and store satisfying `ret`. A run is never stuck,
-uses no address where no value is and calls no `exit`, no `break` or
-`continue` leaves it, and it raises no error that a caller could catch: no
-program of the fragments raises one. -/
+uses no address where no value is, has no data race and calls no `exit`, no
+`break` or `continue` leaves it, and it raises no error that a caller could
+catch: no program of the fragments raises one. -/
 def Ends (ret : Result → Array Value → Prop) : Signal → Machine → Prop
   | .returned r, m => m.deferred = [] ∧ ret r m.store
   | .error .outOfFuel, _ | .error .indexOutOfBounds, _ | .error .negativePower, _
   | .error (.raised _), _ | .outside _, _ => True
-  | .error (.stuck _), _ | .error (.noValueAt ..), _ | .error (.exited _), _ | .exited _, _ | .raised .., _ => False
+  | .error (.stuck _), _ | .error (.noValueAt ..), _ | .error (.dataRace _), _ | .error (.exited _), _
+  | .exited _, _ | .raised .., _ => False
 
 /-- A postcondition for a `return` can forget details. -/
 theorem Ends.mono {ret ret' : Result → Array Value → Prop} (imp : ∀ r store, ret r store → ret' r store) :
-    {e : Signal} → {m : Machine} → Ends ret e m → Ends ret' e m
-  | .returned r, m, h => ⟨h.1, imp r m.store h.2⟩
-  | .error .outOfFuel, _, _ | .error .indexOutOfBounds, _, _ | .error .negativePower, _, _
-  | .error (.raised _), _, _ | .outside _, _, _ => trivial
+    {e : Signal} → {m : Machine} → Ends ret e m → Ends ret' e m := by
+  intro e m h
+  cases e with
+  | returned r => exact ⟨h.1, imp r m.store h.2⟩
+  | error e => cases e <;> exact h
+  | _ => exact h
 
 /-- Every location of the machine may be written, and there is no other
 thread. A program makes some memory that may only be read when it asks for an
@@ -106,7 +109,7 @@ theorem Executes.returned {α : Type} {r : Result} {m : Machine} {post : α → 
 theorem ReadOnly.executes {α : Type} {a : α} {m : Machine} {act : EvalM α} {ret}
     (read : ReadOnly act m a) : Executes act m (fun w store => w = a ∧ store = m.store) ret := by
   intro depth writable
-  rcases read depth with ok | err
+  rcases read depth (by rw [writable.2]) with ok | err
   · rw [ok]
     exact ⟨⟨rfl, rfl, writable⟩, rfl, rfl⟩
   · generalize h : act.solo {m with depth, deferred := []} = res at err ⊢
@@ -138,7 +141,7 @@ theorem ReadOnly.bindExec {α β : Type} {x : EvalM α} {f : α → EvalM β} {m
     (read : ReadOnly x m a) (next : Executes (f a) m post ret) : Executes (x >>= f) m post ret := by
   intro depth writable
   rw [runReadBind]
-  rcases read depth with ok | err
+  rcases read depth (by rw [writable.2]) with ok | err
   · rw [ok]
     exact next depth writable
   · generalize h : x.solo {m with depth, deferred := []} = res at err ⊢

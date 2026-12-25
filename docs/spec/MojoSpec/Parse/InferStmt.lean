@@ -125,14 +125,15 @@ call, gets its own storage as the section on references bound to values
 says (`valueTemporary`). A reference binding
 hides an outer name even if it has no inferred type. In an annotation
 that name still denotes a local reference when its binding gives fresh
-storage, as with a copied range or the result of a list search.
+storage, as with a copied range, what `next` gives or the result of a list search.
 The condition of an `if` or a `while` is
 inferred by `inferCond`, which tests an $`\mathsf{Int}`, a `String` or a list.
 A variable declared with the type `Optional` alone holds a value of the type
 that its initial value has. So does one declared with another type without its
 parameters (`bareDecl`), and `ref x: T = e` needs $`T` to be the type of $`e`
 (`misfitRef`).
-An augmented assignment to a vector assigns the result of the operator.
+An augmented assignment to a vector assigns the result of the operator. One whose
+value is the name of several functions is an error of its own (`updateValue`).
 A declaration whose value is a view gives the variable the type of the
 view, and binds it to what the view shows.
 A written pointer type that leaves its origin open takes that of the initial
@@ -153,7 +154,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 5168040282512425711
 
-MojoGrimoire.Parse.inferSimpleStmt 4430287565440360940
+MojoGrimoire.Parse.inferSimpleStmt 2566995501330547744
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 

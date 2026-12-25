@@ -1,6 +1,0 @@
-{
-  "note": "Probes of tests/sweep/generic-cases/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "generic-cases/gu_unq": 1810
-  }
-}

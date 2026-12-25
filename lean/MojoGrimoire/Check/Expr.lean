@@ -97,6 +97,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
+      rejectOpen prog e
       let u := textual (← checkExprAs prog false e true)
       if lacksBound prog u "Movable" then throw (CheckError.noMatchingInit (.list u))
       let u ← sharedPointer prog u (e :: es)
@@ -120,7 +121,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     reachWhen prog l (← loadStanding prog es (loadLiteral prog late es t)) fun _ => !es.isEmpty
   | .listInit u [e] => do
     rejectTypeName prog u
-    checkListSource prog u false e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
+    typedFirst (unless misfitFirstIn prog e do ownArgs prog [e]) <|
+      checkListSource prog u false e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
       (fun a _ asRef late => checkExprAs prog asRef a late)
   | .listInit u args => do
     rejectTypeName prog u
@@ -283,11 +285,10 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     unless ← fieldOfValue prog p do discard (requireTransferable prog p)
   termination_by p => (sizeOf p, 2)
 
-/-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
-list, array or range is an argument of `__getitem__`. Elaboration names and
-destroys a temporary origin argument there (#377). A list or range
-index's misfit comes first (`listIndexOrder`). An index is read at once, so a
-literal loads the getters of its elements here. -/
+/-- Checks the index `i` of a place of type `base`, an `Int`. That of a
+list, array or range is an argument of `__getitem__` (#377). The misfit of a list's or
+range's index (`listIndexOrder`), or of a place, comes first. A literal
+loads its elements' getters. -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := do
   if let .list t _ := i then rejectHiddenIndex prog t
   let m := "__getitem__"
@@ -299,7 +300,7 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
         if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
     else resultCopyLast i fit .int (checkExprAs prog · i) (returnsRef prog i)
     return
-  expect .int (← checkExprAs prog false i)
+  readIndex i (checkExprAs prog false i)
   termination_by (sizeOf i, 4)
 
 /-- Type the place from its root out, checking each subscript and

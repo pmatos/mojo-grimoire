@@ -45,8 +45,10 @@ different types, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
 `noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
-is expected. `Set(…)` takes the type of its
-elements from its arguments. A constant that is a dictionary is a dictionary
+is expected, and braces with names, such as `{x = 1}`, are a call of the expected type. Where a pointer is expected, `{to = x}` and `{unsafe_from_address = n}` call its type
+with the same arguments, and names that fit no initializer are `noMatchingInit`. `Set(…)` takes the type of its
+elements from its arguments. A range and an iterator are no such argument, so `Set(range(3))` is `noMatchingInit`.
+A constant that is a dictionary is a dictionary
 literal of the constant's type (`dictOfCall`).
 :::
 
@@ -77,7 +79,7 @@ MojoGrimoire.Parse.dictLiteral 8475626998440195094
 
 MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
-MojoGrimoire.Parse.bracesValue 15654938263014282900
+MojoGrimoire.Parse.bracesValue 14815625371830468664
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
@@ -93,11 +95,11 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 5802935106084311634
+MojoGrimoire.Parse.setLiteral 9349489492647957275
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 15749712963644652748
+MojoGrimoire.Parse.containsCall 3926479902851338802
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 

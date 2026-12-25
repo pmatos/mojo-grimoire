@@ -134,6 +134,8 @@ only: inside a function the order of the text decides.
      the file (`int_fn_ann`, `valueAsType`).
      One case is `duplicate`: with `@fieldwise_init`, a struct whose only
      field is of its own type gets two initializers of one form.
+     A struct with an `Optional` of itself as a field needs itself as well. One with a `List`,
+     a `Dict` or a pointer to itself does not (`optional_self_*`).
    - An imported name replaces the prelude's in the same way
      (`imp_prelude_name`), and so do a local constant and a parameter in
      brackets (`prelude_again_*`).
@@ -244,9 +246,9 @@ The messages of names used as values are in
 ## Status
 
 Steps 1 to 5 of the loop are done
-([design](../../../docs/decisions/semantics-names.md)). Of the 1,104 probes here
-the model agrees with 1,082. The others are in this folder's `behind.json`. Most of
-them use a form or a function of the library that the model lacks, such as a
-handler for errors of one type (`ex_*`). On 1,400 random programs with imports
+([design](../../../docs/decisions/semantics-names.md)). Of the 1,125 probes here
+the model agrees with 1,115. The others wait for another feature, whose issue is
+beside each in this folder's `behind.json`, such as a
+handler for errors of one type (`ex_gen_struct`). On 1,400 random programs with imports
 (`lib_random_*` are 60 of the kind) the model gives the compiler's output, or its first error at the same
 line, in each of the 1,140 that it reads.

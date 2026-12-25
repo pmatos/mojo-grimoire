@@ -1,5 +1,7 @@
+import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Expression
 import MojoGrimoire.Comptime.LiteralType
+import MojoGrimoire.Comptime.MemberValues
 
 /-!
 The calls that create a value of a struct of the program.
@@ -94,6 +96,18 @@ def initParams (sd : StructDecl) : List (Name × List Param) :=
   (if sd.fieldwiseInit then [("", sd.fields.map fun (f, t) => ⟨.read, f, t⟩)] else []) ++
     inits.map fun (fd, i) => (overloadName (sd.name ++ ".__init__") i, fd.params)
 
+/-- The initializers of the struct `sd` that no `initParams` has and the call with the
+arguments `args` may run, with their parameters: the one that `Defaultable` gives it,
+and those that copy and move, written or not. They come with the instance, which
+has them where the condition of the trait holds. -/
+def givenInits (p : Program) (sd : StructDecl) (args : List Expr) : List (Name × List Param) :=
+  match args with
+  | [] =>
+    if derivesInit p sd || (conditionsOf p sd).any (·.1 == "Defaultable") then [("", [])] else []
+  | [.call "$keyword copy" _] => [("", [⟨.read, "copy", .struct "Self"⟩])]
+  | [.call "$keyword move" _] => [("", [⟨.owned, "move", .struct "Self"⟩])]
+  | _ => []
+
 /-- Creates a value of the struct `s`, which has parameters, with the
 arguments `args`: those that `start` and the brackets `brackets` leave open come from
 the arguments of the call. `call` is the text of the call. -/
@@ -104,12 +118,11 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (call : N
   let source := (← get).source
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
+    let given := given.map fun (t, a) => (heldMembers source sd 100 t, a)
     let params ← bindParams r sc s sig [] brackets (fun f => inferFrom r sc (structScope s) given f >>= inferDefaults r init.1 init.2 [] args)
       (some (.noMatchingInit (.struct s))) start
     initOpen r sc (← reachStruct r sc s params) call [] args
-  -- The initializer that `Defaultable` gives the struct comes with the instance.
-  let derived := if args.isEmpty && derivesInit source sd then [("", [])] else []
-  let made := firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd ++ derived)
+  let made := firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd ++ givenInits source sd args)
   -- Without brackets, a `where` that does not hold leaves no initializer.
   if !brackets.isEmpty then return ← made
   caught made fun e => reject sc (if e matches .violatedConstraint .. then .noMatchingInit (.struct s) else e)

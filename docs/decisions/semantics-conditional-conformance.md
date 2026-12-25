@@ -48,13 +48,24 @@ not as a missing method: the pass records why each is gone, and
 `MojoGrimoire.Comptime.lackingWhere` looks the error up. The later passes need
 no error of their own for it.
 
+## Constructors and defaults that a condition gives
+
+`B(copy=b)`, `B(move=b^)` and the `B()` of `Defaultable` are constructors that no
+declaration shows. To infer the parameters from `b`, the pass adds their
+signatures to those of the struct
+(`MojoGrimoire.Comptime.givenInits`), whatever the condition says. The copy made
+for the parameters has the constructor or not, and `lackingWhere` turns the error
+into that of the condition.
+
+A claim about a type parameter makes its archetype anew with one more bound
+(`MojoGrimoire.Comptime.widen`), so it has all that a written bound would give.
+
+A default method is left out only for a method of the struct with the same name and
+parameters (`MojoGrimoire.Comptime.givenDefaults`), as without a condition.
+
 ## What waits
 
-- A default method of a trait beside a method of the struct with the same name
-  and other parameters (`ov_default_*`).
-- Two initializers that differ in their `where` alone (`us_init_overload`).
-- `Bool` of a value whose type parameter has the trait only by a claim
-  (`us_bool*`).
-- `type_of(x).f()` and `x.f()` for a static method (`st_via_*`, `us_static`), with
-  #1946.
-- `B(copy=b)` for a struct that writes no copy constructor (`cp_ctor_form`).
+- A value that can be destroyed only in one branch of a `comptime if`
+  (`gn_drop_gen_ctif`).
+- Which error is first between a missing requirement and an error in a
+  body (`tr_default_own_where2`).

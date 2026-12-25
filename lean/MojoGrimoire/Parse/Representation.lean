@@ -105,10 +105,11 @@ def reprCasesSource (head : String) (t : CaseType) (sd : StructDecl) : String :=
 
 /-- `repr` of a value written as `head`, then the `parts`, each with the pieces that
 stand before it, and `last`. A part that is none cannot be written (`lacking`),
-which `L` stands for. -/
+which `L` stands for, and an empty one is written by its pieces alone. -/
 def reprPartsSource (head : List String) (parts : List (List String × Option String)) (last : List String) : String :=
   reprBody (writeTexts head ++ (parts.zipIdx.flatMap fun ((before, part), k) =>
-    writeTexts ((if k == 0 then [] else [", "]) ++ before) ++ [part.elim "L()" fun p => s!"R{k}(x{p}, w)"]) ++ writeTexts last)
+    writeTexts ((if k == 0 then [] else [", "]) ++ before) ++
+      if part == some "" then [] else [part.elim "L()" fun p => s!"R{k}(x{p}, w)"]) ++ writeTexts last)
 
 /-- The pieces of the name `name` of the type `t`: the parts of a type
 that has some stand apart, each of the types `parts` between two empty pieces. -/
@@ -183,7 +184,7 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
         return (reprCasesSource (prog.shownName s) k sd, parts (sd.fields.map fun (f, u) => heldBy f u) ++
           sd.fields.zipIdx.map fun ((f, _), i) => (s!"A{i}", Ty.struct f))
       pure (reprPartsSource (head ++ ["("])
-          (sd.fields.zipIdx.map fun ((f, u), k) => ([Name.shown f, "="], if printable prog u then some s!".A{k}" else none)) [")"],
+          (sd.fields.zipIdx.map fun ((f, u), k) => if u == .noneType then ([Name.shown f, "=", "None"], some "") else ([Name.shown f, "="], if printable prog u then some s!".A{k}" else none)) [")"],
         ("L", Ty.struct (lacking "Writable")) :: parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
   | _ => pure (plain, [])
 

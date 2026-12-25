@@ -98,41 +98,20 @@ def pieceValues (op : PieceOp) (lasting : Bool) (text : String) (vs : List Value
   let piece (s : String) : Value := if lasting then .struct staticName [(staticField, .string s)] else .string s
   pure (.list (.ofList (parts.map piece)) parts.length)
 
-/-- The first part of `text` that an iterator over the parts `op` gives, and the
-rest of the text after it. -/
-def firstPart (op : PieceOp) (text : String) : Option (String × String) :=
+/-- The first part of `text`, which is not empty, among the parts `op`. -/
+def firstPart (op : PieceOp) (text : String) : String :=
   let chars := text.toList
-  match op with
-  | .units .grapheme back =>
-    let parts := graphemes text
-    if back then parts.getLast?.map (·, String.join parts.dropLast) else parts.head?.map (·, String.join parts.tail)
-  | .units _ true => chars.getLast?.map (·.toString, String.ofList chars.dropLast)
-  | _ => chars.head?.map (·.toString, String.ofList chars.tail)
+  let part := match op with
+    | .units .grapheme back => let parts := graphemes text; if back then parts.getLast? else parts.head?
+    | .units _ true => chars.getLast?.map String.singleton
+    | _ => chars.head?.map String.singleton
+  part.getD ""
 
-/-- What the operation `op` on an iterator that shows `text` gives, or the
-message of the error that it raises. A part that it takes leaves the iterator
-with the rest of the text, which `put` stores. -/
-def iterValue (op : IterOp) (text : String) (put : String → EvalM Unit) : EvalM (Except String Value) := do
-  let value (s : String) : EvalM Value := do
-    let .list es _ ← pieceValues op.pieces op.lasting s [] | stuck "the parts of a text are no list"
-    pure (es.toList.headD .uninit)
-  let optional (vs : List Value) : Value := .struct (optionalName op.partName) [(heldField, .packed vs)]
-  match op.step with
-  | .make | .rest => pure (.ok (.string text))
-  | .length => do
-    let .list es _ ← pieceValues op.pieces false text [] | stuck "the parts of a text are no list"
-    pure (.ok (.int es.length))
-  | .next | .stray =>
-    let some (s, rest) := firstPart op.pieces text | return .error "StopIteration"
-    put rest
-    pure (.ok (← value s))
-  | .maybe =>
-    let some (s, rest) := firstPart op.pieces text | return .ok (optional [])
-    put rest
-    pure (.ok (optional [← value s]))
-  | .peek =>
-    let some (s, _) := firstPart op.pieces text | return .ok (optional [])
-    pure (.ok (optional [← value s]))
+/-- What the operation `op` of an iterator gives for the `text` that is left. -/
+def iterValue (op : IterOp) (text : String) : EvalM Value := do
+  let parts ← pieceValues op.pieces op.lasting (if op.counts then text else firstPart op.pieces text) []
+  let .list es n := parts | stuck "the parts of a text are no list"
+  pure (if op.counts then .int n else es.toList.headD .uninit)
 
 /-- The result of a call that gave `v`: a view, or a list of views, is a value
 of its own, in a new place. -/

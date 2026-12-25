@@ -38,7 +38,7 @@ there are values, but the getter is not.
 ```pins
 MojoGrimoire.Parse.keptTargets 10040974918292933859
 
-MojoGrimoire.Parse.keptTarget 14729544956444056694
+MojoGrimoire.Parse.keptTarget 14131507091422288286
 
 MojoGrimoire.Parse.keptName 14042153879580933560
 
@@ -48,7 +48,7 @@ MojoGrimoire.Parse.keptPart 15792084810491063139
 
 MojoGrimoire.Parse.keptIndex 7594066093478248310
 
-MojoGrimoire.Parse.foundPlace 15639293478454536573
+MojoGrimoire.Parse.foundPlace 9678355144308575235
 
 MojoGrimoire.Parse.keptIndices 10701775829404564070
 

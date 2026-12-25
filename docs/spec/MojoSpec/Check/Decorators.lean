@@ -76,14 +76,21 @@ is `invalidDecorator` there.
 :::readable MojoGrimoire.Check.checkDecorators MojoGrimoire.Check.checkUnknownDecorators MojoGrimoire.Check.constantDecorators
 *Rule: the order of the errors.* Of the decorators that Mojo knows, the last
 written with an error gives the error of the declaration. Only when none has one
-is a decorator that Mojo does not know an error, again the last written: its
-name is `unknownVariable`, or `invalidDecorator` when the name declares something. Every decorator
+is a decorator that Mojo does not know an error, again the last written (`unknownDecorator`). Every decorator
 of a trait or a constant but `@deprecated` and `@stable`, and `@explicit_destroy` of a
 trait, is `invalidDecorator`, an error of the first kind. The list of traits is
 checked with `@explicit_destroy` (`checkExplicitDestroy`).
 After the errors of single decorators come two of `@deprecated`, `@stable` and
 `@unavailable` on one declaration, and the body of an `@unavailable` function that is
 not `...` (`unfitBody`).
+:::
+
+:::readable MojoGrimoire.Check.unknownDecorator MojoGrimoire.Check.misfitDecorator MojoGrimoire.Core.DecoratorArg.key?
+*Rule: a decorator that is an expression.* Mojo takes a decorator that it does not know as an
+expression, and its error is the first of these that holds: a name in it that nothing
+declares, `unknownVariable`; in `@x.a`, an attribute that $`x` lacks, `unknownAttribute`; in `@f(…)`,
+arguments that do not bind to the parameters of the function $`f`. An expression without an
+error is still no decorator, `invalidDecorator`.
 :::
 
 :::readable MojoGrimoire.Check.dropBrackets MojoGrimoire.Check.decoratorsOf MojoGrimoire.Check.declaresName MojoGrimoire.Check.decoratorErrors MojoGrimoire.Check.unknownDecorators MojoGrimoire.Check.allDecorators MojoGrimoire.Check.bodyDecorators MojoGrimoire.Check.isUnavailable
@@ -111,7 +118,7 @@ MojoGrimoire.Check.checkStructDecorator 9456885645109286898
 
 MojoGrimoire.Check.checkDecorators 9945162416010407902
 
-MojoGrimoire.Check.checkUnknownDecorators 11775973683222836563
+MojoGrimoire.Check.checkUnknownDecorators 14110285200915327998
 
 MojoGrimoire.Check.dropBrackets 17245122336480503354
 
@@ -121,7 +128,7 @@ MojoGrimoire.Check.declaresName 9093178513218998377
 
 MojoGrimoire.Check.decoratorErrors 8587255236499080678
 
-MojoGrimoire.Check.unknownDecorators 4614688996249008021
+MojoGrimoire.Check.unknownDecorators 7863319782648542256
 
 MojoGrimoire.Check.allDecorators 3953885764855365139
 
@@ -138,4 +145,10 @@ MojoGrimoire.Check.constantDecorators 9257803450199877072
 MojoGrimoire.Check.bodyDecorators 14472742461488270538
 
 MojoGrimoire.Check.isUnavailable 1819231874130808933
+
+MojoGrimoire.Check.unknownDecorator 13132142751133040381
+
+MojoGrimoire.Check.misfitDecorator 10954826568948179705
+
+MojoGrimoire.Core.DecoratorArg.key? 5153760522767258462
 ```

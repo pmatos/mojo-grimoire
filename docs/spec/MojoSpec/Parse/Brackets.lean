@@ -37,7 +37,8 @@ type may have members after its brackets, as in `Box[Int].T`.
 `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and `BitSet[n]` are collections, and
 `DictEntry[K, V]` the type of the pairs of a dictionary, only in a file that
 imports the name. So are `ArcPointer[T]`, `Allocation[T]` and `Layout[T]` the
-types of memory, and `Atomic[T]` a type of atomic values. In any other file it is a type of that name that the
+types of memory, `Atomic[T]` a type of atomic values, and `DictKeyError[K]` and
+`EmptyOptionalError[T]` types of errors. In any other file it is a type of that name that the
 program declares, or none, although the program may have such values. The
 same holds for a name inside the brackets of another, as in `Box[Set[Int]]`.
 Where the text of a name is read again, what it applies tells which of these
@@ -61,7 +62,7 @@ it, as in `type_of(p).n`. It too is a name with one spelling.
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they
 hold several of them, one with the name of its parameter, a type that is
-no value, or nothing before the arguments of a call, as in `f[](x)`. So does a
+no value, also the type that `alloc[T](n)` takes, or nothing before the arguments of a call, as in `f[](x)`. So does a
 single value after the name of a method of vectors that is called,
 `v.slice[4]()`, or of a method of a variant. Any other single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
@@ -95,11 +96,11 @@ MojoGrimoire.Parse.bracketText 4286239752796132433
 
 MojoGrimoire.Parse.typeSuffix 17896807311130682847
 
-MojoGrimoire.Parse.appliedPlace 6518620852175391648
+MojoGrimoire.Parse.appliedPlace 5974305818428911152
 
 MojoGrimoire.Parse.called 11689167315280487961
 
-MojoGrimoire.Parse.importedGenerics 14117222840638579362
+MojoGrimoire.Parse.importedGenerics 14303182899261451697
 
 MojoGrimoire.Parse.spelledNames 8864213504672124606
 

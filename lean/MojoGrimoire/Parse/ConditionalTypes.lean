@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.Initializers
+import MojoGrimoire.Parse.Implicit
 
 /-!
 The type of a conditional expression (#1753).
@@ -123,7 +124,7 @@ def armsTy (prog : Program) (exp : Ty) (x y : Expr × Option Ty) : Option Ty := 
   let fits (t u : Ty) := implicitlyFits t u || (implicitInit? prog t u).isSome
   match functionArm? prog x.1, functionArm? prog y.1, x.2, y.2 with
   | some f, some g, some t, some u =>
-    if t == u && f.params.map (·.name) == g.params.map (·.name) then some t
+    if t == u && !clashingFunctions prog x y && f.params.map (·.name) == g.params.map (·.name) then some t
     else match t != u && fits t u, t != u && fits u t with
       | true, false => some u
       | false, true => some t
@@ -161,13 +162,19 @@ out, a value only when the types differ in names. Where two have no type in comm
 last element of the literal is one that fits no function type. A literal of functions that take
 any number of arguments is left to `mergedValues`. -/
 def functionLiteral? (prog : Program) (es : List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
-  let some ((t, name) :: rest) := es.mapM fun r => r.2.map (·, (functionArm? prog r.1).map (·.params.map (·.name))) | none
+  -- An instance of a generic function has no type in common with the name of another function.
+  let names (e : Expr) : Option (List Name) := match e with
+    | .funRef f => if isInstance prog f then some [f] else (functionArm? prog e).map (·.params.map (·.name))
+    | e => (functionArm? prog e).map (·.params.map (·.name))
+  let some ((t, name) :: rest) := es.mapM fun r => r.2.map (·, names r.1) | none
   guard (!rest.isEmpty && es.all (isFunction prog))
   let merged := rest.foldlM (mergedFunction prog) (t, name)
   let fits (u : Ty) := ((t, name) :: rest).all fun (t, name) => t == u || name.isSome || fnConverts t u
   match merged with
   | some (u@(.fn ..), _) =>
-    if fits u then some (.list (.array u es.length) (es.map (·.1)), some (.array u es.length)) else misfit t
+    -- With one type for all, the literal is one of these like any other.
+    if name.isSome && rest.all (fun r => r.1 == u && r.2.isSome) && t == u then none
+    else if fits u then some (.list (.array u es.length) (es.map (·.1)), some (.array u es.length)) else misfit t
   | some _ => none
   | none => misfit t
 where
@@ -183,6 +190,13 @@ def functionList? (prog : Program) (t exp : Ty) (es : List Expr) (infer : List T
   if t == .unknown && exp == .unknown && es.all nameable then
     functionLiteral? prog (infer (List.replicate es.length .unknown))
   else none
+
+/-- The declaration of the variable `h` that is the error of a conditional whose
+inferred arms have no type in common: two names of types are no values at all. -/
+def misfitArms (h : Name) : List (Expr × Option Ty) → Stmt
+  | [(e, some t), (_, some u)] =>
+    if isTypeValueTy t && isTypeValueTy u then .decl h t (some e) else .decl h .noneType (some (.int 0))
+  | _ => .decl h .noneType (some (.int 0))
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
 expected of: that type for a list literal, that or else the type `other` of the

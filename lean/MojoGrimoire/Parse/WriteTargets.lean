@@ -268,8 +268,10 @@ def inPlaceCall (prog : Program) (env : TyEnv) (s : Name) (op : BinOp) (recv e :
       (fun ps => inferArgsWith prog env ps [e] (env.reusedArgs prog [e] typed.get)) build with
   | some r => r.1
   | none =>
-    let prms := ((declaredMethod prog (some (.struct s)) m).map (·.2.params.tail)).getD []
-    build m (inferArgs prog env prms [e] ++ defaultArgs prog (methodCallee s m) 2)
+    let prms := (declaredMethod prog (some (.struct s)) m).map (·.2.params.tail)
+    -- A method that is not there is found before a member with no type.
+    let e := if prms.isNone && isUntypedMember e then .int 0 else e
+    build m (inferArgs prog env (prms.getD []) [e] ++ defaultArgs prog (methodCallee s m) 2)
 
 /-- The inferred `p op= e` through the getter of the struct `s`, whose
 element has the type `t` (`inPlaceStruct`), from the inferred store

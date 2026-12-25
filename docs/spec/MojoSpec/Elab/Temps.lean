@@ -133,7 +133,7 @@ MojoGrimoire.Elab.showsEnd 11177599989214035881
 
 MojoGrimoire.Elab.keptTy 14480221612919325260
 
-MojoGrimoire.Elab.operandTemps 10567046825338072503
+MojoGrimoire.Elab.operandTemps 9365564272555907899
 
 MojoGrimoire.Elab.tempUnused 7688758466544231634
 

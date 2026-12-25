@@ -45,13 +45,28 @@ def TyEnv.getterSelf (prog : Program) (env : TyEnv) (q : Place) (fd : FunDecl) :
   | .deref _ e, { conv := .owned, .. } :: _ => if env.refResult prog e then .place q else e
   | _, _ => .place q
 
-/-- The call of the one getter that reads the place of the struct `t`'s value
-`q` at the several indices `i`, which `infer` infers for its parameters, with its
-result and its declaration (`TyEnv.getterCall`, #1599). -/
+/-- The call of the getter `n` of the struct `s` with the receiver `q` and the
+arguments `as`: written out with the struct's name, so that it is read late, but
+the call of a method where no overload fits, whose error is a method's. -/
+def TyEnv.getterBuild (prog : Program) (env : TyEnv) (q : Place) (s : Name) (fd : FunDecl) (n : Name)
+    (as : List Expr) : Expr :=
+  if isNoMatchName n then .method q n as else .call (methodCallee s n) (env.getterSelf prog q fd :: as)
+
+/-- The call of the getter that reads the place of the struct `t`'s value `q` at
+the several indices `i`, which `infer` infers for its parameters and `typed` with nothing
+expected, with its result and its declaration (`TyEnv.getterCall`, #1599). Of several
+getters it is the one that fits best. -/
 def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
-    (infer : List Param → List Expr) : Option (Expr × Option Ty × FunDecl) :=
-  (declaredMethod prog t (getterOf i)).map fun (s, fd) =>
-    (.call (methodCallee s (getterOf i)) (env.getterSelf prog q fd :: infer fd.params.tail), some fd.result, fd)
+    (infer : List Param → List Expr) (typed : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty × FunDecl) := do
+  let m := getterOf i
+  let (s, fd) ← declaredMethod prog t m
+  let build := env.getterBuild prog q s fd
+  match methodCandidates prog (.struct s) m with
+  | cs@(_ :: _ :: _) =>
+    let (e, r) ← env.overloadCall prog cs m (Thunk.mk fun _ => (.place q, t) :: typed.get) true infer build
+    return (e, r, { fd with result := r.getD .unknown })
+  | _ => return (build m (infer fd.params.tail), some fd.result, fd)
 
 /-- The call of the getter that reads the place of the struct `t`'s value `q` at
 the index `i`, with its result and its declaration: the overload that fits
@@ -63,7 +78,7 @@ def TyEnv.getterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) 
   let (s, fd) ← declaredMethod prog t m
   let arg := fun (prm : Option Param) =>
     indexArg prm i (env.getterArgument prog i infer ((prm.map (·.ty)).getD .unknown)).1
-  let build := fun n (as : List Expr) => Expr.call (methodCallee s n) (env.getterSelf prog q fd :: as)
+  let build := env.getterBuild prog q s fd
   let typed := Thunk.mk fun _ => env.getterArgument prog i infer .unknown
   match (genericMethod prog t m).bind fun g => genericCall prog g [typed.get.2] with
   | some (g, ps, r) => return (build g [arg ps.head?], some r, { fd with name := g, result := r })

@@ -126,13 +126,14 @@ abbrev Temps := Nat × List (Nat × Ty)
 /-- For each argument of the call `e`, the type of a temporary passed there
 that gets a hidden variable: as `tempParams` says and, when it may stay
 (`keep`), for a callee with no signature, which only reads what it is
-passed, each whose end shows. -/
+passed, each whose end shows. What takes a caught error names its type, which is
+no value. -/
 def operandTemps (prog : Program) (env : TyEnv) (e : Expr) (keep : Bool) : List (Option Ty) :=
   match refCallee prog env e with
   | some (⟨_, params, _, some os, _⟩, _) => tempParams (originRoots os) params keep
   | some (⟨_, params, _, none, _⟩, _) => if keep then tempParams [] params true else []
   | none => if !keep then [] else match e with
-    | .call _ es => es.map (keptTy prog env)
+    | .call f es => if f == caughtCall || f == catchCall then [] else es.map (keptTy prog env)
     | .callValue t _ _ => tempParams [] (valueParams t) true
     | _ => []
 

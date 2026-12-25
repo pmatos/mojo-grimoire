@@ -53,7 +53,8 @@ the function's decorators that Mojo knows (`decoratorErrors`).
 *Rule: register-passable origins.* After all origin names resolve,
 naming a register-passable `mut` or `var` parameter is
 `escapingReference`. This includes a `read` parameter of a struct
-declaring `RegisterPassable` (`registerOrigin`). The rule applies at a
+declaring `RegisterPassable`, and one whose type is a type parameter
+(`registerOrigin`). The rule applies at a
 use and at a declaration whose predecessors resolve cleanly. A parameter
 with an origin of its own, `ref [o] a: T`, has a place whatever its type.
 :::
@@ -68,10 +69,12 @@ parameters that come before it; any other name is `unknownVariable`. A
 parameter that is passed by value there is `escapingReference`.
 :::
 
-:::readable MojoGrimoire.Check.checkOrigin
+:::readable MojoGrimoire.Check.checkOrigin MojoGrimoire.Check.strayOrigin
 *Rule: declared origins.* The origin of a function that returns a
 reference names only parameters passed as `read`, `mut`, `ref` or
-`var`. A `read` parameter of a type used by value
+`var`. Another name that is declared, such as that of a function or of a type,
+has no memory origin, $`\mathsf{escapingReference}`, and one that nothing
+declares is $`\mathsf{unknownVariable}` (`strayOrigin`). A `read` parameter of a type used by value
 (`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
 struct, is passed by value and has no memory origin, which is
 $`\mathsf{escapingReference}`: where a body first uses the function,
@@ -181,9 +184,9 @@ MojoGrimoire.Check.resolveParams 7858928629437743796
 
 MojoGrimoire.Check.resolveSignature 16160878578804688493
 
-MojoGrimoire.Check.checkOrigin 17039237425782434801
+MojoGrimoire.Check.checkOrigin 4458845785160313461
 
-MojoGrimoire.Check.originNames 8384721876169006083
+MojoGrimoire.Check.originNames 17064983855293281681
 
 MojoGrimoire.Check.methodSignature 13679735565005924704
 
@@ -222,4 +225,6 @@ MojoGrimoire.Check.malformedRepeat 12918188295986796944
 MojoGrimoire.Check.namedLookupOperators 12658123239459195130
 
 MojoGrimoire.Check.resolveArguments 3312537484712263933
+
+MojoGrimoire.Check.strayOrigin 11252522145276307516
 ```

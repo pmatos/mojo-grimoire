@@ -73,7 +73,7 @@ def lambdaSet : Name := "$set"
 def convOrder : List Conv := [.read, .mutable, .owned, .ref, .out, .deinit]
 
 /-- The kinds of parameters in brackets, by their numbers in a written head. -/
-def kindOrder : List CtKind := [.either, .keyword, .inferred, .variadic]
+def kindOrder : List CtKind := [.either, .keyword, .inferred, .variadic, .positional]
 
 /-- The parameter `p` as an expression, with its default value. -/
 def paramExpr (ds : List (Name × Expr)) (p : Param) : Expr :=
@@ -154,6 +154,16 @@ def nestedStmt (h : NestedHead) (body : List Stmt) : Stmt :=
 it is one. -/
 def Stmt.nested? : Stmt → Option (NestedHead × List Stmt)
   | .ifElse (.call "$def" es) body _ => (NestedHead.ofExprs? es).map (·, body)
+  | _ => none
+
+/-- The callee that marks the value of a constant of a block that has
+parameters in brackets: its arguments are the value and the head. -/
+def familyCall : Name := "$family"
+
+/-- The head and the value of the constant with parameters that the value `e`
+of a constant of a block stands for, if it does. -/
+def localFamily? : Expr → Option (NestedHead × Expr)
+  | .call "$family" (e :: head) => (NestedHead.ofExprs? head).map (·, e)
   | _ => none
 
 /-- The `lambda` with the head `h` and the body `body`. -/

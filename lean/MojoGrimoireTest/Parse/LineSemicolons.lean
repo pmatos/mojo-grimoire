@@ -86,7 +86,7 @@ open MojoGrimoireTest.SourceLines
 #guard runLines (inMain ["if True:", "    \"\"\"In if.\"\"\"", "    ; print(2)", "print(3)"]) ==
   some (.finished ["2", "3"])
 -- Each statement is recorded at its line.
-#guard outside (inMain ["print(1)", "; print(2)", "; var s = reversed(range(1))"]) 4 outsideIterator
+#guard outside (inMain ["print(1)", "; print(2)", "; var s = String(1).resize(2)"]) 4 (outsideStringMember "resize")
 
 -- At or left of the innermost `if`, `def` or `struct`, after a `;` that
 -- ended the statement before, as a block's first line, and after a

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.ReferenceResult
@@ -97,8 +98,8 @@ parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with its effect after `thin` (`effectText`), and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
-(`hasherName`) `DefaultHasher`, that of the writers (`writerName`) the
-parameter's type `Some[Writer]`, and that of the calls that never return
+(`hasherName`) `DefaultHasher`, those of any writer and any hasher (`writerName`,
+`anyHasherName`) the parameters' types `Some[Writer]` and `Some[Hasher]`, and that of the calls that never return
 (`neverName`) `Never`. A struct with origin parameters is written
 with its origins (`heldName`). -/
 def tyText : Ty → String
@@ -110,6 +111,7 @@ def tyText : Ty → String
   | .unknown => "None"
   | .struct "Hasher[]" => "DefaultHasher"
   | .struct "Writer[]" => "Some[Writer]"
+  | .struct "SomeHasher[]" => "Some[Hasher]"
   | .struct "Slice[]" => "Slice"
   | .struct "Never[]" => "Never"
   | .struct "StaticString[]" => "StaticString"

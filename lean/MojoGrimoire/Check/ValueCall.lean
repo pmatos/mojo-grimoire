@@ -82,7 +82,9 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
   | _ =>
     -- Of several functions or methods none takes arguments in brackets.
     let named (e : CheckError) : CheckError := match e, c with
-      | .ambiguousCall f, .place (.index (.var _) _) => .noMatchingInit (.struct f)
+      | .ambiguousCall f, .place (.index (.var x) _) =>
+        if (calleeMethod x).isSome then .noMatchingMethod f else .noMatchingInit (.struct f)
+      | .ambiguousCall f, .funRef _ => .noMatchingInit (.struct f)
       | .ambiguousCall m, .place (.index (.field ..) _) => .noMatchingMethod m
       | e, _ => e
     match ← tryCatch callee fun e => if named e == e then throw e else rejectAfter typing (named e) with

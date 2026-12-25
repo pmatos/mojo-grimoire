@@ -1,32 +1,7 @@
 {
   "note": "Probes of tests/sweep/itertools/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "itertools/i_compose": 1825,
-    "itertools/i_dict": 1825,
-    "itertools/i_str": 1825,
-    "itertools/i_var": 1825,
-    "itertools/ie_dict": 1825,
-    "itertools/ie_len": 1825,
-    "itertools/ie_listof": 1825,
-    "itertools/ie_print": 1825,
-    "itertools/ie_repvar": 1825,
-    "itertools/ie_rev": 1825,
-    "itertools/ij_product_cycle": 1825,
-    "itertools/ij_product_cycle_cycle": 1825,
-    "itertools/ij_product_product": 1825,
-    "itertools/ij_product_take_1_cycle_take_2": 1825,
     "itertools/ij_product_take_1_product": 1825,
-    "itertools/ij_product_zip": 1825,
-    "itertools/ij_zip_drop_while": 1825,
-    "itertools/ij_zip_take_1_2_2_range_1": 1825,
-    "itertools/io_cycle": 1825,
-    "itertools/ir_61": 1825,
-    "itertools/ir_68": 1825,
-    "itertools/ir_71": 1825,
-    "itertools/it_next": 1825,
-    "itertools/iw_product_break": 1825,
-    "itertools/ix_ob": 1825,
-    "itertools/ix_obb": 1825,
-    "itertools/ix_oob": 1825
+    "itertools/iw_product_break": 1825
   }
 }

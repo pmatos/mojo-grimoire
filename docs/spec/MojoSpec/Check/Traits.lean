@@ -50,8 +50,9 @@ rejected as `recursiveStruct`.
 *Definition: parameters whose origins are rejected after name resolution.*
 A `mut` or `var` parameter cannot supply an origin if its type is used
 by value, including a thin function type, or its struct declares
-`RegisterPassable`. The latter also
-rules out a `read` parameter. A `read` of a type used by value already
+`RegisterPassable`, or its type is a type parameter, which may stand for such a
+struct. The last two also
+rule out a `read` parameter. A `read` of a type used by value already
 failed at the parameter's name. A `ref` argument supplies its origin
 even for these types.
 :::
@@ -61,8 +62,9 @@ even for these types.
 `read` parameters of the struct's type. The Boolean result may be
 written as a return type or an `out` parameter. Neither spelling adds
 an operand. A raising method with this shape cannot fulfill the
-nonraising requirement. A `Comparable` struct without `__lt__` of that signature fails with
-`traitConformance`. Source members are checked before this requirement,
+nonraising requirement. A struct without `__lt__` of that signature fails with
+`traitConformance` when it declares `Comparable` or a trait of the program that
+inherits it; a trait itself owes nothing. Source members are checked before this requirement,
 including the operand count of a declared operator. Methods supplied by
 traits come after the source members. Their second operand has a name
 reserved for that purpose.
@@ -96,13 +98,13 @@ MojoGrimoire.Check.registerPassableStruct 5754870570023639569
 
 MojoGrimoire.Check.checkRegisterField 14977761520686076527
 
-MojoGrimoire.Check.registerOrigin 4268211359207429657
+MojoGrimoire.Check.registerOrigin 4808087664886146748
 
 MojoGrimoire.Check.defaultOther 687047613074208210
 
 MojoGrimoire.Check.traitComparison 3737935649230713368
 
-MojoGrimoire.Check.checkComparable 1196474843707801051
+MojoGrimoire.Check.checkComparable 3092229582227999147
 
 MojoGrimoire.Check.suppliedMethod 11092354847003299103
 

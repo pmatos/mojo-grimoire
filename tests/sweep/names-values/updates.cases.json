@@ -1,0 +1,20 @@
+{"template": "overloaded.template", "cases": [
+{"name": "overloaded_u_00", "statements": ["n -= ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__isub__': cannot convert function to non-function type 'Int'"},
+{"name": "overloaded_u_01", "statements": ["n //= ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__ifloordiv__': cannot convert function to non-function type 'Int'"},
+{"name": "overloaded_u_02", "statements": ["n &= ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__iand__': cannot convert function to non-function type 'Int'"},
+{"name": "overloaded_u_03", "statements": ["n **= ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__ipow__': cannot convert function to non-function type 'Int'"},
+{"name": "overloaded_u_04", "statements": ["var f = 1.5\nf += ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__iadd__': cannot convert function to non-function type 'Float64'"},
+{"name": "overloaded_u_05", "statements": ["s -= ko"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'S' does not implement the '__isub__' method"},
+{"name": "overloaded_u_06", "statements": ["t += ko"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'ko'"},
+{"name": "overloaded_u_07", "statements": ["xs -= ko"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Array[Int, Int(2)]' does not implement the '__isub__' method"},
+{"name": "overloaded_u_08", "statements": ["xs[0] += ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__iadd__': cannot convert function to non-function type 'Int'"},
+{"name": "overloaded_u_09", "statements": ["var b = True\nb &= ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__iand__': cannot convert function to non-function type 'Bool'"},
+{"name": "overloaded_u_10", "statements": ["var b = True\nb += ko"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Bool' does not implement the '__iadd__' method"},
+{"name": "overloaded_u_11", "statements": ["print(t * ko)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__mul__': cannot convert function to non-function type 'Int'"},
+{"name": "overloaded_u_12", "statements": ["var u: UInt8 = 1\nu <<= ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__ilshift__': cannot convert function to non-function type 'UInt8'"},
+{"name": "overloaded_u_13", "statements": ["n += len"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__iadd__': cannot convert function to non-function type 'Int'"},
+{"name": "overloaded_u_14", "statements": ["s += len"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'S' does not implement the '__iadd__' method"},
+{"name": "overloaded_u_15", "statements": ["var l = List[Int]()\nl += ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__iadd__': cannot convert function to non-function type 'List[Int]'"},
+{"name": "overloaded_u_16", "statements": ["d |= ko"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__ior__': cannot convert function to non-function type 'Dict[Int, Int]'"},
+{"name": "overloaded_u_17", "statements": ["t *= ko"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'String' does not implement the '__imul__' method"}
+]}

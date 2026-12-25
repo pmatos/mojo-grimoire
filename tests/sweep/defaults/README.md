@@ -198,18 +198,16 @@ with a second parameter that has a default, which is `arityMismatch`, and two
 parameters of one name with defaults. [behind.json](behind.json) lists the
 probes on which the model disagrees, by cause:
 
-- forms and types that it lacks: a `lambda` as the value (`ty_lambda`), `DType` (`mi_enumish`,
-  `ge_simd`), views and members of a String (`ty_str*`, `mi_tstr`),
-  `Some[...]` (`ge_some*`), `ex_iter`, `mi_ct_in_type`;
+- forms that it lacks: a `lambda` as the value (`ty_lambda`) and the type of a literal
+  (`ty_strlit`);
 - `X()` for a bound that promises an initializer, and the initializer that
   `Defaultable` gives (`tr_init`, `ex_defaultable`);
-- a function with a default that is no literal as a value (`fv_keep`);
 - a constant that is a `Counter` or a `Deque` (`lc_co_*`, `lc_dq_*`), and one that
   is a dictionary, a set or a variant with a struct of the program inside
   (`lo_var_*`, `lo_dic_*`, `lo_key_*`, `lo_set_*`);
 - a list literal that is a constant: its elements move into it
   (`lo_lis_*`, `lo_opt_*`);
-- single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`, `ty_field_fw`.
+- single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`.
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

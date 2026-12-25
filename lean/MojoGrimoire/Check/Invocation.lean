@@ -142,11 +142,18 @@ def checkLayout (prog : Program) (construct : Bool) (args : List Expr) : CheckM 
       | true, _ => throw (.noMatchingInit .string)
       | false, t => throw (.typeMismatch .string (t.getD .unknown))
 
+/-- The pointer whose text the operand `e` is (`pointerText`), and any other operand itself. -/
+def shownPointer (e : Expr) : Expr :=
+  match e with
+  | .method p m [] => if m == pointerText then .place p else e
+  | _ => e
+
 /-- Rejects two operands among `es` that reach one place, one of them by a
 pointer that may change it: `print(p, p)` passes two, and so does
 `print(p, a)` for a pointer `p` to `a` (#1822). -/
 def checkPointerAccess (prog : Program) (es : List Expr) : CheckM Unit := do
   let env := scopeOrigins (← get).vars
+  let es := es.map shownPointer
   let held := es.map fun e => ((exprTyAt prog env e).map pointedParts).getD []
   if held.all (·.isEmpty) then return
   let reached := (es.zip held).flatMap fun (e, ps) =>

@@ -174,7 +174,8 @@ callee `Self` comes before the argument `zz` (#126,
 `order/self_type_call_arg`).
 The [December 11 ruling on #1000](https://github.com/pmatos/mojo-grimoire/issues/1000#issuecomment-7612137649)
 covers both uses and supersedes the [December 1 choice of `invalidType` on #203](https://github.com/pmatos/mojo-grimoire/issues/203#issuecomment-7315907980)
-for the first message. Declarations named `Self` remain on #1000.
+for the first message. No declaration can be named `Self` (#1000): the rule is in
+[syntax-forms](../../tests/sweep/syntax-forms/README.md).
 In a method of `T`, `print(Self)` gives the same `notPrintable` as
 `print(T)` on the pin. The model still reports `unknownVariable` (#1166).
 

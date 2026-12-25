@@ -24,7 +24,7 @@ function point to has a value when the function starts. No name of the function
 reaches it except through the pointers.
 :::
 
-:::readable MojoGrimoire.Check.requireFresh MojoGrimoire.Check.requireTargets MojoGrimoire.Check.requirePointers MojoGrimoire.Check.readAgain
+:::readable MojoGrimoire.Check.requireFresh MojoGrimoire.Check.walksValues MojoGrimoire.Check.requireTargets MojoGrimoire.Check.requirePointers MojoGrimoire.Check.readAgain
 *Rule: the use of a pointer.* Every use of a pointer is a use of its targets,
 even `p == p`.
 
@@ -34,6 +34,7 @@ even `p == p`.
   reach the target, as any call that is given the pointer may, or when the target was an element of a list or memory that
   was given away. Otherwise,
   as in a copy of the pointer, it is `partiallyDestroyed`.
+- Every use of an iterator may reach what it walks (`walksValues`), a copy of it too.
 
 A pointer that is given a new target is valid again.
 :::
@@ -62,7 +63,7 @@ MojoGrimoire.Check.openStates 12250543975056026626
 
 MojoGrimoire.Check.requireFresh 5211141056693598404
 
-MojoGrimoire.Check.requireTargets 10122230158594650924
+MojoGrimoire.Check.requireTargets 3601415289171115604
 
 MojoGrimoire.Check.requirePointers 10691934638915890735
 
@@ -75,4 +76,6 @@ MojoGrimoire.Check.signatureOriginError 13714113227956412473
 MojoGrimoire.Check.rejectOriginNames 12521499962188731847
 
 MojoGrimoire.Check.originIndexError 13248752730297587491
+
+MojoGrimoire.Check.walksValues 14168775318762598025
 ```

@@ -17,7 +17,7 @@ variable, that `reading` checks reads the state, and succeeds only when
 the type that `reading` gives fits `len` (`lenMisfit`). -/
 theorem lenCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {e : Expr} {Q : Ty → Prop}
     (h : opArg prog P e = true) (typing : CheckM Unit) {reading : CheckM Ty}
-    (read : CheckReads reading s Q) :
+    (read : CheckReads reading s Q) (plain : ∀ u, Q u → lenMisfit u = none → Check.reachesNothing u = true) :
     CheckReads (lenCall prog [e] typing reading) s
       (fun t => t = .int ∧ ∃ u, Q u ∧ lenMisfit u = none) := by
   unfold lenCall
@@ -32,9 +32,11 @@ theorem lenCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
   | some err => exact CheckReads.fail _
   | none =>
     simp only
-    refine CheckReads.bind (CheckReads.deadValue prog s e ?_ ?_) fun _ _ => CheckReads.pure _ ⟨rfl, u, given, misfit⟩
+    refine CheckReads.bind (CheckReads.deadValue prog s e ?_ ?_) fun _ _ => ?_
     · rintro p m args rfl; simp [opArg, opExpr] at h
     · rintro e' pre early post rfl; simp [opArg, opExpr] at h
+    · rw [Check.reachThrough_plain prog (plain u given misfit), pure_bind]
+      exact CheckReads.pure _ ⟨rfl, u, given, misfit⟩
 
 /-- Reading a list variable by reference reads the state, and gives its
 type, and its initialization where the checker validates ownership. -/
@@ -43,7 +45,7 @@ theorem listVarReads {prog : Program} {s : Check.State} {x : Name} {v : VarState
     CheckReads (checkExprAs prog true (.place (.var x))) s
       (fun t => t = v.ty ∧ (Strict s → initialized v.uninit [] = true)) := by
   intro c t s' ok
-  simp only [checkExprAs, ScalarCheck.indicesOf_var, pure_bind, usePlace] at ok
+  rw [Check.checkExprAs_placeRef, ScalarCheck.indicesOf_var, pure_bind] at ok
   obtain ⟨rfl, rfl, init⟩ := readPlaceAs (s := {s with changes := c}) (mode.changes c) found access ok
   exact ⟨rfl, rfl, init⟩
 
@@ -53,11 +55,12 @@ state, and types the call `Int`. -/
 theorem lenListReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u : Ty}
     (mode : ScalarMode s) (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
     (unbound : s.vars.find? (·.name == "len") = none) (found : s.vars.find? (·.name == x) = some v)
-    (access : ScalarAccess v.access) (list : v.ty = .list u) :
+    (access : ScalarAccess v.access) (list : v.ty = .list u) (plain : holdsPointer u = false) :
     CheckReads (lenCall prog [.place (.var x)] (typeArgs prog [.place (.var x)])
       (checkExprAs prog true (.place (.var x)))) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [.place (.var x)])) := by
-  refine (lenCallReads (P := []) (by simp [opArg, opExpr]) _ (listVarReads mode found access)).weaken ?_
+  refine (lenCallReads (P := []) (by simp [opArg, opExpr]) _ (listVarReads mode found access)
+    fun _ typed _ => by rw [typed.1, list]; simp [Check.reachesNothing, holdsPointer, plain]).weaken ?_
   rintro _ ⟨rfl, _, ⟨-, init⟩, -⟩
   exact .lenList free builtin unbound found access list init
 

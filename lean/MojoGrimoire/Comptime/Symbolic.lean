@@ -76,7 +76,8 @@ def declared (r : Reader) : M Program := do
   let funs := ownSignatures source none source.funs
   modify fun st => { st with out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported
-      cases := source.cases, decorators := source.decorators.filter (·.1.startsWith constantKeyStart) } }
+      cases := source.cases, decorators := source.decorators.filter fun (k, _) =>
+        k.startsWith constantKeyStart || source.structs.any fun sd => sd.trait && sd.name == k } }
   -- The structs with no parameters, which those of an earlier one may name.
   for sd in source.structs do
     if !sd.trait && ((signature? source sd.name).getD {}).params.isEmpty then
@@ -158,7 +159,7 @@ def declared (r : Reader) : M Program := do
       let fields ← sd.fields.mapM fun (f, t) => do
         pure (f, ← noting (.fields sd.name) f do storedField sd.name sd f (← r.ty sc t))
       let outer := (((← get).structs.lookup sd.name).map (·.2)).getD []
-      let twice := (repeatedMember source (← asDeclared sd) (outer.map (·.1))).toList.flatMap fun x => [(x, .int), (x, .int)]
+      let twice ← repeatedFields ((source.structs[i]?).getD sd) (outer.map (·.1))
       -- The conditions of its head have their errors at the turn of the struct.
       let around ← takeExtra
       let sd ← conditioned r sd.name sd outer
@@ -247,7 +248,7 @@ def declared (r : Reader) : M Program := do
           declaredConstants r (some sd.name) names fun _ => true
           let (traits, conformed) ← possibleTraits r sd
           declaredBounds r sd.name sig fun _ => true
-          (← doubleDefaults sd).forM (addLate sd)
+          declareDoubles sd
           declaredMembers r sd conformed
           declaredIteration sd traits
           declaredRequirements r sd ms conformed

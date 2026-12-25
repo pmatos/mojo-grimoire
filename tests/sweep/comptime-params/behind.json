@@ -5,7 +5,6 @@
     "comptime-params/error_param_dyn_unknown_arg": 1814,
     "comptime-params/par_part_uncalled": 1814,
     "comptime-params/sl_infer": 1814,
-    "comptime-params/type_array_len_call": 1814,
     "comptime-params/type_tuple_idx_ctfor_het": 1814
   }
 }

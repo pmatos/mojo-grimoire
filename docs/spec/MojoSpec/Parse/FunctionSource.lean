@@ -151,11 +151,11 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 6385064259263288425
+MojoGrimoire.Parse.functionSource 5857949500030530911
 
 MojoGrimoire.Parse.functionNames 12918740780902136247
 
-MojoGrimoire.Parse.functionDecl 17070713328172306295
+MojoGrimoire.Parse.functionDecl 13973868187571894569
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 

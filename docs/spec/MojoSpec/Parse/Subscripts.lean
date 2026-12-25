@@ -31,10 +31,22 @@ A pointer names its index `unsafe_offset`. An attribute that a method answers is
 read in the same way, with its name as the one index.
 :::
 
-:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
+:::readable MojoGrimoire.Parse.elementIndex
+*Rule: an element at an index of the program's type.* `xs[i]` of a list, an array or a view takes
+a value $`i` of a type that conforms to `Indexer` as the `Int` that it stands for.
+:::
+
+:::readable MojoGrimoire.Parse.slicePart? MojoGrimoire.Parse.slicesFor MojoGrimoire.Parse.sliceSubscript? MojoGrimoire.Parse.sliceTarget
+*Rule: slices among the indices.* A slice is an index as any other: it binds to a parameter of
+the getter or the setter, by its position or by its name, and chooses among several of them.
+So a struct may have one `__getitem__` for an `Int` and another for a `Slice`.
+:::
+
+:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices MojoGrimoire.Parse.isSliceIndex MojoGrimoire.Parse.evaluatedIndices
 *Rule: the types of the library.* A list, an array, a String, a number and a
 `range` take one index. For the first three, other indices match no method; for a
-number or a `range` they are an error of the arguments.
+number or a `range` they are an error of the arguments. None of them takes a slice among
+several indices, and an error in a part of such a slice comes first.
 :::
 
 :::readable MojoGrimoire.Parse.textSubscript
@@ -54,7 +66,9 @@ indices; else an error of `v`; and else that the setter does not take them.
 `s[i, j][k]` and, where there is a setter, `s[i, j]`: they are read, changed and
 stored by the same rules, and `s[i, j]^` is no transfer. This holds when
 one getter takes the indices, and one setter takes the same ones, whatever other
-declarations the struct has. Either may take any number of indices (`*i`).
+declarations the struct has. Either may take any number of indices (`*i`). Where the
+struct has several getters and none takes indices of these types, that is
+`noMatchingMethod`.
 :::
 
 :::readable MojoGrimoire.Parse.storeIndices
@@ -71,29 +85,43 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 :::
 
 ```pins
+MojoGrimoire.Parse.isSliceIndex 6521140111082153897
+
+MojoGrimoire.Parse.slicePart? 7910016034908695950
+
+MojoGrimoire.Parse.slicesFor 14186096873725416743
+
+MojoGrimoire.Parse.sliceSubscript? 569447626856523152
+
+MojoGrimoire.Parse.sliceTarget 11053416760531543399
+
 MojoGrimoire.Parse.misboundIndices 11444672455829320467
 
 MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 10458569549554172605
 
-MojoGrimoire.Parse.bindIndices 7752533487671136839
+MojoGrimoire.Parse.bindIndices 1397466073345916254
 
-MojoGrimoire.Parse.readIndices 14318962075181354138
+MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 1835072948675354716
+MojoGrimoire.Parse.storeIndices 14826273751963573255
 
-MojoGrimoire.Parse.augmentIndices 16735968325278603165
+MojoGrimoire.Parse.augmentIndices 1375843111002009834
 
 MojoGrimoire.Parse.readAttribute 1809149760689276699
 
-MojoGrimoire.Parse.libraryIndex 8450625834599593216
+MojoGrimoire.Parse.libraryIndex 3146582609131042189
 
-MojoGrimoire.Parse.misfitIndices 15801900129383743100
+MojoGrimoire.Parse.misfitIndices 12314960748473517961
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
-MojoGrimoire.Parse.textSubscript 10889922308319501249
+MojoGrimoire.Parse.textSubscript 16556946649993309039
 
-MojoGrimoire.Parse.memberBase 3340597153111646574
+MojoGrimoire.Parse.memberBase 371739881138952051
+
+MojoGrimoire.Parse.elementIndex 6282274894065153831
+
+MojoGrimoire.Parse.evaluatedIndices 2747365216188009243
 ```

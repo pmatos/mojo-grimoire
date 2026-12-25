@@ -93,9 +93,9 @@ MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
 MojoGrimoire.Comptime.declScope 9991891437438598929
 
-MojoGrimoire.Comptime.constMeanings 12430836975494899880
+MojoGrimoire.Comptime.constMeanings 12927524230617190127
 
-MojoGrimoire.Comptime.constantOf 5261152615600431824
+MojoGrimoire.Comptime.constantOf 14427650122633526042
 
 MojoGrimoire.Comptime.declaresName 1963920748635616538
 

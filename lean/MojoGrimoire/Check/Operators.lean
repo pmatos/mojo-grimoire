@@ -40,9 +40,14 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
 /-- The error of a use of the method `m`, which a value of the type `t` lacks:
 `missingMethod`. The name of a type that has `m` is no value of that type, which
 is a mismatch of the method's `self`, unless `m` has several overloads, as the
-equality of a `String` has: then none fits (#1597). -/
+equality of a `String` has: then none fits (#1597). A generic type without its
+parameters cannot be compared. -/
 def lackedMethod (prog : Program) (t : Ty) (m : Name) : CheckError :=
-  match typeValueOf? t with
+  if (openTypeValue? t).isSome then
+    if ["__eq__", "__ne__"].contains m then .invalidType t else .missingMethod t m
+  else match typeValueOf? t with
+  | some (.struct x) => if hasMethod prog (.struct x) m || (libraryMethods x).contains m then .typeMismatch (.struct x) t
+    else .missingMethod t m
   | some .string => if ["__eq__", "__ne__"].contains m then .noMatchingMethod m
     else if hasMethod prog .string m then .typeMismatch .string t else .missingMethod t m
   | some u => if hasMethod prog u m then .typeMismatch u t else .missingMethod t m
@@ -102,6 +107,14 @@ def binaryTy (op : BinOp) (a b : Ty) : Except CheckError Ty :=
     unless b == a || op == .pow && a != .num .bool && b.isNum && b != .num .bool do
       throw (.typeMismatch a b)
     pure a
+
+/-- The misfit of a struct on the right of the operator `op` of a number, whose
+types `ta` and `tb` are known. It comes before the left operand is read. -/
+def structOperand (op : BinOp) (ta tb : Option Ty) : Option CheckError := do
+  let some t@(.num _) := ta | none
+  let some u@(.struct _) := tb | none
+  guard (computes op || compares op)
+  pure (if op == .pow then .noMatchingMethod (binaryMethod op) else .typeMismatch t u)
 
 /-- The error of the operator `op` on two numbers of the types `a` and `b`
 whose type lacks it (`hasOperator`). The compiler finds it once it builds

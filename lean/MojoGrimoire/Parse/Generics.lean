@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.CallNames
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.MethodValues
+import MojoGrimoire.Parse.SystemSource
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.WriteCalls
@@ -102,17 +103,17 @@ def mapFuns (prog : Program) (f : FunDecl → FunDecl) : Program :=
       { sd with init := sd.init.map f, methods := sd.methods.map f, replacedInits := sd.replacedInits.map f,
                 deinit := sd.deinit.map fun b => (f { name := "", params := [], result := .noneType, body := b }).body } }
 
-/-- Whether the function `fd` takes any writer. It may do so by a type
+/-- Whether the function `fd` takes any writer or any hasher. It may do so by a type
 parameter, which is then none of its type parameters. -/
-def takesWriter (fd : FunDecl) : Bool := fd.params.any (·.ty == .struct writerName)
+def takesWriter (fd : FunDecl) : Bool := fd.params.any (opensAny ·.ty)
 
 /-- The call `f[a](…)` of a function `f` of the program, with
 type arguments written, as the call of the instance it names
 (`instanceName`), with its type arguments in the order of its type parameters
 (`bindTypeArgs`). A function that takes any writer by a type parameter has no
 instances. With one that reads as a value too, it reads as a call of
-a value of `f` at an index. -/
-def explicitCall (prog : Program) (e : Expr) : Expr :=
+a value of `f` at an index, which it is where a variable `hides` the function. -/
+def explicitCall (prog : Program) (hides : Name → Bool) (e : Expr) : Expr :=
   let callee (f : Name) (as : List String) : Name :=
     let tps := ((prog.generics.lookup f).getD []).map (·.1)
     let as := bindTypeArgs tps as
@@ -121,12 +122,17 @@ def explicitCall (prog : Program) (e : Expr) : Expr :=
   let plainOnly (f : Name) : Bool := (prog.generics.lookup f).isNone && prog.funs.countP (·.name == f) > 1
   match e with
   | .callValue _ (.place (.index (.var f) a)) args =>
-    if (findFun prog f).isNone || plainOnly f then e else
+    if (findFun prog f).isNone || plainOnly f || hides f then e else
       .call (callee f (((indices? a).getD [a]).map typeArgText)) args
   | .call f args => match decodeInstance f with
     | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else e
     | none => e
   | e => e
+
+/-- The function `fd` of the program `prog`, with its calls that write type
+arguments read as such (`explicitCall`). -/
+def FunDecl.explicitCalls (prog : Program) (fd : FunDecl) : FunDecl :=
+  FunDecl.mapIn id (explicitCall prog fun x => fd.params.any (·.name == x) || blockDeclares x fd.body) fd
 
 /-- The expression that makes a value of the type `t` with the arguments `args`,
 as `t(…)` written in the program does. -/
@@ -254,11 +260,11 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
       order := prog.order.flatMap fun d => if d == .func j then entries ++ [d] else [d] }
 
 /-- The program `prog` with each call of an instance written with one
-type argument read as such (`explicitCall`) and the archetypes of its
+type argument read as such (`FunDecl.explicitCalls`) and the archetypes of its
 generic functions (`withArchetypesOf`). -/
 def withArchetypes (prog : Program) : Program :=
   if prog.generics.isEmpty && !prog.funs.any takesWriter then prog else
-  let prog := mapFuns prog (FunDecl.mapIn id (explicitCall prog))
+  let prog := mapFuns prog (FunDecl.explicitCalls prog)
   prog.generics.foldl (fun p (g, tps) => withArchetypesOf p g tps) prog
 
 /-- The method call `e` in an instance whose type arguments `views` pairs

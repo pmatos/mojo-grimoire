@@ -33,6 +33,16 @@ structure Rival where
   skipped : Nat := 0
   implicit : Bool := false
 
+/-- Those of the rivals `cs` that the call of the method `m` of `receiver` runs. A call
+through a trait takes the default of the trait beside a method that does not stand
+for it (`Markers.supplied`). -/
+def throughTrait {α : Type} (st : State) (receiver : Option Expr) (m : Name) (cs : List (Rival × α)) : List (Rival × α) :=
+  let supplied := cs.filter fun (c, _) => ((st.source.markers.lookup c.key).map (·.supplied)).getD false
+  match receiver with
+  | some (.place p) =>
+    if st.checking || supplied.isEmpty || (st.viaTrait.lookup s!"{st.current} {Print.placeText p}.{m}").isNone then cs else supplied
+  | _ => cs
+
 /-- The name under which the rivals of a call stand in the program where it
 chooses among them. -/
 def rivalName : Name := "rival__of"

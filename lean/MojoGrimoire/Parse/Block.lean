@@ -72,16 +72,19 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
 
 /-- Reads simple statements that `;` separates, an optional `;` after
 them and the end of their line, and records where each after the first
-starts. -/
-def simpleStmts (fuel : Nat) : P (List Stmt) :=
+starts. A `comptime` statement with a block of its own may be the last. An `else`
+after the line belongs to it, unless `headed` says that the line follows the `:`
+of another statement. -/
+def simpleStmts (fuel : Nat) (headed : Bool := false) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a line too long"
   | n + 1 => do
+    if ← acceptKw "comptime" then return ← ctStmt n headed
     let ss ← markParts (← simpleStmt n)
     modify fun st => { st with locals := boundIn ss ++ st.locals }
     if ← lineEnd then
       markStmt
-      pure (ss ++ (← simpleStmts n))
+      pure (ss ++ (← simpleStmts n headed))
     else pure ss
 
 /-- Reads a compound statement, or the simple statements of a line, and
@@ -138,7 +141,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       markStmt
       let binding ← loopKeyword
       let target ← if ← isStored binding then storedTarget (chain n) else pure []
-      let bound ← if target.isEmpty then targetPattern (fun _ => false) n true else pure (.place (.var targetName))
+      let bound ← if target.isEmpty then loopPattern (arith n binaryLevels) (targetPattern (fun _ => false) n true) else pure (.place (.var targetName))
       expectKw "in"
       let source ← expr n
       let (binding, bound) := ownBinding binding bound
@@ -194,27 +197,35 @@ def withTarget (fuel : Nat) : P WithTarget :=
 
 /-- Reads a statement after its `comptime`: an `if` or a `for` whose
 condition or values are known before the program runs, a claim, or a
-constant (#1814). -/
-def ctStmt (fuel : Nat) : P (List Stmt) :=
+constant (#1814). No `else` after it is its own when `headed` is set
+(`simpleStmts`). -/
+def ctStmt (fuel : Nat) (headed : Bool := false) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
-    if ← acceptKw "if" then ifRest (some ctIfCall) n
+    if ← acceptKw "if" then
+      if !headed then return ← ifRest (some ctIfCall) n
+      let (c, names) ← condition n
+      let _ ← markParts (.pass :: names)
+      pure [.ifElse (.call ctIfCall [c]) (names ++ (← withLocals (boundIn names) (block false n))) []]
     else if ← acceptKw "guard" then guardRest (some ctIfCall) n
     else if ← acceptKw "match" then matchRest "$ctmatch" n
     else if ← acceptKw "for" then
+      let start := (← get).lines
       markStmt
       let x ← declName
       expectKw "in"
       let source ← expr n
       let body ← withLocals [x] (block false n)
-      pure [.whileLoop (.call ctForCall [source]) (.decl x .unknown none :: body)]
+      let loop : Stmt := .whileLoop (.call ctForCall [source]) (.decl x .unknown none :: body)
+      if headed then pure [loop] else loopElse start loop n
     else
-      let s ← if ← acceptKw "assert" then ctAssert n else ctConstant n
+      let ss ← if ← acceptKw "assert" then List.singleton <$> ctAssert n else ctConstant n
+      let _ ← markParts ss
       if ← lineEnd then
         markStmt
-        pure (s :: (← simpleStmts n))
-      else pure [s]
+        pure (ss ++ (← simpleStmts n headed))
+      else pure ss
 
 /-- Reads the rest of an `if` or `elif`, after its keyword, and gives the
 `if` with its condition, under the callee `mark` for a `comptime if`. An
@@ -339,7 +350,7 @@ def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
         let ss ← simpleStmt n
         expectNewline
         pure ss
-      else simpleStmts n
+      else simpleStmts n true
 
 /-- Reads statements up to the end of their block, and the dedent that ends
 it. A string literal alone on its line is skipped, but a `;` that starts

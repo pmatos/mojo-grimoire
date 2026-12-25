@@ -316,12 +316,9 @@ Steps 1 to 3 of the loop are done, with 1360 probes here and 563 in
   part of point 12, `Parse/FileScope.lean`) are done.
 - Chains of assignments and types on assignments (`Parse/Assignment.lean`),
   `type_of` (`Comptime/TypeOf.lean`) and the other forms of points 7 to 11 are
-  done, but for a pattern, an element or `_` as the value of a chain
-  (`as_c_tuple`, `as_c_setitem`, `as_an_disc`), a method of a literal number or of an operator's
-  result (`rs_ti_1`, `rs_h2`) and the type of a literal number (`to_y3`).
+  done, with the rarer forms of [syntax-forms](../syntax-forms/README.md).
 - The order of point 12, where a type error can come before a syntax error
-  (`Parse/Pieces.lean`, `Parse/Cut.lean`, `Parse/FirstError.lean`), is done, but for `or_const_bad_value` and `or_for_iter_body` (a
-  loop over an unknown name is outside the subset). The model takes each syntax
+  (`Parse/Pieces.lean`, `Parse/Cut.lean`, `Parse/FirstError.lean`), is done, but for `or_const_bad_value`. The model takes each syntax
   error for a name that nothing declares, at its place, and reports the first
   error that this program has. Of 8,000 random programs
   with two or three errors, compiler and model agree on 7,974. Most of
@@ -331,10 +328,10 @@ Steps 1 to 3 of the loop are done, with 1360 probes here and 563 in
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 108 of the probes here, listed in `behind.json`, and
-reports another line for 14 of those in `tests/parse/`, marked `excused`.
-Many need features that are modelled elsewhere, such as closures (#937). The model never copies
-point 4's dropped text, which D-0024 rules a compiler bug.
+The model disagrees with 46 of the probes here, listed in `behind.json`, and
+reports another line for 15 of those in `tests/parse/`, marked `excused`.
+The model never copies point 4's dropped text (`sl_*`, `mb_*`, `ma_*_1line_deeper`), which
+D-0024 rules a compiler bug. Others need features that are modelled elsewhere.
 
 `ternary_getter` (a conditional expression) and `in_list_literal` (`in`)
 were found in the review of #1582.

@@ -26,7 +26,7 @@ nest: the last one that closes makes it a `String` again.
 *Rule: writing a value.* A struct writes itself with its own `write_to`, or as
 `Writable`'s default does, `self` borrowed. So a `print` inside `write_to` comes
 out before the line that holds the struct's text. A list or an array writes `[`,
-its elements with `, ` between them, and `]`, and for these a `String` is none. Any other value gives the pieces of
+its elements with `, ` between them, and `]`, and for these a `String` is none. A pointer in a list or a struct writes its address. Any other value gives the pieces of
 its text in order. A `String` appends each piece. A writer that the program
 declares runs its `write_string` once for each. Writing borrows a value and
 copies nothing.
@@ -67,7 +67,7 @@ MojoGrimoire.Interp.putPieces 2115796294921714433
 
 MojoGrimoire.Interp.Value.pieces 11550763691400938117
 
-MojoGrimoire.Interp.writeValue 1985995672356859231
+MojoGrimoire.Interp.writeValue 1379678991961883810
 
 MojoGrimoire.Interp.writtenText 2333011069551058161
 

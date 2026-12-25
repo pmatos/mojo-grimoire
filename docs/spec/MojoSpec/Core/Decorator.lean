@@ -54,6 +54,12 @@ function inside another among the parts of its head, each under a mark that no p
 write, and reads them back from there.
 :::
 
+:::readable MojoGrimoire.Core.expressionDecorator MojoGrimoire.Core.calledDecorator
+*Definition: other expressions.* A decorator that is another expression than a name with or
+without arguments has a name that no program can write. Its arguments are the names in the
+expression and, for `x.a`, the attribute.
+:::
+
 :::readable MojoGrimoire.Core.alignmentOf
 *Rule: alignment.* `@align(n)` asks for an alignment of $`n` bytes. The first
 written counts when there are several. The layout of a type
@@ -118,4 +124,8 @@ MojoGrimoire.Core.DecoratorArg.ofExpr? 3873788913305794400
 MojoGrimoire.Core.Decorator.toExpr 14176439458862152158
 
 MojoGrimoire.Core.Decorator.ofExpr? 893037342509292910
+
+MojoGrimoire.Core.expressionDecorator 3828061214646637863
+
+MojoGrimoire.Core.calledDecorator 8234963347742993366
 ```

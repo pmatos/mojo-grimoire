@@ -31,7 +31,11 @@ raised, or on the way out by a `break`, a `return` or an error, before the rest 
 the body. An error of the body leaves the loop as any error does, a `StopIteration`
 too. When `__next__` does not raise, only the body can end the loop.
 
-The loop owns the element. $`x` alone may not change, and `var x` and `ref x` may.
+A loop over an iterator that a call of `enumerate`, `zip` or a function like them gives walks that value itself, not a copy
+(`TyEnv.iteratorValue`). A loop over an iterator that gives references has a rule of its own (`TyEnv.referenceLoop?`).
+
+The loop owns an element that is a value. $`x` alone may not change, and `var x` and `ref x` may. An element that is
+a view shows what its type says, whichever name holds it.
 One that the body never reads dies before the body.
 :::
 
@@ -45,13 +49,21 @@ value with no argument, so a static one is `arityMismatch`.
 
 :::readable MojoGrimoire.Parse.TyEnv.ownWalkable
 *Definition: the loops of the subset.* `__iter__` must give a struct of the program,
-and its `__next__` a value and no reference. It may raise `StopIteration` only.
+and its `__next__` may raise `StopIteration` only. Any iterator of the library can be walked.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.referredElement
+*Rule: an element that is a reference.* When `__next__` returns a reference, $`x` names
+what it refers to, and nothing is copied. A change through `ref x` is a change there, where
+the origin allows it. $`x` alone may not change, and `var x` is a copy. The iterator lives
+as long as a reference that it gave is used. When the iterator refers to the value that the
+loop goes over, a temporary lives until the loop ends.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.ownLoop? 18342822300915394064
+MojoGrimoire.Parse.TyEnv.ownLoop? 12454818098197628999
 
-MojoGrimoire.Parse.TyEnv.loopOver 9413600395114851668
+MojoGrimoire.Parse.TyEnv.loopOver 16410636264524325380
 
 MojoGrimoire.Parse.notAsked? 15687874943692254977
 
@@ -59,5 +71,7 @@ MojoGrimoire.Parse.namedMethods 13334122755864873098
 
 MojoGrimoire.Parse.failing 15595395581184601151
 
-MojoGrimoire.Parse.TyEnv.ownWalkable 4087789950750835672
+MojoGrimoire.Parse.TyEnv.ownWalkable 7446233218246096898
+
+MojoGrimoire.Parse.TyEnv.referredElement 12337159385006476680
 ```

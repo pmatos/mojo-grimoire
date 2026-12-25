@@ -108,7 +108,7 @@ def declarePlain (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt �
     | some (.nested g) => pure (some g)
     | some _ => reject sc (.duplicate h.name)
     | none => pure none
-  let g := earlier.getD s!"{h.name}__c{← nextNumber}"
+  let g := earlier.getD (← nameInFile sc s!"{h.name}__c{← nextNumber}")
   -- Only another function of its name may be called by it.
   let names := innerNames sc (if named && earlier.isNone then [(h.name, .uncaptured)] else [])
   let fd : FunDecl := ⟨g, h.params, h.result, [], h.origin, h.raises⟩
@@ -157,7 +157,7 @@ result names `away` too, which it does not refer to. -/
 def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt ⊕ Expr) (cs : List Captured)
     (owned : Bool) (away : List Captured := []) : M Name := do
   let named := body matches .inl _
-  let c := closureStart ++ toString (← nextNumber)
+  let c ← nameInFile sc (closureStart ++ toString (← nextNumber))
   let key := c ++ ".__call__"
   if let some x := cs.find? fun v => h.params.any (·.name == v.name) then reject sc (.duplicate x.name)
   if cs.any (·.way.refers) then declareHeldReference r

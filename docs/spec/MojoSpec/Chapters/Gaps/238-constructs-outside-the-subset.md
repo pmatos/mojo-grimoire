@@ -6,27 +6,29 @@ rejected program. Some limits depend on the values reached during a run.
 ```
 def main():
     var r = range(3)
-    var it = reversed(r)    # a reversed iterator
+    var b = r.bounds()      # how many elements are left
     var n = "a b".as_string_slice()   # a member of a literal not yet defined
 ```
 
-- A `for` loop over anything other than a range value
-  ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
-  a list, an array, a view, a text, a dictionary, a set or a list iterator,
-  such as an optional value
-  ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
+- Of an iterator that a variable holds: one as an argument of a function whose
+  parameter is an `Iterator` or an `Iterable`; and `iter(a^)` of an array whose elements are values of a
+  struct that the program declares. When an `Optional` is
+  given to `zip`, its value is copied before the other arguments are evaluated, not after. When a `break` ends a loop
+  over a `product`, or the loop never uses its variable, some values may die later than in
+  the compiler
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)).
   A length that fits after taking an element is available even when
   the initial count was larger.
+- The type of a range as an argument of another type, as in
+  `Optional[type_of(range(3))]`
+  ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
 - A range of floating-point numbers whose number of elements no `Int`
   holds, once an element is asked for
   ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)).
-- The iterator that `reversed(r)` or `r.__reversed__()` gives for a range `r`,
-  where a variable or a field keeps it
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)), and the method
-  `bounds` of a range, which gives a tuple
+- The method `bounds` of a range, which gives a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - On a function of the program: a transfer `f^` or a subscript `f[…]` of
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a
@@ -59,8 +61,7 @@ def main():
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A t-string with a hole that a list, a tuple or an Optional holds, or that `raise`
-  gives inside a `try`; an import of `TString`. Of an iterator over a text:
-  `s.grapheme_indices()`, `nth`, `count` and `bounds`, and `next()` of one that gives views.
+  gives inside a `try`; an import of `TString`.
   Of the views of a text: a change or a copy of a list of them, a list literal of them
   followed by a use of their text, one in a tuple that is not taken apart at once, in a set or in a
   dictionary, the result of a generic function that gives one back, one as a value of a

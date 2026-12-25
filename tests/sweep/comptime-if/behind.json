@@ -1,14 +1,6 @@
 {
   "note": "Probes of tests/sweep/comptime-if/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comptime-if/again_init_raise_again": 1592,
-    "comptime-if/for_else": 1814,
-    "comptime-if/if_list_cond": 1814,
-    "comptime-if/if_str_cond": 1814,
-    "comptime-if/known_rt_chain": 1814,
-    "comptime-if/range_end": 1814,
-    "comptime-if/range_end_constant": 1814,
-    "comptime-if/range_start_end": 1814,
-    "comptime-if/range_step": 1814
+    "comptime-if/again_init_raise_again": 1592
   }
 }
