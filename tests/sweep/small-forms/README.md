@@ -228,8 +228,8 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 `take(x, xs[1])`, which moves `x` once more (#1594). What it leaves out:
 
 - `(a, b) := …` (`wb_unpack`);
-- `print(n += 1)`, an error that the compiler has no class for and the model
-  reports as one of syntax (`wb_op_assign`).
+
+`print(n += 1)` is an error of syntax, so its program is in `tests/parse/`.
 
 On decorators it is behind on purpose:
 

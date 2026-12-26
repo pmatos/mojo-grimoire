@@ -73,6 +73,14 @@ theorem checkFun_parts {prog : Program} {fd : FunDecl} {phase : Phase} {r : Body
   simp only [own, Bool.false_eq_true, ite_false] at hc
   obtain ⟨_, _, hc⟩ := except_bind hc
   obtain ⟨_, _, hc⟩ := except_bind hc
+  replace hc : checkBody prog false phase .ends fd (some none) = .ok r := by
+    split at hc
+    · exact hc
+    · obtain ⟨_, _, hc⟩ := except_bind hc
+      obtain ⟨_, _, hc⟩ := except_bind hc
+      obtain ⟨_, _, hc⟩ := except_bind hc
+      exact hc
+  unfold checkBody at hc
   obtain ⟨⟨⟩, signature, hc⟩ := except_bind hc
   obtain ⟨_, _, hc⟩ := except_bind hc
   simp only [available, Bool.false_eq_true, ite_false] at hc
@@ -244,15 +252,15 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
           obtain ⟨started, _, hr⟩ := except_bind hr
           have finish (mainP : g.name = "main" → g.params = [])
               (hr : (do
-                (unknownDecorators prog .function g.name).mapError (⟨g.name, ·⟩)
                 let more ← located g.name (checkFun prog false .type .ends g)
+                (unknownDecorators prog .function g.name).mapError (⟨g.name, ·⟩)
                 laterDecls prog started g.name
                 pure (ForInStep.yield (mi ++ more, g.name :: se, de, started, im))) = Except.ok r) :
               ∃ c, r = .yield c ∧ mi ⊆ c.1 ∧ ∀ i fd, Decl.func j = .func i → prog.funs[i]? = some fd →
                 (∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
                   ∀ e, r = some e → (⟨fd.name, e⟩ : Rejection) ∈ c.1) ∧ (fd.name = "main" → fd.params = []) := by
-            obtain ⟨_, _, hr⟩ := except_bind hr
             obtain ⟨more, body, hr⟩ := except_bind hr
+            obtain ⟨_, _, hr⟩ := except_bind hr
             obtain ⟨_, _, hr⟩ := except_bind hr
             cases hr
             refine ⟨_, rfl, List.subset_append_left _ _, fun i fd eq f => ?_⟩

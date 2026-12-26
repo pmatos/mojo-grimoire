@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.ScalarArgCheck
+import MojoGrimoireProofs.Soundness.ViewedLiterals
 
 /-!
 Checking an argument that is no place, whatever its expression: when its own
@@ -57,7 +58,7 @@ theorem literalOnly_ordinary {callee : Name} (ordinary : OrdinaryCallee callee) 
 check gives. -/
 theorem lateArgReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop} {callee : Name}
     (ordinary : OrdinaryCallee callee) (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit)
-    (fit : Fit) (prm : Param) {x : CheckM Ty} (fixed : ∀ t, Q t → fixedTy t = true)
+    (fit : Fit) (prm : Param) (noView : isView prm.ty = false) {x : CheckM Ty} (fixed : ∀ t, Q t → fixedTy t = true)
     (h : ∀ b, CheckReads x {s with standing := b} Q) :
     CheckReads (lateArg prog rest typing callee e fit prm x) s Q := by
   unfold lateArg
@@ -73,7 +74,7 @@ theorem lateArgReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → P
   have static : staticArg callee prm t = pure t := by
     unfold staticArg
     simp only [literalOnly_ordinary ordinary, Bool.false_and, Bool.false_eq_true, ite_false]
-  rw [static, pure_bind]
+  rw [static, pure_bind, viewedAs_plain prog fit noView, pure_bind]
   apply CheckReads.bindGet
   intro _
   split <;> split <;> first
@@ -142,14 +143,14 @@ type. -/
 theorem passExprReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop} {callee : Name} {prm : Param}
     (ordinary : OrdinaryCallee callee) (fit : Fit) (check : Bool → CheckM Ty) (transfer typing : CheckM Unit)
     (rest : Option (CheckError → CheckM Unit)) (notStr : ∀ t, e ≠ .str t) (notFun : ∀ f, e ≠ .funRef f)
-    (conv : prm.conv = .read ∨ prm.conv = .owned) (fixed : ∀ t, Q t → fixedTy t = true)
+    (conv : prm.conv = .read ∨ prm.conv = .owned) (noView : isView prm.ty = false) (fixed : ∀ t, Q t → fixedTy t = true)
     (value : ∀ b ref, CheckReads (check ref) {s with standing := b} Q) :
     CheckReads (passExprArg prog fit callee prm e check transfer typing rest) s (fun _ => Q prm.ty) := by
   have notMut : (prm.conv == .mutable) = false := by rcases conv with c | c <;> rw [c] <;> rfl
   have notOut : (prm.conv == .out) = false := by rcases conv with c | c <;> rw [c] <;> rfl
   have checked (ref : Bool) :
       CheckReads (lateArg prog rest typing callee e fit prm (check ref)) s Q :=
-    lateArgReads ordinary rest typing fit prm fixed fun b => value b ref
+    lateArgReads ordinary rest typing fit prm noView fixed fun b => value b ref
   obtain ⟨c, x, u⟩ := prm
   dsimp only at conv notMut notOut
   rcases conv with rfl | rfl
@@ -179,7 +180,7 @@ theorem passExprMut {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Pr
     (rest : Option (CheckError → CheckM Unit)) (notStr : ∀ t, e ≠ .str t)
     (noGetter : ∀ g args, e = .call g args → lateGetter prog g = false)
     (noDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) (noTemp : ∀ x v, e ≠ .temp x v)
-    (isMut : prm.conv = .mutable)
+    (isMut : prm.conv = .mutable) (noView : isView prm.ty = false)
     (located : CheckReads (locOf prog e) s (fun r => r = none ∨ r = some ([], false)))
     (fixed : ∀ t, Q t → fixedTy t = true)
     (value : ∀ b ref, CheckReads (check ref) {s with standing := b} Q) :
@@ -213,7 +214,7 @@ theorem passExprMut {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Pr
   apply CheckReads.bind located
   rintro _ (rfl | rfl)
   · exact CheckReads.bind (CheckReads.deferMatch? _ _ (CheckReads.fail (post := fun _ => False) _)) fun _ f => f.elim
-  · apply CheckReads.bind (lateArgReads ordinary rest typing fit ⟨.mutable, x, u⟩ fixed fun b => value b true)
+  · apply CheckReads.bind (lateArgReads ordinary rest typing fit ⟨.mutable, x, u⟩ noView fixed fun b => value b true)
     intro _ _
     exact CheckReads.bind (CheckReads.deferMatch? _ _ (CheckReads.fail (post := fun _ => False) _)) fun _ f => f.elim
 

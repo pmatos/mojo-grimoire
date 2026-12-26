@@ -1,6 +1,7 @@
 import MojoGrimoireProofs.Soundness.Ended.Logic
 import MojoGrimoireProofs.Soundness.ScalarProgram
 import MojoGrimoireProofs.Soundness.Uncopied
+import MojoGrimoireProofs.Soundness.ViewedLiterals
 
 /-!
 How a call makes the frame of each argument, and one argument in both runs.
@@ -52,7 +53,7 @@ omit [NoCopies prog] in
 theorem prepare_mut (conv : prm.conv = .mutable) (x : Name) :
     (prepareArg prog env locate opd result copyResult prm (.place (.var x)) >>= intElemArg prog env prm (.place (.var x))) =
       (do Pure.pure (.arg (.place (← locate (.var x))))) := by
-  simp only [prepareArg, conv, Expr.asTransfer, Interp.intElem, passedByValue_mutable prog conv, Bool.false_eq_true,
+  simp only [prepareArg, Param.viewsLiteral, conv, Expr.asTransfer, Interp.intElem, passedByValue_mutable prog conv, Bool.false_eq_true,
     ite_false, bind_assoc, pure_bind,
     intElemArg, intElemAt, Bool.false_and]
 
@@ -61,11 +62,12 @@ theorem prepare_operand (scalar : scalarParam prm = true) (conv : prm.conv ≠ .
     (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) =
       (do Pure.pure (wait (prm.conv == .owned) (← opd a))) := by
   have byValue := passedByValue_byValue (prog := prog) scalar conv
+  have views := viewsLiteral_plain (scalar_noView scalar)
   rcases (scalarParam_parts scalar).1 with c | c | c
-  · cases is <;> simp [prepareArg, c, Expr.asTransfer, Expr.takenReceiver?, byValue, intElemArg, wait, lateTemp,
+  · cases is <;> simp [prepareArg, views, c, Expr.asTransfer, Expr.takenReceiver?, byValue, intElemArg, wait, lateTemp,
       lateOperand, Expr.dyingAfter?,
       Interp.lateCall]
-  · cases is <;> simp [prepareArg, c, Expr.asTransfer, Expr.takenReceiver?, intElemArg, wait, lateOperand, Expr.dyingAfter?]
+  · cases is <;> simp [prepareArg, views, c, Expr.asTransfer, Expr.takenReceiver?, intElemArg, wait, lateOperand, Expr.dyingAfter?]
   · exact absurd c conv
 
 /-- The arguments that are evaluated as results. -/
@@ -100,26 +102,27 @@ theorem prepare_result (scalar : scalarParam prm = true) (conv : prm.conv ≠ .m
     (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) =
       (do Pure.pure (waitResult (prm.conv == .owned) (← (if prm.conv == .owned then copyResult else result) a))) := by
   have byValue := passedByValue_byValue (prog := prog) scalar conv
+  have views := viewsLiteral_plain (scalar_noView scalar)
   obtain ⟨tr, late, temp, lc, le, place, transfer, list, list', temp'⟩ := is.facts
   rcases (scalarParam_parts scalar).1 with c | c | c
   · have own : (prm.conv == .owned) = false := by rw [c]; rfl
     cases is with
     | plain is =>
-      cases is <;> simp only [prepareArg, c, tr, late, temp, Bool.false_eq_true, ite_false, bind_assoc, byValue, ite_true] <;>
+      cases is <;> simp only [prepareArg, views, c, tr, late, temp, Bool.false_eq_true, ite_false, bind_assoc, byValue, ite_true] <;>
         (congr 1; funext r; cases r <;> simp [waitResult, intElemArg])
     | ends is _ =>
-      cases is <;> simp only [prepareArg, c, tr, late, temp, Bool.false_eq_true, ite_false, bind_assoc, byValue, ite_true] <;>
+      cases is <;> simp only [prepareArg, views, c, tr, late, temp, Bool.false_eq_true, ite_false, bind_assoc, byValue, ite_true] <;>
         (congr 1; funext r; cases r <;> simp [waitResult, intElemArg])
     | place =>
-      simp only [prepareArg, c, tr, late, temp, Bool.false_eq_true, ite_false, bind_assoc, byValue, ite_true]
+      simp only [prepareArg, views, c, tr, late, temp, Bool.false_eq_true, ite_false, bind_assoc, byValue, ite_true]
       congr 1; funext r; cases r <;> simp [waitResult, intElemArg]
   · have own : (prm.conv == .owned) = true := by rw [c]; rfl
     cases is with
     | plain is =>
-      cases is <;> simp [prepareArg, c, tr, late, waitResult, intElemArg]
+      cases is <;> simp [prepareArg, views, c, tr, late, waitResult, intElemArg]
     | ends is _ =>
-      cases is <;> simp [prepareArg, c, tr, late, waitResult, intElemArg]
-    | place => simp [prepareArg, c, tr, late, waitResult, intElemArg]
+      cases is <;> simp [prepareArg, views, c, tr, late, waitResult, intElemArg]
+    | place => simp [prepareArg, views, c, tr, late, waitResult, intElemArg]
   · exact absurd c conv
 
 theorem waits_result (own : Bool) (w : Value) : Waits own (waitResult own (.value w)) (.val w) := by
