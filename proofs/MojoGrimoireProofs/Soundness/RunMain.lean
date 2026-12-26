@@ -50,7 +50,7 @@ theorem runBody_of_block {prog : Program} {refs : Bool} {env : Env} {body : List
     | ok => exact actual
     | error e => cases e with
       | returned r => exact ⟨⟨rfl, actual.1.1, actual.2 trivial⟩, .inr actual.1.2⟩
-      | exited _ => exact actual.1.elim
+      | exited _ | restarted => exact actual.1.elim
       | raised _ => exact actual.1.elim
       | outside _ => exact ⟨trivial, nofun⟩
       | error err => cases err <;> first | exact ⟨trivial, nofun⟩ | exact actual.1.elim
@@ -137,21 +137,25 @@ theorem runMain_of_body {prog : Program} {fd : FunDecl}
       exact Executes.pure True.intro
   simp only [runMain, runMainIn, Program.indexed_eq, found]
   have safe := (calls ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some {},
-    .ofStructs prog.structs prog.decorators, {}⟩ rfl).run rfl ⟨rfl, rfl⟩
-  rw [runThreads_solo rfl rfl rfl (by
-    revert safe
-    generalize (callFun prog fuel fd []).solo _ = result
-    rintro safe ended
-    obtain ⟨signal, m⟩ := result
-    cases ended
-    exact safe.1.elim)]
-  generalize (callFun prog fuel fd []).solo _ = result at *
+    .ofStructs prog.structs prog.decorators, {}⟩ rfl).run rfl ⟨rfl, rfl, rfl⟩
+  generalize run : (callFun prog fuel fd []).solo _ = result at safe
   obtain ⟨signal, m⟩ := result
+  have alone := runThreads_solo (prog := prog) (fuel := fuel) (x := callFun prog fuel fd []) rfl rfl rfl
+    (by rw [run]; rintro ⟨⟩; exact safe.1.elim)
+  rw [run] at alone
+  have last : finishRun prog fuel (fuel + 1) (signal, m) = (signal, m) := by
+    cases signal with
+    | ok => exact finishRun_none _ _ _ _ safe.1.2.2.2.2
+    | error sig => cases sig with
+      | returned | outside _ | restarted | exited _ => exact finishRun_broken _ _ _ rfl
+      | raised _ => exact safe.1.elim
+      | error err => cases err <;> first | exact finishRun_broken _ _ _ rfl | exact safe.1.elim
+  rw [runMainIn.runs_once (r := (signal, m)) (by rw [alone]; exact last) (by rintro ⟨⟩; exact safe.1.elim)]
   cases signal with
   | ok => trivial
   | error sig => cases sig with
     | returned => exact safe.1.2.elim
-    | exited _ | raised _ => exact safe.1.elim
+    | exited _ | raised _ | restarted => exact safe.1.elim
     | outside _ => trivial
     | error err => cases err <;> first | trivial | exact safe.1.elim
 

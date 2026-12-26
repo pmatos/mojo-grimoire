@@ -30,10 +30,13 @@ theorem heldStruct_own {s : Name} (own : s.endsWith "}" = false) : heldStruct s 
 theorem holdsPointer_struct {s : Name} (own : s.endsWith "}" = false) : holdsPointer (.struct s) = false := by
   simp [holdsPointer, heldParts, own]
 
-/-- A field of a struct of the program that holds no pointer has its declared type. -/
-theorem fieldOf_found {prog : Program} {s f : Name} {sd : StructDecl} {t : Ty} (found : findStruct prog s = some sd)
-    (declared : fieldTy sd f = some t) (bare : holdsPointer t = false) : fieldOf prog (.struct s) f = .ok t := by
-  simp [fieldOf, dataStruct_found found, declared, inHeld, bare]; rfl
+/-- A field of a struct of the program that holds no pointer has its declared type, if it can be read: the
+struct of a `StaticString` hides its fields. -/
+theorem fieldOf_found {prog : Program} {s f : Name} {sd : StructDecl} {t u : Ty} (found : findStruct prog s = some sd)
+    (declared : fieldTy sd f = some t) (bare : holdsPointer t = false) (ok : fieldOf prog (.struct s) f = .ok u) : u = t := by
+  simp only [fieldOf, dataStruct_found found, declared, inHeld, bare] at ok
+  split at ok <;> cases ok
+  rfl
 
 /-- Only the length of a list and a field of a struct have a type. The type of the
 value says what the origins in that of the field are. -/
@@ -44,6 +47,8 @@ theorem fieldOf_ok {prog : Program} {t u : Ty} {f : Name} (h : fieldOf prog t f 
   cases t with
   | struct s =>
     simp only [fieldOf] at h
+    split at h
+    · cases h
     cases found : dataStruct prog s with
     | none => simp [found] at h
     | some sd =>

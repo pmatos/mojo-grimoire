@@ -45,13 +45,14 @@ theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
     (fragment : OpFunctions prog) (h : opArg prog P b = true) (isMut : prm.conv = .mutable) (noView : isView prm.ty = false)
     (notPlace : ∀ p, b ≠ .place p) (fit : Fit) {callee : Name} (ordinary : OrdinaryCallee callee) (load : ArgLoad)
     (rest : Option (CheckError → CheckM Unit))
-    (value : ∀ k ref, CheckReads (checkExprAs prog ref b) (booked s k) (ScalarTypedAs prog (Strict s) s.vars b)) :
+    (value : ∀ k ref, CheckReads (checkExprAs prog ref b) (booked s k) (ScalarTypedAs prog (Strict s) s.vars b))
+    (taken : indexFit fit = false ∨ NotConstruct prog b) :
     CheckReads (checkArg prog fit callee prm load b rest) s (fun _ => False) := by
   obtain ⟨notStr, -, -, -, noDrops, noTemp⟩ := opArg_forms h
   rw [checkArg_expr h notPlace]
   exact passExprMut ordinary fit _ _ rest notStr
     (fun g args eq => (opArg_ordinary (eq ▸ h)).notLate prog) noDrops noTemp isMut noView
-    (scalarLocOfGet fragment h notPlace _) (fun _ => typed_fixed)
+    (scalarLocOfGet fragment h notPlace _) (fun _ => typed_fixedIn taken)
     fun b ref => value ⟨s.slotted, s.slotFrom, b⟩ ref
 
 /-- An argument of the fragment that is no place, passed to a parameter
@@ -60,12 +61,13 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
     (h : opArg prog P b = true) (notPlace : ∀ p, b ≠ .place p)
     (conv : prm.conv = .read ∨ prm.conv = .owned) (noView : isView prm.ty = false) (fit : Fit) {callee : Name}
     (ordinary : OrdinaryCallee callee) (load : ArgLoad) (rest : Option (CheckError → CheckM Unit))
-    (value : ∀ k ref, CheckReads (checkExprAs prog ref b) (booked s k) (ScalarTypedAs prog (Strict s) s.vars b)) :
+    (value : ∀ k ref, CheckReads (checkExprAs prog ref b) (booked s k) (ScalarTypedAs prog (Strict s) s.vars b))
+    (taken : indexFit fit = false ∨ NotConstruct prog b) :
     CheckReads (checkArg prog fit callee prm load b rest) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars b prm.ty) := by
   obtain ⟨notStr, notFun, -⟩ := opArg_forms h
   rw [checkArg_expr h notPlace]
-  exact passExprReads ordinary fit _ _ _ rest notStr notFun conv noView (fun _ => typed_fixed)
+  exact passExprReads ordinary fit _ _ _ rest notStr notFun conv noView (fun _ => typed_fixedIn taken)
     fun b ref => value ⟨s.slotted, s.slotFrom, b⟩ ref
 
 /-- A place passed to a parameter that takes a value or borrows one reads
@@ -74,7 +76,7 @@ theorem placeArgument {prog : Program} {s : Check.State} {p : Place} {Q : Ty →
     (conv : prm.conv = .read ∨ prm.conv = .owned) (fit : Fit) {callee : Name} (ordinary : OrdinaryCallee callee)
     (load : ArgLoad) (rest : Option (CheckError → CheckM Unit)) (plain : holdsPointer prm.ty = false)
     (known : (∀ u, prm.ty ≠ .struct u) ∨ PlainPlace prog s p)
-    (fixed : ∀ t, Q t → fixedTy t = true)
+    (fixed : ∀ t, Q t → fixedIn fit t = true)
     (value : CheckReads (checkExprAs prog (prm.conv == .read) (.place p)) s Q) :
     CheckReads (checkArg prog fit callee prm load (.place p) rest) s (fun _ => Q prm.ty) := by
   have notBound : (prm.conv == .mutable || prm.conv == .ref) = false := by rcases conv with c | c <;> rw [c] <;> rfl
@@ -176,7 +178,7 @@ theorem expectBoundSame {s : Check.State} (prog : Program) (fit : Fit) (target t
     rcases value with rfl | rfl | rfl <;> cases target <;> simp_all [sameShape]
   · split
     · exact CheckReads.fail _
-    · exact expectSame fit target t (fixedTy_value value)
+    · exact expectSame fit target t (fixedIn_value value)
 
 /-- A successful mutability check reads the state and shows that the
 root variable of the place may change. -/
@@ -204,7 +206,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
     (fit : Fit) {callee : Name} (ordinary : OrdinaryCallee callee) (load : ArgLoad)
     (noElemMut : prm.conv = .mutable → ∀ p i, b ≠ .place (.index p i))
     (value : ∀ k ref, CheckReads (checkExprAs prog ref b) (booked s k) (ScalarTypedAs prog (Strict s) s.vars b))
-    (rest : Option (CheckError → CheckM Unit)) :
+    (rest : Option (CheckError → CheckM Unit)) (taken : indexFit fit = false ∨ NotConstruct prog b) :
     CheckReads (checkArg prog fit callee prm load b rest) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧
         (prm.conv = .mutable → ∃ x, b = .place (.var x)) ∧ MutArgChangeable s.vars b prm) := by
@@ -245,7 +247,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
       | index q i => exact (noElemMut isMut q i rfl).elim
       | transferred q => simp [opArg, opExpr, fieldRead] at h
       | deref x e => simp [opArg, opExpr, fieldRead] at h
-    · exact (notPlaceMut fragment h isMut param.2.2.1 (fun p e => isPlace ⟨p, e⟩) fit ordinary load rest value).weaken
+    · exact (notPlaceMut fragment h isMut param.2.2.1 (fun p e => isPlace ⟨p, e⟩) fit ordinary load rest value taken).weaken
         fun _ f => f.elim
   · have conv' : prm.conv = .read ∨ prm.conv = .owned := by
       rcases conv with c | c | c
@@ -256,8 +258,8 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
         (fun _ => ScalarTypedAs prog (Strict s) s.vars b prm.ty) := by
       by_cases isPlace : ∃ p, b = .place p
       · obtain ⟨p, rfl⟩ := isPlace
-        exact placeArgument conv' fit ordinary load rest param.2.2.2 (known _ rfl) (fun _ => typed_fixed) (here _)
-      · exact nonPlaceArgument h (fun p e => isPlace ⟨p, e⟩) conv' param.2.2.1 fit ordinary load rest value
+        exact placeArgument conv' fit ordinary load rest param.2.2.2 (known _ rfl) (fun _ => typed_fixedIn taken) (here _)
+      · exact nonPlaceArgument h (fun p e => isPlace ⟨p, e⟩) conv' param.2.2.1 fit ordinary load rest value taken
     exact typed.weaken fun _ typed => ⟨typed, fun m => absurd m isMut, fun m => absurd m isMut⟩
 
 /-- Checking a list of arguments lifts what each argument's check gives to
@@ -301,7 +303,7 @@ theorem scalarArguments {prog : Program} {L R : List Name} {P : List (Name × Ty
     (noStruct : ∀ prm ∈ params, ∀ u, prm.ty ≠ .struct u)
     (fields : ∀ a ∈ args, opArg prog P a = true) (noElemMut : NoMutableElement args params)
     (value : ∀ a ∈ args, ∀ k ref, CheckReads (checkExprAs prog ref a) (booked s k)
-      (ScalarTypedAs prog (Strict s) s.vars a)) :
+      (ScalarTypedAs prog (Strict s) s.vars a)) (taken : indexFit fit = false) :
     CheckReads (checkArgs prog fit callee load params args n m) s (fun _ =>
       args.length = params.length ∧ ∀ a prm, (a, prm) ∈ args.zip params →
         ScalarTypedAs prog (Strict s) s.vars a prm.ty ∧
@@ -311,6 +313,7 @@ theorem scalarArguments {prog : Program} {L R : List Name} {P : List (Name × Ty
   have ha := (List.of_mem_zip mem).1
   exact scalarArgument fragment (fields _ ha) (fun _ _ _ _ => locals.readOnlyRoot)
     (paramsOk _ (List.of_mem_zip mem).2) (fun _ _ => .inl (noStruct _ (List.of_mem_zip mem).2)) fit ordinary load (noElemMut _ _ mem) (value _ ha) rest
+    (.inl taken)
 
 end ScalarCheck
 

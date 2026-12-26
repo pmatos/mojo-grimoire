@@ -29,7 +29,7 @@ sound with the ends that the elaborator adds, if these pass the check. -/
 theorem allowed_elaborated (ends : Ended.program (elaborateSource p).core = true)
     (written : ∀ fuel depth, Allowed (runMain p.core fuel depth)) (fuel depth : Nat) :
     Allowed (runMain (elaborateSource p).core fuel depth) := by
-  obtain ⟨enough, alike⟩ := Ended.elaborated_alike p ends fuel depth {} printedLines
+  obtain ⟨enough, alike⟩ := Ended.elaborated_alike p ends fuel depth {} rfl printedLines
   exact (alike enough enough (Nat.le_refl _) (Nat.le_refl _)).allowed (written _ _)
 
 /-- Accepted programs of scalar functions are sound as they are written. -/

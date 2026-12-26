@@ -20,7 +20,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 state, and gives what its check gives of an `Int`. -/
 theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty → Prop} (u : Ty)
     (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
-    (fixed : ∀ t, Q t → ScalarCheck.fixedTy t = true) (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) :
+    (fixed : ∀ t, Q t → ScalarCheck.fixedIn (.overload "__getitem__") t = true) (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) :
     CheckReads (checkIndex prog (some (.list u)) i) s (fun _ => Q .int) := by
   by_cases place : ∃ p, i = .place p
   · obtain ⟨p, rfl⟩ := place
@@ -41,7 +41,7 @@ and gives what checking the index gives of an `Int`. -/
 theorem elemIndicesReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u : Ty} {i : Expr}
     {Q : Ty → Prop} (mode : ScalarMode s) (found : s.vars.find? (·.name == x) = some v) (ty : v.ty = .list u)
     (scalar : u = .int ∨ u = .bool) (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
-    (fixed : ∀ t, Q t → ScalarCheck.fixedTy t = true) (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) :
+    (fixed : ∀ t, Q t → ScalarCheck.fixedIn (.overload "__getitem__") t = true) (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) :
     CheckReads (checkIndices prog (.index (.var x) i)) s (fun _ => Q .int) := by
   have index := listIndexReads u list str fixed value
   intro c a s' ok
@@ -71,7 +71,7 @@ theorem elemUse {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u 
     {Q : Ty → Prop} (mode : ScalarMode s) (found : s.vars.find? (·.name == x) = some v)
     (access : ScalarAccess v.access) (ty : v.ty = .list u) (scalar : u = .int ∨ u = .bool)
     (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
-    (fixed : ∀ t, Q t → ScalarCheck.fixedTy t = true)
+    (fixed : ∀ t, Q t → ScalarCheck.fixedIn (.overload "__getitem__") t = true)
     (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef (.place (.index (.var x) i))) s
       (fun t => t = u ∧ (Strict s → initialized v.uninit [] = true) ∧ Q .int) := by
@@ -110,7 +110,7 @@ check reads the state, reads the state. Success types the index at `Int`
 and the element at the list's element type. -/
 theorem checkedListElement {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
     {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L R P s.vars)
-    (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a)
+    (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a) (plain : NotConstruct prog i)
     (index : ∀ ref, CheckReads (checkExprAs prog ref i) s
       (ScalarTypedAs prog (Strict s) s.vars i)) (ref : Bool) :
     CheckReads (checkExprAs prog ref (.place (.index (.var x) i))) s
@@ -121,13 +121,13 @@ theorem checkedListElement {prog : Program} {s : Check.State} {L R : List Name} 
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨access, u, ty, scalar⟩ :=
       locals.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
-    exact (elemUse mode found access ty scalar list str (fun _ h => ScalarCheck.typed_fixed h) index ref).weaken fun _ ⟨rfl, init, typed⟩ =>
+    exact (elemUse mode found access ty scalar list str (fun _ h => ScalarCheck.typed_fixedIn (.inr plain) h) index ref).weaken fun _ ⟨rfl, init, typed⟩ =>
       .elem found access ty scalar init typed
 
 /-- An element of a named list variable holds no pointer. -/
 theorem plainElement {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
     {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L R P s.vars)
-    (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a)
+    (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a) (plain : NotConstruct prog i)
     (index : ∀ ref, CheckReads (checkExprAs prog ref i) s
       (ScalarTypedAs prog (Strict s) s.vars i)) : ScalarCheck.PlainPlace prog s (.index (.var x) i) := by
   cases found : s.vars.find? (·.name == x) with
@@ -145,7 +145,7 @@ theorem plainElement {prog : Program} {s : Check.State} {L R : List Name} {P : L
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨access, u, ty, scalar⟩ :=
       locals.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
-    exact ⟨(elemIndicesReads mode found ty scalar list str (fun _ h => ScalarCheck.typed_fixed h) index).weaken fun _ _ => trivial,
+    exact ⟨(elemIndicesReads mode found ty scalar list str (fun _ h => ScalarCheck.typed_fixedIn (.inr plain) h) index).weaken fun _ _ => trivial,
       fun c t s' ok => by
         rw [Check.placeTy_elem (s := {s with changes := c}) found ty] at ok
         cases ok

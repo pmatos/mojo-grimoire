@@ -86,6 +86,81 @@ theorem passedVar (prog : Program) (s : Check.State) (x : Name) (whole : Check.R
     exact CheckReads.ofRun (fun c => Check.RefFacts.passedPlace_refVar (s := {s with changes := c})
       prog .mutable found access whole) (by simp [mutLoc, varRoot_alias found access rfl])
 
+/-- The same holds of the argument that has the name which the texts of a `join` have. No program names a
+parameter so, and it may only be located where another argument is not. -/
+theorem joinedLocationArg {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog)
+    {prm : Param} {prms : List Param} {a : Expr} {rest : List Expr} (param : ArgParam prog prm)
+    (own : prm.name = joinedParam) (field : opArg prog P a = true ∨ ∃ p, a = .place p)
+    (later : CheckReads (locationArgs prog prms rest) s (fun locs =>
+      PassedShapes rest prms → (∀ v ∈ s.vars, CallShape v.access) → Check.RefFacts.VarOrigins s.vars →
+        List.Sublist ((mutNames rest prms).map (mutLoc s.vars)) locs)) :
+    CheckReads (locationArgs prog (prm :: prms) (a :: rest)) s (fun locs =>
+      PassedShapes (a :: rest) (prm :: prms) → (∀ v ∈ s.vars, CallShape v.access) → Check.RefFacts.VarOrigins s.vars →
+        List.Sublist ((mutNames (a :: rest) (prm :: prms)).map (mutLoc s.vars)) locs) := by
+  rw [Check.locationArgs_joined _ _ _ _ _ own param.2.2.2]
+  apply CheckReads.bind later
+  intro locs hlocs
+  have notMut (h : prm.conv ≠ .mutable) : mutNames (a :: rest) (prm :: prms) = mutNames rest prms := by
+    simp [mutNames, h]
+  have held (p : Place) : CheckReads (heldLoc prog p) s (fun _ => True) := by
+    unfold heldLoc
+    refine (CheckReads.get s).bind fun _ _ => ?_
+    split
+    · exact CheckReads.ofReadOnly (locOf_readonly prog _) s
+    · exact CheckReads.pure _ trivial
+  by_cases place : ∃ p, a = .place p
+  · obtain ⟨p, rfl⟩ := place
+    dsimp only
+    by_cases plainVar : prm.conv = .mutable ∧ ∃ x, p = .var x
+    · obtain ⟨isMut, x, rfl⟩ := plainVar
+      simp only [Check.intElemBool_var, Bool.and_false, Bool.false_eq_true, ite_false, pure_bind,
+        Check.asView_mutable param.2.2.1 isMut]
+      rw [isMut]
+      refine CheckReads.bind (P := fun _ => True) (CheckReads.bind (held _) fun _ _ =>
+        (CheckReads.ofReadOnly (locOf_readonly prog _) s).bind fun _ _ => CheckReads.pure _ trivial) fun _ _ => ?_
+      by_cases shaped : (∀ v ∈ s.vars, CallShape v.access) ∧ Check.RefFacts.VarOrigins s.vars
+      · refine CheckReads.bind (passedVar prog s x shaped.2 shaped.1) ?_
+        rintro _ rfl
+        refine CheckReads.bind (CheckReads.get s) fun _ _ => CheckReads.pure _ fun h sh wh => ?_
+        simp only [mutNames, isMut, beq_self_eq_true, ite_true, List.cons_append, List.nil_append, List.map_cons]
+        exact (hlocs h.tail sh wh).cons_cons _
+      · exact CheckReads.bind (CheckReads.ofReadOnly (Check.passedPlace_readonly prog _ _) s) fun _ _ =>
+          CheckReads.bind (CheckReads.get s) fun _ _ =>
+          CheckReads.pure _ fun _ sh wh => absurd ⟨sh, wh⟩ shaped
+    · have other : PassedShapes (.place p :: rest) (prm :: prms) → prm.conv ≠ .mutable := fun h isMut => by
+        obtain ⟨x, hx⟩ := h.head isMut
+        exact plainVar ⟨isMut, x, by injection hx⟩
+      refine (intElemBoolReads prog p s).bind fun b _ => ?_
+      split
+      · exact CheckReads.pure _ fun h sh wh => by
+          rw [notMut (other h)]
+          exact hlocs h.tail sh wh
+      · refine CheckReads.bind (P := fun _ => True) (CheckReads.bind (held _) fun _ _ =>
+          (CheckReads.ofReadOnly (locOf_readonly prog _) s).bind fun _ _ => CheckReads.pure _ trivial) fun _ _ => ?_
+        exact CheckReads.bind (CheckReads.ofReadOnly (Check.passedPlace_readonly prog _ p) s) fun _ _ =>
+          CheckReads.bind (CheckReads.get s) fun _ _ =>
+          CheckReads.pure _ fun h sh wh => by
+            rw [notMut (other h)]
+            exact (hlocs h.tail sh wh).cons _
+  · have notPlace (p : Place) : a ≠ .place p := fun eq => place ⟨p, eq⟩
+    have h := field.resolve_right place
+    have forms := opArg_forms h
+    have finish : PassedShapes (a :: rest) (prm :: prms) → (∀ v ∈ s.vars, CallShape v.access) →
+        Check.RefFacts.VarOrigins s.vars → List.Sublist ((mutNames (a :: rest) (prm :: prms)).map (mutLoc s.vars)) locs := by
+      intro shaped sh wh
+      rw [notMut fun isMut => by
+        obtain ⟨x, eq⟩ := shaped.head isMut
+        exact notPlace _ eq]
+      exact hlocs shaped.tail sh wh
+    cases a with
+    | place p => exact absurd rfl (notPlace p)
+    | transfer p => exact absurd rfl (forms.2.2.2.1 p)
+    | withDrops inner pre early post => exact absurd rfl (forms.2.2.2.2.1 _ _ _ _)
+    | _ =>
+      dsimp only
+      apply CheckReads.bind (scalarLocOf fragment h notPlace)
+      rintro _ (rfl | rfl) <;> exact CheckReads.pure _ finish
+
 /-- The locations include the variables passed `mut`, in order, each as
 the variable it reaches. A borrowed struct may add a location. -/
 theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.State}
@@ -101,7 +176,11 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
     exact CheckReads.pure _ fun _ _ _ => by cases args <;> exact .slnil
   | _ :: _, [], _, _ => by rw [Check.locationArgs_cons_nil]; exact CheckReads.pure _ (fun _ _ _ => .slnil)
   | prm :: prms, a :: rest, params, fields => by
-    rw [Check.locationArgs_cons _ _ _ _ _ (params prm (.head _)).2.2.1 (params prm (.head _)).2.2.2]
+    cases own : prm.name == joinedParam
+    case true =>
+      exact joinedLocationArg fragment (params prm (.head _)) (eq_of_beq own) (fields a (.head _))
+        (scalarLocationArgs fragment prms rest (fun q mem => params q (.tail _ mem)) (fun b mem => fields b (.tail _ mem)))
+    rw [Check.locationArgs_cons _ _ _ _ _ (params prm (.head _)).2.2.1 own (params prm (.head _)).2.2.2]
     apply CheckReads.bind (scalarLocationArgs fragment prms rest
       (fun q mem => params q (.tail _ mem)) (fun b mem => fields b (.tail _ mem)))
     intro locs hlocs
