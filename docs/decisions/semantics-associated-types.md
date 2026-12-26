@@ -114,7 +114,10 @@ earlier one.
 - Generic code copies a value of a type parameter also at its last use, and never
   moves it (`at_loud`).
 - An error in the body of a default initializer is not found.
-- The iterators of the library as an `I: Iterator` (`ig_lib_*`), #1825.
+- What a claim about the elements of an `Iterable` says where it is given on to
+  another function or through `enumerate` (`ib_54`, `ib_55`), and iterators over an
+  `Optional[T]` or a `List[T]` whose `T` cannot be copied (`ig_opt_4`,
+  `ig_non_14`), #1945.
 - Two traits that bound one member differently, of which the struct takes the
   value from the other: the compiler loses the value, which is a likely bug
   (`issue-2057-bound-loses-value`). The model keeps it.

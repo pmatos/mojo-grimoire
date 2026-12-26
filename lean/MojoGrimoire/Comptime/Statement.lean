@@ -129,6 +129,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
           return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.dynamics [x] }
       | some m@(.pack ..) => return { out := [], scope := { sc with names := (x, m) :: sc.names } }
       | _ => pure ()
+    refuseMade sc e
     let e' ← match e with
       | .call "$typed" [.list t [], e] => do
         let (t, e) ← openVariable r sc t e
@@ -225,6 +226,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     -- What only another trait asks of the member is not known of this value.
     for e in es do
       if (← lackedBy r sc e).contains "Writable" then reject sc (.notPrintable ((← typeOf sc e).getD .unknown))
+    es.forM (refuseMade sc)
     pure (simple (.print es))
   | .ret e => do
     if let some e := e then
@@ -288,6 +290,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
         let head : Stmt := .decl x t none
         let inner := (sc.inside fun rest => .whileLoop (.call f [source]) (head :: rest)).dynamics [x]
         let inner := { inner with next := s :: sc.next }
+        refuseElement inner f x rest
         let body ← r.block inner rest
         let s : Stmt := .whileLoop (.call f [source]) (head :: (if body.isEmpty then [.pass] else body))
         return { out := [s], scope := sc.after s }

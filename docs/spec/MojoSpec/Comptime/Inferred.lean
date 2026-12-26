@@ -14,7 +14,9 @@ open MojoSpecSite
 *Rule: arguments tell parameters.* The arguments of a call are taken in order, each
 with the type of the parameter that it fills, and each tells what its type tells.
 For `*a: *Ts`, each argument gives `*Ts` one more type. An argument that is an error
-comes before `None` that lacks a trait.
+comes before `None` that lacks a trait. A call that is an error, and so has no type to tell, gives
+the error of its own. Not so `{}` and `{v=1}`, whose type is that of the parameter: the
+other arguments determine it.
 
 A function given by its name has a type of its own, which has the traits that describe
 its calls. So two different functions are `typeMismatch` for two parameters of one
@@ -49,7 +51,7 @@ MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
-MojoGrimoire.Comptime.inferFrom 3826740319822428349
+MojoGrimoire.Comptime.inferFrom 1866707035504898986
 
 MojoGrimoire.Comptime.inferDefaults 6534868791822217242
 

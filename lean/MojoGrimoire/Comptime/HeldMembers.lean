@@ -39,9 +39,24 @@ def anyGivesAway (x : Name) : List Stmt → Bool
   | s :: rest => givesAway x s || anyGivesAway x rest
 end
 
+/-- Whether `t` is the type of the elements of a type parameter bounded by `Iterable`. -/
+def isElementOfIterable (p : Program) (t : Ty) : Bool :=
+  match t with
+  | .struct a => p.structs.any fun b => b.archetype &&
+      a == archetypeName (archetypeName b.name "IteratorType") "Element" && conformsTo p (.struct b.name) "Iterable"
+  | _ => false
+
+/-- Whether the type `t`, as written, is a list of such elements. No claim about them gives the list
+an end (#1825). -/
+def listsElements (r : Reader) (sc : Scope) (t : Ty) : M Bool := do
+  let .list u := t | return false
+  if (Ty.structNames u).all fun s => !(s.splitOn ".").contains "IteratorType" then return false
+  let u ← r.ty { sc with static := true } u
+  return isElementOfIterable (← get).out u
+
 /-- Notes the error of the first variable of the function `fd` at the place `slot`, a
 parameter that owns its value among them, that holds values of a member that a trait
-fixes and is never given away. It comes where each path of the body is followed. `names` are the
+fixes, or elements of an `Iterable`, and is never given away. It comes where each path of the body is followed. `names` are the
 names in scope. -/
 def refuseKept (r : Reader) (slot : Slot) (names : List (Name × Meaning)) (fd : FunDecl) : M Unit := do
   unless (← get).checking do return
@@ -49,7 +64,7 @@ def refuseKept (r : Reader) (slot : Slot) (names : List (Name × Meaning)) (fd :
   let sc : Scope := { names, within := { fd with body := [] } }
   for (x, t) in owned ++ Parse.Stmt.blockDeclared fd.body ++ madeEmpty fd.body do
     if anyGivesAway x fd.body then continue
-    if ← holdsFixed r sc t then
+    if (← holdsFixed r sc t) || (← listsElements r sc t) then
       return ← modify fun st => { st with late := st.late ++ [⟨slot.place st.out, .missingExplicitDestruction x⟩] }
 
 /-- The variable that the value `e` is, or is a copy of. -/

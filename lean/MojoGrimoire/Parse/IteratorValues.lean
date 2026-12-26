@@ -21,11 +21,21 @@ def TyEnv.pointerTo (prog : Program) (env : TyEnv) (reads : Bool) (e : Expr) : O
   let (made, t) := env.settle prog (made, some (.listIter .unknown (.pointer .inferred .open)))
   return (made, ← t)
 
+/-- The iterator `r` over elements of the type `u`, or the call of `iter` that fails for a
+type whose values cannot be copied: a list, an array and a view ask that of their elements
+where the program has the type. Generic code need not know it. -/
+def copyableOnly (prog : Program) (u : Ty) (r : Expr × Ty) : Expr × Ty :=
+  let isOpen := match u with
+    | .struct a => (findStruct prog a).any (·.archetype)
+    | _ => false
+  if u == .unknown || isOpen || copyingOf prog u != .none then r else (.call (unmetCallee false "iter") [r.1], r.2)
+
 /-- The iterator of the kind `g` that holds a pointer to what `e` gives (`TyEnv.pointerTo`). -/
 def TyEnv.pointingIterator (prog : Program) (env : TyEnv) (g : Name) (reads : Bool) (e : Expr) : Option (Expr × Ty) := do
   let (made, t) ← env.pointerTo prog reads e
   let t := iteratorOf g [t]
-  pure (construction t [made], t)
+  let r := (construction t [made], t)
+  pure (if g == "_ListIter" then copyableOnly prog ((iteratorElem? prog t).getD .unknown) r else r)
 
 /-- The iterator over the argument `a` of the type `t` that an iterator function
 takes, with its type. The version of the function that `taken` says owns it asks an iterator
@@ -39,10 +49,10 @@ def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a
       | .transfer p => .transferred p
       | a => .deref "$refIterator" a
     return (if a matches .place _ then (if taken then a else .copy p) else .method p (if taken then "$into" else "copy") [], t)
-  if let .listIter _ (.view _) := t then
+  if let .listIter elem (.view _) := t then
     let (e, u) := env.heldElement prog (a, some t)
     let u := iteratorOf "_ListIter" [← u]
-    return (construction u [e], u)
+    return copyableOnly prog (if isTextSpan t then .unknown else elem) (construction u [e], u)
   if let (.method p m [], .listIter _ .backward) := (a, t) then
     guard (["__reversed__", "$reverse"].contains m)
     return ← env.pointingIterator prog "_ReversedIter" reads (.place p)
@@ -236,7 +246,11 @@ def TyEnv.entriesCall? (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty
   if m == "__reversed__" && ((rangeType? t).isSome || backwardRange (.place p) t) && args.get.isEmpty then
     let e := match p with | .deref _ e => e | p => .place p
     return env.iteratorValue prog (← env.iteratorCall prog "reversed" [(e, some t)] fun _ => none)
-  if m == "__iter__" && t matches .listIter _ (.view _) && !isTextSpan t && args.get.isEmpty then
+  let walked := match t with
+    | .listIter _ (.view _) => !isTextSpan t
+    | .array .. => true
+    | _ => (collectionEntry? prog t).isSome || isOptionalTy t
+  if m == "__iter__" && walked && args.get.isEmpty then
     return (← env.iteratorOver prog false t (.place p)).map id some
   let g ← entriesMethods.lookup m
   guard ((isDictTy t || isCounterTy t) && args.get.isEmpty)

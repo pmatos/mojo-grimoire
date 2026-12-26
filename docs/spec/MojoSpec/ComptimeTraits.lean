@@ -7,6 +7,8 @@ import MojoSpec.Comptime.CopiedPlaces
 import MojoSpec.Comptime.KnownMembers
 import MojoSpec.Comptime.HeldMembers
 import MojoSpec.Comptime.HeldArguments
+import MojoSpec.Comptime.ReferredElements
+import MojoSpec.Parse.OpenOptionals
 import MojoSpec.Comptime.SignatureClaims
 import MojoSpec.Comptime.TraitClauses
 import MojoSpec.Comptime.ClaimedEnds
@@ -45,6 +47,10 @@ must meet for a method or a trait to be there.
 {includeReadable "." MojoGrimoire.Comptime.KnownMembers "Members that a trait fixes" MojoSpec.Comptime.KnownMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.HeldMembers "Lists of members that a trait fixes" MojoSpec.Comptime.HeldMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OpenOptionals "Loops over an optional value of a type parameter" MojoSpec.Parse.OpenOptionals (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ReferredElements "Where the elements of an iterable end" MojoSpec.Comptime.ReferredElements (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.HeldArguments "Arguments of a type that a trait fixes" MojoSpec.Comptime.HeldArguments (level := 1)}
 

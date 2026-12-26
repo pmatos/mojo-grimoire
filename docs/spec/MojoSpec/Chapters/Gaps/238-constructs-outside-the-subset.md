@@ -10,8 +10,6 @@ def main():
     var n = "a b".as_string_slice()   # a member of a literal not yet defined
 ```
 
-- The type of the iterator that an `Iterable` of generic code makes, `I.IteratorType[o]`
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)).

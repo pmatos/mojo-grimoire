@@ -113,8 +113,9 @@ def ownIterable? (prog : Program) (t : Ty) : Option StructDecl := do
   let g := (genericOf? s).getD s
   guard ((rangeType? t).isNone && !s.startsWith "$" && !isTupleName s && !isTraitName prog s)
   guard (!(preludeStructs ++ ["Set", "Path", "DictEntry"]).contains g)
-  guard (!isArchetype prog s || !["Iterable", "IterableOwned"].any (conformsTo prog t))
-  findStruct prog s
+  let sd ← findStruct prog s
+  guard (!sd.archetype || (findMethod sd "__iter__").isSome || !["Iterable", "IterableOwned"].any (conformsTo prog t))
+  pure sd
 
 /-- The place of the receiver of `__iter__` or `__next__` that is called on the value of `e`. -/
 def iteratedPlace (x : Name) : Expr → Place
