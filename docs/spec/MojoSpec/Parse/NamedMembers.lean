@@ -97,7 +97,7 @@ MojoGrimoire.Parse.TyEnv.numberMethod 1991928227759611410
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 9036192139982852784
+MojoGrimoire.Parse.TyEnv.namedMember 4939786095220857110
 
 MojoGrimoire.Parse.namesGeneric 12731460062443603710
 

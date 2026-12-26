@@ -104,7 +104,7 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
-MojoGrimoire.Comptime.givenValues 17060457516005571385
+MojoGrimoire.Comptime.givenValues 4537478749351421362
 
 MojoGrimoire.Comptime.noBrackets 16671860234782589311
 

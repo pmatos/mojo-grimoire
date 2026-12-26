@@ -45,7 +45,7 @@ MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
 MojoGrimoire.Comptime.typeOfValue? 13312071550753110207
 
-MojoGrimoire.Comptime.typeOfMeaning 12422657563574464540
+MojoGrimoire.Comptime.typeOfMeaning 2525163941168463061
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 

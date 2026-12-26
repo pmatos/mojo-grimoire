@@ -54,7 +54,7 @@ full name of a function with parameters in brackets has no text here.
 ```pins
 MojoGrimoire.Comptime.askFunction 10788831053457349001
 
-MojoGrimoire.Comptime.reflectedFunction 8135338241948430435
+MojoGrimoire.Comptime.reflectedFunction 13388595564439433630
 
 MojoGrimoire.Comptime.reflectFunctionWord 2486173530550997289
 
