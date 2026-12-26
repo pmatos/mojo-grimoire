@@ -69,6 +69,19 @@ def BodyScope.typeOf (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) : Opti
   let r := inferOwn sc.prog env exp (onceAssigned e)
   (materialized r.1 r.2).filter (· != .unknown)
 
+/-- The type that is expected of an arm `.c` of the conditional with the arms `a` and
+`b`, where `exp` is expected of it (`armBeside`). -/
+def BodyScope.armsTy (sc : BodyScope) (env : TyEnv) (exp : Ty) (a b : Expr) : Ty :=
+  let infer := inferExpr sc.prog env .unknown
+  if startsExpected a then armBeside exp a b fun _ => infer b else armBeside exp b a fun _ => infer a
+
+/-- Evaluates the arm `e` of a conditional whose arms `a` and `b` have no common type, for
+the errors in it (`discardedArm`). The type `t` is expected of `.c`. -/
+def BodyScope.dropArm (sc : BodyScope) (t : Ty) (a b e : Expr) : LowerM Unit := do
+  let env := (← get).env
+  sc.emit (if startsExpected e then .discard (inferExpr sc.prog env t e).1 else
+    discardedArm (inferExpr sc.prog env .unknown) a b e)
+
 /-- Whether the inferred arm `e` is a value that a call or an operation
 makes, and not a place, a transfer, a constant or a reference. -/
 def madeByCall (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
@@ -132,22 +145,62 @@ def BodyScope.literalChain? (sc : BodyScope) (env : TyEnv) (e middle : Expr) (li
   | .binary op _ b :: links => first.bind fun x => (sc.literalChain? env (.binary op middle b) b links).map (x && ·)
   | _ => none
 
+/-- The arm of a conditional that is a view, with the places `bases` for those it shows a
+part of, and the place of each of its conditionals the variable that says which arm it took. -/
+inductive ChosenArm where
+  | shown (base : Place) (start stop : Option Expr)
+  | either (flag : Name) (test : Expr) (yes no : ChosenArm)
+
+/-- The arm `arm`, with the hidden variables of its conditionals declared. Unless `alike` holds, each
+place that is no view yet is first a view of all its elements. -/
+def BodyScope.chosen (sc : BodyScope) (alike : Bool) : ViewArm → LowerM ChosenArm
+  | .shown p start stop _ => do
+    if alike || ((← get).env.placeTy sc.prog p) matches some (.listIter ..) then return .shown p start stop
+    let h ← hiddenName
+    sc.emit (.decl h .unknown (some (sliceCall p none none none)))
+    pure (.shown (.var h) start stop)
+  | .either test a b => do
+    let flag ← hiddenName
+    sc.emit (.decl flag .bool (some (.bool true)))
+    pure (.either flag test (← sc.chosen alike a) (← sc.chosen alike b))
+
+/-- Evaluates the bounds of the arm into the variables `start` and `stop`, where there are any,
+and what its conditionals ask before them. -/
+def BodyScope.giveBounds (sc : BodyScope) (start stop : Option Name) : ChosenArm → LowerM Unit
+  | .shown p a b => do
+    if let some h := start then sc.emit (.assign (.var h) (a.getD (.int 0)))
+    if let some h := stop then sc.emit (.assign (.var h) (b.getD (.call "len" [.place p])))
+  | .either flag test a b => do
+    let test := inferCond sc.prog (← get).env test
+    let yes ← asBlock do sc.emit (.assign (.var flag) (.bool true)); sc.giveBounds start stop a
+    let no ← asBlock do sc.emit (.assign (.var flag) (.bool false)); sc.giveBounds start stop b
+    modify fun st => { st with done := .ifElse test yes no :: st.done }
+
+/-- The place that the arm shows a part of, once its conditionals are evaluated: a hidden
+view of all that the arm shows, when it is a conditional. -/
+def BodyScope.shownPlace (sc : BodyScope) : ChosenArm → LowerM Place
+  | .shown p .. => pure p
+  | .either flag _ a b => do
+    let p := chosenPlace flag (← sc.shownPlace a) (← sc.shownPlace b)
+    let h ← hiddenName
+    sc.emit (.decl h .unknown (some (sliceCall p none none none)))
+    pure (.var h)
+where
+  /-- The one of two places that the variable `flag` says. -/
+  chosenPlace (flag : Name) (p q : Place) : Place :=
+    if p == q then p else .deref "$ref" (.call condCall [.place (.var flag), .place p, .place q])
+
 /-- The slice that the conditional with the inferred condition `test` gives,
 once the bounds of the arm that it chooses are evaluated in hidden variables.
 Of two places of different types, such as a list and a view of another, each
 is first a view of all its elements. -/
 def BodyScope.chooseView (sc : BodyScope) (test : Expr) (x y : ViewArm) : LowerM Expr := do
-  let bound (arm : ViewArm) (e : Option Expr) (other : Expr) : Expr :=
-    e.getD (if other matches .int 0 then .int 0 else .call "len" [.place arm.base])
   let env := (← get).env
-  let alike := env.placeTy sc.prog x.base == env.placeTy sc.prog y.base
-  let whole (p : Place) : LowerM Place := do
-    if alike || (env.placeTy sc.prog p) matches some (.listIter ..) then return p
-    let h ← hiddenName
-    sc.emit (.decl h .unknown (some (sliceCall p none none none)))
-    pure (.var h)
-  let x := { x with base := ← whole x.base }
-  let y := { y with base := ← whole y.base }
+  let nested := x matches .either .. || y matches .either ..
+  let types := (x.bases ++ y.bases).map (env.placeTy sc.prog)
+  let alike := !nested && types.all (· == types.head?.join)
+  let a ← sc.chosen alike x
+  let b ← sc.chosen alike y
   let first ← hiddenName
   sc.emit (.decl first .bool none)
   let declared (written : Bool) : LowerM (Option Name) := do
@@ -155,19 +208,18 @@ def BodyScope.chooseView (sc : BodyScope) (test : Expr) (x y : ViewArm) : LowerM
     let h ← hiddenName
     sc.emit (.decl h .int none)
     pure (some h)
-  let start ← declared (x.start.isSome || y.start.isSome)
-  let stop ← declared (x.stop.isSome || y.stop.isSome)
-  let give (arm : ViewArm) (is : Bool) : LowerM (List Stmt) := asBlock do
+  let start ← declared (x.starts || y.starts)
+  let stop ← declared (x.stops || y.stops)
+  let give (arm : ChosenArm) (is : Bool) : LowerM (List Stmt) := asBlock do
     sc.emit (.assign (.var first) (.bool is))
-    if let some h := start then sc.emit (.assign (.var h) (bound arm arm.start (.int 0)))
-    if let some h := stop then sc.emit (.assign (.var h) (bound arm arm.stop (.int 1)))
-  let yes ← give x true
-  let no ← give y false
+    sc.giveBounds start stop arm
+  let yes ← give a true
+  let no ← give b false
   modify fun st => { st with done := .ifElse test yes no :: st.done }
-  let base := if x.base == y.base then x.base
-    else .deref "$ref" (.call condCall [.place (.var first), .place x.base, .place y.base])
+  let base := BodyScope.shownPlace.chosenPlace first (← sc.shownPlace a) (← sc.shownPlace b)
   let read (h : Option Name) : Option Expr := h.map fun h => .place (.var h)
-  pure (sliceCall base (read start) (read stop) none)
+  let view := sliceCall base (read start) (read stop) none
+  pure (if x.anyReads || y.anyReads then .method (.deref "$refReading" view) "as_imm" [] else view)
 
 /-- The parts of the conditional `e`, if it is one that makes a value, and not
 the slice of one of two places. -/

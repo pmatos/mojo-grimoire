@@ -15,6 +15,11 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- Whether `x` names a function that the current block declares, so that a variable
+of the block can't take the name. -/
+def Scope.nestedHere (sc : Scope) (x : Name) : Bool :=
+  ((sc.names.take (sc.names.length - sc.around)).lookup x) matches some (.nested _)
+
 /-- Whether `e` is no value but a type, or something else that only code of
 compile time names. An error of `e` is found where it is read. -/
 def isNoValue (r : Reader) (sc : Scope) (e : Expr) : M Bool :=

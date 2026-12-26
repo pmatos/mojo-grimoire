@@ -4,10 +4,11 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- Of `DType` the static methods, such as `mantissa_width`
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+- A parameter of the type of one literal, `b: type_of(3)`, and `call_location()` where
+  no call of a function by its name stands, as in an operator or an initializer
+  ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
-  number of lanes ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+  number of lanes ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - A constant with parameters inside a function, and a bare `Tuple` as the type
   of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - Of `Dict` the methods `keys()`, `values()`, `items()` and
@@ -58,8 +59,8 @@ be unrecognized.
 - Type arguments in a call of a method and a member of `s[i, j]`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
-  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): a function
-  with `*xs` or `**k` used as a value, all the arguments for `*xs: *Ts` given to a
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): an overloaded function
+  with `*xs` or `**k` used as a value, `*a: *Ts` in a function type, all the arguments for `*xs: *Ts` given to a
   function as one value, and the private members of a `StringDict`.
 - A conversion by an `@implicit` initializer with parameters of its own in brackets,
   `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct

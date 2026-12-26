@@ -56,12 +56,13 @@ signature from `calledMethodSig`: when the receiver's type has no method
 $`m` but a field $`m`, it is a call of that field, rejected once its
 arguments are typed. A receiver that is the whole value a call returns,
 which no reference gives, is held for the method's `self` (`methodCall`).
+The values in brackets of a call on an `Atomic` must fit it (`checkOptions`).
 The origins of its arguments take the place of the parameters that its result
 type names (`settledSig`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkMethodCall 10952027295843773891
+MojoGrimoire.Check.checkMethodCall 10381736653320615005
 
 MojoGrimoire.Check.builtinCall 7961249420792213582
 

@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Layout
+import MojoGrimoire.Parse.CallPlaces
 
 /-!
 Lines that mean nothing, or the same as others, once the layout is known
@@ -111,10 +112,11 @@ where
       go st (out.reverse ++ done) rest
 
 /-- The tokens of a `.mojo` file, with the error in its text. Each call
-`source_location()` has its place (`placeCalls`). -/
+`source_location()` has its place (`placeCalls`), and each function that asks for that
+of its own call has it too (`callerPlaces`). -/
 def lexAll (source : String) : Lexed :=
   let lexed := lexLines source
-  { lexed with tokens := placeCalls source (plainLines (layout (source.toList.count '\n' + 1) lexed.tokens)) }
+  { lexed with tokens := callerPlaces source (placeCalls source (plainLines (layout (source.toList.count '\n' + 1) lexed.tokens))) }
 
 /-- The tokens of a `.mojo` file that has no error in its text. -/
 def lex (source : String) : Except SyntaxError (List Token) :=

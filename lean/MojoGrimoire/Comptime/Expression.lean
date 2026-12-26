@@ -2,6 +2,7 @@ import MojoGrimoire.Comptime.ParameterParts
 import MojoGrimoire.Comptime.Apply
 import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.MadeStructs
+import MojoGrimoire.Comptime.ImplicitConstants
 import MojoGrimoire.Comptime.Questions
 
 /-!
@@ -18,23 +19,9 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- Whether a value of the type `t` is made from a constant wherever the
-constant is used. -/
-def madeImplicitly (prog : Program) : Ty → Bool
-  | .list _ | .array .. | .listIter .. => false
-  | .struct s => match findStruct prog s with
-    | some sd => sd.copying == .implicit
-    | none => match writtenTy (.struct s) with
-      | .fn ps _ _ => ps.toList.all fun (_, _, t) => !(t matches .list _ | .array ..)
-      | _ => true
-  | .fn ps r _ => (appliedGeneric? r).isNone || ps.toList.all fun (_, _, t) => match t with
-    | .list _ | .array .. => false
-    | .struct s => (findStruct prog s).all (·.copying == .implicit)
-    | _ => true
-  | _ => true
-
 /-- The expression that a use of `m`, named `x`, is in the scope `sc`. A
-constant that holds a type or a trait stands for its name. -/
+constant that holds a type or a trait stands for its name, as the handle of a
+type does, which is a type itself. -/
 def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   let named (n : Name) : M Expr :=
     if sc.static then erroneous sc (.valueAsType x) else pure (.call (typeValueName n) [])
@@ -42,6 +29,8 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .value e t =>
     if t == lengthTy && !sc.static then return ← runningLength r e
     if t == dtypeTy then return ← runningDType r e
+    -- A variable of the type of a literal is none that is known before the run.
+    if sc.static && isLiteralType t then return ← erroneous sc (dynamicError x)
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
   | .type t => named (Print.tyText t)
@@ -51,7 +40,8 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
     let source := (← get).source
     if source.structs.any (·.name == g) && !source.cases.any (·.name == g) then named (openTypeName g) else
       erroneous sc (if source.funs.countP (·.name == g) > 1 then .ambiguousCall g else .arityMismatch g 0 0)
-  | .handle _ | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
+  | .handle t => if (handledFunction? t).isSome then erroneous sc (.valueAsType x) else named s!"Reflected[{Print.tyText t}]"
+  | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
   | .pack .. => if sc.static then erroneous sc (dynamicError x) else outside s!"`{x}` as a value, which holds arguments of several types"
@@ -167,8 +157,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
     pure (.call x (args ++ (← hiddenArgs x)))
   if (layoutQuestions.contains g && source.imported.contains g : Bool) then
     -- Neither declaration takes it, so the compiler says which it tried.
-    if let some k := brackets.findSome? fun (_, e) => if e matches .call .. then dtypeName? e else none then
-      return ← erroneous sc (.unknownAttribute "AnyType" k)
+    if let some e := layoutMisfit? (brackets.map (·.2)) then return ← erroneous sc e
   let cs ← candidates g
   let [(i, fd, sig)] := cs | do
     let rivals := cs.zipIdx.map fun ((i, fd, sig), k) => (({ index := k, key := key i, params := fd.params, sig } : Rival), i, fd)

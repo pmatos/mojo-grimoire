@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Moves
+import MojoGrimoire.Core.ViewedLiterals
 import MojoGrimoire.Interp.Operators
 import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.Places
@@ -324,10 +325,20 @@ def lastCopy (drop : List Place → EvalM Unit) (drops : List Place) : Operand �
 /-- The hidden variable that elaboration gives a subscript read late, or an
 element of an `Int`, as a temporary origin argument
 (`MojoGrimoire.Elab.isTempArg`), and the operand that fills it when it is
-read: `Expr.temp x e` where `e` is read late (#378). -/
+read: `Expr.temp x e` where `e` is read late (#378), or is a literal, made then. -/
 def lateTemp (prog : Program) (env : Env) : Expr → Option (Name × Expr)
+  | .temp _ (.list .int [_]) => none
+  | .temp x e@(.list ..) | .temp x e@(.withDrops (.list ..) ..) => some (x, e)
   | .temp x e => if lateOperand prog env e then some (x, e) else none
   | _ => none
+
+/-- The reference that the parameter `prm` is bound to, given the argument at
+`r`: a list made for a parameter that takes a view is shown whole
+(`Param.viewsLiteral`). -/
+def shownWhole (prm : Param) (r : Ref) : EvalM Ref := do
+  unless prm.ty matches .listIter _ (.view _) do return r
+  let .list es _ ← readRef r (elements := false) | return r
+  allocAs prm.ty (.view r 0 es.length)
 
 /-- The variables a function starts with: its parameters bound to the
 arguments, each owned when it is passed `var`, even in place (#888). The temporaries are given
@@ -347,11 +358,11 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
         let b ← match a with
           | .place r => do
             unless prm.conv == .out do discard (readRef r (elements := false))
-            pure ⟨r, prm.conv == .owned, prm.ty, false, prm.conv⟩
+            pure ⟨← shownWhole prm r, prm.conv == .owned, prm.ty, false, prm.conv⟩
           | .value v => do pure ⟨← allocAs prm.ty v.narrow, prm.conv == .owned, prm.ty, false, prm.conv⟩
           | .temp r | .tempWith r _ _ => do
             noteArray r.loc prm.ty
-            pure ⟨r, false, prm.ty, false, prm.conv⟩
+            pure ⟨← shownWhole prm r, false, prm.ty, false, prm.conv⟩
         pure ((prm.name, b) :: bound)
   | [], _ => pure []
 

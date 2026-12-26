@@ -38,9 +38,9 @@ def lateOrder (st : State) (terms : Program) : Program :=
       terms.order.filter (st.headCopies.contains ∘ name) }
 
 /-- The rejection that comes before `r`, the first one that `check` finds in the
-program `terms`. A function named as a type or as the target of an assignment has
-its signature and its default values read first (#1595), whose code of compile time
-the functions of which `isCheck` holds check. -/
+program `terms`. A function named as a type, in brackets too, or as the target of an
+assignment has its signature and its default values read first (#1595), whose code
+of compile time the functions of which `isCheck` holds check. -/
 def signatureFirst (isCheck : Name → Bool) (check : Program → Except Rejection Unit) (terms : Program) (r : Rejection) : Rejection :=
   let read (g : Name) : Rejection :=
     let isRead (d : Decl) : Bool := match d with
@@ -56,7 +56,7 @@ def signatureFirst (isCheck : Name → Bool) (check : Program → Except Rejecti
     | .error first => if first.decl == g then first else r
     | .ok () => r
   match r.error with
-  | .valueAsType g | .immutablePlace (.var g) => read g
+  | .valueAsType g | .immutablePlace (.var g) | .typeMismatch (.struct "AnyType") (.struct g) => read g
   | _ => r
 
 /-- The closure whose body, the declaration `d`, has an error at the variable
@@ -127,6 +127,11 @@ def declarationTypes (st : State) (terms : Program) : Except Rejection (List Rej
 is the one that `a` names (`namedLevels`). -/
 def computedEffect (written : Raising) (a : DecoratorArg) : Raising := if a matches .level "c" then .abiC else written
 
+/-- The variable of the body `w` that `r` says is never given away (`refuseKept`). -/
+def keptIn (w : Name) (r : Rejection) : Option Name := match r.error with
+  | .missingExplicitDestruction x => if r.decl == w then some x else none
+  | _ => none
+
 /-- What the pass that checks every declaration of the program `source` starts
 with: each struct has the default methods of its traits (`withDefaults`), whose
 bodies are checked where the traits stand. -/
@@ -146,14 +151,15 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   let checks (st : State) (terms : Program) : Except Rejection Unit := do
     let missing ← declarationTypes st terms
     -- A member that a trait declares again with another type comes last.
-    let (again, late) := st.late.partition (·.error matches .duplicate _)
+    let (held, late) := st.late.partition (·.error matches .missingExplicitDestruction _)
+    let (again, late) := late.partition (·.error matches .duplicate _)
     if let some r := (late ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
     let defaults := source.defaults.map fun (key, ds) => (key, ds.map fun (_, e) => Stmt.expr e)
     let (reached, kept) := flowPart (lateOrder st terms) (st.unchosen ++ defaults)
     let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)
     checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
-      if declares source ((dotParts w).headD "") then ends.abandonedAt w else none
+      if declares source ((dotParts w).headD "") then ends.abandonedAt w <|> held.findSome? (keptIn w) else none
   let checked : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with

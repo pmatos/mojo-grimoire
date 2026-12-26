@@ -28,7 +28,7 @@ theorem evalCall_fun {f : Name} {args : List Expr} {fd : FunDecl} (plain : plain
       Pure.pure (if d && r matches .value _ then .value .none else r)) := by
   simp only [plainCallee, Bool.and_eq_true] at plain
   have struct : calleeStruct prog f = none := by simpa using plain.1.1.1.1
-  have method : calleeMethod f = none := by simpa using plain.1.1.1.2
+  have method : calleeMethod f = none := by simpa using plain.1.1.1.2.1
   have turns : (calleeTurns f).1 = [] := by simpa using plain.1.1.2
   have callee : findCallee prog f = some fd := by unfold findCallee; rw [k]
   have params : Interp.callParams fd args = fd.params := by
@@ -73,7 +73,7 @@ theorem evalCall_print {args : List Expr} (plain : plainCallee prog "print" = tr
       Pure.pure (.value .none)) := by
   simp only [plainCallee, Bool.and_eq_true] at plain
   have struct : calleeStruct prog "print" = none := by simpa using plain.1.1.1.1
-  have method : calleeMethod "print" = none := by simpa using plain.1.1.1.2
+  have method : calleeMethod "print" = none := by simpa using plain.1.1.1.2.1
   have turns : (calleeTurns "print").1 = [] := by simpa using plain.1.1.2
   have callee : findCallee prog "print" = none := by unfold findCallee; rw [k, method]
   have writes : Interp.writesBack prog env (.call "print" args) = false := by

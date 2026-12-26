@@ -5,6 +5,8 @@ import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Core.TextLayout
 import MojoGrimoire.Check.PointerUse
+import MojoGrimoire.Check.BorrowedViews
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 Shared checks at a call site, after resolving its name. A call may
@@ -91,6 +93,15 @@ def checkTextWriters (prog : Program) (f : Name) : CheckM Unit := do
     for g in shownBy f do if (findFun prog g).isSome then instRecord (.call g)
   | _ => pure ()
 
+/-- Rejects a call of `f` whose values in brackets do not fit it, once its function is
+instantiated (#1906): an operation of an `Atomic` that does not take its ordering
+(`refusesOrdering`), and a `prefetch` for writing whose pointer only reads (`writingAdvice`). -/
+def checkOptions (prog : Program) (f : Name) (args : List Expr) : CheckM Unit := do
+  if refusesOrdering f args then instThrow (.violatedConstraint .unknown "ordering")
+  if (libraryFunction? f).any (·.1 == writingAdvice) then
+    if let some (some (.listIter _ (.pointer .reading _))) := (← args.mapM (operandTy prog)).head? then
+      instThrow (.violatedConstraint .unknown "MutPointer")
+
 /-- The result of a method of a literal: its copy is a literal of the
 same text, and so is the sum of two literals (#238). The template of a
 literal's `format` is checked when its function is instantiated, against
@@ -101,6 +112,7 @@ def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Exp
     CheckM Signature := do
   checkTextPosition f args
   if let some k := lackedTrait? f then instThrow (.violatedConstraint .unknown k)
+  checkOptions prog f args
   checkTextWriters prog f
   unless stringLiteralCall f do return ← settledSig prog sig none args
   let ts ← args.mapM (operandTy prog)
@@ -164,9 +176,11 @@ def checkPointerAccess (prog : Program) (es : List Expr) : CheckM Unit := do
 
 /-- Checks what `print`, or `String` when `construct`, does once its
 arguments `args` are evaluated, given the changes `ks` recorded when each
-was (`finishPrint`). -/
+was (`finishPrint`). The holes of a t-string are written one by one, so a view
+among them clashes with none of the others. -/
 def finishText (prog : Program) (construct : Bool) (args : List Expr) (ks : List Nat) :
     CheckM Unit := do
+  checkViewAccess prog (args.zipIdx.filterMap fun (e, i) => if isHole args i then none else some e)
   checkPointerAccess prog args
   checkLayout prog construct args
   finishPrint prog args ks
@@ -194,7 +208,9 @@ def checkWriter (prog : Program) (f : Name) (w : Expr) (args : List Expr) (typin
   let check := do
     let ks ← tryCatch check fun e => throw (if e matches .notPrintable _ then fit.misfit e else e)
     match w with
-    | .place p | .withDrops (.place p) .. => requireMutableArg prog p fit
+    | .place p | .withDrops (.place p) .. => do
+      discard (readPassed prog f p)
+      requireMutableArg prog p fit
     | _ => throw (fit.misfit (temporaryPassedMut f))
     let taken (e : Expr) : CheckM Ty := do
       if f == stringWritePart then pure ((← operandTy.argumentTy prog e).getD .unknown) else pure .unknown

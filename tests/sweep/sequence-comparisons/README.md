@@ -47,5 +47,4 @@ empty (`em`, `e1`). `sc_m_*` call the method by its name.
 
 ## Status
 
-The model agrees with 237 of the 238 probes. In `sc_spannan`, `Span(l.copy())` of a
-temporary list has no model yet.
+The model agrees with all 238 probes.

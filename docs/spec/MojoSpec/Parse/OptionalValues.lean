@@ -33,6 +33,12 @@ with the type `Optional` alone, hold a value of the type that $`x` has with
 nothing expected of it. So does `Atomic(x)`, in a file that imports `Atomic`.
 :::
 
+:::readable MojoGrimoire.Parse.atomicOperation
+*Rule: an operation named by the bare type.* `Atomic.load(p)` is `Atomic[T].load(p)`, where
+$`T` is the type of the number behind the pointer $`p`, or of the value of the `Atomic` that
+is given in its place.
+:::
+
 :::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.sameValue MojoGrimoire.Parse.identity
 *Rule: tests for `None`.* `o is None`, `o == None` and `None == o` hold when
 $`o` is empty, and `o is not None`, `o != None` and `None != o` when it is
@@ -83,4 +89,6 @@ MojoGrimoire.Parse.mergedOptionals 8812449621984855420
 MojoGrimoire.Parse.libraryInit 765010192496331134
 
 MojoGrimoire.Parse.atomicConversion 1914860747532478170
+
+MojoGrimoire.Parse.atomicOperation 5522069580486969220
 ```

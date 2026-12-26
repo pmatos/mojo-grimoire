@@ -129,7 +129,7 @@ theorem checkAssign_refVar {prog : Program} {s out : State} {r y : Name} {v : Va
       pure_bind] at ok
   all_goals
     rw [bind_value marked, bind_value marked, bind_value (lookup_visible r s v found)] at ok
-    simp only [noView, Bool.false_eq_true, ite_false] at ok
+    simp only [noView, Bool.false_and, Bool.false_eq_true, ite_false] at ok
     split at ok
     · next iter => simp [noIter] at iter
     obtain ⟨_, s2, req, ok⟩ := bind_success ok

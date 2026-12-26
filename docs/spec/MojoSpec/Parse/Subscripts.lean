@@ -61,10 +61,11 @@ indices; else an error of `v`; and else that the setter does not take them.
 *Rule: a subscript as a place.* `s[i, j].f` is a place, as `s[i].f` is, and so are
 `s[i, j][k]` and, where there is a setter, `s[i, j]`: they are read, changed and
 stored by the same rules, and `s[i, j]^` is no transfer. This holds when
-the getter and the setter take the same indices, neither takes any number of them
-(`*i`), and no index that has an
-effect stands before one of an earlier parameter. It holds too when the struct has several
-getters or setters: the indices choose the one that is called.
+one getter takes the indices, and one setter takes the same ones, whatever other
+declarations the struct has. Either may take any number of indices (`*i`). Where the
+struct has several getters and none takes indices of these types, that is
+`noMatchingMethod`. Where several getters or setters take as many indices, the types of the
+indices choose the one that is called.
 :::
 
 :::readable MojoGrimoire.Parse.storeIndices
@@ -72,6 +73,8 @@ getters or setters: the indices choose the one that is called.
 struct must have, and then to the setter, which it calls with the indices and
 `v`. Of several setters the one that fits the indices and `v` is called, also when their
 last parameters are keyword-only and have different names.
+Before that, `v` takes the type that the getter gives (see the value of an
+assignment to a subscript).
 :::
 
 :::readable MojoGrimoire.Parse.augmentIndices
@@ -87,7 +90,7 @@ getter that returns a reference needs no setter, and what it refers to is change
 :::
 
 ```pins
-MojoGrimoire.Parse.manyParts? 4694770002762431056
+MojoGrimoire.Parse.manyParts? 17311293509241706200
 
 MojoGrimoire.Parse.isSliceIndex 6521140111082153897
 
@@ -99,9 +102,9 @@ MojoGrimoire.Parse.bindIndices 1588990609868748920
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 7112162320943766375
+MojoGrimoire.Parse.storeIndices 1639190268803660395
 
-MojoGrimoire.Parse.augmentIndices 17059485388396108782
+MojoGrimoire.Parse.augmentIndices 10179737250927956175
 
 MojoGrimoire.Parse.readAttribute 15849955059389264716
 
@@ -113,7 +116,7 @@ MojoGrimoire.Parse.misfit? 14788257245804677979
 
 MojoGrimoire.Parse.textSubscript 16556946649993309039
 
-MojoGrimoire.Parse.memberBase 10711211448688954730
+MojoGrimoire.Parse.memberBase 10467297184971109828
 
 MojoGrimoire.Parse.elementIndex 6282274894065153831
 

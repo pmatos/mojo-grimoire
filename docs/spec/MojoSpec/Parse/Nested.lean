@@ -24,7 +24,7 @@ where the function stands, whatever its other entries are.
 
 :::readable MojoGrimoire.Parse.withOwnParams MojoGrimoire.Parse.nestedRaising MojoGrimoire.Parse.nestedRest MojoGrimoire.Parse.nestedHead
 *Definition: a `def` in a block.*
-$$`\mathit{nested} ::= \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathit{effects}~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
+$$`\mathit{nested} ::= \mathit{decorator}^*~\mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathit{effects}~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
 Its parameters are in scope in its result and its body, `*xs` as `xs`, and its name
 in the statements after it. Its effects are `raises` and `abi(s)`, as those of any
 function.
@@ -45,7 +45,7 @@ MojoGrimoire.Parse.captures 2785205087568758734
 
 MojoGrimoire.Parse.withOwnParams 9510285066001483666
 
-MojoGrimoire.Parse.nestedRest 18421453250380534931
+MojoGrimoire.Parse.nestedRest 5851663868101671587
 
 MojoGrimoire.Parse.nestedHead 989750767601217484
 

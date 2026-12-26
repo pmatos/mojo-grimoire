@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Comptime.Declared
+import MojoGrimoire.Comptime.ExpectedConstants
 import MojoGrimoire.Comptime.Made
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Check.Instantiate
@@ -21,7 +22,7 @@ def reader : Nat → Reader
     { expr := fun _ _ => deep, place := fun _ _ => deep, ty := fun _ _ => deep
       meaning := fun _ _ _ => deep, known := fun _ _ => deep, block := fun _ _ => deep }
   | n + 1 =>
-    { expr := fun sc e => caught (do madeLast (reader n) sc e (← exprStep (reader n) sc e)) fun e => return .call (← marked e) []
+    { expr := fun sc e => caught (do keepExpected (reader n) sc e; madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e))) fun e => return .call (← marked e) []
       place := fun sc p => placeStep (reader n) sc p
       ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
       wrong := errorOf
@@ -66,7 +67,7 @@ def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
-      modules := source.modules, shown := source.shown, imported := source.imported, cases := source.cases } }
+      modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases } }
   requestPlain r "main"
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
@@ -100,10 +101,18 @@ def withAnyWriters (p : Program) : Program :=
     structs := p.structs.map fun sd => if sd.trait then sd else { sd with methods := sd.methods.map (one (some sd.name)) } }
 
 /-- The program `p` where the conformances of each struct and trait name traits:
-a constant of the file that combines some stands for these. -/
+a constant of the file that combines some stands for these, and another one
+for its value, which is an error there (`spelledName`). A struct with parameters,
+which is no trait, is kept as one without its arguments. -/
 def withNamedTraits (p : Program) : Program :=
+  let bare (own k : Name) : Name :=
+    if k != own && (findStruct p k).any (!·.trait) && (signature? p k).any (!·.params.isEmpty) then spelledName listedTypeMark [k] "" else
+    match p.constants.find? fun c => c.owner.isNone && c.name == k && c.sig.params.isEmpty with
+    | some { value := some (.place (.var x)), .. } => spelledName listedTypeMark [x] k
+    | some _ => spelledName valueMark [] k
+    | none => k
   { p with structs := p.structs.map fun sd =>
-      let sd := { sd with conformances := sd.conformances.flatMap fun k => (traitsIn p 100 (.place (.var k))).getD [k] }
+      let sd := { sd with conformances := sd.conformances.flatMap fun k => (traitsIn p 100 (.place (.var k))).getD [bare sd.name k] }
       { sd with copying := inheritedCopying sd [sd], registerPassable := inheritsTrivial sd [sd] } }
 
 /-- The traits of the library that a loop asks for, each with the constant and the
@@ -137,6 +146,8 @@ def usesComptime (p : Program) : Bool :=
   if p.imported.any helperNames.contains then true else
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).contains then true else
+  -- These functions have values in brackets (`bracketCall?`, #1906).
+  if p.imported.any (bitFunctions ++ adviceFunctions).contains then true else
   if p.structs.any isLibraryDType then true else
   if p.cases.any fun t => (signature? p t.name).isSome then true else
   let twice (sd : StructDecl) := !((conformedTraits p sd).flatMap fun tr => (tr.methods.map (·.name)).eraseDups).Nodup

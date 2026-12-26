@@ -79,12 +79,23 @@ def toldExit (r : Reader) (inner : Scope) (m : Place) (body : List Stmt) : M (Li
       | _ => true
     return [.call onErrorCall [← if fits then pure call else erroneous inner (.noMatchingMethod "__exit__")]]
 
+/-- The expression `e` of a `with`, as read in the scope `sc`: with the variables that the
+closures in the manager refer to, which `__enter__` and `__exit__` take as any
+method does (`valueArgs`). -/
+def withHeld (sc : Scope) (e : Expr) : M Expr := do
+  match e with
+  | .call "$enter" [.place m] => pure (enterCall m (← valueArgs sc m "__enter__"))
+  | .call "$within" [.place m] => match ← valueArgs sc m "__exit__" with
+    | [] => pure e
+    | args => pure (.call "$within" [.place m, .call onExitCall args])
+  | _ => pure e
+
 /-- The statement `s`, as read in the scope `sc`: with the `__exit__` for errors in its
 head when it is the scope of a manager (`toldExit`). -/
 def withErrorExit (r : Reader) (sc : Scope) (s : Stmt) : M Stmt := do
-  let .ifElse head@(.call "$within" [.place m]) ss [] := s | return s
+  let .ifElse head@(.call "$within" (.place m :: held)) ss [] := s | return s
   let some (.ifElse (.call "$body" _) body _) := ss.getLast? | return s
   let inner := ss.dropLast.foldl Scope.after (sc.inside fun rest => .ifElse head rest [])
-  pure (.ifElse (.call "$within" (.place m :: (← toldExit r inner m body))) ss [])
+  pure (.ifElse (.call "$within" (.place m :: held ++ (← toldExit r inner m body))) ss [])
 
 end MojoGrimoire.Comptime

@@ -33,6 +33,11 @@ name that no program can write. The destructor of a struct is `__deinit__`, and 
 as a member, as in `x^.__deinit__()`, counts as a call of it.
 :::
 
+:::readable MojoGrimoire.Parse.FunDecl.emptyBrackets MojoGrimoire.Parse.callsEmptyBrackets
+*Definition: calls with empty brackets.* A function has one when its body calls some `f[](x)`,
+and a program when one of its functions, methods or initializers has.
+:::
+
 ```pins
 MojoGrimoire.Parse.Place.callNames 7887177171513562703
 
@@ -53,4 +58,8 @@ MojoGrimoire.Parse.namedValue 6364224630858686277
 MojoGrimoire.Parse.methodValueMark 12260118351819403827
 
 MojoGrimoire.Parse.destructorName 1184053550795589864
+
+MojoGrimoire.Parse.FunDecl.emptyBrackets 3831800046635808773
+
+MojoGrimoire.Parse.callsEmptyBrackets 10538446319971161947
 ```

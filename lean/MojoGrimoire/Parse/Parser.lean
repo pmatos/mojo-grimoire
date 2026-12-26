@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.ViewSyntax
 import MojoGrimoire.Parse.Words
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.AppliedMembers
 import MojoGrimoire.Parse.TypeExpression
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
@@ -149,7 +150,7 @@ def fnDefault (t : Ty) : P Expr := do
 mutual
 /-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
-`def(…) thin -> T` (#418). An integer literal there is a value where a
+`def(…) thin -> T` (#418), whose result may be a reference, `ref [a.x] T` (#934). An integer literal there is a value where a
 type is expected, which the checker rejects (`literalTy`, #1596), and so
 is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). `Span[T, o]` is the
 type of a view, whose origin it leaves in the parser's state, and `Span[T]`,
@@ -174,8 +175,12 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         | _ => pure none
       let ps := raised.elim ps (ps.raising ·)
       let r ← if ← acceptSym "->" then
-          withLocals (ps.toList.filterMap (typeParamName? ·.1))
-            (typeOrExpression value (bareTy value argument fuel) (joined := true))
+          withLocals (ps.toList.filterMap (typeParamName? ·.1)) do
+            let result := typeOrExpression value (bareTy value argument fuel) (joined := true)
+            if !(← acceptKw "ref") then result else
+              expectSym "["
+              let os ← refPlaces [] fuel
+              pure (referenceResult os (← result))
         else pure .noneType
       let t := Ty.fn ps r effect
       return if thin then t else .struct (functionTrait t)
@@ -194,6 +199,8 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← atTypeOf then
       let x ← typeOfText value (ty value argument fuel) fuel
       return .struct (x ++ (← typeSuffix value (ty value argument fuel) fuel))
+    if ← atAppliedType then
+      return .struct ((← ownName (← name)) ++ (← typeSuffix value (ty value argument fuel) fuel))
     match ← name with
     | "List" => do
       if let some s ← writtenParams then return .struct ("List" ++ s)
@@ -216,6 +223,9 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         let _ ← next
         let _ ← next
         return .array (typeArgument t) n
+      if let (some (.int n), some (.sym ",")) := (← peek, ← peek2) then
+        let ts ← typeArgs value argument fuel "]"
+        return if ts.length == 1 then .array (typeArgument t) n else appliedTy "Array" (typeArgument t :: ts)
       if (← get).locals.contains "Array" then fail "expected the size of an array"
       set st
       return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
@@ -271,6 +281,10 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts
           | _ => pure ()
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
+        if s == "Atomic" && (← atSym "[") then
+          let _ ← next
+          let t := typeArgument (← ty value argument fuel)
+          return appliedTy s (t :: (← atomicScope <|> (do expectSym ","; typeArgs value argument fuel "]")))
         if ← acceptSym "[" then
           return appliedTy s (← insideHolder (["Tuple", "Optional"].contains s) (typeArgs value argument fuel "]"))
         if s == "Variant" && ((← atSym ")") || (← atSym ",")) then fail "a variant without its types"
@@ -287,7 +301,10 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
 expression (`typeOrExpression`). -/
 def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
   | 0 => fail "a type too deeply nested"
-  | fuel + 1 => typeOrExpression value (bareTy value argument fuel)
+  | fuel + 1 => typeOrExpression value do
+    let t ← bareTy value argument fuel
+    unless ← atSym "." do return t
+    memberOfType t <$> typeSuffix value (ty value argument fuel) fuel
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and
 up to its `]`, or the types of a tuple, up to its `)`, the symbol `close`:

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Comptime.Names
 import MojoGrimoire.Core.Conventions
 
@@ -25,6 +26,13 @@ def conventionOf? : Expr → Option Name
   | .call "CallingConvention" [.int n, _] => some (if n == 1 then "c" else "mojo")
   | _ => none
 
+/-- The expression `e` where a value of the type named `T` is expected: `.x` is its member
+`T.x`, also in the arms of a conditional (`MojoGrimoire.Parse.startedBy`). -/
+def memberOperand (T : Name) : Expr → Expr
+  | .call f [c, a, b] =>
+    if f == condCall then .call f [c, memberOperand T a, memberOperand T b] else Parse.startedBy T (.call f [c, a, b])
+  | e => Parse.startedBy T e
+
 /-- How many constants in a row, each of which names the next, `conventionOperand` follows. -/
 def conventionSteps : Nat := 100
 
@@ -47,7 +55,7 @@ def conventionOperand (prog : Program) : Nat → Expr → Expr
 declaration, where a struct that a constant holds stands for an unknown value, computes
 it as the program that runs does. -/
 def namedConvention (r : Reader) (sc : Scope) (own : Bool) (e : Expr) : M (Option DecoratorArg) := do
-  let e := conventionOperand (← get).source conventionSteps e
+  let e := memberOperand conventionName (conventionOperand (← get).source conventionSteps e)
   let mismatch : Check.CheckError := .typeMismatch (.struct conventionName) .unknown
   -- The value, and whether it stands for an error.
   let read : M (Expr × Bool) := do
@@ -86,7 +94,7 @@ def namedLevels (r : Reader) (sc : Scope) (own struct : Bool) (d : Decorator) : 
   for a in d.args.getD [] do
     let .value e := a | args := args ++ [a]
     let read : M (Option Name) := do
-      match ← r.meaning sc (.struct "InlineLevel") e with
+      match ← r.meaning sc (.struct "InlineLevel") (memberOperand "InlineLevel" e) with
       | .value v _ => pure (levelOf? v)
       | _ => reject sc (.typeMismatch (.struct "InlineLevel") .unknown)
     let x ← if !own then read else caught read fun e => do

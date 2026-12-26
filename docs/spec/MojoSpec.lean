@@ -7,6 +7,7 @@ import MojoSpec.LibraryTypes
 import MojoSpec.Calls
 import MojoSpec.SeveralFiles
 import MojoSpec.Comptime
+import MojoSpec.Closures
 import MojoSpec.FirstError
 import MojoSpec.LibraryFunctions
 import MojoSpec.Implicit
@@ -14,6 +15,7 @@ import MojoSpec.Patterns
 import MojoSpec.Writing
 import MojoSpec.Texts
 import MojoSpec.Validation
+import MojoSpec.Views
 import MojoSpec.Pointers
 import MojoSpec.Elaboration
 import MojoSpec.Destruction
@@ -94,6 +96,8 @@ describes.
 
 {include 1 MojoSpec.Comptime}
 
+{include 1 MojoSpec.Closures}
+
 {include 1 MojoSpec.LibraryTypes}
 
 {include 1 MojoSpec.LibraryFunctions}
@@ -107,6 +111,8 @@ describes.
 {include 1 MojoSpec.Texts}
 
 {include 1 MojoSpec.Validation}
+
+{include 1 MojoSpec.Views}
 
 {include 1 MojoSpec.Pointers}
 

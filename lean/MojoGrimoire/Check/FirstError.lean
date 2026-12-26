@@ -282,7 +282,8 @@ def resolveUses (prog : Program) (signature : Nat → ResolveM Unit) (who : Name
     match overloadsOf prog u.name with
     | [] =>
       if nameKind prog u.name == .unknown && (Ty.struct u.name).hidden.isNone && .struct u.name != builtinErrorType then
-        let some (x, e) := needlessBrackets prog u.name | throw ⟨who, .unknownVariable u.name⟩
+        let some (x, e) := needlessBrackets prog u.name |
+          throw ⟨who, (nameError prog (u.depth ≥ 1 && !u.inFn) u.name).getD (.unknownVariable u.name)⟩
         resolveTraits prog x
         throw ⟨who, e⟩
       resolveTraits prog u.name
@@ -327,6 +328,7 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
       resolveUses prog (resolveFun prog true fuel) fd.name (leastDepth p) (usesIn prog p.ty)
       let structs ← resolveParams prog fd.name seen (← get).structs [p]
       modify ({ · with structs })
+      own (refPresent prog fd.name fd p.name)
       seen := p.name :: seen
       runNeeded (.func i) (defaultPart p.name)
     runNeeded (.func i) ""
@@ -339,6 +341,7 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
       own (refsPresent prog fd.name fd)
       own (originNames prog fd (Thunk.pure true) fd.originNames)
       own (registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames)
+      own (checkSpecialFunction fd)
     modify fun st => { st with funs := (i, true) :: st.funs }
 
 /-- Resolves the signature of a free function that something uses. -/
@@ -383,13 +386,13 @@ def resolveMethodIn (prog : Program) : Nat → Bool → StructDecl → Nat → R
     getters (fd.params.take k) p.ty
     runNeeded (.method sd.name j) p.name
     resolveUses prog (resolveUsed prog) who (leastDepth p) (usesIn prog p.ty)
-    if wrong p then checkAt who (methodSignature prog sd.name fd (Thunk.pure false))
+    if wrong p then checkAt who (methodHead prog sd.name fd (Thunk.pure false))
     runNeeded (.method sd.name j) (defaultPart p.name)
   getters fd.params fd.result
   runNeeded (.method sd.name j) ""
   resolveUses prog (resolveUsed prog) who (some 1) (usesIn prog fd.result)
   let byValue := Thunk.mk fun _ => used || resolvesBefore prog (some sd.name, fd.name)
-  checkAt who (methodSignature prog sd.name fd byValue)
+  checkAt who (methodHead prog sd.name fd byValue)
   modify fun st => { st with entered := st.entered.erase (sd.name, j) }
 
 @[inherit_doc resolveMethodIn]

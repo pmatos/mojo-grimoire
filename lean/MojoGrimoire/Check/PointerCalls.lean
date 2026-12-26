@@ -100,8 +100,8 @@ def looksOnly (t : Ty) (m : Name) : Bool :=
   match t with
   | .listIter _ (.pointer ..) => pointerOnly m
   | .listIter _ (.held ..) => m == heldShown
-  | .listIter _ (.view _) => m == viewHeld || (sliceOf m).isSome ||
-      ["__iter__", "$positions", "$element", "__getitem__", "__len__", "__bool__", "unsafe_ptr", "as_imm", "unsafe_get", "__eq__", "__ne__"].contains m
+  | .listIter _ (.view _) => makesHeld m || (sliceOf m).isSome ||
+      ["__iter__", "$walked", "$positions", "$element", "__getitem__", "__len__", "__bool__", "unsafe_ptr", "as_imm", "unsafe_get", "__eq__", "__ne__"].contains m
   | .list _ => m == "append" || m == "insert"
   | t => isTupleTy t && m == "__len__" || walksElements t && ["$more", "$show", "$read", "$take"].contains m
 

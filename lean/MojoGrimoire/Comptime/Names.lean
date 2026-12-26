@@ -161,6 +161,14 @@ def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
 as that of `B[B[A]].C` needs that of `B[A].C` when `C` is `Self.X.C + 1`. -/
 def nestedLimit : Nat := 100
 
+/-- The declaration of the member `k` of the type `t`, whatever the arguments of
+the type are. -/
+def memberKey (t : Ty) (k : Name) : M Name := do
+  let s := match t with
+    | .struct i => i
+    | t => Print.tyText t
+  pure s!"{(((← get).structs.lookup s).map (·.1)).getD s}.{k}"
+
 /-- What `m` is, the constant that the declaration `c` gives: `force`, where
 no constant names its own declaration, whatever its arguments. A function that
 it calls may, as its body is read by itself, and so may a type that a parameter
@@ -225,8 +233,10 @@ def unknownIn (st : State) (t : Ty) : Option Name :=
 none: a name that nothing declares is unknown. -/
 def notType {α : Type} (sc : Scope) (e : Expr) : M α := do
   if let .place (.var x) := e then
-    if (sc.names.lookup x).isNone then
+    if (sc.names.lookup x).isNone && !(← get).source.constants.any (fun c => c.owner.isNone && c.name == x) then
       if let some x := unknownIn (← get) (.struct x) then reject sc (.unknownVariable x)
+  if let .call "$type" [.list t []] := e then
+    if let some x := unknownIn (← get) t then reject sc (.unknownVariable x)
   reject sc (.typeMismatch (.struct "AnyType") .int)
 
 /-- The type that the expression `e` of the program has where it stands. -/

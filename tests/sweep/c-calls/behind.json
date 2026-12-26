@@ -6,7 +6,6 @@
     "c-calls/dead_len": 1907,
     "c-calls/dead_try2": 1907,
     "c-calls/dead_var": 1907,
-    "c-calls/keep_int": 1907,
     "c-calls/lib_exit": 1907,
     "c-calls/none_ret_chain": 1907,
     "c-calls/none_ret_print": 1907,
@@ -17,12 +16,9 @@
     "c-calls/own_longlong": 1907,
     "c-calls/own_ulong": 1907,
     "c-calls/own_ulonglong": 1907,
-    "c-calls/pp_int": 1907,
     "c-calls/pp_x": 1907,
     "c-calls/result_none_print": 1907,
     "c-calls/result_none_return": 1907,
-    "c-calls/ret_struct": 1907,
-    "c-calls/ret_struct_mem": 1907,
     "c-calls/value": 1907
   }
 }

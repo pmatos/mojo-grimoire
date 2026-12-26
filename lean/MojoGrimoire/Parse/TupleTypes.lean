@@ -8,6 +8,7 @@ import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Parse.LibraryTypes
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.TupleMethods
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 The declarations of the types of tuples that a program uses (#1332).
@@ -38,7 +39,7 @@ def elementTy (prog : Program) : Ty → Bool
   | t@(.listIter _ (.pointer _ .untracked)) | t@(.listIter _ (.pointer _ .static)) => validTy prog t
   | .listIter t (.pointer ..) | .listIter t (.held ..) | .listIter t (.view _) =>
     t == .struct "$text" || t == foreignText || elementTy prog t
-  | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
+  | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t true
   | _ => false
 
 /-- Whether values of the type `t` are ordered by `<`. -/
@@ -102,7 +103,7 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k)
     else if let (some "BitSet", [n]) := (appliedGeneric? r, ps.types) then
       (typeNumber? n).elim (.fn ps r effect) fun k => .struct (appliedName "BitSet" [toString k])
-    else if let some g := (appliedGeneric? r).filter fun g => libraryTakes g ps.types.length && ps.types.all (elementTy prog) then
+    else if let some g := (appliedGeneric? r).filter fun g => let ts := ps.types.filter (!isAtomicScope ·); libraryTakes g ts.length && ts.all (elementTy prog) then
       if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(keys || !known && ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
       else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
         hiddenTy "$indexType"

@@ -4,6 +4,7 @@ import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Pack
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 The arguments in brackets of a declaration with parameters (#1814), as in
@@ -160,6 +161,22 @@ def spelledOut (depth : Nat) : List Token → Bool
     | .sym "...", _ => depth == 1 || spelledOut depth ts
     | .ident _, some (.sym "=") => depth == 1 || spelledOut depth ts
     | _, _ => spelledOut depth ts
+
+/-- Reads what follows the type in the brackets of an `Atomic`, up to their `]`: nothing, or
+the `scope`, whose text is an argument of the type unless it is empty (#1906). A text
+without that name is an argument too many, as a type there is. -/
+def atomicScope : P (List Ty) := do
+  if ← acceptSym "]" then return []
+  expectSym ","
+  let named := (← peek) == some (.ident "scope")
+  if named then
+    let _ ← next
+    expectSym "="
+  let some (.str text) ← peek | fail "expected a text"
+  let _ ← next
+  expectSym "]"
+  if !named then return [.num (.int .int)]
+  return if text == "" then [] else [.struct (scopeStart ++ text.quote)]
 
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/

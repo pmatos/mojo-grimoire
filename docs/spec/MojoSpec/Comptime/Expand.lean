@@ -18,6 +18,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A program with compile-time code stands for one without it.
 
+:::readable MojoGrimoire.Comptime.keptIn
+*Definition: a value that is never given away.* A variable whose type must be
+destroyed by a call and that no call destroys is an error of the declaration that holds it.
+:::
+
 :::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.computedEffect MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
@@ -59,7 +64,7 @@ not say what it means for a body to change a variable that it captures by `var`.
 
 :::readable MojoGrimoire.Comptime.signatureFirst
 *Rule: the signature of a function used as no function.* Where the name of a function stands for
-a type, or is assigned to, the types and the default values of its parameters are
+a type, also in brackets as in `List[f]`, or is assigned to, the types and the default values of its parameters are
 read before that use is rejected, so their errors come first.
 :::
 
@@ -76,7 +81,7 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 1152776022042208984
+MojoGrimoire.Comptime.checkDeclared 12370923990834654441
 
 MojoGrimoire.Comptime.declaredTypeError 190466038025288092
 
@@ -92,5 +97,7 @@ MojoGrimoire.Comptime.lackingWhere 14512158481159694954
 
 MojoGrimoire.Comptime.checkedState 1858728908931381595
 
-MojoGrimoire.Comptime.signatureFirst 10400605434268109316
+MojoGrimoire.Comptime.signatureFirst 10841746882827466532
+
+MojoGrimoire.Comptime.keptIn 2346567072734601565
 ```

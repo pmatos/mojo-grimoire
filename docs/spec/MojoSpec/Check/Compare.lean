@@ -201,7 +201,7 @@ method, on the place $`p.m`.
 :::
 
 ```pins
-MojoGrimoire.Check.binaryMisfit 7403903664075328421
+MojoGrimoire.Check.binaryMisfit 8796253322372621640
 
 MojoGrimoire.Check.convertsTo 4596212443967251199
 

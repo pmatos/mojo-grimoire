@@ -163,9 +163,12 @@ def atomicStep (step : Name) (load : EvalM (List Int)) : EvalM Unit := do
     if kind == 1 then noteAccess place .atomicRead
     withRaces fun s =>
       (none, { (if kind == 1 then s.acquire place acquires else s) with atomic := some place })
-  else if kind > 0 then
-    noteAccess place .atomicWrite
-    withRaces fun s => (none, s.release place releases (kind == 2))
+  else
+    -- The ordering of a `compare_exchange` depends on what it found.
+    if kind != 1 then withRaces fun s => (none, s.acquire place acquires)
+    if kind > 0 then
+      noteAccess place .atomicWrite
+      withRaces fun s => (none, s.release place releases (kind == 2))
 
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place

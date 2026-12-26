@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.StructResolution
@@ -27,18 +28,37 @@ def partsPresent (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
       | .pointee, .list _ => throw (.noMatchingMethod "__getitem__")
       | _, _ => throw (.escapingReference fd.name)
 
-/-- Rejects an origin of a parameter of the function `fd`, which the program
-keeps under `key`, that names no parameter before it (`unknownVariable`), or
-one that is used by value, whose place is not the caller's (#1822). -/
-def refsPresent (prog : Program) (key : Name) (fd : FunDecl) : Except CheckError Unit := do
+/-- The error of the name `o` in the origin of the function `fd`, which has
+no parameter `o` (#1596): a name of nothing, a field or a method among them,
+is unknown, an overloaded function has no one value, and a type, a trait, a
+constant or a compile-time parameter (both marked by `constMark`), a
+`Bool`, `None`, or a function declared once has a value, but none with a place in memory.
+Neither has a value written there, unless it uses a name of nothing (`spelledName`). -/
+def originNameError (prog : Program) (fd : FunDecl) (o : Name) : CheckError :=
+  if o.startsWith constMark || ["True", "False", "None"].contains o then .escapingReference fd.name else
+  if let some (xs, _) := spelled? valueMark o then
+    let unknown := xs.find? fun x => nameKind prog x == .unknown && !fd.params.any (·.name == x)
+    unknown.elim (.escapingReference fd.name) .unknownVariable else
+  match nameKind prog o with
+  | .unknown => .unknownVariable o
+  | .overloaded => .ambiguousCall o
+  | _ => .escapingReference fd.name
+
+/-- Rejects an origin of the parameter `x` of `fd`, kept under `key`, that names
+no parameter before it (`originNameError`), or one that is used by value, whose
+place is not the caller's (#1822). -/
+def refPresent (prog : Program) (key : Name) (fd : FunDecl) (x : Name) : Except CheckError Unit := do
   let refs := refOrigins prog key
-  for (x, os) in refs do
-    for o in os do
-      if isOpenRoot o.root then continue
-      let some prm := (fd.params.takeWhile (·.name != x)).find? (·.name == o.root)
-        | throw (.unknownVariable o.root)
-      if prm.conv != .ref && (refs.lookup prm.name).isNone && byValueIn prog prm.ty then
-        throw (.escapingReference fd.name)
+  for o in (refs.lookup x).getD [] do
+    if isOpenRoot o.root then continue
+    let some prm := (fd.params.takeWhile (·.name != x)).find? (·.name == o.root)
+      | throw (originNameError prog fd o.root)
+    if prm.conv != .ref && (refs.lookup prm.name).isNone && byValueIn prog prm.ty then
+      throw (.escapingReference fd.name)
+
+/-- Checks the origins of all parameters of `fd` (`refPresent`). -/
+def refsPresent (prog : Program) (key : Name) (fd : FunDecl) : Except CheckError Unit :=
+  (refOrigins prog key).forM fun (x, _) => refPresent prog key fd x
 
 /-- Rejects register-passable origins after all their names resolve ("cannot
 return 'a's origin", #225, #888), and the parts that are missing
@@ -51,16 +71,8 @@ def registerOrigins (prog : Program) (key : Name) (fd : FunDecl) (byValue : Thun
   if os.any (fun o => (refs.lookup o).isNone && fd.params.any fun p => p.name == o && registerOrigin prog p)
     && byValue.get then throw (.escapingReference fd.name)
 
-/-- The error of the name `o` in an origin of the function `fn`, of which it is
-no parameter. A function, a type or another name of the program or of the
-prelude has no origin (`escapingReference`); nothing declares any other name
-(#440). -/
-def strayOrigin (prog : Program) (fn o : Name) : CheckError :=
-  if (findStruct prog o).isSome || (findFun prog o).isSome || isModuleName o || builtinName prog o
-  then .escapingReference fn else .unknownVariable o
-
 /-- Rejects a function whose origin is not made of its parameters
-(`strayOrigin`), or of one not passed `read`, `mut`, `ref` or `var`
+(`originNameError`), or of one not passed `read`, `mut`, `ref` or `var`
 (`registerOrigins`, #888). A reference of type
 `None` is declared as any other, and its body rejected (#835).
 When `byValue` holds, a `read` parameter of a type used by value
@@ -73,8 +85,8 @@ def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (key : Na
   let tracked := fd.origin.map fun _ => fd.originNames.filter (!untrackedResults.contains ·)
   let some os := if named.isEmpty then tracked else some (tracked.getD [] ++ named) | pure ()
   let prms ← os.mapM fun o => do
-    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
-    if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd o)
+    if prm.conv == .read && byValueIn prog prm.ty && byValue.get then partsPresent prog fd *> throw (.escapingReference fd.name)
     pure prm
   registerOrigins prog key fd byValue os
   unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref ||

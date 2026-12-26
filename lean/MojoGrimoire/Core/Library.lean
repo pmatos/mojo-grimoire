@@ -105,11 +105,11 @@ def givenAway : Ty → Bool
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
 no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle`, `Path`, `IOError`
 and `IOErrorKind` for a program that does not import the name or that declares a type of the same name
-itself; and those that `MojoGrimoire.Parse.buildLibrary` declares for another
-name that the program imports. -/
+itself; those that `MojoGrimoire.Parse.buildLibrary` declares for another
+name that the program imports; and the type of `...` as a value (#1600). -/
 def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
-   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind"].map (appliedName · [])
+   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "Ellipsis"].map (appliedName · [])
 
 /-- The name in the library of the type that `hiddenFileTypes` has as `x`, if it does. -/
 def hiddenFile? (x : Name) : Option Name :=
@@ -247,6 +247,9 @@ def exitFunctions : List Name := ["exit"]
 /-- The functions of `std.sys` that only advise the machine (#1906). -/
 def adviceFunctions : List Name := ["prefetch"]
 
+/-- The `prefetch` that says that the program will write, whose pointer has to allow it. -/
+def writingAdvice : Name := "prefetch_write"
+
 /-- The operations of an `Atomic`, by their names (#1906). -/
 def atomicOperations : List Name := ["load", "store", "fetch_add", "fetch_sub", "max", "min", "compare_exchange"]
 
@@ -299,14 +302,14 @@ def reflectedMethods : List Name :=
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name, and those that the methods of numbers stand for. -/
 def libraryHelpers : List Name :=
-  reflectedMethods ++ [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+  reflectedMethods ++ [reprWriter, writingAdvice, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
    "sort_merge", "otherType", "flush", "copied", "given", "moved"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
   ["listFilled", "listReserved", "listUnset", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
+   "listFind", "listEach", "listEachRead", "listEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
    "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "dictOf", "dictOfOwn"]
 

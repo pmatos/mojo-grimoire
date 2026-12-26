@@ -1,7 +1,6 @@
 import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.ViewConditional
@@ -81,6 +80,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if MojoGrimoire.Check.textMemberOutside false call m then some (outsideStringMember m) else none
   | .listIter (.struct "$text") _ =>
     if MojoGrimoire.Check.spanMemberOutside call m then some s!"the member `{m}` of a `StringSpan`" else none
+  | .listIter _ (.view _) =>
+    if unmodelledViewMembers.contains m then some s!"the member `{m}` of a view" else none
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
@@ -108,9 +109,6 @@ any other call that returns a value is a place in a temporary that holds the
 value (#1599). -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   match e with
-  -- A pointer that a C function gives leads to memory of its own (#2086).
-  | .callValue (.fn _ (.listIter _ (.pointer ..)) .abiC) .. | .callValue .unknown .. => none
-  | .callValue .. => some outsideBuiltinValue
   | .call f args =>
     if (callSig sc.prog f) matches .error _ && (env.lookup f).isNone && (f == "len" ||
         (MojoGrimoire.Check.builtinIteration sc.prog f &&
@@ -271,7 +269,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .deref x e =>
     let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e) <|>
       if e matches .call .. | .method .. || writtenNumber e then none else (inferExpr sc.prog env .unknown e).2
-    if x == typeMemberMark && (memberValueOutside sc.prog e).isSome then (none, t) else
+    if x == typeMemberMark && (memberValueOutside e).isSome then (none, t) else
     let range := if let .copy q := e then ((env.placeTy sc.prog q).bind rangeType?).isSome else false
     (Expr.typedOutside sc env e <|> sc.boundValue env e <|> (if range then some outsideBuiltinValue else none), t)
 
@@ -295,12 +293,15 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     if shown.any (·.any MojoGrimoire.Check.isView) && !env.knownViews sc.prog a b then
       some outsideViewConditional
     else Expr.listTypedOutside sc env [c, a, b] []
+  -- What a method takes for the closures in its receiver is written nowhere.
+  | .call "$enter" (m :: _) => Expr.typedOutside sc env m
+  | .call "$onExit" _ => none
   | .call f args =>
     let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    memberValueOutside sc.prog (.call f args) <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
+    memberValueOutside (.call f args) <|> env.keptCallOutside f args <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>
@@ -320,7 +321,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
     (params : List Param := []) : Option String :=
   match es with
   | [] => none
-  | e :: es => Expr.typedOutside sc env e <|> env.lateLiteral sc.prog e es <|>
+  | e :: es => Expr.typedOutside sc env e <|>
       env.pointerArgOutside sc.prog params.head? e <|> sc.foreignTextOutside env params.head? e <|>
       Expr.listTypedOutside sc env es params.tail
 end

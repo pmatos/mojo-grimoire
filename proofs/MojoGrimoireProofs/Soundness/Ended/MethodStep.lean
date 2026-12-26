@@ -246,8 +246,8 @@ theorem methodStep {n : Nat} (O : ∀ m ≤ n, OperandOk q m) {x m : Name} {args
     obtain ⟨b, u, look, ty⟩ := sc.isList list
     have length := written_length k₁
     have is' : listMethod m (stripExprs args).length = true := by rw [strip_length]; exact is
-    obtain ⟨hid, F, no, e, on, off⟩ := evalCall_method moves look ty is pre early post (.inl temps) d n
-    obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_method (strip_moves moves) look ty is' [] [] [] (.inr rfl) D N
+    obtain ⟨hid, F, no, e, on, off⟩ := evalCall_method moves look ty is (written_taken k₁).1 pre early post (.inl temps) d n
+    obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_method (strip_moves moves) look ty is' (written_taken k₁).2 [] [] [] (.inr rfl) D N
     obtain ⟨F', right⟩ := Classical.skolem.mp right
     rw [e]
     simp only [fun N => (right N).2.1]

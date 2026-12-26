@@ -38,9 +38,11 @@ expects does not count.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
   or 1. `chr` takes an `Int`.
 - `assert` takes a `Bool`, and a message that can be printed.
-- `repr` takes a value that `print` can write.
+- `repr` takes a value that `print` can write. Of a view it also tells whether
+  the view may change its elements (`TyEnv.shownTy`).
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
-- `prefetch` takes a pointer to a number.
+- `prefetch` takes a pointer to a number, one that can change it when the options say
+  that the program will write.
 - `sort` takes a list or an array in a place that can change, or a view that
   can change its elements. The elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
@@ -50,6 +52,13 @@ expects does not count.
   type and an `Int`, the number of values. The first pointer can change its target, unless
   the function compares. `unsafe_memset` takes a `UInt8` in place of the second.
   `unsafe_uninit_copy_n` needs values that can be copied (`TyEnv.blockCall`).
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.shownTy
+*Definition: whether a view may change its elements.* It may when the place whose elements it
+shows may change where the view is taken. A slice of a list or an array that may not change
+only reads. A parameter of the type `Span[T, _]` says neither, as each caller decides, so its
+representation is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.numbersCall MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
@@ -106,7 +115,7 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 5820137018115159719
+MojoGrimoire.Parse.TyEnv.fittingCall 9680313558131738680
 
 MojoGrimoire.Parse.TyEnv.functionCall 8522548010353880977
 
@@ -129,4 +138,6 @@ MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 MojoGrimoire.Parse.TyEnv.blockCall 13573580144111676039
 
 MojoGrimoire.Parse.TyEnv.numbersCall 15168715735542127976
+
+MojoGrimoire.Parse.TyEnv.shownTy 15216230314164801078
 ```

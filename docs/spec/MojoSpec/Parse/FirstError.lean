@@ -43,7 +43,7 @@ MojoGrimoire.Parse.FirstSyntax.named 17672681895055645894
 
 MojoGrimoire.Parse.typeError 1946624983132879911
 
-MojoGrimoire.Parse.firstError 16856622340886764168
+MojoGrimoire.Parse.firstError 17928017745608734564
 
-MojoGrimoire.Parse.readProgram 16067148286389130262
+MojoGrimoire.Parse.readProgram 7021918478644173496
 ```

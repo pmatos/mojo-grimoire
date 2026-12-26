@@ -30,7 +30,7 @@ beside it does not ask for. Each converts to the `Optional` of what
 it is, and `None` to every `Optional`.
 :::
 
-:::readable MojoGrimoire.Parse.mergedTy MojoGrimoire.Parse.ArmTy.alike MojoGrimoire.Parse.armExpected
+:::readable MojoGrimoire.Parse.mergedTy MojoGrimoire.Parse.ArmTy.alike MojoGrimoire.Parse.armExpected MojoGrimoire.Parse.joinViews
 *Rule: the type of a conditional.* Two arms that bring the same have the
 type of either. Two literals bring the same when their values are equal, so
 `1 if c else 1` is an `Int`. When exactly one arm converts
@@ -39,7 +39,8 @@ neither do, and a type is expected to which both convert, it has that type,
 as in `var o: Optional[Int] = 1 if c else None` and in
 `var x: Float64 = 1 if c else 2`. Otherwise two literals of one kind have
 their default type, so `1 if c else 2` alone is an `Int`, and any other
-conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A list literal
+conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A view that only reads and one
+that may change its elements give a view that only reads. A list literal
 in an arm takes the type expected of the conditional. So does a member with no type
 before it, `.a`, which takes the type of the other arm when none is expected. No
 other arm is expected to have one.
@@ -49,6 +50,14 @@ type does. `var x: Float64 = 1 if c else 1` is a `typeMismatch`, because an
 `Int` does not convert to a `Float64`.
 Two pointers to one type of value give a pointer that may point to what either
 does, and can change its target only when both can.
+:::
+
+:::readable MojoGrimoire.Parse.armBeside
+*Rule: an arm that is a member of the expected type.* Where nothing is expected of the
+conditional, the arm `.a` is a member of the type of the other arm: in `var x = L.a if c else .b`
+it is `L.b`. A number written out has a type of its own here, which has no members, so
+`.a if c else 3` is an `unknownAttribute`. When both arms are of this form nothing gives them a
+type, and the program is rejected with `caseWithoutType`.
 :::
 
 :::readable MojoGrimoire.Parse.functionArm? MojoGrimoire.Parse.armsTy
@@ -123,11 +132,13 @@ MojoGrimoire.Parse.armTy? 1616070531722816545
 
 MojoGrimoire.Parse.ArmTy.converts 588870803045639063
 
-MojoGrimoire.Parse.mergedTy 4083314106988511630
+MojoGrimoire.Parse.mergedTy 11857615178747104700
 
 MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 
-MojoGrimoire.Parse.armExpected 5649253012597319230
+MojoGrimoire.Parse.armExpected 16873430603561125239
+
+MojoGrimoire.Parse.armBeside 8895381172902987305
 
 MojoGrimoire.Parse.truthTest 18319633557194169452
 
@@ -135,7 +146,7 @@ MojoGrimoire.Parse.TyEnv.namesStorage 4182632393019395239
 
 MojoGrimoire.Parse.TyEnv.picked 8164939392928784747
 
-MojoGrimoire.Parse.TyEnv.conditional 10640868401568340285
+MojoGrimoire.Parse.TyEnv.conditional 15940535943460014096
 
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 
@@ -152,4 +163,6 @@ MojoGrimoire.Parse.functionLiteral? 17201300883281367655
 MojoGrimoire.Parse.functionList? 2164729485574174744
 
 MojoGrimoire.Parse.misfitArms 5030408294630500797
+
+MojoGrimoire.Parse.joinViews 15207555502651112901
 ```

@@ -25,6 +25,12 @@ calls it. Where the level depends on a parameter in brackets, the declaration
 itself is checked without the decorator, and so is a function inside another.
 :::
 
+:::readable MojoGrimoire.Comptime.memberOperand
+*Rule: a member of the expected type.* In `@inline(e)` and `abi(e)` the type of $`e` is known, so `.x`
+stands for its member, `.always` for `InlineLevel.always`, also in parentheses and in the
+arms of a conditional.
+:::
+
 :::readable MojoGrimoire.Comptime.conventionOf? MojoGrimoire.Comptime.conventionSteps MojoGrimoire.Comptime.conventionOperand MojoGrimoire.Comptime.namedConvention
 *Rule: the value of an `abi`.* In `def f() abi(e)`, the expression $`e` is computed as a
 constant of the type `CallingConvention`, in the scope of the declaration. A literal with
@@ -48,15 +54,17 @@ function that is marked `raises` and has the convention of C.
 :::
 
 ```pins
+MojoGrimoire.Comptime.memberOperand 14097590833548394097
+
 MojoGrimoire.Comptime.conventionOf? 3432847976676934035
 
 MojoGrimoire.Comptime.conventionSteps 10391999160698399889
 
 MojoGrimoire.Comptime.conventionOperand 16599500283816629434
 
-MojoGrimoire.Comptime.namedConvention 14797600608418786575
+MojoGrimoire.Comptime.namedConvention 14795936993292558089
 
 MojoGrimoire.Comptime.levelOf? 999306966951961487
 
-MojoGrimoire.Comptime.namedLevels 15137011934271334205
+MojoGrimoire.Comptime.namedLevels 11067191488679249980
 ```

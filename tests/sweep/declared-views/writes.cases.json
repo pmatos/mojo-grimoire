@@ -1,0 +1,8 @@
+{"template": "writes.template", "cases": [
+{"name": "vl_1", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H(xs[:])\n    h.v[0] = 5\n    print(\"end\")\n    print(xs)"], "outcome": "finished", "stdout": ["del 1", "end", "[5, 2, 3]"]},
+{"name": "vl_2", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H(xs[:])\n    h.v[f(0)] = f(5)\n    print(\"end\")\n    print(xs)"], "outcome": "finished", "stdout": ["f", "del 1", "f", "end", "[5, 2, 3]"]},
+{"name": "vl_3", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H(xs[:])\n    ref r = h.v\n    r[f(0)] = f(5)\n    print(\"end\")\n    print(xs)"], "outcome": "finished", "stdout": ["f", "del 1", "f", "end", "[5, 2, 3]"]},
+{"name": "vl_4", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H(xs[:])\n    ref r = h.v\n    r[f(0)] += f(5)\n    print(\"end\")\n    print(xs)"], "outcome": "finished", "stdout": ["f", "del 1", "f", "end", "[6, 2, 3]"]},
+{"name": "vl_5", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H(xs[:])\n    h.v[f(0)] += f(5)\n    print(\"end\")\n    print(xs)"], "outcome": "finished", "stdout": ["f", "del 1", "f", "end", "[6, 2, 3]"]},
+{"name": "vl_6", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H(xs[:])\n    ref r = h.v\n    print(r[f(0)], f(5))\n    print(\"end\")\n    print(xs)"], "outcome": "finished", "stdout": ["f", "del 1", "f", "1 5", "end", "[1, 2, 3]"]}
+]}

@@ -65,7 +65,8 @@ is a function of the variables in scope (`canChangeIn`).
 :::readable MojoGrimoire.Check.passOnAs
 *Definition: mutability through a parameter.* A reference that a callee
 returns through a `mut` or `var` parameter may be changed; through a `ref`
-parameter, when its argument may be; through a `read` parameter, never.
+parameter, when its argument may be; through a `read` parameter, never, unless it takes a view: the reference is then
+into the elements, which may change when the view that is given may change them.
 An origin parameter `[o: ImmOrigin]` gives a reference that only reads.
 :::
 
@@ -169,17 +170,17 @@ base has no type fall outside this rule. The checks that need the type
 report its error.
 :::
 
-:::readable MojoGrimoire.Check.locationArgs
+:::readable MojoGrimoire.Check.heldLoc MojoGrimoire.Check.locationArgs
 *Definition: the locations that a call passes.* They are the located operands
 whose parameters are `read`, `mut` or `ref`, but for an $`\mathsf{Int}` or a
 $`\mathsf{Bool}` passed `read`, which is copied, and the targets of the
-pointers that the call is passed. No two of them may be one place when the call
+pointers that the call is passed. The place of a view whose type names its origin stands
+for the elements that the view shows (`heldLoc`). No two of them may be one place when the call
 changes one, as the rule of argument exclusivity says.
 :::
 
 ```pins
 MojoGrimoire.Check.receiverPassesOn 15927565040525412055
-
 
 MojoGrimoire.Check.Access.canEnd 15013854624204019060
 
@@ -201,7 +202,6 @@ MojoGrimoire.Check.placeOf 14806418413693757300
 
 MojoGrimoire.Check.originsOf 12095541644847441304
 
-
 MojoGrimoire.Check.locOf 18007300832153335549
 
 MojoGrimoire.Check.calleeOf 5228546419338785958
@@ -209,7 +209,6 @@ MojoGrimoire.Check.calleeOf 5228546419338785958
 MojoGrimoire.Check.throughTemp 8761477873838695882
 
 MojoGrimoire.Check.tempOrigin 15098183485721226163
-
 
 MojoGrimoire.Check.tempArgs 6150110935341984626
 
@@ -221,12 +220,11 @@ MojoGrimoire.Check.intElemBool_var 13576921191758782814
 
 MojoGrimoire.Check.intElemBool_field 12219460587641980162
 
-MojoGrimoire.Check.locationArgs 15116316941432626879
+MojoGrimoire.Check.locationArgs 14885606728561773596
 
 MojoGrimoire.Check.placeShapesOr 9461528305428048501
 
 MojoGrimoire.Check.refShapes 15359694170865038692
-
 
 MojoGrimoire.Check.originPlaces 5251114208778908619
 
@@ -242,5 +240,7 @@ MojoGrimoire.Check.computedElement 5651054008451001870
 
 MojoGrimoire.Check.calledOn 16059778873725258152
 
-MojoGrimoire.Check.passOnAs 13243573633328705366
+MojoGrimoire.Check.passOnAs 15039214554371281917
+
+MojoGrimoire.Check.heldLoc 4566574490206284928
 ```

@@ -72,7 +72,6 @@ for it again.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.TestKey 2375457687866925151
 
 MojoGrimoire.Parse.PatternTest 1071627893981090024

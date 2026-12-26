@@ -1,10 +1,7 @@
 {
   "note": "Probes of tests/sweep/variadics/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "variadics/in_t3": 1740,
-    "variadics/in_t6": 1740,
-    "variadics/in_x_m_I1_1_B": 1740,
-    "variadics/in_x_v_Iv_2_A": 1740,
+    "variadics/fc_ni_assign_pack": 1917,
     "variadics/ko__insert": 1917,
     "variadics/ko_dictkw": 1917,
     "variadics/ko_idxint": 1917,
@@ -12,24 +9,11 @@
     "variadics/pk_a_pass": 1917,
     "variadics/pk_b_list": 1917,
     "variadics/ty_compr": 1917,
-    "variadics/us_m1": 1740,
-    "variadics/vl_a28": 1917,
     "variadics/vl_a43": 1917,
     "variadics/vl_a45": 1917,
     "variadics/vl_b13": 1917,
     "variadics/vl_b29": 1917,
     "variadics/vl_b40": 1917,
-    "variadics/vl_c20": 1917,
-    "variadics/vl_d14": 1917,
-    "variadics/vl_d15": 1917,
-    "variadics/vl_d19": 1917,
-    "variadics/vl_d24": 1917,
-    "variadics/vl_e19": 1917,
-    "variadics/vl_random1_23": 1917,
-    "variadics/vl_random2_18": 1917,
-    "variadics/vl_random3_10": 1917,
-    "variadics/vl_random3_17": 1917,
-    "variadics/vl_random3_22": 1917,
-    "variadics/vl_random3_7": 1917
+    "variadics/vl_e19": 1917
   }
 }

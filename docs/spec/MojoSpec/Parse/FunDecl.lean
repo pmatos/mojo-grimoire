@@ -109,8 +109,10 @@ destructor may have any name too.
 
 :::readable MojoGrimoire.Parse.checkImplicit
 *Rule: implicit initializers.* `@implicit` stands only before an `__init__`
-that a call with one positional argument can run: it has a parameter after
-`out self`, and any others have default values.
+that a call with one positional argument can run: some parameter after
+`out self` takes it, which may be `*xs`, and any other has a default value or
+takes any number of arguments. One that can be given only by keyword needs a
+default value.
 :::
 
 :::readable MojoGrimoire.Parse.markStatic
@@ -119,7 +121,7 @@ method, and recorded with it once the method is read.
 :::
 
 ```pins
-MojoGrimoire.Parse.funDecl 18115208520889979191
+MojoGrimoire.Parse.funDecl 620965100544315186
 
 MojoGrimoire.Parse.sharedParams 1086528929780609681
 
@@ -127,13 +129,13 @@ MojoGrimoire.Parse.withShared 7201669554107178135
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
-MojoGrimoire.Parse.checkImplicit 15466481973213147702
+MojoGrimoire.Parse.checkImplicit 2238975956743315409
 
 MojoGrimoire.Parse.takeOrigins 4007202715278478917
 
 MojoGrimoire.Parse.receiverFirst 14137160256349256647
 
-MojoGrimoire.Parse.raising 13781440331531557409
+MojoGrimoire.Parse.raising 17059223111077109352
 
 MojoGrimoire.Parse.withPlaces 11261994065177769789
 

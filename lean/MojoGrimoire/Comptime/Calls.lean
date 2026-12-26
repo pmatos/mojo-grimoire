@@ -1,10 +1,12 @@
+import MojoGrimoire.Comptime.LibraryBrackets
+import MojoGrimoire.Comptime.OrderingValues
 import MojoGrimoire.Comptime.Clauses
 import MojoGrimoire.Comptime.Rebind
 import MojoGrimoire.Comptime.Lambdas
 import MojoGrimoire.Comptime.PackTargets
 import MojoGrimoire.Comptime.RefusedCalls
 import MojoGrimoire.Comptime.Globals
-import MojoGrimoire.Comptime.KnownMembers
+import MojoGrimoire.Comptime.HeldMembers
 import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.CasePatterns
@@ -58,7 +60,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       if list then if let .ok (.fieldTypes t, st) := (r.meaning sc .unknown a).run (← get) then
         set st
         return ← fieldCount sc t
-  if let some k := (dtypeName? (.call f args)).filter fun k => (NumTy.ofDType? k).isSome then
+  if let some k := (dtypeName? (.call f args)).filter fun k => (dtypeCodes.lookup k).isSome then
     -- Where it stands tells its type, once inference knows it.
     if (← sourceStruct? "DType").any isLibraryDType then
       let _ ← runningDType r (dtypeValue k)
@@ -97,10 +99,8 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   | some (g, brackets) =>
     if ← callsForeign sc g then return ← foreignCall r sc brackets args
     if ← callsGlobal sc g then return ← globalCall r sc brackets args
-    if g == "materialize" then
-      if let [(none, e)] := brackets then
-        if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e
     if let some e ← rebindCall? r sc g brackets args then return e
+    if let some e ← bracketCall? r sc g brackets args then return e
     let g := sc.real g
     match sc.names.lookup g with
     | some .dynamic => if ← isOpenClosure sc (.var g) then return ← callValueAt r sc (.var g) brackets args
@@ -169,9 +169,10 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       else libraryName r sc m brackets
     if m'.startsWith "$error" then return .call m' []
     callMethod r (if x.isEmpty then none else some x) m
-    let more ← hiddenArgs (heldStruct x ++ "." ++ m')
+    let more ← methodPasses sc x m' args
     if more.isEmpty then keep sc q
     pure (.method q m' (args ++ more))
+  if let some e ← memberMade? r sc p m call args then return e
   let known ← receiverMeaning r sc p
   match known with
   | some (.type t) => if isLiteralType t then return ← erroneous sc (.unknownAttribute (Print.tyText t) m)
@@ -233,10 +234,8 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
   refuseHeld r sc p m args
   if args.isEmpty then
     if let some e ← askedDType? r sc p m then return e
-  let g := ((bracketed? (.var m)).map (·.1)).getD m
-  if otherDTypes.contains g then
-    if let some (.type t) ← r.known sc p then
-      if t == dtypeTy then let _ ← dtypeMember sc g
+  checkDTypeCall r sc p (((bracketed? (.var m)).map (·.1)).getD m)
+  let p ← dtypeLayout r sc p m
   match bracketed? (.var m) with
   | some (m', brackets) => do
     if (vectorParameters ++ laneMoves).contains m' && !(← isOpenMethod m') then
@@ -247,6 +246,7 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
 /-- One step of the reading of an expression. -/
 def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   readOperations r
+  refuseOperands r sc e
   if let some (p, brackets, args) ← calledValue? r sc e then
     return ← methodCall r sc p "__call__" brackets args
   match e with
@@ -270,6 +270,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if (← r.known sc q) matches some (.pack ..) then return ← erroneous sc (.transferFromElement p)
     match ← r.known sc p with
     | some .dynamic | some (.held _) | none =>
+      if (← numberDType? sc p).isSome then return ← erroneous sc (.transferFromConstant p)
       let q ← r.place sc p
       if (← holdHere sc q) == .changing && (← isReferred q) then
         if let some t ← typeOf sc (.place q) then
@@ -292,6 +293,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       pure (.copy q)
     | none => pure (.copy q)
   | .call "$lambda" es => lambdaStep r sc es
+  | .call "$ordering" [e] => orderingStep r sc e
   | .call f args =>
     if let [.place p, x] := args then if let some e ← inPlaceStep r sc f (Print.exprText 0 e) p x then return e
     callStep r sc f (← ownIndices r sc f args)
@@ -346,10 +348,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
         if (sc.names.lookup g).isNone then
           if ← callsForeign sc g then return ← foreignCall r sc brackets args
           if ← callsGlobal sc g then return ← globalCall r sc brackets args
-          if g == "materialize" then
-            if let [(none, e)] := brackets then
-              if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e
           if let some e ← rebindCall? r sc g brackets args then return e
+          if let some e ← bracketCall? r sc g brackets args then return e
       if let some (m, brackets) ← openCallee r sc p then
         let args ← args.mapM (r.expr sc)
         return ← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure

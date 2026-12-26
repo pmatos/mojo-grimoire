@@ -14,13 +14,24 @@ open MojoSpecSite
 *Rule: small functions of the library.* A file that imports one of these names has
 the declaration of it above. The build is the one that the section on questions
 about the build describes, so `optimization_level` is 3,
-`debug_level` is `none`, and `get_defined_string[A, d]()` is $`d`. What
+`debug_level` is `none`, and `get_defined_string[A, d]()` and
+`get_defined_dtype[A, d]()` are $`d`. What
 `breakpoint()` does has no meaning here. `sep` of `std.os` and `dir_separator` of
 `std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
 `always`, `nodebug` and `never`, and needs no import. A constant or a parameter may
 hold one, for a decorator `@inline(e)`.
-`CallingConvention` has two, `c` and `mojo`, and needs no import either. Of the
-arguments that a program can write, only a text makes one (`withConventionTexts`).
+An `AddressSpace` holds a number, which `value()` gives as a `SIMDLength`, and prints as its name,
+such as `AddressSpace.shared`, or as `AddressSpace(7)`. A
+`CallingConvention` is the type of what a function says in `abi("C")`. It has two members, `c` and
+`mojo`. Of the arguments that a program can write, only a text that names one of them makes one, also
+implicitly (`withConventionTexts`): with `var x: CallingConvention`, the value `"C"` converts and `1` is
+`typeMismatch`, and `CallingConvention()` is `noMatchingInit`. A `RawFileDescriptor` is made of an `Int`. An
+`OriginSet` has no value that a program can write.
+`Ordering` has the five orderings of atomic operations as members. Two of them can be compared,
+hashed and printed, `print(Ordering.acquire)` as `acquire`. `PrefetchOptions()` says that a
+program will read the memory soon, and its methods, such as `for_write()`, give other options.
+`time_function(f)` calls $`f`, a function with no parameters and no result, and gives the
+nanoseconds that it took.
 `abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the
 program. What the machine then reports has no meaning here.
 :::
@@ -43,7 +54,7 @@ where the program is, so it has no meaning here; that of a call with no place is
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 12675263899709912129
+MojoGrimoire.Parse.smallSource 6366212409979711409
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 

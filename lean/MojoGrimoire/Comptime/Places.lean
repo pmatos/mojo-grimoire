@@ -76,6 +76,9 @@ def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr)
 /-- The call of the method with parameters in brackets that reads the place `p`, if one does. -/
 def readPart? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
   if let some e ← parameterPart? r sc p then return some (← r.expr sc e)
+  if let some e ← numberDType? sc p then return some (← runningDType r e)
+  if let .index (.field (.var "DType") k) _ := p then
+    if (NumTy.ofDType? k).isSome && (← sourceStruct? "DType").all isLibraryDType then return some (← erroneous sc (.notAList dtypeTy))
   let some part ← openPart? r sc p | return none
   some <$> partCall r sc part (Print.exprText 0 (.place p))
 
@@ -111,9 +114,12 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
       if let some (.value _ t) ← r.known sc q then
         if let some err := unreadIndex? (← get).out t i then return ← heldPlaceOf (← erroneous sc err)
-      if let some t ← typeOf sc (.place q) then
+      let constant ← r.known sc q
+      if let some t ← (if let some (.value _ t) := constant then pure (some t) else typeOf sc (.place q)) then
         if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
-          return .index (← r.place sc q) (typeValue u)
+          let whole ← r.place sc q
+          -- The use of a constant that cannot be made here is the error, whatever is read of it.
+          return if whole matches .deref _ (.call ..) && !sc.static && !madeImplicitly (← get).out t then whole else .index whole (typeValue u)
       if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
       let i ← ownIndex r sc (← r.place sc q) i
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))

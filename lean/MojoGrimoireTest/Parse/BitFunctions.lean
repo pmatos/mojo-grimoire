@@ -15,6 +15,7 @@ has the body `body` does; `none` when it is not read. -/
 private def outcome (xs : String) (body : List String) : Option Outcome :=
   match parseSubset ("\n".intercalate (s!"from std.bit import {xs}" :: "def main():" :: body.map ("    " ++ ·))) with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 /-- What such a program prints for `e`. -/

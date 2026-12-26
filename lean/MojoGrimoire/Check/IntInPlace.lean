@@ -9,7 +9,7 @@ the operator takes the getter's call `mut`: a getter that returns a
 mutable reference gives the element, which the operator changes, with no
 setter called, and one that returns a value a temporary that the setter
 stores back. The operator's other operand has the number's type, but the
-exponent of `**=`, which has an integer type of its own (#1331).
+exponent of `**=`, which is an `Int` (#1596).
 -/
 
 namespace MojoGrimoire.Check

@@ -89,6 +89,13 @@ def turnCall (prog : Program) (env : TyEnv) (f : Name) : Option (Name × Expr) :
     let [(some "shift", k)] ← bracketsOf g f | none
     turnFunction prog env g k
 
+/-- The call of `prefetch` for writing, `prefetch[params=True](args)`, whose own calls are
+bound: the last argument says that the pointer has to allow it. -/
+def bindPrefetch (prog : Program) (env : TyEnv) (args : List Expr) : Expr :=
+  match bindCall prog env "prefetch" args with
+  | .call "prefetch" vs => .call (givenCallee ["params"] "prefetch") (vs ++ [.bool true])
+  | e => e
+
 /-- The call of the function `f` that turns bits by the count `k` on the
 arguments `args`, whose own calls are bound. -/
 def bindTurn (prog : Program) (env : TyEnv) (f : Name) (k : Expr) (args : List Expr) : Expr :=
@@ -202,7 +209,8 @@ def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
     match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
-    | none => match turnCall prog env f with
+    | none => if f == "prefetch[params=True]" then bindPrefetch prog env args else
+      match turnCall prog env f with
       | some (f, k) => bindTurn prog env f k args
       | none => match env.lookup f with
         | some (.struct _) => bindCalled prog env (.place (.var f)) args
@@ -227,7 +235,7 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
     if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
     let (p, args) := (memberBase prog env (bindPlace prog env p), bindList prog env args)
-    if f == attributeCall || f == boundIndicesCall then .index p (.call f args) else
+    if f == attributeCall || isBoundIndices f then .index p (.call f args) else
     if f == indicesCall then bindIndices prog env p args else
       let i := bindCall prog env f args
       if bindsIndex prog then bindIndices prog env p [i] else .index p i

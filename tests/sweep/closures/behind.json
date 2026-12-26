@@ -1,11 +1,9 @@
 {
   "note": "Probes of tests/sweep/closures/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "closures/cc_copy_last_use": 937,
-    "closures/cc_copy_later": 937,
-    "closures/dt_loop_discard": 937,
-    "closures/mk_copy_beside_outer": 937,
-    "closures/rr_mut_x_ret_x": 937,
-    "closures/rr_ref_x_ret_x": 937
+    "closures/cc_copy_last_use": 1594,
+    "closures/cc_copy_later": 1594,
+    "closures/dt_loop_discard": 1594,
+    "closures/mk_copy_beside_outer": 1594
   }
 }

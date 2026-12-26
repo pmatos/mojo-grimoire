@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Check.TypeMembers
 
 /-!
 An expression where a type stands (#1596).
@@ -41,6 +42,15 @@ def expressionAsType (value : P Expr) : P Ty := do
   let _ ← value
   let read := before.take (before.length - (← get).toks.length)
   pure (.struct ("(" ++ spell none (← spelledNames (read.map (·.tok))) ++ ")"))
+
+/-- The type that the text `members` after the type `t` gives, `.a.b`: its element for `.T`, and
+otherwise one that names the member (`Check.memberOfApplied`). -/
+def memberOfType (t : Ty) (members : String) : Ty :=
+  match t, members with
+  | .struct s, _ => if s.endsWith "]" then Check.memberOfApplied t members else .struct (s ++ members)
+  | .list u, ".T" | .array u _, ".T" | .listIter u (.view _), ".T" => u
+  | .fn (.cons _ _ u .nil) r _, ".T" => if appliedGeneric? r == some "Optional" then u else Check.memberOfApplied t ".T"
+  | _, _ => Check.memberOfApplied t members
 
 /-- Reads what stands in a place for a type: a type, with `type`, or another
 expression, with `value`. A `&` goes on after the type unless `joined` holds, where the type is
