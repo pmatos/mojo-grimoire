@@ -30,6 +30,8 @@ only the affix, use `0` and `-1`. With the start present, use `-1`
 for the end. For a padding method with only a width, supply a space as
 the fill. A search with no start begins at 0, and a number is read in the
 base 10 when none is given. Any other argument count is checked as written.
+`format` writes a text for C as its characters, and as its `repr` where the format
+asks for that (`formattedForeign`).
 :::
 
 :::readable MojoGrimoire.Parse.textWriterFits MojoGrimoire.Parse.textWriterName (pin := MojoGrimoire.Check.textWriterMethod) (pin := MojoGrimoire.Check.printable)
@@ -69,12 +71,6 @@ Binding a reference to a computed String, or to an `Int` that `Int(s)`, `atol` o
 `ord` reads from one, gives the value its own mutable storage. For example,
 after `ref t = s.upper()`, appending to `t` leaves `s` unchanged.
 A place or a returned reference keeps its location instead.
-:::
-
-:::readable MojoGrimoire.Parse.plainFormat
-*Definition: a plain format.* `format` writes a text for C as its bytes. A format
-that asks for a `repr`, or that is no literal, is outside the subset with such an
-argument.
 :::
 
 :::readable MojoGrimoire.Parse.isSeveralRef
@@ -121,9 +117,7 @@ MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.receiverCall 16058688255661464867
-
-MojoGrimoire.Parse.plainFormat 4384138569538637216
+MojoGrimoire.Parse.receiverCall 529440593227485775
 
 MojoGrimoire.Parse.splitForm 10232673772560209756
 

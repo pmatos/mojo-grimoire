@@ -130,7 +130,7 @@ initializer (`viewMade`).
 function, which ends at a zero byte. It counts as a change of `s`, so `s` must be
 a place that can change, and it ends when `s` changes again. A pointer to a character of C becomes a
 text for C with the same origin, and a text for C gives its pointer back, which
-only reads. No program can write the names of these methods.
+only reads. It also gives a view of its bytes, without the zero one. No program can write the names of these methods.
 :::
 
 ```pins
@@ -144,11 +144,11 @@ MojoGrimoire.Check.pointerMakerSig 14623242108682314891
 
 MojoGrimoire.Check.offsetPlace 4381344674726967185
 
-MojoGrimoire.Check.pointeeMethod 5916491008820914112
+MojoGrimoire.Check.pointeeMethod 9331743194669572804
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 5373753022053710962
+MojoGrimoire.Check.pointerMethod 9544316038429606918
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -186,7 +186,7 @@ MojoGrimoire.Check.typedMethods 9175084370333224235
 
 MojoGrimoire.Check.helperMethods 13410310451414908939
 
-MojoGrimoire.Check.bytesMethod 18029187045380470899
+MojoGrimoire.Check.bytesMethod 10440172208237109648
 
 MojoGrimoire.Check.shownMethod 4309606205869960858
 

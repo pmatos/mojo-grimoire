@@ -113,6 +113,7 @@ them, as Mojo does. A struct that cannot be copied has no
 methods. A method that the type lacks, and `copy` on `None` or a
 function value, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
+A text for C has no elements, so a subscript of one is `notAList`.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
 A list operation whose elements lack what it needs is `violatedConstraint`,

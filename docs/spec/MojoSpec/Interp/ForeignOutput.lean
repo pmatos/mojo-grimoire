@@ -35,7 +35,7 @@ does not fit, and gives how many it stored. A text that ends before the first
 one gives -1.
 :::
 
-:::readable MojoGrimoire.Interp.writeDescriptor MojoGrimoire.Interp.formatFunctions MojoGrimoire.Interp.runFormat
+:::readable MojoGrimoire.Interp.formatFunctions MojoGrimoire.Interp.runFormat
 *Definition: the functions.* `printf` writes to the standard output, `dprintf` to a
 descriptor, `sprintf` to memory, and `snprintf` to memory with room for a
 number of bytes, the zero byte included. All give the length of the whole text.
@@ -56,9 +56,7 @@ MojoGrimoire.Interp.formatted.directive 2186865801216128059
 
 MojoGrimoire.Interp.scanText 999668509364015294
 
-MojoGrimoire.Interp.writeDescriptor 138169608255489036
-
 MojoGrimoire.Interp.formatFunctions 13863893211110457075
 
-MojoGrimoire.Interp.runFormat 14110896212468924946
+MojoGrimoire.Interp.runFormat 13407716072372262923
 ```

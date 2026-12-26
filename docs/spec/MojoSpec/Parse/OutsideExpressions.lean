@@ -94,7 +94,8 @@ of a place, a subscript of a struct, whose getter it calls, a call, a
 method, a slice, and the operands and elements within. A member of a
 quoted literal is that of its literal type.
 Each argument is examined with its parameter
-before the next one. Calling a compile-time flag on a String
+before the next one. What `hash` takes says nothing about the types that it can take, so
+its arguments are examined as those of a C function are. Calling a compile-time flag on a String
 also lies outside the subset, and so does a call of a number type with
 several values (`numberCallOutside`).
 An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
@@ -148,7 +149,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 5907154762172182285
 
-MojoGrimoire.Parse.Expr.typedOutside 8569944818063162923
+MojoGrimoire.Parse.Expr.typedOutside 17205768391593371836
 
 MojoGrimoire.Parse.Expr.listTypedOutside 16152556491228601652
 

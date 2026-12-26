@@ -102,6 +102,15 @@ structure ValueSteps where
   move : Value → EvalM Value
   blank : Ty → EvalM Value
 
+/-- A view of the `n` values of type `t` from `target` on. -/
+def viewFrom (t : Ty) (target : PointerTarget) (n : Nat) : EvalM Result := do
+  -- A view of nothing needs no memory, wherever it starts.
+  if n == 0 then return .ref (← alloc (.view (← alloc (.list .empty 0)) 0 0))
+  let r ← pointee t target
+  let .elem i :: above := r.path.reverse
+    | throw (.outside "a view of a value that is no element of a list or an array")
+  pure (.ref (← alloc (.view { r with path := above.reverse } i n)))
+
 /-- Runs the method `m` of a pointer to `target`, a value of type `t`, with
 the arguments `vs`. A value that `unsafe_write` puts into memory moves there, and
 moves again when `unsafe_take_pointee` takes it out. -/
@@ -111,14 +120,9 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
   match m, vs with
   | "__getitem__", [] => do pure (.ref (← pointee t target))
   | "$offset", [k] => do pure (.ref (← pointee t (← target.offset t (← asInt k))))
-  | "$span", [n] => do
-    let n := (← asInt n).toNat
-    -- A view of nothing needs no memory, wherever it starts.
-    if n == 0 then return .ref (← alloc (.view (← alloc (.list .empty 0)) 0 0))
-    let r ← pointee t target
-    let .elem i :: above := r.path.reverse
-      | throw (.outside "a view of a value that is no element of a list or an array")
-    pure (.ref (← alloc (.view { r with path := above.reverse } i n)))
+  | "$span", [n] => do viewFrom t target (← asInt n).toNat
+  | "$textBytes", [] => do
+    viewFrom (.num (.int .uint8)) target (← readToZero (← target.number t).toNat longestText).toList.length
   | "$size", [] => do pure (.value (.int (← strideOf t)))
   | "$align", [] => do
     let some n := (← get).book.alignment t
@@ -166,7 +170,7 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
   | "unsafe_mut_cast", [] => pure (.value (.pointer target))
   | "unsafe_bitcast", [] | "unsafe_origin_cast", [] => do
     pure (.value (.pointer (.address (addressWord (← target.number t)))))
-  | "as_imm", [] | "copy", [] | "ptr", [] | "$bytes", [] | "$cText", [] | "$bytesAt", [] => pure (.value (.pointer target))
+  | "as_imm", [] | "copy", [] | "ptr", [] | "$cText", [] | "$bytesAt", [] => pure (.value (.pointer target))
   | "$shown", [] => do
     let bytes ← readToZero (← target.number t).toNat longestText
     pure (.ref (← alloc (.string (← programText bytes.toList "a text for C"))))

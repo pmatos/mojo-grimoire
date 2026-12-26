@@ -22,7 +22,8 @@ narrower type wins where both are free.
 *Rule: a pointer that does not convert.* Where a variable, a place or a result
 takes a pointer that does not convert to its type, the error is
 `typeMismatch`, or, when only the origins differ and the expected pointer can
-only read, `unprovenConstraint`. The same holds for two tuples whose types differ only in origins.
+only read, `unprovenConstraint`. The same holds for two tuples whose types differ only in origins. For a text for C the
+error is always `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.misfitOf
@@ -33,7 +34,7 @@ elements is `typeMismatch`.
 :::
 
 ```pins
-MojoGrimoire.Check.misfitPointer 4802698388143636714
+MojoGrimoire.Check.misfitPointer 10611532963199487944
 
 MojoGrimoire.Check.misfitOf 9873914001142318794
 

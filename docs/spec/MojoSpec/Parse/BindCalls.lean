@@ -133,6 +133,5 @@ MojoGrimoire.Parse.calledField 7421387775655761971
 MojoGrimoire.Parse.reversedBraces? 4189059839533715164
 
 MojoGrimoire.Parse.bracketedIterator? 13389440399789872374
-
 MojoGrimoire.Parse.bindPrefetch 15377882233093800185
 ```

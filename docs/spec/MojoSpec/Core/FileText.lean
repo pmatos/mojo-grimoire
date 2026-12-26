@@ -21,7 +21,7 @@ text is no mode.
 *Definition: the texts of errors.* The text of an error names the operation,
 the path if the operation has one, the reason in words and its number, as in
 `open no.txt: No such file or directory (os error 2)`. A mode that is none, and
-a directory that cannot be made because a file has its name, have texts of
+a directory that cannot be made because something else has its name, have texts of
 their own.
 :::
 
@@ -54,7 +54,7 @@ but for a name right below the root, whose head is `/`.
 ```pins
 MojoGrimoire.Core.openMode? 15269234335466628019
 
-MojoGrimoire.Core.FileError.reason 13487435070014001367
+MojoGrimoire.Core.FileError.reason 18351713867063295829
 
 MojoGrimoire.Core.FileError.text 17622639310686433985
 

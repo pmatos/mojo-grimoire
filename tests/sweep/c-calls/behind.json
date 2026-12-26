@@ -6,7 +6,6 @@
     "c-calls/dead_len": 1907,
     "c-calls/dead_try2": 1907,
     "c-calls/dead_var": 1907,
-    "c-calls/lib_exit": 1907,
     "c-calls/none_ret_chain": 1907,
     "c-calls/none_ret_print": 1907,
     "c-calls/none_var": 1907,

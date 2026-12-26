@@ -28,10 +28,17 @@ does not compare with a `String` (`noMatchingMethod`), and has no order
 (`missingMethod`).
 :::
 
+:::readable MojoGrimoire.Parse.formattedForeign
+*Rule: writing by a format.* A field that asks for the `repr` of a text for C gets it as one
+more value, which is written as it is. A format that is no literal is outside the subset when a
+text for C is among its values.
+:::
+
 :::readable MojoGrimoire.Parse.foreignBytes MojoGrimoire.Parse.foreignMethod MojoGrimoire.Parse.foreignTextMade
 *Rule: making and using texts for C.* `as_c_string_span` makes one of a literal, of a
 `StaticString` and of a `String`, which must be a place that can change. `CStringSpan(unsafe_from_ptr=p)` makes one of a
-pointer to characters of C, and of nothing else (`noMatchingInit`). `p.ptr()` gives the
+pointer to characters of C, and of nothing else (`noMatchingInit`). A view of a part of a
+`String` makes none, since no zero byte ends it (`typeMismatch`). `p.ptr()` gives the
 pointer back, which can only read, and `p.as_bytes()` gives a view of the bytes.
 `unsafe_ptr()` of a `StaticString` gives a pointer to its first byte. A string literal has no
 such method (`unknownAttribute`).
@@ -50,11 +57,13 @@ MojoGrimoire.Parse.foreignTextCall 9894900183309850385
 
 MojoGrimoire.Parse.foreignComparison 4547882843886811055
 
-MojoGrimoire.Parse.foreignBytes 12124926534054731061
+MojoGrimoire.Parse.foreignBytes 7085210405927952230
 
-MojoGrimoire.Parse.foreignMethod 8078473726115781966
+MojoGrimoire.Parse.foreignMethod 6823345646840884787
 
 MojoGrimoire.Parse.foreignTextMade 919633860557531573
 
 MojoGrimoire.Parse.pointerRepr 2702646013827372289
+
+MojoGrimoire.Parse.formattedForeign 5026355691202351059
 ```

@@ -109,12 +109,6 @@ def isSeveralRef : Expr → Bool
   | .funRef f => isAmbiguousName f
   | _ => false
 
-/-- Whether the text `e` is a literal that asks `format` for no `repr`. -/
-def plainFormat (e : Expr) : Bool :=
-  match e with
-  | .str s => (s.splitOn "!r").length == 1
-  | _ => false
-
 /-- A method of a receiver of type `t`, a text, with arguments of the types
 `ts`. The copy
 of a literal is a literal of the same text, and a slice of one is as
@@ -124,10 +118,16 @@ the text is a literal or a `StaticString` itself, and one that cuts it a list
 of them (#1820). The name of several functions has no type that `format` could take. -/
 def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     (operator := false) (ts : List (Option Ty) := []) : Expr × Option Ty :=
-  if m.startsWith "format$" && ts.any (·.any isForeignText) && !plainFormat receiver then
-    (.call unnamedRepr [receiver], some .string) else
   if m == "format" && args.any isSeveralRef then (.call chainMisfit [], none) else
-  let (args, ts) := if m.startsWith "format$" then ((args.zip ts).map ownText).unzip else (args, ts)
+  let rs := args.zip ts
+  let formats := m.startsWith "format$"
+  let formatted := if formats && ts.any (·.any isForeignText) then formattedForeign receiver rs else some (receiver, rs)
+  if formatted.isNone then (.call unnamedRepr [receiver], some .string) else
+  let (receiver, rs) := formatted.getD (receiver, rs)
+  -- Each `repr` that was added is one more text.
+  let m := if !formats then m else (textWriterMethod "" (List.replicate (rs.length - args.length) .string)).elim m fun codes =>
+    m ++ (codes.drop 1).toString
+  let (args, ts) := if formats then (rs.map ownText).unzip else (args, ts)
   let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
   let lasting (r : Expr × Option Ty) :=
     if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r

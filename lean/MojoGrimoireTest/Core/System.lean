@@ -31,8 +31,11 @@ private def opening (path : String) (access : OpenMode := reading) : Nat ⊕ Nat
 #guard ["a", "./d//b", "e/../a", "d", "."].all (opening · == .inl 3)
 #guard ["", "no", "no/a", "no/../a", "d/no"].all (opening · == .inr 2)
 #guard ["a/", "a/b", "a/.", "a/.."].all (opening · == .inr 20)
--- The surroundings do not say what lies outside the directory.
-#guard ["/a", "../a", "d/../../a"].all (opening · == .inr 0)
+-- The surroundings do not say what lies outside the directory, but every system has
+-- `/dev/null`, and none has the directory `/a`.
+#guard ["/etc/passwd", "../a", "d/../../a"].all (opening · == .inr 0)
+#guard opening "/dev/null" == .inl 3
+#guard opening "/a" == .inr 2
 -- A file is made in a directory that is there.
 #guard opening "d/new" making == .inl 3
 #guard opening "no/new" making == .inr 2
