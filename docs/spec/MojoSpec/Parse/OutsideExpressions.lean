@@ -83,7 +83,8 @@ Each argument is examined with its parameter
 before the next one. What `hash` takes says nothing about the types that it can take, so
 its arguments are examined as those of a C function are. Calling a compile-time flag on a String
 also lies outside the subset, and so does a call of a number type with
-several values (`numberCallOutside`).
+several values (`numberCallOutside`). A call of a name that nothing declares or imports, also with types in brackets,
+is `unknownVariable`, whatever its arguments are, and not outside the subset.
 An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
 :::
@@ -120,7 +121,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 5420443197802540458
 
-MojoGrimoire.Parse.primary 16825468082454353115
+MojoGrimoire.Parse.primary 7585409939473941472
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -130,9 +131,9 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 5907154762172182285
 
-MojoGrimoire.Parse.Expr.typedOutside 3542801896737003513
+MojoGrimoire.Parse.Expr.typedOutside 8855088232373249568
 
-MojoGrimoire.Parse.Expr.listTypedOutside 16152556491228601652
+MojoGrimoire.Parse.Expr.listTypedOutside 9500434657219625806
 
 MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
@@ -144,9 +145,9 @@ MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
 MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
-MojoGrimoire.Parse.TypedScope.methodOutside 6202335511092776285
+MojoGrimoire.Parse.TypedScope.methodOutside 8986347159256805421
 
-MojoGrimoire.Parse.inferSimpleStmt 11187273640590185564
+MojoGrimoire.Parse.inferSimpleStmt 1378250915742943680
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 

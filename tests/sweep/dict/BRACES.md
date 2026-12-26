@@ -56,7 +56,7 @@ braces too. The number of a rule continues the README's.
 20. **`Set(xs)` of a list literal holds its elements, and of an array variable the array.** `Set("abc")` holds
     one text. `Set(range(4))` and `Set(d.keys())` are `noMatchingInit` (`bu_*`).
 
-21. **Where a type is expected, braces take it from there** (`bg_*`, `bh_*`, `bi_*`, `bk_*`).
+21. **Where a type is expected, braces take it from there** (`bg_*`, `bh_*`, `bi_*`, `bk_*`, `bo_*`, `oc_*`).
     - A tuple of as many elements, `{3, 4}` for a `Tuple[Int, Int]`, and `{}` with the default of each,
       which an array takes too (`bh_04`, `bh_08`, `bh_13`). An array has no other braces (`bh_10`).
     - A parameter of any convention: `ref e: S` takes `{1, 2}`, and a `mut` one no literal (`bg_01`, `bg_02`).
@@ -73,6 +73,17 @@ braces too. The number of a rule continues the README's.
       program or a tuple with so many values. One that takes a number, a `String` or any type counts for every
       `{1, 2}` (`bi_02`, `bi_11`). `{}` is none (`bi_03`, `bi_06`).
     - A dictionary literal for an `Error` by value has its own type, and becomes its text (`bg_18`).
+    - For a type parameter with traits, `f[X: Sized](x: X)`, the braces are their own set or dictionary, if that
+      has the traits. A set has `Sized`, `Boolable`, `Defaultable`, `Iterable`, `IterableOwned`, `Equatable`,
+      `Comparable`, `Hashable`, `KeyElement`, `Copyable` and `Writable`, and is neither `Intable` nor
+      `ImplicitlyCopyable` (`bo_1` to `bo_17`). Two arguments of one `X` must be of one type (`bo_two_mix`).
+      Where `X` is given, as in a method of `B[X: K]`, the initializer that `K` asks for comes first (`bo_init_held`).
+    - Among several functions, braces of values fit equally well a number, a vector, an `Error`, a
+      `String`, a set and a struct with a fitting initializer, so two of these are ambiguous (`oc_ps`, `oc_pf`,
+      `oc_pv`, `oc_pset`, `oc_pst`). A type parameter fits less well than these (`oc_i2`), and
+      an `Optional` and a tuple less well still (`oc_go`, `oc_gt`, `oc_po`, `oc_pt`). Each value must fit the lane: `{a, a}` with a
+      `UInt8` is no `Int`, and `{True, False}` no `Int` or `Bool` (`oc_iu`, `oc_ib`, `oc_bo`). A literal of a number fits
+      any lane, though `{1.5, 2.5}` is then no `Int` (`oc_ifl`, `oc_v2x`). The number of lanes does not count (`oc_v4`).
 
 22. **A set whose element type is open**, as in `def f(s: Set)`, has no operators, none of the methods that take
     another set and no hash, since these copy elements: `s == s`, `s <= s` and `s.issubset(s)` are
@@ -81,6 +92,7 @@ braces too. The number of a rule continues the README's.
 
 ## Status
 
-The model has these rules. Behind are: `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and
+The model has these rules. Behind are: a vector with fewer values in braces than lanes (`oc_v4`, #1329); the error class of
+`f({1, True})` among several functions (`oc_im`); `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and
 `{capacity = n}` for a list; the error classes of some wrong calls of `keep_if`; and `x.copy()` of a parameter `x: T` where `T`
 is `NoneType`.

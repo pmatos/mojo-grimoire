@@ -98,7 +98,7 @@ MojoGrimoire.Parse.TyEnv.rangeRead 16806346244926456857
 
 MojoGrimoire.Parse.inferExpr 8897696756375830738
 
-MojoGrimoire.Parse.TypedScope.loopOutside 3728575610246906498
+MojoGrimoire.Parse.TypedScope.loopOutside 7232417925476409899
 
 MojoGrimoire.Parse.TypedScope.iterableOutside 14328994106011709620
 

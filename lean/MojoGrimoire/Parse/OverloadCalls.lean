@@ -157,16 +157,18 @@ def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : R
     env.inMemory prog (e, t)⟩
 
 /-- What a call knows of the argument `e`, of the type `t` (`TyEnv.typedArg`). Braces
-with names fit the types that have an initializer for what they hold (#1810). -/
+with names fit the types that have an initializer for what they hold (#1810). A tuple of values with no
+names counts as a conversion of them (#1917). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let known := env.typedArg prog e t
   if !isUntypedBraces e then known else
     let fits := takesValue prog (fun e => env.typedArg prog e (env.leafTy prog e)) e
-    { known with litFit := some fun u => fits ⟨.read, "value", u⟩ }
+    let fits (u : Ty) := fits ⟨.read, "value", u⟩
+    { known with litFit := some fun u => !isTupleTy u && fits u, initializes := fun u => isTupleTy u && fits u }
 
 /-- Whether each value in the braces with names `e` has a type, or is such braces too. -/
 def TyEnv.knownBraces (prog : Program) (env : TyEnv) : Expr → Bool
-  | e@(.call _ es) => if isUntypedBraces e then es.attach.all fun ⟨e, _⟩ => env.knownBraces prog e else (env.leafTy prog e).isSome
+  | e@(.call _ es) => if isUntypedBraces e then es.attach.all fun ⟨e, _⟩ => env.knownBraces prog e else e == openMember || (env.leafTy prog e).isSome
   | e => (env.leafTy prog e).isSome
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype

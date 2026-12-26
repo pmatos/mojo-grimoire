@@ -10,6 +10,11 @@ among the arguments of the type.
 
 namespace MojoGrimoire.Core
 
+/-- The orderings that an operation of an `Atomic` can name, from the one that
+orders nothing else to the one that all agree on, which is the default (#2069). -/
+def orderings : List (Name × Int) :=
+  [("relaxed", 0), ("acquire", 1), ("release", 2), ("acquire_release", 3), ("sequential", 4)]
+
 /-- The mark of an ordering whose number the compile-time pass finds (#1906). -/
 def orderingMark : Name := "$ordering"
 

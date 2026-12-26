@@ -235,7 +235,7 @@ variable stay live while `e` is evaluated, so that it dies whole, even when
 they are a parameter's (#453). -/
 def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
-  let target := if sl.isSlot p then sl.above p else sl.of p
+  let target := if sl.isSlot p then sl.above p else sl.named p
   let x := (splitPlace p).1
   let held := if target.isEmpty || after.any (fun r => (splitPlace r).1 == x) then [] else
     (sl.partsUnder x).filter fun r => r != p && !belowPlace p r

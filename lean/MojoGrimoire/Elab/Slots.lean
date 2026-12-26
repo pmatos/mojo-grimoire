@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.State
 import MojoGrimoire.Core.Way
 
@@ -124,6 +125,20 @@ structure Slots where
   unvalued : Thunk (List Name) := .pure []
   /-- The variables in scope that hold a pointer to any origin, with what stands for their value. -/
   anywhere : List Name := []
+  /-- The variables among these that are such a pointer themselves, so that looking at one leads to no place. -/
+  looked : List Name := []
+
+/-- Whether the place `p` is one of the variables `looked`, pointers to any origin, or what such a one gives when it
+is moved on, as in `p.unsafe_offset(1)`. -/
+def looksAtAny (looked : List Name) (p : Place) : Bool :=
+  match p with
+  | .var x | .transferred (.var x) | .deref _ (.temp x _) => looked.contains x
+  | .deref _ (.method q m _) => movesPointer m && looksAtAny looked q
+  | _ => false
+termination_by structural p
+
+/-- Whether the place `p` is itself a pointer to any origin (`looksAtAny`). -/
+def Slots.looksAt (sl : Slots) (p : Place) : Bool := looksAtAny sl.looked p
 
 /-- The slots live where a `return` goes: at the cleanup around it, or out
 of the function, where the caller reads those it keeps. -/
@@ -306,6 +321,16 @@ def Slots.of (sl : Slots) (p : Place) : List Place :=
     | some q => sl.within (graftPlace q (splitPlace p).2) ++ sl.held q
     | none => os
   | none => sl.within p ++ sl.held p
+
+/-- The slots that naming the place `p` as a value reads. That of a pointer to any origin is no use of what it
+may point to. -/
+def Slots.named (sl : Slots) (p : Place) : List Place := if sl.looksAt p then [] else sl.of p
+
+/-- The slots that `_ = p` uses. It looks at what holds pointers to any origin, and leads to no place. -/
+def Slots.discarded (sl : Slots) (p : Place) : List Place :=
+  match p with
+  | .var x => if sl.anywhere.contains x then (if (sl.aliases.lookup x).isSome then [] else sl.within p) else sl.of p
+  | p => sl.of p
 
 /-- Whether `p` is the assigned part `q`, whatever its `p^` or index on the
 way: the place of its variable and path. -/

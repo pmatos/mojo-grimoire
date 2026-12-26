@@ -80,7 +80,7 @@ binds its argument $`x` as any other call does.
 *Rule: `next(it)` and `iter(r)`.* When the operand is a struct of the program that
 conforms to `Iterator`, `next(it)` is the call `it.__next__()`, whose value it moves once more. The operand must be
 a place that may change. When it conforms to `Iterable`, `iter(r)` is
-`r.__iter__()`. A type parameter whose bounds include neither trait of a loop has none of
+`r.__iter__()`, also of a type parameter with that bound. A type parameter whose bounds include neither trait of a loop has none of
 these methods.
 :::
 
@@ -102,7 +102,7 @@ MojoGrimoire.Parse.bindCalled 9014557242897860319
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 7857330841683944431
+MojoGrimoire.Parse.bindCalls 10338925894566472467
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -120,7 +120,7 @@ MojoGrimoire.Parse.bindGiven 2813329681602054348
 
 MojoGrimoire.Parse.bindMade 15231987464994495992
 
-MojoGrimoire.Parse.ownIterable? 9990742250578899376
+MojoGrimoire.Parse.ownIterable? 1565399966359110655
 
 MojoGrimoire.Parse.iteratedPlace 9653897829747375087
 

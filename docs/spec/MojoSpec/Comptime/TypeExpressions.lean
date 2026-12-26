@@ -43,11 +43,11 @@ second argument by position is one too many there too.
 :::
 
 ```pins
-MojoGrimoire.Comptime.elementTy 15599406188894412237
+MojoGrimoire.Comptime.elementTy 8627094858790131360
+
 MojoGrimoire.Comptime.checkCount 6830528207109488270
 
-
-MojoGrimoire.Comptime.typeExpression 9719863085214284403
+MojoGrimoire.Comptime.typeExpression 16758974127501552574
 
 MojoGrimoire.Comptime.rejectMarked 10144932764341046669
 

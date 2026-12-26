@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/overload-costs/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "overload-costs/lir_d": 1329,
     "overload-costs/lir_k": 1329,
     "overload-costs/lir_s": 1596,
     "overload-costs/lir_t": 1596,

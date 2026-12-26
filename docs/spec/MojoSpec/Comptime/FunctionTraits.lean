@@ -17,6 +17,11 @@ moved and destroyed. `F: def() & Copyable` asks for a copy too. A function type
 itself, `f[def() thin](g)`, does not have the trait.
 :::
 
+:::readable MojoGrimoire.Comptime.rejectUndeclaredIn
+*Rule: names in such a type.* The trait `def(A) -> B` is no type, so `Box[def(A) -> B]` is
+`typeMismatch` where `Box` takes one. A name in it that nothing declares comes first, `unknownVariable`.
+:::
+
 :::readable MojoGrimoire.Comptime.callParams MojoGrimoire.Comptime.fits MojoGrimoire.Comptime.callTypes MojoGrimoire.Comptime.meets
 *Rule: what has such a trait.* A closure, a plain function given by its name and
 a struct that declares the trait have it when they take as many arguments, of
@@ -84,4 +89,6 @@ MojoGrimoire.Comptime.Scope.callsByBound 12188827149027972283
 MojoGrimoire.Comptime.ownArgs 18239551223877081781
 
 MojoGrimoire.Comptime.traitParam 13309020182023050972
+
+MojoGrimoire.Comptime.rejectUndeclaredIn 17529265718802606385
 ```

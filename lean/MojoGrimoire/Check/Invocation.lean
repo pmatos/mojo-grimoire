@@ -41,7 +41,8 @@ and so may a String's `format`, though a literal's does not.
 Like any other call, it checks its arguments first. The own errors of
 arguments that have turns come before any misfit, as they are written
 (`misfitsInTurn`). A conditional that is a reference to one of two places
-(`pickName`) borrows only the one that it chooses, so the two may overlap. -/
+(`pickName`) borrows only the one that it chooses, so the two may overlap.
+Only the call of a closure passes what a closure refers to (`PassedLoc.passedTo`). -/
 def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (typing : CheckM Unit) (locations : CheckM (List PassedLoc))
     (check : Fit → CheckM (List (List Place × Nat)))
@@ -54,7 +55,7 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
   let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
     else if f == fromAddress then .init .unknown
     else boundFit prog f sig.params (textFit f)
-  let locs ← if (pickArg? f).isSome then pure [] else locations
+  let locs ← if (pickArg? f).isSome then pure [] else (·.map (·.passedTo (calleeName f))) <$> locations
   if !(calleeTurns f).1.isEmpty && (← get).phase == .type then
     let s ← get
     typing

@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Lines
 import MojoGrimoire.Parse.PlainType
+import MojoGrimoire.Check.IndexErrors
 
 /-!
 The parsing of parameters in brackets, of the claims after `where`, and of
@@ -240,10 +241,22 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
     let _ ← next
   else lineDocstring
 
+/-- Reads the rest of `comptime _[a: Int] = e` after the `_`, which is called `x`. No constant is
+declared so, whatever stands in the brackets, and `a` is no name in `e`. An error of `e` comes first. -/
+def discardSubscript (x : Name) (fuel : Nat) : P (List Stmt) := do
+  let _ ← next
+  let _ ← ctParams fuel .either
+  unless ← acceptSym "=" do fail "expected '=' after comptime declaration"
+  let value ← constValue fuel
+  if value matches .int _ | .str _ | .bool _ then
+    fail "invalid comptime declaration: expected an identifier or '_'"
+  return [.decl (constMark ++ x) .unknown (some value), .discard (.place (.var x)), .decl "_" (Check.indexErrorType (.immutablePlace (.var "_"))) none]
+
 /-- Reads a constant in a block after its `comptime`: one statement, and one more for
 each part of a pattern that is a pattern itself. -/
 def ctConstant (fuel : Nat) : P (List Stmt) := do
   let (x, parts, plain) ← constPattern fuel
+  if x.startsWith "_discard" && (← atSym "[") then return ← discardSubscript x fuel
   unless plain || (← atSym "=") do fail "expected '=' after comptime declaration"
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown

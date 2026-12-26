@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Iterators
+import MojoGrimoire.Parse.OpenOptionals
 
 /-!
 The loop that a `for` over an iterable becomes (#1825): what it does before each
@@ -32,12 +32,14 @@ def ForLoop.plain (loop : ForLoop) (h x : Name) : ForLoop :=
 `containerLoop` says, also over an iterator that another makes: the loop then
 owns what each round takes. Before one over a place that two arguments share
 (`TyEnv.clash`) stands what no program may do either, and
-before one over a value with no `__iter__` the call of that method. -/
+before one over a value with no `__iter__` the call of that method. An optional value of
+a type parameter has a loop of its own (`TyEnv.openLoop`). -/
 def TyEnv.anyLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
   if lacksIter prog t || source matches .funRef _ then
     let loop := env.valueLoop prog x source t b
     { loop with setup := [.expr (.call (missingIter (Print.tyText t)) [source])] }
+  else if let some u := openHeld? prog t then env.openLoop prog x source t u b
   else match (iteratorElement? prog t).bind fun _ => env.steps prog 64 [] source t with
   | none =>
     let loop := env.valueLoop prog x source t b

@@ -70,10 +70,12 @@ def TyEnv.gathered? (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
 
 /-- Whether the only argument `e` of `List(e)`, or of `List[t](e)` unless `t` is `unknown`, is
 an iterable that a loop visits for the list. No program that sees the moves of
-the elements is one, since the loop moves them less often. -/
+the elements is one, since the loop moves them less often. Nor is one that gives the keys of a type
+parameter (`givesKeys`). -/
 def TyEnv.gathers (prog : Program) (env : TyEnv) (t : Ty) (e : Expr) : Bool :=
   let sees := prog.structs.any fun sd => sd.copyInit.isSome || sd.moveInit.isSome
   (!sees || (env.ownGathered? prog e).isSome) &&
+    !(inferExpr prog env .unknown e).2.any (givesKeys prog) &&
     (findStruct prog "List").isNone && (findFun prog "List").isNone && (env.lookup "List").isNone &&
     (env.gathered? prog e).any fun u => copyingOf prog u != .none && (t == .unknown || t == u)
 

@@ -1,0 +1,11 @@
+{"template": "unbound4.template", "cases": [
+{"name": "unbound4_a1", "statements": ["def main():\n    var x = Box.copy()"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'copy': missing required argument: 'self'"},
+{"name": "unbound4_a2", "statements": ["def main():\n    var x = Nc.copy()"], "outcome": "rejected", "class": "notCopyable", "diagnostic": "'Nc[_]' value has no attribute 'copy'"},
+{"name": "unbound4_a3", "statements": ["def main():\n    var x = P.copy()"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'copy': missing required argument: 'self'"},
+{"name": "unbound4_a4", "statements": ["def main():\n    var x = Q.copy()"], "outcome": "rejected", "class": "notCopyable", "diagnostic": "'Q' value has no attribute 'copy'"},
+{"name": "unbound4_a5", "statements": ["def main():\n    var x = Box[Int].copy()"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'copy': missing required argument: 'self'"},
+{"name": "unbound4_a6", "statements": ["def main():\n    var x = Nc[Int].copy()"], "outcome": "rejected", "class": "notCopyable", "diagnostic": "'Nc[Int]' value has no attribute 'copy'"},
+{"name": "unbound4_a7", "statements": ["def main():\n    print(g[4]())"], "outcome": "finished", "stdout": ["4"]},
+{"name": "unbound4_a8", "statements": ["def main():\n    print(f[one](nada))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nada'"},
+{"name": "unbound4_a9", "statements": ["def main():\n    print(f[one](1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': 'f' parameter 'n' has 'Int' type, but value has type 'def one(a: Int) thin -> Int'"}
+]}

@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.InferUnpack
+import MojoGrimoire.Parse.WrongTargets
 import MojoGrimoire.Parse.ListPatterns
 import MojoGrimoire.Parse.RunsCall
 
@@ -27,6 +28,10 @@ def lengthError : Expr := .call "Error" [.str "list pattern does not match value
 a struct for once when the pattern has a `*`. -/
 def lengthName (h : Name) : Name := h ++ "#"
 
+/-- The name that is in scope beside the sequence `h` where the names of a `for` without
+`ref` take it apart: each may name a value that a getter gives. -/
+def loopedName (h : Name) : Name := h ++ "~"
+
 /-- What `e` names of a sequence that is taken apart (`itemPart`, `restItems`),
 once the type of the sequence is known, with that of the elements where `e` is
 one of them. -/
@@ -49,6 +54,16 @@ where
   heldLength (h : Name) (t : Ty) : Expr :=
     if (env.lookup (lengthName h)).isSome then .place (.var (lengthName h)) else lengthOf (.var h) t
 
+/-- Whether `e` is a part of a struct that is taken apart, outside of a `for` without `ref`
+(`loopedName`), which the getter gives as a value. -/
+def TyEnv.valuePart (env : TyEnv) (prog : Program) (e : Expr) : Bool :=
+  match e, env.sequencePart e with
+  | .place (.index (.var h) _), some (e', _) =>
+    match env.lookup h with
+    | some (.struct _) => (env.lookup (loopedName h)).isNone && !readsPlace prog env e'
+    | _ => false
+  | _, _ => false
+
 /-- The statement `s` with what it takes from a sequence as an expression of its
 own, or the declaration of the hidden variable for a sequence as a reference,
 where its value is a place. -/
@@ -59,6 +74,8 @@ def TyEnv.takeElement (env : TyEnv) (prog : Program) (s : Stmt) : Stmt :=
     if (env.sequencePart e).isSome then part e (if x == "_" then .discard else takeWhole x t)
     else if isHeldSequence x then takeWhole x t e else s
   | .refDecl x e =>
+    -- What the getter of a struct gives as a value has no place.
+    if env.valuePart prog e then .expr (.call CaseFault.unreferable.callee []) else
     let u := (env.sequencePart e).bind (·.2) |>.bind (sequenceElement? prog)
     part e fun e => .refDecl x (u.elim e (fixedPlace · e))
   | .assign p e =>
@@ -66,7 +83,9 @@ def TyEnv.takeElement (env : TyEnv) (prog : Program) (s : Stmt) : Stmt :=
     let e' := part e fun e => .assign p e
     -- No variable can take the view that `*` gives: its type names the sequence.
     if e matches .place (.index _ (.call "$rest" _)) && isViewOf env e then
-      .decl (sequenceName ++ "!") .noneType (some (.place p)) else e'
+      if env.findsNone prog p then .expr (.list (indexErrorType (.immutablePlace (.var "_"))) [targetValue p])
+      else .decl (sequenceName ++ "!") .noneType (some (.place p))
+    else e'
   | .discard e =>
     -- What `*_` stands for is made only where a getter makes it.
     let view : Bool := e matches .place (.index _ (.call "$rest" _)) && isViewOf env e
@@ -88,7 +107,7 @@ where
       | .transfer p => .place p
       | e => e
     let (e', u) := inferExpr prog env .unknown e
-    if (t == .unknown || some t == u) && (readsPlace prog env e || env.refResult prog e') then .refDecl x e
+    if (t == .unknown || some t == u) && (readsPlace prog env e && !(e' matches .call _ []) || env.refResult prog e') then .refDecl x e
     else .decl x t (some e)
 
 /-- What reads the element that the statement `s` stores, and what stores it,
@@ -104,18 +123,28 @@ def TyEnv.readElement (env : TyEnv) : Stmt → Option (Stmt × Stmt)
 
 /-- What the test of the length of a sequence stands for, where `s` is one
 (`lengthTest`): it raises an error, or the pattern does not fit the type at
-all. -/
+all. Where no error may be raised, that of a `for` is told only once nothing else is
+wrong in the function (`unraisedName`), and none is needed for an array that fits. -/
 def TyEnv.testLength (env : TyEnv) (prog : Program) (result : Ty) (s : Stmt) : Option (List Stmt × TyEnv) :=
   match s with
-  | .expr (.call "$length" [.place h, .int n, .bool more]) =>
+  | .expr (.call "$length" (.place h :: .int n :: .bool more :: loops)) =>
     let t := (env.placeTy prog h).getD .unknown
+    let env := match h, loops with
+      | .var x, [.bool true] => env.push (loopedName x) .bool
+      | _, _ => env
     if t == .unknown then some ([], env)
     else if (sequenceElement? prog t).isNone then some ([.expr (.call (sequenceFault prog true t).callee [])], env)
     else if more && !hasSlices t then some ([.expr (.call CaseFault.unsliced.callee [])], env)
     else
       let length := lengthOf h t
       let test := inferCond prog env (.binary (if more then .lt else .ne) length (.int n))
-      let checked := Stmt.ifElse test [(inferSimpleStmt prog result env (.expr (.call "$raise" [lengthError]))).1] []
+      let fits := match t with
+        | .array _ m => if more then n ≤ m else n == m
+        | _ => false
+      if !loops.isEmpty && !env.errors.allowed && fits then some ([], env) else
+      let checked := if !loops.isEmpty && !env.errors.allowed then
+          .decl (unraisedName ++ toString env.vars.length) .bool (some (.bool true))
+        else Stmt.ifElse test [(inferSimpleStmt prog result env (.expr (.call "$raise" [lengthError]))).1] []
       match more && t matches .struct _, h with
       | true, .var x => some ([checked, .decl (lengthName x) .int (some length)], env.push (lengthName x) .int)
       | _, _ => some ([checked], env)

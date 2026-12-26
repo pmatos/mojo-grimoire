@@ -219,10 +219,10 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let x ← sc.lower .unknown a
     if op != .and && op != .or then
       if (← get).env.gettersWait sc.prog [x, b] then
-        let x ← sc.hoist x
+        let x ← sc.hoistBefore [b] x
         return .binary op x (← sc.hoist (← sc.lower .unknown b))
       if !Expr.splits sc.prog (← get).env b then return ← sc.lowerOperands op x b
-      let x ← sc.hoist x
+      let x ← sc.hoistBefore [b] x
       return ← sc.lowerOperands op x (← sc.lower .unknown b)
     if !Expr.splits sc.prog (← get).env b then return .binary op x b
     let h ← hiddenName
@@ -390,7 +390,7 @@ def BodyScope.lowerAll (sc : BodyScope) (exps : List Ty) : List Expr → LowerM 
     let x ← sc.lower (exps.headD .unknown) e
     let t := exps.headD .unknown
     let x ← if !Expr.listSplits sc.prog (← get).env es then pure x
-      else if t == .unknown then sc.hoist x else sc.hoistMade t x
+      else if t == .unknown then sc.hoistBefore es x else sc.hoistMade t x
     pure (x :: (← sc.lowerAll exps.tail es))
   termination_by es => sizeOf es
 end

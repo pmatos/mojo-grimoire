@@ -32,7 +32,8 @@ stand left of an `=`, after `var` and `ref`, and between `for` and `in`:
      target is read as a value, in which `_` is an `unknownVariable`, then
      `immutablePlace`. This comes before a wrong length, but not where the
      pattern declares names: then the first name has no type, `invalidType`
-     (`oa_*`);
+     (`oa_*`). A call among the parts that gives a value is found before the value on
+     the right, so what is wrong in it is first, and `immutablePlace` next (`place4_*`);
    - in brackets: the value, what is wrong in the part, `raisingCall` where no
      error may be raised, then `immutablePlace` (`ob_*`).
 4. **With no `=`** a target after `var` is only declared. `var (a, b): Tuple[X, Y]`
@@ -43,20 +44,21 @@ stand left of an `=`, after `var` and `ref`, and between `for` and `in`:
    `pe_*`).
 5. **In a `for`**, also that of a comprehension, the iterable is checked first, then the target in the same way,
    but a part that finds no place comes before the length of a pattern in
-   brackets (`fr_*`, `od_*`, `pf_*`).
+   brackets (`fr_*`, `od_*`, `pf_*`). A tuple in which a part finds no place, or reads a name
+   that the pattern declares before it, is one value. Its parts are read in the order of the text, where
+   such a name is a value of no known type, `_` is an `unknownVariable`, and a tuple in it that only
+   declares names is `noMatchingInit` (`place1_*`, `place2_*`, `place5_*`, `place6_*`). A tuple in the pattern has
+   to fit its part of the element first.
+   A constant of compile time may be an index in a target, but is no target (`constant*`).
 6. After `case p:` on the same line stands a statement, so `case x: Int: f()`
    is the target `Int` with the type `f()`, which is `valueAsType` (`ty_*`).
 
 ## Where the model is behind
 
-- Braces as the target of a comprehension (`pf_14`), a call in a chain after
-  `var` (`ra_19`, `ra_20`), and a named type of a tuple (`pe_5`) are not read as such.
-- `var a` where `a` exists already is reported as the second declaration before
-  the missing type (`na_13`, `ra_24`).
-- A part that is a new value of a struct is stored into on its own, not read
-  with the whole tuple (`oa_38`).
+- A call in a chain after `var` (`ra_19`, `ra_20`), and a named type of a tuple (`pe_5`) are
+  not read as such.
 - The iterable of a `for ref` is a new value (`od_7` to `od_9`, `pf_11`).
-- The other programs in `behind.json` get another error class.
+- A generic function with a name of the pattern as its argument (`place2_a4`).
 
 `for [f(x), a] in xs` over a list of lists makes the pinned compiler crash, as
 [list-targets](../list-targets/README.md) says, so it is not recorded.

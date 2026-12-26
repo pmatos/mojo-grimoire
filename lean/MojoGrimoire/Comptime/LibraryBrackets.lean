@@ -63,6 +63,12 @@ def hashBrackets? (r : Reader) (sc : Scope) (q : Place) (m : Name) (brackets : L
   if isHasher (← get).source (some t) then some <$> (.method q m <$> args.mapM (r.expr sc))
   else some <$> erroneous sc (.typeMismatch (.struct "Hasher") t)
 
+/-- The callee `f` that makes a table from keywords (`keywordMaker?`), with the type that its
+text names read: the program may declare the arguments of this type. -/
+def tableMaker? (r : Reader) (sc : Scope) (f : Name) : M (Option Name) := do
+  let some (t, _) := (keywordMaker? f).filter (isAppliedName ·.1) | pure none
+  pure (some (Print.tyText (← r.ty sc (writtenTy (.struct t))) ++ (f.drop t.length).toString))
+
 /-- The name `m[T, …]` of the method `m` of a variant with the types that its `brackets` name. -/
 def typedCallee (r : Reader) (sc : Scope) (m : Name) (brackets : List BracketArg) : M Name := do
   let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with

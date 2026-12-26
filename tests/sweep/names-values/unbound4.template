@@ -1,0 +1,33 @@
+@fieldwise_init
+struct Box[T: AnyType](Copyable):
+    var n: Int
+
+
+struct Nc[T: AnyType]:
+    var n: Int
+
+
+@fieldwise_init
+struct P(Copyable):
+    var n: Int
+
+
+struct Q:
+    var n: Int
+
+
+def f[n: Int](x: Int) -> Int:
+    return n
+
+
+def one(a: Int) -> Int:
+    return a
+
+
+def g[one: Int]() -> Int:
+    return f[one](1)
+
+
+#each
+$body
+#end

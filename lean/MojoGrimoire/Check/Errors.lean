@@ -190,5 +190,6 @@ def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
   | .unindexed t => .notAList (.struct t)
   | .unsliced => .typeMismatch .int (.struct "Slice")
   | .unfit t => .typeMismatch (.struct t) .unknown
+  | .unbound f => .arityMismatch f 1 0
 
 end MojoGrimoire.Check

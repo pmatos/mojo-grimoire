@@ -1,0 +1,41 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+comptime P = Pointer[T, MutUnsafeAnyOrigin]
+
+
+def f(p: P):
+    print("f")
+
+
+def g(p: P) -> P:
+    print("g")
+    return p
+
+
+def h(x: Bool):
+    print("h", x)
+
+
+def main() raises:
+    var a = T(1)
+    var b = T(2)
+    var p: P = Pointer(to=a)
+    var q: P = Pointer(to=b)
+    print("w")
+#each
+    $body
+#end
+    print("y")

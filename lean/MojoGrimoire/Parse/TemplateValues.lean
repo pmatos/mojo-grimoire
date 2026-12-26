@@ -38,18 +38,31 @@ def TyEnv.templatePiece (prog : Program) (env : TyEnv) (e : Expr) : Expr × Opti
     else pointer (.place p)
   | _ => pointer e
 
+/-- The field for the part `e` of a t-string (`TyEnv.templatePiece`), once its type is known. -/
+def TyEnv.knownPiece? (prog : Program) (env : TyEnv) (e : Expr) : Option (Expr × Ty) :=
+  let (e, t) := env.templatePiece prog e
+  match t with
+  | none | some .unknown | some (.listIter .unknown _) | some (.listIter _ (.pointer _ .open)) => none
+  | some t => some (e, t)
+
+/-- Whether `e` names a method of a value without calling it. -/
+def TyEnv.uncalledMethod (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
+  isMethodRef e || (methodName? e).any fun (p, m) => (env.placeTy prog p).any fun t => (boundMethod? prog t m).isSome
+
 /-- The t-string that the call `f` of a t-string as a value makes, with its inferred argument `args`: a value of
-a type of its own (`templateTy`), once the type of each part is known. A part that never has one is an error. -/
+a type of its own (`templateTy`), once the type of each part is known. A part that never has one is an error, that
+of the part itself when it is a method that nothing calls. -/
 def TyEnv.templateMade (prog : Program) (env : TyEnv) (f : Name) (args : List (Expr × Option Ty)) : Expr × Option Ty :=
-  let held : Option (Expr × Option Ty) := do
-    let [(.call "String" parts, _)] := args | none
-    let pieces : List (Expr × Ty) ← (splitLayout parts).2.mapM fun e =>
-      let (e, t) := env.templatePiece prog e
-      match t with
-      | none | some .unknown | some (.listIter .unknown _) | some (.listIter _ (.pointer _ .open)) => none
-      | some t => pure (e, t)
+  let parts := match args with
+    | [(.call "String" parts, _)] => some (splitLayout parts).2
+    | _ => none
+  match parts.bind (·.mapM (env.knownPiece? prog)) with
+  | some pieces =>
     let t := templateTy (templateIndex f) (pieces.map (·.2))
-    pure (construction t (pieces.map (·.1)), some t)
-  held.getD (.call (noMatchName f) (args.map (·.1)), none)
+    (construction t (pieces.map (·.1)), some t)
+  | none =>
+    match (parts.getD []).find? fun e => (env.knownPiece? prog e).isNone with
+    | some e => if env.uncalledMethod prog e then (.call "String" [e], none) else (.call (noMatchName f) (args.map (·.1)), none)
+    | none => (.call (noMatchName f) (args.map (·.1)), none)
 
 end MojoGrimoire.Parse

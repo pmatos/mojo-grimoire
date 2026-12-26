@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.libraryTakes MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName MojoGrimoire.Core.defaultHasher MojoGrimoire.Core.writerName
+:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.libraryTakes MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName MojoGrimoire.Core.defaultHasher MojoGrimoire.Core.hashBuilder MojoGrimoire.Core.writerName
 *Definition: the types of dictionaries, sets, atomic values and hashers.* `Dict[K, V]` is the
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
-two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
+two arguments (`libraryArity`). A dictionary, a set and a counter take one more, the type `DefaultHashBuilder[H]` of what
+makes hashers of the type $`H` (`libraryTakes`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
 the type of variants, takes any number of types (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
 take the number of their elements, and the second the type of its numbers too. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
 `DictKeyError[K]` and `EmptyOptionalError[T]` are the types of the errors of a missing value.
@@ -42,10 +43,10 @@ does. An `if` alone in a block after `else:` has a `pass` after it, so it is
 not one.
 :::
 
-:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.thinOwner MojoGrimoire.Core.singleOwner MojoGrimoire.Core.maybeOwner MojoGrimoire.Core.ownsAlone MojoGrimoire.Core.ownsValue MojoGrimoire.Core.ownsMemory MojoGrimoire.Core.importedOwners
+:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.thinOwner MojoGrimoire.Core.managedOwner MojoGrimoire.Core.singleOwner MojoGrimoire.Core.maybeOwner MojoGrimoire.Core.ownsAlone MojoGrimoire.Core.ownsValue MojoGrimoire.Core.ownsMemory MojoGrimoire.Core.importedOwners
 *Definition: the types of memory.* `ArcPointer[T]`, `OwnedPointer[T]`, `Allocation[T]`,
-`ThinAllocation[T]`, `MaybeUninit[T]` and `Layout[T]` are types of the same kind, which a program must import from
-`std.memory`. So is the type of what the owners of one value share, which no program can name.
+`ThinAllocation[T]`, `ManagedAllocation[T]`, `MaybeUninit[T]` and `Layout[T]` are types of the same kind, which a program must import from
+`std.memory`, or from `std.memory.alloc` for `ManagedAllocation`. So is the type of what the owners of one value share, which no program can name.
 :::
 
 :::readable MojoGrimoire.Core.holdsAllocation MojoGrimoire.Core.givenAway
@@ -128,10 +129,8 @@ these names runs a method of its own, whose first argument is a pointer or an
 `Atomic`. The program cannot write the name of that method.
 :::
 
-:::readable MojoGrimoire.Core.orderings MojoGrimoire.Core.orderedForm MojoGrimoire.Core.orderedForm?
-*Definition: orderings.* An operation on an atomic value can name one of five
-orderings: `relaxed`, `acquire`, `release`, `acquire_release` and `sequential`,
-which is the default. An operation that names one runs a method of its own,
+:::readable MojoGrimoire.Core.orderedForm MojoGrimoire.Core.orderedForm?
+*Definition: operations with an ordering.* An operation on an atomic value that names an ordering runs a method of its own,
 whose name no program can write. Its first argument is the number of the
 ordering. That of a `compare_exchange` has two, for a value that it exchanges and for one
 that it does not.
@@ -166,7 +165,7 @@ MojoGrimoire.Core.allocationOwner 8067863882414091260
 
 MojoGrimoire.Core.layoutOwner 4892513132804461087
 
-MojoGrimoire.Core.importedOwners 16589940434349871117
+MojoGrimoire.Core.importedOwners 15433252400292453821
 
 MojoGrimoire.Core.holdsAllocation 13309916142330368748
 
@@ -178,9 +177,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 17169858914611188224
+MojoGrimoire.Core.libraryGenerics 14387426736705503300
 
-MojoGrimoire.Core.isLibraryName 12769104488915826858
+MojoGrimoire.Core.isLibraryName 15427637353460120028
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -270,7 +269,7 @@ MojoGrimoire.Core.ownsAlone 11468374525822967043
 
 MojoGrimoire.Core.ownsValue 4388404102491554293
 
-MojoGrimoire.Core.ownsMemory 11111784464813246592
+MojoGrimoire.Core.ownsMemory 12692212571509315788
 
 MojoGrimoire.Core.bareAllocation 18439269709784587390
 
@@ -280,9 +279,7 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
-MojoGrimoire.Core.libraryTakes 14849966360113203315
-
-MojoGrimoire.Core.orderings 18274635318381213109
+MojoGrimoire.Core.libraryTakes 2874952753444956559
 
 MojoGrimoire.Core.orderedForm 2970131445786515002
 
@@ -303,4 +300,8 @@ MojoGrimoire.Core.originFunctions 4194663067281703521
 MojoGrimoire.Core.searchFunction 10164430988654751253
 
 MojoGrimoire.Core.writingAdvice 17917598179560530087
+
+MojoGrimoire.Core.hashBuilder 5414527761537629915
+
+MojoGrimoire.Core.managedOwner 17742017876597171319
 ```

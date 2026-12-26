@@ -17,6 +17,8 @@ import MojoSpec.Parse.PackedTuple
 import MojoSpec.Parse.Packs
 import MojoSpec.Comptime.PackValues
 import MojoSpec.Parse.StoredFirst
+import MojoSpec.Parse.ChainPlaces
+import MojoSpec.Parse.StoreTargets
 import MojoSpec.Parse.Subscripts
 import MojoSpec.Core.ReferenceResult
 import MojoSpec.Parse.FunctionConversions
@@ -111,6 +113,10 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.LibraryValues "Functions of the prelude as values" MojoSpec.Parse.LibraryValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StoredFirst "The value of an assignment to a subscript" MojoSpec.Parse.StoredFirst (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ChainPlaces "The places in a chain of assignments" MojoSpec.Parse.ChainPlaces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.StoreTargets "Values that no subscript is stored into" MojoSpec.Parse.StoreTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Subscripts "Subscripts with several indices or a keyword" MojoSpec.Parse.Subscripts (level := 1)}
 

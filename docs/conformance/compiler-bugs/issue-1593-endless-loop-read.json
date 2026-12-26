@@ -1,0 +1,32 @@
+{
+  "issue": 1593,
+  "title": "a local struct dies before a `while True` goes around again, and the next iteration reads it and destroys it a second time",
+  "ruled": "2026-12-26",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Part(Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __init__(out self, *, deinit move: Self):\n        self.n = move.n\n\n    def __deinit__(deinit self):\n        print(\"destroy\", self.n)\n\n\n@fieldwise_init\nstruct Pair(Movable):\n    var first: Part\n    var second: Part\n\n\ndef main():\n    var p = Pair(Part(1), Part(2))\n    var i = 0\n    while True:\n        i += 1\n        if i > 1:\n            print(p.first.n)\n            break\n    print(i)\n",
+  "compiler": "prints `destroy 1`, `destroy 2`, `1`, `destroy 1`, `destroy 2`, `2` at every level: both parts die before the read, and again after it. With `List[Int]` fields it rejects the program: \"field 'p.first._storage._alloc' destroyed out of the middle of a value, preventing the overall value from being destroyed\"",
+  "fixed": "prints `1`, `destroy 1`, `destroy 2`, `2`, as it does with `while i < 9:`",
+  "model": "prints `1`, `destroy 1`, `destroy 2`, `2`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A local struct is destroyed before a `while True` loop goes around, and then read again\n\n### Bug description\n\nA `while True` loop reads a field of a local struct only in the iteration that leaves the loop. The compiler destroys the struct on the way back to the start of the loop. The next iteration then reads the destroyed value and destroys it a second time.\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\nstruct Part(Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __init__(out self, *, deinit move: Self):\n        self.n = move.n\n\n    def __deinit__(deinit self):\n        print(\"destroy\", self.n)\n\n\n@fieldwise_init\nstruct Pair(Movable):\n    var first: Part\n    var second: Part\n\n\ndef main():\n    var p = Pair(Part(1), Part(2))\n    var i = 0\n    while True:\n        i += 1\n        if i > 1:\n            print(p.first.n)\n            break\n    print(i)\n```\n\n`mojo run repro.mojo`, at the default level and with `-O0`, `-O1` and `-O2`, prints:\n\n```text\ndestroy 1\ndestroy 2\n1\ndestroy 1\ndestroy 2\n2\n```\n\nBoth parts of `p` are destroyed before `print(p.first.n)` reads the first one, and again after it.\n\n### Further observations\n\n- With `List[Int]` or `String` fields in place of `Part`, the compiler rejects the program instead: \"field 'p.first._storage._alloc' destroyed out of the middle of a value, preventing the overall value from being destroyed\", at `if i > 1:`.\n- With an assignment `p.second = Part(3)` before the read, the old second part is destroyed a third time, before the new one is stored.\n- With `while i < 9:` in place of `while True:`, with a read of `p.first.n` after the loop, or with `print(\"end\")` in place of the last `print(i)`, every value is destroyed once, after its last use.\n\n### Expected behavior\n\n```text\n1\ndestroy 1\ndestroy 2\n2\n```\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-26: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The issues of modular/modular were not searched for it yet."
+  },
+  "notes": [
+    "2026-12-26: found by the programs on a field assigned in a `while True` (#1593), whose probe assigned-values/wb_continue_before shows it with `continue`. It was run on the pin only, not on a newer nightly.",
+    "D-0022 and issue-2051 are neighbours: a field in a destructor's loop, and a borrowed argument, that die where a loop starts."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  }
+}

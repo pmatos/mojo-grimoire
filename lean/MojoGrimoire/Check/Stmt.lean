@@ -91,7 +91,7 @@ first; then errors in the initializer take their ordinary place among the
 duplicate-name and invalid-type diagnostics. -/
 def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   rejectTypeName prog t
-  if init.isNone && leavesOrigin t then throw (CheckError.invalidType t)
+  if init.isNone && (t == .unknown || leavesOrigin t) then throw (CheckError.invalidType t)
   -- A constant and an argument in brackets are checked as variables of such a name.
   if let some e := init then
     if x.startsWith "check__" && takesReference t then return ← checkConstantFunction prog t e (checkExpr prog e)
@@ -137,9 +137,11 @@ optional initializer, and introduces its slot. A value from `$rangeNext`, or fro
 `$takeFirst` of a list that is no field of a `union` (`isHeldField`),
 is the binding of one iteration of a `for` (#1029), and the current error may be
 missing (`State.holding`, #1918). The name of a type is no value of a variable
-(`typeAsValue`), nor is an origin with parameters (`isOriginGenerator`). -/
+(`typeAsValue`), nor is an origin with parameters (`isOriginGenerator`), nor a function that lacks
+its parameters (`openFunction?`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   if let some e := openMember? t then throw e
+  if let some f := openFunction? t then throw (.arityMismatch f 1 0)
   if isTypeValueTy t then throw (if isOriginGenerator t then .notMaterializable t else .typeAsValue x)
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]
@@ -299,6 +301,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     deadValue prog e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
+    rejectRaisingHole prog args
     operation (deferMatch? (some fun _ => pure ())
         ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
       (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do

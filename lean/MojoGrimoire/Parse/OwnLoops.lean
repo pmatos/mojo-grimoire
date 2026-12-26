@@ -120,7 +120,7 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
     else (y, y)
   let h := nextName ++ suffix
   let held := Place.var h
-  let next := if y.startsWith (unusedName "") || y == "_" || isView elem then b.bind y elem (.transfer held)
+  let next := if (y.startsWith (unusedName "") || y == "_" || isView elem) && conformsTo prog elem "Movable" then b.bind y elem (.transfer held)
     else b.bind y elem (.method (.transferred held) "$takeFirst" [])
   let inner := outer.push h elem
   let inner := if y == "_" then inner else

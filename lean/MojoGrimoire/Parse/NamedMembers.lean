@@ -42,7 +42,9 @@ left to the call of `__init__`, whose overloads they do not fit. -/
 def TyEnv.construction (prog : Program) (env : TyEnv) (t : Ty) (args : List Expr) : Option Expr :=
   let call (f : Name) := if (env.lookup f).isSome then none else some (bindCall prog env f args)
   match t with
-  | .struct s => if (findStruct prog s).isSome then call s else none
+  | .struct s =>
+    if isOptionalName s && args.length < 2 then some (.list t args)
+    else if (findStruct prog s).isSome then call s else none
   | .string => call "String"
   | .int | .bool | .num _ =>
     let fits := args.all fun a => (inferExpr prog env .unknown (splitKeyword a).2).2.any (!makesNoNumber ·)
@@ -50,6 +52,17 @@ def TyEnv.construction (prog : Program) (env : TyEnv) (t : Ty) (args : List Expr
   | .list _ => if args.isEmpty then some (.list t []) else none
   | .array .. => if args.isEmpty then defaultArray prog (Print.tyText t) else none
   | _ => none
+
+/-- The view that the call `p.__init__(args)` makes of a view `p` of the type `t`, which stays as
+it is: with no argument one of no elements, at the place of `p`, and else what `Span(args)`
+is, which takes a list or an array (#1597). -/
+def TyEnv.viewInit? (prog : Program) (env : TyEnv) (t : Ty) (p : Place) (args : List Expr) : Option Expr := do
+  guard ((t matches .listIter _ (.view _)) && !isTextSpan t)
+  if args.isEmpty then return .method p "__getitem__[i:i:]" [.int 0, .int 0]
+  guard (p.isPath && (env.lookup "Span").isNone)
+  let fits := args.length == 1 && args.all fun a => (inferExpr prog env .unknown a).2.any fun u =>
+    u matches .list _ | .array ..
+  pure (.call (if fits then "Span" else methodCallee (typeName t) (operatorNoMatch "__init__")) args)
 
 /-- The value that the receiver `p` of a call stands for. -/
 def receiverValue : Place → Expr
@@ -263,8 +276,8 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
       | _, _ => none
     if generic.isSome then generic else
     if m == "__init__" then do
-      guard p.isPath
-      env.construction prog (← (inferPlace prog env p).ty) args
+      let t ← (inferPlace prog env p).ty
+      env.viewInit? prog t p args <|> do guard p.isPath; env.construction prog t args
     else env.typeMemberCall prog p m args <|> env.numberMethod prog p m args
 
 end MojoGrimoire.Parse

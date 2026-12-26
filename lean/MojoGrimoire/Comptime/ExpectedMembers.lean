@@ -91,21 +91,6 @@ def withType (x : Name) (e : Expr) : Expr :=
   | .call _ args => .call x args
   | e => e
 
-mutual
-/-- The name of the member that the expression starts with, and whether it is called. -/
-def startName? : Expr → Option (Name × Bool)
-  | .call f (.str c :: _) => some (c, f == caseOfExpected true)
-  | .place p | .transfer p | .copy p | .method p _ _ => placeStartName? p
-  | .callValue _ c _ => startName? c
-  | _ => none
-
-/-- `startName?` for a place. -/
-def placeStartName? : Place → Option (Name × Bool)
-  | .deref _ e => startName? e
-  | .field p _ | .index p _ | .transferred p => placeStartName? p
-  | .var _ => none
-end
-
 /-- Whether a struct of the program has a method `c` that a value of `.c` or a call
 `.c(…)` needs the type for: any where nothing calls it and it is no constant and no case, and
 one with parameters in brackets where something does. -/
@@ -162,14 +147,15 @@ def armsUnbraced : Expr → Expr
 
 /-- The statement `s`, in which the expression with the number `i` stands for what it
 is with the type named `known i` (`withType`), if that is known, and else as
-it was written (`members`). -/
-def putMembers (members : List Expr) (known : Nat → Option Name) (s : Stmt) : Stmt :=
+it was written (`members`), with the mark where only the traits of the type are known (`open_ i`). -/
+def putMembers (members : List Expr) (known : Nat → Option Name) (open_ : Nat → Bool) (s : Stmt) : Stmt :=
   let s := wholeUnbraced <| Id.run (Stmt.visit (fun
     | e@(.call _ args) => do
       let .int i ← args.getLast? | none
       let written ← members[i.toNat]?
       guard (askedAs i.toNat written == e)
-      some (((known i.toNat).map (withTypeInside · written)).getD written)
+      let kept := if open_ i.toNat && isBraces written then .call bracedCall [written] else written
+      some (((known i.toNat).map (withTypeInside · written)).getD kept)
     | _ => none) s)
   Id.run (Stmt.visit (fun e => if e matches .call "$if" _ then some (pure (armsUnbraced e)) else none) s)
 
@@ -229,10 +215,13 @@ def madeByType (e : Expr) (t : Ty) : M Bool := do
 inference told in the function `fd`, and the scope `sc` with a name for each type. -/
 def toldMembers (r : Reader) (sc : Scope) (fd : FunDecl) (members : List Expr) (asked : Stmt) :
     M (Scope × Stmt) := do
-  let told ← (membersAskedIn fd.body).filterM fun (i, t) => (members[i]?).elim (pure false) (madeByType · t)
+  let asks := membersAskedIn fd.body
+  let out := (← get).out
+  let open_ (i : Nat) := asks.any fun (k, t) => k == i && (match t with | .struct x => isArchetype out x | _ => false)
+  let told ← asks.filterM fun (i, t) => (members[i]?).elim (pure false) (madeByType · t)
   let known ← told.mapM fun (i, t) => do pure (i, ← freshName "expected", ← toldType r sc t)
   pure ({ sc with names := known.map (fun (_, x, t) => (x, t)) ++ sc.names },
-    putMembers members (fun i => (known.lookup i).map (·.1)) asked)
+    putMembers members (fun i => (known.lookup i).map (·.1)) open_ asked)
 
 /-- Whether one of the types that inference `told` is a struct with parameters that the state `before` has not met, such
 as the one whose parameters the braces themselves give (#1917): only the present state knows what it stands for. -/

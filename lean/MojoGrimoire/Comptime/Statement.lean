@@ -132,6 +132,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
           return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.dynamics [x] }
       | some m@(.pack ..) => return { out := [], scope := { sc with names := (x, m) :: sc.names } }
       | _ => pure ()
+    refuseMade sc e
     let e' ← match e with
       | .call "$typed" [.list t [], e] => do
         let (t, e) ← openVariable r sc t e
@@ -148,6 +149,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     refuseAssigned r sc p e
     let known ← r.known sc p
     if let some (.value v t) := known then
+      -- A part of a pattern that names a constant stays one, a target that finds no place.
+      if (Parse.unpackPart? e).isSome then
+        return simple (.assign (.deref "" (← erroneous sc (.immutablePlace p))) e)
       if isLiteralType t then
         unless isValueOf (← r.expr sc e) t do reject sc (.typeMismatch t .unknown)
         return { out := [], scope := sc }
@@ -156,9 +160,12 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     | some (.family ..) | some (.pack ..) => reject sc (.immutablePlace p)
     | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
+    if let some e ← uncalledReference? r sc p true then return simple (.expr e)
     if let some out ← storeStep r sc p e then return { out, scope := out.foldl Scope.after sc }
     let p ← r.place sc p
     let e ← r.expr sc e
+    if (Parse.unpackPart? e).isSome && (← literalPlace? sc p).isSome then
+      return simple (.assign (.deref "" (← erroneous sc (.immutablePlace p))) e)
     if let some t ← literalPlace? sc p then unless isValueOf e t do reject sc (.typeMismatch t .unknown)
     pure (simple (.assign p e))
   | .expr (.call "$ctassert" (c :: _)) => do
@@ -178,7 +185,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       -- A type is no variable, so nothing changes it.
       | some m => unless m.isVariable do
         return simple (.expr (.call f [.place (← r.place sc p), ← r.expr sc e]))
-      | none => if (← numberDType? sc p).isSome then return simple (.expr (← erroneous sc (.immutablePlace p)))
+      | none =>
+        if let some e ← uncalledReference? r sc p true then return simple (.expr e)
+        if (← numberDType? sc p).isSome then return simple (.expr (← erroneous sc (.immutablePlace p)))
       if let some out ← updateStep r sc f p e then return { out, scope := out.foldl Scope.after sc }
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e@(.place p) => do
@@ -227,6 +236,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     -- What only another trait asks of the member is not known of this value.
     for e in es do
       if (← lackedBy r sc e).contains "Writable" then reject sc (.notPrintable ((← typeOf sc e).getD .unknown))
+    es.forM (refuseMade sc)
     pure (simple (.print es))
   | .ret e => do
     if let some e := e then
@@ -290,6 +300,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
         let head : Stmt := .decl x t none
         let inner := (sc.inside fun rest => .whileLoop (.call f [source]) (head :: rest)).dynamics [x]
         let inner := { inner with next := s :: sc.next }
+        refuseElement inner f x rest
         let body ← r.block inner rest
         let s : Stmt := .whileLoop (.call f [source]) (head :: (if body.isEmpty then [.pass] else body))
         return { out := [s], scope := sc.after s }

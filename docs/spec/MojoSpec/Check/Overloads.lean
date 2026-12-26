@@ -123,7 +123,7 @@ as a place does; one made of literals of numbers alone is not, nor is one with a
 own mismatches a `read` or `ref` parameter by one, and a `var` one by
 one when its type is used by value, such as $`\mathsf{Int}`, and
 otherwise not at all. A `ref` parameter that is a view mismatches it by two, and when such
-a candidate fits best, the call has no matching function (`rejectsLiteral`). A `mut`
+a candidate fits best, the call has no matching function (`rejectsLiteral`). A tuple that braces convert to can be called. A `mut`
 parameter takes only a place that may change. A candidate's score sums
 its arguments' conversions and mismatches, and counts its bound
 parameters. Each `ref` one counts three times, since it binds an origin and whether
@@ -245,7 +245,7 @@ MojoGrimoire.Check.ResArg.wrapped 17123579797101063575
 
 MojoGrimoire.Check.ResArg.outsideMemory 205535677769155010
 
-MojoGrimoire.Check.rejectsLiteral 5972158742199220115
+MojoGrimoire.Check.rejectsLiteral 16369867493449545833
 
 MojoGrimoire.Check.ResArg.keepsLiteral 13275109513804031957
 ```

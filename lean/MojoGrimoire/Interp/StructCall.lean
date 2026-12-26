@@ -248,7 +248,7 @@ def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (f : Name) (sd
       if isTupleName sd.name && o matches .moved _ true then moved prog fuel ev (some t) v else pure v
     let operand e := if isOptionalName sd.name then Operand.held <$> operand (heldArgument ev.argument e) else
       operand (if isTupleName sd.name then e else ev.argument e)
-    let v ← fieldwiseValue prog sd operand load destroy args getter (calleeTurns f).1
+    let v ← fieldwiseValue prog ev.env sd operand load destroy args getter (calleeTurns f).1
     let moves := fieldsMoved prog fuel ev sd v
     dropPre
     fin 0 [] moves []

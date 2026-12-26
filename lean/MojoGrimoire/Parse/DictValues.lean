@@ -5,7 +5,7 @@ import MojoGrimoire.Parse.ConstantCollections
 import MojoGrimoire.Parse.VariantCreation
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
-import MojoGrimoire.Parse.OverloadCalls
+import MojoGrimoire.Parse.UntypedOperands
 import MojoGrimoire.Parse.PointerInfer
 
 /-!
@@ -20,24 +20,6 @@ evaluated first.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The types of the keys and of the values of the dictionaries of the type
-`t`, if the program declares it. -/
-def dictTypes? (prog : Program) (t : Ty) : Option (Ty × Ty) := do
-  guard (isDictTy t)
-  let .struct s := t | none
-  let .list (.struct entry) ← (findStruct prog s).bind (·.fields.lookup entriesField) | none
-  let sd ← findStruct prog entry
-  -- The pairs name the origins as the dictionary's own type does, and that says what these are.
-  let part := fun f => (sd.fields.lookup f).map fun u => openedTy s (openedTy entry u)
-  pure (← part "key", ← part "value")
-
-/-- The type of the keys of the counters of the type `t`, if the program
-declares it. -/
-def counterKey? (prog : Program) (t : Ty) : Option Ty := do
-  guard (isCounterTy t)
-  let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
-  (← findStruct prog entry).fields.lookup "key"
 
 /-- Whether the values that `elements` gives fit the types `ts` in order: each
 has that type, or becomes a value of it as an argument does. A tuple must have
@@ -64,6 +46,10 @@ def initParams? (prog : Program) (t : Ty) : Option (List Param) := do
   if sd.init.isNone && !sd.fieldwiseInit then return []
   pure (← (callSig prog s).toOption).params
 
+/-- What makes the hashers of the table type `t`, if that names it (#2056). -/
+def tableBuilders (prog : Program) (t : Ty) : List Ty :=
+  ((appliedArguments prog (typeName t)).getD []).filter isHashBuilder
+
 /-- The dictionary literal with the `n` keys and `n` values that `elements`
 gives, inferred where the types it takes are expected of them, where the
 type `exp` is expected of the literal; a type parameter expects none, for the
@@ -85,7 +71,7 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
   let expected := fun (k, v) => List.replicate n k ++ List.replicate n v
   match types.filter fun ts => keyTy prog ts.1 && copyingOf prog ts.1 != .none && copyingOf prog ts.2 != .none && env.fitAll prog (expected ts) elements with
   | some (k, v) =>
-    let t := holdingTy (appliedName "Dict") [k, v]
+    let t := holdingTy (appliedName "Dict") ([k, v] ++ tableBuilders prog exp)
     let es := (elements (expected (k, v))).map (·.1)
     (.call (methodCallee (typeName t) literalMethod) [.list (.list k) (es.take n), .list (.list v) (es.drop n)],
       some t)
@@ -93,20 +79,12 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     if (findStruct prog (typeName exp)).any fun sd => sd.init.isNone && !sd.fieldwiseInit && !isAppliedName sd.name then (construction exp [], some exp) else
     (.call dictCall ((elements []).map Prod.fst), none)
 
-/-- The type of the elements of the sets of the type `t`, if the program
-declares it. -/
-def setType? (prog : Program) (t : Ty) : Option Ty := do
-  let .struct s := t | none
-  guard (isSetTy t)
-  let .list u ← (findStruct prog s).bind (·.fields.lookup entriesField) | none
-  pure (openedTy s u)
-
 /-- The set of the type `t` that holds the elements `es` of the type `u`,
 which must be copied. -/
 def setValue (prog : Program) (t : Ty) (u : Ty) (es : List (Expr × Option Ty)) : Expr × Option Ty :=
   if es.isEmpty then (construction t [], some t) else
   if copyingOf prog u == .none then (.call setCall (es.map Prod.fst), none) else
-  (.call (methodCallee (typeName (holdingTy (appliedName "SetLiteral") [.array u es.length])) "$of")
+  (.call (methodCallee (typeName (holdingTy (appliedName "SetLiteral") (.array u es.length :: tableBuilders prog t))) "$of")
     (es.map (borrowedTransfer ·.1)), some t)
 
 /-- Whether `e` is a literal of a list or an array. -/
@@ -198,6 +176,16 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     | some (t, u) => setValue prog t u (elements (List.replicate n u))
     | none => (.call setCall ((elements []).map Prod.fst), none)
 
+/-- What `a in b` is where `a` has no type of its own and `b` has one: a text takes a view of any origin, and
+braces with names are no number and no text (#1595). -/
+def untypedSought? (a b : Expr × Option Ty) : Option Expr := do
+  let t ← b.2
+  if startsExpected a.1 then
+    guard (textTy (some t) || viewsText (some t))
+    return .call (CaseFault.unbound "__contains__").callee []
+  guard (isUntypedBraces a.1 && !(t matches .struct _ | .list (.struct _) | .array (.struct _) _ | .listIter (.struct _) _))
+  return .call chainMisfit (bracedValues a.1)
+
 /-- `a in b` on the operands that `elements` gives: the method
 `__contains__` of a struct, a search among the elements of a list, an array, a
 view or a tuple, or for a text in another. A number holds itself alone. The
@@ -209,8 +197,10 @@ def containsCall (prog : Program) (env : TyEnv) (elements : List Ty → List (Ex
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
     if let some r := env.searchCall prog s a b fun t => ((elements [t]).headD a).1 then return r
     let expected := ((fd.params[1]?).map (·.ty)).getD .unknown
+    if isUntypedBraces a.1 && !(expected matches .struct _) then return (.call chainMisfit (bracedValues a.1), none)
     let a := if isTupleTy expected then a else (elements [expected]).headD a
     return (.call (methodCallee s "__contains__" true) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
+  if let some e := untypedSought? a b then return (e, none)
   let textIn (a b : Expr × Option Ty) : Expr × Option Ty :=
     if isMethodRef a.1 then (.call chainMisfit [], none) else if isSeveralRef a.1 then severalAsText a.1 else
     (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
@@ -279,7 +269,10 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
         | .call g _ => g != typeName t || fittingBraces prog env (fun _ => false) r.1 == r.1
         | _ => true
     (elements [exp]).head?.map fun r =>
-      (if exp matches .struct _ then fittingBraces prog env (fun args => convertsBraces prog exp args (made args)) r.1 else r.1, r.2)
+      if isArchetype prog (typeName exp) then openBraces prog env exp r (elements [.unknown]).head? else
+      (if exp matches .struct _ && !isSetTy exp then fittingBraces prog env (fun args => convertsBraces prog exp args (made args)) r.1 else r.1, r.2)
+  else if let some e := if f == setCall && n == 0 then emptyView? exp else none then
+    some (env.settle prog (e, some exp))
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == wholeCall then wholeValue prog exp elements
   else if f == openBracesCall && exp == .unknown then some (bracesWithNames exp false ((elements []).map (·.1)))
@@ -289,6 +282,8 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
   else if f == setTypeCall then
     let elements := fun ts => env.heldTogether prog (elements ts)
     let es := elements []
+    if es.any fun r => (splitKeyword r.1).1.any (!["copy", "move"].contains ·) then
+      some (.call (noMatchName "Set") (es.map fun r => (splitKeyword r.1).2), none) else
     match n, es.head?.bind fun r => r.2.filter fun t => !(t matches .array ..) || listLiteral r.1 with
     | 1, some (.list u) => some (setCreation prog (holdingTy (appliedName "Set") [u]) u n elements)
     | 1, some (.array u _) =>

@@ -63,7 +63,7 @@ theorem elabWrapped_uses (ctx : Ctx) (w : Expr) (pre early post after held due :
   match w with
   | .place (.index q i) =>
     by_cases hg : isGetter ctx.prog i <;>
-      simp [elabWrapped, elemOut, hg, uses, indexUses, elabLate_uses, elabExpr_uses, elabPlaceSum_uses]
+      simp [elabWrapped, elemOut, hg, uses, indexUses, Slots.named, Slots.looksAt, looksAtAny, elabLate_uses, elabExpr_uses, elabPlaceSum_uses]
   | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _ | .num _
     | .bool _ | .str _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary ..
     | .list .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. =>

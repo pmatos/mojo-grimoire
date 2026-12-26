@@ -271,7 +271,7 @@ no type of its own of `args`, or has a type that converts from a list, such as a
 def rejectsLiteral (ps : List Param) (args : List ResArg) : Bool :=
   (ps.zip args).any fun (p, a) => a.litFit.any fun fits => match p.ty with
     | .listIter _ (.view _) => p.conv == .ref
-    | t => !fits t
+    | t => !fits t && !isTupleTy t
 
 /-- How well the candidate `c` fits the arguments `args`, or none when one
 does not fit: the sums of each argument's implicit conversions and

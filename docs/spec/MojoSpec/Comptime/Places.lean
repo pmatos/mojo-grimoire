@@ -14,7 +14,7 @@ open MojoSpecSite
 *Rule: a getter or a setter with parameters in brackets.* `q[i]` runs the declaration of
 `__getitem__` that fits best, and `q[i] = e` that of `__setitem__`, as a call of the method
 by name does. The index and the value give the parameters. The same holds for an
-attribute.
+attribute. The name of a method that nothing calls, `x.m`, is no part of `x` but a name without a value.
 :::
 
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.chosenOperand MojoGrimoire.Comptime.computedIndex? MojoGrimoire.Comptime.placeStep
@@ -35,7 +35,7 @@ without operations.
 ```pins
 MojoGrimoire.Comptime.partCall 4809792438052481441
 
-MojoGrimoire.Comptime.readPart? 8910339124825218197
+MojoGrimoire.Comptime.readPart? 12949233376362736808
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 

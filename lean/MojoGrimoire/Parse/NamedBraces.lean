@@ -39,15 +39,21 @@ def isUntypedBraces : Expr → Bool
   | .call f _ => (bracesNames? f).isSome
   | _ => false
 
+/-- A member `.c` in braces with names of which no type is expected: it fits the parameter of any
+initializer, and is no error before that of the braces. -/
+def openMember : Expr := .call (CaseFault.type "_").callee []
+
 /-- What braces with names before some of the values `values` that they hold are,
 where the type `exp` is expected (`namedBraces`). A number among the values, the
 last of `asked` ones, asks which type that is (`memberQuestion`): the braces are a
-call of it. With no such type they are no value, once what they hold is read. -/
+call of it. With no such type they are no value, once what they hold is read, a member of the
+type expected there aside; `None` is made by no call. -/
 def bracesWithNames (exp : Ty) (asked : Bool) (values : List Expr) : Expr × Option Ty :=
   match exp, asked, values.getLast? with
+  | .noneType, _, _ => (.call (noMatchName noneCall) ((if asked then values.dropLast else values).map (splitKeyword · |>.2)), none)
   | .unknown, _, _ | _, false, _ | _, _, none =>
     let (names, values) := ((if asked then values.dropLast else values).map splitKeyword).unzip
-    (.call (CaseFault.type (bracesText names)).callee values, none)
+    (.call (CaseFault.type (bracesText names)).callee (values.map fun e => if startsExpected e then openMember else e), none)
   | t, true, some i => (.call memberQuestion [i, .list t []], some t)
 
 /-- The parameters of each initializer of the type `t`, a struct, with what a call
@@ -59,6 +65,18 @@ def initFormals (prog : Program) (t : Ty) : List (List (Param × Formal)) :=
     let marks := if declared then (prog.markers.lookup key).getD {} else {}
     let own : Param := ⟨.out, "self", t⟩
     c.fd.params.zip (formals marks (if declared then (prog.defaults.lookup key).getD [] else []) (own :: c.fd.params))
+
+/-- Whether a number, a vector or an `Error`, the type `t`, is made of the values of braces with no names, one for each
+lane, of which `fits` tells whether each converts to a type (#1917). A number with one value or none is one of
+`madeOfValues`. -/
+def madeOfLanes (prog : Program) (fits : List (Param → Bool)) (t : Ty) : Bool :=
+  let takes (u : Ty) := fits.all (· ⟨.read, "value", u⟩)
+  match t.lanes?, t with
+  | some v, _ => if v.lane != .bool then takes (.num v.lane) else
+    -- A literal of a number is any number, and also a `Bool` here.
+    fits.all fun f => [[Ty.bool], [.num (.float .float32), .num (.float .float64)]].any (·.all fun u => f ⟨.read, "value", u⟩)
+  | none, .num _ => fits.length > 1 && takes t
+  | none, _ => t == errorTy prog
 
 /-- Whether a value of the type `t` of the library is made of the values of braces with no names, of which `fits`
 tells whether each converts to a type: a set of its elements, a number or a truth of one value or none, a text of
@@ -83,8 +101,8 @@ def takesValue (prog : Program) (known : Expr → ResArg) : Expr → Param → B
   | e@(.call f es) =>
     let fits := es.attach.map fun ⟨e, _⟩ => takesValue prog known e
     match bracesNames? f with
-    | none => fun p => (argConversions (known e) p).isSome
-    | some names => fun p => names.all (·.isNone) && madeOfValues prog fits p.ty || (initFormals prog p.ty).any fun ps =>
+    | none => if e == openMember then fun _ => true else fun p => (argConversions (known e) p).isSome
+    | some names => fun p => names.all (·.isNone) && (madeOfValues prog fits p.ty || madeOfLanes prog fits p.ty) || (initFormals prog p.ty).any fun ps =>
       match bindArgs (ps.map (·.2)) names with
       | .error _ => false
       | .ok filled => (ps.zip filled).all fun ((q, _), i) => (i.bind (fits[·]?)).elim true (· q)

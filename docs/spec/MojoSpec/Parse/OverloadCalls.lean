@@ -63,7 +63,8 @@ a call of the element's method with the getter's call as its receiver
 declaration (`TyEnv.elementCall`): a `mut self` is then stored back by
 the setter, or is the reference that a getter with no setter returns.
 `None`, and a value of the type $`T`, fit a parameter of the type
-`Optional[T]` by a conversion, so a declaration that takes a $`T` fits better.
+`Optional[T]` by a conversion, so a declaration that takes a $`T` fits better. Braces of values, `{1, 2}`, fit a
+tuple by a conversion too, so any other type that they fit is better (`TyEnv.resArg`).
 A method that is an operation on vectors has one declaration, by the section on
 expressions with vectors, and so has a method of a pointer that is made of others.
 :::
@@ -87,7 +88,7 @@ MojoGrimoire.Parse.TyEnv.knownLeavesAll 4079804601524022496
 
 MojoGrimoire.Parse.TyEnv.refResult 14681861349058650260
 
-MojoGrimoire.Parse.TyEnv.resArg 9434667934184102485
+MojoGrimoire.Parse.TyEnv.resArg 9875699990319497753
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 12516470544573434823
 
@@ -107,7 +108,7 @@ MojoGrimoire.Parse.vectorMethodCall 14925415610310487544
 
 MojoGrimoire.Parse.TyEnv.typedArg 10568957814547218680
 
-MojoGrimoire.Parse.TyEnv.knownBraces 2123403969386225557
+MojoGrimoire.Parse.TyEnv.knownBraces 12218308374301091540
 
 MojoGrimoire.Parse.calledForReference 6887555438988961683
 

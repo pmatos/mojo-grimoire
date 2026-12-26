@@ -93,7 +93,7 @@ def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (i
     let r := infer .unknown
     if r.2 == some staticText && env.inMemory prog r then r else infer exp
   else if exp == errorTy prog && prm.conv != .mutable && prm.conv != .ref &&
-      !(isUntypedMember a || a matches .call "$setOf" _) then
+      !(isUntypedMember a || a matches .call "$setOf" _ | .call "$openBraces" _) then
     let r := infer .unknown
     -- The type of a dictionary may still wait for its declaration.
     (converted? prog exp r).getD (if r.2.isSome && !inBraces a then infer exp else r)

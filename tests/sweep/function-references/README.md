@@ -172,12 +172,9 @@ the probes on which it disagrees, each under the issue that it waits for:
   with brackets of their own, `def[w: Int](i: Int) -> None` (`ow_*`), under #1329. Such a function is
   no value of the running program, as one with a `ref` parameter, but a constant, a bound and a parameter
   in brackets take it;
-- a list of views as the type of a parameter (`vt_*_listspan`), under #1822;
-- the class of an error (`ga_*`, `val_cd_g`), under #1596: a generic function where a
-  function type is expected is `typeMismatch`; and several methods as the right operand of a
-  number literal or in a pack (`sm_operand`, `sm_pack`);
-- two of the rejections without a class, which the model reads as syntax errors (`rr_esc`,
-  `rr_ty_empty`), under #1600;
+- a function whose result lies in one element, as the value of a type that names the whole array (`el_array_whole`), under #1822;
+- the class of an error (`val_cd_g`), and several methods in a pack (`sm_pack`), under #1596;
+- a rejection without a class, which the model reads as a syntax error (`rr_ty_empty`), under #1600;
 - the call of what an empty `Optional` of such functions holds (`val_op_d`), under #1596.
 
 A function with `*a: Int` given to and returned by a generic function is, when called, a use

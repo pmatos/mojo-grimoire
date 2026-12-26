@@ -56,7 +56,7 @@ This rule explains the recorded result of every probe in this folder.
    - `raise f()`, where `f` never returns, is just the call in a function that
      `raises Never` (`raise_never`, `raise_never_chosen`, `raise_never_all_paths`,
      `raise_never_ends`) and in a `try` that raises nothing else
-     (`raise_never_in_try`; with an `Error` beside it `raise_never_in_try_two` has no common
+     (`raise_never_in_try`, `raise_never_alone`, `raise_never_finally`, `raise_exit_in_try`; with an `Error` beside it `raise_never_in_try_two` has no common
      type). `Never` converts to no error: `raises` and `raises X` make it a
      `typeMismatch` (`raise_never_as_*`).
 3. **What stays** (rule 1 of lifetimes) is each variable that holds a value,
@@ -105,7 +105,7 @@ and writes the place of the call in the source file, so it is not recorded.
 ## Status
 
 The model has the rule, but for these, in `behind.json`: the manager of a
-`with` that ended before the call (`t_with_exit`), `tempord`, where an `Int` is
-`Intable`, and `raise f()` in a `try` (`raise_never_in_try`). `temps_random` has 44
+`with` that ended before the call (`t_with_exit`), and `tempord`, where an `Int` is
+`Intable`. `temps_random` has 44
 of the runs of random programs; the names are `rFILE_FUNCTION_ARGUMENT`.
 `lifetimes/` has the numbers for the variables.

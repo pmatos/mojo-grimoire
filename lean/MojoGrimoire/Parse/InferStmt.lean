@@ -122,7 +122,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       let r := boundLiteral t raw (env.iteratorValue prog (inferExpr prog env t raw))
       let r := if (r.2 matches some (.list (.listIter _ (.view _))) | some (.array (.listIter _ (.view _)) _)) && x != askedVariable then
         env.heldElement prog r else r
-      (raw, if bare then bareOptional (env.heldElement prog r) else r)
+      (raw, if bare then bareOptional (env.heldElement prog r) else if t == .unknown then env.anyView prog r else r)
     let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
     let made := init'.bind fun (_, e, u) => materialized e u
@@ -231,7 +231,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
       (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
   | .assign p e =>
-    if let some s := env.viewNameChange? p then (s, env) else
+    if let some s := env.viewNameChange? p <|> viewPartChange? (inferPlace prog env) (inferExpr prog env) p e then (s, env) else
     if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
     let ⟨p', t, _⟩ := inferPlace prog env p
     let (a, rhs) := boundLiteral (t.getD .unknown) e (env.iteratorValue prog (inferExpr prog env (t.getD .unknown) e))
@@ -241,15 +241,16 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .expr (.call f [.place p, e]) =>
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
-      if let some s := env.viewNameChange? p then (s, env) else
+      if let some s := env.viewNameChange? p <|>
+        viewPartChange? (inferPlace prog env) (inferExpr prog env) p (.binary op (.place p) e) then (s, env) else
       if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
       if env.unchangeable prog p' then (.assign p' (inferExpr prog env .unknown e).1, env) else
-      let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
+      let e := env.updateOperand prog op t e fun _ => inferExpr prog env .unknown e
       let value (u : Ty) := let r := inferExpr prog env u e; (t.bind (lengthAs? prog · r)).getD r
       let vectors := if (lanesOf (.place p', t)).isNone then none else
         let (a, b) := if op == .pow then ((.place p', t), powerInPlace prog env e)
-          else balanced op (.place p', t) (rightOperand prog op t e value)
+          else balanced op (.place p', t) (env.rightOperand prog op t e value)
         vectorOperator op a b
       if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then
@@ -259,7 +260,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         let callee := textMulInPlace (t matches some (.str _))
         (.expr (.call callee [.place p', (inferExpr prog env .unknown e).1]), env)
       else
-      if let some r := env.listOperation prog true op (.place p', t) (inferExpr prog env .unknown e) then
+      if let some r := env.listOperation prog true op (.place p', t) (value (if takesOperandType e then t.getD .unknown else .unknown)) then
         (.expr r.1, env)
       else
       match t with

@@ -371,7 +371,7 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
     (args : List Expr) (marks : List (List Place × Nat)) (changed : CheckM (List Place)) : CheckM Ty := do
   checkCallee prog (match calleeStruct prog callee with
     | some sd => sd.init
-    | none => findCallee prog callee)
+    | none => findCallee prog callee) (lateGetter prog callee)
   let pending := pendingArgs callee args
   let loaded ← loadedArgs prog callee sig.params pending
   let order := callLoadOrder prog callee sig.params

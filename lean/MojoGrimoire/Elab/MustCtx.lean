@@ -40,6 +40,15 @@ theorem args (es : List Expr) (ms : List Bool) :
     directArgs { ctx with mustWrite := w } es ms = directArgs ctx es ms := by
   induction es, ms using directArgs.induct <;> simp_all only [directArgs, direct ctx w]
 
+theorem compared (es : List Expr) (ms : List Bool) :
+    comparedArgs { ctx with mustWrite := w } es ms = comparedArgs ctx es ms := by
+  simp only [comparedArgs, args ctx w]
+  rfl
+
+theorem called (p : Place) (m : Name) (es : List Expr) (ms : List Bool) :
+    methodArgs { ctx with mustWrite := w } p m es ms = methodArgs ctx p m es ms := by
+  simp only [methodArgs, args ctx w, compared ctx w]
+
 theorem places (es : List Expr) :
     placeUses { ctx with mustWrite := w } es = placeUses ctx es := by
   induction es <;> simp_all only [placeUses, direct ctx w]
@@ -103,7 +112,7 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
       copiesFirst { c with mustWrite := w } src es pre = copiesFirst c src es pre := by
     simp only [copiesFirst, operandLoads, load c w]
     rfl
-  cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, wrapped c, args c w, direct c w,
+  cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, wrapped c, args c w, compared c w, called c w, direct c w,
     held c w, backs c w, transferred c w, places c w, copies, first, elements c w, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
     load c w, laterUses c w] <;> rfl
 termination_by structural e

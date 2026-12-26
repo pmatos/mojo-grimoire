@@ -10,6 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Core.orderings
+*Definition: orderings.* An operation on an atomic value can name one of five
+orderings: `relaxed`, `acquire`, `release`, `acquire_release` and `sequential`,
+which is the default.
+:::
+
 :::readable MojoGrimoire.Core.orderingMark
 *Definition: computed orderings.* An ordering that is computed is marked until its number is
 known.
@@ -35,4 +41,6 @@ MojoGrimoire.Core.refusesOrdering 3251082486394686179
 MojoGrimoire.Core.scopeStart 2159528577232901507
 
 MojoGrimoire.Core.isAtomicScope 4947135712826006926
+
+MojoGrimoire.Core.orderings 18274635318381213109
 ```

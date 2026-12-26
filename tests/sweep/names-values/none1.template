@@ -1,0 +1,12 @@
+def show[T: Writable](a: T):
+    print(a)
+
+
+def two[T: Writable](a: T, b: Int):
+    print(a, b)
+
+
+def main() raises:
+#each
+    $body
+#end

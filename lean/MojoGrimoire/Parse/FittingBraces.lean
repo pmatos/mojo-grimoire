@@ -39,6 +39,16 @@ where
     | none => true
     | t => a matches .place _ || (argConversions (env.resArg prog a t) p).isSome
 
+/-- The braces of an argument for a parameter of the type `t`, which is only known by its traits: `asked` when an
+initializer that a trait asks for takes what they hold, or else `own`, the set or the dictionary that they are by
+themselves. An argument that is neither does not fit. -/
+def openBraces (prog : Program) (env : TyEnv) (t : Ty) (asked : Expr × Option Ty) (own : Option (Expr × Option Ty)) :
+    Expr × Option Ty :=
+  if asked.2 == some t && fittingBraces prog env (fun _ => false) asked.1 == asked.1 then asked else
+  match own with
+  | some (e, some u) => (e, some u)
+  | _ => (.call (CaseFault.unfit (typeName t)).callee [], some t)
+
 /-- The braces `{capacity = n, …}` where a dictionary or a deque of the type `exp` is
 expected, with the `names` before what `elements` gives: a value with that size. Other
 names, and values of other types, make none. -/

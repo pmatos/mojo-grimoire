@@ -80,7 +80,10 @@ module has which name.
    - `m.write(v)` is there only where the end of a `T` runs nothing, and `m.copy()` only where a copy of a `T` is one of its
      bytes, else `violatedConstraint`. In generic code `write` is `unprovenConstraint`.
    - A place can be moved to another variable only where a move of a `T` is one of its bytes, else `notMovable`.
-11. **A value put into other memory** (`pv_*`). `p.unsafe_write(v)` puts any value, such
+11. **`ManagedAllocation[T]`** (`managed_*`), from `std.memory.alloc` alone, is made by `a^.into_managed()` or
+   `ManagedAllocation(a^)`. It has `len`, `layout()`, `unsafe_ptr()` and `alignment`, and nothing that takes the memory out again. It is moved
+   and never copied, and its end gives the memory back. It takes memory only for values whose end runs nothing, else `violatedConstraint`.
+12. **A value put into other memory** (`pv_*`). `p.unsafe_write(v)` puts any value, such
     as a list or a struct with a `String`, at an address in memory from the system, or in
     the bytes of a list or an array that has room for it. The bytes beside it stay as
     they are. The value is read and changed there as any other.
@@ -96,7 +99,7 @@ module has which name.
 - `alloc_1`: names and imports, `unsafe_alloc`, `ThinAllocation`. `bytes_*`: rules 4 and
   5, and memory of the function that runs (`sa_*`). `owned_1` and `owned_3`: `OwnedPointer`.
   `methods_1`: sizes, the methods of a pointer, and rule 9. `owned_2`: references to the value of an owner,
-  and the order in which `p[] = v` ends the old value. `placed`: rule 11.
-- `maybe_*`: rule 10.
+  and the order in which `p[] = v` ends the old value. `placed`: rule 12.
+- `maybe_*`: rule 10. `managed_1`: rule 11.
 - [behind.json](behind.json) lists those that the model does not run: the storage of an
-  `Allocation`, `ManagedAllocation`, `Alignment`, and a few errors, such as `dm_moved`, whose class is another one in the model.
+  `Allocation`, `Alignment`, and a few errors, such as `dm_moved`, whose class is another one in the model.

@@ -39,8 +39,20 @@ parameters make the call ambiguous.
 chooses among several declarations.
 :::
 
+:::readable MojoGrimoire.Parse.madeOfLanes
+*Rule: braces of several values that are one number.* `{a, b}` is a candidate for a number, a vector and an
+`Error` too, since each is made of several values: with `f(x: Int)` and `f(x: List[Int])`, `f({1, 2})` calls the
+first, and with `f(x: Int)` and `f(x: String)` it is ambiguous. For a number or a vector, each value must fit the type of
+the lanes, and a literal of a number fits a lane of `Bool` too. How many lanes there are is no part of the choice.
+:::
+
+:::readable MojoGrimoire.Parse.openMember
+*Definition: a member inside braces.* In `{x=.c}` with no type expected of the braces, `.c` fits the
+parameter of any initializer. What is wrong with the braces comes first.
+:::
+
 ```pins
-MojoGrimoire.Parse.bracesWithNames 3734029459682057575
+MojoGrimoire.Parse.bracesWithNames 15684023580519653065
 
 MojoGrimoire.Parse.bracesText 2397465539494463221
 
@@ -50,7 +62,11 @@ MojoGrimoire.Parse.isUntypedBraces 8886556597454124384
 
 MojoGrimoire.Parse.initFormals 3569995248641248996
 
-MojoGrimoire.Parse.takesValue 9061098833926296823
+MojoGrimoire.Parse.takesValue 2087039563179833052
 
 MojoGrimoire.Parse.madeOfValues 12920618838615283979
+
+MojoGrimoire.Parse.openMember 16939282042604778570
+
+MojoGrimoire.Parse.madeOfLanes 4082706802661264322
 ```

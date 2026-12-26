@@ -39,21 +39,28 @@ def layoutOwner : Name := "Layout"
 /-- The type of memory that does not know how large it is. -/
 def thinOwner : Name := "ThinAllocation"
 
+/-- The type of memory that is given back by itself. -/
+def managedOwner : Name := "ManagedAllocation"
+
 /-- The type of the single owner of a value (#1822). -/
 def singleOwner : Name := "OwnedPointer"
 
 /-- The type of a place for a value that may not be there (#1822). -/
 def maybeOwner : Name := "MaybeUninit"
 
-/-- The generic types that hold a hash table, the pairs of one, the hash of
-a value, the search for a value in another, a shared owner and what such owners
-share, memory and a request for it, a place for a value, an atomic value, a fixed number of values,
-the collections of #2061 and the iterators, with the number of their arguments. -/
+/-- The type of what makes the hashers of a dictionary, a set or a counter: the last
+argument of their types, which may be left out (#2056). -/
+def hashBuilder : Name := "DefaultHashBuilder"
+
+/-- The generic types that the library declares: hash tables, searches, owners, memory, places for a value,
+collections (#2061) and iterators, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
-   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1), (maybeOwner, 1),
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (managedOwner, 1),
+   (singleOwner, 1), (maybeOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
    ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1), ("TurnedCall", 1),
+   (hashBuilder, 1),
    (valueTemplate, 0)] ++ iteratorGenerics
 
 /-- The number of the arguments of the generic type `g`, if it is one of
@@ -61,18 +68,17 @@ def libraryGenerics : List (Name × Nat) :=
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether the generic type `g` of the library takes `n` types: as many as
-`libraryGenerics` says, a variant any number, and a `zip` any but none (#2059). -/
+`libraryGenerics` says, one more for what hashes with a hasher that is given, a variant
+any number, and a `zip` any but none (#2059). -/
 def libraryTakes (g : Name) (n : Nat) : Bool :=
-  libraryArity g == some n || g == "Variant" || (g == "_ZipIterator" || g == valueTemplate) && n != 0 || g == "IndexList" && n == 2
+  libraryArity g == some n || g == "Variant" || (g == "_ZipIterator" || g == valueTemplate) && n != 0 || g == "IndexList" && n == 2 ||
+    ["Dict", "Set", "Counter", "Hasher", "SetLiteral", "CounterLiteral"].contains g && (libraryArity g).any (· + 1 == n)
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
-  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "StringDict[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
-    s.startsWith "Writer[" || s.startsWith "SomeHasher[" ||
-    s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
-    s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
-    s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" || s.startsWith "MaybeUninit[" ||
-    ["Variant[", "StaticTuple[", "IndexList[", "Counter[", "CountTuple[", "CounterLiteral[",
+  (["Dict[", "DictEntry[", "StringDict[", "Set[", "Hasher[", "Writer[", "SomeHasher[", "Contains[", "SetLiteral[", "Never[", "Atomic[",
+      "ArcPointer[", "ArcCell[", "Allocation[", "Layout[", "ThinAllocation[", "ManagedAllocation[", "OwnedPointer[", "MaybeUninit[", "DefaultHashBuilder[",
+      "Variant[", "StaticTuple[", "IndexList[", "Counter[", "CountTuple[", "CounterLiteral[",
       "Deque[", "LinkedList[", "BinaryHeap[", "BitSet[", "DictKeyError[", "EmptyDictError[", "EmptyOptionalError[",
       "_TString[", "TurnedCall["].any (s.startsWith ·) ||
     s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "["))) && s.endsWith "]"
@@ -93,10 +99,9 @@ def ownsValue (s : Name) : Bool := genericOf? s == some sharedOwner || genericOf
 /-- Whether `s` is the type of an owner of memory: of a value, or of places for
 values. -/
 def ownsMemory (s : Name) : Bool :=
-  ownsValue s || genericOf? s == some allocationOwner || genericOf? s == some thinOwner
+  ownsValue s || [allocationOwner, thinOwner, managedOwner].any (genericOf? s == some ·)
 
-/-- Whether `s` is a type of the library with memory of the program's own among
-its arguments, such as `Optional[Allocation[Int]]`, that holds a value of it. -/
+/-- Whether `s` is a type of the library that holds memory of the program's own, such as `Optional[Allocation[Int]]`. -/
 def holdsAllocation (s : Name) : Bool :=
   s.endsWith "]" && !(s.startsWith "$" || s.startsWith "Layout[") &&
     ["[Allocation[", " Allocation[", "[ThinAllocation[", " ThinAllocation["].any fun part => (s.splitOn part).length > 1
@@ -203,7 +208,7 @@ def layoutFunctions : List Name := ["size_of", "align_of"]
 
 /-- The types of `std.memory` that own a value, or a place for one. Only a program that imports
 one has it. -/
-def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, layoutOwner, maybeOwner]
+def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, managedOwner, layoutOwner, maybeOwner]
 
 /-- The functions of `std.memory` that give and take back such memory. Only a
 program that imports one has it. -/
@@ -256,11 +261,6 @@ def atomicOperations : List Name := ["load", "store", "fetch_add", "fetch_sub", 
 takes the pointer or the `Atomic` as an argument, whose name no program can
 write. -/
 def pointedForm (m : Name) : Name := if atomicOperations.contains m then "$" ++ m else m
-
-/-- The orderings that an operation of an `Atomic` can name, from the one that
-orders nothing else to the one that all agree on, which is the default (#2069). -/
-def orderings : List (Name × Int) :=
-  [("relaxed", 0), ("acquire", 1), ("release", 2), ("acquire_release", 3), ("sequential", 4)]
 
 /-- The method that the operation `m` of an `Atomic` with an ordering runs, which
 takes the number of the ordering before its arguments. No program can write

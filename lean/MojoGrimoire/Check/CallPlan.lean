@@ -233,7 +233,7 @@ def Args.node (s : State) (a : Args prog args) (f : Name) : Node prog (.call f a
 
 def Node.unary {a : Expr} (op : UnOp) (arg : Node prog a) : Node prog (.unary op a) :=
   { loc := fun _ => pure none
-    run := fun _ _ _ _ _ => do
+    run := fun _ _ _ _ _ => withSlotted false do
       rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
         discard (typeArg prog a)
         literalArgs prog a true

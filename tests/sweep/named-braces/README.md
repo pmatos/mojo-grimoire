@@ -41,9 +41,14 @@ no names are lists, sets and dictionaries ([dict](../dict/README.md)).
 10. **The parameters of a generic struct** come from the values in the braces, or from another argument
     of the call (`bk_*`, `bl_*`, `bm_*`).
 
+11. **Where no type is expected** the braces are no value, but what is wrong around them comes first
+    (`no_*`, `untyped*`). An operator that the type on the left lacks is `missingMethod`, one with several
+    methods, as that of a literal, `noMatchingMethod`, and one with one method `typeMismatch`. A function of the
+    library that is declared several times is `noMatchingInit`, and one declared once `typeMismatch`.
+    An unknown name inside the braces comes before all this.
+
 ## Where the model is behind
 
-- Another error is found first: `{…}` that is no declared value (`no_add`, `no_for`,
-  `no_len`, `no_radd`, `no_raise`, `no_ret`, `no_tuple`, `nm_noctx`), and `{…}^` (`va_xfer`).
+- Another error is found first in `{…}^` (`va_xfer`) and `{…} in xs` (`untyped2_c5`).
 - `{*t}`, which the model reads as a syntax error (`nm_star`).
 - `{length=3}` is taken for the size of an allocation (`nm_length`, `nm_paren_mem`).
