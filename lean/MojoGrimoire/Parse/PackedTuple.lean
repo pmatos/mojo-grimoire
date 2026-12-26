@@ -6,16 +6,20 @@ import MojoGrimoire.Parse.Words
 /-!
 The type of a tuple whose elements have the types that a parameter in brackets
 stands for: `Tuple[*Ts]` (#2052). `Tuple[...]` leaves the types open, as `Tuple` alone does.
+A `Variant` of any types is written the same way.
 -/
 
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The name `Ts` in the type `Tuple[*Ts]`. -/
+/-- The generic types of the library that take any number of types. -/
+def packedGenerics : List Name := ["Tuple", "Variant"]
+
+/-- The name `Ts` in the type `Tuple[*Ts]` or `Variant[*Ts]`. -/
 def packedTypes? : Ty → Option Name
-  | .fn ps g _ => match appliedGeneric? g, ps.toList with
-    | some "Tuple", [(_, _, t)] => packTyName? t
+  | .fn ps g _ => match (appliedGeneric? g).filter packedGenerics.contains, ps.toList with
+    | some _, [(_, _, t)] => packTyName? t
     | _, _ => none
   | _ => none
 
@@ -53,17 +57,17 @@ def packedArgs (type : P Ty) : Nat → P (List Ty)
     expectSym "]"
     pure [t]
 
-/-- Reads the brackets of `Tuple[*Ts]` or `Tuple[...]`, if they are next, where
-`type` reads a type. -/
-def packedTuple (type : P Ty) : P (Option Ty) := do
+/-- Reads the brackets of `g[*Ts]` or `g[...]`, if they are next, where `g` is `Tuple` or
+`Variant` and `type` reads a type. -/
+def packedTuple (g : Name) (type : P Ty) : P (Option Ty) := do
   let toks := (← get).toks
   if toks matches ⟨.sym "[", _⟩ :: ⟨.sym "...", _⟩ :: ⟨.sym "]", _⟩ :: _ then
     expectSym "["
     expectSym "..."
     expectSym "]"
-    return some (.struct "Tuple")
+    return some (.struct g)
   if !unpacksArgument 0 toks then return none
   expectSym "["
-  some <$> appliedTy "Tuple" <$> packedArgs type toks.length
+  some <$> appliedTy g <$> packedArgs type toks.length
 
 end MojoGrimoire.Parse

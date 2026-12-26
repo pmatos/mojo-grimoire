@@ -23,7 +23,7 @@ that of a constant, which stands for the type that is its value.
 does, and may leave them open or give them by name: `Array[_, 2]`, `SIMD[_, 4]`,
 `StaticTuple[size=2, T=_]`. The parameter of `Deque` and `LinkedList` is called
 `ElementType`, that of `Counter` is `V`. `ArcPointer` and `OwnedPointer` have the parameter `T`, in a file that
-imports them. A struct or a constant of the program that has such a name hides the type.
+imports them. The elements of an open `List` or `Array` may have any type, `AnyType`. A struct or a constant of the program that has such a name hides the type.
 :::
 
 :::readable MojoGrimoire.Comptime.defaultedLibrary
@@ -51,7 +51,7 @@ function, which only the argument gives: `def f(x: P[3, _])` means
 parameters of their own. So does an argument declared `Some[K]`, whose one type
 parameter `K` bounds. An open parameter that takes any number of values, as that of
 `struct S[*ns: Int]`, stays one: `def f(x: S)` means `def f[*ns: Int](x: S[*ns])`, and
-`def f(x: Tuple)` means `def f[*Ts: Movable](x: Tuple[*Ts])`. The type of a parameter in brackets may be open in the same
+`def f(x: Tuple)` means `def f[*Ts: Movable](x: Tuple[*Ts])`, as a bare `Variant` does. The type of a parameter in brackets may be open in the same
 way, `def f[v: P[3, _]]()`, and the value of that parameter tells what is open.
 :::
 
@@ -66,7 +66,7 @@ MojoGrimoire.Comptime.renamedWords 9584472629053889744
 
 MojoGrimoire.Comptime.renamedTy 6493705099756607928
 
-MojoGrimoire.Comptime.openLibrary 1751171248560806848
+MojoGrimoire.Comptime.openLibrary 13605627439020848571
 
 MojoGrimoire.Comptime.libraryParams? 12859477898671929170
 
@@ -76,7 +76,7 @@ MojoGrimoire.Comptime.openApplied? 9919341906907569201
 
 MojoGrimoire.Comptime.opensIn 13720374554061601926
 
-MojoGrimoire.Comptime.openTy 12839009691743394042
+MojoGrimoire.Comptime.openTy 14251158432202173156
 
 MojoGrimoire.Comptime.openedSig 17331533011116694428
 

@@ -199,6 +199,15 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     weak: with `d: Deque`, a value of the type `d.ElementType` has no `copy`, and
     a `List` of such values, or of a `Dict`'s `d.K`, must be destroyed
     explicitly (`co_de_member`, `co_me_deque`, `co_me_dict`, `co_me_set`).
+    A method of a collection that needs more of its elements than that is
+    `unprovenConstraint`, with an open parameter (`eo_*`) as with a `T` whose
+    bounds are too weak (`eb_*`): `pop`, `reverse`, `reserve` and `swap_elements`
+    of a list need `Movable`; `clear`, `shrink` and a variant's `set` need
+    `Deinitable`; `copy`, and `values` and `get` of a `Dict`, need `Copyable`.
+    `len`, a loop and `append` need nothing. `==`, `in`, `count` and `index` need
+    `Equatable` (`es_*`): they are unproven for a `T`, and `violatedConstraint` for a type
+    that lacks it. A value of another type is a `typeMismatch` before that:
+    `1 in xs` with `xs: List[T]`.
 
 ### With `reflect`, `type_of` and `where`
 
@@ -264,11 +273,13 @@ The probes in [behind.json](behind.json) need:
 
 - the class of the error when none of several setters fits
   (`setter_several_getter`, #1596);
-- the weak bounds of rule 22, where the model lets an element be copied and destroyed;
+- the weak bounds of rule 22 where a parameter itself, `var d: Deque`, must be
+  destroyed (#2051), in a loop over a bare `Optional` (#1825), and in a few calls of a `Dict`,
+  a `Deque` or a `Variant`;
 - a bound of the program that does not imply the library's own (`co_co_infer`);
 - `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`), and `{}`
   or a dictionary where an `Optional` is expected (`ob_*`);
-- another class of the error (`ar_list_elem`, `ar_self_typed_open`,
+- another class of the error (`ar_self_typed_open`,
   `io_not_only_bad`), or a class at all where the model finds
   an error of syntax (`al_arg_dup_kw`, `co_ov_list_kw` and the section above).
 
@@ -280,6 +291,6 @@ variables and calls; `sv_*`: `*ns` and `*Ts` of a struct; `tp_*`: `Tuple[*Ts]`;
 `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
 `ne_*`: functions inside functions, and constants of a block; `cd_*`: number
 types that a condition chooses; `co_*`: generic
-types of the library; `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
+types of the library; `eo_*`, `eb_*` and `es_*`: what their methods ask of the elements (rule 22); `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
 `where`; `op_*`, `call_*`, `setter_*`, `unfit_*`, `missing_*`: methods that the
 language calls.

@@ -5,8 +5,6 @@
     "hashers/b2_conc": 2056,
     "hashers/dg_copy": 2056,
     "hashers/dg_ior": 2056,
-    "hashers/dg_items": 1770,
-    "hashers/dg_keys": 1770,
     "hashers/dg_or": 2056,
     "hashers/dg_setitem": 2056,
     "hashers/hg_dict_generic": 2056,

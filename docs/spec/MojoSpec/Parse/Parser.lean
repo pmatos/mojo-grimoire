@@ -113,5 +113,5 @@ MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 9767260743128799557
+MojoGrimoire.Parse.bareTy 10875812347166396637
 ```

@@ -54,7 +54,7 @@ the bodies that this may run, before the others.
 ```pins
 MojoGrimoire.Comptime.selfName 6851403333555694376
 
-MojoGrimoire.Comptime.addTask 4793986816783476889
+MojoGrimoire.Comptime.addTask 8593392529539342394
 
 MojoGrimoire.Comptime.requestFun 11286053157852400563
 

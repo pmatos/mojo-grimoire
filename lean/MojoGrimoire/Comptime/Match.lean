@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Core.StaticTuple
+import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Parse.TypeConstants
 import MojoGrimoire.Core.Tuple
 
@@ -139,18 +140,23 @@ def genericIn? (t : Ty) : Option Name := do
 converts. -/
 def isSequence (t : Ty) : Bool := (genericIn? t).any ["Deque", "LinkedList"].contains
 
-/-- The types of the elements of the tuple type `t`, if it is one. -/
+/-- The types of the elements of the tuple type `t`, or those that a variant type names, if it is one. -/
 def tupleParts? (prog : Program) (t : Ty) : Option (List Ty) :=
   match t with
-  | .struct i => if isTupleName i then (appliedArguments prog i).map (·.map (openedTy i)) else none
-  | .fn ps g _ => if appliedGeneric? g == some "Tuple" then some (ps.toList.map (·.2.2)) else none
+  | .struct i => if isTupleName i || isVariantName i then (appliedArguments prog i).map (·.map (openedTy i)) else none
+  | .fn ps g _ => if (appliedGeneric? g).any packedGenerics.contains then some (ps.toList.map (·.2.2)) else none
   | _ => none
 
 /-- What the parameter `k` of the generic type of the library that `t` applies
 is, or the type of the pointer that a list keeps its elements by, or a flag of the
-type (#1224). A deque starts with room for 64 elements. -/
+type (#1224). A deque starts with room for 64 elements. The `Element` of an iterator of the
+library is the type of what it gives. -/
 def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
   if let .list u := t then if k == "_PointerType" then return .type (elementPointer u)
+  if let .listIter u (.view _) := t then if k == "T" then return .type u
+  if k == "Element" && (isIteratorTy t || (rangeType? t).isSome) then
+    let declared := (((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) st.out
+    if let some u := iteratorElem? declared t then return .type u
   if k == "Ts" then if let some ts := tupleParts? st.out t then return .types k ts []
   if k == "default_capacity" && genericIn? t == some "Deque" then return .value (.int 64) .int
   if Check.triviallyFlags.contains k then

@@ -49,7 +49,9 @@ dies when its round ends, and the pairs that are left die when the loop is
 left. `for e in d.take_items()` moves out whole pairs in the same way, and
 those that are left stay in $`d`. Other traversals of a dictionary that a
 call gives keep it whole until the loop ends. A loop that borrows a
-dictionary whose pairs cannot be copied is a `violatedConstraint`.
+dictionary whose pairs cannot be copied is a `violatedConstraint`. In generic code, where it is
+the type of a type parameter that may have no copies, only two forms ask for them: `d.values()`
+is `unprovenConstraint`, and `reversed` of the keys of $`d` or of a deque is `noMatchingInit`.
 :::
 
 ```pins
@@ -65,7 +67,7 @@ MojoGrimoire.Parse.visited? 6921104763930246305
 
 MojoGrimoire.Parse.TyEnv.borrowedDictLoop 9847381403277530376
 
-MojoGrimoire.Parse.TyEnv.dictLoop? 13267733600945606875
+MojoGrimoire.Parse.TyEnv.dictLoop? 2987067648806017747
 
 MojoGrimoire.Parse.callRoot? 7986090297152103722
 

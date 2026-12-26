@@ -174,11 +174,17 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   match known with
   | some (.type t) => if isLiteralType t then return ← erroneous sc (.unknownAttribute (Print.tyText t) m)
   | _ => pure ()
+  let namedTypes : M Name := do
+    let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
+      | some (.type t) => Print.tyText t
+      | _ => ""
+    pure (m ++ "[" ++ ", ".intercalate ts ++ "]")
   match known with
   | some (.handle t) => if m == "T" then constructed r sc t call args else ask r sc t m brackets args
   | some (.fieldTypes t) => askTypes r sc t m brackets args
   | some (.family s given closed) =>
-    if s == reflectWord then erroneous sc (.arityMismatch s 1 0) else staticOpen r sc s (given, closed) m call brackets args
+    if s == reflectWord then erroneous sc (.arityMismatch s 1 0)
+    else if (sliceOf m).isSome then erroneous sc (.typeMismatch .int .unknown) else staticOpen r sc s (given, closed) m call brackets args
   | some (.type t) =>
     match (← memberOf t m), t with
     | some k, _ => match ← force r sc k with
@@ -187,8 +193,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
       finish x (.var (namedReceiver x)) (← withTraitValues r p m (pure (some t)) args) true
-    | none, t => pure (if m == danglingName && args.isEmpty && isPointer t then danglingPointer t else
-      .method (.var (Print.tyText t)) m args)
+    | none, t => do
+      if m == danglingName && args.isEmpty && isPointer t then return danglingPointer t
+      pure (.method (.var (Print.tyText t)) (← if isVariantMethod m && !brackets.isEmpty then namedTypes else pure m) args)
   | _ =>
     let checking := (← get).checking
     -- The pass that computes nothing has refused a constant that is a literal.
@@ -208,11 +215,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
         return ← callValueAt r sc (.field q m) brackets args
     let args ← withTraitValues r p m (typeOf sc (.place q)) args
     if let some m ← if generic then pure none else viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
-    if !generic && isVariantMethod m && !brackets.isEmpty then
-      let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
-        | some (.type t) => Print.tyText t
-        | _ => ""
-      return .method q (m ++ "[" ++ ", ".intercalate ts ++ "]") args
+    if !generic && isVariantMethod m && !brackets.isEmpty then return .method q (← namedTypes) args
     if !generic && m == "get" then if let [(_, e)] := brackets then
       if let .value e _ ← r.meaning { sc with static := true } .int e then
         return .method q (m ++ "[" ++ Print.exprText 0 e ++ "]") args

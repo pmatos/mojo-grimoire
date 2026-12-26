@@ -154,7 +154,7 @@ MojoGrimoire.Parse.parseTokens 9381877335148914516
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.traitMembers 3237304491319624308
+MojoGrimoire.Parse.traitMembers 13825246405520104808
 
 MojoGrimoire.Parse.traitDecl 18336371821959157730
 

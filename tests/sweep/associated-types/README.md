@@ -204,7 +204,9 @@ tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` an
     moved, unless a `where` says more (`ig_discard`, `ig_print`, `ig_sum`). There is no
     `for x in it`, since an `Iterator` is not `Iterable`: `missingMethod`
     (`ig_loop*`). What loops over a list, a range, a dictionary or `enumerate`
-    conforms to it, the list itself does not (`ig_lib_*`).
+    conforms to it, the list itself does not (`ig_lib_*`). Where such an iterator is
+    given, `I.Element` is the type of what it gives, and a `where` or a `comptime if`
+    asks about that type (`ih_*`).
 
 ### Which error is first
 

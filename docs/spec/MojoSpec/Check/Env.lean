@@ -216,9 +216,9 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 12642332565715672215
+MojoGrimoire.Check.callSig 16896163606492020130
 
-MojoGrimoire.Check.methodSig 6586143195691738149
+MojoGrimoire.Check.methodSig 9934025550783559163
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 

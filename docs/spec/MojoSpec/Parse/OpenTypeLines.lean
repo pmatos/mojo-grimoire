@@ -15,7 +15,7 @@ open MojoSpecSite
 no literal, `SIMD[DType.int8, n]`, makes the code that holds it compile-time code, and
 so does an array whose length is computed, `Array[Int, 1 + 2]` or `Array[Int, f(1)]`.
 So does a type with `_` in its brackets, and a type of the library that has
-parameters where they are not written, `x: SIMD`, `x: Tuple`, `List[Array]`, or written by
+parameters where they are not written, `x: SIMD`, `x: Tuple`, `x: Variant`, `List[Array]`, or written by
 name, `Dict[V=Int, ...]`. A struct or a function of the program with parameters by name,
 `f[n=1]()`, does too. So does a type that is a parameter of another value,
 `x.T`.
@@ -30,7 +30,7 @@ code too, and so is the length of an array that is no literal.
 ```pins
 MojoGrimoire.Parse.openVectorLine 13593982647680099915
 
-MojoGrimoire.Parse.openTypeLine 3417217772394590721
+MojoGrimoire.Parse.openTypeLine 13073049811363152686
 
 MojoGrimoire.Parse.appliesToExpression 4432821150678484095
 

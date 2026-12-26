@@ -59,7 +59,8 @@ arguments, of parameters and of variables with a first value. As the argument of
 another type, or where a type parameter needs a type, it is a `typeMismatch`. An
 expression in the place of a type is what the section on types that an expression
 picks says (`typeExpression`). The origins of a
-struct are kept as written, beside the instance that its other arguments choose.
+struct are kept as written, beside the instance that its other arguments choose. A `Variant` of no
+types is a `violatedConstraint`.
 :::
 
 :::readable MojoGrimoire.Comptime.valueMember
@@ -80,7 +81,7 @@ MojoGrimoire.Comptime.meaningStep 5469795137946131618
 
 MojoGrimoire.Comptime.memberMeaning 5826728499830551504
 
-MojoGrimoire.Comptime.tyStep 9993187791646450273
+MojoGrimoire.Comptime.tyStep 7461476168615329246
 
 MojoGrimoire.Comptime.valueMember 3077451078801404812
 ```

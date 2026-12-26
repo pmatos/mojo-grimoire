@@ -63,8 +63,9 @@ literal of the constant's type (`dictOfCall`).
 :::readable MojoGrimoire.Parse.containsCall
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
 first, and it has the type that the method returns. $`a` becomes a value of the
-type of the parameter, unless that is a tuple. In a list, an array, a view or a
-tuple it is a search among the elements, which must be comparable. In a
+type of the parameter, unless that is a tuple. In a list, an array, a view, a deque, a linked
+list or a tuple it is a search among the elements, which must be comparable. Where they are not, $`a` must have
+their type, or it is a `typeMismatch`, before the constraint is one. In a
 string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
 parameter of `__contains__`, such as `StaticString`. A number holds only itself.
 Anything else is `missingMethod`, but the name of a type whose values can be searched, as in
@@ -108,7 +109,7 @@ MojoGrimoire.Parse.setLiteral 4086546790209382443
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 15041517976563213906
+MojoGrimoire.Parse.containsCall 1073958295204258731
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 

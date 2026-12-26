@@ -5,12 +5,10 @@ a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
 - A parameter of the type of one literal, `b: type_of(3)`, and `call_location()` where
-  no call of a function by its name stands, as in an operator or an initializer
-  ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
+  no call of a function by its name stands, as in an operator or a conversion
+  ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
   number of lanes ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
-- A constant with parameters inside a function, and a bare `Tuple` as the type
-  of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - Of `Dict` the methods `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop, `fromkeys` from such an
   iterator, and `keep_if` with a function that has arguments in brackets
@@ -18,10 +16,6 @@ be unrecognized.
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
-- A parameter of the type `Variant` without its arguments
-  ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)), and a
-  variant that is a constant or a default value
-  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
 - Of an array the methods `repeat` and `deinit_with`, the constructors with
   `copy=` and `fill_with_unrolled=`, and a size that is left out, `_`. Of a
   static tuple or a list of indices a constant or a default value that is one,

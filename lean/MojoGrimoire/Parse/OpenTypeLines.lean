@@ -40,8 +40,8 @@ def openVectorLine : List Token → Option Nat
         some t.line else openVectorLine ts
     | _ => openVectorLine ts
 
-/-- Whether the parameter whose type starts with `Tuple`, before the tokens, takes
-tuples of any types: `x: Tuple` and `x: Tuple[...]`. -/
+/-- Whether the parameter whose type starts with `Tuple` or `Variant`, before the tokens, takes
+any types: `x: Tuple` and `x: Tuple[...]`. -/
 def anyTuple : List Token → Bool
   | ⟨.sym "[", _⟩ :: ⟨.sym "...", _⟩ :: ⟨.sym "]", _⟩ :: t :: _ | t :: _ => t.tok == .sym "," || t.tok == .sym ")"
   | [] => false
@@ -55,6 +55,7 @@ def openTypeLine (prog : Program) (heads : List Name) : List Token → Option Na
   | ⟨.ident x, _⟩ :: ⟨.sym "[", l⟩ :: ts =>
     if (spelledGenerics.contains x || prog.structs.any (·.name == x) || prog.funs.any (·.name == x)) && spelledOut 1 ts then some l else openTypeLine prog (x :: heads) (⟨.sym ",", l⟩ :: ts)
   | ⟨.sym ":", _⟩ :: ⟨.ident "Tuple", l⟩ :: ts => if anyTuple ts then some l else openTypeLine prog heads (⟨.ident "Tuple", l⟩ :: ts)
+  | ⟨.sym ":", _⟩ :: ⟨.ident "Variant", l⟩ :: ts => if anyTuple ts then some l else openTypeLine prog heads (⟨.ident "Variant", l⟩ :: ts)
   | ⟨.sym a, l⟩ :: ⟨.ident x, l'⟩ :: ⟨.sym ".", _⟩ :: ⟨.ident k, l''⟩ :: ts =>
     if (a == ":" || a == "->") && Comptime.openLibrary.any (·.2.any (·.1 == k)) then some l
     else openTypeLine prog heads (⟨.ident x, l'⟩ :: ⟨.ident k, l''⟩ :: ts)

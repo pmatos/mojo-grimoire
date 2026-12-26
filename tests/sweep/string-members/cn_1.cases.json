@@ -1,0 +1,10 @@
+{"template": "whole.template", "cases": [
+{"name": "cn_01", "statements": ["def main():\n    var a = Array[Int, String.REF_COUNT_SIZE](fill=1)\n    print(len(a))"], "outcome": "finished", "stdout": ["8"]},
+{"name": "cn_02", "statements": ["def main():\n    comptime n = String.REF_COUNT_SIZE\n    print(n)"], "outcome": "finished", "stdout": ["8"]},
+{"name": "cn_03", "statements": ["def main():\n    comptime n = String.INLINE_CAPACITY + 1\n    var a = Array[Int, n](fill=1)\n    print(len(a), Int.MAX)"], "outcome": "finished", "stdout": ["24 9223372036854775807"]},
+{"name": "cn_04", "statements": ["def f[k: Int]() -> Int:\n    return k\ndef main():\n    print(f[String.REF_COUNT_SIZE]())"], "outcome": "finished", "stdout": ["8"]},
+{"name": "cn_05", "statements": ["def main():\n    var a: Array[Int, String.INLINE_CAPACITY] = Array[Int, String.INLINE_CAPACITY](fill=0)\n    print(len(a))"], "outcome": "finished", "stdout": ["23"]},
+{"name": "cn_06", "statements": ["def main():\n    var a = Array[Int, String.ZORK](fill=0)\n    print(len(a))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'String' value has no attribute 'ZORK'"},
+{"name": "cn_07", "statements": ["def f(a: Array[Int, String.REF_COUNT_SIZE]):\n    print(len(a))\ndef main():\n    f(Array[Int, 8](fill=1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'a' cannot be converted from 'Array[Int, Int(8)]' to 'Array[Int, size_of[Atomic[Int]]()]'"},
+{"name": "cn_08", "statements": ["def f(a: Array[Int, String.REF_COUNT_SIZE]):\n    print(len(a))\ndef main():\n    f(Array[Int, 7](fill=1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'a' cannot be converted from 'Array[Int, Int(7)]' to 'Array[Int, size_of[Atomic[Int]]()]'"}
+]}

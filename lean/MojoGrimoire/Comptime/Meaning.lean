@@ -342,7 +342,9 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   | .fn ps u effect => do
     if let some e := tupleMisfit? t then reject sc e
     if let some x := packedTypes? t then
-      if let some (.types _ ts _) ← r.known sc (.var x) then return .fn (.ofList (ts.map (none, .read, ·))) u effect
+      if let some (.types _ ts _) ← r.known sc (.var x) then
+        if ts.isEmpty && appliedGeneric? u == some "Variant" then reject sc (.violatedConstraint t "Variant")
+        return .fn (.ofList (ts.map (none, .read, ·))) u effect
     let read := if (appliedGeneric? u).isSome then elementTy r sc else r.ty sc
     if let some params := (appliedGeneric? u).bind (openLibrary.lookup ·) then
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)

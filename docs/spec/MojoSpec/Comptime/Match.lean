@@ -25,7 +25,8 @@ and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of thes
 The type of the elements of a pointer or a view is laid beside that of the
 argument's, and that of a list or an array, which converts to a view, too.
 `S[*ns]` beside `S[1, 2]` gives `ns` both values, `S[a, 2]` gives `a` the first one, and
-`Tuple[*Ts]` beside the type of a tuple gives `Ts` the types of its elements. Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
+`Tuple[*Ts]` beside the type of a tuple gives `Ts` the types of its elements, and `Variant[*Ts]` beside that
+of a variant those that it names. Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides. The elements of `[]` have no type
 and give none.
 
@@ -40,6 +41,10 @@ lanes: an `Int` gives `DType.int` and a literal such as `2.5` gives `DType.float
 parameter of the type `Int` learns nothing there. A number of lanes that is still
 open after its argument is a type mismatch, even when a later argument would
 tell it.
+
+An iterator of the library has a member `Element`, the type of what it gives. So with
+`I: Iterator`, a condition such as `conforms_to(I.Element, Writable)` holds for the iterator of a
+list of numbers and not for that of a dictionary's items.
 :::
 
 :::readable MojoGrimoire.Comptime.isOpened MojoGrimoire.Comptime.opensDefault MojoGrimoire.Comptime.signatureShape
@@ -82,14 +87,14 @@ MojoGrimoire.Comptime.genericIn? 8450948271568846454
 
 MojoGrimoire.Comptime.isSequence 9599833643855221570
 
-MojoGrimoire.Comptime.libraryMember? 12777029131427793099
+MojoGrimoire.Comptime.libraryMember? 16900419218007062770
 
 MojoGrimoire.Comptime.isOpened 4974265094577434042
 
 MojoGrimoire.Comptime.opensDefault 13993875737403640585
 
 MojoGrimoire.Comptime.Found.addToPack 16196662054763140563
-MojoGrimoire.Comptime.tupleParts? 3882203468700415539
+MojoGrimoire.Comptime.tupleParts? 11010351779638794182
 MojoGrimoire.Comptime.ownerArguments? 14982976131362073008
 MojoGrimoire.Comptime.heldFunction 11322663707301980766
 ```

@@ -64,6 +64,9 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .list u, "_PointerType" => named (Print.tyText (elementPointer u))
     | .array .., "IteratorType" | .array .., "IteratorOwnedType"
     | .list _, "IteratorType" | .list _, "IteratorOwnedType" | .list _, "_InteriorOrigin" => named (Print.tyText t ++ "." ++ m)
+    -- What a view may do is known where its type says it.
+    | .listIter u (.view .changing), "mut" => if u == .struct "$text" then none else some (.bool true, some .bool)
+    | .listIter u (.view .reading), "mut" => if u == .struct "$text" then none else some (.bool false, some .bool)
     | .listIter u (.view _), _ =>
       if isTextSpan t then none else if m == "T" then named (Print.tyText u)
       else if viewMembers.types.contains m then named (Print.tyText t ++ "." ++ m) else none

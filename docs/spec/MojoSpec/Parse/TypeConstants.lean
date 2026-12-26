@@ -32,7 +32,8 @@ and a list, an array and a view the type `T` of their elements and the types of 
 iterators. A list also gives the type of its pointer (`elementPointer`), and
 `_InteriorOrigin`, which makes the origin of its elements from that of the list: a value
 that a program may only discard. A `String` gives its numbers, such as `String.INLINE_CAPACITY`, and it and a literal the
-type `Error` as `ConversionToPythonErrorType`. All of these may be named on a value too, which is not read: `x.MAX` is the
+type `Error` as `ConversionToPythonErrorType`. The member `mut` of a view says whether it may change its
+elements, where its type tells: it is `False` for `s.as_imm()`. All of these may be named on a value too, which is not read: `x.MAX` is the
 same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::
 
@@ -52,7 +53,7 @@ through a variable that keeps the method, and a constant that has no value here.
 ```pins
 MojoGrimoire.Parse.triviallyFlag 8641691721118235610
 
-MojoGrimoire.Parse.typeConstant? 7950804453687425603
+MojoGrimoire.Parse.typeConstant? 9343978307198839246
 
 MojoGrimoire.Parse.TyEnv.typeConstant 11650313787905321333
 

@@ -43,6 +43,11 @@ a fraction, but not the other functions.
 not have is an error.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.typeMemberCall
+*Rule: a call of a member that is no method.* For a list, an array or a view `s` of elements of the
+type `T`, `s.T(e)` is `T(e)`. A constant, such as `s.mut`, cannot be called.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.namedMember
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
@@ -75,9 +80,11 @@ MojoGrimoire.Parse.TyEnv.numberMethod 1991928227759611410
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 1773805351727717355
+MojoGrimoire.Parse.TyEnv.namedMember 9110507314386860647
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 
 MojoGrimoire.Parse.misfitOf 6329455615440548715
+
+MojoGrimoire.Parse.TyEnv.typeMemberCall 12312182110831973840
 ```

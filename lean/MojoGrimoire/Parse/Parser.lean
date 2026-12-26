@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.TextConstants
 import MojoGrimoire.Parse.PackSyntax
 import MojoGrimoire.Parse.PackedTuple
 import MojoGrimoire.Parse.PointerSyntax
@@ -211,6 +212,10 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         let _ ← next
         let _ ← next
         return .array (typeArgument t) n
+      if let ⟨.ident "String", _⟩ :: ⟨.sym ".", _⟩ :: ⟨.ident m, _⟩ :: ⟨.sym "]", _⟩ :: toks := (← get).toks then
+        if let some n := textNumber? m then
+          modify fun st => { st with toks }
+          return .array (typeArgument t) n.toNat
       if let (some (.int n), some (.sym ",")) := (← peek, ← peek2) then
         let ts ← typeArgs value argument fuel "]"
         return if ts.length == 1 then .array (typeArgument t) n else appliedTy "Array" (typeArgument t :: ts)
@@ -269,10 +274,9 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts
           | _ => pure ()
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
-        if s == "Tuple" then if let some t ← packedTuple (ty value argument fuel) then return t
+        if packedGenerics.contains s then if let some t ← packedTuple s (ty value argument fuel) then return t
         if ← acceptSym "[" then
           return appliedTy s (← insideHolder (["Tuple", "Optional"].contains s) (typeArgs value argument fuel "]"))
-        if s == "Variant" && ((← atSym ")") || (← atSym ",")) then fail "a variant without its types"
       if isSimdName s && (← atSym "[") then
         match (simdArguments s).run (← get) with
         | .ok (v, st) => set st; return v.ty

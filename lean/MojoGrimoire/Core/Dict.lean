@@ -136,6 +136,9 @@ def copyingSets : List Name :=
 def copyingDeques : List Name :=
   ["peek", "peekleft", "__add__", "__iadd__", "__mul__", "__imul__"]
 
+/-- The methods of a list, a deque or a linked list that search it for an element. -/
+def searchMethods : List Name := ["__contains__", "count", "index"]
+
 /-- Whether the type `t` is one of dictionaries, of sets or of deques that has
 the method `m` only when what it holds can be copied. -/
 def constrainedLookup (t : Ty) (m : Name) : Bool :=
@@ -146,10 +149,12 @@ def constrainedLookup (t : Ty) (m : Name) : Bool :=
 
 /-- Whether the type `t` has the method `m` only with a constraint on what it
 holds: a comparison of tuples (#1332), one of variants for equality (#2059), the
-methods of a dictionary or a set that copy or compare what is in it (#1770), and
-the comparisons of a shared owner (#1822). -/
+methods of a dictionary or a set that copy or compare what is in it (#1770), the comparisons
+of a shared owner (#1822), and those of a deque or a linked list, which it searches too. -/
 def constrainedMethod (t : Ty) (m : Name) : Bool :=
   isTupleTy t && (BinOp.ofMethod m).isSome || constrainedLookup t m ||
+    isSequenceTy t &&
+      (m == "__eq__" || m == "__ne__" || searchMethods.contains m) ||
     (isSharedOwner t || (match t with | .struct s => isVariantName s | _ => false)) && (m == "__eq__" || m == "__ne__")
 
 /-- The hidden list of the pairs of a dictionary or the elements of a set. -/

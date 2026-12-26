@@ -175,7 +175,7 @@ a variant inside other expressions and types.
 
 ## Status
 
-The model agrees on 531 of the 557 programs. The others are in `behind.json`
-under the issue that each waits for: functions with a parameter of the bare type
-(#2052), the type of `None` and of a literal (#1598), fields of the library's
+The model agrees on 559 of the 576 programs. The others are in `behind.json`
+under the issue that each waits for: `v.set(x)` for a parameter `v` of the bare
+type (#2059), the type of `None` and of a literal (#1598), fields of the library's
 struct (#1599), and single programs of six more issues.

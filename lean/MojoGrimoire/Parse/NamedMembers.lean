@@ -148,6 +148,23 @@ def TyEnv.numberArgs (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args
   | some (g, vs, []) => if g == m then vs else args
   | _ => args
 
+/-- What the call `p.m(args)` of a member that is no method is, for a list, an array or a view at
+`p`: a value of the type that `T` stands for, and an error where the member is a constant. -/
+def TyEnv.typeMemberCall (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
+    Option Expr := do
+  guard p.isPath
+  let t ← env.placeTy prog p
+  let u ← match t with
+    | .list u | .array u _ | .listIter u (.view _) => some u
+    | _ => none
+  guard !isTextSpan t
+  match ← memberKind? prog t m with
+  | .type =>
+    guard (m == "T")
+    env.construction prog u args
+  | .constant => some (.callValue .unknown (.bool true) args)
+  | _ => none
+
 /-- What the call `p.m(args)` of a member by its name is instead: a new value for
 `__init__`, the method of the first argument when `p` names a built-in type, a copy
 for the `copy` of a struct, and an operator for its method on a number. A method
@@ -167,7 +184,8 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
       let literal := writtenNumber r
       let (r', u) := inferExpr prog env (if literal then t else .unknown) r
       if u != some t && !(t == .string && textTy u) then
-        guard (!(t matches .struct _) && u.isSome && (memberKind? prog t m).any (·.isMethod))
+        let known := !(t matches .struct _) || m == "copy" && (findStruct prog (typeName t)).any isLibraryDType
+        guard (known && u.isSome && (memberKind? prog t m).any (·.isMethod))
         return misfitOf t u
       let q := match r with | .place q => q | r => .deref "$ref" (if literal then r' else r)
       if m == "copy" && rest.isEmpty then
@@ -184,6 +202,6 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
     if m == "__init__" then do
       guard p.isPath
       env.construction prog (← (inferPlace prog env p).ty) args
-    else env.numberMethod prog p m args
+    else env.typeMemberCall prog p m args <|> env.numberMethod prog p m args
 
 end MojoGrimoire.Parse
