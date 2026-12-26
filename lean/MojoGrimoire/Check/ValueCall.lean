@@ -51,7 +51,8 @@ def checkErrorCall (f : Name) (args : List Expr) (message : CheckM Unit) : Check
     if let [.funRef m] := args then
       if let some (.unsupportedBoundMethod m) := referenceError? m then throw (.unsupportedBoundMethod m)
   tryCatch message fun
-    | .notPrintable t => throw (if f == "$raise" then .typeMismatch (.struct "Error") t else .notPrintable t)
+    | .notPrintable t => throw (if f == "$raise" then .typeMismatch (.struct "Error") t else .noMatchingInit t)
+    | .typeMismatch .unknown .unknown => throw (.noMatchingInit .unknown)
     | err => throw err
   if f == "$raise" then
     leaveRaise builtinErrorType

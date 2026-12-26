@@ -21,7 +21,15 @@ that cannot be copied. So is `raise Int`, the name of a type. `raise v^` moves
 the error, and `raise v` of a variable copies it. A bare `raise` in a handler
 raises the handler's variable, as it is then, with its own type. `raise .c` names a
 member of the type that the function raises, or of `Error`, which has none of them
-(`unknownAttribute`).
+(`unknownAttribute`). Where nothing can be
+raised, in a function that `raises Never`, `raise f()` with a call that never returns is just that
+call.
+
+Outside every `try` a literal of a list or of a dictionary, or a comprehension, is made as a value of the type $`u`
+(`takesErrorType`). `Error` has no initializer for one, so `raise [1]` is
+`noMatchingInit`, though `raise xs` with a list `xs` raises its text. In a `try` the
+literal has its own type. The name of a function has none that an error can be made of
+there: `raise f` is `noMatchingInit` in a `try`, and `typeMismatch` outside.
 :::
 
 :::readable MojoGrimoire.Parse.Handler MojoGrimoire.Parse.handledTry MojoGrimoire.Parse.chooseHandler MojoGrimoire.Parse.unmarked MojoGrimoire.Parse.unmarkedStmt
@@ -67,7 +75,7 @@ passes a `finally` that has no handlers beside it.
 :::
 
 ```pins
-MojoGrimoire.Parse.raiseStmts 6329874878512453332
+MojoGrimoire.Parse.raiseStmts 6420132374428255995
 
 MojoGrimoire.Parse.hiddenError 17644026412473531926
 

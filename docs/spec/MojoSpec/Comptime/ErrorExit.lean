@@ -11,7 +11,8 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Comptime.ErrorExit MojoGrimoire.Comptime.errorExitOf MojoGrimoire.Comptime.toldExit MojoGrimoire.Comptime.withErrorExit
-*Rule: an `__exit__` with parameters in brackets.* When the `__exit__` for errors of
+*Rule: an `__exit__` with parameters in brackets.* The name of a type is no manager, and is
+rejected as one later. When the `__exit__` for errors of
 the manager has parameters in brackets, they get their values from a call with the
 error of a handler for all errors of the body, after the body. That error is
 an `Error` when nothing in the body raises. So in
@@ -34,6 +35,11 @@ promise count. If none of them takes an error, the plain one runs on an error to
 whatever else the type of the manager has.
 :::
 
+:::readable MojoGrimoire.Comptime.isBareHandler
+*Definition: a handler for a generic struct.* A handler `except X:` may name a generic
+struct without its parameters, a type that no error has.
+:::
+
 :::readable MojoGrimoire.Comptime.Scope.inside
 *Definition: the scope inside a statement.* The names of a block that stands in a
 statement, such as a handler, are looked up inside of that statement.
@@ -46,9 +52,11 @@ MojoGrimoire.Comptime.errorExitOf 5124694093226586710
 
 MojoGrimoire.Comptime.toldExit 241711049676429888
 
-MojoGrimoire.Comptime.withErrorExit 3399826669209652701
+MojoGrimoire.Comptime.withErrorExit 8545048524104468635
 
 MojoGrimoire.Comptime.boundTakesError 3224805747861915424
 
 MojoGrimoire.Comptime.Scope.inside 17518682725612139689
+
+MojoGrimoire.Comptime.isBareHandler 10102202291870159076
 ```

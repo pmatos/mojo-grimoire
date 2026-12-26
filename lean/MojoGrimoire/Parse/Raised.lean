@@ -168,4 +168,11 @@ def withConversions (prog : Program) : Program :=
     order := if prog.order.isEmpty then [] else
       prog.order ++ (List.range made.length).map (Decl.func <| prog.funs.length + ·) }
 
+/-- Whether the error that the operand `e` of a `raise` makes depends on the type that is
+expected of it (#1918): a literal of a list or a dictionary, or a comprehension. -/
+def takesErrorType : Expr → Bool
+  | .list .unknown _ => true
+  | .call f _ => f == compCall || f == dictCall
+  | _ => false
+
 end MojoGrimoire.Parse

@@ -172,6 +172,11 @@ def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) 
     | none => blank
   pure ((x, ⟨← allocAs t v.narrow, true, t, false, none⟩) :: env)
 
+/-- Whether the result of the expression statement `e` dies before the temporaries that `e` made:
+a call that may raise gives its result only once it is done, after they died. -/
+def diesFirst (prog : Program) (env : Env) (e : Expr) : Bool :=
+  !raisesAtTop prog (placeTy prog env) e
+
 /-- Runs `_ = e`. A place runs its indices without requesting storage for
 a computed result, and what dies after it is destroyed then. Any other expression gives a value to destroy or a
 reference to leave intact (#250). -/
@@ -212,6 +217,13 @@ def Result.read (result : Result) (elements := true) : EvalM Value :=
   match result with
   | .value v => pure v
   | .ref r => readRef r elements
+
+/-- The value that a `var` parameter or a variable takes of a result: a copy, by
+`copy`, of what a returned reference names. -/
+def Result.taken (result : Result) (copy : Value → EvalM Value) : EvalM Value :=
+  match result with
+  | .value v => pure v
+  | .ref r => do copy (← readRef r)
 
 /-- What a call gives that its caller owns: the value it returns, or
 nothing for a reference. -/

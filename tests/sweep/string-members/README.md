@@ -19,11 +19,10 @@ The rule that explains every recorded probe:
    unresolved (`print_bound_strip`, `typeMismatch`) and fits no
    initializer of `String` (`string_bound_join`). A member that is not a
    method, a constant such as `ASCII_LETTERS` or a private field, gives
-   a value. Only a name that String lacks gives `unknownAttribute`
+   a value (rule 10). Only a name that String lacks gives `unknownAttribute`
    (`lacked_member`). A call of a member whose types the model does not
    have yet is outside the subset (exit 3), by the human's ruling of
-   2026-12-17 on #243: `find_call` and `strip_call`; so is a member that
-   is not a method.
+   2026-12-17 on #243: `find_call` and `strip_call`.
 2. **Counts.** `count(substr)` counts the non-overlapping occurrences
    from the left, and the empty text occurs once more than the receiver
    has bytes (`count_empty_utf8`, `count_call`). Its parameter takes a
@@ -100,6 +99,23 @@ The rule that explains every recorded probe:
    flag.` and `Conversion flag "q" not recognized.`, the conversion
    checked before the name. A struct that cannot be written is
    `notPrintable` (`format_string_struct`).
+10. **Constants.** The programs are in `constants.cases.json`. Eight
+   numbers of the type `Int` say how a String keeps its text. Seven have two
+   names, such as `INLINE_CAPACITY` and `_inline_capacity`, and
+   `_niche_flags` has one (`const_type_upper`, `const_type_lower`,
+   `const_niche_upper`). The type gives them, and so does any value of the type,
+   which is not read: a variable, also after it was moved out
+   (`const_moved`), a field and an element. The call in `make().INLINE_CAPACITY`
+   runs all the same (`const_call`). A field that was moved out is still
+   `partiallyDestroyed` (`const_field_moved`). A constant is known at compile time
+   (`const_comptime`, `const_array_size`) and is no place: an assignment, `+=` and a
+   `mut` argument give `immutablePlace`, a `ref` gives `escapingReference`
+   and a transfer `transferFromConstant`. A call of it is a call of an `Int`,
+   `missingMethod` (`const_call_member`). A view and a literal have none of them
+   (`const_view`, `const_literal`). `ConversionToPythonErrorType` is
+   the name of the type `Error`, so a variable cannot hold it, and `_InteriorOrigin` is an origin that
+   takes parameters, `notMaterializable` in a variable. Both may
+   be discarded, and `print` of them is `notPrintable`.
 
 ## Gaps
 
@@ -108,6 +124,8 @@ The rule that explains every recorded probe:
   the pin. The recorder cannot store such output, so that probe is not
   kept. Padding with such a fill, however it is written, stops the
   model's run as outside the subset (`just_copy_fill`).
+- The private fields `_ptr_or_data`, `_len_or_data` and `_capacity_or_data`
+  depend on where the bytes of a text lie, which the model does not say (#1903).
 - A repetition or padding of more bytes than the run's fuel left stops
   it with `outOfFuel`, as a list's `resize` does.
 - A struct that `join` or `format` writes, by its writer or as its

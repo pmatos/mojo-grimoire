@@ -129,7 +129,7 @@ theorem initCall {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
   have start := g
   have size := g.size
   have next : (s.store.push v₀).size = s.store.size + 1 := by simp
-  refine (argsStep (f := "") unnamed_method args oks params k₁ (g.push (other is₀) (other is₀)) m₀.scope [] []).bind fun qs Qs s' S' g' ⟨qs', Qs', e, e', as, m⟩ => ?_
+  refine (argsStep (f := "") ⟨unnamed_method, by decide +kernel⟩ args oks params k₁ (g.push (other is₀) (other is₀)) m₀.scope [] []).bind fun qs Qs s' S' g' ⟨qs', Qs', e, e', as, m⟩ => ?_
   simp only [List.reverse_nil, List.nil_append] at e e'
   subst e e'
   refine (simArgs g' m.scope as k₂ k₃ n).bind fun vs Vs s₁ S₁ g₁ ⟨e, given, ⟨ys, Ys⟩, e', f₁⟩ => ?_

@@ -1,8 +1,9 @@
 import MojoGrimoire.Comptime.OpenVariables
+import MojoGrimoire.Comptime.NestedDecorators
 import MojoGrimoire.Comptime.Rounds
 import MojoGrimoire.Comptime.LocalConstants
 import MojoGrimoire.Comptime.ErrorExit
-import MojoGrimoire.Comptime.ErrorMarks
+import MojoGrimoire.Comptime.Misfits
 import MojoGrimoire.Comptime.Updates
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.ExpectedMembers
@@ -37,9 +38,14 @@ def truth (r : Reader) (sc : Scope) (c : Expr) : M Bool := do
   let c' ← r.expr sc c
   if let some b := (plainNorm c').truth? then return b
   match ← valueOf r sc .unknown c' with
-  | .value e _ => match (plainNorm e).truth? with
+  | .value e t => match (plainNorm e).truth? with
     | some b => pure b
-    | none => match ← valueOf r sc .bool (.call "Bool" [e]) with
+    | none =>
+      -- A struct of the program is asked by its `__bool__`, which needs no trait.
+      let own := match t with
+        | .struct s => !isLibraryName s && !isTupleName s
+        | _ => false
+      match ← valueOf r sc .bool (if own then .call condCall [e, .bool true, .bool false] else .call "Bool" [e]) with
       | .value b _ => match (plainNorm b).truth? with
         | some b => pure b
         | none => outside "a condition that is no number and no `Bool`"
@@ -91,14 +97,22 @@ def isText (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
 
 /-- Reads the `def` with the head `h` and the body `body` inside the function
 around `sc`: a plain function with no capture list, and else the statements
-that make a closure. -/
+that make a closure. The error of an unknown decorator comes after it
+(`placedHead`). -/
 def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M Read := do
-  let h ← openedHead sc h
-  match h.captures with
-  | none | some [] =>
+  let (h, fault) ← placedHead sc (← openedHead sc h)
+  knownOrigins sc h
+  match h.captures.getD [] with
+  | [] =>
+    -- A variable of the function around it is out of reach for its result too.
+    if !(outerNames sc h).isEmpty then return ← closed h fault []
     let g ← declarePlain r sc h (.inl body)
-    pure { out := [], scope := { sc with names := (h.name, .nested g) :: sc.names } }
-  | some list => makeClosure r sc h list body
+    pure { out := fault, scope := { sc with names := (h.name, .nested g) :: sc.names } }
+  | list => closed h fault list
+where
+  closed (h : NestedHead) (fault : List Stmt) (list : List Capture) : M Read := do
+    let done ← makeClosure r sc h list body
+    pure { done with out := done.out ++ fault }
 
 /-- Reads a statement with `read`, with a use after it of each variable that
 the closures in it refer to, unless a call passes it: any use of a closure
@@ -268,7 +282,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure (simple (.print es))
   | .ret e => do
     if let some e := e then refuseFixed r sc (seenAs sc "").1 e
-    pure { simple (.ret (← e.mapM (if sc.within.result == .int then asInt r sc else r.expr sc))) with goesOn := false }
+    pure { simple (.ret (← e.mapM (r.expr sc))) with goesOn := false }
   | .ifElse (.call "$def" head) body _ => do
     let some h := NestedHead.ofExprs? head | outside "a function with a head that no text gives"
     nestedStep r sc h body
@@ -285,12 +299,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure { out := marks ++ [s], scope := sc.after s, goesOn := !(ends 100 [s]) }
   | .ifElse c a b => do
     let (n, c) := numberOf c
-    -- A handler `except X:` for a generic struct without its parameters, which no error has.
-    let bare ← match c, a with
-      | .call "$except" _, .decl _ _ (some (.call "$caught" [])) :: _ => pure false
-      | .call "$except" [.list (.struct x) []], _ => pure ((← r.known sc (.var x)) matches some (.family ..))
-      | _, _ => pure false
-    let c' ← if bare then pure c else r.expr sc c
+    let c' ← if ← isBareHandler r sc c a then pure c else r.expr sc c
     let block (cond : Expr) (ss : List Stmt) (around : List Stmt → Stmt := (.ifElse cond · [])) : M (List Stmt) := do
       if ss.isEmpty then return []
       let ss ← r.block (sc.inside around) ss
@@ -375,6 +384,7 @@ def blockStep (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
     if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
+    refuseMisfit r sc s
     let (read, places) ← withPlaces (keeping sc (withMembers r (stmtStep r) { sc with next := rest ++ sc.next } s))
     let read := { read with out := (← boundMarks r sc s) ++ places ++ read.out }
     if read.goesOn then return read.out ++ (← blockStep r { read.scope with next := sc.next } rest)

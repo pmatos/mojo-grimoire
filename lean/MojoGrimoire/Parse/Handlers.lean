@@ -64,10 +64,16 @@ def raiseStmts (prog : Program) (env : TyEnv) (args : List Expr) : List Stmt := 
     else if env.errors.guarded || env.errors.goal.any (· != errorTy prog) then raised (.transfer (.var x)) (some t)
     else [.expr (.call raiseCallee [.transfer (.var x)])]
   | [e], _ =>
+    if let (false, some u, true) := (env.errors.guarded, env.errors.goal, takesErrorType e) then return made u e
     let (e', t) := inferExpr prog env .unknown e
+    if env.errors.guarded && e matches .list .unknown [] then return made .unknown e
+    -- A `try` takes the type of its errors from them, and that of a function has no initializer.
+    if env.errors.guarded && e' matches .funRef _ && t matches some (.fn ..) then return [.expr (.call (noMatchName "Error") [])]
     let t := materialized e' t
     if let some t := t then
       if let (false, some u) := (env.errors.guarded, env.errors.goal) then
+        -- Nothing is raised where the call that makes the error never returns.
+        if t == neverType && u == neverType then return [.expr e]
         if u == neverType || isTraitTy prog u || u == errorTy prog && !errorFits prog t u then return unfit e t u
     raised e t
   | _, _ => plain

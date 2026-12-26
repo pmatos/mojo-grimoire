@@ -46,7 +46,7 @@ MojoGrimoire.Comptime.visitedType 3132693066702197628
 
 MojoGrimoire.Comptime.declaredStep 12366872683529660183
 
-MojoGrimoire.Comptime.declaredBlock 733712790149055500
+MojoGrimoire.Comptime.declaredBlock 16233946727030422005
 
 MojoGrimoire.Comptime.inOtherFile 16877179063336724805
 

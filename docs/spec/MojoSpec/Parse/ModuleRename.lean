@@ -75,7 +75,6 @@ declaration of a file declares gets its own name (`joinedName`).
 :::
 
 ```pins
-
 MojoGrimoire.Parse.Block.bind 16909874465453040283
 
 MojoGrimoire.Parse.useOf 8384975868555096928

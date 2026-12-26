@@ -34,11 +34,16 @@ that is itself read late, `s[i][j]`. The setter then stores the copy, so `s`
 has to be something that can change, and not the value that a call gives.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.elementOfLate
+*Rule: an element of a value that a getter gives.* When such a getter gives a list, an array
+or a dictionary, nothing can assign to `s[i][j]`: the assignment is `immutablePlace`.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.locatedLast MojoGrimoire.Parse.TyEnv.lateIndex
 *Definition: a value made before its place is found.* An assignment to a part of
 a subscript read late makes its value before the getter is called, whether the
 getter gives a value or a reference. So does one to `s[t[i].n]`, where the
-setter of `s` takes an index that a getter gives.
+setter of `s` takes an index that a getter gives, unless the getter of `s` takes it as a `ref`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.gettersWait MojoGrimoire.Parse.TyEnv.indexFirst
@@ -66,6 +71,7 @@ elements as a list does: in `(s[i].n, x, s[j].n)` the first getter is called,
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.elementOfLate 3362238978889215015
 
 MojoGrimoire.Parse.TyEnv.lateRead 14896469020084520835
 
@@ -73,7 +79,7 @@ MojoGrimoire.Parse.TyEnv.lateField 15796744201110966097
 
 MojoGrimoire.Parse.TyEnv.latePart 13472037097780270624
 
-MojoGrimoire.Parse.TyEnv.inert 9755189429603558866
+MojoGrimoire.Parse.TyEnv.inert 18145704660505675966
 
 MojoGrimoire.Parse.TyEnv.settled 15552508609639835373
 
@@ -99,7 +105,7 @@ MojoGrimoire.Parse.TyEnv.ofValue 9147046678665658204
 
 MojoGrimoire.Parse.TyEnv.locatedLast 8640047691487234543
 
-MojoGrimoire.Parse.TyEnv.lateIndex 11059329057243589439
+MojoGrimoire.Parse.TyEnv.lateIndex 10846380443947335904
 
 MojoGrimoire.Parse.TyEnv.mixedTuple 14937317922971119960
 ```

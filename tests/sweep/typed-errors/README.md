@@ -38,6 +38,11 @@ rejections. A sample is recorded as `random_*`.
    (`pr_fromerr`, `mo_err_nowr`). This is checked in code that cannot run too
    (`ch_iffalse`, `ch_afterret`), as `typeMismatch` in the order of the text.
 
+   What is raised is made as in `var e: X = v`, so `raise [1]` is `noMatchingInit` for `Error`
+   too, which has no initializer for a literal of a list, though a list in a variable is
+   raised as its text. A constant that is a list is a `typeMismatch` for a struct. In a `try`
+   the value has its own type, and `raise f` of a function is `noMatchingInit` (`rv_*`, `r_*`,
+   `ev_*`, `ep_*`, `et_*`). `Error(v)` of a value that cannot be written is `noMatchingInit` (`ec_*`, `er_*`).
 3. **`main`** can only raise `Error`: any other type after its `raises`,
    `Never` too, is rejected (below). With `raises` alone an error of another
    type converts, and the program fails (`pr_main_err`, `ch_noraise_main`).
@@ -262,4 +267,5 @@ design is in
 [semantics-typed-errors.md](../../../docs/decisions/semantics-typed-errors.md).
 
 Left: a call where a type stands, as after `raises` (`ty_call`), which is a part of
-[syntax](../syntax/README.md).
+[syntax](../syntax/README.md), a set given where an `Error` is expected (`ev_set`), and the
+class of four rejections (`wt_genc`, `r_typ_cond`, `ec_len`, `er_len`).

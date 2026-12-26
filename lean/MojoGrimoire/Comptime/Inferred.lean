@@ -102,6 +102,8 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
         | _, _, u => u
       let before := f
       f ← matchOrConvert r own p u e f
+      if let (.struct x, .fn ..) := (p, u) then
+        if (before.got.lookup (paramName x)).isNone && (← holdsThinFunction sc e) then f := { f with held := paramName x :: f.held }
       -- Each function has a type of its own, so a type parameter takes one function (#1918).
       if let (.struct x, .fn ..) := (p, u) then
         if holdsFunction sc e || filled.any fun (p', e') => p' == p && e' != e then

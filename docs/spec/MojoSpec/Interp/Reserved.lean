@@ -29,10 +29,11 @@ the subset.
 for or some of them. No later use of their addresses finds a value.
 :::
 
-:::readable MojoGrimoire.Interp.clear
+:::readable MojoGrimoire.Interp.zeroNumbers MojoGrimoire.Interp.zeroBytes MojoGrimoire.Interp.clear
 *Rule: clearing memory.* Pages that are not needed for now are zero again when
 the program next reads them. Pages with the bytes of a file have those bytes
-again.
+again. A value that lies across the end of the cleared pages loses only the bytes in
+them, which is outside the subset when it does not consist of numbers and `Bool` values.
 :::
 
 ```pins
@@ -46,9 +47,13 @@ MojoGrimoire.Interp.isReserved 13460473187584243524
 
 MojoGrimoire.Interp.release 2349688021664889310
 
-MojoGrimoire.Interp.clear 10256261548588982634
+MojoGrimoire.Interp.clear 12797615843598574435
 
 MojoGrimoire.Interp.freeParts 14367454194650507852
 
 MojoGrimoire.Interp.unusedParts 11106759906564154349
+
+MojoGrimoire.Interp.zeroNumbers 5778223372069203574
+
+MojoGrimoire.Interp.zeroBytes 1646562760498594589
 ```

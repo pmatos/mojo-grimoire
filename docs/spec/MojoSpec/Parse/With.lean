@@ -121,7 +121,7 @@ MojoGrimoire.Parse.structOf 3922571004299944146
 
 MojoGrimoire.Parse.TyEnv.notEntered? 6955207649305585179
 
-MojoGrimoire.Parse.TyEnv.entering 4069412629534967746
+MojoGrimoire.Parse.TyEnv.entering 5116823566838558410
 
 MojoGrimoire.Parse.TyEnv.entersInRegisters 12620092634404651065
 

@@ -130,7 +130,7 @@ def explicitCall (prog : Program) (hides : Name → Bool) (e : Expr) : Expr :=
   | e => e
 
 /-- The function `fd` of the program `prog`, with its calls that write type
-arguments read as such (`explicitCall`). -/
+arguments read (`explicitCall`). -/
 def FunDecl.explicitCalls (prog : Program) (fd : FunDecl) : FunDecl :=
   FunDecl.mapIn id (explicitCall prog fun x => fd.params.any (·.name == x) || blockDeclares x fd.body) fd
 
@@ -154,8 +154,8 @@ def construct (t : Ty) (args : List Expr) : Expr :=
 /-- The names of the types and calls in a declaration with the type
 names `σ` replaced: the type arguments of
 an instance's name, the type that a static call `T.m(…)` names, and the types
-that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). The
-construction of a type is the call that `made` gives for its name. -/
+that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). A type
+is made by the call that `made` gives for its name. -/
 def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr → Expr) := fun _ => none) :
     Expr → Expr
   | .call f args =>
@@ -165,7 +165,7 @@ def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr �
     | none, none => .call f args
   | .method p m args =>
     let p := match p with
-      | .var t => .var ((σ.lookup t).getD t)
+      | .var t => .var ((σ.lookup t).getD (if t.contains '[' then renameTypes σ [] t.toList else t))
       | p => p
     let g := (m.takeWhile (· != '[')).toString
     .method p (if isVariantMethod m && m != g then g ++ renameTypes σ [] (m.drop g.length).toString.toList else m) args

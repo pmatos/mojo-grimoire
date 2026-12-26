@@ -53,20 +53,24 @@ def passedPlace (prog : Program) (c : Conv) (p : Place) : CheckM PassedLoc := do
   let shapes ← places.mapM (placeShape prog)
   pure { conv := c, place := p, places, shapes }
 
+/-- The kinds and origins of the pointers in a value of the type `u`, passed for the type `t`, each
+after those that `t` declares: those of a list or an array are its elements'. -/
+def heldPairs : Ty → Ty → List (HeldOrigin × HeldOrigin)
+  | .listIter _ (.pointer l b), .listIter _ (.pointer k a)
+  | .listIter _ (.held l b), .listIter _ (.held k a) => [((l, b), (k, a))]
+  | .struct s, .struct u => (heldParts s).2.zip (heldParts u).2
+  | .list t, .list u | .array t _, .array u _ => heldPairs t u
+  | _, _ => []
+
 /-- The locations that the pointers in the argument `a`, passed to the
 parameter `prm`, name: every place in the origin of each, which the call may
 change when neither the pointer nor the parameter's type only reads it
 (`pointerConv`, #1822). -/
 def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedLoc) := do
   if !holdsPointer prm.ty then return []
-  let env := scopeOrigins (← get).vars
+  let env := scopeOrigins prog (← get).vars
   let some t := exprTyAt prog env a | return []
-  let held : List (HeldOrigin × HeldOrigin) := match prm.ty, t with
-    | .listIter _ (.pointer l b), .listIter _ (.pointer k a)
-    | .listIter _ (.held l b), .listIter _ (.held k a) => [((l, b), (k, a))]
-    | .struct s, .struct u => (heldParts s).2.zip (heldParts u).2
-    | _, _ => []
-  held.filterMapM fun ((declared, wanted), (kind, given)) => do
+  (heldPairs prm.ty t).filterMapM fun ((declared, wanted), (kind, given)) => do
     let o := if wanted.places.isEmpty || wanted.places.any (isOpenRoot ·.root) then given else wanted
     let p :: ps := o.places.map (·.place) | return none
     -- The library's own comparisons take two values with the same origins.

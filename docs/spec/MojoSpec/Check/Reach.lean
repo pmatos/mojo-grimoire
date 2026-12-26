@@ -14,8 +14,20 @@ open MojoSpecSite
 A Boolean literal, an integer literal, arithmetic on integer literals, comparisons of two such integers or two Booleans, and a sign, negation or a truth test of one of these values can decide a path. Arithmetic keeps the exact integer until conversion. For example, `2 + 3 < 4` rules out a branch. A test of a variable leaves both paths possible, even when its initial value is a literal.
 :::
 
-:::readable MojoGrimoire.Check.canTake MojoGrimoire.Check.shortCircuit
-A literal condition keeps only the edge for its value. No inner test can reopen an unreachable path. Names and types are still required along every path. In `False and x` and `True or x` the right operand is skipped for flow. A conjunction or disjunction used as the condition of a statement still leaves both branches possible.
+:::readable MojoGrimoire.Check.canTake
+A literal condition keeps only the edge for its value. No inner test can reopen an unreachable path. Names and types are still required along every path.
+:::
+
+:::readable MojoGrimoire.Check.shortCircuit
+*Rule: the right operand of a literal.* In `True or b` and `False and b` the
+operand $`b` never runs. Its names and types are checked, and so is what it
+may raise, since those errors come from the text of the program. A value read in it need not
+be initialized, and nothing in it is
+instantiated: a literal of `Int`s of the wrong length, a float literal where an `Int`
+is expected and a constant index past the end of an array are no errors there, and a function
+that is called only there has no body that is checked for them. The left operand can be
+a sum or a comparison of literals, or `not` one of these. An $`\mathsf{and}` or an $`\mathsf{or}` of two literals
+is no literal, and neither is a call such as `Bool(True)`. A conjunction or disjunction used as the condition of a statement still leaves both branches possible.
 :::
 
 :::readable MojoGrimoire.Check.checkCallee

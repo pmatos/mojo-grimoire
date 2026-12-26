@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.DictVisits
 import MojoGrimoire.Check.ErrorEdge
 import MojoGrimoire.Check.Values
 
@@ -91,6 +92,9 @@ duplicate-name and invalid-type diagnostics. -/
 def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   rejectTypeName prog t
   if init.isNone && leavesOrigin t then throw (CheckError.invalidType t)
+  -- A constant and an argument in brackets are checked as variables of such a name.
+  if let some e := init then
+    if x.startsWith "check__" && takesReference t then return ← checkConstantFunction prog t e (checkExpr prog e)
   if (← get).vars.any (·.name == x) then
     let own := match init with
       | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
@@ -99,7 +103,7 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
       | none => pure ()
     typedFirst own (throw (CheckError.duplicate x))
   -- What elaboration holds a pointer in may have a type that no program can write.
-  unless declarableTy prog t || x.startsWith "%" && isPointer t do
+  unless declarableTy prog t (x.startsWith "check__") || x.startsWith "%" && isPointer t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
     throw (typeError prog t)
   if let some e := init then
@@ -130,9 +134,9 @@ optional initializer, and introduces its slot. A value from `$rangeNext`, or fro
 `$takeFirst` of a list that is no field of a `union` (`isHeldField`),
 is the binding of one iteration of a `for` (#1029), and the current error may be
 missing (`State.holding`, #1918). The name of a type is no value of a variable
-(`typeAsValue`). -/
+(`typeAsValue`), nor is an origin with parameters (`isOriginGenerator`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
-  if isTypeValueTy t then throw (.typeAsValue x)
+  if isTypeValueTy t then throw (if isOriginGenerator t then .notMaterializable t else .typeAsValue x)
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]
   let hs := if init.isSome then [[]] else []
@@ -267,6 +271,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q
       -- A loop over a view that a place holds begins with a call.
       if g == "__iter__" && x.startsWith "$items" then reachThrough prog (← placeTy prog q) (.place q)
+    startVisit prog x e
     bindReference prog x e t origins (m && !patternPart e)
   | .assign p e => checkAssign prog p e
   | .expr e => match e with

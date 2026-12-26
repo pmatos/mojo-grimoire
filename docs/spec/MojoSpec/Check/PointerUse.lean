@@ -73,23 +73,23 @@ targets of the others must have values too.
 :::
 
 ```pins
-MojoGrimoire.Check.openedPlaces 17517158746480852922
+MojoGrimoire.Check.openedPlaces 12786515571726861817
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 
-MojoGrimoire.Check.scopeOrigins 11693354138456591647
+MojoGrimoire.Check.scopeOrigins 15289772116497247157
 
 MojoGrimoire.Check.scopeOrigins.byCaller 1951474122755903685
 
-MojoGrimoire.Check.settledSig 14989339396212750340
+MojoGrimoire.Check.settledSig 10527764018532400552
 
-MojoGrimoire.Check.settledResult 6112678022377261870
+MojoGrimoire.Check.settledResult 4671325874932663759
 
 MojoGrimoire.Check.pointeesOf 1221940985135905293
 
 MojoGrimoire.Check.pointees 14385332462896665297
 
-MojoGrimoire.Check.sharedPointer 18038108195261053079
+MojoGrimoire.Check.sharedPointer 11453575858021369502
 
 MojoGrimoire.Check.checkSharedAccess 5892415147056615813
 
@@ -101,7 +101,5 @@ MojoGrimoire.Check.readTarget 4558099781249077134
 
 MojoGrimoire.Check.openedSelf 9971354718543624459
 
-MojoGrimoire.Check.textSteps 14763846538677389068
-
-
+MojoGrimoire.Check.textSteps 11808070207605132019
 ```

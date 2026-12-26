@@ -1,6 +1,6 @@
 {"template": "set8.template", "cases": [
 {"name": "agg_half2", "statements": ["def main():\n    print(external_call[\"labs\", Int](1))\n    print(external_call[\"labs\", Int]((Int32(1), Int32(2))))"], "outcome": "finished", "stdout": ["1", "8589934593"]},
-{"name": "agg_half1", "statements": ["def main():\n    print(external_call[\"labs\", Int](Int32(1)))\n    print(external_call[\"labs\", Int]((Int32(5),)))"], "outcome": "finished", "stdout": ["1", "5"]},
+{"name": "agg_half1", "statements": ["def main():\n    print(external_call[\"abs\", c_int](Int32(1)))\n    print(external_call[\"abs\", c_int]((Int32(5),)))"], "outcome": "finished", "stdout": ["1", "5"]},
 {"name": "agg_half1_word", "statements": ["def main():\n    print(external_call[\"labs\", Int](1))\n    print(external_call[\"labs\", Int]((Int32(5),)))"], "outcome": "rejected", "class": "conflictingSignature", "diagnostic": "existing function with conflicting signature"},
 {"name": "agg_half_quarter2", "statements": ["def main():\n    print(external_call[\"labs\", Int](1))\n    print(external_call[\"labs\", Int]((Int32(1), Int16(2), Int16(3))))"], "outcome": "finished", "stdout": ["1", "844433520066561"]},
 {"name": "agg_quarter4", "statements": ["def main():\n    print(external_call[\"labs\", Int](1))\n    print(external_call[\"labs\", Int]([Int16(1), Int16(2), Int16(3), Int16(0)]))"], "outcome": "finished", "stdout": ["1", "12885032961"]},

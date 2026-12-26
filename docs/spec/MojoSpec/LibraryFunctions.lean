@@ -1,0 +1,69 @@
+import VersoManual
+import MojoSpecSite.ReadableElab
+import MojoSpec.Parse.FunctionSource
+import MojoSpec.Parse.InputSource
+import MojoSpec.Parse.SystemSource
+import MojoSpec.Parse.ErrorSource
+import MojoSpec.Parse.TemporarySource
+import MojoSpec.Parse.MathSource
+import MojoSpec.Parse.VectorSource
+import MojoSpec.Parse.AssertSource
+import MojoSpec.Parse.TestingSource
+import MojoSpec.Core.HelperNames
+import MojoSpec.Parse.BenchmarkSource
+import MojoSpec.Parse.SuiteTokens
+import MojoSpec.Parse.BitSource
+import MojoSpec.Parse.SortSource
+import MojoSpec.Parse.FunctionDefaults
+import MojoSpec.Parse.OutputNames
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+set_option pp.rawOnError true
+
+/-!
+The chapter on functions of the library. It imports and includes the section of each
+module of its area, in reading order, so that a new section changes only this
+chapter (#525).
+-/
+
+#doc (Manual) "Functions of the library" =>
+
+Many functions of the standard library are functions like those of a program:
+those of the prelude, those for files and input, those of mathematics, asserts
+and tests. This chapter gives their declarations, written in Mojo, and says which
+of them a program that names such a function has. The rules of the other chapters
+then hold for them too.
+
+{includeReadable "." MojoGrimoire.Parse.FunctionSource "The functions of the prelude" MojoSpec.Parse.FunctionSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.InputSource "Files, paths, input and arguments" MojoSpec.Parse.InputSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SystemSource "Changing files, and the output streams" MojoSpec.Parse.SystemSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ErrorSource "The library's types of errors" MojoSpec.Parse.ErrorSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TemporarySource "Links and temporary files of the library" MojoSpec.Parse.TemporarySource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MathSource "The functions of std.math" MojoSpec.Parse.MathSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.VectorSource "The functions of numbers on vectors" MojoSpec.Parse.VectorSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.AssertSource "The asserts of std.testing" MojoSpec.Parse.AssertSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TestingSource "Test suites and values held back" MojoSpec.Parse.TestingSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.HelperNames "Names that test and measure" MojoSpec.Core.HelperNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BenchmarkSource "Measuring how long a function takes" MojoSpec.Parse.BenchmarkSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SuiteTokens "The functions of a test suite" MojoSpec.Parse.SuiteTokens (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BitSource "The functions of std.bit" MojoSpec.Parse.BitSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FunctionDefaults "Default values of the library's parameters" MojoSpec.Parse.FunctionDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OutputNames "The names of the output streams" MojoSpec.Parse.OutputNames (level := 1)}

@@ -1,0 +1,14 @@
+{"template": "top.template", "cases": [
+{"name": "ie_1", "statements": ["def main():\n    while Bool(False):\n        print([1] != [[1, 2, 3]])\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "function instantiation failed: constraint failed: expected 1 elements in the SIMD list literal, found 3"},
+{"name": "ie_2", "statements": ["def main():\n    print(Bool(True) or ([1] != [[1, 2, 3]]))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "function instantiation failed: constraint failed: expected 1 elements in the SIMD list literal, found 3"},
+{"name": "ie_3", "statements": ["def main():\n    var x: Int\n    if Bool(True):\n        x = 1\n    print(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "ie_4", "statements": ["def main():\n    var x: Int\n    print(Bool(True) or x == 1)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "ie_5", "statements": ["def main():\n    var x: Int\n    print((1 if True else 2) == 1 or x == 1)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "ie_6", "statements": ["def f() -> Int:\n    while Bool(True):\n        pass\n\ndef main():\n    print(f() if False else 1)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"},
+{"name": "ie_7", "statements": ["def main():\n    var x: Int\n    if Bool(1):\n        x = 1\n    print(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "ie_8", "statements": ["def main():\n    var x: Int\n    print(1.5 or x == 1)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ie_9", "statements": ["def main():\n    var x: Int\n    print((True or False) or x == 1)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "ie_10", "statements": ["def main():\n    if Bool():\n        print([1] != [[1, 2, 3]])\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ie_11", "statements": ["def main():\n    print(Bool(1 < 2) or ([1] != [[1, 2, 3]]))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "function instantiation failed: constraint failed: expected 1 elements in the SIMD list literal, found 3"},
+{"name": "ie_12", "statements": ["def main():\n    var x: Int\n    print(Bool(1 < 2) or x == 1)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"}
+]}

@@ -216,7 +216,7 @@ theorem printArgsReads {prog : Program} {P : List (Name × Ty)} {s : Check.State
         ScalarTypedAs prog (Strict s) s.vars a t ∧ (t = .int ∨ t = .bool))
   | [], _, _ => by rw [printArgs.eq_1]; exact CheckReads.pure _ (by intro a mem; cases mem)
   | a :: rest, fields, check => by
-    rw [printArgs.eq_2]
+    rw [Check.printArgs_cons prog fun f h => by have := fields a (.head _); subst h; simp [opArg, opExpr] at this]
     apply CheckReads.bind (printArgReads (fields a (.head _))
       (fun ref => check a (.head _) ref))
     intro _ typed

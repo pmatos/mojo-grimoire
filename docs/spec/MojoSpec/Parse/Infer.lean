@@ -40,7 +40,7 @@ loops in scope have distinct cursors.
 A loop over a list or an array instead binds the source once and uses its
 element type. Forward iteration takes ownership when given a new list or
 a transfer. Iteration over a place or a reversed view borrows it. A loop over
-a dictionary is the one of `dictLoop?`, and one over a struct of the program is
+a dictionary is the one of `dictLoop?`, and gives one name a value, and one over a struct of the program is
 the one of its own iterator. The
 statements that take a tuple apart are inferred as the section on the types
 of unpacking says, each in the scope of the ones before it. Those that take a
@@ -120,7 +120,7 @@ parameters, for one choice of them, or is a method of a struct made so.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 7578706585084293579
 
-MojoGrimoire.Parse.inferBlock 15343174266661588388
+MojoGrimoire.Parse.inferBlock 1607027600399291429
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
@@ -136,7 +136,7 @@ MojoGrimoire.Parse.inferRaw 6168603920247392898
 
 MojoGrimoire.Parse.lowered 503761073909233859
 
-MojoGrimoire.Parse.loweredFun 1256702447145522329
+MojoGrimoire.Parse.loweredFun 1593861836935974646
 
 MojoGrimoire.Parse.unlocated 7271762818729716733
 

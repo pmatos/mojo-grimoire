@@ -1,6 +1,10 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Check.TypeArity
 import MojoSpec.Check.HeldTypes
+import MojoSpec.Check.HeldBounds
+import MojoSpec.Check.CollectionMembers
+import MojoSpec.Parse.VariantCreation
 import MojoSpec.Parse.Library
 import MojoSpec.Core.AnyTrait
 import MojoSpec.Core.Hash
@@ -16,6 +20,8 @@ import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.LayoutArguments
 import MojoSpec.Parse.DictTypes
+import MojoSpec.Parse.DictKeys
+import MojoSpec.Parse.KeepIf
 import MojoSpec.Parse.EntryNeeds
 import MojoSpec.Parse.StaticTupleTypes
 import MojoSpec.Parse.DequeSource
@@ -45,6 +51,8 @@ Many types of the standard library are structs like those of a program: a
 dictionary, a set, a deque, a shared owner. This chapter gives their
 declarations and methods, written in Mojo, and says which of them a program that
 names such a type has. The rules of the other chapters then hold for them too.
+
+{includeReadable "." MojoGrimoire.Check.TypeArity "Arguments in brackets of the types of the library" MojoSpec.Check.TypeArity (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Library "Types written in Mojo" MojoSpec.Parse.Library (level := 1)}
 
@@ -78,9 +86,15 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.DictKeys "Dictionaries from keys" MojoSpec.Parse.DictKeys (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.KeepIf "Keeping some pairs of a dictionary" MojoSpec.Parse.KeepIf (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.EntryNeeds "What methods of entries need" MojoSpec.Parse.EntryNeeds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.VariantTypes "Declaring the types of variants" MojoSpec.Parse.VariantTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.VariantCreation "Making a variant" MojoSpec.Parse.VariantCreation (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StaticTupleTypes "What static tuples have" MojoSpec.Parse.StaticTupleTypes (level := 1)}
 
@@ -99,3 +113,7 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.HeldTypes "What a type holds" MojoSpec.Check.HeldTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.HeldBounds "Methods that need a bound of what a type holds" MojoSpec.Check.HeldBounds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CollectionMembers "The members of the collections" MojoSpec.Check.CollectionMembers (level := 1)}

@@ -10,12 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.listIterSource MojoGrimoire.Parse.copiedIterElement
+:::readable MojoGrimoire.Parse.listIterSource MojoGrimoire.Parse.copiedIterElement MojoGrimoire.Parse.measuredIterSource
 *Rule: an iterator over a list.* It holds a pointer to a list, an array, a
 dictionary or a set, or a view, its position, and the number of elements that there were
 when it was made. `__next__` gives a reference to the next element, and raises
 `StopIteration` after that number. An element that the list gets later is not
-met. Where a value is asked for, the element is copied.
+met. Where a value is asked for, the element is copied. The `len` of one over a view is the number of elements
+that are left.
 :::
 
 :::readable MojoGrimoire.Parse.ownedIterSource MojoGrimoire.Parse.ownedKeySource MojoGrimoire.Parse.optionalIterSource MojoGrimoire.Parse.ownedOptionalSource
@@ -29,10 +30,10 @@ holds a copy of it, moved twice, or the `Optional` itself.
 *Rule: `reversed` of a range.* The iterator has the fields `start`, `end` and
 `step`. For integers `start` is the next value, `end` the last one and `step` the
 distance between two, which is above 0. For floating-point numbers they are those of the
-range. It has elements by index, and for integers a `len`.
+range. It has elements by index, and a `len`, which is 0 for floating-point numbers.
 :::
 
-:::readable MojoGrimoire.Parse.enumerateIterSource MojoGrimoire.Parse.zipIterSource MojoGrimoire.Parse.mapIterSource MojoGrimoire.Parse.filterIterSource
+:::readable MojoGrimoire.Parse.enumerateIterSource MojoGrimoire.Parse.ZipPart MojoGrimoire.Parse.zipIterSource MojoGrimoire.Parse.mapIterSource MojoGrimoire.Parse.filterIterSource
 *Rule: the functions of the prelude.* Each iterator owns those it asks. To give
 one element,
 
@@ -60,7 +61,8 @@ one element,
 
 :::readable MojoGrimoire.Parse.functionInits
 *Rule: what a function does with an iterator that it is given.* It copies the iterator when it reads, and moves it
-when it owns. The iterator that it makes takes this value by one more move, and in a `zip` by two.
+when it owns. The iterator that it makes takes this value by one more move, and in a `zip` by two. An `Optional` takes the place of an iterator there: the
+function makes the iterator from it, and then moves that in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.productIterSource MojoGrimoire.Parse.flatIterSource
@@ -90,7 +92,6 @@ that no variable holds is never copied.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.listIterSource 4517525261061302585
 
 MojoGrimoire.Parse.copiedIterElement 308756227382776095
@@ -105,11 +106,11 @@ MojoGrimoire.Parse.ownedOptionalSource 12862486633719242282
 
 MojoGrimoire.Parse.reversedRangeSource 14217191241361404284
 
-MojoGrimoire.Parse.reversedFloatSource 10453629825283349745
+MojoGrimoire.Parse.reversedFloatSource 15351110663414245942
 
 MojoGrimoire.Parse.enumerateIterSource 1678277788053264211
 
-MojoGrimoire.Parse.zipIterSource 15173839416064641164
+MojoGrimoire.Parse.zipIterSource 13685636734910557076
 
 MojoGrimoire.Parse.mapIterSource 18050602018848352228
 
@@ -131,7 +132,7 @@ MojoGrimoire.Parse.repeatIterSource 13806575099798755051
 
 MojoGrimoire.Parse.productIterSource 10085585423724530784
 
-MojoGrimoire.Parse.flatIterSource 1258242057338783853
+MojoGrimoire.Parse.flatIterSource 1718531899733403065
 
 MojoGrimoire.Parse.copiedIterSource 1396797421546304854
 
@@ -147,5 +148,9 @@ MojoGrimoire.Parse.listedIterSource 9996102447589911397
 
 MojoGrimoire.Parse.testedIterSource 10994773347897285536
 
-MojoGrimoire.Parse.functionInits 770047531379241957
+MojoGrimoire.Parse.functionInits 11113836919840349197
+
+MojoGrimoire.Parse.measuredIterSource 7897217096556228129
+
+MojoGrimoire.Parse.ZipPart 11412641514738166113
 ```

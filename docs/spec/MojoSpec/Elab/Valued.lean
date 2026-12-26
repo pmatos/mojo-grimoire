@@ -35,7 +35,6 @@ in `x^.n`, and as the receiver of a method that does not take it as its own.
 :::
 
 ```pins
-
 MojoGrimoire.Elab.Unvalued 6822645373640970279
 
 MojoGrimoire.Elab.Unvalued.join 5138672821584135754

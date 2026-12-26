@@ -5,6 +5,7 @@ import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
+import MojoSpec.Check.IndexErrors
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
@@ -54,9 +55,11 @@ import MojoSpec.Check.Operators
 import MojoSpec.Check.MathTypes
 import MojoSpec.Check.VectorCalls
 import MojoSpec.Check.Overloads
+import MojoSpec.Check.Registers
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
+import MojoSpec.Check.DeclaredOrigins
 import MojoSpec.Check.SliceMisfit
 import MojoSpec.Check.Methods
 import MojoSpec.Check.NoCopy
@@ -154,6 +157,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.RangeMethods "The methods of a range" MojoSpec.Check.RangeMethods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.IndexErrors "Errors of a subscript in a type" MojoSpec.Check.IndexErrors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
@@ -253,6 +258,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.VectorCalls "Operations on vectors" MojoSpec.Check.VectorCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.Registers "Values in registers" MojoSpec.Check.Registers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
@@ -266,6 +273,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.DeclaredOrigins "Declared origins" MojoSpec.Check.DeclaredOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SliceMisfit "Parts that no slice takes" MojoSpec.Check.SliceMisfit (level := 1)}
 

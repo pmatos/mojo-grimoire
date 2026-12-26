@@ -10,7 +10,7 @@
   "reproducer": "def count(*xs: Int):\n    print(len(xs))\n\n\ndef main() raises:\n    var f: def(*Int) raises thin -> None = count\n    f(1, 2, 3)\n",
   "compiler": "rejects the program with `invalid indirect call: value passed to 'xs' cannot be converted from 'VariadicList[Int, False]' to 'Int'`, which points at `count` in the declaration of `f`",
   "fixed": "prints 3: a function that does not raise converts to the same type with `raises`, as it does for `def total(x: Int) -> Int` and `def(Int) raises thin -> Int`",
-  "model": "rejects the program with the class of that message, `typeMismatch`, since it allows no conversion of such a function but one that only leaves out names and default values",
+  "model": "rejects the program with the class of that message, `typeMismatch`, since a conversion of such a function that does more than leave out names and default values is chosen and then fails",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -22,7 +22,8 @@
     "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-24, checked read-only: searches of modular/modular's issues for a variadic function type with a conversion (7 results) and for `VariadicList` with `cannot be converted` (4 results) find no report of it. The nearest is #7626, the conversion of a function with `mut` parameters to a type with a `mut *args` pack, fixed on 2026-12-16, after the pinned compiler: run the newest nightly before filing, since that fix may cover this."
   },
   "notes": [
-    "2026-12-24: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by the probes of function values with `*xs` for the model of #1917, `variadics/vl_j17`, `vl_j18` and `vl_j19`, which record the rejection."
+    "2026-12-24: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by the probes of function values with `*xs` for the model of #1917, `variadics/vl_j17`, `vl_j18` and `vl_j19`, which record the rejection.",
+    "2026-12-25: 399 more probes (`variadics/fc_*`) show when it happens: wherever the name of a function without `*xs` would convert by more than names, with the class `immutablePlace` for `mut *xs`. A type that names `def(*Int) thin -> Int` in a parameter or its result is not even the same as its own text elsewhere (`fc_ne_stara_var`, `fc_nt_li_field`), so a function converts to its own type written out only by this conversion, which fails where it has `*xs`."
   ],
   "confirmation": {
     "status": "pending",

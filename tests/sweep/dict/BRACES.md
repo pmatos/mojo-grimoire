@@ -1,0 +1,61 @@
+# Dictionaries: keys by reference, makers and braces
+
+More rules of the feature [dictionaries](README.md) (#1770), for sets and for structs made with
+braces too. The number of a rule continues the README's.
+
+## Rule
+
+13. **A `ref` parameter takes a converted key only when the key is not in memory.** The key of
+    `d[k]`, `pop(k)` and any `ref k: K` of a program's own method is such a parameter.
+    - A literal converts, and so do an operator on numbers (`rk2c4`, `rk2c7`, `rk2c9`), a constant
+      (`rk2d5`) and the result of a function that returns an `Int`, `one()`, `len(l)` or `Int(x)`
+      (`rk2c6`, `rk2d3`, `rk2b6`).
+    - In memory, and so `typeMismatch`, are a variable (`rk1a2`), an element (`rk2d2`), a `String`, the
+      result of a function that raises (`rk2e7`), and one whose result has the type of a parameter
+      in brackets: `abs(x)`, `l.pop()`, `o.or_else(4)`, or a generic function of the program (`rk1a4`,
+      `rk4b2`, `rk2e9`, `rk2e1`).
+    - A store `d[k] = v` finds a key that a getter gives before `v`, as the getter's `ref` is
+      bound first (`rk3*`, `lr_*` in [struct-subscripts](../struct-subscripts/README.md)).
+14. **`Dict[K, V](capacity=n)` is the one initializer with an argument** but for `copy=` and `move=`.
+    `n` is an `Int` by keyword: `True`, `"a"`, a `UInt8` or a second argument is `noMatchingInit`. `Set`
+    has none (`cm_*`). Without its types, `Dict(…)` is `noMatchingInit`, and `Dict[K]` too.
+    An unknown name in the brackets is the first error, then one argument too many (`arityMismatch`), then
+    a number for a type (`typeArgumentMismatch`), then one that is missing (`lt_*` in
+    [type-arguments](../type-arguments/README.md)).
+15. **`Dict[K, V].fromkeys(xs, v)` stores a copy of `v` for each element of `xs`.**
+    - Both arguments are needed, by position or as `keys=` and `value=` (`ff_f02`, `ff_f14`,
+      `bn_aa1`, `fi_i25`).
+    - `xs` is a list, an array, a set, a dictionary, a range, an optional value or an iterator; a
+      tuple, a text and `enumerate(l)` are not (`ff_f04` to `ff_f07`, `fi_i11`, `fi_i16`, `ff_f21`,
+      `fi_i14`, `fi_i20`).
+    - An element must have the type `K` itself (`fi_i21`); `v` converts to `V` (`ff_f16`, `fi_i23`).
+      `K` and `V` can be copied, or no call fits (`ff_f11`). Without the types in brackets the elements
+      and `v` give them, whatever type is expected (`ff_f22`, `ff_f27`, `ff_f28`).
+    - For each element: the key is copied from a place, moved out of any other value, and moved
+      twice; then `v` is copied; then both move twice into the table (`fi_i01` to `fi_i10`).
+16. **`d.keep_if(f)` takes out the pairs for which `f(k, v)` is `False`,** in the order of the
+    dictionary, each at once (`ki_g05`, `ki_g06`). `f` may change the value (`ki_g13`) and
+    capture variables (`ki_g04`), or be a `lambda` (`ki_g11`). One that may raise, or has other parameters or
+    another result, is `typeMismatch` (`ki_g03`, `ki_g07`, `ki_g08`). A set has no such method (`ki_g15`).
+17. **Braces beside an operator.** The right operand of an operator on a dictionary or a set takes the type
+    of the left one, also in `|=`; a left one takes that of the right one in a comparison only
+    (`bs_s01`, `bs_s02`, `bt_*`). Where the literal does not fit, it keeps its own type, and the
+    operator is `typeMismatch`.
+18. **Braces call an initializer** where a struct, a dictionary or an optional value is expected.
+    - `{1, b = 2}` binds `b` by its name; a wrong name is `noMatchingInit` (`bs_*`). `{capacity = 3}` is an empty
+      dictionary (`bn_aa4`). With no type expected, names in braces are `invalidType`.
+    - For an `Optional[T]`, `{}` is the empty one and `{x}` holds `x`. `{1: 2}` and `{1}` for an
+      optional dictionary or set are `noMatchingInit`: the braces do not make the value inside.
+    - A struct without an initializer is `arityMismatch`, and one whose initializers do not fit
+      `noMatchingInit` (`bu_*`).
+19. **The values of a dictionary literal have one type.** `{1: [1.5], 2: [2]}` is fine, `{1: [1], 2: [2.5]}` is
+    `violatedConstraint`, and values of different types are `noMatchingInit`. In a set `{[1], [2, 3]}` is
+    `typeMismatch` (`bw_*`).
+20. **`Set(xs)` of a list literal holds its elements, and of an array variable the array.** `Set("abc")` holds
+    one text. `Set(range(4))` and `Set(d.keys())` are `noMatchingInit` (`bu_*`).
+
+## Status
+
+The model has these rules. Behind are: `fromkeys` from an iterator that a function makes, from an optional value and
+with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and `{capacity = n}` for a list; the error classes
+of some wrong calls of `keep_if`; and `x.copy()` of a parameter `x: T` where `T` is `NoneType`.

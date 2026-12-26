@@ -27,7 +27,7 @@ def typeComparison (prog : Program) (op : BinOp) (a b : Expr) : Option (Expr × 
   let named (e : Expr) : Option Name := do
     let .call f [] := e | none
     let x ← typeValue? f
-    guard (!isModuleName x && !(findStruct prog x).any (·.trait) && !namesPreludeTrait prog x &&
+    guard (!isModuleName x && x != literalValueName && !(findStruct prog x).any (·.trait) && !namesPreludeTrait prog x &&
       (openTypeValue? (.struct f)).isNone)
     pure x
   guard (op == .eq || op == .ne)
@@ -57,6 +57,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   if let some r := unsettledRight? prog op left right then r else
   if let some r := textBinary op left right <|> foreignComparison op left right then r else
   if let some r := memberOperation prog op a b left right then r else
+  let (left, right) := lengthOperands prog op left right
   let (left, right) := balanced op left right
   if let some r := typeComparison prog op left.1 right.1 then r else
   if let some r := optionalComparison prog op left right then r else

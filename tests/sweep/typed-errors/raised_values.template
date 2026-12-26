@@ -1,0 +1,31 @@
+@fieldwise_init
+struct E(Copyable, Writable):
+    var n: Int
+
+
+struct L1:
+    var n: Int
+    @implicit
+    def __init__(out self, x: List[Int]): self.n = 1
+
+
+@fieldwise_init
+struct Q(Copyable):
+    var n: Int
+
+
+struct A[T: AnyType]: pass
+
+
+def fun(): pass
+
+
+comptime K = [1, 2]
+comptime KI = 3
+comptime KS = "a"
+comptime KT = (1, 2)
+
+
+#each
+$body
+#end

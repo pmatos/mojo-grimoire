@@ -52,7 +52,7 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{raise}~e^? \mid \mathsf{assert}~e~(,~e)^? \mid \mathsf{...} \\
  & \mid & \mathsf{comptime}~x~(:\mathit{type})^? = e \mid \mathsf{comptime~assert}~e~(,~e)^? \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
- & \mid & \mathsf{while}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \mid \mathit{nested} \\
+ & \mid & \mathsf{while}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \mid \mathit{decorator}^*~\mathit{nested} \\
  & \mid & \mathsf{match}~e :~\mathsf{newline}~\mathit{case}^+ \mid \mathsf{guard}~e~\mathsf{else}~\mathit{block} \\
  & \mid & \mathsf{for}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{pattern}~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{for}~p~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
@@ -73,14 +73,15 @@ statement of a block on its own lines, $`\mathit{stmt}`, is one of the
 forms from $`\mathsf{if}` on or a $`\mathit{line}`. The value after `return` or
 `=` may be a tuple without parentheses, $`e, e` or $`e,` (`exprs`). The place $`p` written may be
 a call, `f(x) = e` or `s.m() += e`, which writes through the reference
-the call returns. A block follows
+the call returns. The decorators of a function in a block stand on lines of their own before its
+$`\mathsf{def}`. Before $`\mathsf{pass}` or $`\mathsf{...}` they mean nothing. A block follows
 a `:`: a line of simple statements, on the same line, or an indented
 sequence of statements. In a line, `;` separates simple statements and
 may end it; a `;` where a statement starts, so also `;;`, is a syntax
 error, as is $`\mathsf{return}~;` on one line, since `;` cannot start the
 returned value. After a `return` with no value, a `;` may start the next line. A block
 is empty only where the file ends, and an empty one anywhere else is a syntax
-error on the line of its `:`. A `var` pattern of several names needs a value. The body of a function knows `*xs` as `xs`. A variable first enters scope after its declaration, also
+error on the line of its `:`. A `var` pattern of several names needs a value. In a block only a `def` has decorators, each on a line before it. The body of a function knows `*xs` as `xs`. A variable first enters scope after its declaration, also
 when the next statement is on the same line. Its scope ends with the
 block. A type annotation on a variable or a discard sees the same
 bindings. For example, after `var List = 5`, the brackets in
@@ -153,7 +154,7 @@ MojoGrimoire.Parse.simpleStmt 1210785584711593531
 
 MojoGrimoire.Parse.simpleStmts 17134522986393169589
 
-MojoGrimoire.Parse.stmt 3706008952832374024
+MojoGrimoire.Parse.stmt 2027659654209374923
 
 MojoGrimoire.Parse.ifRest 16605302224698217248
 

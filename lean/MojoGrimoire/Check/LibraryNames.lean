@@ -151,9 +151,9 @@ def libraryFunction : Name → List (List Formal)
   | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iteratorParameters f ++ iterationParameters f
 
 /-- Whether every call of the function `f` on blocks of memory gives an argument by
-its name. -/
+its name, as one of `Dict` does that gives it no types. -/
 def namesArguments (f : Name) : Bool :=
-  blockFunctions.contains f && (libraryFunction f).all (·.any fun p => p.kind == .keyword && p.default.isNone)
+  f == "Dict" || blockFunctions.contains f && (libraryFunction f).all (·.any fun p => p.kind == .keyword && p.default.isNone)
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)

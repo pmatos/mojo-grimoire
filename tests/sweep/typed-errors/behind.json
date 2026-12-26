@@ -1,6 +1,13 @@
 {
   "note": "Probes of tests/sweep/typed-errors/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "typed-errors/ty_call": 1600
+    "typed-errors/ec_len": 1596,
+    "typed-errors/ep_set": 1770,
+    "typed-errors/er_len": 1596,
+    "typed-errors/et_set": 1770,
+    "typed-errors/ev_set": 1770,
+    "typed-errors/r_typ_cond": 1596,
+    "typed-errors/ty_call": 1600,
+    "typed-errors/wt_genc": 1596
   }
 }

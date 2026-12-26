@@ -75,7 +75,7 @@ def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     (infer : Ty → Expr) : InferredPlace :=
   let (p, t) := dequeEntries prog p t
   if let some (q, u) := tupleElement prog p t infer then ⟨q, u, false⟩ else
-  if let some (q, u) := variantPlace? prog p t (Thunk.mk fun _ => infer .unknown) then ⟨q, u, false⟩ else
+  if let some (q, u) := variantPlace? prog env p t (Thunk.mk fun _ => infer .unknown) then ⟨q, u, false⟩ else
   if let some (u, _) := (t.filter namesPlaces).bind pointerTy? then ⟨offsetPlaceOf p (infer .int), some u, false⟩ else
   let (result, computed) := env.indexInfo t
   let i := infer (if computed || t == some .string || t.any isTupleTy then .unknown else .int)
@@ -142,14 +142,14 @@ def TyEnv.rangeCallOutside (prog : Program) (env : TyEnv) (f : Name)
       args.any rangeArg then some outsideRange
   else none
 
-/-- Reversal and the private counts (#1387), tuple bounds (#1332)
+/-- Reversal and the private counts (#1387)
 and a bare method name remain outside the subset. A bare `__len__`
 retains the range length diagnostic. -/
 def rangeMemberOutside (r : RangeType) (m : Name) (call : Bool) : Option String :=
   if (!call && m == "__len__") || m == "__reversed__" ||
       (r.form == .strided && ["_signed_count", "_unsigned_count"].contains m) then
     some outsideRange
-  else if m == "bounds" || (!call && boundRangeMethod m) then
+  else if !call && (m == "bounds" || boundRangeMethod m) then
     some s!"the range member `{m}`"
   else none
 

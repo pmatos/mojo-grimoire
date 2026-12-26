@@ -195,6 +195,7 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
     if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
     let before ← takeExtra
     let step (sc : Scope) (s : Stmt) : M Read := do
+      refuseMisfit r sc s
       match ← declaredStep r sc s with
       | some read => pure read
       | none => stmtStep r sc s

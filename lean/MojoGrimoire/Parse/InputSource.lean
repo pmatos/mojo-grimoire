@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.ForeignSource
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.Library
+import MojoGrimoire.Parse.OutputNames
 import MojoGrimoire.Parse.SystemSource
 import MojoGrimoire.Parse.TemporarySource
 

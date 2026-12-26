@@ -199,5 +199,4 @@ MojoGrimoire.Check.lateMutArg 7533819709819732968
 MojoGrimoire.Check.storedGetter 7280458199902601687
 
 MojoGrimoire.Check.misfitsInTurn 12889869410450033870
-
 ```

@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.argumentAt MojoGrimoire.Check.unsettled MojoGrimoire.Check.rejectOpen MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne
+:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.argumentAt MojoGrimoire.Check.unsettled MojoGrimoire.Check.rejectOpen MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne MojoGrimoire.Check.takesOrigin MojoGrimoire.Check.isTypeParameter MojoGrimoire.Check.checkConstantFunction
 *Definition: a function as a value.* The name of a function of the
 program, written where a value is expected and hidden by no variable, is
 a value of the function's type. Naming it instantiates the function, as a
@@ -40,12 +40,19 @@ that nothing can choose: where it is an argument it is a `typeMismatch`.
 A generic function is a value once its type arguments are written, `f[Int]`. With
 wrong ones it is the error that a call `f[…](…)` is. Its name alone is
 `arityMismatch` where a variable, a list or a parameter would hold it.
+
+A function with a `ref` parameter has a hidden parameter in brackets, the origin of the
+argument, and a value of the running program would leave it open. So such a function is
+`arityMismatch` where no type is expected, as in `var h = f`, and where a type parameter takes
+it. Where another type is expected, it is a `typeMismatch`. A constant may be such a function
+(`checkConstantFunction`): in `comptime h: def(ref s: S) thin -> Int = f` the type of `f` must
+convert to the type that is written.
 :::
 
 ```pins
 MojoGrimoire.Check.funRefTy 6311211613111353350
 
-MojoGrimoire.Check.valueAt 15775469374492191073
+MojoGrimoire.Check.valueAt 494526229598070298
 
 MojoGrimoire.Check.funRefAt 13889442500097363546
 
@@ -56,4 +63,10 @@ MojoGrimoire.Check.unsettled 10064035382013948912
 MojoGrimoire.Check.argumentAt 11297974184098873451
 
 MojoGrimoire.Check.rejectOpen 1232374661812686083
+
+MojoGrimoire.Check.takesOrigin 12435025460927106592
+
+MojoGrimoire.Check.isTypeParameter 13771763836814422626
+
+MojoGrimoire.Check.checkConstantFunction 14104670260501597256
 ```

@@ -28,8 +28,13 @@ theorem listAssignmentPath {prog : Program} {s : State} {x : Name} {v : VarState
   · rw [rejectSetterOnly, rejectSetterOnly, pure_bind, StateT.run_bind, tried]
     rfl
   constructor
-  · unfold valueSubscript
-    simp only [StateT.run_bind, typed]
+  · have tried : (tryCatch (placeTy prog (.var x)) fun err => do typePlace prog (.var x); throw err).run s =
+        .ok (.list u, s) := by
+      change Except.tryCatch ((placeTy prog (.var x)).run s) _ = _
+      rw [typed]
+      rfl
+    unfold valueSubscript
+    simp only [StateT.run_bind, tried]
     rfl
   · rw [throughGetter]
     rw [StateT.run_bind, tried]
@@ -43,8 +48,12 @@ theorem valueSubscript_varMissing {prog : Program} {s : State} {x : Name} (i : E
   have typed : (placeTy prog (.var x)).run s = .error (unknownName x) := by
     rw [placeTy_var, StateT.run_bind, lookup_run, missing]
     rfl
+  have tried : (tryCatch (placeTy prog (.var x)) fun err => do typePlace prog (.var x); throw err).run s =
+      .error (unknownName x) := by
+    rw [try_fails _ _ _ _ typed, typePlace_var, bind_assoc, StateT.run_bind, lookup_run, missing]
+    rfl
   unfold valueSubscript
-  simp only [StateT.run_bind, typed]
+  simp only [StateT.run_bind, tried]
   rfl
 
 /-- A list subscript has the shape step of a list element. -/

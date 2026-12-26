@@ -80,7 +80,8 @@ end
 
 /-- The calls in the program (`Place.callShapes`). A call of a name that is a
 declaration's or `String`'s calls the value of no variable, and one of the name of a field may
-call its value. -/
+call its value. An initializer declared `@implicit` is called with one argument wherever its
+struct is expected. -/
 def programCalls (prog : Program) : List CallShape :=
   let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
     (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
@@ -89,7 +90,8 @@ def programCalls (prog : Program) : List CallShape :=
   let declared := "String" :: (made.filter (fun f => !made.contains (valueMaker f)) ++ prog.structs.map (·.name))
   let values := declared.map valueName
   let fields := prog.structs.flatMap fun sd => sd.fields.map (·.1)
-  (bodies.flatMap Stmt.blockCallShapes).eraseDups.flatMap fun (f, call) =>
+  let converting : List CallShape := (prog.structs.filter fun (sd : StructDecl) => !sd.implicitInits.isEmpty).map fun sd => (sd.name, 1, [])
+  (converting ++ bodies.flatMap Stmt.blockCallShapes).eraseDups.flatMap fun (f, call) =>
     if f.startsWith (valueName "") then if values.contains f then [] else [("__call__", call)]
     else (f, call) :: if fields.contains f then [("__call__", call)] else []
 

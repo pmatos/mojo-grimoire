@@ -81,7 +81,8 @@ and the assignment `a = [1, 2]` are `noMatchingInit` (`boundLiteral`).
 over its expected type. An open literal expected to have a list or array
 type takes that annotation, and each element is expected to have its
 element type. One expected to have a type of vectors makes a vector of its
-elements (`vectorOfLanes`). Otherwise the annotation stays open; the first element's type
+elements (`vectorOfLanes`). One with a float literal, expected to have type
+$`\mathsf{Bool}`, is `noMatchingInit` (`floatsForBool`). Otherwise the annotation stays open; the first element's type
 and the number of elements determine the inferred array type, whose
 elements are of type `String` when the first is a quoted literal. Beside a
 typed number its integer literals take that type (`mergedElems`). Without the
@@ -229,7 +230,7 @@ MojoGrimoire.Parse.rangeElement 8715399891995143320
 
 MojoGrimoire.Parse.TyEnv.indexCall 7735411568381139287
 
-MojoGrimoire.Parse.TyEnv.printArg 17564719785685355159
+MojoGrimoire.Parse.TyEnv.printArg 452739138607136640
 
 MojoGrimoire.Parse.openLiteralTy 1104153350109229787
 
@@ -237,7 +238,7 @@ MojoGrimoire.Parse.elemExpected 15366891041196042481
 
 MojoGrimoire.Parse.foldable 15250810531883105228
 
-MojoGrimoire.Parse.literalResult 16438263170102815458
+MojoGrimoire.Parse.literalResult 9702297615985400349
 
 MojoGrimoire.Parse.showable 709813700482485113
 

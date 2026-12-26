@@ -8,7 +8,11 @@ the model omits the arm that a constant `if` test rules out, the body of
 a constant-false loop and code after an unconditional exit. A loop whose
 test is always true can end only at a reachable `break` of its own.
 An unknown test keeps both edges. The condition itself is checked in
-full, including both operands of `and` and `or` (#346). The type and flow
+full, but for the right operand of `and` or `or` after a literal that decides
+the result (#346). The human ruled on 2026-12-20 that the model follows the
+compiler there: at every level it instantiates nothing in that operand, in a
+condition or anywhere else (`MojoGrimoire.Check.shortCircuit`,
+`tests/sweep/constant-tests/`). The type and flow
 passes still visit every body. Within each one the
 [flow checks](semantics-loop-exits.md#reachable-flow-paths) skip paths
 ruled out by literal tests, including a skipped logical operand (#265).
@@ -21,10 +25,10 @@ including a list's negative constant index (`order/inst_reach_*`).
 ## The statements that run
 
 `MojoGrimoire.Check.instBlock` walks an elaborated body on demand. The
-condition's `Expr.folding` gives the known result of a test of literals,
+condition's `flowLiteral` gives the known result of a test of literals,
 including `1 > 2`. A variable that happens to hold `False` has no such
-result. For that case the pin may omit an error at the default level
-and report it at `-O0` (#346).
+result, and neither has `True and False`. For that case the pin may omit an error at the default level
+and report it at `-O0`, a compiler bug (D-0014).
 
 A branch keeps its events. Only the arms that can reach the next
 statement contribute to the values still held there. A `return`,

@@ -89,9 +89,9 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     have bare : bareIntElemIndices prog (.var y) = pure (.var y) := rfl
     simp only [valueMode, Check.rejectSubscriptTarget_var prog y, rejectSetterOnly, valueSubscript, range, bare,
       indices, pure_bind, noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte] at ok
-    replace ok := ScalarAssign.declarationPrefix y e _ ok
+    replace ok := declarationPrefix found _ ok
     rw [bindOk _ marked, bindOk _ marked, bindOk _ (lookup_found found : (Check.lookup y).run s = .ok (v, s))] at ok
-    simp only [noView, Bool.false_eq_true, ↓reduceIte] at ok
+    simp only [noView, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at ok
     split at ok
     next iter => exact absurd (congrArg Prod.snd iter) (notAlias _ _ _ _)
   case' field q f =>

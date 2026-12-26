@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.AloneReads
 import MojoGrimoireProofs.Soundness.PassedReads
 import MojoGrimoireProofs.Soundness.ScalarWriteEffect
 import MojoGrimoireProofs.Check.StmtCases
@@ -70,25 +71,6 @@ theorem plainTarget {L R : List Name} {P : List (Name × Ty)} {vars : List VarSt
   rcases locals v mem with ⟨-, -, ⟨-, ⟨-, h | h⟩ | ⟨-, _, h, rfl | rfl⟩⟩ | ⟨-, -, _, h, -⟩⟩ | ⟨-, -, -, h | h, -⟩ <;>
     rw [h] <;> exact ⟨rfl, rfl⟩
 
-/-- An assignment whose target is a variable in scope runs its remaining
-steps: a variable passes the declaration target and is no subscript. -/
-theorem declarationPrefix {prog : Program} {s s' : Check.State} (x : Name) (e : Expr)
-    (body : CheckM Unit)
-    (ok : (if declarationTarget prog x then do
-      if (← findVar x).isNone then rejectDeclaration prog x e
-      body
-    else body).run s = .ok ((),s')) : body.run s = .ok ((),s') := by
-  split at ok
-  · have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
-    rw [bindOk _ find] at ok
-    split at ok
-    · rw [StateT.run_bind] at ok
-      cases h : (rejectDeclaration prog x e).run s with
-      | error err => rw [h] at ok; contradiction
-      | ok r => exact absurd h (rejectDeclaration_fails prog x e s r)
-    · exact ok
-  · exact ok
-
 /-- The check of a result built in the assigned place reads the state. -/
 theorem constructedReads (prog : Program) (p : Place) (e : Expr) (s : Check.State) :
     CheckReads (checkConstructed prog p e) s (fun _ => True) :=
@@ -113,6 +95,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     (valueMode : checkExprAs prog false e false (some (.var x)) = checkExpr prog e)
     (noList : listUnknown e = false)
     (wrong : wrongIntLiteral e = none) (fixed : ∀ t, Q t → fixedTy t = true)
+    (alone : CheckReads (checkAlone prog e) s (fun _ => True))
     (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) Q)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧
@@ -120,6 +103,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
       scalarLayout old = scalarLayout new ∧ Q old.ty ∧ initialized new.uninit [] = true ∧
       initialized new.held [] = false ∧ s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
   unfold checkSimple at ok
+  obtain ⟨old, found⟩ := assignVar_found alone ok
   rw [Check.checkAssign_eq] at ok
   have range : rangeIndexBase prog (.var x) = pure none := rfl
   have indices : bareIntElemIndices prog (.var x) = pure (.var x) := rfl
@@ -127,95 +111,87 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     indices, indicesOf_var, pure_bind, noList, wrong, Option.isSome_none, Bool.or_false,
     Bool.false_eq_true, ↓reduceIte] at ok
   have marked : mark.run s = .ok (s.changes.length,s) := rfl
-  have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
-  have run := declarationPrefix x e _ ok
+  have run := declarationPrefix found _ ok
   rw [bindOk _ marked, bindOk _ marked] at run
   clear ok
-  cases found : s.vars.find? (·.name == x) with
-  | none =>
-    obtain ⟨v, _, got, _⟩ := bind_ok run
-    unfold lookup at got
-    rw [bindOk _ find, found] at got
-    contradiction
-  | some old =>
-    have name : old.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    have mem := List.mem_of_find?_eq_some found
-    obtain ⟨noView, noIter⟩ := plainTarget locals.access mem
-    rw [bindOk _ (lookup_found found)] at run
-    simp only [noView, Bool.false_eq_true, ↓reduceIte] at run
-    split at run
-    · next iter => simp [noIter] at iter
-    have writable : old.access = .owned ∨ old.access = .mutable := by
-      rcases locals.access.access mem (name ▸ notR) with owned | readOnly | mutable
-      · exact .inl owned
-      · have immutable : (requireMutable (.var x)).run s =
-            .error (Fit.call.misfit (CheckError.immutablePlace (.var x))) := by
-          unfold requireMutable
-          simp only [splitPlace]
-          rw [bindOk _ (lookup_found found), readOnly]
-          rfl
-        rw [bindError _ immutable] at run
-        contradiction
-      · exact .inr mutable
-    have plainOld : ScalarAccess old.access := by rcases writable with h | h <;> simp [h, ScalarAccess]
-    have mutableRun : (requireMutable (.var x)).run s = .ok ((),s) := by
-      unfold requireMutable
-      simp only [splitPlace]
-      rw [bindOk _ (lookup_found found)]
-      rcases writable with h | h <;> rw [h] <;> rfl
-    rw [bindOk _ mutableRun, bindOk _ (typeOf_var found)] at run
-    obtain ⟨⟨⟩, conv, converted, run⟩ := bind_ok run
-    obtain ⟨convEq, -⟩ := convertLiteral_reads prog old.ty e s s.changes _ _ converted
-    generalize conv.changes = b at convEq
-    subst conv
-    obtain ⟨⟨⟩,mid,rightOk,rest⟩ := bind_ok run
-    have noPointer : holdsPointer old.ty = false := locals.access.varOrigins.plain old mem
-    have target : CheckReads (placeTy prog (.var x)) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩)
-        (· = old.ty) := by
-      intro c t s' ok
-      rw [typeOf_var (s := {s with changes := c, standing := standingLiteral e}) found] at ok
-      cases ok
-      exact ⟨rfl, rfl⟩
-    obtain ⟨midEq, typed⟩ := standingReads (assignmentValueReads fixed noPointer target checked) b () mid rightOk
-    generalize mid.changes = c at midEq
-    subst mid
-    simp only [splitPlace, bind_pure_unit] at rest
-    rw [bindOk _ (lookup_found (s := {s with changes := c}) found)] at rest
-    split at rest
-    · next arr => rcases writable with h | h <;> rw [h] at arr <;> cases arr
-    obtain ⟨⟨⟩, afterBuild, built, rest⟩ := bind_ok rest
-    obtain ⟨buildEq, _⟩ := constructedReads prog (.var x) e s c () afterBuild built
-    generalize afterBuild.changes = d at buildEq
-    subst afterBuild
-    obtain ⟨⟨⟩, afterKept, unchanged, rest⟩ := bind_ok rest
-    obtain ⟨keptEq, _⟩ := requireUnchangedReads prog (.var x) s.changes.length s d () afterKept unchanged
-    generalize afterKept.changes = d' at keptEq
-    subst afterKept
-    let changed := {s with changes := d'.push (x,[])}
-    have record : (changePlace prog (.var x)).run {s with changes := d'} = .ok ((),changed) :=
-      recordScalar (s := {s with changes := d'}) locals.access.varOrigins
-        fun w seen => by rw [show w = old by rw [found] at seen; cases seen; rfl]; exact plainOld.notAlias
-    have foundAgain : changed.vars.find? (·.name == x) = some old := found
-    rw [bindOk _ record, bindOk _ (lookup_found foundAgain)] at rest
-    have writable' := writable
-    rcases writable' with h | h <;>
-      simp only [h, splitPlace.indexed, Bool.false_or, Bool.false_eq_true, ↓reduceIte] at rest
-    all_goals
-      obtain ⟨⟨⟩,last,ended,finish⟩ := bind_ok rest
-      obtain ⟨lastEq, _⟩ := partEndReads prog changed old changed.changes () last ended
-      generalize last.changes = d at lastEq
-      subst last
-      have stateOf {new : VarState} (update : (setVar new).run {changed with changes := d} = .ok ((),s')) :
-          s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
-        change Except.ok (ε := CheckError) ((), {s with vars := setVar.go new s.vars, changes := d}) = _ at update
-        cases update
+  have name : old.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+  have mem := List.mem_of_find?_eq_some found
+  obtain ⟨noView, noIter⟩ := plainTarget locals.access mem
+  rw [bindOk _ (lookup_found found)] at run
+  simp only [noView, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at run
+  split at run
+  · next iter => simp [noIter] at iter
+  have writable : old.access = .owned ∨ old.access = .mutable := by
+    rcases locals.access.access mem (name ▸ notR) with owned | readOnly | mutable
+    · exact .inl owned
+    · have immutable : (requireMutable (.var x)).run s =
+          .error (Fit.call.misfit (CheckError.immutablePlace (.var x))) := by
+        unfold requireMutable
+        simp only [splitPlace]
+        rw [bindOk _ (lookup_found found), readOnly]
         rfl
-      simp only [noPointer, Bool.false_eq_true, ite_false, bind_pure_unit] at finish
-      refine ⟨old, _, rfl, writable, name, ?_, ?_, typed, ?_, ?_, stateOf finish⟩
-      · exact name
-      · simp [scalarLayout, h]
-      · rw [wholeInit]; rfl
-      · exact wholeHeld _
+      rw [bindError _ immutable] at run
+      contradiction
+    · exact .inr mutable
+  have plainOld : ScalarAccess old.access := by rcases writable with h | h <;> simp [h, ScalarAccess]
+  have mutableRun : (requireMutable (.var x)).run s = .ok ((),s) := by
+    unfold requireMutable
+    simp only [splitPlace]
+    rw [bindOk _ (lookup_found found)]
+    rcases writable with h | h <;> rw [h] <;> rfl
+  rw [bindOk _ mutableRun, bindOk _ (typeOf_var found)] at run
+  obtain ⟨⟨⟩, conv, converted, run⟩ := bind_ok run
+  obtain ⟨convEq, -⟩ := convertLiteral_reads prog old.ty e s s.changes _ _ converted
+  generalize conv.changes = b at convEq
+  subst conv
+  obtain ⟨⟨⟩,mid,rightOk,rest⟩ := bind_ok run
+  have noPointer : holdsPointer old.ty = false := locals.access.varOrigins.plain old mem
+  have target : CheckReads (placeTy prog (.var x)) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩)
+      (· = old.ty) := by
+    intro c t s' ok
+    rw [typeOf_var (s := {s with changes := c, standing := standingLiteral e}) found] at ok
+    cases ok
+    exact ⟨rfl, rfl⟩
+  obtain ⟨midEq, typed⟩ := standingReads (assignmentValueReads fixed noPointer target checked) b () mid rightOk
+  generalize mid.changes = c at midEq
+  subst mid
+  simp only [splitPlace, bind_pure_unit] at rest
+  rw [bindOk _ (lookup_found (s := {s with changes := c}) found)] at rest
+  split at rest
+  · next arr => rcases writable with h | h <;> rw [h] at arr <;> cases arr
+  obtain ⟨⟨⟩, afterBuild, built, rest⟩ := bind_ok rest
+  obtain ⟨buildEq, _⟩ := constructedReads prog (.var x) e s c () afterBuild built
+  generalize afterBuild.changes = d at buildEq
+  subst afterBuild
+  obtain ⟨⟨⟩, afterKept, unchanged, rest⟩ := bind_ok rest
+  obtain ⟨keptEq, _⟩ := requireUnchangedReads prog (.var x) s.changes.length s d () afterKept unchanged
+  generalize afterKept.changes = d' at keptEq
+  subst afterKept
+  let changed := {s with changes := d'.push (x,[])}
+  have record : (changePlace prog (.var x)).run {s with changes := d'} = .ok ((),changed) :=
+    recordScalar (s := {s with changes := d'}) locals.access.varOrigins
+      fun w seen => by rw [show w = old by rw [found] at seen; cases seen; rfl]; exact plainOld.notAlias
+  have foundAgain : changed.vars.find? (·.name == x) = some old := found
+  rw [bindOk _ record, bindOk _ (lookup_found foundAgain)] at rest
+  have writable' := writable
+  rcases writable' with h | h <;>
+    simp only [h, splitPlace.indexed, Bool.false_or, Bool.false_eq_true, ↓reduceIte] at rest
+  all_goals
+    obtain ⟨⟨⟩,last,ended,finish⟩ := bind_ok rest
+    obtain ⟨lastEq, _⟩ := partEndReads prog changed old changed.changes () last ended
+    generalize last.changes = d at lastEq
+    subst last
+    have stateOf {new : VarState} (update : (setVar new).run {changed with changes := d} = .ok ((),s')) :
+        s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
+      change Except.ok (ε := CheckError) ((), {s with vars := setVar.go new s.vars, changes := d}) = _ at update
+      cases update
+      rfl
+    simp only [noPointer, Bool.false_eq_true, ite_false, bind_pure_unit] at finish
+    refine ⟨old, _, found, writable, name, ?_, ?_, typed, ?_, ?_, stateOf finish⟩
+    · exact name
+    · simp [scalarLayout, h]
+    · rw [wholeInit]; rfl
+    · exact wholeHeld _
 
 /-- The shared whole-place assignment argument specializes to scalar
 operands, which have neither contextual list typing nor a conflicting
@@ -234,7 +210,7 @@ theorem assignedSource {L R : List Name} {P : List (Name × Ty)}
     cases e <;> first | rfl | simp [opExpr] at h
   have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | simp [opExpr] at h
   exact assignedRootSource locals notR (scalarExprModes (opArg_of_expr h) false false (some (.var x)) false)
-    noList wrong (fun _ => typed_fixed) (checkedScalarExpr (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access h uses false) ok
+    noList wrong (fun _ => typed_fixed) (aloneReads mode fragment locals.noTemps locals.access h uses) (checkedScalarExpr (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access h uses false) ok
 
 end ScalarAssign
 

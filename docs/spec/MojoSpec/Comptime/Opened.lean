@@ -35,7 +35,8 @@ leaves two open, and a bare `Dict` or `Dict[...]` three.
 :::readable MojoGrimoire.Comptime.opensIn MojoGrimoire.Comptime.openTy
 *Rule: open types.* `P[3, _]` leaves the second parameter of `P` open, `P[...]`
 and a bare `P` leave all of them open. `D[3]` leaves none open when the other
-parameters have default values, which a bare `D` does not use. Inside another
+parameters have default values, which a bare `D` does not use. `SIMD[t]` leaves none
+open either, and is no type. Inside another
 type only brackets leave a parameter open: in `List[P[3, _]]` one is open, and
 `List[P]` is no type.
 :::
@@ -73,7 +74,7 @@ MojoGrimoire.Comptime.openApplied? 9919341906907569201
 
 MojoGrimoire.Comptime.opensIn 13720374554061601926
 
-MojoGrimoire.Comptime.openTy 2227997283221766093
+MojoGrimoire.Comptime.openTy 14025624262308917217
 
 MojoGrimoire.Comptime.openedSig 17331533011116694428
 

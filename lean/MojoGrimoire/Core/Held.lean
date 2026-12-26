@@ -36,12 +36,27 @@ def unescapeHeld (x : String) : String :=
     | [] => []
   String.ofList (go x.toList)
 
+/-- The text of a part of an index in a type's name. -/
+def heldIndex : IndexPart → String
+  | .value path => "v" ++ ",".intercalate (path.map escapeHeld)
+  | .element path => "e" ++ ",".intercalate (path.map escapeHeld)
+  | .result f => "r" ++ escapeHeld f
+  | .mention path => "m" ++ ",".intercalate (path.map escapeHeld)
+
+/-- The part of an index that `heldIndex` gives the text `x` for. -/
+def heldIndex? (x : String) : Option IndexPart :=
+  let rest := (x.drop 1).toString
+  let path := (rest.splitOn ",").map unescapeHeld
+  if x.startsWith "v" then some (.value path) else if x.startsWith "e" then some (.element path)
+  else if x.startsWith "r" then some (.result (unescapeHeld rest))
+  else if x.startsWith "m" then some (.mention path) else none
+
 /-- The text of a step of an origin in a type's name. -/
 def heldStep : OriginStep → String
   | .field f => "f" ++ escapeHeld f
   | .element => "e"
   | .index => "i"
-  | .indexBy path => "b" ++ ":".intercalate (path.map escapeHeld)
+  | .indexBy parts => "b" ++ ":".intercalate (parts.map heldIndex)
   | .pointee => "p"
   | .origin => "o"
   | .mut can => if can then "m" else "r"
@@ -58,7 +73,7 @@ def heldStep? (x : String) : Option OriginStep :=
   | x =>
     let rest := (x.drop 1).toString
     if x.startsWith "f" then some (.field (unescapeHeld rest))
-    else if x.startsWith "b" then some (.indexBy ((rest.splitOn ":").map unescapeHeld)) else none
+    else if x.startsWith "b" then ((rest.splitOn ":").mapM heldIndex?).map .indexBy else none
 
 /-- The text of a place of an origin in a type's name. -/
 def heldPart (p : OriginPart) : String := "/".intercalate (escapeHeld p.root :: p.steps.map heldStep)

@@ -1,0 +1,7 @@
+{"template": "main.template", "cases": [
+{"name": "mf_1", "statements": ["var v = Float4_e2m1fn(Float32(1.5))\nprint(Float32(max(v, v)))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be numeric or boolean"},
+{"name": "mf_2", "statements": ["var v = Float8_e8m0fnu(Float32(2))\nprint(Float32(min(v, v)))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be numeric or boolean"},
+{"name": "mf_5", "statements": ["var v = Float4_e2m1fn(Float32(1.5))\nprint(v == abs(v))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "mf_6", "statements": ["var v = Float8_e8m0fnu(Float32(2))\nprint(v == abs(v))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "mf_7", "statements": ["var v = Float4_e2m1fn(Float32(1.5))\nprint(v == round(v))"], "outcome": "finished", "stdout": ["False"]}
+]}

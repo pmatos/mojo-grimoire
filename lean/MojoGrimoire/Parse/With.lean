@@ -168,6 +168,8 @@ def TyEnv.entering (prog : Program) (env : TyEnv) (s : Stmt) : Stmt :=
     | .call "$enter" [.place m] => match env.notEntered? prog m with
       | some err => failing err
       | none => bind (env.managerCall m "__enter__" (env.managerMethods prog m "__enter__") [])
+    -- The name of a type, which the pass of compile-time code has read.
+    | e@(.call "$enter" [.call f []]) => (typeValue? f).elim (bind e) fun x => failing (.typeAsValue x)
     | e => bind e
   match s with
   | .assign p (.call "$stored" [.call "$enter" [.place m], .place stored]) =>
