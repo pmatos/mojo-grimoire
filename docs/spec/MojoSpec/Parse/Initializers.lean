@@ -72,7 +72,8 @@ which takes its text. A `SIMDLength` converts to a number type and to a vector.
 Some conversions of functions are chosen in this way and are then an error (`unconverted?`).
 A variant holds a value only of exactly one of its types. A value of any other
 type is an error of the instance (`otherType`). The name of a type converts to
-no struct. A list of indices converts a
+no struct. A literal that is the name of a calling convention converts to that
+`CallingConvention`, and no other text does (`conventionValue?`). A list of indices converts a
 tuple and a list literal (`indexListFrom`). A function whose result is a reference converts to a type with
 another result only where its name stands: a variable that holds it is `typeMismatch` there.
 :::
@@ -90,7 +91,7 @@ MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
 MojoGrimoire.Parse.implicitInit? 15792853115431795544
 
-MojoGrimoire.Parse.converted? 7348685388004008181
+MojoGrimoire.Parse.converted? 6316254097629838666
 
 MojoGrimoire.Parse.textArg 5409782508753643892
 

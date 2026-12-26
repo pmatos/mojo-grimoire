@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Places
+import MojoGrimoire.Parse.AssertPlaces
 
 /-!
 The layout: which lines go on with a statement, and which blocks they form

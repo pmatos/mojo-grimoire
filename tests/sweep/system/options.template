@@ -1,0 +1,6 @@
+from std.sys.intrinsics import PrefetchOptions, prefetch
+
+
+#each
+$body
+#end

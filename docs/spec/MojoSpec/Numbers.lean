@@ -12,11 +12,14 @@ import MojoSpec.Core.FloatPowerLog
 import MojoSpec.Core.FloatPowerExp
 import MojoSpec.Core.FloatPower
 import MojoSpec.Core.Sine
+import MojoSpec.Core.SingleSine
+import MojoSpec.Core.ExactMath
 import MojoSpec.Core.FloatPrint
 import MojoSpec.Core.FloatSpecial
 import MojoSpec.Core.FloatOperands
 import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
+import MojoSpec.Core.SpreadLanes
 import MojoSpec.Core.Vector
 import MojoSpec.Core.Length
 
@@ -62,6 +65,10 @@ numbers.
 
 {includeReadable "." MojoGrimoire.Core.Sine "Exponentials and sines" MojoSpec.Core.Sine (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.SingleSine "Sines in single precision" MojoSpec.Core.SingleSine (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ExactMath "Exact results" MojoSpec.Core.ExactMath (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.FloatPrint "Printing floating-point numbers" MojoSpec.Core.FloatPrint (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatSpecial "Four-bit and exponent-only floating-point values" MojoSpec.Core.FloatSpecial (level := 1)}
@@ -71,6 +78,8 @@ numbers.
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Vector "Vectors of numbers" MojoSpec.Core.Vector (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.SpreadLanes "Numbers with gaps between them" MojoSpec.Core.SpreadLanes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Length "The type of a number of lanes" MojoSpec.Core.Length (level := 1)}
 

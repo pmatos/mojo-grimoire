@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.Library
 
 /-!
@@ -74,8 +75,8 @@ def hashable (prog : Program) : Ty → Bool
   | _ => false
 
 /-- The statements that take the parts of the `value` of the type `t` into
-the `hasher`: the elements of a list, an array or a tuple in order, the length of a view of a list and then its
-elements, the text of a view of a text, 1 and
+the `hasher`: the elements of a list, an array, a tuple, a deque, a linked list or a list of indices in order, those of a
+view after their number, 1 and
 the value that an optional value holds or 0, the number of its type and the
 value of a variant, the text of a `StaticString`, the combined hashes of the elements of a set, and those of
 the pairs of a dictionary, each of which gives its key and its value to a hasher of its own. -/
@@ -83,7 +84,6 @@ def hashParts (prog : Program) (t : Ty) : String :=
   let lines (ls : List String) := String.join (ls.map fun l => "        " ++ l ++ "\n")
   match t with
   | .list _ | .array .. => lines ["for i in range(len(value)):", "    hasher._update(value[i])"]
-  | .listIter (.struct "$text") (.view _) => lines ["hasher._update(String(value))"]
   | .listIter _ (.view _) =>
     lines ["hasher._update(len(value))", "for i in range(len(value)):", "    hasher._update(value[i])"]
   | .struct s =>
@@ -100,6 +100,9 @@ def hashParts (prog : Program) (t : Ty) : String :=
         "    var pair = Hasher()", "    pair._update(value._entries[j].key)", "    pair._update(value._entries[j].value)",
         "    var h = UInt64(_hashDone(pair._state))",
         "    combined = combined ^ (((h ^ (h << 16)) ^ 89869747) * 3644798167)", "hasher._update(combined)"]
+    else if isSequenceTy t then
+      lines ["for i in range(len(value._entries)):", "    hasher._update(value._entries[i])"]
+    else if isIndexListName s then lines ["for i in range(len(value._lanes)):", "    hasher._update(value._lanes[i])"]
     else if isTupleName s then
       let fields := ((findStruct prog s).map (·.fields)).getD []
       lines (if fields.isEmpty then ["pass"] else fields.map fun (k, _) => s!"hasher._update(value[{k}])")

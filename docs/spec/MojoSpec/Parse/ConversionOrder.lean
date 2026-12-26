@@ -34,11 +34,11 @@ argument is made in the turn of its parameter:
 - a place is copied, or moved at its last use, into a `var` parameter;
 - a value is converted, one that becomes an optional value included;
 - a list literal reads, converts and holds its elements, one after another;
-- a tuple of places is made.
+- a tuple of places is made, and so is a dictionary or a set, which converts its elements.
 
 So `f(a, [b, mk()], 1)`, with a `var` parameter first and a conversion last,
 calls `mk`, copies `a`, copies `b` for the list and then converts `1`. A
-program sees the turns when one of its structs has an initializer that
+program sees the turns when one of its structs has a destructor, or an initializer that
 converts, copies or moves.
 :::
 
@@ -99,11 +99,11 @@ MojoGrimoire.Parse.constantTurns 5316265460817126126
 
 MojoGrimoire.Parse.TyEnv.indicesWait 8762907370735656637
 
-MojoGrimoire.Parse.seesTurns 14898102272131755982
+MojoGrimoire.Parse.seesTurns 17683439368263087304
 
 MojoGrimoire.Parse.OperandStep 5142100742891285317
 
-MojoGrimoire.Parse.TyEnv.madeArg 18044524300288737545
+MojoGrimoire.Parse.TyEnv.madeArg 8130903540104001988
 
 MojoGrimoire.Parse.TyEnv.inferredArgs 3492223441750184631
 

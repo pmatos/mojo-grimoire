@@ -87,11 +87,9 @@ def requireWhole (t : Ty) : CheckM Unit := do
       if !w.uninit.any (·.isPrefixOf path) && w.uninit.any (fun u => path.isPrefixOf u && u != path) then
         flowThrowAt .ends (.partiallyDestroyed q.root)
 
-/-- The error of an index in the origins of the type `t` (`indexError`). -/
+/-- The error of an index in the origins of the type `t` (`subscriptError`). -/
 def originIndexError (prog : Program) (look : Name → Option Ty) (t : Ty) : Option CheckError :=
-  (originParts t).findSome? fun p => p.steps.findSome? fun
-    | .indexBy parts => indexError prog look parts
-    | _ => none
+  (originParts t).findSome? fun p => subscriptError prog look (look p.root) p.steps
 
 /-- The error of an origin in a type of the signature of `fd` that names no
 parameter: a name that is none and no origin parameter. Or that of one that the function may not

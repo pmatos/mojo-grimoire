@@ -107,6 +107,7 @@ import MojoSpec.Parse.OpenTypeLines
 import MojoSpec.Parse.PatternLines
 import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
+import MojoSpec.Parse.TrivialFlags
 import MojoSpec.Parse.TypeConstants
 import MojoSpec.Parse.OutsidePointers
 import MojoSpec.Parse.OutsideKeywords
@@ -354,6 +355,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideMembers "Members not specified yet" MojoSpec.Parse.OutsideMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TrivialFlags "Trivial copies, moves and destructions" MojoSpec.Parse.TrivialFlags (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TypeConstants "What a type alone gives" MojoSpec.Parse.TypeConstants (level := 1)}
 

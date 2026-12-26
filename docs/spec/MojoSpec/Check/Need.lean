@@ -101,6 +101,7 @@ first, then `__getitem__` and then `i`, and `s[i] = v` needs `__setitem__`
 right after `__getitem__`. A list or a tuple needs what
 its elements' struct holds, whatever the elements are. The length of a list
 and its elements by index need it too.
+A method that is named without a call is needed as in a call.
 :::
 
 :::readable MojoGrimoire.Check.Stmt.needs MojoGrimoire.Check.blockNeeds MojoGrimoire.Check.bodyNeeds
@@ -143,7 +144,7 @@ MojoGrimoire.Check.passedNeeds 659221633131222713
 
 MojoGrimoire.Check.soughtName 9265087179436972522
 
-MojoGrimoire.Check.Expr.needs 5919808830265477390
+MojoGrimoire.Check.Expr.needs 2865240341927989729
 
 MojoGrimoire.Check.Expr.argNeeds 7655575195586310610
 

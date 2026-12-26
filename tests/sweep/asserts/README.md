@@ -21,12 +21,13 @@ This rule explains the recorded result of every probe in this folder.
    one type that is `Equatable` and `Writable`, by reference, and call
    `==` once (`as_eq_Cok`). The second converts to the type of the first,
    as `max` does: a literal, or a value for an `Optional` (`as_eq_mix2`,
-   `as_optional`). Anything else is `noMatchingInit` (`as_eq_ty`,
-   `as_eq_T`, `ae_noeq`, `ae_mm`).
+   `as_optional`). `assert_equal` has several declarations, so anything else is
+   `noMatchingInit` (`as_eq_ty`, `as_eq_T`, `ae_noeq`, `ae_mm`). `assert_not_equal` has
+   one, and its errors are those of point 4 (`ne_*`).
 4. **`assert_true(x)` and `assert_false(x)`** take anything `Boolable`
    (`as_true_int`, `as_true_list`, `ae_boolo`). Anything else is
-   `typeMismatch` (`ae_booln`), and a wrong number of arguments
-   `arityMismatch` (`ae_zero`, `ae_three`).
+   `typeMismatch` (`ae_booln`), as is a message that is no string (`at_msg`), and a
+   wrong number of arguments `arityMismatch` (`ae_zero`, `ae_three`, `at_message_two`).
 5. **`assert_almost_equal(a, b)`** takes floats and holds when
    `isclose(a, b)` does, point 5 of [math](../math/README.md), with `atol=`
    and `rtol=` (`as_alm`, `as_alm_tol`) and `equal_nan=` (`na_t22`), which
@@ -41,11 +42,20 @@ This rule explains the recorded result of every probe in this folder.
    `contains=` when the text of the error has that part (`as_raises`,
    `as_raises_contains`). Another error passes through unchanged
    (`as_raises_contains_no`).
+8. **`location=`** gives any of them an `Optional[SourceLocation]`. It is evaluated
+   where it is written, whether or not the assert holds (`lo_order`), and the
+   error has that place instead of the one of the call, with its own name of a file
+   (`lo_made`). `None` stands for the place of the call (`lo_none`). Only the name gives it
+   (`lr_fifth`). A value of another type is `typeMismatch`, and
+   `noMatchingInit` for `assert_equal` and `assert_raises` (`lr_*`).
 
 ## The text of the error
 
 The text starts with `At FILE:LINE:COLUMN: `, the place of the opening
-parenthesis of the call, with the full path of the file. A recorded result
+parenthesis of the call, with the full path of the file. That is the one before
+the arguments, after a blank or brackets if there are any (`at_blank`,
+`at_brackets`), of the call as it is written, in whatever function it stands
+(`at_inlined`, `at_generic`, `at_line`), also through the module (`at_module`). A recorded result
 would hold the path of the machine that recorded it, so most probes print
 `caught` for the error, `as_text_*` print its text from `.mojo:` on, and
 `ae_*` say whether it ends as the table says.
@@ -67,9 +77,9 @@ built earlier in another directory: a likely compiler bug,
 
 ## In the model
 
-The model follows points 1 to 7. It does not know the columns of a program's
-text, so its errors start with `At ?: ` in place of the position. The probes
-that differ for this reason are in `behind.json`.
+The model follows points 1 to 8 and the table. It leaves the name of the file open:
+its errors start with `At ?.mojo:16:21: `, and with `At ?: ` where it cannot tell
+the column, in a line with a t-string that holds a call.
 
 ## Not recorded
 

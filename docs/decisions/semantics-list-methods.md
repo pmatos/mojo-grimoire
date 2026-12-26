@@ -275,13 +275,14 @@ until each type's own issue models it, so that the model makes no class
 claim where the compiler accepts the program; those programs stay out of
 the suite. Rejected: reporting them `unknownAttribute` until each type
 arrives. The members are `try_index` (an
-`Optional`), `__hash__`,
-`write_to`, `write_repr_to`,
+`Optional`), `write_to`, `write_repr_to`,
 `unsafe_take_allocation`, `deinit_with` (a closure), and the private
 methods, fields and parameters that Mojo does not hide: `_storage`,
 `_dangling_storage`,
 `_dealloc_storage` and `_write_self_to`
-(`MojoGrimoire.Parse.unmodelledListMembers`), each probed on the pin. A
+(`MojoGrimoire.Parse.unmodelledListMembers`), each probed on the pin.
+`__hash__` was one of them until #1215; its rule is in
+[hashers](../../tests/sweep/hashers/README.md). A
 use is a call, a read, an assignment or a method named without a call,
 on a receiver that inference types as a list
 (`MojoGrimoire.Parse.typedOutsideSubset`). A name that `List` lacks, such

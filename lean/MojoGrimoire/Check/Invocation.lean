@@ -6,6 +6,7 @@ import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Core.TextLayout
 import MojoGrimoire.Check.PointerUse
 import MojoGrimoire.Check.BorrowedViews
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 Shared checks at a call site, after resolving its name. A call may
@@ -92,6 +93,15 @@ def checkTextWriters (prog : Program) (f : Name) : CheckM Unit := do
     for g in shownBy f do if (findFun prog g).isSome then instRecord (.call g)
   | _ => pure ()
 
+/-- Rejects a call of `f` whose values in brackets do not fit it, once its function is
+instantiated (#1906): an operation of an `Atomic` that does not take its ordering
+(`refusesOrdering`), and a `prefetch` for writing whose pointer only reads (`writingAdvice`). -/
+def checkOptions (prog : Program) (f : Name) (args : List Expr) : CheckM Unit := do
+  if refusesOrdering f args then instThrow (.violatedConstraint .unknown "ordering")
+  if (libraryFunction? f).any (·.1 == writingAdvice) then
+    if let some (some (.listIter _ (.pointer .reading _))) := (← args.mapM (operandTy prog)).head? then
+      instThrow (.violatedConstraint .unknown "MutPointer")
+
 /-- The result of a method of a literal: its copy is a literal of the
 same text, and so is the sum of two literals (#238). The template of a
 literal's `format` is checked when its function is instantiated, against
@@ -102,6 +112,7 @@ def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Exp
     CheckM Signature := do
   checkTextPosition f args
   if let some k := lackedTrait? f then instThrow (.violatedConstraint .unknown k)
+  checkOptions prog f args
   checkTextWriters prog f
   unless stringLiteralCall f do return ← settledSig prog sig none args
   let ts ← args.mapM (operandTy prog)

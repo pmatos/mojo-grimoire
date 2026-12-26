@@ -1,25 +1,15 @@
 {
   "note": "Probes of tests/sweep/fixed-arrays/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "fixed-arrays/ac_fillwith_lambda": 2060,
-    "fixed-arrays/ac_generator": 2060,
-    "fixed-arrays/ac_neg": 2060,
-    "fixed-arrays/ac_unrolled": 2060,
-    "fixed-arrays/am_concat_MV": 2060,
-    "fixed-arrays/am_iter_owned": 2060,
-    "fixed-arrays/am_repeat": 2060,
-    "fixed-arrays/am_repeat_MV": 2060,
-    "fixed-arrays/am_repeat_zero": 2060,
-    "fixed-arrays/il_bad": 2060,
-    "fixed-arrays/il_eltype": 2060,
-    "fixed-arrays/il_hash": 2060,
-    "fixed-arrays/ow_ar_iter_break": 2060,
-    "fixed-arrays/ow_ar_iter_listfield": 2060,
-    "fixed-arrays/ow_ar_repeat_copy": 2060,
-    "fixed-arrays/ow_ar_repeat_lit": 2060,
-    "fixed-arrays/ow_ar_repeat_ok": 2060,
-    "fixed-arrays/ow_ar_repeat_one": 2060,
-    "fixed-arrays/st_params": 2060,
-    "fixed-arrays/st_pointer": 2060
+    "fixed-arrays/am_iter_owned": 177,
+    "fixed-arrays/mo_d_n20": 1599,
+    "fixed-arrays/mo_d_n21": 1599,
+    "fixed-arrays/mo_k_k9": 937,
+    "fixed-arrays/mo_o_o6": 937,
+    "fixed-arrays/mo_q_q1": 1599,
+    "fixed-arrays/mo_q_q2": 1599,
+    "fixed-arrays/ow_ar_iter_break": 177,
+    "fixed-arrays/ow_ar_iter_listfield": 177,
+    "fixed-arrays/st_pointer": 1822
   }
 }

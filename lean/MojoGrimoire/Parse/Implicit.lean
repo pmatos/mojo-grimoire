@@ -33,6 +33,13 @@ def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty
   let r := inferWrapped prog exp infer braces
   -- A literal of a list calls an initializer that no variant has (#2059).
   if (variantTypes? prog exp).isSome && r.1 matches .list .unknown _ then (.call (noMatchName (typeName exp)) [], some exp) else
+  -- A literal of a list calls an initializer that no `Error` has, but a set is made first (#1918).
+  let elements? := if exp == errorTy prog then (match r.1 with
+    | .list .unknown es => some es
+    | _ => none) else none
+  if let some es := elements? then (.call (noMatchName "Error") es, some exp) else
+  if exp == errorTy prog && (match r.1 with | .call f _ => f == setCall | _ => false) then
+    (converted? prog exp (infer .unknown)).getD r else
   if exp == .bool && r.2 == some (.num .bool) then (.unary .truth (borrowedTransfer r.1), some .bool)
   else (converted? prog exp r).getD r
 
@@ -60,6 +67,10 @@ def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (i
     else if let some u := heldTy? prog exp then (wrapped exp u r).getD r
     -- A literal of a text becomes a view of it.
     else (converted exp r).getD (if r.2 matches some (.str _) then infer exp else r)
+  -- An `Error` is made of any argument that can be written, a literal of a list too.
+  else if exp == errorTy prog && !isUntypedMember a then
+    let r := infer .unknown
+    (converted? prog exp r).getD (if r.2.isSome then infer exp else r)
   else
     let r := infer exp
     if tied r.1 exp then infer .unknown else r

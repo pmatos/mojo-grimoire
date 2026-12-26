@@ -8,6 +8,7 @@ import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Parse.LibraryTypes
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.TupleMethods
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 The declarations of the types of tuples that a program uses (#1332).
@@ -98,11 +99,11 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       match typeNumber? n with
       | some k => if elementTy prog t && staticElement prog 64 t then .struct (staticTupleName (Print.tyText t) k) else hiddenTy "$indexType"
       | none => .fn ps r effect
-    else if let (some "IndexList", [n]) := (appliedGeneric? r, ps.types) then
-      (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k)
+    else if let (some "IndexList", n :: ts) := (appliedGeneric? r, ps.types) then
+      if ts.length > 1 then .fn ps r effect else (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k ts.head?)
     else if let (some "BitSet", [n]) := (appliedGeneric? r, ps.types) then
       (typeNumber? n).elim (.fn ps r effect) fun k => .struct (appliedName "BitSet" [toString k])
-    else if let some g := (appliedGeneric? r).filter fun g => libraryTakes g ps.types.length && ps.types.all (elementTy prog) then
+    else if let some g := (appliedGeneric? r).filter fun g => let ts := ps.types.filter (!isAtomicScope ·); libraryTakes g ts.length && ts.all (elementTy prog) then
       if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(keys || !known && ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
       else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
         hiddenTy "$indexType"
@@ -199,10 +200,9 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       guard (depth == 0)
       pure s!"Counter[{← typeText (structText prog fuel) 1 k}]"
     else if isIndexListName s then do
-      let [n] ← appliedArguments prog s | none
-      let n ← typeNumber? n
-      pure (if depth == 0 then s!"IndexList[{n}, int64]" else
-        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.int64]")
+      let (n, t) ← indexType? s
+      pure (if depth == 0 then s!"IndexList[{n}, {t.dtypeName}]" else
+        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.{t.dtypeName}]")
     else if isStaticTupleName s then do
       let [t, n] ← appliedArguments prog s | none
       let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
@@ -223,8 +223,8 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       pure (tableText depth m g args)
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
-    else if isErrorName prog s then
-      errorText prog depth s (appliedArguments prog s) (typeText (structText prog fuel) (depth + 1))
+    else if hasModule prog s then
+      moduleText prog depth s (appliedArguments prog s) (typeText (structText prog fuel) (depth + 1))
     else if s == sliceTyName then some (namedInModule depth "std.builtin.builtin_slice" "Slice")
     else if s == codepointName then
       some (namedInModule depth "std.collections.string.codepoint" "Codepoint")
