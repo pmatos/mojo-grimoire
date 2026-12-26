@@ -217,6 +217,11 @@ def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : Lis
 tuple of places is made now too, and so one in a list literal. -/
 def BodyScope.hoistMade (sc : BodyScope) (t : Ty) (a : Expr) : LowerM Expr := do
   let made (t : Ty) (a : Expr) : LowerM Expr := do
+    let env := (← get).env
+    if (env.bracesHold? sc.prog t a).isSome then match a with
+      | .call "$braced" [.call f es] => return .call bracedCall [.call f (← sc.hoistAll es)]
+      | .call f es => return .call f (← sc.hoistAll es)
+      | _ => pure ()
     let tuple := a matches .call "$tuple" _ && seesTurns sc.prog && !(← get).env.tupleOfPlaces sc.prog a
     let a ← sc.hoist a
     if !tuple then return a

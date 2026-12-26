@@ -245,19 +245,13 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,239 of the 1,246 probes. This folder's own `behind.json`
-lists the others under #1740, by cause:
+The model agrees with 1,279 of the 1,282 probes. This folder's own `behind.json`
+lists the others under the issues that they wait for: a member of a `String` that it lacks
+(`lb_string_more`, #1820) and a function where a type argument stands (`ta_function`, #1597).
 
-- a member of a `String` that it lacks (`lb_string_more`), `Set[Int](copy=d)`
-  without an import of `Set` (`lk_cp_set`), and `next`, which may raise
-  (`lk_it_next`);
-- a setter called by its name, with its value before its index, when the
-  getter gives another type than the setter takes (`mx_lib_s1`);
-- a call of a function value whose keywords have effects out of the order of
-  the parameters (`va_order*`).
-
-One differs for a reason that needs no keyword: `ta_function` (a function where a type argument
-stands).
+A call of a value, `g(b=e1, a=e2)`, follows the rules for a function's name: the arguments run in
+the order of the text (`kv_*`). The names come from the type of the value, so one
+whose type has no names takes none (`kn_a` to `kn_f`).
 
 ## Left out
 
@@ -293,6 +287,9 @@ stands).
   values and type arguments (`mx_ty_`, `mixed_types.cases.json`), and
   initializers that only a keyword tells
   apart (`initializers.cases.json`).
+
+- `mw_`: methods as values. `S.m` has the names, the kinds and the default values of the parameters of
+  the method, `self` included, so `h(self=s, a=3)` calls it (`method_values.cases.json`).
 
 The rule was also checked, without recording, on 6,600 generated calls of
 random signatures (rules 1 and 2), 900 orders of three operands (rules 3

@@ -42,4 +42,13 @@ def misfitOf (e : Expr) (expected actual : Ty) : CheckError :=
     if m == viewMade && t == u then .unprovenConstraint "__init__" else misfitPointer expected actual
   | _, _, _ => misfitPointer expected actual
 
+/-- What a call binds for the view of the type `t`: its origin and, if the type
+leaves it open, whether the view may change what it shows. A `StringSpan` leaves
+that open too. -/
+def viewBindings (t : Ty) : Nat :=
+  if isTextSpan t then 2 else match t with
+  | .listIter _ (.view .inferred) => 2
+  | .listIter _ (.view _) => 1
+  | _ => 0
+
 end MojoGrimoire.Check

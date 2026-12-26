@@ -6,6 +6,7 @@ import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Core.ArrayParts
 import MojoGrimoire.Core.Variant
+import MojoGrimoire.Parse.Hashing
 
 /-!
 The calls of methods of the library with arguments in brackets (#2059, #2060):
@@ -47,6 +48,20 @@ def repeatCall? (r : Reader) (sc : Scope) (q : Place) (brackets : List BracketAr
   | some true => pure (some (.method q (repeatName (← repeatedLength n k)) []))
   | some false => some <$> erroneous sc (.violatedConstraint (.struct "repeat") "where")
   | none => some <$> erroneous sc (.unprovenConstraint "repeat")
+
+/-- The call `q.__hash__[H](args)` of a value of the library's types, whose hasher is of the type `H`: one without
+the brackets, as the hasher has its type already, when `H` is a type of hashers (#2056). -/
+def hashBrackets? (r : Reader) (sc : Scope) (q : Place) (m : Name) (brackets : List BracketArg) (args : List Expr) :
+    M (Option Expr) := do
+  let ("__hash__", [(_, e)]) := (m, brackets) | pure none
+  let q ← r.place sc q
+  let own ← match ← typeOf sc (.place q) with
+    | some (.struct s) => do pure (((← get).structs.lookup s).isSome)
+    | t => pure t.isNone
+  if own then return none
+  let some (.type t) ← typeOrTraits? r sc e | pure none
+  if isHasher (← get).source (some t) then some <$> (.method q m <$> args.mapM (r.expr sc))
+  else some <$> erroneous sc (.typeMismatch (.struct "Hasher") t)
 
 /-- The call `q.m[brackets](args)` when `m` is a method of the library that takes
 types or a number in brackets: one of a variant, `get` of a static tuple, or

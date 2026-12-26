@@ -40,7 +40,7 @@ that makes the value, and the name, where nothing calls it, is a call of that on
 :::
 
 ```pins
-MojoGrimoire.Parse.calledStruct 13775884589749963364
+MojoGrimoire.Parse.calledStruct 15551504749310495059
 
 MojoGrimoire.Parse.namePart 13102163092107374576
 
@@ -64,15 +64,15 @@ MojoGrimoire.Parse.programBodies 13989646426065393865
 
 MojoGrimoire.Parse.programTypes 275326631887361994
 
-MojoGrimoire.Parse.calledValues 2509304466808167508
+MojoGrimoire.Parse.calledValues 17604391290002692566
 
 MojoGrimoire.Parse.calledFunctions 7346851019595327727
 
 MojoGrimoire.Parse.calledTypes 9888124680270007644
 
-MojoGrimoire.Parse.withCalledValues 7499053685150167273
+MojoGrimoire.Parse.withCalledValues 2571604551146335878
 
-MojoGrimoire.Parse.withFunctionTypes 14026045296110501738
+MojoGrimoire.Parse.withFunctionTypes 11326486537687239749
 
 MojoGrimoire.Parse.isNamedValue 2322084859862420443
 

@@ -26,6 +26,25 @@ def dictCall : Name := "$dict"
 another type is expected, a construction of that type. -/
 def setCall : Name := "$setOf"
 
+/-- The callee of `{e₁, …, eₙ}` as an argument of a call that has several declarations: the braces have no
+type before one is chosen (#1917). -/
+def openBracesCall : Name := "$openBraces"
+
+/-- The arguments `args` of such a call. -/
+def openBracesIn (args : List Expr) : List Expr :=
+  args.map fun
+    | .call f es => .call (if f == setCall then openBracesCall else f) es
+    | e => e
+
+/-- The callee of what braces with names stand for, once their type is known: its one argument is the
+call of that type. As an argument of a call it is made late, as a conversion is (#1740). -/
+def bracedCall : Name := "$braced"
+
+/-- The call of a type that the braces `e` with names stand for. -/
+def unbraced : Expr → Expr
+  | .call "$braced" [e] => e
+  | e => e
+
 /-- The callee of `Set(…)` in a file that imports `Set`, until its arguments
 give the type of the set. -/
 def setTypeCall : Name := "$Set"

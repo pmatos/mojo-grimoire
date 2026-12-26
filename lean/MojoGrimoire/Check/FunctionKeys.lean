@@ -15,13 +15,14 @@ open MojoGrimoire.Core
 
 mutual
 /-- Whether the text of the type `t`, a part of a function type, says all of it:
-that of a number, of `Bool`, `String` or `None`, of a struct, of a list of one of
+that of a number, of `Bool`, `String`, `StringSpan` or `None`, of a struct, of a list of one of
 these, and of a function that may raise or not, each of whose parameters takes one
 argument. -/
 def saysAll : Ty → Bool
   | .num _ | .bool | .string | .noneType => true
   | .struct s => !s.contains '$' && Print.tyText (.struct s) == s
   | .list t => saysAll t
+  | t@(.listIter ..) => isTextSpan t
   | .fn ps r effect => (effect == .plain || effect == .mayRaise) && (appliedGeneric? r).isNone && saysAll r && paramsSayAll ps
   | _ => false
 

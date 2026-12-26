@@ -1,3 +1,5 @@
+import MojoGrimoire.Comptime.PlainResults
+import MojoGrimoire.Comptime.AskedInits
 import MojoGrimoire.Comptime.AppliedLibrary
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Expression
@@ -21,9 +23,10 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- Creates a value of the struct `x` of the program with the arguments `args`,
 and `brackets` in brackets after the name of the initializer: `S.__init__[Int](3)`.
-`call` is the text of the call. -/
-def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketArg) (args : List Expr) :
-    M Expr := do
+`call` is the text of the call. `told` holds the parameters of the struct that the call itself gave: of
+several initializers that a type may make the same, only those with these run (`tellsAll`). -/
+def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketArg) (args : List Expr)
+    (told : List Name := []) : M Expr := do
   -- The type of the value names the origins that the call gives (#1822).
   let whole := x
   let x := heldStruct x
@@ -35,7 +38,8 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
   let made (args : List Expr) : M Expr := do pure (typed <| .call x (args ++ (← hiddenArgs (x ++ ".__init__"))))
   if inits.all (·.2 == {}) then return ← made args
   let names := (← envOf s).names ++ [("Self", Meaning.type ((← get).ownStruct x))]
-  let written := inits.zipIdx.map fun ((fd, sig), i) =>
+  let marked := inits.any (·.2.params.any (·.name == equalMark))
+  let written := (inits.zipIdx.filter fun ((fd, _), _) => !marked || tellsAll told fd).map fun ((fd, sig), i) =>
     ({ index := i, key := overloadName (s ++ ".__init__") i, params := (withSelf s fd).params.tail, sig, skipped := 1
        implicit := sd.implicitInits.contains i } : Rival)
   let out := (← get).out
@@ -46,7 +50,7 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
   let bind (c : Rival) : M (List (Name × Meaning)) := do
     let all := ((inits[c.index]?).map (·.1.params)).getD c.params
     let .ok given := filledBy source c.key all args | reject sc (.noMatchingInit (.struct x))
-    bindParams r sc s c.sig names brackets fun f => inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r c.key all names args
+    bindParams r sc s c.sig names brackets fun f => inferCall r sc { names, within := declScope s } c.key all args given f
   -- One with parameters in brackets does not keep `Defaultable` from giving its own.
   let derived : List Rival := if !args.isEmpty || !derivesInit source (withPlainInits source sd).1 then [] else
     [{ index := inits.length + 1, key := "", sig := {}, params := [] }]
@@ -61,11 +65,16 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
       pure (typed <| taggedCall x tag (args ++ (← hiddenArgs (x ++ "." ++ tag))))
 
 /-- Creates a value of the type `t` with the arguments `args`. `call` is the text
-of the call. A literal type has one value (`madeLiteral`). -/
+of the call. A literal type has one value (`madeLiteral`), and a type parameter the
+initializers of its traits (`askedConstruction?`). -/
 def constructed (r : Reader) (sc : Scope) (t : Ty) (call : Name) (args : List Expr) : M Expr :=
   if isLiteralType t then madeLiteral sc t args else
   match t with
-  | .struct x => initOpen r sc x call [] args
+  | .struct x => do
+    if isOptionalName x && args.all fun e => (splitKeyword e).1.all (· == "value") then
+      return construct t (args.map (splitKeyword · |>.2))
+    if let some e ← askedConstruction? r sc x call args then return e
+    initOpen r sc x call [] args
   | t => pure (construct t args)
 
 /-- The value that the member `m` of the library type `p` with its arguments makes
@@ -88,21 +97,13 @@ def callOf (r : Reader) (sc : Scope) (x call : Name) (m : Meaning) (args : List 
   let prog := (← get).out
   match m with
   | .type t => constructed r sc t call args
-  | .value (.place (.var g)) _ => do pure (.call g (args ++ (← hiddenArgs g)))
+  | .value (.place (.var g)) t => do pure (.call (← plainlyCalled g t) (args ++ (← hiddenArgs g)))
   | .value e t =>
     let callable : Bool := match t with
       | .struct s => isStaticType s || (findStruct prog s).any (·.methods.any (·.name == "__call__"))
       | _ => false
     pure (.callValue .unknown (← if callable then use r sc x m else pure e) args)
   | m => use r sc x m
-
-/-- The initializers of the struct `s` as written, by their names in
-`Program.defaults` with their parameters: its fields for the one that
-`@fieldwise_init` gives. -/
-def initParams (sd : StructDecl) : List (Name × List Param) :=
-  let inits := (sd.earlierInits ++ sd.init.toList).zipIdx
-  (if sd.fieldwiseInit then [("", sd.fields.map fun (f, t) => ⟨.read, f, t⟩)] else []) ++
-    inits.map fun (fd, i) => (overloadName (sd.name ++ ".__init__") i, fd.params)
 
 /-- The initializers of the struct `sd` that no `initParams` has and the call with the
 arguments `args` may run, with their parameters: the one that `Defaultable` gives it,
@@ -127,9 +128,10 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (call : N
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
     let given := given.map fun (t, a) => (heldMembers source sd 100 t, a)
-    let params ← bindParams r sc s sig [] brackets (fun f => inferFrom r sc (structScope s) given f >>= inferDefaults r init.1 init.2 [] args)
+    let params ← bindParams r sc s sig [] brackets (fun f => inferCall r sc (structScope s) init.1 init.2 args given f (outer := []))
       (some (.noMatchingInit (.struct s))) start
-    initOpen r sc (← reachStruct r sc s params) call [] args
+    let told := if brackets.isEmpty then (openFrom sig start).filter (·.default.isNone) else []
+    initOpen r sc (← reachStruct r sc s params) call [] args (told.map (·.name))
   let made := firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd ++ givenInits source sd args)
   -- Without brackets, a `where` that does not hold leaves no initializer.
   if !brackets.isEmpty then return ← made

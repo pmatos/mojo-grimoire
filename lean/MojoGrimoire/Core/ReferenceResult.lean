@@ -61,10 +61,19 @@ def rootsConvert (cs ds : List Conv) (r u : Ty) : Bool :=
     c == d || c == .read && d == .ref || !os.any (·.root == positionName i)
   | _, _ => true
 
-/-- Whether `t` is the type of functions with a `ref` parameter. It has a hidden parameter in brackets, the
-origin of the argument, so no value of a program that runs has it (#934). -/
+/-- Whether a parameter of the type `t` leaves open whether what it is given may change, as `Span[T, _]` and
+`Pointer[T, _]` do, and what holds one. A `StringSpan` never changes its text. -/
+def leavesChange : Ty → Bool
+  | .struct s => (heldParts s).2.any (·.1 matches .inferred | .same _)
+  | .listIter u (.view .inferred) => u != .struct "$text"
+  | .listIter _ (.pointer k _) | .listIter _ (.held k _) => (k matches .inferred | .same _)
+  | .list t | .array t _ => leavesChange t
+  | _ => false
+
+/-- Whether `t` is the type of functions with a `ref` parameter, or with one that `leavesChange`. It has a hidden
+parameter in brackets, the origin of the argument, so no value of a program that runs has it (#934). -/
 def takesReference : Ty → Bool
-  | .fn ps _ _ => ps.toList.any (·.2.1 == .ref)
+  | .fn ps _ _ => ps.toList.any fun p => p.2.1 == .ref || leavesChange p.2.2
   | _ => false
 
 end MojoGrimoire.Core

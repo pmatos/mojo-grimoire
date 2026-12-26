@@ -42,16 +42,36 @@ the literal itself.
 function of the program, of which none was chosen for an open type.
 :::
 
+:::readable MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.heldInBraces? MojoGrimoire.Comptime.matchBraces
+*Rule: what braces tell of parameters.* With `def f[T: Writable & Copyable](b: Box[T])`, the call `f({1})` finds `T` from
+the arguments of the first initializer of `Box` that the braces fill. For an `Optional[T]` the one value
+gives `T`, and for a `Set[T]` the elements do.
+:::
+
+:::readable MojoGrimoire.Comptime.inferCall
+*Rule: default values that tell.* An argument that a call leaves out tells of the parameters in brackets by its
+default value: `def f[X: Writable](a: X = 5)` runs with `X` as `Int` for `f()`. Arguments and
+default values tell in the order of the parameters.
+:::
+
 ```pins
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
-MojoGrimoire.Comptime.inferFrom 15676581887402992299
+MojoGrimoire.Comptime.inferFrom 13313355513903585704
 
-MojoGrimoire.Comptime.inferDefaults 6534868791822217242
+MojoGrimoire.Comptime.inferDefaults 1081356050067132311
 
 MojoGrimoire.Comptime.severalNamed? 12344983346642222447
 
 MojoGrimoire.Comptime.holdsFunction 15721065333476300007
+
+MojoGrimoire.Comptime.initParams 10998478855249267369
+
+MojoGrimoire.Comptime.heldInBraces? 2095123530075028586
+
+MojoGrimoire.Comptime.matchBraces 11727464685890749747
+
+MojoGrimoire.Comptime.inferCall 3364087435751269871
 ```

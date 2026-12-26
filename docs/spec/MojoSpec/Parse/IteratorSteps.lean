@@ -83,8 +83,18 @@ the parts of the inner tuple after the element of `a`. Each part moves three
 times more on that way. With four iterables it is the same once again.
 :::
 
-```pins
+:::readable MojoGrimoire.Parse.ForLoop.functions MojoGrimoire.Parse.seenElement
+*Rule: loops over functions.* The variable of a loop over a list of functions refers to an element, and a
+loop over an iterator that owns its elements gives the function itself.
+:::
 
+:::readable MojoGrimoire.Parse.changingIterator MojoGrimoire.Parse.Steps.changing
+*Rule: `enumerate` changes its list.* `enumerate(xs)` takes $`xs` as a list that may change,
+so the loop invalidates the references into $`xs`. So do `cycle(xs)` and `product(xs, ys)`. `zip`, `map`, `filter`, `take` and `drop` do not,
+and a loop over a view changes nothing.
+:::
+
+```pins
 MojoGrimoire.Parse.Steps 11528501984316263504
 
 MojoGrimoire.Parse.Steps.held 9027145661718749877
@@ -128,4 +138,12 @@ MojoGrimoire.Parse.ProductSteps 6574393875331939158
 MojoGrimoire.Parse.productSteps 8832635122708732599
 
 MojoGrimoire.Parse.productOf 3401205016530380126
+
+MojoGrimoire.Parse.ForLoop.functions 3524608799008690214
+
+MojoGrimoire.Parse.seenElement 9881216111481556168
+
+MojoGrimoire.Parse.changingIterator 16719668944225530837
+
+MojoGrimoire.Parse.Steps.changing 423175832816389550
 ```

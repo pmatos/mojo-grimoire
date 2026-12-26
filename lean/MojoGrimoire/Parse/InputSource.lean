@@ -247,6 +247,19 @@ def callsName (toks : List Token) (f : Name) : Bool :=
   ((Tok.newline :: ks).zip (ks.zip (ks.drop 1))).any fun (before, k, after) =>
     k == .ident f && after == .sym "(" && before != .sym "." && before != .ident "def"
 
+/-- The tokens `ks` without the names that lines import. `inside` says that the first stands in such a line. -/
+def withoutImports (inside : Bool) : List Tok → List Tok
+  | [] => []
+  | .newline :: ks => .newline :: withoutImports false ks
+  | k :: ks => if inside then withoutImports true ks else k :: withoutImports (k == .ident "import") ks
+
+/-- Whether the tokens `toks` have the name `f` where nothing calls it, and which is neither a member nor
+one that is declared or imported there. Without `bracketed`, a name with brackets after it does not count. -/
+def namesUncalled (toks : List Token) (f : Name) (bracketed : Bool := true) : Bool :=
+  let ks := withoutImports false (toks.map (·.tok))
+  ((Tok.newline :: ks).zip (ks.zip (ks.drop 1))).any fun (before, k, after) =>
+    k == .ident f && after != .sym "(" && (bracketed || after != .sym "[") && !["def", "var", "ref"].any (before == .ident ·) && before != .sym "."
+
 /-- The program `prog` with the declarations of `lib` after its own. -/
 def withDeclarations (prog lib : Program) : Program :=
   { prog with
@@ -338,7 +351,7 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
     (if files then
       [handleSource ++ (if bytes then handleBytesSource else "") ++ (if fills then handleBufferSource else "")] ++ (if status then [statusSource] else []) ++
         [pathSource ++ (if status then pathStatusSource else "") ++ (if bytes then pathBytesSource else "")] else []) ++ (if opens then [withTextForm openSource] else []) ++
-    (if callsName toks "input" && !taken "input" then [inputSource] else []) ++
+    (if (callsName toks "input" || namesUncalled toks "input") && !taken "input" then [inputSource] else []) ++
     (if toks.any (·.tok == .ident "get_stack_trace") then [stackTraceSource] else []) ++
     (if arguments then [argumentsSource] else []) ++ system.map (withTextForm ·.2) ++ (asked kindSources).map (·.2) ++
     (if temporary.isEmpty then [] else temporaryDirectorySource :: temporary.map (·.2)) ++

@@ -131,7 +131,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         let e := if (t matches .listIter _ (.view .reading)) && !isTextSpan t then readingView e else e
         let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed
         (.refDecl x e, TyEnv.locate prog { env.push x t' with fixed } (.refDecl x e))
-      else (.decl x t' (some (standing prog t raw e)), env.push x t')
+      else (.decl x t' (some (standing prog t raw e)), (env.push x t').sameElement x raw)
     | none => (.decl x t' none, env.push x t')
   | .refDecl x e =>
     let (written, e) := typedRef e
@@ -192,7 +192,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     -- A view that a slice gives is a value, whose place is a temporary
     -- that no name may refer to (#1225).
     let e' := if t.any isView && !(e' matches .place _) && !x.startsWith "$" then .place (.deref ("$refView" ++ x) e') else e'
-    (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
+    (.refDecl x e', (TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e')).sameElement x e')
   | .assign (.index q i) e =>
     if env.namesMember prog q && (inferPlace prog env q).ty.all (fun t => (typeValueOf? t).isSome) then (.assign (.index q i) (inferExpr prog env .unknown e).1, env) else
     let ⟨q', qt, _⟩ := (inferPlace prog env q).shown

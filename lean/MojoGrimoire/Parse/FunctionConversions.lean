@@ -86,12 +86,13 @@ def callsConvert (ps qs : FnParams) (r s : Ty) : Bool :=
   packConv? ps == packConv? qs && fnParamsConvert ps qs && (sameShape r s || resultConverts r s) &&
     rootsConvert (convs ps) (convs qs) r s
 
-/-- How functions of the type `t` convert to the type `u`, if they do. The convention of `*xs` is the same in both. -/
-def conversion? (t u : Ty) : Option FunctionConversion :=
+/-- How functions of the type `t` convert to the type `u`, if they do. The convention of `*xs` is the same in both. With
+`own`, both are types that functions have by themselves, which differ only in names. -/
+def conversion? (t u : Ty) (own : Bool := false) : Option FunctionConversion :=
   match t, u with
   | .fn ps r e, .fn qs s f => match packType true ps r e, packType true qs s f with
     | .fn ps r e, .fn qs s f =>
-      if ps == qs && r == s && e == f && !holdsMany t then some .always
+      if ps == qs && r == s && e == f && (own || !holdsMany t) then some .always
       else if e == f && callsConvert ps qs r s || e == .plain && f == .mayRaise && callsConvert ps qs.unraised r s then
         match packConv? qs with
         | some c => some (.broken (c == .mutable))

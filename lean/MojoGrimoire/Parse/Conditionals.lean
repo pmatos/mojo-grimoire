@@ -98,7 +98,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       | none =>
         -- The errors in the parts come first, then that of the arms.
         sc.choose (sc.dropArm (sc.armsTy env exp a b) a b) none .noneType c a b
-        sc.emit (misfitArms (← hiddenName) ([a, b].map (inferExpr sc.prog env .unknown)))
+        sc.emit (misfitArms (← hiddenName) exp ([a, b].map (inferExpr sc.prog env .unknown)))
         pure (.call noneCall [])
   | .call "$chain" (.binary op a b :: links) => sc.lowerChain (.binary op) a b links
   | .call "$chain" (.call f [a, b] :: links) => sc.lowerChain (fun x y => .call f [x, y]) a b links

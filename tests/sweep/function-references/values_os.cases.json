@@ -1,0 +1,10 @@
+{"template": "values_os.template", "cases": [
+{"name": "val_os_b", "statements": ["def ap[T: AnyType](x: T):\n    print(\"ap\")\ndef main():\n    ap(v)"], "outcome": "finished", "stdout": ["ap"]},
+{"name": "val_os_c", "statements": ["def main():\n    var h = two\n    var a = Sz(1)\n    var b = Sz(2)\n    print(h(a, b))\n    print(h(a, a))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid indirect call: value passed to 't' cannot be converted from 'Sz' to ref 'Sz'"},
+{"name": "val_os_d", "statements": ["def main():\n    var a = Sz(1)\n    var b = Sz(2)\n    print(two(a, b))\n    print(two(a, a))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'two': value passed to 't' cannot be converted from 'Sz' to ref 'Sz'"},
+{"name": "val_os_e", "statements": ["def ap[T: ImplicitlyCopyable & Deinitable](x: T) -> T:\n    return x\ndef main():\n    var s = Sz(4)\n    print(ap(mr)(s))"], "outcome": "finished", "stdout": ["4", "del 4"]},
+{"name": "val_os_f", "statements": ["struct W[T: ImplicitlyCopyable & Deinitable]:\n    var f: Self.T\n    def __init__(out self, f: Self.T): self.f = f\ndef main():\n    var w = W(v)\n    print(w.f(2, 3))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "val_os_g", "statements": ["def main():\n    var a = Sz(1)\n    var h = two\n    print(h(a, Sz(2)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid indirect call: value passed to 't' cannot be converted from 'Sz' to ref 'Sz'"},
+{"name": "val_os_h", "statements": ["def main():\n    var a = Sz(1)\n    print(two(a, Sz(2)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'two': value passed to 't' cannot be converted from 'Sz' to ref 'Sz'"},
+{"name": "val_os_i", "statements": ["def main():\n    var a = Sz(1)\n    var h = two\n    var b = Sz(2)\n    print(h(s=a, t=a))"], "outcome": "finished", "stdout": ["del 2", "del 1", "2"]}
+]}

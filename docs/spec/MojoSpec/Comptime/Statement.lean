@@ -17,11 +17,6 @@ that they read. The body of a `comptime for` may run no more, so what it reads
 is used after each round.
 :::
 
-:::readable MojoGrimoire.Comptime.writtenPlace
-*Definition: the target of an assignment.* `q[i] = e` writes with the setter alone, so a getter
-with parameters in brackets is not called for it.
-:::
-
 :::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.errorFirst MojoGrimoire.Comptime.stmtStep
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
@@ -49,7 +44,7 @@ constant and `comptime (e)` that follows is.
 ```pins
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 1063006139183559808
+MojoGrimoire.Comptime.stmtStep 9716855995722539084
 
 MojoGrimoire.Comptime.computeRest 7040466751694481741
 
@@ -58,8 +53,6 @@ MojoGrimoire.Comptime.blockStep 1867397767212454739
 MojoGrimoire.Comptime.nestedStep 14409176456743469353
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
-
-MojoGrimoire.Comptime.writtenPlace 3991510772951599117
 
 MojoGrimoire.Comptime.errorFirst 9840702635363010128
 

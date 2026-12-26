@@ -36,8 +36,12 @@ A target that finds its place late takes the value into a variable first. So
 `var f(x) = g()` calls `g`, then `f`, and then stores.
 :::
 
-```pins
+:::readable MojoGrimoire.Parse.bracketFunctions MojoGrimoire.Parse.TyEnv.functionTarget?
+*Rule: a function among several targets.* `x, chr = 1, 2` cannot store into `chr`, which is `immutablePlace`. For a function of
+the prelude with parameters in brackets, such as `print`, the error is that it has no value without them.
+:::
 
+```pins
 MojoGrimoire.Parse.fieldOfCall? 8886861124053969278
 
 MojoGrimoire.Parse.TyEnv.findsNone 11072865938510221617
@@ -48,5 +52,9 @@ MojoGrimoire.Parse.wrongTargets 5510161679932162630
 
 MojoGrimoire.Parse.readParts 17589469283041505247
 
-MojoGrimoire.Parse.TyEnv.wrongTarget? 9287351435560713695
+MojoGrimoire.Parse.TyEnv.wrongTarget? 17086606579089826480
+
+MojoGrimoire.Parse.bracketFunctions 6590602200634038518
+
+MojoGrimoire.Parse.TyEnv.functionTarget? 5563339699112181880
 ```

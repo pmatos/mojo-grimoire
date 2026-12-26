@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.BodyNames
 import MojoGrimoire.Comptime.DefaultValues
 import MojoGrimoire.Comptime.CopiedPlaces
 import MojoGrimoire.Comptime.Conditions
@@ -185,7 +186,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let fields := fields ++ (← repeatedFields sd (params.map (·.1)))
   let sd ← conditioned r x sd params
   let done : StructDecl := { sd with
-    name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
+    name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [], statics := [] }
   setStruct i done
   let init ← sd.init.mapM (signature r names (x ++ ".__init__") ∘ own)
   let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
@@ -198,9 +199,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let several (m : Name) := sd.methods.countP (·.name == m) > 1
   let signatureAt (fd : FunDecl) (k : Nat) := bracketsOf fd.name ((sd.methods.take k).countP (·.name == fd.name))
   let (methods, opened) := sd.methods.zipIdx.partition fun (fd, k) => kept k || (signatureAt fd k).isNone
-  -- A `with` or a loop calls the one that fits best, which only the calls of `calledByOperator`, those by name and,
-  -- for an `__exit__`, `errorExitOf` find.
-  if let some (fd, _) := opened.find? fun (fd, k) => calledByLanguage fd.name && several fd.name && !calledByOperator fd.name &&
+  -- A `with`, a loop or `in` calls the one that fits best, which only the calls by name and, for an `__exit__`,
+  -- `errorExitOf` find.
+  if let some (fd, _) := opened.find? fun (fd, k) => calledByFit fd.name && several fd.name &&
       (whereOf source sd k).isNone && !(fd.name == "__exit__" && fd.params.length > 1) then
     outside s!"one of several `{fd.name}` with parameters in brackets"
   let cases := (source.cases.filter (·.name == s)).flatMap fun t => t.cases.map (·.1)
@@ -270,7 +271,8 @@ def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meanin
   let names := params ++ calledNames written params ++ (← calledIn x) ++ env.names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let fd := withSelf s fd (selfName env x)
   let slot ← addInit x (← signature r names (x ++ "." ++ tag) (taggedInit tag fd))
-  addTask { slot, source := fd, names := bodyNames fd names, refs := env.refs }
+  let refs := env.refs ++ hiddenRefs (((← get).passes.lookup (x ++ "." ++ tag)).getD [])
+  addTask { slot, source := fd, names := bodyNames fd names, refs }
   let own := overloadName (s ++ ".__init__") k
   let written := ((← get).source.markers.lookup own).getD {}
   let m := taggedMarkers { fd with params := (← stub r names fd).params } (← withSlotMarkers r { names, within := declScope own } fd.params written)
@@ -290,12 +292,10 @@ def readTask (r : Reader) (t : Task) : M Unit := do
     | .method s i => st.out.structs[s]?.bind (·.methods[i]?)
     | .replaced s i => st.out.structs[s]?.bind (·.replacedInits[i]?)
   let some within := within | outside "a body with no place"
-  let owner := ((t.slot.owner st.out).bind fun x => st.structs.lookup x).elim "" (·.1)
-  let types := ", ".intercalate ((t.source.params.filter (·.name != "self")).map (Print.tyText ·.ty))
   let refs := t.refs ++ hiddenRefs ((st.passes.lookup (t.slot.place st.out)).getD [])
   set { st with
     reading := t.slot :: st.reading, places := [], refs, kept := [],
-    current := s!"{owner}.{t.source.name}({types})" }
+    current := bodyName st t.slot within t.source }
   let sc : Scope :=
     { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length, seen := seenIn t.source }
   noteOwn t.slot within

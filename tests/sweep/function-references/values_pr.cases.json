@@ -1,0 +1,11 @@
+{"template": "values_pr.template", "cases": [
+{"name": "val_pr_b", "statements": ["def ap3[h: def(ref s: Sz) thin -> Sz]():\n    var s = Sz(5)\n    print(h(s).n)\n    print(\"e\")\ndef main():\n    ap3[fs]()"], "outcome": "finished", "stdout": ["del 5", "5", "del 5", "e"]},
+{"name": "val_pr_c", "statements": ["def ap3[h: def(ref s: C) thin -> C]():\n    var s = C(5)\n    print(h(s).n)\n    print(\"e\")\ndef main():\n    ap3[fc]()"], "outcome": "finished", "stdout": ["copy", "del 5", "15", "del 15", "e"]},
+{"name": "val_pr_d", "statements": ["def ap3[h: def(ref s: C) thin -> C]():\n    var s = C(5)\n    var t = h(s)\n    print(t.n)\n    print(\"e\")\ndef main():\n    ap3[fc]()"], "outcome": "finished", "stdout": ["copy", "del 5", "15", "del 15", "e"]},
+{"name": "val_pr_e", "statements": ["def ap[h: def(ref s: Sz) raises thin -> Int]() raises:\n    var s = Sz(3)\n    print(h(s))\ndef main() raises:\n    ap[frr]()\n    ap[fr]()"], "outcome": "finished", "stdout": ["del 3", "3", "del 3", "3"]},
+{"name": "val_pr_f", "statements": ["comptime h: def(ref s: Sz) thin -> Int = fr\ndef main():\n    var s = Sz(3)\n    print(h(s))"], "outcome": "finished", "stdout": ["del 3", "3"]},
+{"name": "val_pr_g", "statements": ["def ap[h: def(ref s: Sz) thin -> ref[s.n] Int]():\n    var s = Sz(3)\n    h(s) += 1\n    print(h(s))\ndef main():\n    ap[fr]()"], "outcome": "finished", "stdout": ["4", "del 4"]},
+{"name": "val_pr_i", "statements": ["def ap[h: def(ref s: Sz) thin -> Int = fr]():\n    var s = Sz(3)\n    h(s) += 1\n    print(h(s))\ndef main():\n    ap()"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "val_pr_j", "statements": ["def ap[h: def(ref s: Sz) thin -> Int = fr]():\n    var s = Sz(3)\n    ref r = h(s)\n    print(s.n)\n    print(r)\ndef main():\n    ap()\n    ap[fr]()"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "val_pr_k", "statements": ["struct W[h: def(ref s: Sz) thin -> Int]:\n    @staticmethod\n    def go():\n        var s = Sz(3)\n        print(Self.h(s))\ndef main():\n    W[fr].go()"], "outcome": "finished", "stdout": ["del 3", "3"]}
+]}

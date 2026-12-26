@@ -55,19 +55,30 @@ A constant with no declared type expects none, so `comptime x = .MAX` is
 `caseWithoutType`.
 :::
 
-```pins
+:::readable MojoGrimoire.Comptime.isBraces MojoGrimoire.Comptime.unasked MojoGrimoire.Comptime.wholeUnbraced MojoGrimoire.Comptime.withTypeInside
+*Rule: braces inside an expression.* `{…}` as an argument stands for a value of the parameter's type. The
+values in it are computed at the place of the braces in the text, and the value of the struct is made from them
+when the call takes its arguments, as a conversion is. The braces of `raise {…}` are the whole value, as those that a
+variable starts with are.
+:::
 
+:::readable MojoGrimoire.Comptime.madeByType MojoGrimoire.Comptime.tellsNew
+*Rule: braces without names.* `{1, 2}` is `S(1, 2)` where a struct `S` of the program is expected, and
+`{1}` is an `Optional` where one is. Everywhere else it is a set, and a dictionary with keys.
+:::
+
+```pins
 MojoGrimoire.Comptime.mayBeMember 7406863183957291833
 
 MojoGrimoire.Comptime.numberMembers 11374181692579119664
 
-MojoGrimoire.Comptime.putMembers 5992782259472645275
+MojoGrimoire.Comptime.putMembers 14978157995379940684
 
 MojoGrimoire.Comptime.headAlone 9838418109895155411
 
 MojoGrimoire.Comptime.isCompileTime 9792713434718536972
 
-MojoGrimoire.Comptime.withMembers 8343286795168863663
+MojoGrimoire.Comptime.withMembers 10019977721067157404
 
 MojoGrimoire.Comptime.membersAsked 9244364792825285438
 
@@ -75,23 +86,35 @@ MojoGrimoire.Comptime.membersAskedIn 9898952771990064695
 
 MojoGrimoire.Comptime.toldType 6023447951286623442
 
-MojoGrimoire.Comptime.toldMembers 18286721109394102772
+MojoGrimoire.Comptime.toldMembers 13077096087938596166
 
-MojoGrimoire.Comptime.constantMembers 11270335821931433654
+MojoGrimoire.Comptime.constantMembers 7278379868588707395
 
 MojoGrimoire.Comptime.patternMembers 5657358815259178032
 
-MojoGrimoire.Comptime.takesType 8099012528610877401
+MojoGrimoire.Comptime.takesType 1977064544023167586
 
-MojoGrimoire.Comptime.needsType 1235552729940723647
+MojoGrimoire.Comptime.needsType 13445378443249953553
 
 MojoGrimoire.Comptime.needsType.text? 2038994107095346430
 
-MojoGrimoire.Comptime.askedAs 5490089596320401521
+MojoGrimoire.Comptime.askedAs 1804747291788746981
 
 MojoGrimoire.Comptime.withType 13894082202572644906
 
-MojoGrimoire.Comptime.openBraces 8918747565265233469
+MojoGrimoire.Comptime.openBraces 7562164547992218809
 
 MojoGrimoire.Comptime.bracesDepth 12427102301761647551
+
+MojoGrimoire.Comptime.isBraces 10181610174859355404
+
+MojoGrimoire.Comptime.unasked 18284620870353819692
+
+MojoGrimoire.Comptime.wholeUnbraced 9128103845518256666
+
+MojoGrimoire.Comptime.withTypeInside 9584132770127027193
+
+MojoGrimoire.Comptime.madeByType 16029306371560430486
+
+MojoGrimoire.Comptime.tellsNew 14853379450576742216
 ```

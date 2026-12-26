@@ -182,7 +182,7 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
   let (elem, field) ← visited? prog t part
   guard (!back || isDictTy t || isDequeTy t || part == .keys && isSequenceTy t && reversedCall)
   let borrowed (env : TyEnv) (p : Place) : ForLoop :=
-    let loop := env.borrowedDictLoop prog x p elem field back (!isSequenceTy t) b
+    let loop := (env.borrowedDictLoop prog x p elem field back (!isSequenceTy t) b).functions prog t x
     if copyingOf prog t == .none then { loop with setup := .discard (.method p "copy" []) :: loop.setup }
     else loop
   let name := "$items" ++ toString env.vars.length

@@ -18,7 +18,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 call of a field named `copy`, or of a method that the struct declares, before
 the copy that every such value has. A function and `None` have no `copy` of their
 own, but stand for a type parameter that has: in an instance their copy is the
-value itself (#1597). -/
+value itself (#1597), and so is that of what a loop holds for its name. -/
 def TyEnv.copyOf (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty) : Expr × Option Ty :=
   if let some e := env.stringGetter prog p then stringCall "copy" e [] else
   if textTy t then receiverCall t "copy" (stringReceiver p) [] else
@@ -31,7 +31,7 @@ def TyEnv.copyOf (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty) : Ex
     | some (s, fd) => (match p with
       | .deref _ e@(.call ..) => .call (methodCallee s "copy") [e]
       | _ => .method p "copy" [], some fd.result)
-    | none => (if env.inInstance && t.any noAttributes then .place p else .copy p, t)
+    | none => (if (env.inInstance || (splitPlace p).1.startsWith "$") && t.any noAttributes then .place p else .copy p, t)
 
 /-- The call `S.m(…)` of the method `m` of the struct `sd`, named `s`, as a
 function whose first argument is the receiver, and its type. `typed` are the

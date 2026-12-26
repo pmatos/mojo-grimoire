@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.ClosureConversions
 import MojoGrimoire.Comptime.Arms
 import MojoGrimoire.Comptime.OpenVariables
 import MojoGrimoire.Comptime.NestedDecorators
@@ -66,16 +67,6 @@ def keeping (sc : Scope) (read : M Read) : M Read := do
   pure (if done.goesOn then { done with out := done.out ++ uses, scope := uses.foldl Scope.after done.scope }
     else { done with out := uses ++ done.out })
 
-/-- The place `p` that an assignment writes. Its last step is the setter's
-alone, whatever the getter of the same part is (`placeStep`). -/
-def writtenPlace (r : Reader) (sc : Scope) (p : Place) : M Place := do
-  let some part ← openPart? r sc p | return ← r.place sc p
-  if !(← part.kind r sc (Print.exprText 0 (.place p))).1 then return ← r.place sc p
-  match p with
-  | .index q i => pure (.index (← r.place sc q) (← r.expr sc i))
-  | .field q x => pure (.field (← r.place sc q) x)
-  | p => r.place sc p
-
 /-- The block `ss` of a handler with the variable of its error first, before the
 checks of what the type of the handler needs. -/
 def errorFirst (ss : List Stmt) : List Stmt :=
@@ -86,7 +77,7 @@ def errorFirst (ss : List Stmt) : List Stmt :=
 /-- One step of the reading of a statement. -/
 def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   let simple (s : Stmt) : Read := { out := [s], scope := sc.after s, goesOn := !(ends 1 [s]) }
-  match s with
+  match ← closureStmt r sc s with
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => pure (simple s)
   | .decl x t init =>
     -- A constant is computed only where something uses it.
@@ -153,9 +144,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     | some (.family ..) | some (.pack ..) => reject sc (.immutablePlace p)
     | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
-    if let some part ← openPart? r sc p true then
-      return simple (.expr (← partCall r sc part (Print.exprText 0 (.place p)) (some e)))
-    let p ← writtenPlace r sc p
+    if let some out ← storeStep r sc p e then return { out, scope := out.foldl Scope.after sc }
+    let p ← r.place sc p
     let e ← r.expr sc e
     if let some t ← literalPlace? sc p then unless isValueOf e t do reject sc (.typeMismatch t .unknown)
     pure (simple (.assign p e))

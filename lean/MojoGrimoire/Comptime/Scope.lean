@@ -147,6 +147,8 @@ so that it takes its turn among the other errors. -/
 structure State where
   source : Program
   checking : Bool
+  /-- Whether the pass asks if a call fits one of several declarations (`chooseRival`). -/
+  choosing : Bool := false
   /-- Whether the program is what stands before a syntax error. -/
   cut : Bool := false
   out : Program := { structs := [], funs := [] }

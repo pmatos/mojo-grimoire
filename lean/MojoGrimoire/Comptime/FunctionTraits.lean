@@ -151,12 +151,14 @@ def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?
 /-- What a parameter in brackets that the function type `want` bounds stands for when
 it is given `m`: the type of a function takes the names, the markers and the
 default values of `want`, but its own name of `**k`, and the errors of `want`, which the function may
-never raise. One that a variable has `held` keeps its own. Its result is a reference only where that of `want` is (#934). -/
+never raise. One that a variable has `held` keeps its own. A `var` parameter takes its argument as
+the function itself does (`directMark`). Its result is a reference only where that of `want` is (#934). -/
 def asBound (want : Ty) (m : Meaning) (held : Bool := false) : Meaning :=
   match m, want with
   | .type (.fn qs r effect), .fn ps r' effect' =>
     let named := FnParams.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (y, c, t)) =>
-      (if (typeFormal y).kind == .keywords then y else x, c, t))
+      (if (typeFormal y).kind == .keywords then y else if !held && c == .owned then
+        some (x.getD "/ " ++ directMark) else x, c, t))
     let (raised, effect) := if !held && effect' == .mayRaise then (ps.raised, effect') else (qs.raised, effect)
     let result := match referenceResult? r, referenceResult? r' with
       | some (_, t), some (os, _) => referenceResult os t

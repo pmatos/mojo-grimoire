@@ -26,7 +26,8 @@ assigned only through a reference that may be changed through
 `__setitem__` but not `__getitem__`, read or in a place assigned to, is
 `missingMethod` of its getter, which Mojo reports once it has
 typed the subscript's receiver, before its index and the value
-(`rejectSetterOnly`).
+(`rejectSetterOnly`). An attribute of a struct that declares `__setattr__` but
+not `__getattr__` is the same.
 
 :::readable MojoGrimoire.Check.intElemIndices MojoGrimoire.Check.bareIntElemIndices
 *Definition: the indices a store into an `Int` reads late.* A store into
@@ -113,11 +114,11 @@ conversion is done.
 ```pins
 MojoGrimoire.Check.valueSubscript 13401885447583948824
 
-MojoGrimoire.Check.rejectSetterOnly 18166295489041405226
+MojoGrimoire.Check.rejectSetterOnly 9081547250292243079
 
 MojoGrimoire.Check.assignGetter 11050173636222575050
 
-MojoGrimoire.Check.checkSetter 5850792708992243892
+MojoGrimoire.Check.checkSetter 3134831525033573519
 
 MojoGrimoire.Check.setterLiteral 8274946458311854711
 

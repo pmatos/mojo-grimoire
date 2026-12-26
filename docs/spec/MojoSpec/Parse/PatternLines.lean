@@ -20,6 +20,11 @@ so `c` is a member of `x`. Braces with a name before a value, `{x=1}`, need the 
 expected of them in the same way.
 :::
 
+:::readable MojoGrimoire.Parse.holdNoKeys MojoGrimoire.Parse.bareBracesLine
+Braces that hold no keys may be a value of a struct of the program, so the types of a program that has both are found
+together with its compile-time code.
+:::
+
 ```pins
 MojoGrimoire.Parse.beforeMember 9484176274378363534
 
@@ -28,4 +33,8 @@ MojoGrimoire.Parse.typeSubjectLine 14600364734090429669
 MojoGrimoire.Parse.expectedMemberLine 12939461850529335732
 
 MojoGrimoire.Parse.namedBracesLine 18153033751090331238
+
+MojoGrimoire.Parse.holdNoKeys 18350954480665330966
+
+MojoGrimoire.Parse.bareBracesLine 8648133134597374237
 ```

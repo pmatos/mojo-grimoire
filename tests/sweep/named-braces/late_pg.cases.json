@@ -1,0 +1,18 @@
+{"template": "late_pg.template", "cases": [
+{"name": "bg_a", "statements": ["def main():\n    f({3})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'a' cannot be converted from initializer list or set literal to 'T'"},
+{"name": "bg_b", "statements": ["def main():\n    var x = T(3)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_c", "statements": ["def main():\n    var x: T = {3}"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_d", "statements": ["def main():\n    f({n=3})"], "outcome": "finished", "stdout": ["f 3"]},
+{"name": "bg_e", "statements": ["def main():\n    k({n=3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bg_f", "statements": ["def main():\n    k(T(3))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_g", "statements": ["def main():\n    f(T(3))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_h", "statements": ["def main():\n    k({e(3)})"], "outcome": "finished", "stdout": ["second"]},
+{"name": "bg_i", "statements": ["def main():\n    f({e(3)})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'a' cannot be converted from initializer list or set literal to 'T'"},
+{"name": "bg_j", "statements": ["def main():\n    f2({1,2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f2': value passed to 'a' cannot be converted from initializer list or set literal to 'U'"},
+{"name": "bg_k", "statements": ["def main():\n    var x: U = {1,2}"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_l", "statements": ["def main():\n    f2({})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f2': value passed to 'a' cannot be converted from initializer list or set literal to 'U'"},
+{"name": "bg_m", "statements": ["def main():\n    var x: U = {}"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_n", "statements": ["def main():\n    f2({\"a\"})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f2': value passed to 'a' cannot be converted from initializer list or set literal to 'U'"},
+{"name": "bg_o", "statements": ["def main():\n    var x: U = {\"a\"}"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_p", "statements": ["def main():\n    f2(U(1,2))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

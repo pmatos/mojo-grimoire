@@ -99,8 +99,11 @@ def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
   else if f == "len" then
     match args.get with
     | [(e, some t)] =>
-      if (isAppliedTy t || conformsTo prog t "Sized" || conformsTo prog t "SizedRaising") &&
-        (declaredMethod prog (some t) "__len__").isSome
+      let sized := conformsTo prog t "Sized" || conformsTo prog t "SizedRaising"
+      let method := (declaredMethod prog (some t) "__len__").map (·.2)
+      -- The struct is rejected for such a method, after the bodies, which see only the trait.
+      if sized && method.any (·.params.countP (·.conv != .out) != 1) then some (.int 0, some .int) else
+      if (isAppliedTy t || sized) && method.isSome
       then some (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int) else none
     | _ => none
   else if f == "Tuple" then some (tupleLiteral prog .unknown args.get.length fun _ => args.get)

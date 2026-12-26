@@ -35,23 +35,54 @@ structure Formal where
 /-- Whether the parameter takes any number of arguments. -/
 def Formal.takesMany (p : Formal) : Bool := p.kind == .variadic || p.kind == .keywords
 
+/-- The mark of a default value that a function type keeps by its declaration. No source can write
+it. -/
+def keptMark : Name := "$given "
+
+/-- The default value of the parameter `x` of the declaration `key` as a function type keeps it, when it
+is no literal: the function runs or makes it for each call that leaves the argument out. -/
+def keptDefault (key x : Name) : Expr := .call (keptMark ++ key ++ " " ++ x) []
+
+/-- The declaration and the parameter whose default value `e` stands for (`keptDefault`). -/
+def keptDefault? : Expr → Option (Name × Name)
+  | .call f [] => if !f.startsWith keptMark then none else match (f.drop keptMark.length).toString.splitOn " " with
+    | [key, x] => some (key, x)
+    | _ => none
+  | _ => none
+
+/-- The text `s` as a literal that holds letters, digits and escapes alone, `\U` with eight digits.
+So nothing in it reads as a part of a function type. -/
+def plainLiteral (s : String) : String :=
+  let digits (n : Nat) : String := String.ofList (Nat.toDigits 16 (16 ^ 8 + n) |>.drop 1)
+  let one (c : Char) : String := if c.isAlphanum then c.toString else "\\U" ++ digits c.toNat
+  "\"" ++ String.join (s.toList.map one) ++ "\""
+
+/-- The text that the literal `s` writes (`plainLiteral`). -/
+def plainText (s : String) : String :=
+  let digit (c : Char) : Nat := if c.isDigit then c.toNat - '0'.toNat else c.toNat - 'a'.toNat + 10
+  let one (part : String) : List Char :=
+    Char.ofNat ((part.toList.take 8).foldl (fun n c => 16 * n + digit c) 0) :: part.toList.drop 8
+  match ((s.drop 1).dropEnd 1).toString.splitOn "\\U" with
+  | [] => ""
+  | part :: parts => String.ofList (part.toList ++ parts.flatMap one)
+
 /-- The text of the default value `e` in a function type, if it is one that
-a type can hold: an integer, a Boolean literal, a text, whose characters are given
-by their numbers, or a value that is computed when the program is compiled
-(#1689). -/
+a type can hold: an integer, a Boolean literal, a text (`plainLiteral`), a value
+that is computed when the program is compiled (#1689), or one that the type keeps by its declaration (`keptDefault`). -/
 def defaultText? : Expr → Option String
   | .int n => some (toString n)
   | .unary .neg (.int n) => some (toString (-n))
   | .bool b => some (if b then "True" else "False")
   | .num (.int x) => some (toString x.toInt)
-  | .str s => some ("'" ++ " ".intercalate (s.toList.map (toString ·.toNat)))
-  | .call f [] => some (f ++ "()")
+  | .str s => some (plainLiteral s)
+  | .call f [] => some (if f.startsWith keptMark then f else f ++ "()")
   | _ => none
 
 /-- The default value of the text `s` (`defaultText?`). -/
 def textDefault? (s : String) : Option Expr :=
+  if s.startsWith keptMark then some (.call s []) else
   if s == "True" then some (.bool true) else if s == "False" then some (.bool false) else
-    if s.startsWith "'" then some (.str (String.ofList (((s.drop 1).toString.splitOn " ").filterMap (·.toNat?.map Char.ofNat)))) else
+    if s.startsWith "\"" then some (.str (plainText s)) else
     if s.endsWith "()" then some (.call (s.dropEnd 2).toString []) else
     s.toInt?.map fun n => if n < 0 then .unary .neg (.int (-n)) else .int n
 
@@ -69,11 +100,16 @@ def Formal.encode (p : Formal) : Option Name :=
       | .keywords => "*** "
     some (kind ++ p.name ++ default)
 
+/-- What the name of a `var` parameter ends with in the type of a function that a function type bounds: a call
+of the function takes its argument directly, with no place between that the call makes. -/
+def directMark : Name := "$direct"
+
 /-- The parameter for which a function type holds the name `x`
 (`Formal.encode`). -/
 def typeFormal : Option Name → Formal
   | none => { name := "", kind := .positional }
   | some x =>
+    let x := if x.endsWith directMark then (x.dropEnd directMark.length).toString else x
     let (x, default) := match x.splitOn " = " with
       | [x, d] => (x, textDefault? d)
       | _ => (x, none)

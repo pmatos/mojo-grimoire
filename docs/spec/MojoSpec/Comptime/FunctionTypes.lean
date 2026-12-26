@@ -18,8 +18,15 @@ is needed it is a `typeMismatch`, but a name in it that nothing declares is an e
 that comes first.
 :::
 
+:::readable MojoGrimoire.Comptime.withoutPacks
+*Rule: a pack in a function type.* `def(x: Int, *a: *Ts) thin -> Int`, where `Ts` stands for `Int` and
+`String`, is the type `def(x: Int, Int, String) thin -> Int`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.refuseTrait 1650660427601600473
 
 MojoGrimoire.Comptime.functionTy 15770810531620289254
+
+MojoGrimoire.Comptime.withoutPacks 12971403951956498919
 ```

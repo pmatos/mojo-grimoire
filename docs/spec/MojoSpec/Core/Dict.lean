@@ -57,6 +57,11 @@ values lack it. The same holds for every method of a set that takes another set,
 even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
 :::
 
+:::readable MojoGrimoire.Core.openBracesCall MojoGrimoire.Core.openBracesIn MojoGrimoire.Core.bracedCall MojoGrimoire.Core.unbraced
+Braces as an argument have no type before the declaration that the call runs is chosen, and the value
+that they stand for is made when the call takes its arguments.
+:::
+
 ```pins
 MojoGrimoire.Core.isSetTy 17471820557124029766
 
@@ -117,6 +122,14 @@ MojoGrimoire.Core.isKeywordDictTy 12286752257173035893
 MojoGrimoire.Core.bitSetCall 5551296597706690967
 
 MojoGrimoire.Core.visitedName 11487957272078487844
-
 MojoGrimoire.Core.visitedPair 17369478398841312105
+
+MojoGrimoire.Core.openBracesCall 4040245109876455093
+
+MojoGrimoire.Core.openBracesIn 6226478272932221023
+
+MojoGrimoire.Core.bracedCall 15766454924477975819
+
+MojoGrimoire.Core.unbraced 4735170666123912051
+
 ```

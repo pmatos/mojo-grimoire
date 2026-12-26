@@ -35,7 +35,7 @@ def operatorChoice (r : Reader) (sc : Scope) (x m call : Name) (args : List Expr
       | .ok given => pure given
       | .error why => reject sc (misfit m c.params.length args.length why)
     let params ← bindParams r sc m c.sig names [] (ps := c.params) fun f =>
-      inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r c.key c.params names args
+      inferCall r sc { names, within := declScope s } c.key c.params args given f
     fitsOpened r sc c.params (params ++ names) given
     pure params
   match ← chosenRival r sc m call (all.map (·.1)) names args bind with

@@ -59,8 +59,6 @@ private def inSubset (ls : List String) : Bool := readLines ls matches .ok _
     "def main():", "    var xs: List[Int] = [5]", "    for x in xs:", "        print(len(True), len(x), xs.__len__())"] ==
   some (.finished ["1 2 1"])
 
-private def overloadedM : String := outsideOverload (some "S") "m"
-
 private def dupF : Option Outcome := some (.rejected ⟨"", .duplicate "f"⟩)
 
 private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)

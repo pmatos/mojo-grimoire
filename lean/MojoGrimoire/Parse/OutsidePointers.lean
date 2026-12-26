@@ -106,7 +106,7 @@ which only compile-time code takes out of it (`MojoGrimoire.Comptime.closedParam
 def passesOrigins (prog : Program) (toks : List Token) : Bool :=
   !prog.generics.isEmpty &&
     (iterates toks || toks.any (fun t => match t.tok with
-      | .ident x => ["Span", "StringSpan"].contains x || (Check.pointerNames.lookup x).isSome
+      | .ident x => (viewName? x).isSome || x == "StringSpan" || (Check.pointerNames.lookup x).isSome
       | _ => false) ||
     (programCallNames prog).any fun m => (Check.ViewOp.ofMethod m).isSome || (m.startsWith "__getitem__["))
 

@@ -14,6 +14,7 @@ import MojoSpec.Parse.Keywords
 import MojoSpec.Parse.PackBody
 import MojoSpec.Parse.PackSyntax
 import MojoSpec.Parse.Packs
+import MojoSpec.Comptime.PackValues
 import MojoSpec.Parse.StoredFirst
 import MojoSpec.Parse.Subscripts
 import MojoSpec.Core.ReferenceResult
@@ -22,12 +23,23 @@ import MojoSpec.Parse.MathTraits
 import MojoSpec.Parse.ManyUpdates
 import MojoSpec.Parse.IndexerSource
 import MojoSpec.Parse.VariadicValues
+import MojoSpec.Parse.OriginFunctions
+import MojoSpec.Parse.CalledOverloads
+import MojoSpec.Comptime.EqualForOneType
+import MojoSpec.Parse.OverloadedValues
+import MojoSpec.Parse.TurnedValues
+import MojoSpec.Parse.LibraryValues
 import MojoSpec.Parse.BindCalls
 import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.DefaultInits
 import MojoSpec.Parse.OpenConversions
 import MojoSpec.Parse.MethodValues
+import MojoSpec.Parse.NamedMethods
 import MojoSpec.Core.Conventions
+import MojoSpec.Parse.BracketedIterators
+import MojoSpec.Comptime.AskedInits
+import MojoSpec.Check.RivalInits
+import MojoSpec.Comptime.PlainResults
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -66,6 +78,8 @@ of the parameters. The later chapters only know such calls.
 
 {includeReadable "." MojoGrimoire.Parse.Packs "Copies of functions with any number of arguments" MojoSpec.Parse.Packs (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.PackValues "All the arguments as one value" MojoSpec.Comptime.PackValues (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.CallShapes "The calls of a program" MojoSpec.Parse.CallShapes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Declares "Variables that a body declares" MojoSpec.Parse.Declares (level := 1)}
@@ -81,6 +95,16 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.FunctionConversions "Conversions of functions that take any number of arguments" MojoSpec.Parse.FunctionConversions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.VariadicValues "Function values that take any number of arguments or return references" MojoSpec.Parse.VariadicValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OriginFunctions "Functions with an origin as values" MojoSpec.Parse.OriginFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CalledOverloads "Overloads of the methods that the language calls" MojoSpec.Parse.CalledOverloads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OverloadedValues "Overloaded functions as values" MojoSpec.Parse.OverloadedValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TurnedValues "Function values called with names out of order" MojoSpec.Parse.TurnedValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LibraryValues "Functions of the prelude as values" MojoSpec.Parse.LibraryValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StoredFirst "The value of an assignment to a subscript" MojoSpec.Parse.StoredFirst (level := 1)}
 
@@ -102,4 +126,16 @@ of the parameters. The later chapters only know such calls.
 
 {includeReadable "." MojoGrimoire.Parse.MethodValues "Methods by their names" MojoSpec.Parse.MethodValues (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.NamedMethods "Methods that return references as values" MojoSpec.Parse.NamedMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.EqualForOneType "Declarations that a type makes the same" MojoSpec.Comptime.EqualForOneType (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Conventions "Conventions that are computed" MojoSpec.Core.Conventions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BracketedIterators "Iterator functions with brackets" MojoSpec.Parse.BracketedIterators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.AskedInits "Initializers that a trait asks for" MojoSpec.Comptime.AskedInits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.RivalInits "Initializers beside those that copy or move" MojoSpec.Check.RivalInits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.PlainResults "Results that are copies" MojoSpec.Comptime.PlainResults (level := 1)}

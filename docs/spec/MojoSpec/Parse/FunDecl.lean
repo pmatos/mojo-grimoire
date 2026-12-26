@@ -108,12 +108,12 @@ the other parameters bind as if it stood first. The `deinit` parameter of a
 destructor may have any name too.
 :::
 
-:::readable MojoGrimoire.Parse.checkImplicit
+:::readable MojoGrimoire.Parse.convertsBy
 *Rule: implicit initializers.* `@implicit` stands only before an `__init__`
 that a call with one positional argument can run: some parameter after
 `out self` takes it, which may be `*xs`, and any other has a default value or
 takes any number of arguments. One that can be given only by keyword needs a
-default value.
+default value. Before any other method it is a decorator that does not fit.
 :::
 
 :::readable MojoGrimoire.Parse.markStatic
@@ -130,8 +130,6 @@ MojoGrimoire.Parse.withShared 7201669554107178135
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
-MojoGrimoire.Parse.checkImplicit 2238975956743315409
-
 MojoGrimoire.Parse.takeOrigins 4007202715278478917
 
 MojoGrimoire.Parse.receiverFirst 14137160256349256647
@@ -147,4 +145,6 @@ MojoGrimoire.Parse.FnParams.writtenParts 7073588397371922396
 MojoGrimoire.Parse.markStatic 16182648551522817378
 
 MojoGrimoire.Parse.madeOrigins 6540637027611214978
+
+MojoGrimoire.Parse.convertsBy 6565685097857093458
 ```

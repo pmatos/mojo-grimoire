@@ -101,12 +101,6 @@ def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value
 gives its elements another type, which the subset does not have. -/
 def outsideFnListInit : String := "`List[T](…)` of a function type `T`, with arguments"
 
-/-- What a second function of the name `f`, or a second method of the
-struct `s`, is when the two are overloads. -/
-def outsideOverload : Option Name → Name → String
-  | none, f => s!"an overloaded function `{f}`"
-  | some s, f => s!"an overloaded method `{s}.{f}`"
-
 /-- What a use of the member `m` of a list is, a member of the standard
 library's `List` whose types the model does not have yet (#911). -/
 def outsideListMember (m : Name) : String := s!"the member `{m}` of a list"

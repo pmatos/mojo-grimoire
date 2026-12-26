@@ -15,9 +15,11 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Whether the parameter `p` has a type that it may be declared with: `None` is
-one for an `out` parameter, whose function has no result to give (#1599). -/
-def validParam (prog : Program) (p : Param) : Bool :=
-  p.conv == .out && p.ty == .noneType || validTy prog p.ty
+one for an `out` parameter, whose function has no result to give (#1599). A
+method of a type of the library may take a function with a `ref` parameter
+(`held`, #934). -/
+def validParam (prog : Program) (p : Param) (held := false) : Bool :=
+  p.conv == .out && p.ty == .noneType || validTy prog p.ty held
 
 /-- Rejects free functions with initializer, destructor or method-only
 operator names. At the declaration or first lookup the name is checked
@@ -69,7 +71,7 @@ def checkParamOrder (fd : FunDecl) : Except CheckError Unit := do
 /-- Resolve a member parameter's type before checking that a `deinit`
 parameter has the enclosing struct's type (#1019), which no `*xs` has. -/
 def memberParam (prog : Program) (s fn : Name) (q : Param) : Except CheckError Unit := do
-  unless validParam prog q do throw (typeError prog q.ty)
+  unless validParam prog q (isAppliedName s) do throw (typeError prog q.ty)
   if q.conv == .deinit && (!isOwn s q.ty || standsForPack q.name) then throw (.invalidSelf fn)
 
 /-- A method or destructor resolves each parameter before checking its

@@ -59,6 +59,13 @@ This rule explains the recorded result of every probe in this folder.
    owned value and no place, although it has an origin (`ob_13`, `oc_1d`,
    `oc_3b`).
 
+6. **A list literal** never converts to an `Optional[List[Int]]`, but the overload is a candidate
+   with one conversion. Where it wins, or is alone, the call is `noMatchingInit`, and so for a variable of
+   that type (`lir_a` to `lir_n`, `lir_u`). A `Span` parameter takes one in the same way. An empty
+   literal fits neither: `noMatchingInit` when nothing else fits (`lir_s`, `lir_t`).
+   A literal of a dictionary or a set makes no `@implicit` conversion and fits a parameter only when its elements do,
+   with no count for how they convert (`lit_*`). `{}` is a dictionary before it is anything else (`liu_*`).
+
 The compiler's message shows the count: "each candidate requires 2 implicit
 conversions" for one converted variable.
 
@@ -76,6 +83,4 @@ others, and the 130 programs with hand-written pairs of overloads
 
 ## Status
 
-The model follows the rule. [behind.json](behind.json) lists what it does not
-have: a list literal passed to an `Optional[List[Int]]`, which it takes and
-the compiler does not (`ll_*`, `spa_*`).
+The model follows the rule.

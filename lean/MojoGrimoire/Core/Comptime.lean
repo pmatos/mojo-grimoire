@@ -107,10 +107,18 @@ def typeValue (t : Ty) : Expr := .call typeCall [.list t []]
 the values of its fields. No program can name it. -/
 def madeMark : Name := "Made__"
 
+/-- The function of number `i` that makes a constant which holds values of
+structs. No value moves while it runs (`isConstantMaker`). -/
+def constantMaker (i : Nat) : Name := "$constant " ++ toString i
+
+/-- Whether `f` is a function that `constantMaker` names. -/
+def isConstantMaker (f : Name) : Bool := f.startsWith "$constant "
+
 /-- Whether the expression `e` makes the value of a constant of a struct from
-its fields (`madeMark`). -/
+its fields (`madeMark`), or of one that holds such values (`constantMaker`). -/
 def madeConstant : Expr → Bool
   | .call _ (.call m [] :: _) => m == madeMark
+  | .call f [] => isConstantMaker f
   | _ => false
 
 /-- The name of the constant that a declaration in a block declares, if it

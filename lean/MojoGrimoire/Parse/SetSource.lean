@@ -16,6 +16,13 @@ struct Elements:
         self._entries = List[K]()
         self._table = _tableNew(0)
 
+    @staticmethod
+    def _whole(var entries: List[K], var table: List[Int]) -> Elements:
+        var result = Elements()
+        result._entries = entries^
+        result._table = table^
+        return result^
+
     def _hash(self, key: K) -> Int:
         var hasher = Hasher()
         hasher._update(key)

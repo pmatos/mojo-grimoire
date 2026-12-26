@@ -349,7 +349,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
           unless a matches .list .. && err matches .noMatchingInit _ do throw err
           pure .unknown
         unless ty == .unknown || sig.params.length != rest.length + 1 || viewsList ty prm.ty || a matches .funRef _ && nameConverts ty prm.ty do
-          expectArg .call prm.ty ty
+          expectArg (calleeFit f) prm.ty ty
           if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
               copyingOf prog ty != .implicit then
             throw (CheckError.implicitCopy ty)

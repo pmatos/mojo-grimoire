@@ -50,6 +50,12 @@ def brokenFunction (changes : Bool) : Name := if changes then "$changing functio
 /-- The start of the names of those structs whose functions take `*xs`. -/
 def manyMark : Name := typeMark ++ "many__"
 
+/-- The name of the receiver of the method that calls a function by its value, in the struct of the value's type. -/
+def calledSelf : Name := "$called"
+
+/-- What the names of the structs start with that stand for a type of functions with an origin in brackets. -/
+def originMark : Name := typeMark ++ "origins__"
+
 /-- Whether the type `t` is a struct that stands for a type of functions (`typeMark`). -/
 def calledTy : Ty → Bool
   | .struct s => s.startsWith typeMark
@@ -103,6 +109,10 @@ def packTyName? : Ty → Option Name
 /-- The name of the parameter that takes the argument for `*x` at `k`, when each has
 a type of its own. -/
 def packSlot (x : Name) (k : Nat) : Name := x ++ "*of" ++ toString k
+
+/-- What the name of the parameter for the argument at `i` of a pack starts with in a function type. The text of such
+a type is the name of a trait, so it is a name that a program can write. -/
+def typedSlot (i : Nat) : Name := s!"__pack{i}_"
 
 /-- The function that gives the arguments of `*xs` as one array, in the copy
 `f`: a reference to all of them, which its result names. -/

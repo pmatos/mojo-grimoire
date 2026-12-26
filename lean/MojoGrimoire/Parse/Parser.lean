@@ -143,9 +143,10 @@ def fnDefault (t : Ty) : P Expr := do
       else if !negative && t.isNum then some (.int n) else none
     | .ident "True" => if !negative && t == .bool then some (.bool true) else none
     | .ident "False" => if !negative && t == .bool then some (.bool false) else none
+    | .str s => if !negative && t == .string then some (.str s) else none
     | _ => none
   if let some e := value then return e
-  fail "a default value of a function type other than an integer or a Boolean literal"
+  fail "a default value of a function type other than an integer, a Boolean or a string literal"
 
 mutual
 /-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
@@ -165,7 +166,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     let line ← curLine
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
-      let (ps, _) ← fnParams value argument false none fuel
+      let (ps, _) ← insideHolder false (fnParams value argument false none fuel)
       let (thin, effect, raised, _) ← effects true do
         -- The type of the errors, when one is written (#1918).
         match ← peek with
@@ -354,7 +355,7 @@ def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) (star : Bool) 
     if let some x := x then
       if keywords.contains x || unbindableNames.contains x || x == "_" then
         fail "expected ')' in argument list"
-    let t ← ty value argument fuel
+    let t ← fnParamTy pack (ty value argument fuel)
     if let some k := pack then
       -- `*xs` and `**k`: only parameters that a name gives follow the first, and none the second.
       if k == .keywords && c? != some .owned then fail "variadic keyword arguments only support the 'var' convention"

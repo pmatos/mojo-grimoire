@@ -1,5 +1,4 @@
 import MojoGrimoire.Core.Program
-import MojoGrimoire.Core.Turns
 import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.Keywords
 import MojoGrimoire.Core.ForeignLayout
@@ -21,20 +20,6 @@ def outsideKeyword (x : Name) : String := s!"the keyword argument `{x}` of a sta
 where the model reads its place and calls no method (#1740). -/
 def indicesOutside (f : Name) : Option String :=
   if f == indicesCall then some "a subscript with several indices or a keyword, used as a place" else none
-
-/-- A call of a function value whose arguments, given by keyword, are
-evaluated in another order than that of the parameters (`turnedCallee`,
-#1740), when `value` says that `f` names one. -/
-def turnsOutside (value : Bool) (f : Name) : Option String :=
-  if !value || (calleeTurns f).1.isEmpty then none else
-    some "keyword arguments of a function value with an effect, out of the order of the parameters"
-
-/-- The use as a value of the function `f`, when it has a default value that
-a function type does not hold (`defaultText?`, #1740). -/
-def functionValueOutside (prog : Program) (f : Name) : Option String :=
-  if (prog.defaults.lookup f).any (·.any fun (_, e) => (defaultText? e).isNone) then
-    some "a function with a default value other than a literal, used as a value"
-  else none
 
 /-- The call of the C function `c`, of the type `t`, when it passes or takes
 values that the model does not pass to C (#1907). A `String` is an error of

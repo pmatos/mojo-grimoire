@@ -73,6 +73,12 @@ def f(*xs: Int):
 ```
 :::
 
+:::readable MojoGrimoire.Parse.Pack.called MojoGrimoire.Parse.Pack.clause
+*Rule: comprehensions over the arguments.* `[f(x) for x in xs]`, where `xs` are all arguments for `*xs`, goes through
+them in order. `x` refers to the argument, which is not copied. `xs^.consume_elements(g)` calls `g` with
+each index and argument, which `g` then owns.
+:::
+
 ```pins
 MojoGrimoire.Parse.PackDecl 7590138974035245119
 
@@ -110,13 +116,13 @@ MojoGrimoire.Parse.packIndex 10184420716318984250
 
 MojoGrimoire.Parse.Pack.place 13274713902553082620
 
-MojoGrimoire.Parse.Pack.expr 13818445627544734098
+MojoGrimoire.Parse.Pack.expr 701045994175883696
 
 MojoGrimoire.Parse.Pack.text 13437257566792005959
 
 MojoGrimoire.Parse.Pack.shown 16708129045228172619
 
-MojoGrimoire.Parse.Pack.block 2566977461916539787
+MojoGrimoire.Parse.Pack.block 5218528440912262655
 
 MojoGrimoire.Parse.Pack.loopBody 17357189404834547491
 
@@ -145,4 +151,8 @@ MojoGrimoire.Parse.PackDecl.besideFixed 15830194596579150102
 MojoGrimoire.Parse.unpackCallee 13600727816182158785
 
 MojoGrimoire.Parse.listInitWith 11054416294290228294
+
+MojoGrimoire.Parse.Pack.called 14705376603690608248
+
+MojoGrimoire.Parse.Pack.clause 9528288745809548068
 ```

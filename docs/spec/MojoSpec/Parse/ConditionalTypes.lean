@@ -123,6 +123,12 @@ the two places. Elsewhere it stays a conditional, with the type of its arms.
 `typeMismatch`. When both arms name types, neither is a value, which is `typeAsValue`.
 :::
 
+:::readable MojoGrimoire.Parse.unchosen MojoGrimoire.Parse.unchosenArm? MojoGrimoire.Parse.TyEnv.namesSeveral
+*Rule: overloaded names in a conditional.* In `x if c else y`, an arm that names several functions takes the one that
+the expected type chooses. Where no type is expected, the other arm gives it. If both name several, or none
+of them fits, the conditional is an error.
+:::
+
 ```pins
 MojoGrimoire.Parse.ArmTy 7722033421151984872
 
@@ -146,7 +152,7 @@ MojoGrimoire.Parse.TyEnv.namesStorage 4182632393019395239
 
 MojoGrimoire.Parse.TyEnv.picked 8164939392928784747
 
-MojoGrimoire.Parse.TyEnv.conditional 15940535943460014096
+MojoGrimoire.Parse.TyEnv.conditional 16433614148338396766
 
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 
@@ -162,7 +168,13 @@ MojoGrimoire.Parse.functionLiteral? 17201300883281367655
 
 MojoGrimoire.Parse.functionList? 2164729485574174744
 
-MojoGrimoire.Parse.misfitArms 5030408294630500797
+MojoGrimoire.Parse.misfitArms 708975141796109834
+
+MojoGrimoire.Parse.unchosen 16536813859015393420
+
+MojoGrimoire.Parse.unchosenArm? 844324639830778494
+
+MojoGrimoire.Parse.TyEnv.namesSeveral 5692448740143138653
 
 MojoGrimoire.Parse.joinViews 15207555502651112901
 ```

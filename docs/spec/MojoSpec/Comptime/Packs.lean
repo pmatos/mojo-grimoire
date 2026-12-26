@@ -83,7 +83,7 @@ MojoGrimoire.Comptime.packText 1858035262437822009
 
 MojoGrimoire.Comptime.packRepr 15627459373504453531
 
-MojoGrimoire.Comptime.unwritable 4943562366430576312
+MojoGrimoire.Comptime.unwritable 3521384307027154788
 
 MojoGrimoire.Comptime.heldValues? 12730931763345667507
 

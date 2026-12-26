@@ -31,12 +31,14 @@ before anything else of the call: an error in a field of `S` comes first. `S` al
 needs nothing.
 :::
 
-:::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.checkGivenOrigins MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.checkGivenOrigins MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.checkArgument MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the one that fits it
 best (`chosenRival`), if it takes the arguments: with `f(x: P[3, _])`, a `P[4, 5]` does
 not fit. An argument of the wrong type is reported before a parameter
-that has no value, and before a claim that does not hold.
+that has no value, and before a claim that does not hold. An error that an argument has by itself
+comes before each of these: `f(1 + "a")` is the error of the operator. `[]`, `{x=1}`, `None` and the
+name of a function or a method have none, since a parameter gives them their type.
 A pointer whose origin is not within the one that the brackets name is `typeMismatch`.
 :::
 
@@ -44,17 +46,17 @@ A pointer whose origin is not within the one that the brackets name is `typeMism
 *Rule: methods with parameters.* A method may have parameters of its own, after
 those of its struct: `p.m[3](x)`. It may have a condition after `where`, which is
 looked at after the arguments. Among several methods of one name a call runs the
-one that fits it best, the receiver being its first argument, and one whose
+one that fits it best, the receiver being its first argument, which no `*xs` takes, and one whose
 condition does not hold fits nothing. Two that fit equally well are `ambiguousCall`, even
 if one condition says more than the other.
 :::
 
 ```pins
-MojoGrimoire.Comptime.use 282993326815130322
+MojoGrimoire.Comptime.use 4279715795455323285
 
-MojoGrimoire.Comptime.callOpen 5797441283148823556
+MojoGrimoire.Comptime.callOpen 13292457763061752844
 
-MojoGrimoire.Comptime.methodOpen 4361027722328110755
+MojoGrimoire.Comptime.methodOpen 14784612829789434838
 
 MojoGrimoire.Comptime.bracketChecks 17300495593147591410
 
@@ -64,4 +66,5 @@ MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
 
+MojoGrimoire.Comptime.checkArgument 18382347438533744381
 ```

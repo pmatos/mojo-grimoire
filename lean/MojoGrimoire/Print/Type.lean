@@ -193,7 +193,7 @@ def fnParamsText (before : Option ParamKind) : FnParams → String
       | .nil | .cons (some "$raises") .. => ""
       | ps => ", " ++ fnParamsText (some p.kind) ps
     let many := match p.kind with
-      | .variadic => "*"
+      | .variadic => if named == "" && (tyText t).startsWith "*" then "* " else "*"
       | .keywords => keywordsMark
       | _ => ""
     star ++ conv ++ many ++ named ++ tyText t ++ default ++ slash ++ rest

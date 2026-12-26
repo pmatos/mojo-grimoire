@@ -290,6 +290,7 @@ reports that no declaration fits the call. Of the methods of a pointer, those th
 with gaps (`spreadMoves`) have one declaration each. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
   t matches .list _ && (m == "pop" || m == "__iter__" || ["resize", "extend"].contains (listMethodName m)) ||
+    isKeywordDictTy t && m == "__getitem__" ||
     t matches .list _ | .array .. | .listIter _ (.view _) && getterName m == "__getitem__" ||
     t matches .listIter _ (.view _) &&
       ["__eq__", "__ne__", "__contains__", "__eq__$list", "__ne__$list"].contains m ||

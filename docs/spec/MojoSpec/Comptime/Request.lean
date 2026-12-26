@@ -36,9 +36,9 @@ it. The struct writes itself under the name that says its parameters. So a metho
 called. In a struct with parameters, its own name as the type of a parameter, such
 as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
 has the closure's name.
-An operator with one operand, a loop or a `with` calls a method that the program does not name. When
+A loop, `in` or a `with` calls a method that the program does not name, and so does what writes or hashes a value. When
 several have that name and one has parameters in brackets, this specification does
-not cover the struct. An `__exit__` with a parameter for an error is no obstacle
+not cover the struct (`calledByFit`). An `__exit__` with a parameter for an error is no obstacle
 (`errorExitOf`).
 An operator of `P[n]` that gives a `P[n + 1]`
 needs ever more structs: such a program is outside this semantics, after
@@ -62,7 +62,7 @@ MojoGrimoire.Comptime.requestPlain 3765981065597449628
 
 MojoGrimoire.Comptime.installMethod 17948023112400985845
 
-MojoGrimoire.Comptime.requestStruct 413658905540571896
+MojoGrimoire.Comptime.requestStruct 7167146760863918668
 
 MojoGrimoire.Comptime.requestMethod 3374690134039433586
 
@@ -72,7 +72,7 @@ MojoGrimoire.Comptime.signature 4654701159532102078
 
 MojoGrimoire.Comptime.withSelf 7472261009514382392
 
-MojoGrimoire.Comptime.requestInit 10120269566326506104
+MojoGrimoire.Comptime.requestInit 5166060439788818557
 
 MojoGrimoire.Comptime.calledIn 15691668759741839749
 
@@ -80,7 +80,7 @@ MojoGrimoire.Comptime.mostInstances 3711830000592913950
 
 MojoGrimoire.Comptime.readOperations 7575029507616172649
 
-MojoGrimoire.Comptime.readTask 1545626475798580073
+MojoGrimoire.Comptime.readTask 10953499864851961735
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 

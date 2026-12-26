@@ -61,6 +61,7 @@ never changes the calls. That is so for a size of zero or more, but not for
 
 A call stands for the loops of points 1 to 5, with the assertions of point 6
 (`Parse/Vectorize`), since no type of the model can say that a function has
-brackets of its own. The model reads a call that is a line by itself and gives
+brackets of its own. The model reads a call that is a statement of its own, also after `;`, `:` or `_ =`
+(`vs_*`), but not one whose `None` is kept or returned (`vs_kept`, `vs_returned`, #1814), and gives
 the function by its name or as a `lambda` (`v_lambda`, `vl_lambda`), which stands
 for a function declared before the loops.

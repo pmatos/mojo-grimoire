@@ -1,0 +1,15 @@
+def f(a: Int):
+    print("f", a)
+def f2(a: Int):
+    print("f2", a)
+def app(g: def(Int) thin -> None):
+    g(7)
+def gen[T: AnyType](g: T):
+    print("gen")
+def bnd[F: def(Int) -> None](g: F):
+    g(8)
+
+
+#each
+$body
+#end

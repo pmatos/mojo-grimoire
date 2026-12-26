@@ -89,6 +89,11 @@ struct of `q` has several getters or several setters, or when neither takes an i
 getter that returns a reference needs no setter, and what it refers to is changed.
 :::
 
+:::readable MojoGrimoire.Parse.severalSetters
+*Rule: several setters.* When a struct has several `__setitem__`, the indices and the value choose one, after the
+value has the type that the getter gives.
+:::
+
 ```pins
 MojoGrimoire.Parse.manyParts? 17311293509241706200
 
@@ -121,4 +126,6 @@ MojoGrimoire.Parse.memberBase 10467297184971109828
 MojoGrimoire.Parse.elementIndex 6282274894065153831
 
 MojoGrimoire.Parse.evaluatedIndices 2747365216188009243
+
+MojoGrimoire.Parse.severalSetters 15453191077768326745
 ```

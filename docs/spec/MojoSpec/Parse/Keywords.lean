@@ -52,11 +52,6 @@ the library gives its parameters, and they run in the order of the text.
 The number that `enumerate` starts with keeps its name.
 :::
 
-:::readable MojoGrimoire.Parse.withoutStop
-*Rule: a search to the end.* `None` as the position where a search in a list stops
-is the end of the list, as if it were not given.
-:::
-
 :::readable MojoGrimoire.Parse.pathCallee MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindReceiver
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
@@ -80,7 +75,7 @@ such a struct that gives an argument by name or leaves one out.
 ```pins
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 3487722892045077039
+MojoGrimoire.Parse.bindTo 8293797323921204580
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 
@@ -94,17 +89,15 @@ MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
 MojoGrimoire.Parse.boundTo 8413639262114859384
 
-MojoGrimoire.Parse.bindCall 8581882668953363966
+MojoGrimoire.Parse.bindCall 15431079065836784978
 
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.bindMethod 293213726347352371
+MojoGrimoire.Parse.bindMethod 5128923365628543573
 
-MojoGrimoire.Parse.bindValueCall 3425837097351954175
+MojoGrimoire.Parse.bindValueCall 7245809053731241775
 
 MojoGrimoire.Parse.bindReceiver 3262679153101725356
-
-MojoGrimoire.Parse.withoutStop 5907309224225002979
 
 MojoGrimoire.Parse.pathCallee 9568151078240459415
 ```

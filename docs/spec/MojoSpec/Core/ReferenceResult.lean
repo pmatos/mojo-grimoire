@@ -33,9 +33,12 @@ parameters do not matter, nor the order of several places, nor which element of 
 `ref[a, b]` and `ref[b, a]` are one result.
 :::
 
-:::readable MojoGrimoire.Core.takesReference
+:::readable MojoGrimoire.Core.takesReference MojoGrimoire.Core.leavesChange
 *Definition: functions with a `ref` parameter.* The type of such a function says `ref` before the type of the
 parameter. The function has a hidden parameter in brackets, the origin of the argument, which each call gives.
+So has a function with a parameter `Span[T, _]` or `Pointer[T, _]`, or a list, an `Optional`, a tuple or a struct
+that holds one: its type leaves open whether what it is given may change. `ImmSpan[T, _]`, `MutPointer[T, _]`
+and `StringSpan` say it, so their functions are values as any other.
 :::
 
 :::readable MojoGrimoire.Core.resultConverts
@@ -66,7 +69,9 @@ MojoGrimoire.Core.resultByPosition 3277839734256056448
 
 MojoGrimoire.Core.resultConverts 650488355387841130
 
-MojoGrimoire.Core.takesReference 14989437161734059477
+MojoGrimoire.Core.takesReference 482083638137653457
 
 MojoGrimoire.Core.rootsConvert 995785958993004117
+
+MojoGrimoire.Core.leavesChange 6997037786790863785
 ```

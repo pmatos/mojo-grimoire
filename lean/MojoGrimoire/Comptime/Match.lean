@@ -51,6 +51,15 @@ def Found.addToPack (f : Found) (x : Name) (t : Ty) : Found :=
     | _ => []
   { f with got := f.got.filter (·.1 != x) ++ [(x, .types x (ts ++ [t]) [])] }
 
+/-- What a function whose parameters have the types `us` tells of `Ts` where one with those of the types `ps` is
+expected, `def(*a: *Ts)`: the types of all from there on, unless arguments of the call give them. -/
+def Found.addFunctionPack (f : Found) (ps us : List Ty) : Found :=
+  match ps.findIdx? (packTyName? · |>.isSome) with
+  | none => f
+  | some i => match ps[i]?.bind packTyName? with
+    | some x => if f.filled.contains (packTy x) then f else (us.drop i).foldl (fun f t => f.addToPack x t) f
+    | none => f
+
 /-- The parameter that the name `x` in the type of an argument is: `n`, or
 `Self.n` in a struct. -/
 def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).getD x
@@ -223,7 +232,9 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         | some (g', us) => if appliedGeneric? g == some g' then matchAll r sc n (ps.toList.map (·.2.2)) us f else pure f
         | none => pure f
     | .fn ps g _, .fn us g' _ => do
-      let f ← matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f
+      let (ps', us') := (ps.toList.map (·.2.2), us.toList.map (·.2.2))
+      let f ← matchAll r sc n (ps'.takeWhile (packTyName? · |>.isNone)) us' f
+      let f := f.addFunctionPack ps' us'
       let f ← ps.raised.elim (pure f) (matchTy r sc n · (Raising.ofFnTy u).errors f)
       matchTy r sc n g g' f
     | _, _ => pure f

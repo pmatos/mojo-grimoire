@@ -1,0 +1,29 @@
+struct O(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+    @staticmethod
+    def f(a: Int) -> Int: return 1
+    def f[X: ImplicitlyCopyable](self, a: X) -> Int: return 2
+    @staticmethod
+    def g[X: ImplicitlyCopyable](a: X) -> Int: return 1
+    def g(self, a: Int) -> Int: return 2
+    def h(self, a: Int) -> Int: return 1
+    def h[X: ImplicitlyCopyable](self, a: X) -> Int: return 2
+    @staticmethod
+    def i(a: Int) -> Int: return 1
+    @staticmethod
+    def i[X: ImplicitlyCopyable](a: X) -> Int: return 2
+    @staticmethod
+    def j[X: ImplicitlyCopyable](a: X) -> Int: return 1
+    def j[X: ImplicitlyCopyable](self, a: X) -> Int: return 2
+    @staticmethod
+    def k[X: ImplicitlyCopyable](a: X) -> Int: return 1
+    def k[X: ImplicitlyCopyable, Y: ImplicitlyCopyable](self, a: X, b: Y) -> Int: return 2
+    @staticmethod
+    def l(a: Float64) -> Int: return 1
+    def l[X: ImplicitlyCopyable](self, a: X) -> Int: return 2
+
+
+#each
+$body
+#end

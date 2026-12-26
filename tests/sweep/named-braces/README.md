@@ -29,13 +29,21 @@ no names are lists, sets and dictionaries ([dict](../dict/README.md)).
    (`nm_refp`, `nm_mut`). Values in nested braces are made in the order of the parameters
    that take them (`dt_nest`).
 
+7. **Braces without names** are such a call too when the type expected is a struct of the
+   program: `var a: A = {1, 2}` is `A(1, 2)`, also for an element, a field, a returned value
+   and an operand (`bi_*`, `bj_*`). With no initializer that fits, an argument is `typeMismatch` and
+   a variable `noMatchingInit` (`bi_a4`, `bi_b4`).
+8. **The arguments of a call run in the order of the text**, and braces run where they stand,
+   although their type is known only from the parameter (`bd_a` to `bd_f`).
+9. **Among several declarations** such braces fit a struct that has an initializer for them, and a `Set`
+   that has the type of their elements. Two that fit are ambiguous (`be_*`, `bf_*`), and `{3}` for an `Int`
+   does not fit.
+10. **The parameters of a generic struct** come from the values in the braces, or from another argument
+    of the call (`bk_*`, `bl_*`, `bm_*`).
+
 ## Where the model is behind
 
 - Another error is found first: `{…}` that is no declared value (`no_add`, `no_for`,
   `no_len`, `no_radd`, `no_raise`, `no_ret`, `no_tuple`, `nm_noctx`), and `{…}^` (`va_xfer`).
-- Nested braces are made in the order of the text (`dt_nest`).
-- A type parameter takes its type from an argument after the braces (`gen_trait2`, `nm_trait`), and
-  one of the struct that a parameter has is not found (`bx_arg`).
-- `{3}` for an `Int` among several declarations (`ovf_cnt`), `Optional[Int]` as `{value=10}`
-  (`er_opt_val`), and `{*t}` (`nm_star`).
+- `{*t}`, which the model reads as a syntax error (`nm_star`).
 - `{length=3}` is taken for the size of an allocation (`nm_length`, `nm_paren_mem`).

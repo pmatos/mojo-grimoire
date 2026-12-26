@@ -26,9 +26,38 @@ def lackedByValues (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M (
       if ← standsForValues r sc e then return some (.missingMethod (.struct "ParameterList") "__contains__")
   return none
 
-/-- The error of the operator `op` whose left side `a` is such a parameter. -/
-def operatorOnValues (r : Reader) (sc : Scope) (op : BinOp) (a : Expr) : M (Option CheckError) := do
-  return if ← standsForValues r sc a then some (.missingMethod (.struct "ParameterList") (binaryMethod op)) else none
+/-- How many functions of the program the name `e` has, when one of them has parameters in brackets, and none
+when `e` is no such name. -/
+def openFunctions (sc : Scope) (e : Expr) : M Nat := do
+  let .place (.var x) := e | return 0
+  if (sc.names.lookup (sc.real x)).isSome then return 0
+  let own ← candidates (sc.real x)
+  pure (if own.any fun (_, _, sig) => !sig.params.isEmpty then own.length else 0)
+
+/-- The error of the operator `op` between `a` and `b` that no types tell: on its left stands a parameter
+`*ns: X`, or the name of one function with parameters in brackets, which has no operators, or on its right stands
+the name of such a function, or of several, which is a value for none of the methods of the left side. One method
+says that its argument is wrong, and a literal has several, as the equality of a `String` has (#934). -/
+def refusedOperator (r : Reader) (sc : Scope) (op : BinOp) (a b : Expr) : M (Option CheckError) := do
+  let m := binaryMethod op
+  if ← standsForValues r sc a then return some (.missingMethod (.struct "ParameterList") m)
+  let truth := op == .and || op == .or
+  let left ← openFunctions sc a
+  if left == 1 then return some (.missingMethod (.struct "FunctionLiteral") (if truth then "__bool__" else m))
+  if left != 0 || truth || (← openFunctions sc b) == 0 then return none
+  let some t ← typeOf sc a | return none
+  let equality := op == .eq || op == .ne
+  let several : Bool ← match t with
+    | .struct x => do
+      let st ← get
+      let sd := findStruct st.source ((st.structs.lookup x).elim x (·.1))
+      -- A struct of the library, such as a tuple, has one method for its equality.
+      if !(sd.elim equality fun sd => sd.methods.any (·.name == m)) then return none
+      pure (sd.any (·.methods.countP (·.name == m) > 1))
+    | .array .. => if equality then pure false else return some (.missingMethod t m)
+    | .string => pure (equality || a matches .str _)
+    | _ => pure (op == .pow || a matches .int _ | .num _ | .str _)
+  pure (some (if several then .noMatchingMethod m else .typeMismatch t .unknown))
 
 /-- The error of `brackets` after the name `g` of functions of the program, none of which has
 parameters there. -/

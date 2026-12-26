@@ -1,0 +1,29 @@
+struct Q[E: ImplicitlyCopyable & Deinitable & Writable](Copyable):
+    var v: Self.E
+    def __init__(out self, v: Self.E): self.v = v
+    def f(self, x: String): print("text")
+    def f(self, x: Self.E): print("gen")
+    def g(self, x: List[Int]): print("list")
+    def g(self, x: Self.E): print("gen")
+    def h(self, var x: Int): print("int")
+    def h(self, var x: Self.E): print("gen")
+    def i(self, mut x: Int): print("int")
+    def i(self, mut x: Self.E): print("gen")
+    def j(self, x: Int): print("int")
+    def j(self, var x: Self.E): print("gen")
+    def k(self, var x: String): print("text")
+    def k(self, var x: Self.E): print("gen")
+    def l(self, x: Float64): print("float")
+    def l(self, x: Self.E): print("gen")
+    def m(self, x: Int, y: Self.E): print("1")
+    def m(self, x: Int, y: Int): print("2")
+struct T[E: TrivialRegisterPassable](Copyable):
+    var v: Self.E
+    def __init__(out self, v: Self.E): self.v = v
+    def f(self, x: Int): print("int")
+    def f(self, x: Self.E): print("gen")
+
+
+#each
+$body
+#end

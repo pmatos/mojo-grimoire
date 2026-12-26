@@ -236,6 +236,18 @@ errors of the declaration's text, which the model gives as syntax errors
 | `f[Int](1, "x")` | expected 1 element in variadic pack, got 2 argument values | `arityMismatch` |
 | `f` with `*a` for a type `def(Int) -> Int` | expected at most 0 compile-time parameters, found 2 | `typeMismatch` |
 
+## A pack in a function type, and as a value
+
+- **`def(*a: *Ts) thin -> R`** is the type of the functions whose parameters have the types `Ts`. In
+  `def h[*Ts: Writable](g: def(*a: *Ts) thin -> Int, *a: *Ts)` the function given for `g` tells `Ts`, and
+  `g(*a)` calls it (`ft_*`, `fu_*`). Arguments given one by one, `g(a[0], a[1])`, do not fit, since the body does not know
+  how many there are (`fu_a`, `fu_f`, `fu_g`).
+- **`g(a)`** gives all arguments of a pack as one value of a type of its own, which is `Writable` when each
+  argument is, and is not copied implicitly (`pw_*`). A function that owns its arguments may give `a^` (`pw_k`,
+  `pw_t`); in another that is `transferFromBorrowed` (`pw_u`).
+- **`[f(x) for x in xs]`** and the other comprehensions go over `*xs` as over a list, each `x` a place that
+  the caller holds, and no pack can be gone through so (`pv_*`).
+
 ## An index out of range
 
 `xs[i]` with `i` below 0 or past the end reads memory that is not part of
@@ -265,14 +277,13 @@ Steps 1 to 3 of #1917 are done, and rules 1 to 17 are modelled
 ([design](../../../docs/decisions/semantics-variadics.md)). [behind.json](behind.json)
 lists the probes on which the model disagrees, by cause:
 
-- of `**k`: its private
-  members (`ko__insert`, `ko_dictkw`), `enumerate(k)` (`ko_enumerate`), a dictionary literal for `Dict[String, X]` with an unknown `X` (`ub_infer*`), and the class of
-  an error (`ko_idxint`);
-- all the arguments of a pack given on as one value (`pk_a_pass`) and the text
-  of a tuple's type among the types of a pack
-  (`pk_b_list`);
-- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a pack in a function type (`vl_b40`), a loop variable that is called, which is an error (`vl_b13`), the move of rule 15 in a function whose type is a
-  parameter, which the model makes (`vl_e19`), and a variable without a written type that gets a second function with `*xs`
-  whose type names one with `*xs` (`fc_ni_assign_pack`);
-- comprehensions on `xs` (`ty_compr`) and `consume_elements`
-  (`lt_consume`).
+- the class of an error (`ft_e`, `ft_g`, `fu_i`, `pv_ad`, #1596);
+- writing all of `*a: Int` in a function with a type parameter (`pw_f`, #2056), and the name of
+  the type of a pack (`pw_c`, #1946).
+
+`for mut x in xs` in a comprehension is an error of syntax, so its program is in `tests/parse/`.
+
+A pack given on as one value whose arguments go in registers is written wrongly by the compiler without
+optimization: a likely bug, with a draft
+([issue-1917-pack-given-on](../../../docs/conformance/compiler-bugs/issue-1917-pack-given-on.json)). No probe
+records the shortest such program.

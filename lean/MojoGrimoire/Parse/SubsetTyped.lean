@@ -93,7 +93,7 @@ types in scope in the loop's body: `source` is the inferred iterable of the type
 `storage`, whose elements `x` holds as `b` says. -/
 def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
     (source : Expr) (storage : Ty) : Except TypedExclusion TyEnv := do
-  if storage == .unknown && Expr.hasUndeclared sc.prog env source then return env.push x .unknown
+  if storage == .unknown && (Expr.hasUndeclared sc.prog env source || failsFirst 64 source) then return env.push x .unknown
   if let some loop := env.viewTupleLoop? sc.prog x source then
     (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
     return loop.inner
@@ -326,7 +326,7 @@ statements. -/
 def typedOutsideSubset (raw : Program)
     (bodies : List (Declared × List Nat)) : Option (Nat × TypedExclusion) :=
   let prog := (withPacks (withKeywords (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads
-    (inferWithTuples (unshadow (resolveSelf (markHidden (withCalledValues raw))))).1)))))).indexed
+    (inferWithTuples (unshadow (resolveSelf (markHidden (withFunctionStructs raw))))).1)))))).indexed
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines
 

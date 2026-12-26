@@ -1,0 +1,17 @@
+{"template": "equal_pp.template", "cases": [
+{"name": "ep_a", "statements": ["def main() raises:\n    Q(\"a\").f(\"b\")"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'f'"},
+{"name": "ep_b", "statements": ["def main() raises:\n    var s = String(\"b\")\n    Q(s).f(s)"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'f'"},
+{"name": "ep_c", "statements": ["def main() raises:\n    Q(1).h(2)"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'h'"},
+{"name": "ep_d", "statements": ["def main() raises:\n    var i = 2\n    Q(1).h(i)\n    Q(1).h(i^)"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'h'"},
+{"name": "ep_e", "statements": ["def main() raises:\n    var i = 2\n    Q(1).i(i)"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'i'"},
+{"name": "ep_f", "statements": ["def main() raises:\n    Q(1).j(2)"], "outcome": "finished", "stdout": ["int"]},
+{"name": "ep_g", "statements": ["def main() raises:\n    var i = 2\n    Q(1).j(i)"], "outcome": "finished", "stdout": ["int"]},
+{"name": "ep_h", "statements": ["def main() raises:\n    Q(String(\"a\")).k(\"b\")"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "ep_i", "statements": ["def main() raises:\n    Q(1.5).l(2)"], "outcome": "finished", "stdout": ["float"]},
+{"name": "ep_j", "statements": ["def main() raises:\n    Q(1.5).l(2.5)"], "outcome": "finished", "stdout": ["float"]},
+{"name": "ep_k", "statements": ["def main() raises:\n    T(1).f(2)"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'f'"},
+{"name": "ep_l", "statements": ["def main() raises:\n    var i = 2\n    T(1).f(i)"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'f'"},
+{"name": "ep_m", "statements": ["def main() raises:\n    Q(1).m(1, 2)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ep_n", "statements": ["def main() raises:\n    Q[List[Int]]([1]).g([2])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Q' parameter 'E' has 'Writable & ImplicitlyCopyable & Deinitable' type, but value has type 'AnyStruct[List[Int]]'"},
+{"name": "ep_o", "statements": ["def main() raises:\n    var l: List[Int] = [1]\n    Q(l^).g([2])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

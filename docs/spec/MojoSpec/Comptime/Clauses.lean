@@ -19,7 +19,7 @@ comparisons is, in an `if` of the running program too.
 *Rule: comprehensions.* A name that a comprehension binds hides a constant or a
 parameter of the same name within it. A constant that the running program cannot
 have, such as a list, is `notMaterializable` where a loop or a comprehension goes
-through it. A comprehension in compile-time code is
+through it. The arguments for `*args: *Ts` as a whole cannot be gone through: `missingMethod`. A comprehension in compile-time code is
 outside this semantics.
 :::
 
@@ -34,13 +34,13 @@ so is an operation on one of them: after `comptime N: Int = 3`, `{N + 1 for x in
 :::
 
 ```pins
+MojoGrimoire.Comptime.clauseStep 6659980065364136865
+
 MojoGrimoire.Comptime.readEnd 587957664069270585
 
 MojoGrimoire.Comptime.readKey 3711113668170190945
 
 MojoGrimoire.Comptime.writesLiteral 17523325808696227664
-
-MojoGrimoire.Comptime.clauseStep 4905414473474168767
 
 MojoGrimoire.Comptime.linksHold? 4124149524925928979
 

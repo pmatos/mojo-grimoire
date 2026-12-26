@@ -101,7 +101,7 @@ MojoGrimoire.Parse.headPieces 8717998047475445552
 
 MojoGrimoire.Parse.reprWriterSource 13016646430686760088
 
-MojoGrimoire.Parse.packHead 15315667468061630206
+MojoGrimoire.Parse.packHead 11764872635838588396
 
 MojoGrimoire.Parse.reprCasesSource 1840819143072528342
 

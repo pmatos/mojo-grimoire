@@ -10,6 +10,7 @@ import MojoGrimoire.Parse.MaybeSource
 import MojoGrimoire.Parse.OwnerSource
 import MojoGrimoire.Parse.StaticTupleTypes
 import MojoGrimoire.Parse.TextTypes
+import MojoGrimoire.Parse.TurnedValues
 import MojoGrimoire.Parse.VariantTypes
 import MojoGrimoire.Parse.VectorTypes
 
@@ -78,6 +79,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "TString", _ => templateDecl s
   | some "Hasher", [t] => hashDecl prog s t
   | some "Never", [] => some neverDecl
+  | some "TurnedCall", [t@(.fn ps r _)] => some (turnedStruct s t ps r)
   | some "EmptyDictError", [] => fromSource [("EmptyDictError", .struct s)] [] (emptyErrorSource "EmptyDictError()")
   | g, ts =>
     if isIteratorTy (.struct s) then iteratorDecl prog s ts else

@@ -71,6 +71,11 @@ last. `StringSpan` and `StaticString` take the first two.
 order. `None` as the separator is none, so the text is cut at whitespace.
 :::
 
+:::readable MojoGrimoire.Parse.withoutStop
+*Rule: a search to the end.* `None` as the position where a search in a list stops
+is the end of the list, as if it were not given.
+:::
+
 :::readable MojoGrimoire.Parse.lacksArguments
 *Rule: methods of numbers without their arguments.* A call `x.m()` of a method that needs an argument
 is `arityMismatch`. A literal has no method `__hash__`, so `(3).__hash__()` is `unknownAttribute`.
@@ -96,8 +101,10 @@ MojoGrimoire.Parse.inTextOrder 14094360062463005344
 MojoGrimoire.Parse.staticBytes 7298404620516485471
 
 MojoGrimoire.Parse.unboundValues 8124515464392365243
-
 MojoGrimoire.Parse.bindParameters 6029594654167390652
 
 MojoGrimoire.Parse.placedCallee 12768778780526038529
+
+MojoGrimoire.Parse.withoutStop 5907309224225002979
+
 ```

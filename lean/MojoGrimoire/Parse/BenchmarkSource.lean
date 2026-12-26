@@ -305,6 +305,13 @@ struct Bencher_:
         sleep(0.0001 * Float64(self.num_iters))
         self.elapsed = Int(perf_counter_ns() - start)
 
+    def iter[F: def() -> None](mut self, f: F):
+        var start = perf_counter_ns()
+        for _ in range(self.num_iters):
+            f()
+        sleep(0.0001 * Float64(self.num_iters))
+        self.elapsed = Int(perf_counter_ns() - start)
+
     def iter_custom[F: def(Int) -> Int](mut self, func: F):
         self.elapsed = func(self.num_iters)
 

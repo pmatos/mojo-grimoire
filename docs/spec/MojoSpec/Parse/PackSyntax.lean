@@ -31,6 +31,11 @@ def(var **k: Int) thin
 `*Int` with no name is the first parameter of its list, and each one after it has a name.
 :::
 
+:::readable MojoGrimoire.Parse.fnParamTy
+*Grammar: the type of a parameter that takes any number of arguments.* In a function type it may be `*Ts`, for the types
+of a pack: `def(*a: *Ts) thin -> Int`.
+:::
+
 ```pins
 MojoGrimoire.Parse.fnConv 6875224036314421343
 
@@ -39,4 +44,6 @@ MojoGrimoire.Parse.atNamed 9850731695414746430
 MojoGrimoire.Parse.atPack 16942057242472366069
 
 MojoGrimoire.Parse.fnPack 6281969537600384819
+
+MojoGrimoire.Parse.fnParamTy 5412717997327813371
 ```

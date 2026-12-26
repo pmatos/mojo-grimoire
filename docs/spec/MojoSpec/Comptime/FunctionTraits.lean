@@ -71,7 +71,7 @@ MojoGrimoire.Comptime.callParams 13168897727438395522
 
 MojoGrimoire.Comptime.calledAs? 10220695855270751978
 
-MojoGrimoire.Comptime.asBound 13663705883911215413
+MojoGrimoire.Comptime.asBound 1737698281369123983
 
 MojoGrimoire.Comptime.calledPrefix 9377487113368037994
 

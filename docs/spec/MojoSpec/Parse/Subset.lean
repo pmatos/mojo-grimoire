@@ -114,15 +114,6 @@ target of an assignment. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement holds no construct.
 :::
 
-:::readable MojoGrimoire.Parse.overloadOutside
-*Definition: overloads outside the subset.* The declarations of a name
-that are overloads (`overloads`) are outside the subset when the subset
-does not resolve their calls (`resolvedName`). The first
-such overload is the declaration, in the order of the file, that repeats
-the name, reported at the line of its `def`; each name is decided once, at
-its first repeat.
-:::
-
 :::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn
 *Rule: programs with compile-time code, checked.* The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code
@@ -173,23 +164,21 @@ MojoGrimoire.Parse.Stmt.outside 9887460361274812565
 
 MojoGrimoire.Parse.Stmt.blockOutside 5430264108604047800
 
-MojoGrimoire.Parse.overloadOutside 11534031461388295376
-
 MojoGrimoire.Parse.FunDecl.outside 2021844802535477230
 
 MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
 MojoGrimoire.Parse.parseSubset 12422654080193206142
 
-MojoGrimoire.Parse.thinValue 12426060030774683910
+MojoGrimoire.Parse.thinValue 5913035715802379682
 
-MojoGrimoire.Parse.subsetProgram 7410211398502336172
+MojoGrimoire.Parse.subsetProgram 8480346363782631371
 
-MojoGrimoire.Parse.programOutside 12340784870431309186
+MojoGrimoire.Parse.programOutside 9783632827009685578
 
 MojoGrimoire.Parse.declaredOn 4143870658671404627
 
 MojoGrimoire.Parse.comptimeOutside 13861553538426913615
 
-MojoGrimoire.Parse.withLibrary 13342555978359440185
+MojoGrimoire.Parse.withLibrary 4474850618901492934
 ```

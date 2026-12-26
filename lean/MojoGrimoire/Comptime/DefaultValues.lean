@@ -3,6 +3,7 @@ import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Comptime.Levels
 import MojoGrimoire.Comptime.LiteralParams
+import MojoGrimoire.Comptime.MadeFunctions
 
 /-!
 The default values of parameters, which are computed as constants are (#1689,
@@ -32,7 +33,7 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   let read (t : Ty) : M Expr := do
     match ← r.meaning sc t e with
     -- A `DType` or a number of lanes is made for the running program, as each use of one is.
-    | .value e' u => if u == dtypeTy then r.expr sc e else if u == lengthTy then pure (.call "SIMDLength" [e']) else pure e'
+    | .value e' u => if u == dtypeTy then r.expr sc e else if u == lengthTy then pure (.call "SIMDLength" [e']) else settledConstant e' u
     | .type _ | .traits _ => reject sc (.typeMismatch p.ty .unknown)
     | _ => reject sc (.arityMismatch p.name 0 0)
   let words := (Print.tyText p.ty).splitToList fun c => !(c.isAlphanum || c == '_')
@@ -57,7 +58,8 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     if !isOpen && !(Ty.structNames t).any (isArchetype out) then return ← read t
     -- Whether it is a value of a type that a parameter in brackets gives is
     -- known where that has a value.
-    let _ ← read (if t matches .struct _ then .unknown else t)
+    let ofType := e matches .call _ (.str _ :: _) && (Expr.callNames e).contains expectedMember
+    let _ ← read (if t matches .struct _ && !ofType then .unknown else t)
     symbolFor (.other s!"{sc.within.name} {p.name}") t) fun e => do
       let x ← marked e
       addExtra (.expr (.call x []))

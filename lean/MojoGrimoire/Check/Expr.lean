@@ -270,10 +270,10 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     indicesOf prog typed p
     (if typed then do
       let t ← placeTy prog p
-      rejectMissingGetter prog (some t)
+      rejectMissingGetter prog i (some t)
       checkSubscriptType prog t i (typeArg prog i) else pure () : CheckM Unit)
     let base ← operandTy prog (.place p)
-    rejectMissingGetter prog base
+    rejectMissingGetter prog i base
     let k ← mark
     checkIndex prog base i
     subscript prog p k
@@ -303,8 +303,8 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
   placeCopyLast i (checkExprAs prog · i)
   termination_by (sizeOf i, 4)
 
-/-- Type the place from its root out, checking each subscript and
-transfer at its own position before errors of later phases. -/
+/-- Type the place from its root out, checking subscripts and
+transfers at their positions before errors of later phases. -/
 def typePlace (prog : Program) : Place → CheckM Unit
   | .var x => do let _ ← lookup x
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
@@ -313,7 +313,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
     rejectLackedMember prog p typeSubscript
     typePlace prog p
     let t ← placeTy prog p
-    rejectMissingGetter prog (some t)
+    rejectMissingGetter prog i (some t)
     checkSubscriptType prog t i (typeArg prog i)
     checkIndex prog (some t) i
     let _ ← placeTy prog (.index p i)

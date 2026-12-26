@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.LibraryValues
 import MojoGrimoire.Comptime.Expression
 
 /-!
@@ -66,7 +67,7 @@ def isPassedByValue (sc : Scope) (p : Place) (ty : Ty) : M Bool := do
 def capture (sc : Scope) (mode x : Name) : M Captured := do
   let some m := sc.names.lookup x | do
     let file := (← get).source
-    let declared := file.funs.any (·.name == x) || file.structs.any (·.name == x)
+    let declared := file.funs.any (·.name == x) && !Parse.isLibraryValue x || file.structs.any (·.name == x)
     reject sc (if declared then .invalidCapture x else .unknownVariable x)
   let p ← match m with
     | .dynamic => pure (.var x)

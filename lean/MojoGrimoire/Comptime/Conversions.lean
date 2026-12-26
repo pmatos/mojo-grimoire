@@ -17,6 +17,17 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- The name of the value that is converted where an initializer is chosen for it. -/
 def convertedName : Name := "$from"
 
+/-- What stands for the value of the type `u` that is converted, with its scope: a variable, or for
+a function the name of one with this type, since a variable that holds a function never converts. -/
+def convertedValue (u : Ty) (sc : Scope) : M (Expr × Scope) := do
+  let out := (← get).out
+  if u matches .fn .. then
+    if let some fd := out.funs.find? fun fd =>
+        Check.functionTy out fd == u && out.funs.countP (·.name == fd.name) == 1 then
+      return (.place (.var fd.name), sc)
+  pure (.place (.var convertedName), { sc with
+    names := [(convertedName, .dynamic)], within := { sc.within with params := [⟨.owned, convertedName, u⟩] } })
+
 /-- Declares the initializer of the struct `x` of the program that converts a
 value of the type `u`, or records that none does. -/
 def convertBy (r : Reader) (x : Name) (u : Ty) : M Unit := do
@@ -28,18 +39,16 @@ def convertBy (r : Reader) (x : Name) (u : Ty) : M Unit := do
   let rivals := inits.zipIdx.filterMap fun ((fd, sig), i) =>
     if sig == {} || !sd.implicitInits.contains i then none else
     some ({ index := i, key := overloadName (s ++ ".__init__") i, params := (withSelf s fd).params.tail, sig, skipped := 1 } : Rival)
-  let args : List Expr := [.place (.var convertedName)]
-  let sc : Scope :=
-    { names := [(convertedName, .dynamic)], within := { declScope x with params := [⟨.owned, convertedName, u⟩] } }
+  let (from_, sc) ← convertedValue u { names := [], within := declScope x }
+  let args : List Expr := [from_]
   let bind (c : Rival) : M (List (Name × Meaning)) := do
     let all := ((inits[c.index]?).map (·.1.params)).getD c.params
     let .ok given := filledBy source c.key all args | reject sc (.noMatchingInit (.struct x))
-    bindParams r sc s c.sig names [] fun f => inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r c.key all names args
+    bindParams r sc s c.sig names [] fun f => inferCall r sc { names, within := declScope s } c.key all args given f
   match ← chooseRival r sc x rivals names args bind with
-  | .error _ =>
-    if u matches .fn .. then outside "a conversion of a function by an initializer with parameters in brackets"
+  | .error g =>
     modify fun st => { st with out := { st.out with defaults := st.out.defaults.map fun (k, ds) =>
-      (k, if k == openInitsKey x then ds ++ [refusedEntry u] else ds) } }
+      (k, if k == openInitsKey x then ds ++ [if isAmbiguousName g then tiedEntry u else refusedEntry u] else ds) } }
   | .ok c =>
     let tag ← requestInit r x c.index (← bind c)
     unless (← hiddenArgs (x ++ "." ++ tag)).isEmpty do

@@ -41,6 +41,10 @@ that `__getattr__` answers. -/
 def lacksCopy (prog : Program) (t : Option Ty) : Bool :=
   answersName prog t "copy" && t.any fun t => copyingOf prog t == .none && !conformsTo prog t "Copyable"
 
+/-- Whether the struct that the type `t` names declares several methods `m`. -/
+def declaresSeveral (prog : Program) (t : Option Ty) (m : Name) : Bool :=
+  (declaredMethod prog t (overloadName m 1)).isSome
+
 /-- The call that answers the attribute `x` of the place `p` when `p` is the name of a
 struct that has `__getattr__` and no member `x` (#2047). Only a static getter has what it
 needs: any other one takes the name of the type for `self`. -/

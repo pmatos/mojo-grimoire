@@ -37,9 +37,9 @@ of any function.
 Rejected: constants in the pass itself, which would have to say again when
 their value is not known.
 
-`inlined_assembly` and `llvm_intrinsic` take any number of arguments, which a
-declaration of the model cannot say yet (#1917). There is one declaration for
-each number that the file uses.
+`inlined_assembly` and `llvm_intrinsic` take any number of arguments. There is
+one declaration for each number that the file uses, as these texts were written
+before the model had `*xs`.
 
 ## Bodies written when they are needed
 

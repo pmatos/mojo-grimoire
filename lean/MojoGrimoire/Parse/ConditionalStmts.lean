@@ -109,8 +109,9 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
     if let some (q, i, t) := storedAs? prog env p e then
       let q ← sc.hoistPlace (← sc.lowerPlace q)
       let i ← sc.hoist (← sc.lower .unknown i)
+      let e ← sc.lower t e
       let h ← hiddenName
-      sc.emit (.decl h t (some (← sc.lower t e)))
+      sc.emit (.decl h t (some e))
       return [.assign (.index q i) (← sc.heldValue h)]
     let exp := env.takenTy prog p
     -- A setter takes the finished value.
@@ -173,8 +174,9 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
         let (x, a) := splitKeyword a
         let a ← sc.hoist (← sc.lower .unknown a)
         pure (x.elim a (keywordArg · a))
+      let e ← sc.lower t e
       let h ← hiddenName
-      sc.emit (.decl h t (some (← sc.lower t e)))
+      sc.emit (.decl h t (some e))
       let v ← sc.heldValue h
       return [.expr (bindMethod prog (← get).env q "__setitem__" (args ++ [keywordArg value v]))]
     let r ← sc.lower .unknown e

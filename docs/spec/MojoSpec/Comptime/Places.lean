@@ -14,8 +14,7 @@ open MojoSpecSite
 *Rule: a getter or a setter with parameters in brackets.* `q[i]` runs the declaration of
 `__getitem__` that fits best, and `q[i] = e` that of `__setitem__`, as a call of the method
 by name does. The index and the value give the parameters. The same holds for an
-attribute. When no `__setitem__` fits and the struct has no `__getitem__`, the assignment is a
-`missingMethod` of the getter.
+attribute.
 :::
 
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
@@ -32,7 +31,7 @@ without operations.
 :::
 
 ```pins
-MojoGrimoire.Comptime.partCall 12862360939194252060
+MojoGrimoire.Comptime.partCall 4809792438052481441
 
 MojoGrimoire.Comptime.readPart? 8910339124825218197
 

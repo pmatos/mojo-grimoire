@@ -1,0 +1,12 @@
+struct Sz(Copyable):
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+def two[o: ImmOrigin](ref[o] s: Sz, ref[o] t: Sz) -> Int:
+    return s.n + t.n
+def tm[o: MutOrigin](ref[o] s: Sz, ref[o] t: Sz) -> Int:
+    return s.n + t.n
+
+
+#each
+$body
+#end

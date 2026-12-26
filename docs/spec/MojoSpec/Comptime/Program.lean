@@ -15,11 +15,11 @@ open MojoSpecSite
 of this chapter.
 :::
 
-:::readable MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.unresolvedRepeat MojoGrimoire.Comptime.usesComptime
+:::readable MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
 type with traits as its bounds, a type with cases and parameters, a type parameter of a method, or of one
-of several functions of a name (`resolvedName`), an argument of an open type or declared
+of several functions of a name, an argument of an open type or declared
 `Some[K]`, a statement of compile time,
 or a default value that is computed (`computedDefault`), when a struct conforms
 to `Iterable`, `IterableOwned` or `Iterator`, or when it imports a question about the
@@ -55,15 +55,13 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 12923177914275142363
+MojoGrimoire.Comptime.reader 10092057641992653830
 
 MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 7965045035948406958
-
-MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
+MojoGrimoire.Comptime.usesComptime 1226113705093058938
 
 MojoGrimoire.Comptime.plainTrait 6120905985258179720
 

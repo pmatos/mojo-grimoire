@@ -150,7 +150,7 @@ to.
      field is `Copyable`, a function that takes it with that bound can copy it
      all the same, and so can a list of it (`cy_*`).
    - It can be put in a list, a tuple, an `Optional`, a struct
-     (`st_*`), and captured, by any convention, by another closure
+     (`st_*`, `oc_*`), and captured, by any convention, by another closure
      (`ne_*`). A closure of references that is copied into another still
      refers to the variables.
    - A field captured by `var` can be named from outside, `f.x`
@@ -264,7 +264,7 @@ refers to ([the design](../../../docs/decisions/semantics-closures.md)).
 The other 7 are in the `behind.json` of their folder:
 
 - One uses a form that the model reads as a syntax error, a function type with
-  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #1917).
+  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #1814).
 - One declares a struct inside a function, which the compiler does not support. The
   model reads it as a syntax error (`de_struct_inside`, #1600).
 - 4 differ in the settled rules, and most of them without a closure too:

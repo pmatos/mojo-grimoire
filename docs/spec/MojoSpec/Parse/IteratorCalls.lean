@@ -75,7 +75,7 @@ MojoGrimoire.Parse.TyEnv.iterableFor 11942235849175753989
 
 MojoGrimoire.Parse.TyEnv.ownsIterable 17452071673708197613
 
-MojoGrimoire.Parse.TyEnv.iteratorCall 17618414376939279855
+MojoGrimoire.Parse.TyEnv.iteratorCall 7095009698082459546
 
 MojoGrimoire.Parse.sequenceType? 13301431750545738326
 

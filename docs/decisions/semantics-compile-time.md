@@ -159,7 +159,6 @@ stay the same, and only the new function is inferred.
 - A construct outside the subset is reported at the line of the first
   compile-time code of the file, since a copy has no line of its own.
 - The probes left in the four folders' `behind.json` need other features,
-  such as constants that hold a `Dict` or a `Set` (#1689) and types as values
-  (#1597).
+  such as types as values (#1597).
 - A copy is checked again with all other copies, so the time grows faster than
   the length of a long program.

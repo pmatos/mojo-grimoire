@@ -38,7 +38,7 @@ parameter, since these take the default values of a trait, and which of several
 declarations each call was found to run. A body that is not read yet is one that never ends.
 The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`). For each closure it keeps the variables
-that the closure refers to.
+that the closure refers to. It knows whether a call is choosing among several declarations.
 :::
 
 :::readable MojoGrimoire.Comptime.Stop MojoGrimoire.Comptime.reject MojoGrimoire.Comptime.outside MojoGrimoire.Comptime.freshName
@@ -103,7 +103,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 11930002788754258974
+MojoGrimoire.Comptime.State 2537244797769197936
 
 MojoGrimoire.Comptime.M 10323409292544954956
 

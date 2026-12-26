@@ -125,7 +125,7 @@ def methodHead (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool)
     Except CheckError Unit := do
   checkParamOrder fd
   memberParams prog s fd.name [] fd.params
-  checkSignature prog fd
+  checkSignature prog fd (isAppliedName s)
   refsPresent prog (s ++ "." ++ fd.name) fd
   originNames prog fd byValue fd.originNames
   registerOrigins prog (s ++ "." ++ fd.name) fd byValue fd.originNames

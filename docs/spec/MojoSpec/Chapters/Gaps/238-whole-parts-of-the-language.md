@@ -42,21 +42,6 @@ be unrecognized.
   times and owner, bytes on an output that are not UTF-8, a program that ends because a
   write failed, and paths that lead out of the directory of the run to anything but
   `/dev/null` and `/dev/stdin`.
-- Type arguments in a call of a method and a member of `s[i, j]`
-  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
-- Of the parameters that take any number of arguments
-  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): an overloaded function
-  with `*xs` or `**k` used as a value, `*a: *Ts` in a function type, all the arguments for `*xs: *Ts` given to a
-  function as one value, and the private members of a `StringDict`.
-- A conversion by an `@implicit` initializer with parameters of its own in brackets,
-  `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct
-  that have the same parameters for one type, such as `f(self, x: Int)` and
-  `f(self, x: Self.T)` in `Box[Int]`
-  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)).
-- A default value of a second index, as in `s[1]` for
-  `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
-  function with a default value that is no literal
-  ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
 - The errors of a call of a function with parameters in brackets, where only a branch
   of a `comptime if` that is not chosen has the call: a `try` around it does not count them
   ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
@@ -71,8 +56,9 @@ be unrecognized.
   loop without end that never reads it
   ([#2051](https://github.com/pmatos/mojo-grimoire/issues/2051)).
 - Of `std.algorithm` and `std.benchmark`, a call of
-  `vectorize` that is not a line by itself or whose function is not a name
-  ([#2054](https://github.com/pmatos/mojo-grimoire/issues/2054)); and
+  `vectorize` whose `None` is kept or returned, and a type of functions that have brackets of
+  their own, `def[w: Int](i: Int) -> None`
+  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)); and
   `Bench.bench_function` of a closure that owns what it captured and takes no
   `Bencher`, and `Bencher.iter` in a function that cannot raise
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).

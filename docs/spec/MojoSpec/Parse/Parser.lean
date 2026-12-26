@@ -52,7 +52,7 @@ expected, which is rejected later (`literalTy`). A function type that is not
 `thin` is a trait, not a type, and its text is its name. A function type's
 parameters are separated by commas, and a parameter
 with no convention is $`\mathsf{read}`. The markers `*` and `/` stand among them
-as in a declaration, and a default value is an integer or a Boolean literal. An unnamed parameter may have
+as in a declaration, and a default value is an integer, a Boolean or a string literal. An unnamed parameter may have
 a colon before the type. The first `mut` in `def(mut: Int) thin` makes
 the parameter mutable. In `def(imm mut: Int) thin`, `mut` names the
 parameter. Each named parameter is in scope in later parameter types
@@ -102,17 +102,17 @@ MojoGrimoire.Parse.ty 4319558573732215246
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
-MojoGrimoire.Parse.fnParams 7414825922005066138
+MojoGrimoire.Parse.fnParams 6103032844972468822
 
 MojoGrimoire.Parse.typeArgs 15958838934295243951
 
 MojoGrimoire.Parse.heldType 16161767461194987439
 
-MojoGrimoire.Parse.fnDefault 17942278132807670486
+MojoGrimoire.Parse.fnDefault 1446533602258100939
 
 MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 1913717190939387309
+MojoGrimoire.Parse.bareTy 16199029039779614658
 ```

@@ -63,7 +63,9 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Boo
     (if copies then (read copiedDictSource).toList else []) ++
     (if equal then (read equalDictSource).toList else []) ++
     (if writes then (read writtenDictSource).toList else []))
-  let methods := sd.methods.map FunDecl.inLists
+  -- No function converts to a type with a `ref` parameter, so a literal of such values has none (#934).
+  let methods := sd.methods.map fun fd => if fd.name == "$literal" && v matches .fn .. && !Check.validTy prog v
+    then { fd with body := [.ret (some (.call s []))] } else fd.inLists
   pure { sd with
     copying := if copies then .explicit else .none
     methods := if dies then methods else
@@ -124,7 +126,7 @@ def keywordDictDecl (prog : Program) (s : Name) (v : Ty) : Option StructDecl := 
   let own ← joined ((read keywordDictSource).toList ++ if copyingOf prog v != .none then (read foundKeywordSource).toList else [])
   let kept := sd.methods.filter fun fd => !["$hash", "$literal", "$sized"].contains fd.name &&
     (fd.name.startsWith "$" || keywordDictMethods.contains fd.name)
-  pure { sd with methods := kept ++ own.methods, statics := []
+  pure { sd with methods := kept ++ own.methods, statics := sd.statics.filter (·.startsWith "$")
                  conformances := sd.conformances.filter (!["Boolable", "Equatable", "Hashable"].contains ·) }
 
 /-- The struct of the sets of elements of the type `t`, named `s`. The error of

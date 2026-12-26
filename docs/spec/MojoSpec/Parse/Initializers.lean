@@ -75,7 +75,8 @@ type is an error of the instance (`otherType`). The name of a type converts to
 no struct. A literal that is the name of a calling convention converts to that
 `CallingConvention`, and no other text does (`conventionValue?`). A list of indices converts a
 tuple and a list literal (`indexListFrom`). A function whose result is a reference converts to a type with
-another result only where its name stands: a variable that holds it is `typeMismatch` there.
+another result only where its name stands: a variable that holds it is `typeMismatch` there. The same
+holds where the initializer has parameters in brackets, whatever the function returns.
 :::
 
 ```pins
@@ -89,9 +90,9 @@ MojoGrimoire.Parse.derivesInit 7093665985431544500
 
 MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
-MojoGrimoire.Parse.implicitInit? 15792853115431795544
+MojoGrimoire.Parse.implicitInit? 5324692904002491486
 
-MojoGrimoire.Parse.converted? 6316254097629838666
+MojoGrimoire.Parse.converted? 10609932554347234816
 
 MojoGrimoire.Parse.textArg 5409782508753643892
 
@@ -101,11 +102,11 @@ MojoGrimoire.Parse.keysNumber 13007446537995749286
 
 MojoGrimoire.Parse.namesHolder 10026421973152755256
 
-MojoGrimoire.Parse.Conversion 17212360991611643773
+MojoGrimoire.Parse.Conversion 4237031614462283946
 
 MojoGrimoire.Parse.conversionBy? 8205059946927806938
 
-MojoGrimoire.Parse.conversionsOf 2940324555802232128
+MojoGrimoire.Parse.conversionsOf 12907610711397584736
 
 MojoGrimoire.Parse.convertedArg 12145131554851711160
 
@@ -113,7 +114,7 @@ MojoGrimoire.Parse.constantArg 17120495392814793013
 
 MojoGrimoire.Parse.bestConversion? 13858267332736073767
 
-MojoGrimoire.Parse.ambiguousConversion? 4671496663812646960
+MojoGrimoire.Parse.ambiguousConversion? 8778966799202438846
 
 MojoGrimoire.Parse.unconverted? 11415697013877663558
 ```

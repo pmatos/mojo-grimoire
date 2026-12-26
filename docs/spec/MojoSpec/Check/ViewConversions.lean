@@ -32,6 +32,11 @@ $`T` and lie elsewhere than in $`p`, the error is `unprovenConstraint`. A view o
 elements is `typeMismatch`.
 :::
 
+:::readable MojoGrimoire.Check.viewBindings
+*Definition: what a view binds.* A call binds the origin of a view that a parameter takes, and, where the type
+leaves it open, whether the view may change what it shows. A `StringSpan` leaves both open.
+:::
+
 ```pins
 MojoGrimoire.Check.misfitPointer 4802698388143636714
 
@@ -40,4 +45,6 @@ MojoGrimoire.Check.misfitOf 9873914001142318794
 MojoGrimoire.Check.viewConversions? 9969994604698828726
 
 MojoGrimoire.Check.pointerMismatch 3460942851739720950
+
+MojoGrimoire.Check.viewBindings 4754555457478777622
 ```

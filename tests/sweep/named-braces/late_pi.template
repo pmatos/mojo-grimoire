@@ -1,0 +1,39 @@
+struct A(Movable):
+    var n: Int
+    def __init__(out self, n: Int, m: Int = 2): self.n = n * 10 + m
+struct B(Movable):
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+    def __init__(out self, n: Int, m: Int): self.n = n * 10 + m
+struct C(Movable):
+    var n: Int
+    def __init__(out self, *ns: Int): self.n = len(ns)
+struct D(Movable):
+    var n: Int
+    def __init__(out self, n: Int, *, m: Int = 5): self.n = n + m
+struct E(Movable):
+    var n: Int
+    def __init__(out self, s: String): self.n = 1
+    def __init__(out self, n: Int): self.n = 2
+struct F(Movable):
+    var n: Int
+    def __init__(out self): self.n = 0
+struct G:
+    var n: Int
+    def __init__(out self, n: Int) raises: self.n = n
+struct H(Movable):
+    var n: Int
+    def __init__(out self, a: B): self.n = a.n
+def fa(a: A): print(a.n)
+def fb(a: B): print(a.n)
+def fc(a: C): print(a.n)
+def fd(a: D): print(a.n)
+def fe(a: E): print(a.n)
+def ff(a: F): print(a.n)
+def fg(a: G): print(a.n)
+def fh(a: H): print(a.n)
+
+
+#each
+$body
+#end

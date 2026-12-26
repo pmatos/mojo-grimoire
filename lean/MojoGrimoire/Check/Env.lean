@@ -314,7 +314,9 @@ def validTy (prog : Program) (t : Ty) (held := false) : Bool :=
   | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
   | .list t | .listIter t _ | .array t _ => validTy prog t true && !isTraitTy prog t
   | .fn ps r effect =>
-    !(effect matches .abi _) && (held || !ps.toList.any (·.2.1 == .ref)) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
+    -- The result of a function type may be a reference to a value of such a type.
+    if (referenceResult? (.fn ps r effect)).isSome then validParams prog ps else
+    !(effect matches .abi _) && (held || !takesReference (.fn ps r effect)) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
       validParams prog ps && validTy prog r
   | .unknown => false
 
@@ -326,9 +328,9 @@ def validParams (prog : Program) : FnParams → Bool
 end
 
 /-- Whether the function `fd` may have its result's type: as a parameter may (`validTy`), or a type of functions
-with a `ref` parameter when `fd` stands for an unknown value of compile time (#934). -/
-def validResult (prog : Program) (fd : FunDecl) : Bool :=
-  fd.result == .noneType || validTy prog fd.result (fd.name.startsWith "value__v")
+with a `ref` parameter when `fd` stands for an unknown value of compile time, or is `held` by a type of the library (#934). -/
+def validResult (prog : Program) (fd : FunDecl) (held := false) : Bool :=
+  fd.result == .noneType || validTy prog fd.result (held || fd.name.startsWith "value__v")
 
 /-- The type of what a value of type `t` holds through its lists and arrays:
 the element type, through any number of them, or `t` itself. -/

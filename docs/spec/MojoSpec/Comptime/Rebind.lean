@@ -24,5 +24,5 @@ program, and a type in the place of `e` is `typeMismatch`.
 ```pins
 MojoGrimoire.Comptime.reboundNumber 13070398030518429762
 
-MojoGrimoire.Comptime.rebindCall? 13774187056175549133
+MojoGrimoire.Comptime.rebindCall? 14697927748737506941
 ```

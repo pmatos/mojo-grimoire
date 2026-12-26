@@ -23,11 +23,12 @@ nothing converts it, even if one of them is more special. The value `None` does 
 `Writable` here.
 :::
 
-:::readable MojoGrimoire.Parse.takesListLiteral MojoGrimoire.Parse.literalChooses
+:::readable MojoGrimoire.Parse.takesListLiteral MojoGrimoire.Parse.literalInits
 *Rule: a list literal converts to no struct.* `[1, 2]` where the struct `S` is expected is an
 error. It is `noMatchingInit` when one `@implicit` initializer of `S` would take the literal: as a
 list, as an array, as a number when it has one element, or as a type with the right traits. It is
-`typeMismatch` when none does, or two with brackets do:
+`typeMismatch` when none does. When two do, it is `typeMismatch` for an argument and
+`noMatchingInit` elsewhere:
 
 ```
 struct S:
@@ -44,6 +45,11 @@ var t: S = List[Int](1)
 and of the members of its structs, each a struct and the type of a value.
 :::
 
+:::readable MojoGrimoire.Parse.tiedEntry
+*Rule: a tie.* When two `@implicit` initializers convert a value equally well, `var s: S = x` is an
+`ambiguousCall`, and `x` as an argument for an `S` is a `typeMismatch`.
+:::
+
 ```pins
 MojoGrimoire.Parse.openInitsKey 3361527316010837996
 
@@ -57,11 +63,7 @@ MojoGrimoire.Parse.convertMark 3777080462793988499
 
 MojoGrimoire.Parse.hasBounds 9344228168501429467
 
-MojoGrimoire.Parse.openConversion? 9285120323761164482
-
-MojoGrimoire.Parse.takesListLiteral 11961795811112062714
-
-MojoGrimoire.Parse.literalChooses 9307071736773333489
+MojoGrimoire.Parse.openConversion? 4403513579058743741
 
 MojoGrimoire.Parse.askedBy 2537436033583387847
 
@@ -72,4 +74,10 @@ MojoGrimoire.Parse.Stmt.conversions 17281939455294186323
 MojoGrimoire.Parse.Stmt.blockConversions 251669267162880430
 
 MojoGrimoire.Parse.askedConversions 11812036846307920591
+
+MojoGrimoire.Parse.takesListLiteral 11961795811112062714
+
+MojoGrimoire.Parse.literalInits 295019585343217940
+
+MojoGrimoire.Parse.tiedEntry 13706620803766123014
 ```

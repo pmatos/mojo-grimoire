@@ -97,5 +97,6 @@ The others are in `behind.json`, each under the issue it waits for:
 - `apply` and `count`, which take functions of vectors (#1813);
 - the constants `T`, `mut` and `device_type` in expressions (#1814);
 - `get_type_name` (#1946), `__merge_with__` (#1753), `s.__init__()` (#1597),
-  the class of the error for `unsafe_assume_init` (`vf_15`, #1596), an iterator
-  that no one uses (#1825), and a function given in brackets (#934).
+  the class of the error for `unsafe_assume_init` (`vf_15`) and for a function given in
+  brackets in place of the argument (`so_bs_2`), both #1596, and an iterator that no
+  one uses (#1825).

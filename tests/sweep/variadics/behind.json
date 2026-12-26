@@ -1,19 +1,11 @@
 {
   "note": "Probes of tests/sweep/variadics/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "variadics/fc_ni_assign_pack": 1917,
-    "variadics/ko__insert": 1917,
-    "variadics/ko_dictkw": 1917,
-    "variadics/ko_idxint": 1917,
-    "variadics/lt_consume": 1917,
-    "variadics/pk_a_pass": 1917,
-    "variadics/pk_b_list": 1917,
-    "variadics/ty_compr": 1917,
-    "variadics/vl_a43": 1917,
-    "variadics/vl_a45": 1917,
-    "variadics/vl_b13": 1917,
-    "variadics/vl_b29": 1917,
-    "variadics/vl_b40": 1917,
-    "variadics/vl_e19": 1917
+    "variadics/ft_e": 1596,
+    "variadics/ft_g": 1596,
+    "variadics/fu_i": 1596,
+    "variadics/pv_ad": 1596,
+    "variadics/pw_c": 1946,
+    "variadics/pw_f": 2056
   }
 }

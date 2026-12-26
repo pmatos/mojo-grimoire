@@ -342,7 +342,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
     if let some g := appliedGeneric? u then checkCount r sc g ps.types
     let raised ← ps.raised.mapM (r.ty sc)
-    let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
+    let ps ← (← withoutPacks r sc ps.toList).mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
     -- A range has no such name.
     if (appliedGeneric? u).isSome && ps.any (rangeType? ·.2.2 |>.isSome) then outside "a range as the argument of a type"
     functionTy r sc raised ps u effect

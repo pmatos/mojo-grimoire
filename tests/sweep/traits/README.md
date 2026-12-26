@@ -307,10 +307,7 @@ default (points 2 to 5 of "Printing a struct"). Left behind are:
 
 - one found by generated programs (#1793), under #1600: `self: K` in a requirement is
   `invalidSelf` (`a_self_typed_trait`);
-- a range as the argument of a type parameter (`sz_bound_range`), under #1814;
-- the default values the subset leaves out: a call or a string literal
-  (`d_default_evaluated_once`, `d_default_string`) and a trait's
-  (`d_default_trait_and_struct`), under #1689.
+- a range as the argument of a type parameter (`sz_bound_range`), under #1814.
 
 `c_statement_before_ellipsis.mojo.held` is held: a statement before the
 `...` of a trait's method makes a body that lacks its `return`

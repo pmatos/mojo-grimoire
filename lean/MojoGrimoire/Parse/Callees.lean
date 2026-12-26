@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Check.Binding
 import MojoGrimoire.Check.Quick.Overloads
+import MojoGrimoire.Check.RivalInits
 import MojoGrimoire.Check.TraitDecls
 
 /-!
@@ -42,6 +43,8 @@ structure Callee where
   that one of them gives the type (`Markers`). -/
   brackets : Nat := 0
   generic : List Name := []
+  /-- The number of values in brackets that become others there (`Markers`). -/
+  converted : Nat := 0
   /-- The names of its parameters of the type of a literal (`Markers`). -/
   literals : List Name := []
   /-- Whether it is what a call runs of several methods of its name, whose own
@@ -110,9 +113,10 @@ def computedValue : Expr → Bool
 too: one has a parameter that such a call may not fill, or, among several,
 one that it may leave out, or one whose default value is inferred as an
 argument is (`computedValue`, #1689), or takes any number of arguments. So must one
-of a declaration that others of its name stand beside (`Callee.beside`). -/
+of a declaration that others of its name stand beside (`Callee.beside`), and one with a
+parameter of any type (`Callee.generic`). -/
 def marked (cs : List Callee) : Bool :=
-  cs.any fun c => c.beside || c.brackets > 0 || c.size.isSome || c.params.any fun (_, p) =>
+  cs.any fun c => c.beside || c.brackets > 0 || !c.generic.isEmpty || c.size.isSome || c.params.any fun (_, p) =>
     p.kind == .keyword || p.kind == .variadic || p.kind == .keywords || cs.length > 1 && p.default.isSome || p.default.any computedValue
 
 /-- The declarations that a call of the free function `f` may run. -/
@@ -125,7 +129,7 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
   cands.map fun c =>
     let key := (decodeInstance c.name).elim c.name (·.1)
     let m := (prog.markers.lookup key).getD {}
-    { cand := { c with implicit := m.implicit }, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic, literals := m.literals, size := m.pack.map (·.2) }
+    { cand := { c with implicit := m.implicit }, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic, converted := m.converted, literals := m.literals, size := m.pack.map (·.2) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, the receiver among their parameters. -/
@@ -167,12 +171,21 @@ def foundFreely : Place → Bool
   | .field p _ | .transferred p => foundFreely p
   | .index .. | .deref .. => false
 
+/-- Whether a call through the value at `p` that names no parameter must be bound to the callee `c`: that is a static
+method, or it may leave out an argument, where the value is found by a call or a subscript, which runs once. -/
+def Callee.bindsThrough (p : Place) (c : Callee) : Bool :=
+  c.cand.static || !foundFreely p && c.params.any (·.2.default.isSome)
+
+/-- Whether the callees `cs` are one static method that a call which names no parameter needs no binding for. -/
+def loneStatic (cs : List Callee) : Bool := !marked cs && cs.length == 1 && cs.all (·.cand.static)
+
 /-- The initializers that a construction of the struct `sd` may run
 (`initCandidates`): its own, and the one that `@fieldwise_init` synthesizes,
-whose parameters have the names of the fields. -/
+whose parameters have the names of the fields. Beside an initializer that takes more than the
+value that it copies or moves stands the one that copies or moves alone (`rivalParam?`). -/
 def initCallees (prog : Program) (sd : StructDecl) : List Callee :=
   let written := sd.earlierInits ++ sd.init.toList
-  (initCandidates prog sd).zipIdx.map fun (c, i) => {
+  let own := (initCandidates prog sd).zipIdx.map fun (c, i) => {
     cand := c
     copy := fun f n => initCopy sd sd.name ((overloadIndex f).getD 0) n
     keyed := fun f keys => initCopy sd sd.name ((overloadIndex f).getD 0) (keysNumber keys)
@@ -180,15 +193,22 @@ def initCallees (prog : Program) (sd : StructDecl) : List Callee :=
     params := match written[i]? with
       | some fd => formalParams prog (overloadName (sd.name ++ ".__init__") i) fd.params
       | none => formalParams prog "" c.fd.params }
+  own ++ ["copy", "move"].filterMap fun x => (rivalParam? prog sd x).map fun p =>
+    { cand := { name := sd.name, fd := ⟨sd.name, [p], .struct sd.name, [], none, false⟩ }, params := [(p, ⟨x, .keyword, none⟩)] }
 
-/-- The parameters of a value of a function type, as a call sees them. -/
-def valueFormals (ps : FnParams) : List (Param × Formal) := (fnParamList ps).zip ps.formals
+/-- The parameters of a value of a function type, as a call sees them. A default value that the
+type keeps by its declaration (`keptDefault`) is the one written there. -/
+def valueFormals (prog : Program) (ps : FnParams) : List (Param × Formal) :=
+  (fnParamList ps).zip <| ps.formals.map fun p =>
+    match p.default.bind keptDefault? with
+    | some (key, x) => { p with default := ((prog.defaults.lookup key).bind (·.lookup x)).or p.default }
+    | none => p
 
 /-- The parameters of the function type that the field `m` of a value of the
 type `t` holds, if it holds one. -/
 def fieldFormals (prog : Program) (t : Ty) (m : Name) : List (Param × Formal) :=
   match (fieldOf prog t m).toOption with
-  | some (.fn ps _ _) => valueFormals ps
+  | some (.fn ps _ _) => valueFormals prog ps
   | _ => []
 
 /-- Whether a call of a value whose parameters are `ps` must be bound, though

@@ -22,6 +22,20 @@ def untypedList : Expr → Option (List Expr)
   | .list .unknown es | .withDrops (.list .unknown es) _ _ _ => some es
   | _ => none
 
+/-- The name of the overloaded functions that the value `e` names, of which the type expected
+tells one. -/
+def overloadedName? : Expr → Option Name
+  | .funRef f => if isAmbiguousName f then some (markedBaseName f) else none
+  | _ => none
+
+/-- Whether `e` is what braces with keys and values, or with several elements, stand for (`Parse.dictLiteral`,
+`Parse.setValue`): among overloads such a literal counts as a list literal does (#1917). -/
+def isElementBraces : Expr → Bool
+  | .call f args =>
+    let m := (calleeMethod f).map (·.2.1)
+    m == some literalMethod && args.length == 2 || m == some "$of" && f.startsWith "SetLiteral["
+  | _ => false
+
 mutual
 /-- Whether the type of each element of the literal `e`, at any depth, but
 of a literal with no type of its own, is known (`TyEnv.leafTy`): an
@@ -108,12 +122,26 @@ def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : R
     | .place (.deref _ e) => given e
     | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
     | e => given e
-  let litFit := (untypedList e).map fun es u =>
+  let listFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
-  let litFit := if startsExpected e then some fun _ => true else litFit
-  let wraps := fun u => t.any (viewable · u) ||
-    (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
-  let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
+  let listFit := if isElementBraces e then t.map fun t u => u == t else listFit
+  -- A literal that is not empty also counts as the type it is where one converts from that.
+  let converts (u : Ty) := e != .list .unknown [] && listFit.any (· u)
+  let litFit : Option (Ty → Bool) := if startsExpected e then some fun _ => true else
+    match overloadedName? e with
+    | some f => some fun u => prog.funs.any fun fd => baseName fd.name == f && nameConverts (functionTy prog fd) u
+    | none => listFit
+  -- A place that only reads becomes no `MutSpan`.
+  let fixed (u : Ty) := u matches .listIter _ (.view .changing) && e matches .place _ && !env.mutableAt prog e
+  let wraps := fun u => t.any (viewable · u) && !fixed u ||
+    (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held || converts held
+  let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u ||
+    (match u with
+    | .struct s => (findStruct prog s).any fun sd => (initCandidates prog sd).zipIdx.any fun (c, i) =>
+        sd.implicitInits.contains i && match c.fd.params with
+          | [p] => converts p.ty
+          | _ => false
+    | _ => false)
   let changes := match t with
     | some (.listIter _ (.view .changing)) => some true
     | some (.listIter _ (.view .reading)) => some false
@@ -144,7 +172,7 @@ call of its getter, as with one declaration (`inferArg`, #1582).
 Keep the inferred expressions even for excess arguments (#1405). -/
 def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
-  List.zipWith (fun a (e, t) => (e, fun prm => if startsExpected e || isUntypedBraces e then none else match a, e with
+  List.zipWith (fun a (e, t) => (e, fun prm => if startsExpected e || isUntypedBraces e || (overloadedName? e).isSome then none else match a, e with
     | .list .unknown _, .list .unknown _ =>
       some (literalArg prm (env.retype prog prm.ty e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
@@ -198,10 +226,10 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
   if cands.length < 2 || args.get.any (fun (e, t) =>
       match untypedList e with
       | some es => !env.knownLeavesAll prog es
-      | none => t.isNone && !startsExpected e && !(isUntypedBraces e && env.knownBraces prog e)) then none else
+      | none => t.isNone && !startsExpected e && (overloadedName? e).isNone && !(isUntypedBraces e && env.knownBraces prog e)) then none else
     let rest := if method then args.get.tail else args.get
     -- Which function is meant is asked before what a member with no type is.
-    let written := fun (e, _) => if startsExpected e || isUntypedBraces e then .int 0 else e
+    let written := fun (e, _) => if startsExpected e || isUntypedBraces e || (overloadedName? e).isSome then .int 0 else e
     match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands method with
     | .one c =>
       let sig := funSig c.fd method
@@ -224,5 +252,16 @@ def TyEnv.elementCall (prog : Program) (env : TyEnv) (s m : Name) (recv : Expr)
   | none =>
     let sig := (declaredMethod prog (some (.struct s)) m).map fun (_, fd) => funSig fd true
     (build m (argsFor (sig.elim [] (·.params))), sig.map (·.result))
+
+/-- The call that `a in b` is, where `b` is of the struct `s`, which declares `__contains__` several times: the overload
+that fits `a` best, with `a` first, as it is written. `expecting` gives `a` where its type is expected. -/
+def TyEnv.searchCall (prog : Program) (env : TyEnv) (s : Name) (a b : Expr × Option Ty)
+    (expecting : Ty → Expr) :
+    Option (Expr × Option Ty) :=
+  env.overloadCall prog (valueCandidates prog (.struct s) "__contains__") "__contains__" (Thunk.mk fun _ => [b, a]) true
+    (fun ps => ps.map (expecting ·.ty)) fun n es =>
+      if n == noMatchName "__contains__" then
+        .method (match b.1 with | .place p => p | e => .deref "$refView" e) n (es.map borrowedTransfer)
+      else .call (methodCallee s n true) (es.map borrowedTransfer ++ [borrowedTransfer b.1])
 
 end MojoGrimoire.Parse

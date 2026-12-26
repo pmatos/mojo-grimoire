@@ -25,7 +25,7 @@ the statement containing the first such construct starts. A limit
 found only during execution has no line number and leaves earlier
 output intact.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.SyntaxError.read MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.SyntaxError.read MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
 *Definition: constructs outside the subset.* A construct excluded by
 its form is reported with the line where the statement that holds it starts
 and the kind of construct. It can be a private range count, a bare `__len__` on a range,
@@ -35,7 +35,7 @@ a list, an array, a view or a list iterator, a `for var` or `for ref` loop the s
 not cover (`outsideBinding`), a type argument applied to a struct of the
 program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
-an overloaded function or method, a member of a list or of an array whose
+a member of a list or of an array whose
 types are not specified yet, a member of a String or of a string literal that is not specified
 yet, or a compile-time member of a value. A type argument applied to
 a name that the program declares as a struct, $`\mathsf{List}[\ldots]` or
@@ -85,8 +85,6 @@ MojoGrimoire.Parse.outsideShadow 16110696893179396695
 MojoGrimoire.Parse.outsideFunValue 17424807065251365185
 
 MojoGrimoire.Parse.outsideFnListInit 5312157785749361821
-
-MojoGrimoire.Parse.outsideOverload 17630947386767281919
 
 MojoGrimoire.Parse.outsideListMember 5954994708783797562
 

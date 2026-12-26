@@ -99,6 +99,6 @@ brackets after a variable, a constant or a type parameter of the function
 name in an arm beside other errors (`c_order_4`), methods of generic types
 as values or with their receiver as an argument (`b_*`), members of a parameter in the type of
 the next (`mb_param*`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
-`mb_set_add`, `mb_span_len`), brackets before a member or keyword arguments (`br_40`, `br_55`), a call of
+`mb_set_add`, `mb_span_len`), brackets before a member (`br_40`), a call of
 a name with empty brackets (`br_81`), and a type that a `for` or an `if` takes
 (`n_list_for`, `n_list_if`).

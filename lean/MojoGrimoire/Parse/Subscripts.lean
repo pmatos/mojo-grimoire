@@ -239,6 +239,13 @@ def readIndices (prog : Program) (env : TyEnv) (p : Place) : Expr :=
     | _, _ => .place p
   | p => .place p
 
+/-- Whether the place `q`, whose own calls are bound, holds a struct with several
+setters. -/
+def severalSetters (prog : Program) (env : TyEnv) (q : Place) : Bool :=
+  match (inferBase prog env q).ty with
+  | some (.struct s) => (methodCallees prog s "__setitem__").length > 1
+  | _ => false
+
 /-- The call that stands for the reason why the indices `values`, with the
 names `names`, do not bind to one of the getters `gets` or, once the assigned
 value `e` is known, to one of the setters `sets`; none when they bind. -/

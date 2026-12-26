@@ -264,7 +264,7 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
   | n + 1 => nested 1 <| if isGather fd.name || givesCopy fd args then gathered fd args fin else releasingBacks (destroy prog n) args do
     let bound ← bindParams prog n fd.params (← registerArgs prog fd args)
     let r ← outResult prog fd bound (← releasing (raised args)
-      (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))
+      (leavingAs prog fd (callFun prog n · ·) (runBody (bodyProgram prog fd) n fd.origin.isSome bound fd.body)))
     fin r args
     pure r.narrow
 

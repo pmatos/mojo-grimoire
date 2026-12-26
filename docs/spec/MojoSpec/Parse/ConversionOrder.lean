@@ -86,8 +86,14 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 `q[i] = C(4)` is then $`\mathsf{typeMismatch}`.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.bracesHold? MojoGrimoire.Parse.holdsBraces
+*Rule: braces are made late.* What braces hold runs in the order of the text, among the other
+arguments. The value of the struct is then made in the order of the parameters, with the
+conversions.
+:::
+
 ```pins
-MojoGrimoire.Parse.TyEnv.waits 15223523579018754527
+MojoGrimoire.Parse.TyEnv.waits 5601213441502779106
 
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 
@@ -103,7 +109,7 @@ MojoGrimoire.Parse.seesTurns 17683439368263087304
 
 MojoGrimoire.Parse.OperandStep 5142100742891285317
 
-MojoGrimoire.Parse.TyEnv.madeArg 8130903540104001988
+MojoGrimoire.Parse.TyEnv.madeArg 5257833033902486572
 
 MojoGrimoire.Parse.TyEnv.inferredArgs 3492223441750184631
 
@@ -119,7 +125,7 @@ MojoGrimoire.Parse.TyEnv.elementsTurn 15658058172502897127
 
 MojoGrimoire.Parse.TyEnv.elementsWait 14892097311186469934
 
-MojoGrimoire.Parse.TyEnv.acts 1791278649966371036
+MojoGrimoire.Parse.TyEnv.acts 16232692720788193386
 
 MojoGrimoire.Parse.TyEnv.madeEarly 14124981665078726940
 
@@ -128,4 +134,8 @@ MojoGrimoire.Parse.comesFirst 8630735810498477449
 MojoGrimoire.Parse.TyEnv.takesTurns 2041410126780844885
 
 MojoGrimoire.Parse.turnsBefore 10864709380014259511
+
+MojoGrimoire.Parse.TyEnv.bracesHold? 6613019979212173373
+
+MojoGrimoire.Parse.holdsBraces 15774544106268592364
 ```

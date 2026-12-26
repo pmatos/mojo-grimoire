@@ -39,7 +39,7 @@ The claims of the declaration are known to hold there (`signatureFacts`).
 :::
 
 ```pins
-MojoGrimoire.Comptime.defaultValue 10012196091162469810
+MojoGrimoire.Comptime.defaultValue 11680899091495815288
 
 MojoGrimoire.Comptime.copyDefaults 12745205411218320848
 

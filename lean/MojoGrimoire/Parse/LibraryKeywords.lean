@@ -160,6 +160,13 @@ def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
     | none => given
   pure (f, TextLayout.mark { sep := place "sep", stop := place "end", joined := if last == 0 || flush.isNone then [] else [last] } :: given.map (·.2))
 
+/-- The arguments `args` of a search in a list without the position where it stops
+when that is `None`, which is its end. -/
+def withoutStop (args : List Expr) : List Expr :=
+  (args.zipIdx.filter fun (a, i) =>
+    let (x, e) := splitKeyword a
+    !((e matches .place (.var "None") | .call "$none" []) && (x == some "stop" || x.isNone && i == 2))).map (·.1)
+
 /-- Whether the call `p.m()` on a number `p` of type `t` lacks the arguments that the
 method `m` takes, if the model names its parameters. A literal has no `__hash__`. -/
 def lacksArguments (p : Place) (t : Ty) (m : Name) : Bool :=

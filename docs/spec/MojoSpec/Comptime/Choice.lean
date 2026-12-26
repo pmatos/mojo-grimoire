@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Rival MojoGrimoire.Comptime.rivalName MojoGrimoire.Comptime.Rival.markers MojoGrimoire.Comptime.chooseRival
+:::readable MojoGrimoire.Comptime.Rival MojoGrimoire.Comptime.rivalName MojoGrimoire.Comptime.functionBound? MojoGrimoire.Comptime.Rival.wider MojoGrimoire.Comptime.widerCost MojoGrimoire.Comptime.Rival.markers MojoGrimoire.Comptime.noRival MojoGrimoire.Comptime.chooseRival
 *Rule: overloads with parameters in brackets.* A declaration competes for a call
 when its parameters in brackets all have a value there, from the brackets, from
 the arguments or from its own default values, and its claims hold. It competes
@@ -27,9 +27,17 @@ overloads. Two things set it apart from a declaration without brackets:
   differs in these alone is `ambiguousCall`. A parameter that the type of an argument
   leaves open counts as one, so `f(x: P[3, 4])` goes before `f(x: P[3, _])`, that
   before `f(x: P)`, and `f(x: Set[_])` before `f(x: Set)`.
+- Where one declaration is bounded by a type of functions that may raise, `F: def() raises -> T`, and another by that
+  of functions that do not, `F: def() -> T`, a function or a closure that does not raise converts to the
+  first and fits the second as it is. So the second runs, however many parameters in brackets it has.
+- A static method called through a value, `x.m(1)`, loses to a method that fits as well and takes the receiver.
 
 When none competes, it is `noMatchingInit` for a function and `noMatchingMethod`
 for a method. An error in an argument is reported before either.
+
+The name of several functions tells the type of no parameter. Where a declaration has a parameter in brackets in the
+type of the parameter that such a name is given for, and takes the arguments before it, the call is `ambiguousCall`,
+whatever the other declarations take.
 :::
 
 :::readable MojoGrimoire.Comptime.chosenRival
@@ -56,13 +64,13 @@ or another claim makes an overload.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Rival 16271140930199470592
+MojoGrimoire.Comptime.Rival 2847265299846435918
 
 MojoGrimoire.Comptime.rivalName 13676194847161846421
 
-MojoGrimoire.Comptime.Rival.markers 6337891103268260929
+MojoGrimoire.Comptime.Rival.markers 11876418133872436731
 
-MojoGrimoire.Comptime.chooseRival 9514580921917480999
+MojoGrimoire.Comptime.chooseRival 4349338463684746532
 
 MojoGrimoire.Comptime.chosenRival 12082555614867693606
 
@@ -77,4 +85,12 @@ MojoGrimoire.Comptime.Own.repeats 2027547497873689759
 MojoGrimoire.Comptime.Own.markerKey 4253624153197689294
 
 MojoGrimoire.Comptime.throughTrait 6494890465033371677
+
+MojoGrimoire.Comptime.noRival 966653924983077668
+
+MojoGrimoire.Comptime.functionBound? 4569933937450860164
+
+MojoGrimoire.Comptime.Rival.wider 17554993593642118164
+
+MojoGrimoire.Comptime.widerCost 7250618412998028102
 ```

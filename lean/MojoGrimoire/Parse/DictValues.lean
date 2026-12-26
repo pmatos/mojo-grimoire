@@ -1,5 +1,7 @@
 import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.DictTypes
+import MojoGrimoire.Parse.FittingBraces
+import MojoGrimoire.Parse.ConstantCollections
 import MojoGrimoire.Parse.VariantCreation
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
@@ -83,10 +85,6 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
   | none =>
     if (findStruct prog (typeName exp)).any fun sd => sd.init.isNone && !sd.fieldwiseInit && !isAppliedName sd.name then (.call (typeName exp) [], some exp) else
     (.call dictCall ((elements []).map Prod.fst), none)
-
-/-- The callee that stands for a dictionary of a known type: its first argument is an
-empty one of that type, and the others are the keys and then the values. -/
-def dictOfCall : Name := "$dictOf"
 
 /-- The type of the elements of the sets of the type `t`, if the program
 declares it. -/
@@ -201,11 +199,12 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
 `__contains__` of a struct, a search among the elements of a list, an array, a
 view or a tuple, or for a text in another. A number holds itself alone. The
 elements must be comparable. One of pointers calls the method of the list or the array. -/
-def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
+def containsCall (prog : Program) (env : TyEnv) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
   let [a, b] := elements [] | none
   -- Nothing gives an empty literal a type.
   if b matches (.list .unknown [], _) then return (.call (CaseFault.type "_").callee [], none)
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
+    if let some r := env.searchCall prog s a b fun t => ((elements [t]).headD a).1 then return r
     let expected := ((fd.params[1]?).map (·.ty)).getD .unknown
     let a := if isTupleTy expected then a else (elements [expected]).headD a
     return (.call (methodCallee s "__contains__" true) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
@@ -274,13 +273,13 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     if names == [some "value"] && isOptionalTy exp then
       some (setLiteral prog env exp 1 fun ts => (elements ts).map fun r => ((splitKeyword r.1).2, r.2))
     else sizedBraces? exp names elements <|> some (bracesWithNames exp (f == askedBraces) values)
+  else if f == bracedCall then (elements [exp]).head?.map fun r => (if exp matches .struct _ then fittingBraces prog env r.1 else r.1, r.2)
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
-  else if f == dictOfCall then
-    let t := ((elements []).head?.bind (·.2)).getD exp
-    some (dictLiteral prog env t (n / 2) fun ts => (elements (.unknown :: ts)).tail)
-  else if f == setCall then some (setLiteral prog env exp n elements)
-  else if f == inCall then containsCall prog elements
-  else if f == notInCall then (containsCall prog elements).map fun (e, t) => (.unary .not e, t)
+  else if f == wholeCall then wholeValue prog exp elements
+  else if f == openBracesCall && exp == .unknown then some (bracesWithNames exp false ((elements []).map (·.1)))
+  else if f == setCall || f == openBracesCall then some (setLiteral prog env exp n elements)
+  else if f == inCall then containsCall prog env elements
+  else if f == notInCall then (containsCall prog env elements).map fun (e, t) => (.unary .not e, t)
   else if f == setTypeCall then
     let es := elements []
     match n, es.head?.bind fun r => r.2.filter fun t => !(t matches .array ..) || listLiteral r.1 with

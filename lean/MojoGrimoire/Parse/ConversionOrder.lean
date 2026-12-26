@@ -37,6 +37,23 @@ def TyEnv.convertsArg (prog : Program) (env : TyEnv) (raw arg : Expr) : Bool :=
       (inferExpr prog env .unknown raw).2 != some (.struct sd.name)
   | _ => false
 
+/-- What braces hold that stand for a value of a struct where the type `t` is expected, which is made late, as a
+conversion is (#1740). -/
+def TyEnv.bracesHold? (prog : Program) (env : TyEnv) (t : Ty) : Expr → Option (List Expr)
+  | .call f es =>
+    if f == bracedCall then match es with
+      | [.call _ es] => some es
+      | _ => none
+    else if f != setCall && f != openBracesCall then none else
+      match t with
+      | .struct s => if !isAppliedName s && (findStruct prog s).isSome && (inferExpr prog env t (.call f es)).1 matches .call _ _ then some es else none
+      | _ => none
+  | _ => none
+
+/-- Whether one of the operands `es` may be braces that are made late (`bracesHold?`). -/
+def holdsBraces (es : List Expr) : Bool :=
+  es.any fun | .call f _ => f == bracedCall || f == setCall || f == openBracesCall | _ => false
+
 /-- The order of the arguments `es` of a call, whose turns are `turns`, once
 those that do something are evaluated: that of the parameters, but for the
 constants, which are made last. It gives the turn of each. -/
@@ -75,7 +92,7 @@ def TyEnv.tupleOfPlaces (prog : Program) (env : TyEnv) : Expr → Bool
 one to an optional value included, or whether it is a literal in braces, which is
 converted to a dictionary or a set. -/
 def TyEnv.madeArg (prog : Program) (env : TyEnv) (t : Option Ty) (raw arg : Expr) : Bool :=
-  env.convertsArg prog raw arg || raw matches .call "$dict" _ | .call "$setOf" _ || (t.any fun t => (heldTy? prog t).isSome &&
+  env.convertsArg prog raw arg || raw matches .call "$dict" _ | .call "$setOf" _ || (t.any fun t => (env.bracesHold? prog t raw).isSome) || (t.any fun t => (heldTy? prog t).isSome &&
     arg matches .call _ (_ :: _) && (inferExpr prog env .unknown raw).2 != some t)
 
 /-- The step of each of the elements of the list literal `raw`, which inference
@@ -125,7 +142,8 @@ def TyEnv.elementSteps (prog : Program) (env : TyEnv) (es : List Expr) : List Op
 compile-time code and a default value are made last. -/
 def TyEnv.acts (prog : Program) (env : TyEnv) : Expr → Bool
   | .call "$tuple" es => !env.tupleOfPlaces prog (.call "$tuple" es) || es.attach.any fun ⟨e, _⟩ => env.acts prog e
-  | .list _ es => es.attach.any fun ⟨e, _⟩ => env.acts prog e
+  | .list _ es | .call "$setOf" es | .call "$openBraces" es => es.attach.any fun ⟨e, _⟩ => env.acts prog e
+  | .call "$braced" [.call _ es] => es.attach.any fun ⟨e, _⟩ => env.acts prog e
   | e => !madeConstant e && !env.inert prog false e
 
 /-- Whether an operand among `es` is made in its turn, but stands before
@@ -183,7 +201,10 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
         (env.gettersWait prog es || env.loadsWait prog e es)
     | .method p _ es => env.gettersWait prog (.place p :: es) || env.loadsWait prog e es
     | _ => false
-  if getters then true else if !seesTurns prog then false else
+  let operands := match e with
+    | .call _ es | .method _ _ es => es
+    | _ => []
+  if getters then true else if !seesTurns prog && !holdsBraces operands then false else
   match e with
   | .call "$tuple" _ => false
   | .call f es => f != condCall && f != typedRefCall && (env.elementsWait prog (.call f es) es ||

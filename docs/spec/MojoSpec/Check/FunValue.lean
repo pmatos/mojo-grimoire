@@ -64,9 +64,9 @@ MojoGrimoire.Check.argumentAt 11297974184098873451
 
 MojoGrimoire.Check.rejectOpen 1232374661812686083
 
-MojoGrimoire.Check.takesOrigin 12435025460927106592
+MojoGrimoire.Check.takesOrigin 13510217525622261691
 
 MojoGrimoire.Check.isTypeParameter 13771763836814422626
 
-MojoGrimoire.Check.checkConstantFunction 14104670260501597256
+MojoGrimoire.Check.checkConstantFunction 2444617445238670351
 ```

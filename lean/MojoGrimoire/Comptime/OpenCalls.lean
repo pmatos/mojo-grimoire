@@ -100,9 +100,9 @@ def callFamily (r : Reader) (sc : Scope) (call : Name) : Nat → Meaning → Lis
       (if isType then some (.noMatchingInit (.struct g)) else none) start
     match ← constantWith r sc c start params with
     | .type t => constructed r sc t call args
-    | .value (.place (.var g)) _ => do
+    | .value (.place (.var g)) t => do
       requestPlain r g
-      pure (.call g (args ++ (← hiddenArgs g)))
+      pure (.call (← plainlyCalled g t) (args ++ (← hiddenArgs g)))
     | .value e (.fn ..) => pure (.callValue .unknown e args)
     | m@(.family ..) => callFamily r sc call n m [] args
     | m => use r sc g m

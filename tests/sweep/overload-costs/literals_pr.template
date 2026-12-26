@@ -1,0 +1,44 @@
+from std.collections import Set
+def f(a: Optional[List[Int]]) -> Int: return 1
+def f(a: Span[Int, _]) -> Int: return 2
+def g(a: Optional[List[Int]]) -> Int: return 1
+def g(a: List[Int]) -> Int: return 2
+def h(a: Optional[List[Int]]) -> Int: return 1
+def h(a: String) -> Int: return 2
+def i(a: Optional[Set[Int]]) -> Int: return 1
+def i(a: String) -> Int: return 2
+def j(a: Optional[Dict[Int, Int]]) -> Int: return 1
+def j(a: Dict[Int, Int]) -> Int: return 2
+def k(a: Optional[Dict[Int, Int]]) -> Int: return 1
+def k(a: List[Int]) -> Int: return 2
+def l(a: Optional[Array[Int, 1]], b: Int) -> Int: return 1
+def l(a: Array[Int, 1], b: Float64) -> Int: return 2
+def m(a: Optional[List[Int]], b: Int) -> Int: return 1
+def m(a: Span[Int, _], b: Int) -> Int: return 2
+def n(a: Optional[List[Int]], b: Float64) -> Int: return 1
+def n(a: Span[Int, _], b: Int) -> Int: return 2
+def o(var a: Optional[List[Int]], b: Int) -> Int: return 1
+def o(var a: List[Int], b: Float64) -> Int: return 2
+def p(a: Optional[Set[Int]], b: Int) -> Int: return 1
+def p(a: Set[Int], b: Float64) -> Int: return 2
+def q(a: Optional[Dict[Int, Int]], b: Int) -> Int: return 1
+def q(a: Dict[Int, Int], b: Float64) -> Int: return 2
+def r(a: Optional[Int], b: Int) -> Int: return 1
+def r(a: Int, b: Float64) -> Int: return 2
+def s(a: Optional[List[Int]], b: Int) -> Int: return 1
+def s(a: Optional[List[Int]], b: Float64) -> Int: return 2
+def t(a: Optional[Tuple[Int, Int]], b: Int) -> Int: return 1
+def t(a: Tuple[Int, Int], b: Float64) -> Int: return 2
+def u(a: Optional[List[Int]]) -> Int: return 1
+struct W:
+    @implicit
+    def __init__(out self, x: List[Int]): pass
+def v(a: W) -> Int: return 1
+def v(a: Span[Int, _]) -> Int: return 2
+def w(a: W, b: Int) -> Int: return 1
+def w(a: List[Int], b: Float64) -> Int: return 2
+
+
+#each
+$body
+#end

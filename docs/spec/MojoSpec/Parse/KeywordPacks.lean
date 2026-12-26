@@ -40,14 +40,19 @@ call of its name gives to `**k`. The function that takes the dictionary keeps th
 the declaration, and stands for it among overloads and in traits.
 :::
 
+:::readable MojoGrimoire.Parse.wrappedPlace MojoGrimoire.Parse.wrappedUses
+*Rule: the dictionary inside `**k`.* `k._dict` is the dictionary that holds the arguments, and `k._insert(x, v)`
+stores a pair as `k[x] = v` does.
+:::
+
 ```pins
 MojoGrimoire.Parse.keywordsTy 12544995374715113629
 
 MojoGrimoire.Parse.keywordsParam? 13672637726073136469
 
-MojoGrimoire.Parse.takingDictionary 14053848136661634749
+MojoGrimoire.Parse.takingDictionary 8592369133317817881
 
-MojoGrimoire.Parse.withKeys 12017789838781442149
+MojoGrimoire.Parse.withKeys 15073465721194511678
 
 MojoGrimoire.Parse.markersKey 9532770047037941446
 
@@ -58,4 +63,8 @@ MojoGrimoire.Parse.PackDecl.keyedName 13617782218947993775
 MojoGrimoire.Parse.keywordDecls 3070445958884665688
 
 MojoGrimoire.Parse.withKeywords 17360153978602814834
+
+MojoGrimoire.Parse.wrappedPlace 11896759510561624827
+
+MojoGrimoire.Parse.wrappedUses 17517809256578573913
 ```
