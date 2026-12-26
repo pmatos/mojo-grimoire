@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.OutputWrites
 import MojoGrimoireProofs.Soundness.Ended.Writers
 
 /-!
@@ -131,7 +132,7 @@ theorem printLine_unmarked {operand : Expr → EvalM Operand} {load : Operand �
     (plain : Unmarked args) : printLine operand load args call = (do
       turn
       let w ← writtenParts operand load args call .buffer
-      emit (w.1 " " "\n")
+      writeText 1 (w.1 " " "\n")
       Pure.pure w.2) := by
   have output : splitOutput args = (args, none) := by
     unfold splitOutput; split
@@ -143,7 +144,7 @@ theorem printLine_unmarked {operand : Expr → EvalM Operand} {load : Operand �
     · rfl
   unfold printLine
   rw [output, direct]
-  simp only [outputNumber, writeText, pure_bind, Bool.false_eq_true, ite_false]
+  simp only [outputNumber, pure_bind, Bool.false_eq_true, ite_false]
 
 /-- The rank of what `writtenParts` reads. -/
 def partRank : String ⊕ Operand → Nat | .inr o => o.rank | .inl _ => 2
@@ -163,7 +164,7 @@ theorem writtenParts_eq {operand : Expr → EvalM Operand} {load : Operand → E
   have sink : (Sink.buffer != Sink.text) = true := rfl
   unfold writtenParts
   rw [e]
-  simp only [sink, ite_true, pure_bind, bind_pure, Interp.writtenArgs, bind_assoc]
+  simp only [sink, ite_true, pure_bind, Interp.writtenArgs, bind_assoc]
   rfl
 
 /-- The temporaries among flat values are flat. -/
@@ -245,10 +246,17 @@ theorem Sim.turn (g : Good s S) {R : RetPost} :
     Sim t T Interp.turn (fun _ => Interp.turn) s S (fun _ _ s' S' => s' = s ∧ S' = S) R :=
   fun _ => ⟨0, .ok g ⟨rfl, rfl⟩ fun _ _ _ _ => rfl⟩
 
-theorem Sim.emit {text : String} (g : Good s S) {Q : Post Unit Unit} {R : RetPost}
-    (next : Q () () { s with output := s.output.push text } { S with output := S.output.push text }) :
-    Sim t T (Interp.emit text) (fun _ => Interp.emit text) s S Q R := fun _ => ⟨0,
-  .ok (s := { s with output := s.output.push text }) (S := { S with output := S.output.push text })
-    ⟨by simp only [g.output], g.system, g.size, g.left, g.right⟩ next fun _ _ _ _ => rfl⟩
+/-- Both runs write the same text to outputs that hold the same. -/
+theorem Sim.writeText {text : String} (g : Good s S) {Q : Post Unit Unit} {R : RetPost}
+    (next : ∀ output system, Q () () { s with output, system } { S with output, system }) :
+    Sim t T (Interp.writeText 1 text) (fun _ => Interp.writeText 1 text) s S Q R := by
+  intro d
+  refine ⟨0, ?_⟩
+  rcases writeText_ends text s.output s.system with ⟨output, system, _, ends⟩ | ⟨_, _, ends⟩
+  · rw [ends (s.at t d) rfl rfl]
+    exact .ok (s := { s with output, system }) (S := { S with output, system }) ⟨rfl, rfl, g.size, g.left, g.right⟩
+      (next output system) fun _ D _ _ => ends (S.at T D) g.output.symm g.system.symm
+  · rw [ends (s.at t d) rfl rfl]
+    exact .hard trivial fun _ D _ _ => ⟨_, ends (S.at T D) g.output.symm g.system.symm, g.output, g.system⟩
 
 end MojoGrimoire.Soundness.Ended

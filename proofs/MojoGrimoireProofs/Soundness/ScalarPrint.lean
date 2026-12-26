@@ -69,6 +69,6 @@ theorem execScalarPrint {prog vars env m fuel} (frame : ScalarFrame prog m.store
       · cases eq
     exact RunsAs.executes (printOrder bare (partsScalar (calls.mono (Nat.le_succ n)) args m frame typed)
       (fun _ _ h => h.1)
-      (fun _ _ ⟨_, grown⟩ => ⟨rfl, frame.overwrite grown, Confined.ofOverwrites grown⟩))
+      (fun _ _ _ _ ⟨_, grown⟩ _ => ⟨rfl, frame.overwrite grown, Confined.ofOverwrites grown⟩))
 
 end MojoGrimoire.Soundness
