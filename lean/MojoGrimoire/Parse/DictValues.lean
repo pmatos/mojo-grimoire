@@ -76,7 +76,7 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
   let expected := fun (k, v) => List.replicate n k ++ List.replicate n v
   match types.filter fun ts => keyTy prog ts.1 && copyingOf prog ts.1 != .none && copyingOf prog ts.2 != .none && env.fitAll prog (expected ts) elements with
   | some (k, v) =>
-    let t := if (dictTypes? prog exp) == some (k, v) then exp else Ty.struct (appliedName "Dict" [Print.tyText k, Print.tyText v])
+    let t := if !isKeywordDictTy exp && dictTypes? prog exp == some (k, v) then exp else Ty.struct (appliedName "Dict" [Print.tyText k, Print.tyText v])
     let es := (elements (expected (k, v))).map (·.1)
     (.call (methodCallee (typeName t) literalMethod) [.list (.list k) (es.take n), .list (.list v) (es.drop n)],
       some t)

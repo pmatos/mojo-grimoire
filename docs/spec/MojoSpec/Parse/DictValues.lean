@@ -18,7 +18,8 @@ with that value has. A tuple among them keeps the type it has by itself: `(1, 2)
 is no `Tuple[Float64, Int]`. A list literal has as many elements as an array type says. A key or a value that does not fit, a type that
 cannot be that of a key, and one that cannot be copied leave the literal
 without a type, which is `noMatchingInit`. Where a struct is expected that has no
-initializer, the literal is the call of it with an argument missing, `arityMismatch`.
+initializer, the literal is the call of it with an argument missing, `arityMismatch`. The literal is a
+`Dict`, which does not convert to a `StringDict`: `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Parse.counterKey?
@@ -42,9 +43,9 @@ initializer has parameters in brackets, `{e}` is what `e` converts to.
 value with room for $`n` elements.
 :::
 
-:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
+:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.builderTexts MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
-element takes its type from it. Where a struct of the program is expected,
+element takes its type from it, and the literal its hasher. Where a struct of the program is expected,
 or a number, the braces are a call of that type. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
 the type itself. Where no type is expected,
 the elements take one type together, as those of a list literal do.
@@ -86,7 +87,7 @@ MojoGrimoire.Parse.dictTypes? 12027233280921246451
 
 MojoGrimoire.Parse.TyEnv.fitAll 17346400832545409781
 
-MojoGrimoire.Parse.dictLiteral 18439208470938100452
+MojoGrimoire.Parse.dictLiteral 5286780489423920950
 
 MojoGrimoire.Parse.appliedCreation 9826052512396850268
 
@@ -119,4 +120,6 @@ MojoGrimoire.Parse.listLiteral 11428585960388642433
 MojoGrimoire.Parse.sizedBraces? 17669241847726559825
 
 MojoGrimoire.Parse.dictOfCall 3400885536291340482
+
+MojoGrimoire.Parse.builderTexts 16421917832188909775
 ```
