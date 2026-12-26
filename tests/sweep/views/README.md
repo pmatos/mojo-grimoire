@@ -265,7 +265,7 @@ are recorded at both of the suite's compiler settings, and the rule explains
 each result. The model has the rule: it agrees on 1,207 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:
 
-- a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #1225);
+- a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #1329);
 - conditional expressions with a slice of a slice as an arm, with a view beside a
   whole list in an operand, or whose condition is a conditional expression
   itself (`ct_19`, `ct_21`, `cn_7`, `co_9`, #1753);

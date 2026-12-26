@@ -42,7 +42,7 @@ theorem checkArg_expr {prog : Program} {P : List (Name × Ty)} {b : Expr} (h : o
 /-- An argument of the fragment that is no place cannot be passed to a
 `mut` parameter: the check rejects it. -/
 theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr} {prm : Param}
-    (fragment : OpFunctions prog) (h : opArg prog P b = true) (isMut : prm.conv = .mutable)
+    (fragment : OpFunctions prog) (h : opArg prog P b = true) (isMut : prm.conv = .mutable) (noView : isView prm.ty = false)
     (notPlace : ∀ p, b ≠ .place p) (fit : Fit) {callee : Name} (ordinary : OrdinaryCallee callee) (load : ArgLoad)
     (rest : Option (CheckError → CheckM Unit))
     (value : ∀ k ref, CheckReads (checkExprAs prog ref b) (booked s k) (ScalarTypedAs prog (Strict s) s.vars b)) :
@@ -50,7 +50,7 @@ theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
   obtain ⟨notStr, -, -, -, noDrops, noTemp⟩ := opArg_forms h
   rw [checkArg_expr h notPlace]
   exact passExprMut ordinary fit _ _ rest notStr
-    (fun g args eq => (opArg_ordinary (eq ▸ h)).notLate prog) noDrops noTemp isMut
+    (fun g args eq => (opArg_ordinary (eq ▸ h)).notLate prog) noDrops noTemp isMut noView
     (scalarLocOfGet fragment h notPlace _) (fun _ => typed_fixed)
     fun b ref => value ⟨s.slotted, s.slotFrom, b⟩ ref
 
@@ -58,14 +58,14 @@ theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
 that does not take it `mut`, is typed at the parameter's type. -/
 theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr} {prm : Param}
     (h : opArg prog P b = true) (notPlace : ∀ p, b ≠ .place p)
-    (conv : prm.conv = .read ∨ prm.conv = .owned) (fit : Fit) {callee : Name} (ordinary : OrdinaryCallee callee)
-    (load : ArgLoad) (rest : Option (CheckError → CheckM Unit))
+    (conv : prm.conv = .read ∨ prm.conv = .owned) (noView : isView prm.ty = false) (fit : Fit) {callee : Name}
+    (ordinary : OrdinaryCallee callee) (load : ArgLoad) (rest : Option (CheckError → CheckM Unit))
     (value : ∀ k ref, CheckReads (checkExprAs prog ref b) (booked s k) (ScalarTypedAs prog (Strict s) s.vars b)) :
     CheckReads (checkArg prog fit callee prm load b rest) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars b prm.ty) := by
   obtain ⟨notStr, notFun, -⟩ := opArg_forms h
   rw [checkArg_expr h notPlace]
-  exact passExprReads ordinary fit _ _ _ rest notStr notFun conv (fun _ => typed_fixed)
+  exact passExprReads ordinary fit _ _ _ rest notStr notFun conv noView (fun _ => typed_fixed)
     fun b ref => value ⟨s.slotted, s.slotFrom, b⟩ ref
 
 /-- A place passed to a parameter that takes a value or borrows one reads
@@ -112,11 +112,25 @@ theorem requireMutableArg_direct (prog : Program) {p : Place} (fit : Fit) (notIn
   rw [base]
   rfl
 
+/-- A value that is no view, or a part of a variable, passed `mut` is in a place that
+may change. -/
+theorem requirePassedMutReads {prog : Program} {s : Check.State} {p : Place} {fit : Fit} {u : Ty} {Q : Unit → Prop}
+    (callee : Name) (direct : isView u = false ∨ ∀ x, p ≠ .var x) (h : CheckReads (requireMutableArg prog p fit) s Q) :
+    CheckReads (requirePassedMut prog callee u p fit) s Q := by
+  unfold requirePassedMut
+  apply CheckReads.bind (CheckReads.ofReadOnly (Check.CallInput.readonly_lookup _) s)
+  intro v _
+  rcases direct with plain | part
+  · simpa only [plain, Bool.false_and, Bool.false_eq_true, ite_false] using h
+  · cases p with
+    | var x => exact absurd rfl (part x)
+    | _ => simpa only [Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false] using h
+
 /-- A field of a read-only parameter cannot be passed `mut`. -/
 theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State}
     {q : Place} {f : Name} {prm : Param} (root : ReadOnlyRoot P s.vars (.place (.field q f)))
     (h : fieldRead prog P (.field q f) = true) (conv : prm.conv = .mutable)
-    (plain : holdsPointer prm.ty = false) (known : (∀ u, prm.ty ≠ .struct u) ∨ PlainPlace prog s (.field q f))
+    (noView : isView prm.ty = false) (plain : holdsPointer prm.ty = false) (known : (∀ u, prm.ty ≠ .struct u) ∨ PlainPlace prog s (.field q f))
     (fit : Fit) (callee : Name) (load : ArgLoad) (rest : Option (CheckError → CheckM Unit)) :
     CheckReads (checkArg prog fit callee prm load (.place (.field q f)) rest) s (fun _ => False) := by
   obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
@@ -125,13 +139,15 @@ theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check
   intro _ _
   apply CheckReads.deferMatch?
   rw [Check.passPlaceArg_bound _ _ _ _ _ (by rw [conv]; rfl)]
-  simp only [Check.intElemBool_field, pure_bind, Bool.false_eq_true, ite_false, conv, Check.passPlace_mutable,
-    requireMutableArg_direct prog fit (p := .field q f) (by simp) (by simp), bind_assoc]
+  simp only [Check.intElemBool_field, pure_bind, Bool.false_eq_true, ite_false, conv,
+    Check.passPlace_mutable _ _ _ noView plain, bind_assoc]
   apply passedKnown (known.imp_left fun noStruct t s r h =>
     failsNext (fun _ => failsFirst (Check.expectBound_pointer h plain noStruct)) s r)
   apply CheckReads.bind (Check.usePlace_true prog _ ▸ fieldTyped (Strict s) root.readable h true)
   intro t _
-  exact CheckReads.bind (fieldNotMutable root h fit) fun _ f => f.elim
+  refine CheckReads.bind (requirePassedMutReads (Q := fun _ => False) callee (.inr (by simp)) ?_) fun _ f => f.elim
+  rw [requireMutableArg_direct prog fit (p := .field q f) (by simp) (by simp)]
+  exact fieldNotMutable root h fit
 
 /-- No scalar type is one that text is written to, nor one that values are hashed
 into: none goes to a parameter that takes any writer or any hasher (`openTrait?`). -/
@@ -205,29 +221,31 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
         intro _ _
         apply CheckReads.deferMatch?
         rw [Check.passPlaceArg_bound _ _ _ _ _ (by rw [isMut]; rfl)]
-        simp only [Check.intElemBool_var, pure_bind, Bool.false_eq_true, ite_false, isMut, Check.passPlace_mutable,
-          requireMutableArg_direct prog fit (p := .var x) (by simp) (by simp), bind_assoc]
+        simp only [Check.intElemBool_var, pure_bind, Bool.false_eq_true, ite_false, isMut,
+          Check.passPlace_mutable _ _ _ param.2.2.1 param.2.2.2, bind_assoc]
         have read := here true
         rw [scalarCheckVariableRead] at read
         apply passedKnown ((known _ rfl).imp_left fun noStruct t s r h =>
           failsNext (fun _ => failsFirst (Check.expectBound_pointer h param.2.2.2 noStruct)) s r)
         apply CheckReads.bind read
         intro t typed
-        apply CheckReads.bind (requireMutableReads (.var x) fit s)
+        have valued := typed.valueTy fun _ _ eq => by cases eq
+        apply CheckReads.bind (requirePassedMutReads callee (.inl (by rcases valued with rfl | rfl | rfl <;> rfl))
+          (requireMutableArg_direct prog fit (p := .var x) (by simp) (by simp) ▸ requireMutableReads (.var x) fit s))
         intro _ change
-        apply CheckReads.bind (expectBoundSame prog fit prm.ty t (typed.valueTy fun _ _ eq => by cases eq))
+        apply CheckReads.bind (expectBoundSame prog fit prm.ty t valued)
         rintro _ rfl
         apply CheckReads.bind (markReads s)
         intro k _
         exact CheckReads.pure _ ⟨typed, fun _ => ⟨x, rfl⟩, fun _ y eq => by cases eq; exact change⟩
       | field q f =>
         have field : fieldRead prog P (.field q f) = true := by simpa [opArg, opExpr] using h
-        exact (mutableFieldArgument (mutableField isMut q f rfl) field isMut param.2.2.2 (known _ rfl) fit callee load rest).weaken
+        exact (mutableFieldArgument (mutableField isMut q f rfl) field isMut param.2.2.1 param.2.2.2 (known _ rfl) fit callee load rest).weaken
           fun _ never => never.elim
       | index q i => exact (noElemMut isMut q i rfl).elim
       | transferred q => simp [opArg, opExpr, fieldRead] at h
       | deref x e => simp [opArg, opExpr, fieldRead] at h
-    · exact (notPlaceMut fragment h isMut (fun p e => isPlace ⟨p, e⟩) fit ordinary load rest value).weaken
+    · exact (notPlaceMut fragment h isMut param.2.2.1 (fun p e => isPlace ⟨p, e⟩) fit ordinary load rest value).weaken
         fun _ f => f.elim
   · have conv' : prm.conv = .read ∨ prm.conv = .owned := by
       rcases conv with c | c | c
@@ -239,7 +257,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
       by_cases isPlace : ∃ p, b = .place p
       · obtain ⟨p, rfl⟩ := isPlace
         exact placeArgument conv' fit ordinary load rest param.2.2.2 (known _ rfl) (fun _ => typed_fixed) (here _)
-      · exact nonPlaceArgument h (fun p e => isPlace ⟨p, e⟩) conv' fit ordinary load rest value
+      · exact nonPlaceArgument h (fun p e => isPlace ⟨p, e⟩) conv' param.2.2.1 fit ordinary load rest value
     exact typed.weaken fun _ typed => ⟨typed, fun m => absurd m isMut, fun m => absurd m isMut⟩
 
 /-- Checking a list of arguments lifts what each argument's check gives to

@@ -42,20 +42,20 @@ theorem locationArgs_direct {prog : Program} {s : State} {prm : Param} {p : Plac
     rw [passedPlace_eq _ _ _ through, direct]
     simp only [List.mapM_cons, List.mapM_nil, bind_assoc, bind_value shape, pure_bind]
     rfl
-  rw [locationArgs_cons _ _ _ _ _ plain, locationArgs_nil, pure_bind]
-  simp only [borrow, view, RefFacts.viewConv_plain view, RefFacts.viewMisfit_plain view, Bool.false_and, Bool.false_eq_true, ite_false,
-    bind_value int, Bool.and_false, pure_bind, bind_value placed]
+  rw [locationArgs_cons _ _ _ _ _ view plain, locationArgs_nil, pure_bind]
+  simp only [borrow, Bool.false_eq_true, ite_false,
+    bind_value int, Bool.and_false, bind_value placed]
   rfl
 
 /-- Locating the arguments of a call adds each argument's locations
 before those of the remaining arguments. -/
 theorem locationArgs_prepend (prog : Program) (prm : Param) (ps : List Param) (a : Expr) (args : List Expr)
-    (plain : holdsPointer prm.ty = false) :
+    (view : isView prm.ty = false) (plain : holdsPointer prm.ty = false) :
     locationArgs prog (prm :: ps) (a :: args) = (do
       let rest ← locationArgs prog ps args
       let first ← locationArgs prog [prm] [a]
       pure (first ++ rest)) := by
-  rw [locationArgs_cons _ _ _ _ _ plain, locationArgs_cons _ _ _ _ _ plain, locationArgs_nil, pure_bind]
+  rw [locationArgs_cons _ _ _ _ _ view plain, locationArgs_cons _ _ _ _ _ view plain, locationArgs_nil, pure_bind]
   congr 1
   funext rest
   split
@@ -68,7 +68,7 @@ theorem locationArgs_prepend (prog : Program) (prm : Param) (ps : List Param) (a
     funext b
     split
     · simp
-    split <;> simp
+    simp
   split
   · simp only [bind_assoc]
     congr 1

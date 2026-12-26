@@ -136,11 +136,13 @@ theorem paramState_notAlias (p : Param) (plain : ∀ u k, p.ty ≠ .listIter u (
     split
     · next u k eq => exact absurd eq (plain u k)
     · exact notAlias
-  cases conv : p.conv <;> simp only [paramState, conv]
-  case read =>
+  have fixed (a : Access) (s : List ShapeStep) (notAlias : a ≠ .alias os ss mu temp) :
+      paramState.fixed p a s ≠ .alias os ss mu temp := by
+    unfold paramState.fixed
     split
     · next eq => exact absurd eq (plain _ _)
-    · simp
-  all_goals first | exact held _ nofun | exact nofun
+    · exact notAlias
+  cases conv : p.conv <;> simp only [paramState, conv]
+  all_goals first | exact held _ nofun | exact fixed _ _ nofun | exact nofun
 
 end MojoGrimoire.Check

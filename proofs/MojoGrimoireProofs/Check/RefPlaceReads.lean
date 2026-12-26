@@ -220,4 +220,17 @@ theorem readBase_locatePlace_refOfPlace {prog : Program} {fn : Name} {p : Place}
   subst same
   exact locatePlace_refOfPlace rest
 
+/-- Whether a place may point into a temporary is read from the state. -/
+theorem tempOrigin_reads (prog : Program) (direct : Bool) (p : Place) : ReadOnly (tempOrigin prog direct (.place p)) := by
+  unfold tempOrigin
+  refine (throughTemp_readonly p).bind fun _ => ?_
+  split
+  · exact Preserves.pure _
+  · refine (intElemBool_preserves prog p).bind fun _ => ?_
+    split
+    · split
+      · exact Preserves.pure _
+      · exact (rangeIndexed_readonly prog p).bind fun _ => Preserves.pure _
+    · exact Preserves.pure _
+
 end MojoGrimoire.Check.RefFacts
