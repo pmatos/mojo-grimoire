@@ -43,6 +43,16 @@ private def runMain (body : List String) : Option Outcome :=
 #guard runMain ["two(a[0], a[0])"] ==
   some (.finished ["del 2", "copy 1", "copy 1", "del 1", "del 101", "del 101", "two"])
 
+-- So does a `ref` into it, until the copy through that `ref`, which is a copy of it.
+#guard runMain ["ref r = a[0]", "two(a[0], r)"] ==
+  some (.finished ["del 2", "copy 1", "copy 1", "del 1", "del 101", "del 101", "two"])
+#guard runMain ["ref r = a[0]", "two(r, b[0])"] ==
+  some (.finished ["copy 1", "del 1", "copy 2", "del 2", "del 102", "del 101", "two"])
+#guard runMain ["var c = T(5)", "ref r = c", "two(c, r)"] ==
+  some (.finished ["del 1", "del 2", "copy 5", "copy 5", "del 5", "del 105", "del 105", "two"])
+#guard runMain ["var c = T(5)", "ref r = c", "two(r, c)"] ==
+  some (.finished ["del 1", "del 2", "copy 5", "del 5", "del 105", "two"])
+
 -- So does a source before a literal, whose elements are copied later.
 #guard runMain ["lst(a[0], [b[0]])"] ==
   some (.finished ["copy 1", "del 1", "copy 2", "del 2", "del 101", "lst", "del 102"])

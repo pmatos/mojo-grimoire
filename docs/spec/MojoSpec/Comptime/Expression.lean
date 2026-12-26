@@ -20,6 +20,7 @@ made. A variable of the running program has no value there. A constant that
 holds a type gives the running program the value that the name of the type is, and so does
 the handle `reflect[T]`: `var r = reflect[Int]` is `typeAsValue`. A variable of the
 type of a literal is still a variable: `comptime k = a` is `dynamicError`.
+A function that lacks its parameters is a value that nothing keeps (`openFunctionName`).
 A number of lanes makes a value of the struct `SIMDLength`, and a `DType` one of
 the struct `DType`.
 :::
@@ -31,12 +32,19 @@ before anything else of the call: an error in a field of `S` comes first. `S` al
 needs nothing.
 :::
 
-:::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.checkGivenOrigins MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.checkGivenOrigins MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.isWritten MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the one that fits it
 best (`chosenRival`), if it takes the arguments: with `f(x: P[3, _])`, a `P[4, 5]` does
 not fit. An argument of the wrong type is reported before a parameter
 that has no value, and before a claim that does not hold.
+
+The errors of `f[k](x)` come in this order: a name in the brackets that nothing declares, and what must be computed
+there, as `k + 1`; the errors that `x` has by itself; the number of arguments; and at last a value in the
+brackets that does not fit its parameter, such as a variable, a text for an `Int`, or one value too many. So
+`f[k](nada)` is `unknownVariable`, and `f[k](1)` with a variable `k` is `valueAsType`. An argument that lacks
+only the type that its parameter gives, as `[]` does, has no error by itself.
+
 A pointer whose origin is not within the one that the brackets name is `typeMismatch`.
 :::
 
@@ -50,9 +58,9 @@ if one condition says more than the other.
 :::
 
 ```pins
-MojoGrimoire.Comptime.use 282993326815130322
+MojoGrimoire.Comptime.use 9134173902322149662
 
-MojoGrimoire.Comptime.callOpen 10641165140362623230
+MojoGrimoire.Comptime.callOpen 10396665699232403160
 
 MojoGrimoire.Comptime.methodOpen 9651622781538615385
 
@@ -64,4 +72,5 @@ MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
 
+MojoGrimoire.Comptime.isWritten 53582340196804963
 ```

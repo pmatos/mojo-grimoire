@@ -52,5 +52,5 @@ MojoGrimoire.Comptime.refuseFields 6582840573148733325
 
 MojoGrimoire.Comptime.callParts 11627826651300654763
 
-MojoGrimoire.Comptime.refuseUses 9693259101777514020
+MojoGrimoire.Comptime.refuseUses 7503106204736225829
 ```

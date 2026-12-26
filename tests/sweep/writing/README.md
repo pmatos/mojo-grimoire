@@ -58,14 +58,23 @@ whether writes within these are doubled in turn.
 9. **The arguments are made in order, written, and die after the call** in the
    reverse order (`st_two`, `fm_print_owner_*`, `st_getter`).
 
+10. **A `print` holds its line back, up to 4,096 bytes of it.** So what `write_to`
+   prints comes out before the line (`ln_short`). A piece that does not fit beside
+   what is held sends that to the output first, and a piece of more than 4,096
+   bytes goes out at once (`ln_fit`, `ln_full`, `ln_long_piece`). `sep`, `end`
+   and the signs of a list are pieces like any other (`ln_sep`, `ln_end`,
+   `ln_list`), and bytes count, not characters (`ln_bytes`). `o.write(…)` with
+   `var o = stdout` holds nothing back: each piece goes out as it is written
+   (`ln_direct`, `input/se_order_inside`).
+
 ### What cannot be written
 
-10. A value with no `Writable` is `notPrintable` in `print` and `format`,
+11. A value with no `Writable` is `notPrintable` in `print` and `format`,
    `noMatchingInit` in `String(…)` and `repr(…)`, `noMatchingMethod` in
    `s.write(…)` of a String, and `typeMismatch` in `join` (`fm_*_notw`,
    `xb_write_none`). A generic function
    needs the bound (`gn_nobound`).
-11. A struct that declares `Writable` and has a field that cannot be written is
+12. A struct that declares `Writable` and has a field that cannot be written is
     an error only where it is written (`df_bad_field_*`), after every other
     check; a list of elements that cannot be copied likewise
     (`df_noncopy_list`). The program must run the function that writes it
@@ -80,10 +89,10 @@ whether writes within these are doubled in turn.
 This holds for every trait with a default method, `Writable` with `write_to`
 and `write_repr_to` among them.
 
-12. **An own method that fits the trait's stands for the default.** `read self`
+13. **An own method that fits the trait's stands for the default.** `read self`
     fits `mut self`, and the names of the parameters by position are free
     (`rq_name`, `rq_kw_default_name`, `td_kwname`).
-13. **Otherwise the default is there as well, as another overload**:
+14. **Otherwise the default is there as well, as another overload**:
     - with other parameter types, or another number of them, a call takes the
       one whose arguments fit (`td_type`, `td_extra`, `rq_extra`, `rd_extra`,
       `rq_two*`, `rd_string`);
@@ -110,31 +119,31 @@ and `write_repr_to` among them.
     method that the library's trait gives too is a second default, so it is
     `traitConformance` in each struct without an own method (`writers/eo_trait_inherits`,
     `hashers/hc_trait_default`). That error comes after all others (`tr_main`, `tr_eqm`).
-14. **What asks for the trait always takes the default then**: `print`,
+15. **What asks for the trait always takes the default then**: `print`,
     `String`, a generic function, another default (`rd_both`, `rq_raises`,
     `rd_inner`). `write_to(self, mut w: String)` is therefore not what `print`
     runs, but a direct call with a `String` runs it (`rq_string`,
     `rd_string`).
-15. `write_repr_to` with no own version writes the default form with each
+16. `write_repr_to` with no own version writes the default form with each
     field's `repr`, whatever `write_to` does (`xe_repr_to_only`,
     `df_only_repr*`, `rq_two_repr`). The two defaults do not call each other;
     own ones may (`xe_repr_to_calls_to`, `xe_mutual`). An own one that does
-    not fit stands beside it as in 13 (`bd_1` to `bd_11`).
+    not fit stands beside it as in 14 (`bd_1` to `bd_11`).
 
 ### `^` after a value
 
 Values in parentheses came up with the receivers of `write_to`.
 
-16. **`(a)^` is `a^`**, with any number of parentheses (`vt_1`, `vt_3`, `vt_4`,
+17. **`(a)^` is `a^`**, with any number of parentheses (`vt_1`, `vt_3`, `vt_4`,
     `vt_8`, `vt_9`, `vt_11`).
-17. **`^` after a value that no variable holds does nothing**: after a call, an
+18. **`^` after a value that no variable holds does nothing**: after a call, an
     operator, a tuple, a slice, and before a member (`vt_2`, `vt_5`, `vt_17`, `vt_27`,
     `vt_31`, `vt_39`, `vt_50`, `vt_53` to `vt_55`). A field can be taken out of such a value
     (`vt_33`), and a second `^` does nothing either (`vt_34`).
-18. **After a constant it is an error**, `transferFromConstant`: a literal of a
+19. **After a constant it is an error**, `transferFromConstant`: a literal of a
     number, a text or a truth value, `None`, and what operators make of literals
     (`vt_6`, `vt_13` to `vt_16`, `vt_29`, `vt_44`, `vt_52`). With a variable
     among the operands it is no constant (`vt_7`, `vt_12`).
-19. After a literal of a list or a dictionary, a subscript, and a call that
+20. After a literal of a list or a dictionary, a subscript, and a call that
     returns a reference it is `transferFromElement` (`vt_18`, `vt_26`, `vt_32`,
     `vt_41`, `vt_47`).

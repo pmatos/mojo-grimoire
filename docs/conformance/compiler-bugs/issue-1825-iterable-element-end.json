@@ -1,0 +1,38 @@
+{
+  "issue": 1825,
+  "title": "a where clause that makes the elements of an Iterable Deinitable is ignored at some of their last uses",
+  "ruled": "2026-12-26",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def show[T: AnyType](x: T):\n    pass\n\n\ndef f[\n    X: Iterable\n](xs: X, c: Bool) where conforms_to(\n    X.IteratorType[origin_of(xs)].Element, Deinitable\n):\n    for x in xs:\n        if c:\n            show(x)\n\n\ndef main():\n    f([1, 2], True)\n",
+  "compiler": "rejects the program: \"'x' abandoned without being explicitly destroyed: unhandled explicitly destroyed type 'AnyType'\", at the default level and with -O0",
+  "fixed": "accepts the program, as it does with `for var x in xs`",
+  "model": "rejects the program as the compiler does, by point 16 of tests/sweep/associated-types/README.md",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `where` clause that makes an `Iterable`'s elements `Deinitable` is ignored at some of their last uses\n\n### Bug description\n\nIn a function with `X: Iterable`, `where conforms_to(X.IteratorType[origin_of(xs)].Element, Deinitable)` lets `for x in xs` destroy each element. That works when the last use of `x` is `show(x)`, and when the body never uses `x`. It does not work when `x` is last used in only one branch of an `if`, or as an argument of a variadic function such as `print`: then `x` is \"abandoned without being explicitly destroyed\".\n\n### Steps to reproduce\n\n```mojo\ndef show[T: AnyType](x: T):\n    pass\n\n\ndef f[\n    X: Iterable\n](xs: X, c: Bool) where conforms_to(\n    X.IteratorType[origin_of(xs)].Element, Deinitable\n):\n    for x in xs:\n        if c:\n            show(x)\n\n\ndef main():\n    f([1, 2], True)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nThe program compiles, as it does with `for var x in xs`, with another `show(x)` after the `if`, or without the `if`.\n\n### Actual behavior\n\n```\nerror: 'x' abandoned without being explicitly destroyed: unhandled explicitly destroyed type 'AnyType'\nnote: consider adding trait conformance to Deinitable\n```\n\nThe simplest loop that one would write has the same error:\n\n```mojo\ndef f[\n    X: Iterable\n](xs: X) where conforms_to(\n    X.IteratorType[origin_of(xs)].Element, Writable & Deinitable\n):\n    for x in xs:\n        print(x)\n\n\ndef main():\n    f([1, 2])\n```\n\n- `for var x in xs: print(x)` compiles and prints the elements, and so does `print(x)` followed by another use of `x`.\n- The same happens with traits of the program's own that have the same shape as `Iterable`, when the associated iterator type has an origin parameter. Without that parameter the program compiles.\n- `print(next(it))` for an `it = iter(xs)` is rejected, and `show(next(it))` is accepted.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-26: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. A web search for the message on 2026-12-26 found no report of it; the issues of modular/modular were not searched themselves."
+  },
+  "notes": [
+    "2026-12-26: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found while modelling `X: Iterable` (#1825).",
+    "2026-12-26: the variants in the draft were run on the pin: `ib_64`, `ib_65`, `ib_66`, `ib_71` and `ie_*` in tests/sweep/associated-types/."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether the claim should reach these uses is for Modular to say; the accepted neighbours suggest that it should"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-26",
+    "reproduces": true,
+    "result": "rejected at the default level and with -O0; no newer nightly was run"
+  }
+}

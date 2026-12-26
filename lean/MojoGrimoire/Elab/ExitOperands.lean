@@ -38,7 +38,7 @@ theorem movesStmt_exits (s : Stmt) (b : Bool) :
 theorem dying_exits (s : Stmt) (gone after : List Place) :
     dying {sl with exits := x} s gone after = dying sl s gone after := by
   have h : usesStmt {sl with exits := x} s = usesStmt sl s := by
-    cases s <;> simp only [usesStmt, uses_exits, indexUses_exits, usesList_exits] <;> try rfl
+    cases s <;> simp only [usesStmt, uses_exits, discardUses_exits, indexUses_exits, usesList_exits] <;> try rfl
     case decl _ _ init => cases init <;> simp only [declUses, usesOpt, uses_exits] <;> rfl
     case refDecl _ e => cases e <;> simp only [bindUses, uses_exits, indexUses_exits]
     case expr e => cases e <;> simp only [locatedUses, indexUses_exits] <;> rfl
@@ -153,6 +153,16 @@ theorem directOf_exits (e : Expr) (m : Bool) : directOf (ctx.withExits x) e m = 
 theorem directArgs_exits (es : List Expr) (ms : List Bool) :
     directArgs (ctx.withExits x) es ms = directArgs ctx es ms := by
   induction es, ms using directArgs.induct <;> simp only [directArgs, directOf_exits, *] <;> rfl
+
+theorem comparedArgs_exits (es : List Expr) (ms : List Bool) :
+    comparedArgs (ctx.withExits x) es ms = comparedArgs ctx es ms := by
+  simp only [comparedArgs, directArgs_exits]
+  rfl
+
+theorem methodArgs_exits (p : Place) (m : Name) (es : List Expr) (ms : List Bool) :
+    methodArgs (ctx.withExits x) p m es ms = methodArgs ctx p m es ms := by
+  simp only [methodArgs, directArgs_exits, comparedArgs_exits]
+  rfl
 
 theorem placeUses_exits (es : List Expr) : placeUses (ctx.withExits x) es = placeUses ctx es := by
   induction es <;> simp only [placeUses, withExits_sl, placeSlots_exits, directOf_exits, *] <;> rfl

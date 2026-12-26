@@ -22,8 +22,11 @@ of these
 - Whether two texts have the same bytes in memory, as in
   `s.unsafe_ptr() == t.unsafe_ptr()` after `var t = s`. The specification gives
   each String its own bytes.
-- The types `ManagedAllocation` and `Alignment`, and the methods of an
+- The type `Alignment`, the member `alignment`, and the methods of an
   `Allocation` that fill it.
+- A list with views of any origin, the empty view `StringSpan[origin_of(s)]()`, `{}` as the default value of a
+  parameter that takes a view or as a new value of a variable that holds one, and a view that is made of a pointer to one variable, as in
+  `Span(unsafe_ptr=Pointer(to=x), length=1)`.
 - A value in the spare room of a list, behind its last element, as in
   `xs._unsafe_next_uninit_ptr()[] = 9`. The specification gives these places addresses
   but no values.
@@ -40,12 +43,11 @@ of these
   hash of a struct with an origin parameter.
 - A list of `StringSpan` values as the argument for `xs: List[T]`, as in
   `f([s[byte=0:2]])`.
-- In a function with a variable whose destruction runs code, an expression that only looks at a
-  pointer with an origin of any value, such as `MutUnsafeAnyOrigin`, as `p == q` does, and a call that is given
-  such a pointer when no variable holds it.
 - A parameter of the type `Pointer` with no argument in brackets.
 - An index in an origin with a comprehension, a `:=` or a call with parameters, as in `origin_of(xs[f[3]()])`, and a
   reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.
 - An origin that the call writes, as in `f[origin_of(x)](x)`.
 - An initializer with a parameter `ref [Self.o] a: List[Self.T]`, in a struct that has the type parameter `T`
   beside the origin `o`.
+- A closure that captures a pointer by `var`, a parameter of a closure whose type names an origin, and an
+  index into a list in a closure that captures a pointer to an element of the list too and is never called, which is an error.

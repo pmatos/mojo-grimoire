@@ -56,6 +56,11 @@ name. Each part that no name of the pattern stands for moves to a hidden
 variable of its own.
 :::
 
+:::readable MojoGrimoire.Core.unraisedName
+*Definition: an error that may not be raised.* A `for` whose pattern tests a length may raise an error. Where the
+function may raise none, that is told once the rest of the function is right.
+:::
+
 ```pins
 MojoGrimoire.Core.appliedMark 9197304342280347124
 
@@ -100,4 +105,6 @@ MojoGrimoire.Core.sequenceName 7798263401632031660
 MojoGrimoire.Core.isHeldSequence 15040219940942788433
 
 MojoGrimoire.Core.nestedName 7563225151889119389
+
+MojoGrimoire.Core.unraisedName 14747737510847503891
 ```

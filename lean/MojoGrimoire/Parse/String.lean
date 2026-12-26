@@ -208,7 +208,8 @@ one, the name of several functions has no meaning, and the name of a type is no 
 def TyEnv.holeValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr :=
   match r with
   | (e@(.place (.field ..)), _) => e
-  | (_, some (.struct s)) => match typeValue? s with
+  -- A function that lacks its parameters in brackets keeps the error of its own.
+  | (_, some (.struct s)) => match (typeValue? s).filter fun _ => (openFunction? (.struct s)).isNone with
     | some x => .list (indexErrorType (.typeAsValue x)) []
     | none => env.printArg prog r
   | r => env.printArg prog (unsettledElement r)

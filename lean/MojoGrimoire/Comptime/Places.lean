@@ -1,6 +1,6 @@
 import MojoGrimoire.Comptime.Expression
 import MojoGrimoire.Comptime.OwnIndex
-import MojoGrimoire.Comptime.OpenGetters
+import MojoGrimoire.Comptime.MethodConstants
 
 /-!
 The places of a program with every name of compile-time code replaced by what it stands for.
@@ -99,8 +99,14 @@ def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr)
     let running := sc.names.any fun (x, m) => m.isVariable && Expr.names x i
     some <$> erroneous sc (if running then .valueAsType (placeRoot q) else .notPrintable t)
 
-/-- The call of the method with parameters in brackets that reads the place `p`, if one does. -/
+/-- The call of the method with parameters in brackets that reads the place `p`, if one does, or what `p`
+stands for when it is a method that nothing calls (`uncalledReference?`, `openMethodError?`). -/
 def readPart? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
+  unless sc.static do if let some e ← uncalledReference? r sc p then return some e
+  match ← openMethodError? r sc p, sc.static with
+  | none, _ => pure ()
+  | some (.arityMismatch f 1 0), false => return some (.call (typeValueName (openFunctionName f)) [])
+  | some why, _ => return some (← erroneous sc why)
   if let some e ← parameterPart? r sc p then return some (← r.expr sc e)
   if let some e ← numberDType? sc p then return some (← runningDType r e)
   if let .index (.field (.var "DType") k) _ := p then

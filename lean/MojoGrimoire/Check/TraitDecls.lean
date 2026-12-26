@@ -72,10 +72,10 @@ def conformedTraits (prog : Program) (sd : StructDecl) : List StructDecl :=
   traitClosure prog sd (prog.structs.length + 1)
 
 /-- Whether the convention `c` of a method's parameter fits the
-convention `r` of the requirement's: the same, or `read` for `mut` or
+convention `r` of the requirement's: the same, or `read` for `mut`, `ref` or
 `var`. -/
 def convFits (r c : Conv) : Bool :=
-  c == r || (c == .read && (r == .mutable || r == .owned))
+  c == r || (c == .read && (r == .mutable || r == .owned || r == .ref))
 
 /-- The markers among the parameters of the method `m` of `s`. -/
 def methodMarkers (prog : Program) (s m : Name) : Markers :=

@@ -1,0 +1,9 @@
+def mk(l: List[Int]) -> List[Int]:
+    print("mk")
+    return l.copy()
+
+
+def main() raises:
+#each
+    $body
+#end

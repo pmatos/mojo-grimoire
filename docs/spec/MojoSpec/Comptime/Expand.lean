@@ -35,6 +35,14 @@ also as a field, a result or an argument that is passed on. A function whose
 `abi(e)` is computed has the convention that $`e` is, in both.
 :::
 
+:::readable MojoGrimoire.Comptime.indexError? MojoGrimoire.Comptime.holdsNumber
+*Rule: a known index outside its array.* An index that is known before the program
+runs and lies outside its array, or is negative, is an error of the function that it stands in, as
+a `comptime assert` that fails is. With such an index in `main` and a failing
+`comptime assert` in `f`, which `main` calls, the index is the error,
+wherever the call stands. An index of a number is not one of these.
+:::
+
 :::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
 *Rule: the error of a use whose condition fails.* A method, an operator or a
 subscript that a type lacks only because a condition does not hold is
@@ -87,7 +95,7 @@ MojoGrimoire.Comptime.checkDeclared 6630824873857026205
 
 MojoGrimoire.Comptime.declaredTypeError 2499073652820879055
 
-MojoGrimoire.Comptime.expand 6947043626713819880
+MojoGrimoire.Comptime.expand 4913087303406813541
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -102,4 +110,8 @@ MojoGrimoire.Comptime.checkedState 1858728908931381595
 MojoGrimoire.Comptime.signatureFirst 10841746882827466532
 
 MojoGrimoire.Comptime.keptIn 2346567072734601565
+
+MojoGrimoire.Comptime.indexError? 17998497722283595024
+
+MojoGrimoire.Comptime.holdsNumber 7691057244843601550
 ```

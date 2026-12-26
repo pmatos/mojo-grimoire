@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Elab.isHiddenName MojoGrimoire.Elab.refMark MojoGrimoire.Elab.bindsRef MojoGrimoire.Elab.isRefVariable
 *Definition: a `ref` variable.* The types of the variables also say which of them a
-statement `ref x = …` declares. Neither a parameter, whatever its convention, nor a variable
+statement `ref x = …` declares, and what each may refer into. Neither a parameter, whatever its convention, nor a variable
 that no program names is one of them.
 :::
 
@@ -29,7 +29,7 @@ MojoGrimoire.Elab.isHiddenName 7081065463687311649
 
 MojoGrimoire.Elab.refMark 1176608025155957421
 
-MojoGrimoire.Elab.bindsRef 3254511348407917654
+MojoGrimoire.Elab.bindsRef 4450452085813243468
 
 MojoGrimoire.Elab.isRefVariable 10844137329935968803
 

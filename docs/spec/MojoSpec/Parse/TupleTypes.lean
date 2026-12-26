@@ -22,7 +22,7 @@ is written, compared for equality, ordered and hashed when all of its elements
 are. It has a default value, and is passed in registers, when all of them have one or are so.
 :::
 
-:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments MojoGrimoire.Parse.Ty.namedNone MojoGrimoire.Parse.FnParams.namedNone
+:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments MojoGrimoire.Parse.leftBuilder MojoGrimoire.Parse.Ty.namedNone MojoGrimoire.Parse.FnParams.namedNone
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
@@ -62,9 +62,9 @@ starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
 of the file `main.mojo`.
 :::
 
-:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText
+:::readable MojoGrimoire.Parse.tableText
 *Rule: the names of dictionaries and sets.* A dictionary is `Dict[K, V]` and a set
-`Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
+`Set[T, Hasher=H]`, where `H` is the name of what makes the hashers of the keys, with the name of their type.
 Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
 `H` also says the module that declares it. Two types deep or more, so do `Dict` and
 `Set` themselves. The dictionary of a `**k` is `StringDict[V]`, with its module at that depth.
@@ -93,7 +93,7 @@ MojoGrimoire.Parse.ordered 5909451493399574037
 
 MojoGrimoire.Parse.elementTy 8111547651552984390
 
-MojoGrimoire.Parse.Ty.withTuples 15182618714339551290
+MojoGrimoire.Parse.Ty.withTuples 14784405742835797269
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -115,19 +115,19 @@ MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 14406266207104328097
+MojoGrimoire.Parse.structText 14665573590418845442
 
-MojoGrimoire.Parse.tableText 11849677309812516536
-
-MojoGrimoire.Parse.hashBuilderText 16462957466411959587
+MojoGrimoire.Parse.tableText 15768016028553111037
 
 MojoGrimoire.Parse.undeclaredIn 2398174331950652361
 
 MojoGrimoire.Parse.keyGenerics 17576854195470455567
 
-MojoGrimoire.Parse.Ty.writtenKey 17554933678540386534
+MojoGrimoire.Parse.Ty.writtenKey 1504593897489830296
 
-MojoGrimoire.Parse.FnParams.writtenKeys 17832489345333515181
+MojoGrimoire.Parse.FnParams.writtenKeys 5638039418828252368
 
 MojoGrimoire.Parse.heldTyText 2403840689007176082
+
+MojoGrimoire.Parse.leftBuilder 11819115051898095196
 ```

@@ -25,11 +25,16 @@ argument of a call converts as it does for `Int`.
 is known. A method that asks something of the elements, as `append`, `copy` and
 `pop` do, is `unprovenConstraint`. An element can be read and replaced, and the
 list has a length and can be gone through.
+
+A function without its parameters has no methods, `unknownAttribute`. A slice in its brackets, `f[0:1]`, is
+`typeMismatch`, after an unknown name in the slice. A generic type without them is not
+copied by `Box.copy()`: that is `notCopyable` when its values cannot be copied, and otherwise `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.hasNoPlace
+:::readable MojoGrimoire.Comptime.namesOpenFunction MojoGrimoire.Comptime.hasNoPlace
 *Rule: values with no place to leave.* An argument of a pack cannot be transferred by its index,
-and neither can a member of the expected type, `.a^` or `.f()^`: `transferFromElement`.
+and neither can a member of the expected type, `.a^` or `.f()^`: `transferFromElement`. So is a function
+without its parameters in brackets, `f^`, and a method that nothing calls, `x.m^`.
 :::
 
 :::readable MojoGrimoire.Comptime.seenAs MojoGrimoire.Comptime.lackedBy MojoGrimoire.Comptime.withSeen
@@ -51,6 +56,11 @@ trait fixes `E` as the type of a number. A member that a trait asks for as a
 function cannot be called through the type parameter: `noMatchingMethod`.
 :::
 
+:::readable MojoGrimoire.Comptime.calledType?
+*Rule: a type that a value names.* A member of the type of a value may be a type itself, as `T` of a list. A call
+of it, `xs.T(4)`, makes a value of that type.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.fixedMember? 3352600907689455275
@@ -65,7 +75,7 @@ MojoGrimoire.Comptime.refuseAssigned 4153661427887776454
 
 MojoGrimoire.Comptime.needsNothing 4778525440840766300
 
-MojoGrimoire.Comptime.refuseHeld 3161372201119519029
+MojoGrimoire.Comptime.refuseHeld 12825491199965755362
 
 MojoGrimoire.Comptime.seenAs 10787171832595163980
 
@@ -77,5 +87,9 @@ MojoGrimoire.Comptime.refuseDouble 3526116226192317475
 
 MojoGrimoire.Comptime.callMember 12337685114403764304
 
-MojoGrimoire.Comptime.hasNoPlace 3317432151572410791
+MojoGrimoire.Comptime.hasNoPlace 13034106815088156628
+
+MojoGrimoire.Comptime.namesOpenFunction 17481570229116666270
+
+MojoGrimoire.Comptime.calledType? 14487167420698192922
 ```

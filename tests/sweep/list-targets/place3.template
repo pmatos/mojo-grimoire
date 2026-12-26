@@ -1,0 +1,21 @@
+struct S(Sized):
+    def __init__(out self): pass
+    def __len__(self) -> Int: return 2
+    def __getitem__(self, i: Int) -> Int: return i
+
+
+struct T(Sized):
+    def __init__(out self): pass
+    def __len__(self) -> Int: return 2
+    def __getitem__(self, i: Int) -> Int: return i
+    def __getitem__(self, s: Slice) -> Int: return 7
+
+
+enum E:
+    case a
+    case b
+
+
+#each
+$body
+#end

@@ -12,19 +12,32 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 variable (sl : Slots) (x : Exits)
 
+theorem passed_exits (e : Expr) : Slots.passed {sl with exits := x} e = sl.passed e := by
+  cases e <;> rfl
+
 mutual
 theorem indexUses_exits (p : Place) : indexUses {sl with exits := x} p = indexUses sl p := by
   cases p <;> simp only [indexUses, indexUses_exits, uses_exits]
 termination_by structural p
 
 theorem uses_exits (e : Expr) : uses {sl with exits := x} e = uses sl e := by
-  cases e <;> simp only [uses, indexUses_exits, uses_exits, usesList_exits] <;> rfl
+  cases e <;> simp only [uses, indexUses_exits, uses_exits, usesList_exits, namedList_exits] <;> rfl
 termination_by structural e
 
 theorem usesList_exits (es : List Expr) : usesList {sl with exits := x} es = usesList sl es := by
-  cases es <;> simp only [usesList, uses_exits, usesList_exits]
+  cases es <;> simp only [usesList, uses_exits, usesList_exits, passed_exits]
+termination_by structural es
+
+theorem namedList_exits (es : List Expr) : namedList {sl with exits := x} es = namedList sl es := by
+  cases es <;> simp only [namedList, uses_exits, namedList_exits]
 termination_by structural es
 end
+
+theorem discardUses_exits (e : Expr) : discardUses {sl with exits := x} e = discardUses sl e := by
+  unfold discardUses
+  split
+  · rfl
+  · exact uses_exits ..
 
 mutual
 theorem locSlots_exits (prog : Program) (env : TyEnv) (e : Expr) :

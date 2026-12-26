@@ -1,0 +1,15 @@
+{"template": "methods6.template", "cases": [
+{"name": "methods6_a1", "statements": ["def main():\n    print(U(2).p)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods6_a2", "statements": ["def main():\n    var y = V[3](2).p"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'p'"},
+{"name": "methods6_a3", "statements": ["def main():\n    print(V[3](2).q)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods6_a4", "statements": ["def main():\n    var x = U(2)\n    assert x.p"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'debug_assert'"},
+{"name": "methods6_a5", "statements": ["def main():\n    print(1, V[3](2).p)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods6_a6", "statements": ["def main():\n    print(V[3](2).p, 1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods6_a7", "statements": ["def main():\n    var x = V[3](2)\n    print(V[3](2).p)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods6_a8", "statements": ["def main():\n    var x = V[3](2)\n    x.p += 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "methods6_a9", "statements": ["def main():\n    var x = V[3](2)\n    x.p.foo = 3"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'p'"},
+{"name": "methods6_b1", "statements": ["def main():\n    var x = V[3](2)\n    x.p[0] = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "methods6_b2", "statements": ["def main():\n    var x = V[3](2)\n    x.q[0] = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "methods6_b3", "statements": ["def main():\n    var x = U(2)\n    var y = x.p[0]"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "methods6_b4", "statements": ["def main():\n    var x = U(2)\n    x.p[0] = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"}
+]}

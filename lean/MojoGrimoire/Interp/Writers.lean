@@ -13,12 +13,13 @@ struct as its own `write_to` says, a list or an array its brackets, its
 elements and what stands between them, and any other value its text
 (`Value.pieces`). A `String` appends each piece, and a writer that the program
 declares runs its own `write_string`. The library has two more writers, that no
-program can name: the line that `print` writes, and the one that only counts
-how long a text is. They differ from a `String` in one respect. A `String` that
-is given two values or more to write writes them twice, first to count how much
-room they need, and so does one that a function takes as a writer of any type,
-even for one value. What a list or an array writes for its elements is not
-written twice again, for they are given to a writer of another type.
+program can name: the line that `print` writes, which sends its text in parts when
+it gets long, and the one that only counts how long a text is. They differ from a
+`String` in one respect. A `String` that is given two values or more to write
+writes them twice, first to count how much room they need, and so does one that a
+function takes as a writer of any type, even for one value. What a list or an
+array writes for its elements is not written twice again, for they are given to a
+writer of another type.
 -/
 
 namespace MojoGrimoire.Interp
@@ -44,6 +45,27 @@ def Sink.start : Sink → Value
   | .text => .string ""
   | .buffer => .struct bufferName [("text", .string ""), ("open", .int 1)]
   | .output d => .struct outputName [("to", .int d)]
+
+/-- The name of the struct of the line of a `print`. -/
+def lineName : Name := "$Line"
+
+/-- The most bytes that the line of a `print` holds before it sends them to its
+output. -/
+def lineBytes : Nat := 4096
+
+/-- The line of a `print` to the descriptor `d` that holds `text`. -/
+def lineWriter (d : Nat) (text : String) : Value :=
+  .struct lineName [("text", .string text), ("to", .int d)]
+
+/-- What a line for the descriptor `d` holds once it is given the piece `p`,
+where it held `text`. If there is no room for `p` (`lineBytes`), it first sends what
+it held, and `p` too if that alone is longer than the room. -/
+def linePiece (d : Nat) (text p : String) : EvalM String := do
+  if text.utf8ByteSize + p.utf8ByteSize ≤ lineBytes then return text ++ p
+  if !text.isEmpty then writeText d text
+  if p.utf8ByteSize ≤ lineBytes then return p
+  writeText d p
+  return ""
 
 /-- Makes the writer at `w` one that is no `String`, for the elements of a list
 that write to it. -/
@@ -73,16 +95,19 @@ def pieceCall (s : Name) : FunDecl :=
   ⟨"$piece", [⟨.mutable, "w", .struct s⟩, ⟨.read, "string", textSpan⟩], .noneType,
     [.expr (.call (methodCallee s "write_string") [.place (.var "w"), .place (.var "string")])], none, false⟩
 
-/-- Gives the writer at `w` the pieces `ps` of a text, in order. -/
+/-- Gives the writer at `w` the pieces `ps` of a text, in order. The line of a
+`print` may send some of its text (`linePiece`). -/
 def putPieces (call : GetterCall) (w : Ref) (ps : List String) : EvalM Unit := do
+  let own (s : Name) : EvalM Unit :=
+    ps.forM fun p => discard (call (pieceCall s) [.arg (.place w), .arg (.value (.string p))] [] [] [])
   match ← readRef w with
   | .string text => writeRef w (.string (text ++ String.join ps))
-  | .struct s [(f, .string text), n] =>
-    if s == bufferName then writeRef w (.struct s [(f, .string (text ++ String.join ps)), n])
-    else ps.forM fun p => discard (call (pieceCall s) [.arg (.place w), .arg (.value (.string p))] [] [] [])
+  | .struct s [(f, .string text), (g, .int n)] =>
+    if s == bufferName then writeRef w (.struct s [(f, .string (text ++ String.join ps)), (g, .int n)])
+    else if s == lineName then writeRef w (lineWriter n.toNat (← ps.foldlM (linePiece n.toNat) text))
+    else own s
   | .struct s fs =>
-    if let (true, [(_, .int d)]) := (s == outputName, fs) then writeText d.toNat (String.join ps)
-    else ps.forM fun p => discard (call (pieceCall s) [.arg (.place w), .arg (.value (.string p))] [] [] [])
+    if let (true, [(_, .int d)]) := (s == outputName, fs) then writeText d.toNat (String.join ps) else own s
   | _ => stuck "a write to no writer"
 
 /-- The pieces of the text of the value `v`, which holds no others. -/
@@ -142,6 +167,15 @@ def collected (sink : Sink) (write : Ref → EvalM Unit) : EvalM String := do
   | .string text | .struct _ [(_, .string text), _] => pure text
   | .struct _ [(_, .int _)] => pure ""
   | _ => stuck "a writer that holds no text"
+
+/-- Writes the values `vs` to the descriptor `d` through a line (`lineWriter`), and at
+the end sends what it still holds. -/
+def writeLine (call : GetterCall) (d : Nat) (vs : List Value) : EvalM Unit := do
+  let w ← alloc (lineWriter d "")
+  vs.forM (writeValue call w)
+  match ← take w with
+  | .struct _ [(_, .string text), _] => if !text.isEmpty then writeText d text
+  | _ => stuck "a line that holds no text"
 
 /-- The text that the value `v` writes to a writer of the kind `sink`. -/
 def writtenText (call : GetterCall) (sink : Sink) (v : Value) : EvalM String := do

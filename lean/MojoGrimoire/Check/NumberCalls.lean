@@ -79,6 +79,9 @@ def misfitMark : String := "$misfit "
 of the kind that the function needs. -/
 def unmetMark : String := "$unmet "
 
+/-- The start of the name of a callee for a call whose `where` clause nothing at the call proves. -/
+def unprovenMark : String := "$unproven "
+
 /-- The kind of numbers that the function `f` of `std.math` or `std.bit` needs,
 when there is one: floating-point numbers (`true`) or integers. -/
 def numbersOfKind (f : Name) : Option Bool :=
@@ -87,9 +90,10 @@ def numbersOfKind (f : Name) : Option Bool :=
   | "align_up" | "align_down" => some false
   | f => if knownMath.contains f then some true else if bitFunctions.contains f then some false else none
 
-/-- The error of the callee `f` when its name starts with `unmetMark`. -/
+/-- The error of the callee `f` when its name starts with `unmetMark` or `unprovenMark`. -/
 def unmetError? (f : Name) : Option CheckError :=
-  if f.startsWith unmetMark then some (.violatedConstraint .unknown (f.drop unmetMark.length).toString) else none
+  if f.startsWith unmetMark then some (.violatedConstraint .unknown (f.drop unmetMark.length).toString)
+  else if f.startsWith unprovenMark then some (.unprovenConstraint (f.drop unprovenMark.length).toString) else none
 
 /-- The signature of the function `f` that a program imports that a call
 which does not fit is held against; none when `f` has several declarations.

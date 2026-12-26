@@ -203,14 +203,18 @@ behaved alike. The `random_*` probes of `comptime-if/` and
       any other (`reach_unread_ctor`, `reach_unread_arg`, `reach_unread_read*`). A type of the library reads its own, and
       `List[P[bad()]]` those of its elements (`reach_unread_list*`,
       `reach_unread_optional`, `reach_unread_arr`).
-11. **The first error.** All errors of checking come before any of this kind,
+11. **The first error.** A constant with an error of its own gives that error also where a condition
+    or a type needs its value (`order1_*`). In `T if c else U` as a type, a name that `c` lacks comes before
+    an arm that is no type (`c_order_4` in [type-places](../type-places/README.md)). All errors of checking come before any of this kind,
     in every function of the file (`reach_order_flow_other_fn`). Among these,
     a function's own errors come before those of the functions it calls, in
     the order of the text (`reach_order_two_asserts`,
     `reach_order_call_then_own`, `reach_order_ctif_*`). Then come its
     callees, *the last call first*, each with its own callees before the
     next (`reach_order_calls`, `reach_order_depth`, `reach_order_args`,
-    `reach_order_lifo`, `reach_order_three`).
+    `reach_order_lifo`, `reach_order_three`). A constant index that is negative, or
+    outside its array or tuple, is such an error of the function that it stands in (`index1_*`, `index2_*`,
+    `index3_*`, `reach_order_index2`), but an index of a number is not (`index3_a3` to `index3_a5`).
 
 The rule says nothing about three cases in which the compiler's own
 optimization levels differ, as #331 leaves the order of such errors undefined.
@@ -223,9 +227,12 @@ Their probes have no recorded result:
   function or of a type whose methods run (`reach_unread_fun*`, `reach_unread_method`);
 - a function taken as a value that is never used: `-O0` reaches it
   (`reach_fnval`);
-- a constant index out of range beside another error of this kind, or after
+- a constant index out of range before a failing `comptime assert` or a call that reaches one, or after
   the `return` of a chosen branch (`reach_order_index`,
   `reach_order_index_own`, `reach_ret_index`).
+
+`comptime _[a: Int] = e` in a block declares nothing, and `a` is no name in `e`, whose error comes first
+(`up_us_param`, `discard1_*`). Without one the declaration is a syntax error.
 
 ## Left out
 

@@ -21,7 +21,8 @@ that cannot be copied. So is `raise Int`, the name of a type. `raise v^` moves
 the error, and `raise v` of a variable copies it. A bare `raise` in a handler
 raises the handler's variable, as it is then, with its own type. `raise .c` names a
 member of the type that the function raises, or of `Error`, which has none of them
-(`unknownAttribute`). Where nothing can be
+(`unknownAttribute`). In the body of a `try` nothing says what type a value is to have:
+`raise .c` is `caseWithoutType` there, and `raise {}` and `raise []` are `invalidType`. Where nothing can be
 raised, in a function that `raises Never`, `raise f()` with a call that never returns is just that
 call.
 
@@ -72,11 +73,12 @@ type, in the order of the text, is made in the place where the handler finds it.
 Each later `raise` of that type moves its error there, which a move initializer
 of the program can show. An error that a call raises does not move, and neither
 does one that leaves a function outside every `try`. An error moves once when it
-passes a `finally` that has no handlers beside it.
+passes a `finally` that has no handlers beside it. Where the expression after `raise` is a call that
+never returns, as in `raise exit(1)`, the statement is only that call.
 :::
 
 ```pins
-MojoGrimoire.Parse.raiseStmts 5120255595520049514
+MojoGrimoire.Parse.raiseStmts 14383862114838154848
 
 MojoGrimoire.Parse.hiddenError 17644026412473531926
 
@@ -94,7 +96,7 @@ MojoGrimoire.Parse.takeError 10767532842384869454
 
 MojoGrimoire.Parse.takenError 8434937244955592149
 
-MojoGrimoire.Parse.retargeted 13113381744709119254
+MojoGrimoire.Parse.retargeted 8946843200572123169
 
 MojoGrimoire.Parse.retargetedStmt 16914902762522539235
 

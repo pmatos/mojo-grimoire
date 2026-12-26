@@ -85,7 +85,7 @@ def lineExpr (prog : Program) (env : TyEnv) (y : Name) (l : Line) : Expr → Lin
     let whole := m == "copy" || sig.any fun sig => sig.self.any (takesWhole ·.conv)
     let l := if p == .var y then l else linePlace prog env y l p
     let ps := (sig.map (·.params)).getD [] |>.map fun prm => takesWhole prm.conv && !standsForPack prm.name && !refers
-    ((lineArgs prog env y l es).takes y ((whole && !refers) :: ps) (.place p :: es)).breaks (refers || methodRaisesAt prog env p m)
+    ((lineArgs prog env y l es).takes y ((whole && !refers) :: ps) (.place p :: es)).breaks (refers || methodRaisesAt prog env p m es)
   | .callValue t c es =>
     let raises := match t with | .fn .. => t.callRaises | _ => true
     ((lineArgs prog env y (lineExpr prog env y l c) es).takes y ((valueParams t).map (takesWhole ·.conv)) es).breaks raises

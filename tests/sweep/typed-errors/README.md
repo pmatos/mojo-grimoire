@@ -229,7 +229,8 @@ rejections. A sample is recorded as `random_*`.
 | `raise EA` | cannot implicitly convert 'EA' type as a value to an instance of 'EA' | none yet, as wherever a type stands for a value ([names-values](../names-values/README.md)) |
 | `main() raises EA`, `main() raises Never` | 'main()' can only raise 'Error'; remove the explicit error type | `noMain` |
 | `comptime a = ra(1)` | cannot call raising function in comptime initializer | as [comptime](../comptime/README.md) |
-| `raise .bad` where the type is not known | cannot resolve inferred member without a contextual type | as [enums](../enums/README.md) |
+| `raise .bad` in the body of a `try`, whatever its handlers are; outside one `.bad` is looked up in the type that the function raises | cannot resolve inferred member without a contextual type | `caseWithoutType` |
+| `raise {}`, `raise {x=1}` or `raise []` in the body of a `try` | cannot emit initializer list without a contextual type | `invalidType` |
 
 `raises EA, EB`, `-> Int raises EA`, `raises ref EA`, `except EA e:` and
 captures before the error type are syntax errors. So is all that is not a
@@ -259,7 +260,7 @@ value of a variable, `nv_` `Never`, `pa_` generic, `ft_` function types,
 `fy_` and
 `fb_` more function types, `tr_` traits, `me_` methods, `na_` and `im_` names in `except`, `fl_` flow, bare
 `raise` and `finally`, `ne_` and `nf_` a `try` with no handler, `bm_` `e` given away before a bare `raise`, `wi_`
-`with`, `li_` and `le_` the library, `ct_` compile time, `en_` enums, `oe_` types with an open parameter, `ch_` order of
+`with`, `li_` and `le_` the library, `ct_` compile time, `en_` enums, `oe_` types with an open parameter, `open*` a raised value with no type of its own, `ch_` order of
 the errors, `un_` errors not used, `random_` and `random2_` generated programs.
 
 ## Status

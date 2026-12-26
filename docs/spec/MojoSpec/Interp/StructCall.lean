@@ -146,7 +146,7 @@ The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 ```pins
 MojoGrimoire.Interp.returnedValue 6400059855666482293
 
-MojoGrimoire.Interp.constructWith 2914907503727251776
+MojoGrimoire.Interp.constructWith 2045327504826275857
 
 MojoGrimoire.Interp.runInit 11149306946885941843
 

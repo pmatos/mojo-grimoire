@@ -99,7 +99,7 @@ def skipsRaise (prog : Program) (op : BinOp) (b : Expr) : Bool :=
 /-- Whether the operation at the top of `e` may raise, besides its operands. -/
 def raisesAtOp (prog : Program) : Expr → Bool
   | .call f _ => callRaises prog f
-  | .method _ m _ => methodRaises prog m
+  | .method _ m args => methodRaises prog m args
   | .callValue t .. => valueRaises t
   | .unary .. | .binary .. => operatorRaises prog || conditionRaises prog
   | _ => false
@@ -114,7 +114,7 @@ def endIn (st : Standing) (ds : List Place) (e : Expr) : Expr :=
     else if (turned? e).isSome then endOnceRead st ds args e
     else .call f (endInArgs st ds args)
   | .method p m args =>
-    if methodRaises st.prog m then endAt st ds e
+    if methodRaises st.prog m args then endAt st ds e
     else if exprsRaise st.prog args then .method p m (endInArgs st (apartFrom (reachUses st p) ds) args)
     else .method (endInPlace st (apartFromAll st args ds) p) m args
   | .callValue t c args =>
@@ -164,8 +164,7 @@ def endInPlace (st : Standing) (ds : List Place) (p : Place) : Place :=
   | .field p f => .field (endInPlace st ds p) f
   | .transferred p => .transferred (endInPlace st ds p)
   | .index p i =>
-    if subscriptRaises st.prog then .index p i
-    else if exprRaises st.prog i then .index p (endIn st (apartFrom (reachUses st p) ds) i)
+    if exprRaises st.prog i then .index p (endIn st (apartFrom (reachUses st p) ds) i)
     else .index (endInPlace st (apartFromAll st [i] ds) p) i
   | .deref x e => .deref x (endIn st ds e)
 end

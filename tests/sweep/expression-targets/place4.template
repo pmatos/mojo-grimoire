@@ -1,0 +1,27 @@
+@fieldwise_init
+struct Pt(ImplicitlyCopyable):
+    var x: Int
+    var y: Int
+
+
+@fieldwise_init
+struct Rg(TrivialRegisterPassable):
+    var x: Int
+
+
+def mk() -> Pt:
+    return Pt(1, 2)
+
+
+def ms() -> String:
+    return "a"
+
+
+def f(n: Int) -> Int:
+    return n
+
+
+def main() raises:
+#each
+    $body
+#end

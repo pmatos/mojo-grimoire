@@ -29,7 +29,8 @@ without a handler is `unhandledError`, two types without a common one are
 is a `typeMismatch`.
 A generic type of the library called with nothing, such as `Dict()`, is
 `noMatchingInit`, also where a variable, a parameter or a result has the full type;
-and so is `DictKeyError(3)`. A type that needs an import, such as `Set`, has no
+and so is `DictKeyError(3)`. `List(e)` is so too when $`e` gives no elements, once the
+errors of $`e` itself are reported: `List(map[f](xs))` has the error of `map`. A type that needs an import, such as `Set`, has no
 name without it, and the call is an `unknownVariable`.
 A `*e` that the call cannot take is an error once the arguments are typed.
 A library call of `range` gives the range type determined by its
@@ -80,5 +81,5 @@ MojoGrimoire.Check.builtinCall 15144363111509416933
 MojoGrimoire.Check.endsBroken 316704749769568211
 MojoGrimoire.Check.searchedElem? 14437669522023951565
 MojoGrimoire.Check.searchMisfit 17799985092946810346
-MojoGrimoire.Check.lacksBrackets 16636359567446840883
+MojoGrimoire.Check.lacksBrackets 17296292341820936647
 ```

@@ -46,6 +46,17 @@ differently for a program: with a short text a `print` in a nested `write_to`
 comes out more often. It is modelled because it is seen, and the probes
 `h_*` of [writing](../../tests/sweep/writing/README.md) fix the number.
 
+## The line of a `print`
+
+`print` holds up to 4,096 bytes of its line, and sends them when the next piece has
+no room. A program sees that only when a `write_to` prints and the line is long.
+The line is a writer of its own in the model, a struct with the text that it
+holds and the output, and its piece rule does the rest. A `write` on `stdout` has
+no line: another writer sends each piece at once.
+
+The number is modelled because it is seen, as the 23 bytes are. The probes `ln_*` of
+[writing](../../tests/sweep/writing/README.md) fix it.
+
 ## `repr` as a function of the program
 
 `repr(x)`, `x.write_repr_to(w)` and `{!r}` in `format` all call one function for
