@@ -9,7 +9,6 @@
 {"name": "wb_unpack", "statements": ["var a = 1\nvar b = 2\nprint((a, b) := (3, 4))"], "outcome": "finished", "stdout": ["(3, 4)"]},
 {"name": "wb_list_lit", "statements": ["var xs: List[Int] = [1]\nprint(len(xs := [1, 2, 3]))"], "outcome": "finished", "stdout": ["3"]},
 {"name": "wb_none", "statements": ["var o: Optional[Int] = 3\nprint((o := None) is None)"], "outcome": "finished", "stdout": ["True"]},
-{"name": "wb_op_assign", "statements": ["var n = 1\nprint(n += 1)"], "outcome": "rejected", "diagnostic": "expected ')' in call argument list"},
 {"name": "a_true", "statements": ["assert e(1) == 1\nprint(\"after\")"], "outcome": "finished", "stdout": ["e 1", "after"]},
 {"name": "a_false", "statements": ["assert e(1) == 2\nprint(\"after\")"], "outcome": "finished", "stdout": ["e 1", "after"]},
 {"name": "a_false_msg", "statements": ["assert e(1) == 2, \"bad\"\nprint(\"after\")"], "outcome": "finished", "stdout": ["e 1", "after"]},

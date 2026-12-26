@@ -2,6 +2,6 @@
   "note": "Probes of tests/sweep/random/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "random/rf_randint_imm": 1917,
-    "random/rf_shuffle_span": 1225
+    "random/rf_shuffle_span": 1596
   }
 }

@@ -46,5 +46,12 @@
 {"name": "syntax_forms_prose_self_bracket_star", "statements": ["def f[*Self: Int]():\n    pass\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected parameter name"},
 {"name": "syntax_forms_prose_discard_bracket_fun", "statements": ["def f[_: Int]() -> Int:\n    return 1\n\ndef main():\n    print(f[2]())"], "line": 1, "diagnostic": "expected parameter name"},
 {"name": "syntax_forms_prose_discard_bracket_struct", "statements": ["struct A[_: Int]:\n    pass\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected parameter name"},
-{"name": "syntax_forms_prose_none_bracket", "statements": ["def f[None: Int]():\n    pass\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected parameter name"}
+{"name": "syntax_forms_prose_none_bracket", "statements": ["def f[None: Int]():\n    pass\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected parameter name"},
+{"name": "syntax_forms_prose_df_deco_comptime", "statements": ["@always_inline\ncomptime N = 1\ndef main(): print(1)"], "line": 1, "diagnostic": "decorator on this statement is unsupported; remove, replace, or correct the decorator"},
+{"name": "syntax_forms_prose_df_deco_dotted", "statements": ["@a.b\ndef f(): print(1)\ndef main(): f()"], "line": 1, "diagnostic": "invalid expression in decorator"},
+{"name": "syntax_forms_prose_id_guard", "statements": ["def main():\n    var guard = 1\n    print(guard)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_forms_prose_id_enum", "statements": ["def main():\n    var enum = 1\n    print(enum)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_forms_prose_id_type_of", "statements": ["def main():\n    var type_of = 1\n    print(type_of)"], "line": 2, "diagnostic": "expected '('"},
+{"name": "syntax_forms_prose_id_origin_of", "statements": ["def main():\n    var origin_of = 1\n    print(origin_of)"], "line": 2, "diagnostic": "expected '('"},
+{"name": "syntax_forms_prose_wb_op_assign", "statements": ["def main():\n    var n = 1\n    print(n += 1)"], "line": 3, "diagnostic": "expected ')' in call argument list"}
 ]}
