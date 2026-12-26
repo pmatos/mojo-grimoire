@@ -59,7 +59,7 @@ theorem reachWhen_copy (prog : Program) {t : Ty} (h : holdsPointer t = false) (a
     reachWhen prog e t (!asRef && copyCalls prog ·) = pure t := by
   cases t with
   | struct s => exact reachWhen_plain prog (reachesNothing_of h rfl) e _
-  | _ => simp only [reachWhen, copyCalls, Bool.and_false, Bool.false_eq_true, ite_false]
+  | _ => simp only [reachWhen, copyCalls, Bool.false_and, Bool.and_false, Bool.false_eq_true, ite_false]
 
 theorem readsOnly_plain {t : Ty} (h : holdsPointer t = false) : readsOnly t = false := by
   cases t with
@@ -79,6 +79,16 @@ theorem reachedArgs_plain (prog : Program) : ∀ {prms : List Param}, (∀ p ∈
     simp only [reachedArgs, reachedBy_plain prog (h prm (.head _)), pure_bind,
       reachedArgs_plain prog (prms := prms) (fun p mem => h p (.tail _ mem)) args]
     rfl
+
+/-- A call whose parameters lead nowhere changes nothing through its arguments. -/
+theorem reachedByCall_plain (prog : Program) (callee : Name) {prms : List Param}
+    (h : ∀ p ∈ prms, reachesNothing p.ty = true) (args : List Expr) : reachedByCall prog callee prms args = pure [] := by
+  unfold reachedByCall
+  split
+  · exact reachedArgs_plain prog h args
+  · refine reachedArgs_plain prog (fun p mem => ?_) _
+    obtain ⟨⟨p, a⟩, kept, rfl⟩ := List.mem_map.mp mem
+    exact h p (List.of_mem_zip (List.mem_filter.mp kept).1).1
 
 theorem preparedArgs_plain (prog : Program) : ∀ {prms : List Param}, (∀ p ∈ prms, holdsPointer p.ty = false) →
     ∀ args : List Expr, preparedArgs prog prms args = pure []

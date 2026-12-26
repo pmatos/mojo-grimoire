@@ -15,7 +15,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The type that a variable in scope has as a place is its own. -/
 theorem placeAt_var {prog : Program} {vars : List VarState} {x : Name} {v : VarState}
     (found : vars.find? (·.name == x) = some v) {l : Located}
-    (at' : placeAt prog (scopeOrigins vars) (.var x) = some l) : l.ty = v.ty := by
+    (at' : placeAt prog (scopeOrigins prog vars) (.var x) = some l) : l.ty = v.ty := by
   rw [placeAt] at at'
   simp only [scopeOrigins, found, Option.bind_eq_bind, Option.bind_some] at at'
   repeat' split at at'
@@ -26,7 +26,7 @@ theorem placeAt_var {prog : Program} {vars : List VarState} {x : Name} {v : VarS
 /-- The type of a place of fields is the one that its path of fields leads to. -/
 theorem placeAt_fields {prog : Program} {vars : List VarState} {x : Name} {v : VarState}
     (found : vars.find? (·.name == x) = some v) : ∀ {p : Place} {l : Located} {u : Ty}, placeRoot p = some x →
-      pathTy prog v.ty p = some u → placeAt prog (scopeOrigins vars) p = some l → l.ty = u
+      pathTy prog v.ty p = some u → placeAt prog (scopeOrigins prog vars) p = some l → l.ty = u
   | .var y, l, u, root, typed, at' => by
     simp only [placeRoot, Option.some.injEq] at root
     simp only [pathTy, Option.some.injEq] at typed
@@ -41,14 +41,14 @@ theorem placeAt_fields {prog : Program} {vars : List VarState} {x : Name} {v : V
       (Check.fieldTy_declared declared) (declaredTy_some.mp declared).2] at field
     cases field
     cases eq
-    rfl
+    split <;> rfl
   | .index .., _, _, root, _, _ | .transferred _, _, _, root, _, _ | .deref .., _, _, root, _, _ => by
     cases root
 
 /-- A number or a `Bool` of the fragment has a type by its form that leads a call nowhere, if it has one. -/
 theorem ScalarTypedAs.leads {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t u : Ty}
     (typed : ScalarTypedAs prog strict vars e t) (scalar : t = .int ∨ t = .bool)
-    (formed : exprTyAt prog (scopeOrigins vars) e = some u) : reachesNothing u = true := by
+    (formed : exprTyAt prog (scopeOrigins prog vars) e = some u) : reachesNothing u = true := by
   have plain {w : Ty} (h : w = .int ∨ w = .bool) : reachesNothing w = true := by rcases h with rfl | rfl <;> rfl
   cases typed with
   | int | bool =>
