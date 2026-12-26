@@ -51,6 +51,12 @@ that the function around does not capture is `notCaptured`. A function, a type o
 an expression in the list is `invalidCapture`, and so is `^` without `var`.
 :::
 
+:::readable MojoGrimoire.Comptime.Captured.within
+*Rule: origins in a captured type.* The type of a captured variable may name an origin, as that of
+`var parts = s.split(" ")` names `s`. A closure that refers to `parts` need not capture `s`: in its body
+the origin is unknown, as in the type of a parameter `List[StringSpan[_]]`.
+:::
+
 :::readable MojoGrimoire.Comptime.capturedBy
 *Rule: the default.* A word without a name captures, in that way, each variable
 that the body uses and the list does not name. The fields of the closure are those
@@ -72,9 +78,11 @@ MojoGrimoire.Comptime.isReferred 5640094084296407871
 
 MojoGrimoire.Comptime.holdHere 12037524882428117892
 
-MojoGrimoire.Comptime.capture 4329612933313181003
+MojoGrimoire.Comptime.capture 7639867352819078229
 
 MojoGrimoire.Comptime.capturedBy 16058255036528185637
 
 MojoGrimoire.Comptime.isPassedByValue 5368985702904060235
+
+MojoGrimoire.Comptime.Captured.within 3644032635419701108
 ```

@@ -139,7 +139,7 @@ def ResArg.conversion (a : ResArg) : Nat :=
 /-- Whether the argument `a` fits the parameter `p` by type, and what its
 implicit conversions count; none when it does not fit. A list literal with
 no type of its own converts to a type it fits, with one, or to a view of a list
-that it fits, with two; any other
+that it fits, or to a type that converts from one that it fits, with two; any other
 argument fits its own type for free, and `None` any optional value. A function also fits a target
 of `nameConverts`, at a cost of one only when the target adds `raises`.
 A text fits another as `textConversions?` says, a view as `viewConversions?` says, a literal of a number fits any
@@ -152,12 +152,13 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
   | some fits, _ => match p.ty with
     | .listIter t (.view _) => if fits (.list t) then some valueConversion else none
-    | t => if fits t then some 1 else none
+    | t => if fits t then some 1 else if a.wraps t || a.initializes t then some valueConversion else none
   | none, some t =>
     if let some n := viewConversions? valueConversion a.changes t p.ty then n
     else if t == p.ty || (openTrait? p.ty).any a.hasTrait then some 0
     else if let some n := textConversions? t p.ty then if p.conv matches .mutable | .out then none else some n
     else if isPointer t && isPointer p.ty then pointerCost t p.ty
+    else if sameElements t p.ty then some 0
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ .plain, .fn _ _ .mayRaise) then some 1 else some 0
     else if a.wraps p.ty || a.initializes p.ty then
@@ -184,17 +185,18 @@ def memoryMismatches (reg : Bool) (a : ResArg) : Nat :=
   | _ => if reg && !a.constant then 2 else 1
 
 /-- The convention mismatches of the argument `a` passed to the parameter
-`p`, which are more for one taken in memory (`memoryMismatches`), such as a `*xs`, and none when it cannot be passed to it: a `mut` parameter takes only
+`p`, which are more for one taken in memory (`memoryMismatches`) and none when it cannot be passed to it: a `mut` parameter takes only
 a place that may change, and no `out` parameter is a caller's. Some constants that are
-no literals, such as `True` or `Int(3)`, are copied for a `var` parameter, as a variable
-is. A list literal is no value of a view, so a `ref` view takes it at the cost of one more. -/
+no literals, as `True` or `Int(3)` is, are copied for a `var` parameter, as a variable
+is. A list literal is no value of a view, so a `ref` view takes it at the cost of one more. So does an
+optional value made of braces that holds a value passed by register. -/
 def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let reg := inRegister prog p.ty
   let lvalue := a.form matches .place _
   let value := a.form matches .value | .transfer
   let literal := a.untypedLiteral
   match p.conv with
-  | .read => some (if literal then 1 else if a.inMemory || standsForPack p.name then memoryMismatches reg a else if value && !(reg && a.constant) then 1 else 0)
+  | .read => some (if literal then (if isOptionalTy p.ty && holdsRegister prog p.ty then 2 else 1) else if a.inMemory || standsForPack p.name then memoryMismatches reg a else if value && !(reg && a.constant) then 1 else 0)
   | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue || a.copied then 2 else 0))
   | .ref => some (if literal then (if p.ty matches .listIter _ (.view _) then 2 else 1)
     else (if reg then 1 else 0) + (if value && !(reg && a.constant) then 1 else 0))
@@ -220,14 +222,6 @@ holds it. -/
 def ResArg.wrapped (a : ResArg) (p : Param) : Bool :=
   a.litFit.isNone && isOptionalTy p.ty && a.ty != some p.ty && a.wraps p.ty
 
-/-- Whether the optional values of the type `t` hold values passed by
-register. -/
-def holdsRegister (prog : Program) : Ty → Bool
-  | .struct s => (findStruct prog s).any fun d => match d.fields with
-    | [(_, .list u)] => inRegister prog u
-    | _ => false
-  | _ => false
-
 /-- The convention mismatches of the argument `a` passed to the parameter
 `p` (`argMismatches`). A temporary that a conversion makes costs none,
 whatever the convention, but binds no `mut` parameter, and a `ref` one only if it is
@@ -246,15 +240,6 @@ def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :
   else if a.litFit.isNone && !(p.ty matches .fn ..) && inRegister prog p.ty && ((argConversions a p).getD 0) > 0 then
     if binds then argMismatches prog { a with form := .value, constant := true, copied := false } p else none
   else argMismatches prog a p
-
-/-- What a call binds for the view of the type `t`: its origin and, if the type
-leaves it open, whether the view may change what it shows. A `StringSpan` leaves
-that open too. -/
-def viewBindings (t : Ty) : Nat :=
-  if isTextSpan t then 2 else match t with
-  | .listIter _ (.view .inferred) => 2
-  | .listIter _ (.view _) => 1
-  | _ => 0
 
 /-- What a call binds for the parameters `ps` beside their arguments: what gives the origin of
 each `ref` parameter, of each view and of the pointers (`pointerBindings`), and the type of each
@@ -280,10 +265,13 @@ def scoreArgs (prog : Program) : List Param → List ResArg → Option (Nat × N
   | _, _ => none
 
 /-- Whether one of the parameters `ps` is a `ref` view that takes a list literal with
-no type of its own of `args`: the declaration competes, but it cannot be called
-(#1819). -/
+no type of its own of `args`, or has a type that converts from a list, such as an
+`Optional[List[Int]]`: the declaration competes, but it cannot be called
+(#1819, #1917). -/
 def rejectsLiteral (ps : List Param) (args : List ResArg) : Bool :=
-  (ps.zip args).any fun (p, a) => a.untypedLiteral && p.conv == .ref && p.ty matches .listIter _ (.view _)
+  (ps.zip args).any fun (p, a) => a.litFit.any fun fits => match p.ty with
+    | .listIter _ (.view _) => p.conv == .ref
+    | t => !fits t
 
 /-- How well the candidate `c` fits the arguments `args`, or none when one
 does not fit: the sums of each argument's implicit conversions and
@@ -316,7 +304,7 @@ def pickScored (scored : List (Candidate × Score)) : Pick :=
   | [] => .noneFit
   | first :: rest =>
     let best := rest.foldl (fun (bc, bs) (c, s) => if s.better bs then (c, s) else (bc, bs)) first
-    if scored.countP (fun (_, s) => s == best.2) > 1 then .ambiguous
+    if scored.countP (fun (_, s) => !best.2.better s) > 1 then .ambiguous
     else if best.2.fails then .noneFit else .one best.1
 
 /-- The candidate a call of the arguments `args`, the first of which is the
@@ -325,18 +313,20 @@ def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) 
   pickScored (cands.filterMap fun c => (candidateScore prog args received c).map (c, ·))
 
 /-- What a call gives a candidate's parameters that take any number of arguments: how many it gives
-`*xs`, and how many `**k`; none for one that the candidate does not have (#1917). -/
+`*xs`, and how many `**k`; none for one that the candidate does not have (#1917). `converted` is
+`Markers.converted`. -/
 structure Given where
   xs : Option Nat := none
   keywords : Option Nat := none
+  converted : Nat := 0
 
 /-- Whether such a parameter takes an argument, as 0 or 1. -/
 def Given.rank (g : Given) : Nat := min 1 (g.xs.getD 0 + g.keywords.getD 0)
 
-/-- The number of such parameters when none takes an argument. Each counts as the
-conversion of a literal. -/
+/-- The number of such parameters when none takes an argument, with that of the conversions in brackets. Each
+counts as the conversion of a literal. -/
 def Given.empty (g : Given) : Nat :=
-  if g.rank == 1 then 0 else [g.xs, g.keywords].countP (·.isSome)
+  g.converted + if g.rank == 1 then 0 else [g.xs, g.keywords].countP (·.isSome)
 
 /-- What a call knows of the default value that the parameter `p` takes when no
 argument fills it: it costs what a variable that may not change would. -/

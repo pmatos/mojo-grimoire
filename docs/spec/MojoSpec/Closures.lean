@@ -12,6 +12,7 @@ import MojoSpec.Comptime.ValueCalls
 import MojoSpec.Comptime.FunctionTraits
 import MojoSpec.Comptime.HeldFunctions
 import MojoSpec.Comptime.FunctionTypes
+import MojoSpec.Comptime.ClosureConversions
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -55,3 +56,5 @@ later chapters say what those do.
 {includeReadable "." MojoGrimoire.Comptime.HeldFunctions "Functions given for a function type as a trait" MojoSpec.Comptime.HeldFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.FunctionTypes "Function types at compile time" MojoSpec.Comptime.FunctionTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ClosureConversions "Conversions of closures by initializers with brackets" MojoSpec.Comptime.ClosureConversions (level := 1)}

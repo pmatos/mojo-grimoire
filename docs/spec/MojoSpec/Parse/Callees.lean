@@ -19,12 +19,13 @@ when the Lean changes under it.
 
 A call binds its arguments to the parameters of the declaration that it runs, or of each of several.
 
-:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.computedValue MojoGrimoire.Parse.marked MojoGrimoire.Parse.onDeclared MojoGrimoire.Parse.Callee.argFor MojoGrimoire.Parse.Callee.spreadPack MojoGrimoire.Parse.Callee.spread MojoGrimoire.Parse.Callee.packFirst
+:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.computedValue MojoGrimoire.Parse.marked MojoGrimoire.Parse.Callee.bindsThrough MojoGrimoire.Parse.loneStatic MojoGrimoire.Parse.onDeclared MojoGrimoire.Parse.Callee.argFor MojoGrimoire.Parse.Callee.spreadPack MojoGrimoire.Parse.Callee.spread MojoGrimoire.Parse.Callee.packFirst
 *Definition: the parameters that a call sees.* A declaration has its parameters
 with their kinds and default values. A call that gives each argument by
 position needs binding when a declaration it may run has a keyword-only
 parameter, a parameter `*xs` or `**k`, arguments for `*a: *Ts`, parameters in brackets, or a default value that is no literal, or, among
-overloads, any default value. `*xs` takes the arguments by position that are left
+overloads, any default value. So does the call of a static method through a value, and one that may
+leave out an argument of a method of a value that a call or a subscript gives, which is found once. `*xs` takes the arguments by position that are left
 when the parameters before it have theirs, and stands for as many parameters. `**k`
 does the same with the arguments given by other names.
 :::
@@ -52,25 +53,25 @@ parameter takes only its name, or is left its default value.
 :::
 
 ```pins
-MojoGrimoire.Parse.valueFormals 6668176122797691294
+MojoGrimoire.Parse.valueFormals 6950263511031970992
 
-MojoGrimoire.Parse.fieldFormals 12124479058673480172
+MojoGrimoire.Parse.fieldFormals 15836063322568540258
 
 MojoGrimoire.Parse.bindsValue 5527565460325080314
 
-MojoGrimoire.Parse.Callee 4133865242641028749
+MojoGrimoire.Parse.Callee 3368861822360616416
 
 MojoGrimoire.Parse.formalParams 16003541989995627599
 
-MojoGrimoire.Parse.marked 10540657967802464536
+MojoGrimoire.Parse.marked 16165429779664727269
 
-MojoGrimoire.Parse.funCallees 8843667478336250468
+MojoGrimoire.Parse.funCallees 8359178138008803756
 
 MojoGrimoire.Parse.methodCallees 15881413470738618402
 
 MojoGrimoire.Parse.viewCallees 7586361840540969939
 
-MojoGrimoire.Parse.initCallees 16540439676453424418
+MojoGrimoire.Parse.initCallees 2072628199404999177
 
 MojoGrimoire.Parse.computedValue 14423657968909081613
 
@@ -87,4 +88,8 @@ MojoGrimoire.Parse.throughValue 12032849623448828833
 MojoGrimoire.Parse.foundFreely 12497585955435726106
 
 MojoGrimoire.Parse.Callee.argFor 16795919976166347684
+
+MojoGrimoire.Parse.Callee.bindsThrough 7560941963692421759
+
+MojoGrimoire.Parse.loneStatic 8282635152443188412
 ```

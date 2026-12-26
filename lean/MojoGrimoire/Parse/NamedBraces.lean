@@ -29,7 +29,7 @@ def bracesText (names : List (Option Name)) : Name :=
 def bracesNames? (f : Name) : Option (List (Option Name)) :=
   match caseFault? f with
   | some (.type t) =>
-    if !(t.startsWith "{") then none else
+    if !(t.startsWith "{") then none else if t == "{}" then some [] else
     some ((((t.drop 1).dropEnd 1).toString.splitOn ",").map fun x => if x == "_" then none else some (x.dropEnd 1).toString)
   | _ => none
 
@@ -56,19 +56,35 @@ def initFormals (prog : Program) (t : Ty) : List (List (Param × Formal)) :=
   (match t with | .struct s => findStruct prog s | _ => none).elim [] fun sd => (initCandidates prog sd).zipIdx.map fun ((c : Candidate), i) =>
     let key := overloadName (sd.name ++ ".__init__") i
     let declared := i < sd.earlierInits.length + sd.init.toList.length
-    let ps : List Param := c.fd.params.filter fun (p : Param) => !(p.conv matches .out)
     let marks := if declared then (prog.markers.lookup key).getD {} else {}
-    ps.zip (formals marks (if declared then (prog.defaults.lookup key).getD [] else []) ps)
+    let own : Param := ⟨.out, "self", t⟩
+    c.fd.params.zip (formals marks (if declared then (prog.defaults.lookup key).getD [] else []) (own :: c.fd.params))
 
-/-- Whether the parameter takes the argument `e` of a call: braces with names, when an
+/-- Whether a value of the type `t` of the library is made of the values of braces with no names, of which `fits`
+tells whether each converts to a type: a set of its elements, a number or a truth of one value or none, a text of
+any, an empty list or dictionary, and an optional value of one value or none. -/
+def madeOfValues (prog : Program) (fits : List (Param → Bool)) (t : Ty) : Bool :=
+  let takes (u : Ty) := fits.all (· ⟨.read, "value", u⟩)
+  if let some u := heldTy? prog t then fits.isEmpty || fits.length == 1 && takes u else
+  match t with
+  | .num _ | .bool => fits.isEmpty || fits.length == 1 && (takes t || [Ty.int, .bool, .num (.float .float64)].any takes)
+  | .string => true
+  | .list _ => fits.isEmpty
+  | .struct s => match genericOf? s, (findStruct prog s).bind (·.fields.lookup entriesField) with
+    | some "Set", some (.list u) => takes u
+    | some "Dict", _ => fits.isEmpty
+    | _, _ => false
+  | _ => false
+
+/-- Whether the parameter takes the argument `e` of a call: braces with names, or whose type no one knows yet, when an
 initializer of its type takes each value that they hold, and any other
-value as `known` tells. -/
+value as `known` tells. Every type that takes the braces takes them equally well. -/
 def takesValue (prog : Program) (known : Expr → ResArg) : Expr → Param → Bool
   | e@(.call f es) =>
     let fits := es.attach.map fun ⟨e, _⟩ => takesValue prog known e
     match bracesNames? f with
     | none => fun p => (argConversions (known e) p).isSome
-    | some names => fun p => (initFormals prog p.ty).any fun ps =>
+    | some names => fun p => names.all (·.isNone) && madeOfValues prog fits p.ty || (initFormals prog p.ty).any fun ps =>
       match bindArgs (ps.map (·.2)) names with
       | .error _ => false
       | .ok filled => (ps.zip filled).all fun ((q, _), i) => (i.bind (fits[·]?)).elim true (· q)

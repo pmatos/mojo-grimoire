@@ -40,14 +40,15 @@ def checkFieldNames (sd : StructDecl) : Except CheckError Unit := do
   if sd.deinitDecls.any (·.name == "__deinit__") && (fieldTy sd "__deinit__").isSome then throw (.duplicate "__deinit__")
 
 /-- Checks the signature of the function `fd`: its parameters have distinct
-names and declarable types, and its result is declarable or `None`. The
-compiler resolves `main`'s signature so before it checks its shape. -/
-def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
+names and declarable types, and its result is declarable or `None`. What a
+type of the library declares may have a function with a `ref` parameter in
+its place (`held`, #934). The compiler resolves `main`'s signature so before it checks its shape. -/
+def checkSignature (prog : Program) (fd : FunDecl) (held := false) : Except CheckError Unit := do
   checkDistinct (fd.params.map (·.name))
   for prm in fd.params do
-    unless validParam prog prm do throw (typeError prog prm.ty)
+    unless validParam prog prm held do throw (typeError prog prm.ty)
   if let some t := invalidError? prog fd then throw (typeError prog t)
-  unless validResult prog fd do throw (typeError prog fd.result)
+  unless validResult prog fd held do throw (typeError prog fd.result)
   if let some e := signatureOriginError prog fd then throw e
 
 /-- The kind of the convention `c` that tells two declarations of one name

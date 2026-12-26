@@ -1,0 +1,28 @@
+from std.collections import Set
+@fieldwise_init
+struct Box[T: ImplicitlyCopyable & Writable & Deinitable](Copyable):
+    var v: Self.T
+struct Two[A: ImplicitlyCopyable & Writable & Deinitable, B: ImplicitlyCopyable & Writable & Deinitable](Copyable):
+    var a: Self.A
+    var b: Self.B
+    def __init__(out self, a: Self.A, b: Self.B):
+        self.a = a
+        self.b = b
+@fieldwise_init
+struct Pt(ImplicitlyCopyable, Writable):
+    var x: Int
+    var y: Int
+def g[T: ImplicitlyCopyable & Writable & Deinitable](b: Box[T]): print(b.v)
+def h[T: ImplicitlyCopyable & Writable & Deinitable](a: T, b: T): print(a, b)
+def h1[T: ImplicitlyCopyable & Writable & Deinitable](a: T): print(a)
+def k[T: ImplicitlyCopyable & Writable & Deinitable](b: Box[T], c: T): print(b.v, c)
+def k2[T: ImplicitlyCopyable & Writable & Deinitable](c: T, b: Box[T]): print(b.v, c)
+def t[A: ImplicitlyCopyable & Writable & Deinitable, B: ImplicitlyCopyable & Writable & Deinitable](x: Two[A, B]): print(x.a, x.b)
+def s[T: ImplicitlyCopyable & Writable & Hashable & Equatable & Deinitable](x: Set[T]): print(len(x))
+def l[T: ImplicitlyCopyable & Writable & Deinitable](x: List[T]): print(len(x))
+def o[T: ImplicitlyCopyable & Writable & Deinitable](x: Optional[T]): print(x.value())
+
+
+#each
+$body
+#end

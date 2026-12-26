@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.ResArg.keepsLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.rejectsLiteral
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.ResArg.keepsLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.rejectsLiteral
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -71,6 +71,7 @@ implicit     \mathsf{implicit}
 g
 xs        \mathsf{xs}
 keywords  \mathsf{keywords}
+converted \mathsf{converted}
 ```
 
 ```grammar MojoGrimoire.Check.Pick
@@ -95,7 +96,8 @@ another number type with one implicit conversion, as a $`\mathsf{Bool}` does a
 boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A quoted literal
 is a `String` for free, and a `StaticString` or a `StringSpan` with one conversion, so
 `f("a", 1)` is ambiguous between `(StaticString, Int)` and `(String, Float64)`. A
-`StaticString` is a `StringSpan` at no cost. The conversion of any value but a literal
+`StaticString` is a `StringSpan` at no cost, and a view fits any type of a view of the same elements that
+names an origin (`sameElements`): whether the origins agree is asked of the selected declaration. The conversion of any value but a literal
 counts twice (`valueConversion`), such as that of a `String` to a `StringSpan` or of a
 `StaticString` to a `String`. What a conversion makes is a temporary whose convention costs nothing, but
 no `mut` parameter takes it, and a `ref` one only when the argument is no place and lies outside memory
@@ -137,7 +139,7 @@ ordinary method, the ordinary one runs. So with a static `f()` and an
 ordinary `f(self)`, a variable calls the ordinary one, and a temporary,
 which mismatches the `read` receiver by one, the static one.
 Where a candidate has a `*xs` or a `**k` and none of them takes an argument, each counts
-as much as the conversion of a literal (`Given.empty`). The candidate with the fewest conversions, then the one that takes the most
+as much as the conversion of a literal (`Given.empty`), and so does each closure that converts for a parameter in brackets. The candidate with the fewest conversions, then the one that takes the most
 literals as parameters of the types of literals (`ResArg.keepsLiteral`), then one
 where neither a `*xs` nor a `**k` takes an argument (`Given.rank`), then the fewest mismatches,
 then one without `*xs`, then the fewest bound parameters, and then an initializer not declared `@implicit` runs; none that fits is no matching
@@ -173,7 +175,7 @@ either. A literal of a text is a `String` for free, and a `StaticString` or a `S
 becomes a `StringSpan`, and a `StaticString` a `String`, at two. A `StaticString` is a `StringSpan` for free.
 :::
 
-:::readable MojoGrimoire.Check.ResArg.wrapped MojoGrimoire.Check.holdsRegister
+:::readable MojoGrimoire.Check.ResArg.wrapped
 *Definition: what a conversion makes.* What the conversion of an argument makes counts as a literal if it is passed by
 register, so it mismatches a `var` parameter by one and a read one not at all. A value that is kept in memory, such as
 an `Optional[String]`, mismatches neither, and an `Optional[Int]`, which holds a value passed by register,
@@ -191,11 +193,11 @@ MojoGrimoire.Check.Candidate 13374383352615281585
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 8178682821074990742
+MojoGrimoire.Check.argConversions 7749371590936623671
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
-MojoGrimoire.Check.argMismatches 10219278838135045814
+MojoGrimoire.Check.argMismatches 7622084855959811952
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
@@ -215,7 +217,7 @@ MojoGrimoire.Check.ResArg.madeTemporary 3122842139801702111
 
 MojoGrimoire.Check.convertedMismatches 13201703556818313764
 
-MojoGrimoire.Check.pickScored 10930904929023155116
+MojoGrimoire.Check.pickScored 609729949854432179
 
 MojoGrimoire.Check.pickBound 8326585686365137618
 
@@ -225,15 +227,13 @@ MojoGrimoire.Check.memoryMismatches 10619299175959420704
 
 MojoGrimoire.Check.defaultArg 17333043125230652461
 
-MojoGrimoire.Check.viewBindings 4754555457478777622
-
 MojoGrimoire.Check.originBindings 459577715049197537
 
-MojoGrimoire.Check.Given 12188873787865234827
+MojoGrimoire.Check.Given 13709362710253752466
 
 MojoGrimoire.Check.Given.rank 5370710299120219713
 
-MojoGrimoire.Check.Given.empty 8815335980338592906
+MojoGrimoire.Check.Given.empty 16598979391097939842
 
 MojoGrimoire.Check.valueConversion 7316913210544883560
 
@@ -243,11 +243,9 @@ MojoGrimoire.Check.ResArg.conversion 8588638293267957103
 
 MojoGrimoire.Check.ResArg.wrapped 17123579797101063575
 
-MojoGrimoire.Check.holdsRegister 9674254727845975027
-
 MojoGrimoire.Check.ResArg.outsideMemory 205535677769155010
 
-MojoGrimoire.Check.rejectsLiteral 3665339746960635368
+MojoGrimoire.Check.rejectsLiteral 5972158742199220115
 
 MojoGrimoire.Check.ResArg.keepsLiteral 13275109513804031957
 ```

@@ -78,8 +78,11 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
   | some (.array ..), _, some _ => match raw with
     | [.list ..] => call args.get
     | _ => call (typed.get.map (·.1))
-  | some (.list _), _, _ =>
-    if listMethodName m == "extend" && !(raw matches [.list ..]) then call (typed.get.map (·.1))
+  | some (.list t), _, _ =>
+    -- A list of views whose types name their origins takes such views (#1820).
+    let held := t matches .listIter _ (.held ..)
+    if listMethodName m == "extend" && !(raw matches [.list ..]) then
+      call (typed.get.map fun r => (if held then given (.list t) r else r).1)
     else
       let es := if (sliced m).isSome then args.get else literalsInTurn prog (env.refResult prog) raw args.get
       if m == "index" then (env.indexCall prog p es, res) else call es

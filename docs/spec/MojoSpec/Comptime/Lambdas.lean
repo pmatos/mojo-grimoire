@@ -27,6 +27,11 @@ is an argument for, or the bound of its type, or that of the variable or constan
 initializes, if this is `thin`. The parameter is one of any declaration that the call may run.
 :::
 
+:::readable MojoGrimoire.Comptime.withDefaultLambdas
+*Rule: a lambda as a default value.* The parameters and the result of the `lambda` in
+`def f(a: Int, g: def(Int) thin -> Int = lambda x: x + 1)` have the types that the parameter `g` gives.
+:::
+
 ```pins
 MojoGrimoire.Comptime.lambdaStep 13745795307498680712
 
@@ -41,4 +46,6 @@ MojoGrimoire.Comptime.calleesOf 3130030537423448151
 MojoGrimoire.Comptime.methodsOf 16665890604818181127
 
 MojoGrimoire.Comptime.expectedOf 17303068386301213255
+
+MojoGrimoire.Comptime.withDefaultLambdas 2267388816423084862
 ```

@@ -27,6 +27,16 @@ struct Ring:
         self._shrinks = True
 
     @staticmethod
+    def _whole(var entries: List[K], places: Int, least: Int, most: Int, shrinks: Bool) -> Ring:
+        var result = Ring()
+        result._entries = entries^
+        result._places = places
+        result._least = least
+        result._most = most
+        result._shrinks = shrinks
+        return result^
+
+    @staticmethod
     def _power(least: Int) -> Int:
         var places = 1
         while places < least:

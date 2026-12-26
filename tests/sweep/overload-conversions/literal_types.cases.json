@@ -1,0 +1,22 @@
+{"template": "literal_types.template", "cases": [
+{"name": "lt_call", "statements": ["def main():\n    f(\"a\")\n    f(3)\n    f(\"b\")"], "outcome": "finished", "stdout": ["text a", "a", "number 4", "4", "text b", "b"]},
+{"name": "lt_two", "statements": ["def main():\n    g(\"a\", 4)\n    g(4, 4)"], "outcome": "finished", "stdout": ["text a", "number 5", "a 5", "number 5", "number 5", "5 5"]},
+{"name": "lt_method_operand", "statements": ["def main():\n    var w = W(\"b\")\n    print(w == \"b\", w == 4, w + 10)"], "outcome": "finished", "stdout": ["text b", "text b", "number 5", "number 11", "True False 3"]},
+{"name": "lt_list", "statements": ["def main():\n    var l: List[W] = [\"a\", 3]\n    print(l[1].s)"], "outcome": "finished", "stdout": ["text a", "number 4", "4"]},
+{"name": "lt_return", "statements": ["def r() -> W: return 7\ndef main():\n    print(r().s)"], "outcome": "finished", "stdout": ["number 8", "8"]},
+{"name": "lt_default", "statements": ["def d(w: W = \"z\"): print(w.s)\ndef main():\n    d()"], "outcome": "finished", "stdout": ["z"]},
+{"name": "lt_optional", "statements": ["def main():\n    var o: Optional[W] = W(\"a\")\n    print(o.value().s)"], "outcome": "finished", "stdout": ["text a", "a"]},
+{"name": "lt_variable", "statements": ["def main():\n    var s = \"a\"\n    f(s)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'w' cannot be converted from 'String' to 'W'"},
+{"name": "lt_int_variable", "statements": ["def main():\n    var n = 3\n    f(n)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'w' cannot be converted from 'Int' to 'W'"},
+{"name": "lt_folded", "statements": ["def main():\n    f(3 + 4)\n    f(-2)"], "outcome": "finished", "stdout": ["number 8", "8", "number -1", "-1"]},
+{"name": "lt_joined", "statements": ["def main():\n    f(\"a\" \"b\")"], "outcome": "finished", "stdout": ["text ab", "ab"]},
+{"name": "lt_float", "statements": ["def main():\n    f(2.5)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'w' cannot be converted from 'FloatLiteral[2.5]' to 'W'"},
+{"name": "lt_bool", "statements": ["def main():\n    f(True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'w' cannot be converted from 'Bool' to 'W'"},
+{"name": "lt_overloads", "statements": ["def h(w: W): print(\"w\")\ndef h(w: Int): print(\"int\")\ndef main():\n    h(3)\n    h(\"a\")"], "outcome": "finished", "stdout": ["int", "text a", "w"]},
+{"name": "lt_overloads_string", "statements": ["def h(w: W): print(\"w\")\ndef h(w: String): print(\"string\")\ndef main():\n    h(\"a\")"], "outcome": "finished", "stdout": ["string"]},
+{"name": "lt_conditional", "statements": ["def main():\n    var c = True\n    f(\"a\" if c else \"b\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'w' cannot be converted from 'String' to 'W'"},
+{"name": "lt_assign", "statements": ["def main():\n    var w: W = \"a\"\n    w = 4\n    print(w.s)"], "outcome": "finished", "stdout": ["text a", "number 5", "5"]},
+{"name": "lt_ref", "statements": ["def h(ref w: W): print(w.s)\ndef main():\n    h(\"a\")"], "outcome": "finished", "stdout": ["text a", "a"]},
+{"name": "lt_mut", "statements": ["def h(mut w: W): print(w.s)\ndef main():\n    h(\"a\")"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'h': value passed to mutable argument 'w' must be mutable"},
+{"name": "lt_constant", "statements": ["comptime K: W = \"k\"\ndef main():\n    print(K.s)"], "outcome": "finished", "stdout": ["k"]}
+]}

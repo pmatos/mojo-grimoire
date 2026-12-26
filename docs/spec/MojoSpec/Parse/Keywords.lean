@@ -52,15 +52,11 @@ the library gives its parameters, and they run in the order of the text.
 The number that `enumerate` starts with keeps its name.
 :::
 
-:::readable MojoGrimoire.Parse.withoutStop
-*Rule: a search to the end.* `None` as the position where a search in a list stops
-is the end of the list, as if it were not given.
-:::
-
 :::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindReceiver
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
-arguments. So does `Codepoint.from_u32(n)`. A method called on its struct takes its receiver as an argument like
+arguments. So does `Codepoint.from_u32(n)`. On a value of the type, `c.from_u32(n)` and `c.ord(s)` are the same calls, and
+`c.ord()` with no argument has no form that fits. A method called on its struct takes its receiver as an argument like
 any other, by position or as `self=x`. A static method called on a value is
 called on the value's struct, once the value is found. A struct that a call names with its origins keeps them. Static and other methods
 of one name compete in the same call. A construction of a vector takes no
@@ -80,7 +76,7 @@ such a struct that gives an argument by name or leaves one out.
 ```pins
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 3487722892045077039
+MojoGrimoire.Parse.bindTo 8293797323921204580
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 
@@ -94,15 +90,13 @@ MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
 MojoGrimoire.Parse.boundTo 8413639262114859384
 
-MojoGrimoire.Parse.bindCall 10566665627576362162
+MojoGrimoire.Parse.bindCall 4500822627871434190
 
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.bindMethod 2470617215729542162
+MojoGrimoire.Parse.bindMethod 16726802053719012573
 
-MojoGrimoire.Parse.bindValueCall 3425837097351954175
+MojoGrimoire.Parse.bindValueCall 7245809053731241775
 
 MojoGrimoire.Parse.bindReceiver 3262679153101725356
-
-MojoGrimoire.Parse.withoutStop 5907309224225002979
 ```

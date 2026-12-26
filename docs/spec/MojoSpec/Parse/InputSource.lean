@@ -97,6 +97,11 @@ same in the value of a constant.
 `stat` gives that belong to the disk.
 :::
 
+:::readable MojoGrimoire.Parse.withoutImports MojoGrimoire.Parse.namesUncalled
+*Rule: names without a call.* A name stands for a function as a value where no arguments follow it. A
+member of that name, a declaration and an import are no use of the function.
+:::
+
 ```pins
 MojoGrimoire.Parse.stackTraceSource 827338545439351581
 
@@ -122,7 +127,7 @@ MojoGrimoire.Parse.callsName 12615211201118067544
 
 MojoGrimoire.Parse.withDeclarations 10395390793109570839
 
-MojoGrimoire.Parse.inputLibrary 2231114016760388533
+MojoGrimoire.Parse.inputLibrary 4925707412507612008
 
 MojoGrimoire.Parse.withInput 11232222982224940647
 
@@ -137,4 +142,8 @@ MojoGrimoire.Parse.handleBytesSource 8918950497559132495
 MojoGrimoire.Parse.handleBufferSource 2712482247892383109
 
 MojoGrimoire.Parse.pathBytesSource 6958483043732136413
+
+MojoGrimoire.Parse.withoutImports 17349281988213930632
+
+MojoGrimoire.Parse.namesUncalled 14327584151796970796
 ```

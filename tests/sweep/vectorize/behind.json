@@ -1,0 +1,7 @@
+{
+  "note": "Probes of tests/sweep/vectorize/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "vectorize/vs_kept": 1329,
+    "vectorize/vs_returned": 1329
+  }
+}

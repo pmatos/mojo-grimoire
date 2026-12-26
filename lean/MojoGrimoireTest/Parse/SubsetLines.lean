@@ -37,17 +37,17 @@ private def runLines (ls : List String) : Option Outcome :=
 /-- A member of a String that the model lacks. -/
 private def reserveMember : String := outsideStringMember "resize"
 
-/-- The overloaded function `f`, which returns a reference, used as a value, which the
-walk without types finds. -/
-private def fValue : String := outsideFunValue "f"
+/-- A list of functions made by its type, which the walk without types finds. -/
+private def fValue : String := outsideFnListInit
+
+/-- Such a list. -/
+private def fs : String := "List[def() thin -> None](f)"
 
 /-- A struct and two functions, on lines 1 to 5, then `main`, on line 6,
 whose body is `body`, from line 7. -/
 private def inMain (body : List String) : List String :=
   ["@fieldwise_init", "struct P(Copyable):", "    var x: Int",
-   "def f(mut x: List[Int]) -> ref[x] List[Int]: return x",
-   "def f(mut x: String) -> ref[x] String: return x",
-   "def main():"] ++ body.map ("    " ++ ·)
+   "def f():", "    pass", "def main():"] ++ body.map ("    " ++ ·)
 
 -- The line is where the statement that holds the construct starts: in an
 -- `if`'s condition, a block, an `elif`, an `else`, a `while`, a block on the
@@ -64,16 +64,16 @@ private def inMain (body : List String) : List String :=
 #guard outside (inMain ["if True: var r = String(1).resize(2)"]) 7 reserveMember
 #guard outside (inMain ["print(1,", "  String(1).resize(2))"]) 7 reserveMember
 -- The same lines for a construct that needs no types.
-#guard outside (inMain ["if True:", "    pass", "elif f:", "    pass"]) 9 fValue
+#guard outside (inMain ["if True:", "    pass", s!"elif {fs}:", "    pass"]) 9 fValue
 #guard outside (inMain ["if True:", "    pass", "elif False:", "    pass", "else:",
-  "    print(f)"]) 12 fValue
-#guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(f)"]) 10 fValue
-#guard outside (inMain ["print(1,", "  f)"]) 7 fValue
+  s!"    print({fs})"]) 12 fValue
+#guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", s!"    print({fs})"]) 10 fValue
+#guard outside (inMain ["print(1,", s!"  {fs})"]) 7 fValue
 -- Of the two walks, the first construct in the file wins, and a loop
 -- header comes before a construct that needs no types on its line.
-#guard outside (inMain ["print(f)", "print(String(1).resize(2))"]) 7 fValue
-#guard outside (inMain ["print(String(1).resize(2))", "print(f)"]) 7 reserveMember
-#guard outside (inMain ["for i in len(3).x: print(f)"]) 7 outsideFor
+#guard outside (inMain [s!"print({fs})", "print(String(1).resize(2))"]) 7 fValue
+#guard outside (inMain ["print(String(1).resize(2))", s!"print({fs})"]) 7 reserveMember
+#guard outside (inMain ["for i in len(3).x: print(1)"]) 7 outsideFor
 
 -- The first construct in the order of the file is reported: in a method
 -- before `main`, or in a destructor that a struct declares before its
@@ -92,10 +92,9 @@ private def inMain (body : List String) : List String :=
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(String(1).resize(2))",
   "    def __init__(out self):", "        self.n = len(range(1))"] 6 reserveMember
-#guard outside ["def f(mut x: List[Int]) -> ref[x] List[Int]: return x",
-   "def f(mut x: String) -> ref[x] String: return x",
+#guard outside ["def f():", "    pass",
   "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(f)",
+  "    def __deinit__(deinit self):", s!"        print({fs})",
   "    def __init__(out self):", "        self.n = String(1).resize(2)", "def main():", "    pass"]
   6 fValue
 -- Whatever other error the program has, before the construct or after it.

@@ -30,10 +30,15 @@ destroy $`x` as the end of its life does. Every struct that is `Deinitable`, or
 that declares a destructor, has this method.
 :::
 
+:::readable MojoGrimoire.Parse.methodCaller
+*Rule: a method as a function.* `S.m` takes the receiver first, with the convention of `self`, and then the
+arguments of `m`, those after `*` by their names.
+:::
+
 ```pins
 MojoGrimoire.Parse.methodValueName 12722560557622901464
 
-MojoGrimoire.Parse.methodValue 14475921255127419233
+MojoGrimoire.Parse.methodValue 4795517908569382767
 
 MojoGrimoire.Parse.methodValueDecl? 5377314440671034006
 
@@ -42,4 +47,6 @@ MojoGrimoire.Parse.methodNamed 5981555038864007040
 MojoGrimoire.Parse.withDestructor 11350683208442676520
 
 MojoGrimoire.Parse.withDestructors 4480785776947849403
+
+MojoGrimoire.Parse.methodCaller 3409311150954277293
 ```

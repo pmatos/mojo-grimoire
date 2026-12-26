@@ -51,7 +51,7 @@ block has a head as well, which its value holds.
 ```pins
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 5080370500440331621
+MojoGrimoire.Core.NestedHead 16057674417273873117
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 

@@ -38,4 +38,12 @@ may raise and its result is returned in registers (#1819, #1917). -/
 def ownMismatch (prog : Program) (fd : FunDecl) : Nat :=
   if fd.raises && (fd.origin.isSome || returnedInRegisters prog (prog.structs.length + 1) (funSig fd false).result) then 1 else 0
 
+/-- Whether the optional values of the type `t` hold values passed by
+register. -/
+def holdsRegister (prog : Program) : Ty → Bool
+  | .struct s => (findStruct prog s).any fun d => match d.fields with
+    | [(_, .list u)] => inRegister prog u
+    | _ => false
+  | _ => false
+
 end MojoGrimoire.Check

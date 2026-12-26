@@ -32,8 +32,8 @@ place, but for a name in it that nothing has.
 :::readable MojoGrimoire.Check.partsPresent MojoGrimoire.Check.refPresent MojoGrimoire.Check.refsPresent
 *Rule: the parts in an origin.* A part that an origin names must be there. In
 `ref [a.x] T` the type of `a` has a field `x`, or the declaration is
-`unknownAttribute`. In `ref [a[0]] T` or `ref [a[i]] T` it is a list, since an array has no
-place for its elements alone. `ref [a[]] T` needs a pointer, and is
+`unknownAttribute`. In `ref [a[0]] T` or `ref [a[i]] T` it is a list or an array, or a value of a
+struct such as a dictionary whose `__getitem__` returns a reference and takes such an index. `ref [a[]] T` needs a pointer, and is
 `noMatchingMethod` for a list. The origin before a parameter names only
 parameters that come before it; any other name has the error that it has in the
 origin of a result (`originNameError`). A
@@ -63,7 +63,7 @@ same rule. An untracked origin names no parameter and is always allowed.
 ```pins
 MojoGrimoire.Check.registerOrigins 12356715890839215817
 
-MojoGrimoire.Check.partsPresent 8140312055112322950
+MojoGrimoire.Check.partsPresent 9612153689867960601
 
 MojoGrimoire.Check.refsPresent 14948038369056087263
 

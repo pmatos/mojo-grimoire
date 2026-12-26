@@ -150,7 +150,24 @@ def bestConversion? (prog : Program) (e : Expr) (u : Ty) (cs : List Conversion) 
 def conversionsOf (prog : Program) (sd : StructDecl) (u : Ty) : List Conversion :=
   let u := if u matches .str _ then .string else u
   ((initCandidates prog sd).zipIdx.filterMap fun (c, i) =>
-    if c.implicit then conversionBy? prog sd c i else none).filter (·.first.ty == u)
+    if c.implicit then conversionBy? prog sd c i else none).filter fun c =>
+    -- One with parameters in brackets takes a function by the type that its bound names.
+    c.first.ty == u || c.others.any (·.name.startsWith "$o") && nameConverts u c.first.ty
+
+/-- Whether the expression `e` names a place, and so no function. -/
+def namesHolder : Expr → Bool
+  | .place _ | .transfer _ | .copy _ => true
+  | _ => false
+
+/-- The initializer of the struct `sd` that is declared for the literal `e` (`madeEntry`). -/
+def literalInit? (prog : Program) (sd : StructDecl) (e : Expr) : Option (Name × Param × List Expr) := do
+  let asked ← literalAsked? e
+  let made := ((← prog.defaults.lookup (openInitsKey sd.name)).filter fun (x, t) => x.startsWith "$" && t == .list asked []).map (·.1)
+  let c ← (initCandidates prog sd).find? (·.fd.params.any (made.contains ·.name))
+  let first ← c.fd.params.head?
+  let i ← (initCandidates prog sd).findIdx? (·.name == c.name)
+  let (tags, ps) := c.fd.params.tail.partition (made.contains ·.name)
+  pure (c.name, first, defaultValues prog (overloadName (sd.name ++ ".__init__") i) ps ++ tags.map fun _ => .int 0)
 
 /-- The initializer that converts the value `e` of the type `u` to the type `t`,
 by the name that a construction calls it by, with the parameter that takes
@@ -160,8 +177,13 @@ def implicitInit? (prog : Program) (u t : Ty) (e : Expr := .funRef "") : Option 
   let .struct s := t | none
   let sd ← findStruct prog s
   guard (!sd.implicitInits.isEmpty)
-  let there := conversionsOf prog sd u
-  if there.isEmpty then openConversion? prog sd (if u matches .str _ then .string else u) else
+  -- An initializer with parameters in brackets takes a function by its name alone.
+  let held := u matches .fn .. && namesHolder e
+  let there := (conversionsOf prog sd u).filter fun c => !held || !c.others.any (·.name.startsWith "$o")
+  let ordinary := if u matches .str _ then .string else u
+  -- A literal has the type of its literals before any other.
+  if let some r := literalInit? prog sd e <|> literalConversion? prog sd ordinary e then return r
+  if there.isEmpty then if held then none else openConversion? prog sd ordinary else
   let c ← bestConversion? prog e u there
   -- What tells one such initializer from the others comes last.
   let (tags, ps) := c.others.partition (·.name.startsWith "$o")
@@ -177,17 +199,13 @@ def textArg (prog : Program) (f : Name) (r : Expr × Option Ty) : Expr :=
     .call "String" [borrowedTransfer r.1]
   else r.1
 
-/-- Whether the expression `e` names a place, and so no function. -/
-def namesHolder : Expr → Bool
-  | .place _ | .transfer _ | .copy _ => true
-  | _ => false
-
 /-- The construction that stands for the conversion of the value `e` of the type `u` to the type `t`,
 where two initializers convert it equally well: it is ambiguous (#1917). -/
 def ambiguousConversion? (prog : Program) (u t : Ty) (e : Expr) : Option (Expr × Option Ty) := do
   let .struct s := t | none
   let sd ← findStruct prog s
-  guard ((conversionsOf prog sd u).length > 1)
+  guard ((conversionsOf prog sd u).length > 1 ||
+    ((prog.defaults.lookup (openInitsKey sd.name)).getD []).contains (tiedEntry (if u matches .str _ then .string else u)))
   pure (.call (ambiguousName (methodCallee s "__init__")) [borrowedTransfer e], some t)
 
 /-- Why the function `e` does not convert by the initializer whose parameter is called `x`, though it is
@@ -224,8 +242,10 @@ def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr 
     guard !sd.implicitInits.isEmpty
     let plain := (initCandidates prog sd).zipIdx.filterMap fun (c, i) =>
       if sd.implicitInits.contains i then c.fd.params.head?.map (·.ty) else none
-    guard (literalChooses prog sd plain v n)
-    return (.call (noMatchName (methodCallee s "__init__")) [borrowedTransfer r.1], some t)
+    let fits := literalInits prog sd plain v n
+    guard (fits > 0)
+    -- That two fit is what the call of a function asks.
+    return (.call (noMatchName (methodCallee s "__init__")) (borrowedTransfer r.1 :: if fits > 1 then [.int fits] else []), some t)
   let some (name, prm, rest) := implicitInit? prog u t r.1 | ambiguousConversion? prog u t r.1
   if let some why := unconverted? prm.name r.1 then return (.call (misboundCallee why) [borrowedTransfer r.1], some t)
   let e := (given prm.ty r).1

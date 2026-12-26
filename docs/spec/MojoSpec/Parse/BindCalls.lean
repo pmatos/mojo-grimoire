@@ -84,11 +84,9 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 these methods.
 :::
 
-:::readable MojoGrimoire.Parse.reversedBraces? MojoGrimoire.Parse.bracketedIterator?
-*Rule: `reversed({…})`, and brackets.* Elements in braces are no set for `reversed` but a sequence, so one that stands there twice is given twice.
-`reversed[T](xs)` is `reversed(xs)` when `xs` is a list or an array of elements of the type `T`, such elements in braces, or a
-dictionary with such keys. A literal `[…]` of them may be a list or an array, which is `ambiguousCall`, and any other argument is `noMatchingInit`.
-`enumerate`, `zip` and the other iterator functions have no parameters in brackets: `map[f](xs)` is `noMatchingInit`.
+:::readable MojoGrimoire.Parse.TyEnv.isElement MojoGrimoire.Parse.TyEnv.asFunction
+*Rule: functions out of a list.* The name `f` in `for f in fs`, where `fs` is a list of functions, stands for a
+reference to an element. It can be called, but it converts to no other function type.
 :::
 
 ```pins
@@ -96,15 +94,15 @@ MojoGrimoire.Parse.staticGetter 17627782405605117534
 
 MojoGrimoire.Parse.bindBinary 9604208281668610169
 
-MojoGrimoire.Parse.bindExpr 14243361061421405993
+MojoGrimoire.Parse.bindExpr 15060089977618882035
 
 MojoGrimoire.Parse.bindPlace 284472651994265171
 
-MojoGrimoire.Parse.bindCalled 4877276976576299761
+MojoGrimoire.Parse.bindCalled 9014557242897860319
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 7793122840494582335
+MojoGrimoire.Parse.bindCalls 7857330841683944431
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -120,19 +118,19 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 7023624352658948683
+MojoGrimoire.Parse.bindMade 15231987464994495992
 
 MojoGrimoire.Parse.ownIterable? 9990742250578899376
 
 MojoGrimoire.Parse.iteratedPlace 9653897829747375087
 
-MojoGrimoire.Parse.askedMethod? 17771551766514498807
+MojoGrimoire.Parse.askedMethod? 3600803931178876917
 
 MojoGrimoire.Parse.calledField 7421387775655761971
 
-MojoGrimoire.Parse.reversedBraces? 4189059839533715164
-
-MojoGrimoire.Parse.bracketedIterator? 13389440399789872374
-
 MojoGrimoire.Parse.bindPrefetch 15377882233093800185
+
+MojoGrimoire.Parse.TyEnv.isElement 6304483716556555525
+
+MojoGrimoire.Parse.TyEnv.asFunction 13201977873064949788
 ```

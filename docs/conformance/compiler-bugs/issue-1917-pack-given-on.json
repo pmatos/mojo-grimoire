@@ -1,0 +1,37 @@
+{
+  "issue": 1917,
+  "title": "a pack `*args: *Ts` given to a generic function shows addresses for the elements that are passed in registers, with -O0",
+  "ruled": "2026-12-26",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def show[X: Writable](x: X):\n    print(x)\n\n\ndef f[*Ts: Writable](*args: *Ts):\n    show(args)\n\n\ndef main():\n    f(1, 2)\n",
+  "compiler": "with -O0 prints `(140623535407104, 140623535407104)`, numbers that look like addresses and differ from run to run; at the default level prints `(1, 2)`",
+  "fixed": "prints `(1, 2)` at every level, as `print(args)` in `f` does",
+  "model": "prints `(1, 2)`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `VariadicPack` passed to a generic `Writable` parameter prints addresses for `Int` and `Bool` elements with `-O0`\n\n### Bug description\n\nA function that takes `*args: *Ts` can give the whole pack to a function with a `Writable` parameter. With `-O0`, that function then prints a large number for each `Int` in the pack, and the wrong value for a `Bool`. The numbers look like addresses and change from run to run. Elements that live in memory, such as a `String` or a `List[Int]`, are printed correctly. At the default optimization level everything is.\n\n### Steps to reproduce\n\n```mojo\ndef show[X: Writable](x: X):\n    print(x)\n\n\ndef f[*Ts: Writable](*args: *Ts):\n    show(args)\n\n\ndef main():\n    f(1, 2)\n```\n\nRun `mojo run -O0 repro.mojo`.\n\n### Expected behavior\n\nIt prints `(1, 2)`, as it does at the default level, and as `print(args)` in `f` does with `-O0`.\n\n### Actual behavior\n\nIt printed `(140623535407104, 140623535407104)`.\n\n- `f(\"s\", \"t\")` prints `(s, t)`.\n- `f(1, \"s\")` prints `(140043291197440, s)`.\n- `f([1, 2], True)` prints `([1, 2], False)`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-26: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The issues of modular/modular were not searched for an earlier report."
+  },
+  "notes": [
+    "2026-12-26: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by the probes of packs for #1917. The programs that show it are not recorded among the probes, since what they print changes from run to run."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the same program prints the elements at the default level"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-26",
+    "reproduces": true,
+    "result": "with -O0 prints numbers that look like addresses; no newer nightly was run"
+  }
+}

@@ -16,7 +16,14 @@ others take one. For which numbers their results are known is the subject of the
 exact results.
 :::
 
+:::readable MojoGrimoire.Core.mathFunctions
+*Definition: the functions of `std.math`.* A program has them only when it imports them, and may
+otherwise use their names for its own.
+:::
+
 ```pins
+MojoGrimoire.Core.mathFunctions 15063513151380821638
+
 MojoGrimoire.Core.knownMath 18303377837397405812
 
 MojoGrimoire.Core.knownFunctions 1851471708551950073

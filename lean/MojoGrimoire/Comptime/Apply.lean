@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.OriginFunctions
 import MojoGrimoire.Comptime.Reflection
 
 /-!
@@ -35,6 +36,14 @@ one of its functions with parameters too, so where there is one, the name is of
 several functions, which a type that is expected tells apart. -/
 def functionValue (r : Reader) (g : Name) : M Meaning := do
   requestPlain r g
+  let st ← get
+  let prog := { st.out with markers := st.source.markers }
+  if let some sd := (findFun prog g).bind (originStruct? prog) then
+    unless prog.structs.any (·.name == sd.name) do
+      modify fun st => { st with
+        out := { st.out with
+          structs := st.out.structs ++ [sd]
+          order := if st.checking then st.out.order ++ [.struct st.out.structs.length sd.defaultMembers] else st.out.order } }
   let open_ := (← candidates g).any fun (_, _, sig) => sig != {}
   pure (.value (.place (.var (if open_ then ambiguousName g else g))) .unknown)
 
@@ -176,7 +185,7 @@ def valueInType (sc : Scope) (s : Name) (e : Expr) : M Name := do
   let needs (fd : FunDecl) := fd.name == f && (fd.result :: fd.params.map (·.ty)).any fun t => (Ty.structNames t).contains s
   markedUse sc e (if (← get).source.funs.any needs then .recursiveStruct s else .valueAsType s)
 
-/-- The type `t` whose name `s` is that of no declaration known at compile time: `Never`,
+/-- The type `t` whose name `s` is that of no declaration known at compile time: `Never`, `NoneType`,
 or a type of the program or the library. One that needs parameters is an open type, and
 the subscript of a constant, `K[0]`, is a value. -/
 def unnamedType (r : Reader) (sc : Scope) (t : Ty) (s : Name) : M Ty := do
@@ -184,7 +193,11 @@ def unnamedType (r : Reader) (sc : Scope) (t : Ty) (s : Name) : M Ty := do
   if (libraryParams? source s).isSome then reject sc (.invalidType t)
   if let some (h, _) := nameParts s then
     if (← r.known sc (.var h)).any (·.subscripts) then reject sc (.valueAsType s)
-  pure (if s == "Never" && (findStruct source s).isNone then neverType else t)
+  if (findStruct source s).isSome then return t
+  pure (match s with
+    | "Never" => neverType
+    | "NoneType" => noneTy
+    | _ => t)
 
 /-- Rejects the value `v`, of which no type is known or expected, when it is the name
 of a function that `source` declares several times. -/

@@ -78,14 +78,14 @@ def castText (m : Name) : Ty → String
 (`MojoGrimoire.Check.layoutMethods`), if it is one. -/
 def layoutName? (m : Name) : Option Name := (Check.layoutMethods.find? (·.2 == m)).map (·.1)
 
-/-- The text of a t-string with the arguments `args`, whose texts are `texts`:
+/-- The text of a t-string whose arguments have the texts `texts`, its number first:
 a brace of its own is written twice, and a hole that starts with one has a blank
 before it. -/
-def templateText (args : List Expr) (texts : List String) : String :=
+def templateText (texts : List String) : String :=
   let double (s : String) := s.foldl (fun acc c => if c == '{' || c == '}' then (acc.push c).push c else acc.push c) ""
-  let part : (Expr × String) × Nat → String
-    | ((_, s), i) => if i % 2 == 1 then (if s.startsWith "{" then "{ " else "{") ++ s ++ "}" else double ((s.drop 1).dropEnd 1).toString
-  "t\"" ++ String.join ((args.zip texts).zipIdx.map part) ++ "\""
+  let part : String × Nat → String
+    | (s, i) => if i % 2 == 1 then (if s.startsWith "{" then "{ " else "{") ++ s ++ "}" else double ((s.drop 1).dropEnd 1).toString
+  "t\"" ++ String.join ((texts.drop 1).zipIdx.map part) ++ "\""
 
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
@@ -104,7 +104,6 @@ def placeText : Place → String
   -- The point of a number would join the member's.
   | .deref _ (.int k) => "(" ++ intText k ++ ")"
   | .deref _ (.num x) => "(" ++ numberText 0 x ++ ")"
-  | .deref "$refNone" _ => "NoneType()"
   -- The dot after a number would be read as part of it.
   | .deref _ e => parenIf (e matches .int _ | .num _) (exprText 13 e)
 
@@ -143,6 +142,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
+    else if f == templateCall then templateText [exprText 0 a, exprText 0 b]
     else callText f [exprText 0 a, exprText 0 b]
   | .call "$slice" [a, b, c] => sliceText [exprText 0 a, exprText 0 b, exprText 0 c]
   | .call "$if" [c, a, b] =>
@@ -185,7 +185,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else if f == Parse.ellipsisType then "..."
-    else if f == templateCall then templateText args (argTexts args)
+    else if f == templateCall then templateText (argTexts args)
     else if let some t := anyLengthOf? f then
       (if args matches [.place _] then argsText args else "(" ++ argsText args ++ ")") ++ s!".cast[DType.{t.dtypeName}]()"
     else if fillingFunctions.contains f then

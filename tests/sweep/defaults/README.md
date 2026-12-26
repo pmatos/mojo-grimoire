@@ -106,6 +106,8 @@ where the declaration itself is rejected.
    - `s[]` calls a `__getitem__(self, i: Int = 7)`, and `s[1]` may leave out
      a second index. In `s[1] = v` the value goes to the last parameter and
      the defaults fill the indices before it (`ex_getitem*`, `ex_setitem*`).
+   - A method called on what a subscript or a call gives leaves arguments out as any other
+     does: `s[2].d(1)`. The value is made once, before the arguments (`gr_*`).
    - The methods of operators, `__bool__` and `__deinit__` have a fixed
      number of parameters, and a default does not add one (`ex_add`,
      `ex_iadd`).
@@ -118,6 +120,15 @@ where the declaration itself is rejected.
    not implement it, default or not (`tr_extra*`, `tr_fewer`, `ex_len`). An
    inherited body and its defaults read the struct's constants, `Self.cc`
    (`sc_generic*`, `sc_tparam_const`).
+
+   In a generic function, `X(3)` names the initializer that a trait of `X` asks for, and
+   `X()` that of `Defaultable`. The call is checked once, against the trait's
+   declaration, and the trait's default values fill what it leaves out, also inside a
+   struct and in a body that the trait gives (`ti_*`, `ix_*`, `dm_*`). The struct's
+   other initializers play no part (`ti_i`). One that the trait asks for with fewer
+   parameters is not met by one with a default value more (`ti_j`, `dd_req`). A call that does not fit
+   is `noMatchingInit` when `X` can also be copied or moved, and otherwise has the class of a call of
+   one function (`ti_n` to `ti_q`, `ix_a` to `ix_i`).
 
    For a struct that is `Defaultable`, whose fields all have default
    values, and whose `__init__` has only parameters with defaults, `X()` in a
@@ -135,12 +146,29 @@ where the declaration itself is rejected.
    convert to a type with fewer (`fv_*`). A function type cannot write a
    default.
 
+   The value keeps its defaults when it is passed on or returned, for as long as the type
+   written for it, if any, has the same parameters (`sv_*`). A `lambda` can be the
+   default of a parameter that has a function type (`lf_*`).
+
 10. **Overloads.** The number of defaults that a call uses does not count.
     `f(a)` beside `f(a, b=1)` makes `f(1)` ambiguous (`ov_fewer*`,
     `ov_none`, `ov_init`), and two functions that differ only in having a
     default are one signature (`ov_same`). A default that is used costs what
     a constant passed there costs, by the
     [overload rule](../variadic-overloads/README.md).
+
+11. **Beside a copy or a move.** `Copyable` gives a struct `__init__(*, copy: Self)`. An
+    initializer of its own with `copy: Self` and more parameters, all with default
+    values, fits `S(copy=a)` as well, so the call is ambiguous (`cp_g`, `co_*`). The same
+    holds for `move`, and there for every statement that moves a value: `var c = a^`,
+    `b = a^` and `return a^` (`cp_e`, `mv_*`). `a.copy()` and a move in a generic function
+    name the trait's initializer and are not ambiguous (`cp_a`, `mv_k`). A
+    struct with a field of such a type is an error where it has no copy or move of its own
+    (`hc_*`).
+
+12. **Default values that name a type.** `b: X = 2.5` for a type parameter `X`
+    counts only when no argument gives `X` (`it_*`). `n: T = .MAX` reads the member of the
+    type `T` (`dm_*` of [member-types](../member-types/README.md)).
 
 ## Classes of the errors
 
@@ -186,7 +214,8 @@ Names start with their family: `ty_` types and expressions, `rb_` and `rs_`
 `tr_` and `sc_` traits, `ge_` and `mi_` generic parameters and mixed cases,
 `nf_` nested functions, `fv_` function values, `dd_` calls that are not
 reached, `lc_` and `lo_` constants of library types, `ow_later*` calls that stand before the declaration in the file,
-`er_` errors and their order, `ov_` overloads, `random_` generated
+`er_` errors and their order, `ov_` overloads, `gr_` methods of what a
+subscript or a call gives, `random_` generated
 calls.
 
 ## Status
@@ -198,15 +227,7 @@ with a second parameter that has a default, which is `arityMismatch`, and two
 parameters of one name with defaults. [behind.json](behind.json) lists the
 probes on which the model disagrees, by cause:
 
-- a form that it lacks: a `lambda` as the value (`ty_lambda`);
-- `X()` for a bound that promises an initializer, and the initializer that
-  `Defaultable` gives (`tr_init`, `ex_defaultable`);
-- a constant that is a `Counter` or a `Deque` (`lc_co_*`, `lc_dq_*`), and one that
-  is a dictionary, a set or a variant with a struct of the program inside
-  (`lo_var_*`, `lo_dic_*`, `lo_key_*`, `lo_set_*`);
-- a list literal that is a constant: its elements move into it
-  (`lo_lis_*`, `lo_opt_*`);
-- single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`.
+- the class of an error for a `lambda` (`lf_d`, #1596).
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

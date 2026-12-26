@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/type-places/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "type-places/br_40": 1600,
-    "type-places/br_55": 1600,
     "type-places/br_81": 1600,
     "type-places/c_order_4": 1595,
     "type-places/eb_variant": 1600,

@@ -155,10 +155,28 @@ are functions, such as `len(a)`, need a trait as well.
 8. **At compile time** all of this holds for a constant and for a parameter in brackets
    that stands for a value: its operators, calls, subscripts and conditions call the
    methods (`ct_op`, `iq_*`, `ir_*`).
+9. **A method named without a call** is no value (`nm_*`): `unsupportedBoundMethod`, or
+   `ambiguousCall` when the struct has several of that name. A struct with parameters does not
+   differ, nor do a type parameter, a static method and a method that a trait gives, such as
+   `copy`. An argument `s.m` is a `typeMismatch`, and `s.m = 3` an `immutablePlace`.
+
+9. **Several methods of one name** (`co_*`). The language gives a conversion, `len`, a condition or a copy
+   the receiver alone. So it takes the declaration that needs nothing else, wherever this one stands
+   (`co_int_*`, `co_len_*`, `co_abs_*`, `co_str_*`), also beside static ones and ones with parameters in
+   brackets (`co_ig_*`). A call by name chooses among all (`co_int_two_words`).
+   - The trait asks for that declaration: without it the struct does not conform
+     (`co_len_none`), and a default value does not stand in for it (`co_len_default`).
+   - `__bool__`, `__neg__` and `__invert__` take one operand, so no other declaration of them is
+     allowed (`co_bool_*`, `co_neg_*`).
+   - `a in s` chooses by the type of `a`, as any call does, and runs `a` before `s`
+     (`co_contains`, `co_in_*`).
+   - A `copy` that takes an argument stands beside the one that `Copyable` gives, and does not
+     hide it: `s.copy()` still makes the plain copy (`co_ci_*`, `co_copy_implicit`). If the own one could
+     take no argument too, `s.copy()` is `ambiguousCall` (`co_ci_default`, `co_cd_user`).
 
 ### Which error
 
-9. | The error | Class |
+10. | The error | Class |
    | --- | --- |
    | no `__call__`, no `__bool__` | `missingMethod` (`ca_none`, `bo_mlir`) |
    | no `__getitem__` and no `__setitem__` | `gi_none`, `gi_none_set` |
@@ -196,11 +214,13 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 593 of the 599 probes and [behind.json](behind.json) lists the
-other 6 under the issues that they wait for:
+The model agrees with all but 9 of the probes, and [behind.json](behind.json) lists
+these under the issues that they wait for:
 
-- a list sliced by a `ContiguousSlice` (`sl_contig_make`, #2079);
+- a list sliced by a `ContiguousSlice` (`sl_contig_make`, #1329);
 - the death of the two bounds of a `range` (`iq_places`, #1592: here each dies before the
   next is made);
 - `del` (`gi_del`, #1600);
+- `in` with a `__contains__` that has parameters in brackets (`co_ig_in*`, #1329), and a static `copy()`
+  beside the plain copy (`co_ci_static0`, #1594);
 - the class of some errors (`ct_for`, `ja_attr`, `ln_mut`, #1596).

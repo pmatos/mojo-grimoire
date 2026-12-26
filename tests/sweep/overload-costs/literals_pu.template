@@ -1,0 +1,16 @@
+from std.collections import Set
+def a0(a: Optional[Int], b: Int) -> Int: return 1
+def a0(a: Dict[Int, Int], b: Float64) -> Int: return 2
+def b0(a: Optional[Int], b: Int) -> Int: return 1
+def b0(a: Int, b: Float64) -> Int: return 2
+def c0(a: Optional[Int]) -> Int: return 1
+def c0(a: Dict[Int, Int]) -> Int: return 2
+def d0(a: Optional[Dict[Int, Int]]) -> Int: return 1
+def d0(a: List[Int]) -> Int: return 2
+def e0(a: Optional[String]) -> Int: return 1
+def e0(a: List[Int]) -> Int: return 2
+
+
+#each
+$body
+#end

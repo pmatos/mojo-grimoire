@@ -26,5 +26,5 @@ The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 :::
 
 ```pins
-MojoGrimoire.Parse.comptimeLine 4156582172162919399
+MojoGrimoire.Parse.comptimeLine 668187669896259800
 ```

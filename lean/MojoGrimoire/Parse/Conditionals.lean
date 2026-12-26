@@ -5,7 +5,6 @@ import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.Patterns
 import MojoGrimoire.Parse.TargetNames
-import MojoGrimoire.Parse.ViewRoots
 
 /-!
 Conditionals as statements (#1753).
@@ -80,7 +79,10 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     else if let some (x, y) := env.viewArms? sc.prog a b then
       sc.chooseView (inferCond sc.prog env (← sc.lower .unknown c)) x y
     else
-    let known ← if !(Expr.names compCall a || Expr.names compCall b) then
+    let known ← if let some t := env.eitherView? sc.prog a b then pure (some t)
+      -- Lists of views have one type only when their views show one text.
+      else if !(env.listArms? sc.prog a b).isEmpty then pure none
+      else if !(Expr.names compCall a || Expr.names compCall b) then
         pure (sc.typeOf env exp (.call condCall [c, a, b]))
       else dryRun do
         let x ← sc.lower exp a
@@ -98,7 +100,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       | none =>
         -- The errors in the parts come first, then that of the arms.
         sc.choose (sc.dropArm (sc.armsTy env exp a b) a b) none .noneType c a b
-        sc.emit (misfitArms (← hiddenName) ([a, b].map (inferExpr sc.prog env .unknown)))
+        sc.emit (misfitArms (← hiddenName) exp a b fun e => env.heldElement sc.prog (inferExpr sc.prog env .unknown e))
         pure (.call noneCall [])
   | .call "$chain" (.binary op a b :: links) => sc.lowerChain (.binary op) a b links
   | .call "$chain" (.call f [a, b] :: links) => sc.lowerChain (fun x y => .call f [x, y]) a b links
@@ -140,7 +142,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let m := compMethod e
     let (exp, after) := bareComprehension sc.prog exp m
     let some t ← (if exp != .unknown then pure (some exp) else
-        dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.typeOf (← get).env .unknown) m es)) e))
+        dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.elementTy (← get).env) m es)) e))
       | let _ ← sc.comprehend (fun es => do
           es.forM fun e => do sc.emit (.decl (← hiddenName) .unknown (some e))
           -- A key that no dictionary can have.
@@ -150,12 +152,6 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     if !fills sc.prog t m (if m == "__setitem__" then 2 else 1) then
       sc.emit (.decl (← hiddenName) (indexErrorType (.missingMethod .unknown m)) none)
     let h ← hiddenName
-    let env := (← get).env
-    if let some start := if t == .list textSpan then env.noViews sc.prog e else none then
-      sc.emit (.refDecl h start)
-      let _ ← sc.comprehend (fun es => do
-        sc.emit (.expr (.call (stringCallee GatherOp.put.method) (.place (.var h) :: es))); pure none) e
-      return .call (stringCallee GatherOp.made.method) [.place (.var h)]
     sc.emit (.decl h t (emptyValue t))
     let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m (compValues es))); pure none) e
     after.forM sc.emit
@@ -169,6 +165,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | .call f es => do
     let ts := if f == tupleCall then elementsOf sc.prog exp es.length else []
     let es ← sc.lowerAll ts es
+    if isTemplateName f then return ← sc.keepHoles (.call f es)
     if f == tupleCall then return ← sc.lowerCall f (← sc.elementTurns sc.lateNow ts es)
     if (← get).env.writesPart sc.prog (.call f es) then
       let (f, es) := inParamOrder f (← sc.hoistAll es)
@@ -373,7 +370,7 @@ def BodyScope.comprehend (sc : BodyScope) (put : List Expr → LowerM (Option Ty
     let source := bindExpr sc.prog outer.env source
     let (x, parts) := loopTarget b target (shadowName (unpackName ++ eachMark) outer.env.vars.length)
     let loop := (outer.env.dictLoop? sc.prog (inferExpr sc.prog outer.env .unknown) x source b).getD <|
-      (outer.env.loopOver sc.prog x source b (parts ++ [.expr e])).2
+      (outer.env.loopOver sc.prog x source b (parts ++ [.expr e])).2.located sc.prog
     let wrong := if isUnpacked x then loopMisfit sc.prog loop.inner x parts else []
     set { env := loop.inner, done := [] : Lowering }
     parts.zipIdx.forM fun (s, k) => sc.emitBefore s (parts.drop (k + 1) ++ [.expr e])

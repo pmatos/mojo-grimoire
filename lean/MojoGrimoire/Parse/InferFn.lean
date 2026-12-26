@@ -34,6 +34,20 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- What the names of the copies of overloaded functions start with. No program can write them, for the space. -/
+def overloadMark : Name := "overload "
+
+/-- The function that gives as a value the one of the functions named `f` whose value has the type `t`, or a type
+that converts to it, among the copies that `withOverloadedValues` makes. -/
+def overloadMaker? (prog : Program) (f : Name) (t : Ty) : Option FunDecl :=
+  let makers := prog.funs.filter fun fd =>
+    fd.name.startsWith (valueMaker overloadMark) && fd.name.endsWith (" of " ++ f)
+  let converts (u : Ty) := match t with
+    | .struct s => (findStruct prog s).any fun sd => (sd.init.toList ++ sd.replacedInits).any fun fd =>
+        (fd.params[1]?).any (·.ty == u)
+    | _ => false
+  (makers.find? (·.result == t)).orElse fun _ => makers.find? (converts ·.result)
+
 /-- The name `x` read as an expression, where the variables of `env` are
 in scope: a function of the program that no variable hides is the
 function as a value, of its type (`funTy`), or of the struct that stands for it
@@ -50,7 +64,7 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : E
     match findFun prog x with
     | some fd =>
       let made := (findFun prog (valueMaker x)).filter fun _ =>
-        fd.params.all (·.conv != .ref) || calledTy t
+        fd.params.all (·.conv != .ref) || calledTy t || fixedOrigins prog fd
       if let some made := made then (.call made.name [], some made.result) else
       if overloadedFun prog x then overloadValue (ambiguousName x) else (.funRef x, some (functionTy prog fd))
     | none =>
@@ -66,11 +80,21 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : E
         | "Self", some (.struct s) => (.call (typeValueName s) [], some (.struct (typeValueName s)))
         | _, _ => (.place (.var x), none)
 where
-  /-- The one of the functions that `f` marks whose type fits the type expected. -/
+  /-- The one of the functions that `f` marks whose type converts to the type expected, if just one does. -/
   overloadValue (f : Name) : Expr × Option Ty :=
-    match prog.funs.find? fun fd => baseName fd.name == markedBaseName f && nameConverts (functionTy prog fd) t with
-    | some fd => (.funRef fd.name, some (functionTy prog fd))
-    | none => (.funRef f, none)
+    if let some made := overloadMaker? prog (markedBaseName f) t then (.call made.name [], some made.result) else
+    match valuesOf prog (markedBaseName f) t with
+    | [fd] => (.funRef fd.name, some (functionTy prog fd))
+    | _ => (.funRef f, none)
+
+/-- The variables `env` after `x` is declared with the value `e`: a copy of an element that is a function is one
+too (`TyEnv.elements`), and so is one that a tuple holds, and what `next` gives. -/
+def TyEnv.sameElement (env : TyEnv) (x : Name) (e : Expr) : TyEnv :=
+  let same := match e with
+    | .place p | .transfer p => env.elements.contains (splitPlace p).1
+    | .method _ m _ => m == "$next" || m == "__next__"
+    | _ => false
+  if same && (env.lookup x).any (fun t => t matches .fn .. || calledTy t) then { env with elements := x :: env.elements } else env
 
 /-- A type that the program writes in full where a value stands, `List[Int]`, as
 the call `f` of `args` that the parser makes of it: the value that the name of a

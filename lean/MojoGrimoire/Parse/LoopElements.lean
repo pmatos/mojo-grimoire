@@ -52,9 +52,8 @@ part of the body uses that may not run (`lateName`) is made first and then
 moved into its variable, as one that nothing uses is. -/
 def TyEnv.forLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
-  if x.startsWith (lateName "") then
-    let y := (x.drop (lateName "").length).toString
-    (env.anyLoop prog (unusedName y) source t b).renamed (unusedName y) y
-  else env.anyLoop prog x source t b
+  let y := if x.startsWith (lateName "") then (x.drop (lateName "").length).toString else x
+  let z := if x == y then x else unusedName y
+  ((env.anyLoop prog z source t b).renamed z y).functions prog t y
 
 end MojoGrimoire.Parse

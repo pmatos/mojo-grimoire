@@ -12,6 +12,9 @@ holds the first probes on it. These ask in which places a type is expected.
    list, a conditional and the arguments of a call too (`ma_*`, `mb_*`). With no
    declared type, `comptime x = .MAX` is `caseWithoutType` (`mb_5`). A default is
    checked although no call uses it (`ma_u*`).
+   In a declaration with a type parameter `T`, `.c` is a member of the bound of `T`, and
+   the declaration is checked once: `m: T = .MAX` is `unknownAttribute` unless a trait
+   has it, and `n: Int = .N` is `typeMismatch` if `N` is no `Int` (`dm_*`, `dn_*`).
 2. **`comptime if` and `comptime match`** expect the type of the other side or of the
    constant, as the statements that run do (`mc_*`, `md_*`).
 3. **`q + .c` is `q.__add__(.c)`.** The type expected of `.c` is that of the
@@ -45,4 +48,3 @@ holds the first probes on it. These ask in which places a type is expected.
 - Calls of library functions that no argument decides, and operators that a list or
   text does not have: another error is found first (`mb_11`, `me_27`,
   `na_17`, `na_39`, `oa_85`, `oa_91`, `oa_92`, `oa_103`, `oa_106`, `oa_107`).
-- A default value for a type parameter (`ma_v5`).

@@ -1,5 +1,7 @@
+import MojoGrimoire.Comptime.EqualForOneType
 import MojoGrimoire.Comptime.TraitClauses
 import MojoGrimoire.Comptime.Hashers
+import MojoGrimoire.Comptime.NamedMethods
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -167,7 +169,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)
     checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
       if declares source ((dotParts w).headD "") then ends.abandonedAt w <|> held.findSome? (keptIn w) else none
-  let checked : Except Rejection Unit := match checks st terms with
+  let verdict (terms : Program) : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with
         | some c =>
@@ -178,6 +180,15 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
         | none => .error r
       | _ => .error (signatureFirst (fun f => st.checks.turns.any (·.1 == f)) (fun p => (checks st p).mapError (unmarked st)) terms (unmarked st r))
     | .ok () => .ok ()
+  let checked := verdict terms
+  -- Only an error can be that of a method that the struct has, but nothing calls.
+  let checked := match checked with
+    | .error r => match withNamedMethods st prog r with
+      | some prog => match verdict (inferRaw (withStrings prog)) with
+        | .ok () => checked
+        | e => e
+      | none => checked
+    | .ok () => checked
   checked.mapError fun r => closureError st (lackingWhere st (unmarked st r))
   pure st
 
@@ -185,7 +196,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
 have, as `checkDeclared` finds it, but for a missing constant that a trait
 promises, which comes after all of them. -/
 def declaredTypeError (uncovered : Program → Option String) (source : Program) : Option Rejection :=
-  match (declared (reader readerFuel)).run { checkedState (withNamedTraits (withLiteralTexts (numbered (withIteratorTrait source)))) with cut := true } with
+  match (declared (reader readerFuel)).run { checkedState (withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source)))))) with cut := true } with
   | .error _ => none
   | .ok (prog, st) =>
     let prog := withConventions computedEffect prog
@@ -197,7 +208,7 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := withNamedTraits (withLiteralTexts (numbered (withIteratorTrait source)))
+  let source := withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source)))))
   let found ← checkDeclared uncovered source
   let (prog, st) ← (reached (reader readerFuel)).run
     { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait

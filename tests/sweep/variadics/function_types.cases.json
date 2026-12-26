@@ -1,0 +1,16 @@
+{"template": "function_types.template", "cases": [
+{"name": "ft_a", "statements": ["def h[*Ts: Writable](g: def(*a: *Ts) thin -> Int): print(1)\ndef f(a: Int, b: String) -> Int: return 1\ndef main(): h(f)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ft_b", "statements": ["def h[*Ts: Writable](g: def(*a: *Ts) thin -> Int): print(1)\ndef f(a: Int, b: String) -> Int: return 1\ndef main(): h[Int, String](f)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ft_c", "statements": ["def h[*Ts: Writable](g: def(*a: *Ts) thin -> Int, *a: *Ts): print(g(*a))\ndef f(a: Int, b: String) -> Int: return 1\ndef main(): h(f, 1, \"a\")"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ft_d", "statements": ["def h[*Ts: Writable](g: def(*a: *Ts) thin -> Int): print(1)\ndef f[*Ts: Writable](*a: *Ts) -> Int: return 1\ndef main(): h[Int, String](f[Int, String])"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ft_e", "statements": ["def h[*Ts: Writable](g: def(*a: *Ts) thin -> Int): print(1)\ndef f[*Ts: Writable](*a: *Ts) -> Int: return 1\ndef main(): h(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'h': value passed to 'g' cannot be converted from 'def f[*Ts: Writable](*a: *Ts) thin -> Int' to 'def(*a: *Ts) thin -> Int', expected at most 2 compile-time parameters, found 4"},
+{"name": "ft_f", "statements": ["def h[*Ts: Writable](g: def(*a: *Ts) thin -> Int, *a: *Ts): print(g(*a))\ndef f[*Ts: Writable](*a: *Ts) -> Int: return len(a)\ndef main(): h(f[Int, String], 1, \"a\")"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ft_g", "statements": ["def h[*Ts: Writable](g: def(*a: *Ts) thin -> Int): print(1)\ndef f[*Ts: Writable](*a: *Ts) -> Int: return 1\ndef main(): h[Int](f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'h': value passed to 'g' cannot be converted from 'def f[*Ts: Writable](*a: *Ts) thin -> Int' to 'def(*a: *TypeList[Int]()) thin -> Int', expected at most 2 compile-time parameters, found 4"},
+{"name": "ft_l", "statements": ["def h[*Ts: Writable](g: def(* *Ts) thin -> Int): print(1)\ndef main(): pass"], "outcome": "finished"},
+{"name": "ft_m", "statements": ["def h[*Ts: Writable, F: def(*a: *Ts) -> None](g: F): print(1)\ndef main(): pass"], "outcome": "finished"},
+{"name": "ft_n", "statements": ["def h[T: Writable](g: def(*a: *T) thin -> Int): print(1)\ndef main(): pass"], "outcome": "rejected", "diagnostic": "pack argument type list must reference a variadic list"},
+{"name": "ft_o", "statements": ["def h[*Ts: Writable](g: def(*a: *Us) thin -> Int): print(1)\ndef main(): pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Us'"},
+{"name": "ft_p", "statements": ["def h[*Ts: Writable](g: def(x: Int, *a: *Ts) thin -> Int): print(1)\ndef main(): pass"], "outcome": "finished"},
+{"name": "ft_q", "statements": ["def h(g: def(*a: *Ts) thin -> Int): print(1)\ndef main(): pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Ts'"},
+{"name": "ft_r", "statements": ["def h[*Ts: Writable]():\n    var g: def(*a: *Ts) thin -> Int\n    print(1)\ndef main(): h[Int]()"], "outcome": "finished", "stdout": ["1"]}
+]}

@@ -14,8 +14,8 @@ open MojoSpecSite
 *Rule: several functions given to the library.* A parameter that takes its type from the
 argument cannot tell which function the name means, so `abs(ko)` and `Optional(ko)` are
 `ambiguousCall`, as is `raise ko` inside `try`. A function that is declared several times
-and takes no function second, such as `max`, has no form that fits `max(1, ko)`. The
-name is no place, so `swap(ko, x)` can't change it. A method of a value named without
+and takes no function second, such as `max`, has no form that fits `max(1, ko)`. Neither does an initializer of `Dict` fit
+`Dict(ko)`. The name is no place, so `swap(ko, x)` can't change it. A method of a value named without
 a call has a rule of its own.
 :::
 
@@ -31,7 +31,7 @@ MojoGrimoire.Parse.takesNoneSecond 10002983735470760325
 
 MojoGrimoire.Parse.changesFirst 6879167583408767728
 
-MojoGrimoire.Parse.TyEnv.unsettledCall? 13701295931578802706
+MojoGrimoire.Parse.TyEnv.unsettledCall? 1021688083111878836
 
 MojoGrimoire.Parse.unsettledElement 15403350161682652637
 

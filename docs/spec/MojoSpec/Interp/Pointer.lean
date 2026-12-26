@@ -30,7 +30,7 @@ no places, so a later use of a pointer to it stops the run too.
   bytes otherwise. So -1 comes after 1, and 256 after 1.
 :::
 
-:::readable MojoGrimoire.Interp.ValueSteps MojoGrimoire.Interp.pointerRun MojoGrimoire.Interp.pointerCall
+:::readable MojoGrimoire.Interp.ValueSteps MojoGrimoire.Interp.viewFrom MojoGrimoire.Interp.pointerRun MojoGrimoire.Interp.pointerCall
 *Rule: the methods.* A call of a method of a pointer evaluates the arguments
 and then gives its result. Two pointers are equal when they have the same
 address.
@@ -44,7 +44,8 @@ address.
 - With a width, `unsafe_load` and `unsafe_store` read and write that many
   numbers from the target on, each at its own address.
 - `Span(unsafe_ptr=p, length=n)` is a view of $`n` elements from the target
-  of `p` on. With $`n = 0` it needs no memory.
+  of `p` on. With $`n = 0` it needs no memory. The view of the bytes of a text for C
+  goes up to its zero byte.
 - A cast of a pointer leaves its address as it is.
 - The text of a pointer is its address (`addressText`).
 :::
@@ -74,7 +75,7 @@ MojoGrimoire.Interp.freeMemory 591925673500383179
 
 MojoGrimoire.Interp.ValueSteps 2763794302852336570
 
-MojoGrimoire.Interp.pointerRun 17249039757573511772
+MojoGrimoire.Interp.pointerRun 10957230423622649543
 
 MojoGrimoire.Interp.pointerCall 17055418269512199376
 
@@ -91,6 +92,8 @@ MojoGrimoire.Interp.fillMemory 14005016853209425013
 MojoGrimoire.Interp.compareMemory 8251732428490885164
 
 MojoGrimoire.Interp.elementPointer 9772734241012867697
+
+MojoGrimoire.Interp.viewFrom 12715025641594763482
 
 MojoGrimoire.Interp.spreadLanes 3027388355712511075
 ```

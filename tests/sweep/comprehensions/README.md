@@ -88,9 +88,7 @@ the loop that it abbreviates.
 
 The model makes the loop of point 1 out of a comprehension
 (`MojoGrimoire.Parse.BodyScope.comprehend`) and follows points 2 to 5
-(`MojoGrimoire.Parse.compType?`). It does not have `None` as the value of a dictionary
-(`br_none_val`, `ow_5`, `ow_6`, #1598), and what it lacks elsewhere: `:=`, `lambda`,
-and a loop over a value that cannot be walked. The list is in `behind.json`.
+(`MojoGrimoire.Parse.compType?`). It agrees with every probe.
 
 `br_*` are 122 more programs with sets and dictionaries, written with the
 model. The rule explained all of them but for two details, which are in it now:

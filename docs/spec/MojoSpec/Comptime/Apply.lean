@@ -72,7 +72,7 @@ MojoGrimoire.Comptime.constantWith 4312194194974337174
 
 MojoGrimoire.Comptime.libraryWith 16576372341824613887
 
-MojoGrimoire.Comptime.functionValue 1561011295083456674
+MojoGrimoire.Comptime.functionValue 16542964625928093914
 
 MojoGrimoire.Comptime.applied 8898423822487881730
 
@@ -96,5 +96,5 @@ MojoGrimoire.Comptime.noMember 8781508317868036910
 
 MojoGrimoire.Comptime.rejectSeveral 11895952563749384444
 
-MojoGrimoire.Comptime.unnamedType 6452704839495904939
+MojoGrimoire.Comptime.unnamedType 1405945018403139135
 ```

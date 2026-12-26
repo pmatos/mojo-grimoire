@@ -161,6 +161,10 @@ when a further subscript or field follows the first.
 An origin in a type that names no variable in scope is `unknownVariable` too.
 :::
 
+:::readable MojoGrimoire.Check.calleeFit
+*Rule: a method called by its name.* `S.m(x, y)` fits as a call of a function with the parameters of `m` does.
+:::
+
 ```pins
 MojoGrimoire.Check.arityMisfit 183623437602831817
 
@@ -219,4 +223,6 @@ MojoGrimoire.Check.numberIndex 9956735939852030618
 MojoGrimoire.Check.callFit 2314261380086323579
 
 MojoGrimoire.Check.elemParams 18206828238652434337
+
+MojoGrimoire.Check.calleeFit 1967051530547729505
 ```

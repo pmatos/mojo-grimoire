@@ -138,6 +138,7 @@ def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
   if f == "StringSpan" || f == "StringSlice" then
     let [some x] := names | return (noMatchName f, values)
     return if decodeKeywords.contains x then (stringCallee (shownBytes x), values) else (noMatchName f, values)
+  if f == "StaticString" && names.any (·.any fun x => !decodeKeywords.contains x) then return (noMatchName f, values)
   if let ("StaticString", [some x], [e]) := (f, names, values) then
     -- What the bytes of a variable are taken from, its type does not say.
     guard (decodeKeywords.contains x && !(e matches .place _))
@@ -159,6 +160,13 @@ def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
     | some i => given.set i (some "flush", Expr.call (functionName "flush" [Print.tyText .bool]) ((given[i]?).map (·.2)).toList)
     | none => given
   pure (f, TextLayout.mark { sep := place "sep", stop := place "end", joined := if last == 0 || flush.isNone then [] else [last] } :: given.map (·.2))
+
+/-- The arguments `args` of a search in a list without the position where it stops
+when that is `None`, which is its end. -/
+def withoutStop (args : List Expr) : List Expr :=
+  (args.zipIdx.filter fun (a, i) =>
+    let (x, e) := splitKeyword a
+    !((e matches .place (.var "None") | .call "$none" []) && (x == some "stop" || x.isNone && i == 2))).map (·.1)
 
 /-- Whether the call `p.m()` on a number `p` of type `t` lacks the arguments that the
 method `m` takes, if the model names its parameters. A literal has no `__hash__`. -/

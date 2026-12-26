@@ -22,11 +22,13 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The origin parameters `Self.heldK` that the name of a type of the library's
-tokens `toks` holds (`heldSlot`). -/
+tokens `toks` holds (`heldSlot`), in the order of their numbers: a pointer to what holds
+another names its own origin last. -/
 def heldSlotsIn (toks : List Token) : List Name :=
-  (toks.filterMap fun t => match t.tok with
-    | .ident x => if x.startsWith "held" && (x.drop 4).toString.isNat then some ("Self." ++ x) else none
-    | _ => none).eraseDups
+  let count := toks.foldl (init := 0) fun n t => match t.tok with
+    | .ident x => if x.startsWith "held" then max n (((x.drop 4).toString.toNat?.map (· + 1)).getD 0) else n
+    | _ => n
+  (List.range count).map heldSlot
 
 /-- The origin parameters of the struct of the library named `s`, in the order of their
 numbers. That of a pointer comes before those of what it points to, which the name writes
@@ -58,6 +60,23 @@ def construction (t : Ty) (es : List Expr) : Expr :=
 that holds the value of each of `es`: one or none. -/
 def holding (t u : Ty) (es : List Expr) : Expr := construction t [.list (.list u) es]
 
+/-- Whether the type of optional values named `s` has the members `emptyAfter`: it has no
+origin parameters. -/
+def emptiesAfter (s : Name) : Bool := (slotsOf s).isEmpty && (heldParts s).2.isEmpty
+
+/-- The name of the member that gives the empty value once its argument, a call of the
+type `t` of `None` or `NoneType`, has run. -/
+def emptyAfter (t : Ty) : Name := if t == noneTy then "$emptyAfterValue" else "$emptyAfterCall"
+
+/-- The empty optional value of the type `t`, which holds values of the type `u`, that the
+inferred `e` of the type `s`, `None` or `NoneType`, converts to: what `e` calls runs first. -/
+def emptyFrom (t u : Ty) (e : Expr) (s : Ty) : Expr :=
+  let runs := match e with
+    | .call f _ => f != noneCall && f != noneTypeName
+    | .method .. | .callValue .. => true
+    | _ => false
+  if runs && emptiesAfter (typeName t) then .call (typeName t ++ "." ++ emptyAfter s) [e] else holding t u []
+
 /-- Whether the optional value named `x` holds a value. -/
 def holds (x : Name) : Expr := .binary .ne (.call "len" [.place (heldIn x)]) (.int 0)
 
@@ -84,7 +103,7 @@ def braced (exp u : Ty) (es : List Expr) (t : Option Ty) : Expr × Option Ty :=
 
 /-- The value `r`, inferred with nothing expected, where the type `exp` of
 optional values that hold a `u` is expected: the empty one for `None`, one
-that holds it for a `u`, and `none` when it becomes neither. A list literal fits
+that holds it for a `u`, or for a function that converts to one, and `none` when it becomes neither. A list literal fits
 no initializer of the type, and a dictionary literal none of one that holds
 dictionaries. What braces hold are the arguments of the initializer (`braced`), but a set stays
 one where it is what the type holds. -/
@@ -95,8 +114,9 @@ def wrapped (exp u : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) :=
     some (construction exp [r.1, .call noneCall []], some exp)
   else if let some es := (bracedElems? r.1).filter fun _ => t != some u then some (braced exp u es t)
   else if t == some exp then some (r.1, t)
-  else if t == some .noneType then some (holding exp u [], some exp)
-  else if t == some u then some (holding exp u [r.1], some exp)
+  else if t == some .noneType || t == some noneTy then some (emptyFrom exp u r.1 (t.getD .noneType), some exp)
+  else if t == some u || t.any fun t => fnConverts t u || r.1 matches .funRef _ && nameConverts t u then
+    some (holding exp u [r.1], some exp)
   -- Where the callee has an origin parameter, the value says what it is.
   else if (originParts u).any (isOpenRoot ·.root) && t.any fun t => holdsPointer t && plain t == plain u then
     let exp := optionalOf (t.getD u)
@@ -112,7 +132,9 @@ def optionalMembers (s : Name) (t : Ty) : List FunDecl :=
   let takes (m : Name) := (⟨m, [self .mutable], t, [.ret (some (.method (heldIn "self") "pop" []))], none, false⟩ : FunDecl)
   let ends : Stmt := .ifElse (holds "self") [.expr (.call "deinit_func" [.method (heldIn "self") "$take" [.int 0]])] []
   let error := appliedName "EmptyOptionalError" [Print.tyText t]
-  [reads "value", reads "unsafe_value", takes "take", takes "unsafe_take",
+  let empty (given : Ty) : FunDecl :=
+    ⟨emptyAfter given, [⟨.read, "value", given⟩], holderTy s, [.ret (some (holding (holderTy s) t []))], none, false⟩
+  (if emptiesAfter s then [empty .noneType, empty noneTy] else []) ++ [reads "value", reads "unsafe_value", takes "take", takes "unsafe_take",
     { reads "__getitem__" with
       raises := .error (.struct error)
       body := [.ifElse (holds "self") [] [.expr (.call "$raise" [.call error []])],
@@ -149,8 +171,11 @@ def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
   let writes := t != .noneType && printable prog t
   let equal := t != .noneType && equatable prog t
   { name := s, fields := [(heldField, .list t)], copying := copyingOf prog t, fieldwiseInit := true
+    statics := if emptiesAfter s then [emptyAfter .noneType, emptyAfter noneTy] else []
     init := none, deinit := none
-    methods := (optionalMembers s t).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
+    -- No function can take a function with a `ref` parameter, so `deinit_with` has no argument then (#934).
+    methods := (optionalMembers s t).filter (fun fd => (fd.name != "or_else" || !lacksBound prog t "Deinitable") &&
+      (fd.name != "deinit_with" || !(t matches .fn ..) || Check.validTy prog t)) ++ (if equal then optionalEquality s else []) ++
       (if writes then [optionalWriter s] else [])
     conformances := ownTraits prog [t] ++ ["Boolable", "Defaultable", "Iterable", "IterableOwned"] ++
       (if equal then ["Equatable"] else []) ++ ["Writable", "RegisterPassable"].filter (fun k => (k != "Writable" || t != .noneType) && conformsTo prog t k) }

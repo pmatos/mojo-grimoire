@@ -1,0 +1,7 @@
+{"template": "written_calls.template", "cases": [
+{"name": "wc_m3_0", "statements": ["def main():\n    var m = V(1)\n    m.__setitem__(e(2), es(\"a\"))"], "outcome": "finished", "stdout": ["set 2 a"]},
+{"name": "wc_m3_1", "statements": ["def main():\n    var m = V(1)\n    m.__setitem__(i=2, s=es(\"a\"))"], "outcome": "finished", "stdout": ["set 2 a"]},
+{"name": "wc_m3_2", "statements": ["def main():\n    var m = V(1)\n    m.__setitem__(s=es(\"a\"), i=2)"], "outcome": "finished", "stdout": ["set 2 a"]},
+{"name": "wc_m3_3", "statements": ["def main():\n    var m = V(1)\n    m.__setitem__(s=es(\"a\"), i=e(2))"], "outcome": "finished", "stdout": ["set 2 a"]},
+{"name": "wc_m3_4", "statements": ["def main():\n    var m = V(1)\n    m.__setitem__(s=\"a\", i=e(2))"], "outcome": "finished", "stdout": ["set 2 a"]}
+]}

@@ -5,13 +5,14 @@ a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
 - A parameter of the type of one literal, `b: type_of(3)`, and `call_location()` where
-  no call of a function by its name stands, as in an operator or a conversion
-  ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
+  no call of a function by its name stands, as in a sign, a subscript or a conversion;
+  an operator with two operands has a place ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
   number of lanes ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
-- Of `Dict` the method `take_items()` anywhere but in the header of a loop, and
+- Of `Dict` the method `take_items()` anywhere but in the header of a loop
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)), and
   `fromkeys` from an iterator or an optional value whose elements print when they are
-  copied or moved ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+  copied or moved ([#1594](https://github.com/pmatos/mojo-grimoire/issues/1594)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
@@ -36,21 +37,6 @@ be unrecognized.
   times and owner, bytes on an output that are not UTF-8, a program that ends because a
   write failed, and paths that lead out of the directory of the run to anything but
   `/dev/null` and `/dev/stdin`.
-- Type arguments in a call of a method and a member of `s[i, j]`
-  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
-- Of the parameters that take any number of arguments
-  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): an overloaded function
-  with `*xs` or `**k` used as a value, `*a: *Ts` in a function type, all the arguments for `*xs: *Ts` given to a
-  function as one value, and the private members of a `StringDict`.
-- A conversion by an `@implicit` initializer with parameters of its own in brackets,
-  `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct
-  that have the same parameters for one type, such as `f(self, x: Int)` and
-  `f(self, x: Self.T)` in `Box[Int]`
-  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)).
-- A default value of a second index, as in `s[1]` for
-  `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
-  function with a default value that is no literal
-  ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
 - The errors of a call of a function with parameters in brackets, where only a branch
   of a `comptime if` that is not chosen has the call: a `try` around it does not count them
   ([#1596](https://github.com/pmatos/mojo-grimoire/issues/1596)).
@@ -65,9 +51,9 @@ be unrecognized.
   loop without end that never reads it
   ([#2051](https://github.com/pmatos/mojo-grimoire/issues/2051)).
 - Of `std.algorithm`, a call of
-  `vectorize` that is not a line by itself or whose function is not a name, since a
-  function with parameters in brackets is no value of a function type here
-  ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
+  `vectorize` whose `None` is kept or returned, and a type of functions that have brackets of
+  their own, `def[w: Int](i: Int) -> None`
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - Of a loop over a struct of the program with an iterator of its own: a
   `__next__` that raises another error than `StopIteration`
   ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)), and a loop over a value whose type

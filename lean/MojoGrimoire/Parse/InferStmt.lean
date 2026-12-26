@@ -90,7 +90,7 @@ def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
       .expr (inferExpr prog env .unknown (.call "print" args)).1
     else
       let typed := inferList prog env [] args
-      .print (if (env.lookup "print").isSome then typed.map (·.1) else typed.map (fun arg => borrowedTransfer (env.printArg prog arg)))
+      .print (if (env.lookup "print").isSome then typed.map (·.1) else env.printArgs prog typed)
 
 /-- The statement that a change of the place `p` is when it is the name that a
 loop gives to a view (#1820): the name may not change, whatever the value is. -/
@@ -112,6 +112,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .decl x t init =>
     let written := resolveOrigins prog env.located (env.collectionType prog false t)
     let (t, init) := bareDecl prog (inferExpr prog env .unknown) written init
+    let bareList := isBareType prog written
     let bare := t == .struct "Optional" && builtinName prog "Optional"
     let t := match t with
       | .struct s => ((pointerNames.lookup s).filter fun _ => builtinName prog s).elim t
@@ -119,11 +120,13 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | t => t
     let init' := init.map fun raw =>
       let r := boundLiteral t raw (env.iteratorValue prog (inferExpr prog env t raw))
+      let r := if (r.2 matches some (.list (.listIter _ (.view _))) | some (.array (.listIter _ (.view _)) _)) && x != askedVariable then
+        env.heldElement prog r else r
       (raw, if bare then bareOptional (env.heldElement prog r) else r)
     let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
     let made := init'.bind fun (_, e, u) => materialized e u
-    let t' := if t == .unknown then made.getD .unknown else (made.map (fillPointer t)).getD t
+    let t' := if t == .unknown || t == .list textSpan && bareList then made.getD .unknown else (made.map (fillPointer t)).getD t
     match init' with
     | some (raw, e, _) =>
       if (borrowedIterator t' || isView t' && !(e matches .place _)) && x != askedVariable then
@@ -131,7 +134,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         let e := if (t matches .listIter _ (.view .reading)) && !isTextSpan t then readingView e else e
         let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed
         (.refDecl x e, TyEnv.locate prog { env.push x t' with fixed } (.refDecl x e))
-      else (.decl x t' (some (standing prog t raw e)), env.push x t')
+      else (.decl x t' (some (standing prog t raw e)), (env.push x t').sameElement x raw)
     | none => (.decl x t' none, env.push x t')
   | .refDecl x e =>
     let (written, e) := typedRef e
@@ -192,7 +195,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     -- A view that a slice gives is a value, whose place is a temporary
     -- that no name may refer to (#1225).
     let e' := if t.any isView && !(e' matches .place _) && !x.startsWith "$" then .place (.deref ("$refView" ++ x) e') else e'
-    (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
+    (.refDecl x e', (TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e')).sameElement x e')
   | .assign (.index q i) e =>
     if env.namesMember prog q && (inferPlace prog env q).ty.all (fun t => (typeValueOf? t).isSome) then (.assign (.index q i) (inferExpr prog env .unknown e).1, env) else
     let ⟨q', qt, _⟩ := (inferPlace prog env q).shown

@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isSetTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.visitedPair MojoGrimoire.Core.tableField
 *Definition: a type of dictionaries.* `Dict[K, V]`, `StringDict[V]` and `Set[T]` are types like that of a
-struct, named by their text as a type of tuples is. A dictionary holds two
+struct, named by their text as a type of tuples is. Where the keys or the values are views or pointers, the type names
+their origins too. A dictionary holds two
 lists that no program can name: its pairs, in the order of the slots of its
 hash table, and the table. A reference that a method of the dictionary
 returns points into one of the pairs. A set holds its elements in the same way. A loop reaches the pairs
@@ -58,10 +59,15 @@ even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
 A deque or a linked list has `==`, `!=`, `in`, `count` and `index` only when its elements can be compared.
 :::
 
-```pins
-MojoGrimoire.Core.isSetTy 17471820557124029766
+:::readable MojoGrimoire.Core.openBracesCall MojoGrimoire.Core.openBracesIn MojoGrimoire.Core.bracedCall MojoGrimoire.Core.unbraced
+Braces as an argument have no type before the declaration that the call runs is chosen, and the value
+that they stand for is made when the call takes its arguments.
+:::
 
-MojoGrimoire.Core.isDictTy 8129089159524071852
+```pins
+MojoGrimoire.Core.isSetTy 6892298015554210491
+
+MojoGrimoire.Core.isDictTy 4435691756827782007
 
 MojoGrimoire.Core.entriesField 13470830320684516676
 
@@ -119,5 +125,15 @@ MojoGrimoire.Core.bitSetCall 5551296597706690967
 
 MojoGrimoire.Core.visitedName 11487957272078487844
 MojoGrimoire.Core.searchMethods 16902607126192905273
+
 MojoGrimoire.Core.visitedPair 17369478398841312105
+
+MojoGrimoire.Core.openBracesCall 4040245109876455093
+
+MojoGrimoire.Core.openBracesIn 6226478272932221023
+
+MojoGrimoire.Core.bracedCall 15766454924477975819
+
+MojoGrimoire.Core.unbraced 4735170666123912051
+
 ```

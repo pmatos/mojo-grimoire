@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Places
 import MojoGrimoire.Comptime.PartsRead
+import MojoGrimoire.Comptime.TypeOf
 
 /-!
 The augmented assignment to what a method with parameters in brackets gives (#2047), in a
@@ -69,5 +70,40 @@ def updateStep (r : Reader) (sc : Scope) (f : Name) (p : Place) (e : Expr) : M (
     [.decl x .unknown (some (.method q (part.method false) args)), .expr (.call f (.place (.var x) :: es)),
       .expr (.method q (part.method true) (args ++ [.transfer (.var x)]))]
   some <$> r.block sc body
+
+/-- The statements that `p = e` is when a method with parameters in brackets reads or writes
+the part `p` and a setter takes it. The getter of the part must be there and take the index,
+and the value has the type that it gives before the setter takes it
+(`tests/sweep/struct-subscripts/README.md`). -/
+def storeStep (r : Reader) (sc : Scope) (p : Place) (e : Expr) : M (Option (List Stmt)) := do
+  let part ← match ← openPart? r sc p true with
+    | some part => pure part
+    | none => match ← openPart? r sc p with
+      | some part => pure part
+      | none => return none
+  let (s, _) := ((← get).structs.lookup part.struct).getD (part.struct, [])
+  let declares (m : Name) := do pure ((← instanceDecl? part.struct s).any (·.methods.any (·.name == m)))
+  let (getter, setter) := (part.method false, part.method true)
+  unless ← declares setter do return none
+  unless ← declares getter do
+    return some [.expr (← erroneous sc (.missingMethod (.struct part.struct) getter))]
+  let call := Print.exprText 0 (.place p)
+  -- One of several plain methods is chosen when the types are known.
+  let plain (m : Name) (e : Expr) : Expr := match e with
+    | .call f (_ :: args) => if f == methodCallee part.struct m then .method part.owner m args else e
+    | e => e
+  let read := plain getter (← partCall r sc part call)
+  let got ← typeOf sc read
+  if got.isNone || (← get).checking then
+    if (← errorOf sc read).isSome then return some [.expr read]
+  if got.isNone || got == (← typeOf sc (← r.expr sc e)) then
+    return some [.expr (plain setter (← partCall r sc part call (some e)))]
+  let (before, args) ← heldOperands "index" part.args
+  let x ← freshName "part"
+  let before ← r.block sc before
+  let sc := before.foldl Scope.after sc
+  let held := Stmt.decl x (got.getD .unknown) (some (← r.expr sc e))
+  let set ← partCall r (sc.after held) { part with args } call (some (.transfer (.var x)))
+  pure (some (before ++ [held, .expr (plain setter set)]))
 
 end MojoGrimoire.Comptime

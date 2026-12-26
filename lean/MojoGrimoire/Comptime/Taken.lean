@@ -52,7 +52,10 @@ def takenBy (sc : Scope) (cs : List Captured) (apart : Bool := false) : M (List 
   let mut inner : List (Name × List Place) := []
   let st ← get
   for d in (← cs.flatMapM (closuresOf ·.ty)).eraseDups do
-    let some places := st.refs.lookup d | outside "a closure whose variables are not known where another captures it"
+    -- A closure that owns all that it captured refers to nothing, wherever it is.
+    let owned := (st.closures.lookup d).any (·.isEmpty)
+    let some places := if owned then some [] else st.refs.lookup d
+      | outside "a closure whose variables are not known where another captures it"
     let mut ps : List Place := []
     for ((x, conv, ty), place) in ((st.closures.lookup d).getD []).zip places do
       let t : Taken := { param := s!"{baseOf x}__of{ts.length}", conv, ty, place, target := target place }

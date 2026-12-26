@@ -63,4 +63,32 @@ def namedBracesLine (inside : List Bool) (before : Tok) : List Token → Option 
   | t :: rest => namedBracesLine inside t.tok rest
   | [] => none
 
+/-- Whether the braces that were opened before the tokens hold no keys: no `:` stands in them but in brackets of
+its own. `depth` is the number of brackets that are open inside. -/
+def holdNoKeys (depth : Nat) : List Token → Bool
+  | ⟨.sym s, _⟩ :: rest =>
+    if ["(", "[", "{"].contains s then holdNoKeys (depth + 1) rest
+    else if [")", "]", "}"].contains s then depth == 0 || holdNoKeys (depth - 1) rest
+    else (s != ":" || depth != 0) && holdNoKeys depth rest
+  | _ :: rest => holdNoKeys depth rest
+  | [] => false
+
+/-- The line of the first braces that may be a value of a struct that the program `prog` declares, as in `f({1, 2})`:
+they hold no keys, and stand where a value does and not after the parameters of a
+function (#1917). They may be an `Optional` too, where the program names it. `before` is the token before the others. -/
+def bareBracesLine (prog : Program) (before : Tok) (toks : List Token) : Option Nat :=
+  if toks.any (·.tok == .ident "Optional") || prog.structs.any fun sd => !sd.trait && !isLibraryName sd.name
+  then line before toks else none
+where
+  /-- `bareBracesLine` for a program that declares a struct. -/
+  line (before : Tok) : List Token → Option Nat
+    | t@⟨.sym "{", l⟩ :: rest =>
+      let value := match before with
+        | .sym s => ![")", "]"].contains s
+        | .ident x => ["return", "in", "if", "else", "and", "or", "not"].contains x
+        | _ => false
+      if value && holdNoKeys 0 rest then some l else line t.tok rest
+    | t :: rest => line t.tok rest
+    | [] => none
+
 end MojoGrimoire.Parse

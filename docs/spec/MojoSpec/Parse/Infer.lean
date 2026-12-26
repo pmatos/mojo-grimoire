@@ -131,7 +131,7 @@ MojoGrimoire.Parse.inferStruct 1130725438402214616
 
 MojoGrimoire.Parse.inferProgram 5555559396037822388
 
-MojoGrimoire.Parse.inferRaw 6168603920247392898
+MojoGrimoire.Parse.inferRaw 15206902386285635550
 
 MojoGrimoire.Parse.lowered 503761073909233859
 
@@ -157,7 +157,7 @@ MojoGrimoire.Parse.BodyScope.inferStmt 3459346805577936194
 
 MojoGrimoire.Parse.loopKept 16753278150689624895
 
-MojoGrimoire.Parse.FunDecl.isInstance 7100509522416097046
+MojoGrimoire.Parse.FunDecl.isInstance 10834814493717511927
 
 MojoGrimoire.Parse.withOwners 14514427951969561772
 ```

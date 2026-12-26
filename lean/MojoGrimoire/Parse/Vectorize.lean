@@ -149,15 +149,19 @@ def vectorizeCall (toks : List Token) (line k : Nat) (ts : List Token) : Option 
   let (params, rest) ← closedBrackets 0 ts
   guard (rest.head?.any fun (t : Token) => t.tok == .sym "(")
   let (args, rest) ← closedBrackets 0 rest
-  guard (rest.head?.all fun (t : Token) => t.tok == .newline)
+  guard (rest.head?.all fun (t : Token) => t.tok == .newline || t.tok == .sym ";")
+  let rest := match rest with
+    | ⟨.sym ";", l⟩ :: rest => ⟨.newline, l⟩ :: rest
+    | rest => rest
   let lines ← vectorizeLines toks line k (params.drop 1).dropLast (args.drop 1).dropLast
   let read (l : String) : List Token := (lexLines l).tokens.filterMap fun (t : Token) =>
     if t.tok matches .newline | .indent _ then none else some { t with line }
   pure ([Token.mk .newline line].intercalate (lines.map read), rest)
 
 /-- The tokens `ts` of the file `toks`, from the `k`th call of `vectorize`
-on, with the loops that each stands for. A call is a line of its own, where
-`start` holds. `fuel` bounds the number of tokens. -/
+on, with the loops that each stands for. A call is a statement of its own, where
+`start` holds, also with `_ = ` before it, since it gives `None`. After `;` it stands on a line of its own, and after
+the `:` of a compound statement in a block of its own. `fuel` bounds the number of tokens. -/
 def withoutVectorize (toks : List Token) : Bool → Nat → Nat → List Token → Except SyntaxError (List Token)
   | _, _, 0, ts => pure ts
   | _, _, _, [] => pure []
@@ -165,6 +169,13 @@ def withoutVectorize (toks : List Token) : Bool → Nat → Nat → List Token �
     if t.tok == .ident "from" && start then
       let line := ts.takeWhile (·.tok != .newline)
       return t :: line ++ (← withoutVectorize toks false k fuel (ts.drop line.length))
+    if t.tok == .ident "_" && start && (ts.take 2).map (·.tok) == [.sym "=", .ident "vectorize"] then
+      return ← withoutVectorize toks true k fuel (ts.drop 1)
+    if [.sym ";", .sym ":"].contains t.tok && ts.head?.any (·.tok == .ident "vectorize") then
+      if t.tok == .sym ";" then return ⟨.newline, t.line⟩ :: (← withoutVectorize toks true k fuel ts)
+      let line := ts.takeWhile (·.tok != .newline)
+      return t :: ⟨.newline, t.line⟩ :: ⟨.indent (toks.length + 1), t.line⟩ :: (← withoutVectorize toks true k fuel line) ++
+        ⟨.newline, t.line⟩ :: ⟨.dedent, t.line⟩ :: (← withoutVectorize toks true (k + line.length) fuel (ts.drop (line.length + 1)))
     if t.tok != .ident "vectorize" then
       return t :: (← withoutVectorize toks (t.tok matches .newline | .indent _ | .dedent) k fuel ts)
     let some (loops, rest) := if start then vectorizeCall toks t.line k ts else none

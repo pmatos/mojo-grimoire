@@ -34,20 +34,24 @@ last. A function with a parameter `*xs` has a copy for each number of arguments
 that calls give it, so there the body counts with the whole program.
 :::
 
+:::readable MojoGrimoire.Parse.originNames
+The names of the functions with an origin in brackets, whose values have types of their own.
+:::
+
 ```pins
-MojoGrimoire.Parse.Ready 15898959981867066181
+MojoGrimoire.Parse.Ready 16121909698657540383
 
 MojoGrimoire.Parse.Ready.follow 6602402401901836501
 
 MojoGrimoire.Parse.Ready.declared 2121322815145609892
 
-MojoGrimoire.Parse.Ready.grown 7240845708898324896
+MojoGrimoire.Parse.Ready.grown 7002880108915223344
 
 MojoGrimoire.Parse.Ready.join 4790750608896519592
 
 MojoGrimoire.Parse.inferredSignatures 4763485851361742194
 
-MojoGrimoire.Parse.Ready.of 3231990282352180606
+MojoGrimoire.Parse.Ready.of 7281191182733628216
 
 MojoGrimoire.Parse.ready 6718740304762736541
 
@@ -57,9 +61,11 @@ MojoGrimoire.Parse.Ready.rounds 8967298427817731371
 
 MojoGrimoire.Parse.Ready.infer 14701933600882972475
 
-MojoGrimoire.Parse.Ready.needsCopies 16149237066641719628
+MojoGrimoire.Parse.Ready.needsCopies 7850667068752994261
 
 MojoGrimoire.Parse.declaresCopies 14518674198653852525
 
 MojoGrimoire.Parse.Ready.ownLibrary 10846645292542494769
+
+MojoGrimoire.Parse.originNames 10996819745234218181
 ```

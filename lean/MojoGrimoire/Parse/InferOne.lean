@@ -23,7 +23,8 @@ tuples and the functions of the prelude declared that the functions inferred
 so far use, `named` has the names and the methods that inference gives them
 (`supplied`), and `resolved` are the structs that they resolve in their
 order: all of them, if `complete` holds. `copied` tells whether the calls of a
-function decide which copies of the declarations there are (`declaresCopies`). -/
+function decide which copies of the declarations there are (`declaresCopies`), and `origins` are the functions of
+`originNames`. -/
 structure Ready where
   source : Program
   raw : Program
@@ -32,6 +33,7 @@ structure Ready where
   resolved : List Name
   complete : Bool
   copied : Bool
+  origins : List Name
 
 /-- The signatures that inference gives the declarations of the program
 `prog`, with no bodies. -/
@@ -47,13 +49,17 @@ def inferredSignatures (prog : Program) : Program :=
 which each call may make a copy (`withPacks`, `withKeywords`, #1917). -/
 def declaresCopies (prog : Program) : Bool := !(packDecls prog).isEmpty || !(keywordDecls prog).isEmpty
 
+/-- The functions of the program `prog` with an origin in brackets: a body that names one as a value needs the struct
+that stands for its type (`withOriginValues`, #934). -/
+def originNames (prog : Program) : List Name := (prog.funs.filter (fixedOrigins prog)).map (·.name)
+
 /-- The program `source` made ready, where `base` declares some of the types and
 functions that it needs: those that the signatures need join them. -/
 def Ready.of (source raw base : Program) : Ready :=
   let base := (neededRounds inferredSignatures base roundLimit).1
   let named := (supplied base).indexed
   let (resolved, complete) := resolvedFrom named (typeOrder named) []
-  { source, raw, base, named, resolved, complete, copied := declaresCopies raw }
+  { source, raw, base, named, resolved, complete, copied := declaresCopies raw, origins := originNames raw }
 
 /-- The declarations of the program `source`, as parsed, made ready, beside the
 structs `library` of the library, which are known already. -/
@@ -106,7 +112,7 @@ def Ready.grown (r : Ready) (source : Program) : Option Ready := do
   let kept (key : Name) : Bool := old.defaults.lookup key == source.defaults.lookup key
   let defaults := if source.defaults.take old.defaults.length == old.defaults then grown.base.defaults else
     s.base.defaults.map fun (key, ds) => (key, if kept key then (r.base.defaults.lookup key).getD ds else ds)
-  pure { grown with source, raw, copied := r.copied || s.copied, base := { grown.base with defaults }
+  pure { grown with source, raw, copied := r.copied || s.copied, origins := r.origins ++ s.origins, base := { grown.base with defaults }
                     named := { grown.named with defaults } }
 
 /-- The declarations of `r` with those that `next` has after the ones of
@@ -168,7 +174,7 @@ def Ready.rounds (fd : FunDecl) : Nat → Ready → FunDecl × Ready
 /-- Whether the calls in the function `fd` decide which copies of the declarations
 of `r` there are (`declaresCopies`). -/
 def Ready.needsCopies (r : Ready) (fd : FunDecl) : Bool :=
-  r.copied || unpacksIn fd.body
+  r.copied || unpacksIn fd.body || r.origins.any (namedIn · fd.body)
 
 /-- What inference makes of the function `fd`, as parsed, among the
 declarations of `r`, and these with the declarations that it needs, for the

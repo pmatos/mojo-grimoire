@@ -1,0 +1,10 @@
+{"template": "late_pl.template", "cases": [
+{"name": "bl_a", "statements": ["def main() raises:\n    k(Box(1), 2.5)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "bl_b", "statements": ["def main() raises:\n    var x = 1\n    k(Box(x), 2.5)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "bl_c", "statements": ["def main() raises:\n    h(1, 2.5)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "bl_d", "statements": ["def main() raises:\n    k2(2.5, Box(1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'k2': value passed to 'b' cannot be converted from 'Box[Int]' to 'Box[Float64]'"},
+{"name": "bl_e", "statements": ["def main() raises:\n    k({1}, 2.5)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "bl_f", "statements": ["def main() raises:\n    k({\"a\"}, \"b\")"], "outcome": "finished", "stdout": ["a b"]},
+{"name": "bl_g", "statements": ["def main() raises:\n    k({1}, \"b\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'k': value passed to 'c' cannot be converted from 'StringLiteral[\"b\"]' to 'Int'"},
+{"name": "bl_h", "statements": ["def main() raises:\n    k(Box(1), \"b\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'k': value passed to 'c' cannot be converted from 'StringLiteral[\"b\"]' to 'Int'"}
+]}

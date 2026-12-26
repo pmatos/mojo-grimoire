@@ -30,6 +30,7 @@ import MojoSpec.Parse.DictLoops
 import MojoSpec.Parse.Gathered
 import MojoSpec.Parse.OwnLoops
 import MojoSpec.Parse.DictValues
+import MojoSpec.Parse.FittingBraces
 import MojoSpec.Parse.IteratorSteps
 import MojoSpec.Parse.IteratorSource
 import MojoSpec.Parse.TextIterSource
@@ -59,7 +60,6 @@ import MojoSpec.Parse.TextTypes
 import MojoSpec.Parse.TextLoops
 import MojoSpec.Parse.TextIters
 import MojoSpec.Parse.ViewTuples
-import MojoSpec.Parse.ViewRoots
 import MojoSpec.Parse.ShownBytes
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Implicit
@@ -171,6 +171,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.DictValues "Dictionary and set literals" MojoSpec.Parse.DictValues (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.FittingBraces "Braces that fit no parameter" MojoSpec.Parse.FittingBraces (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.IteratorSteps "The steps of an iterator" MojoSpec.Parse.IteratorSteps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.VariantValues "Reading and asking variants" MojoSpec.Parse.VariantValues (level := 1)}
@@ -234,8 +236,6 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.TextIters "Functions of an iterator over a text" MojoSpec.Parse.TextIters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ViewTuples "Loops over views side by side" MojoSpec.Parse.ViewTuples (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.ViewRoots "The origin of the views in a comprehension" MojoSpec.Parse.ViewRoots (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ShownBytes "Changes of bytes that a text shows" MojoSpec.Parse.ShownBytes (level := 1)}
 

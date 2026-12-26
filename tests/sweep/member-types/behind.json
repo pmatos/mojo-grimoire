@@ -1,7 +1,10 @@
 {
   "note": "Probes of tests/sweep/member-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "member-types/ma_v5": 1689,
+    "member-types/dm_g": 1329,
+    "member-types/dm_m": 1596,
+    "member-types/dm_r": 1329,
+    "member-types/dm_t": 1329,
     "member-types/mb_11": 1595,
     "member-types/mb_17": 1599,
     "member-types/me_27": 1599,

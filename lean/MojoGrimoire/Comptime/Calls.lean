@@ -4,7 +4,7 @@ import MojoGrimoire.Comptime.OrderingValues
 import MojoGrimoire.Comptime.Clauses
 import MojoGrimoire.Comptime.Rebind
 import MojoGrimoire.Comptime.Lambdas
-import MojoGrimoire.Comptime.PackTargets
+import MojoGrimoire.Comptime.PackValues
 import MojoGrimoire.Comptime.RefusedCalls
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.HeldArguments
@@ -40,11 +40,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if f == "len" then
       if let some m@(.types ..) ← r.known sc q then return (← packSize? m).getD (.int 0)
   if let some e ← lackedByValues r sc f args then return ← erroneous sc e
-  let args ← if !args.any (· matches .call "$spread" _) then pure args else
-    let g := (bracketed? (.var f)).elim f (·.1)
-    match ← nameTargets g with
-    | none => writtenArgs r sc args
-    | targets => spreadPacks r sc targets args ((← isMade g).map Ty.struct)
+  let args ← packArgs r sc f (← spreadArgs r sc f args)
   if f == ctValueCall then
     let [e] := args | outside "`comptime` with no value"
     return ← use r sc "" (← r.meaning { sc with static := true } .unknown e)
@@ -138,7 +134,7 @@ def staticOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (m call : Na
       | .ok given => pure given
       | .error why => reject sc (misfit m fd.params.length args.length why)
     let params ← bindParams r sc s sig [] [] (start := start) fun f =>
-      inferFrom r sc (structScope s) given f >>= inferDefaults r key fd.params [] args
+      inferCall r sc (structScope s) key fd.params args given f (outer := [])
     let x := heldStruct (← reachStruct r sc s params)
     let m' ← methodOpen r sc x m call none brackets args
     if m'.startsWith "$error" then return .call m' []
@@ -252,7 +248,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
-    if ← callsForeign sc ((bracketed? p).elim (placeRoot p) (·.1)) then outside "a C function as a value"
+    let (g, brackets) := (bracketed? p).getD (placeRoot p, [])
+    if ← callsForeign sc g then return ← foreignFunction r sc brackets
     match ← r.known sc p with
     | some m =>
       let e ← use r sc (placeRoot p) m
@@ -300,10 +297,10 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .unary op a => .unary op <$> r.expr sc a
   | .binary op _ _ =>
     let (sc, .binary _ a b) ← if sc.static then constantMembers r sc .unknown e else pure (sc, e) | pure e
+    if let some e ← refusedOperator r sc op a b then return ← erroneous sc e
     if compares op then if let some e ← typesCompared? r sc op a b then return e
     if op == .eq || op == .ne then
       if let some e ← sameDType? r sc a b (op == .eq) then return e
-    if let some e ← operatorOnValues r sc op a then return ← erroneous sc e
     let a ← r.expr sc a
     let b ← r.expr sc b
     return (← operatorStep r sc op (Print.exprText 0 e) a b).getD (.binary op a b)
@@ -334,6 +331,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if ← onVector r sc q m then return ← methodStep r sc q (Print.placeText (.index (.var m) i)) args
       if (← isOpenMethod m) || (← r.known sc q) matches some (.handle _) | some (.fieldTypes _) then
         return ← methodCall r sc q m (indexArgs i) args
+      if let some e ← hashBrackets? r sc q m (indexArgs i) args then return e
       if let some e := refusedMethodBrackets (← get).source m then return ← erroneous sc e
     if let .place (.field q m) := c then return ← methodStep r sc q m args
     if let .place (.var g) := c then return ← callStep r sc g args

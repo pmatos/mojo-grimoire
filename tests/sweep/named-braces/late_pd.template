@@ -1,0 +1,38 @@
+struct T(Movable):
+    var n: Int
+    def __init__(out self, *, n: Int):
+        print("new", n)
+        self.n = n
+    def __deinit__(deinit self): print("del", self.n)
+struct U(Movable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print("newU", n)
+        self.n = n
+    def __deinit__(deinit self): print("del", self.n)
+@fieldwise_init
+struct Pt(ImplicitlyCopyable):
+    var x: Int
+    var y: Int
+@fieldwise_init
+struct Box[T: ImplicitlyCopyable & Writable & Deinitable]:
+    var v: Self.T
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+def f(var a: T, var b: T): print("f", a.n, b.n)
+def h(var a: T, b: Int): print("h", a.n, b)
+def hu(var a: U, var b: U): print("hu", a.n, b.n)
+def g1[T: Copyable](a: T, b: T): print("g1")
+def g2[T: Copyable](a: T): print("g2")
+def gb[T: ImplicitlyCopyable & Writable & Deinitable](b: Box[T]): print(b.v)
+def gc[T: ImplicitlyCopyable & Writable & Deinitable](b: Box[T], c: T): print(b.v, c)
+def o(p: Pt): print("pt")
+def o(l: Int, n: Int): print("int")
+def o2(p: Pt): print("pt")
+def o2(l: T): print("T")
+
+
+#each
+$body
+#end

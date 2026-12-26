@@ -82,6 +82,9 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
     return (u, none)
   let (k, v) ← dictTypes? prog t <|> (counterKey? prog t).map (·, .int)
   let .list entry ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  let entry := match t with
+    | .struct s => openedTy s entry
+    | _ => entry
   pure (match part with
     | .keys => (k, some "key")
     | .values => (v, some "value")
@@ -193,7 +196,7 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
     let e := match source with | .place p => borrowedTransfer (.place p) | e => e
     return ⟨[], .call (unmetCallee unproven "values") [e], [], env, env⟩
   let borrowed (env : TyEnv) (p : Place) : ForLoop :=
-    let loop := env.borrowedDictLoop prog x p elem field back (!isSequenceTy t) b
+    let loop := (env.borrowedDictLoop prog x p elem field back (!isSequenceTy t) b).functions prog t x
     if uncopied.any fun u => !isArchetype prog (typeName u) then
       { loop with setup := .discard (.method p "copy" []) :: loop.setup }
     else loop

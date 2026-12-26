@@ -44,7 +44,15 @@ filled in:
    parameter alone (`gx_two1`). A function that raises fits none of these types
    (`gb_*_fra`). A method `S.m` follows the convention of its `self`
    (`g*_Sz*`), and a nested function that of its parameter (`gx_nested*`).
-5. **Nothing else can be done with it.** `f == f`, `f + 1`, `not f` and `if f`
+5. **A view or a pointer can hide the same parameter** (`vo_*`, `vt_*`). A parameter
+   `s: Span[T, _]` or `p: Pointer[T, _]` leaves open whether what it is given may
+   change, so all of these rules hold for its function too. It is the same where a
+   list, an `Optional`, a tuple or a struct with an origin holds the view. A type
+   that says it leaves nothing open: a function with an `ImmSpan[T, _]`,
+   `MutSpan[T, _]`, `ImmPointer[T, _]`, `StringSpan`, a view whose origin is an
+   `ImmOrigin` in brackets, or a `Span[T, ImmStaticOrigin]`, is a value like any
+   other, whose type is written with the same parameter (`sm_span_*`).
+6. **Nothing else can be done with it.** `f == f`, `f + 1`, `not f` and `if f`
    are `missingMethod`, `print(f)` is `notPrintable`, `f.x` is
    `unknownAttribute`, `f[0]` is `arityMismatch`, `ref h = f` is
    `escapingReference` and `f = g` is `immutablePlace`. A statement that only
@@ -63,12 +71,14 @@ filled in:
    `def(mut s: S) thin -> ref[s.n] Int`. The places are told by the position of
    the parameter and the part of it, so the parameter's name does not matter
    (`rr_ty_othername`), nor does the order of several places (`rr_two_ty_swap`),
-   nor which element of a list it is (`rr_ty_elem2`). A `ref` without places is
+   nor which element of a list or an array it is, whatever the index
+   (`rr_ty_elem2`, `el_*`). A `ref` without places is
    an error (`rr_ty_empty`).
 3. **It converts to a type with more places.** `ref[s.n]` converts to `ref[s]`,
    and `ref[a]` to `ref[a, b]`, never the other way (`rr_ty_wider`,
    `rr_two_from_one`, `rr_wide_to_narrow`, `rr_one_from_two`). An element of a
-   list is no part of the list here (`rr_ty_elem_whole`). What a call then
+   list is no part of the list here (`rr_ty_elem_whole`, `el_list_whole`), but one
+   of an array is a part of the array (`el_array_whole`). What a call then
    borrows is what the type says (`rr_wide_excl_ty`). The
    parameters that the function's reference points into must have equal conventions
    (`rr_imm_to_mut`, `rr_mut_to_imm`, `rc_*_ref_*`, `rc_*_wide_*`). Any other parameter
@@ -90,6 +100,42 @@ filled in:
    (`rr_wide_lit*`, `rr_plain_lit*`, `rr_plain_tern*`). Where neither converts to
    the other it is `typeMismatch` (`rr_lit_other`, `rr_tern_other`).
 
+### Which names are such values (`val_*`, `gs_*`, `gt_*`, `fe_*`, `rx_*`, `lo_*`)
+
+1. **A method**, `S.m`, whose first parameter is then the receiver (`rr_method`, `rr_static`).
+2. **One of several functions of a name.** The expected type chooses it, also among functions
+   with `*xs` or with a reference as the result, and a later call of the value does not choose
+   again (`val_ov_*`, `gs_*`). Just one of them must convert to it (`gt_*`): none is `typeMismatch`, and two are an
+   error even if one has the very type, such as `a: Int` and `var a: Int` for `def(var a: Int)`. In `x if c else y` each arm is chosen by itself. Where no type
+   is expected, an arm with one declaration gives the type for the other (`val_cd_*`).
+3. **A function with an origin in brackets**, `def f[o: ImmOrigin](ref[o] s: S)`. Its value has a
+   type that no program can write. It says which parameters share an origin, and converts to no written
+   type (`val_or_*`, `val_oq_*`, `val_os_*`, `val_oz_*`).
+4. **An element of a list, an `Optional`, a dictionary or a tuple** (`fe_*`, `val_op_*`). A `for` over a
+   list of functions gives values that are called as any other (`lo_*`).
+
+A function that returns a reference may be given for a type parameter or a parameter in brackets whose
+type returns the value. The call then copies the value before its argument dies
+(`val_pr_*`, `val_ps_*`).
+
+### Several methods of a name (`sm_*`)
+
+`o.f`, named with no call where the struct has several methods `f`, is what the
+name of several functions is, none of which is chosen. Where a type is expected
+it is `typeMismatch`, whatever the type, and elsewhere `ambiguousCall`.
+
+### A value given to a type parameter (`oa_*`, `ob_*`, `og_*`, `ga_*`)
+
+A function bound by `F: def(var S) -> None` takes its argument where the caller made it, without the move
+that a call by the function's name makes (`oa_*`, `ob_*`). When both the function called and its
+argument have several declarations, each pair is tried, and a pair fits when exactly one
+declaration of the argument converts (`og_*`). Where one declaration of the function called takes the
+argument by a type parameter, or by a type that holds one, and fits the arguments before it, the call is
+`ambiguousCall`, whatever the others take (`og_i`, `og_k` to `og_o`).
+
+`map`, `filter`, `take_while` and `drop_while` take only functions that read their parameter, and `map`
+also one that owns it. Any other is `noMatchingInit` (`map_*`, `filter_*`, `take_while_*`, `drop_while_*`).
+
 ### A member of what a called value gives (`fm_*`)
 
 `fs[0](3).x`, `h(2).y[1]` and `q.f(4).get()` are read as after a call of the
@@ -102,7 +148,7 @@ dies (`fm_el_x`, `fm_fld`, `fm_tup`, `fm_nested`). It cannot be changed
 
 | Program | Message | Probes |
 |---|---|---|
-| a function type with a `ref` parameter as the type of a parameter, or inside it | parametric functions must not be used as arguments; pass as a parameter instead | `rp_refty_alone`, `rp_refty_param`, `gx_ann_nest`, `gx_ann_param_unused` |
+| a function type with a `ref` parameter, an open view (`vo_arg_*`, `vo_unu_*`) or brackets (`ow_param_type`) as the type of a parameter, or inside it | parametric functions must not be used as arguments; pass as a parameter instead | `rp_refty_alone`, `rp_refty_param`, `gx_ann_nest`, `gx_ann_param_unused` |
 | a constant whose type is written and does not take the function | cannot implicitly convert ... in comptime initializer | `gx_ct_type_mut` |
 | a function with a `ref` parameter as a default value | cannot implicitly convert ... in default argument | `rp_default` |
 | `ref` with no places in a function type | 'ref' result requires an origin specifier | `rr_ty_empty` |
@@ -115,10 +161,24 @@ has the same error).
 
 ## Status
 
-All steps of the loop are done. [behind.json](behind.json) lists nine of the 457
-programs under #934: six `rr_*` programs, among them an overloaded function
-(`rr_overl`), a method that returns a reference (`rr_method`, `rr_static`) and two
-of the rejections without a class; a function with a parameter for its origin
-(`rp_var_origin`); an empty `Optional` of functions with a `ref` parameter
-(`gx_ann_opt`); and the moment when an argument dies that a reference result, read
-as a value, came from (`gk_ref_fr`).
+All steps of the loop are done, and the model follows the rule. [behind.json](behind.json) lists
+the probes on which it disagrees, each under the issue that it waits for:
+
+- two arguments of one origin that the type of a function names (`val_oz_*`), the origin of a
+  text in a type (`val_or_n`), a pointer parameter in the type of a bracket parameter
+  (`vo_brk_p`), `ImmOpaquePointer[_]` (`vt_*_opq`), a struct with an origin given to a function that a
+  variable holds (`vt_own4`), and the origin of a list, `s.origin` (`vt_res1`), under #1822;
+- `f if True else g` in a constant, for functions with a hidden parameter (`vo_cti_*`), and types of functions
+  with brackets of their own, `def[w: Int](i: Int) -> None` (`ow_*`), under #1329. Such a function is
+  no value of the running program, as one with a `ref` parameter, but a constant, a bound and a parameter
+  in brackets take it;
+- a list of views as the type of a parameter (`vt_*_listspan`), under #1822;
+- the class of an error (`ga_*`, `val_cd_g`), under #1596: a generic function where a
+  function type is expected is `typeMismatch`; and several methods as the right operand of a
+  number literal or in a pack (`sm_operand`, `sm_pack`);
+- two of the rejections without a class, which the model reads as syntax errors (`rr_esc`,
+  `rr_ty_empty`), under #1600;
+- the call of what an empty `Optional` of such functions holds (`val_op_d`), under #1596.
+
+A function with `*a: Int` given to and returned by a generic function is, when called, a use
+of an uninitialized value to the compiler, so no probe records it.

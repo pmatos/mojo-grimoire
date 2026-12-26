@@ -24,7 +24,11 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   if markIn? [e] |>.isSome then return .value (.call (← marked .failedEvaluation) []) t
   match ← typeWhere st.out (declScope sc.within.name) id t e with
   | none => pure (.value (.call (← marked .failedEvaluation) []) t)
-  | some (u, _) =>
+  | some (u, e') =>
+    -- A function that is no value of the type leaves a call to another declaration of its name.
+    if let (true, .funRef f, .fn ..) := (st.choosing, e', t) then
+      let named := if isAmbiguousName f then markedBaseName f else baseName f
+      if (valuesOf st.out named t).isEmpty then reject sc (.typeMismatch t .unknown)
     let u := settledTy u
     if takesReference u then return .value e u
     let n := match norm st.table false e, u with

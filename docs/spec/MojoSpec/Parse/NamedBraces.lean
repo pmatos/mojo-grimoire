@@ -33,17 +33,24 @@ values of these types. How well the values fit does not count, so two such
 parameters make the call ambiguous.
 :::
 
-```pins
+:::readable MojoGrimoire.Parse.madeOfValues
+*Rule: what braces with values may be.* `{a, b}` may be a set of values that convert to its elements, `{a}` and `{}` a number, a
+`Bool` or an `Optional`, and `{}` also an empty list or dictionary. Each of these is a candidate where a call
+chooses among several declarations.
+:::
 
+```pins
 MojoGrimoire.Parse.bracesWithNames 3734029459682057575
 
 MojoGrimoire.Parse.bracesText 2397465539494463221
 
-MojoGrimoire.Parse.bracesNames? 4945147215655881108
+MojoGrimoire.Parse.bracesNames? 7655942330030859084
 
 MojoGrimoire.Parse.isUntypedBraces 8886556597454124384
 
-MojoGrimoire.Parse.initFormals 16351742917392233516
+MojoGrimoire.Parse.initFormals 3569995248641248996
 
-MojoGrimoire.Parse.takesValue 4154172494667650170
+MojoGrimoire.Parse.takesValue 9061098833926296823
+
+MojoGrimoire.Parse.madeOfValues 12920618838615283979
 ```

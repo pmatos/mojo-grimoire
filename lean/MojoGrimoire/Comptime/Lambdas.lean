@@ -46,6 +46,14 @@ def withTypes (t : Ty) (e : Expr) : Expr :=
     lambdaExpr { h with params := List.zipWith typed h.params ps } body
   | _, _ => e
 
+/-- The program `p` where a `lambda` that is the default value of a parameter has the types that
+the parameter gives it. -/
+def withDefaultLambdas (p : Program) : Program :=
+  if !p.defaults.any (·.2.any (·.2.lambda?.isSome)) then p else
+  { p with defaults := p.defaults.map fun (key, ds) =>
+      let ps := (defaultParams p key).1
+      (key, ds.map fun (x, e) => (x, ((ps.find? (·.name == x)).map fun q => withTypes q.ty e).getD e)) }
+
 /-- The type `t` that the declaration of a variable or a constant with the value `e` gives, but none
 where `e` is a `lambda` that `t` leaves without the types of its parameters (`withTypes`): that is
 the error, whatever `t` is. -/

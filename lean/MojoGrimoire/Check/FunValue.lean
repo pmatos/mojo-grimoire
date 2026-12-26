@@ -28,9 +28,9 @@ def funRefTy (prog : Program) (f : Name) : CheckM Ty := do
   pure (funTy prog fd)
 
 /-- Whether the function `f` of the program has a hidden parameter in brackets: the
-origin of the argument for a `ref` parameter (#934). -/
+origin of the argument for a `ref` parameter, or for one that `leavesChange` (#934). -/
 def takesOrigin (prog : Program) (f : Name) : Bool :=
-  (findFun prog f).any (·.params.any (·.conv == .ref))
+  (findFun prog f).any (·.params.any fun p => p.conv == .ref || leavesChange p.ty)
 
 /-- Whether the type `t` is the archetype of a type parameter. -/
 def isTypeParameter (prog : Program) (t : Ty) : Bool :=
@@ -84,10 +84,14 @@ def argumentAt (prog : Program) (callee : Name) (t : Ty) (e : Expr) (value : Che
   | _ => valueAt prog t e value
 
 /-- Checks the value `e` of a constant of the type `t` of functions with a `ref` parameter: at compile time
-a function's name is such a value, if its type converts to `t` (#934). -/
+a function's name is such a value, if its type converts to `t` (#934). Of several functions of the name, one must be
+one (`valuesOf`), and two are `ambiguousCall`. -/
 def checkConstantFunction (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Unit := do
+  if let .funRef f := e then
+    if isAmbiguousName f && (valuesOf prog (markedBaseName f) t).isEmpty then throw (.typeMismatch t .unknown)
   let u ← if let .funRef f := e then funRefTy prog f else value
-  unless nameConverts u t do throw (.typeMismatch t u)
+  let named := if let .funRef f := e then findFun prog f else none
+  unless named.elim (nameConverts u t) (constantConverts prog · t) do throw (.typeMismatch t u)
 
 /-- The type of the function `f` of the program named as a value, which
 an assignment to the place `target`, when there is one, converts to the

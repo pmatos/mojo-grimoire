@@ -1,0 +1,15 @@
+struct Sz(Copyable):
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+    def __deinit__(deinit self): print("del", self.n)
+def v(*a: Int) -> Int:
+    return len(a)
+def two[o: ImmOrigin](ref[o] s: Sz, ref[o] t: Sz) -> Int:
+    return s.n + t.n
+def mr(mut s: Sz) -> ref[s.n] Int:
+    return s.n
+
+
+#each
+$body
+#end

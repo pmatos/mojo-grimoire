@@ -237,6 +237,8 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
     if let some g := appliedGeneric? r then
       if g.startsWith "." then
         argumentError prog ps <|> ps.types.head?.map (libraryMemberError param · "" ((g.splitOn ".").drop 1))
+      -- The result of a function type, a reference to a value of this type (#934).
+      else if (referencePlaces? g).isSome then paramNameError prog [] ps
       else if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
       else if g == "Span" || g == "Pointer" then some (.arityMismatch g 2 ps.types.length)
       else match typeSlots? g with

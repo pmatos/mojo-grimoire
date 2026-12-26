@@ -126,11 +126,11 @@ MojoGrimoire.Core.fieldPattern 17481516239777831733
 
 MojoGrimoire.Core.patternField? 4787498032175219623
 
-MojoGrimoire.Core.CaseFault 4847794584480636434
+MojoGrimoire.Core.CaseFault 7972789522452480964
 
-MojoGrimoire.Core.CaseFault.callee 7000784546744678155
+MojoGrimoire.Core.CaseFault.callee 15099801885302121041
 
-MojoGrimoire.Core.caseFault? 11782132654886438250
+MojoGrimoire.Core.caseFault? 803100894198992144
 
 MojoGrimoire.Core.isMatchHead 1617599730227975717
 

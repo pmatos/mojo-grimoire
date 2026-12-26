@@ -46,7 +46,7 @@ fixed layout.
 second at most, and it says how the table looks. A `BenchId` is a name and
 perhaps a second part. A `Bencher` tells a function how many calls to make,
 `num_iters`, and holds the time that they took, `elapsed`. `iter(g)` makes the
-calls and sets the time, `iter_custom(g)` takes the time that `g` gives, and
+calls and sets the time, for a `g` that may raise and for one that may not, `iter_custom(g)` takes the time that `g` gives, and
 `iter_preproc(x, g, p)` calls `p` before each call, outside the time.
 :::
 
@@ -72,14 +72,13 @@ stay free for its own declarations.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.measureSource 14981466844886014102
 
 MojoGrimoire.Parse.runSource 5329095639412201717
 
 MojoGrimoire.Parse.reportSource 3547282477690898717
 
-MojoGrimoire.Parse.benchPartsSource 17633923182329400734
+MojoGrimoire.Parse.benchPartsSource 15437958803511955379
 
 MojoGrimoire.Parse.benchSource 17074848408403783795
 

@@ -1,0 +1,12 @@
+{"template": "values_ps.template", "cases": [
+{"name": "val_ps_l", "statements": ["def main():\n    var h: def(ref s: Sz) thin -> Sz = fs\n    var s = Sz(5)\n    print(h(s).n)\n    print(\"e\")"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "cannot use parametric function as a runtime closure"},
+{"name": "val_ps_m", "statements": ["def ap(h: def(ref s: Sz) thin -> Sz):\n    var s = Sz(5)\n    print(h(s).n)\n    print(\"e\")\ndef main():\n    ap(fs)"], "outcome": "rejected", "diagnostic": "parametric functions must not be used as arguments; pass as a parameter instead"},
+{"name": "val_ps_n", "statements": ["def ap[h: def(ref s: Sz) thin -> ref[s.n] Int]():\n    var s = Sz(3)\n    print(h(s))\ndef main():\n    ap[fr]()"], "outcome": "finished", "stdout": ["3", "del 3"]},
+{"name": "val_ps_o", "statements": ["def ap[h: def(ref s: Sz) thin -> ref[s] Sz]():\n    var s = Sz(3)\n    print(h(s).n)\ndef main():\n    ap[fs]()"], "outcome": "finished", "stdout": ["3", "del 3"]},
+{"name": "val_ps_p", "statements": ["comptime h: def(ref s: Sz) thin -> ref[s.n] Int = fr\ndef main():\n    var s = Sz(3)\n    h(s) += 1\n    print(h(s))"], "outcome": "finished", "stdout": ["4", "del 4"]},
+{"name": "val_ps_q", "statements": ["def ap[h: def(ref x: Sz) thin -> ref[x.n] Int]():\n    var s = Sz(3)\n    h(s) += 1\n    print(h(s))\ndef main():\n    ap[fr]()"], "outcome": "finished", "stdout": ["4", "del 4"]},
+{"name": "val_ps_r", "statements": ["def fp(ref s: Sz) -> Int:\n    return 1\ndef ap[h: def(ref s: Sz) thin -> ref[s.n] Int]():\n    pass\ndef main():\n    ap[fp]()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'ap': 'ap' parameter 'h' has 'def(ref[_] s: Sz) thin -> ref[_.n] Int' type, but value has type 'def fp(ref[_] s: Sz) thin -> Int'"},
+{"name": "val_ps_s", "statements": ["def ap[h: def(ref s: Sz) thin -> ref[s] Int]():\n    pass\ndef main():\n    ap[fr]()"], "outcome": "finished"},
+{"name": "val_ps_t", "statements": ["def fm(mut s: Sz) -> ref[s.n] Int:\n    return s.n\ndef ap[h: def(mut s: Sz) thin -> ref[s.n] Int]():\n    var s = Sz(3)\n    h(s) += 1\n    print(h(s))\ndef main():\n    ap[fm]()"], "outcome": "finished", "stdout": ["4", "del 4"]},
+{"name": "val_ps_u", "statements": ["def main():\n    comptime h: def(ref s: Sz) thin -> ref[s.n] Int = fr\n    var s = Sz(3)\n    h(s) += 1\n    print(h(s))"], "outcome": "finished", "stdout": ["4", "del 4"]}
+]}

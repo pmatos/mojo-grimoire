@@ -15,13 +15,14 @@ open MojoGrimoire.Core
 
 mutual
 /-- Whether the text of the type `t`, a part of a function type, says all of it:
-that of a number, of `Bool`, `String` or `None`, of a struct, of a list of one of
+that of a number, of `Bool`, `String`, `StringSpan` or `None`, of a struct, of a list of one of
 these, and of a function that may raise or not, each of whose parameters takes one
 argument. -/
 def saysAll : Ty → Bool
   | .num _ | .bool | .string | .noneType => true
   | .struct s => !s.contains '$' && Print.tyText (.struct s) == s
   | .list t => saysAll t
+  | t@(.listIter ..) => isTextSpan t
   | .fn ps r effect => (effect == .plain || effect == .mayRaise) && (appliedGeneric? r).isNone && saysAll r && paramsSayAll ps
   | _ => false
 
@@ -38,6 +39,10 @@ the type as Mojo writes it, or `?` when that does not say all of it. -/
 def functionKey (t : Ty) : String :=
   if t matches .fn .. && saysAll t then Print.tyText t else "?"
 
+/-- What stands for the type of `None` as a type argument of an instance. No program can
+write it. -/
+def noneKey : String := "$None"
+
 /-- The name of the type `t` as a type argument of an instance, which
 holds a `?` for a type that no instance takes. -/
 def tyKey : Ty → String
@@ -49,7 +54,7 @@ def tyKey : Ty → String
   | .array t n => s!"Array[{tyKey t}, {n}]"
   | t@(.listIter u (.view _)) =>
     if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
-  | .noneType => "NoneType"
+  | .noneType => noneKey
   | t => functionKey t
 
 /-- The characters of `cs` before the `)` that closes the bracket they stand in,

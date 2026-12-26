@@ -63,12 +63,17 @@ run in the order of the text. A `sep`, `end` or `flush` of another type is
 no form of `String` matches it, but for `unsafe_from_utf8`, `from_utf8` and
 `from_utf8_lossy`, each of which alone gives the bytes of the new text, and
 `unsafe_from_utf8_ptr`, which gives a pointer to them, with a zero byte after the
-last. `StringSpan` and `StaticString` take the first two.
+last. `StringSpan` and `StaticString` take the first two, and no form of `StaticString` has any other.
 :::
 
 :::readable MojoGrimoire.Parse.bindSplit
 *Rule: `split`.* It takes a separator `sep` and a limit `maxsplit`, each by its name or in this
 order. `None` as the separator is none, so the text is cut at whitespace.
+:::
+
+:::readable MojoGrimoire.Parse.withoutStop
+*Rule: a search to the end.* `None` as the position where a search in a list stops
+is the end of the list, as if it were not given.
 :::
 
 :::readable MojoGrimoire.Parse.lacksArguments
@@ -83,7 +88,7 @@ MojoGrimoire.Parse.leading 10698552636184227038
 
 MojoGrimoire.Parse.bindLibrary 13558855881298842807
 
-MojoGrimoire.Parse.bindText 16806680468061201172
+MojoGrimoire.Parse.bindText 9649534655082938785
 
 MojoGrimoire.Parse.fillers 17083518599711019756
 
@@ -96,8 +101,10 @@ MojoGrimoire.Parse.inTextOrder 14094360062463005344
 MojoGrimoire.Parse.staticBytes 7298404620516485471
 
 MojoGrimoire.Parse.unboundValues 8124515464392365243
-
 MojoGrimoire.Parse.bindParameters 6029594654167390652
 
 MojoGrimoire.Parse.placedCallee 12768778780526038529
+
+MojoGrimoire.Parse.withoutStop 5907309224225002979
+
 ```

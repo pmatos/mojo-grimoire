@@ -1,0 +1,19 @@
+{"template": "brace_targets.template", "cases": [
+{"name": "bg_19", "statements": ["def p(var e: Error): print(e)\ndef main():\n    p({1: 2})\n    p([1])"], "outcome": "finished", "stdout": ["{1: 2}", "[1]"]},
+{"name": "bg_20", "statements": ["def p(ref e: Error): print(e)\ndef main():\n    p({})\n    p(3)"], "outcome": "finished", "stdout": ["", "3"]},
+{"name": "bg_21", "statements": ["def main():\n    var c = True\n    var x: String = {1, 2} if c else {3}\n    print(x)"], "outcome": "finished", "stdout": ["12"]},
+{"name": "bg_22", "statements": ["def main():\n    var c = False\n    var x: Float64 = {1} if c else {3}\n    print(x)"], "outcome": "finished", "stdout": ["3.0"]},
+{"name": "bg_23", "statements": ["@fieldwise_init\nstruct S(Copyable):\n    var a: Int\n    var b: Int\n\n\ndef main():\n    var c = False\n    var x = S(1, 2) if c else {3, 4}\n    print(x.b)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "bg_24", "statements": ["@fieldwise_init\nstruct S(Copyable):\n    var a: Int\n    var b: Int\n\n\ndef main():\n    var c = False\n    var x: S = {1, 2} if c else {3, 4}\n    print(x.b)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "bg_25", "statements": ["def main():\n    var c = False\n    var x = {1, 2} if c else String(\"a\")\n    print(x)"], "outcome": "finished", "stdout": ["a"]},
+{"name": "bg_26", "statements": ["def main():\n    var c = False\n    var x = {1, 2} if c else {3}\n    print(x)"], "outcome": "finished", "stdout": ["{3}"]},
+{"name": "bg_27", "statements": ["def main():\n    var c = False\n    var x: Optional[Int] = {1} if c else {}\n    print(x.__bool__())"], "outcome": "finished", "stdout": ["False"]},
+{"name": "bg_28", "statements": ["def main():\n    var c = False\n    var x = 2 if c else {1}\n    print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_29", "statements": ["def main():\n    var c = False\n    var x = 2.5 if c else {1}\n    print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_30", "statements": ["def main():\n    var c = False\n    var x = \"a\" if c else {1}\n    print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_31", "statements": ["def main():\n    var c = False\n    var n = 4\n    var x = n if c else {}\n    print(x)"], "outcome": "finished", "stdout": ["0"]},
+{"name": "bg_32", "statements": ["from std.collections import Set\n\n\ndef main():\n    var c = False\n    var s = {1.5}\n    var x = s.copy() if c else {1}\n    print(x)"], "outcome": "finished", "stdout": ["{1.0}"]},
+{"name": "bg_33", "statements": ["def main():\n    var c = False\n    var d = {1: 1.5}\n    var x = d.copy() if c else {2: 3}\n    print(x)"], "outcome": "finished", "stdout": ["{2: 3.0}"]},
+{"name": "bg_34", "statements": ["def main():\n    var c = False\n    var d = {1: 1.5}\n    var x = d.copy() if c else {}\n    print(x)"], "outcome": "finished", "stdout": ["{}"]},
+{"name": "bg_35", "statements": ["def main():\n    var c = False\n    var d = [1, 2]\n    var x = d.copy() if c else {}\n    print(x)"], "outcome": "finished", "stdout": ["[0, 0]"]}
+]}

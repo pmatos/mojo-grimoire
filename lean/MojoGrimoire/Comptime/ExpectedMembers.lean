@@ -27,6 +27,11 @@ def mayBeMember (c : Name) : M Bool := do
   let cases := (← get).source.cases
   pure (!cases.any (·.cases.any (·.1 == c)) && (NumTy.ofDType? c).isNone)
 
+/-- Whether the expression is braces that may be a call of the type which is expected of them. -/
+def isBraces : Expr → Bool
+  | .call f args => f == namedBraces || f == setCall || f == dictCall && args.isEmpty
+  | _ => false
+
 mutual
 /-- Whether the expression `e`, which starts with `.c`, says more than the names of members and
 their arguments in order (#1819): it has named arguments, or arguments in brackets before those of
@@ -52,19 +57,31 @@ def spelledCall (m : Name) (args : List Expr) : Bool :=
 end
 
 /-- Whether the expression is one whose type this pass finds from where it stands: a
-member that is written `.c` as a pattern, what starts with one in a value, or braces with names, `{x=e}`. -/
+member that is written `.c` as a pattern, what starts with one in a value, or braces, `{x=e}` or `{e}`. -/
 def takesType (e : Expr) : Bool :=
   startsExpected e || match e with
   | .call "$case" [.list .unknown [], .str _] => true
-  | .call f _ => f == namedBraces
+  | e@(.call ..) => isBraces e
   | _ => false
 
 /-- The expression `e`, which `takesType`, with the number `i`: inference tells the
 type that is expected of it. -/
 def askedAs (i : Nat) (e : Expr) : Expr :=
   if startsExpected e then .call askedOfStart [.int i] else match e with
-  | .call f args => .call (if f == namedBraces then askedBraces else f) (args ++ [.int i])
+  | .call f args => .call (if isBraces e then askedBraces else f) (args ++ [.int i])
   | e => e
+
+/-- The expression `e` with the braces in it that have a number (`askedAs`) as they were written: those that hold the
+arguments in brackets of a call have the type of a parameter there, and need no question. -/
+def unasked (e : Expr) : Expr :=
+  let written : Expr → Option (Id Expr)
+    | .call f args => if f != askedBraces then none else
+      let args := args.dropLast
+      some <| .call (if args.isEmpty then dictCall else if args.any fun e => (splitKeyword e).1.isSome then namedBraces else setCall) args
+    | _ => none
+  match Id.run (Stmt.visit written (.expr e)) with
+  | .expr e => e
+  | _ => e
 
 /-- What the expression, which `takesType`, stands for where a type with the name `x`
 is expected: the member `x.c`, or what starts with it, or the call `x(…)`. -/
@@ -104,7 +121,7 @@ def needsType (e : Expr) : M Bool := do
   if startsExpected e then
     return spelledOut e || (← (startName? e).elim (pure false) fun (c, called) => namesMethod c called)
   match e with
-  | .call f args => if f == namedBraces then pure true else (args.getLast?.bind text?).elim (pure false) mayBeMember
+  | .call _ args => if isBraces e then pure true else (args.getLast?.bind text?).elim (pure false) mayBeMember
   | _ => pure false
 where
   /-- The text of a literal. -/
@@ -121,17 +138,40 @@ def numberMembers (s : Stmt) : Stmt × List Expr :=
       set (seen ++ [e])
       pure (askedAs seen.length e)) s).run []
 
+/-- `withType` in a statement: what braces stand for where they are a part of an expression, as an argument is, is
+marked (`bracedCall`). -/
+def withTypeInside (x : Name) (e : Expr) : Expr :=
+  if isBraces e then .call bracedCall [withType x e] else withType x e
+
+/-- The statement `s` with no mark on the braces that are its whole value, or that it raises. -/
+def wholeUnbraced : Stmt → Stmt
+  | .decl x t e => .decl x t (e.map unbraced)
+  | .assign p e => .assign p (unbraced e)
+  | .ret e => .ret (e.map unbraced)
+  | .discard e => .discard (unbraced e)
+  | .expr (.call "$raise" args) => .expr (.call raiseCallee (args.map unbraced))
+  | .expr e => .expr (unbraced e)
+  | s => s
+
+/-- The conditional `e` with no mark on the braces that are an arm: an arm is a value of its own, as that of a
+statement is. -/
+def armsUnbraced : Expr → Expr
+  | .call "$braced" [e] => e
+  | .call "$if" [c, a, b] => .call condCall [c, armsUnbraced a, armsUnbraced b]
+  | e => e
+
 /-- The statement `s`, in which the expression with the number `i` stands for what it
 is with the type named `known i` (`withType`), if that is known, and else as
 it was written (`members`). -/
 def putMembers (members : List Expr) (known : Nat → Option Name) (s : Stmt) : Stmt :=
-  Id.run (Stmt.visit (fun
+  let s := wholeUnbraced <| Id.run (Stmt.visit (fun
     | e@(.call _ args) => do
       let .int i ← args.getLast? | none
       let written ← members[i.toNat]?
       guard (askedAs i.toNat written == e)
-      some (((known i.toNat).map (withType · written)).getD written)
+      some (((known i.toNat).map (withTypeInside · written)).getD written)
     | _ => none) s)
+  Id.run (Stmt.visit (fun e => if e matches .call "$if" _ then some (pure (armsUnbraced e)) else none) s)
 
 mutual
 /-- The types that inference tells of the numbered members in the statement. -/
@@ -177,33 +217,50 @@ def toldType (r : Reader) (sc : Scope) (t : Ty) : M Meaning := do
   if ((← get).structs.lookup (heldStruct x)).isSome || (← sourceStruct? (bareName x)).isNone then return .type t
   r.meaning { sc with names := [] } .unknown (.place (.var x))
 
+/-- Whether the expression `e`, which `takesType`, stands for something of the type `t` that is expected (`withType`):
+braces with no names do only for a struct that the program declares and for an `Optional`. -/
+def madeByType (e : Expr) (t : Ty) : M Bool := do
+  if !isBraces e || e matches .call "$braces" _ then return true
+  if isOptionalTy t then return true
+  let .struct x := t | return false
+  pure ((← sourceStruct? (bareName x)).any fun sd => !sd.trait && !isLibraryName x)
+
 /-- The statement `asked` with its numbered members as `T.c`, for the types that
 inference told in the function `fd`, and the scope `sc` with a name for each type. -/
 def toldMembers (r : Reader) (sc : Scope) (fd : FunDecl) (members : List Expr) (asked : Stmt) :
     M (Scope × Stmt) := do
-  let known ← (membersAskedIn fd.body).mapM fun (i, t) => do pure (i, ← freshName "expected", ← toldType r sc t)
+  let told ← (membersAskedIn fd.body).filterM fun (i, t) => (members[i]?).elim (pure false) (madeByType · t)
+  let known ← told.mapM fun (i, t) => do pure (i, ← freshName "expected", ← toldType r sc t)
   pure ({ sc with names := known.map (fun (_, x, t) => (x, t)) ++ sc.names },
     putMembers members (fun i => (known.lookup i).map (·.1)) asked)
 
-/-- The statement `s`, where braces with names that a variable of a type with open
+/-- Whether one of the types that inference `told` is a struct with parameters that the state `before` has not met, such
+as the one whose parameters the braces themselves give (#1917): only the present state knows what it stands for. -/
+def tellsNew (before : State) (told : List (Nat × Ty)) : M Bool := do
+  let now := (← get).structs
+  pure <| told.any fun (_, t) => match t with
+    | .struct x => (before.structs.lookup (heldStruct x)).isNone && (now.lookup (heldStruct x)).isSome
+    | _ => false
+
+/-- The statement `s`, where braces that a variable of a type with open
 parameters starts with are a call of that type: `var b: Box = {v=1}`. A member of the type
 that a reference names is written out too, `ref x: S = S.c` (#1819). -/
 def openBraces (r : Reader) (sc : Scope) (s : Stmt) : M Stmt := do
   if let .refDecl x (.call f [.list t@(.struct T) [], e]) := s then
     if f == typedRefCall && startsExpected e && (sc.names.lookup T).isNone then
       return .refDecl x (.call f [.list t [], startedBy T e])
-  let .decl x t@(.struct f) (some (.call "$braces" args)) := s | return s
-  if (← r.known sc (.var f)) matches some (.family ..) then pure (.decl x t (some (.call f args))) else pure s
+  let .decl x t@(.struct f) (some e@(.call _ args)) := s | return s
+  if isBraces e && (← r.known sc (.var f)) matches some (.family ..) then pure (.decl x t (some (.call f args))) else pure s
 
 /-- Whether the expression, which `takesType`, may hold another one. -/
-def nests (e : Expr) : Bool := startsExpected e || e matches .call "$braces" _
+def nests (e : Expr) : Bool := startsExpected e || isBraces e
 
 /-- How deep braces with names nest at most. -/
 def bracesDepth : Nat := 100
 
 /-- Reads the statement `s` with `read`, where a member `.c` in its own
 expressions that is no case is `T.c` for a name of the type `T` that is expected
-of it, and braces with names are a call of that name: the types are those that
+of it, and braces are a call of that name: the types are those that
 inference tells of what `read` gives. What braces hold has its types once
 theirs are known. -/
 def withMembers (r : Reader) (read : Scope → Stmt → M Read) (sc : Scope) (s : Stmt) (depth : Nat := bracesDepth) : M Read := do
@@ -215,7 +272,7 @@ def withMembers (r : Reader) (read : Scope → Stmt → M Read) (sc : Scope) (s 
   let before ← get
   let out := (← read sc (headAlone asked)).out
   let fd ← inferWhere (← get).out { sc.within with name := askedVariable, origin := none, body := sc.wrap out }
-  set before
+  unless ← tellsNew before (membersAskedIn fd.body) do set before
   let (told, s) ← toldMembers r sc fd members asked
   if members.any nests && told.names.length > sc.names.length then
     withMembers r read told s depth
@@ -226,6 +283,7 @@ that is no case is `T.c`, and braces with names are a call of `T`, as in
 `withMembers`, and the scope that has the names of the types. -/
 def constantMembers (r : Reader) (sc : Scope) (t : Ty) (e : Expr) (depth : Nat := bracesDepth) : M (Scope × Expr) := do
   let depth + 1 := depth | return (sc, e)
+  let e := unasked e
   let (.expr q, members) := numberMembers (.expr e) | return (sc, e)
   if members.isEmpty then return (sc, e)
   unless ← members.anyM needsType do return (sc, e)

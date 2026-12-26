@@ -32,10 +32,16 @@ whether or not the declaration may raise, so with these results the same two dec
 initializer gives a struct and counts as one of these. A result that is a reference is an address, and is returned in registers.
 :::
 
+:::readable MojoGrimoire.Check.holdsRegister
+*Definition: what an optional value holds.* An `Optional[T]` holds a value passed by register when a `T` is passed so.
+:::
+
 ```pins
 MojoGrimoire.Check.inRegister 16642400130105516167
 
 MojoGrimoire.Check.returnedInRegisters 9233153479778807167
 
 MojoGrimoire.Check.ownMismatch 6552336189796723252
+
+MojoGrimoire.Check.holdsRegister 9674254727845975027
 ```

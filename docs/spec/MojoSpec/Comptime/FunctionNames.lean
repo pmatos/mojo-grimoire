@@ -22,10 +22,14 @@ struct that can be moved or copied, which has more than one initializer.
 parameters are `arityMismatch`, and a type in the place of $`f` is `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.libraryHandle? MojoGrimoire.Comptime.singleFunctions MojoGrimoire.Comptime.severalFunctions
+:::readable MojoGrimoire.Comptime.libraryHandle? MojoGrimoire.Comptime.singleFunctions MojoGrimoire.Comptime.severalFunctions MojoGrimoire.Comptime.libraryMethod?
 *Rule: the name of a function of the library.* It is told as that of the program's
 own functions is, for `print` or `sqrt`. A function that the library declares
 several times, such as `range`, is an `ambiguousCall`.
+
+A method of a type of the library is told alike, after the type or after a generic type
+without its parameters: `Int.__add__`, `List.append`. An initializer is one of several, and a name that the
+type lacks is `unknownAttribute`.
 :::
 
 :::readable MojoGrimoire.Comptime.linkageName MojoGrimoire.Comptime.linkageType
@@ -52,9 +56,11 @@ full name of a function with parameters in brackets has no text here.
 :::
 
 ```pins
+MojoGrimoire.Comptime.libraryMethod? 5171604235190823938
+
 MojoGrimoire.Comptime.askFunction 10788831053457349001
 
-MojoGrimoire.Comptime.reflectedFunction 13388595564439433630
+MojoGrimoire.Comptime.reflectedFunction 15325742960729568715
 
 MojoGrimoire.Comptime.reflectFunctionWord 2486173530550997289
 

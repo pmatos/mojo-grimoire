@@ -1,0 +1,18 @@
+from std.collections import Set
+
+
+@fieldwise_init
+struct F2(Copyable):
+    var a: Int
+    var b: Int
+@fieldwise_init
+struct F1(Copyable):
+    var a: Int
+struct FD(Copyable):
+    var a: Int
+    def __init__(out self, a: Int, b: Int = 3): self.a = a + b
+
+
+#each
+$body
+#end

@@ -17,11 +17,6 @@ that they read. The body of a `comptime for` may run no more, so what it reads
 is used after each round.
 :::
 
-:::readable MojoGrimoire.Comptime.writtenPlace
-*Definition: the target of an assignment.* `q[i] = e` writes with the setter alone, so a getter
-with parameters in brackets is not called for it.
-:::
-
 :::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.errorFirst MojoGrimoire.Comptime.stmtStep
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
@@ -29,7 +24,8 @@ instance that is reached, or it is `violatedConstraint`. A constant is not a pla
 assign to it, also with an operator such as `+=`. A constant that is discarded, `_ = N`, is not made. A branch of an
 `if` whose condition is known is not reached. A tuple pattern of compile-time code is `invalidPattern`
 for a constant that is no tuple of its length. A variable of a literal type is
-a name for the literal: assigning it any other value is `typeMismatch`. A type
+a name for the literal: assigning it any other value is `typeMismatch`. A variable whose
+type is written as that of a function is a name for the function in the same way. A type
 alone does nothing as a statement, and printing one is `notPrintable`. A `def` in a block
 declares a plain function or makes a closure, and the error of an unknown decorator on it comes after its body. An `abi("C")` function that captures
 is outside the subset. What the closures in a statement refer to lives to
@@ -46,13 +42,11 @@ anything else in it.
 ```pins
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 15715512191518260523
+MojoGrimoire.Comptime.stmtStep 1094350134753868831
 
 MojoGrimoire.Comptime.nestedStep 14409176456743469353
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
-
-MojoGrimoire.Comptime.writtenPlace 3991510772951599117
 
 MojoGrimoire.Comptime.errorFirst 9840702635363010128
 

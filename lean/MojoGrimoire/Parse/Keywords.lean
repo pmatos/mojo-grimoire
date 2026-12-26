@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.LibraryKeywords
 import MojoGrimoire.Parse.ConversionOrder
 import MojoGrimoire.Parse.PathLike
 import MojoGrimoire.Parse.TemplateParts
+import MojoGrimoire.Parse.TurnedValues
 
 /-!
 The binding of a call's arguments to the parameters of its callee (#1740).
@@ -124,7 +125,7 @@ def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Opti
       (bindArgs (c.params.map (·.2)) names).toOption.map (c, ·)
     let self := fun (c : Callee) => (receiver.filter fun _ => !c.cand.static).toList.filterMap fun r =>
       (c.cand.fd.params.find? (·.conv != .out)).map (·, r)
-    let given := binding.map fun (c, filled) => (c.cand, { xs := c.size, keywords := c.keywords }, c.brackets, self c ++
+    let given := binding.map fun (c, filled) => (c.cand, { xs := c.size, keywords := c.keywords, converted := c.converted }, c.brackets, self c ++
       (c.params.zip filled).filterMap fun ((prm, f), i) => match i with
         | some i => (known.get[i]?).map fun a => (prm, c.argFor f.name a)
         | none => some (prm, defaultArg prm))
@@ -160,21 +161,17 @@ def bindValueCall (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) :
   let plain := names.all (·.isNone)
   match (inferExpr prog env .unknown c).2 with
   | some t@(.fn ps _ _) =>
-    let formals := valueFormals ps
+    let formals := valueFormals prog ps
     if plain && !bindsValue formals args.length then .callValue t c args else
     match bindArgs (formals.map (·.2)) names with
     | .ok filled =>
       let (f, vs) := boundTo prog env "" (formals.zip filled) values
-      if (calleeTurns f).1.isEmpty then .callValue t c vs else .callValue t c args
+      match (calleeTurns f).1 with
+      | [] => .callValue t c vs
+      | ts => turnedValueCall t c ts vs
     | .error why => .call (misboundCallee why) (c :: values)
   | some _ => .callValue .unknown c values
   | none => .callValue .unknown c args
-
-/-- The arguments `args` of a search in a list, without an end that is `None`. -/
-def withoutStop (args : List Expr) : List Expr :=
-  (args.zipIdx.filter fun (a, i) =>
-    let (x, e) := splitKeyword a
-    !((e matches .place (.var "None") | .call "$none" []) && (x == some "stop" || x.isNone && i == 2))).map (·.1)
 
 /-- The call `p.m(args)`, whose own calls are bound: `Codepoint.ord(t)`, which is
 `Codepoint(t)`, or `Codepoint.from_u32(n)` (#1820); of a method called on its struct,
@@ -192,10 +189,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
   let unbound := match p with
     | .var x => if (env.lookup x).isNone then (findStruct prog x).map fun (sd : StructDecl) => if Core.heldParts x matches (_, []) then sd.name else x else none
     | _ => none
-  if p == .var "Codepoint" && m == "ord" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
-    .call "Codepoint" values else
-  if p == .var "Codepoint" && m == "from_u32" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
-    .call (stringCallee (textFunctionName m)) values else
+  let onType := p == .var "Codepoint" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint"
+  if let some e := if onType then codepointMade m values else none then e else
   match unbound with
   | some s =>
     let cs := viewCallees prog views s m
@@ -219,13 +214,16 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       let cs := throughValue (viewCallees prog views s m)
       let static := fun g => cs.any fun c => c.cand.static && c.cand.name == (g.takeWhile (· != '*')).toString
       let found := fun e => if foundFreely p then e else .call throughValueCall [.place p, e]
+      -- `ord` takes one text; a value has it as a method.
+      if s == codepointName && m == "ord" && values.length != 1 then .method p (noMatchName m) values else
+      if let some e := if s == codepointName then codepointMade m values else none then found e else
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
-      if plain && !marked cs && !bindsValue held args.length && !cs.any (·.cand.static) then .method p m args else
-      if plain && !marked cs && cs.length == 1 && held.isEmpty then found (.call (namedCallee s m) args) else
+      if plain && !marked cs && !bindsValue held args.length && !cs.any (·.bindsThrough p) then .method p m args else
+      if plain && loneStatic cs && held.isEmpty then found (.call (namedCallee s m) args) else
       if !held.isEmpty then
         match bindArgs (held.map (·.2)) names with
         | .ok filled => let (g, vs) := boundTo prog env m (held.zip filled) values
-          .method p g vs
+          if g == m then .method p g vs else bindValueCall prog env (.place (.field p m)) args
         | .error why => .method p (misboundCallee why) values
       else if cs.isEmpty then .method p m (unboundValues m args)
       else
@@ -285,23 +283,24 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
   if let some e := (ownerCreation? prog f args).filter fun _ => (env.lookup f).isNone then e else
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
-  let single (ps : List (Param × Formal)) :=
+  let single (ps : List (Param × Formal)) (inTurn : List Nat → List Expr → Expr) :=
     if plain && !bindsValue ps args.length then Expr.call f args else
     match bindArgs (ps.map (·.2)) names with
     | .ok filled =>
       let (g, vs) := boundTo prog env f (ps.zip filled) values
-      .call (boundCallee g) vs
+      if (calleeTurns g).1.isEmpty then .call (boundCallee g) vs else inTurn (calleeTurns g).1 vs
     | .error why => .call (misboundCallee why) values
   if f == templateCall then env.templateValue args else
   if (boundName? f).isSome || f.startsWith "$" && !f.startsWith (textForm "") then .call f args else
   if isVectorName f && !plain then
     .call (if names == [some "fill"] then fillCallee f else noMatchName (methodCallee f "__init__")) values else
   match env.lookup f with
-  | some (.fn ps _ _) => single (valueFormals ps)
+  | some t@(.fn ps _ _) => single (valueFormals prog ps) (turnedValueCall t (.place (.var f)))
   | some t => match declaredMethod prog (some t) "__call__" with
     | some (s, fd) =>
-      if fd.params.any (isPack ·.name) || ((prog.markers.lookup (s ++ ".__call__")).bind (·.keywords)).isSome then bindMethod prog env (.var f) "__call__" args else
-        single ((formalParams prog (s ++ ".__call__") fd.params).drop 1)
+      let method := bindMethod prog env (.var f) "__call__" args
+      if fd.params.any (isPack ·.name) || ((prog.markers.lookup (s ++ ".__call__")).bind (·.keywords)).isSome then method else
+        single ((formalParams prog (s ++ ".__call__") fd.params).drop 1) fun _ _ => method
     | none => .call f values
   | none =>
     match calleeStruct prog f with

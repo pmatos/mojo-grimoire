@@ -52,6 +52,10 @@ declaration are kept under its name, `S.m` for the method `m` of `S`, with
 the number of the earlier declarations of that name when there are any.
 :::
 
+:::readable MojoGrimoire.Core.constantMaker MojoGrimoire.Core.isConstantMaker
+A constant that holds values of structs is there as a whole when it is used: none of its parts moves.
+:::
+
 ```pins
 MojoGrimoire.Core.CtKind 2703038651096093944
 
@@ -83,7 +87,11 @@ MojoGrimoire.Core.expectedMember 4786348529380023397
 
 MojoGrimoire.Core.madeMark 9349384147257307921
 
-MojoGrimoire.Core.madeConstant 13321124467042523983
+MojoGrimoire.Core.madeConstant 6820721318402047028
 
 MojoGrimoire.Core.CtKind.byPosition 8908560147348273189
+
+MojoGrimoire.Core.constantMaker 10917929234038287739
+
+MojoGrimoire.Core.isConstantMaker 5248819171434017143
 ```

@@ -209,7 +209,7 @@ MojoGrimoire.Check.sliceSig 7177242805488834335
 
 MojoGrimoire.Check.sliceMethod 3811670896832872419
 
-MojoGrimoire.Check.overloaded 4588884287701633072
+MojoGrimoire.Check.overloaded 2287968924506815199
 
 MojoGrimoire.Check.searchResult 15417910524641674734
 
@@ -217,7 +217,7 @@ MojoGrimoire.Check.sliceOn 15613469117265028076
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
 
-MojoGrimoire.Check.holdsCompared 14555022586691915999
+MojoGrimoire.Check.holdsCompared 1719790462567137688
 
 MojoGrimoire.Check.listEquality? 12654575975683306315
 

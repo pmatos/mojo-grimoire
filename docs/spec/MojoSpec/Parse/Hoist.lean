@@ -120,7 +120,7 @@ MojoGrimoire.Parse.BodyScope.lowerOperands 17272846114302600513
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 
-MojoGrimoire.Parse.BodyScope.loadFirst 5233905186893301811
+MojoGrimoire.Parse.BodyScope.loadFirst 13522593823283160467
 
 MojoGrimoire.Parse.BodyScope.loadElems 11130960099935484265
 
@@ -132,9 +132,9 @@ MojoGrimoire.Parse.BodyScope.loadTuple 4811843000029068583
 
 MojoGrimoire.Parse.BodyScope.twoUses 8540445712881990720
 
-MojoGrimoire.Parse.BodyScope.beside 17488416519611677053
+MojoGrimoire.Parse.BodyScope.hoistMade 15591853397236401260
 
-MojoGrimoire.Parse.BodyScope.hoistMade 17710134121863428911
+MojoGrimoire.Parse.BodyScope.beside 17488416519611677053
 
 MojoGrimoire.Parse.BodyScope.hoistArgs 14002720062541831791
 

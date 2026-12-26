@@ -1,0 +1,9 @@
+{"template": "literals_pu.template", "cases": [
+{"name": "liu_a", "statements": ["def main() raises:\n    print(a0({}, 1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "liu_b", "statements": ["def main() raises:\n    print(b0({}, 1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "liu_c", "statements": ["def main() raises:\n    print(c0({}))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "liu_d", "statements": ["def main() raises:\n    print(d0({}))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'd0'"},
+{"name": "liu_e", "statements": ["def main() raises:\n    print(e0({\"a\"}))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "liu_f", "statements": ["def main() raises:\n    print(b0({1}, 1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "liu_g", "statements": ["def main() raises:\n    print(e0({}))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'e0'"}
+]}
