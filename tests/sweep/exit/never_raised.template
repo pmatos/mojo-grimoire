@@ -1,0 +1,11 @@
+from std.sys import exit
+
+
+def stop() -> Never:
+    print("stop")
+    exit(0)
+
+
+#each
+$body
+#end

@@ -46,7 +46,7 @@ root names a reference, none of those writes is a write to its own slot.
 *Definition.* Each statement counts once. A step from the end of a block
 prepends the writes of one statement to those of the remaining suffix.
 The writes of an `if` are common to its two branches. A loop might never
-run, so it contributes no writes. A `return` discards both the remaining
+run, so it contributes no writes, but a `while True` contributes those of every path out of it, and a `match` those of every case. A `return` discards both the remaining
 writes in its block and those inherited from after the block. A return
 in one branch cuts off the suffix of that branch alone.
 :::
@@ -108,7 +108,7 @@ MojoGrimoire.Elab.OpenMust.assignment_mem 7676768272783453157
 
 MojoGrimoire.Elab.OpenMust.step 9626983834007084450
 
-MojoGrimoire.Elab.OpenMust.stmt 14041664468035147001
+MojoGrimoire.Elab.OpenMust.stmt 5481126830081675970
 
 MojoGrimoire.Elab.OpenMust.block 8401726301228295504
 

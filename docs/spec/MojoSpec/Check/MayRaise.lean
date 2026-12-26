@@ -27,9 +27,9 @@ only `index` raises.
 ```pins
 MojoGrimoire.Check.operatorSig 15148953515391628599
 
-MojoGrimoire.Check.methodRaisesAt 15817478055371375907
+MojoGrimoire.Check.methodRaisesAt 4094673087095991039
 
-MojoGrimoire.Check.raisesIn 17198416962299471897
+MojoGrimoire.Check.raisesIn 2447387990722521385
 
 MojoGrimoire.Check.anyRaisesIn 15470382343882558146
 

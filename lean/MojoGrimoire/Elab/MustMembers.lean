@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.LoopWritesScope
 import MojoGrimoire.Elab.ElaborateCongr
 
 /-!
@@ -154,7 +155,7 @@ def step (s : Stmt) (own : Counted (List Place)) (tail : Counted OpenMust) : Cou
 mutual
 /-- An assignment writes the slots it defines. A conditional writes the
 slots both branches write, or its first when it is always taken, a `try` those of its protected body, and a
-`finally` those of either block. A loop might never run. -/
+`finally` those of either block. A loop might never run, but a `while True` does. -/
 def stmt (sl : Slots) : Stmt → Counted (List Place)
   | .assign p _ => assignment sl p
   | .ifElse c a b =>
@@ -164,8 +165,10 @@ def stmt (sl : Slots) : Stmt → Counted (List Place)
     if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
       let either := Counted.prepend no.value.writes yes.value.writes
       ⟨either.value, yes.work + no.work + either.work⟩ else
+    if c == casesHead then ⟨caseWrites (fun p => (assignment sl p).value) a b, 0⟩ else
     let both := Counted.filter (Counted.contains no.value.writes) yes.value.writes
     ⟨both.value, yes.work + no.work + both.work⟩
+  | .whileLoop c a => if c == .bool true then ⟨loopWrites (fun p => (assignment sl p).value) a, 0⟩ else ⟨[], 0⟩
   | _ => ⟨[], 0⟩
 
 /-- Summarize every suffix from the end of the block. Crossing a reference
@@ -208,12 +211,21 @@ theorem stmt_mem (sl : Slots) (s : Stmt) (q : Place) :
     simp only [stmt, mustWrite]
     split
     · exact ha
-    · split <;> simp only [Counted.filter_value, Counted.contains_value, Counted.prepend_value]
-      · rw [contains_union, ← ha, ← hb, List.contains_append, Bool.and_or_distrib_right]
-      · apply Bool.eq_iff_iff.mpr
-        simp only [Bool.and_eq_true, List.contains_iff_mem, List.mem_filter] at *
-        grind
-  | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .whileLoop .. | .ret _
+    · split
+      · simp only [Counted.prepend_value]
+        rw [contains_union, ← ha, ← hb, List.contains_append, Bool.and_or_distrib_right]
+      · split
+        · exact caseWrites_mask (fun p => assignment_mem sl p q) a b
+        · simp only [Counted.filter_value, Counted.contains_value]
+          apply Bool.eq_iff_iff.mpr
+          simp only [Bool.and_eq_true, List.contains_iff_mem, List.mem_filter] at *
+          grind
+  | .whileLoop c a =>
+    simp only [stmt, mustWrite]
+    split
+    · exact loopWrites_mask (fun p => assignment_mem sl p q) a
+    · simp only [List.contains_nil, Bool.false_and]
+  | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .ret _
   | .drop _ | .dropIfPresent _ | .loopExit _ => simp only [stmt, mustWrite, List.contains_nil, Bool.false_and]
 termination_by structural s
 
@@ -245,8 +257,9 @@ theorem stmt_scope {sl sl' : Slots} (hp : sl.parts = sl'.parts) (hf : sl.fieldwi
     (s : Stmt) : stmt sl s = stmt sl' s := by
   match s with
   | .assign p _ => simp only [stmt, assignment, slot, hp, hf]
-  | .ifElse _ a b => simp only [stmt, block_scope hp hf a, block_scope hp hf b]
-  | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .whileLoop .. | .ret _
+  | .ifElse _ a b => simp only [stmt, block_scope hp hf a, block_scope hp hf b, assignment, slot, hp, hf]
+  | .whileLoop _ a => simp only [stmt, assignment, slot, hp, hf]
+  | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .ret _
   | .drop _ | .dropIfPresent _ | .loopExit _ => simp only [stmt]
 termination_by structural s
 

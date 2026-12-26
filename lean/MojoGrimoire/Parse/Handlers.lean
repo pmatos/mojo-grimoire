@@ -135,11 +135,17 @@ def retargetedStmt (prog : Program) (goal : Ty → Ty) (env : TyEnv) (seen : Lis
 type `t` makes one of the type `goal t` instead, and the types of the errors
 raised so far, `seen` before them. The first error of a type in the order of the
 text is made where the handler finds it. Each later `raise` moves its error
-there, but not one that a cleanup has moved (`finallyTry`). -/
+there, but not one that a cleanup has moved (`finallyTry`). A call that never returns, as in
+`raise exit(1)`, is made and nothing is raised. -/
 def retargeted (prog : Program) (goal : Ty → Ty) (env : TyEnv) (seen : List Ty) :
     List Stmt → List Stmt × List Ty
   | [] => ([], seen)
   | .decl x t (some v) :: .expr (.call "$throw" args) :: rest =>
+    -- `raise f()` raises nothing where `f` never returns.
+    if t == neverType then
+      let (rest, seen) := retargeted prog goal env (exprErrors prog env v ++ seen) rest
+      (.expr v :: rest, seen)
+    else
     let made := .decl x t (some v)
     let here := if seen.contains t && movesLoudly prog t && !x.endsWith "$passed" then
         let y := x ++ "$moved"

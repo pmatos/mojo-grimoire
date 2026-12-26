@@ -73,7 +73,8 @@ type, in the order of the text, is made in the place where the handler finds it.
 Each later `raise` of that type moves its error there, which a move initializer
 of the program can show. An error that a call raises does not move, and neither
 does one that leaves a function outside every `try`. An error moves once when it
-passes a `finally` that has no handlers beside it.
+passes a `finally` that has no handlers beside it. Where the expression after `raise` is a call that
+never returns, as in `raise exit(1)`, the statement is only that call.
 :::
 
 ```pins
@@ -95,7 +96,7 @@ MojoGrimoire.Parse.takeError 10767532842384869454
 
 MojoGrimoire.Parse.takenError 8434937244955592149
 
-MojoGrimoire.Parse.retargeted 13113381744709119254
+MojoGrimoire.Parse.retargeted 8946843200572123169
 
 MojoGrimoire.Parse.retargetedStmt 16914902762522539235
 

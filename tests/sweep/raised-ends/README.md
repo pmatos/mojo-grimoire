@@ -72,6 +72,23 @@ value stays while either way needs it. The rest follows:
    of them, at the store (`pt_*`, `or_old_part`). With no `try` the order is the
    same.
 
+8. **Names of one pattern.** The names of `var v, w = …` die in the reverse
+   order of the text where they end at one point, as variables declared one by
+   one do, with an error or without (`pattern_*`, `pb_*`). They get their
+   elements in another order: first the names that the statements after the
+   pattern read themselves, then those read only in a branch or a loop (`pa_if3w`,
+   `pb_three_*`). A condition that chooses between two places reads both
+   (`pb_ra*`, `pc_pat`).
+
+9. **What the arguments made dies when a later one raises**, the last made
+   first: values given to a parameter, values that a call read and that wait for the end of the
+   statement, and the elements of a literal that is not built yet, in one
+   order. So `mk(2)` dies before `mk(1)` in `f(mk(1), same(mk(2)), num())` when
+   `num` raises. The arguments of `print` and `String`, the values of a t-string,
+   of a literal and of a constructor follow the same rule (`th_*`, `te_*`,
+   `tl_*`). When none raises, `print` destroys what its arguments made in that
+   order too (`te_printok`).
+
 ## Probes
 
 All print from `__deinit__`, from each call and from each handler. `P` holds
@@ -91,6 +108,10 @@ none.
   and two to a whole variable beside them, `pt_*`.
 - `raised_patterns`: values named by a pattern, `var v, w = …`, with uses on
   one path only, `pattern_*`.
+- `pattern_names_1`: the same with moves printed, and every choice of
+  which names a branch reads, `pa_*`, `pb_*` and `pc_*`.
+- `made_values_*`: calls, prints and literals whose later argument raises, with
+  values made by the earlier ones, `th_*`, `te_*` and `tl_*`.
 - `operand_turns_*`: assignments of a call that cannot raise, with a constant
   among its operands, which is read after the others, `tn_*`.
 - `random_raised_*`: functions made at random, with nested `try`s, loops,
@@ -101,17 +122,13 @@ none.
 
 ## Status
 
-The model agrees with every probe but seven. In `la_de_top_unread` (#1592),
+The model agrees with every probe but five. In `la_de_top_unread` (#1592),
 `var x = give(n)`, where values that only the handler needed die after `give`
 and nothing uses `x`, moves the value into `x` once more than the model does.
-Values named by a pattern die on the error's path in the opposite order of
-the names, as declared variables do, but the model has the other order when
-one is read on only one path later (`pattern_conditional`, `pattern_branch`,
-`pattern_three`; found by generated programs). It has it without an error too, on
-the path that reads none of them (`pattern_if`). Whether a subscript may raise
-goes by its method's name in the model, so `p[]` of a pointer keeps an old value
-too long where some struct has a `__getitem__` that raises (`tn_nested_pointer`,
-`tn_nested_pointer_plain`).
+A `for var` loop over an array of its own
+moves each element once more in the compiler, a likely bug
+(`pa_for`, #177). In a `print` as a statement, a value that a call read dies after those that other
+arguments gave, not in the order of their making (`te_printok`, `tl_okh3`, `tl_okh6`, #1592).
 
 Functions made at random, 2,280 runs in all with no `else`, and 1,080 more
 with `else` clauses, were compared before rule 7 was settled. The runs that

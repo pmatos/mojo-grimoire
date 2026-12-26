@@ -26,12 +26,6 @@ $`A \cup B`; when $`A` is empty or $`B` holds none of the slots of $`A`,
 $`B` is kept as it is, after $`A`.
 :::
 
-:::readable MojoGrimoire.Elab.assignsTo MojoGrimoire.Elab.assignsToBlock
-*Definition: assignments to a variable.* A statement assigns a place of a
-variable where the slots it assigns on every path are found: at its top,
-or in a branch of an `if`, at any depth of `if`s.
-:::
-
 :::readable MojoGrimoire.Elab.mustWrite_scope MojoGrimoire.Elab.mustWriteBlock_scope MojoGrimoire.Elab.isSlot_bind MojoGrimoire.Elab.mustWriteBlock_refDecl MojoGrimoire.Elab.mustWriteBlock_reach
 *Theorem: binding a reference.* Two scopes with the same assigned parts
 that tell the same places from slots, but perhaps those of one variable,
@@ -67,10 +61,6 @@ MojoGrimoire.Elab.unionInto 15606736542185373867
 
 MojoGrimoire.Elab.unionInto_eq 2618900368822728157
 
-MojoGrimoire.Elab.assignsTo 17200040216651322375
-
-MojoGrimoire.Elab.assignsToBlock 4543282431922291257
-
 MojoGrimoire.Elab.mustWrite_scope 17985824705667525411
 
 MojoGrimoire.Elab.mustWriteBlock_scope 3646278763944427568
@@ -79,7 +69,7 @@ MojoGrimoire.Elab.isSlot_bind 10547384779037897255
 
 MojoGrimoire.Elab.mustWriteBlock_refDecl 5633808174736361051
 
-MojoGrimoire.Elab.mustWriteJoin 12176776130342502621
+MojoGrimoire.Elab.mustWriteJoin 16356101669717178454
 
 MojoGrimoire.Elab.mustWriteBlockJoin 14077317368891286749
 
