@@ -65,7 +65,7 @@ theorem evalCall_print {args : List Expr} (plain : plainCallee prog "print" = tr
     ∃ hid, NoTemps hid ∧ evalCall prog (n + 1) env (.call "print" args) pre early post d = nested 1 (do
       turn
       let w ← writtenParts (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env) .buffer
-      emit (w.1 " " "\n")
+      writeText 1 (w.1 " " "\n")
       destroyWritten (loadGetter prog n env) w.2
       dropAll prog n env pre
       Interp.finishCall (destroy prog n) (dropAll prog n env) early [] d hid [] 0 [] (Pure.pure .none) []

@@ -220,6 +220,7 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name ps e) (fragment :
       intro _ unbound
       rw [sig]
       dsimp only
+      refine CheckReads.bind (checkOptionsReads prog f _ s) fun _ _ => ?_
       rw [callee.settled fragment, pure_bind]
       exact checkedNamedCall frame.mode fragment (frame.callVars each fields) callee unbound actuals
         (opNoElemMut_noElem fun a mem => initializerArg_noIndex (each a mem))
