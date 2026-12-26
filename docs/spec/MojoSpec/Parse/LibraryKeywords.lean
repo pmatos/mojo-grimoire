@@ -26,6 +26,11 @@ that is 0 then: `xs.index(3, stop=2)` starts at 0. The name `unsafe_uninit_lengt
 form of `resize` that adds elements without a value.
 :::
 
+:::readable MojoGrimoire.Parse.unboundValues
+*Rule: a method that nothing declares.* The names of its arguments bind to nothing. `fromkeys` of
+a dictionary takes `keys` and `value`, by position or by name.
+:::
+
 :::readable MojoGrimoire.Parse.Filler
 *Definition: what a call passes for a parameter.* It is an argument, by its place in
 the text, or the number that the library gives a parameter that is left out.
@@ -77,4 +82,6 @@ MojoGrimoire.Parse.Filler 13406266473767704703
 MojoGrimoire.Parse.inTextOrder 14094360062463005344
 
 MojoGrimoire.Parse.staticBytes 7298404620516485471
+
+MojoGrimoire.Parse.unboundValues 8124515464392365243
 ```

@@ -16,6 +16,20 @@ method $`x` of the struct of $`p` always comes first. Without one, `__getattr__`
 or `__setattr__` answers, if the struct declares one of them.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.typeAttribute?
+*Rule: an attribute of a type.* `S.x`, where the struct `S` has no member $`x`, is what its
+static `__getattr__` gives for the name. A `__getattr__` that is not static would take the
+type for `self`, which is `typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Parse.givenByTrait MojoGrimoire.Parse.lacksCopy
+*Definition: names that `__getattr__` is not asked for.* A method that a struct has from a
+trait of the library is a member: `__eq__` and `__ne__` from `Equatable`, `__hash__` from
+`Hashable`, and the four orderings from `Comparable`. So is `copy` where values of the struct
+can be copied. Any other name of a method that the struct lacks, `a.__add__(b)` too, is an
+attribute whose value is called.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.getterCall MojoGrimoire.Parse.TyEnv.getterArgument MojoGrimoire.Parse.TyEnv.getterSelf MojoGrimoire.Parse.TyEnv.getterBuild MojoGrimoire.Parse.TyEnv.boundGetter
 *Rule: the getter of a place.* `q[i]` calls the `__getitem__` of the struct of
 $`q` that fits the index best, by the rule of any call of a method with
@@ -26,6 +40,18 @@ In `q[i, j]` each index is an argument for the parameter that it is bound to, an
 of several getters the one that fits these arguments best is called. A getter
 beside a setter is called when its value is used, after the later arguments of
 the call.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.storedIndex
+*Rule: the index of an assignment.* `q[i] = e` types $`e` against what the getter gives, so
+$`i` becomes a value of the type of the getter's parameter first. Where that
+is a `ref` parameter, the setter takes the value that this makes, or a copy of it, and an
+index that a getter gives is found before $`e` is evaluated.
+:::
+
+:::readable MojoGrimoire.Parse.setterValue
+*Rule: a tuple that a setter stores.* The elements of a tuple in parentheses become those of
+the setter's parameter: `d[k] = (5, 6)` may store a `Tuple[Float64, Int]`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.setterCall
@@ -39,9 +65,15 @@ before the program runs, so that evaluating it does nothing.
 :::
 
 ```pins
-MojoGrimoire.Parse.answersName 13053587600325936039
+MojoGrimoire.Parse.TyEnv.typeAttribute? 7705184578846297231
 
-MojoGrimoire.Parse.TyEnv.getterCall 15354917028893793774
+MojoGrimoire.Parse.givenByTrait 14055527745425640381
+
+MojoGrimoire.Parse.lacksCopy 12646416001364635703
+
+MojoGrimoire.Parse.answersName 1561910183646084387
+
+MojoGrimoire.Parse.TyEnv.getterCall 1861503973674536431
 
 MojoGrimoire.Parse.TyEnv.getterSelf 11028570763838146369
 
@@ -53,5 +85,9 @@ MojoGrimoire.Parse.TyEnv.setterCall 15783267735893533554
 
 MojoGrimoire.Parse.fixedIndex 8879325866665881253
 
-MojoGrimoire.Parse.TyEnv.getterBuild 583484466533858669
+MojoGrimoire.Parse.TyEnv.getterBuild 10148879682375757538
+
+MojoGrimoire.Parse.TyEnv.storedIndex 4390008531657815525
+
+MojoGrimoire.Parse.setterValue 10750037315035677007
 ```

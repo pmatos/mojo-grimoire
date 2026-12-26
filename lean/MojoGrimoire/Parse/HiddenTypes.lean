@@ -305,18 +305,24 @@ def resolveCollections (raw : Program) : Program := Id.run do
     let result := env.collectionIndex view x arg expression
     if result.1 == pending then (original, none) else result
 
+/-- The function `fd` of the program `prog` with its hidden names marked
+(`FunDecl.markHidden`), and the others of `lateNames` bound. -/
+def FunDecl.markNames (prog : Program) (fd : FunDecl) : FunDecl :=
+  let marked := FunDecl.markHidden fd
+  if (FunDecl.hidesLate fd).isEmpty then marked else FunDecl.bindNames prog marked
+
 /-- Mark each hidden name before resolving `Self` in the signature
 of its declaring struct. All members then agree on the type of the
 receiver, even when a field mentions a method declared later. -/
 def markHidden (prog : Program) : Program :=
   resolveCollections { prog with
     structs := prog.structs.map fun sd =>
-      let mark := fun fd => FunDecl.withSelfSignature sd.name (FunDecl.markHidden fd)
+      let mark := fun fd => FunDecl.withSelfSignature sd.name (FunDecl.markNames prog fd)
       { sd with fields := sd.fields.map fun (x, t) => (x, Ty.withSelf sd.name (Ty.markHidden [] t)),
                 replacedInits := sd.replacedInits.map mark,
                 init := sd.init.map mark,
                 deinit := sd.deinit.map (Stmt.blockMarkHidden ["self"]),
                 methods := sd.methods.map mark }
-    funs := prog.funs.map FunDecl.markHidden }
+    funs := prog.funs.map (FunDecl.markNames prog) }
 
 end MojoGrimoire.Parse

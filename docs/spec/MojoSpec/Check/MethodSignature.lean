@@ -147,7 +147,7 @@ A contiguous slice of an array gives a view, and it has no strided slice.
 *Definition: the comparison methods a sequence has.* An array has the six
 comparisons `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`,
 and a list `__eq__` and `__ne__`, when its element type is one that the
-specification compares (`seqElem`). Each of these methods takes its
+specification compares (`seqElem`), or a pointer. Each of these methods takes its
 receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
 :::
 
@@ -168,10 +168,10 @@ So does a pointer every method but `__add__`, `__sub__`, `unsafe_free` and `ptr`
 $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
-:::readable MojoGrimoire.Check.holdsCompared MojoGrimoire.Check.listEquality?
-*Definition: `==` of lists of views of a text.* A list of such views, or of lists of them,
+:::readable MojoGrimoire.Check.holdsCompared MojoGrimoire.Check.ordersPointers MojoGrimoire.Check.listEquality?
+*Definition: `==` of lists of views of a text and of pointers.* A list of such views or of pointers, or of lists of them,
 has `==` and `!=`. The elements are compared in order, up to the first pair that
-differs. How other lists are compared, the section on the operations of lists says.
+differs. Arrays of pointers have an order too. How other lists are compared, the section on the operations of lists says.
 :::
 
 ```pins
@@ -181,7 +181,7 @@ MojoGrimoire.Check.iteratorMethod 9512558453321228018
 
 MojoGrimoire.Check.boundListMethod 3397114633359605273
 
-MojoGrimoire.Check.seqMethod 7999431724798638405
+MojoGrimoire.Check.seqMethod 1599018503581814745
 
 MojoGrimoire.Check.seqMethodSig 17809034691420026364
 
@@ -218,9 +218,11 @@ MojoGrimoire.Check.sliceOn 15613469117265028076
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
 
-MojoGrimoire.Check.holdsCompared 970140086634946424
+MojoGrimoire.Check.holdsCompared 14555022586691915999
 
 MojoGrimoire.Check.listEquality? 12654575975683306315
+
+MojoGrimoire.Check.ordersPointers 624983231141176236
 
 MojoGrimoire.Check.unsetResize 5078503175235477219
 ```

@@ -1,6 +1,8 @@
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.Lexer
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.Length
 
 /-!
 The expressions of a program that are operations on vectors (#1813).
@@ -30,9 +32,9 @@ def asVector (v : VectorTy) (r : Operand) : Expr := borrowedTransfer (given v.ty
 /-- The operation `op` on the operands `a` and `b`, one of them a vector. The
 exponent of a power may be a number, and a power of a number by a vector is a
 violated constraint. `and` and `or` give one of their operands, as for any
-struct. -/
+struct, and no vector has `@`. -/
 def vectorOperator (op : BinOp) (a b : Operand) : Option Operand := do
-  guard (op != .and && op != .or)
+  guard (op != .and && op != .or && op != .matMul)
   let v ← lanesOf a <|> lanesOf b
   let fn := binaryMethod op
   let read (r : Operand) := borrowedTransfer r.1
@@ -85,14 +87,37 @@ def vectorFilled (f : Name) (args : List Operand) : Option Operand := do
   some (if v.lane == .bool && t == some (.num .bool) then filled v .bool (borrowedTransfer e)
     else (.call (noMatchName (methodCallee v.name "__init__")) [borrowedTransfer e], some v.ty))
 
-/-- The conversion of a vector to the type `t` of a number: of each lane, when
-`SIMD` names the type, as `v.cast[DType.int8]()` does, and otherwise an error,
-for a type that takes one number. -/
-def vectorToNumber (f : Name) (t : NumTy) (args : List Operand) : Option Operand := do
+/-- The conversion of a vector to the type `t` of a number, which takes one
+number: an error. -/
+def vectorToNumber (t : NumTy) (args : List Operand) : Option Operand := do
   let [r] := args | none
   let v ← lanesOf r
-  let to : VectorTy := ⟨t, if f.contains '[' then v.length else 1⟩
-  pure (vectorCall { fn := if f.contains '[' then "cast" else "scalar", self := v, to } [borrowedTransfer r.1])
+  pure (vectorCall { fn := "scalar", self := v, to := ⟨t, 1⟩ } [borrowedTransfer r.1])
+
+/-- The construction `Scalar(x)`, which names no type of number: `x` itself, a number
+or a `Bool`. A text fits several constructors, and any other argument none. -/
+def scalarOf (args : List Operand) : Operand :=
+  let read := args.map (borrowedTransfer <| splitKeyword ·.1 |>.2)
+  match args with
+  | [(e, some t)] =>
+    if (t.isNum || t == .bool) && (splitKeyword e).1.isNone then (e, materialized e t)
+    else (.call (if textTy (some t) then ambiguousName "SIMD.__init__" else noMatchName "SIMD.__init__") read, none)
+  | _ => (.call (noMatchName "SIMD.__init__") read, none)
+
+/-- The construction `SIMD[t](…)`, which `f` names: of a vector, each lane is
+converted, as `v.cast[t]()` does. A literal of a fraction is a `Float64` first,
+so an integer cuts it. Any other number is left to the conversion to `t`, but a `Bool` must fill the lanes of a vector of booleans by its name. No other
+arguments fit, a number of lanes among them. -/
+def vectorOfAny (f : Name) (args : List Operand) : Option Operand := do
+  let t ← anyLengthOf? f
+  let misfit := some (.call (noMatchName "SIMD.__init__") (args.map (borrowedTransfer <| splitKeyword ·.1 |>.2)), some (.num t))
+  let [r@(e, u)] := args | misfit
+  if let some v := lanesOf r then
+    return vectorCall { fn := "cast", self := v, to := ⟨t, v.length⟩ } [borrowedTransfer e]
+  if (splitKeyword e).1.isSome || u == some lengthTy then misfit
+  else if e matches .num (.literal _) then some (.unary (.cast t) (given float64 r).1, some (.num t))
+  else if t == .bool && u == some .bool then some (vectorCall { fn := "splat", self := ⟨t, 1⟩ } [e])
+  else none
 
 /-! # Arguments in brackets -/
 
@@ -168,7 +193,8 @@ where
       let k ← laneNumber args 0 "size_out" (some 1)
       return call { fn, self := v, to := { v with length := k.toNat } } []
     match fn with
-    | "reduce_bit_count" | "split" | "deinterleave" | "is_power_of_two" | "reversed" => guard args.isEmpty; call { fn, self := v } []
+    | "reduce_bit_count" | "is_power_of_two" | "reversed" => guard args.isEmpty; call { fn, self := v } []
+    | "split" | "deinterleave" => call { fn, self := v, to := { v with length := ← made args (v.length / 2) } } []
     | "cast" => call { fn, self := v, to := ⟨← laneType args 0 "target", v.length⟩ } []
     | "to_bits" => guard args.isEmpty; call { fn, self := v, to := ⟨← (v.lane.bits?).bind unsignedOf?, v.length⟩ } []
     | "slice" =>
@@ -179,9 +205,11 @@ where
     | "shuffle" => call { fn, args := ← lanePicks args, self := v } []
     | _ => none
   | [a] =>
-    if (maskMethods.lookup fn).isSome || fn == "join" || fn == "interleave" then
+    if (maskMethods.lookup fn).isSome then
       guard args.isEmpty
       return call { fn, self := v } [asVector v a]
+    if fn == "join" || fn == "interleave" then
+      return call { fn, self := v, to := { v with length := ← made args (2 * v.length) } } [asVector v a]
     match fn with
     | "insert" =>
       -- A literal has no lanes to insert.
@@ -200,6 +228,13 @@ where
       call { fn, self := v, to := w } [asVector w a, asVector w b]
     | _ => none
   | _ => none
+  /-- The number of lanes that a vector is made with: `n`, unless its brackets hold one
+  that is not known (`MojoGrimoire.Comptime.resizedName`). -/
+  made (args : List (Option Name × LaneArg)) (n : Nat) : Option Nat :=
+    match args with
+    | [] => some n
+    | [(some "lanes", .int k)] => some k.toNat
+    | _ => none
   /-- The lanes that a `shuffle` picks. -/
   lanePicks (args : List (Option Name × LaneArg)) : Option (List Int) :=
     args.mapM fun
@@ -236,7 +271,7 @@ def pointerLanes (m : Name) (self : Operand) (rest : List Operand) : Option Oper
     return misfit
   let some w := laneNumber args 0 "width" (some ((value.bind lanesOf).elim 1 (·.length))) | return outside
   let to := { v with length := w.toNat }
-  if !to.wellFormed || (v.lane == .bool && to.length != 1) then return outside
+  if !(to.wellFormed || to.isOpen) || (v.lane == .bool && to.length != 1) then return outside
   let name := laneMoveName fn to
   match value with
   | none => pure (.method p name [], some to.ty)

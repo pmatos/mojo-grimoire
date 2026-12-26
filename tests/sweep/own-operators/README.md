@@ -127,6 +127,10 @@ when that call is ambiguous.
    `**`, and none for `@`, so the same table holds (`int_no_*`).
    An error inside `b` comes before a method that `a` lacks (`er_order_l`,
    `er_iadd_order`).
+8. **No operator method is static**, but for the ones of `op=`: the declaration is
+   `invalidDecorator`, used or not, once its number of operands is right (`static_op`,
+   `lg_*`, `li_*`, `lj_*`). `__getitem__`, `__len__` and the other special methods may be
+   static.
 
 ## How it was tested
 
@@ -141,19 +145,18 @@ rule of overloads. 45 of the programs are `random_*`.
 
 ## Not recorded
 
-- Errors that have no class yet: a method of an operator that is static
-  (`static_op`), and a chain whose comparisons give a struct (`am_chain`).
+- An error that has no class yet: a chain whose comparisons give a struct
+  (`am_chain`).
 - `==` from `Equatable` on a struct with a field that is not `Equatable` is
   an error without a reason or a line (`eq_def_unfit`).
 
 ## In the model
 
-The model agrees with 314 of the 317 probes and with 2,800 random programs
+The model agrees with 397 of the 399 probes and with 2,800 random programs
 that combine overloads, parameters in brackets, conventions and conversions.
 The `ct_*` probes are programs with compile-time code, which resolves such
 operators in another pass. A method whose `where` does not hold fits no
-operands there (`ct_where`). [behind.json](behind.json) lists the others: a
-static method with an operator's name (`static_op`), a subscript with an
-unknown name after an argument of the wrong type (`er_sub_order2`), and
-`a += 1` as an argument, which the parser rejects as a syntax error
-(`ia_expr`).
+operands there (`ct_where`). [behind.json](behind.json) lists the others under the
+issues that they wait for: a subscript with an unknown name after an argument of the
+wrong type (`er_sub_order2`, #1596), and `a += 1` as an argument, which the parser
+rejects as a syntax error (`ia_expr`, #1819).

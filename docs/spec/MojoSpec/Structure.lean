@@ -19,7 +19,6 @@ import MojoSpec.Core.Conditional
 import MojoSpec.Core.Comprehension
 import MojoSpec.Core.Dict
 import MojoSpec.Core.Decorator
-import MojoSpec.Core.Conventions
 import MojoSpec.Core.Chain
 import MojoSpec.Core.FloatRange
 import MojoSpec.Core.Callees
@@ -75,6 +74,7 @@ import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.SliceKinds
+import MojoSpec.Parse.SliceChoice
 import MojoSpec.Parse.PointerSyntax
 import MojoSpec.Parse.Orderings
 import MojoSpec.Parse.StructSlices
@@ -182,8 +182,6 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Decorator "Decorators" MojoSpec.Core.Decorator (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.Conventions "Conventions that are computed" MojoSpec.Core.Conventions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Chain "Chained comparisons" MojoSpec.Core.Chain (level := 1)}
 
@@ -297,6 +295,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SliceKinds "Contiguous and strided slices" MojoSpec.Parse.SliceKinds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SliceChoice "The type that a written slice takes" MojoSpec.Parse.SliceChoice (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
 

@@ -21,7 +21,8 @@ deque and `d.__reversed__()` of a linked list.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.borrowedDictLoop
-*Rule: a loop that borrows.* Each round finds the next key in the order in
+*Rule: a loop that borrows.* Its start ends other references into the values of the dictionary
+(`MojoGrimoire.Check.startVisit`). Each round finds the next key in the order in
 which the keys were first stored, among as many as the dictionary had when
 the loop began. A plain loop variable is a reference that cannot change what
 it refers to. With `ref` it can where the dictionary can change, which one that no variable holds cannot. With `var`
@@ -62,7 +63,7 @@ MojoGrimoire.Parse.dictTraversal? 9395119626181700828
 
 MojoGrimoire.Parse.visited? 6921104763930246305
 
-MojoGrimoire.Parse.TyEnv.borrowedDictLoop 13369808144031874380
+MojoGrimoire.Parse.TyEnv.borrowedDictLoop 9847381403277530376
 
 MojoGrimoire.Parse.TyEnv.dictLoop? 13267733600945606875
 

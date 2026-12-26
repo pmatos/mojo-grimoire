@@ -30,6 +30,12 @@ where the type has no such case or other member with `unknownAttribute`.
 Braces with names, `{x=1}`, get their type from the same places.
 :::
 
+:::readable MojoGrimoire.Parse.inBraces MojoGrimoire.Parse.besideBraces
+*Rule: braces beside a dictionary, a set or a vector.* The type expected of an operand `{…}` is that of the
+other operand, when this is a dictionary, a set or a vector: `v + {1, 2}` adds a vector
+that `{1, 2}` makes. Beside a vector the braces hold values, not pairs.
+:::
+
 :::readable MojoGrimoire.Parse.memberOfDType
 *Rule: a member of `DType` where one is expected.* `.int8` is `DType.int8` as the
 value of a variable, an argument, a result or an operand of `==` that has the
@@ -48,6 +54,7 @@ MojoGrimoire.Parse.casesOf? 7021417753564075047
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134
 
 MojoGrimoire.Parse.expectedCase 12882263440120525305
+MojoGrimoire.Parse.besideBraces 3697317847325123826
 
 MojoGrimoire.Parse.memberOfDType 11228369372762739137
 
@@ -55,7 +62,7 @@ MojoGrimoire.Parse.memberQuestion 13822863893756011388
 
 MojoGrimoire.Parse.declaredValue? 5180596525482967236
 
-MojoGrimoire.Parse.calledCase 5073304323404273312
-
 MojoGrimoire.Parse.isUntypedMember 827884721347070273
+MojoGrimoire.Parse.inBraces 1928425037945774073
+MojoGrimoire.Parse.calledCase 5073304323404273312
 ```

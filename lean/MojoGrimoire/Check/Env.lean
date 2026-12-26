@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Chain
 import MojoGrimoire.Check.Builtins
 import MojoGrimoire.Check.Members
+import MojoGrimoire.Check.HeldBounds
 import MojoGrimoire.Check.HeldCalls
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
@@ -167,7 +168,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
-      throw (if constrainedLookup (.struct s) m then .violatedConstraint (.struct s) m
+      throw (if constrainedLookup (.struct s) m then constraintError prog (.struct s) m
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
@@ -236,9 +237,9 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
-  if m == pointerMaker then pure (pointerMakerSig t) else
+  if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else
   if let (.listIter u (.view _), "$hold") := (t, m) then pure (viewHeldSig u) else
-  if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
+  if let some sig := if t == .string then textPointer m else elementsPointer t m then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
@@ -265,10 +266,10 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
-      if constrainedLookup t m then throw (.violatedConstraint t m)
+      if constrainedMethod t m then throw (constraintError prog t m)
       if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
-      if copyingOf prog t == .none then throw (uncopyable t)
+      if copyingOf prog t == .none then throw (if unprovenMethod prog t m then .unprovenConstraint m else uncopyable t)
       pure (copySig t)
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)

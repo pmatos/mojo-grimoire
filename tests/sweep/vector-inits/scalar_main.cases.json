@@ -1,0 +1,9 @@
+{"template": "main.template", "cases": [
+{"name": "sc_1", "statements": ["print(Scalar(True))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "sc_2", "statements": ["print(Scalar(2.5), Scalar(UInt8(3)))"], "outcome": "finished", "stdout": ["2.5 3"]},
+{"name": "sc_3", "statements": ["print(Scalar())"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "sc_4", "statements": ["print(Scalar(\"a\"))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to '__init__'"},
+{"name": "sc_5", "statements": ["print(Scalar(SIMD[DType.int8, 2](1, 2)))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "sc_7", "statements": ["var n = 3\nvar x = Scalar(n)\nprint(x + 1, x == n)"], "outcome": "finished", "stdout": ["4 True"]},
+{"name": "sc_8", "statements": ["var b = True\nprint(Scalar(b))"], "outcome": "finished", "stdout": ["True"]}
+]}

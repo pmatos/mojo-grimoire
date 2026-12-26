@@ -22,8 +22,9 @@ comparison is that of the view with the literal.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.listComparison
-*Definition: `==` of two lists of views of a text.* They are compared by the methods
-`__eq__` and `__ne__` of the left one. A list literal takes the type of the other side.
+*Definition: comparing two lists of views of a text or of pointers.* They are compared by the methods
+`__eq__` and `__ne__` of the left one, and two arrays of pointers also by those of the order, such as `__lt__`. A
+list literal takes the type of the other side.
 :::
 
 ```pins
@@ -31,5 +32,5 @@ MojoGrimoire.Parse.TyEnv.viewCompared 7335370607193779833
 
 MojoGrimoire.Parse.TyEnv.viewComparison 2190945409913274652
 
-MojoGrimoire.Parse.TyEnv.listComparison 4201139590234917545
+MojoGrimoire.Parse.TyEnv.listComparison 8738689910711025866
 ```

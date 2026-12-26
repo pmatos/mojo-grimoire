@@ -42,7 +42,23 @@ This rule explains the recorded result of every probe in this folder.
    - What counts is the declared result, of a function, a method, a
      requirement of a trait or the type of a function value (`never`,
      `method`, `trait`, `fnval`, `fnvalret`).
-   - A struct of the program named `Never` is that struct (`ownnever2`).
+   - A struct of the program named `Never` is that struct (`ownnever2`,
+     `never_own_struct`).
+   - `Never` is a type like others where a constant or brackets take one:
+     `comptime N = Never`, also as one arm of a condition, `List[Never]`,
+     and `f[Never](x)` (`never_const`, `never_chosen`, `never_list*`,
+     `never_optional*`). It has the traits `AnyType`, `Movable`,
+     `Copyable`, `ImplicitlyCopyable`, `Deinitable`, `RegisterPassable` and
+     `TrivialRegisterPassable`, and no other one that was tried (`never_is_*`).
+   - A function that raises such a constant or parameter raises nothing
+     (`never_member`, `never_raised_param*`, and `never_not_chosen` for the
+     other arm).
+   - `raise f()`, where `f` never returns, is just the call in a function that
+     `raises Never` (`raise_never`, `raise_never_chosen`, `raise_never_all_paths`,
+     `raise_never_ends`) and in a `try` that raises nothing else
+     (`raise_never_in_try`; with an `Error` beside it `raise_never_in_try_two` has no common
+     type). `Never` converts to no error: `raises` and `raises X` make it a
+     `typeMismatch` (`raise_never_as_*`).
 3. **What stays** (rule 1 of lifetimes) is each variable that holds a value,
    and each temporary, as rule 4 says. So do the values that the callee took or was lent (`movequit*`, `inout`,
    `stringarg`), and what a loop walks (`forloop`, `fortemp`, `formove`).
@@ -89,7 +105,7 @@ and writes the place of the call in the source file, so it is not recorded.
 ## Status
 
 The model has the rule, but for these, in `behind.json`: the manager of a
-`with` that ended before the call (`t_with_exit`), and `tempord`, where an `Int` is
-`Intable`. `temps_random` has 44
+`with` that ended before the call (`t_with_exit`), `tempord`, where an `Int` is
+`Intable`, and `raise f()` in a `try` (`raise_never_in_try`). `temps_random` has 44
 of the runs of random programs; the names are `rFILE_FUNCTION_ARGUMENT`.
 `lifetimes/` has the numbers for the variables.

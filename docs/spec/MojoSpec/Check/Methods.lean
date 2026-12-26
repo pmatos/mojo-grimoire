@@ -66,7 +66,8 @@ reference, are `MojoGrimoire.Check.Compare`'s.
 the method $`m` gives `missingMethod` of that type and $`m` (`lackedMethod`). Every type of
 tuples has the comparisons, but they require that each element has them, and
 give `violatedConstraint` otherwise, as a method of a dictionary does that
-needs copies of pairs that have none (`constrainedLookup`). A unary
+needs copies of pairs that have none (`constrainedLookup`), and `unprovenConstraint` when
+only a type parameter is in the way (`constraintError`). A unary
 operator's misfit is that its operand's type lacks the
 operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
@@ -84,7 +85,7 @@ them: `List[Int][0]` is `arityMismatch`.
 element type conforms to `Comparable`, to order them, or to `Equatable`,
 for $`==` and $`!=`; two lists compare with $`==` and $`!=` when their
 element type conforms to `Equatable`. Numbers, $`\mathsf{Bool}`, `String`
-and arrays of them conform, and lists of them to `Equatable`. Neither
+and arrays of them conform, and lists of them to `Equatable`. Pointers conform to both, by their address. Neither
 `None` nor a function type conforms. A list has no order. It lacks
 the methods and does not conform to `Comparable` as an element. Direct
 comparisons between sequences whose elements hold structs are left to
@@ -151,7 +152,8 @@ receiver is passed before the arguments are matched, a misfit of the
 receiver waits for the arguments' own expressions and its implicit copy
 for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
-checked last (`callOrder`); a generic index, which the `unsafe_get` of an
+checked last (`callOrder`). The places that the pointers in a list, an array or a struct lead to count as
+such locations when it is the receiver, unless the method only stores or looks at a pointer (`looksOnly`); a generic index, which the `unsafe_get` of an
 array takes, is a location passed immutably (`methodArgLocs`). The receiver and the arguments are
 checked with the fit
 `overload m` when the method has several overloads, `pop` of a list or a
@@ -234,7 +236,7 @@ a place that may not change, and is `immutablePlace`.
 ```pins
 MojoGrimoire.Check.afterMethod 15668284759930542169
 
-MojoGrimoire.Check.lacks 9012265919347386733
+MojoGrimoire.Check.lacks 9183384132828861984
 
 MojoGrimoire.Check.missingGetter 12112801326739508876
 
@@ -242,11 +244,11 @@ MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
 
 MojoGrimoire.Check.unaryMisfit 14443246769438191089
 
-MojoGrimoire.Check.seqCompare 2643615476913704828
+MojoGrimoire.Check.seqCompare 1200932354546201470
 
 MojoGrimoire.Check.seqCompare.modelled 11496640084383522750
 
-MojoGrimoire.Check.seqCompare.conforms 4042610480565490925
+MojoGrimoire.Check.seqCompare.conforms 16911391488559074657
 
 MojoGrimoire.Check.seqMisfit 3188310630961921415
 
@@ -256,7 +258,7 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 8096113162229211106
 
-MojoGrimoire.Check.methodCall 4929826298962654796
+MojoGrimoire.Check.methodCall 18290902105938877594
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

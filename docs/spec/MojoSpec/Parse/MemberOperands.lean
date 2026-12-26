@@ -37,13 +37,19 @@ Beside a value of any other type, `.c` has the type of that value, but after `s 
 for a text `s` it is an `Int`. `and` and `or` expect no type of either side.
 :::
 
+:::readable MojoGrimoire.Parse.leftOperandTy MojoGrimoire.Parse.rightOperand
+*Rule: what an operator expects of its operands.* Members have the types given above. A right
+operand in braces beside a dictionary, a set or a vector takes its type; one that does not fit keeps a
+type of its own, which the operator does not take. A left operand in braces takes the type of a
+vector on the right, and in a comparison also that of a dictionary or a set.
+:::
+
 :::readable MojoGrimoire.Parse.sameTypeMembers
 *Rule: `min` and `max`.* All arguments have one type, so a member has the
 type of the others: `max(1, .MAX)` is `Int.MAX`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.isUntypedFault 12310616609156998809
 
 MojoGrimoire.Parse.memberMethods 1715834082243495893
@@ -53,4 +59,8 @@ MojoGrimoire.Parse.besideMember 18349789480155889787
 MojoGrimoire.Parse.memberOperation 10719237593564615544
 
 MojoGrimoire.Parse.sameTypeMembers 14941934374093408330
+
+MojoGrimoire.Parse.leftOperandTy 11442997185196316687
+
+MojoGrimoire.Parse.rightOperand 11664872843814803329
 ```

@@ -1,0 +1,7 @@
+{
+  "program": 244264033899008,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidatedReference",
+  "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"
+}

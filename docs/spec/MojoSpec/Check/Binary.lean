@@ -198,8 +198,9 @@ are:
   instead, so that its own errors, its copies among them, come first,
   and so is a literal on the left of `and` or `or`. For `and` and `or`,
   the left operand's test (`leftTest`) comes between the two, before the
-  right operand is typed. For flow, a literal that decides the result
-  skips the right operand. The short path still releases any cells
+  right operand is typed. A literal that decides the result
+  skips the right operand for flow and for instantiation, once its names and types
+  are checked. The short path still releases any cells
   due on that path.
 * when the left literal is one that `heldLeft` builds, converted or not,
   and the check fails in the type phase, both operands' own expressions
@@ -289,7 +290,7 @@ MojoGrimoire.Check.literalLeaves 14607756799992680526
 
 MojoGrimoire.Check.leavesTy 8777348133338101261
 
-MojoGrimoire.Check.checkBinary 921896304038483469
+MojoGrimoire.Check.checkBinary 585875049809861831
 
 MojoGrimoire.Check.structMisfit 8485405786209112542
 

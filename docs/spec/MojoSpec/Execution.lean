@@ -11,6 +11,8 @@ import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Pausing
 import MojoSpec.Interp.Turn
+import MojoSpec.Core.Marks
+import MojoSpec.Interp.Marks
 import MojoSpec.Interp.InitReturns
 import MojoSpec.Interp.Races
 import MojoSpec.Interp.Threads
@@ -61,8 +63,10 @@ import MojoSpec.Interp.View
 import MojoSpec.Interp.ViewMethods
 import MojoSpec.Interp.Window
 import MojoSpec.Interp.AddressBook
+import MojoSpec.Interp.PlacedValues
 import MojoSpec.Interp.Address
 import MojoSpec.Interp.PointerTarget
+import MojoSpec.Interp.HeldComparison
 import MojoSpec.Interp.Reserved
 import MojoSpec.Interp.Memory
 import MojoSpec.Interp.Pointer
@@ -117,6 +121,10 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Turn "Where a turn ends" MojoSpec.Interp.Turn (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Marks "Instructions on the run itself" MojoSpec.Core.Marks (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Marks "Marks and jumps" MojoSpec.Interp.Marks (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.FloatOperators "Operators on floating-point values" MojoSpec.Interp.FloatOperators (level := 1)}
 
@@ -209,9 +217,13 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.AddressBook "The address book" MojoSpec.Interp.AddressBook (level := 1)}
 
+{includeReadable "." MojoGrimoire.Interp.PlacedValues "Values put into raw memory" MojoSpec.Interp.PlacedValues (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.Address "From places to addresses and back" MojoSpec.Interp.Address (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.PointerTarget "What a pointer points to" MojoSpec.Interp.PointerTarget (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.HeldComparison "Comparisons of views and pointers in lists and arrays" MojoSpec.Interp.HeldComparison (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Reserved "Memory from the system" MojoSpec.Interp.Reserved (level := 1)}
 

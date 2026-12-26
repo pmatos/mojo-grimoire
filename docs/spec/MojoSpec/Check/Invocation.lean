@@ -145,7 +145,7 @@ MojoGrimoire.Check.sliceMisfit 892760068177364060
 
 MojoGrimoire.Check.stringIndexError 11125678028002649899
 
-MojoGrimoire.Check.rejectStringMethod 14896338565947489308
+MojoGrimoire.Check.rejectStringMethod 6942712411662645290
 
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
@@ -159,9 +159,9 @@ MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
 MojoGrimoire.Check.checkLayout 15620758898923091229
 
-MojoGrimoire.Check.finishText 2723689091571954502
+MojoGrimoire.Check.finishText 7849457062833292631
 
-MojoGrimoire.Check.checkPointerAccess 11532130773791072274
+MojoGrimoire.Check.checkPointerAccess 7378585474169458465
 
 MojoGrimoire.Check.textFit 3216286500976583278
 

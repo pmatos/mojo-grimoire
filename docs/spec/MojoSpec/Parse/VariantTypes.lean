@@ -15,15 +15,19 @@ open MojoSpecSite
 
 - an `@implicit` initializer that takes a value of $`T_k` as `var`, so that such
   a value converts to the variant where one is expected;
+- an initializer with the keyword parameter `init_with`, a function whose result goes in without a move, and a
+  `set` with the same parameter;
 - `isa`, which tells whether it holds one;
 - `set`, which first destroys the value that it holds and then moves the new
   one in;
 - `unwrap`, which consumes the variant and moves its value out;
+- `deinit_with`, which consumes the variant and gives its value to a function that
+  ends it, or that only reads it, after which it dies;
 - `replace` for each other type and for $`T_k` itself, which moves the old value
   out before it moves the new one in.
 
-`unwrap` and `replace` stop the program when the variant holds a value of another
-type. A variant with a type that is not `Deinitable` is not so either, and has no
+`unwrap`, `deinit_with` and `replace` stop the program when the variant holds a value of another
+type, before that value dies. A variant with a type that is not `Deinitable` is not so either, and has no
 `set`. A type that is listed twice counts at its first place.
 :::
 
@@ -44,7 +48,7 @@ not compared or hashed.
 ```pins
 MojoGrimoire.Parse.textLines 16415654370613544172
 
-MojoGrimoire.Parse.variantSource 1713398232729988012
+MojoGrimoire.Parse.variantSource 4193572114978695083
 
 MojoGrimoire.Parse.equalVariantSource 949070270077386563
 

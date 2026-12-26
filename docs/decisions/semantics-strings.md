@@ -135,9 +135,11 @@ returns `self.v.t`. The model departs (D-0035, #1628) and gives
   `s.__len__` gives `ambiguousStringLength`. As an argument of `print` a
   method named without a call leaves the pack unresolved
   (`typeMismatch`), and in `String(...)` it gives `noMatchingInit`. The
-  members that are not methods, such as `ASCII_LETTERS`, `digits` or
-  `_len_or_data`, give values or types the model lacks, and stay outside
-  the subset.
+  members that are not methods, such as `digits` or `INLINE_CAPACITY`, are
+  constants that the type gives, and `"ab".value` is a value of a type of
+  its own (rule 10 of `string-members` and rule 9 of `string-literals`
+  in `tests/sweep/`). The private fields, such as `_len_or_data`, stay
+  outside the subset, since they depend on where the bytes lie (#1903).
 - `replace(old, new)` replaces each non-overlapping occurrence of `old`,
   from the left. The empty text occurs before each character and not
   after the last, so `String("ab").replace("", "-")` gives `-a-b`, and
@@ -248,7 +250,7 @@ modelled, as for a list (#911). Named without a call, a method is
 rejected as above, since that needs no type the model lacks. The members, each probed on the pin, are
 `MojoGrimoire.Check.unmodelledStringMembers`. The docs list most of
 them. The private members and constants that the docs leave out, such
-as `_add`, `ASCII_LETTERS` and `niche_count`, came from the standard
+as `_add`, `INLINE_CAPACITY` and `niche_count`, came from the standard
 library's source, which the human ruled on 2026-12-17 may be read. Rejected: keeping them rejected with a
 class as a documented gap. A name that String lacks, such as
 `s.nosuch()`, stays `unknownAttribute`. `s *= 2` gives `missingMethod`,

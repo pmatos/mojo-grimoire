@@ -22,7 +22,7 @@ parameters in brackets. A value of another type is `typeMismatch`, so
 the rules for decorators then see it as if it were written there.
 Errors in the expression are those of the declaration, whether or not anything
 calls it. Where the level depends on a parameter in brackets, the declaration
-itself is checked without the decorator.
+itself is checked without the decorator, and so is a function inside another.
 :::
 
 :::readable MojoGrimoire.Comptime.conventionOf? MojoGrimoire.Comptime.conventionSteps MojoGrimoire.Comptime.conventionOperand MojoGrimoire.Comptime.namedConvention
@@ -58,5 +58,5 @@ MojoGrimoire.Comptime.namedConvention 14797600608418786575
 
 MojoGrimoire.Comptime.levelOf? 999306966951961487
 
-MojoGrimoire.Comptime.namedLevels 1596640752689325692
+MojoGrimoire.Comptime.namedLevels 15137011934271334205
 ```

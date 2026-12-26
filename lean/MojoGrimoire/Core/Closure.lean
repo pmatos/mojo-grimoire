@@ -47,6 +47,7 @@ structure NestedHead where
   captures : Option (List Capture) := none
   origin : Option (List Name) := none
   result : Ty := .noneType
+  decorators : List Decorator := []
   deriving BEq
 
 /-- The origin of the reference that a call returns, as a function has it. -/
@@ -55,6 +56,13 @@ def NestedHead.places (h : NestedHead) : Option (List OriginPart) := h.origin.ma
 /-- The callee that marks the condition which holds the head of a `def` in a
 block. -/
 def nestedCall : Name := "$def"
+
+/-- What the name of the struct that a closure becomes starts with, before its
+number. -/
+def closureStart : Name := "closure__c"
+
+/-- Whether `s` names the struct that a closure became. -/
+def isClosureName (s : Name) : Bool := s.startsWith closureStart
 
 /-- The callee of a `lambda`: its arguments are its body and its head. -/
 def lambdaCall : Name := "$lambda"
@@ -93,14 +101,32 @@ def exprRaising? : Expr → Option Raising
   | .call "$type" [.list t []] => some (.error t)
   | _ => none
 
-/-- The head `h` as the arguments of a marked call. -/
+/-- The argument `a` of a decorator as an expression. -/
+def decoratorArgExpr : DecoratorArg → Expr
+  | .text s => .call "$text" [.str s]
+  | .number n => .call "$number" [.int n]
+  | .level x => .call "$level" [.str x]
+  | .value e => .call "$value" [e]
+  | .keyText k s => .call "$keyText" [.str k, .str s]
+  | .keyBool k b => .call "$keyBool" [.str k, .bool b]
+  | .keyName k x => .call "$keyName" [.str k, .str x]
+  | .other xs => .call "$other" (xs.map .str)
+  | .keyOther k => .call "$keyOther" [.str k]
+
+/-- The decorator `d` as an expression. -/
+def decoratorExpr (d : Decorator) : Expr :=
+  .call "$decorator" (.str d.name :: .bool d.args.isSome :: (d.args.getD []).map decoratorArgExpr)
+
+/-- The head `h` as the arguments of a marked call, with its decorators last if
+it has any. -/
 def NestedHead.toExprs (h : NestedHead) : List Expr :=
   let count (n : Option Nat) : Expr := .int ((n.map fun (k : Nat) => (k : Int)).getD (-1))
   [.str h.name, .call "$brackets" (h.brackets.map bracketExpr), .call "$claims" h.claims,
     .call "$params" (h.params.map (paramExpr h.defaults)), count h.markers.slash, count h.markers.star,
     raisingExpr h.raises,
     .call "$captures" ((h.captures.getD []).map fun c => .call c.mode c.target.toList), .bool h.captures.isSome,
-    .call "$origin" ((h.origin.getD []).map .str), .bool h.origin.isSome, typeValue h.result]
+    .call "$origin" ((h.origin.getD []).map .str), .bool h.origin.isSome, typeValue h.result] ++
+    (if h.decorators.isEmpty then [] else [.call "$decorators" (h.decorators.map decoratorExpr)])
 
 /-- The text of a string literal. -/
 def Expr.text? : Expr → Option String
@@ -124,16 +150,43 @@ def exprCapture? : Expr → Option Capture
   | .call m es => some { mode := m, target := es.head? }
   | _ => none
 
+/-- The argument of a decorator that `decoratorArgExpr` writes. -/
+def exprDecoratorArg? : Expr → Option DecoratorArg
+  | .call "$text" [.str s] => some (.text s)
+  | .call "$number" [.int n] => some (.number n)
+  | .call "$level" [.str x] => some (.level x)
+  | .call "$value" [e] => some (.value e)
+  | .call "$keyText" [.str k, .str s] => some (.keyText k s)
+  | .call "$keyBool" [.str k, .bool b] => some (.keyBool k b)
+  | .call "$keyName" [.str k, .str x] => some (.keyName k x)
+  | .call "$other" xs => (xs.mapM Expr.text?).map .other
+  | .call "$keyOther" [.str k] => some (.keyOther k)
+  | _ => none
+
+/-- The decorator that `decoratorExpr` writes. -/
+def exprDecorator? : Expr → Option Decorator
+  | .call "$decorator" (.str name :: .bool given :: args) => do
+    let args ← args.mapM exprDecoratorArg?
+    pure { name, args := if given then some args else none }
+  | _ => none
+
+/-- The decorators that stand after the rest of a written head. -/
+def exprDecorators? : List Expr → Option (List Decorator)
+  | [] => some []
+  | [.call "$decorators" ds] => ds.mapM exprDecorator?
+  | _ => none
+
 /-- The head that `NestedHead.toExprs` writes as `es`. -/
 def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
   let [.str name, .call _ brackets, .call _ claims, .call _ params, .int slash, .int star, raises,
-    .call _ captures, .bool closed, .call _ origin, .bool byRef, .call _ [.list result []]] := es | none
+    .call _ captures, .bool closed, .call _ origin, .bool byRef, .call _ [.list result []]] := es.take 12 | none
   let count (n : Int) : Option Nat := if n < 0 then none else some n.toNat
   let params ← params.mapM exprParam?
   let captures ← captures.mapM exprCapture?
   let origin ← origin.mapM Expr.text?
   let raises ← exprRaising? raises
   pure { name, claims, raises, result
+         decorators := ← exprDecorators? (es.drop 12)
          brackets := ← brackets.mapM exprBracket?
          params := params.map (·.1)
          defaults := params.filterMap fun (p, d) => d.map (p.name, ·)

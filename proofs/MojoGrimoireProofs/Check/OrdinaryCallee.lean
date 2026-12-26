@@ -44,7 +44,7 @@ theorem byValueIn_struct (prog : Program) (s : Name) :
 the internal name of such a call. -/
 def standardCall (f : Name) : Bool :=
   ["String", "range", "iter", "next", "Error", "$caught", "$raise", "$String$write", "$success",
-    "$leaving", "$broken", "$typeMissing",
+    "$leaving", "$broken", "$typeMissing", "$var", "$ref", "$elements",
     "$catch", "$throw", "$unhandled", "$noCommon", "$misraised", rangeMore, rangeNext,
     stringWriteAll, stringWritePart, stringWriteRepr, stringWriteOpen, stringWriteClose].contains f
 
@@ -133,6 +133,11 @@ theorem OrdinaryCallee.struct {f : Name} (h : OrdinaryCallee f) (prog : Program)
 theorem OrdinaryCallee.stringSig {f : Name} (h : OrdinaryCallee f) : stringSig f = Option.none := by
   simp [Check.stringSig, h.string]
 
+/-- A type that is no value of a type's name is none of an open type's name. -/
+theorem openTypeValue?_none {t : Ty} (plain : isTypeValueTy t = false) : openTypeValue? t = none := by
+  rw [isTypeValueTy, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at plain
+  simp only [openTypeValue?, plain]
+
 /-- A call of a `@fieldwise_init` struct that declares no `__init__` and has no origin
 parameters calls its fieldwise initializer, which takes each field `var`. -/
 theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinary : OrdinaryCallee f)
@@ -140,10 +145,14 @@ theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinar
     (unheld : refOrigins prog sd.name = [])
     (values : sd.fields.any (isTypeValueTy ·.2) = false) :
     callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩ := by
+  have opens : (sd.fields.any fun (_, t) => (openTypeValue? t).isSome) = false := by
+    rw [List.any_eq_false] at values ⊢
+    intro field mem
+    simp [openTypeValue?_none (by simpa using values field mem)]
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
     ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.lacks, ordinary.fault, Option.isSome_none, Bool.or_false,
-    ordinary.struct, found, init, fieldwise, values, ownType, unheld, List.flatMap_nil, heldName, List.isEmpty_nil, ite_true, Bool.false_eq_true, ite_false]
+    ordinary.struct, found, init, fieldwise, opens, values, ownType, unheld, List.flatMap_nil, heldName, List.isEmpty_nil, ite_true, Bool.false_eq_true, ite_false]
   rfl
 
 /-- A call of a struct that declares an `__init__` takes its parameters

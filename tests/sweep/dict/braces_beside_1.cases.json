@@ -1,0 +1,20 @@
+{"template": "braces_beside.template", "cases": [
+{"name": "bs_s01", "statements": ["def main() raises:\n    var d: Dict[Int, Float64] = {1: 2}\n    print(d != {1: 2}, {1: 2} != d)"], "outcome": "finished", "stdout": ["False False"]},
+{"name": "bs_s02", "statements": ["def main() raises:\n    var s: Set[Float64] = {1}\n    print(s == {1}, {1} == s, {1, 2} | s, s ^ {1}, s & {1}, s < {1, 2}, {1} <= s)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__or__': value passed to 'other' cannot be converted from 'Set[Float64]' to 'Set[Int]'"},
+{"name": "bs_s03", "statements": ["def main() raises:\n    var s: Set[Float64] = {1}\n    s |= {2}\n    s -= {1}\n    s &= {2, 3}\n    s ^= {5}\n    print(s)"], "outcome": "finished", "stdout": ["{2.0, 5.0}"]},
+{"name": "bs_s04", "statements": ["def main() raises:\n    var d: Dict[Int, Float64] = {1: 2}\n    d |= {3: 4}\n    d |= {}\n    print(d)"], "outcome": "finished", "stdout": ["{1: 2.0, 3: 4.0}"]},
+{"name": "bs_s05", "statements": ["def main() raises:\n    var s: Set[Float64] = {1}\n    print(s.union({2}), s.intersection({1}), s.issubset({1, 2}))\n    s.update({3})\n    print(s)"], "outcome": "finished", "stdout": ["{1.0, 2.0} {1.0} True", "{1.0, 3.0}"]},
+{"name": "bs_s06", "statements": ["def main() raises:\n    var d: Dict[Int, Float64] = {1: 2}\n    d.update({3: 4})\n    print(d)"], "outcome": "finished", "stdout": ["{1: 2.0, 3: 4.0}"]},
+{"name": "bs_s07", "statements": ["def main() raises:\n    var d: Dict[Int, Float64] = {1: 2}\n    print(d == {\"a\": 2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__eq__': value passed to 'other' cannot be converted from dictionary literal to 'Dict[Int, Float64]'"},
+{"name": "bs_s08", "statements": ["def main() raises:\n    var d: Dict[Int, Float64] = {1: 2}\n    print(d == {1: 2, 1: 2}, d == {})"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "bs_s09", "statements": ["def main() raises:\n    var d: Dict[Int, Float64] = {1: 2}\n    print({} == d, {3: 4} | d)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__or__': value passed to 'other' cannot be converted from 'Dict[Int, Float64]' to 'Dict[Int, Int]'"},
+{"name": "bs_s10", "statements": ["def main() raises:\n    var s: Set[Float64] = {1}\n    print({} | s, s == {})"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit initializer list without a contextual type"},
+{"name": "bs_s11", "statements": ["def main() raises:\n    var o: Optional[Dict[Int, Int]] = {1: 2}\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s12", "statements": ["def main() raises:\n    var o: Optional[Set[Int]] = {1, 2}\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s13", "statements": ["def main() raises:\n    def f(o: Optional[Set[Int]]): print(1)\n    f({1})"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s14", "statements": ["def main() raises:\n    def f(o: Optional[Dict[Int, Int]]): print(1)\n    f({1: 2})"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s15", "statements": ["def main() raises:\n    def f() -> Optional[Dict[Int, Int]]: return {1: 2}\n    print(Bool(f()))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s16", "statements": ["def main() raises:\n    var o: Optional[Dict[Int, Int]] = {}\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bs_s17", "statements": ["def main() raises:\n    var o: Optional[Int] = {1}\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bs_s18", "statements": ["def main() raises:\n    var o: Optional[Dict[Int, Int]] = None\n    o = {1: 2}\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

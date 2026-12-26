@@ -22,6 +22,7 @@ import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.DefaultInits
 import MojoSpec.Parse.OpenConversions
 import MojoSpec.Parse.MethodValues
+import MojoSpec.Core.Conventions
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -85,3 +86,5 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.OpenConversions "Conversions by initializers with brackets" MojoSpec.Parse.OpenConversions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MethodValues "Methods by their names" MojoSpec.Parse.MethodValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Conventions "Conventions that are computed" MojoSpec.Core.Conventions (level := 1)}

@@ -25,13 +25,13 @@ whether a pointer with the origin can change its target. Two values of the
 struct have the same type only when these agree.
 :::
 
-:::readable MojoGrimoire.Core.heldMark MojoGrimoire.Core.heldText MojoGrimoire.Core.heldPart MojoGrimoire.Core.heldStep MojoGrimoire.Core.heldEscapes MojoGrimoire.Core.escapeHeld
+:::readable MojoGrimoire.Core.heldMark MojoGrimoire.Core.heldText MojoGrimoire.Core.heldPart MojoGrimoire.Core.heldStep MojoGrimoire.Core.heldIndex MojoGrimoire.Core.heldEscapes MojoGrimoire.Core.escapeHeld
 *Definition: the name of such a type.* The name of the type is that of the
 struct with a text for the origins after it, which no name in a program can
 have.
 :::
 
-:::readable MojoGrimoire.Core.heldText? MojoGrimoire.Core.heldPart? MojoGrimoire.Core.heldStep? MojoGrimoire.Core.unescapeHeld
+:::readable MojoGrimoire.Core.heldText? MojoGrimoire.Core.heldPart? MojoGrimoire.Core.heldStep? MojoGrimoire.Core.heldIndex? MojoGrimoire.Core.unescapeHeld
 *Definition: the origins in a name.* The text after the struct's name gives the
 origins back.
 :::
@@ -61,7 +61,7 @@ MojoGrimoire.Core.heldText 4922946133186465561
 
 MojoGrimoire.Core.heldPart 2745921037577457199
 
-MojoGrimoire.Core.heldStep 12376293637790114151
+MojoGrimoire.Core.heldStep 18381466173263363469
 
 MojoGrimoire.Core.heldEscapes 180393002718099281
 
@@ -71,11 +71,15 @@ MojoGrimoire.Core.heldText? 9019273278619741225
 
 MojoGrimoire.Core.heldPart? 7242618340595272960
 
-MojoGrimoire.Core.heldStep? 6032459279794397755
+MojoGrimoire.Core.heldStep? 14957422539169609900
 
 MojoGrimoire.Core.unescapeHeld 16871691547026034355
 
 MojoGrimoire.Core.isOwn 12739062999316658801
 
 MojoGrimoire.Core.namedReceiver 284369575173998915
+
+MojoGrimoire.Core.heldIndex 10778424387764884832
+
+MojoGrimoire.Core.heldIndex? 16454420043935408981
 ```
