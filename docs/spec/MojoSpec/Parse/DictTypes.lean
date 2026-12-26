@@ -48,10 +48,10 @@ dictionary's has. The keys must be copied. `CountTuple[K]`, a key with its count
 it. A counter of $`n` keys given one by one calls a function that takes them.
 :::
 
-:::readable MojoGrimoire.Parse.hashedBy MojoGrimoire.Parse.tableBuilders
+:::readable MojoGrimoire.Parse.hashedBy
 *Definition: a table that names its hasher.* A `Dict`, a `Set` or a `Counter` with
 `DefaultHashBuilder[H]` is the table without it, where each hash of a key, and of an entry, is one that
-$`H` gives. A literal of a table where such a type is expected names the same hasher. Keys that are views or hold them have the same hash whatever their origins are.
+$`H` gives. Keys that are views or hold them have the same hash whatever their origins are.
 :::
 
 :::readable MojoGrimoire.Parse.containsDecl
@@ -60,9 +60,9 @@ function that compares $`x` with the elements. Of a tuple, those of the type
 of $`x` count, where the origins in the types do not matter: a view equals any view that shows the same.
 :::
 
-:::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.counterKey?
-*Definition: the types that a dictionary holds.* A type of dictionaries names the type of its keys and that of
-its values, and so does a type of counters that of its keys: the types of the first two fields of its pairs,
+:::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.counterKey? MojoGrimoire.Parse.setType?
+*Definition: the types that a table holds.* A type of dictionaries names the type of its keys and that of
+its values, and so do a type of counters that of its keys and a type of sets that of its elements: the types of the first two fields of its pairs,
 with the origins that the type of the dictionary names.
 :::
 
@@ -103,5 +103,5 @@ MojoGrimoire.Parse.counterKey? 769670091716018275
 
 MojoGrimoire.Parse.hashedBy 8710691154394582448
 
-MojoGrimoire.Parse.tableBuilders 10865218857645076737
+MojoGrimoire.Parse.setType? 7636120669998823260
 ```

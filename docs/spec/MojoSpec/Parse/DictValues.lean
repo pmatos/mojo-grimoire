@@ -26,11 +26,12 @@ those among the values. So `{a.strip(): 1, b.strip(): 2}` holds views of `a` and
 either changes.
 :::
 
-:::readable MojoGrimoire.Parse.setType? MojoGrimoire.Parse.setValue MojoGrimoire.Parse.listLiteral MojoGrimoire.Parse.setCreation MojoGrimoire.Parse.setOfType?
+:::readable MojoGrimoire.Parse.tableBuilders MojoGrimoire.Parse.setValue MojoGrimoire.Parse.listLiteral MojoGrimoire.Parse.setCreation MojoGrimoire.Parse.setOfType?
 *Rule: making a set.* A set is made of values of the type of its elements,
 which must be copied. `Set[T](xs)` of one list holds the elements of
 $`xs`, and of other arguments those arguments. A list literal is a list here, but an array
-is one element: `Set(a)` of an array $`a` holds $`a`. With none it is empty.
+is one element: `Set(a)` of an array $`a` holds $`a`. With none it is empty. A literal has the hasher
+that the expected type names.
 :::
 
 :::readable MojoGrimoire.Parse.openCreation?
@@ -98,7 +99,7 @@ MojoGrimoire.Parse.appliedCreation 4967108019077146262
 
 MojoGrimoire.Parse.bracesValue 9384657274258375653
 
-MojoGrimoire.Parse.setType? 7636120669998823260
+MojoGrimoire.Parse.tableBuilders 10865218857645076737
 
 MojoGrimoire.Parse.setValue 11590070409377266606
 

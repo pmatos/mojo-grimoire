@@ -44,6 +44,10 @@ def initParams? (prog : Program) (t : Ty) : Option (List Param) := do
   if sd.init.isNone && !sd.fieldwiseInit then return []
   pure (← (callSig prog s).toOption).params
 
+/-- What makes the hashers of the table type `t`, if that names it (#2056). -/
+def tableBuilders (prog : Program) (t : Ty) : List Ty :=
+  ((appliedArguments prog (typeName t)).getD []).filter isHashBuilder
+
 /-- The dictionary literal with the `n` keys and `n` values that `elements`
 gives, inferred where the types it takes are expected of them, where the
 type `exp` is expected of the literal; a type parameter expects none, for the
@@ -76,14 +80,6 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
 /-- The callee that stands for a dictionary of a known type: its first argument is an
 empty one of that type, and the others are the keys and then the values. -/
 def dictOfCall : Name := "$dictOf"
-
-/-- The type of the elements of the sets of the type `t`, if the program
-declares it. -/
-def setType? (prog : Program) (t : Ty) : Option Ty := do
-  let .struct s := t | none
-  guard (isSetTy t)
-  let .list u ← (findStruct prog s).bind (·.fields.lookup entriesField) | none
-  pure (openedTy s u)
 
 /-- The set of the type `t` that holds the elements `es` of the type `u`,
 which must be copied. -/
