@@ -23,6 +23,20 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard rejects ["var f = \"ab\".split"] "ambiguousCall"
 #guard rejects ["var s = String(12)", "print(s.find)"] "typeMismatch"
 #guard prints ["var s = String(12)", "var f = s.digits", "print(f)"] ["0123456789"]
+-- The type gives the numbers of `String`, which are no places and cannot be called.
+#guard prints ["var s = String(12)", "print(s.INLINE_CAPACITY, String._inline_capacity, s._niche_flags)"]
+  ["23 23 -4611686018427387904"]
+#guard rejects ["var s = String(12)", "s.INLINE_CAPACITY = 3"] "immutablePlace"
+#guard rejects ["var s = String(12)", "print(s.INLINE_CAPACITY())"] "missingMethod"
+#guard rejects ["print(\"ab\".INLINE_CAPACITY)"] "unknownAttribute"
+#guard rejects ["var s = String(12)", "var o = s._InteriorOrigin"] "notMaterializable"
+#guard rejects ["var s = String(12)", "var o = s.ConversionToPythonErrorType"] "typeAsValue"
+-- The member `value` of a literal is a value without attributes.
+#guard prints ["var v = \"ab\".value", "var w = v^", "_ = v", "_ = w", "print(1)"] ["1"]
+#guard rejects ["print(\"ab\".value)"] "notPrintable"
+#guard rejects ["var v = \"ab\".value", "_ = v.copy()"] "unknownAttribute"
+#guard rejects ["_ = \"ab\"._From()"] "noMatchingInit"
+#guard prints ["print(\"ab\".__unsafe_is_trivially_copyable)"] ["True"]
 -- `replace` runs on a String; a literal lacks it.
 #guard prints ["var s = String(\"aaa\")", "print(s.replace(\"aa\", \"x\"), s.replace(\"\", \"-\"))"]
   ["xa -a-a-a"]

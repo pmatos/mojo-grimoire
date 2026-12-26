@@ -23,7 +23,8 @@ A suite writes the names of its tests, and a value of a function type has no
 name. The parser therefore rewrites the tokens of a file that imports
 `TestSuite` (`MojoGrimoire.Parse.suiteTokens`): `s.test[f]()` passes the name
 too, and each `discover_tests[…]` becomes a method of its own, whose text lists
-the tests. The list is made when the functions of the file are known, so the
+the tests. Anywhere else `__functions_in_module()` is the tuple of these
+functions. The list is made when the functions of the file are known, so the
 signature of each can be looked at.
 
 Rejected: a function of the model that gives the name of a function value. It
@@ -47,16 +48,14 @@ probes make up to 5000 calls in less than a second. A plain `run(f)`, which
 goes on for up to a minute on a machine, makes 68,886 calls, which take the
 model some seconds.
 
+## Instructions of the machine
+
+`keep` and `black_box` do nothing that a program can see, but compile-time code
+cannot run them, and the compiler rejects a constant that reaches one. Their
+texts call an empty function for the instruction, which ends a computation of
+compile time that reaches it (`MojoGrimoire.Comptime.withoutHeld`).
+
 ## What waits
 
-- `bench_function` of a closure that owns what it captured, without a
-  `Bencher`, and `Bencher.iter` in a function that cannot raise: a choice
-  between two bounds that differ in `raises` (#1917).
-- A suite that is neither run nor abandoned is accepted. The compiler rejects
-  it (`missingExplicitDestruction`), which needs types that do not die by
-  themselves.
-- `assert_raises[E]()`, `error=` and `check=`, and tests that raise a type of
-  their own, need typed errors (#1918).
-- A test that is a static method, and `location=`.
-- `keep` and `black_box` run at compile time here. The compiler cannot
-  evaluate them.
+- A test that is a static method (`ts_staticm`), and `location=`
+  (`ts_location`).

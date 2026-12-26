@@ -37,12 +37,15 @@ call with an argument that does not fit is `noMatchingMethod`, as for any
 method with several declarations.
 :::
 
-:::readable MojoGrimoire.Parse.orderVariable MojoGrimoire.Parse.withOrdering MojoGrimoire.Parse.withPointedOrdering
+:::readable MojoGrimoire.Parse.orderVariable MojoGrimoire.Parse.failureVariable MojoGrimoire.Parse.withOrderings
 *Rule: an operation with an ordering.* `a.load[ordering=Ordering.acquire]()` does
 what `a.load()` does, and so for the other operations of an `Atomic`, also on a pointer:
 `Atomic[T].load[ordering=Ordering.acquire](p)`. The
 ordering says what other threads may conclude from the operation, not what it
 gives.
+
+`a.compare_exchange[success_ordering=x, failure_ordering=y](e, d)` has the ordering $`x` if it
+exchanges the values, and otherwise $`y`.
 :::
 
 :::readable MojoGrimoire.Parse.atomicPointedSource
@@ -68,22 +71,21 @@ call of these methods fits: each is `noMatchingMethod`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.atomicSource 484701310430377172
 
-MojoGrimoire.Parse.atomicDecl 12984458699440406948
+MojoGrimoire.Parse.atomicDecl 5997070177666451009
 
-MojoGrimoire.Parse.atomicNumberSource 5056319174781536938
+MojoGrimoire.Parse.atomicNumberSource 6869764774377936512
 
 MojoGrimoire.Parse.sameBits 13783494349694405547
 
 MojoGrimoire.Parse.atomicOtherSource 13871340374475412789
 
-MojoGrimoire.Parse.atomicPointedSource 4525877957216158879
+MojoGrimoire.Parse.atomicPointedSource 12862020414226665416
 
 MojoGrimoire.Parse.orderVariable 18424372867246562041
 
-MojoGrimoire.Parse.withOrdering 6563541614903678468
+MojoGrimoire.Parse.failureVariable 10253960629686931785
 
-MojoGrimoire.Parse.withPointedOrdering 13190964257021021473
+MojoGrimoire.Parse.withOrderings 5375260241163501677
 ```

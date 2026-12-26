@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.paramName MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.paramName MojoGrimoire.Parse.params
 *Definition: parameters.*
 $$`\begin{array}{lcl}
 \mathit{param} & ::= & \mathit{conv}^?~{*}^?~x~(:~{*}^?~\mathit{type})^?~(=~e)^? \\
@@ -45,7 +45,7 @@ It is the last parameter and `var`, and has no default value.
 *Rule: a reference with an origin.* In `ref [o] a: T` the origin says which
 places a call may pass for `a`. The parameter is passed as `ref a: T` is, or as
 `mut a: T` when $`o` is a parameter `[o: MutOrigin]`. The origin `_` says
-nothing.
+nothing. An expression that is no place is an error there (`writtenOrigin`).
 :::
 
 :::readable MojoGrimoire.Parse.marker
@@ -58,11 +58,9 @@ or end with `*`.
 ```pins
 MojoGrimoire.Parse.conv 14001180501247976811
 
-MojoGrimoire.Parse.params 18185435005873917542
+MojoGrimoire.Parse.params 4461190844025557282
 
-MojoGrimoire.Parse.refConv 15125306067078703035
-
-MojoGrimoire.Parse.originNames 13566624076364807269
+MojoGrimoire.Parse.refConv 7418547740799878558
 
 MojoGrimoire.Parse.marker 7921185387501102432
 

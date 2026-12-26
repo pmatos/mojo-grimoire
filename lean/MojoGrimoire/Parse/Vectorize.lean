@@ -29,43 +29,57 @@ def partName : List Tok → Option String × List Tok
   | .ident x :: .sym "=" :: e => (some x, e)
   | e => (none, e)
 
-/-- The number of arguments, one or two, that the function `f` of the file
-`toks` takes, if it has one parameter in brackets, all of these are of the type
-`Int`, and it neither raises nor gives a result. It is the last one of its name
-before the line `line`. -/
+/-- The number of arguments, one or two, of the function whose header goes on with the
+tokens `ts` after its name, if it has one parameter in brackets, all of these are of the
+type `Int`, and it neither raises nor gives a result. -/
+def headerArity (ts : List Token) : Option Nat := do
+  let number (p : List Tok) : Bool := p matches [.ident _, .sym ":", .ident "Int"]
+  let (width, rest) ← closedBrackets 0 ts
+  let (args, rest) ← closedBrackets 0 rest
+  let widths := argumentParts (width.drop 1).dropLast
+  let args := argumentParts (args.drop 1).dropLast
+  let effects := (rest.takeWhile (·.tok != .newline)).map (·.tok) |>.takeWhile (· != .sym ":")
+  guard (widths.length == 1 && widths.all number && args.all number && !effects.contains (.ident "raises"))
+  guard (!effects.contains (.sym "->") || effects.getLast? == some (.ident "None"))
+  guard (args.length == 1 || args.length == 2)
+  pure args.length
+
+/-- The same of the function `f` of the file `toks`: the last one of its name before the
+line `line`. -/
 def groupArity (toks : List Token) (f : String) (line : Nat) : Option Nat :=
-  let header (ts : List Token) : Option Nat := do
-    let number (p : List Tok) : Bool := p matches [.ident _, .sym ":", .ident "Int"]
-    let (width, rest) ← closedBrackets 0 ts
-    let (args, rest) ← closedBrackets 0 rest
-    let widths := argumentParts (width.drop 1).dropLast
-    let args := argumentParts (args.drop 1).dropLast
-    let effects := (rest.takeWhile (·.tok != .newline)).map (·.tok) |>.takeWhile (· != .sym ":")
-    guard (widths.length == 1 && widths.all number && args.all number && !effects.contains (.ident "raises"))
-    guard (!effects.contains (.sym "->") || effects.getLast? == some (.ident "None"))
-    guard (args.length == 1 || args.length == 2)
-    pure args.length
   let rec go (last : Option Nat) : List Token → Option Nat
     | ⟨.ident "def", l⟩ :: ⟨.ident g, _⟩ :: ts =>
-      if g == f && l ≤ line && ts.head?.any (·.tok == .sym "[") then go (header ts) ts else go last ts
+      if g == f && l ≤ line && ts.head?.any (·.tok == .sym "[") then go (headerArity ts) ts else go last ts
     | _ :: ts => go last ts
     | [] => last
   go none toks
 
 /-- Whether no form of `vectorize` takes the brackets `params` and the
 arguments `args`, on the line `line` of the file `toks`: there is no width or
-more than one, a name is unknown, or a function of the file stands for the size
-or does not fit (`groupArity`). -/
+more than one, a name is unknown, a variable stands in the brackets, the function is
+a value that a variable holds or that a call makes, or a function of the file stands for
+the size or does not fit (`groupArity`). -/
 def misfitsVectorize (toks : List Token) (line : Nat) (params args : List (Option String × List Tok)) : Bool :=
   let declared (f : String) := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident f
+  let isVar (t : Tok) : Bool := (toks.zip (toks.drop 1)).any fun (a, b) =>
+    a.tok == .ident "var" && b.tok == t && b.line < line
   let fixed := (params.lookup (some "size")).isSome
   let unfit (i : Nat) (x : Option String) (e : List Tok) : Bool := match e with
     | [.ident f] | [.ident f, .sym "^"] => declared f && match groupArity toks f line with
       | some n => (n == 2 && fixed) || (i == 0 && x.isNone && !fixed)
       | none => true
+    | .ident "lambda" :: ts => match headerArity (ts.map (⟨·, line⟩)) with
+      | some n => n == 2 && fixed
+      | none => true
     | _ => false
+  let made (e : List Tok) : Bool := match e with
+    | [.ident _] => e.any isVar
+    | .ident f :: .sym "(" :: _ => f != "lambda"
+    | _ => false
+  let last := (args.lookup (some "closure")) <|> (args.getLast?.bind fun (x, e) => if x.isNone then some e else none)
   !params.head?.any (·.1.isNone) || (params.drop 1).any (·.1.isNone) ||
-    params.any (·.1.any (!["unroll_factor", "size"].contains ·)) ||
+    params.any (·.1.any (!["unroll_factor", "size"].contains ·)) || params.any (·.2.any isVar) ||
+    last.any made ||
     args.any (·.1.any (!["size", "closure"].contains ·)) || args.zipIdx.any fun ((x, e), i) => unfit i x e
 
 /-- The lines that a call of `vectorize` with the brackets `params` and the
@@ -88,11 +102,21 @@ def vectorizeLines (toks : List Token) (line k : Nat) (params args : List Tok) :
   let given (x : String) : Option (List Tok) := args.lookup (some x) <|> do
     let (none, e) ← args[← order.idxOf? x]? | none
     pure e
-  let f ← match ← given "closure" with
-    | [.ident f] | [.ident f, .sym "^"] => some f
-    | _ => none
-  let arity ← groupArity toks f line
   let name (x : String) := s!"_vectorize_{x}{k}"
+  -- A `lambda` is a function with a name of its own here.
+  let (f, arity, written) ← match ← given "closure" with
+    | [.ident f] | [.ident f, .sym "^"] => (groupArity toks f line).map ((f, ·, []))
+    | .ident "lambda" :: ts => do
+      let (brackets, rest) ← closedBrackets 0 (ts.map (⟨·, line⟩))
+      let (args, rest) ← closedBrackets 0 rest
+      let rest := rest.map (·.tok)
+      let captures := if rest.head? == some (.sym "{") then "" else " {imm}"
+      let effects := rest.takeWhile (· != .sym ":")
+      let body := rest.drop (effects.length + 1)
+      let f := name "function"
+      pure (f, ← headerArity (ts.map (⟨·, line⟩)),
+        [s!"def {f}{text brackets}{text args}{captures} {text effects}: return {text body}"])
+    | _ => none
   let (n, all, whole, i) := (name "size", name "all", name "whole", name "index")
   let down (n by_ : String) := s!"({n} - Int(UInt({n}) % UInt({by_})))"
   let positive := [s!"comptime assert {w} > 0", s!"comptime assert {u} > 0"]
@@ -102,7 +126,7 @@ def vectorizeLines (toks : List Token) (line k : Nat) (params args : List Tok) :
     let size := s!"({text size})"
     let rest := s!"({size} - {down size w})"
     let one := s!"({rest} > 0 and ({rest} & ({rest} - 1)) == 0)"
-    pure (positive ++ [s!"comptime assert {size} >= 0",
+    pure (written ++ positive ++ [s!"comptime assert {size} >= 0",
       s!"for {i} in range(0, {down size w}, {w}): {f}[{w}]({i})",
       s!"comptime if {one}: {f}[{rest}]({down size w})",
       s!"for {i} in range({size} if {one} else {down size w}, {size}): {f}[1]({i})"])
@@ -112,7 +136,8 @@ def vectorizeLines (toks : List Token) (line k : Nat) (params args : List Tok) :
     -- For a size of zero or more, unrolling changes no call.
     let full := if (params.lookup (some "unroll_factor")).isNone then [groups "0" whole]
       else [s!"var {all} = {down n s!"{w} * {u}"}", groups "0" all, groups all whole]
-    pure (s!"var {n}: Int = {text (← given "size")}" :: positive ++ s!"var {whole} = {down n w}" :: full ++
+    -- `max` with an `Int` takes a number of no other type, as `vectorize` does.
+    pure (written ++ s!"var {n}: Int = max(Int.MIN, {text (← given "size")})" :: positive ++ s!"var {whole} = {down n w}" :: full ++
       [if arity == 2 then s!"if {whole} < {n}: {f}[{w}]({whole}, {n} - {whole})"
        else s!"for {i} in range({whole}, {n}): {f}[1]({i})"])
 

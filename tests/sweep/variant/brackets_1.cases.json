@@ -1,0 +1,20 @@
+{"template": "brackets.template", "cases": [
+{"name": "vb_a01", "statements": ["def main() raises:\n    var v: Variant[Int, List[Int]] = [1, 2]\n    print(v)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vb_a02", "statements": ["def main() raises:\n    var v: Variant[Int, List[Int]] = [1]\n    print(v)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vb_a03", "statements": ["def main() raises:\n    var v: Variant[Int, String] = {1}\n    print(v)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "vb_a04", "statements": ["def main() raises:\n    var v: Variant[Int, String] = {}\n    print(v)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vb_a05", "statements": ["def f(v: Variant[Int, List[Int]]): print(v)\ndef main() raises:\n    f([1, 2])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vb_a06", "statements": ["def main() raises:\n    var v: Variant[Int, List[Int]] = 1\n    v = [1, 2]\n    print(v)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vb_a07", "statements": ["def main() raises:\n    var v = Variant[Int, List[Int]]([1, 2])\n    print(v)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Type does not exist in Variant."},
+{"name": "vb_a08", "statements": ["def main() raises:\n    var v = Variant[Int, Dict[Int, Int]]({1: 2})\n    print(v)"], "outcome": "finished", "stdout": ["{1: 2}"]},
+{"name": "vb_a09", "statements": ["def main() raises:\n    var v: Variant[Int, Dict[Int, Int]] = {1: 2}\n    print(v)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vb_a10", "statements": ["def main() raises:\n    var v = Variant[Int, Tuple[Int, Int]]((1, 2))\n    print(v)"], "outcome": "finished", "stdout": ["(1, 2)"]},
+{"name": "vb_a11", "statements": ["def main() raises:\n    var v: Variant[Int, Tuple[Int, Int]] = (1, 2)\n    print(v)"], "outcome": "finished", "stdout": ["(1, 2)"]},
+{"name": "vb_b01", "statements": ["def main() raises:\n    var v = Variant[](3)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Type does not exist in Variant."},
+{"name": "vb_b02", "statements": ["def main() raises:\n    var v = Variant()"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vb_b03", "statements": ["def main() raises:\n    var v: Variant = \"a\""], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Type does not exist in Variant."},
+{"name": "vb_b04", "statements": ["def main() raises:\n    var v: Variant\n    print(1)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'Variant[*_]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "vb_b05", "statements": ["def main() raises:\n    var v: Variant = Variant[Int, String](1)\n    v = Variant[Int, String](\"s\")\n    v.set(5)\n    print(v[Int], v)"], "outcome": "finished", "stdout": ["5 5"]},
+{"name": "vb_b06", "statements": ["def g() -> Variant[Int, String]: return 4\ndef main() raises:\n    var v: Variant = g()\n    print(v)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "vb_b07", "statements": ["struct S:\n    var v: Variant\ndef main() raises:\n    pass"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'Variant[*_]' is not concrete, use '[]' to bind missing parameters"}
+]}

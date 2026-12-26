@@ -173,6 +173,14 @@ struct Ring:
         var value = self._entries._take(0)
         return value^
 
+    def deinit_with(deinit self, _ends: def(var K) thin -> None):
+        for _ in range(len(self._entries)):
+            _ends(self._entries._take(0))
+
+    def _deinitRead(deinit self, _ends: def(K) thin -> None):
+        for _ in range(len(self._entries)):
+            _ends(self._entries._take(0))
+
     def clear(mut self):
         self._entries.clear()
         self._places = self._least
@@ -308,13 +316,13 @@ struct Ring:
 /-- What a deque has whose elements can be written. -/
 def writtenDequeSource : String := "
 struct Ring:
-    def write_to(self, mut w: Some[Writer]):
-        w._writeOne(\"[\")
+    def write_to(self, mut writer: Some[Writer]):
+        writer._writeOne(\"[\")
         for i in range(len(self._entries)):
             if i > 0:
-                w._writeOne(\", \")
-            w._writeOne(self._entries[i])
-        w._writeOne(\"]\")
+                writer._writeOne(\", \")
+            writer._writeOne(self._entries[i])
+        writer._writeOne(\"]\")
 "
 
 end MojoGrimoire.Parse

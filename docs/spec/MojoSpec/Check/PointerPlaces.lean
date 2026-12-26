@@ -35,6 +35,13 @@ parameters in order, each with its origin. A view of a text shows its bytes, as 
 shows its elements.
 :::
 
+:::readable MojoGrimoire.Check.Located.passedTy MojoGrimoire.Check.argTyAt
+*Rule: a view passed by reference.* A `ref` or `mut` parameter of the type `Span[T, o]`,
+where $`o` is a parameter of the function, takes the place of any view of elements of type
+$`T`, and $`o` is the origin of that view. A generic parameter `ref x: T` given a view is such
+a parameter.
+:::
+
 :::readable MojoGrimoire.Check.PassedOrigin.viewed MojoGrimoire.Check.partAt MojoGrimoire.Check.Located.givenTo
 *Rule: the origin of a view of a text.* A view of a `String` has the bytes of the
 text as its origin, and can only read them. A part of a view has the origin of
@@ -56,11 +63,12 @@ the pointer must have the origin of what is passed for $`a`, a `ref` parameter. 
 its origin is its own, and each pointer passed for $`p` is a `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.Located.pointee MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
+:::readable MojoGrimoire.Check.Located.got MojoGrimoire.Check.Located.pointee MojoGrimoire.Check.Located.subscript MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
 *Rule: a written origin.* `origin_of(p, …)` is the set of the origins of the
 places that it names. A reference in it stands for what it is bound to,
 `q[]` for the target of the pointer `q`, and `q.origin` for the origin of `q`. An index names every element, once
-it is one that a subscript may have.
+it is one that a subscript may have. That of a dictionary, or of a struct of the program, names what the reference
+that `__getitem__` returns does.
 Unless the type says otherwise, the pointer can change its target when each of
 these places can change. For the owner of a value, `o[]` is the place that its method `__getitem__`
 refers to: the value that an `OwnedPointer` owns is a part of `o`, and the origin of the value that an
@@ -86,21 +94,19 @@ MojoGrimoire.Check.placeAt 4761738339058802045
 
 MojoGrimoire.Check.exprAt 1906149782238779528
 
-
 MojoGrimoire.Check.exprTyAt 17107837134950058855
 
 MojoGrimoire.Check.elemTyAt 12184528933862307497
 
 MojoGrimoire.Check.passedKind 9882600311808043552
 
-MojoGrimoire.Check.passedArgs 1329130523985543431
+MojoGrimoire.Check.passedArgs 2570120892246822584
 
 MojoGrimoire.Check.referred 9952606184077978756
 
-
 MojoGrimoire.Check.Signature.settled 17869259719999775469
 
-MojoGrimoire.Core.OriginPart.resolve 6671033505359805249
+MojoGrimoire.Core.OriginPart.resolve 6723162917291022728
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
 
@@ -114,7 +120,15 @@ MojoGrimoire.Check.partAt 10238747113167944497
 
 MojoGrimoire.Check.Located.givenTo 7063966435239946915
 
-MojoGrimoire.Check.Located.pointee 4114851766406153075
+MojoGrimoire.Check.Located.pointee 13854916752193326348
+
+MojoGrimoire.Check.Located.passedTy 6159099546671323286
+
+MojoGrimoire.Check.argTyAt 11546138470215446910
 
 MojoGrimoire.Check.ownOrigins 10364720629350017377
+
+MojoGrimoire.Check.Located.got 1588331612045790276
+
+MojoGrimoire.Check.Located.subscript 6635119945634891291
 ```

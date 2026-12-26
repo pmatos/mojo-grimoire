@@ -44,13 +44,20 @@ def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
   | e =>
     if let some err := printedNames? e then throw err else
     let open_ := unresolvedPrint e && !(hole && e matches .list (.struct "$unresolvedMethod") _)
-    if open_ || unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
+    if open_ || !hole && unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
     if hole then if let .struct s := t then if let some x := typeValue? s then throw (.typeAsValue x)
     unless printable prog t do throw (if hole then .noMatchingInit t else .notPrintable t)
     checkWriters prog t
+
+/-- Checks the `sep` or the `end` that `print` takes, which a method of a value named
+without a call does not fit (`referenceError?`). -/
+def checkBetween (prog : Program) (e : Expr) : CheckM Unit := do
+  if let .funRef f := e then
+    if (referenceError? f).isSome then throw (.typeMismatch .string .unknown)
+  discard (checkExprAs prog true e true)
 
 /-- Types the own expression of the argument `e`, which the compiler types
 before it checks the call's misfit (#89): a call by reference, as
@@ -105,7 +112,7 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
   withStanding (standingLiteral e) <| typedFirst (valueOwn prog e) do
     tryCatch (misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value)
       fun
-        | .typeMismatch expected actual => throw (misfitPointer expected actual)
+        | .typeMismatch expected actual => throw (misfitOf e expected actual)
         | err => throw err
   convertPointer prog t e
 

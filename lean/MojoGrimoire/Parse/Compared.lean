@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.LiteralViews
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.NamedBraces
@@ -18,8 +19,8 @@ expected, so that an operator or a call of a struct in it is a call of
 the method it calls, and finds the fit from the forms of what results,
 as the checker finds it from the same forms (`TyEnv.leafTy`). A literal
 that fits then takes that type: inference gives each literal in it the
-type expected of it (`TyEnv.retype`), as it would have, had it expected
-that type from the start, without inferring the rest of it again.
+type expected of it (`TyEnv.retype`), as if it had expected
+that type from the start.
 A comparison with a literal that holds a place whose value is not
 implicitly copyable expects nothing of it (`TyEnv.heldCopy`), unless
 its fit decides its order. A literal passed to a `mut` or `ref` parameter
@@ -28,15 +29,14 @@ temporary (`literalArg`).
 
 Fresh inference and retyping share literal formation (`literalResult`):
 each supplies its own recursive conversion of the elements, while the
-expected element type, literal form and inferred result type are chosen
-here once.
+element type, the form and the result type are chosen here once.
 
 A literal compared with an array or a list is expected to have
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
 operand, and on the left, of a right operand that is no literal and
 whose comparison conforms, and beside a literal that has a type
-of its own, such as `List[u]()`, of that type. A comparison with a
+of its own, such as `List[u]()`, of that type. One with a
 literal that holds a place whose value is not implicitly copyable keeps
 the expectations that the checker's fit gives it
 (`MojoGrimoire.Check.keepsBefore`, #338): such a literal on the left
@@ -44,9 +44,8 @@ that fits is converted, also beside `List[u]()`, and one on the right,
 beside an operand that is no literal, that does not fit keeps no type.
 Beside a literal on the left, whose type is an array, the right one is
 expected to have none either way.
-The right operand of `==` or `!=` whose left operand is a list is
-expected to have the list's type unless it does not fit it, also when its
-fit is not known.
+The right operand of `==` or `!=` beside a list is expected to have
+its type unless it is known not to fit it.
 -/
 
 namespace MojoGrimoire.Parse
@@ -92,16 +91,6 @@ def placeIndex : Expr → Expr
   | .list .int [e] => if listElement e then e else .list .int [e]
   | i => i
 
-/-- Whether an element may be one of a literal whose view shows elements of
-type `u`, where `own` is its type with none expected of it, and `t` with `u`
-expected: it has that type, or is a string literal where a `String` is
-shown. No element is converted to a struct or a list, so a literal of
-literals shows no lists. -/
-def showable (u : Ty) (own t : Option Ty) : Bool :=
-  match u with
-  | .list _ | .struct _ => own == some u
-  | u => t == some u || u == .string && t matches some (.str _)
-
 /-- The inferred value `r` of the raw `raw`, bound to a variable of the type
 `t`: no variable shows a literal, which would have no initializer of the
 view, as an argument does. -/
@@ -130,10 +119,11 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
     Expr × Option Ty :=
   if let (.unknown, .listIter u (.view a)) := (written, expected) then
     let es := elements u
-    if a != .changing && !es.isEmpty && ((elements .unknown).zip es).all (fun (o, e) => showable u o.2 e.2) then
-      (.method (.deref "$refWhole" (.list (.list u) (es.map (·.1)))) wholeSlice [],
-        some (.listIter u (.view .inferred)))
-    else (.list .unknown (es.map (·.1)), none)
+    let own := elements .unknown
+    if a != .changing && !es.isEmpty && oneType u (own.map (·.2)) &&
+        (own.zip es).all (fun (o, e) => showable u o.2 e.2 o.1) then
+      (viewOfLiteral (.list (.list u) (es.map (·.1))), some (.listIter u (.view .inferred)))
+    else (.list .unknown ((if u matches .list _ then own else es).map (·.1)), none)
   else if let (.unknown, some v) := (written, expected.lanes?) then
     let es := elements (.num v.lane)
     if es.length != v.length || es.any (·.1 matches .list ..) then vectorOfLanes v es
@@ -315,23 +305,25 @@ initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a value
 named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresolved too. Braces with
 names are no value that can be printed. -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Expr :=
-  match shownForeign arg with
-  | (e@(.place (.field p m)), _) =>
+  let arg := shownForeign arg
+  match methodName? arg.1, arg with
+  | some (p, m), (e, _) =>
     let t : Option Ty := if let .deref _ (.str s) := p then some (.str s) else env.placeTy prog p
     if t.any fun t => (boundMethod? prog t m).isSome then
-      -- The argument pack is unresolved. Keep its receiver as the
-      -- sole operand for own-expression errors, including subscripts.
+      -- The receiver is the sole operand for own-expression errors.
       .list (.struct "$unresolvedMethod") [.place p]
     else e
-  | (e@(.list .unknown es), some t) =>
+  | _, (e@(.list .unknown es), some t) =>
     if es.any namesSeveral then .call chainMisfit [] else
     if !holdsLiteral e then e else
     match env.literalFit prog t e with
     | some false => e
     | none => if holdsEmpty e then (env.retype prog t e).1 else e
     | some true => (env.retype prog t e).1
-  | (e@(.call _ es), _) => if isUntypedBraces e then .call chainMisfit es else e
-  | (e, _) => e
+  -- `.c` has no type to be a member of, and is no value of the pack.
+  | _, (e, _) => if startsExpected e then .call chainMisfit [] else match e with
+    | .call _ es => if isUntypedBraces e then .call chainMisfit es else e
+    | e => e
 
 /-- The literal `lit`, inferred with no type expected, and its type, once
 it is compared by `op` with an operand of type `t`, on the left when

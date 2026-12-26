@@ -16,11 +16,12 @@ to a function type that differs from its own only in the names of its
 parameters; a function's name converts further, to a type that differs in
 what a caller may do with it.
 
-:::readable MojoGrimoire.Check.funTy MojoGrimoire.Check.fnParamList MojoGrimoire.Check.fnSig MojoGrimoire.Check.Ty.sizeOf_pos
+:::readable MojoGrimoire.Check.funTy MojoGrimoire.Check.functionTy MojoGrimoire.Check.fnParamList MojoGrimoire.Check.fnSig MojoGrimoire.Check.Ty.sizeOf_pos
 *Definition: the type of a function value.* The type of the function `f`
 used as a value has `f`'s parameters, but an `out` one, each with its
 name, convention, type, kind and default value, then `f`'s result, which an `out` parameter
-gives when there is one, and `f`'s effect with the type of its errors. A value of a function
+gives when there is one, and `f`'s effect with the type of its errors. Where `f` returns a reference, the result says into which places
+(`functionTy`), but not that of a function with a `ref` parameter. A value of a function
 type is called with the parameters of its type, where a parameter written
 with no name has the empty name, and the call gives a value of the
 type's result, never a reference. Every type is larger than nothing, so a
@@ -115,4 +116,6 @@ MojoGrimoire.Check.converts 2004714118527678918
 MojoGrimoire.Check.implicitlyFits 9236775379614201571
 
 MojoGrimoire.Check.viewConverts 8589682530174220722
+
+MojoGrimoire.Check.functionTy 13687136922334212124
 ```

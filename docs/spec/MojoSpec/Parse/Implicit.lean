@@ -18,16 +18,21 @@ assignment and of a `return`, an argument, and an element of a list or a
 tuple that has a type. The argument of a written construction `S(e)` converts
 in the same way. One conversion never follows another, so with `S` made from
 a `C`, and `C` from an `Int`, `var s: S = 1` is a `typeMismatch`. In the same
-places a boolean scalar becomes a $`\mathsf{Bool}`.
+places a boolean scalar becomes a $`\mathsf{Bool}`. A value that can be written converts to
+`Error`, but a literal of a list calls an initializer that `Error` does not have:
+`var e: Error = [1]` is `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.inferPassed
+:::readable MojoGrimoire.Parse.TyEnv.inferPassed
 *Rule: converted arguments.* The new value that a conversion makes is
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
 none. A `ref` parameter takes one only when it is made from a value passed in
-registers that is no place, such as a literal or the `Int` that a call
-returns. A member `.c` and braces with names, `{x=1}`, get their type from the
-parameter whatever its convention is.
+registers (`TyEnv.inMemory`), such as a literal or the `Int` that a call
+returns, and not from a place, a tuple or what a function that raises gives. A value that two
+initializers would convert equally well is not converted. A member `.c` and
+braces with names, `{x=1}`, get their type from the parameter whatever its convention is. Nothing
+converts to a view there but a string literal.
+A literal of a list is an argument like any other for a parameter of the type `Error`.
 :::
 
 :::readable MojoGrimoire.Parse.fitsParam MojoGrimoire.Parse.operandFor
@@ -50,9 +55,9 @@ is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins
-MojoGrimoire.Parse.inferConverted 11141130852314391936
+MojoGrimoire.Parse.inferConverted 12630998036272986223
 
-MojoGrimoire.Parse.inferPassed 15508658519167816128
+MojoGrimoire.Parse.TyEnv.inferPassed 608616841012180111
 
 MojoGrimoire.Parse.fitsParam 12792659099893244828
 

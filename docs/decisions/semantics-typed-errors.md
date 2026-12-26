@@ -48,6 +48,18 @@ its value, which the compiler lets the program use. This follows a compiler bug 
 (modular/modular#7812). The code for it is a flag of the state, `phantom`, so that
 it can go when the pin moves past the fix.
 
+## Errors that the text has and the program that runs has not
+
+The type of `e` follows from the text of the body, before a `comptime if` is decided
+and before a type argument is known. The model infers types in the program that is left after
+both. So a statement that no program can write (`mayRaiseCall`) carries the types of
+these errors into inference: from the branches of a `comptime if` and the calls by a
+bound (`Comptime/ErrorMarks`), and in a program without compile-time code from the
+inferred generic declaration into its instances (`Parse/BoundErrors`). The `try` takes
+them into account and drops the statement, so nothing after inference knows of it.
+Keeping the branch that is not chosen in the program would need no such statement, but its
+calls would then have to be instantiated, which the compiler does not do.
+
 ## `with` and `finally`
 
 A `with` whose manager has an `__exit__` for errors is a `try` whose handler
@@ -69,7 +81,7 @@ for a `return` after `try: return 1` with a `finally`.
 `except Name:` names a type only when a struct has that name. An alias such as
 `Int` or `Float64` is the variable that holds the error, and the handler takes
 every error. So inference needs the list of the library's structs
-(`preludeStructs`), read off the compiler name by name. A type in parentheses is
+(`preludeStructs`, `importedStructs`), read off the compiler name by name. A type in parentheses is
 still a type, but the variable takes none, and a type that is no plain name needs
 `as` (`handlerHead`).
 

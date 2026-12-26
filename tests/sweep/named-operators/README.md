@@ -38,4 +38,6 @@ called. The first four lines of most probes make the operands.
 
 ## Status
 
-The model agrees with all 297 probes.
+`literal_hash` calls `__hash__` of numbers: a literal has none (`hl_`).
+
+The model agrees with all 305 probes.

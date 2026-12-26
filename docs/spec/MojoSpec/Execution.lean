@@ -11,6 +11,8 @@ import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Pausing
 import MojoSpec.Interp.Turn
+import MojoSpec.Core.Marks
+import MojoSpec.Interp.Marks
 import MojoSpec.Interp.InitReturns
 import MojoSpec.Interp.Races
 import MojoSpec.Interp.Threads
@@ -22,6 +24,7 @@ import MojoSpec.Interp.MadeCopies
 import MojoSpec.Interp.Range
 import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Foreign
+import MojoSpec.Interp.ForeignValues
 import MojoSpec.Interp.ForeignMemory
 import MojoSpec.Core.SystemCall
 import MojoSpec.Interp.SystemCall
@@ -45,6 +48,7 @@ import MojoSpec.Interp.HashCalls
 import MojoSpec.Interp.OwnHashers
 import MojoSpec.Interp.NumberCalls
 import MojoSpec.Interp.InputCalls
+import MojoSpec.Interp.OutputText
 import MojoSpec.Interp.VectorCalls
 import MojoSpec.Interp.TableCalls
 import MojoSpec.Interp.SystemCalls
@@ -119,6 +123,10 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.Turn "Where a turn ends" MojoSpec.Interp.Turn (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Marks "Instructions on the run itself" MojoSpec.Core.Marks (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Marks "Marks and jumps" MojoSpec.Interp.Marks (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.FloatOperators "Operators on floating-point values" MojoSpec.Interp.FloatOperators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Operators "Operators on values" MojoSpec.Interp.Operators (level := 1)}
@@ -132,6 +140,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Range "Range values" MojoSpec.Interp.Range (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Thunk "Running a call of a value" MojoSpec.Interp.Thunk (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignValues "What crosses to C and back" MojoSpec.Interp.ForeignValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Foreign "What C functions do" MojoSpec.Interp.Foreign (level := 1)}
 
@@ -180,6 +190,7 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.NumberCalls "The functions of numbers" MojoSpec.Interp.NumberCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.InputCalls "Files, input and arguments" MojoSpec.Interp.InputCalls (level := 1)}
+{includeReadable "." MojoGrimoire.Interp.OutputText "What goes to the outputs" MojoSpec.Interp.OutputText (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.VectorCalls "What the operations on vectors give" MojoSpec.Interp.VectorCalls (level := 1)}
 

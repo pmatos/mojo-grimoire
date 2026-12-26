@@ -11,7 +11,7 @@ The functions of the prelude that make an iterator of others (#1825):
 
 An iterator that a `for` loop walks is not a value here. The loop takes each
 element from the lists, arrays and ranges below the calls by its own steps:
-it copies the element of a list that it borrows, moves it out of one that it
+it copies the element of a list that it borrows, moves it out of one it
 owns, and then moves it as many times as the iterators hand it on.
 -/
 
@@ -19,14 +19,15 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- What `containerLoop` says, also over `reversed` of a view, and of a value that
-no place holds, which a variable of its own then keeps. -/
+/-- What `containerLoop` gives, also for `reversed` of a view, and of a value that
+no place holds, which a variable of its own keeps. -/
 def TyEnv.valueLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
   match source with
   | .call f [.callValue u a []] =>
     if f == reversedArgument && u matches .listIter .. then
-      env.listLoop x (match u with | .listIter e _ => e | u => u) u (iteratorOrigin true a) b
+      let (walked, u) := viewWalked b a u
+      env.listLoop x (match u with | .listIter e _ => e | u => u) u walked b
         (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog a) (mirrored := true)
     else if f == reversedArgument then
       let kept := "$iterable" ++ toString env.vars.length
@@ -35,7 +36,7 @@ def TyEnv.valueLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t
     else env.containerLoop prog x source t (env.refResult prog source) b
   | _ => env.containerLoop prog x source t (env.refResult prog source) b
 
-/-- The steps that take an element out of the iterable `e` of the type `t`,
+/-- The steps that take an element of the iterable `e` of the type `t`,
 which no iterator function gives, by those of a loop over it
 (`containerLoop`). The element of an iterable that is borrowed is copied. -/
 def TyEnv.leafSteps (prog : Program) (env : TyEnv) (used : List (Name × Ty)) (e : Expr) (t elem : Ty) : Steps :=
@@ -264,12 +265,12 @@ def TyEnv.clash (env : TyEnv) (prog : Program) (source : Expr) : List Stmt :=
     else .expr (.call (functionName "swap" [Print.tyText t]) [.place p, .place p])
 
 /-- Whether a value of the type `t` has no method `__iter__`: the name of a
-type, a function, a number, a vector, `None`, or a value of a struct of the program without one
-(#1597). A library type is left to the walks that know its methods. -/
+type, a function, a number, a vector, `None`, a tuple, or a value of a struct of the program without one
+(#1597), or a file. Any other library type is left to the walks that know its methods. -/
 def lacksIter (prog : Program) : Ty → Bool
   | .num _ | .bool | .noneType | .fn .. => true
-  | .struct s => (typeValue? s).isSome || (Ty.struct s).lanes?.isSome ||
-    s.all (fun c => c.isAlphanum || c == '_') && !preludeTypes.contains s &&
+  | .struct s => (typeValue? s).isSome || (Ty.struct s).lanes?.isSome || isTupleName s ||
+    (hiddenFile? s).isSome || s.all (fun c => c.isAlphanum || c == '_') && (s == "FileHandle" || !preludeTypes.contains s) &&
       (findStruct prog s).any fun sd => !sd.trait && !sd.archetype && (findMethod sd "__iter__").isNone
   | _ => false
 
@@ -314,52 +315,5 @@ def TyEnv.bindable (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Ex
     | _, .method _ m [] => ["__reversed__", "$reverse"].contains m
     | _, .call f [.callValue u _ []] => f == reversedArgument && u matches .listIter .. || b == .var
     | _, _ => b == .var && t matches .listIter ..
-
-/-- The statements that give the element `e` of the type `t`, which the loop
-made, to the name `x`, as `b` says, by way of the variable `h`. A plain name
-takes it as it is, and may not change; `ref` names a value that nothing else holds. -/
-def namedElement (h : Name) (b : LoopBinding) (x : Name) (t : Ty) (e : Expr) : List Stmt :=
-  if b == .plain && !x.startsWith (unusedName "") && x != "_" then
-    [.decl h t (some e),
-      .decl x t (some (.method (.transferred (.var h)) "$takeFirst" []))]
-  else ownElement h (if b == .ref then .var else b) x t e
-
-/-- The loop `loop`, whose plain name `x` no assignment changes when it stands
-for a view or for a value that a text was cut into (#1820). -/
-def ForLoop.plain (loop : ForLoop) (h x : Name) : ForLoop :=
-  match loop.next with
-  | [.decl y t (some e@(.method _ "$element" _))] => { loop with next := namedElement h .plain y t e }
-  | _ =>
-    if (loop.inner.lookup x).any isView then { loop with inner := { loop.inner with loopViews := x :: loop.inner.loopViews } }
-    else loop
-
-/-- What a `for` does before each round and to find its next element, as
-`containerLoop` says, also over an iterator that another makes: the loop then
-owns what each round takes. Before one over a place that two arguments share
-(`TyEnv.clash`) stands what no program may do either, and
-before one over a value with no `__iter__` the call of that method. -/
-def TyEnv.anyLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
-    (b : LoopBinding := .plain) : ForLoop :=
-  if lacksIter prog t || source matches .funRef _ then
-    let loop := env.valueLoop prog x source t b
-    { loop with setup := [.expr (.call (missingIter (Print.tyText t)) [source])] }
-  else match (iteratorElement? prog t).bind fun _ => env.steps prog 64 [] source t with
-  | none =>
-    let loop := env.valueLoop prog x source t b
-    if b == .plain && x != "_" then loop.plain env.elementName x else loop
-  | some s =>
-    let inner := s.names.reverse.foldl (init := s.env) fun env (y, u) => env.push y u
-    ⟨env.clash prog source ++ s.setup, s.more, s.take ++ namedElement s.env.elementName b x s.elem s.got,
-      if b == .plain then { inner.push x s.elem with fixed := x :: inner.fixed } else inner.push x s.elem, s.env⟩
-
-/-- What a `for` does, as `anyLoop` says. An element for a name that only a
-part of the body uses that may not run (`lateName`) is made first and then
-moved into its variable, as one that nothing uses is. -/
-def TyEnv.forLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
-    (b : LoopBinding := .plain) : ForLoop :=
-  if x.startsWith (lateName "") then
-    let y := (x.drop (lateName "").length).toString
-    (env.anyLoop prog (unusedName y) source t b).renamed (unusedName y) y
-  else env.anyLoop prog x source t b
 
 end MojoGrimoire.Parse

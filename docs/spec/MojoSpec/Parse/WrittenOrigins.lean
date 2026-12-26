@@ -23,7 +23,6 @@ and a comma give a value that is no number. A slice and a call of a method are o
 :::
 
 ```pins
-
 MojoGrimoire.Parse.literalOrigin? 11401808064492873510
 
 MojoGrimoire.Parse.appliedOrigin? 312582021637038881
@@ -32,7 +31,7 @@ MojoGrimoire.Parse.indexFields 3959263725141495595
 
 MojoGrimoire.Parse.originIndex 7376531700763295265
 
-MojoGrimoire.Parse.indexParts 12474293174654829822
+MojoGrimoire.Parse.indexParts 2910344940313104966
 
 MojoGrimoire.Parse.argumentPart 18181460597610002969
 

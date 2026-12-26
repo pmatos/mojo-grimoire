@@ -34,9 +34,10 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{type\_of}(e) \mid (\mathit{type}) \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{type\_of}(e)~(.x \mid \mathit{args})^* \\
- & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
+ & \mid & \mathit{type}~(.x)^+ \\
+ & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to (\mathsf{ref}[p^+])^?~\mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~({*} \mid {*}{*})^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
-\mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
+\mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \\
 \mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises}~\mathit{type}^? \mid \mathsf{abi}(s) \mid \mathsf{abi}(.x))^* \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
  & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, e] \\
@@ -55,17 +56,18 @@ as in a declaration, and a default value is an integer or a Boolean literal. An 
 a colon before the type. The first `mut` in `def(mut: Int) thin` makes
 the parameter mutable. In `def(imm mut: Int) thin`, `mut` names the
 parameter. Each named parameter is in scope in later parameter types
-and in the result. If a struct is called `mut`, `def(imm mut) thin` takes an
+and in the result, also in the places that a result by reference names. If a struct is called `mut`, `def(imm mut) thin` takes an
 unnamed parameter of that type. A parameter cannot be named `_`, `None`
 or `__is_run_in_comptime_interpreter`. A function type with no result
 returns $`\mathsf{None}`. A leading `read` is a syntax error, as in a
-declaration, and so are a parameter with the convention `ref`, `out` or
-`deinit`, a function type with no `thin`, and an effect written twice. The
+declaration, and so are a parameter with the convention `out` or
+`deinit`, `ref` before a `*`, a function type with no `thin`, and an effect written twice. The
 effects stand in any order. `abi(s)` holds a text, `"C"` or `"c"` for the
 conventions of C, `"Mojo"` or `"mojo"` for those of a function that has no
 `abi`. The conventions of C exclude `raises`, a syntax error. Any other text
-is rejected later (`abiError`). A text that is not a literal is outside the
-subset.
+is rejected later (`abiError`). The `abi(e)` of a function may hold any other
+value that is known when the program is compiled (`namedConvention`), and that of a
+function type may not in the subset.
 
 The size $`n` of an array is an integer literal, or a value known at compile
 time. A name with arguments in brackets is the type that a declaration with
@@ -90,13 +92,13 @@ The section on the syntax of pointers gives its other names and origins.
 :::
 
 ```pins
-MojoGrimoire.Parse.abiEffect 12570528749496438159
+MojoGrimoire.Parse.abiEffect 2234155583639611677
 
-MojoGrimoire.Parse.effects 17824087933242100734
+MojoGrimoire.Parse.effects 6701622690528043456
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 18321208960548702247
+MojoGrimoire.Parse.ty 4319558573732215246
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -112,5 +114,5 @@ MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 16534228501654377504
+MojoGrimoire.Parse.bareTy 1913717190939387309
 ```

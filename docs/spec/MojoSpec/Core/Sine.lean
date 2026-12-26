@@ -28,8 +28,9 @@ last place away from the nearest number. In `Float16` and `BFloat16` the steps a
 those of `Float32`, and the result is rounded once more.
 :::
 
-:::readable MojoGrimoire.Core.Sine.value? MojoGrimoire.Core.ScalarFloat.sine?
-*Definition: `sin` and `cos`.* The result is the number nearest to the true value,
+:::readable MojoGrimoire.Core.Sine.value? MojoGrimoire.Core.Sine.trueValue MojoGrimoire.Core.ScalarFloat.sine? MojoGrimoire.Core.ScalarFloat.nearSine
+*Definition: `sin` and `cos`.* In `Float32` every digit is known for numbers below
+120 (`MojoGrimoire.Core.SingleSine`). Otherwise the result is the number nearest to the true value,
 where that is known to be the one that a machine gives. $`\sin x` is $`x`
 and $`\cos x` is 1 for $`|x| < 2^{-30}`. The sine of `-0.0` is `-0.0`, and that of an
 infinity or a NaN is a NaN. In `Float16` and `BFloat16` the result is that in
@@ -40,7 +41,7 @@ infinity or a NaN is a NaN. In `Float16` and `BFloat16` the result is that in
 *Rule: the last digit.* The library of the machine computes sines, and its results
 are not always the nearest number. With $`v` the true value in units of the last
 place, the result is known when $`v` is further from the middle of two numbers
-than 0.03 in `Float64` and 0.07 in the narrower types. That holds for about 94
+than 0.03 in `Float64` and 0.07 in `Float32`, for numbers from 120 on. That holds for about 94
 of 100 numbers in `Float64` and 86 in `Float32`. For the others the program is outside the
 subset.
 :::
@@ -65,7 +66,7 @@ MojoGrimoire.Core.ScalarFloat.exp 6334605547675474029
 
 MojoGrimoire.Core.ScalarFloat.log 3605042135966034269
 
-MojoGrimoire.Core.Sine.value? 8947879521618435639
+MojoGrimoire.Core.Sine.value? 2801833923322615572
 
 MojoGrimoire.Core.ScalarFloat.sine? 11344950024408523413
 
@@ -79,5 +80,9 @@ MojoGrimoire.Core.Sine.series 7880453063544431071
 
 MojoGrimoire.Core.Sine.scaledSine 4990285948144640977
 
-MojoGrimoire.Core.scalarFunctions 6345553448801052704
+MojoGrimoire.Core.scalarFunctions 13022793245490446787
+
+MojoGrimoire.Core.Sine.trueValue 18278367024477797517
+
+MojoGrimoire.Core.ScalarFloat.nearSine 14369310176749512131
 ```

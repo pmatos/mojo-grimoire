@@ -66,7 +66,7 @@ called on the value's struct, once the value is found. A struct that a call name
 of one name compete in the same call. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
-writes one text (`writeText?`, `printToFile`). A call of a library's function on
+writes one text (`fileMethod?`, `printToFile`). A call of a library's function on
 paths that is given a place of the type `String` runs its form for texts. The stack trace of an
 error (`stackTraceSource`) is a function of the error.
 `Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back, and the other owners of memory
@@ -80,7 +80,7 @@ such a struct that gives an argument by name or leaves one out.
 ```pins
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 7304536416229085445
+MojoGrimoire.Parse.bindTo 3487722892045077039
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 
@@ -94,11 +94,11 @@ MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
 MojoGrimoire.Parse.boundTo 8413639262114859384
 
-MojoGrimoire.Parse.bindCall 4090817855828649163
+MojoGrimoire.Parse.bindCall 8581882668953363966
 
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.bindMethod 8535633443700454456
+MojoGrimoire.Parse.bindMethod 293213726347352371
 
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 

@@ -25,6 +25,10 @@ the hasher gives at the end.
    to `up_6`). Any other value is `typeMismatch` (`hb_update_field`, `up_3`,
    `up_9`, `up_12` to `up_14`). An integer literal has no `__hash__` (`hh_own`,
    `dh_7`).
+   The one parameter of the `__hash__` of a library's type is `hasher`. No
+   argument is `arityMismatch`, a place that is no hasher `typeMismatch`, and
+   a list of values that have no hash `violatedConstraint` (`hn_*`). `hash` of such a
+   list is `typeMismatch` (`hn_l20`).
 3. **Without an own `__hash__` the fields are fed in order** (`hc_seq`,
    `ho_struct`, `kg_nested`). A struct without fields feeds nothing
    (`hc_empty_struct`). A field that cannot be hashed is an error only
@@ -111,18 +115,27 @@ the hasher gives at the end.
     not `Deinitable` they are `violatedConstraint` (`b2_conc*`). Reading, searching,
     comparing and hashing need nothing more.
 
+### Calls of a library type's `__hash__`
+
+13. `xs.__hash__(h)` takes one argument, `hasher`, by position or by name
+    (`lh1`, `lh9`, `li7`, `li11`). The errors come in this order: a missing or an unexpected
+    argument (`arityMismatch`: `lh5`, `lh8`, `lh10`, `li1`, `li12`), a hasher that cannot change, such as a new
+    value (`immutablePlace`: `lh6`, `lh7`, `li2`, `li3`), one that is no hasher
+    (`typeMismatch`: `lh21`, `li6`, `li27`), and a part without a hash (`violatedConstraint`: `lh4`, `li13` to
+    `li18`, and `unprovenConstraint` for a type parameter: `lh20`, `li20`).
+14. A view gives the number of its elements first and then the elements, so its hash is not that
+    of the list (`lj1` to `lj8`, `lj14`). A view of a text gives its bytes alone (`lj9`).
+
 ## In the model
 
-The model agrees with 267 of the 286 probes and [behind.json](behind.json) lists the
-other 19, those about dictionaries under #1770:
+The model agrees with 362 of the 378 probes and [behind.json](behind.json) lists the
+other 16:
 
-- `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`, `hh_dict_h`,
+- `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`,
   `ho_dict*`);
-- the hash of a `Deque`
-  (`o3_deque`), and loops over a dictionary of a type parameter (`dg_keys`,
-  `dg_items`);
-- a list as a key where the key is not copied implicitly (`ky_list_key`, `b1_k`);
+- `__hash__` with the type of the hasher in brackets, on a type or as a value (`lh13`,
+  `li10`, `li29`, `lh33`);
 - the class or the order of errors: a method that destroys entries as an operator
   or after another error (`dg_or`, `dg_ior`, `dg_setitem`, `dg_copy`, `b1_g`, `b2_conc`),
   a dictionary with values that cannot be copied (`o3_dict_nocopy`), and
-  `oh2_field_hash_nokey`, `o3_dict_method`, `hg_dict_generic`.
+  `oh2_field_hash_nokey`, `hg_dict_generic`.

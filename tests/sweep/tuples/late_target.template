@@ -1,0 +1,11 @@
+def g(ref n: Int) -> ref[n] Int:
+    print("g")
+    return n
+def v(n: Int) -> Int:
+    print("v")
+    return n
+
+
+#each
+$body
+#end

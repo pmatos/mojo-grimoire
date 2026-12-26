@@ -1,0 +1,16 @@
+from std.utils import Variant
+from std.collections import Set
+struct MV(Copyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+struct U:
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+def rn(m: MV) -> None: print(m.n)
+
+
+#each
+$body
+#end

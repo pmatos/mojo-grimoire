@@ -51,11 +51,18 @@ that must fit `f` (`x_f_f1c`). Before a function, `@a.b`, `@a[3]` and `@"a"` are
 `tests/parse/decorators.cases.json` with the decorators that may not stand before a variable, a
 field or a constant. Before a struct they are not (`x_s_dot`, `x_s_idx`, `x_s_str`).
 
+On a function or a method the error comes after those of the signature and the body
+(`late_1`, `late_12`, `late_m1` to `late_m4`), and before what is found only once all types
+are right: a missing result (`late_11`) and a use of a moved variable (`late_m5`). It comes
+before those of the next declaration, also one of the same name (`late_4`, `late_m6`, `late_m7`).
+A name that is something else, `@Int`, does the same (`late_14`, `late_15`).
+A body that calls such a method goes on, and its own errors are first (`late_u1` to `late_u6`).
+
 ## Probes
 
 `un_*` are for `@unavailable`, where `un_f_*` has the decorator unused and `un_u_*` used, `st_X_*` for
 `@stable` on a function (`f`), an initializer (`i`), a method, a struct, a trait and a constant,
-`al_*` for `@align`, `k_*` for decorators of constants, and `x_f_*` and `x_s_*` for unknown decorators, and known
+`al_*` for `@align`, `k_*` for decorators of constants, `late_*` for the place of the error of an unknown decorator among others, and `x_f_*` and `x_s_*` for unknown decorators, and known
 ones with odd arguments, on a function and on a struct. The text of an `@unavailable` in these programs
 starts with `unavailable: `, by which `tests/conformance/diagnostics-decorators.json` knows
 its message.
@@ -72,6 +79,5 @@ its message.
 
 The model follows these rules. `behind.json` lists what it leaves out:
 
-- the class of the error of a function of the library that is not imported (`al_size`);
 - an alignment that is a parameter, whose value it does not check (`al_param_bad`);
 - a decorator before an `import` (`st_import`).

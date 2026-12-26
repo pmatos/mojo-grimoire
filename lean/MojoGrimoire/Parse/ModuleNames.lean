@@ -48,12 +48,14 @@ inductive Entity where
 
 /-- What is wrong with a program of several files: an error of a class of
 its own, `invalidImport`, a name declared twice, a name that needs itself, a
-module called, a syntax error, or a construct that the model lacks. -/
+module called, a `raise` outside every function, a syntax error, or a construct
+that the model lacks. -/
 inductive LinkErrorKind where
   | invalidImport
   | duplicate
   | recursive
   | moduleCall
+  | raisingCall
   | syntax
   | outside
   deriving DecidableEq, Repr
@@ -113,6 +115,7 @@ of that name (`packageOwn`), one that the model has (`importable`), a module,
 or one that the model lacks. -/
 def libraryEntity (path : List Name) (n : Name) : Option Entity :=
   if path == ["std", "prelude"] && inPrelude n then some (.prelude n)
+  else if path.take 2 == ["std", "complex"] && ((packageRow packageOwn path).getD []).contains n then some (.unread n)
   else if ((importable.lookup (showPath path)).getD []).contains n then
     some (if inPrelude n then .prelude n else .library n)
   else if libraryHas path n != some true then none
@@ -218,7 +221,8 @@ def checkItems (fuel : Nat) (r : ReadModule) (text : FileItems) : Link Unit :=
   | 0 => linkFail r.found.file 0 "imports too deep" .outside
   | fuel + 1 => do
     let file := r.found.file
-    let broken (e : SyntaxError) : Link Unit := linkFail file e.line e.message .syntax
+    let broken (e : SyntaxError) : Link Unit := linkFail file e.line e.message
+      (if e.message == raiseOutside then .raisingCall else .syntax)
     let mut seen : Std.HashMap Name Binder := {}
     for i in r.items do
       if let some e := text.error then if e.line ≤ i.line then broken e

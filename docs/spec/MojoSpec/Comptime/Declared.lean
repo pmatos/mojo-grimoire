@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.repeatedConstants MojoGrimoire.Comptime.inOtherFile MojoGrimoire.Comptime.visitedType MojoGrimoire.Comptime.declaredStep MojoGrimoire.Comptime.declaredBlock
 *Rule: compile-time statements in a declaration.* A body is checked once, for
 all values of its parameters. Both branches of a `comptime if` must be valid,
-unless its condition is known, and each may be the one that runs. A
+unless its condition is known, and each may be the one that runs. The errors of each
+count for a `try` around it, known or not. A
 `comptime for` may run any number of rounds, and the variable of the loop has an
 unknown value. A `comptime assert` whose condition is known to be false ends the
 path. A constant that a body declares is checked where it is first used, and
@@ -28,7 +29,8 @@ second. A parameter counts as declared in the block that is the body of its
 function, but not in the blocks inside it. The variable of a loop counts as
 declared in the block of the loop, and that of a `comptime for` is a constant
 there. The value of a constant is not looked at then, and that of a variable is,
-first. A constant of the file is `duplicate` beside any other declaration of its
+first, by the rule of two variables of one name. A function of the block takes its
+name in the same way. A constant of the file is `duplicate` beside any other declaration of its
 name, or when it is named `std`.
 :::
 
@@ -43,13 +45,13 @@ of its methods.
 ```pins
 MojoGrimoire.Comptime.visitedType 3132693066702197628
 
-MojoGrimoire.Comptime.declaredStep 5726245320531605377
+MojoGrimoire.Comptime.declaredStep 12366872683529660183
 
-MojoGrimoire.Comptime.declaredBlock 733712790149055500
+MojoGrimoire.Comptime.declaredBlock 16233946727030422005
 
 MojoGrimoire.Comptime.inOtherFile 16877179063336724805
 
-MojoGrimoire.Comptime.repeatsIn 7088461924107479269
+MojoGrimoire.Comptime.repeatsIn 5417855552827238747
 
 MojoGrimoire.Comptime.withRepeats 4755212582118691927
 

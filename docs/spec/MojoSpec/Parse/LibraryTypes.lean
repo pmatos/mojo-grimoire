@@ -27,17 +27,18 @@ has a declaration when its arguments do not fit (`unfitDecl`).
 
 :::readable MojoGrimoire.Parse.neverDecl
 *Definition: the type `Never`.* It is a struct that nothing can make a value
-of. It converts to no other type, and can be neither printed nor tested.
+of. It converts to no other type, and can be neither printed nor tested. It can
+be the argument of a type parameter, `List[Never]`.
 :::
 
 ```pins
 MojoGrimoire.Parse.anyWriter 7316894492206864405
 
-MojoGrimoire.Parse.libraryDecl 16624559168545040703
+MojoGrimoire.Parse.libraryDecl 13223654091018025770
 
-MojoGrimoire.Parse.libraryParts 4929543055986481668
+MojoGrimoire.Parse.libraryParts 1774611541956387985
 
-MojoGrimoire.Parse.neverDecl 1127061108502249636
+MojoGrimoire.Parse.neverDecl 16350367474871061925
 
 MojoGrimoire.Parse.hasNoTypes 7056413144539508509
 

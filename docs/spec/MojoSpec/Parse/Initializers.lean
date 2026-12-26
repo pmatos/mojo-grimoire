@@ -49,20 +49,33 @@ does. When the type of one of its fields is not `Defaultable`, nothing can make
 that field, and the construction $`S()` is an error, `violatedConstraint`.
 :::
 
-:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg
+:::readable MojoGrimoire.Parse.Conversion MojoGrimoire.Parse.conversionBy? MojoGrimoire.Parse.conversionsOf MojoGrimoire.Parse.convertedArg MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.bestConversion? MojoGrimoire.Parse.ambiguousConversion?
+*Rule: the choice among initializers that convert.* Several initializers of a struct declared `@implicit` may take the type of the
+value as their first parameter, with default values for the others, or with `*xs` or `**k`, which then take nothing more.
+A `*xs` that is the first parameter takes the value. The one that converts is the one that a construction
+from the value would run, were there no others: a variable goes to a read parameter rather
+than to a `var` one, and a new value or a transfer to the `var` one. When two fit equally well, a variable
+with a type, an element of a list and the result of a function are `ambiguousCall`. An argument is not converted then, and is
+`typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg MojoGrimoire.Parse.namesHolder MojoGrimoire.Parse.unconverted?
 *Rule: the initializer that converts.* A value of the type `T` converts to
 the struct `S` when an initializer of `S` declared `@implicit` takes a
-parameter of the type `T` itself, or else by one with parameters in brackets (`openConversion?`),
+parameter of the type `T` itself (`bestConversion?`), or else by one with parameters in brackets (`openConversion?`),
 and nothing else then. A literal has its
 default type here, so `1` converts through an `Int` and not through a
 `Float64`. The conversion of `e` is the construction `S(e)`, with the default
 values of any other parameter. A transfer `e` that the parameter only borrows
 moves nothing. Any value that can be written converts to the library's `Error`,
 which takes its text. A `SIMDLength` converts to a number type and to a vector.
+Some conversions of functions are chosen in this way and are then an error (`unconverted?`).
 A variant holds a value only of exactly one of its types. A value of any other
 type is an error of the instance (`otherType`). The name of a type converts to
-no struct. A list of indices converts a
-tuple and a list literal (`indexListFrom`).
+no struct. A literal that is the name of a calling convention converts to that
+`CallingConvention`, and no other text does (`conventionValue?`). A list of indices converts a
+tuple and a list literal (`indexListFrom`). A function whose result is a reference converts to a type with
+another result only where its name stands: a variable that holds it is `typeMismatch` there.
 :::
 
 ```pins
@@ -70,19 +83,37 @@ MojoGrimoire.Parse.renameInits 5730559540645086259
 
 MojoGrimoire.Parse.withInits 8509172062395326244
 
-MojoGrimoire.Parse.initCandidates 6681629709942993250
+MojoGrimoire.Parse.initCandidates 1999149795126097174
 
 MojoGrimoire.Parse.derivesInit 7093665985431544500
 
 MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
-MojoGrimoire.Parse.implicitInit? 15464766411312533415
+MojoGrimoire.Parse.implicitInit? 15792853115431795544
 
-MojoGrimoire.Parse.converted? 8220490916153410995
+MojoGrimoire.Parse.converted? 6316254097629838666
 
 MojoGrimoire.Parse.textArg 5409782508753643892
 
 MojoGrimoire.Parse.initCopy 8046195105342403489
 
 MojoGrimoire.Parse.keysNumber 13007446537995749286
+
+MojoGrimoire.Parse.namesHolder 10026421973152755256
+
+MojoGrimoire.Parse.Conversion 17212360991611643773
+
+MojoGrimoire.Parse.conversionBy? 8205059946927806938
+
+MojoGrimoire.Parse.conversionsOf 2940324555802232128
+
+MojoGrimoire.Parse.convertedArg 12145131554851711160
+
+MojoGrimoire.Parse.constantArg 17120495392814793013
+
+MojoGrimoire.Parse.bestConversion? 13858267332736073767
+
+MojoGrimoire.Parse.ambiguousConversion? 4671496663812646960
+
+MojoGrimoire.Parse.unconverted? 11415697013877663558
 ```

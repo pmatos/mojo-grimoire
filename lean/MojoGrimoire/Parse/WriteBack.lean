@@ -44,7 +44,7 @@ def TyEnv.readAgain (prog : Program) (env : TyEnv) : Place → Place
 /-- The index `i`, or each of several, as `readAgain` gives it, where `taken`
 says which the getter takes (`takesIndex`). -/
 def TyEnv.indexAgain (prog : Program) (env : TyEnv) (taken : List Bool) : Expr → Expr
-  | .call f es => if f == boundIndicesCall then .call f (env.indicesAgain prog taken es) else .call f es
+  | .call f es => if isBoundIndices f then .call f (env.indicesAgain prog taken es) else .call f es
   | .place p => if taken.headD false then .place p else .place (env.readAgain prog p)
   | .transfer p => if isCondValue (.transferred p) && !taken.headD false then .place p else .transfer p
   | e => e
@@ -76,6 +76,10 @@ def BodyScope.valueNow (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Expr := do
   sc.emit (.decl h t (some e))
   sc.heldValue h
 
+/-- The operand `e` of the type `t`, in a hidden variable if it is a whole subscript read late. -/
+def BodyScope.lateNow (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Expr := do
+  if (← get).env.wholeLate sc.prog e then sc.valueNow t e else pure e
+
 /-- The type that a value assigned to the place `p` takes first: that of `p`,
 or of what its getter gives. -/
 def TyEnv.takenTy (prog : Program) (env : TyEnv) (p : Place) : Ty :=
@@ -87,8 +91,7 @@ of one is a place, whose getter is called once all the values are made
 (`loadTuple`). -/
 def BodyScope.elementsRead (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
   let es ← es.mapM fun e => do
-    let e ← sc.hoist e
-    if (← get).env.wholeLate sc.prog e then sc.valueNow .unknown e else pure e
+    sc.lateNow .unknown (← sc.hoist e)
   sc.loadTuple es
 
 /-- The value `e`, of which the type `t` is expected, evaluated before the
@@ -125,8 +128,8 @@ def BodyScope.readFirst (sc : BodyScope) (prm : Option Param) (e : Expr) : Lower
 
 /-- The index `i`, or each of several, as `readFirst` gives it. -/
 def BodyScope.readIndexFirst (sc : BodyScope) : Expr → LowerM Expr
-  | .call "$bound" es => do pure (.call boundIndicesCall (← es.mapM (sc.readFirst none)))
   | .call "$attribute" es => pure (.call attributeCall es)
+  | .call f es => do if isBoundIndices f then pure (.call f (← es.mapM (sc.readFirst none))) else sc.readFirst none (.call f es)
   | i => sc.readFirst none i
 
 /-- Stores the value `v` into the place `p`, whose indices are evaluated: into

@@ -37,7 +37,7 @@ manager do not fit. -/
 def failedName : Name := "$failed"
 
 /-- The call of the `__enter__` of the manager at the place `m`. -/
-def enterCall (m : Place) : Expr := .call "$enter" [.place m]
+def enterCall (m : Place) (args : List Expr := []) : Expr := .call "$enter" (.place m :: args)
 
 /-- The head of the scope of a `with`. -/
 def withHead : Expr := .call "$with" []
@@ -56,6 +56,15 @@ the head of its scope, say, if they say one or that there is none
 (`onErrorCall`). -/
 def toldExit? (told : List Expr) : Option (Option Expr) :=
   told.findSome? fun | .call f es => if f == onErrorCall then some es.head? else none | _ => none
+
+/-- What stands after the manager in the head of its scope (`withinHead`) when
+its type holds closures: the variables that `__exit__` takes for them. -/
+def onExitCall : Name := "$onExit"
+
+/-- The arguments for the closures in the manager that the operands `told`, which
+follow it in the head of its scope, say (`onExitCall`). -/
+def toldArgs (told : List Expr) : List Expr :=
+  (told.findSome? fun | .call f es => if f == onExitCall then some es else none | _ => none).getD []
 
 /-- The head of the body of a `with` whose target is, or is in, the place
 `v`, if any. -/

@@ -28,6 +28,8 @@ structure ForeignState where
   random : List Nat := []
   /-- The texts of the program that C can read, with their addresses. -/
   texts : List (String × Nat) := []
+  /-- The functions of the program that C got, with their addresses. -/
+  functions : List (String × Nat) := []
   deriving DecidableEq
 
 /-- How many bytes of output C keeps before it writes them. -/

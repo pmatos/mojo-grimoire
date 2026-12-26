@@ -112,11 +112,17 @@ The first two, `unsafe_offset`, the casts of the type and the origin, and the co
 other method is a call that is given the pointer.
 :::
 
-:::readable MojoGrimoire.Check.viewHeld MojoGrimoire.Check.heldShown MojoGrimoire.Check.viewHeldSig
+:::readable MojoGrimoire.Check.spreadError?
+*Rule: a pointer that has no lanes.* The methods that move lanes with gaps between them need a pointer to a number that
+is no `Bool`, and one that can change its target when they write. Any other pointer is a `typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Check.viewHeld MojoGrimoire.Check.heldShown MojoGrimoire.Check.viewMade MojoGrimoire.Check.makesHeld MojoGrimoire.Check.heldFrom? MojoGrimoire.Check.viewHeldSig
 *Rule: a view in a field.* A field of the type `Span[T, Self.o]` takes any view of
 elements of type $`T`, and the origin of the field is the origin of that view. What is
 read from the field is a view again, with every method of one. Neither
-step copies an element.
+step copies an element. A list given to the field becomes a view of its elements by an
+initializer (`viewMade`).
 :::
 
 :::readable MojoGrimoire.Check.bytesMethod MojoGrimoire.Check.shownMethod MojoGrimoire.Check.textAtMethod MojoGrimoire.Check.bytesAtMethod MojoGrimoire.Check.readingOnly
@@ -142,7 +148,7 @@ MojoGrimoire.Check.pointeeMethod 5916491008820914112
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 15211334700796082274
+MojoGrimoire.Check.pointerMethod 5373753022053710962
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -166,7 +172,7 @@ MojoGrimoire.Check.castResult 18112774990283240805
 
 MojoGrimoire.Check.spanMethod 13065587692418782616
 
-MojoGrimoire.Check.changesTarget 7617802476960643246
+MojoGrimoire.Check.changesTarget 18130316755445844790
 
 MojoGrimoire.Check.bytePointer 6324585373965334464
 
@@ -200,5 +206,13 @@ MojoGrimoire.Check.pointerOnly 11607689418876455170
 
 MojoGrimoire.Check.pointerText 7408285378292199880
 
+MojoGrimoire.Check.viewMade 4211362059204879817
+
+MojoGrimoire.Check.makesHeld 10136256995770822630
+
+MojoGrimoire.Check.heldFrom? 5303057362812045002
+
 MojoGrimoire.Check.storagePointers 11168879669073448895
+
+MojoGrimoire.Check.spreadError? 150544964831878595
 ```

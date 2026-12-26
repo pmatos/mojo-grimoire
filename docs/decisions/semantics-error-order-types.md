@@ -163,9 +163,10 @@ After the count fits, an in-place method returning a value other than
 `None` or any reference gives `invalidReturn` (#200). This holds for
 `__iadd__`, `__isub__`, `__imul__`, `__itruediv__`, `__ifloordiv__`,
 `__imod__`, `__ipow__`, `__imatmul__`, `__ilshift__`, `__irshift__`,
-`__iand__`, `__ior__` and `__ixor__`. The signatures of `__new__` and
-the free functions named for in-place operators or `__await__` are
-separate gaps (#1173, #1123).
+`__iand__`, `__ior__` and `__ixor__`. A free
+function with such a name, or named `__await__`, is held to the same
+count and result (#1123), and no struct has a method `__new__` (#1173):
+[error-places](../../tests/sweep/error-places/README.md).
 
 After the count fits, `__mlir_i1__` requires the result
 `__mlir_type.i1` (#1172), outside the subset. The compiler rejects

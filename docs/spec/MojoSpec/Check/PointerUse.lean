@@ -20,6 +20,13 @@ parameter can change when the caller's place can. A reference has the places
 that it is bound to. One to what a pointer with an untracked origin leads to has that origin.
 :::
 
+:::readable MojoGrimoire.Check.wholePairs
+*Rule: parts of the variable of a loop over a dictionary.* The variable has the origin of the whole dictionary `d`.
+So does the key or the value that `for k in d` and `for v in d.values()` give. In `for e in d.items()` a pointer to
+`e.value` has the origin of a part `value` of `d`, and of no element of it. A pointer to `d[k]` has the origin of an
+element.
+:::
+
 :::readable MojoGrimoire.Check.textSteps
 *Rule: pointers into a text.* A variable that is a view of a text stands for the text. The type of
 a pointer to one of its bytes, and that of a view that names its origin, lead to the bytes, a part of the
@@ -73,11 +80,11 @@ targets of the others must have values too.
 :::
 
 ```pins
-MojoGrimoire.Check.openedPlaces 12786515571726861817
+MojoGrimoire.Check.openedPlaces 6189221311917754958
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 
-MojoGrimoire.Check.scopeOrigins 15289772116497247157
+MojoGrimoire.Check.scopeOrigins 5678607257245786286
 
 MojoGrimoire.Check.scopeOrigins.byCaller 1951474122755903685
 
@@ -103,5 +110,5 @@ MojoGrimoire.Check.openedSelf 9971354718543624459
 
 MojoGrimoire.Check.textSteps 11808070207605132019
 
-
+MojoGrimoire.Check.wholePairs 12794068377986580512
 ```

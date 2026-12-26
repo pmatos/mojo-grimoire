@@ -1,0 +1,5 @@
+{"template": "brackets.template", "cases": [
+{"name": "vb_d10", "statements": ["def f[T: Movable & Deinitable](v: Variant[Int, T]): print(v.isa[T](), v.isa[Bool]())\ndef main() raises:\n    f(Variant[Int, String](4))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Type does not exist in Variant."},
+{"name": "vb_d11", "statements": ["def f[T: Movable & Deinitable](v: Variant[Int, T]): print(v.isa[T]())\ndef main() raises:\n    f(Variant[Int, String](4)); f(Variant[Int, Int](4))"], "outcome": "finished", "stdout": ["False", "True"]},
+{"name": "vb_d12", "statements": ["def f[T: Copyable & Deinitable](v: Variant[Int, T]) -> Variant[Int, T]: return v.copy()\ndef main() raises:\n    print(f(Variant[Int, String](4)))"], "outcome": "finished", "stdout": ["4"]}
+]}

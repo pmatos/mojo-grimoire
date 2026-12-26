@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Phantom
 import MojoGrimoire.Check.Places
 import MojoGrimoire.Check.Reach
 import MojoGrimoire.Check.Generics
@@ -98,27 +99,39 @@ def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   if !movesApart v.name && cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
     flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
 
-/-- Whether the type `t` is a struct whose values are passed in registers
-(`passedInRegisters`): its `__init__` returns `self`, so a part of it with no
-value is a use of one. -/
-def inRegisters (prog : Program) : Ty → Bool
-  | .struct s => (findStruct prog s).any passedInRegisters
-  | _ => false
+/-- Whether a function gives back a result of the type `t` in registers, looking at
+most `n` types deep: one used by value (`byValueIn`), a struct that is passed so
+(`passedInRegisters`), a view, a `StaticString`, a `DType`, an optional value or a tuple
+of such types. -/
+def inRegisters (prog : Program) : Nat → Ty → Bool
+  | 0, _ => false
+  | n + 1, t => byValueIn prog t || t == staticText || t matches .listIter _ (.view _) || match t with
+    | .struct "DType" => true
+    | .struct s => (findStruct prog s).any fun sd => passedInRegisters sd ||
+      (isOptionalTy t || isTupleTy t) && sd.fields.all fun
+        | (_, .list u) => if isOptionalTy t then inRegisters prog n u else false
+        | (_, u) => inRegisters prog n u
+    | _ => false
 
 /-- Rejects the state at a return: every `mut` parameter and the `self` of
 `__init__` must be wholly initialized, with no part built from its fields,
 and every variable must be allowed to end. A parameter left uninitialized is
 reported first: the `mut` parameters in
-their order, then the `self` of `__init__`. The caller uses a `mut`
-parameter whole, so the compiler reports one that is itself built field by
-field as a use of it. -/
+their order, then the `self` of `__init__` or another `out` parameter. The
+caller uses a `mut` parameter whole, so the compiler reports one that is itself
+built field by field as a use of it. A result given back in registers
+(`inRegisters`) is read at the return, a use of what has no value; one in
+memory, as every result of a function that may raise is, is uninitialized at
+the return (#1596). In a handler that no error reaches the `read` and `ref`
+parameters count too (`keptParams`). -/
 def checkExit (prog : Program) : CheckM Unit := flowCheck do
-  let vars := (← get).vars
-  let params := vars.reverse.filter (·.access == .mutable) ++ vars.filter (·.access == .constructing)
+  let s ← get
+  let vars := s.vars
+  let params := s.keptParams ++ vars.filter (·.access == .constructing)
+  let raises := s.raises
   for v in params do
-    if (v.access == .constructing && !v.uninit.isEmpty && inRegisters prog v.ty) ||
-        (v.access == .constructing && v.name != "self" && v.uninit == [[]]) ||
-        (v.uninit.isEmpty && v.pieces == [[]]) then
+    let read := v.access == .constructing && !raises && inRegisters prog (prog.structs.length + 1) v.ty
+    if (read && !v.uninit.isEmpty) || (v.uninit.isEmpty && v.pieces == [[]]) then
       throw (CheckError.uninitializedUse (.var v.name))
     if !v.uninit.isEmpty || !v.pieces.isEmpty then
       throw (CheckError.uninitializedAtExit v.name)
@@ -190,17 +203,6 @@ def joinMay (v w : VarState) : VarState :=
   { v with moved := union v.moved w.moved, held := joinUninit v.held w.held,
            touched := union v.touched w.touched, pieces := union v.pieces w.pieces }
 
-/-- The variable `v` in a handler that no error reaches while others are raised:
-it holds nothing there, unless it is a `read` parameter passed by value. -/
-def phantomState (v : VarState) : VarState :=
-  if v.access == .readOnly && v.ty.byValue then v
-  else { v with uninit := [[]], moved := [], held := [], touched := [], pieces := [] }
-
-/-- The state `s` in a handler that no error reaches while others are raised, or
-that only an error of such a handler reaches: nothing has a value (`phantomState`). -/
-def phantomOf (s : State) : State :=
-  { s with vars := s.vars.map phantomState, live := true, phantom := true }
-
 /-- The state after two branches that started from the same state: a part
 is uninitialized, a field moved out, or a reference invalidated, when either
 branch leaves it so. A branch that cannot reach its end does not count, nor does
@@ -248,11 +250,17 @@ the loop's other statements of its kind leave: a `break` for the loop's
 exit, a `continue` for its next test. The point after it cannot be
 reached. Outside any loop it changes nothing: the point after it can
 still be reached, and the function's body reports it (`exitOutside`). The
-failure of a case leaves it for the cases after it in the same way. -/
+failure of a case leaves it for the cases after it in the same way. In a handler
+that no error reaches, only a `break` makes the point after its loop one that can
+be reached, where nothing has a value (`joinStates`). -/
 def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
   let s ← get
   if !s.live then return
-  if s.phantom then return ← set { s with live := false }
+  if s.phantom then return ← set { s with
+    live := false
+    breaks := match k, s.loop with
+      | .breakLoop, some n => some (joinEdge s.breaks (s.vars.drop (s.vars.length - n), s.stale))
+      | _, _ => s.breaks }
   match if k == .nextCase then s.next else s.loop with
   | none => pure ()
   | some n =>

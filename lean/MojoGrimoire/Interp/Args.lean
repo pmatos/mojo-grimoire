@@ -158,20 +158,18 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
   let vs ← writtenArgs operand load args call
   let long ← if sink != .text then pure true else
     if layout.any (·.single args) then pure false else countedLong call 0 (vs.map Written.value)
-  let parts ← vs.mapM fun v => writtenText call (if long then .buffer else sink) v.value
+  let parts ← vs.mapM fun v => writtenText call (if long && sink == .text then .buffer else sink) v.value
   let written (sep stop : String) := (layout.getD {}).text sep stop parts
   pure (written, writtenTemps vs)
 
-/-- Writes the arguments of a `print` to the descriptor `d` (`writeLine`), with
-`sep` between them and `stop` after the last where no argument gives these, through
-a line of at most `room` bytes. Gives the values that the arguments made
-(`writtenTemps`). -/
+/-- Writes the arguments of a `print` to the descriptor `d` as a line (`writeLine`), with
+a space between them and a line feed after the last where no argument gives these. Gives
+the values that the arguments made (`writtenTemps`). -/
 def writtenLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) (d room : Nat) (sep stop : String) :
-    EvalM (List Value) := do
+    (args : List Expr) (call : GetterCall) (d : Nat) : EvalM (List Value) := do
   let (layout, args) := splitLayout args
   let vs ← writtenArgs operand load args call
-  writeLine call d room (((layout.getD {}).order (.inl sep) (.inl stop) vs).map Written.value)
+  writeLine call d (((layout.getD {}).order (.inl " ") (.inl "\n") vs).map Written.value)
   pure (writtenTemps vs)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
@@ -229,6 +227,13 @@ def Result.read (result : Result) (elements := true) : EvalM Value :=
   match result with
   | .value v => pure v
   | .ref r => readRef r elements
+
+/-- The value that a `var` parameter or a variable takes of a result: a copy, by
+`copy`, of what a returned reference names. -/
+def Result.taken (result : Result) (copy : Value → EvalM Value) : EvalM Value :=
+  match result with
+  | .value v => pure v
+  | .ref r => do copy (← readRef r)
 
 /-- What a call gives that its caller owns: the value it returns, or
 nothing for a reference. -/

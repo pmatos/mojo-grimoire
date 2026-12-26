@@ -21,7 +21,8 @@ the text.
 :::readable MojoGrimoire.Parse.Place.callShapes MojoGrimoire.Parse.Expr.callShapes MojoGrimoire.Parse.Expr.listCallShapes MojoGrimoire.Parse.Stmt.callShapes MojoGrimoire.Parse.Stmt.blockCallShapes MojoGrimoire.Parse.programCalls MojoGrimoire.Parse.programCallSizes
 *Definition: the calls of a program.* They are those in the bodies of all its declarations.
 A subscript is a call of `__getitem__` and of `__setitem__`, and a call of the value of a
-variable one of `__call__`.
+variable one of `__call__`. Where a value may convert to a struct by an initializer declared `@implicit`, that is a call of
+the initializer with one argument.
 :::
 
 ```pins
@@ -43,7 +44,7 @@ MojoGrimoire.Parse.Stmt.callShapes 8526989252922506583
 
 MojoGrimoire.Parse.Stmt.blockCallShapes 70136811740910333
 
-MojoGrimoire.Parse.programCalls 16443801160260824479
+MojoGrimoire.Parse.programCalls 6394451788492055409
 
 MojoGrimoire.Parse.programCallSizes 9062163925663381341
 ```

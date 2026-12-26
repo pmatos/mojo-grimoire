@@ -95,6 +95,11 @@ a literal built as in a declaration, and $`\_ : t` runs nothing.
 of the call, unless the call may raise: the value is there only once such a call is done, and they have died by then.
 :::
 
+:::readable MojoGrimoire.Interp.Result.taken
+*Definition: a result that is taken.* A `var` parameter and a variable take the value that a
+call returns, and a copy of what a returned reference names.
+:::
+
 :::readable MojoGrimoire.Interp.Result.owned
 *Definition: the result a caller owns.* A call that returns a value gives
 it to its caller; one that returns a reference gives nothing the caller
@@ -217,7 +222,7 @@ MojoGrimoire.Interp.placePart 6335671427953712727
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 
-MojoGrimoire.Interp.writtenParts 4707110223459861739
+MojoGrimoire.Interp.writtenParts 195276058102475744
 
 MojoGrimoire.Interp.destroyerCall 11751669333857090009
 
@@ -231,5 +236,7 @@ MojoGrimoire.Interp.gathered 2372232875734496005
 
 MojoGrimoire.Interp.diesFirst 7224232172576861726
 
-MojoGrimoire.Interp.writtenLine 11130132797092440200
+MojoGrimoire.Interp.writtenLine 14066633002413094840
+
+MojoGrimoire.Interp.Result.taken 4466060486530280310
 ```

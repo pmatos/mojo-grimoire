@@ -113,7 +113,7 @@ def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
 
 /-- Declares the function that checks the constant `m`, if there is none yet,
 and gives its name. A type that names a struct of the program is checked as
-that of a variable, but for that of a literal, which nothing declares, and
+that of a variable, but for `Never` and that of a literal, which nothing declares, and
 `type_of(e)`, which is checked where the variables of `e` are in scope. -/
 def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
   let .later key _ _ _ within _ := m | pure ""
@@ -125,7 +125,7 @@ def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
       match ← compute r sc m with
       | .type t =>
         let ss := Ty.structNames t
-        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || isLiteralType (.struct s)) then addExtra (.decl "check__type" t none)
+        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || ["Never", neverName].contains s || isLiteralType (.struct s)) then addExtra (.decl "check__type" t none)
       | .value e .unknown => if ← isCheck e then addExtra (.expr e)
       | _ => pure ()
       pure []) fun e => do pure [Stmt.expr (.call (← marked e) [])]
@@ -160,6 +160,14 @@ def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
 /-- How many values of one constant may each need the next through a parameter,
 as that of `B[B[A]].C` needs that of `B[A].C` when `C` is `Self.X.C + 1`. -/
 def nestedLimit : Nat := 100
+
+/-- The declaration of the member `k` of the type `t`, whatever the arguments of
+the type are. -/
+def memberKey (t : Ty) (k : Name) : M Name := do
+  let s := match t with
+    | .struct i => i
+    | t => Print.tyText t
+  pure s!"{(((← get).structs.lookup s).map (·.1)).getD s}.{k}"
 
 /-- What `m` is, the constant that the declaration `c` gives: `force`, where
 no constant names its own declaration, whatever its arguments. A function that
@@ -225,8 +233,10 @@ def unknownIn (st : State) (t : Ty) : Option Name :=
 none: a name that nothing declares is unknown. -/
 def notType {α : Type} (sc : Scope) (e : Expr) : M α := do
   if let .place (.var x) := e then
-    if (sc.names.lookup x).isNone then
+    if (sc.names.lookup x).isNone && !(← get).source.constants.any (fun c => c.owner.isNone && c.name == x) then
       if let some x := unknownIn (← get) (.struct x) then reject sc (.unknownVariable x)
+  if let .call "$type" [.list t []] := e then
+    if let some x := unknownIn (← get) t then reject sc (.unknownVariable x)
   reject sc (.typeMismatch (.struct "AnyType") .int)
 
 /-- The type that the expression `e` of the program has where it stands. -/

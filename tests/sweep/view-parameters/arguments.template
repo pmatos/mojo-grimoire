@@ -1,0 +1,62 @@
+struct Bx(Movable):
+    var xs: List[Int]
+    def __init__(out self):
+        self.xs = [1, 2]
+    def rf(self, ref s: Span[Int, _]):
+        print("m", s)
+    def mu(self, mut s: Span[Int, _]):
+        print("mm", s)
+
+def rf(ref s: Span[Int, _]):
+    print("rf", s)
+
+def mu(mut s: Span[Int, _]):
+    print("mu", s)
+
+def cut(mut s: Span[Int, _]):
+    s = s[1:]
+
+def rf2(ref s: Span[Int, _], n: Int):
+    print("rf2", s, n)
+
+def mu2(mut s: Span[Int, _], n: Int):
+    print("mu2", s, n)
+
+def rw(ref s: Span[mut=True, Int, _]):
+    pass
+    print("rw", s)
+
+def mw(mut s: Span[mut=True, Int, _]):
+    s[0] = 7
+    print("mw", s)
+
+def rd(s: Span[Int, _]):
+    print("rd", s)
+
+def rs(ref s: StringSpan):
+    print("rs", s)
+
+def ms(mut s: StringSpan):
+    print("ms", s)
+
+def rg[T: Copyable & Writable](ref s: Span[T, _]):
+    print("rg", s)
+
+def rl(ref s: List[Int]):
+    print("rl", s)
+
+def ml(mut s: List[Int]):
+    print("ml", s)
+
+def part(s: Span[Int, _]) -> Span[Int, s.origin]:
+    return s[0:1]
+
+def up(mut x: Int) -> Int:
+    x += 1
+    return x
+
+def through(s: Span[Int, _]):
+    rf(s)
+#each
+$body
+#end

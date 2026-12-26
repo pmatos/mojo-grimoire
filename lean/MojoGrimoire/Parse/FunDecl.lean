@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Binding
 import MojoGrimoire.Parse.UnfitBody
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
@@ -17,7 +18,7 @@ may have that name (#406, #770).
 
 namespace MojoGrimoire.Parse
 
-open MojoGrimoire.Core
+open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The name of an initializer whose parameters after `out self` are
 keyword-only, `ps`: `copyInitName` for the copy initializer, `*, copy: Self`,
@@ -119,17 +120,20 @@ def madeOrigins (own : List (Name × PointerKind)) : Ty → Ty
   | t => t
 
 /-- Reads the effects of a function, `raises` with the type of the errors, when it
-is written, and `abi("…")` (`effects`). -/
-def raising (fuel : Nat) : P Raising := do
-  let (_, effect, error) ← effects false do
+is written, and `abi("…")` (`effects`), whose decorator stands for a value that is
+computed (`abiDecorator`). It says too whether `raises` is written. -/
+def raising (fuel : Nat) : P (Raising × List Decorator) := do
+  let (_, effect, error, abi) ← effects false (value := some (expr fuel)) do
     match ← peek with
     | some (.sym "->") | some (.sym ":") | some (.sym "{") | some (.ident "where") | some (.ident "raises") | some .newline | none =>
       pure none
     | some (.ident "abi") => if (← peek2) == some (.sym "(") then pure none else some <$> annotation fuel
     | _ => some <$> annotation fuel
-  pure (match effect, error with
+  let raises : Raising := match effect, error with
     | .mayRaise, some t => .error t
-    | effect, _ => .ofEffect effect)
+    | effect, _ => .ofEffect effect
+  let mark := if raises.written then [DecoratorArg.level "raises"] else []
+  pure (raises, abi.toList.map fun e => { name := abiDecorator, args := some (.value e :: mark) })
 
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
@@ -149,8 +153,16 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let ctps ← takeOrigins ctps
   if let some tps := plainTypeParams? ctps then modify fun s => { s with typeParams := tps }
   expectSym "("
-  let ps ← params expr annotation selfTy (f == "__init__") fuel true
-  let (ps, tps) := writerParams (← get).imports ps (← get).typeParams
+  -- `__new__` has no receiver, so a `self` of it needs a type, as any parameter does.
+  let ps ← params expr annotation (if f == "__new__" then none else selfTy) (f == "__init__") fuel true
+  -- What prints a value gives it a writer of the library, whose type stays unknown.
+  let toks := (← get).toks
+  let body := if selfTy.isSome && ["write_to", "write_repr_to"].contains f then [] else bodyTokens 0 toks
+  let given := (← get).typeParams
+  let (ps, tps) := writerParams (← get).imports ps given body
+  if tps.length < given.length && body.isEmpty then
+    let inside := (bodyTokens 0 toks).length
+    modify fun s => { s with toks := writersInside (given.map (·.1)) (toks.take inside) ++ toks.drop inside }
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers
   let shared := sharedParams m.refs (ps.filter (·.conv != .out))
@@ -168,12 +180,13 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     | some _, "__deinit__" | some _, "__del__" => receiverFirst .deinit m ps
     | _, _ => (ps, m, id)
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
-  let raises ← raising fuel
+  let (raises, convention) ← raising fuel
+  let ds := ds ++ convention
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
           expectSym "["
-          pure (some (← refPlaces (ps.filterMap fun p => if p.ty matches .listIter _ (.view _) then some p.name else none) fuel))
+          pure (some (← writtenOrigin (expr fuel) (ps.filterMap fun p => if p.ty matches .listIter _ (.view _) then some p.name else none) fuel))
         else pure none
       -- A result starting with `lambda:` requires an expression after
       -- the colon. Report the first token of that expression (#1012).
@@ -231,13 +244,15 @@ def markStatic : P Unit :=
 
 /-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
 holds, where the method is no `__init__` that one positional argument can
-call. -/
+call: some parameter takes one, `*xs` among them, and any other has a default
+value or takes any number of arguments (#1917). -/
 def checkImplicit (implicit : Bool) (fd : FunDecl) : P Unit := do
   unless implicit do return
   unless fd.name == "__init__" do fail "'@implicit' may only be applied to '__init__' methods"
-  let defaults := (← get).paramDefaults
-  let required := fd.params.tail.filter fun p => p.conv != .out && !defaults.any (·.1 == p.name)
-  unless fd.params.length ≥ 2 && required.length ≤ 1 do
+  let st ← get
+  let ps := formals ((st.declared.head?.map (·.markers)).getD {}) st.paramDefaults fd.params
+  let required := ps.filter fun p => p.default.isNone && !(p.kind matches .variadic | .keywords)
+  unless ps.any (!·.kind matches .keyword | .keywords) && required.length ≤ 1 && required.all (·.kind != .keyword) do
     fail "'@implicit' initializers must accept a single positional argument value"
 
 end MojoGrimoire.Parse

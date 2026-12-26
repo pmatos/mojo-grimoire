@@ -92,15 +92,21 @@ duplicate-name and invalid-type diagnostics. -/
 def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   rejectTypeName prog t
   if init.isNone && leavesOrigin t then throw (CheckError.invalidType t)
+  -- A constant and an argument in brackets are checked as variables of such a name.
+  if let some e := init then
+    if x.startsWith "check__" && takesReference t then return ← checkConstantFunction prog t e (checkExpr prog e)
   if (← get).vars.any (·.name == x) then
     let own := match init with
       | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
           else valueOwn prog e
+      | some e@(.funRef _) => discard (checkExpr prog e)
       | some e => valueOwn prog e
       | none => pure ()
-    typedFirst own (throw (CheckError.duplicate x))
+    -- A method of a value is an error only once a variable keeps it.
+    let named (err : CheckError) : CheckM Unit := unless err matches .unsupportedBoundMethod _ do throw err
+    typedFirst (tryCatch own named) (throw (CheckError.duplicate x))
   -- What elaboration holds a pointer in may have a type that no program can write.
-  unless declarableTy prog t || x.startsWith "%" && isPointer t do
+  unless declarableTy prog t (x.startsWith "check__") || x.startsWith "%" && isPointer t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
     throw (typeError prog t)
   if let some e := init then
@@ -131,9 +137,10 @@ optional initializer, and introduces its slot. A value from `$rangeNext`, or fro
 `$takeFirst` of a list that is no field of a `union` (`isHeldField`),
 is the binding of one iteration of a `for` (#1029), and the current error may be
 missing (`State.holding`, #1918). The name of a type is no value of a variable
-(`typeAsValue`). -/
+(`typeAsValue`), nor is an origin with parameters (`isOriginGenerator`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
-  if isTypeValueTy t then throw (.typeAsValue x)
+  if let some e := openMember? t then throw e
+  if isTypeValueTy t then throw (if isOriginGenerator t then .notMaterializable t else .typeAsValue x)
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]
   let hs := if init.isSome then [[]] else []
@@ -208,7 +215,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
           expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
         throw err
       let wanted ← placeTy prog p
-      unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
+      unless wanted == t || converts t wanted do throw (misfitOf e wanted t)
       convertPointer prog wanted e
   if let .iteratorArray os := (← lookup (splitPlace p).1).access then
     let vars := (← get).vars
@@ -263,6 +270,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         | .escapingReference _ | .notAReference | .notAList (.struct _) => throw (.immutablePlace (.var x))
         | error => throw error
       else refTarget prog sig.name e
+    if ← (pure (x.startsWith placeName) <&&> tempOrigin prog false e) then throw (.immutablePlace (.var x))
     if let .method q "__getitem__" [] := e then requireTargets (← placeTy prog q) (x.startsWith "$")
     if let .method q g [] := e then
       if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q
@@ -294,8 +302,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     operation (deferMatch? (some fun _ => pure ())
         ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
       (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do
-        if isBetween args i then discard (checkExprAs prog true e true) else checkPrintArg prog e (isHole args i)
-        mark) <* checkViewAccess prog args)
+        if isBetween args i then checkBetween prog e else checkPrintArg prog e (isHole args i)
+        mark))
       (finishText prog false args)
     recordPrint
   | .ret value => do

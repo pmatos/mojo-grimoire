@@ -30,7 +30,8 @@ type and expression its body holds, inner ones first.
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
 instance `g[S]`, with the default values of `g` for the arguments it leaves out,
-and `g[](x)` is `g(x)`. Where a variable named `g` hides the
+and `g[](x)` is `g(x)`. For a struct $`S` without parameters `S[](x)` is an
+error, as `S[0](x)` is. Where a variable named `g` hides the
 function, the call is one of the element `g[S]` of that variable. A function that takes any writer by its
 only type parameter has no instances, so `g[Buf](b)` is `g(b)`. A type's name in a call, a construction, a type
 argument of an instance, the type of an element of a tuple, a type that
@@ -72,13 +73,8 @@ the bound's method. When a type argument has a static method and an ordinary one
 name, the call runs the one of the kind that the bound requires.
 :::
 
-:::readable MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds
-*Rule: the instances a program has.* A program has each instance that one
-of its bodies or one of its instances' bodies calls or names as a value, found round by
-round, after its other declarations; an instance of a generic method is
-one more method of its struct, also when an operator calls it. An instance that calls its function
-at a deeper type makes another each round; the rounds are bounded.
-The types of vectors that a call takes or gives count as names it calls. So do
+:::readable MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding
+*Definition: the names that a program calls.* The types of vectors that a call takes or gives count as names it calls. So do
 what writes the representation of an argument of `format` and a type of the library before a member that the program names, as in
 `Atomic[Int].load(p)`. A statement that prints calls `print`. A name that stands
 for a value is told apart from one that is called. The type that a call of a C function
@@ -109,9 +105,9 @@ MojoGrimoire.Parse.FunDecl.mapIn 2443045533299949456
 
 MojoGrimoire.Parse.mapFuns 12855530497966901021
 
-MojoGrimoire.Parse.explicitCall 16277916925124600799
+MojoGrimoire.Parse.explicitCall 9642886712539252854
 
-MojoGrimoire.Parse.renameCall 3367039457025626862
+MojoGrimoire.Parse.renameCall 1759649243785384249
 
 MojoGrimoire.Parse.boundMethods 2109914333914403581
 
@@ -119,15 +115,9 @@ MojoGrimoire.Parse.archetype 526690057715942328
 
 MojoGrimoire.Parse.withArchetypesOf 1328301127575163583
 
-MojoGrimoire.Parse.withArchetypes 11901366128554918801
+MojoGrimoire.Parse.withArchetypes 17437196812487596066
 
 MojoGrimoire.Parse.programCallNames 11445934551251913747
-
-MojoGrimoire.Parse.withInstances 13663986111087547292
-
-MojoGrimoire.Parse.inferInstances 10767254307397814825
-
-MojoGrimoire.Parse.instanceRounds 590891863419091774
 
 MojoGrimoire.Parse.boundMarkers 9547228752930563086
 

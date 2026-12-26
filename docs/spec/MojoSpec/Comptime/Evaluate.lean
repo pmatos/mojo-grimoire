@@ -15,15 +15,18 @@ open MojoSpecSite
 the one that a variable declared `var N = e` in the same place has, and that of a view is
 the view's own. It depends on the signatures of the other declarations, not on their bodies. Those
 that come later in the file count as well (`withLaterDefaults`).
+The type of a t-string that is an argument is that of its text with its values, which every
+parameter that takes a `Writable` accepts.
 :::
 
-:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.evaluate
+:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
-the width of the type or that fails in any other way is
-`failedEvaluation`.
+the width of the type, that reaches `keep` or `black_box`, or that fails in any other
+way is `failedEvaluation`. A function with a `ref` parameter is no value that such a function could return. As a constant it
+stays the function that the expression names.
 :::
 
 :::readable MojoGrimoire.Comptime.reachedNames MojoGrimoire.Comptime.familyOf MojoGrimoire.Comptime.structLeads MojoGrimoire.Comptime.ledTo MojoGrimoire.Comptime.neededBy
@@ -34,12 +37,14 @@ signatures name, and so on. The rest of the program has no influence on it, so
 is the one of the whole program.
 :::
 
-:::readable MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
+:::readable MojoGrimoire.Comptime.calledFunction? MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple or an optional
 value. A vector, a static tuple or a variant stands as a call of its type
-(`builtFrom?`). A value of a struct of the program stands as its fields. No initializer and no copy
+(`builtFrom?`). A dictionary and a set are made again from what they hold
+(`libraryParts?`), and an `Error` from its text. A function stands as its name.
+A value of a struct of the program stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
 :::
 
@@ -48,19 +53,21 @@ MojoGrimoire.Comptime.Stmt.valueDecl 9756054434365813429
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
 
-MojoGrimoire.Comptime.typeWhere 6657733817147348671
+MojoGrimoire.Comptime.typeWhere 8975456147726348393
 
 MojoGrimoire.Comptime.writtenTy 2479177453717096174
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 9588970626795378015
+MojoGrimoire.Comptime.withoutHeld 2109818153147108218
+
+MojoGrimoire.Comptime.evaluate 15579144071593115682
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 4448855881767213984
+MojoGrimoire.Comptime.reify 1930810711401093896
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
@@ -79,4 +86,8 @@ MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
 MojoGrimoire.Comptime.inferWhere 15976246319448015675
 
 MojoGrimoire.Comptime.neverComputed 8262868366368523180
+
+MojoGrimoire.Comptime.calledFunction? 14340088236750525751
+
+MojoGrimoire.Comptime.namedConstant 7743704101541406906
 ```

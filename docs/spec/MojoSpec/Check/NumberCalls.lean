@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Check.numberCallee MojoGrimoire.Check.numberCall? MojoGrimoire.Check.numberFunctions MojoGrimoire.Check.numberSig MojoGrimoire.Check.codepointSig
 *Definition: the hidden functions of numbers.* For each type of numbers
-there are functions that give a whole number near a value, a square root, the
+there are functions that give a whole number near a value, the number of the type that
+follows it on the way to another, a square root, the
 parts of a number, a product and a sum rounded once, a number times a power of
 two, an exponential, a logarithm, a sine and a cosine, the digits of an integer, a power by a modulus, and the text of the
 codepoint with a number, or say whether there is such a power, such a
@@ -41,8 +42,9 @@ also be places that can change, or the call is an `immutablePlace`.
 declaration follow the same rule:
 `arityMismatch` for the number of arguments, and `typeMismatch` for a value of
 another type. A turn of bits with no count in brackets is an `arityMismatch`
-too. `ceildiv`, `gcd`, `lcm`, `assert_equal` and `assert_not_equal`
-have several declarations, and a call that fits none is `noMatchingInit`.
+too. `ceildiv`, `gcd`, `lcm` and `assert_equal`
+have several declarations, and a call that fits none is `noMatchingInit`. `write_to`, `write_repr_to` and
+`__hash__` of a value of the library take one argument, which they may change.
 :::
 
 :::readable MojoGrimoire.Check.unmetMark MojoGrimoire.Check.numbersOfKind MojoGrimoire.Check.unmetError?
@@ -58,21 +60,21 @@ MojoGrimoire.Check.numberCallee 2653215002268210483
 
 MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 1358542339241379164
+MojoGrimoire.Check.numberFunctions 9353012716554911700
 
-MojoGrimoire.Check.numberSig 16253362487105146916
+MojoGrimoire.Check.numberSig 13363300297176274387
 
 MojoGrimoire.Check.unfitSig 15253027320706023789
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 5919654055108182855
+MojoGrimoire.Check.mathSig 16171315844264076707
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 
 MojoGrimoire.Check.unmetMark 17589033570321219970
 
-MojoGrimoire.Check.numbersOfKind 9079523651945032414
+MojoGrimoire.Check.numbersOfKind 13859669829704451857
 
 MojoGrimoire.Check.unmetError? 4916325630157056944
 

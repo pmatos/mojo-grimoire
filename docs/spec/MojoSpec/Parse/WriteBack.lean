@@ -36,7 +36,7 @@ that the getter gives, so `s[s[1]] = [2]` stores the integer 2. The elements of
 a literal run in their turn.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.elementsRead
+:::readable MojoGrimoire.Parse.BodyScope.elementsRead MojoGrimoire.Parse.BodyScope.lateNow
 *Rule: the elements of a literal of an expected type.* When a type is expected
 of a literal, as in `var v: List[T] = [s[i].t, r[j]]`, a whole subscript `r[j]`
 is a value: its getter is called at its turn among the calls. After that the
@@ -112,11 +112,11 @@ MojoGrimoire.Parse.BodyScope.valueNow 10769227737150925599
 
 MojoGrimoire.Parse.TyEnv.readAgain 3013297905520832165
 
-MojoGrimoire.Parse.TyEnv.indexAgain 1081156624367164844
+MojoGrimoire.Parse.TyEnv.indexAgain 871542541051658314
 
 MojoGrimoire.Parse.TyEnv.takesIndex 4697203542874447401
 
-MojoGrimoire.Parse.BodyScope.elementsRead 4106721128365804812
+MojoGrimoire.Parse.BodyScope.elementsRead 12319692176406247824
 
 MojoGrimoire.Parse.BodyScope.augmentPart 7172555826967201045
 
@@ -136,11 +136,13 @@ MojoGrimoire.Parse.TyEnv.wholeLate 12563819735424986104
 
 MojoGrimoire.Parse.TyEnv.indicesAgain 203062835609383433
 
-MojoGrimoire.Parse.BodyScope.readIndexFirst 273870964372077010
+MojoGrimoire.Parse.BodyScope.readIndexFirst 12398231185100884054
 
 MojoGrimoire.Parse.Place.splits 11925069291733630814
 
 MojoGrimoire.Parse.Expr.splits 14093871573749346315
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
+
+MojoGrimoire.Parse.BodyScope.lateNow 17961426880735222032
 ```

@@ -114,7 +114,7 @@ For a returned reference, this depends on the mutability of its origins.
 An operand may change when it is a place
 that may, or a call or a method call that returns a reference whose
 origins are all parameters it may change: `mut` ones, `self` among them,
-or `ref` ones passed what may change. A name of a pattern without `ref`
+or `ref` ones, and `read` ones that take a view, passed what may change. A name of a pattern without `ref`
 names what may not. Only what may change is passed to a
 `mut` parameter, which decides which method of an operator is viable.
 So may a subscript of a struct with a setter, which stores the changed
@@ -205,7 +205,7 @@ MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.otherParam 14677978631574399620
 
-MojoGrimoire.Parse.TyEnv 13774818331961986930
+MojoGrimoire.Parse.TyEnv 6075961091360736926
 
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
@@ -219,7 +219,8 @@ MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
 MojoGrimoire.Parse.TyEnv.mutableAt 6241384702569640131
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 6548061351580891904
+
+MojoGrimoire.Parse.TyEnv.mutableArgs 7287862094743689875
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 

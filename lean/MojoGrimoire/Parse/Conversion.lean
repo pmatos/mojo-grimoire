@@ -7,8 +7,9 @@ import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.SliceTypes
-import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.AssertCalls
 import MojoGrimoire.Parse.CaseValues
+import MojoGrimoire.Parse.ReferenceArguments
 import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Parse.TextIters
 import MojoGrimoire.Parse.TypeConstants
@@ -75,6 +76,7 @@ reads its elements. -/
 def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
+  if f == "List" && args.get.length > 1 then return (.call (noMatchName f) (args.get.map (borrowedTransfer ·.1)), none)
   let [(e, some t)] := args.get | none
   guard (f == "List" || !isTextSpan t)
   if f == "List" && t == .struct packTypeName then return (.call (noMatchName f) [e], none)
@@ -98,8 +100,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
 variable could hold is walked for it (#1825). -/
 def TyEnv.listMade (prog : Program) (env : TyEnv) (u : Ty) (rs : List (Expr × Option Ty)) : Expr × Option Ty :=
   let walked : Option (Expr × Option Ty) := do
-    let [(_, some t)] := rs | none
-    guard (isIteratorTy t)
+    let [_] := rs | none
     env.iterValue? prog (appliedName "List" [Print.tyText u]) rs
   walked.getD
     (.listInit u (env.listSource prog (some u) (rs.map fun r => listed prog (iterPieces true r))), some (.list u))
@@ -159,7 +160,7 @@ hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  if let some r := env.unsettledCall? prog f args <|> foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
+  if let some r := referenceGiven? prog f args <|> env.unsettledCall? prog f args <|> foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
   let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
   let args := if hashNames.contains f || f == "repr" then
       if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)
@@ -173,9 +174,10 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
   let held := args.map (·.map (env.heldElement prog))
   if let some r := tupleConversion prog f held <|> optionalConversion prog f held <|> ownerConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>
-      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
+      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|>
+      env.assertedCall prog f args <|> env.functionCall prog f args then some r else
   -- The arguments are inferred only for a conversion: any other call infers them itself.
-  if let some r := (anyLengthOf? f).bind fun _ => vectorOfAny f args.get then some r else
+  if let some r := (anyLengthOf? f).bind fun k => indexCast? k (args.get.map fun r => (borrowedTransfer r.1, r.2)) <|> vectorOfAny f args.get then some r else
   if f == "Scalar" && builtinName prog f then some (scalarOf args.get) else
   match numberCallee? prog f <|> anyLengthOf? f with
   | some t => if let some r := vectorToNumber t args.get then some r else match args.get with
@@ -197,8 +199,8 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
       some (.unary .truth (if (Expr.folding e).test.isSome then .unary (.cast .bool) e else borrowedTransfer e), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
-      else structConversion prog "Boolable" "__bool__" e u <|> u.map fun t =>
-        (.call (noMatchName (if t matches .struct _ then methodCallee "Bool" "__init__" else f)) [e], none)
+      else structConversion prog "Boolable" "__bool__" e u <|> some
+        (.call (noMatchName (if u matches some (.struct _) then methodCallee "Bool" "__init__" else f)) [e], none)
     | args => some (.call (noMatchName f) (args.map (·.1)), none)
 
 /-- The conversion that the call of `f` is (`TyEnv.valueConversion`), where a

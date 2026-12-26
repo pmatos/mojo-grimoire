@@ -73,13 +73,41 @@ comparison of floats was a surprise (point 4).
    point 6: `Atomic[T].load[ordering=Ordering.relaxed](p)` (`stord_*`).
 6. **Orderings.** `ordering=` in brackets takes `Ordering.relaxed`,
    `acquire`, `release`, `acquire_release` or `sequential`
-   (`ordering_2`, `ordrmw`, `ordvals`). It changes nothing for one thread.
-   `load` refuses `release` and `acquire_release`, and `store` refuses
-   `acquire` and `acquire_release`, `violatedConstraint`, in a function that
-   the program calls (`ordbad`, `ordbad2`, `loadrel`, `storeacqrel`,
-   `ordunused`). Without the keyword it is `noMatchingMethod` (`ordpos`).
-   `compare_exchange` takes `success_ordering`, `failure_ordering` and `weak`.
-   `fence()` does nothing (`fence`, `fencerel`).
+   (`ordering_2`, `ordrmw`, `ordvals`), also for a static form
+   (`ord_ptr_ord`). It changes nothing for one thread.
+   - `load` refuses `release` and `acquire_release`, and `store` refuses
+     `acquire` and `acquire_release`, `violatedConstraint`, in a function that
+     the program calls (`ordbad`, `ordbad2`, `loadrel`, `storeacqrel`,
+     `ordunused`). The other operations take all five (`ord_fetch_add_*`).
+   - The ordering is known at compile time: a member, `.x` alone, a constant
+     or a parameter (`ord_const`, `ord_const_bad`, `ord_par`, `ord_par_bad`).
+     A value of another type or a variable is `noMatchingMethod`
+     (`ord_ordint`, `ord_ordstr`, `ord_ordvar`), and so is one without the
+     keyword (`ordpos`). `.a if c else .b` has no type to look in,
+     `caseWithoutType` (`ord_cond`).
+   - `compare_exchange` takes `success_ordering`, `failure_ordering` and `weak`,
+     a `Bool`, in any order and each alone (`ord_cx_one`, `ord_cx_swap`). With
+     `ordering` or a `weak` of another type it is `noMatchingMethod`
+     (`ord_cx_ord`, `ord_cx_weakname`). A comparison that fails may be
+     `relaxed`, `acquire` or `sequential`, whatever the other ordering is.
+   - `fence()` does nothing for one thread (`fence`, `fencerel`). It takes the
+     ordering with its keyword or without (`ord_fence_kw`), and no argument in
+     parentheses: `fence(3)` is `arityMismatch` (`ord_fence_arg`), and
+     `fence[3]` is `typeMismatch` (`ord_fence_bad`).
+   - An `Ordering` is a small value that copies. It has `==`, `!=` and a hash,
+     prints as its name and has the `repr` `Ordering.x` (`ord_var2`,
+     `ord_hash`, `ord_opt`, `ord_fmt`). No call makes one, `noMatchingInit`
+     (`ord_ctor`, `ord_ctors`), it has no order, `missingMethod` (`ord_lt`),
+     and no other member (`ord_val`, `ord_exists`).
+7. **The type without its parameters.** `Atomic` alone is the type of what a
+   variable or a parameter gets, if that is an `Atomic` (`noparam`,
+   `ord_noT3`, `ord_noT4`), and `Atomic.m(p)` takes the type from its first
+   argument (`ord_noT1`, `ord_noT2`). The value may be given as `value=`
+   (`kw`, `ord_kwv2`), and by no other name (`ord_kwv`).
+8. **`scope`** is a second parameter, a text that only its keyword gives
+   (`scope`, `ord_scope4`). `""` is its default, and two values of different
+   scopes have different types, `typeMismatch` (`ord_scope1` to
+   `ord_scope3`).
 
 ## Predictions
 

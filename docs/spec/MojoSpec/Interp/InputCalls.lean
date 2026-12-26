@@ -40,6 +40,12 @@ number, but for 3 and 4, which are outside the subset: their meaning depends
 on the system.
 :::
 
+:::readable MojoGrimoire.Interp.writeBytes MojoGrimoire.Interp.failedWrite MojoGrimoire.Interp.Value.byteArray
+*Rule: writing to a file that is only read.* What a program writes with `write` to a file that it
+opened only to read is lost, and nothing is raised. With `write_all` it raises an error, and with
+`write_bytes` or `write_string` the program ends, which is outside the subset.
+:::
+
 :::readable MojoGrimoire.Interp.inputLine
 *Rule: reading a line.* A line of standard input is given without its line feed.
 A carriage return stays. The last line needs no line feed. With nothing left to
@@ -63,7 +69,7 @@ MojoGrimoire.Interp.lookAt 3968520105428042407
 
 MojoGrimoire.Interp.looking 3870008994306738558
 
-MojoGrimoire.Interp.makeParents 3438253382668974968
+MojoGrimoire.Interp.makeParents 761292817896548945
 
 MojoGrimoire.Interp.openFile 12330366256816406531
 
@@ -77,9 +83,15 @@ MojoGrimoire.Interp.seekFrom 13532178605413533755
 
 MojoGrimoire.Interp.inputLine 6845825747945579981
 
-MojoGrimoire.Interp.inputResult 7303618840684831492
+MojoGrimoire.Interp.inputResult 1633573361109456183
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
 
 MojoGrimoire.Interp.realPath 5879569495572534302
+
+MojoGrimoire.Interp.writeBytes 13852415812032676659
+
+MojoGrimoire.Interp.failedWrite 10948747862488036951
+
+MojoGrimoire.Interp.Value.byteArray 11732837111456751290
 ```

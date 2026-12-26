@@ -32,9 +32,15 @@ code that uses it is ordinary compile-time code
    - the parameters follow in brackets, in the order of the declaration and
      with defaults filled in. A type is written as its own name; a number as
      value and type, `3 : SIMD[DType.int, 1]`; a `Bool` as `True`; a struct
-     as its fields in braces. What the compiler cannot write is
-     `<unprintable>`: a function, and `*ns` or `*Ts` (`nm_fnparam`,
-     `nm_vari*`);
+     as its fields in braces. A string literal is its address, which has no
+     text, and its length: `{{{}, 2305843009213693954}}`, where the number added to
+     the 2 bytes says that they are a literal's; a list only its length, twice.
+     What the compiler cannot write is `<unprintable>`: a function, `*ns` or
+     `*Ts`, and an `Array` or an `Optional` as a value (`nm_fnparam`,
+     `nm_vari*`, `np_literals`);
+   - a pointer or a view says first whether it may change what it shows
+     (`np_origins`), and a function type is
+     `std.builtin._stubs.__MLIRType[<unprintable>]`;
    - `name[qualified_builtins=True]()` writes the module of the four names
      as well (`qb_*`).
 
@@ -47,7 +53,7 @@ code that uses it is ordinary compile-time code
    declared with `var`, in that order, whether or not a name begins with `_`,
    and nothing else of the struct (`ct_*`, `mx_priv`). `is_struct()` is true
    of every type tried, since the numbers are structs too (`is_struct`).
-   `Int` has one field, `String` three.
+   `Int` has one field, `String` three, an `enum` or a `union` one (`np_unions`).
 4. `field_names()` is an `Array[StaticString, n]`. A constant array is not
    copied implicitly to run time, so `ns[i]` in a `print` needs
    `comptime n = ns[i]` or `comptime (ns[i])`, or the call written there
@@ -96,8 +102,11 @@ code that uses it is ordinary compile-time code
     parameter too (`ff_name*`). `f` must be one function: an overloaded name
     is rejected (`ff_name_over`, `ff_named_init`). `get_linkage_name[f]()`
     adds the file, the struct and the types of the arguments:
-    `FILE::SK::f(FILE::SK)` (`ff_link*`). `reflect_fn[f]` has both, as
-    `display_name()` and `linkage_name()`. All need an import.
+    `FILE::SK::f(FILE::SK)` (`ff_link*`, `np_linkage*`). A type of the prelude has
+    only `::` in front, a `var` parameter a `$` behind it, and one that only a
+    keyword gives its name and a `:` in front. The result and an `out` parameter
+    are not told. `reflect_fn[f]` has both, as `display_name()` and
+    `linkage_name()` (`np_handles`). All need an import.
 
 ### Places in the text
 
@@ -108,7 +117,10 @@ code that uses it is ordinary compile-time code
 12. `call_location()` gives the same for the call of the function it stands
     in, when that function is `@inline(.always)` or `@inline(.nodebug)`;
     with `inline_count=2` for the call one further out, with 0 for itself
-    (`cl_*`).
+    (`cl_*`). It is the place where the call opens its `(`, or, for an operator,
+    where the operator stands (`cp_col_*`, `cp_in_op`). A call in the value of a constant or
+    in a default value has the place 0, 0 (`cp_const_call`, `cp_default_arg`).
+    A call through a variable that holds the function has the variable's place (`cp_as_value`).
 
 Points 2 to 7 were tested on 120 random structs, whose fields and values a
 generic function printed as predicted in all; 15 are `random_*`.
@@ -117,11 +129,15 @@ generic function printed as predicted in all; 15 are `random_*`.
 
 - `call_location()` in a function that is not always inlined, in `main` or
   with a count larger than the calls around it: the answer differs between
-  `-O0` and `-O3`, so no program may rely on it.
+  `-O0` and `-O3`, so no program may rely on it. One that never reads the answer may
+  ask (`cu_*`). In a default value the call has the place 0, 0 (`cu_default_named`).
 - The names of types that hold an origin, a hasher or an allocator are
   recorded where they came up (`nm_ptr`, `nm_span`, `nm_coll`), and not
   explained. They show how the library is built.
-- `annotations()` without annotations is `()` (`ann`); no probe declares any.
+- `annotations()` without annotations is `()` (`ann`, `np_annotations`); no probe
+  declares any.
+- A `String` parameter that was computed has no text in the name of a type, one from
+  a literal has. The model gives the text in both cases.
 
 ## Errors with no class
 
@@ -135,6 +151,7 @@ These are recorded without a class, until the model step gives them one.
 ## Probes
 
 `nm_*`, `qb_*`: names; `ct_*`, `fn_*`, `ft_*`, `fd_*`, `of_*`: fields;
-`fr_*`: `field_ref`; `ff_*`: functions; `sl_*`, `cl_*`: places in the text;
+`fr_*`: `field_ref`; `ff_*`: functions; `sl_*`, `cl_*`, `cp_*`: places in the text;
+`np_*`: names of more types and functions;
 `mx_*`: several together, as real programs use them; `a_*`: a first look.
 The file's name in a recorded answer is the probe's.

@@ -1,0 +1,31 @@
+{
+  "issue": 2079,
+  "title": "the compiler crashes after its error on `f[.zz]()`, where the type of the parameter has no member `zz`",
+  "ruled": "2026-12-25",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def f[n: Int]():\n    pass\n\n\ndef main():\n    f[.zz]()\n",
+  "compiler": "reports `'Int' value has no attribute 'zz'`, then crashes with a stack dump",
+  "fixed": "proposed, not ruled: ends after the error, as it does for `f(.zz)`",
+  "model": "rejects the program, `unknownAttribute`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler crash after the error for an unknown contextual member in a call's brackets, `f[.zz]()`\n\n### Bug description\n\nA call passes a contextual member, `.name`, to a parameter in brackets, and the parameter's type has no such member. The compiler prints the right error and then crashes. It does so for a parameter of any type, given by position or by name, for functions and for methods, those of the standard library too: `UInt32(1).as_bytes[endian=.middle]()`. The same mistake in a runtime argument, `f(.zz)`, or in the brackets of a type, `S[.zz]`, gives the error only.\n\n### Steps to reproduce\n\n```mojo\ndef f[n: Int]():\n    pass\n\n\ndef main():\n    f[.zz]()\n```\n\nRun `mojo run repro.mojo`.\n\n### Actual behavior\n\n```console\nrepro.mojo:6:7: error: 'Int' value has no attribute 'zz'\n    f[.zz]()\n      ^\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\nStack dump:\n0.\tProgram arguments: mojo run repro.mojo\n1.\tCrash resolving decl body at loc(\"repro.mojo\":5:5)\n    >> def main():\n           ^\n2.\tCrash parsing statement at loc(\"repro.mojo\":6:5)\n    >>     f[.zz]()\n           ^\n```\n\n### Expected behavior\n\nThe error alone, and an ordinary failed exit.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-25: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Not yet checked whether an issue on modular/modular reports this."
+  },
+  "notes": [
+    "2026-12-25: found by the probes of `as_bytes` for #2079, with a wrong name for the byte order."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "a crash is a bug whatever the message before it says"
+  }
+}

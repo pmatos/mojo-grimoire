@@ -122,7 +122,7 @@ def keywordDictDecl (prog : Program) (s : Name) (v : Ty) : Option StructDecl := 
   let _ :: entry :: maybe :: _ := dictParts .string v | none
   let read := fromSource [("K", .string), ("V", v), ("Pairs", .struct s), ("Entry", .struct entry), ("Maybe", .struct maybe)] []
   let own ← joined ((read keywordDictSource).toList ++ if copyingOf prog v != .none then (read foundKeywordSource).toList else [])
-  let kept := sd.methods.filter fun fd => fd.name != "$hash" && fd.name != "$literal" &&
+  let kept := sd.methods.filter fun fd => !["$hash", "$literal", "$sized"].contains fd.name &&
     (fd.name.startsWith "$" || keywordDictMethods.contains fd.name)
   pure { sd with methods := kept ++ own.methods, statics := []
                  conformances := sd.conformances.filter (!["Boolable", "Equatable", "Hashable"].contains ·) }

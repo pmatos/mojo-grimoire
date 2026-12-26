@@ -1,7 +1,10 @@
+import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
+import MojoGrimoire.Core.ReferenceResult
 import MojoGrimoire.Core.Raising
+import MojoGrimoire.Core.StaticTuple
 
 /-! Printing types, strings, the conventions of parameters and the names of atomic operations. -/
 
@@ -51,9 +54,9 @@ def indexPartText : IndexPart → String
   | .mention path => "len(" ++ ".".intercalate path ++ ")"
 
 /-- The place that an origin names, as Mojo writes it: any index stands for all
-those of a list or an array. -/
+those of a list or an array. A value there has a text of its own (`spelledText`). -/
 def originPartText (p : OriginPart) : String :=
-  p.root ++ String.join (p.steps.map fun
+  spelledText p.root ++ String.join (p.steps.map fun
     | .field f => "." ++ f
     | .element | .index => "[0]"
     | .indexBy parts => "[" ++ " + ".intercalate (parts.map indexPartText) ++ "]"
@@ -75,12 +78,14 @@ def originText (kind : PointerKind) : PointerOrigin → String
     else s!"origin_of({originPartText ⟨x, steps⟩})"
   | .parts ps => s!"origin_of({", ".intercalate (ps.map originPartText)})"
 
-/-- An effect as Mojo writes it, after a space. -/
+/-- An effect as Mojo writes it, after a space. What stands after `$` in the text of an `abi` is
+written as it is. -/
 def effectText : Effect → String
   | .plain => ""
   | .mayRaise => " raises"
   | .abiC => " abi(\"C\")"
-  | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
+  | .abi text => if text.startsWith "$" then (text.drop 1).toString else
+      " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
 
 /-- The type of a value of the struct `s` with the origins `os`, each as Mojo
 writes it: the origins stand before the other arguments of `s`, as in the
@@ -153,6 +158,8 @@ def tyText : Ty → String
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
+      if g.startsWith "." then fnParamsText none ps ++ g else
+      if let some os := referencePlaces? g then "ref [" ++ ", ".intercalate (os.map originPartText) ++ "] " ++ fnParamsText none ps else
       if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
       else g ++ "[" ++ fnParamsText none ps ++ "]" else
     "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ raisedText ps ++ " -> " ++ (if r == .noneType then "None" else tyText r)
@@ -204,11 +211,20 @@ def raisingText : Raising → String
   | .error t => " raises " ++ tyText t
   | r => effectText r.effect
 
+/-- The text `s` of a value where a bracket follows: `x^[0]` would be a `^` between
+`x` and a list, so a transfer stands in parentheses. -/
+def indexedText (s : String) : String := if s.endsWith "^" then "(" ++ s ++ ")" else s
+
 /-- The name of the operation that `Atomic[T].m(…)` calls, whose method is named
 `m`: the one that a program writes, marked when an ordering stands beside it
 (`orderedForm`). -/
 def operationName (m : Name) : Name :=
   let written (m : Name) : Name := if m.startsWith "$" then (m.drop 1).toString else m
   ((orderedForm? m).map (orderedForm <| written ·)).getD (written m)
+
+/-- The callee of a call that makes a value of the type `t` of the values `es`: the type, but
+`Index` where a value is converted as an argument of `Index(…)` is (`asIndexCall`). -/
+def madeText (t : Ty) (es : List Expr) : String :=
+  if es.any (match · with | .call f _ => f == asIndexCall | _ => false) then "Index" else tyText t
 
 end MojoGrimoire.Print

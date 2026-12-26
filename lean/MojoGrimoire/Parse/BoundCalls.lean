@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.OverloadCalls
+import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.InferFn
 import MojoGrimoire.Parse.GenericArgs
 

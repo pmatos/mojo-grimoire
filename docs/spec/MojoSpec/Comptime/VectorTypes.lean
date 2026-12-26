@@ -19,7 +19,7 @@ of lanes. A number of another type, a `Bool` and a floating-point number are
 `typeMismatch`, and a variable of the running program is `valueAsType`.
 :::
 
-:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.isShortMember MojoGrimoire.Comptime.otherDTypes MojoGrimoire.Comptime.isDTypeMethod MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
+:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.isShortMember MojoGrimoire.Comptime.isDTypeMethod MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownMember? MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
 *Definition: values of `DType`.* `DType.uint8` is a value at compile time that
 names the type of a scalar. A constant or a parameter may be one, and `.uint8`
 is short for it where a `DType` is expected: in the brackets of a vector type,
@@ -30,8 +30,16 @@ function `wide` that gives a `DType`. A conditional such as
 unknown parameter it is neither, unless both arms are the same. When one arm is short, the other
 tells whose member it is: `.MAX if c else Int.MIN` is no `DType`. A variable of the running program is no
 such value (`valueAsType`), and a name that is no member is `unknownAttribute`.
-The members that name types without a section here, such as `float8_e3m4`, are
-outside the subset, and so are the static methods of `DType`.
+A number of a type that only `DType` names, such as `float8_e3m4`, is outside the
+subset, and so are the members whose names begin with `_uint`.
+:::
+
+:::readable MojoGrimoire.Comptime.numberDType? MojoGrimoire.Comptime.checkDTypeCall
+*Rule: `T.dtype`.* A type of numbers or of vectors names the type of its lanes:
+`Int.dtype` is `DType.int`, and `SIMD[DType.int8, 4].dtype` is `DType.int8`. It is a
+constant, so `Int.dtype^` is `transferFromConstant` and `Int.dtype += 1` is
+`immutablePlace`. A constant of `DType` is no function, so `DType.int8()` is
+`missingMethod`.
 :::
 
 :::readable MojoGrimoire.Comptime.laneOf MojoGrimoire.Comptime.State.dtypeOf
@@ -93,9 +101,9 @@ MojoGrimoire.Comptime.dtypeValue 17311526491650766792
 
 MojoGrimoire.Comptime.dtypeName? 7801140978316195839
 
-MojoGrimoire.Comptime.dtypeMember 6260103190241570996
+MojoGrimoire.Comptime.dtypeMember 18317966755537121516
 
-MojoGrimoire.Comptime.dtypeOf? 14876421101509419388
+MojoGrimoire.Comptime.dtypeOf? 1956526965378144589
 
 MojoGrimoire.Comptime.laneTypeIn 2252048247818658313
 
@@ -109,19 +117,23 @@ MojoGrimoire.Comptime.isStaticType 14962170365166208575
 
 MojoGrimoire.Comptime.lengthIn? 13906570575831337502
 
-MojoGrimoire.Comptime.otherDTypes 8387268310930206327
+MojoGrimoire.Comptime.knownDType? 7128142701009461393
 
-MojoGrimoire.Comptime.knownDType? 9467146482770991335
+MojoGrimoire.Comptime.namedDType 16923236276712620404
 
-MojoGrimoire.Comptime.namedDType 6126695001580036058
-
-MojoGrimoire.Comptime.laneOf 10357252447955066856
+MojoGrimoire.Comptime.laneOf 9333508428822596981
 
 MojoGrimoire.Comptime.State.dtypeOf 3968521827465457933
 
-MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
+MojoGrimoire.Comptime.State.sizeValue 3781963987445564433
 
-MojoGrimoire.Comptime.isDTypeMethod 6249985068239584011
+MojoGrimoire.Comptime.isDTypeMethod 12561002951585016681
+
+MojoGrimoire.Comptime.numberDType? 13622000616956636332
+
+MojoGrimoire.Comptime.checkDTypeCall 1795132549493237993
+
+MojoGrimoire.Comptime.knownMember? 9878615508546385846
 
 MojoGrimoire.Comptime.isShortMember 3638427815091698760
 

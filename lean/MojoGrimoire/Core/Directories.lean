@@ -35,6 +35,7 @@ def System.removeFile (s : System) (path : String) : Answer System := do
   match s.entry p with
   | .missing => .failed .noSuchFile
   | .directory => .failed .isADirectory
+  | .device _ => .outside "the removal of a device"
   | .file _ | .link _ => .done (s.removeName p)
 
 /-- The rights to a directory that is made with the rights `mode`: others than
@@ -72,7 +73,7 @@ def System.removeDirectory (s : System) (path : String) : Answer System := do
   let p ← s.resolveName path
   match s.entry p with
   | .missing => .failed .noSuchFile
-  | .file _ | .link _ => .failed .notADirectory
+  | .file _ | .link _ | .device _ => .failed .notADirectory
   | .directory =>
     let last := ((withoutSlashes path).splitOn "/").getLast?
     if last == some "." then .failed .invalidArgument
@@ -86,8 +87,9 @@ def System.listDirectory (s : System) (path : String) : Answer (List String) := 
   let p ← s.resolve path
   match s.entry p with
   | .missing => .failed .noSuchFile
-  | .file _ | .link _ => .failed .notADirectory
+  | .file _ | .link _ | .device _ => .failed .notADirectory
   | .directory =>
+    if p == [deviceRoot] then .outside "the names in the directory of the devices" else
     if p == [temporaryRoot] then .outside "the names in the directory for temporary files" else
     match s.namesIn p with
     | [] => .done []
@@ -101,6 +103,7 @@ def System.fileSize (s : System) (path : String) : Answer Nat := do
   | .missing => .failed .noSuchFile
   | .directory => .outside "the size of a directory"
   | .link target => .done target.utf8ByteSize
+  | .device _ => .done 0
   | .file i => .done (s.contents (.file i)).size
 
 end MojoGrimoire.Core

@@ -34,7 +34,7 @@ without operations.
 ```pins
 MojoGrimoire.Comptime.partCall 12862360939194252060
 
-MojoGrimoire.Comptime.readPart? 7400793207287065401
+MojoGrimoire.Comptime.readPart? 8910339124825218197
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 
@@ -44,5 +44,5 @@ MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.packPart? 14139416083291656177
 
-MojoGrimoire.Comptime.placeStep 2837832700911234817
+MojoGrimoire.Comptime.placeStep 15615078491095108257
 ```

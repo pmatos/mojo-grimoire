@@ -33,6 +33,7 @@ def checkArrayLiteral (prog : Program) (late : Bool) (e : Expr) (es : List Expr)
   let t := Ty.array u (es.length + 1)
   unless declarableTy prog u do throw (typeError prog t)
   recheckElements prog e es (rest t)
+  if let some e := openMember? u then throw e
   if isTypeValueTy u then throw (.noMatchingInit t)
   loadLiteral prog late (e :: es) t
 

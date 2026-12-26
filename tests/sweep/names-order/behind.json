@@ -6,11 +6,8 @@
     "names-order/cond_b_a8": 1945,
     "names-order/cond_b_h2": 1945,
     "names-order/dtype_constant_called": 2052,
-    "names-order/ge_loc_span_ftype": 1225,
     "names-order/operator_ever_more": 2052,
     "names-order/su_p_span_conf": 1225,
-    "names-order/su_p_span_ftype": 1225,
-    "names-order/try_raise_function": 1918,
-    "names-order/typed_raise_list_constant": 1918
+    "names-order/su_p_span_ftype": 1225
   }
 }

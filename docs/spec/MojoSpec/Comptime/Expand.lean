@@ -18,7 +18,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A program with compile-time code stands for one without it.
 
-:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.keptIn
+*Definition: a value that is never given away.* A variable whose type must be
+destroyed by a call and that no call destroys is an error of the declaration that holds it.
+:::
+
+:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.computedEffect MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
 time fails in reached code, and each claim and each `comptime assert` that is
@@ -26,7 +31,8 @@ reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
 compile-time code. A `StaticString` keeps its type there and in the check for all values,
-also as a field, a result or an argument that is passed on.
+also as a field, a result or an argument that is passed on. A function whose
+`abi(e)` is computed has the convention that $`e` is, in both.
 :::
 
 :::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
@@ -58,11 +64,13 @@ not say what it means for a body to change a variable that it captures by `var`.
 
 :::readable MojoGrimoire.Comptime.signatureFirst
 *Rule: the signature of a function used as no function.* Where the name of a function stands for
-a type, or is assigned to, the types and the default values of its parameters are
+a type, also in brackets as in `List[f]`, or is assigned to, the types and the default values of its parameters are
 read before that use is rejected, so their errors come first.
 :::
 
 ```pins
+MojoGrimoire.Comptime.computedEffect 8571236574198192213
+
 MojoGrimoire.Comptime.lateOrder 8986609175839799292
 
 MojoGrimoire.Comptime.closureOf? 1192494013235661394
@@ -73,11 +81,11 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 1605121629471311530
+MojoGrimoire.Comptime.checkDeclared 12370923990834654441
 
-MojoGrimoire.Comptime.declaredTypeError 2059200929591910536
+MojoGrimoire.Comptime.declaredTypeError 190466038025288092
 
-MojoGrimoire.Comptime.expand 11566507012886510646
+MojoGrimoire.Comptime.expand 18114651745529611083
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -89,5 +97,7 @@ MojoGrimoire.Comptime.lackingWhere 14512158481159694954
 
 MojoGrimoire.Comptime.checkedState 1858728908931381595
 
-MojoGrimoire.Comptime.signatureFirst 10400605434268109316
+MojoGrimoire.Comptime.signatureFirst 10841746882827466532
+
+MojoGrimoire.Comptime.keptIn 2346567072734601565
 ```

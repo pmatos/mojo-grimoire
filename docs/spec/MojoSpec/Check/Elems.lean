@@ -50,7 +50,8 @@ before the getter releases its operands.
 Such a literal of $`n` elements whose first element has the type $`u` has
 the type of an array of $`n` elements of type $`u`, which must be a type
 that can be declared; a literal that starts with the name of a type is
-`noMatchingInit`. Its other elements are checked as passed at that
+`noMatchingInit`, and one that starts with a method of a generic type without its
+parameters is `arityMismatch`. Its other elements are checked as passed at that
 type, its first element's late reads are checked again, and the literal
 is then loaded.
 :::
@@ -102,5 +103,5 @@ MojoGrimoire.Check.operation 8677178464009519967
 
 MojoGrimoire.Check.settleOperands 6963294460152667944
 
-MojoGrimoire.Check.checkArrayLiteral 7751180097961289115
+MojoGrimoire.Check.checkArrayLiteral 17066750701599234223
 ```

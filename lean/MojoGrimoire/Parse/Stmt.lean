@@ -1,6 +1,8 @@
+import MojoGrimoire.Parse.EllipsisValues
 import MojoGrimoire.Parse.StructMembers
 import MojoGrimoire.Parse.FunDecl
 import MojoGrimoire.Parse.SmallCalls
+import MojoGrimoire.Parse.SortClosures
 import MojoGrimoire.Parse.FileScope
 import MojoGrimoire.Parse.OriginMembers
 import MojoGrimoire.Parse.SuiteTokens
@@ -117,7 +119,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
   modify fun st => { st with caseType := st.caseType.map ({ · with name := s }) }
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   addDecorators s (ds.map (·.knowing (params.map (·.name))))
-  let (names, conditions) ← if ← acceptSym "(" then conformances fuel [] [] else pure ([], [])
+  let (names, conditions) ← if ← acceptSym "(" then structConformances fuel (params.map (·.name)) else pure ([], [])
   let slots := ((← get).heldStructs.lookup s).getD []
   let own := slots.filterMap fun p => p.kind.map ("Self." ++ p.name, ·)
   let params := if own.isEmpty then params else params.filter fun p => slots.any fun q => q.name == p.name && q.kind.isNone
@@ -297,7 +299,7 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := ((["Atomic", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
+        imported := ((["Variant", "Atomic", "DictKeyError", "EmptyOptionalError", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
             foreignTextName :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
           opaqueImports st.imports declared
         cases := st.caseTypes }
@@ -317,12 +319,12 @@ holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
-  let toks := setCalls (withoutOrigins toks)
+  let toks := withEllipsisValues (setCalls (withoutOrigins toks))
   let imports := importsOf toks
-  let toks ← smallCalls imports toks
+  let toks := smallCalls imports (closureSorts toks)
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withUnknownTypes imports (withConstants imports (← vectorizeTokens imports (← suiteTokens imports (afterModuleDocstring toks)))), lines := [], bodies := [], imports
-      structs := structNames imports toks, originNames := originConstants (toks.map (·.tok))
+      structs := structNames imports toks, noTraits := namesNoTraits toks, originNames := originConstants (toks.map (·.tok))
       ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast"
       heldStructs := heldStructsOf (toks.map (·.tok)) }
   let prog := bindBuiltinNames raw

@@ -34,5 +34,5 @@ MojoGrimoire.Parse.TyEnv.literalTy 17075441271598770869
 
 MojoGrimoire.Parse.TyEnv.literalTy.element 15584334451864836804
 
-MojoGrimoire.Parse.TyEnv.genericCall 7713190171983326952
+MojoGrimoire.Parse.TyEnv.genericCall 13335398805619939764
 ```

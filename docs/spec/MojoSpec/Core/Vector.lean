@@ -26,6 +26,12 @@ values of its parameters, a number that no vector has stands for each number
 of lanes, or number in brackets, that is not known.
 :::
 
+:::readable MojoGrimoire.Core.negativeLength MojoGrimoire.Core.lengthOf MojoGrimoire.Core.writtenLength
+*Definition: a number below zero in a type.* A program may write `BitSet[-1]` or
+`Array[Int, -1]`. For such a number $`k` the type holds $`2 \cdot 10^{15} + |k|`,
+which no other type holds, and a program that asks for the number gets $`k`.
+:::
+
 :::readable MojoGrimoire.Core.VectorCall MojoGrimoire.Core.VectorCall.name MojoGrimoire.Core.VectorCall.ofName? MojoGrimoire.Core.vectorPrefix MojoGrimoire.Core.vectorOutside MojoGrimoire.Core.fillCallee MojoGrimoire.Core.anyLengthPrefix MojoGrimoire.Core.anyLengthOf?
 *Definition: an operation on vectors.* It is named by a method or a function,
 the numbers in its brackets, the type of the vector it is called on, and one
@@ -81,6 +87,13 @@ same total width, are the value of `bitcast` and of `to_bits`. The bits of
 boolean scalars and of the four-bit format are not described here.
 :::
 
+:::readable MojoGrimoire.Core.VectorTy.bytes? MojoGrimoire.Core.laneBytes? MojoGrimoire.Core.lanesOfBytes?
+*Definition: the bytes of a vector.* They are those of its lanes, those of the lane
+0 first. In each lane the least byte comes first, or the greatest one if the order
+$`\mathsf{big}` is asked for:
+$$`\mathsf{Int32}(1) \mapsto [1, 0, 0, 0] \qquad \mathsf{Int32}(1) \mapsto_{\mathsf{big}} [0, 0, 0, 1]`
+:::
+
 :::readable MojoGrimoire.Core.packTruths MojoGrimoire.Core.unsignedOf?
 *Definition: the bits of a mask.* `pack_bits` gives the number whose bit $`i` is
 set when the lane $`i` of a vector of boolean scalars is true.
@@ -127,7 +140,7 @@ MojoGrimoire.Core.vectorOutside 14061019222157286208
 
 MojoGrimoire.Core.fillCallee 10044994884511140556
 
-MojoGrimoire.Core.vectorMethods 9651892701812257439
+MojoGrimoire.Core.vectorMethods 3763437115776667315
 
 MojoGrimoire.Core.vectorParameters 3359843064741053203
 
@@ -173,7 +186,19 @@ MojoGrimoire.Core.VectorTy.key 3712955121025653120
 
 MojoGrimoire.Core.VectorTy.ofKey? 11478109979262480040
 
+MojoGrimoire.Core.VectorTy.bytes? 13482719854452203842
+
+MojoGrimoire.Core.laneBytes? 15259960146976809024
+
+MojoGrimoire.Core.lanesOfBytes? 13930212461955780014
+
 MojoGrimoire.Core.anyLengthPrefix 765564932016897120
 
 MojoGrimoire.Core.anyLengthOf? 5957798262963747134
+
+MojoGrimoire.Core.negativeLength 333630315111102109
+
+MojoGrimoire.Core.lengthOf 2581543205388274820
+
+MojoGrimoire.Core.writtenLength 604840080927864587
 ```

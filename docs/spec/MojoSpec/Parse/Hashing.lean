@@ -27,6 +27,14 @@ string: `hasher.update(s.as_bytes())` does what `s.__hash__(hasher)` does. When
 the hasher is of a type of the program, these are calls of its own methods.
 :::
 
+:::readable MojoGrimoire.Parse.unfitHash?
+*Rule: a call of `__hash__` that does not fit.* The method of a type of the library takes one
+argument, `hasher`. With none or with two the call is an `arityMismatch`. The hasher is a place
+that can change, or else the call is an `immutablePlace`, and its type conforms to `Hasher`,
+or else it is a `typeMismatch`. Then a value that holds one without a hash is a
+`violatedConstraint`, and an `unprovenConstraint` when only a type parameter lacks the bound.
+:::
+
 :::readable MojoGrimoire.Parse.withHash MojoGrimoire.Parse.hashDefault MojoGrimoire.Parse.hashedField
 *Rule: a struct without a `__hash__`.* A struct that conforms to `Hashable`
 and declares no `__hash__` gives its fields to the hasher in order. So does
@@ -37,19 +45,21 @@ program that runs a function which hashes one of its values.
 :::
 
 ```pins
+MojoGrimoire.Parse.unfitHash? 8128967354695576991
+
 MojoGrimoire.Parse.isHasher 11070620634441479510
 
 MojoGrimoire.Parse.hasherCall 11298051072253073499
 
 MojoGrimoire.Parse.hashNames 15339863948967343654
 
-MojoGrimoire.Parse.hashConversion 1039250843440444182
+MojoGrimoire.Parse.hashConversion 1283537407745750427
 
-MojoGrimoire.Parse.hashUpdate 18217549971811599979
+MojoGrimoire.Parse.hashUpdate 7169299025884453526
 
 MojoGrimoire.Parse.placeValue 15498059477092665006
 
-MojoGrimoire.Parse.hashingCall 11695988964088099375
+MojoGrimoire.Parse.hashingCall 10872096087192797955
 
 MojoGrimoire.Parse.withHash 4921534761984565997
 

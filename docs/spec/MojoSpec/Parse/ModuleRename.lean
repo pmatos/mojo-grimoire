@@ -63,7 +63,9 @@ parameters in its body. The variables of `for`, of `except e` and of
 `with x as y` are bound in the body alone. A place there, as in
 `for xs[0] in ys`, binds nothing, and its names are looked up. The names of a pattern are bound in the block of its case. In
 `except n:`, `n` is the type to
-catch when it is the bare name of a struct, and a new variable otherwise.
+catch when it is the bare name of a struct, the file's own, a builtin one or one that it
+imports from the library, also under another name (`importedStructs`), and a
+new variable otherwise.
 :::
 
 :::readable MojoGrimoire.Parse.renameDeclared MojoGrimoire.Parse.renameLines MojoGrimoire.Parse.renameItem
@@ -73,7 +75,6 @@ declaration of a file declares gets its own name (`joinedName`).
 :::
 
 ```pins
-
 MojoGrimoire.Parse.Block.bind 16909874465453040283
 
 MojoGrimoire.Parse.useOf 8384975868555096928
@@ -94,7 +95,7 @@ MojoGrimoire.Parse.renameSimple 12546913105043807939
 
 MojoGrimoire.Parse.blockWords 12330602894032063945
 
-MojoGrimoire.Parse.catchesType 13251855601290983070
+MojoGrimoire.Parse.catchesType 1693469442930524030
 
 MojoGrimoire.Parse.renameCompound 4807365389515530588
 

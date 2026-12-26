@@ -18,8 +18,9 @@ waits for a time to pass ends.
 The operations are those that the system offers to every program, and the
 library's own functions are made of them. A path leads from the working
 directory, which is at first the one where the program starts. One that leads
-out of that directory, and not into the directory for temporary files, is
-outside the subset, since nothing here says what is there.
+out of that directory, and not into the directory for temporary files or to one
+of the devices `/dev/null` and `/dev/stdin`, is outside the subset, since
+nothing here says what is there.
 -/
 
 namespace MojoGrimoire.Core
@@ -74,10 +75,15 @@ abbrev FilePlace := List String
 its own. It is one name here, which no file can have. -/
 def temporaryRoot : String := "/tmp"
 
-/-- What an open descriptor stands for: standard input, or a file by its place
-in the list of files, or a directory. -/
+/-- The directory of the devices, as one name, like `temporaryRoot`. -/
+def deviceRoot : String := "/dev"
+
+/-- What an open descriptor stands for: standard input, the device that holds
+nothing and keeps nothing, or a file by its place in the list of files, or a
+directory. -/
 inductive OpenTarget where
   | input
+  | null
   | file (index : Nat)
   | directory
   deriving DecidableEq, Repr
@@ -126,6 +132,9 @@ structure System where
   /-- The open files, each by its descriptor. The two descriptors for output
   are never here. -/
   opened : List (Nat × OpenFile) := [(0, { target := .input, access := { reads := true } })]
+  /-- The first bytes of a character that a program has written to an output,
+  by its descriptor, until the others come. -/
+  unfinished : List (Nat × ByteArray) := []
   /-- The nanoseconds that the clock shows. -/
   clock : Nat := 1000000000
   /-- The generator of random numbers that the program shares. -/
@@ -174,21 +183,28 @@ def System.wait (s : System) (seconds : Rat) : System :=
 
 /-! # Paths -/
 
-/-- What a path leads to. A link holds a path of its own. -/
+/-- What a path leads to. A link holds a path of its own, and a device is what
+opening it gives. -/
 inductive Entry where
   | file (index : Nat)
+  | device (target : OpenTarget)
   | directory
   | link (target : String)
   | missing
   deriving DecidableEq, Repr
 
-/-- Whether the names `p` lead to one of the two directories that a program
-finds, which nothing here is around. -/
-def outermost (p : FilePlace) : Bool := p.isEmpty || p == [temporaryRoot]
+/-- Whether the names `p` lead to one of the directories that a program finds,
+which nothing here is around. -/
+def outermost (p : FilePlace) : Bool := p.isEmpty || p == [temporaryRoot] || p == [deviceRoot]
+
+/-- The devices that a program finds, by their names in `deviceRoot`. -/
+def devices : List (String × OpenTarget) := [("null", .null), ("stdin", .input)]
 
 /-- What the names `p` lead to. -/
 def System.entry (s : System) (p : FilePlace) : Entry :=
   if outermost p || s.directories.contains p then .directory
+  else if p.head? == some deviceRoot then
+    (((p.drop 1).head?.bind fun x => devices.lookup x).map .device).getD .missing
   else match s.links.lookup p, s.files.findIdx? (·.1 == p), s.names.lookup p with
     | some target, _, _ => .link target
     | _, some i, _ | _, _, some i => .file i
@@ -202,7 +218,14 @@ def System.start (s : System) (at_ : FilePlace) (path : String) : Answer (FilePl
     .done ([], (path.drop s.home.length).toString.splitOn "/")
   else if path == temporaryRoot || path.startsWith (temporaryRoot ++ "/") then
     .done ([temporaryRoot], (path.drop temporaryRoot.length).toString.splitOn "/")
-  else .outside "a path from the root of the file system"
+  else match (path.splitOn "/").dropWhile blank with
+    | "dev" :: rest =>
+      if (rest.find? (!blank ·)).all fun x => (devices.lookup x).isSome then .done ([deviceRoot], rest)
+      else .outside "a path from the root of the file system"
+    | _ => .outside "a path from the root of the file system"
+where
+  /-- Whether the name `x` leads nowhere else. -/
+  blank (x : String) : Bool := x == "" || x == "."
 
 /-- Follows the names `rest` from the directory `at_`, and gives the way to
 what they lead to, which may be missing if only its last name is. For a link,
@@ -214,7 +237,7 @@ def System.walk (s : System) (last : Bool) (next : FilePlace → List String →
   | x :: rest =>
     match s.entry at_ with
     | .missing => .failed .noSuchFile
-    | .file _ | .link _ => .failed .notADirectory
+    | .file _ | .link _ | .device _ => .failed .notADirectory
     | .directory =>
       if x == "" || x == "." then s.walk last next at_ rest
       else if x == ".." then
@@ -267,7 +290,7 @@ where
       | .done p =>
         match s.entry p with
         | .directory => go s p rest
-        | .file _ | .link _ => .done s
+        | .file _ | .link _ | .device _ => .done s
         | .missing =>
           if p == at_ ++ [x] then go { s with directories := p :: s.directories } p rest else .done s
 
@@ -306,10 +329,12 @@ def System.openFile (s : System) (path : String) (access : OpenMode) : Answer (N
   let p ← s.resolve path
   let n := s.freeDescriptor
   let add (s : System) (t : OpenTarget) : Answer (Nat × System) :=
-    .done (n, { s with opened := (n, { target := t, access }) :: s.opened })
+    let position := if t == .input then ((s.opened.find? (·.2.target == .input)).map (·.2.position)).getD 0 else 0
+    .done (n, { s with opened := (n, { target := t, access, position }) :: s.opened })
   match s.entry p with
   | .directory => if access.writes || access.creates then .failed .isADirectory else add s .directory
   | .link _ => .failed .tooManyLinks
+  | .device t => add s t
   | .file i =>
     if access.truncates then add { s with files := s.files.modify i fun (p, _) => (p, .empty) } (.file i)
     else add s (.file i)
@@ -325,12 +350,16 @@ def System.closeFile (s : System) (d : Nat) : Answer System :=
 /-- The bytes that the target `t` of an open file holds. -/
 def System.contents (s : System) : OpenTarget → ByteArray
   | .input => s.input
+  | .null => .empty
   | .file i => (s.files[i]?.map (·.2)).getD .empty
   | .directory => .empty
 
-/-- The surroundings with the position of the open file `d` at `n`. -/
+/-- The surroundings with the position of the open file `d` at `n`. All that
+reads standard input has one position. -/
 def System.moveTo (s : System) (d n : Nat) : System :=
-  { s with opened := s.opened.map fun (k, f) => if k == d then (k, { f with position := n }) else (k, f) }
+  let input := (s.opened.lookup d).any (·.target == .input)
+  { s with opened := s.opened.map fun (k, f) =>
+      if k == d || input && f.target == .input then (k, { f with position := n }) else (k, f) }
 
 /-- Reads from the descriptor `d` until `size` of the bytes from its position on
 says to stop, and moves the position on. -/
@@ -372,6 +401,7 @@ def System.seek (s : System) (d : Nat) (offset : Int) (whence : Whence) : Answer
     match f.target with
     | .input => .outside "a move in standard input"
     | .directory => .outside "a move in a directory"
+    | .null => .done (0, s)
     | .file _ =>
       let base : Nat := match whence with
         | .start => 0
@@ -396,6 +426,8 @@ def System.write (s : System) (d : Nat) (bytes : ByteArray) : Answer System :=
       let n := if f.access.appends then (s.contents f.target).size else f.position
       let s := { s with files := s.files.modify i fun (p, old) => (p, overwrite old bytes n) }
       .done (s.moveTo d (n + bytes.size))
+    | true, .null => .done s
+    | true, .input => .outside "a write to standard input"
     | _, _ => .failed .badDescriptor
 
 end MojoGrimoire.Core

@@ -19,16 +19,28 @@ convert to it. This holds for every call that raises too, also in code that
 cannot be reached, and is otherwise a `typeMismatch`, before the error of a type
 that cannot be copied. So is `raise Int`, the name of a type. `raise v^` moves
 the error, and `raise v` of a variable copies it. A bare `raise` in a handler
-raises the handler's variable, as it is then, with its own type.
+raises the handler's variable, as it is then, with its own type. `raise .c` names a
+member of the type that the function raises, or of `Error`, which has none of them
+(`unknownAttribute`). Where nothing can be
+raised, in a function that `raises Never`, `raise f()` with a call that never returns is just that
+call.
+
+Outside every `try` a literal of a list or of a dictionary, or a comprehension, is made as a value of the type $`u`
+(`takesErrorType`). `Error` has no initializer for one, so `raise [1]` is
+`noMatchingInit`, though `raise xs` with a list `xs` raises its text. In a `try` the
+literal has its own type. The name of a function has none that an error can be made of
+there: `raise f` is `noMatchingInit` in a `try`, and `typeMismatch` outside.
 :::
 
-:::readable MojoGrimoire.Parse.Handler MojoGrimoire.Parse.handledTry MojoGrimoire.Parse.chooseHandler
+:::readable MojoGrimoire.Parse.Handler MojoGrimoire.Parse.handledTry MojoGrimoire.Parse.chooseHandler MojoGrimoire.Parse.unmarked MojoGrimoire.Parse.unmarkedStmt
 *Rule: which handler takes an error.* Each type of error that the body can raise
 goes to the first handler, in the order of the text, that has this type or one
 that the error converts to. `except Error as e` therefore takes everything that
 can be written, and a handler for the rest takes all that is left. The types
 that no handler takes are `unhandledError`, also in a function that raises:
-they do not pass through. The type errors of a `try` come in this order: its
+they do not pass through. An error that the text of the body can raise, and the code
+that runs cannot, gives a handler its type like any other, but it does not
+reach the handler. The type errors of a `try` come in this order: its
 body, a missing common type, its handlers, the types without a handler, and then
 its `else`.
 :::
@@ -63,7 +75,7 @@ passes a `finally` that has no handlers beside it.
 :::
 
 ```pins
-MojoGrimoire.Parse.raiseStmts 4422633353989368581
+MojoGrimoire.Parse.raiseStmts 6420132374428255995
 
 MojoGrimoire.Parse.hiddenError 17644026412473531926
 
@@ -71,7 +83,7 @@ MojoGrimoire.Parse.misraised 6983632616224795438
 
 MojoGrimoire.Parse.Handler 15370264376062841029
 
-MojoGrimoire.Parse.handledTry 17187365141751774890
+MojoGrimoire.Parse.handledTry 10104691886011814848
 
 MojoGrimoire.Parse.chooseHandler 9509855769656109399
 
@@ -90,4 +102,8 @@ MojoGrimoire.Parse.raiseAs 17045471364022010511
 MojoGrimoire.Parse.movesLoudly 2914294288469698673
 
 MojoGrimoire.Parse.finallyTry 3632764626000987439
+
+MojoGrimoire.Parse.unmarked 7152916688992025608
+
+MojoGrimoire.Parse.unmarkedStmt 8447615362959013539
 ```

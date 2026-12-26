@@ -1,0 +1,6 @@
+{"template": "members_t.template", "cases": [
+{"name": "tm_in8", "statements": ["def f(t: Tuple[Int, Int]) -> Bool:\n    return True in t\ndef main():\n    print(1)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"},
+{"name": "tm_in9", "statements": ["def main():\n    print(T(1) in (1, 2))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__contains__': value passed to 'value' cannot be converted from 'T' to 'T', argument type 'T' does not conform to trait 'Equatable'"},
+{"name": "tm_in10", "statements": ["def main():\n    var t = (1, 2)\n    print(True not in t)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"},
+{"name": "tm_in11", "statements": ["def main():\n    var x: UInt8 = 1\n    print(x in (UInt8(1), 2), 2 in (UInt8(1), 2))"], "outcome": "finished", "stdout": ["True True"]}
+]}

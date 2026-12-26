@@ -15,8 +15,9 @@ open MojoSpecSite
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
 two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
 the type of variants, takes any number of types but none (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
-take the number of their elements. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
+take the number of their elements, and the second the type of its numbers too. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
 `DictKeyError[K]` and `EmptyOptionalError[T]` are the types of the errors of a missing value.
+`MaybeUninit[T]` is the type of a place that may hold no $`T`.
 The types of iterators name the types of what they hold, one for `zip` any number.
 The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
@@ -41,10 +42,10 @@ does. An `if` alone in a block after `else:` has a `pass` after it, so it is
 not one.
 :::
 
-:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.thinOwner MojoGrimoire.Core.singleOwner MojoGrimoire.Core.ownsAlone MojoGrimoire.Core.ownsValue MojoGrimoire.Core.ownsMemory MojoGrimoire.Core.importedOwners
+:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.thinOwner MojoGrimoire.Core.singleOwner MojoGrimoire.Core.maybeOwner MojoGrimoire.Core.ownsAlone MojoGrimoire.Core.ownsValue MojoGrimoire.Core.ownsMemory MojoGrimoire.Core.importedOwners
 *Definition: the types of memory.* `ArcPointer[T]`, `OwnedPointer[T]`, `Allocation[T]`,
-`ThinAllocation[T]` and `Layout[T]` are types of the same kind, which a program must import from `std.memory`. So
-is the type of what the owners of one value share, which no program can name.
+`ThinAllocation[T]`, `MaybeUninit[T]` and `Layout[T]` are types of the same kind, which a program must import from
+`std.memory`. So is the type of what the owners of one value share, which no program can name.
 :::
 
 :::readable MojoGrimoire.Core.holdsAllocation MojoGrimoire.Core.givenAway
@@ -55,7 +56,7 @@ one. Neither is `Deinitable`: a program must end it with `dealloc`
 or `unsafe_leak`.
 :::
 
-:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.reflectedMethods MojoGrimoire.Core.libraryFunction?
+:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.writingAdvice MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.reflectedMethods MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `swap`, `deinit`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
 and `chr` are functions that a text in the language declares, once for each list of
@@ -63,8 +64,8 @@ types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them. Another turns the `flush` of a `print` into
-an empty text. The methods of the reflected operators of
-numbers, such as `__rsub__`, are declared so too. The statement `assert c, m` is a
+an empty text, and one is the `prefetch` that announces a write. The methods of the reflected
+operators of numbers, such as `__rsub__`, are declared so too. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
@@ -81,6 +82,7 @@ is read with the library's type under a name that no program can write. So is on
 that imports `Logger` but not `Level`, `source_location` but not
 `SourceLocation`, `stat` but not `stat_result`, or that uses files but does not import
 `IOError` or `IOErrorKind`. Such a type is still written with its name in the library.
+The type of `...` as a value is hidden in every program.
 :::
 
 :::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
@@ -129,7 +131,8 @@ these names runs a method of its own, whose first argument is a pointer or an
 orderings: `relaxed`, `acquire`, `release`, `acquire_release` and `sequential`,
 which is the default. An operation that names one runs a method of its own,
 whose name no program can write. Its first argument is the number of the
-ordering.
+ordering. That of a `compare_exchange` has two, for a value that it exchanges and for one
+that it does not.
 :::
 
 :::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.layoutQuestions MojoGrimoire.Core.registerBytes MojoGrimoire.Core.questionModule MojoGrimoire.Core.machineFunctions
@@ -161,7 +164,7 @@ MojoGrimoire.Core.allocationOwner 8067863882414091260
 
 MojoGrimoire.Core.layoutOwner 4892513132804461087
 
-MojoGrimoire.Core.importedOwners 6633027757889466876
+MojoGrimoire.Core.importedOwners 16589940434349871117
 
 MojoGrimoire.Core.holdsAllocation 13309916142330368748
 
@@ -173,9 +176,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 13809740661713841989
+MojoGrimoire.Core.libraryGenerics 15673339571822433889
 
-MojoGrimoire.Core.isLibraryName 14227664173776802539
+MojoGrimoire.Core.isLibraryName 16714409696056444918
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -183,11 +186,11 @@ MojoGrimoire.Core.functionName 293329197587072482
 
 MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
-MojoGrimoire.Core.libraryFunction? 9953143131870582195
+MojoGrimoire.Core.libraryFunction? 12458694034851208515
 
-MojoGrimoire.Core.libraryHelpers 5673468444860835362
+MojoGrimoire.Core.libraryHelpers 17026461915949238402
 
-MojoGrimoire.Core.mathFunctions 6708662531802972853
+MojoGrimoire.Core.mathFunctions 15063513151380821638
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
@@ -201,7 +204,7 @@ MojoGrimoire.Core.buildFunctions 3297526655964589837
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
-MojoGrimoire.Core.listFunctions 14284407291538441722
+MojoGrimoire.Core.listFunctions 3396952078676473312
 
 MojoGrimoire.Core.unmetCallee 11416037869183455034
 
@@ -211,7 +214,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 11146012164959427928
+MojoGrimoire.Core.hiddenFileTypes 4053937450090366210
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 
@@ -277,7 +280,7 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
-MojoGrimoire.Core.libraryTakes 4615425561596435154
+MojoGrimoire.Core.libraryTakes 6467001235890843157
 
 MojoGrimoire.Core.orderings 18274635318381213109
 
@@ -285,11 +288,16 @@ MojoGrimoire.Core.orderedForm 2970131445786515002
 
 MojoGrimoire.Core.orderedForm? 12348010419780051706
 
+
 MojoGrimoire.Core.crashReport 6986266872778612960
 
 MojoGrimoire.Core.iterationFunctions 6323366109861720721
 
 MojoGrimoire.Core.hiddenFile? 10387431718742942482
 
+MojoGrimoire.Core.maybeOwner 13912592389651231588
+
 MojoGrimoire.Core.reflectedMethods 12345523177287171409
+
+MojoGrimoire.Core.writingAdvice 17917598179560530087
 ```

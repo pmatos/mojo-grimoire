@@ -128,6 +128,18 @@ def Located.givenTo (prog : Program) (env : OriginEnv) (l : Located) (t : Ty) : 
         if ((env q.root).bind fun v => partAt prog v.ty q.steps) == some .string then { q with steps := q.steps ++ [.element] } else q)
     | o => o }
 
+/-- The type of the place `l` as the argument for a `ref` or `mut` parameter `prm` whose type
+is that of a view with an origin of its own, as a generic function has it: the type of a
+view in a variable names the origin of the view there (#1225). -/
+def Located.passedTy (prog : Program) (env : OriginEnv) (prm : Param) (l : Located) : Ty :=
+  if !isHeldView prm.ty || !(prm.conv == .ref || prm.conv == .mutable) then l.ty else
+  match heldFrom? l.ty viewHeld with
+  | some u =>
+    let sig := viewHeldSig u
+    substOrigins sig.allParams
+      [⟨"self", l.ty, (l.givenTo prog env sig.result).origin, passedKind .ref (some l)⟩] sig.result
+  | none => l.ty
+
 mutual
 /-- The place `p`, if its type is known. -/
 def placeAt (prog : Program) (env : OriginEnv) : Place → Option Located
@@ -222,7 +234,7 @@ def passedArgs (prog : Program) (env : OriginEnv) : List Param → List Expr →
       | .transfer p => placeAt prog env p
       | a => exprAt prog env a
     let t := match l with
-      | some l => some l.ty
+      | some l => some (l.passedTy prog env prm)
       | none => exprTyAt prog env a
     let origin := if prm.conv == .owned || prm.conv == .deinit then .parts [⟨consumedRoot, []⟩]
       else (l.map (·.origin)).getD (.parts [])
@@ -230,6 +242,13 @@ def passedArgs (prog : Program) (env : OriginEnv) : List Param → List Expr →
       passedArgs prog env prms args
   | _, _ => []
 end
+
+/-- The type of the argument `a` for the parameter `prm` (`Located.passedTy`). -/
+def argTyAt (prog : Program) (env : OriginEnv) (prm : Param) (a : Expr) : Option Ty :=
+  match a with
+  | .place p => ((placeAt prog env p).map (·.passedTy prog env prm)).orElse fun _ => exprTyAt prog env a
+  | _ => exprTyAt prog env a
+
 /-- The arguments `passed` as the types of the parameters `params` meet them. Only a `ref` parameter stands for a
 place of the caller there. The origin of any other is its own, which no pointer of the caller has. The receiver of a
 method of a list, a pointer or a view is the caller's place. -/
@@ -252,12 +271,21 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
     params := sig.params.map (fun p => { p with ty := own p.ty })
     result := substOrigins sig.allParams passed sig.result }
 
-/-- What `p[]` gives for the place `l`, as an origin names it: the target of a pointer, or the
-reference that the method `__getitem__` of a struct returns, such as that of the owner of a value. -/
-def Located.pointee (prog : Program) (l : Located) : Option Located := do
-  if isPointer l.ty then return ← l.element
-  let sig ← (methodSig prog l.ty "__getitem__" 0).toOption
+/-- What the reference names that the method `__getitem__` of a struct, called on the place `l` with `n` arguments,
+returns, such as that of the owner of a value or of a dictionary. -/
+def Located.got (prog : Program) (l : Located) (n : Nat) : Option Located := do
+  let sig ← (methodSig prog l.ty "__getitem__" n).toOption
   referred sig (← sig.origin) [⟨(← sig.self).name, l.ty, (l.held prog).origin, passedKind .ref (some l)⟩]
+
+/-- What `p[]` gives for the place `l`, as an origin names it: the target of a pointer, or what the
+owner of a value gives (`Located.got`). -/
+def Located.pointee (prog : Program) (l : Located) : Option Located :=
+  if isPointer l.ty then l.element else l.got prog 0
+
+/-- What the subscript `l[i]` with the parts `parts` of its index gives, as an origin names it. -/
+def Located.subscript (prog : Program) (look : Name → Option Ty) (l : Located) (parts : List IndexPart) : Option Located :=
+  if (subscriptError prog look (some l.ty) [.indexBy parts]).isSome then none
+  else if l.ty matches .struct _ then l.got prog 1 else l.element
 
 /-- What the origin part `p`, as a program writes it, names: a place, or
 the origin of a pointer or of an origin parameter. -/
@@ -265,8 +293,8 @@ def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEn
   if isOpenRoot p.root then none else
   (env p.root).bind fun l => p.steps.foldlM (init := l) fun l s => match s with
     | .field f => (fieldOf prog l.ty f).toOption.map (l.below s)
-    | .index => l.element
-    | .indexBy parts => if (indexError prog (fun x => (env x).map (·.ty)) parts).isNone then l.element else none
+    | .index => l.subscript prog (fun x => (env x).map (·.ty)) []
+    | .indexBy parts => l.subscript prog (fun x => (env x).map (·.ty)) parts
     | .origin => if isPointer l.ty then l.element else if isView l.ty then some l else none
     | .pointee => l.pointee prog
     | .mut can => some { l with kind := if can then l.kind else .reading }

@@ -1,0 +1,20 @@
+{"template": "either.template", "cases": [
+{"name": "ei_a1", "statements": ["def main():\n    var o: Optional[Int] = None\n    print(o or 77)"], "outcome": "finished", "stdout": ["77"]},
+{"name": "ei_a2", "statements": ["def main():\n    print(Optional(3) and 5)"], "outcome": "finished", "stdout": ["5"]},
+{"name": "ei_a3", "statements": ["def main():\n    var o: Optional[Int] = 3\n    var c = 4\n    print((o or c).value(), (o and c).value())"], "outcome": "finished", "stdout": ["3 4"]},
+{"name": "ei_a4", "statements": ["def main():\n    var o: Optional[Int] = None\n    print(77 or o, 0 or o, 5 and o, 0 and o)"], "outcome": "finished", "stdout": ["77 None None 0"]},
+{"name": "ei_a5", "statements": ["def main():\n    var o: Optional[Int] = None\n    var c = 4\n    print(c or o, c and o)"], "outcome": "finished", "stdout": ["4 None"]},
+{"name": "ei_a6", "statements": ["def main():\n    var o: Optional[Int] = None\n    var x: Int = o or 5\n    print(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Optional[Int]' value to 'Int'"},
+{"name": "ei_a7", "statements": ["def main():\n    var o: Optional[Int] = None\n    print(o or e(5), oe(3) or e(6), oe(3) and e(7))"], "outcome": "finished", "stdout": ["e 5", "oe 3", "oe 3", "e 7", "5 3 7"]},
+{"name": "ei_a8", "statements": ["def main():\n    var o: Optional[Int] = None\n    print(o or None, o and None, None or o)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'None' does not implement the '__bool__' method"},
+{"name": "ei_a9", "statements": ["def main():\n    var o: Optional[Int] = 1\n    print(o or True)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ei_b1", "statements": ["def main():\n    var o: Optional[Int] = 1\n    print(o or 2.5)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ei_b2", "statements": ["def main():\n    var o: Optional[Int] = 1\n    print(o or \"a\")"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ei_b3", "statements": ["def main():\n    var o: Optional[String] = None\n    print(o or \"a\", o or String(\"b\"), o and \"c\")"], "outcome": "finished", "stdout": ["a b None"]},
+{"name": "ei_b4", "statements": ["def main():\n    var o: Optional[Bool] = False\n    print(o or True, o and False)"], "outcome": "finished", "stdout": ["False False"]},
+{"name": "ei_b5", "statements": ["def main():\n    var o: Optional[T] = T(1)\n    print(o or T(2))"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'Optional[T]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "ei_b6", "statements": ["def main():\n    var o: Optional[T] = T(1)\n    print(o^ or T(2))"], "outcome": "finished", "stdout": ["new 1", "move 1", "move 1", "T1", "del 1"]},
+{"name": "ei_b7", "statements": ["def main():\n    var o: Optional[Float64] = None\n    print(o or 3, o or 3.5)"], "outcome": "finished", "stdout": ["True 3.5"]},
+{"name": "ei_b8", "statements": ["def main():\n    var o: Optional[Int] = None\n    if o or 0:\n        print(\"yes\")\n    else:\n        print(\"no\")\n    while o and 3:\n        print(\"loop\")"], "outcome": "finished", "stdout": ["yes"]},
+{"name": "ei_b9", "statements": ["def main():\n    var o: Optional[Int] = None\n    var p: Optional[Int] = 2\n    print(o or p or 5, o or 5 or p, o and 5 or 6)"], "outcome": "finished", "stdout": ["2 5 6"]}
+]}

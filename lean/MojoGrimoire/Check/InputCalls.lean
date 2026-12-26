@@ -19,7 +19,8 @@ def inputSig (f : Name) : Option Signature :=
   | "$fileRead" => some (readingSig [.int, .int, .string] .string)
   | "$fileReadBytes" => some (readingSig [.int, .int, .string] (.list (.num (.int .uint8))))
   | "$fileSeek" => some (readingSig [.int, .int, .num (.int .uint8)] (.num (.int .uint64)))
-  | "$fileWrite" => some (readingSig [.int, .string] .noneType)
+  | "$fileWrite" | "$fileWriteString" => some (readingSig [.int, .string] .noneType)
+  | "$fileWriteBytes" | "$fileWriteAll" => some (readingSig [.int, .list (.num (.int .uint8))] .noneType)
   | "$fileClose" => some (readingSig [.int] .noneType)
   | "$fileRemove" | "$directoryRemove" | "$parentsRemove" | "$directoryChange" | "$treeRemove" =>
     some (readingSig [.string] .noneType)
@@ -31,7 +32,7 @@ def inputSig (f : Name) : Option Signature :=
   | "$temporaryName" => some (readingSig [] .string)
   | "$directoryNames" => some (readingSig [.string] (.list .string))
   | "$fileSize" => some (readingSig [.string] .int)
-  | "$pathIsFile" | "$pathIsDirectory" | "$pathIsLink" => some (readingSig [.string] .bool)
+  | "$pathIsThere" | "$pathIsFile" | "$pathIsDirectory" | "$pathIsLink" => some (readingSig [.string] .bool)
   | "$errorCode" => some (readingSig [.string] .int)
   | "$pathJoin" | "$errorShown" => some (readingSig [.string, .string] .string)
   | "$pathName" | "$pathHead" | "$pathSuffix" | "$pathRepr" | "$inputLine"

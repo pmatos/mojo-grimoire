@@ -38,9 +38,9 @@ def lateOrder (st : State) (terms : Program) : Program :=
       terms.order.filter (st.headCopies.contains ∘ name) }
 
 /-- The rejection that comes before `r`, the first one that `check` finds in the
-program `terms`. A function named as a type or as the target of an assignment has
-its signature and its default values read first (#1595), whose code of compile time
-the functions of which `isCheck` holds check. -/
+program `terms`. A function named as a type, in brackets too, or as the target of an
+assignment has its signature and its default values read first (#1595), whose code
+of compile time the functions of which `isCheck` holds check. -/
 def signatureFirst (isCheck : Name → Bool) (check : Program → Except Rejection Unit) (terms : Program) (r : Rejection) : Rejection :=
   let read (g : Name) : Rejection :=
     let isRead (d : Decl) : Bool := match d with
@@ -56,7 +56,7 @@ def signatureFirst (isCheck : Name → Bool) (check : Program → Except Rejecti
     | .error first => if first.decl == g then first else r
     | .ok () => r
   match r.error with
-  | .valueAsType g | .immutablePlace (.var g) => read g
+  | .valueAsType g | .immutablePlace (.var g) | .typeMismatch (.struct "AnyType") (.struct g) => read g
   | _ => r
 
 /-- The closure whose body, the declaration `d`, has an error at the variable
@@ -123,6 +123,15 @@ def declarationTypes (st : State) (terms : Program) : Except Rejection (List Rej
   if let some r := field then throw r
   pure missing
 
+/-- The effect of a function that declares the effect `written` beside an `abi(…)` whose value
+is the one that `a` names (`namedLevels`). -/
+def computedEffect (written : Raising) (a : DecoratorArg) : Raising := if a matches .level "c" then .abiC else written
+
+/-- The variable of the body `w` that `r` says is never given away (`refuseKept`). -/
+def keptIn (w : Name) (r : Rejection) : Option Name := match r.error with
+  | .missingExplicitDestruction x => if r.decl == w then some x else none
+  | _ => none
+
 /-- What the pass that checks every declaration of the program `source` starts
 with: each struct has the default methods of its traits (`withDefaults`), whose
 bodies are checked where the traits stand. -/
@@ -136,19 +145,21 @@ path does with its variables. Otherwise what the pass found, such as what is kno
 `uncovered` finds a construct outside the subset. -/
 def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
   let (prog, st) ← (declared (reader readerFuel)).run (checkedState source)
+  let prog := withConventions computedEffect prog
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
   let checks (st : State) (terms : Program) : Except Rejection Unit := do
     let missing ← declarationTypes st terms
     -- A member that a trait declares again with another type comes last.
-    let (again, late) := st.late.partition (·.error matches .duplicate _)
+    let (held, late) := st.late.partition (·.error matches .missingExplicitDestruction _)
+    let (again, late) := late.partition (·.error matches .duplicate _)
     if let some r := (late ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
     let defaults := source.defaults.map fun (key, ds) => (key, ds.map fun (_, e) => Stmt.expr e)
     let (reached, kept) := flowPart (lateOrder st terms) (st.unchosen ++ defaults)
     let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)
     checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
-      if declares source ((dotParts w).headD "") then ends.abandonedAt w else none
+      if declares source ((dotParts w).headD "") then ends.abandonedAt w <|> held.findSome? (keptIn w) else none
   let checked : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with
@@ -170,6 +181,7 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
   match (declared (reader readerFuel)).run { checkedState (withNamedTraits (withLiteralTexts (numbered source))) with cut := true } with
   | .error _ => none
   | .ok (prog, st) =>
+    let prog := withConventions computedEffect prog
     if (uncovered (withStrings prog)).isSome then none else
     match declarationTypes st (inferRaw (withStrings prog)) with
     | .error r => some (lackingWhere st (unmarked st r))
@@ -183,7 +195,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let (prog, st) ← (reached (reader readerFuel)).run
     { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
-  let prog := withStrings prog
+  let prog := withStrings (withConventions computedEffect prog)
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
   if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")

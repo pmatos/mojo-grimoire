@@ -23,6 +23,20 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The type of the inferred value `r`, and of a view also whether it may change its
+elements, which its representation tells (#1225): it may when the place that it is of
+may, and it is known not to when it is a slice of a list or an array that may not. Nothing is
+known of a view that a `Span[T, _]` parameter is given. -/
+def TyEnv.shownTy (prog : Program) (env : TyEnv) (r : Expr × Option Ty) (t : Ty) : Ty :=
+  match t with
+  | .listIter u (.view .inferred) =>
+    if u == .struct "$text" then t else if env.mutableAt prog r.1 then .listIter u (.view .changing) else
+    match r.1 with
+    | .method p m _ =>
+      if (sliceOf m).isSome && (env.placeTy prog p) matches some (.list _) | some (.array ..) then .listIter u (.view .reading) else t
+    | _ => t
+  | t => t
+
 /-- The argument `r` where a value of the type `t` is read, when it is one or
 becomes one. A literal of a float beside an integer stays under the
 conversion, which is an error of its own. -/
@@ -54,22 +68,23 @@ def comparedAndCopied (prog : Program) : Ty → Bool
   | t => conformsTo prog t "Comparable" && copyingOf prog t != .none
 
 /-- Whether a loop can walk a value of the type `t` by reference, and test
-each element for truth. -/
+each element for truth: a list, an array, a view, or a collection such as a dictionary,
+whose keys are walked, or an optional. -/
 def walksTruths (prog : Program) (t : Ty) : Bool :=
   (rangeType? t).isSome || match t with
-  | .list u | .array u _ => boolable u
-  | _ => false
-where
-  /-- Whether a value of the type `t` can be tested for truth. -/
-  boolable : Ty → Bool
-    | .num _ | .bool | .string | .list _ => true
-    | t => conformsTo prog t "Boolable"
+  | .list u | .array u _ | .listIter u (.view _) => isBoolable prog u
+  | t => (collectionElem? prog t).any (isBoolable prog)
 
 /-- Whether `f` has the type of a function that says whether one value of the
 type `u` goes before another: it reads both, and does not raise. -/
 def ordersValues (u : Ty) : Ty → Bool
   | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool .plain => a == u && b == u
   | _ => false
+
+/-- The call of the function `f` on the view `r` of elements of the type `u`, which
+gives a value of the type `v`. -/
+def viewCall (f : Name) (u : Ty) (r : TypedArg) (v : Ty) : Expr × Option Ty :=
+  (.call (functionName f [Print.tyText (.listIter u (.view .inferred))]) [borrowedTransfer r.1], some v)
 
 /-- The call of `sort` on the inferred arguments `rs`, the first of the type
 `t`: a list or an array in a place that can change, or a view of elements that
@@ -112,26 +127,14 @@ def TyEnv.mathCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List
     Option (Expr × Option Ty) :=
   let same (n : Nat) (fits : Bool) := if fits then callFor prog env f (List.replicate n t) rs .int else none
   match f with
-  | "gcd" | "lcm" => if t matches .list .int then same 1 true else same rs.length (t == .int)
+  | "gcd" | "lcm" => match t, rs with
+    | _, [(.list _ (_ :: _ :: _), _)] => none
+    | .listIter .int (.view _), [r] => some (viewCall f .int r .int)
+    | .list .int, _ | .array .int _, _ => same 1 true
+    | t, _ => same rs.length (t == .int)
   | "factorial" => same 1 (t == .int)
   | "comb" | "perm" => same 2 (t == .int)
   | f => env.numbersCall prog f t rs
-
-/-- The call of the assert `f` of `std.testing` on the inferred arguments
-`rs`, the first of the type `t`, when a declaration takes them: two values
-that can be compared and written, or one that has a truth, and a message. -/
-def TyEnv.assertCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List TypedArg) :
-    Option (Expr × Option Ty) :=
-  let taking (ts : List Ty) (fits : Bool) := do
-    guard (fits && (rs.length == ts.length || rs.length == ts.length + 1))
-    callFor prog env f ((ts ++ [Ty.string]).take rs.length) rs .noneType
-  match f with
-  | "assert_equal" | "assert_not_equal" => taking [t, t] (equatable prog t && printable prog t)
-  | "assert_true" | "assert_false" => taking [t] (walksTruths.boolable prog t)
-  | "assert_almost_equal" => do
-    guard (t matches .num (.float _))
-    callFor prog env f ([t, t, .string] ++ mathSig.closeness) rs .noneType
-  | _ => none
 
 /-- The call of the function `f` of `blockFunctions` on the inferred arguments
 `rs`, the first of the type `t`, when they fit: pointers to values of one type,
@@ -195,7 +198,11 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     pure (.call (functionName f [Print.tyText t]) (rs.map (·.1)), some .noneType)
   | "chr", 1 => if t == .int then callFor prog env f [t] rs .string else none
   | "any", 1 | "all", 1 =>
-    if number || walksTruths prog t then callFor prog env f [t] rs .bool else none
+    if number then callFor prog env f [t] rs .bool else do
+      guard (walksTruths prog t)
+      match t, rs with
+      | .listIter u (.view _), [r] => some (viewCall f u r .bool)
+      | t, _ => callFor prog env f [t] rs .bool
   | "assert", _ => do
     guard (t == .bool)
     let us ← (rs.drop 1).mapM fun r => materialized r.1 r.2
@@ -204,13 +211,16 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   | "repr", 1 => do
     guard (t == .noneType || printable prog t)
     if t == .noneType then return (.str "None", some .string)
+    let t := (rs.head?.map (env.shownTy prog · t)).getD t
+    let rs := if isView t then rs.map fun r => (r.1, some t) else rs
     if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
   | "exit", 1 =>
     if number || t == .bool || conformsTo prog t "Intable" then callFor prog env f [t] rs (.struct neverName) else none
-  | "prefetch", 1 => match t with
+  | "prefetch", 1 | "prefetch", 2 => match t with
     | .listIter (.num u) (.pointer ..) =>
-      some (.call (functionName f [Print.tyText (.num u)]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+      some (.call (functionName (if rs.length == 1 then f else writingAdvice) [Print.tyText (.num u)])
+        ((rs.take 1).map (borrowedTransfer ·.1)), some .noneType)
     | _ => none
   | "forget_deinit", 1 => rs.head?.map fun r => (.call (functionName f [Print.tyText t]) [r.1], some .noneType)
   | "sort", 2 | "sort", 3 => env.sortCall prog t rs
@@ -220,8 +230,9 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       | .bool, (e, _) :: rs => some (Ty.int, (.unary (.cast (.int .int)) e, some Ty.int) :: rs)
       | .num (.int _), rs => some (t, rs)
       | _, _ => none
+    let rs := rs.map fun (e, u) => if u == some staticText then (.call "String" [e], some .string) else (e, u)
     callFor prog env f [t, .string] rs .string
-  | _, _ => env.blockCall prog f t rs <|> env.mathCall prog f t rs <|> env.assertCall prog f t rs
+  | _, _ => env.blockCall prog f t rs <|> env.mathCall prog f t rs
 
 /-- The call of the function `f` of `std.os` or `std.time` on the inferred
 arguments `rs`, when a declaration takes them (#1906). A parameter that owns
@@ -253,7 +264,7 @@ def divisorOfNone : Name → Option Int
 /-- Whether a call of `f` on the numbers `rs` fails since the first of them has
 a type for which `f` is not declared (`MojoGrimoire.Check.numbersOfKind`). -/
 def unmet (f : Name) (rs : List TypedArg) : Bool :=
-  let ts := (if f == "isclose" || f == "assert_almost_equal" then rs.take 2 else rs).map fun r => materialized r.1 r.2
+  let ts := (if f == "isclose" then rs.take 2 else rs).map fun r => materialized r.1 r.2
   (mathSig f).any (·.params.length == rs.length) && ts.all (·.any (·.vector?.isSome)) &&
     (ts.head?.join.bind Ty.vector?).any fun v => (numbersOfKind f).any fun float =>
       if float then !(v.lane matches .float _) else !v.lane.isInt
@@ -271,6 +282,8 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
     | return (.call (noMatchName f) (args.get.map (borrowedTransfer ·.1)), none)
   if rs.isEmpty then if let some k := divisorOfNone f then return (.int k, some .int)
   if f == "pow" then if let [a, b] := rs then
+    -- Of a whole number that is written out `pow` takes an `Int`.
+    let a : TypedArg := if (materialized a.1 a.2 == some .int) && (literalNumber? a.1).isSome then (.unary (.cast (.int .int)) a.1, some .int) else a
     if rs.all fun r => (materialized r.1 r.2).any (· matches .num _) then return env.binary prog .pow a.1 b.1 a b
   let fitting := do
     let r ← rs.head?
@@ -292,6 +305,13 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
 brackets. -/
 def typedFunctions : List Name := ["min", "max", "abs", "divmod", "swap", "any", "all", "repr"] ++ allocationFunctions
 
+/-- The type that the expression `a` in brackets writes. -/
+def bracketType (prog : Program) (a : Expr) : Except CheckError Ty :=
+  let named := typeArgTy prog (typeArgText a)
+  match a with
+  | .call c [.list t []] => if c == typeCall then .ok t else named
+  | _ => named
+
 /-- The call of a function of the prelude with a type in brackets, such as
 `max[T](…)`, whose callee is `c`: `infer` gives the arguments for the
 parameters. The functions that are not in `typedFunctions` have no such
@@ -302,9 +322,9 @@ def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Ex
   let unfit := pure (.call (if (unfitSig f).isSome then f else noMatchName f) (infer []), none)
   if !typedFunctions.contains f then unfit else
   let some t := (match a with
-    | .call v [] => (typeValue? v).bind (typeArgTy prog · |>.toOption)
+    | .call v [] => ((typeValue? v).map (Expr.place <| .var ·)).elim none (bracketType prog · |>.toOption)
     | .place (.index ..) | .call "$type" _ => typeOperand? prog a
-    | a => (typeArgTy prog (typeArgText a)).toOption) | unfit
+    | a => (bracketType prog a).toOption) | unfit
   let t := if f == "alloc" then layoutTy t else if f == "dealloc" then allocationTy t else t
   let conv : Conv := if f == "swap" then .mutable else if f == "dealloc" then .owned else .read
   let args := infer (List.replicate (infer []).length ⟨conv, "x", t⟩)

@@ -50,7 +50,7 @@ operands left to right, but reads the right one first in each pass
 `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
 parameter is passed by value: Mojo copies it.
 
-:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams
+:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.shownWhole MojoGrimoire.Interp.bindParams
 *Definition: arguments.* A call receives each argument as a place, passed
 by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,
 moved or copied into a `var` parameter, which the callee owns, or copied
@@ -65,7 +65,9 @@ The callee binds each parameter to its argument. A transferred argument
 to a `var` parameter named in the result origin keeps its location, which
 the callee owns and empties at exit. An ordinary by-value argument gets
 a fresh location. A borrowed place must hold a value when the call binds
-it. An `out` parameter may receive empty storage to initialize.
+it. An `out` parameter may receive empty storage to initialize. A list literal
+given to a parameter that takes a view is bound to a view of the whole list
+(`shownWhole`).
 :::
 
 :::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult MojoGrimoire.Interp.standingOperand
@@ -104,7 +106,8 @@ that the destruction of values gave it.
 read late is a call of its getter, wrapped or not with the drops that
 the destruction of values gave it, and, when it is a temporary origin
 argument, with the hidden variable that its getter fills (`lateTemp`):
-the getter, its arguments and those drops. The hidden variable of a
+the getter, its arguments and those drops. A list literal that is one fills its
+hidden variable late in the same way. The hidden variable of a
 temporary is peeled off, so that the getter is read, and fills it, when
 the operand is read.
 Preparing each argument preserves its evaluation order. For an owned
@@ -193,7 +196,9 @@ value of a declaration is. Only then is anything in the index read.
 ```pins
 MojoGrimoire.Interp.Arg 6246624517509629269
 
-MojoGrimoire.Interp.bindParams 5779373619449254511
+MojoGrimoire.Interp.shownWhole 16052479079928775034
+
+MojoGrimoire.Interp.bindParams 8797842158218834451
 
 MojoGrimoire.Interp.Operand 7220914961636652429
 
@@ -217,7 +222,7 @@ MojoGrimoire.Interp.literalValues 1621032993678331239
 
 MojoGrimoire.Interp.literalValue 5151228256660999875
 
-MojoGrimoire.Interp.lateTemp 2236276111305537389
+MojoGrimoire.Interp.lateTemp 12632038853814890599
 
 MojoGrimoire.Interp.standingOperand 15125957185206819825
 

@@ -21,13 +21,33 @@ whatever `e` holds.
 `.a(x)` call its `__call__`. A type that declares none gives a `missingMethod`.
 :::
 
-:::readable MojoGrimoire.Parse.expectedCase MojoGrimoire.Parse.isUntypedMember MojoGrimoire.Parse.memberQuestion
-*Rule: a case of the expected type.* `.a` and `.a(x)` are cases of the type
-that is expected where they stand: that of a declared variable, a parameter, a
-result, or the parameter of the method that an operator beside them calls.
-Where no type is expected the program is rejected with `caseWithoutType`, and
-where the type has no such case or other member with `unknownAttribute`.
-Braces with names, `{x=1}`, get their type from the same places.
+:::readable MojoGrimoire.Parse.startsExpected MojoGrimoire.Parse.placeStartsExpected
+*Rule: a chain that starts with a member of the expected type.* In `.a.m(x)[i].f`
+the type that is expected of the whole is the one that has the member `a`. What
+follows `.a` does not change that, so `var x: Int = .a.f` asks `Int` for `a`.
+Parentheses around a part change nothing.
+:::
+
+:::readable MojoGrimoire.Parse.startedBy MojoGrimoire.Parse.placeStartedBy
+*Definition: naming the expected type.* With a name `T` for the expected type, `.a.m(x)`
+is `T.a.m(x)`. Compile-time code is evaluated in this form.
+:::
+
+:::readable MojoGrimoire.Parse.isUntypedMember MojoGrimoire.Parse.lacksType
+*Definition: what takes its type from its place.* An expression that starts with `.a` or
+`.a(x)`, and braces with names, `{x=1}`, have the type that is expected where they stand.
+:::
+
+:::readable MojoGrimoire.Parse.memberQuestion
+*Definition: a member asked of a type.* A pattern `.a` that is no case of the type of
+the value is a member of that type, which compile-time code finds. It finds the type of
+braces with names in the same way.
+:::
+
+:::readable MojoGrimoire.Parse.inBraces MojoGrimoire.Parse.besideBraces
+*Rule: braces beside a dictionary, a set or a vector.* The type expected of an operand `{…}` is that of the
+other operand, when this is a dictionary, a set or a vector: `v + {1, 2}` adds a vector
+that `{1, 2}` makes. Beside a vector the braces hold values, not pairs.
 :::
 
 :::readable MojoGrimoire.Parse.memberOfDType
@@ -42,12 +62,15 @@ Where a value is expected, as in `x = var a`, the name has no type: `invalidType
 :::
 
 ```pins
-
 MojoGrimoire.Parse.casesOf? 7021417753564075047
 
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134
 
-MojoGrimoire.Parse.expectedCase 12882263440120525305
+MojoGrimoire.Parse.startsExpected 16454186005433640247
+MojoGrimoire.Parse.placeStartsExpected 13075052399512466166
+MojoGrimoire.Parse.startedBy 6905468664619668377
+MojoGrimoire.Parse.placeStartedBy 4974667524829525275
+MojoGrimoire.Parse.besideBraces 3697317847325123826
 
 MojoGrimoire.Parse.memberOfDType 11228369372762739137
 
@@ -55,7 +78,8 @@ MojoGrimoire.Parse.memberQuestion 13822863893756011388
 
 MojoGrimoire.Parse.declaredValue? 5180596525482967236
 
-MojoGrimoire.Parse.calledCase 5073304323404273312
-
 MojoGrimoire.Parse.isUntypedMember 827884721347070273
+MojoGrimoire.Parse.lacksType 16363083333948265701
+MojoGrimoire.Parse.inBraces 1928425037945774073
+MojoGrimoire.Parse.calledCase 5073304323404273312
 ```

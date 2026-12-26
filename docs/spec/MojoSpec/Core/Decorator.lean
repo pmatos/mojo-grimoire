@@ -81,18 +81,20 @@ $`\mathsf{nodebug}`, `@always_inline("builtin")` gives $`\mathsf{builtin}`, and
 function always inlined, and the third has a rule of its own (`checkEvaluated`).
 :::
 
-:::readable MojoGrimoire.Core.unfitBody MojoGrimoire.Core.constantKeyStart MojoGrimoire.Core.constantKey
+:::readable MojoGrimoire.Core.unfitBody MojoGrimoire.Core.abiDecorator MojoGrimoire.Core.constantKeyStart MojoGrimoire.Core.constantKey
 *Definition: marks among decorators.* A mark that no program can write stands among
-the decorators of a function whose body, as written, does not fit them. A program
+the decorators of a function whose body, as written, does not fit them. Another holds the
+value of an `abi(e)` that has to be computed. A program
 keeps the decorators of a constant under a key of its own, which has the name of the
 constant and that of the struct around it.
 :::
 
 ```pins
+MojoGrimoire.Core.abiDecorator 5837000112635070876
+
 MojoGrimoire.Core.alignmentOf 12118272770434788908
 
 MojoGrimoire.Core.DecoratorArg 6139164605767857752
-
 
 MojoGrimoire.Core.Decorator 2964152912783708244
 

@@ -37,7 +37,8 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The name `x` read as an expression, where the variables of `env` are
 in scope: a function of the program that no variable hides is the
 function as a value, of its type (`funTy`), or of the struct that stands for it
-when it takes any number of arguments (`valueMaker`), `None` is the value of its
+when it takes any number of arguments (`valueMaker`), but for a function with a `ref`
+parameter only where such a struct is expected, by its type `t` (#934), `None` is the value of its
 type, and any other the variable, of its type in `env`. A name of the prelude
 that stands for several functions is like one of the program that does, and one
 with type arguments, `g[A, B]`, is an instance of `g` (`instanceValue?`). `Self`
@@ -48,8 +49,10 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : E
   | none => if let some r := instanceValue? prog env x then r else if isAmbiguousName x then overloadValue x else
     match findFun prog x with
     | some fd =>
-      if let some made := findFun prog (valueMaker x) then (.call made.name [], some made.result) else
-      if overloadedFun prog x then overloadValue (ambiguousName x) else (.funRef x, some (funTy prog fd))
+      let made := (findFun prog (valueMaker x)).filter fun _ =>
+        fd.params.all (·.conv != .ref) || calledTy t
+      if let some made := made then (.call made.name [], some made.result) else
+      if overloadedFun prog x then overloadValue (ambiguousName x) else (.funRef x, some (functionTy prog fd))
     | none =>
       if x == "None" then (.call noneCall [], some .noneType)
       else if namesType prog x || isOriginName x && builtinName prog x then
@@ -65,13 +68,14 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : E
 where
   /-- The one of the functions that `f` marks whose type fits the type expected. -/
   overloadValue (f : Name) : Expr × Option Ty :=
-    match prog.funs.find? fun fd => baseName fd.name == markedBaseName f && nameConverts (funTy prog fd) t with
-    | some fd => (.funRef fd.name, some (funTy prog fd))
+    match prog.funs.find? fun fd => baseName fd.name == markedBaseName f && nameConverts (functionTy prog fd) t with
+    | some fd => (.funRef fd.name, some (functionTy prog fd))
     | none => (.funRef f, none)
 
 /-- A type that the program writes in full where a value stands, `List[Int]`, as
 the call `f` of `args` that the parser makes of it: the value that the name of a
-type is. One whose arguments are wrong is the error of its first wrong part. -/
+type is. One whose arguments are wrong is the error of its first wrong part, as in
+the type of a literal. -/
 def writtenTypeValue (prog : Program) (f : Name) (args : List Expr) : Expr × Option Ty :=
   match args with
   | [.list t []] => match typeNameError prog t with
@@ -80,8 +84,16 @@ def writtenTypeValue (prog : Program) (f : Name) (args : List Expr) : Expr × Op
       (.call x [], some (.struct x))
     | some (.unknownVariable x) => (.place (.var x), none)
     | some (.typeMismatch ..) => (.call chainMisfit [], none)
-    | some _ => (.call f args, none)
+    | some _ => (.list t [], none)
   | _ => (.call f args, none)
+
+/-- The name `x` passed to the parameter `prm`, a `mut` or a `ref` one: its place, or
+what it is converted to (`inferPassed`). The name that a loop gives to a view only
+reads it, so a `mut` parameter is given a new view, which may not change (#1225). -/
+def passedName (prog : Program) (env : TyEnv) (prm : Param) (x : Name) : Expr :=
+  if prm.conv == .mutable && env.loopViews.contains x then
+    if prm.ty matches .listIter (.struct "$text") _ then readingView (.place (.var x)) else .method (.var x) wholeSlice []
+  else (env.inferPassed prog prm (.place (.var x)) fun _ => nameValue prog env x).1
 
 /-- The type of the callee `c` of a call that inference has read, when it is a
 C function called for a result of the type that `t` gives: what the arguments

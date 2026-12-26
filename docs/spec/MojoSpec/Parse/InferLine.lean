@@ -31,8 +31,10 @@ element that `p op= e` reads through a getter, to write it through a
 setter, is read after the value (`lateStore`). The target of a pointer is found
 first, once (`bindPointed`): `q()[].n += 1` calls `q` once. The offset in
 `p[unsafe_offset=i] = e` is read before `e` in the same way (`offsetTarget`), so
-an `e` that changes `i` still writes where the pointer led before. The view
-`v.s` in `v.s[i] = e` is read first too (`heldTarget`), and so is the view that `f()` returns in `f()[i] = e`. A value that
+an `e` that changes `i` still writes where the pointer led before. In
+`v.s[i] = e`, where `v.s` holds a view, the calls in `i` run, then the view is read
+(`heldTarget`), then `e` runs, and the write needs `v` no more. The view that `f()` returns in
+`f()[i] = e` is read first too. A value that
 is saved too is made after them.
 :::
 
@@ -57,7 +59,7 @@ MojoGrimoire.Parse.inferWrites 3792576760452086928
 
 MojoGrimoire.Parse.offsetTarget 1420825432373076744
 
-MojoGrimoire.Parse.bindPointed 10101002131209999054
+MojoGrimoire.Parse.bindPointed 14727410789414862793
 
 MojoGrimoire.Parse.BodyScope 2867947178542042326
 
@@ -69,7 +71,7 @@ MojoGrimoire.Parse.BodyScope.inferLine 6148342693149704042
 
 MojoGrimoire.Parse.bindWrites 16273566265606892049
 
-MojoGrimoire.Parse.heldTarget 12058213061792990458
+MojoGrimoire.Parse.heldTarget 16809057511782163994
 
-MojoGrimoire.Parse.returnedHeld 11792163656913186714
+MojoGrimoire.Parse.returnedHeld 15855823992743703137
 ```

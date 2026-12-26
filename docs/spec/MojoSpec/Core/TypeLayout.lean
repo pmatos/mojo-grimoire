@@ -32,13 +32,15 @@ struct that holds such a type, or itself, by value.
 :::readable MojoGrimoire.Core.structLayout MojoGrimoire.Core.structLayouts
 *Definition: the layout of a struct.* The fields of a struct lie in the order
 of their declaration, also when a struct is declared after one that holds it.
+A vector takes the bytes of its lanes, and starts at a multiple of that number.
 A tuple is laid out as a struct with its elements as fields. A tuple leaves a
 pattern unused where one of its elements does, and a struct of the program never does, even
 if its only field is a list. The types of the library that own memory, such as
 `ArcPointer`, start with a pointer and leave a pattern unused, so an `Optional` of one takes
 no more room than it. So an `Optional` of a tuple with a `String` in it
 takes no more room than the tuple, and an `Optional` of a struct always has a
-flag. An `Optional` and a `Variant` leave no pattern unused either. `@align(n)` raises the
+flag. An `Optional` and a `Variant` leave no pattern unused either. A `MaybeUninit[T]` is laid out as a $`T`,
+and leaves no pattern unused. `@align(n)` raises the
 alignment of a struct to $`n`, and its size to a multiple of it. A smaller
 $`n` changes nothing.
 :::
@@ -59,7 +61,7 @@ MojoGrimoire.Core.numberLayout 17354332555766535228
 
 MojoGrimoire.Core.typeLayout 8994581705569280833
 
-MojoGrimoire.Core.structLayout 1940680461336108997
+MojoGrimoire.Core.structLayout 15060364387966302194
 
 
 MojoGrimoire.Core.structLayouts 9337408943932942137

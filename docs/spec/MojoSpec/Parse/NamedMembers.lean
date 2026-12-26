@@ -43,13 +43,20 @@ a fraction, but not the other functions.
 not have is an error.
 :::
 
+:::readable MojoGrimoire.Parse.bytesRead?
+*Rule: a number of given bytes.* `T.from_bytes(bs)`, for a type $`T` of numbers or of vectors, takes one
+array of bytes, or a literal of one, and the order of the bytes in brackets. The operation is on
+an array as long as the type of `bs` says, or the literal is.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.namedMember
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
-not even used. `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
+not even used. A type of variants takes a type in brackets too (`chosenInit?`). `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
 `T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`. A value
 $`x` of another type is a `typeMismatch` when $`T` has the method $`m`, and so is the
 other operand of an operator.
+`T.from_bytes(e)` for a type of numbers makes a number of the bytes `e`.
 :::
 
 ```pins
@@ -73,9 +80,11 @@ MojoGrimoire.Parse.writtenNumber 166313804457964830
 
 MojoGrimoire.Parse.TyEnv.numberMethod 6372419538563934269
 
-MojoGrimoire.Parse.TyEnv.numberUpdate 5607535086038743417
+MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 11103028750717034581
+MojoGrimoire.Parse.TyEnv.namedMember 9578108684289312408
+
+MojoGrimoire.Parse.bytesRead? 2503729979399570507
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 

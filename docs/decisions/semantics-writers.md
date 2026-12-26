@@ -51,9 +51,8 @@ comes out more often. It is modelled because it is seen, and the probes
 `print` holds up to 4,096 bytes of its line, and sends them when the next piece has
 no room. A program sees that only when a `write_to` prints and the line is long.
 The line is a writer of its own in the model, a struct with the text that it
-holds, the output and the room, and its piece rule does the rest. A `write` on
-`stdout` is the same line with no room, so each piece goes out at once. Before, a
-`print` made its whole text first.
+holds and the output, and its piece rule does the rest. A `write` on `stdout` has
+no line: another writer sends each piece at once.
 
 The number is modelled because it is seen, as the 23 bytes are. The probes `ln_*` of
 [writing](../../tests/sweep/writing/README.md) fix it.

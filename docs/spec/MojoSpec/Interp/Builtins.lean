@@ -53,7 +53,8 @@ memory or back (`foreignTextResult`) read their arguments together too.
 operation on an atomic value. Then the operation runs to its end, so no other
 thread sees half of it, and no result is lost. Each read gives the newest value,
 whatever its ordering is. The ordering, and a fence, say what the thread hands
-on to others or learns from them.
+on to others or learns from them. That of a `compare_exchange` depends on whether it
+exchanges the value.
 :::
 
 :::readable MojoGrimoire.Interp.numInPlaceResult
@@ -93,7 +94,7 @@ MojoGrimoire.Interp.lenOf 7479247561033327200
 
 MojoGrimoire.Interp.rangeLength 1606646322485346938
 
-MojoGrimoire.Interp.writingResult 1715162916388298461
+MojoGrimoire.Interp.writingResult 1880324777323814075
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
@@ -111,11 +112,11 @@ MojoGrimoire.Interp.numberValue 3097071564593211194
 
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 
-MojoGrimoire.Interp.printLine 9101770874231773281
+MojoGrimoire.Interp.printLine 12142703852708658592
 
 MojoGrimoire.Interp.currentError 9821998872776261964
 
-MojoGrimoire.Interp.atomicStep 12214076940123784265
+MojoGrimoire.Interp.atomicStep 12115193273506277119
 
 MojoGrimoire.Interp.hashFinishResult 16967128640314615074
 ```

@@ -126,7 +126,7 @@ def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Opti
       (c.cand.fd.params.find? (·.conv != .out)).map (·, r)
     let given := binding.map fun (c, filled) => (c.cand, { xs := c.size, keywords := c.keywords }, c.brackets, self c ++
       (c.params.zip filled).filterMap fun ((prm, f), i) => match i with
-        | some i => (known.get[i]?).map fun a => (prm, { a with inMemory := c.generic.contains f.name })
+        | some i => (known.get[i]?).map fun a => (prm, c.argFor f.name a)
         | none => some (prm, defaultArg prm))
     match pickBound prog given receiver.isSome with
     | .one c => match binding.find? (·.1.cand.name == c.name) with
@@ -170,8 +170,7 @@ def bindValueCall (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) :
   | some _ => .callValue .unknown c values
   | none => .callValue .unknown c args
 
-/-- The arguments `args` of a search in a list without the position where it stops
-when that is `None`, which is its end. -/
+/-- The arguments `args` of a search in a list, without an end that is `None`. -/
 def withoutStop (args : List Expr) : List Expr :=
   (args.zipIdx.filter fun (a, i) =>
     let (x, e) := splitKeyword a
@@ -211,7 +210,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
   | some s =>
     let cs := viewCallees prog views s m
     if plain && !marked cs then .method p m args else
-    if cs.isEmpty then .method p m values else
+    if cs.isEmpty then .method p m (unboundValues m args) else
     match bindTo prog env cs names values known with
     | .call g vs => let (ts, g) := calleeTurns g
       .call (boundCallee (turnedCallee ts (namedCallee s g))) vs
@@ -222,7 +221,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     let (recv, t) := inferExpr prog env .unknown (.place p)
     match if t == some staticText then some .string else t with
     | some (.struct s) =>
-      if let some e := writeText? prog env s p m names values then e else
+      if let some e := fileMethod? prog env s p m names values then e else
       if plain && m == "write" && conformsTo prog (.struct s) "Writer" && (declaredMethod prog t m).isNone then
         env.writerCall p (.struct s) m args else
       if s == "Error" && m == "get_stack_trace" then .call "$stackTrace" (.place p :: values) else
@@ -237,7 +236,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
         | .ok filled => let (g, vs) := boundTo prog env m (held.zip filled) values
           .method p g vs
         | .error why => .method p (misboundCallee why) values
-      else if cs.isEmpty then .method p m values
+      else if cs.isEmpty then .method p m (unboundValues m args)
       else
       match bindTo prog env cs names values known (some (env.resArg prog recv t)) with
       | .call g vs => match calleeTurns g with
@@ -251,15 +250,14 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       | .noneFit => .method p (noMatchName m) values
       | .ambiguous => .method p (ambiguousName m) values
     | some t =>
-      if isPointer t && m == "unsafe_write" && (names == [some "copy"] || names == [some "init_with"]) then
-        .method p (if names == [some "copy"] then "$writeCopy" else "$writeMade") values else
-      let short := args.isEmpty && (t matches .int | .num _ | .bool) && !(libraryMethod t m).isEmpty
+      if let some g := if isPointer t then pointerKeywords? m names else none then .method p g values else
+      let short := args.isEmpty && lacksArguments p t m
       if plain && !short then (if textTy t then env.writerCall p t m args else .method p m args) else
       if lacksMember t m then .method p m values else
         let bound := if m == "split" && (textTy t || viewsText t) then (bindSplit names values).map fun (g, vs) => (g, vs, [])
           else env.library? prog (libraryMethod t m) m names values
         bound.elim (.method p m args) fun (g, vs, turns) => inTextOrder turns (.method p g vs)
-    | none => .method p m values
+    | none => .method p m (unboundValues m args)
 
 /-- The call `c(args)` of a value of a struct with a `__call__`, whose own calls are
 bound: that of the method with `c` as its receiver, if a name or a default value binds
@@ -287,9 +285,8 @@ def bindReceiver (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : 
   | _, _ => bindValueCall prog env c args
 
 /-- The call of `f` with the arguments `args`, whose own calls are bound. A
-callee that nothing declares takes the values alone, and the checker
-reports it. A function of the standard library keeps the keywords, which
-are outside the subset. -/
+callee that nothing declares takes the values alone. A function of the
+standard library keeps the keywords. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
   let f := pathCallee prog env f args
   let (names, values) := (args.map splitKeyword).unzip
@@ -330,13 +327,13 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
     | none =>
       let cs := funCallees prog f
       if cs.isEmpty then
-        if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
+        if !builtinName prog f && !((f == "Variant" || importedFunctions.contains f) && prog.imported.contains f) then .call f values else
         if plain && !namesArguments f then (env.templateWriter f args).getD (.call f args) else
         if f == "print" && names.contains (some keywordsMark) then .call (misboundCallee .extra) values else
         if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
         let copied := match names, values with
-          | [some x], [e] => env.libraryCopy prog none f x e
-          | _, _ => none
+          | [some x], [e] => env.libraryCopy prog none f x e <|> bareTable f values
+          | _, _ => bareTable f values
         let text := (bindText f names values).map fun (g, vs) => (g, vs, ([] : List Nat))
         match copied, text <|> env.library? prog (libraryFunction f) f names values with
         | some e, _ => e

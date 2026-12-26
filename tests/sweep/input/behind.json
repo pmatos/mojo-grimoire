@@ -1,19 +1,7 @@
 {
   "note": "Probes of tests/sweep/input/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "input/in_badutf8": 1821,
-    "input/in_devstdin": 1821,
-    "input/in_mix": 1821,
-    "input/io_utf8": 1821,
-    "input/pa_joinpath_none": 1821,
-    "input/rd_devnull": 1821,
-    "input/rd_iter_file": 1821,
-    "input/se_assign_it": 1821,
-    "input/se_generic": 1821,
-    "input/se_hidden": 1821,
-    "input/se_number": 1821,
-    "input/se_stdin_read": 1821,
-    "input/wr_bytes": 1821,
-    "input/wr_print_int": 1821
+    "input/fw_mt2": 2056,
+    "input/in_badutf8": 177
   }
 }

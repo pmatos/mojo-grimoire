@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Moves
 import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Parse.ListConstructors
+import MojoGrimoire.Parse.VariantValues
 
 /-!
 Members of a type called by their names (#1284, #1331, #1459).
@@ -127,15 +128,11 @@ def misfitOf (t : Ty) (u : Option Ty) : Expr :=
   .call misraisedCall [typeOperand t, typeOperand (u.getD .unknown)]
 
 /-- The augmented assignment to the number `p` that `p.m(a)` is, for the method
-of one, such as `__iadd__`. A power in place takes an `Int` only, which a literal
-converts to (`tests/sweep/named-operators/README.md`). -/
+of one, such as `__iadd__`. A power in place takes an `Int` only, which the
+assignment checks. -/
 def TyEnv.numberUpdate (prog : Program) (env : TyEnv) (p : Place) (m : Name) (a : Expr) : Option Expr := do
   let (f, op) ← augOps.find? fun (_, op) => m == "__i" ++ ((binaryMethod op).drop 2).toString
-  if op == .pow then
-    let (b, u) := inferExpr prog env .int a
-    if let (.num _, _) := (b, u) then return .call f [.place p, (given .int (b, u)).1]
-    if let some (.num _) := u then if u != some .int then return misfitOf .int u
-  let _ ← env.numberMethod prog p (binaryMethod op) [a]
+  let _ ← env.numberMethod prog p (binaryMethod op) [if op == .pow then .int 1 else a]
   pure (.call f [.place p, a])
 
 /-- The arguments `args` of the call `p.m(args)` of a method of a number, or of
@@ -151,6 +148,21 @@ def TyEnv.numberArgs (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args
   | some (g, vs, []) => if g == m then vs else args
   | _ => args
 
+/-- The call `T.from_bytes(bs)` for the type `t` of numbers, named `m` with its
+brackets, on the bound arguments `args`: an operation on an array of bytes, as
+long as the type of `bs` or the literal is. -/
+def bytesRead? (t : Ty) (m : Name) (infer : Ty → Expr → Option Ty) (args : List Expr) : Option Expr := do
+  let ("from_bytes", given) ← laneArgs? m | none
+  let v ← t.vector?
+  let _ ← v.bytes?
+  let [e] := args.map (splitKeyword · |>.2) | none
+  let n ← match e with
+    | .list .unknown es => some es.length
+    | e => match infer .unknown e with
+      | some (.array _ n) => some n
+      | _ => v.bytes?
+  pure (.call { fn := "from_bytes", args := [← greatestFirst? given, n], self := v : VectorCall }.name [e])
+
 /-- What the call `p.m(args)` of a member by its name is instead: a new value for
 `__init__`, the method of the first argument when `p` names a built-in type, a copy
 for the `copy` of a struct, and an operator for its method on a number. A method
@@ -158,9 +170,14 @@ of a built-in type named on the type takes values of that type only, as its rece
 and as the other operand of an operator (`tests/sweep/named-operators/README.md`). -/
 def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
     Option Expr :=
+  let chosen := match p with
+    | .var x => if (env.lookup x).isSome then none else chosenInit? prog env (.struct x) m (args.map (inferExpr prog env .unknown))
+    | _ => none
+  if chosen.isSome then chosen else
   match env.namesType? prog p with
   | some t =>
     if m == "__init__" then env.construction prog t args else
+    if let some e := bytesRead? t m (fun t e => (inferExpr prog env t e).2) args then e else
     match args with
     | r :: rest => do
       let literal := writtenNumber r

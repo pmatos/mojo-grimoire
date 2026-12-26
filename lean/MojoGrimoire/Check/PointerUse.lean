@@ -28,6 +28,15 @@ def textSteps (prog : Program) (t : Ty) : List ShapeStep → List ShapeStep
   | st :: s => st :: textSteps prog .unknown s
   | [] => []
 
+/-- The steps `s` to a place, where the hidden list of the pairs of a dictionary is the
+dictionary itself, unless the key or the value of one pair is meant. The variable of a loop over a dictionary stands for that
+list (`loopedOver?`), so its parts have the origins of parts of the dictionary (#1822). -/
+def wholePairs : List OriginStep → List OriginStep
+  | .field f :: .element :: .field g :: s => .field f :: .element :: .field g :: wholePairs s
+  | .field f :: s => if f == entriesField then wholePairs s else .field f :: wholePairs s
+  | o :: s => o :: wholePairs s
+  | [] => []
+
 /-- The origins of the variables `vars`: a variable is its own place, and a
 reference the places that it is bound to. -/
 def scopeOrigins (prog : Program) (vars : List VarState) : OriginEnv := fun x => do
@@ -50,7 +59,7 @@ def scopeOrigins (prog : Program) (vars : List VarState) : OriginEnv := fun x =>
       else s
     -- What memory that no variable holds has there is no place.
     if ss.isEmpty && !temporary then some ⟨v.ty, .untracked, kind⟩ else
-    some ⟨v.ty, .of (ss.map fun (y, s) => ⟨y, (shown y s).flatMap steps⟩), kind⟩
+    some ⟨v.ty, .of (ss.map fun (y, s) => ⟨y, wholePairs ((shown y s).flatMap steps)⟩), kind⟩
   | _ => some ⟨v.ty, own, .changing⟩
 where
   /-- Whether the caller decides whether the variable `y` may change. -/
@@ -62,7 +71,7 @@ it point to, and whether each lets them change (#1822). -/
 def openedPlaces (prog : Program) (os : List OriginPart) (prm : Param) (a : Expr) (vars : List VarState) :
     List Place × Bool :=
   if !holdsPointer prm.ty || !os.any (isOpenRoot ·.root) then ([], true) else
-  let given := (((exprTyAt prog (scopeOrigins prog vars) a).map (bindOpen prm.ty)).getD []).flatMap fun (x, o, k) =>
+  let given := (((argTyAt prog (scopeOrigins prog vars) prm a).map (bindOpen prm.ty)).getD []).flatMap fun (x, o, k) =>
     (os.filter (·.root == x)).map fun part => (o.places.map (fun q => part.below q.place), k == .changing && part.canChange? != some false)
   (given.flatMap (·.1), given.all (·.2))
 

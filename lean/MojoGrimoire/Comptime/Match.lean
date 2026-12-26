@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Core.StaticTuple
+import MojoGrimoire.Parse.TypeConstants
 import MojoGrimoire.Core.Tuple
 
 /-!
@@ -20,13 +21,15 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- What inference knows: the parameters that are open, and the values found
 for them. An argument tells the number of lanes of its type only to the parameters
 `lengths`, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
-of the type of a parameter's argument that the argument has not (`hiddenBounds`). `filled` are the types of the parameters that the arguments
+of the type of a parameter's argument that the argument has not (`hiddenBounds`). `held` are the parameters whose argument is a
+place that holds a function (`holdsThinFunction`). `filled` are the types of the parameters that the arguments
 fill. -/
 structure Found where
   names : List Name
   lengths : List Name := []
   misfit : Bool := false
   hidden : List (Name × List Name) := []
+  held : List Name := []
   filled : List Ty := []
   got : List (Name × Meaning) := []
 
@@ -135,8 +138,13 @@ converts. -/
 def isSequence (t : Ty) : Bool := (genericIn? t).any ["Deque", "LinkedList"].contains
 
 /-- What the parameter `k` of the generic type of the library that `t` applies
-is. -/
+is, or the type of the pointer that a list keeps its elements by, or a flag of the
+type (#1224). A deque starts with room for 64 elements. -/
 def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
+  if let .list u := t then if k == "_PointerType" then return .type (elementPointer u)
+  if k == "default_capacity" && genericIn? t == some "Deque" then return .value (.int 64) .int
+  if Check.triviallyFlags.contains k then
+    return .value (.bool (← triviallyFlag st.out k (st.out.structs.length + 20) t)) .bool
   (← valuesOf st (← genericIn? t) t).lookup k
 
 /-- The owner of memory, such as `ArcPointer` (#1822), that the type named `s` applies, with the types
@@ -238,6 +246,8 @@ def matchArg (r : Reader) (sc : Scope) : Nat → Expr → Meaning → Found → 
       | .type u, some _ => matchTy r sc n (.struct x) u f
       | _, _ => pure (f.add x m)
     | .place (.field (.var "Self") x), m => pure (f.add x m)
+    -- `S[*ns]`: all the values or types of a parameter that takes any number.
+    | .call "$spread" [.place (.var x)], m => pure (f.add x m)
     | .place (.index (.var "Scalar") t), .type (.num v) => matchArg r sc n t (.value (st.dtypeOf v) dtypeTy) f
     | e, .type u => match writtenType? e with
       | some t => matchTy r sc n t u f

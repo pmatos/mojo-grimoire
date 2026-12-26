@@ -29,5 +29,6 @@
 {"name": "bx_16", "statements": ["var v = SIMD[DType.int32, 2](5)\nprint(v == {5, 2})"], "outcome": "finished", "stdout": ["False"]},
 {"name": "bx_17", "statements": ["var xs: List[SIMD[DType.int32, 2]] = [{1, 2}, {3}]\nprint(xs[0], xs[1])"], "outcome": "finished", "stdout": ["[1, 2] [3, 3]"]},
 {"name": "bx_19", "statements": ["var v: SIMD[DType.int32, 2] = {Int8(1), Int8(2)}\nprint(v)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
-{"name": "bx_20", "statements": ["var v: SIMD[DType.int32, 2] = {1, 2.5}\nprint(v)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"}
+{"name": "bx_20", "statements": ["var v: SIMD[DType.int32, 2] = {1, 2.5}\nprint(v)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "bx_21", "statements": ["var v = SIMD[DType.int32, 2](5)\nprint({1, 2} + v, {5, 2} * v, {5, 2} == v)\nprint(v + {}, {} + v)"], "outcome": "finished", "stdout": ["[6, 7] [25, 10] False", "[5, 5] [5, 5]"]}
 ]}

@@ -17,6 +17,11 @@ opposite. The names of traits, of modules and of generic types without their
 parameters cannot be compared.
 :::
 
+:::readable MojoGrimoire.Parse.joinedTraits
+*Rule: joining traits.* `Copyable & Movable` as a value is a composition of traits, which can
+be joined with another trait. A trait has no other operator.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.binary (pin := MojoGrimoire.Parse.chooseBinary) (pin := MojoGrimoire.Check.testedSame) (pin := MojoGrimoire.Parse.stringCall) (pin := MojoGrimoire.Parse.TyEnv.heldCopy) (pin := MojoGrimoire.Parse.converts) (pin := MojoGrimoire.Parse.TyEnv.compared) (pin := MojoGrimoire.Parse.borrowedOperand)
 First infer the operands independently. An integer literal beside a number
 then takes the number's type (`balanced`), and an operation on two integer
@@ -95,7 +100,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 1974730521254661964
+MojoGrimoire.Parse.TyEnv.binary 1755946418374201995
 
 MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
@@ -117,5 +122,7 @@ MojoGrimoire.Parse.textBinary 5786332389054308693
 
 MojoGrimoire.Parse.TyEnv.wrongReference 15417317077456971782
 
-MojoGrimoire.Parse.typeComparison 7242906408543452720
+MojoGrimoire.Parse.typeComparison 2416691159284491820
+
+MojoGrimoire.Parse.joinedTraits 14882166997186008000
 ```

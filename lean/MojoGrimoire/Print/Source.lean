@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Conventions
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Print.Function
 import MojoGrimoire.Print.Printable
@@ -59,7 +60,7 @@ order, and then those that hold under a condition, `conditions`; or, for a
 struct that records none, the one its copying and
 `TrivialRegisterPassable` give. -/
 def conformanceText (sd : StructDecl) (conditions : List (Name × Expr) := []) : String :=
-  let names := sd.conformances ++ conditions.map fun (k, c) => k ++ " where " ++ exprText 0 c
+  let names := sd.conformances.map spelledText ++ conditions.map fun (k, c) => k ++ " where " ++ exprText 0 c
   if !names.isEmpty then "(" ++ ", ".intercalate names ++ ")"
   else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
@@ -142,7 +143,7 @@ def buildImports (prog : Program) : List (List String) :=
   let small := smallNames.filter fun (x, _) => prog.imported.contains x && !["debug_assert", "breakpoint"].contains x
   ((used.map questionModule).eraseDups.map fun m =>
     [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
-    (if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []) ++
+    (["Reflected", "reflect_fn"].filter prog.imported.contains).map (["from std.reflection import " ++ ·]) ++
     small.map fun (x, m) => [s!"from {m} import {x}"]
 
 /-- The imports of the names that `prog` imports of `std.itertools`, of test
@@ -165,8 +166,8 @@ def namedAlone (g : Name) (s : String) : Bool :=
 
 /-- The texts `decls` of the declarations of the program `prog`, after the
 imports of `helperImports` and of the generic types of the library that they
-use: apply, or call as the callee beside its name. A type that the program
-declares needs none. -/
+use: apply, or call as the callee beside its name. So do the other types of the library
+that a handler names. A type that the program declares needs none. -/
 def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
   let decls := helperImports prog ++ decls
   let text := "\n".intercalate decls.flatten
@@ -176,16 +177,21 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
   -- A function that names the type where a variable stands does not import it.
   let unknown (g : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
     | .place (.var x) => .place (.var (if x == g then "" else x))
+    | .method (.var x) m args => .method (.var (if x == g then "" else x)) m args
     | e => e) != prog
   let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict"),
     ("StringDict", "$StringDict", "std.collections"),
-    ("Variant", "$Variant", "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
-    ("IndexList", "$IndexList", "std.utils"),
+    ("Variant", typeMissing, "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
+    ("IndexList", "$IndexList", "std.utils"), ("Index", asIndexCall, "std.utils"),
     ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),
-    ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter"),
-    ("DictKeyError", "$DictKeyError", "std.collections.dict"), ("EmptyOptionalError", "$EmptyOptionalError", "std.collections.optional")].filter
+    ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter")].filter
     fun (g, f, _) => !prog.structs.any (·.name == g) && (prog.imported.contains g || Parse.appliesIn g text || (namedAlone g text && !unknown g) || calls f || calls (noMatchName g) || g == "Deque" && calls heldDequeCall)
-  used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
+  let catches (g : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
+    | .call "$except" ts => .call (if (operandTypes ts).contains (.struct g) then "" else "$except") ts
+    | e => e) != prog
+  let caught := [("EmptyDictError", "std.collections.dict"), ("IOError", "std.io"), ("Path", "std.pathlib")].filter
+    fun (g, _) => !prog.structs.any (·.name == g) && catches g
+  (used.map fun (g, _, m) => [s!"from {m} import {g}"]) ++ (caught.map fun (g, m) => [s!"from {m} import {g}"]) ++ decls
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
@@ -197,7 +203,7 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
     [(if sd.trait then "trait " else match prog.cases.find? (·.name == sd.name) with
         | some t => if t.union then "union " else "enum "
         | none => "struct ") ++ sd.name ++ bracketsText sig ++
-      (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+      (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate (sd.conformances.map spelledText) ++ ")"
         else if sd.trait then "" else conformanceText sd sig.conditions) ++ claimsText sig ++ ":"]
   let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatten.flatMap (line 1)
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
@@ -218,7 +224,7 @@ def selfNamed (prog : Program) (sd : StructDecl) : StructDecl :=
 `Program.declOrder`, a blank line between two, and a line break at the end. A
 constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
-  let prog := withOriginParams prog
+  let prog := withConventions (fun raises a => .abi ("$" ++ raisingText raises ++ " abi(" ++ decoratorArgText a ++ ")")) (withOriginParams prog)
   let prog := { prog with structs := prog.structs.map (selfNamed prog) }
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>

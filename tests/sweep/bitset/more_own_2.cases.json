@@ -1,0 +1,13 @@
+{"template": "more_own.template", "cases": [
+{"name": "mo_g_s8", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var b = BitSet[1](True)\n    print(b)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mo_g_r1", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var b = BitSet[10]()\n    b.set(9)\n    var d = BitSet[5](resized_from=b)\n    print(d)"], "outcome": "finished", "stdout": ["{}"]},
+{"name": "mo_g_r2", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var b = BitSet[10]()\n    b.set(3)\n    var d = BitSet[5](resized_from=b)\n    print(d)"], "outcome": "finished", "stdout": ["{3}"]},
+{"name": "mo_g_r3", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var b = BitSet[10]()\n    b.set(9)\n    b.set(1)\n    var d = BitSet[5](resized_from=b, truncate_set_bits=())\n    print(d)"], "outcome": "finished", "stdout": ["{1}"]},
+{"name": "mo_g_r4", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var b = BitSet[10]()\n    b.set(1)\n    var d = BitSet[20](resized_from=b, truncate_set_bits=())\n    print(d)"], "outcome": "finished", "stdout": ["{1}"]},
+{"name": "mo_g_r5", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var b = BitSet[10]()\n    b.set(1)\n    var d = BitSet[20](resized_from=b, truncate_set_bits=True)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mo_g_r6", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var b = BitSet[10]()\n    b.set(1)\n    var d = BitSet[20](truncate_set_bits=(), resized_from=b)\n    print(d)"], "outcome": "finished", "stdout": ["{1}"]},
+{"name": "mo_g_r7", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var b = BitSet[10]()\n    var d = BitSet(resized_from=b)\n    print(d.size)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mo_g_r8", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var d = BitSet[20](resized_from=3)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mo_g_n4", "statements": ["from std.collections import BitSet\n\n\ncomptime N = 1 - 2\ndef main():\n    var b = BitSet[N]()\n    print(len(b), b.size)"], "outcome": "finished", "stdout": ["0 -1"]},
+{"name": "mo_m_m19", "statements": ["from std.collections import BitSet\n\n\ndef main():\n    var b = BitSet[-1]()\n    print(b, len(b), b.size, Bool(b))"], "outcome": "finished", "stdout": ["{} 0 -1 False"]}
+]}

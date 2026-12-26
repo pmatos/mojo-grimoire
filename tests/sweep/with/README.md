@@ -110,6 +110,8 @@ exit. The probes kept that and added two things: a manager with no
    - In a generic function the bound's methods count, so an `__exit__` for
      errors that only the type has is not called (`gen_trait_err`,
      `go_trait_*`).
+   - A manager may hold a function that captures variables. They are used, and
+     so stay alive, until the last method that runs (`wc_*`).
 5. **An `__exit__` for errors**, `def __exit__(self, e: Error) -> Bool`, is
    called in place of the plain one when the body raises (`e_reraise`), and
    not on another way out (`e_ok`, `p_ret_E`).
@@ -267,15 +269,4 @@ Drafts for #177, in `docs/conformance/compiler-bugs/`:
 The model runs `with` (#1821). A script wrote 1,800 random programs, and the
 model agrees with the rule on 1,780 of them. In the other 20 a value that only
 the handler or the cleanup uses dies at another time, which a plain `try`
-shows too (#1593). The probes still in `behind.json` need something other
-than `with`:
-
-- an `__exit__` that is generic or takes `Some[…]` and that rule 6 takes, with
-  `Error` as the type argument (`x_g_IC_*`, `x_g_De_*`, `x_gen_*`, `x_someA_*`);
-- static methods (`ent_static`, `x_static_*`) and a trait's method in a generic
-  function (`gen_trait_err`);
-- when the old value of an outer variable dies that an inner block assigns
-  (`ref_*`, `m_ref_change`, `ep_place_later`, `x_reassign_noexit`,
-  `dead_after_ret_*`; #1592, #1594);
-- an `Optional` stored at a subscript (`to_index_optional`), and the messages for `as x: Int:` and `as a + 1`
-  (`as_typed`, `to_sum`).
+shows too (#1593). The model agrees with the compiler on every probe of this folder.

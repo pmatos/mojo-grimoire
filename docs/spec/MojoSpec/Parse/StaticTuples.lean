@@ -27,7 +27,8 @@ and `Deque[T].default_capacity`, which is 64. The fields `_value` and `_count` o
 
 :::readable MojoGrimoire.Parse.staticCall?
 *Rule: an index in brackets.* `t.get[i]()` is the element at the constant $`i`. If there is none,
-that is an error of the instantiation, `violatedConstraint`.
+that is an error of the instantiation, `violatedConstraint`. The methods of a `BitSet`, of a tuple and of an
+optional value that make another one are in sections of their own.
 :::
 
 ```pins
@@ -36,9 +37,9 @@ MojoGrimoire.Parse.staticTuple? 3969153964238226503
 
 MojoGrimoire.Parse.emptyElement? 3220151143671746153
 
-MojoGrimoire.Parse.staticCreation? 6199511363952715720
+MojoGrimoire.Parse.staticCreation? 14560380720892822473
 
-MojoGrimoire.Parse.memberPlace 8373856010352819427
+MojoGrimoire.Parse.memberPlace 14148504034970716752
 
-MojoGrimoire.Parse.staticCall? 7411711056632602675
+MojoGrimoire.Parse.staticCall? 9054667029645165835
 ```
