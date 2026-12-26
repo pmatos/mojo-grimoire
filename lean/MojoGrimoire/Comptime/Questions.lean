@@ -44,12 +44,14 @@ def conforms (t : Ty) (ks : List Name) : M Expr := do
       if !(← get).isOpenType t then return [← conformsTrivially t base m]
     let some us := traitParts k 64 t | pure [Expr.bool false]
     us.mapM fun t => do
+      tell t
       let st ← get
       let a := match t with
         | .struct a => a
         | _ => ""
       if let some (_, _, _, e) := st.conforms.find? fun (b, l, _) => a == b && k == l then return e
-      if !isArchetype st.out a || meetsBound st.out t k then return .bool (meetsBound st.out t k)
+      let met := meetsBound st.out t k st.withLibrary
+      if !isArchetype st.out a || met then return .bool met
       let key := s!"conforms_to({a}, {k})"
       let e ← symbolFor (.other key) .bool
       modify fun st => { st with conforms := (a, k, .fact key, e) :: st.conforms }

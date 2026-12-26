@@ -12,8 +12,8 @@ be unrecognized.
 - A constant with parameters inside a function, and a bare `Tuple` as the type
   of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - Of `Dict` the method `take_items()` anywhere but in the header of a loop, and
-  `fromkeys` from an iterator such as `d.keys()`
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
+  `fromkeys` from an iterator or an optional value whose elements print when they are
+  copied or moved ([#2057](https://github.com/pmatos/mojo-grimoire/issues/2057)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
@@ -75,7 +75,7 @@ be unrecognized.
   function with parameters in brackets is no value of a function type here
   ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
 - Of a loop over a struct of the program with an iterator of its own: a
-  `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`,
-  `List(r)` of such a struct, and a loop over a value whose type
+  `__next__` that raises another error than `StopIteration`
+  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)), and a loop over a value whose type
   is a parameter that is `Iterable`
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
+  ([#2057](https://github.com/pmatos/mojo-grimoire/issues/2057)).

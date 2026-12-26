@@ -16,11 +16,11 @@ elements themselves. An iterator that a variable holds is copied when the variab
 and moved after `^`. The version that owns copies it only if its type can be copied implicitly. A struct that declares `Iterable` gives its own iterator.
 :::
 
-:::readable MojoGrimoire.Parse.iteratorKinds MojoGrimoire.Parse.TyEnv.iteratorValue
+:::readable MojoGrimoire.Parse.iteratorKinds MojoGrimoire.Parse.TyEnv.iteratorValue MojoGrimoire.Parse.TyEnv.unkeptValue
 *Rule: a call that makes an iterator.* Outside the head of a loop it gives a value of the type for its kind,
 which holds the iterators over its arguments. The function has a version that reads and one that owns, and the call
 chooses between them as in a loop. `product` walks a place as one that may change, unless another
-argument is the same place.
+argument is the same place. A statement that only makes an iterator, such as `s.__reversed__()`, makes the value and drops it.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.givenIterator MojoGrimoire.Parse.givenIterators
@@ -76,4 +76,6 @@ MojoGrimoire.Parse.TyEnv.pointerTo 7730599194976946958
 MojoGrimoire.Parse.TyEnv.givenIterator 13858738893573199544
 
 MojoGrimoire.Parse.givenIterators 4826943502849119376
+
+MojoGrimoire.Parse.TyEnv.unkeptValue 17912578843092343941
 ```

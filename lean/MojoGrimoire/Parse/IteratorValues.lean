@@ -203,6 +203,13 @@ where
     let u := iteratorOf "_ReversedRange" [r.elem]
     pure (construction u bounds, u)
 
+/-- What the expression `r` is that a statement evaluates and drops: `s.__reversed__()` of a
+view makes its iterator there too, as anywhere outside the head of a loop. -/
+def TyEnv.unkeptValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
+  match r.1 with
+  | .call f _ => if f == reversedArgument then env.iteratorValue prog r else r
+  | _ => r
+
 /-- The methods of a dictionary that make an iterator over it, with its kind. -/
 def entriesMethods : List (Name × Name) := [("keys", "_KeyIter"), ("values", "_ValueIter"), ("items", "_EntryIter")]
 

@@ -169,6 +169,8 @@ structure State where
   next expression. They only save time: of a program that grew, only
   the new declarations are made ready. -/
   ready : Option Parse.Ready := none
+  /-- The last types that `tell` declared, each with the structs of `out` then. -/
+  told : List (Ty × List StructDecl × Program × Ty) := []
   /-- The constants being computed. -/
   open_ : List Name := []
   /-- The errors that stand in the program, by the names that mark them. -/
