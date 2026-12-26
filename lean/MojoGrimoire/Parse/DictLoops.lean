@@ -82,6 +82,9 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
     return (u, none)
   let (k, v) ← dictTypes? prog t <|> (counterKey? prog t).map (·, .int)
   let .list entry ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  let entry := match t with
+    | .struct s => openedTy s entry
+    | _ => entry
   pure (match part with
     | .keys => (k, some "key")
     | .values => (v, some "value")

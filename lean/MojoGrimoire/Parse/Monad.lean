@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.PlainLines
 import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.TextTemplate
 
 /-!
 The parser's monad and its token helpers.
@@ -66,6 +67,8 @@ structure PState where
   /-- The default values of the parameters of the function being read, by
   parameter. -/
   paramDefaults : List (Name × Expr) := []
+  /-- The number of t-strings read so far. -/
+  templates : Nat := 0
   /-- The default values of the functions read so far, each under its
   name, or `S.m` for a method, and under its internal name for a later
   declaration of a name (`overloadName`). -/
@@ -153,6 +156,12 @@ def curLine : P Nat := do pure ((← get).toks.head?.map (·.line) |>.getD 0)
 def markStmt : P Unit := do
   let l ← curLine
   modify fun s => { s with lines := l :: s.lines }
+
+/-- The t-string whose texts and holes `parts` reads, with its number, which tells its type from that of any
+other (#1820). -/
+def template (parts : P (List Expr)) : P Expr := do
+  let k ← modifyGet fun s => (s.templates, { s with templates := s.templates + 1 })
+  pure (.call templateCall (.int k :: (← parts)))
 
 /-- Fails with a syntax error at the next token. -/
 def fail {α : Type} (message : String) : P α := do throw ⟨← curLine, message⟩

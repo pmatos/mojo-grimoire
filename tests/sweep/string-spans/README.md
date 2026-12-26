@@ -116,7 +116,7 @@ content. The probes kept it.
 10. **A method as a value.** A method with one form is
     `unsupportedBoundMethod`, one with several (`split`, `__getitem__`,
     `__eq__`) `ambiguousCall`, and an unknown one `unknownAttribute`
-    (`bs_*`).
+    (`bs_*`). A `StaticString` has the same (`static_*`).
 11. **Overloads.** A parameter that takes the argument without a conversion
     wins: a `String` chooses `String` over `StringSpan`, and a view the
     reverse. A literal chooses `String` over both (`sc_overload*`).

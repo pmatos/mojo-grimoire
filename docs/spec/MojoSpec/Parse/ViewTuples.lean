@@ -17,6 +17,10 @@ each, in the order of the text, and ends with the first that has none left. The 
 such a loop cannot be assigned, `immutablePlace`.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.countedPart
+A view whose type names its origin is what the name stands for. Any other part is taken out of what holds it.
+:::
+
 :::readable MojoGrimoire.Parse.ownPart
 *Definition: the variable of one element.* The elements of a tuple that is taken apart at once can have
 variables of their own. A program cannot write their names.
@@ -26,12 +30,14 @@ variables of their own. A program cannot write their names.
 
 MojoGrimoire.Parse.sharedPart 873235410160193946
 
-MojoGrimoire.Parse.TyEnv.sideBySide 6370994035272262135
+MojoGrimoire.Parse.TyEnv.sideBySide 13239800514063150061
 
-MojoGrimoire.Parse.TyEnv.viewTupleLoop? 10255120608839551482
+MojoGrimoire.Parse.TyEnv.viewTupleLoop? 4304440788916802587
 
 MojoGrimoire.Parse.ownPart 7026388376256169655
 
 MojoGrimoire.Parse.TyEnv.libraryLoop 8115290617954383441
 
+
+MojoGrimoire.Parse.TyEnv.countedPart 13370412565166467899
 ```

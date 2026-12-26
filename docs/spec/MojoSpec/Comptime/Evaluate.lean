@@ -15,8 +15,6 @@ open MojoSpecSite
 the one that a variable declared `var N = e` in the same place has, and that of a view is
 the view's own. It depends on the signatures of the other declarations, not on their bodies. Those
 that come later in the file count as well (`withLaterDefaults`).
-The type of a t-string that is an argument is that of its text with its values, which every
-parameter that takes a `Writable` accepts.
 :::
 
 :::readable MojoGrimoire.Comptime.Stmt.unflushed MojoGrimoire.Comptime.Stmt.blockUnflushed
@@ -58,9 +56,9 @@ MojoGrimoire.Comptime.Stmt.valueDecl 9756054434365813429
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
 
-MojoGrimoire.Comptime.typeWhere 8975456147726348393
+MojoGrimoire.Comptime.typeWhere 6657733817147348671
 
-MojoGrimoire.Comptime.writtenTy 2479177453717096174
+MojoGrimoire.Comptime.writtenTy 3216943013009342860
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
@@ -71,7 +69,7 @@ MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 1930810711401093896
+MojoGrimoire.Comptime.reify 13186864469006153561
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 

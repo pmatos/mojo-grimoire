@@ -20,7 +20,7 @@ $`p`'s struct when it has one, else the method `copy` that the struct
 declares. Without either it is the copy of the value, whose type is that of
 $`p`. A string has a `copy` of its own. A function and `None` have none, but in an
 instance, where they stand for a type parameter that has one, `p.copy()` is their
-value.
+value. The copy of a view is a view with the same origin.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.namedMethodCall
@@ -32,7 +32,7 @@ struct are those that the call names.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.copyOf 7060841839980584504
+MojoGrimoire.Parse.TyEnv.copyOf 4169210440510271461
 
 MojoGrimoire.Parse.TyEnv.namedMethodCall 6755932831920975580
 ```

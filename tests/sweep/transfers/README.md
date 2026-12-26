@@ -284,13 +284,12 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,430 of the 1,439 recorded probes here. The others are
+The model agrees with 1,431 of the 1,439 recorded probes here. The others are
 listed in `behind.json` files under #1594, by cause:
 
 - The old value of an element that a call's reference replaces, when the
   call may raise or the reference may point into the same list: the model
   ends it when the new one is stored (`cr_raises`).
-- `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`).
 - `deinit` arguments: `dn_*_take_self`, which the model runs into an
   uninitialized value instead of rejecting (#658).
 - The folded issues' probes still listed before this family: i1187,
