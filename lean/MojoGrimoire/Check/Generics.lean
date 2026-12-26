@@ -93,7 +93,7 @@ where
   | .string | .str _ => stringTraits.contains k
   | .struct s => k == "Indexer" && t.vector?.isSome || match findStruct prog s with
     | some sd => !sd.trait &&
-      (givesBound prog sd k || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
+      (givesBound prog sd k || k == templateTrait && isTemplateTy t || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.optsOut k))
     | none => t == errorTy prog && errorTraits.contains k || t == neverType && neverTraits.contains k ||
@@ -166,6 +166,7 @@ def typeNameTy (prog : Program) (a : String) : Except CheckError Ty :=
   match a with
   | "Bool" => pure .bool
   | "String" => pure .string
+  | "$None" => pure .noneType
   | _ =>
     if let some t := NumTy.ofKey? a then pure (.num t) else
     if let some t := preludeTy a then pure t else
@@ -180,7 +181,7 @@ where
   preludeTy (a : String) : Option Ty :=
     if .struct a == errorTy prog then some (.struct a) else
     if (findStruct prog a).isSome then none else
-    if a == "NoneType" then some .noneType else if a == "StaticString" then some staticText else
+    if a == "NoneType" then some noneTy else if a == "StaticString" then some staticText else
     if a == "Never" || a == neverName then some neverType else none
 
 /-- The type of the type argument `a` of an instance: a list or an

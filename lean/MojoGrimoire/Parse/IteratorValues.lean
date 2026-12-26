@@ -57,11 +57,14 @@ def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a
     guard (["__reversed__", "$reverse"].contains m)
     return ← env.pointingIterator prog "_ReversedIter" reads (.place p)
   -- Whether the iterator owns what it walks: the call says so, or no place holds it.
-  let place := a matches .place _ || env.refResult prog a
+  let place := env.inPlace prog a t
   let (owns, e) := match a with
     | .call f [e] => if f == keptArgument then (false, e) else if f == givenArgument then (true, e) else (!place, a)
     | _ => (!place, a)
   let e := if e matches .list .unknown _ then (env.retype prog t e).1 else e
+  -- The views in a list or an array name what they show (#1820).
+  let (e, t) := if t matches .list (.listIter (.struct "$text") (.view _)) | .array (.listIter (.struct "$text") (.view _)) _ then
+    let (e, u) := env.heldElement prog (e, some t); (e, u.getD t) else (e, t)
   let holding (g : Name) (t : Ty) (e : Expr) : Option (Expr × Ty) :=
     let u := iteratorOf g [t]
     some (construction u [e], u)
@@ -272,6 +275,20 @@ def walkedPlace : Expr → Place
 which no program can write. -/
 def iterCall : Name := "$iter"
 
+/-- Whether a loop over a value of the type `t`, a dictionary, a set or the iterator over its keys, gives keys of a
+type parameter. No bound but `KeyElement` tells that these can be copied into a list. -/
+def givesKeys (p : Program) (t : Ty) : Bool :=
+  let walked := match t with
+    | .struct s => if !s.startsWith "_KeyIter[" then some t else match appliedArguments p s with
+      | some (.listIter u _ :: _) => some u
+      | _ => none
+    | _ => none
+  match walked with
+  | some u@(.struct s) => (isDictTy u || isSetTy u) && match appliedArguments p s with
+    | some (.struct k :: _) => p.structs.any fun sd => sd.archetype && k == sd.name && !sd.conformances.contains "KeyElement"
+    | _ => false
+  | _ => false
+
 /-- The call `iter(x)` of the prelude on the inferred `x`, a list, an array or a
 view, and `List(x)`, `any(x)` and `all(x)` of an iterator that a variable holds, or
 `List(x)` of the iterator over a dictionary, a set or an optional value `x`. -/
@@ -294,6 +311,7 @@ def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (Li
     guard (t matches .list _ | .array .. | .listIter _ (.view _) || (collectionEntry? prog t).isSome || isOptionalTy t)
     let some (e, t) := env.iteratorOver prog false t e | return (.call (iteratorCallee f) [e], none)
     return (e, some t)
+  if givesKeys prog t then return (.call (unprovenMark ++ "__init__") [borrowedTransfer e], none)
   let u ← iteratorElem? prog t <|> collectionElem? prog t
   guard (f == "List" || appliedName "List" [Print.tyText u] == f)
   -- One that cannot be copied is no iterable that a list is made of.

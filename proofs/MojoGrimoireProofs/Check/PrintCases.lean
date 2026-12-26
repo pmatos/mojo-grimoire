@@ -87,7 +87,7 @@ theorem checkSimple_print (prog : Program) (sig : FunDecl) (args : List Expr) :
           ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
         (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do
           if isBetween args i then discard (checkExprAs prog true e true) else checkPrintArg prog e (isHole args i)
-          mark) <* checkViewAccess prog args)
+          mark))
         (finishText prog false args)
       recordPrint) := by
   rw [checkSimple.eq_def]
@@ -108,7 +108,7 @@ theorem checkSimple_print_plain (prog : Program) (sig : FunDecl) {args : List Ex
       rejectCalledVar prog "print" (typeArgs prog args)
       operation (deferMatch? (some fun _ => pure ())
           ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
-        (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark) <* checkViewAccess prog args)
+        (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark))
         (finishText prog false args)
       recordPrint) := by
   have none (i : Nat) : isHole args i = false := by simp [isHole, plain]

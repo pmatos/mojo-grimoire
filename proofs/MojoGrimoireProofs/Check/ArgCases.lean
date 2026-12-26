@@ -1,12 +1,12 @@
-import MojoGrimoireProofs.Check.PlaceCases
+import MojoGrimoireProofs.Check.LateLocations
 
 /-!
 What the checker does with an argument of a call, one case at a time:
 whether its parameter takes it by value, how it is checked against the
-parameter by its form, where it is located, which places the call
-changes, and which places are read again once every argument is
-evaluated. Proofs reach these functions through the lemmas here, and only
-these lemmas unfold them (ADR-2026-12-04-1042).
+parameter by its form, where it is located, and which places the call
+changes. `LateLocations` has the places that are read again once every
+argument is evaluated. Proofs reach these functions through the lemmas
+here, and only these lemmas unfold them (ADR-2026-12-04-1042).
 -/
 
 namespace MojoGrimoire.Check
@@ -80,11 +80,32 @@ theorem passPlace_owned (prog : Program) (fit : Fit) {callee : Name} (other : is
     passPlace prog fit callee .owned t p = (do expectArg fit t (← copyPlace prog p)) := by
   rw [passPlace, other]; rfl
 
-theorem passPlace_mutable (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
+/-- A place bound to a parameter that takes no view is passed at its own type. -/
+theorem shownAs_plain (prog : Program) {t : Ty} (noView : isView t = false) (plain : holdsPointer t = false)
+    (u : Ty) (p : Place) : shownAs prog t u p = pure u := by
+  have held : isHeldView t = false := by
+    unfold isHeldView
+    split
+    · simp [holdsPointer] at plain
+    · rfl
+  simp only [shownAs, noView, held, Bool.false_and, Bool.false_eq_true, ite_false]
+
+/-- A place passed to a `mut` parameter that takes no view must be one that
+may change. -/
+theorem passPlace_mutable (prog : Program) (fit : Fit) (callee : Name) {t : Ty} (noView : isView t = false)
+    (plain : holdsPointer t = false) (p : Place) :
     passPlace prog fit callee .mutable t p = (do
       let u ← readPassed prog callee p
-      requireMutableArg prog p fit
-      expectBound prog fit t u) := rfl
+      requirePassedMut prog callee u p fit
+      expectBound prog fit t u) := by
+  simp only [passPlace, shownAs_plain prog noView plain, pure_bind]
+
+/-- A value that is no view must be in a place that may change. -/
+theorem requirePassedMut_plain (prog : Program) (callee : Name) {u : Ty} (noView : isView u = false) (p : Place)
+    (fit : Fit) : requirePassedMut prog callee u p fit = (do
+      let _ ← lookup (splitPlace p).1
+      requireMutableArg prog p fit) := by
+  simp only [requirePassedMut, noView, Bool.false_and, Bool.false_eq_true, ite_false]
 
 /-- A place through the element of an `Int` passed `mut` or `ref` is read
 as a temporary: initialized with the parameter's type, and mutable, and
@@ -135,28 +156,63 @@ theorem locationArgs_cons_nil (prog : Program) (prm : Param) (prms : List Param)
     locationArgs prog (prm :: prms) [] = pure [] := by
   first | (rw [locationArgs.eq_def]; done) | (rw [locationArgs.eq_def]; rfl) | (unfold locationArgs; rfl) | (rw [locationArgs.eq_def] <;> (intros; contradiction))
 
+/-- A location passed to a parameter that takes no view is no view. -/
+theorem asView_plain {prm : Param} (noView : isView prm.ty = false) (l : PassedLoc) (vars : List VarState)
+    (found : Option (List Place × Bool)) : l.asView prm vars found = { l with conv := prm.conv, misfit := none } := by
+  have conv (changes : Bool) : viewConv prm changes = prm.conv := by
+    unfold viewConv
+    split
+    · next h => rw [h] at noView; cases noView
+    · rfl
+  have fits (changes : Bool) : viewMisfit prm changes = none := by
+    unfold viewMisfit
+    split
+    · next h => rw [h] at noView; cases noView
+    · rfl
+  simp only [PassedLoc.asView, conv, fits]
+
+/-- A read of the state that nothing uses does nothing. -/
+theorem get_skip {α : Type} (a : α) : (do let _ ← get; pure a : CheckM α) = pure a := rfl
+
+/-- Such a place is passed as the places it may be. -/
+theorem passedPlace_asView (prog : Program) (prm : Param) (p : Place)
+    (rest : List PassedLoc) : (do
+      let l ← passedPlace prog prm.conv p
+      pure ({ l with conv := prm.conv, misfit := none } :: rest)) = (do pure ((← passedPlace prog prm.conv p) :: rest)) := by
+  unfold passedPlace
+  simp only [bind_assoc]
+  refine congrArg _ (funext fun s => ?_)
+  split
+  · simp only [bind_assoc]
+    refine congrArg _ (funext fun shapes => ?_)
+    split
+    · rfl
+    · simp only [bind_assoc]; rfl
+  · simp only [bind_assoc]; rfl
+
 /-- The arguments passed as locations: each but one passed by value, a place
 as the places it may be, and any other argument where it is located. A
 transfer is the place it transfers, mutably when its parameter is `var`. -/
 theorem locationArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a : Expr) (args : List Expr)
-    (plain : holdsPointer prm.ty = false) :
+    (noView : isView prm.ty = false) (plain : holdsPointer prm.ty = false) :
     locationArgs prog (prm :: prms) (a :: args) = (do
       let rest ← locationArgs prog prms args
       if let .transfer p := a then
         let c := if prm.conv == .owned then .mutable else prm.conv
         return (← passedPlace prog c p) :: rest
-      if passedByValue prog prm && !isView prm.ty then return rest
+      if passedByValue prog prm then return rest
       if let .place p := a then
         if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
-        let changes ← if isView prm.ty then do pure ((← locOf prog a).any (·.2)) else pure false
-        return { ← passedPlace prog (viewConv prm changes) p with misfit := viewMisfit prm changes } :: rest
+        return (← passedPlace prog prm.conv p) :: rest
       if let .withDrops (.place p) _ _ _ := a then
         if ← intElemBool prog p then return rest
-      let some (o :: os, changes) ← locOf prog a | return rest
+      let some (o :: os, _) ← locOf prog a | return rest
       let shapes ← (o :: os).mapM (placeShape prog)
-      pure ({ conv := viewConv prm changes, place := o, places := o :: os, shapes,
-              misfit := viewMisfit prm changes } :: rest)) := by
-  simp only [locationArgs, pointerLocs_plain prog plain, pure_bind, List.nil_append]
+      pure ({ conv := prm.conv, place := o, places := o :: os, shapes } :: rest)) := by
+  rw [locationArgs]
+  simp only [pointerLocs_plain prog plain, pure_bind, List.nil_append, noView, Bool.not_false, Bool.and_true,
+    Bool.false_eq_true, ite_false, asView_plain noView, passedPlace_asView,
+    get_skip]
   rfl
 
 /-- A call with no parameters takes no argument. -/
@@ -204,108 +260,5 @@ theorem changedArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a :
   rw [changedArgs]
   obtain ⟨c, _, _⟩ := prm
   cases c <;> cases a <;> rfl
-
-theorem lateLocs_var (prog : Program) (x : Name) : lateLocs prog (.place (.var x)) = pure [.var x] := by
-  rw [lateLocs]; intros; contradiction
-
-theorem lateLocs_field (prog : Program) (q : Place) (f : Name) :
-    lateLocs prog (.place (.field q f)) = pure [.field q f] := by
-  rw [lateLocs]; intros; contradiction
-
-/-- A subscript is read late as itself, and that of an `Int` also where its
-index is. -/
-theorem lateLocs_index (prog : Program) (q : Place) (i : Expr) :
-    lateLocs prog (.place (.index q i)) = (do
-      if ← intElemBool prog (.index q i) then
-        pure (.index q i :: (← lateLocs prog i).filter (!dropCovered i ·))
-      else pure [.index q i]) := by
-  rw [lateLocs]
-
-/-- A literal and an operator point into no place. -/
-theorem lateLocs_int (prog : Program) (n : Int) : lateLocs prog (.int n) = pure [] := by
-  rw [lateLocs, locsOf, originPlaces] <;> first | rfl | (intros; contradiction)
-theorem lateLocs_bool (prog : Program) (b : Bool) : lateLocs prog (.bool b) = pure [] := by
-  rw [lateLocs, locsOf, originPlaces] <;> first | rfl | (intros; contradiction)
-theorem lateLocs_unary (prog : Program) (op : UnOp) (a : Expr) :
-    lateLocs prog (.unary op a) = pure [] := by
-  rw [lateLocs, locsOf, originPlaces] <;> first | rfl | (intros; contradiction)
-theorem lateLocs_binary (prog : Program) (op : BinOp) (a b : Expr) :
-    lateLocs prog (.binary op a b) = pure [] := by
-  rw [lateLocs, locsOf, originPlaces] <;> first | rfl | (intros; contradiction)
-
-/-- A call of a callee that returns no reference points into no place. -/
-theorem locsOf_call (prog : Program) (f : Name) (args : List Expr)
-    (noOrigin : ∀ sig, callSig prog f = .ok sig → sig.origin = none) :
-    locsOf prog (.call f args) = (do
-      if (← findVar f).isSome then return []
-      pure []) := by
-  rw [locsOf, originPlaces]
-  cases h : callSig prog f with
-  | error => rfl
-  | ok sig =>
-    have none := noOrigin sig h
-    obtain ⟨_, _, _, o, _⟩ := sig
-    cases none
-    rfl
-
-theorem recheckLocs_nil (prog : Program) : recheckLocs prog [] = pure () := by
-  rw [recheckLocs]; rfl
-
-/-- Reading the places again requires each place of the first argument
-readable and unchanged, then those of the rest. -/
-theorem recheckLocs_cons (prog : Program) (ps : List Place) (k : Nat) (ls : List (List Place × Nat)) :
-    recheckLocs prog ((ps, k) :: ls) = (do
-      ps.forM fun p => do
-        requireReadable prog p
-        requireUnchanged prog p k
-      recheckLocs prog ls) := by
-  unfold recheckLocs; rfl
-
-theorem recheckPlaces_eq (prog : Program) (es : List Expr) (ks : List Nat) :
-    recheckPlaces prog es ks = (do
-      recheckLocs prog (← (es.zip ks).mapM fun (e, k) => do pure (← lateLocs prog e, k))) := by
-  first | (rw [recheckPlaces]; done) | (rw [recheckPlaces]; rfl) | (unfold recheckPlaces; rfl) | (rw [recheckPlaces] <;> (intros; contradiction))
-
-/-- An operand with no literal reads no literal again. -/
-theorem recheckLiterals_cons (prog : Program) (e : Expr) (es : List Expr) (k : Nat) (ks : List Nat)
-    (none : literalLocs prog e = pure []) : recheckLiterals prog (e :: es) (k :: ks) = recheckLiterals prog es ks := by
-  rw [recheckLiterals, none, pure_bind, List.forIn_nil, pure_bind]
-
-theorem recheckLiterals_cons_nil (prog : Program) (e : Expr) (es : List Expr) :
-    recheckLiterals prog (e :: es) [] = pure () := by
-  rw [recheckLiterals.eq_def]
-
-theorem recheckLiterals_nil (prog : Program) (ks : List Nat) : recheckLiterals prog [] ks = pure () := by
-  first | (rw [recheckLiterals.eq_def]; done) | (rw [recheckLiterals.eq_def]; rfl) | (unfold recheckLiterals; rfl) | (rw [recheckLiterals.eq_def] <;> (intros; contradiction))
-
-/-- A literal, a place and an operator return no reference; a call returns
-one when its signature has an origin. -/
-theorem returnsRef_call (prog : Program) (f : Name) (args : List Expr) :
-    returnsRef prog (.call f args) = pure ((callSig prog f).toOption.any (·.origin.isSome)) := by
-  first | (rw [returnsRef]; done) | (rw [returnsRef]; rfl) | (unfold returnsRef; rfl) | (rw [returnsRef] <;> (intros; contradiction))
-theorem returnsRef_int (prog : Program) (n : Int) : returnsRef prog (.int n) = pure false := by first | (rw [returnsRef]; done) | (rw [returnsRef]; rfl) | (unfold returnsRef; rfl) | (rw [returnsRef] <;> (intros; contradiction))
-theorem returnsRef_bool (prog : Program) (b : Bool) : returnsRef prog (.bool b) = pure false := by first | (rw [returnsRef]; done) | (rw [returnsRef]; rfl) | (unfold returnsRef; rfl) | (rw [returnsRef] <;> (intros; contradiction))
-theorem returnsRef_place (prog : Program) (p : Place) : returnsRef prog (.place p) = pure false := by first | (rw [returnsRef]; done) | (rw [returnsRef]; rfl) | (unfold returnsRef; rfl) | (rw [returnsRef] <;> (intros; contradiction))
-theorem returnsRef_unary (prog : Program) (op : UnOp) (a : Expr) : returnsRef prog (.unary op a) = pure false := by
-  first | (rw [returnsRef]; done) | (rw [returnsRef]; rfl) | (unfold returnsRef; rfl) | (rw [returnsRef] <;> (intros; contradiction))
-theorem returnsRef_binary (prog : Program) (op : BinOp) (a b : Expr) :
-    returnsRef prog (.binary op a b) = pure false := by first | (rw [returnsRef]; done) | (rw [returnsRef]; rfl) | (unfold returnsRef; rfl) | (rw [returnsRef] <;> (intros; contradiction))
-
-/-- Checking a place as a value copies it, a call copies what it gives when
-it returns a reference and no variable hides it, and a literal or an
-operator copies nothing. -/
-theorem copiedValue_place (prog : Program) (p : Place) : copiedValue prog (.place p) = pure true := by
-  first | (rw [copiedValue]; done) | (rw [copiedValue]; rfl) | (unfold copiedValue; rfl) | (rw [copiedValue] <;> (intros; contradiction))
-theorem copiedValue_call (prog : Program) (f : Name) (args : List Expr) :
-    copiedValue prog (.call f args) = (do
-      if (← findVar f).isSome then return false
-      pure ((callSig prog f).toOption.any (·.origin.isSome))) := by
-  first | (rw [copiedValue]; done) | (rw [copiedValue]; rfl) | (unfold copiedValue; rfl) | (rw [copiedValue] <;> (intros; contradiction))
-theorem copiedValue_int (prog : Program) (n : Int) : copiedValue prog (.int n) = pure false := by first | (rw [copiedValue]; done) | (rw [copiedValue]; rfl) | (unfold copiedValue; rfl) | (rw [copiedValue] <;> (intros; contradiction))
-theorem copiedValue_bool (prog : Program) (b : Bool) : copiedValue prog (.bool b) = pure false := by first | (rw [copiedValue]; done) | (rw [copiedValue]; rfl) | (unfold copiedValue; rfl) | (rw [copiedValue] <;> (intros; contradiction))
-theorem copiedValue_unary (prog : Program) (op : UnOp) (a : Expr) : copiedValue prog (.unary op a) = pure false := by
-  first | (rw [copiedValue]; done) | (rw [copiedValue]; rfl) | (unfold copiedValue; rfl) | (rw [copiedValue] <;> (intros; contradiction))
-theorem copiedValue_binary (prog : Program) (op : BinOp) (a b : Expr) :
-    copiedValue prog (.binary op a b) = pure false := by first | (rw [copiedValue]; done) | (rw [copiedValue]; rfl) | (unfold copiedValue; rfl) | (rw [copiedValue] <;> (intros; contradiction))
 
 end MojoGrimoire.Check

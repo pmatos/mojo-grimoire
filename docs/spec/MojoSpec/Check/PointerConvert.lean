@@ -43,6 +43,25 @@ name `MutPointer` or `ImmPointer` or an argument `mut=` says so. The type of a
 cast that only names an origin takes the type of the target from the pointer.
 :::
 
+:::readable MojoGrimoire.Check.alikeButOrigins
+*Definition: alike but for the origins.* Two types are alike when they differ only in the origins that they name. The origins
+of a parameter are known only once the arguments are, so what is asked before that compares the rest of the types. A literal of a
+text is alike to a view of a text.
+:::
+
+:::readable MojoGrimoire.Check.sameElements
+*Definition: views of the same elements.* A view fits the type of a view of the same elements that names an origin when
+an overload is chosen, and a struct fits the type of `self`, whose origins are open. Whether the origins agree is asked of
+the declaration that is chosen.
+:::
+
+:::readable MojoGrimoire.Check.leftToArgument MojoGrimoire.Check.fromElements
+*Rule: a literal for a parameter with an origin.* A list literal given to a parameter whose type names an origin parameter, as in
+`def f(self, a: List[Pointer[Int, Self.o]])`, takes the type of the parameter with the origins that its own elements
+name: `f([Pointer(to=x)])` passes a `List[Pointer[Int, origin_of(x)]]`. The call then asks, as for any other
+argument, whether that origin fits the one that the receiver has.
+:::
+
 :::readable MojoGrimoire.Check.originWithin MojoGrimoire.Check.originConverts MojoGrimoire.Check.pointerConverts
 *Rule: conversion.* A pointer to a value of type $`T` converts to another
 pointer type for $`T` in two cases:
@@ -144,4 +163,12 @@ MojoGrimoire.Check.namesPlaces 1058493485057409767
 MojoGrimoire.Check.pointerOf 14009650583406994390
 
 MojoGrimoire.Check.samePointers 16893217046991361466
+
+MojoGrimoire.Check.alikeButOrigins 17761464638071901468
+
+MojoGrimoire.Check.sameElements 13275133241742400139
+
+MojoGrimoire.Check.leftToArgument 7530634615919167976
+
+MojoGrimoire.Check.fromElements 4564825491862080138
 ```

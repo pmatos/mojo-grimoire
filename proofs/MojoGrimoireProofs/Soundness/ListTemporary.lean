@@ -32,7 +32,7 @@ theorem prepareArg_listTemporary_order (prog : Program) (env : Env) (u : Ty) (es
   have ref : passedByValue prog ⟨.read, name, .list u⟩ = false := by rfl
   dsimp only
   have plain : (Expr.list (.list u) es).asTransfer = .list (.list u) es := rfl
-  simp only [prepareArg, plain, ref, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
+  simp only [prepareArg, Param.viewsLiteral, viewsList, plain, ref, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   rw [evalOperand.eq_def]
   rfl
 

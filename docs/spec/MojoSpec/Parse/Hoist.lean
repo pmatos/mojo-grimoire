@@ -36,6 +36,13 @@ the value is made when the operation calls its getters: every argument is
 evaluated first, and then each getter is called in its turn.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.hoistBefore
+*Rule: an element read before a comprehension.* In `print(xs[1], [xs.pop() for i in r])` the element `xs[1]` is found
+before the loop runs, and the call reads it after. So a loop that changes the list ends the reference, and the
+statement is `invalidatedReference`, as with a call `f(xs)` that takes `mut xs`. A loop over `enumerate(xs)`
+counts as such a change, and one over `xs`, `zip(xs, ys)` or `reversed(xs)` does not.
+:::
+
 :::readable MojoGrimoire.Parse.BodyScope.beforeGetters MojoGrimoire.Parse.BodyScope.loadFirst MojoGrimoire.Parse.BodyScope.loadElems MojoGrimoire.Parse.BodyScope.loadLiteral MojoGrimoire.Parse.BodyScope.loadTuple
 *Rule: the operands of an operation that calls getters.* Once every operand
 is evaluated, the operation takes them in the order of its parameters. At its
@@ -120,7 +127,7 @@ MojoGrimoire.Parse.BodyScope.lowerOperands 17272846114302600513
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 
-MojoGrimoire.Parse.BodyScope.loadFirst 5233905186893301811
+MojoGrimoire.Parse.BodyScope.loadFirst 13522593823283160467
 
 MojoGrimoire.Parse.BodyScope.loadElems 11130960099935484265
 
@@ -143,4 +150,6 @@ MojoGrimoire.Parse.BodyScope.elementTurns 317438398842547150
 MojoGrimoire.Parse.BodyScope.hoistTurned 8222457335759113337
 
 MojoGrimoire.Parse.BodyScope.ownsRight 12458175747549713475
+
+MojoGrimoire.Parse.BodyScope.hoistBefore 938398380232442457
 ```

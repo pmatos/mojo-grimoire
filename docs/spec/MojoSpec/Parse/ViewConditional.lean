@@ -40,10 +40,17 @@ elements. This holds inside an arm too: `xs[1:] if c else (ys[1:] if d else ys)`
 variables of any other type are.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.eitherView? MojoGrimoire.Parse.TyEnv.listArms?
+*Rule: two arms that show different things.* When no part of one place stands for both arms, `a if c else b` is a view whose type
+names what either arm shows, as in `a.strip() if c else b.strip()`. A change of `a` or of `b` ends it, whichever arm the condition
+chose. The arms may be conditionals themselves. Two lists of views have a type in common only when their views name the same
+origin.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.knownViews
 *Definition: the conditionals of views in the subset.* It is known what a
 conditional with a view as an arm gives when it is a reference to one of two
-variables, when it is a view by the rule above, and when it has no type: the
+variables, when it is a view by the rules above, and when it has no type: the
 elements of the arms differ in type, or a view of one place stands beside
 another list, `xs[1:] if c else ys`, which is `typeMismatch`. A variable of a
 view beside a list is outside the subset, because the view may show that list.
@@ -64,7 +71,7 @@ MojoGrimoire.Parse.TyEnv.shownElem? 11530828443478798525
 
 MojoGrimoire.Parse.TyEnv.viewArms? 3219429100972263113
 
-MojoGrimoire.Parse.TyEnv.knownViews 2745656825476276604
+MojoGrimoire.Parse.TyEnv.knownViews 13373305746377857702
 
 MojoGrimoire.Parse.TyEnv.valueless 8601290617023193379
 
@@ -79,4 +86,8 @@ MojoGrimoire.Parse.ViewArm.stops 16086948835219161128
 MojoGrimoire.Parse.ViewArm.anyReads 6448298859108799593
 
 MojoGrimoire.Parse.TyEnv.pairedArms? 10338105284375188999
+
+MojoGrimoire.Parse.TyEnv.eitherView? 7643999279107897281
+
+MojoGrimoire.Parse.TyEnv.listArms? 11246253940404457536
 ```

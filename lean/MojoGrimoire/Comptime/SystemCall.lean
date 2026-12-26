@@ -28,10 +28,10 @@ def systemCallBody? (fd : FunDecl) (names : List (Name × Meaning)) : Option (Li
   guard (knownText? names "asm" == some "syscall")
   guard (names.lookup "has_side_effect" matches some (.value (.bool true) _))
   let some (.type result) := names.lookup "ResultType" | none
-  let inputs ← systemInputs? (result != .noneType) (← knownText? names "constraints")
+  let inputs ← systemInputs? (result != noneTy) (← knownText? names "constraints")
   guard (inputs.length == fd.params.length)
   let args := fd.params.map fun p => .place (.var p.name)
   let call : Expr := .callValue (.fn .nil fd.result .abiC) (.funRef (foreignName (systemCallName inputs))) args
-  pure (if result == .noneType then [.expr call] else [.ret (some call)])
+  pure [.ret (some call)]
 
 end MojoGrimoire.Comptime

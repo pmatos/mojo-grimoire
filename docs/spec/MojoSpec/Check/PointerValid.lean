@@ -24,7 +24,7 @@ function point to has a value when the function starts. No name of the function
 reaches it except through the pointers.
 :::
 
-:::readable MojoGrimoire.Check.requireFresh MojoGrimoire.Check.walksValues MojoGrimoire.Check.requireTargets MojoGrimoire.Check.requirePointers MojoGrimoire.Check.readAgain
+:::readable MojoGrimoire.Check.requireFresh MojoGrimoire.Check.walksValues MojoGrimoire.Check.showsHoles MojoGrimoire.Check.requireTargets MojoGrimoire.Check.requirePointers MojoGrimoire.Check.readAgain
 *Rule: the use of a pointer.* Every use of a pointer is a use of its targets,
 even `p == p`.
 
@@ -34,7 +34,8 @@ even `p == p`.
   reach the target, as any call that is given the pointer may, or when the target was an element of a list or memory that
   was given away. Otherwise,
   as in a copy of the pointer, it is `partiallyDestroyed`.
-- Every use of an iterator may reach what it walks (`walksValues`), a copy of it too.
+- Every use of an iterator may reach what it walks (`walksValues`), a copy of it too, and every use
+  of a t-string or of a value that holds one may reach what its holes name (`showsHoles`).
 
 A pointer that is given a new target is valid again.
 :::
@@ -53,7 +54,7 @@ expected, as in `Pointer[Int, x]`, is `valueAsType`. An origin that does not fit
 :::
 
 ```pins
-MojoGrimoire.Core.OriginPart.shape 13174762012287284476
+MojoGrimoire.Core.OriginPart.shape 5541377572895701895
 
 MojoGrimoire.Check.originShapes 13554539721301911640
 
@@ -63,7 +64,7 @@ MojoGrimoire.Check.openStates 12250543975056026626
 
 MojoGrimoire.Check.requireFresh 5211141056693598404
 
-MojoGrimoire.Check.requireTargets 3601415289171115604
+MojoGrimoire.Check.requireTargets 14222880165250772525
 
 MojoGrimoire.Check.requirePointers 10691934638915890735
 
@@ -71,11 +72,13 @@ MojoGrimoire.Check.readAgain 9906333739913519397
 
 MojoGrimoire.Check.requireWhole 15912223739056123103
 
-MojoGrimoire.Check.signatureOriginError 13714113227956412473
+MojoGrimoire.Check.signatureOriginError 14088359065197722380
 
-MojoGrimoire.Check.rejectOriginNames 12521499962188731847
+MojoGrimoire.Check.rejectOriginNames 11609251678362366300
 
-MojoGrimoire.Check.originIndexError 8365416088574833879
+MojoGrimoire.Check.originIndexError 10455486141502450013
 
 MojoGrimoire.Check.walksValues 14168775318762598025
+
+MojoGrimoire.Check.showsHoles 3016398925361167430
 ```

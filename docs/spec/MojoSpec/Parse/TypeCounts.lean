@@ -57,5 +57,5 @@ MojoGrimoire.Parse.listTerm 5718661281988098090
 
 MojoGrimoire.Parse.unboundCallee 10619649295459565892
 
-MojoGrimoire.Parse.emptyBracketsCall 12577675867359718617
+MojoGrimoire.Parse.emptyBracketsCall 17058793970279199601
 ```

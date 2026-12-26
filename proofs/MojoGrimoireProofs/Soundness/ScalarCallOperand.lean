@@ -187,7 +187,7 @@ theorem ScalarCallee.settled {prog : Program} {f : Name} {fd : FunDecl} (c : Sca
   apply Check.settledSig_plain
   · rw [(Check.funSig_of_noOut c.noOut false).1]
     rcases fragment.result c.mem with h | h | h <;> rw [h] <;> rfl
-  · rw [Check.funSig_params_noOut c.noOut c.origin]
+  · rw [Check.funSig_params_noOut c.noOut]
     exact fun prm mem => plainParam (c.params prm mem)
 
 /-- Once a call selects an ordinary function, only its argument places
@@ -211,7 +211,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
       (ScalarTypedAs prog (Strict s) s.vars (.call f args)) := by
   have result : ValueTy fd.result := by
     rcases fragment.result c.mem with h | h | h <;> simp [ValueTy, h]
-  have sameParams := Check.funSig_params_noOut c.noOut c.origin
+  have sameParams := Check.funSig_params_noOut c.noOut
   obtain ⟨sameResult, origin⟩ := Check.funSig_of_noOut c.noOut false
   have sameOrigin := origin.trans c.origin
   refine (sigCallReads mode fragment (c.ordinary) _ (by rw [sameParams]; exact locals) sameOrigin

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Held
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.Library
@@ -53,12 +54,12 @@ def isKeywordDictTy : Ty → Bool
 
 /-- Whether `t` is a type of dictionaries. -/
 def isDictTy : Ty → Bool
-  | .struct s => s.startsWith "Dict[" && s.endsWith "]" || isKeywordDictTy (.struct s)
+  | .struct s => s.startsWith "Dict[" && (heldStruct s).endsWith "]" || isKeywordDictTy (.struct s)
   | _ => false
 
 /-- Whether `t` is a type of sets. -/
 def isSetTy : Ty → Bool
-  | .struct s => genericOf? s == some "Set"
+  | .struct s => s.startsWith "Set[" && (heldStruct s).endsWith "]"
   | _ => false
 
 /-- Whether `t` is a type of counters, which are dictionaries to `Int` with

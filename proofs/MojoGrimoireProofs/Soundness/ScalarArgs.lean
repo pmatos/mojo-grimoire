@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.ViewedLiterals
 import MojoGrimoireProofs.Soundness.PendingArgs
 import MojoGrimoireProofs.Soundness.RefRoot
 import MojoGrimoireProofs.Soundness.Runs
@@ -36,6 +37,7 @@ theorem prepareVar {prog : Program} {env : Env} {x : Name} {b : Binding} {prm : 
   rcases (scalarParam_parts param).1 with conv | conv | conv
   · have byValue := passedByValue_byValue (prog := prog) param (by simp [conv])
     unfold prepareArg
+    simp only [viewsLiteral_plain (scalar_noView param), Bool.false_eq_true, ite_false, Bool.not_false, Bool.and_true]
     rw [conv]
     simp only [byValue, ite_true]
     exact operand.bind (ReadOnly.pure _ m)
@@ -46,6 +48,7 @@ theorem prepareVar {prog : Program} {env : Env} {x : Name} {b : Binding} {prm : 
   · have byValue := passedByValue_scalar (prog := prog) param
     rw [conv] at byValue
     unfold prepareArg
+    simp only [viewsLiteral_plain (scalar_noView param), Bool.false_eq_true, ite_false, Bool.not_false, Bool.and_true]
     rw [conv]
     simp only [byValue]
     exact (readVariableRef lookup prog n m).bind (ReadOnly.pure _ m)
@@ -82,6 +85,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
     have names : mutNames [a] [prm] = [] := by simp [mutNames, conv]
     rw [names]
     unfold prepareArg
+    simp only [viewsLiteral_plain (scalar_noView param), Bool.false_eq_true, ite_false, Bool.not_false, Bool.and_true]
     rw [conv]
     cases a
     case place p =>
@@ -98,10 +102,10 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
   · have names : mutNames [a] [prm] = [] := by simp [mutNames, conv]
     rw [names]
     unfold prepareArg
+    simp only [viewsLiteral_plain (scalar_noView param), Bool.false_eq_true, ite_false, Bool.not_false, Bool.and_true]
     rw [conv]
     cases a
     case place p =>
-      simp only
       exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl⟩
     all_goals first
       | (simp [exprShape] at shape; done)

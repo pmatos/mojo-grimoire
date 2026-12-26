@@ -10,9 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.heldIn MojoGrimoire.Parse.heldValue MojoGrimoire.Parse.construction MojoGrimoire.Parse.holding MojoGrimoire.Parse.holds
+:::readable MojoGrimoire.Parse.heldIn MojoGrimoire.Parse.heldValue MojoGrimoire.Parse.construction MojoGrimoire.Parse.holding MojoGrimoire.Parse.emptiesAfter MojoGrimoire.Parse.emptyAfter MojoGrimoire.Parse.emptyFrom MojoGrimoire.Parse.holds
 *Definition: full and empty.* An optional value is full when its list has an
-element, and empty when it has none.
+element, and empty when it has none. Where the empty one comes from a call that gives `None` or a
+`NoneType`, the call runs first.
 :::
 
 :::readable MojoGrimoire.Parse.heldSlotsIn MojoGrimoire.Parse.slotsOf MojoGrimoire.Parse.holderTy
@@ -23,7 +24,7 @@ methods has the type with these parameters.
 :::
 
 :::readable MojoGrimoire.Parse.wrapped MojoGrimoire.Parse.isDictLiteral MojoGrimoire.Parse.bracedElems? MojoGrimoire.Parse.braced
-*Rule: becoming optional.* Where an `Optional[T]` is expected, `None` is the
+*Rule: becoming optional.* Where an `Optional[T]` is expected, `None` and a value of `NoneType` are the
 empty one, a value of the type $`T` gives one that holds it, and an
 `Optional[T]` stays what it is. Nothing else fits. The type of the value is the one it has
 with nothing expected of it, so `3` is an `Int` and fits no
@@ -68,23 +69,29 @@ MojoGrimoire.Parse.holding 3862683576097442548
 
 MojoGrimoire.Parse.holds 17412311238671048270
 
-MojoGrimoire.Parse.wrapped 2351685886238576317
+MojoGrimoire.Parse.wrapped 11075537493478007314
 
-MojoGrimoire.Parse.optionalMembers 13993297546400249590
+MojoGrimoire.Parse.optionalMembers 1840268588421579042
 
 MojoGrimoire.Parse.optionalEquality 77486347592978869
 
 MojoGrimoire.Parse.optionalWriter 4816744800892868248
 
-MojoGrimoire.Parse.optionalDecl 15207339610876543415
+MojoGrimoire.Parse.optionalDecl 17362813966795202972
 
 MojoGrimoire.Parse.construction 3532579878215618995
 
-MojoGrimoire.Parse.heldSlotsIn 14613594250199625988
+MojoGrimoire.Parse.heldSlotsIn 6401117618203593393
 
 MojoGrimoire.Parse.slotsOf 6416492894436254117
 
 MojoGrimoire.Parse.holderTy 10748918455228987052
+
+MojoGrimoire.Parse.emptyAfter 16536776555461087496
+
+MojoGrimoire.Parse.emptyFrom 17375553228726677543
+
+MojoGrimoire.Parse.emptiesAfter 12477404779268702990
 
 MojoGrimoire.Parse.isDictLiteral 6773927574495433379
 
