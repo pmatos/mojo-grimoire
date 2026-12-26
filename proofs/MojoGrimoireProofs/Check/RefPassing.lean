@@ -55,7 +55,7 @@ to the variable `y`. -/
 theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} {load : ArgLoad}
     {rest : Option (CheckError → CheckM Unit)} {s out : State} {r y : Name} {v : VarState} {ss : List Shape} {m tmp : Bool} {res : List Place × Nat}
     (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
-    (plain : holdsPointer t = false) (noStruct : ∀ u, t ≠ .struct u)
+    (kept : v.assignableView = false) (noView : isView t = false) (plain : holdsPointer t = false) (noStruct : ∀ u, t ≠ .struct u)
     (ok : (checkArg prog fit callee ⟨.mutable, n, t⟩ load (.place (.var r)) rest).run s = .ok (res, out)) :
     m = true ∧ out = s ∧ res = ([.var r], s.changes.length) ∧
       (s.live = true → s.phase = .flow →
@@ -66,7 +66,7 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
   rw [passPlaceArg_bound _ _ _ _ _ rfl, intElemBool_var] at ok
   simp only [pure_bind, Bool.false_eq_true, ite_false] at ok
   obtain ⟨_, s2, pass, ok⟩ := bind_success ok
-  rw [passPlace_mutable] at pass
+  rw [passPlace_mutable _ _ _ noView plain] at pass
   replace pass := readPassed_ok (fun u s r h ok => by
     obtain ⟨_, _, _, fits⟩ := bind_success ok
     exact expectBound_pointer h plain noStruct _ _ fits) pass
@@ -74,6 +74,16 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
   have same : s3 = s := read_readonly prog (.var r) s s3 ty read
   rw [same] at pass
   obtain ⟨_, s4, req, fits⟩ := bind_success pass
+  replace req : (requireMutableArg prog (.var r) fit).run s = .ok ((), s4) := by
+    unfold requirePassedMut at req
+    obtain ⟨w, s5, look, req⟩ := bind_success req
+    rw [splitPlace_var, lookup_run, found] at look
+    cases look
+    by_cases view : (isView ty && true && !callee.startsWith "$swap[") = true
+    · simp only [view, kept, ite_true, Bool.false_eq_true, ite_false] at req
+      cases req
+    · rw [ite_eq_right view] at req
+      exact req
   have direct (lane : CheckM Unit) : (requireMutableArg prog (.var r) fit lane).run s =
       (do lane; requireMutable (.var r) fit : CheckM Unit).run s := by
     unfold requireMutableArg
@@ -90,35 +100,6 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
     rw [kept] at ok
     cases ok
     exact ⟨rfl, rfl, rfl, readAlias_refVar read found access⟩
-
-/-- A parameter that takes no view is passed at its own convention. -/
-theorem viewConv_plain {prm : Param} (noView : isView prm.ty = false) (changes : Bool) :
-    viewConv prm changes = prm.conv := by
-  unfold viewConv
-  split
-  · next h => rw [h] at noView; cases noView
-  · rfl
-
-theorem viewMisfit_plain {prm : Param} (noView : isView prm.ty = false) (changes : Bool) :
-    viewMisfit prm changes = none := by
-  unfold viewMisfit
-  split
-  · next h => rw [h] at noView; cases noView
-  · rfl
-
-/-- Where a place passed to a call is says nothing yet of a view that does
-not fit. -/
-theorem passedPlace_fits (prog : Program) (c : Conv) (p : Place) :
-    (fun l : PassedLoc => ({ conv := l.conv, place := l.place, places := l.places, shapes := l.shapes } : PassedLoc)) <$>
-      passedPlace prog c p = passedPlace prog c p := by
-  unfold passedPlace
-  simp only [map_bind]
-  refine congrArg _ (funext fun s => ?_)
-  split
-  · simp only [map_bind]
-    refine congrArg _ (funext fun shapes => ?_)
-    split <;> simp
-  · simp
 
 /-- A variable is located at its own shape, whole. -/
 theorem placeShape_var (prog : Program) (x : Name) : placeShape prog (.var x) = pure (some (x, [])) := rfl
@@ -167,13 +148,8 @@ theorem locationArgs_mutVar (prog : Program) (n : Name) (t : Ty) (prms : List Pa
     locationArgs prog (⟨.mutable, n, t⟩ :: prms) (.place (.var x) :: args) = (do
       let rest ← locationArgs prog prms args
       pure ((← passedPlace prog .mutable (.var x)) :: rest)) := by
-  rw [locationArgs_cons _ _ _ _ _ plain]
-  have conv : viewConv ⟨.mutable, n, t⟩ false = .mutable := viewConv_plain noView false
-  have fits : viewMisfit ⟨.mutable, n, t⟩ false = none := viewMisfit_plain noView false
-  simp [passedByValue, intElemBool_var, noView, conv, fits]
-  exact congrArg _ (funext fun rest => by
-    conv => rhs; rw [← passedPlace_fits]
-    rw [Functor.map_map])
+  rw [locationArgs_cons _ _ _ _ _ noView plain]
+  simp [passedByValue, intElemBool_var]
 
 /-- Where the exclusivity check accepts the locations of a call, a location
 passed `mut` clashes with no other location of the call. -/

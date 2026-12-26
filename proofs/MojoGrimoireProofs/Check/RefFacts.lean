@@ -95,6 +95,7 @@ theorem refPlace_shapes {prog : Program} {sig : FunDecl} {s out : State} {x : Na
     simp only [fresh, still, pure_bind, Bool.false_eq_true, ite_false] at ok
     replace ok : (do
         let (t, os, m) ← refTarget prog sig.name (.place p)
+        if ← (pure (x.startsWith placeName) <&&> tempOrigin prog false (.place p)) then throw (.immutablePlace (.var x))
         bindReference prog x (.place p) t os (m && !patternPart (.place p)) : CheckM Unit).run s = .ok ((), out) := by
       split at ok
       · obtain ⟨r, mid, target, ok⟩ := bind_success ok
@@ -103,6 +104,18 @@ theorem refPlace_shapes {prog : Program} {sig : FunDecl} {s out : State} {x : Na
       · exact ok
     obtain ⟨⟨t, os, m⟩, mid, target, ok⟩ := bind_success ok
     obtain ⟨indices, read, rfl, rfl⟩ := refTarget_place rooted target
+    replace ok : (bindReference prog x (.place p) t (resolvePlace mid.vars p)
+        (refAccess mid.vars p Access.canChange && !patternPart (.place p))).run mid = .ok ((), out) := by
+      dsimp only at ok
+      obtain ⟨b, mid1, asked, ok⟩ := bind_success ok
+      have same : mid1 = mid := by
+        cases named : x.startsWith placeName with
+        | false => rw [named] at asked; cases asked; rfl
+        | true => rw [named] at asked; exact tempOrigin_reads prog false p mid mid1 b asked
+      subst same
+      cases b with
+      | true => obtain ⟨_, _, never, _⟩ := bind_success ok; cases never
+      | false => exact ok
     unfold bindReference at ok
     obtain ⟨ss, mid1, shapes, ok1⟩ := bind_success ok
     clear ok
@@ -116,16 +129,43 @@ theorem refPlace_shapes {prog : Program} {sig : FunDecl} {s out : State} {x : Na
                                     bindOrigins x t (resolvePlace mid1.vars p) steps
                                       (refAccess mid1.vars p Access.canChange && !patternPart (.place p)) tmp dead s.vars } : CheckM Unit).run mid2 =
           .ok ((), out) := by
+      have added (steps : List Shape) (mid2 : State) (ok : (do
+          let fixed ← match Expr.place p with
+            | .place (.var y) => do pure (isView t && !((← findVar y).any (·.assignableView)))
+            | _ => pure false
+          let steps := if fixed then steps ++ [(x, [.part refPart])] else steps
+          let tmp ← tempOrigin prog true (.place p)
+          let dead ← consumedTemp prog (.place p)
+          modify fun s => { s with vars :=
+                                      bindOrigins x t (resolvePlace mid1.vars p) steps
+                                        (refAccess mid1.vars p Access.canChange && !patternPart (.place p)) tmp dead s.vars } : CheckM Unit).run mid2 =
+            .ok ((), out)) : ∃ more, (isView t = false → more = steps) ∧ (do
+          let tmp ← tempOrigin prog true (.place p)
+          let dead ← consumedTemp prog (.place p)
+          modify fun s => { s with vars :=
+                                      bindOrigins x t (resolvePlace mid1.vars p) more
+                                        (refAccess mid1.vars p Access.canChange && !patternPart (.place p)) tmp dead s.vars } : CheckM Unit).run mid2 =
+            .ok ((), out) := by
+        dsimp only at ok
+        split at ok
+        · obtain ⟨_, _, found, ok⟩ := bind_success ok
+          cases found
+          simp only [pure_bind] at ok
+          exact ⟨_, fun no => by simp [no], ok⟩
+        · exact ⟨_, fun _ => rfl, ok⟩
       dsimp only at ok1
       split at ok1
-      · exact ⟨_, _, rfl, fun _ _ => rfl, ok1⟩
+      · obtain ⟨more, same, rest⟩ := added _ _ ok1
+        exact ⟨more, _, rfl, fun no _ => same no, rest⟩
       split at ok1
       · next isv =>
         obtain ⟨steps, mid2, view, rest⟩ := bind_success ok1
         unfold viewShapes shownSteps at view
         cases view
-        exact ⟨_, _, rfl, fun no walk => absurd isv (by simp [no, walk, cutsText]), rest⟩
-      · exact ⟨_, _, rfl, fun _ _ => rfl, ok1⟩
+        obtain ⟨more, -, rest⟩ := added _ _ rest
+        exact ⟨more, _, rfl, fun no walk => absurd isv (by simp [no, walk, cutsText]), rest⟩
+      · obtain ⟨more, same, rest⟩ := added _ _ ok1
+        exact ⟨more, _, rfl, fun no _ => same no, rest⟩
     subst shown
     obtain ⟨tmp, mid3, temp, last⟩ := bind_success rest
     have same : mid3 = mid2 := tempOrigin_place prog p mid2 mid3 tmp temp

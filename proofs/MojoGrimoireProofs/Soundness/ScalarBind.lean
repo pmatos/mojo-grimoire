@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.ViewedLiterals
 import MojoGrimoireProofs.Soundness.ScalarArgs
 
 /-!
@@ -315,7 +316,7 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
       have current := here.overwrite grown
       obtain ⟨v, read, slot, value, root⟩ := current.readPlace (m := state)
       apply (read.bind (f := fun _ => pure ()) (ReadOnly.pure () state)).bindExec
-      simp only [pure_bind]
+      simp only [pure_bind, shownWhole_plain value.noView]
       refine Executes.pure ⟨cells.cons rfl r v rfl slot value root ?_, grown,
         prepend _ (.inr (.inr ⟨.head _, rfl, rfl⟩)), fun l mem => boundLater l (by simpa [tempLocs] using mem) _⟩
       intro q c hc over
@@ -334,7 +335,7 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
       have slot' := (grown.outside below (by simp)).trans slot
       simp only
       refine (noteRuns r.loc prm.ty state).bind fun _ last kept => ?_
-      simp only [pure_bind]
+      simp only [pure_bind, shownWhole_plain (ParamValue.noView (.inl whole))]
       rw [← kept] at cells grown slot'
       refine Executes.pure ⟨cells.cons rfl ⟨r.loc, []⟩ w (by rw [root]; simp [notOwned])
         (by rw [partAt_root]; exact slot') (.inl whole) (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩

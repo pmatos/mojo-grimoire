@@ -73,6 +73,9 @@ theorem checkedDecl {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : N
   split at ok
   · obtain ⟨_, _, never, _⟩ := bind_ok ok
     cases never
+  split at ok
+  · obtain ⟨_, _, never, _⟩ := bind_ok ok
+    cases never
   obtain ⟨u, mid, input, rest⟩ := bind_ok ok
   unfold checkDeclInput at input
   with_reducible rw [visible] at input
