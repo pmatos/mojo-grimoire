@@ -15,10 +15,18 @@ namespace MojoGrimoire.Core
 /-- What the names of the hidden generic types start with that stand for references. -/
 def referenceMark : Name := "ref "
 
-/-- The result of a function type that is a reference into the places `os` to a
-value of the type `t`. -/
+/-- The place `p` in the origin of a function type's result: an index says nothing there, since each leads to an
+element of the list. A text stays, since it leads to none. -/
+def OriginPart.anyIndex (p : OriginPart) : OriginPart :=
+  { p with steps := p.steps.map fun
+    | .indexBy .text => .indexBy .text
+    | .indexBy _ => .index
+    | s => s }
+
+/-- The result of a function type that is a reference into the places `os`, whichever the elements
+are (`OriginPart.anyIndex`), to a value of the type `t`. -/
 def referenceResult (os : List OriginPart) (t : Ty) : Ty :=
-  appliedTy (referenceMark ++ "&".intercalate (os.map heldPart)) [t]
+  appliedTy (referenceMark ++ "&".intercalate (os.map (heldPart ·.anyIndex))) [t]
 
 /-- The places that the name `g` of a hidden generic type holds (`referenceResult`). -/
 def referencePlaces? (g : Name) : Option (List OriginPart) :=
