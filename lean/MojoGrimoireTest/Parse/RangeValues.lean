@@ -121,7 +121,7 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard prints ["print(len(range(0.0, 1.0, 0.25)), len(range(0.0, 10.0, 2.5)), len(reversed(range(0.0, 9.0, 1.0))))"] ["0 5 0"]
 #guard outside ["var r = range(3)", "print(r.dtype)"] 0
 #guard rejects ["var r = range(3)", "var f = r.__iter__"] "unsupportedBoundMethod"
-#guard outside ["print(range(3).end)"] 1
+#guard prints ["print(range(3).end)"] ["3"]
 #guard prints ["var r = range(3)", "r.curr = 1", "print(List[Int](r))"] ["[1, 2]"]
 #guard prints ["var r = range(2, 4)", "ref y = r.start", "y = 3", "print(r.start)"] ["3"]
 #guard prints ["var r = range(2, 4)", "bump(r.start)", "print(r.start)"] ["4"] bump
@@ -220,7 +220,7 @@ private def first := ["def first(r: range) -> Int:", "    return 3"]
 -- A call with the wrong arity does not supply a receiver (#206).
 #guard rejects ["print(range().end)"] "noMatchingInit"
 #guard rejects ["print(range(1, 2, 3, 4).idx)"] "noMatchingInit"
-#guard outside ["print(range(1, 2, 3).idx)"] 1
+#guard prints ["print(range(1, 2, 3).idx)"] ["0"]
 #guard rejects ["print(range().dtype)"] "noMatchingInit"
 #guard rejects ["print(range().__len__())"] "noMatchingInit"
 #guard rejects ["print(len(range()))"] "noMatchingInit"

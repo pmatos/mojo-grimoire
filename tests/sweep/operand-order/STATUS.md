@@ -3,87 +3,44 @@
 The probes on which the model is behind the compiler, for the rule in
 [README.md](README.md).
 
-The model agrees on 625 of the 660 probes. It is behind on 35, which step 4
+The model agrees on 665 of the 682 probes. It is behind on 17, which step 4
 of the loop is to model:
 
+- `back_into_*`, `r_ref_getter_index_origin_mut` and
+  `r_set_conv_store_readonly_ref`: a getter that returns a reference into
+  its index, not into its receiver (`-> ref[i] Int`). What takes the
+  element `mut` changes the index in place, and no setter runs. The model
+  stores the element through the setter, or rejects the program as
+  `immutablePlace` where the receiver is only read.
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
   with two arguments. The model reads it in step 1, before the call
   beside it changes `k`.
-- `r_listinit_lit*`: `List[Int]([xs[0], m[xs]])`, a literal with no
+- `r_listinit_lit_rev`: `List[Int]([xs[0], m[xs]])`, a literal with no
   type as the argument of `List`. The compiler builds it as an operand
   and runs it; the model rejects it as `invalidatedReference`.
   `r_listinit_lit.mojo.held` waits as a held program: the model accepts
   it but rejects its elaboration.
-- `r_ref_getter*`: a late getter passed `ref`. The model rejects it as
-  `implicitCopy`, even on its own, as in `rf(m[xs], 1)`, which the
-  compiler runs (`r_ref_getter_alone`). Beside an element of the list
-  that its getter changes, the compiler reports `invalidatedReference`,
-  also in `rf3(xs[0], m[xs])`, where `rf3` copies `xs[0]` into a `var`
-  first, so the rule above does not say when such a getter runs.
-- `r_opeq_ref_lit*`, `r_recv_ref_lit` and `r_set_mi_getter`: `op=` on
-  a late getter with a literal `ref` index, a method of its result, and a
-  store through a getter whose index is a late getter, are `notAList` in
-  the model.
-- `g_i_read_ref_get_st_get` (`notAList`), `g_l_ref_read_glit_opeq`
-  (`typeMismatch`): a store or `op=` through a getter whose index is a
-  late getter or a literal holding one. `g_i_var_*_opeq`: `op=` through
-  a getter that takes its index `var`, which the model rejects.
-- `r_set_conv_ref_mut_int` `mx[k[0]] = 1`: an element of an `Int` as
-  an index that the getter takes `ref` and the setter `mut`. The compiler
-  rejects it as `immutablePlace`; the model runs it.
+- `r_ref_getter_var`: `rf3(xs[0], m[xs])`, where the getter of `m` changes
+  the list and `rf3` copies `xs[0]` into a `var` first. The compiler
+  reports `invalidatedReference`, so the rule above does not say when such
+  a getter runs. The model runs the program.
+- `r_int_index_beside_mut`: `incb(ys[0], k[m[ys]])`, which the compiler
+  runs, is `invalidatedReference` in the model.
 - `r_lit_untyped_move_then_read`: `var l = [s^, s]`, which the compiler
   runs, is `uninitializedUse` in the model.
-- `r_set_conv_mut_getter_index_var` and `r_set_conv_nested_back`:
-  `bump(g[g2[k]])`, whose index the setter of `g` takes `mut` and which
-  is itself stored back through the setter of `g2`. The model passes the
-  index to the setter of `g` by value and never calls the setter of
-  `g2`.
-- `r_set_conv_lit_var_index`: `bump(g[[vk]])`, a literal of one `Int`
-  that holds a variable, as the index that the setter takes `mut`. The
-  compiler rejects the temporary as `immutablePlace`; inference reads the
-  literal as `vk`, so the model runs it and changes `vk`. The same holds
-  for `r_set_conv_lit_getter_index`, `bump(g[g2[[vk]]])`.
-- `r_set_conv_store_readonly_ref`: `g[rgr[vk]] = 5`, a store whose index
-  is a reference that a getter on a read-only receiver returns into the
-  mutable `vk`. The compiler changes `vk` through it; the model rejects
-  the store as `immutablePlace`.
-- `r_ref_getter_index_origin_mut`: `bump(rgr[vk])`, a getter on a
-  read-only receiver whose reference points into its index. The compiler
-  passes that reference and changes `vk`, with no setter; the model
-  rejects it as `immutablePlace`.
-- `r_getter_by_name_index` (`notAList`), `r_iter_getter_index`
-  (`unknownVariable`) and `r_int_index_beside_mut`
-  (`incb(ys[0], k[m[ys]])`, `invalidatedReference`): the compiler runs
-  them.
-- `g_i_ref_read_get_opeq`: `mr[[m[ys]]] += ys[0]`, `op=` through a
-  late getter with an index taken `ref` that holds a getter. The
-  compiler's setter stores it back through the same index, so `m[ys]`
-  runs once; the model builds the literal again, and calls the getter of
-  `m` a second time.
-- `r_self_getter_store.mojo.held`: `print(gm[mip[ys[0]]])`, where the
-  getter of `gm` takes `mip[ys[0]]` `mut`. The compiler stores the index back
-  through the setter of `mip`; the model leaves the store out, and
-  rejects its elaboration, so it waits as a held program.
-- `r_inner_setter*`: `m[sl[0]]`, where the getter of `m` takes `sl[0]`
-  `mut`. The compiler stores the temporary back through the setter of
-  `sl` once the getter of `m` has run, before the operation runs; the
-  model never stores it back, and rejects the elaboration of the programs
-  it accepts, so both wait as held programs (`.mojo.held`).
+- `r_self_getter_store.mojo.held` and `r_inner_setter*`: `gm[mip[ys[0]]]`
+  and `m[sl[0]]`, where the outer getter takes the index `mut`. The
+  compiler stores it back through the inner setter. The elaboration of
+  these programs is rejected, so they wait as held programs.
 - `i1452`: a literal `[k]` of one `Int` is built in its turn, before a
   later getter changes `k`. The model reads it as it reads `k`, after
   the getters.
-- `i1539`: a literal that a returned reference points into is built when
-  its call loads its operands, after a nested call has changed `k`. The
-  model builds it first.
 - `i1541`: a literal that reads `c`, then a move of `c` in the index of
   a later getter. The model rejects the program as a use of an
   uninitialized value.
 - `i1574`: what a returned reference in the index of an assigned element
   points into dies before the value is evaluated. The model destroys it
   after the value.
-- `j_radd_N` and `j_radd_S`: the model types the value as for `x += v`
-  into an `Int`, but rejects a value that cannot be copied as
-  `implicitCopy` before the misfit, as it does there (Appendix A, #186).
 - `n_nest_del`: `n[t[d.v]][0] = 3`, where `d` dies once its field is
   read, before the getter runs again to store the element back. The
   model keeps `d` until after the store. With one `Int` level, as in
@@ -105,11 +62,10 @@ when a call raises, a struct subscript as an overloaded call's `mut`
 argument or as a method's receiver, a reference getter with no setter
 under a field or an element of the target of `=`, and the references
 that a getter invalidates while they are in use. What remains is listed
-above: the literals of one `Int`, the literals with no type, the late
-getters passed `ref`, the store back of a getter passed `mut` as the
-index of another, the owners that die in a nested index, the stores
-through a struct's element read late, the sources of copies that die before a
-getter stored back runs, and a misfit after an immutable `Int` element.
+above: the references into an index, the literals of one `Int`, the
+literals with no type, a late getter passed `ref` beside an element that it
+changes, the owners that die in a nested index, and a misfit after an
+immutable `Int` element.
 
 ## Folded issues
 

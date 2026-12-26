@@ -28,7 +28,13 @@ the first group, reads the source, and runs the second and third groups. If
 locating the source raises, the first group does not run. Every other
 expression reads
 itself first and then runs all three groups in that order. A copy whose
-value nothing uses is destroyed before the second group.
+value nothing uses is destroyed between the second group and the third.
+:::
+
+:::readable MojoGrimoire.Interp.givingWay
+*Definition: a value that gives way.* What an operation that may raise replaces dies when the
+operation is done, before the value that its reference names is copied. When it raises, the
+old value stays.
 :::
 
 :::readable MojoGrimoire.Interp.callTemps MojoGrimoire.Interp.lateDrops MojoGrimoire.Interp.finishCall
@@ -90,11 +96,13 @@ MojoGrimoire.Interp.finishCall 1804242628859740382
 
 MojoGrimoire.Interp.callTemps 686839634590284241
 
-MojoGrimoire.Interp.evalReleased 4106298569952485668
+MojoGrimoire.Interp.evalReleased 2552638823830708653
 
 MojoGrimoire.Interp.lateDrops 17990633783805464721
 
 MojoGrimoire.Interp.callTurned 1408026094000202581
 
 MojoGrimoire.Interp.nothingAt 8917311347939523632
+
+MojoGrimoire.Interp.givingWay 4471141559562894592
 ```

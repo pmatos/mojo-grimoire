@@ -94,8 +94,15 @@ call: they are all evaluated before the first of them is converted
    - A `ref` parameter takes one made from a number that is not a place
      (`arg_ref_lit`, `ref_call`), and nothing made from a variable, an
      element or a struct value (`arg_ref_var`, `ref_elem`, `ref_d_call`,
-     `ref_d_var`). A `ref` binding with a type takes any (`refbind`,
-     `vref`, `vref2`).
+     `ref_d_var`).
+   - A `ref` variable with a type takes any value that converts to that type, and keeps
+     what the conversion makes (`refbind`, `vref`, `vref2`, `ra_1`, `rb_12`), like a value
+     of the type itself (`ra_9`, `ra_11`). It takes nothing that lies in no memory: a
+     value of `Int`, `Float64` or another type that is kept in registers is
+     `escapingReference` (`ra_3`, `ra_5`, `rb_1`), while an `Optional`, a `String`, a list and
+     a tuple literal are fine, with a type written or not (`ra_6`, `ra_14`, `rb_2`,
+     `rb_5`). A tuple that a function returns is not (`rb_13`). A value that does not
+     convert is `typeMismatch` (`ra_4`, `ra_13`, `rb_19`).
    - The value that is converted is passed to the initializer like any
      argument: borrowed, or for `var` moved at its last use and copied
      before it (`arg_own_*`, `own_*`). A `^` on a value that is only
@@ -135,14 +142,10 @@ move and death. The names say what is probed: `arg_`, `var_`, `asg_`, `ret`,
 `lst_`, `idx` and `binop_` the places of rule 2, `expl_` an initializer
 called by name, `ov_` overloads, `ord_` the order, `own_` a value taken with
 `var`. The files of one program declare something that the others must not,
-such as a misplaced decorator.
+such as a misplaced decorator. `bindings.template` is for `ref` variables, `ra_*` and
+`rb_*`.
 
 ## The model
 
-The model follows this rule, and `behind.json` lists the probes that it
-still misses under #1753:
-
-- A `ref` with a type (`refbind`, `vref`, `vref2`) is not read.
-- A misplaced decorator in a struct is a syntax error in the model, where the
-  compiler gives an error of the declaration (`copyimpl`, `meth_impl`, `moveimpl`,
-  `no_params`, `two_req`).
+The model follows this rule on every probe but `rb_17`, `ref r = None`, which it accepts
+(#1753).

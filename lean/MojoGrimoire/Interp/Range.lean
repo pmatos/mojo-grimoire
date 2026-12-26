@@ -199,6 +199,19 @@ def rangeCall (prog : Program) (t : RangeType) (r : Ref) (m : Name) (args : List
     rangeIndex t fs (← asInt (← rangeArg i))
   | _, _ => stuck s!"bad range method call {m}"
 
+/-- The range that the place `p` holds, with its type: a variable, or a part of one, or the
+value of a call of the library's `range`, whose type the value itself tells. `locate` locates it. -/
+def rangeReceiver (prog : Program) (env : Env) (locate : Place → EvalM Ref) (p : Place) :
+    EvalM (Option (RangeType × Ref)) := do
+  if let some t := (placeTy prog env p).bind rangeType? then return some (t, ← locate p)
+  let fresh := match p with
+    | .deref _ (.call f _) | .deref _ (.temp _ (.call f _)) => Check.builtinRange prog f
+    | _ => false
+  if !fresh then return none
+  let r ← locate p
+  let .struct s _ ← readRef r | stuck "expected a range"
+  return (rangeType? (.struct s)).map (·, r)
+
 /-- Build a list from one iterable, allocating for its length. A list
 or array already holds its elements, while a range produces them from
 the snapshot. Both `List[u](e)` and `xs.__init__(e)` follow this rule. -/

@@ -147,7 +147,7 @@ def BodyScope.runCase (sc : BodyScope) (base : Name) (s : Subject) (c : MatchCas
         let env := { env.push x s.ty with parts := n.parts.map ({ · with way := .taken }) }
         return (Stmt.blockUnshadow [[(x, y)]] 0 shadowName (c.code env)).1
       if s.place matches .field .. && (patternName? c.pattern).isSome then
-        let block := c.code { env with parts := n.parts.map ({ · with way := .refers false }) }
+        let block := c.code { env with parts := n.parts.map ({ · with way := .refers false, owned := true }) }
         return c.names.foldl (fun block (_, x) => movingFrom x s.place block) block
       return ← asBlock do
         sc.takeWhole (fun i => ((c.names[i]?).map (·.2)).getD "_") s.place s.ty c.pattern
@@ -326,7 +326,10 @@ def BodyScope.caseStmt (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List St
         sc.emit (.decl x .unknown (some place))
       | .refers fixed =>
         if !used then (if p.element then sc.emit (.discard place) else pure ()) else
-        if !fixed then sc.emit (.refDecl x place)
+        if !fixed then
+          sc.emit (.refDecl x place)
+          -- A `var` names what the match took, so its value may move on.
+          if p.owned && p.kind == .var then modify fun st => { st with env := { st.env with localRefs := st.env.localRefs.filter (· != x) } }
         else sc.emit (.refDecl x (fixedPlace p.ty place))
   | _ => none
 

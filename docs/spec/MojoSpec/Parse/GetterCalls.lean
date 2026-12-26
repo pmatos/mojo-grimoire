@@ -40,13 +40,16 @@ In `q[i, j]` each index is an argument for the parameter that it is bound to, an
 of several getters the one that fits these arguments best is called. A getter
 beside a setter is called when its value is used, after the later arguments of
 the call.
+An index `[k]` for a number is a value made for the call where the setter takes it `mut`, so nothing can
+change through it: `bump(g[[k]])` is `immutablePlace`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.storedIndex
 *Rule: the index of an assignment.* `q[i] = e` types $`e` against what the getter gives, so
 $`i` becomes a value of the type of the getter's parameter first. Where that
 is a `ref` parameter, the setter takes the value that this makes, or a copy of it, and an
-index that a getter gives is found before $`e` is evaluated.
+index that a getter gives is found before $`e` is evaluated. No reference names an element of
+an `Int`, so `q[k[0]] = e` is `immutablePlace` there when the setter takes its index `mut`.
 :::
 
 :::readable MojoGrimoire.Parse.setterValue
@@ -73,7 +76,7 @@ MojoGrimoire.Parse.lacksCopy 12646416001364635703
 
 MojoGrimoire.Parse.answersName 1561910183646084387
 
-MojoGrimoire.Parse.TyEnv.getterCall 1861503973674536431
+MojoGrimoire.Parse.TyEnv.getterCall 16651128149826608013
 
 MojoGrimoire.Parse.TyEnv.getterSelf 11028570763838146369
 
@@ -87,7 +90,7 @@ MojoGrimoire.Parse.fixedIndex 8879325866665881253
 
 MojoGrimoire.Parse.TyEnv.getterBuild 10148879682375757538
 
-MojoGrimoire.Parse.TyEnv.storedIndex 4390008531657815525
+MojoGrimoire.Parse.TyEnv.storedIndex 13691367296664109890
 
 MojoGrimoire.Parse.setterValue 10750037315035677007
 ```

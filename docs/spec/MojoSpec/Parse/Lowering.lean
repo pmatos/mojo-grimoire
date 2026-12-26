@@ -56,8 +56,9 @@ every comparison is one of literals is a constant, and makes no such value.
 does not use the value, but what finding $`p` runs does run, once, before the
 arguments: the check of an index, a getter, a call. A value that a call gives
 ends at once. A variable, and a field of one, run nothing: `x.f(e)` is
-`S.f(e)`, also when `x` has no value yet, or none any more, and `x^.f(e)` does
-not move $`x`.
+`S.f(e)`, also when `x` has no value yet, or none any more. A transfer does run:
+`x^.f(e)` does not move $`x`, but it reads it, so $`x` must have a value, and must be one that may
+be moved. When that is the last use of $`x`, it dies before the arguments run.
 :::
 
 :::readable MojoGrimoire.Parse.elementsOf
@@ -66,12 +67,13 @@ of the elements of the list or the array that it is to be, or each the type at
 its place in a tuple.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.madeByCall
+:::readable MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.Expr.givenPlace MojoGrimoire.Parse.madeByCall
 *Rule: the value of an arm.* An arm that names a place gives its value as an
 assignment takes it: a variable at its last use moves, and any other place
 is copied. This holds also where the conditional is only borrowed. The value
 that a call or an operation makes in an arm, and one that converts, is moved
 once into the value of the conditional.
+Where both arms of an operation such as `x or y` name places, each gives a value too.
 A pointer in an arm takes the type of the conditional, which may point to more, and so does a view.
 :::
 
@@ -129,7 +131,7 @@ MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
 
 MojoGrimoire.Parse.elementsOf 4948928353019047182
 
-MojoGrimoire.Parse.BodyScope.giveArm 18326076638992301336
+MojoGrimoire.Parse.BodyScope.giveArm 11083063868207462622
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
 
@@ -166,4 +168,6 @@ MojoGrimoire.Parse.BodyScope.chosen 4793875502165148557
 MojoGrimoire.Parse.BodyScope.giveBounds 1341715525989111097
 
 MojoGrimoire.Parse.BodyScope.shownPlace 12044965024036218183
+
+MojoGrimoire.Parse.Expr.givenPlace 9585454924078814206
 ```

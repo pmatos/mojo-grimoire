@@ -254,6 +254,24 @@ def misfit? (gets sets : List Callee) (names : List (Option Name)) (values : Lis
   | none, some why => some (.call (misboundCallee why) (values ++ [e]))
   | none, none => none
 
+/-- Whether the index `i` is a literal of a list that holds a struct of the program, where the one getter
+takes plain values. Its error is first (#1753). -/
+def listMisfits (prog : Program) (env : TyEnv) (gets : List Callee) (i : List Expr) : Bool :=
+  match gets, i with
+  | [g], [.list _ es] => match g.params.head?.map (·.1.ty) with
+    | some (Ty.list t) => (t matches .int | .num _ | .bool | .string) && es.any fun e =>
+      (inferExpr prog env t e).2.any fun
+        | .struct s => (findStruct prog s).isSome && !isLibraryName s
+        | _ => false
+    | _ => false
+  | _, _ => false
+
+/-- Whether the index `i` of the subscript `q[i]` is such a literal, for the getter of `q` (`listMisfits`). -/
+def listMisfit (prog : Program) (env : TyEnv) (q : Place) (i : Expr) : Bool :=
+  i matches .list .. && match (inferBase prog env q).ty with
+    | some (.struct s) => listMisfits prog env (indexCallees prog s "__getitem__") [i]
+    | _ => false
+
 /-- The assignment of `e` to the subscript of `q` with the indices `args`,
 all of whose own calls are bound. -/
 def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (e : Expr) : Stmt :=
@@ -271,6 +289,7 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
       if let some f := unmetEntryMethod? prog t "__setitem__" then .expr (.call f (args ++ [e])) else
       let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
       if gets.isEmpty then .assign (if values.isEmpty then .index q e else bindIndices prog env q args) e else
+      if listMisfits prog env gets args then .expr (.method q "__getitem__" args) else
       match misfit? gets sets names values e, sets, values with
       | some call, _, _ => .expr call
       | none, [c], values =>

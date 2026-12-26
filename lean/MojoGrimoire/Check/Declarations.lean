@@ -239,10 +239,15 @@ def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv × Option Na
 /-- Checks the initializers of the struct `sd`, the replaced ones and the
 last, in the order they are declared (`checkInits`). The destructor
 declarations, which the parser keeps beside them for their shapes, are not
-initializers and are checked by `checkDeinitDecls`. -/
+initializers and are checked by `checkDeinitDecls`. The initializers that copy and move
+a value have their decorators checked last. -/
 def checkInitDecls (prog : Program) (sd : StructDecl) : DeclChecks :=
-  checkInits prog sd.name [] ((sd.replacedInits ++ sd.init.toList).filter fun fd =>
+  let inits := checkInits prog sd.name [] ((sd.replacedInits ++ sd.init.toList).filter fun fd =>
     fd.name != "__deinit__" && fd.name != "__del__")
+  { inits with result := inits.result *> sd.methods.forM fun fd =>
+      if fd.name == copyInitName || fd.name == moveInitName then
+        allDecorators prog .method (sd.name ++ "." ++ fd.name)
+      else pure () }
 
 /-- Rejects a struct that declares the method `__del__` twice,
 `duplicate`. -/

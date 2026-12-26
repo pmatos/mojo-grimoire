@@ -16,9 +16,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.SameMembers.ite MojoGrimoire.Elab.SameMembers.runArms_fst MojoGrimoire.Elab.SameMembers.runArms_snd MojoGrimoire.Elab.loop_out_congr
+:::readable MojoGrimoire.Elab.SameMembers.ite MojoGrimoire.Elab.SameMembers.runArms_fst MojoGrimoire.Elab.SameMembers.runArms_snd MojoGrimoire.Elab.loop_out_congr MojoGrimoire.Elab.testDrops_congr
 *Lemma.* Lists chosen alike from lists with the same members have the same
-members, and so have the slots that an `if` reads from its branches. A loop
+members, and so have the slots that an `if` reads from its branches. The order in which slots die
+after a test depends only on the members of the list of what lives on. A loop
 and the drops after it depend only on the members of the lists of what dies.
 :::
 
@@ -53,7 +54,7 @@ MojoGrimoire.Elab.SameMembers.runArms_fst 11412291411234665791
 
 MojoGrimoire.Elab.SameMembers.runArms_snd 16030957161515088236
 
-MojoGrimoire.Elab.loop_out_congr 10028355146554815715
+MojoGrimoire.Elab.loop_out_congr 2544205457381770106
 
 MojoGrimoire.Elab.AlikeExits 10909910581168811625
 
@@ -104,4 +105,6 @@ MojoGrimoire.Elab.edgesLive_armParts 3980930565285881272
 MojoGrimoire.Elab.edgesLive_exits 4724412911142241547
 
 MojoGrimoire.Elab.edgesLive_same 1652124701950659973
+
+MojoGrimoire.Elab.testDrops_congr 2942711629147194884
 ```

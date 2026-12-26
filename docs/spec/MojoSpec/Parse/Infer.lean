@@ -105,7 +105,9 @@ declared after the others (`inferInstances`) and each type of tuples that
 the program uses declared after those (`inferWithTuples`), with a method for
 each destructor when some body names one (`withDestructors`), and each transfer that a
 call borrows written as a borrowed place (`borrowProgram`). What a call that
-never returns uses is written out last (`withNever`).
+never returns uses is written out after that (`withNever`). Last come the copies that a
+generic function makes (`withGenericCopies`) and the values that a `ref` is given,
+each in a variable (`withHeldCopies`).
 Each initializer that a struct declares before its last gets a name of its
 own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
@@ -129,7 +131,7 @@ MojoGrimoire.Parse.inferFun 942712822048125985
 
 MojoGrimoire.Parse.inferStruct 1130725438402214616
 
-MojoGrimoire.Parse.inferProgram 5555559396037822388
+MojoGrimoire.Parse.inferProgram 1075477745676165813
 
 MojoGrimoire.Parse.inferRaw 6168603920247392898
 

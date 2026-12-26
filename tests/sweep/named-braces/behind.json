@@ -16,7 +16,6 @@
     "named-braces/no_raise": 1595,
     "named-braces/no_ret": 1595,
     "named-braces/no_tuple": 1595,
-    "named-braces/ovf_cnt": 1917,
-    "named-braces/va_xfer": 1594
+    "named-braces/ovf_cnt": 1917
   }
 }

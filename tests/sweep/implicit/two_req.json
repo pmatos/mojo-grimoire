@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "invalidDecorator",
   "diagnostic": "'@implicit' initializers must accept a single positional argument value"
 }

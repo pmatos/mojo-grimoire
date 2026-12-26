@@ -84,7 +84,7 @@ private def v (x : Name) : Place := .var x
 
 -- Nor can an element, or a place reached through a `ref` binding.
 #guard checkF "def f(mut a: List[Int]) -> ref [a] List[Int]:" ["ref r = a", "return r^"] ==
-  rejects (.transferFromElement (v "r"))
+  rejects (.transferFromElement (.deref unownedPlace (.place (v "r"))))
 #guard checkF "def f(mut a: Array[List[Int], 2]) -> ref [a] List[Int]:" ["return a[0]^"] ==
   rejects (.transferFromElement (.index (v "a") (.int 0)))
 

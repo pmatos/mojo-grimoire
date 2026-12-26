@@ -186,7 +186,8 @@ stores back (`Pending.mutLate`, #1582). -/
     else do pure (.arg (.place (← locate p)))
   | _, .list .int [e] => do
     let o ← operand e
-    pure (if passedByValue prog prm then .load o else .literal o none)
+    -- `[k]` reads `k` in its turn.
+    pure (if passedByValue prog prm then .copy o else .literal o none)
   | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
   | _, a@(.list _ _) | _, a@(.withDrops (.list _ _) _ _ _) => do
     let o ← operand a
@@ -233,7 +234,7 @@ def loadMutLate (load : Operand → EvalM Value) (getter : GetterCall)
     | .ref r => pure (.place r)
     | .value v => do pure (.temp (← alloc v.narrow))
   | .getter fd args pre early post, some set => do
-    let v ← getter fd (Pending.undroppedAll args) [] [] []
+    let v ← getter fd (Pending.undroppedAll (readArgs fd.params args)) [] [] []
     let self := match args with
       | .load (.loc r) :: rest => .arg (.place r) :: rest
       | args => args

@@ -154,8 +154,8 @@ probes on which it is behind:
   moving them (`tp_T`), a tuple of another length, for which it gives another error
   (`tp_wrong_len`, #1596), and a place that `enumerate` reads (`tp_enum_place`, #1822);
 - a target whose call can raise (`tf_raise*`, see above);
-- moves into an array literal, which are missing without a target too
-  (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`), and a copy of a place into itself
+- elements of an array that move once more after the loop has destroyed them, a likely
+  compiler bug (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`, #177), and a copy of a place into itself
   (`tf_call_T_same`).
 
 Three syntax errors (`f_elif`, `f_else_else`, `t_type_ann`) are in

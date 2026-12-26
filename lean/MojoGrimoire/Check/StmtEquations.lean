@@ -34,7 +34,7 @@ theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
       | e => (do
         checkSetter prog e
         let dead := (← deadCall prog e).isSome
-        let _ ← if dead then locateResult prog e else checkExprAs prog false e
+        let _ ← if dead then locateResult prog e else checkExprAs prog true e
         if (← tempOrigin prog false e) then
           throw (CheckError.notAPlace (calleeOf e)))) := by
   cases e <;> rfl
@@ -61,7 +61,7 @@ or returned reference to check. It validates just the expression. -/
 theorem checkSimple_plainExpr (prog : Program) (sig : FunDecl) (e : Expr)
     (plain : e matches .int _ | .num _ | .bool _ | .unary .. | .binary ..) :
     checkSimple prog sig (.expr e) = (do
-      let _ ← checkExprAs prog false e
+      let _ ← checkExprAs prog true e
       pure ()) := by
   cases e <;> first | rfl | contradiction
 

@@ -10,7 +10,7 @@
   "reproducer": "struct L(Movable):\n    var s: String\n\n    def __init__(out self, n: Int):\n        self.s = String(\"a long string that lives on the heap \") + String(n)\n\n    def __init__(out self, *, deinit move: Self):\n        print(\"move\", move.s)\n        self.s = move.s^\n\n\ndef main():\n    var a: Array[L, 2] = [L(1), L(2)]\n    for var x in a^:\n        print(\"in\", x.s)\n",
   "compiler": "accepts the program, whose last two lines of output are moves of the two strings, after the loop has destroyed both; an AddressSanitizer build stops there with a heap-use-after-free; at the default level and with -O0",
   "fixed": "proposed, not ruled: no move after the loop's last `in` line",
-  "model": "does not run a loop that owns an array's elements yet (#2060); the probes am_iter_owned and ow_ar_iter_* record the compiler's moves",
+  "model": "moves nothing after the loop; the probes that record the compiler's moves are under #177 in the lists of what it is behind on",
   "upstream": {
     "status": "unfiled",
     "draft": null,

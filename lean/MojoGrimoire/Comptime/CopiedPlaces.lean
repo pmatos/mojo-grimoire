@@ -47,4 +47,15 @@ def noteOwn (slot : Slot) (fd : FunDecl) : M Unit := do
     let own := (st.source.copied.filter (·.1 == st.current)).map (slot.place st.out, ·.2)
     set { st with out := { st.out with copied := own ++ st.out.copied } }
 
+/-- Whether `e` is a `X(copy=x)` where the type of the place `x` is a type parameter
+where the function is declared. Alone in a statement it still makes a copy, where one
+of a type that the function knows makes nothing (`MojoGrimoire.Parse.bindCalls`). -/
+def copiesBounded (e : Expr) : M Bool := do
+  let .call _ [a] := e | return false
+  let st ← get
+  let noted (p : Place) := st.source.copied.any (· == (st.current, p))
+  return match splitKeyword a with
+    | (some "copy", .place p) | (some "copy", .transfer p) => noted p
+    | _ => false
+
 end MojoGrimoire.Comptime

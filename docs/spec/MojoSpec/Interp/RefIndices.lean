@@ -17,13 +17,15 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.plainIndex MojoGrimoire.Interp.plainIndices MojoGrimoire.Interp.byRef MojoGrimoire.Interp.refIndices MojoGrimoire.Interp.byRefIndices
+:::readable MojoGrimoire.Interp.plainIndex MojoGrimoire.Interp.plainIndices MojoGrimoire.Interp.byRef MojoGrimoire.Interp.changedIndex MojoGrimoire.Interp.refIndices MojoGrimoire.Interp.byRefIndices MojoGrimoire.Interp.readIndices MojoGrimoire.Interp.readArgs
 *Definition: an index changed through its place.* An index of a late
 getter passed `mut`, which the setter takes `mut`, is passed by
 reference when it is a plain place: a variable, a field of one, an
 element of a list indexed by a literal or a variable, or what a getter
 that returns a reference gives from such places (`plainIndex`). The
-setter then changes that place itself. Any other index is a value built
+setter then changes that place itself. An index that is itself the value of a getter, and
+stored by a setter, is stored back by that setter once the outer one has changed it: in
+`bump(g[h[k]])` the setter of `g` runs, and then that of `h`. Any other index is a value built
 for the call, and the setter changes only that copy.
 :::
 
@@ -45,11 +47,17 @@ MojoGrimoire.Interp.plainIndices 16957694794781841711
 
 MojoGrimoire.Interp.byRef 902222520146227621
 
-MojoGrimoire.Interp.refIndices 12676003229828564566
+MojoGrimoire.Interp.refIndices 3768825094020548999
 
 MojoGrimoire.Interp.byRefIndices 2449144994136085699
 
 MojoGrimoire.Interp.indexedRef 5313146960996821531
 
 MojoGrimoire.Interp.Result.read 11173268804495183915
+
+MojoGrimoire.Interp.changedIndex 2240165312785173819
+
+MojoGrimoire.Interp.readIndices 12782152819519314630
+
+MojoGrimoire.Interp.readArgs 8598925322671314997
 ```

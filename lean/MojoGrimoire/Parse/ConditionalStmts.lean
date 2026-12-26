@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.EitherValues
 import MojoGrimoire.Parse.Raised
 import MojoGrimoire.Parse.ManyUpdates
 import MojoGrimoire.Parse.ComprehensionTypes
@@ -100,6 +101,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
     | none => pure [.refDecl x (← sc.lower .unknown e)]
   | .assign p e =>
     if env.elementOfLate prog p then return [fixedElement] else
+    if let some (q, t) := env.copiedOfValue? prog p then return fixedCopy q t else
     if env.locatedLast prog p || env.lateIndex prog p then
       let exp := env.takenTy prog p
       let p ← sc.lowerPlace (foundPlace prog env p e)
@@ -151,6 +153,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
   | .expr (.call f [.place p, e]) =>
     if (augOps.lookup f).isNone then pure [.expr (← sc.lower .unknown (.call f [.place p, e]))] else
     if env.elementOfLate prog p then return [fixedElement] else
+    if let some (q, t) := env.copiedOfValue? prog p then return fixedCopy q t else
     if let some (q, args) := manyParts? prog env p then
       sc.updateMany f q args (sc.lower .unknown e)
       return []
@@ -196,14 +199,15 @@ before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
   | .expr (.call f [.place p, e]) => Expr.splits prog env (.call f [.place p, e]) ||
       env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome &&
-        (env.elementOfLate prog p || env.locatedLast prog p || env.storesNumber prog p || (manyParts? prog env p).isSome)
+        (env.elementOfLate prog p || env.locatedLast prog p || env.storesNumber prog p || (manyParts? prog env p).isSome ||
+          (env.copiedOfValue? prog p).isSome)
   | .expr (.call "$stores" _) => true
   | .decl _ t (some e) => (declaredView? env t).isSome || Expr.splits prog env e || env.mixedLiteral prog e
   | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     Expr.splits prog env e || env.mixedLiteral prog e
   | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||
       Expr.names condCall e || (storedAs? prog env p e).isSome || env.elementOfLate prog p || env.locatedLast prog p ||
-      env.lateIndex prog p
+      env.lateIndex prog p || (env.copiedOfValue? prog p).isSome
   | .print es => Expr.splits prog env (.call "print" es)
   | _ => false
 
@@ -251,13 +255,16 @@ def BodyScope.lowerPattern (sc : BodyScope) (h : Name) (t : Ty) (e : Expr) (rest
 `rest` of its block, with the values of the conditionals in it made first. -/
 def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
     List Stmt × TyEnv :=
+  let (held, s) := env.eitherInStmt sc.prog s
   if !Stmt.splits sc.prog env s then sc.inferLine env s rest else
   let s := if Stmt.names compCall s then ((Stmt.visit (freshTargets clauseDepth) s).run env.vars.length).1 else s
   let pattern := match s with
     | .decl h t (some e) => if isUnpacked h && (unpackPart? e).isNone then some (h, t, e) else none
     | _ => none
   let sc := { sc with kept := pattern.isSome }
-  let (left, st) := (match pattern with
+  let (left, st) := (do
+    held.forM sc.emit
+    match pattern with
     | some (h, t, e) => sc.lowerPattern h t e rest
     | none => sc.lowerStmt s).run { env }
   left.foldl (init := (st.done.reverse, st.env)) fun (ss, env) s =>
@@ -268,9 +275,10 @@ def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List
 block evaluates first, with the types in scope after them and what is left
 of `e`. -/
 def BodyScope.lowerHead (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt × TyEnv × Expr :=
+  let (held, e) := env.eitherIn sc.prog e
   if !Expr.splits sc.prog env e then ([], env, e) else
   let e := if Expr.names compCall e then ((Expr.visit (freshTargets clauseDepth) e).run env.vars.length).1 else e
-  let (e, st) := (sc.lower .unknown e).run { env }
+  let (e, st) := (do held.forM sc.emit; sc.lower .unknown e).run { env }
   (st.done.reverse, st.env, e)
 
 end MojoGrimoire.Parse

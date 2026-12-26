@@ -49,7 +49,8 @@ there (`MojoGrimoire.Parse.TyEnv.expectedMember`).
 
 Braces with names become a call of the type `T` in the same way. What stands in them has
 its types once `T` is known, so nested braces are read from the outside in. The parameters
-of a declared type may be open: `var b: Box = {v=1}` is `Box(v=1)`. A reference cannot name a member of
+of a declared type may be open: `var b: Box = {v=1}` is `Box(v=1)`. Braces under a `^` take no
+type: `{v=1}^` is `transferFromElement`. A reference cannot name a member of
 its type, since the value lies nowhere in memory: `ref x: T = .c` is `escapingReference`.
 :::
 
@@ -73,7 +74,7 @@ A constant with no declared type expects none, so `comptime x = .MAX` is
 
 MojoGrimoire.Comptime.mayBeMember 7406863183957291833
 
-MojoGrimoire.Comptime.numberMembers 11374181692579119664
+MojoGrimoire.Comptime.numberMembers 1364708244413041524
 
 MojoGrimoire.Comptime.putMembers 5992782259472645275
 

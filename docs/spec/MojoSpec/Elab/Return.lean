@@ -52,7 +52,8 @@ that its parameters do not take by value are read where they are, in order.
 :::readable MojoGrimoire.Elab.copiedAt MojoGrimoire.Elab.copiedVar
 *Definition: a variable that `return` copies.* A variable whose type is copied
 by copying its bits and is not register-passable (`bitCopied`) is copied by
-`return x`, and then dies. So is a variable whose declared type is a type parameter (`copiedAt`).
+`return x`, and then dies. So is a variable whose declared type is a type parameter, and a value
+that a `ref` holds, with its parts (`copiedAt`).
 A variable of any other type moves out at its last
 use instead. In both cases the type must be implicitly copyable: `return x^`
 moves any variable.
@@ -132,5 +133,5 @@ MojoGrimoire.Elab.dyingLast 1645208324149406385
 
 MojoGrimoire.Elab.movable 15533021112514492885
 
-MojoGrimoire.Elab.copiedAt 13576005313707326241
+MojoGrimoire.Elab.copiedAt 645965822732411470
 ```

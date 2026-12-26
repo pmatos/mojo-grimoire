@@ -1,0 +1,53 @@
+import VersoManual
+import MojoGrimoire.Parse.EitherValues
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "or on values: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.armOf MojoGrimoire.Parse.foundAgain MojoGrimoire.Parse.TyEnv.eitherValue MojoGrimoire.Parse.eitherDepth
+*Rule: `or` and `and` on values.* When the operands of `a or b` are values of a struct, the
+result is one of the two. The operation runs as the conditional `h if h else b`, where
+`h` is `a`, made once, and `a and b` as `b if h else h`. So the operand that is the
+result is given to a new place as an arm of a conditional is: a variable is
+copied, or moved at its last use, and a value that a call makes moves once. The other operand
+dies as soon as the test shows that it is not needed, or is never made. In
+
+```
+var r = make(1) or make(2)
+```
+
+`make(1)` is destroyed before `make(2)` runs when it tests false, and moves into `r`
+otherwise. The left operand may also be an element whose index runs no call. An operand of type `T` beside an `Optional[T]` converts first, which moves it once more.
+:::
+
+:::readable MojoGrimoire.Parse.Expr.joins MojoGrimoire.Parse.heldDecls MojoGrimoire.Parse.TyEnv.eitherIn MojoGrimoire.Parse.TyEnv.eitherInStmt
+*Definition: the operations of a statement.* Each `or` and `and` in the expressions of a
+statement, or in the head of a block, is replaced in this way before the
+conditionals of the statement are run. What holds a left operand is a hidden variable of the
+statement.
+:::
+
+```pins
+
+MojoGrimoire.Parse.armOf 12666944486300409310
+
+MojoGrimoire.Parse.foundAgain 16516962135028420088
+
+MojoGrimoire.Parse.TyEnv.eitherValue 6522623012073346134
+
+MojoGrimoire.Parse.eitherDepth 9981616429691056025
+
+MojoGrimoire.Parse.Expr.joins 1773909774890896409
+
+MojoGrimoire.Parse.heldDecls 16692659960723032905
+
+MojoGrimoire.Parse.TyEnv.eitherIn 8681286639123896522
+
+MojoGrimoire.Parse.TyEnv.eitherInStmt 15537348754934596079
+```

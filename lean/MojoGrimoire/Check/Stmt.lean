@@ -291,7 +291,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     | e => do
       checkSetter prog e
       let dead := (← deadCall prog e).isSome
-      let _ ← if dead then locateResult prog e else checkExprAs prog false e
+      let _ ← if dead then locateResult prog e else checkExprAs prog true e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
   | .discard (.call "$falls" []) => flowThrowAt .ends .guardFallsThrough
   | .discard e => do

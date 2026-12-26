@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.CallNames
 import MojoGrimoire.Parse.Declares
 import MojoGrimoire.Parse.DefaultValues
+import MojoGrimoire.Parse.GenericCopies
 import MojoGrimoire.Parse.MethodValues
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Parse.TypeCounts
@@ -295,6 +296,7 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let arch := tps.map (archetypeName g ·.1)
   let σ := arch.zip tys
   let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args) fun a => (σ.lookup a).map construct
+  let fd := { fd with body := Stmt.blockKeepingCopies arch fd.body }
   pure { FunDecl.mapIn (Ty.substStructs σ) call fd with name := f }
 
 /-- The default values that a call of `key` with its first `n` inputs given takes for

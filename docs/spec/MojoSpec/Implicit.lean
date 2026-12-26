@@ -110,11 +110,13 @@ import MojoSpec.Parse.ComprehensionKinds
 import MojoSpec.Parse.Conditionals
 import MojoSpec.Parse.ComprehensionTypes
 import MojoSpec.Parse.ComprehensionPlace
+import MojoSpec.Parse.EitherValues
 import MojoSpec.Parse.ConditionalStmts
 import MojoSpec.Parse.InferRounds
 import MojoSpec.Parse.With
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.InferOne
+import MojoSpec.Parse.HeldIndices
 import MojoSpec.Parse.WriteTargets
 import MojoSpec.Parse.PowerInPlace
 import MojoSpec.Parse.NeverReturns
@@ -127,8 +129,8 @@ open MojoSpecSite
 set_option pp.rawOnError true
 
 /-!
-The chapter on what a program leaves implicit. It imports and includes the
-section of each module of its area, in reading order, so that a new section
+The chapter on what a program leaves implicit. It includes the
+section of each module of its area, in reading order, so a new one
 changes only this chapter (#525).
 -/
 
@@ -254,6 +256,7 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.RunsCall "Operands that run a call" MojoSpec.Parse.RunsCall (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.HeldIndices "Kept indices" MojoSpec.Parse.HeldIndices (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PowerInPlace "The exponent as it is typed" MojoSpec.Parse.PowerInPlace (level := 1)}
@@ -329,6 +332,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.ComprehensionTypes "The type of a comprehension" MojoSpec.Parse.ComprehensionTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ComprehensionPlace "A comprehension given to a place" MojoSpec.Parse.ComprehensionPlace (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.EitherValues "or on values" MojoSpec.Parse.EitherValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ConditionalStmts "Statements with conditional expressions" MojoSpec.Parse.ConditionalStmts (level := 1)}
 

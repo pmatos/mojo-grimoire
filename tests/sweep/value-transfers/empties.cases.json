@@ -1,0 +1,10 @@
+{"template": "empties.template", "cases": [
+{"name": "em_1", "statements": ["def f(o: List[Int]):\n    print(len(o))\ndef main():\n    f([]^)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "em_2", "statements": ["def f(o: Optional[Int]):\n    print(1)\ndef main():\n    f([]^)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "em_3", "statements": ["def main():\n    var x = []^\n    print(len(x))"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "em_4", "statements": ["def main():\n    var x: List[Int] = []^\n    print(len(x))"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "em_5", "statements": ["def f(o: List[Int]):\n    print(len(o))\ndef main():\n    f({}^)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "em_6", "statements": ["def main():\n    var x: Optional[Int] = {}^\n    print(1)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "em_7", "statements": ["def main():\n    var x: List[Int] = {}^\n    print(1)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "em_8", "statements": ["def main():\n    _ = {}^\n    print(1)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"}
+]}

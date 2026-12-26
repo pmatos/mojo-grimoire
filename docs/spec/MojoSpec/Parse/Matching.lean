@@ -44,7 +44,8 @@ is not used and stands for the whole or for a field is not. When the part is
 a new value, as what a `__getitem__` returns, `a` is a variable that cannot
 change, and `ref a` is an `escapingReference`. A view that names the rest of a
 list only reads a subject that the `match` owns. The name of a view cannot be
-assigned to, unless it is declared with `var`.
+assigned to, unless it is declared with `var`. A `var` name of a part that the `match`
+takes over holds that value, so it may move on from the name.
 :::
 
 :::readable MojoGrimoire.Parse.rejectTwice MojoGrimoire.Parse.choicesOf MojoGrimoire.Parse.BodyScope.matched MojoGrimoire.Parse.casesIn
@@ -90,7 +91,7 @@ MojoGrimoire.Parse.BodyScope.bindNew 14621228303430888552
 
 MojoGrimoire.Parse.BodyScope.restValue 12244172245409342154
 
-MojoGrimoire.Parse.BodyScope.caseStmt 15068457532820278650
+MojoGrimoire.Parse.BodyScope.caseStmt 16545421494969475835
 
 MojoGrimoire.Parse.Subject.unreferable? 10926376635059936574
 

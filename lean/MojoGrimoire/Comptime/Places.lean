@@ -51,7 +51,8 @@ def chosenOperand (e : Expr) : Expr :=
 
 /-- The index `i` of the tuple at the place `q`, where it is an expression that is computed at
 compile time, as in `t[num(1)]`. The value of a call is not known while the declaration is
-checked: the element then has a type only if all have the same one. -/
+checked: the element then has a type only if all have the same one. Otherwise nothing can be
+done with it, as with one past the end. -/
 def computedIndex? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr) := do
   let chosen := chosenOperand i
   if chosen != i && (plainNorm chosen).int?.isSome then return some chosen
@@ -62,7 +63,7 @@ def computedIndex? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option 
   let .value e _ ← r.meaning { sc with static := true } .int i | return none
   if let some k := (plainNorm e).int? then return some (.int k)
   if us.all (· == u) then return some (.int 0)
-  if exprRunsCall i then some <$> erroneous sc (.notPrintable t) else pure none
+  pure (if exprRunsCall i then some (.int (us.length + 1)) else none)
 
 /-- The call of the method with parameters in brackets that reads the part `p`
 of a value, or that writes `value` to it, and is written `call`. A setter that

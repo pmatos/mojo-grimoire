@@ -242,17 +242,29 @@ def markStatic : P Unit :=
     declared := s.declared.modifyHead ({ · with static := true })
     bodies := s.bodies.modifyHead fun (d, ls) => ({ d with static := true }, ls) }
 
-/-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
-holds, where the method is no `__init__` that one positional argument can
-call: some parameter takes one, `*xs` among them, and any other has a default
-value or takes any number of arguments (#1917). -/
-def checkImplicit (implicit : Bool) (fd : FunDecl) : P Unit := do
-  unless implicit do return
-  unless fd.name == "__init__" do fail "'@implicit' may only be applied to '__init__' methods"
+/-- Records `@implicit` as a decorator of the method just read, which cannot have it: an error
+of its declaration, `invalidDecorator`. -/
+def misplaceImplicit : P Unit := modify fun s => match s.declared with
+  | [] => s
+  | d :: ds =>
+    let same := ds.countP fun e => e.owner == d.owner && e.decl.name == d.decl.name
+    let key := overloadName (d.owner.elim d.decl.name (· ++ "." ++ d.decl.name)) same
+    let given := (s.decorators.lookup key).getD []
+    { s with decorators := s.decorators.filter (·.1 != key) ++ [(key, given ++ [{ name := "implicit" }])] }
+
+/-- Whether the method `fd`, just read, can have `@implicit`: it is an `__init__` that one
+positional argument can call. Some parameter takes one, `*xs` among them, and any other has a
+default value or takes any number of arguments (#1917). -/
+def takesImplicit (fd : FunDecl) : P Bool := do
+  unless fd.name == "__init__" do return false
   let st ← get
   let ps := formals ((st.declared.head?.map (·.markers)).getD {}) st.paramDefaults fd.params
   let required := ps.filter fun p => p.default.isNone && !(p.kind matches .variadic | .keywords)
-  unless ps.any (!·.kind matches .keyword | .keywords) && required.length ≤ 1 && required.all (·.kind != .keyword) do
-    fail "'@implicit' initializers must accept a single positional argument value"
+  pure (ps.any (!·.kind matches .keyword | .keywords) && required.length ≤ 1 && required.all (·.kind != .keyword))
+
+/-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
+holds, where the method cannot have it (`takesImplicit`). -/
+def checkImplicit (implicit : Bool) (fd : FunDecl) : P Unit := do
+  if implicit then unless ← takesImplicit fd do misplaceImplicit
 
 end MojoGrimoire.Parse

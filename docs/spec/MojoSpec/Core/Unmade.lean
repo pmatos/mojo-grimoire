@@ -20,7 +20,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 *Definition: a copy that is not made.* A declaration or an assignment that
 copies a value into a variable that dies at once, or into a field that is
 assigned again before anything reads it, is written `unmadeOf y e`. When $`e` is
-`T(copy=x)`, it stands for $`x`.
+`T(copy=x)`, it stands for $`x`. When that is a `T(copy=z)` itself, as in
+`y = T(copy=T(copy=z))`, the inner copy is made and dies at once.
 What $`e` reads to find the value still runs, and $`y` is left with no value. So is a `return` whose value no caller reads, since a cleanup
 on its way always leaves another way.
 
@@ -35,7 +36,7 @@ MojoGrimoire.Core.unmadeOf 3816214148590925959
 
 MojoGrimoire.Core.unreadOf 15446335122249885443
 
-MojoGrimoire.Core.Expr.unmade? 10111984395643207977
+MojoGrimoire.Core.Expr.unmade? 15897649676412089720
 
 MojoGrimoire.Core.Stmt.unmade? 16334720044097869362
 ```

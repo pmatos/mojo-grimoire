@@ -144,7 +144,7 @@ nor moved.
 ## Status
 
 The model has `Optional` as a struct over a hidden list of at most one
-element, which gives rules 4 and 6. It agrees on 399 of the 406 probes, and on the random programs of
+element, which gives rules 4 and 6. It agrees on all 406 probes, and on the random programs of
 [tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
-`Optional`. The seven others print the moves of what `or` and `and` choose: the
-result is moved out of its operand once, as for any type (#1594).
+`Optional`. What `or` and `and` choose is moved out of its operand once, as for any type
+([ternary](../ternary/README.md), rule 10).

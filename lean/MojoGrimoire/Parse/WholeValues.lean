@@ -18,12 +18,12 @@ def movedValue : Name := "$moved"
 
 /-- The value that the bound place `p` is, when a call gives it whole, no
 reference: a call, no conditional expression and no literal of a dictionary or a
-set, or a subscript of a struct that has a getter and no setter. A transfer `p^` of it is the
+set and no tuple of places (`TyEnv.placeless`), or a subscript of a struct that has a getter and no setter. A transfer `p^` of it is the
 value itself (#1594). -/
 def TyEnv.wholeValue? (prog : Program) (env : TyEnv) : Place → Option Expr
   | .deref _ e =>
     if e matches .call .. | .method .. && !(e matches .call "$if" _ | .call "$dict" _ | .call "$setOf" _) &&
-         !constantOperand e && !env.refResult prog e then some e else none
+         !constantOperand e && !env.placeless prog (.deref movedValue e) && !env.refResult prog e then some e else none
   | .index q i => do
     let t := env.placeTy prog q
     let _ ← declaredMethod prog t "__getitem__"

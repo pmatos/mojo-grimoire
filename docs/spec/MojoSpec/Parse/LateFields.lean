@@ -26,12 +26,19 @@ what a later argument assigned to `x`. A place whose getter is called with the
 operation does nothing before it either.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.storedBack MojoGrimoire.Parse.TyEnv.partOfLate MojoGrimoire.Parse.TyEnv.ofValue
+:::readable MojoGrimoire.Parse.TyEnv.storedBack MojoGrimoire.Parse.TyEnv.partOfLate MojoGrimoire.Parse.TyEnv.ofValue MojoGrimoire.Parse.TyEnv.copiedReference
 *Definition: a part that is stored back.* When the getter of a subscript read
 late gives a value, and not a reference, a change of a part of `s[i]` is a
 change of a copy: of a field `s[i].f`, a field of that field, or a subscript
 that is itself read late, `s[i][j]`. The setter then stores the copy, so `s`
-has to be something that can change, and not the value that a call gives.
+has to be something that can change, and not the value that a call gives. A getter that
+returns a reference which may not change, since `s` may not, gives a copy in the same way.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.copiedOfValue?
+*Definition: a part of a subscript of a value.* When a struct has a setter and a getter that
+returns a reference, `make()[i].f = v` would change a copy of `make()[i]`, and there is no
+variable whose setter could store it.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.elementOfLate
@@ -97,7 +104,7 @@ MojoGrimoire.Parse.TyEnv.mixedLiteral 461476630226881862
 
 MojoGrimoire.Parse.TyEnv.mixedElems 1427915692410803666
 
-MojoGrimoire.Parse.TyEnv.storedBack 4150742368804377623
+MojoGrimoire.Parse.TyEnv.storedBack 17216295576654805844
 
 MojoGrimoire.Parse.TyEnv.partOfLate 17707236337410462804
 
@@ -108,4 +115,8 @@ MojoGrimoire.Parse.TyEnv.locatedLast 8640047691487234543
 MojoGrimoire.Parse.TyEnv.lateIndex 10846380443947335904
 
 MojoGrimoire.Parse.TyEnv.mixedTuple 14937317922971119960
+
+MojoGrimoire.Parse.TyEnv.copiedReference 12682558982923966969
+
+MojoGrimoire.Parse.TyEnv.copiedOfValue? 8380853262534114909
 ```

@@ -167,7 +167,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let es ← sc.lowerAll ts es
     if isTemplateName f then return ← sc.keepHoles (.call f es)
     if f == tupleCall then return ← sc.lowerCall f (← sc.elementTurns sc.lateNow ts es)
-    if (← get).env.writesPart sc.prog (.call f es) then
+    if ← sc.storesBack (.call f es) then
       let (f, es) := inParamOrder f (← sc.hoistAll es)
       sc.callChanging (.call f es)
     else sc.lowerCall f es
@@ -201,7 +201,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       sc.find q
       let es ← sc.lowerAll [] es
       return staticFound (bindMethod sc.prog (← get).env q m es)
-    if env.writesPart sc.prog (.method q m es) then
+    if ← sc.storesBack (.method q m es) then
       let q ← sc.hoistPlace q
       return ← sc.callChanging (.method q m (← sc.hoistAll (← sc.lowerAll [] es)))
     let q ← if Expr.listSplits sc.prog env es || env.gettersWait sc.prog (.place q :: es) then

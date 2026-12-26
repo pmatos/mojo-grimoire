@@ -52,14 +52,18 @@ and added the order of several deaths at one point and the assignments.
    `e_loop_continue`), and after a call that may raise inside `try`: the
    path that raises starts in `except`, the other right after the call
    (`r_try`, `r_except`). On the path where an error leaves the function,
-   every value dies before it leaves (`r_raise_out`). A call that never
+   every value dies before it leaves (`r_raise_out`). What the condition itself
+   reads for the last time dies first, as the condition ends, and then what only
+   the other path uses, whatever their declarations (`e_if_test_last`, `et_*`,
+   `eb_*`). A call that never
    returns, such as `exit`, is a rule of [lifetimes](../lifetimes/README.md).
 
 3. **Several at one point.** Values whose last use is the same step die
    in this order: first the function's own `var` parameters, the last
    declared first, then the other values, variables and temporaries, the
    last made first (`c_xy_print`, `c_yx_print`, `c_par_four`,
-   `c_par_tmp`, `c_tmp_order`). Values last used in different steps die
+   `c_par_tmp`, `c_tmp_order`). This holds for `print` too (`u_print_param`, and
+   `pt_*` in [argument-order](../argument-order/README.md)). Values last used in different steps die
    in the order of those steps, whatever their declarations:
    `print(x.n + y.n)` reads `x`, which dies, then `y` (`c_xy_add`,
    `c_yx_add`). An index into an `Int`, `w.n[d.n]`, reads its base `w.n`
@@ -239,7 +243,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 505 of the 510 probes. Step 4 of the loop models the rule
+model agrees on 541 of the 544 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -262,18 +266,11 @@ that added unpacking made the owner of a copied part die at that copy
 - `u_const_if_typed`: an `if` whose test compares constants of a number
   type besides `Int`. The compiler decides it before the program runs, as
   one of `Int`s, and takes the branch for dead code. It does not decide a
-  test of `Float64`s or of tuples (#1793).
-- `u_print_param`: `print(W(1), p)`, where `p` is a `var` parameter. It
-  dies before the temporary (rule 3), as in a call of a function; the
-  model destroys the temporary first (#1866).
+  test of `Float64`s or of tuples (#1329).
 - `l_source_moved_set.mojo.held`: a loop over a list literal that a variable
   moved into gives the variable a new value. The program runs right, but
   its elaboration does not pass its own check (#1866). It is held back, as
   below.
-- `e_if_test_last`: an `if` whose test reads `x` for the last time and
-  whose block reads `y`. On the path that skips the block, `x` dies first,
-  right after its read, and then `y`, where the path starts (rule 2); the
-  model destroys both there, the last made first (#1866).
 
 - Parts in a `deinit self`: `i1002`, where a field that is a struct dies
   whole after its last use. And `i1141_1`, a store into a value moved

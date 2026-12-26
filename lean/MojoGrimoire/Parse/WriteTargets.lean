@@ -1,10 +1,10 @@
+import MojoGrimoire.Parse.HeldIndices
 import MojoGrimoire.Parse.RefCalls
-import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.RunsCall
 import MojoGrimoire.Parse.PowerInPlace
 
 /-!
-What a write evaluates once, before its value. An augmented assignment
+What a write evaluates once, before its value. An assignment
 `p += e` is read as `p = p + e`, which names `p` twice, while the compiler
 reads the indices of `p` once. So an index that runs a
 call is saved in a variable first (`bindTarget`), and the read and the
@@ -159,8 +159,7 @@ def variableIndex : Place → Bool
   | .index p i => !fixedIndex i || variableIndex p
 
 /-- Whether the index `i` of the place `p` is not saved: a constant, or a
-place that the write reads late, that runs no call and whose own indices are
-constants, as an index of a place is read (`placeIndex`). Several indices are
+place that the write reads late, that runs no call and whose own indices are constants. Several indices are
 not saved: the getter that takes them is called once. Of any other late
 place, what is evaluated before the value is saved (`saveLate`). -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
@@ -185,7 +184,7 @@ mutual
 /-- The inferred `e` with each saved index (`saveLate`), which stands for
 the temporary of its call, moved into a `var` parameter of a method: the
 first such call uses the temporary up, so a later use of it is
-uninitialized (#1582). A `mut` parameter takes no temporary, which is an error
+uninitialized (#1582), but a number is copied. A `mut` parameter takes no temporary, which is an error
 (#1599). -/
 def movedKeys (prog : Program) : Expr → Expr
   | .call g args =>
@@ -209,7 +208,7 @@ def movedKeys (prog : Program) : Expr → Expr
 /-- The arguments `args` passed to `prms` (`movedKeys`). -/
 def movedArgs (prog : Program) : List Param → List Expr → List Expr
   | prm :: prms, .place (.var x) :: args =>
-    (if [.owned, .mutable].contains prm.conv && x.startsWith "$index" then .transfer (.var x) else .place (.var x)) ::
+    (if (prm.conv == .mutable || prm.conv == .owned && !registerValue prog prm.ty) && x.startsWith "$index" then .transfer (.var x) else .place (.var x)) ::
       movedArgs prog prms args
   | prms, a :: args => movedKeys prog a :: movedArgs prog prms.tail args
   | _, [] => []
@@ -322,8 +321,7 @@ def savedValue (prog : Program) (env : TyEnv) : Stmt → Option (Stmt × Stmt)
     pure (.decl h .unknown (some rhs), .expr (.call f [.place p, .place (.var h)]))
   | _ => none
 
-/-- Whether the call `e` is a slice of one of two places that a conditional
-chooses, a view whose type the conditional hides until it is inferred. -/
+/-- Whether the call `e` is a slice of one of two places that a conditional chooses. -/
 def slicesChoice : Expr → Bool
   | .method (.deref _ (.call "$if" _)) m _ => (sliceOf m).isSome
   | _ => false
@@ -332,11 +330,10 @@ def slicesChoice : Expr → Bool
 returns a reference, and whose struct has no setter (`getsReference`), is
 a call of that getter (`getterCalls`), located before the value, also
 under a field or an element (`refSubscript`, #1582). A conditional that names
-one of two places is located first too (#1753), and so is a slice of it
+one of two places is located first (#1753), and so is a slice of it
 (`slicesChoice`).
-An augmented assignment also saves computed indices for the read and write. Their names end in the
-number of names in scope, which each saved index increases, so that no two
-in a block are the same. With them comes what the inferred store then needs:
+An augmented assignment also saves computed indices for the read and write, with names that end in the
+number of names in scope, so that no two in a block are the same. With them comes what the inferred store then needs:
 `lateStore` into an element that a getter reads (`lateElement`), and
 `inPlaceThrough` into one that changes in place (`inPlaceStruct`). -/
 def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt × (Stmt → Stmt))
@@ -366,6 +363,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     | none => if late || through.isSome then pure ([], store p, after) else none
     | some key =>
       let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
+      if let some (bs, q) := heldForRef? prog env late key p then return (bs, store q, after)
       let (bindings, q, _) := saveDestination key generic (inElement prog env)
         (indexStays prog env) (lateBase prog env) (lateSave prog env) (writtenCalls prog env key p)
       pure (bindings, store q, after)

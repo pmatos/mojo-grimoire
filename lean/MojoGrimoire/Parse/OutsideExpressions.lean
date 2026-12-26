@@ -110,11 +110,10 @@ any other call that returns a value is a place in a temporary that holds the
 value (#1599). -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   match e with
-  | .call f args =>
+  | .call f _ =>
     if (callSig sc.prog f) matches .error _ && (env.lookup f).isNone && (f == "len" ||
-        (MojoGrimoire.Check.builtinIteration sc.prog f &&
-          (env.leafTy sc.prog e).any (some · != env.invalidRange)) ||
-        (MojoGrimoire.Check.builtinRange sc.prog f && rangeArity args.length))
+        (MojoGrimoire.Check.builtinIteration sc.prog f && !MojoGrimoire.Check.builtinRange sc.prog f &&
+          (env.leafTy sc.prog e).any (some · != env.invalidRange)))
     then some outsideBuiltinValue else none
   | _ => none
 

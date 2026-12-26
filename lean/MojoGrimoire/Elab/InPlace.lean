@@ -14,7 +14,7 @@ value, or a place that holds it, which keeps it alive to the store; then
 the old value dies when the new one is stored. So it does when the
 operation is declared `raises`: if it raises, the old value stays.
 A value copied from the reference that a call returns is built there once the
-call is done, and the old value dies between the two.
+call is done, and the old value dies between the two, if the call did not raise.
 `MojoGrimoire.Elab.Elaborate` adds the drop to the assignment's value.
 -/
 
@@ -109,11 +109,11 @@ def replacePlaces (ctx : Ctx) (p : Place) : Option (List Place) :=
   | p => if splitPlace.indexed p then some ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place)) else none
 
 /-- Whether the old value in the place `p` dies before `e` builds the new one
-there from the places `qs`: `e` cannot raise, and no place that `p` replaces
-overlaps one of `qs`. -/
-def diesFirst (ctx : Ctx) (p : Place) (e : Expr) (qs : List Place) : Bool :=
+there from the places `qs`: no place that `p` replaces overlaps one of `qs`, and `e` cannot
+raise, unless it is `copied` from what `e` returns, once `e` is done. -/
+def diesFirst (ctx : Ctx) (p : Place) (e : Expr) (qs : List Place) (copied : Bool := false) : Bool :=
   (replacePlaces ctx p).any fun bs =>
-    !opRaises ctx.prog ctx.env e && qs.all fun q => bs.all (apartPlaces ctx.prog ctx.env · q)
+    (copied || !opRaises ctx.prog ctx.env e) && qs.all fun q => bs.all (apartPlaces ctx.prog ctx.env · q)
 
 /-- The elaboration `e'` of the value `e` of an assignment to the place `p`.
 When `e` builds a dropped value in place, as a call, a method, an
@@ -130,7 +130,10 @@ from there once the call is done, and the old value dies between the two
 def buildInPlace (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
   match buildPlaces ctx e, copiedReferent ctx e with
   | some qs, _ => if diesFirst ctx p e qs then addPre e' p else e'
-  | none, some qs => if diesFirst ctx p e qs then addPost e' p else e'
+  | none, some qs =>
+    if !diesFirst ctx p e qs true then e'
+    else if opRaises ctx.prog ctx.env e then .withDrops (.withDrops e' [] [] []) [] [] [p]
+    else addPost e' p
   | none, none => e'
 
 end MojoGrimoire.Elab

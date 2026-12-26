@@ -160,12 +160,12 @@ receiver is no argument, but a static method has none (#1819). -/
 def throughValue (cs : List Callee) : List Callee :=
   cs.map fun c => if c.cand.static then c else { c with params := c.params.drop 1, receiver := false }
 
-/-- Whether finding the place `p` runs nothing: it holds no subscript and no
-call. -/
+/-- Whether finding the place `p` runs nothing: it holds no subscript, no call and no
+transfer, which reads what it names. -/
 def foundFreely : Place → Bool
   | .var _ => true
-  | .field p _ | .transferred p => foundFreely p
-  | .index .. | .deref .. => false
+  | .field p _ => foundFreely p
+  | .index .. | .deref .. | .transferred _ => false
 
 /-- The initializers that a construction of the struct `sd` may run
 (`initCandidates`): its own, and the one that `@fieldwise_init` synthesizes,

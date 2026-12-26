@@ -59,9 +59,7 @@ This rule explains the recorded result of every probe in this folder.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. [behind.json](behind.json) lists nine of the
+Steps 1 to 5 of the loop are done. [behind.json](behind.json) lists three of the
 409 probes under #1917: a list literal as an argument that two initializers
 take (`ii_lst_rd_lit_arg`), a tie of two `@implicit` initializers with parameters in brackets
-(`in_gen2_11_ann`), functions that go through the keys of a dictionary (`ro_dict`), and six
-`@implicit` initializers that do not accept a single positional argument (`iv_*`), which the
-model refuses as a syntax error and not as a wrong program.
+(`in_gen2_11_ann`), and functions that go through the keys of a dictionary (`ro_dict`).

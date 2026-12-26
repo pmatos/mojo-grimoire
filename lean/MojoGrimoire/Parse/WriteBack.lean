@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Gathered
 import MojoGrimoire.Parse.Hoist
 import MojoGrimoire.Parse.TemplateHoles
+import MojoGrimoire.Parse.ValueTransfer
 
 /-!
 What changing a part of a subscript read late does (#1599).
@@ -196,6 +197,10 @@ def TyEnv.textWriter (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Opt
 (`TyEnv.elementOfLate`), which is rejected. -/
 def fixedElement : Stmt := .decl "_" (indexErrorType (.immutablePlace (.var "_"))) none
 
+/-- What rejects a change of a part of the subscript `p` of a value, of type `t`
+(`TyEnv.copiedOfValue?`): the copy, where the type has no implicit one, and then the store. -/
+def fixedCopy (p : Place) (t : Ty) : List Stmt := [.decl "$copied" t (some (.place p)), fixedElement]
+
 /-- The operands of the call `e`, with the receiver of a method first, and the
 parameters that take them. -/
 def TyEnv.operands (prog : Program) (env : TyEnv) (e : Expr) : List Expr × List Param :=
@@ -208,6 +213,16 @@ def TyEnv.operands (prog : Program) (env : TyEnv) (e : Expr) : List Expr × List
   | .method p m es => (.place p :: es, (env.textWriter prog p m).getD prms)
   | .call _ es => (es, prms)
   | _ => ([], [])
+
+/-- What rejects the call `e` when it changes a part of a subscript of a value (`fixedCopy`). -/
+def TyEnv.changedCopy (prog : Program) (env : TyEnv) (e : Expr) : List Stmt :=
+  let copied (e : Expr) := match e with | .place p => env.copiedOfValue? prog p | _ => none
+  let held := match e with | .method p _ es => Expr.place p :: es | .call _ es => es | _ => []
+  if !held.any (copied · |>.isSome) then [] else
+  let (es, prms) := env.operands prog e
+  match (es.zip prms).findSome? fun (e, prm) => if prm.conv == .mutable then copied e else none with
+  | some (q, t) => fixedCopy q t
+  | none => []
 
 /-- Whether the call that takes the operand `e` with the parameter `prm`
 changes a part of a subscript read late. -/
@@ -229,6 +244,18 @@ def TyEnv.writesPart (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
     (match e with | .method p _ es => whole || env.partOfLate prog p || es.any part | .call _ es => es.any part | _ => false) &&
     let (es, prms) := env.operands prog e
     whole && prms.head?.any (·.conv == .mutable) || (es.zip prms).any fun (e, prm) => env.changesPart prog prm e
+
+/-- Whether the call `e` changes a part of a subscript, which a setter stores back (`TyEnv.writesPart`) or
+which nothing can store (`TyEnv.changedCopy`). -/
+def TyEnv.changesSubscript (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
+  env.writesPart prog e || !(env.changedCopy prog e).isEmpty
+
+/-- Whether the call `e` changes a part that a setter stores back (`TyEnv.writesPart`), once
+what rejects a change of a copy that nothing can store is emitted (`TyEnv.changedCopy`). -/
+def BodyScope.storesBack (sc : BodyScope) (e : Expr) : LowerM Bool := do
+  let env := (← get).env
+  (env.changedCopy sc.prog e).forM sc.emit
+  pure (env.writesPart sc.prog e)
 
 /-- The call `e`, whose operands are evaluated, of which it changes a part of a
 subscript read late: the value that it gives, once each part is stored back. -/
@@ -276,19 +303,20 @@ one that is no reference to two places, or runs a call whose conversions
 wait for its arguments (`TyEnv.waits`). -/
 def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
-  | .place p | .transfer p | .copy p => Place.splits prog env p
+  | .place p | .copy p => Place.splits prog env p
+  | .transfer p => !env.placeless prog p && Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
   | .call "$chain" _ | .call "$assign" _ | .call "$comp" _ | .call "$static" _ | .call "$turned" _ => true
   | .call "List" [e] => env.gathers prog .unknown e || Expr.splits prog env e || env.waits prog (.call "List" [e]) ||
       env.writesPart prog (.call "List" [e]) || env.pointsToValue prog (.call "List" [e])
-  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.writesPart prog (.call f es) ||
+  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.changesSubscript prog (.call f es) ||
       env.pointsToValue prog (.call f es) || !(env.madeHoles prog (.call f es)).isEmpty ||
       f == tupleCall && seesTurns prog && env.elementsTurn prog es true
   | .list _ es => Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es ||
       seesTurns prog && env.elementsTurn prog es true
   | .listInit t es => es.any (env.gathers prog t) || Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
-      env.writesPart prog (.method p m es) || env.pointsToValue prog (.method p m es) ||
+      env.changesSubscript prog (.method p m es) || env.pointsToValue prog (.method p m es) ||
       env.findsForStatic prog p m es
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
   | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a

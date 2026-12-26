@@ -59,6 +59,12 @@ error reported is that `s` has no getter; else that the getter does not take the
 indices; else an error of `v`; and else that the setter does not take them.
 :::
 
+:::readable MojoGrimoire.Parse.listMisfits MojoGrimoire.Parse.listMisfit
+*Rule: a list of structs as an index.* A getter whose index is a list of numbers, truth values or
+texts does not take a list literal with a struct of the program in it. That error comes before
+those of the assigned value, of an operator and of a call that gets the element.
+:::
+
 :::readable MojoGrimoire.Parse.memberBase
 *Rule: a subscript as a place.* `s[i, j].f` is a place, as `s[i].f` is, and so are
 `s[i, j][k]` and, where there is a setter, `s[i, j]`: they are read, changed and
@@ -104,7 +110,7 @@ MojoGrimoire.Parse.bindIndices 7122303135433609664
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 1639190268803660395
+MojoGrimoire.Parse.storeIndices 13403968913598950264
 
 MojoGrimoire.Parse.augmentIndices 10179737250927956175
 
@@ -122,4 +128,8 @@ MojoGrimoire.Parse.memberBase 10467297184971109828
 MojoGrimoire.Parse.elementIndex 6282274894065153831
 
 MojoGrimoire.Parse.evaluatedIndices 2747365216188009243
+
+MojoGrimoire.Parse.listMisfits 2082286544075739417
+
+MojoGrimoire.Parse.listMisfit 13971756609526249763
 ```

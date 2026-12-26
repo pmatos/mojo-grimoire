@@ -41,7 +41,8 @@ is a value and no method, so it has no such names (`calledCase`).
 :::readable MojoGrimoire.Parse.throughValue MojoGrimoire.Parse.foundFreely
 *Definition: methods called through a value.* The receiver fills the first
 parameter of a method, and none of a static one. A place is found freely when
-it is a variable or a field of one, for then finding it runs nothing.
+it is a variable or a field of one, for then finding it runs nothing. A transfer $`p`^ is not found freely:
+it reads $`p`.
 :::
 
 :::readable MojoGrimoire.Parse.valueFormals MojoGrimoire.Parse.fieldFormals MojoGrimoire.Parse.bindsValue

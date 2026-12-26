@@ -40,12 +40,18 @@ def TyEnv.ofValue (prog : Program) (env : TyEnv) : Place → Bool
   | .deref _ e => !env.refResult prog (inferExpr prog env .unknown e).1
   | .transferred _ => true
 
+/-- Whether the getter of `q[i]` returns a reference that nothing may change through, while
+the struct has a setter: a change of a part of `q[i]` then changes a copy (#1599). -/
+def TyEnv.copiedReference (prog : Program) (env : TyEnv) (q : Place) (i : Expr) : Bool :=
+  getsReference prog env q i && setsSubscript prog env (.index q i) &&
+    !env.mutableAt prog (.method q (getterOf i) (indexValues i))
+
 /-- Whether a change of a part of the place `p` is a change of a copy, which a
 setter then stores: `p` is a subscript read late whose getter returns no
-reference, or a field of one, at any depth. -/
+reference, or one that may not change (`TyEnv.copiedReference`), or a field of one, at any depth. -/
 def TyEnv.storedBack (prog : Program) (env : TyEnv) : Place → Bool
-  | .index q i => lateBase prog env q (getterOf i) && !(env.placeTy prog q).any (·.isNum) && !getsReference prog env q i &&
-      !env.ofValue prog q
+  | .index q i => lateBase prog env q (getterOf i) && !(env.placeTy prog q).any (·.isNum) &&
+      !env.ofValue prog q && (!getsReference prog env q i || env.copiedReference prog q i)
   | .field p _ => env.storedBack prog p
   | _ => false
 
@@ -55,6 +61,15 @@ def TyEnv.partOfLate (prog : Program) (env : TyEnv) : Place → Bool
   | .field p _ => env.storedBack prog p
   | .index q i => env.storedBack prog q && lateBase prog env q (getterOf i)
   | _ => false
+
+/-- The subscript, in the place `p`, of a value that a call gives, when a change of `p` would
+change a copy of it, which its setter would store, with its type: a setter changes no value of a call. -/
+def TyEnv.copiedOfValue? (prog : Program) (env : TyEnv) : Place → Option (Place × Ty)
+  | .field p@(.index q i) _ => do
+    guard (env.ofValue prog q && getsReference prog env q i && setsSubscript prog env p)
+    return (p, ← (inferExpr prog env .unknown (.place p)).2)
+  | .field p _ => env.copiedOfValue? prog p
+  | _ => none
 
 /-- Whether the place `p` is an element of a list, an array or a dictionary that a
 subscript read late gives, which nothing can assign to (#2047). -/

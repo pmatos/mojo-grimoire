@@ -1,0 +1,23 @@
+{"template": "printed.template", "cases": [
+{"name": "pt_1", "statements": ["def main():\n    var x = W(1)\n    print(W(2), x)\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "W2 W1", "del 2", "del 1", "end"]},
+{"name": "pt_2", "statements": ["def main():\n    var x = W(1)\n    print(x, W(2))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "W1 W2", "del 2", "del 1", "end"]},
+{"name": "pt_3", "statements": ["def main():\n    print(W(1), W(2))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "W1 W2", "del 2", "del 1", "end"]},
+{"name": "pt_4", "statements": ["def main():\n    print(num(W(1)), W(2))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "1 W2", "del 2", "end"]},
+{"name": "pt_5", "statements": ["def main():\n    print(W(2), num(W(1)))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 2", "new 1", "del 1", "W2 1", "del 2", "end"]},
+{"name": "pt_6", "statements": ["def main():\n    print(num(W(1)), num(W(2)))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "del 2", "1 2", "end"]},
+{"name": "pt_7", "statements": ["def main():\n    print(same(W(1)), W(2), same(W(3)))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "W1 W2 W3", "del 3", "del 2", "del 1", "end"]},
+{"name": "pt_8", "statements": ["def main():\n    var x = W(1)\n    print(num(W(2)), x, W(3), num(W(4)))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 2", "new 3", "new 4", "del 4", "2 W1 W3 4", "del 3", "del 1", "end"]},
+{"name": "pt_9", "statements": ["def f(var p: W):\n    print(W(2), p)\n    print(\"fend\")\ndef main():\n    f(W(1))"], "outcome": "finished", "stdout": ["new 1", "new 2", "W2 W1", "del 1", "del 2", "fend"]},
+{"name": "pt_10", "statements": ["def f(var p: W):\n    var x = W(3)\n    print(x, W(2), p)\n    print(\"fend\")\ndef main():\n    f(W(1))"], "outcome": "finished", "stdout": ["new 1", "new 3", "new 2", "W3 W2 W1", "del 1", "del 2", "del 3", "fend"]},
+{"name": "pt_11", "statements": ["def f(var p: W):\n    rdw2(W(2), p)\n    print(\"fend\")\ndef main():\n    f(W(1))"], "outcome": "finished", "stdout": ["new 1", "new 2", "rdw2 2 1", "del 1", "del 2", "fend"]},
+{"name": "pt_12", "statements": ["def main():\n    var x = W(1)\n    rdw2(W(2), x)\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "rdw2 2 1", "del 2", "del 1", "end"]},
+{"name": "pt_13", "statements": ["def main():\n    var x = W(1)\n    print(num(x), W(2))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "1 W2", "del 2", "end"]},
+{"name": "pt_14", "statements": ["def main():\n    var x = W(1)\n    print(num(W(2)), num(x))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 2", "del 1", "2 1", "end"]},
+{"name": "pt_15", "statements": ["def main():\n    var x = W(1)\n    print(W(2), num(x))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "W2 1", "del 2", "end"]},
+{"name": "pt_16", "statements": ["def main():\n    var s = String(num(W(1)), W(2), num(W(3)))\n    print(s)"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "new 3", "del 3", "del 2", "1W23"]},
+{"name": "pt_17", "statements": ["def main():\n    print(num(W(1)), W(2), sep=String(num(W(3))))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "new 3", "del 3", "13W2", "del 2", "end"]},
+{"name": "pt_18", "statements": ["def main():\n    rdw3(W(2), num(W(1)))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 2", "new 1", "del 1", "rdw3 2 1", "del 2", "end"]},
+{"name": "pt_19", "statements": ["def main():\n    rdw2(same(W(1)), W(2))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "rdw2 1 2", "del 2", "del 1", "end"]},
+{"name": "pt_20", "statements": ["def main():\n    print(W(1).n, W(2))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "1 W2", "del 2", "del 1", "end"]},
+{"name": "pt_21", "statements": ["def main():\n    print(W(2), W(1).n)\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 2", "new 1", "W2 1", "del 1", "del 2", "end"]}
+]}

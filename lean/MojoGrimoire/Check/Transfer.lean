@@ -80,11 +80,16 @@ copies it otherwise (`copyPlace`). -/
 def usePlace (prog : Program) (asRef : Bool) (p : Place) : CheckM Ty :=
   if asRef then readPlace prog p else copyPlace prog p
 
+/-- The name in a place that stands for what a `ref` of the program refers to, where it is
+transferred by the name of the `ref`. -/
+def unownedPlace : Name := "$unowned"
+
 /-- Whether the value in the place `p` has no origin of its own, so that
 `p^` cannot transfer it out: `p` goes through an element of a list or an
 array, which would be left with a hole, or is reached through a reference
-bound with `ref`, mutable or not. -/
+bound with `ref`, mutable or not (`unownedPlace`). -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
+  if p matches .deref "$unowned" _ then return true
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
 
 /-- The error of a transfer out of the place `p`, which has no origin of its
@@ -116,6 +121,24 @@ def fieldOfValue (prog : Program) : Place → CheckM Bool
     match p with
     | .deref _ e => givesValue prog e
     | p => fieldOfValue prog p
+  | _ => pure false
+
+/-- Whether `p` is a field, at any depth, of a subscript that a getter reads and a setter writes.
+The subscript is no value and no place in memory, so nothing moves out of a part of it (#1594). -/
+def fieldOfSubscript (prog : Program) : Place → CheckM Bool
+  | .field (.deref _ (.method q "__getitem__" _)) _
+  | .field (.deref _ (.temp _ (.method q "__getitem__" _))) _ => do
+    let s ← get
+    let t ← placeTy prog q
+    set s
+    pure (hasMethod prog t "__setitem__")
+  | .field (.deref _ (.call f (.place q :: _))) _ => do
+    unless f.endsWith ".__getitem__" do return false
+    let s ← get
+    let t ← placeTy prog q
+    set s
+    pure (hasMethod prog t "__setitem__")
+  | .field p _ => fieldOfSubscript prog p
   | _ => pure false
 
 /-- The error of `p^` once typing `p` fails with `e`. A subscript of a
@@ -152,6 +175,7 @@ of its own, or the function may not change its variable. A constant is in no
 place (`constantPlace`). -/
 def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
   if constantPlace p then throw (CheckError.transferFromConstant p)
+  if ← fieldOfSubscript prog p then throw (CheckError.transferFromElement p)
   if ← fieldOfValue prog p then return
   unless byValueIn prog (← placeTy prog p) do
     if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
@@ -164,6 +188,7 @@ before anything else, be initialized, and the function must own it, or
 hold it `mut`: a `read` or `ref` parameter cannot give its value away. -/
 def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
+  if ← fieldOfSubscript prog p then throw (CheckError.transferFromElement p)
   if ← fieldOfValue prog p then
     flowThrowAt .ends (.partiallyDestroyed (splitPlace p).1)
     return t
