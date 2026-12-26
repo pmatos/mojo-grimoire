@@ -216,5 +216,5 @@ The programs on which the model is behind are in `behind.json`. By cause:
   iterator, and all its elements once more when the iterator dies, those that
   the loop has taken too (`lx_forlit`, `lx_for_*`, #1594).
 - A list of keys of the type `T: KeyElement` that nothing destroys (`lk_i1`, #1329).
-- A keyword given twice is an error of the syntax that has no class
-  (`ci_dup`, #1600).
+
+A keyword given twice is a syntax error (`ci_dup` in `tests/parse`).
