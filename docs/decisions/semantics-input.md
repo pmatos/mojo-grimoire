@@ -23,12 +23,20 @@ which would make a result depend on the machine.
   could have them. A link is a path that lookups follow. The files that are left at the
   end get their further names back; links and what is in `/tmp` stay in the
   model.
-- **Outside the subset:** a path that leads out of these two directories, and a
+- **Devices:** `/dev/null` and `/dev/stdin` are there, by exactly these names. All that
+  reads standard input shares one position, as with a pipe.
+- **Outside the subset:** a path that leads elsewhere, and a
   move in standard input or in a directory. The rights to a file are not checked.
 - **At compile time** `Machine.system` is `none`, and an operation fails, which
   rejects the program (`failedEvaluation`). So does a call of a C function.
 - **The library** gets its functions one by one. Each is made of these
   operations through `onSystem` and gives the text of its own errors.
+- **Files and outputs are writers** (#1821). `f.write(…)` on a file is one write
+  of one text, whose failure changes nothing, as in Mojo, also in a function of any
+  writer. A failure of `write_string` ends the program, which is outside the subset.
+- **An output takes each piece at once** (`Sink.output`). It holds text, so the first
+  bytes of a character wait in the surroundings (`System.unfinished`) for the others,
+  and a run that ends before those come is outside the subset.
 - **The command line** gives a program only what it names: `--root DIR`,
   `--stdin`, `--env NAME=TEXT` and the arguments after `--`
   (`MojoGrimoire.Driver.Surroundings`). Files that the run changed are written

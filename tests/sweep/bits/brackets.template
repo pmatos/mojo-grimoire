@@ -1,0 +1,6 @@
+from std.bit import count_leading_zeros, count_trailing_zeros, pop_count, bit_width, byte_swap, rotate_bits_left, rotate_bits_right, next_power_of_two, bit_reverse, bit_not, log2_floor
+
+
+#each
+$body
+#end

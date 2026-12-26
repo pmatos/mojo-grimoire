@@ -2,6 +2,7 @@ import MojoGrimoire.Interp.Memory
 import MojoGrimoire.Interp.String
 import MojoGrimoire.Interp.ForeignResult
 import MojoGrimoire.Interp.VectorCalls
+import MojoGrimoire.Interp.Range
 import MojoGrimoire.Check.PointerMethods
 
 /-!
@@ -23,6 +24,31 @@ def newMemory (t : Ty) (n : Int) (blank : Value) : EvalM Ref := do
 /-- Gives back the memory that `r` is in. A value left there is not
 destroyed, and no place is there any more. -/
 def freeMemory (r : Ref) : EvalM Unit := writeRef ⟨r.loc, []⟩ (.list .empty 0)
+
+/-- What the call `s` of a pointer to `target`, of the type `t`, does with the values `args` (#1822): it reads or
+writes one lane after the other, so the last one stays where two have the same place. A lane that the mask leaves
+out is not written, and reads as that of `default`, or 0. -/
+def spreadLanes (t : Ty) (target : PointerTarget) (s : SpreadMove) (args : List Value) : EvalM Value := do
+  let arg (x : Name) : Option Value := (s.given.zip args).lookup x
+  let lanesOf (x : Name) : EvalM (List Value) := match (arg x).bind Value.lanes? with
+    | some xs => pure xs
+    | none => stuck s!"a method that moves lanes without `{x}`"
+  let count := s.moved.length
+  let offsets ← match arg "stride" with
+    | some k => do
+      let k ← asInt k
+      pure ((List.range count).map fun (i : Nat) => k * i)
+    | none => do (← lanesOf "offset").mapM asInteger
+  let chosen ← if (arg "mask").isSome then do pure ((← lanesOf "mask").map laneHolds) else pure (List.replicate count true)
+  if s.writes then
+    for (x, k, taken) in (← lanesOf "val").zip (offsets.zip chosen) do
+      if taken then writeRef (← pointee t (← target.offset t k) (vacant := true)) x
+    return .none
+  let others ← if (arg "default").isSome then lanesOf "default"
+    else pure (List.replicate count (.ofNumber (.ofInt s.moved.lane 0)))
+  let xs ← (offsets.zip (chosen.zip others)).mapM fun (k, taken, other) => do
+    if taken then readRef (← pointee t (← target.offset t k)) else pure other
+  pure (.ofLanes s.moved xs)
 
 /-- The locations of `n` values of the type `t` from `target` on. -/
 def pointees (t : Ty) (target : PointerTarget) (n : Int) (vacant := false) : EvalM (List Ref) :=
@@ -155,7 +181,9 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
   | _, [.pointer other] => do
     let some op := BinOp.ofMethod m | stuck s!"unknown method {m} of a pointer"
     binary op (.int (← target.order t other)) (.int 0) >>= fun v => pure (.value v)
-  | _, _ => stuck s!"unknown method {m} of a pointer"
+  | _, args => match spreadMove? m with
+    | some s => do pure (.value (← spreadLanes t target s args))
+    | none => stuck s!"unknown method {m} of a pointer"
 
 /-- The name of the struct that holds the bytes of a text to which a pointer of
 a view leads, and of its field. The bytes have no address here, since a view

@@ -119,7 +119,7 @@ parameters, for one choice of them, or is a method of a struct made so.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 7578706585084293579
 
-MojoGrimoire.Parse.inferBlock 931567326271882051
+MojoGrimoire.Parse.inferBlock 1607027600399291429
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
@@ -143,7 +143,7 @@ MojoGrimoire.Parse.parse 12017452527819454013
 
 MojoGrimoire.Parse.supplied 12686551972514329629
 
-MojoGrimoire.Parse.inferDeclared 17826932586321672547
+MojoGrimoire.Parse.inferDeclared 8777576270754594278
 
 MojoGrimoire.Parse.inferWithTuples 2421543642703986318
 

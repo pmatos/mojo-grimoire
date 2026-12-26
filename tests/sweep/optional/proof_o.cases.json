@@ -1,0 +1,12 @@
+{"template": "proof_o.template", "cases": [
+{"name": "mp_q1", "statements": ["def main():\n    var o: Optional[M] = M(1)\n    var p = o^.or_else(M(2))\n    p^.done()"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'or_else': violated constraint"},
+{"name": "mp_q2", "statements": ["def f[T: Movable](var o: Optional[T], var x: T) -> T:\n    return o^.or_else(x^)\ndef main():\n    pass"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'or_else': lacking evidence to prove correctness"},
+{"name": "mp_q3", "statements": ["def f[T: Movable & Deinitable](var o: Optional[T], var x: T) -> T:\n    return o^.or_else(x^)\ndef main():\n    print(f(Optional[Int](3), 4))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "mp_q4", "statements": ["def f[T: Movable & Deinitable](o: Optional[T]) -> Bool:\n    return o == o\ndef main():\n    pass"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to '__eq__': lacking evidence to prove correctness"},
+{"name": "mp_q5", "statements": ["def f[T: Movable & Deinitable](o: Optional[T]) -> Bool:\n    return o != None\ndef main():\n    print(f(Optional[Int](3)))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "mp_q6", "statements": ["def f[T: Equatable](o: Optional[T]) -> Bool:\n    return o == o\ndef main():\n    pass"], "outcome": "finished"},
+{"name": "mp_q7", "statements": ["def f[T: Equatable & Movable](o: Optional[T]) -> Bool:\n    return o == o\ndef main():\n    print(f(Optional[Int](3)))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "mp_q8", "statements": ["def main():\n    var o: Optional[N] = N(1)\n    print(o == o)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__eq__'"},
+{"name": "mp_q14", "statements": ["def f[T: Movable & Deinitable](o: Optional[T]) -> Optional[T]:\n    return o.copy()\ndef main():\n    pass"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'copy': lacking evidence to prove correctness"},
+{"name": "mp_q15", "statements": ["def f[T: Movable & Deinitable](o: Optional[T]):\n    print(o)\ndef main():\n    pass"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'Optional[T]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"}
+]}

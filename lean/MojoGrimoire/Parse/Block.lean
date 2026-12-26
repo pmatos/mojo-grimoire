@@ -123,7 +123,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
           modify fun st => { st with lines := linesFromTry start st.lines }
         pure [.ifElse (.call "$finally" []) guarded (← block false n)]
       else if caught then pure guarded
-      else fail "expected 'except' or 'finally' block"
+      else fail noHandler
     else if (← atSym "@") || (← atKw "def") then
       let decorators := (← decorators n).map (·.2)
       unless ← acceptKw "def" do

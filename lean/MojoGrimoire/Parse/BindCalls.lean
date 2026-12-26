@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Subscripts
 import MojoGrimoire.Parse.IteratorNames
 import MojoGrimoire.Parse.GenericValues
 import MojoGrimoire.Parse.NamedMembers
+import MojoGrimoire.Parse.MethodBrackets
 import MojoGrimoire.Parse.Expr
 import MojoGrimoire.Parse.WholeValues
 
@@ -89,6 +90,13 @@ def turnCall (prog : Program) (env : TyEnv) (f : Name) : Option (Name × Expr) :
   turnFunctions.findSome? fun g => do
     let [(some "shift", k)] ← bracketsOf g f | none
     turnFunction prog env g k
+
+/-- The call of `prefetch` for writing, `prefetch[params=True](args)`, whose own calls are
+bound: the last argument says that the pointer has to allow it. -/
+def bindPrefetch (prog : Program) (env : TyEnv) (args : List Expr) : Expr :=
+  match bindCall prog env "prefetch" args with
+  | .call "prefetch" vs => .call (givenCallee ["params"] "prefetch") (vs ++ [.bool true])
+  | e => e
 
 /-- The call of the function `f` that turns bits by the count `k` on the
 arguments `args`, whose own calls are bound. -/
@@ -192,26 +200,6 @@ def bracketedIterator? (prog : Program) (env : TyEnv) (c : Expr) (args : List Ex
   if args matches [.list ..] then return .call (ambiguousName f) args
   return (reversedBraces? prog env f args).getD (.call f args)
 
-/-- The call `c(args)` when `c` gives a method that has no parameters in brackets some of them, as
-in `s.upper[0]()`: no declaration takes them. Of a field, empty brackets ask for an element with no
-index. -/
-def bracketedMethod? (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Option Expr := do
-  let .place q := c | none
-  let (p, m, several) ← match q with
-    | .index (.field p m) _ => some (p, m, false)
-    | .field p m => some (p, genericHead m, true)
-    | _ => none
-  guard (!several || q != .field p m)
-  let t ← (inferBase prog env p).ty
-  -- Those of the library's own structs may have parameters, as `a.load[ordering=o]()` has.
-  guard (!several || !(match t with | .struct s => isLibraryName s | _ => false))
-  match boundMethod? prog t m with
-  | some (.ambiguousCall _) => return .method p (noMatchName m) args
-  | some _ => return .call (misboundCallee .extra) args
-  | none => pure ()
-  guard (q == .field p (m ++ "[]") && (fieldOf prog t m).isOk)
-  pure (.callValue .unknown (.method (.field p m) "__getitem__" []) args)
-
 /-- The call or the literal `e`, whose operands are bound. -/
 def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
   | .call "len" [e] => bindCall prog env "len" [e.given]
@@ -224,6 +212,7 @@ def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
     | none =>
+    if f == "prefetch[params=True]" then bindPrefetch prog env args else
     let g := (f.takeWhile (· != '[')).toString
     if let some written := (if g != f && hasBrackets prog env g then bracketsOf g f else none) then
       bindBrackets prog env g written args else

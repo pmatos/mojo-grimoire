@@ -125,7 +125,8 @@ def headPieces (prog : Program) (t : Ty) (name : String) : List String :=
     let args := (appliedArguments prog s).getD []
     match genericOf? s, args.map fun u => (u, typeNumber? u) with
     | some "StaticTuple", [(u, _), (_, some n)] => sized "StaticTuple" u n
-    | some "IndexList", [(_, some n)] => applied "IndexList" ["", toString n, ", ", "int64"]
+    | some "IndexList", (_, some n) :: _ =>
+      applied "IndexList" ["", toString n, ", ", ((indexType? s).elim (.int .int64) (·.2)).dtypeName]
     | some "BitSet", [(_, some n)] => applied "BitSet" ["", toString n]
     | some "Set", [(u, _)] => applied "Set" ("" :: named u ++ ["", ", ", "Hasher", "=", "", hashBuilderText, ""])
     | some g, _ =>

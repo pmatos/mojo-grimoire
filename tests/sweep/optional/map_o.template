@@ -1,0 +1,44 @@
+struct T(Copyable, Movable, Writable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+    def __deinit__(deinit self):
+        print("del", self.n)
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write("T", self.n)
+struct M(Movable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+    def __deinit__(deinit self):
+        print("delm", self.n)
+def dbl(n: Int) -> Int:
+    return n * 2
+def show(n: Int) -> String:
+    return String("s", n)
+def big(n: Int) -> Bool:
+    return n > 5
+def tt(t: T) -> Int:
+    print("tt", t.n)
+    return t.n
+def tv(var t: T) -> T:
+    print("tv", t.n)
+    return t^
+def nop(n: Int):
+    print("nop", n)
+def bad(n: Int) raises -> Int:
+    raise Error("bad")
+def none(n: Int) -> Optional[Int]:
+    return None
+
+
+#each
+$body
+#end

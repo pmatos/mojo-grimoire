@@ -64,6 +64,12 @@ equal elements keep their order, and `T`, the type of the elements, both by
 keyword. Anything else in them is `noMatchingInit`.
 :::
 
+:::readable MojoGrimoire.Parse.bindPrefetch
+*Rule: `prefetch[o](p)`.* Its argument is bound as that of any other call. When the options
+$`o` say that the program will write, another function runs, whose pointer must be able to
+change its target.
+:::
+
 :::readable MojoGrimoire.Parse.turnFunction MojoGrimoire.Parse.turnCall MojoGrimoire.Parse.bindTurn
 *Rule: `rotate_bits_left[k](x)`.* The count $`k` of a turn of bits stands in
 brackets, with or without its name `shift`, and is a whole number. The call
@@ -77,14 +83,11 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 `r.__iter__()`.
 :::
 
-:::readable MojoGrimoire.Parse.reversedBraces? MojoGrimoire.Parse.bracketedIterator? MojoGrimoire.Parse.bracketedMethod?
+:::readable MojoGrimoire.Parse.reversedBraces? MojoGrimoire.Parse.bracketedIterator?
 *Rule: `reversed({…})`, and brackets.* Elements in braces are no set for `reversed` but a sequence, so one that stands there twice is given twice.
 `reversed[T](xs)` is `reversed(xs)` when `xs` is a list or an array of elements of the type `T`, such elements in braces, or a
 dictionary with such keys. A literal `[…]` of them may be a list or an array, which is `ambiguousCall`, and any other argument is `noMatchingInit`.
 `enumerate`, `zip` and the other iterator functions have no parameters in brackets: `map[f](xs)` is `noMatchingInit`.
-A method that declares no parameters in brackets takes none: `s.upper[0]()` is an `arityMismatch`,
-and `noMatchingMethod` when the method has several declarations.
-After a field they are a subscript, so `f.xs[]()` asks the list `f.xs` for an element with no index, which is `noMatchingMethod`.
 :::
 
 ```pins
@@ -116,7 +119,7 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 14576863126535844577
+MojoGrimoire.Parse.bindMade 7023624352658948683
 
 MojoGrimoire.Parse.ownIterable? 11822751605835115387
 
@@ -130,5 +133,5 @@ MojoGrimoire.Parse.reversedBraces? 4189059839533715164
 
 MojoGrimoire.Parse.bracketedIterator? 13389440399789872374
 
-MojoGrimoire.Parse.bracketedMethod? 5804966818873702100
+MojoGrimoire.Parse.bindPrefetch 15377882233093800185
 ```

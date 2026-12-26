@@ -47,6 +47,7 @@ def modelled : List (String × List Name) :=
      opaqueNames.map (·.1)),
    ("std.memory.alloc", [allocationOwner, thinOwner, layoutOwner, bareAllocation] ++ allocationFunctions),
    ("std.memory.arc_pointer", [sharedOwner]),
+   ("std.memory.maybe_uninit", [maybeOwner]),
    ("std.memory.memory", blockFunctions),
    ("std.memory.owned_pointer", [singleOwner]),
    ("std.memory.pointer", Check.pointerNames.map (·.1)),
@@ -55,7 +56,7 @@ def modelled : List (String × List Name) :=
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher", defaultHasher]),
    ("std.reflection", ["reflect", "Reflected", "reflect_fn"]),
-   ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions.filter (questionModule · == "std.sys") ++
+   ("std.sys", ["argv", "stderr", "stdin", "stdout"] ++ layoutFunctions ++ buildFunctions.filter (questionModule · == "std.sys") ++
      machineFunctions ++ exitFunctions ++ adviceFunctions),
    ("std.sys.arg", ["argv"]),
    ("std.sys.terminate", exitFunctions),
@@ -214,10 +215,10 @@ def setCalls (toks : List Token) : List Token :=
   if (importsOf toks).contains "Set" then (toks.foldl step (none, [])).2.reverse else toks
 
 /-- The names that a handler takes for a type when they stand alone: those of
-the structs that the tokens `toks` declare, and those of the library, `Set`
-among them when it is one of the `imports`. -/
+the structs that the tokens `toks` declare, and those of the library, with those
+that the file `imports`. -/
 def structNames (imports : List Name) (toks : List Token) : List Name :=
-  Check.preludeStructs ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+  Check.preludeStructs ++ imports.filter (Check.importedStructs.contains ·) ++ (toks.zip (toks.drop 1)).filterMap fun
     | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
     | _ => none
 
@@ -250,7 +251,7 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
 /-- The small types of the library that every file has, and that a file takes in
 by naming them. `InlineLevel` has a condition of its own (`withBuildImports`). -/
 def namedTypes : List Name :=
-  ["AddressSpace", "OriginSet", "RawFileDescriptor", "CallingConvention"]
+  ["AddressSpace", "OriginSet", "RawFileDescriptor"]
 
 /-- Whether the arguments of an `@inline`, after its `(`, are all texts and names of
 levels. -/
@@ -279,7 +280,8 @@ file, whose tokens are `toks`, import and it does not declare, among those it
 imports. A call of `debug_assert` or `breakpoint` needs no import, and an import
 without a call says nothing of them. Nor does `InlineLevel` need one, which is
 among them where a file does more with it than name a level in a decorator or
-assign to the name, or the types of `namedTypes`. -/
+assign to the name, or the types of `namedTypes`, nor `CallingConvention`, which is there where an
+`abi(…)` computes one or a file names it elsewhere. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
   let prelude := ["debug_assert", "breakpoint"]
@@ -288,8 +290,11 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let given := computesLevel (toks.map (·.tok))
   let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
+  let computed := prog.decorators.any (·.2.any fun d => d.name == abiDecorator && (d.args.getD []).any (· matches .value _))
+  let conventions := computed || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
+    c.tok == .ident "CallingConvention" && !(a.tok == .ident "abi" && b.tok == .sym "(")
   let named := namedTypes.filter fun x => (toks.zip (toks.drop 1)).any fun (a, b) => b.tok == .ident x && a.tok != .sym "."
-  let everywhere := (if levels then ["InlineLevel"] else []) ++ named ++ everywhere
+  let everywhere := (if levels then ["InlineLevel"] else []) ++ named ++ (if conventions then ["CallingConvention"] else []) ++ everywhere
   -- What a call of `get_function_name` or `get_linkage_name` stands for uses `reflect_fn`.
   let imports := if (imports.contains "get_function_name" || imports.contains "get_linkage_name") &&
     toks.any (·.tok == .ident "reflect_fn") then "reflect_fn" :: imports else imports

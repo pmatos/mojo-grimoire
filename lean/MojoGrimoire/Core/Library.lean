@@ -40,13 +40,16 @@ def thinOwner : Name := "ThinAllocation"
 /-- The type of the single owner of a value (#1822). -/
 def singleOwner : Name := "OwnedPointer"
 
+/-- The type of a place for a value that may not be there (#1822). -/
+def maybeOwner : Name := "MaybeUninit"
+
 /-- The generic types that hold a hash table, the pairs of one, the hash of
 a value, the search for a value in another, a shared owner and what such owners
-share, memory and a request for it, an atomic value, a fixed number of values,
+share, memory and a request for it, a place for a value, an atomic value, a fixed number of values,
 the collections of #2061 and the iterators, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
-   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1),
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1), (maybeOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
    ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1)] ++ iteratorGenerics
 
@@ -56,7 +59,8 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether the generic type `g` of the library takes `n` types: as many as
 `libraryGenerics` says, and a variant or a `zip` any number (#2059). -/
-def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || (g == "Variant" || g == "_ZipIterator") && n != 0
+def libraryTakes (g : Name) (n : Nat) : Bool :=
+  libraryArity g == some n || (g == "Variant" || g == "_ZipIterator") && n != 0 || g == "IndexList" && n == 2
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
 type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
@@ -66,7 +70,7 @@ def isLibraryName (s : Name) : Bool :=
     s.startsWith "Writer[" || s.startsWith "SomeHasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
-    s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
+    s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" || s.startsWith "MaybeUninit[" ||
     ["Variant[", "StaticTuple[", "IndexList[", "Counter[", "CountTuple[", "CounterLiteral[",
       "Deque[", "LinkedList[", "BinaryHeap[", "BitSet[", "DictKeyError[", "EmptyDictError[", "EmptyOptionalError["].any (s.startsWith ·) ||
     s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "[")) ||
@@ -203,9 +207,9 @@ def assertFunctions : List Name :=
 that its addresses are of. Only a program that imports one has it. -/
 def layoutFunctions : List Name := ["size_of", "align_of"]
 
-/-- The types of `std.memory` that own a value. Only a program that imports
+/-- The types of `std.memory` that own a value, or a place for one. Only a program that imports
 one has it. -/
-def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, layoutOwner]
+def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, layoutOwner, maybeOwner]
 
 /-- The functions of `std.memory` that give and take back such memory. Only a
 program that imports one has it. -/
@@ -247,6 +251,9 @@ def exitFunctions : List Name := ["exit"]
 
 /-- The functions of `std.sys` that only advise the machine (#1906). -/
 def adviceFunctions : List Name := ["prefetch"]
+
+/-- The `prefetch` that says that the program will write, whose pointer has to allow it. -/
+def writingAdvice : Name := "prefetch_write"
 
 /-- The operations of an `Atomic`, by their names (#1906). -/
 def atomicOperations : List Name := ["load", "store", "fetch_add", "fetch_sub", "max", "min", "compare_exchange"]
@@ -300,7 +307,7 @@ def reflectedMethods : List Name :=
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name, and those that the methods of numbers stand for. -/
 def libraryHelpers : List Name :=
-  reflectedMethods ++ [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+  reflectedMethods ++ [reprWriter, writingAdvice, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
    "sort_merge", "otherType", "flush", "copied", "given", "moved"]
 
 /-- The constructors, operators and methods of a list that a text of the
@@ -309,7 +316,7 @@ def listFunctions : List Name :=
   ["listFilled", "listReserved", "listUnset", "listSum", "listAdd", "listProduct", "listRepeat",
    "listFind", "listEach", "listEachRead", "listEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
-   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "dictOf", "dictOfOwn"]
+   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "arrayRepeated", "arrayJoined", "listOf", "indexCast", "tupleReversed", "tupleJoined", "optionalMapped", "optionalKept", "optionalPassed", "dictOf", "dictOfOwn"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

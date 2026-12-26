@@ -12,8 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.openedName MojoGrimoire.Parse.isBareType MojoGrimoire.Parse.standsFor MojoGrimoire.Parse.bareDecl
 *Rule: a declaration with a bare type.* `var xs: List = e` is `var xs: T = e`
-with the type $`T` that $`e` has alone. `List`, `Array`, `SIMD`, `Scalar`, `Tuple`, `Span` and `Variant` can
-stand so, also as `List[_]` and `List[...]`. A list literal
+with the type $`T` that $`e` has alone. `List`, `Array`, `SIMD`, `Scalar`, `Tuple`, `Span` and
+`Variant` can stand so, also as `List[_]` and `List[...]`, and so can `Atomic` in a file that imports it. A list literal
 gives a `List` of the type that its first element has, and the others convert to
 that type. An empty literal gives no type and one whose elements do not convert gives
 none that fits, which is $`\mathsf{noMatchingInit}`. So is a literal for a type of
@@ -37,7 +37,7 @@ would make a new value.
 :::
 
 ```pins
-MojoGrimoire.Parse.standsFor 9145875761484578392
+MojoGrimoire.Parse.standsFor 17478302757016116781
 
 MojoGrimoire.Parse.bareDecl 10485913577270575109
 
@@ -49,7 +49,7 @@ MojoGrimoire.Parse.misfitRef 11529294950061272340
 
 MojoGrimoire.Parse.openedName 13299767109483281654
 
-MojoGrimoire.Parse.isBareType 3490518504908086510
+MojoGrimoire.Parse.isBareType 13426004393179371468
 
 MojoGrimoire.Parse.joinsFirst 11435420591823237155
 

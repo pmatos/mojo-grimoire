@@ -11,14 +11,21 @@ import MojoSpec.Parse.VectorSource
 import MojoSpec.Parse.AssertSource
 import MojoSpec.Parse.TestingSource
 import MojoSpec.Core.HelperNames
+import MojoSpec.Core.AtomicRules
 import MojoSpec.Parse.BenchmarkSource
 import MojoSpec.Parse.SuiteTokens
 import MojoSpec.Parse.BitSource
+import MojoSpec.Comptime.ValueBrackets
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.SortClosures
 import MojoSpec.Parse.FunctionDefaults
+import MojoSpec.Parse.OutputNames
 import MojoSpec.Check.LibraryForeign
 import MojoSpec.Check.MathTypes
+import MojoSpec.Parse.SmallSource
+import MojoSpec.Parse.NumericSource
+import MojoSpec.Parse.LoggerSource
+import MojoSpec.Parse.RandomSource
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -34,7 +41,7 @@ chapter (#525).
 #doc (Manual) "Functions of the library" =>
 
 Many functions of the standard library are functions like those of a program:
-those of the prelude, those for files and input, those of mathematics, asserts
+those of the prelude, those for files and input, those of mathematics, random numbers, asserts
 and tests. This chapter gives their declarations, written in Mojo, and says which
 of them a program that names such a function has. The rules of the other chapters
 then hold for them too.
@@ -67,12 +74,26 @@ then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.BitSource "The functions of std.bit" MojoSpec.Parse.BitSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.ValueBrackets "Values in the brackets of library functions" MojoSpec.Comptime.ValueBrackets (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.AtomicRules "Orderings and scopes of atomic values" MojoSpec.Core.AtomicRules (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SortClosures "Sorting by a function with captures" MojoSpec.Parse.SortClosures (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunctionDefaults "Default values of the library's parameters" MojoSpec.Parse.FunctionDefaults (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.OutputNames "The names of the output streams" MojoSpec.Parse.OutputNames (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.LibraryForeign "C functions that the library calls" MojoSpec.Check.LibraryForeign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.MathTypes "Types of the functions of numbers" MojoSpec.Check.MathTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SmallSource "Small functions of the library" MojoSpec.Parse.SmallSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.NumericSource "Limits and parts of numbers" MojoSpec.Parse.NumericSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.RandomSource "Random numbers of the library" MojoSpec.Parse.RandomSource (level := 1)}

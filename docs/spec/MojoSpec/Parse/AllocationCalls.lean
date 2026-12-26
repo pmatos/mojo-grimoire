@@ -19,6 +19,11 @@ arguments the error is `noMatchingInit`. The type of the values comes from the a
 stands in brackets before them, and then the two must agree.
 :::
 
+:::readable MojoGrimoire.Parse.emptyPlace?
+*Rule: a place with no value.* `MaybeUninit[T]()` makes a place for a value of the type $`T` with none in it,
+and `MaybeUninit[T](x)` one that holds $`x`.
+:::
+
 :::readable MojoGrimoire.Parse.ownedBy? MojoGrimoire.Parse.layoutValue
 *Definition: requests.* The number of places of a request is an `Int`. A number of
 another type gives `noMatchingInit`.
@@ -52,7 +57,9 @@ MojoGrimoire.Parse.keyedOwner 5141846935475757934
 
 MojoGrimoire.Parse.ownerConversion 11364364139957575133
 
-MojoGrimoire.Parse.ownerOf? 16880475306269189710
+MojoGrimoire.Parse.ownerOf? 17201442193624336408
+
+MojoGrimoire.Parse.emptyPlace? 9770926779486233176
 
 MojoGrimoire.Parse.memoryView 12538404884137533582
 ```

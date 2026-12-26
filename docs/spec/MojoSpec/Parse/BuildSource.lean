@@ -91,8 +91,15 @@ has a meaning; one that reaches it has none here.
 functions for each number of arguments that the file calls it with.
 :::
 
+:::readable MojoGrimoire.Parse.withConventionTexts
+*Rule: a convention from its name.* `CallingConvention("C")`, with one of the four names of a
+convention, is that convention.
+:::
+
 ```pins
-MojoGrimoire.Parse.withBuildSources 2367804660607367121
+MojoGrimoire.Parse.withBuildSources 14377346588811101831
+
+MojoGrimoire.Parse.withConventionTexts 9305546377608721434
 
 MojoGrimoire.Parse.buildSource 15006416444451766883
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Core.Raising
 import MojoGrimoire.Check.FunValue
+import MojoGrimoire.Parse.ReferenceArguments
 
 /-!
 The name of several functions given to a function of the library (#1597).
@@ -40,7 +41,7 @@ def TyEnv.unsettledCall? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk
   let g := (f.takeWhile (· != '[')).toString
   guard (raises || (takesAnyFirst ++ takesNoneSecond ++ changesFirst).contains g &&
     (builtinName prog g || prog.imported.contains g))
-  let i ← args.get.findIdx? (unsettled ·.1)
+  let i ← args.get.findIdx? fun r => unsettled r.1 && !isReference r
   let .funRef h ← (args.get[i]?).map (·.1) | none
   -- The name is no place that can change, as a number is none.
   if i == 0 && changesFirst.contains g then return (.call f (.int 0 :: (args.get.drop 1).map (·.1)), none)
@@ -53,7 +54,7 @@ def TyEnv.unsettledCall? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk
 name of several functions has no meaning there. -/
 def unsettledElement (r : Expr × Option Ty) : Expr × Option Ty :=
   match r.1 with
-  | .funRef f => if isAmbiguousName f then (.call f [], none) else r
+  | .funRef f => if isAmbiguousName f && !isReference r then (.call f [], none) else r
   | _ => r
 
 /-- Whether the element `e` of a literal is an `unsettledElement`. -/

@@ -24,7 +24,7 @@ of several functions of a name (`resolvedName`), an argument of an open type or 
 or a default value that is computed (`computedDefault`), when a struct conforms
 to `Iterable`, `IterableOwned` or `Iterator`, or when it imports a question about the
 build or a name of `helperNames`, whose text has such parameters, has a value
-of `DType`, or names a small function or type of the library. So does one with a trait that has a default method, an initializer or a
+of `DType`, or names a small function or type of the library, a function of `std.bit` or `prefetch`. So does one with a trait that has a default method, an initializer or a
 method whose types hold a part of `Self`, and one where two traits of a type have
 a method of one name, and one where a trait asks for an `__exit__` and a struct has several.
 Any other program stays as it is.
@@ -61,7 +61,7 @@ MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 11105015254779299613
+MojoGrimoire.Comptime.usesComptime 7965045035948406958
 
 MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
 

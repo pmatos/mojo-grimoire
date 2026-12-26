@@ -10,22 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.triviallyFlag
-*Definition: trivial copies, moves and destructions.* Each of the three is trivial
-for a number, a `Bool`, `None`, a literal of a text and a view. A `String`, a list and an `Error` have a trivial move
-only. For an array it is trivial when it is for the elements, and for a struct when it is for
-every field, unless the struct declares its own copy initializer, move initializer or
-`__deinit__`. So with
-
-```
-struct S(Copyable):
-    var name: String
-```
-
-`S.__unsafe_is_trivially_movable` is `True` and `S.__unsafe_is_trivially_copyable` is
-`False`.
-:::
-
 :::readable MojoGrimoire.Parse.typeConstant? MojoGrimoire.Parse.TyEnv.typeConstant
 *Definition: what a type alone gives.* Besides the flags, `Bool` gives its two bounds,
 and a list, an array and a view the type `T` of their elements and the types of their
@@ -50,8 +34,6 @@ through a variable that keeps the method, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 4716848491937389433
-
 MojoGrimoire.Parse.typeConstant? 7950804453687425603
 
 MojoGrimoire.Parse.TyEnv.typeConstant 11650313787905321333

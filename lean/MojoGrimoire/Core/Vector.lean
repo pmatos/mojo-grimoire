@@ -59,6 +59,15 @@ def VectorTy.wellFormed (v : VectorTy) : Bool :=
 declaration is checked for all values of its parameters. -/
 def unknownLength : Nat := 10 ^ 15
 
+/-- The least number that stands in a type for one below zero. -/
+def negativeLength : Nat := 2 * unknownLength
+
+/-- What stands in a type for the number `k` in its brackets. -/
+def lengthOf (k : Int) : Nat := if k < 0 then negativeLength + k.natAbs else k.toNat
+
+/-- The number in the brackets of a type for which `n` stands. -/
+def writtenLength (n : Nat) : Int := if n ≥ negativeLength then -(n - negativeLength : Nat) else n
+
 /-- Whether the number of lanes of `v` is not known. -/
 def VectorTy.isOpen (v : VectorTy) : Bool := v.length ≥ unknownLength
 

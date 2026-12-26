@@ -1,0 +1,11 @@
+@fieldwise_init
+struct EA(Copyable, Writable):
+    var n: Int
+struct S:
+    def __init__(out self): pass
+def make() raises EA -> Int: raise EA(8)
+def other() raises: raise Error("x")
+def typed() raises EA: raise EA(1)
+#each
+$body
+#end

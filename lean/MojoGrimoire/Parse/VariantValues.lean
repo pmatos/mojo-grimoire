@@ -168,7 +168,8 @@ def variantCall? (prog : Program) (env : TyEnv) (p : Place) (pt : Option Ty) (m 
 
 /-- The name of the method `m` called on a value of the type `pt` with the
 arguments `args`: one of a variant for the types that it is called for
-(`variantArguments`), and otherwise as `sequenceMethodName` and
+(`variantArguments`), `deinit_with` of a deque or a linked list for a function that
+borrows the element, and otherwise as `sequenceMethodName` and
 `sizedMethodName` give it. -/
 def typedMethodName (prog : Program) (env : TyEnv) (pt : Option Ty) (m : Name) (args : List Expr)
     (typed : Thunk (List (Expr × Option Ty))) : Name :=
@@ -178,6 +179,8 @@ def typedMethodName (prog : Program) (env : TyEnv) (pt : Option Ty) (m : Name) (
     match variantArguments prog env m typed with
     | (g, .ok us) => variantMethod g (us.map fun u => ts.findIdx (· == u))
     | (g, .error _) => g
-  | none => sizedMethodName prog pt (sequenceMethodName pt m args typed)
+  | none =>
+    if m == "deinit_with" && pt.any isSequenceTy && typed.get.any fun r => r.2 matches some (.fn (.cons _ .read ..) ..) then "$deinitRead"
+    else sizedMethodName prog pt (sequenceMethodName pt m args typed)
 
 end MojoGrimoire.Parse

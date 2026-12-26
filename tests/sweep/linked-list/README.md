@@ -33,9 +33,10 @@ a node.
    one, and moving the list move no element (`ll_reverse`, `ll_extend`,
    `ow_ll_move`). `clear()` and the end of the list destroy the elements from
    the front (`ll_clear`, `ll_deinit`).
+   `hash(d)` is that of a list of the elements (`ll_hash`).
 6. `d.get_nth(i)` is a reference, valid until `d` changes (`ll_get_nth`,
-   `ll_ref_invalid`). There is no `d[i]`, `+`, hash or implicit copy
-   (`ll_subscript`, `ll_add`, `ll_hash`, `ll_copy_implicit`), and
+   `ll_ref_invalid`). There is no `d[i]`, `+` or implicit copy
+   (`ll_subscript`, `ll_add`, `ll_copy_implicit`), and
    `reversed(d)` is rejected although `d.__reversed__()` works
    (`ll_reversed`, `ow_ll_reversed*`).
 7. `in`, `count`, `index` and `==` compare from the front (`ll_count_index`,

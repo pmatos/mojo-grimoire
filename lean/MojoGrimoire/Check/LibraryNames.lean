@@ -180,8 +180,16 @@ def listParameters : Name → List (List Formal)
 def arrayParameters : Name → List (List Formal)
   | "__contains__" => [required ["value"]]
   | "__eq__" => [required ["other"]]
+  | "concat" => [required ["rhs"]]
   | "unsafe_get" => [required ["idx"]]
   | "__getitem__" => [required ["idx"], unnamed ["slice"]]
+  | _ => []
+
+/-- The overloads of the method `m` of a tuple that makes another one, each by its
+parameters (#1332). -/
+def tupleParameters : Name → List (List Formal)
+  | "reverse" => [[]]
+  | "concat" => [required ["other"]]
   | _ => []
 
 /-- The overloads of the method `m` of a view, each by its parameters. Those
@@ -246,7 +254,7 @@ name them. -/
 def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
   let writes := m == "write_repr_to" || m == "write_to" && !(t matches .struct _)
   if writes && !(t matches .fn .. | .unknown) then [required ["writer"]] else
-  if m == "__hash__" && !(t matches .struct _ | .fn .. | .unknown) then [required ["hasher"]] else
+  if m == "__hash__" then [required ["hasher"]] else
   match t with
   | .list _ => listParameters m
   | .array .. => arrayParameters m
@@ -256,7 +264,7 @@ def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
   | .str _ => textParameters true m
   | .bool => numberParameters true m
   | .int | .num _ => numberParameters false m
-  | _ => []
+  | t => if isTupleTy t then tupleParameters m else if isOptionalTy t && m == "map" then [required ["mapper"]] else []
 
 /-- The overloads of the getter of a subscript of a value of the type `t` of
 the standard library, each by its parameters; none for any other type. -/
