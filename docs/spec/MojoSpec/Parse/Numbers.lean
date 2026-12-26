@@ -20,7 +20,7 @@ infinity or a NaN. As a condition, a literal is true unless its value is
 zero.
 :::
 
-:::readable MojoGrimoire.Parse.given MojoGrimoire.Parse.laneGiven MojoGrimoire.Parse.viewable MojoGrimoire.Core.Param.keepsPlace MojoGrimoire.Parse.wholeSlice MojoGrimoire.Parse.wholeView MojoGrimoire.Parse.takenAsList MojoGrimoire.Parse.readingView (pin := MojoGrimoire.Core.Number.ofInt)
+:::readable MojoGrimoire.Parse.given MojoGrimoire.Parse.laneGiven MojoGrimoire.Parse.viewable MojoGrimoire.Core.Param.keepsPlace MojoGrimoire.Parse.wholeSlice MojoGrimoire.Parse.wholeView MojoGrimoire.Parse.takenAsList MojoGrimoire.Parse.notViewed MojoGrimoire.Parse.readingView (pin := MojoGrimoire.Core.Number.ofInt)
 *Rule: a literal where a type is expected.* Where a number type is expected,
 an integer literal becomes a number of that type, its value wrapped to an
 integer type and rounded to a floating-point one. A floating-point literal
@@ -31,7 +31,9 @@ is expected, a number may fill its lanes (`filled?`). Nothing else
 converts by being expected.
 A list, an array or a view that a place holds, or that a call or a copy gives,
 converts to a view where a view is expected, and shows all of its elements,
-as the slice `a[:]` does. A transfer `a^` there is a place that the view borrows. A view converts
+as the slice `a[:]` does. So does the new list of `List[T]()` or of `a.copy()`,
+which dies after the call, but not to a view that changes its elements. A transfer `a^` there is a place that the view borrows. The literal `[]` has no type to
+convert from. A view converts
 to a list of copies of its elements where a list is expected. `Span(a)`
 of a view $`a` only reads the elements. A parameter
 taken `mut` or `ref` accepts no converted argument (`keepsPlace`).
@@ -90,7 +92,7 @@ integer type, and converts to $`\mathsf{Int}`. That of a number, `x[i]`, is not
 converted: a number of another type than $`\mathsf{Int}` is `typeMismatch` there.
 :::
 
-:::readable MojoGrimoire.Parse.numberCallee? MojoGrimoire.Parse.numberBound (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Core.FloatFormat.maxFinite)
+:::readable MojoGrimoire.Parse.numberCallee? MojoGrimoire.Parse.numberBound MojoGrimoire.Parse.literalConstant (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Core.FloatFormat.maxFinite)
 *Definition: number types as names.* A name denotes a number type where the
 program has not taken the name for a struct or a function. `T.MIN` and
 `T.MAX`, also spelled `T.min` and `T.max`, are the least and the greatest
@@ -98,10 +100,12 @@ value of the type. Those of a floating-point type are its infinities, and
 a format without infinities has none (`violatedConstraint`).
 `T.MIN_FINITE` and `T.MAX_FINITE`, also in lower case, are the least and
 the greatest finite value. The special formats have no bounds.
+`FloatLiteral` has the constants `infinity`, `negative_infinity`, `nan` and `negative_zero`.
+A literal has them too, `(1.5).infinity`, and like it they become any floating-point type.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 8632059425310698938
+MojoGrimoire.Parse.given 4356777556864142051
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
@@ -160,4 +164,8 @@ MojoGrimoire.Parse.heldView 11604131663875358933
 MojoGrimoire.Parse.shownView 9590438256713581447
 
 MojoGrimoire.Parse.shownViews 8517918238215732497
+
+MojoGrimoire.Parse.literalConstant 5106155604246816264
+
+MojoGrimoire.Parse.notViewed 10813893157069403303
 ```

@@ -11,9 +11,9 @@ Conditionals as statements (#1753).
 
 A conditional that is a reference to one of two places is a call
 (`TyEnv.conditional`). Any other is a new value, which the statement that
-holds it makes first, in a hidden variable: an `if` on the condition, whose
-branches each initialize the variable from one arm. The statement then
-takes the variable as it takes the result of a call. So
+holds it makes first, in a hidden variable: an `if` whose branches each
+initialize it from one arm. The statement then takes it as it takes the
+result of a call. So
 `take(mk(1) if c else x)` is read as `var h: T`, then an `if c` whose
 branches are `var v = mk(1)` with `h = v^`, and `h = x`, and then
 `take(h^)`.
@@ -27,7 +27,7 @@ assigned to, which is made elsewhere and then moved in.
 The condition and the arm run in the first step of the order of operands. So what the statement evaluates before them, the
 calls and the indices of the operands on their left, runs before the `if`,
 each in a hidden variable (`hoist`), while the places on their
-left are read once the operation runs. One in
+left are read when it runs. One in
 the right operand of `and` or `or` runs only when the left one lets it, and
 one in a loop's condition before each round.
 
@@ -79,7 +79,10 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     else if let some (x, y) := env.viewArms? sc.prog a b then
       sc.chooseView (inferCond sc.prog env (← sc.lower .unknown c)) x y
     else
-    let known ← if !(Expr.names compCall a || Expr.names compCall b) then
+    let known ← if let some t := env.eitherView? sc.prog a b then pure (some t)
+      -- Lists of views have one type only when their views show one text.
+      else if !(env.listArms? sc.prog a b).isEmpty then pure none
+      else if !(Expr.names compCall a || Expr.names compCall b) then
         pure (sc.typeOf env exp (.call condCall [c, a, b]))
       else dryRun do
         let x ← sc.lower exp a
@@ -97,7 +100,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       | none =>
         -- The errors in the parts come first, then that of the arms.
         sc.choose (sc.dropArm (sc.armsTy env exp a b) a b) none .noneType c a b
-        sc.emit (misfitArms (← hiddenName) ([a, b].map (inferExpr sc.prog env .unknown)))
+        sc.emit (misfitArms (← hiddenName) ([a, b].map fun e => env.heldElement sc.prog (inferExpr sc.prog env .unknown e)))
         pure (.call noneCall [])
   | .call "$chain" (.binary op a b :: links) => sc.lowerChain (.binary op) a b links
   | .call "$chain" (.call f [a, b] :: links) => sc.lowerChain (fun x y => .call f [x, y]) a b links
@@ -139,7 +142,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let m := compMethod e
     let (exp, after) := bareComprehension sc.prog exp m
     let some t ← (if exp != .unknown then pure (some exp) else
-        dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.elementTy (← get).env m) m es)) e))
+        dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.elementTy (← get).env) m es)) e))
       | let _ ← sc.comprehend (fun es => do
           es.forM fun e => do sc.emit (.decl (← hiddenName) .unknown (some e))
           -- A key that no dictionary can have.
@@ -150,7 +153,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       sc.emit (.decl (← hiddenName) (indexErrorType (.missingMethod .unknown m)) none)
     let h ← hiddenName
     sc.emit (.decl h t (emptyValue t))
-    let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m es)); pure none) e
+    let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m (compValues es))); pure none) e
     after.forM sc.emit
     sc.heldValue h
   | .call "List" [e] => do
@@ -163,7 +166,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let ts := if f == tupleCall then elementsOf sc.prog exp es.length else []
     let es ← sc.lowerAll ts es
     if isTemplateName f then return ← sc.keepHoles (.call f es)
-    if f == tupleCall then return ← sc.lowerCall f (← sc.elementTurns ts es)
+    if f == tupleCall then return ← sc.lowerCall f (← sc.elementTurns sc.lateNow ts es)
     if (← get).env.writesPart sc.prog (.call f es) then
       let (f, es) := inParamOrder f (← sc.hoistAll es)
       sc.callChanging (.call f es)
@@ -173,7 +176,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let ts := elementsOf sc.prog exp es.length
     let es ← sc.lowerAll ts es
     if exp != .unknown && (← get).env.mixedElems sc.prog es then return .list t (← sc.elementsRead es)
-    pure (.list t (← sc.elementTurns ts (← sc.beforeGetters es)))
+    pure (.list t (← sc.elementTurns sc.lateNow ts (← sc.beforeGetters es)))
   | .listInit t es => do
     let es ← sc.lowerAll [] es
     match es.filter ((← get).env.gathers sc.prog t) with

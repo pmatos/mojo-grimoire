@@ -10,29 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.triviallyFlag
-*Definition: trivial copies, moves and destructions.* Each of the three is trivial
-for a number, a `Bool`, a literal of a text and a view. A `String`, a list and an `Error` have a trivial move
-only. For an array it is trivial when it is for the elements, and for a struct when it is for
-every field, unless the struct declares its own copy initializer, move initializer or
-`__deinit__`. So with
-
-```
-struct S(Copyable):
-    var name: String
-```
-
-`S.__unsafe_is_trivially_movable` is `True` and `S.__unsafe_is_trivially_copyable` is
-`False`.
-:::
-
 :::readable MojoGrimoire.Parse.typeConstant? MojoGrimoire.Parse.TyEnv.typeConstant
 *Definition: what a type alone gives.* Besides the flags, `Bool` gives its two bounds,
 and a list, an array and a view the type `T` of their elements and the types of their
 iterators. A list also gives the type of its pointer (`elementPointer`), and
 `_InteriorOrigin`, which makes the origin of its elements from that of the list: a value
 that a program may only discard. A `String` gives its numbers, such as `String.INLINE_CAPACITY`, and it and a literal the
-type `Error` as `ConversionToPythonErrorType`. All of these may be named on a value too, which is not read: `x.MAX` is the
+type `Error` as `ConversionToPythonErrorType`. A literal gives its `value`,
+and a view of a text its `origin` and `_kgen_niched_field_name`: values that a variable may hold and that have no use else.
+The member `mut` of a view says whether it may change its
+elements, where its type tells: it is `False` for `s.as_imm()`. All of these may be named on a value too, which is not read: `x.MAX` is the
 same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::
 
@@ -50,9 +37,7 @@ through a variable that keeps the method, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 8641691721118235610
-
-MojoGrimoire.Parse.typeConstant? 7950804453687425603
+MojoGrimoire.Parse.typeConstant? 2093273946314492313
 
 MojoGrimoire.Parse.TyEnv.typeConstant 11650313787905321333
 

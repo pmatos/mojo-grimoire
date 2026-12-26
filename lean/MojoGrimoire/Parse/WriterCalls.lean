@@ -50,7 +50,7 @@ def misfitWrite? (prog : Program) (t : Ty) (m : Name) (args : List (Expr × Opti
 /-- The method call `p.m(args)` of a place of type `t`, with its arguments
 inferred as `typed`, when it writes to a writer and the type declares no
 method of its own for it. A call that `byRef` says to return a reference, as a writer,
-is the place that this refers to. -/
+is the place that this refers to. A method named without a call cannot be written. -/
 def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
     (typed : Thunk (List (Expr × Option Ty))) (byRef : Expr → Bool := fun _ => false) : Option (Expr × Option Ty) := do
   let hidden := hiddenWrite? m
@@ -61,6 +61,11 @@ def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
   let writer (e : Expr) : Expr := match e with
     | .method .. | .call .. => if byRef e then .place (.deref "$refWriter" e) else e
     | e => e
+  let references := (typed.get.map (·.1)).filter isMethodRef
+  -- A hole of a t-string is a value by itself; what `write` of a String is given fits one of its forms.
+  if let (some _, e :: _) := (hidden, references) then return (.call "String" [e], none)
+  if m == "write" && t == some .string && !references.isEmpty then
+    return (.call (noMatchName stringWrite) [], none)
   if let some f := hidden then return writesTo (writer value) (typed.get.map (·.1)) f
   match m, typed.get with
   | "write", rs =>

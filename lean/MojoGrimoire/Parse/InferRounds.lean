@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.Representation
+import MojoGrimoire.Parse.TupleSearch
 import MojoGrimoire.Core.TypeValue
 import Std.Data.HashSet
 
@@ -46,18 +47,26 @@ def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
   pure ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,
     [.ifElse (.place (.var "c")) (give "a") (give "b")], some ["a", "b"], false⟩
 
-/-- The function `g`, `repr` or one of `originFunctions`, named `f`, for elements whose type, `inner` in the text of its name, names
+/-- The function `g`, `repr`, `searchFunction` or one of `originFunctions`, named `f`, for elements whose type, `inner` in the text of its name, names
 origins: each is a parameter of the function, `def F[held0: Origin](this: List[Pointer[Int, held0]], ..)`, so that the
 result names the origins that the arguments do. -/
 def originDecl? (prog : Program) (f g : Name) (inner : String) : Option FunDecl := do
   let represents := g == "repr" || g == reprWriter
-  guard ((represents || originFunctions.contains g) && (inner.splitOn "Self.held0").length > 1)
-  let u ← (← appliedArguments prog (tupleName [inner])).head?
-  let t := closedTy (s!"held{·}") 0 u
+  guard ((represents || g == searchFunction || originFunctions.contains g) && (inner.splitOn "Self.held0").length > 1)
+  let us ← appliedArguments prog (tupleName [inner])
+  let uses := (us.drop 1).filterMap typeNumber?
+  let us := if g == searchFunction then us else us.take 1
+  let ts := (us.foldl (fun (k, ts) u => (k + (originsIn u).length, ts ++ [sameUse u (closedTy (s!"held{·}") k u)]))
+    (0, ([] : List Ty))).2
+  let t ← ts.head?
+  let t := if represents && !(t matches .listIter ..) then withUses uses t else t
   -- A view of a text only reads.
-  let origins := ", ".intercalate ((originsIn u).zipIdx.map fun ((kind, _), k) =>
+  let origins := ", ".intercalate (((if represents then [t] else us).flatMap originsIn).zipIdx.map fun ((kind, _), k) =>
     s!"held{k}: {if kind == .reading then "ImmOrigin" else "Origin"}")
-  let (source, names) ← if represents then reprText prog t (g == "repr") else (·, []) <$> functionSource g [t]
+  let (source, names) ← if represents then reprText prog t (g == "repr")
+    else if let (true, [row, value]) := (g == searchFunction, ts) then
+      some (tupleSearchSource value ((tupleTypes? prog row).getD []), [("Row", row), ("K", value)])
+    else (·, []) <$> functionSource g [t]
   let source := source.replace "def F(" s!"def F[{origins}]({if g == "listReserved" then "like: List[T], " else ""}"
   let own ← libraryText (("F", .struct f) :: ("T", t) :: names) source
   own.funs.head?.map (FunDecl.origins own)

@@ -46,9 +46,9 @@ def constantTurns (turns : List Nat) (es : List Expr) : List Nat :=
   sorted false ++ sorted true
 
 /-- Whether the program sees in which order the arguments of a call are copied,
-moved and converted. -/
+moved, converted and destroyed. -/
 def seesTurns (prog : Program) : Bool :=
-  prog.structs.any fun sd => !sd.implicitInits.isEmpty || sd.copyInit.isSome || sd.moveInit.isSome
+  prog.structs.any fun sd => !sd.implicitInits.isEmpty || sd.copyInit.isSome || sd.moveInit.isSome || sd.deinit.isSome
 
 /-- What an operation does with an operand, once every operand is evaluated: it
 is there already (`evaluated`), it is loaded in its turn, as a copy into a
@@ -72,9 +72,10 @@ def TyEnv.tupleOfPlaces (prog : Program) (env : TyEnv) : Expr → Bool
   | _ => false
 
 /-- Whether inference made `arg`, of the type `t`, from `raw` by a conversion,
-one to an optional value included. -/
+one to an optional value included, or whether it is a literal in braces, which is
+converted to a dictionary or a set. -/
 def TyEnv.madeArg (prog : Program) (env : TyEnv) (t : Option Ty) (raw arg : Expr) : Bool :=
-  env.convertsArg prog raw arg || (t.any fun t => (heldTy? prog t).isSome &&
+  env.convertsArg prog raw arg || raw matches .call "$dict" _ | .call "$setOf" _ || (t.any fun t => (heldTy? prog t).isSome &&
     arg matches .call _ (_ :: _) && (inferExpr prog env .unknown raw).2 != some t)
 
 /-- The step of each of the elements of the list literal `raw`, which inference

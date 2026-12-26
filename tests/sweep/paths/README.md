@@ -14,9 +14,13 @@ This rule explains the recorded result of every probe in this folder. A path
 is its text, and nothing here looks at the files.
 
 1. **Arguments.** The functions take a `PathLike`: a `Path`, a `String`, a
-   view or a literal, and any struct of the program with `__fspath__`, which is
-   called once (`pt_norm_path`, `pt_fspath`, `pt_fspath_own`). A number is
-   `typeMismatch` (`pt_norm_int`). They give `String`s of their own.
+   view or a literal, and any struct of the program that conforms to the trait,
+   whose `__fspath__` is called once for each argument, in their order
+   (`pt_norm_path`, `pt_fspath`, `pt_fspath_own`, `pl_two`, `pl_twice`). A number
+   is `typeMismatch` (`pt_norm_int`, `pl_number`), and so is a struct with the
+   method that does not name the trait (`pl_no_trait`). They give `String`s of
+   their own. `Path(…)`, `p.joinpath` and `/` take no such struct (`pl_path`,
+   `pl_joinpath`, `pl_div`).
 2. **`splitroot(p)`** gives three texts: an empty drive, the root and the
    rest. The root is all of the `/`s at the start if there are one or two of
    them, and one `/` if there are more (`pv_root`).
@@ -31,9 +35,9 @@ is its text, and nothing here looks at the files.
    (`pt_norm_noraise`).
 5. **`is_absolute(p)`** is whether `p` starts with `/` (`pv_root`).
    **`join(a, *b)`** takes `String`s only (`pt_join_kinds`).
-6. **`expanduser(p)`** replaces a `~` at the start by the variable `HOME`
-   without the `/`s at its end, if a `/` or nothing follows. An empty result is
-   `/`. `~name` stays as it is when no such user exists (`pv_home`,
+6. **`expanduser(p)`** replaces a `~` at the start by the variable `HOME`, if a
+   `/` or nothing follows. One `/` stands between the value and the rest, or none
+   if the value ends with one (`pl_home`). `~name` stays as it is when no such user exists (`pv_home`,
    `pt_home`).
 7. **`expandvars(p)`** replaces `$name` and `${name}` by the variable of the
    environment, once, from left to right (`pt_expandvars_env`).
@@ -82,17 +86,7 @@ characters from `$`, `{`, `}`, `a`, `b`, `1` and `/`.
 
 ## What is left
 
-All of this is in the model but for:
-
-1. `parts()`, a list of views of the path, which is outside the subset.
-2. The trait `PathLike` as a name of the program (`pt_fspath`,
-   `pt_fspath_own`): in the model the functions take a `Path`, to which a text
-   converts.
-3. `setenv` and `unsetenv` (`pt_expandvars_env`, `pt_home`, `pt_home_path`),
-   which are part of #1906.
-4. The class of the error for `Path("a") / 3`, for `joinpath(*l)` and for the
-   method `name` used as a field (`pt_div_int`, `pt_joinpath_list`,
-   `pt_name_field`).
+Nothing: the model follows the whole rule.
 
 ## Not recorded
 

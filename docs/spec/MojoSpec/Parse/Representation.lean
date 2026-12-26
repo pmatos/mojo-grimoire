@@ -25,6 +25,7 @@ section on the declarations of tuple types gives it.
 - A list or an array is the name of its type, then `([`, the
   representations of its elements separated by `, `, and `])`. A view is written so
   too.
+- A view of a text is written as its text.
 - A vector is the name of its type, then in parentheses its lanes as they are
   printed: `SIMD[DType.int32, 2](1, 2)`. A type of vectors has its name
   everywhere.
@@ -87,7 +88,7 @@ MojoGrimoire.Parse.reprSource 9888651788516257516
 
 MojoGrimoire.Parse.reprDecl 14903169848944259372
 
-MojoGrimoire.Parse.representable 16186746343323253077
+MojoGrimoire.Parse.representable 16831266456025674546
 
 MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 
@@ -97,9 +98,9 @@ MojoGrimoire.Parse.writeTexts 17698053063746576333
 
 MojoGrimoire.Parse.reprRowSource 4042749113359313855
 
-MojoGrimoire.Parse.headPieces 2083345439961942975
+MojoGrimoire.Parse.headPieces 8717998047475445552
 
-MojoGrimoire.Parse.reprWriterSource 3957338872992850121
+MojoGrimoire.Parse.reprWriterSource 12207345873380425113
 
 MojoGrimoire.Parse.packHead 15315667468061630206
 

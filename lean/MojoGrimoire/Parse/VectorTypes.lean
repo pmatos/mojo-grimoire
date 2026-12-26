@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.VectorCalls
+import MojoGrimoire.Core.SpreadLanes
 import MojoGrimoire.Parse.Library
 
 /-!
@@ -62,9 +63,12 @@ def vectorDecl (v : VectorTy) : Option StructDecl :=
 
 /-- The types of vectors that the operation on them that `f` names gives or
 takes, and those of tuples that it gives, or that the method `f` of a pointer
-moves (`laneMove?`). -/
+moves (`laneMove?`, `spreadMove?`). -/
 def vectorStructs (f : Name) : List Name :=
   if let some (_, v) := laneMove? f then [v.name] else
+  if let some s := spreadMove? f then (s.moved.ty :: s.given.map s.paramTy).filterMap fun
+    | .struct s => some s
+    | _ => none else
   ((vectorSig f).map fun sig => (sig.result :: sig.params.map (·.ty)).filterMap fun
     | .struct s => some s
     | _ => none).getD []

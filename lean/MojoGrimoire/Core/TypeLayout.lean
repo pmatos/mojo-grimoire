@@ -37,7 +37,7 @@ def numberLayout (t : NumTy) : Layout := .number (Nat.log2 (numberBits t / 8))
 `s`: a vector lies at a multiple of its own size, and a table keeps its entries elsewhere. -/
 def libraryLayout? (s : Name) : Option TypeLayout :=
   if s == staticName then some ⟨.view, true⟩
-  else if isDictTy (.struct s) || isCounterTy (.struct s) || genericOf? s == some "Set" then some ⟨.table, false⟩
+  else if isDictTy (.struct s) || isCounterTy (.struct s) || isSetTy (.struct s) then some ⟨.table, false⟩
   else if let some v := VectorTy.ofName? s then some ⟨.vector (numberLayout v.lane) v.length, false⟩
   else none
 
@@ -69,7 +69,8 @@ declaration. A tuple is laid out as a struct, and leaves a pattern unused
 where one of its elements does, and so do the owners of memory of the library, which
 start with a pointer. An optional value is what it may hold, and a
 flag where that leaves none unused, and a `Variant` has room for each of its types in one place. A vector is
-its own alignment, as a number is. The decorators `ds` may raise the
+its own alignment, as a number is. A `MaybeUninit` is
+laid out as the value that it has room for, and leaves no pattern unused. The decorators `ds` may raise the
 alignment of a struct. -/
 def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) (ds : List Decorator := []) :
     Option TypeLayout := do
@@ -82,6 +83,8 @@ def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) (ds : Lis
   if isVariantName sd.name then
     let held ← sd.fields.mapM fun (f, t) => typeLayout table (heldBy f t)
     return ⟨.variant (held.map (·.layout)), false⟩
+  if let (some g, [(_, .listIter t _)]) := (genericOf? sd.name, sd.fields) then
+    if g == maybeOwner then return ⟨(← typeLayout table t).layout, false⟩
   let fields ← sd.fields.mapM fun f => typeLayout table f.2
   return ⟨(Layout.aggregate (fields.map (·.layout))).raised ⟨(← alignmentOf ds).log2⟩,
     ownsMemory sd.name || isTupleName sd.name && fields.any (·.spare)⟩

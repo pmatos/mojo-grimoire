@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.VectorTypes
+import MojoGrimoire.Comptime.SizedTypes
 import MojoGrimoire.Comptime.Turns
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Check.MemberKinds
@@ -57,34 +57,20 @@ def appliedMember? (q : Place) (k : Name) : Option Name := do
   guard (memberedGenerics.contains h && (!lists.isEmpty || typeMemberNamed k))
   s!"{g}.{k}"
 
+/-- The functions of `std.math` whose parameters follow from their arguments. -/
+def unboundFunctions : List Name :=
+  ["sqrt", "floor", "ceil", "trunc", "factorial", "log", "log2", "log10", "sin", "cos", "tan", "asin", "acos", "atan",
+   "atan2", "sinh", "cosh", "tanh", "hypot", "fma", "copysign", "clamp", "align_up", "align_down", "cbrt", "erf",
+   "exp2", "expm1", "log1p"]
+
 /-- What the generic type `h` of the library with the arguments `args` is, whose
 text is `x` with the suffixes `rest` after it, if it must be known here: a type with a size, a
-vector, or one before a member. -/
+vector, or one before a member. A function of `std.math` takes nothing in brackets. -/
 def appliedLibrary (r : Reader) (sc : Scope) (x h : Name) (args : List BracketArg) (rest : List Suffix) :
     M (Option (Meaning × List Suffix)) := do
+  if unboundFunctions.contains h && (← get).source.imported.contains h then reject sc (.arityMismatch h 0 args.length)
+  if let some t ← sizedType? r sc h args then return some (.type t, rest)
   match h, args with
-  | "Array", [(_, t), (_, n)] => do
-    let .type t ← r.meaning sc .unknown t | notType sc t
-    match ← r.meaning { sc with static := true } .int n with
-    | .value e _ => match (plainNorm e).int? with
-      | some k => pure (some (Meaning.type (.array t k.toNat), rest))
-      | none =>
-        if ← isCheck e then addExtra (.expr e)
-        pure (some (Meaning.type (.array t (← sizeOf e)), rest))
-    | _ => reject sc (.typeMismatch .int .unknown)
-  | "StaticTuple", [(_, t), (_, n)] => do
-    let .type t ← r.meaning sc .unknown t | notType sc t
-    let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
-    let k ← match (plainNorm e).int? with
-      | some k => pure k.toNat
-      | none => sizeOf e
-    pure (some (Meaning.type (appliedTy h [t, literalTy k]), rest))
-  | "IndexList", [(_, n)] | "BitSet", [(_, n)] => do
-    let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
-    let k ← match (plainNorm e).int? with
-      | some k => pure k.toNat
-      | none => sizeOf e
-    pure (some (Meaning.type (appliedTy h [literalTy k]), rest))
   | "SIMD", args | "Scalar", args =>
     if (VectorTy.ofName? x).isSome then pure none else
     pure (some (Meaning.type (← vectorApplied r sc h args), rest))

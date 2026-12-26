@@ -168,7 +168,7 @@ It reads as an unknown name, `unknownVariable`. The others are in
 ## Status
 
 Steps 1 to 5 of the loop are done. Of the 1,684 probes here the model agrees with
-1,673. The others wait for another feature, whose issue is beside each in this folder's
+1,676. The others wait for another feature, whose issue is beside each in this folder's
 `behind.json`: a `Span` in a function type (`*_ftype`), errors with a type in a function
 type (`*raise*`), and methods that exist only for some types (`cond_*`). In `operator_ever_more` an operator
 of `S[k]` gives an `S[k + 1]`, which the model leaves out: it takes an operator

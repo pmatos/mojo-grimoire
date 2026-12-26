@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.OverloadCalls
+import MojoGrimoire.Parse.ArrayCalls
 import MojoGrimoire.Parse.ListCalls
 import MojoGrimoire.Parse.ViewCalls
 
@@ -52,6 +53,7 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
     (args : Thunk (List Expr)) : Expr × Option Ty :=
   if let some r := hashingCall prog (placeValue p, pt) m (env.retype prog) typed then r else
   if let some r := env.listMethodCall prog pt p m typed <|> env.viewMethodCall prog pt p m typed then r else
+  if let some r := (match pt with | some (.array t n) => env.arrayMethodCall prog t n p m typed | _ => none) then r else
   let call := fun (as : List Expr) => (Expr.method p m as, res)
   match pt, m, concatLength m with
   | some (.list _), "__getitem__", _ | some (.array ..), "__getitem__", _

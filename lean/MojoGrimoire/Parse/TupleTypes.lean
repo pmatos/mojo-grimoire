@@ -8,6 +8,7 @@ import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Parse.LibraryTypes
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.TupleMethods
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 The declarations of the types of tuples that a program uses (#1332).
@@ -98,17 +99,18 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       match typeNumber? n with
       | some k => if elementTy prog t && staticElement prog 64 t then .struct (staticTupleName (Print.tyText t) k) else hiddenTy "$indexType"
       | none => .fn ps r effect
-    else if let (some "IndexList", [n]) := (appliedGeneric? r, ps.types) then
-      (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k)
+    else if let (some "IndexList", n :: ts) := (appliedGeneric? r, ps.types) then
+      if ts.length > 1 then .fn ps r effect else (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k ts.head?)
     else if let (some "BitSet", [n]) := (appliedGeneric? r, ps.types) then
       (typeNumber? n).elim (.fn ps r effect) fun k => .struct (appliedName "BitSet" [toString k])
     else if let (some "_TString", n :: ts) := (appliedGeneric? r, ps.types) then
       (typeNumber? n).elim (.fn ps r effect) (templateTy · ts)
-    else if let some g := (appliedGeneric? r).filter fun g => libraryTakes g ps.types.length && ps.types.all (elementTy prog) then
+    else if let some g := (appliedGeneric? r).filter fun g => let ts := ps.types.filter (!isAtomicScope ·); libraryTakes g ts.length && ts.all (elementTy prog) then
       if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(keys || !known && ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
       else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
         hiddenTy "$indexType"
       else if g.startsWith "_" then iteratorOf g ps.types
+      else if ["Dict", "DictEntry", "Set"].contains g then holdingTy (appliedName g) ps.types
       else .struct (appliedName g (ps.types.map Print.tyText))
     else .fn ps (Ty.withTuples prog r) effect
   | t => t
@@ -158,7 +160,8 @@ def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
   -- element that is one.
   let ts := ps.types.map fun t => if t == .unknown then .noneType else t
   let ts := ts.map fun t => Ty.withTuples prog (Ty.bindBuiltin prog t)
-  pure (if slots.isEmpty then ts else (closedTypes ts).map (openedTy s))
+  -- `MutSpan` and `ImmSpan` say what a view may do, whatever its origin.
+  pure (if slots.isEmpty then ts else (ts.zip (closedTypes ts)).map fun (t, u) => sameUse t (openedTy s u))
 
 /-- The function that hashes the keys of a dictionary or the elements of a set,
 as the name of their type inside another gives it. -/
@@ -201,10 +204,9 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       guard (depth == 0)
       pure s!"Counter[{← typeText (structText prog fuel) 1 k}]"
     else if isIndexListName s then do
-      let [n] ← appliedArguments prog s | none
-      let n ← typeNumber? n
-      pure (if depth == 0 then s!"IndexList[{n}, int64]" else
-        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.int64]")
+      let (n, t) ← indexType? s
+      pure (if depth == 0 then s!"IndexList[{n}, {t.dtypeName}]" else
+        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.{t.dtypeName}]")
     else if isStaticTupleName s then do
       let [t, n] ← appliedArguments prog s | none
       let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
@@ -219,16 +221,16 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
     else if isKeywordDictTy (.struct s) then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       pure s!"{namedInModule depth "std.collections.dict" "StringDict"}[{", ".intercalate args}]"
-    else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
+    else if isDictTy (.struct s) || isSetTy (.struct s) then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
+      let (m, g) := if isSetTy (.struct s) then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
       pure (tableText depth m g args)
     else if genericOf? (heldStruct s) == some valueTemplate then
       some (namedInModule depth "std.format.tstring" "TString" ++ "[{}, {}, {}, {}]")
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
-    else if isErrorName prog s then
-      errorText prog depth s (appliedArguments prog s) (typeText (structText prog fuel) (depth + 1))
+    else if hasModule prog s then
+      moduleText prog depth s (appliedArguments prog s) (typeText (structText prog fuel) (depth + 1))
     else if s == sliceTyName then some (namedInModule depth "std.builtin.builtin_slice" "Slice")
     else if s == codepointName then
       some (namedInModule depth "std.collections.string.codepoint" "Codepoint")
@@ -307,7 +309,8 @@ def programTuples (prog : Program) : List Name :=
     if !types.isEmpty then ((appliedArguments prog (tupleName types)).getD []).flatMap Ty.structNames else
     if let some op := stringOp f then Ty.structNames op.signature.result
     else [if f.contains '$' then (calleeMethod f).elim (baseName f) (·.1) else f]
-  ((declared ++ called).filter isAppliedName).eraseDups
+  -- A type that names the origins of what it holds needs the struct that takes them.
+  (((declared ++ called).map heldStruct).filter isAppliedName).eraseDups
 
 /-- The program `prog`, before inference, with the types of tuples that it
 writes declared, whether or not it holds any tuple literal. -/

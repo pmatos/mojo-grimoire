@@ -16,7 +16,7 @@ namespace MojoGrimoire.Comptime
 open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check
 
 /-- The function that the name `m` after the type `t` is, when it is a method: the only one of its
-name, with no parameters in brackets, and none of an `enum`. The program then has the function (`methodValue`). -/
+name, with no parameters in brackets nor a computed `abi(…)`, and none of an `enum`. The program then has the function (`methodValue`). -/
 def methodConstant? (r : Reader) (t : Meaning) (m : Name) : M (Option Meaning) := do
   let .type (.struct x) := t | return none
   -- A case of an `enum` is a value (#1810).
@@ -25,8 +25,13 @@ def methodConstant? (r : Reader) (t : Meaning) (m : Name) : M (Option Meaning) :
   let some sd ← instanceDecl? x s | return none
   let [(_, k)] := sd.methods.zipIdx.filter (·.1.name == m) | return none
   if (signature? (← get).source (signatureKey (some s) m 0)).isSome then return none
+  -- What a computed `abi(…)` names is known once the whole program is there (`withConventions`).
+  if ((← get).source.decorators.lookup s!"{s}.{m}").any (·.any (·.name == abiDecorator)) then return none
   -- A check of the declarations has every method already.
-  let own ← if (← get).checking then pure m else requestMethod r x k []
+  let own ← if (← get).checking then pure m else do
+    -- The same method as that of a call by its name.
+    callMethod r (some x) m
+    pure (((← get).keptMethods.lookup (x, k)).getD m)
   let out := (← get).out
   -- The struct's own declaration calls its type `Self`.
   let whole := { out with structs := out.structs.map fun sd => if sd.name != x then sd else

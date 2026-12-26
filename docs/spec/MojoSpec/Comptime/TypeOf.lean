@@ -10,19 +10,23 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod?
+:::readable MojoGrimoire.Comptime.outputTy? MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfValue? MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod?
 *Rule: `type_of(e)`.* It is the type that `e` has where it stands. `e` does not
 run, so it prints nothing and changes nothing, and it is not a use: a variable
 in it needs no value, and may have been moved away. In a signature, `e` may name
 the parameters before it. The type of a type, `type_of(Int)`, is one that no
-value of the program has. `type_of` takes one expression, or it is
-`arityMismatch`, and a method that is not called is `unsupportedBoundMethod`.
+value of the program has. `type_of(stdout)` is the type of the outputs and of the input
+of the program. `type_of` takes one expression, or it is
+`arityMismatch`, and a method that is not called is `unsupportedBoundMethod`. The type of a module is
+none for a variable or a parameter: `valueAsType`.
 :::
 
-:::readable MojoGrimoire.Comptime.errorOf
+:::readable MojoGrimoire.Comptime.unreadGetter MojoGrimoire.Comptime.errorOf
 *Rule: the errors of `e`.* `e` is checked as if it stood there alone: its names,
 the types of its operands, and what it may do to the variables that it names. Its error comes before those of
-the value beside it, as in `var y: type_of(e) = v`.
+the value beside it, as in `var y: type_of(e) = v`. When the types in the signatures of two
+methods `__getitem__` each need the other, as with a result `x[i]` in both, the error is
+`recursiveStruct`.
 :::
 
 :::readable MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.fieldTypes?
@@ -37,14 +41,19 @@ MojoGrimoire.Comptime.placeTy 9757456465056725437
 
 MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 
-
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
-MojoGrimoire.Comptime.typeOfMeaning 11065102975041389772
+MojoGrimoire.Comptime.typeOfMeaning 2525163941168463061
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 17441314584397221231
+MojoGrimoire.Comptime.errorOf 6186385073964407976
+
+MojoGrimoire.Comptime.typeOfValue? 16468085162595309242
+
+MojoGrimoire.Comptime.unreadGetter 13934751624520274763
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
+
+MojoGrimoire.Comptime.outputTy? 14766449249548981074
 ```

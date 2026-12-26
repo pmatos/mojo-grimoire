@@ -1,0 +1,10 @@
+{"template": "whole.template", "cases": [
+{"name": "mt_00", "statements": ["import std.math as m\ndef main():\n    var y: type_of(m) = 3"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mt_01", "statements": ["import std\ndef main():\n    var y: type_of(std) = 3"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mt_04", "statements": ["import std.math\ndef main():\n    var y: type_of(std.zz) = 3"], "outcome": "rejected", "diagnostic": "package 'std' has no declaration 'zz'"},
+{"name": "mt_05", "statements": ["import std.math\ndef main():\n    var y: type_of(std.math.sqrt) = 3"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'def sqrt[dtype: DType, width: SIMDLength, //](x: SIMD[dtype, width]) thin -> SIMD[dtype, width]' in 'var' initializer"},
+{"name": "mt_07", "statements": ["def main():\n    var y: type_of(main) = 3"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'def main() thin -> None' in 'var' initializer"},
+{"name": "mt_from", "statements": ["from std import math\ndef main():\n    var y: type_of(math) = 3"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mt_un", "statements": ["import std.math\ndef f(x: type_of(std.math)): pass\ndef main():\n    print(1)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mt_value", "statements": ["import std.math\ndef main():\n    var y = std.math"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "cannot use package name 'math' as a runtime value"}
+]}

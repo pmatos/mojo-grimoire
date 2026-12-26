@@ -50,7 +50,7 @@ its kind.
   `copy()` copies is `Iterable` and `IterableOwned`, and one that nothing copies `IterableOwned` alone. An iterator over a text or a
   view is also `Sized`. `reversed(r)` of a range $`r` is `Sized` and `TrivialRegisterPassable`, and `count()` is
   `TrivialRegisterPassable`.
-- Only an iterator of values of `Bool` can be given to `any` and `all`.
+- An iterator of values that can be tested for truth can be given to `any` and `all`.
 :::
 
 ```pins
@@ -66,9 +66,9 @@ MojoGrimoire.Parse.givesReferences 1247298726469621242
 
 MojoGrimoire.Parse.reversedWalk? 13294605990612532450
 
-MojoGrimoire.Parse.collectionEntry? 3080643864197861876
+MojoGrimoire.Parse.collectionEntry? 2400786186484572043
 
-MojoGrimoire.Parse.collectionPart? 285712869367241627
+MojoGrimoire.Parse.collectionPart? 3932703184218456331
 
 MojoGrimoire.Parse.collectionElem? 18087998069340208498
 
@@ -84,7 +84,7 @@ MojoGrimoire.Parse.boundTexts 8287599181034546275
 
 MojoGrimoire.Parse.leastText 11092676978096403021
 
-MojoGrimoire.Parse.iteratorDecl 17635056738265548865
+MojoGrimoire.Parse.iteratorDecl 12128336404227526689
 
 MojoGrimoire.Parse.borrowedIterator? 5200966545477946788
 

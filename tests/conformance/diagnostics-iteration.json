@@ -1,0 +1,6 @@
+{
+  "note": "The messages about what a loop walks, before those of diagnostics.json. See ./diagnostics.md.",
+  "patterns": [
+    {"pattern": "^'.*' does not conform to 'Iterable'; add conformance to use in a 'for' loop$", "class": "missingMethod"}
+  ]
+}

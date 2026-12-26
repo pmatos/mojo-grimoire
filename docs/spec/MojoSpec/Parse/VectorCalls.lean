@@ -18,18 +18,19 @@ of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors. No
 vector has the operator `@`.
 :::
 
-:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber MojoGrimoire.Parse.scalarOf MojoGrimoire.Parse.vectorOfAny
+:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.firstLanes MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber MojoGrimoire.Parse.scalarOf MojoGrimoire.Parse.vectorOfAny
 *Rule: constructions.* $`\mathsf{SIMD}[t, n](\dots)` takes
 
 - nothing, for zeros;
 - one number of any type, which is converted to $`t` as $`t(x)` does and fills
   every lane;
 - one vector of $`n` lanes, each of which is converted so;
-- $`n` values, each a literal or a number of the type $`t`;
+- $`n` values or more, each a literal or a number of the type $`t`: all are
+  evaluated, and the first $`n` fill the lanes;
 - a $`\mathsf{Bool}` or a boolean scalar with the name `fill`, for a mask.
 
 Any other arguments are `noMatchingInit`. The meaning of a construction with
-fewer or more values than lanes is not fixed. Where the number of lanes is not
+fewer values than lanes is not fixed. Where the number of lanes is not
 known yet, any number of values fits.
 
 $`\mathsf{Scalar}(x)`, without a type, is $`x`, a number or a $`\mathsf{Bool}`. A text
@@ -42,13 +43,6 @@ number gives a number. A literal of a fraction is a $`\mathsf{Float64}` first, s
 are `noMatchingInit`, and a $`\mathsf{Bool}` for a boolean scalar is
 `violatedConstraint`. So is a vector of several lanes for a type that takes one
 number, as in $`\mathsf{Int8}(v)`.
-:::
-
-:::readable MojoGrimoire.Parse.LaneArg MojoGrimoire.Parse.laneArg? MojoGrimoire.Parse.laneArgs? MojoGrimoire.Parse.laneArgAt MojoGrimoire.Parse.laneNumber MojoGrimoire.Parse.laneType
-*Definition: arguments in brackets.* An argument in the brackets of a method or
-a function on vectors is an integer or a member of `DType`, which may be written
-with a dot alone, `.int8`. It stands for the parameter at its position, or for
-the one that it names.
 :::
 
 :::readable MojoGrimoire.Parse.vectorMethod MojoGrimoire.Parse.vectorMethod.call? MojoGrimoire.Parse.vectorMethod.lanePicks
@@ -98,7 +92,7 @@ boolean scalars for `pack_bits`.
 
 :::readable MojoGrimoire.Parse.vectorConversion
 *Rule: the calls that are operations on vectors.* They are the constructions
-of a vector, a function of the prelude whose first argument is one, and `bitcast`
+of a vector or of a number from several values, a function of the prelude whose first argument is one, and `bitcast`
 and `pack_bits`. `SIMD` without brackets is `noMatchingInit`. A function that
 the program declares hides the one of its name.
 :::
@@ -116,27 +110,15 @@ MojoGrimoire.Parse.vectorOperator 464445112261099149
 
 MojoGrimoire.Parse.vectorUnary 2119671600382334959
 
-MojoGrimoire.Parse.vectorOf 5205655753159991492
+MojoGrimoire.Parse.vectorOf 11620687950890342291
 
 MojoGrimoire.Parse.vectorFilled 18405125786587401016
 
 MojoGrimoire.Parse.vectorToNumber 16043030201506442047
 
-MojoGrimoire.Parse.LaneArg 6801708735286578428
+MojoGrimoire.Parse.vectorMethod 16316283121121156946
 
-MojoGrimoire.Parse.laneArg? 15121099841850193431
-
-MojoGrimoire.Parse.laneArgs? 18391777008806289616
-
-MojoGrimoire.Parse.laneArgAt 7895870605190729089
-
-MojoGrimoire.Parse.laneNumber 15287690070938214763
-
-MojoGrimoire.Parse.laneType 10702785889952012171
-
-MojoGrimoire.Parse.vectorMethod 4675862555605271809
-
-MojoGrimoire.Parse.vectorMethod.call? 10762700690064723386
+MojoGrimoire.Parse.vectorMethod.call? 14857976410310274322
 
 MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
 
@@ -144,11 +126,10 @@ MojoGrimoire.Parse.vectorFunction 1910759371439682396
 
 MojoGrimoire.Parse.bitsFunction 3060602259539412351
 
-MojoGrimoire.Parse.vectorConversion 7374678174958534343
+MojoGrimoire.Parse.vectorConversion 1962082086624443845
 
 MojoGrimoire.Parse.pointerHelper 18119539733241650527
-
+MojoGrimoire.Parse.firstLanes 13732286784156534265
 MojoGrimoire.Parse.scalarOf 6198561887716569813
-
 MojoGrimoire.Parse.vectorOfAny 7734580324832265516
 ```

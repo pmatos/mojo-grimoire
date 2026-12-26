@@ -47,11 +47,14 @@ def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a
     guard (["__reversed__", "$reverse"].contains m)
     return ← env.pointingIterator prog "_ReversedIter" reads (.place p)
   -- Whether the iterator owns what it walks: the call says so, or no place holds it.
-  let place := a matches .place _ || env.refResult prog a
+  let place := env.inPlace prog a t
   let (owns, e) := match a with
     | .call f [e] => if f == keptArgument then (false, e) else if f == givenArgument then (true, e) else (!place, a)
     | _ => (!place, a)
   let e := if e matches .list .unknown _ then (env.retype prog t e).1 else e
+  -- The views in a list or an array name what they show (#1820).
+  let (e, t) := if t matches .list (.listIter (.struct "$text") (.view _)) | .array (.listIter (.struct "$text") (.view _)) _ then
+    let (e, u) := env.heldElement prog (e, some t); (e, u.getD t) else (e, t)
   let holding (g : Name) (t : Ty) (e : Expr) : Option (Expr × Ty) :=
     let u := iteratorOf g [t]
     some (construction u [e], u)
@@ -203,6 +206,13 @@ where
     let u := iteratorOf "_ReversedRange" [r.elem]
     pure (construction u bounds, u)
 
+/-- What the expression `r` is that a statement evaluates and drops: `s.__reversed__()` of a
+view makes its iterator there too, as anywhere outside the head of a loop. -/
+def TyEnv.unkeptValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
+  match r.1 with
+  | .call f _ => if f == reversedArgument then env.iteratorValue prog r else r
+  | _ => r
+
 /-- The methods of a dictionary that make an iterator over it, with its kind. -/
 def entriesMethods : List (Name × Name) := [("keys", "_KeyIter"), ("values", "_ValueIter"), ("items", "_EntryIter")]
 
@@ -233,6 +243,10 @@ def TyEnv.entriesCall? (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty
     return (← env.iteratorOver prog false t (.place p)).map id some
   let g ← entriesMethods.lookup m
   guard ((isDictTy t || isCounterTy t) && args.get.isEmpty)
+  -- `values` asks for values that can be copied.
+  if m == "values" && isDictTy t then
+    let unproven := lacksEvidence prog t m 0
+    if unproven || (Check.heldTypes prog 4 t).any (copyingOf prog · == .none) then return (.call (unmetCallee unproven m) [.place p], none)
   let (e, u) ← env.pointingIterator prog g (!env.freePlace prog p) (.place p)
   pure (e, some u)
 
@@ -258,7 +272,7 @@ def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (Li
   if f == "any" || f == "all" then
     guard (builtinName prog f)
     let [(e, some t)] := args.get | none
-    guard (isIteratorTy t && iteratorElem? prog t == some .bool)
+    guard (isIteratorTy t && (iteratorElem? prog t).any (isBoolable prog))
     let p := match e with
       | .place p => if copyingOf prog t == .none then p else walkedPlace e
       | e => walkedPlace e

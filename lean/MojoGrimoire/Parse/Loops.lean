@@ -69,7 +69,8 @@ def ForLoop.renamed (l : ForLoop) (x y : Name) : ForLoop :=
       vars := l.inner.vars.map fun (z, t) => (new z, t)
       fixed := l.inner.fixed.map new
       counters := l.inner.counters.map new
-      loopViews := l.inner.loopViews.map new } }
+      loopViews := l.inner.loopViews.map new
+      origins := l.inner.origins.map fun (z, o) => (new z, o) } }
 
 /-- The name of the variable that holds an element on its way to the name that
 a loop gives it. Loops inside one another each have their own. -/
@@ -152,6 +153,9 @@ are values, which a plain name holds as it does a number of a range (#1820). A
 list whose elements lack `Deinitable` keeps them while it is traversed (#2051). -/
 def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (byRef : Bool) (b : LoopBinding := .plain) : ForLoop :=
+  -- The views that a literal gives name what they show, as those of a list do (#1820).
+  let (source, t) := if byRef || source matches .place _ || !(t matches .array (.listIter (.struct "$text") (.view _)) _) then (source, t)
+    else let (e, u) := env.heldElement prog (source, some t); (e, u.getD t)
   match t, source with
   | .list u, .place p =>
     env.listLoop x u (.listIter u .forward) (.method p "__iter__" []) b p (env.freePlace prog p)
@@ -213,7 +217,8 @@ def ForLoop.run (loop : ForLoop) (body : List Stmt) (kept : List Stmt := []) : S
       loop.next ++ rest)
 
 /-- The loop `loop`, whose variables know the places that its references are
-bound to (`TyEnv.locate`, #1822). -/
+bound to (`TyEnv.locate`, #1822), next to those that the loop itself says of its
+own variables. -/
 def ForLoop.located (prog : Program) (loop : ForLoop) : ForLoop :=
   -- The list that no place of the program holds has a hidden name, of which only the loop knows the type.
   let named (env : TyEnv) : Stmt → TyEnv
@@ -221,6 +226,7 @@ def ForLoop.located (prog : Program) (loop : ForLoop) : ForLoop :=
     | _ => env
   let origins := (loop.setup.foldl (fun env s => (named env s).locate prog s) loop.outer).origins
   let outer := { loop.outer with origins }
-  { loop with outer, inner := loop.next.foldl (TyEnv.locate prog) { loop.inner with origins := outer.origins } }
+  let own := loop.inner.origins.take (loop.inner.origins.length - loop.outer.origins.length)
+  { loop with outer, inner := loop.next.foldl (TyEnv.locate prog) { loop.inner with origins := own ++ outer.origins } }
 
 end MojoGrimoire.Parse

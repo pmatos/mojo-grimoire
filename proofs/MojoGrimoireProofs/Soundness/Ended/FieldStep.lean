@@ -146,7 +146,6 @@ theorem madeValue {n : Nat} [NoCopies q] (M : ∀ m < n, MadeOk q m) {c : Name} 
       | @ends _ args pre early post =>
         have same : explicitBuiltinCopy q env (.withDrops (.call c args) pre early post) = .withDrops (.call c args) pre early post := rfl
         simp only [evalExpr, same, valueOf]
-        congr 2
     rw [left]
     simp only [strip, evalExpr_call .call]
     refine Sim.level ?_

@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Layout
+import MojoSpec.Parse.OpenBlocks
 import MojoSpec.Parse.PlainLines
 import MojoSpec.Parse.EllipsisValues
 import MojoSpec.Parse.Decimal
@@ -107,6 +108,7 @@ import MojoSpec.Parse.OpenTypeLines
 import MojoSpec.Parse.PatternLines
 import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
+import MojoSpec.Parse.TrivialFlags
 import MojoSpec.Parse.TypeConstants
 import MojoSpec.Parse.OutsidePointers
 import MojoSpec.Parse.OutsideKeywords
@@ -148,6 +150,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Lexer "Lexical structure" MojoSpec.Parse.Lexer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Layout "Lines, statements and blocks" MojoSpec.Parse.Layout (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OpenBlocks "Open blocks" MojoSpec.Parse.OpenBlocks (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PlainLines "Lines that mean nothing" MojoSpec.Parse.PlainLines (level := 1)}
 
@@ -354,6 +358,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideMembers "Members not specified yet" MojoSpec.Parse.OutsideMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TrivialFlags "Trivial copies, moves and destructions" MojoSpec.Parse.TrivialFlags (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TypeConstants "What a type alone gives" MojoSpec.Parse.TypeConstants (level := 1)}
 

@@ -107,4 +107,14 @@ private def reads (line : String) : Bool := (program [line] ["print(1)"]).isOk
 #guard !reads "from std.hash import Nothing"
 #guard (rejection ["from std.hash import Hasher", "def Hasher():", "    pass"] ["print(1)"]) matches some (.duplicate ..)
 
+-- The `__hash__` of a type of the library takes one hasher that can change, and
+-- needs a hash of each part. A view gives its length first.
+#guard runMain hasher ["var xs = [1, 2]", "var h = DefaultHasher()", "xs.__hash__(hasher=h)",
+  "print(h.finish() == hash(xs), hash(xs[:]) == hash([2, 1, 2]))"] == some (.finished ["True True"])
+#guard (rejection hasher ["var xs = [1]", "xs.__hash__()"]) matches some (.arityMismatch ..)
+#guard (rejection hasher ["var xs = [1]", "xs.__hash__(DefaultHasher())"]) matches some (.immutablePlace ..)
+#guard (rejection hasher ["var xs = [1]", "var n = 1", "xs.__hash__(n)"]) matches some (.typeMismatch ..)
+#guard (rejection (hasher ++ unhashable) ["var o = Optional(Q(1))", "var h = DefaultHasher()", "o.__hash__(h)"])
+  matches some (.violatedConstraint ..)
+
 end MojoGrimoireTest.Parse.Hashing

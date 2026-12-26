@@ -47,6 +47,8 @@ one of them, such as a division by the integer zero, has none for the vectors.
   that of the second elsewhere.
 - `any` holds when some lane is not zero, and `all` when none is.
 - `in` looks for a lane equal to a number.
+- `as_bytes` gives the bytes of the vector, and `from_bytes` the vector with these
+  bytes.
 :::
 
 ```pins
@@ -78,5 +80,5 @@ MojoGrimoire.Interp.laneResult 1141397937403162569
 
 MojoGrimoire.Interp.pairResult? 14786827255655616360
 
-MojoGrimoire.Interp.vectorResult 1409624142047182907
+MojoGrimoire.Interp.vectorResult 9938478274448500022
 ```

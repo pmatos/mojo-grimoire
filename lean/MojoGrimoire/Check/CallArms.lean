@@ -21,10 +21,20 @@ open MojoGrimoire.Core
 argument, would die without one of its parts (#1906). No program can name it. -/
 def endsBroken : Name := "$broken"
 
+/-- Whether the call of `f` with `n` arguments lacks the parameters in brackets of the
+generic type `f`: with no argument nothing around the call gives them, not even a
+variable with the full type, and the errors of the library take none (#1918). A type that
+no file imports has no name. -/
+def lacksBrackets (prog : Program) (f : Name) (n : Nat) : Bool :=
+  n == 0 && ["Array", "Dict", "Optional", "Span", setTypeCall, counterCall].contains f ||
+    collectionGenerics.contains f && prog.imported.contains f &&
+      (n == 0 || ["DictKeyError", "EmptyOptionalError"].contains f)
+
 /-- The type of a call of `f` with the arguments `args`, a name that the
 program does not declare, whose lookup failed with `err`: the current
 error `$caught`, a new `Error` or a `raise` with its message, `iter` and
-`next`, `range` and the cursor of a range loop. A misfit of a call's
+`next`, `range` and the cursor of a range loop. A generic type without its parameters
+fits no initializer (`lacksBrackets`). A misfit of a call's
 arguments, of an overload or of an initializer is reported once the arguments are typed; any other
 failed lookup may be a method of a string (`rejectStringMethod`).
 `typing` types the arguments, `owning` their own expressions, `printing`
@@ -58,11 +68,35 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | rangeMore, [.place (.var x)], .unknownVariable _
   | rangeNext, [.place (.var x)], .unknownVariable _ =>
     checkCursor prog x (f == rangeNext)
+  | g, _, .unknownVariable _ =>
+    if lacksBrackets prog g args.length then rejectAfter typing (.noMatchingInit .unknown)
+    else rejectStringMethod prog f args typing err
   | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
   | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack | _, _, .invalidType .. | "$chainmisfit", _ :: _, _ =>
     rejectAfter typing err
   | "$elements", _, .typeMismatch .. => rejectAfter typing err
   | _, _, _ => rejectStringMethod prog f args typing err
+
+/-- The type of the elements that the method `m` of the type `t` searches, if it is a search. -/
+def searchedElem? (prog : Program) (t : Ty) (m : Name) : Option Ty :=
+  if !searchMethods.contains (listMethodName m) then none else
+  match t with
+  | .list u => some u
+  | .array u _ => if m == "__contains__" then some u else none
+  | .struct s => do
+    guard (isSequenceTy t)
+    let fd ← (findStruct prog s).bind (findMethod · "append")
+    pure (← fd.params[1]?).ty
+  | _ => none
+
+/-- The error of a search for the one argument of `args` among elements that have no equality: a mismatch
+of types when it is no such element, and else that of the constraint (`constraintError`). Only an
+`Optional` takes a value of another type. -/
+def searchMisfit (prog : Program) (t : Ty) (m : Name) (args : List Expr) : CheckM (Option CheckError) := do
+  let (some u, [a]) := (searchedElem? prog t m, args) | return none
+  if equatable prog u || !(t matches .struct _) && !unprovenMethod prog t m then return none
+  let v := (← operandTy prog a).getD u
+  pure (some (if v == u || isOptionalTy u then constraintError prog t m else .typeMismatch u v))
 
 /-- The type of the method call `p.m(args)`, once `indices` has checked
 the indices of `p`. The initializer of a list `p.__init__(e)` takes its
@@ -88,6 +122,8 @@ def checkMethodCall (prog : Program) (asRef : Bool) (p : Place) (m : Name) (args
     unless args.isEmpty do rejectAfter owning (.noMatchingMethod m)
     pure (.list u)
   | none, _ => do
+    checkOptions prog (methodCallee (typeName t) m) args
+    rejectMisfit (← searchMisfit prog t m args) typing
     let sig ← settledSig prog (← resolveMethodArgs prog t m args typing) p args
     let held ← match p with
       | .deref _ e => do pure !(← refCall prog e)

@@ -4,7 +4,7 @@ import MojoGrimoire.Comptime.NestedDecorators
 import MojoGrimoire.Comptime.Rounds
 import MojoGrimoire.Comptime.LocalConstants
 import MojoGrimoire.Comptime.ErrorExit
-import MojoGrimoire.Comptime.PartsRead
+import MojoGrimoire.Comptime.Misfits
 import MojoGrimoire.Comptime.Updates
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.ExpectedMembers
@@ -48,6 +48,7 @@ def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M
   | list => closed h fault list
 where
   closed (h : NestedHead) (fault : List Stmt) (list : List Capture) : M Read := do
+    if h.raises == .abiC && !list.isEmpty then outside "an `abi(\"C\")` function that captures variables"
     let done ← makeClosure r sc h list body
     pure { done with out := done.out ++ fault }
 
@@ -100,6 +101,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     if let some c := constName? x then
       return { out := [], scope := { sc with names := (← localConstant sc c t init) ++ sc.names } }
     if (sc.names.lookup x) matches some (.held _) then reject sc (.duplicate x)
+    if let (some e, some l) := (init, literalsIn? (← get).source t) then
+      if let some m := convertedLiteral? l e then return { out := [], scope := { sc with names := (x, m) :: sc.names } }
     let init := init.map (withTypes t)
     let t := expectedOf t init
     let init_ := init
@@ -211,7 +214,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       if let some (.value v _) ← r.known sc p then
         unless v matches .place _ do
           if ← isCheck v then addExtra (.expr v)
-          return { out := [], scope := sc }
+          return { out := (← askedFunction? r sc e).toList.map .discard, scope := sc }
     pure (simple (.discard (← r.expr sc e)))
   | .print es => do
     let es ← writtenArgs r sc es
@@ -234,17 +237,19 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let some h := NestedHead.ofExprs? head | outside "a function with a head that no text gives"
     nestedStep r sc h body
   | .ifElse (.call "$at" [.int n, .call "$ctif" [c]]) a b => do
-    let (chosen, others) ← chooseArm r sc (armsOf 10000 n.toNat c a b)
+    let (arms, last) := armsOf 10000 n.toNat c a b
+    let (chosen, others) ← chooseArm r sc (arms, last)
     let body ← r.block (sc.inside fun rest => .ifElse (.bool true) rest []) chosen
     -- Another branch may go on where the chosen one does not.
     let uses ← othersOf r sc chosen others
-    if body.isEmpty && uses.isEmpty then return { out := [], scope := sc }
+    let marks ← armMarks r sc (arms.map (·.2.2) ++ [last])
+    if body.isEmpty && uses.isEmpty then return { out := marks, scope := sc }
     let s : Stmt := if uses.isEmpty then .ifElse (.bool true) body [] else
       .ifElse neverTaken (uses ++ stubBody) (if body.isEmpty then [.pass] else body)
-    pure { out := [s], scope := sc.after s, goesOn := !(ends 100 [s]) }
+    pure { out := marks ++ [s], scope := sc.after s, goesOn := !(ends 100 [s]) }
   | .ifElse c a b => do
     let (n, c) := numberOf c
-    let c' ← r.expr sc c
+    let c' ← if ← isBareHandler r sc c a then pure c else r.expr sc c
     let block (cond : Expr) (ss : List Stmt) (around : List Stmt → Stmt := (.ifElse cond · [])) : M (List Stmt) := do
       if ss.isEmpty then return []
       let ss ← r.block (sc.inside around) ss
@@ -299,43 +304,11 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let s : Stmt := .whileLoop c' (if body.isEmpty then [.pass] else body)
     pure { out := [s], scope := sc.after s, goesOn := !(ends 1 [s]) }
 
-/-- What a run computes at compile time in the statements `ss`, which follow a
-`return` in the chosen branch of a `comptime if`: the claims, the
-conditions with what they choose, and the values asked for by `comptime (e)`. -/
-def computeRest (r : Reader) : Nat → Scope → List Stmt → M Unit
-  | 0, _, _ => pure ()
-  | _, _, [] => pure ()
-  | n + 1, sc, s :: rest => do
-    let sc ← match s with
-      | .expr (.call "$ctassert" _) => pure (← stmtStep r sc s).scope
-      | .ifElse (.call "$at" [_, .call "$ctif" [c]]) a b => do
-        computeRest r n sc (if ← truth r sc c then a else b)
-        pure sc
-      | .decl x .. =>
-        if (constName? x).isSome then pure (← stmtStep r sc s).scope else pure (sc.dynamics [x])
-      | .refDecl x _ => pure (sc.dynamics [x])
-      | .expr e => do
-        if (Expr.callNames e).contains ctValueCall then let _ ← stmtStep r sc s
-        pure sc
-      | _ => pure sc
-    computeRest r n sc rest
-
 /-- What the statement `s` stands for when it is a `match` of a type: a chain
 of `comptime if`, as a type has no value (#1810). -/
 def matchOfType? (r : Reader) (sc : Scope) (s : Stmt) : M (Option (List Stmt)) := do
   let .ifElse (.call "$at" [.int n, .call "$match" [e]]) cases _ := s | return none
   unless ← isNoValue r sc e do return none
   pure (some ((typeChain e cases).run n.toNat).1)
-
-/-- One step of the reading of a block. -/
-def blockStep (r : Reader) : Scope → List Stmt → M (List Stmt)
-  | _, [] => pure []
-  | sc, s :: rest => do
-    if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
-    let (read, places) ← withPlaces (keeping sc (withMembers r (stmtStep r) { sc with next := rest ++ sc.next } s))
-    let read := { read with out := places ++ read.out }
-    if read.goesOn then return read.out ++ (← blockStep r { read.scope with next := sc.next } rest)
-    if s matches .ifElse (.call "$at" [_, .call "$ctif" _]) .. then computeRest r 10000 read.scope rest
-    pure read.out
 
 end MojoGrimoire.Comptime

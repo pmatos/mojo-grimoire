@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.MethodReferences
 import MojoGrimoire.Parse.TemplateValues
 import MojoGrimoire.Parse.ValueTransfer
 import MojoGrimoire.Parse.Counters
@@ -7,8 +8,6 @@ import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.WriterCalls
 import MojoGrimoire.Parse.ExpectedMembers
 import MojoGrimoire.Parse.VectorInits
-import MojoGrimoire.Parse.GetterCalls
-import MojoGrimoire.Parse.TypeCounts
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -36,8 +35,8 @@ other operand is an `Int`, but for a literal on the left of a comparison
 or arithmetic operation that holds a place whose value is not implicitly
 copyable and an element that does not fit `Int`: it keeps its own type, so its
 copies come first. Where none is expected, it is an
-`Array[t, n]` of its `n` elements, with the type `t` of the first: inference
-gives it to what holds the literal, whose own type stays `unknown`. Passed to
+`Array[t, n]` of its `n` elements, with the type `t` of the first: what
+holds the literal gets it, and its own type stays `unknown`. Passed to
 the built-in `len`, it is expected to have the type `Array[t, n]` of its first
 element's type; an empty literal, or one whose first element is, has none. What inference
 cannot find stays `unknown`. Nothing is
@@ -95,7 +94,7 @@ def inferBase (prog : Program) (env : TyEnv) (p : Place) : InferredPlace :=
   else (inferPlace prog env p).shown
   termination_by (1 + sizeOf p, 2)
 
-/-- Whether a getter of a struct reads the place `p`. -/
+/-- Whether a getter of a struct reads `p`. -/
 def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i =>
     have := sizeOf_expr_pos i
@@ -105,7 +104,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 
 /-- Infers inside the expression `e`, expected to have the type `exp`
 (`unknown` when nothing is expected), and gives its type, if it has one.
-An integer literal takes the type of a number expected (`given`). -/
+An integer literal takes a number type expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
   env.givenLate prog exp (inferConverted prog exp (braces := inBraces e) fun exp => env.settle prog (inferOwn prog { env with start := exp } exp e))
   termination_by (sizeOf e, 1)
@@ -129,8 +128,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i) qt)
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f exp
-  | .place p =>
-    let q := inferPlace prog env p; (q.read, q.ty)
+  | .place p => (inferPlace prog env p).value prog env
   | .transfer p =>
     let q := inferPlace prog env p
     env.transferOf prog p q
@@ -206,7 +204,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := calledCase prog p' pt m (inferArgs prog env · args) <|> env.earlyCall prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
-    if let some r := variantCall? prog env p' pt m typed <|> staticCall? prog p' pt m then r else
+    if let some r := variantCall? prog env p' pt m typed <|> staticCall? prog p' pt m typed then r else
     let m := typedMethodName prog env pt m args typed
     let getter := env.stringGetter prog p'
     let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone) ||
@@ -219,11 +217,12 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
     | .var x, none =>
+      let (x, m) := (atomicOperation prog x m typed).getD (x, m)
       match (findStruct prog x).filter fun _ => (sliceOf m).isNone with
       | some sd =>
         env.namedMethodCall prog sd x m typed args.length
           (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (inferArgs prog env · args)
-      | none => (.method p' m (inferArgs prog env [] args), none)
+      | none => (.method (if p' == .var "Atomic" then .var x else p') m (inferArgs prog env [] args), none)
     | _, _ =>
       let pad := match pt with
         | some (.struct s) => defaultArgs prog (methodCallee s m) (args.length + 1)

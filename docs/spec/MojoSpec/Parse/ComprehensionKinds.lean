@@ -20,7 +20,8 @@ an argument, and must have the method that takes the elements: `append` for
 `{k: v for x in xs}`. Any type with both will do, one of the program too, and
 the brackets do not choose the type. A type without the method is
 `missingMethod`. A list has `append` alone, so `{x: x for x in xs}` is
-`missingMethod` where a list is expected.
+`missingMethod` where a list is expected. Where nothing is expected, the elements give the type, with the origins that they name:
+`{w for w in s.split()}` is a `Set[StringSpan[origin_of(s["bytes"])]]`.
 :::
 
 :::readable MojoGrimoire.Parse.compType? MojoGrimoire.Parse.compKey? MojoGrimoire.Parse.numberLiteral MojoGrimoire.Parse.textLiteral
@@ -35,10 +36,17 @@ type, so it may be a key. `True`, a literal as the value and a literal in a
 comprehension whose type is expected are not, and neither is `UInt8(1)`.
 :::
 
+:::readable MojoGrimoire.Parse.compValues
+*Rule: no type for the values of a comprehension.* A comprehension expects no type of its element, its key or its value, whatever type is expected of the whole:
+`[.a for i in range(3)]` is `caseWithoutType`.
+:::
+
 ```pins
+MojoGrimoire.Parse.compValues 8059979150656855562
+
 MojoGrimoire.Parse.numberLiteral 12787018383163588885
 
-MojoGrimoire.Parse.emptyValue 5802110229557791313
+MojoGrimoire.Parse.emptyValue 15871950166478038684
 
 MojoGrimoire.Parse.fills 3706464385358164482
 
@@ -46,6 +54,6 @@ MojoGrimoire.Parse.textLiteral 10204038599732976955
 
 MojoGrimoire.Parse.compKey? 11320202580960409957
 
-MojoGrimoire.Parse.compType? 5786965441392418719
+MojoGrimoire.Parse.compType? 10608755925014682458
 
 ```

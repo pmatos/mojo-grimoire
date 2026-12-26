@@ -31,10 +31,11 @@ value `None`. A trait is no type of an element. A pointer whose origin is
 or a view with an origin of places (`tupleOf`).
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
-one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
+one of dictionaries, `Set[K]` one of sets, also of views and pointers with an origin of places, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
 tuples, whose elements `staticElement` allows. `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
 `BitSet[n]` name types of the other collections, and a type of iterators the types of what it holds. The elements of a heap must be `ordered`. A $`K` that cannot be the type
 of a key (`keyTy`) is a `typeMismatch` wherever the type is written.
+The type of an `Atomic` may name its scope after the type of its value.
 Once the type before it has its name, `Atomic[T].m(…)` is a call of a method of that type.
 :::
 
@@ -92,7 +93,7 @@ MojoGrimoire.Parse.ordered 5909451493399574037
 
 MojoGrimoire.Parse.elementTy 8111547651552984390
 
-MojoGrimoire.Parse.Ty.withTuples 1304575473352219658
+MojoGrimoire.Parse.Ty.withTuples 15182618714339551290
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -100,9 +101,9 @@ MojoGrimoire.Parse.FunDecl.withTuples 8352642326874072036
 
 MojoGrimoire.Parse.namesTuples 9217875235653978446
 
-MojoGrimoire.Parse.appliedArguments 3142552073139819225
+MojoGrimoire.Parse.appliedArguments 2322667185708869699
 
-MojoGrimoire.Parse.programTuples 5605269266777554010
+MojoGrimoire.Parse.programTuples 3461892286415205226
 
 MojoGrimoire.Parse.declareTuple 14900314010186833893
 
@@ -110,7 +111,7 @@ MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 7533105626990248879
+MojoGrimoire.Parse.structText 5790837479810675912
 
 MojoGrimoire.Parse.tableText 11849677309812516536
 

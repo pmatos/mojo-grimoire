@@ -13,10 +13,11 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.logLevels MojoGrimoire.Parse.levelSource
 *Rule: `Level`.* A level is a number. The seven names above stand for levels, in
 lower case and in upper case, and levels compare as their numbers do. A level
-prints as its name, and `repr` gives its number.
+prints as its name, and `repr` gives its number. `v.color()` is the color of its messages
+on a terminal, which prints as nothing elsewhere.
 :::
 
-:::readable MojoGrimoire.Parse.loggerSource MojoGrimoire.Parse.logMethod MojoGrimoire.Parse.logName
+:::readable MojoGrimoire.Parse.loggerSource MojoGrimoire.Parse.logMethod
 *Rule: `Logger`.* `Logger[v]()` writes the messages of level `v` and above, and
 one of level `notset`, the default, writes none:
 
@@ -33,21 +34,20 @@ This prints `info::: size 3`. A message is what `print` writes for the same valu
 and `end`, after a head: the `prefix` of the logger, or the name of the level and
 `:::` when that is empty. It goes to standard output, or to the descriptor `fd`.
 
-The values of a message that is not written are computed all the same. Only
-their `write_to` does not run.
+The values may be those of a parameter `*values`, passed on with `*`. The values of a
+message that is not written are computed all the same. Only their `write_to` does not run.
 
-`critical` ends the program after its message, whatever the level. That end, and
-the place of the call that `source_location=True` writes, have no meaning here.
+`critical` ends the program after its message, whatever the level. That end has no meaning here.
+With `source_location=True` the place that `location=` gives follows the head, as in `[a.txt:3:4] `.
+Without one it is that of the call with the path of the file, which has no meaning here.
 :::
 
 ```pins
 MojoGrimoire.Parse.logLevels 2144842813994768486
 
-MojoGrimoire.Parse.levelSource 16061326557470771700
+MojoGrimoire.Parse.levelSource 17436342571636540914
 
-MojoGrimoire.Parse.loggerSource 3112771923631464468
+MojoGrimoire.Parse.loggerSource 4253943092103761291
 
-MojoGrimoire.Parse.logMethod 14673352267578310717
-
-MojoGrimoire.Parse.logName 15517558385666072624
+MojoGrimoire.Parse.logMethod 6868828492309854935
 ```

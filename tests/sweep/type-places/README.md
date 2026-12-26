@@ -68,24 +68,32 @@ this one is about everything else that a program can write in such a place.
 6. **A member of a type without its parameters.** One of the parameters, as in
    `Optional.T`, is `arityMismatch` (`b_opt_T`), and one that the type lacks
    `unknownAttribute`. A method can be called with its receiver as the first
-   argument (`b_opt_method_call`).
+   argument (`b_opt_method_call`, `ts_*`): `T.m(x, e)` is `x.m(e)` when `x` has the type `T`,
+   which may stand with its arguments, `Optional[Int]`, or without. A list literal is a
+   `List` there. An `x` of another type, an array for a `List` among them, is
+   `typeMismatch`, or `noMatchingInit` when `T` has several methods `m`.
 7. **A member of a type where a type stands** (`mb_*`). `List[Int].T` is the type that the
    parameter has, so `x: List[Int].T` holds an `Int`. Without parameters `List.T` is
    `arityMismatch`. A method or a constant, as in `x: Int.MAX`, is `valueAsType`, a
    method that the type declares several times `ambiguousCall`, a field `unknownVariable`, and any
    other name `unknownAttribute`. As a type argument, in `List[Int.MAX]`, a method and a
    constant are `typeMismatch`, and the rest is the same. An error in the brackets
-   comes first. The members of a variable follow the rule too (`mb_param`), which the model
-   does not.
+   comes first.
+8. **A variable has no type to give** (`va_*`). An expression with a variable, an
+   earlier parameter or `self` is checked as it would be anywhere else, and an error
+   of its own comes first: `x + "a"` is `typeMismatch`, `x.nosuch`
+   `unknownAttribute`. If it has none, it is `valueAsType`, whatever it would
+   give: `x: Int, y: x + 1`. Of `x[0].k` only `x[0]` is looked at. The exception is a
+   member that the type of `x` has as a type: `x.E` is that type, as in point 7.
 
 ## Probes
 
 `t_*` put each form of an expression into each place of a type. `g_*` and
 `c_*` have conditions that are not known or no `Bool`, `a_*` compare names,
 number and kind of what the brackets hold, and `e_*` have such brackets in an
-expression, as `br_*` do in calls. `l_*` have types with brackets as parts of expressions, `n_*` as
-values in each kind of statement, `b_*` types without their parameters, and `mb_*` members of
-types in places for a type.
+expression, as `br_*` and `eb_*` do in calls. `ts_*` call a method through its type. `l_*` have types with brackets as parts of expressions, `n_*` as
+values in each kind of statement, `b_*` types without their parameters, `mb_*` members of
+types in places for a type, and `va_*` variables there.
 
 A conditional type without its `else` and a loop over `List, 1` are syntax errors, and
 are in `tests/parse/type_places.cases.json`.
@@ -93,12 +101,11 @@ are in `tests/parse/type_places.cases.json`.
 ## Status
 
 The model follows these points (`Parse/TypeExpression.lean`,
-`Comptime/TypeExpressions.lean`, `Check/NamedValues.lean`, `Check/TypeMembers.lean`). `behind.json` lists what it differs on:
-brackets after a variable, a constant or a type parameter of the function
-(`a_var_br`, `a_const_br`, `a_param_br`), a conditional type that is called (`t_expr_if_ctor`), and an unknown
-name in an arm beside other errors (`c_order_4`), methods of generic types
-as values or with their receiver as an argument (`b_*`), members of a parameter in the type of
-the next (`mb_param*`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
+`Comptime/TypeExpressions.lean`, `Comptime/VariableTypes.lean`, `Check/NamedValues.lean`, `Check/TypeMembers.lean`). `behind.json` lists what it differs on:
+a member of a parameter in brackets or of `*x` (`va_m_*`, `va_tp_nm`), a number with empty or
+two brackets (`va_p_em`, `va_p_two`), `List[x.MAX]` (`va_p_lsm`), a conditional type that is called (`t_expr_if_ctor`), and an unknown
+name in an arm beside other errors (`c_order_4`), an `Optional.value(3)` whose argument would have to become an `Optional` (`ts_opt_convert`),
+a changing method whose receiver is a literal (`ts_list_notlist`), `Float64.__floor__` (`ts_float`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
 `mb_set_add`, `mb_span_len`), brackets before a member or keyword arguments (`br_40`, `br_55`), a call of
-`Scalar`, `Counter` or a number with empty brackets (`br_68`, `br_81`), and a type that a `for` or an `if` takes
+a name, a `Variant` or a method with empty brackets (`br_81`, `eb_*`), and a type that a `for` or an `if` takes
 (`n_list_for`, `n_list_if`).

@@ -119,7 +119,7 @@ def main():
 #guard prints (withRandom "randint(a, 1, 6); rand(b, int_scale=2); print(a, b)") ["[5, 4, 1] [0.25, 0.0]"]
 #guard prints (withRandom "for i in range(3): a[i] = i\n    shuffle(a); print(a)") ["[0, 2, 1]"]
 #guard prints (withRandom "var r = Random[1](seed=77, offset=3); print(r.step())") ["[77, 0, 2, 1995660793]"]
-#guard fails (withRandom "print(randn_float64())") "a normally distributed random number"
+#guard prints (withRandom "seed(3); print(randn_float64(), randn_float64(1.0, 0.5))") ["-0.35425955686370086 1.1299909538469506"]
 
 /-- A program that uses the functions on paths in the statement `s`. -/
 private def withPaths (s : String) : String := "from std.os import sep
@@ -137,7 +137,7 @@ def main() raises:
 #guard fails (withPaths "print(expandvars(\"${1}\"))") "a `${` with a special character in `expandvars`"
 #guard fails (withPaths "print(expanduser(\"~\"))") "the home directory of a user"
 #guard prints (withPaths "p /= \"b\"; print(p.joinpath(\"c/\", \"d\"), p / Path(\"/e\"), p.joinpath(), Bool(Path(\"\")), Path.devnull())") ["a/b/c/d a/b//e a/b False /dev/null"]
-#guard fails (withPaths "print(p.parts())") "the member `parts` of a file or a path"
+#guard prints (withPaths "print(p.parts(), Path(\"/a/\").parts())") ["[a] [, a, ]"]
 #guard fails (withPaths "print(p.joinpath(p))") "typeMismatch"
 
 -- Links, `stat`, and temporary files (`tests/sweep/file-system/`).
@@ -155,7 +155,8 @@ def main() raises:
 #guard prints (withFiles "symlink(\"f\", \"l\"); Path(\"l\").write_text(\"abc\"); print(islink(\"l\"), stat(\"f\").st_size, stat(\"f\").st_nlink)") ["True 3 1"]
 #guard prints (withFiles "var d = mkdtemp(dir=\".\"); print(d, S_ISDIR(stat(d).st_mode)); chdir(d); print(cwd().name())") ["./tmpuuvhtgtr True", "tmpuuvhtgtr"]
 #guard fails (withFiles "print(stat(\".\").st_size)") "the size of a directory"
-#guard fails (withFiles "print(stat(\".\").st_uid)") "the member `st_uid` of a file or a path"
+#guard prints (withFiles "print(stat(\".\").st_uid)") ["0"]
+#guard fails (withFiles "print(stat(\".\").st_dev)") "the member `st_dev` of a file or a path"
 #guard fails (withFiles "print(stat(\".\").uid)") "unknownAttribute"
 -- The file is there until the call that is given its name has ended.
 #guard prints (withFiles "var f = NamedTemporaryFile(name=String(\"k\")); print(exists(f.name)); print(exists(\"k\"))") ["True", "False"]

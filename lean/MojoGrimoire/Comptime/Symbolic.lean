@@ -1,3 +1,5 @@
+import MojoGrimoire.Comptime.SignatureClaims
+import MojoGrimoire.Comptime.ClaimedEnds
 import MojoGrimoire.Comptime.Requirements
 import MojoGrimoire.Comptime.HeldMembers
 
@@ -200,6 +202,7 @@ def declared (r : Reader) : M Program := do
     modify fun st => { st with own }
     refuseKept r slot names fd
     readTask r { slot, source := fd, names := bodyNames fd names, facts }
+    refuseClaimed r slot names facts fd
   for (d, at_) in decls.zipIdx do
     order := order ++ (← ordered (declaredConstants r none [] (·.before == at_)))
     match d with
@@ -273,6 +276,7 @@ def declared (r : Reader) : M Program := do
         for (o, k) in ms.zipIdx do
           let facts ← declaredClaims r o.key o.sig o.params names facts o.source.params
           declaredBounds r sd.name o.sig fun _ => true
+          if ← refuseSplit [("Self.", sig), ("", o.sig)] o.source then order := order ++ (← ordered declareChecks)
           order := order ++ (← body (.method i k) o.source (o.params ++ calledNames o.sig o.params ++ names) facts (o.params.map (·.1)))
         order := order ++ (← ordered declareChecks)
       order := order ++ [d]
@@ -282,6 +286,7 @@ def declared (r : Reader) : M Program := do
       let facts ← declaredClaims r o.key o.sig o.params [] [] o.source.params
       declaredBounds r o.source.name o.sig fun x =>
         timesNamed ("\n".intercalate (Print.funLines 0 o.source)) x > 0 || timesNamed source.print o.source.name > 1
+      let _ ← refuseSplit [("", o.sig)] o.source
       let nth (fds : List FunDecl) (y : Name) := (fds.take i).countP (·.name == y)
       copyDefaults r (overloadName o.source.name (nth source.funs o.source.name))
         (overloadName o.name (nth (← get).out.funs o.name)) o.source.params o.params true (some (.func i))

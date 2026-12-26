@@ -39,14 +39,15 @@ writes its arguments as often as that does.
 :::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.TyEnv.valueConversion MojoGrimoire.Parse.elementsConversion MojoGrimoire.Parse.TyEnv.listMade (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
-zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. A call that is an
+zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. With more than one argument it gives a vector, or has no
+initializer that fits: `noMatchingInit`. A call that is an
 operation on vectors comes first (`vectorConversion`), and `SIMD[t](x)` of one number
 converts it to the type of the lanes (`vectorOfAny`). `Bool(e)` is the truth
 value of a number, a String or a list, but not of a list literal (`valueOfList`). Text converts to and from
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
 `String` and `Error` take a text for C as the text it holds (`writtenForeign`).
 `Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` and `OwnedPointer(x)` own it. `NoneType()` is a value of the type of `None`. `hash(x)` has its own rule (`hashConversion`), and so
-have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
+have the asserts (`TyEnv.assertedCall`), the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, which may be a list literal, and `List(x)` a list of copies
 of them, where $`x` is a list, an array, a view, a range or an optional value,
 which has one element or none. An iterator that a variable holds has a rule of its own (`TyEnv.iterValue?`), and
@@ -95,7 +96,7 @@ MojoGrimoire.Parse.TyEnv.conversion 14884763670116926304
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
-MojoGrimoire.Parse.TyEnv.typeMember 14041170103430614283
+MojoGrimoire.Parse.TyEnv.typeMember 8237024963043768476
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
@@ -109,9 +110,9 @@ MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 6873866025772149690
 
-MojoGrimoire.Parse.TyEnv.listMade 7762721651120591647
+MojoGrimoire.Parse.TyEnv.valueConversion 13324129954774670717
 
-MojoGrimoire.Parse.TyEnv.valueConversion 16879859894775936611
+MojoGrimoire.Parse.TyEnv.listMade 7762721651120591647
 
 MojoGrimoire.Parse.heldSpanOf 16112599322877090905
 ```

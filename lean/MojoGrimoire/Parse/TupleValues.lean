@@ -63,7 +63,7 @@ def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
     | some ts =>
       let t := tupleOf ts
       (Expr.call (typeName t) (es.map Prod.fst), some t)
-    | none => if es.any (unsettled ·.1) then (.call (noMatchName tupleCall) ((es.filter (!unsettled ·.1)).map Prod.fst), none)
+    | none => if es.any fun (e, _) => unsettled e || startsExpected e then (.call (noMatchName tupleCall) ((es.filter fun (e, _) => !unsettled e && !startsExpected e).map Prod.fst), none)
       else (Expr.call tupleCall (es.map Prod.fst), none)
 
 /-- The value of the type `t` that `Tuple[…]()` gives a place of that type:

@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "ap_01", "statements": ["@align(n)\nstruct S1[n: Int]:\n    var x: Int\n    def __init__(out self):\n        self.x = 1\ndef main():\n    print(S1[4]().x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ap_02", "statements": ["@align(n)\nstruct S1[n: Int]:\n    var x: Int\n    def __init__(out self):\n        self.x = 1\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ap_03", "statements": ["@align(n)\nstruct S1[n: Int]:\n    var x: Int\n    def __init__(out self):\n        self.x = 1\ndef main():\n    print(S1[0]().x)"], "outcome": "rejected", "diagnostic": "function instantiation failed"},
+{"name": "ap_04", "statements": ["@align(n)\nstruct S1[n: Int]:\n    var x: Int\n    def __init__(out self):\n        self.x = 1\ndef f(x: S1[5]):\n    pass\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]}
+]}

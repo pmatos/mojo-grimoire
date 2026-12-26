@@ -76,7 +76,8 @@ only when the program runs, is `valueAsType` in either place, since an
 argument must be known at compile time before its type is asked. A name
 of nothing is `unknownVariable` in both, and a member of a type has errors of its own (`memberTypeError?`). Brackets after a type or a function that has
 no parameters are `arityMismatch`, whatever they hold, and after `None` or a trait
-`notAList`. For example, with `trait K`,
+`notAList`. `Some[K]` is a type of a parameter only:
+elsewhere it is a type with an open parameter, `invalidType` or `typeMismatch`. For example, with `trait K`,
 `var x: K` is fine and `var xs: List[K] = []` is `typeMismatch`; with a
 function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 `typeMismatch`.
@@ -118,7 +119,8 @@ once each of the others is a type or a number as its parameter asks, which is
 `typeArgumentMismatch` otherwise.
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
-arguments is `arityMismatch`.
+arguments is `arityMismatch`. The scope of an `Atomic` is no name of a type and is not
+counted.
 In a function type whose result is a reference, `def(mut s: S) thin -> ref[s.n] Int`, each place starts from a
 parameter with a name, and any other name is `unknownVariable`. A field that the struct lacks is
 `unknownAttribute`. Both come after the errors of the parameters.
@@ -193,9 +195,9 @@ MojoGrimoire.Check.isTraitTy 13552270037642767101
 
 MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
-MojoGrimoire.Check.nameError 8396129363489182329
+MojoGrimoire.Check.nameError 15319996020777186367
 
-MojoGrimoire.Check.annotationErrorIn 4733787457859859781
+MojoGrimoire.Check.annotationErrorIn 13027134007329221
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 
@@ -207,7 +209,7 @@ MojoGrimoire.Check.needlessBrackets 9725511738918276564
 
 MojoGrimoire.Check.memberTypeError? 5728599356088448086
 
-MojoGrimoire.Check.slotError 11615151610888674021
+MojoGrimoire.Check.slotError 3135657579646245960
 
 MojoGrimoire.Check.placesError 8474043204922703338
 

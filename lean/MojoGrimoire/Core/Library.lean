@@ -1,4 +1,6 @@
 import MojoGrimoire.Core.IteratorGenerics
+import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.MathNames
 import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.TextTemplate
 
@@ -40,13 +42,16 @@ def thinOwner : Name := "ThinAllocation"
 /-- The type of the single owner of a value (#1822). -/
 def singleOwner : Name := "OwnedPointer"
 
+/-- The type of a place for a value that may not be there (#1822). -/
+def maybeOwner : Name := "MaybeUninit"
+
 /-- The generic types that hold a hash table, the pairs of one, the hash of
 a value, the search for a value in another, a shared owner and what such owners
-share, memory and a request for it, an atomic value, a fixed number of values,
+share, memory and a request for it, a place for a value, an atomic value, a fixed number of values,
 the collections of #2061 and the iterators, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
-   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1),
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1), (maybeOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
    ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1),
    (valueTemplate, 0)] ++ iteratorGenerics
@@ -56,8 +61,9 @@ def libraryGenerics : List (Name × Nat) :=
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether the generic type `g` of the library takes `n` types: as many as
-`libraryGenerics` says, and a variant or a `zip` any number (#2059). -/
-def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || (g == "Variant" || g == "_ZipIterator" || g == valueTemplate) && n != 0
+`libraryGenerics` says, a variant any number, and a `zip` any but none (#2059). -/
+def libraryTakes (g : Name) (n : Nat) : Bool :=
+  libraryArity g == some n || g == "Variant" || (g == "_ZipIterator" || g == valueTemplate) && n != 0 || g == "IndexList" && n == 2
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
@@ -65,16 +71,11 @@ def isLibraryName (s : Name) : Bool :=
     s.startsWith "Writer[" || s.startsWith "SomeHasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
-    s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
+    s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" || s.startsWith "MaybeUninit[" ||
     ["Variant[", "StaticTuple[", "IndexList[", "Counter[", "CountTuple[", "CounterLiteral[",
       "Deque[", "LinkedList[", "BinaryHeap[", "BitSet[", "DictKeyError[", "EmptyDictError[", "EmptyOptionalError[",
       "_TString["].any (s.startsWith ·) ||
     s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "["))) && s.endsWith "]"
-
-/-- Whether `t` is the type of a t-string that is a value. -/
-def isTemplateTy : Ty → Bool
-  | .struct s => s.startsWith (valueTemplate ++ "[")
-  | _ => false
 
 /-- Whether `t` is a type of shared owners. -/
 def isSharedOwner : Ty → Bool
@@ -114,7 +115,7 @@ itself; those that `MojoGrimoire.Parse.buildLibrary` declares for another
 name that the program imports; and the type of `...` as a value (#1600). -/
 def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
-   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "Ellipsis"].map (appliedName · [])
+   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "_CTimeSpec", "Ellipsis"].map (appliedName · [])
 
 /-- The name in the library of the type that `hiddenFileTypes` has as `x`, if it does. -/
 def hiddenFile? (x : Name) : Option Name :=
@@ -189,14 +190,14 @@ def assertCall : Name := "assert"
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort", "chr", assertCall, "deinit"]
+   "repr", "sort", "chr", "index", assertCall, "deinit"]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/
 def mathFunctions : List Name :=
   ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
    "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
-   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos"]
+   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos", "nextafter"] ++ knownMath
 
 /-- The asserts of `std.testing` that a text of the library declares. Only a
 program that imports one has it. -/
@@ -207,9 +208,9 @@ def assertFunctions : List Name :=
 that its addresses are of. Only a program that imports one has it. -/
 def layoutFunctions : List Name := ["size_of", "align_of"]
 
-/-- The types of `std.memory` that own a value. Only a program that imports
+/-- The types of `std.memory` that own a value, or a place for one. Only a program that imports
 one has it. -/
-def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, layoutOwner]
+def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, layoutOwner, maybeOwner]
 
 /-- The functions of `std.memory` that give and take back such memory. Only a
 program that imports one has it. -/
@@ -251,6 +252,9 @@ def exitFunctions : List Name := ["exit"]
 
 /-- The functions of `std.sys` that only advise the machine (#1906). -/
 def adviceFunctions : List Name := ["prefetch"]
+
+/-- The `prefetch` that says that the program will write, whose pointer has to allow it. -/
+def writingAdvice : Name := "prefetch_write"
 
 /-- The operations of an `Atomic`, by their names (#1906). -/
 def atomicOperations : List Name := ["load", "store", "fetch_add", "fetch_sub", "max", "min", "compare_exchange"]
@@ -301,11 +305,14 @@ def reprWriter : Name := "write_repr"
 def reflectedMethods : List Name :=
   ["add", "sub", "mul", "floordiv", "mod", "truediv", "pow", "and", "or", "xor", "lshift", "rshift"].map ("__r" ++ · ++ "__")
 
+/-- The function that looks for a value among the elements of a tuple, some of which name origins. -/
+def searchFunction : Name := "search"
+
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name, and those that the methods of numbers stand for. -/
 def libraryHelpers : List Name :=
-  reflectedMethods ++ [reprWriter, "swap_pointees", "unsafe_write_move_from", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
-   "sort_merge", "otherType", "flush", "copied", "given", "moved"]
+  reflectedMethods ++ [reprWriter, writingAdvice, "swap_pointees", "unsafe_write_move_from", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+   "sort_merge", "otherType", "flush", "copied", "given", "moved", searchFunction]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
@@ -313,7 +320,7 @@ def listFunctions : List Name :=
   ["listFilled", "listReserved", "listUnset", "listSum", "listAdd", "listProduct", "listRepeat",
    "listFind", "listEach", "listEachRead", "listEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
-   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "dictOf", "dictOfOwn"]
+   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "arrayRepeated", "arrayJoined", "listOf", "indexCast", "tupleReversed", "tupleJoined", "optionalMapped", "optionalKept", "optionalPassed", "dictOf", "dictOfOwn"]
 
 /-- Those of `listFunctions` that make or extend a list, whose elements keep the origins that their type names. -/
 def originFunctions : List Name :=
@@ -341,12 +348,12 @@ def unmetMethod? (f : Name) : Option (Bool × Name) :=
 
 /-- The function of `libraryFunctions`, `importedFunctions`, `libraryHelpers`
 or `listFunctions` that `f` names, with the text of the types of its
-arguments, if it is one (`functionName`). -/
+arguments, if it is one (`functionName`). Its name may hold a place (`placeOf`). -/
 def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (f.startsWith "$")
   let g := ((← genericOf? f).drop 1).toString
-  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g ||
-    listFunctions.contains g)
+  let plain := (placeOf g).2
+  guard ([libraryFunctions, importedFunctions, libraryHelpers, listFunctions].any (·.contains plain))
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
 
 /-- The names of `std.sys` that ask about the build (#1947), which a text of

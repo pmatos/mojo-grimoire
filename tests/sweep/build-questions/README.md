@@ -85,7 +85,7 @@ build, called at compile time or at run time alike.
    an `X` takes, 8 for a `Bool` (`b_*`).
 11. `size_of` and `align_of` are those of
    [layout](../layout/README.md) (`ta_size`). The number of processors is
-   known at run time only (`ta_cores*`). `debug_assert(c)` computes `c` and,
+   known at run time only, and at compile time it cannot be computed (`ta_cores*`, `c_cores_ct`). `debug_assert(c)` computes `c` and,
    as built here, does not look at it (`ta_debug_*`;
    [asserts](../asserts/README.md)).
 

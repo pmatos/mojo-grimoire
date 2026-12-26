@@ -105,8 +105,8 @@ A bare `p^` in a comparison that borrows it, on Strings, arrays,
 lists or a struct whose method takes it by `read` or `ref`,
 is the place `transferred p`: Mojo warns that the transfer has no effect,
 and `p` stays usable (`borrowedOperand`). One passed to a `var`
-parameter stays a transfer, which moves the value. The prelude
-operations `String`, `print` and `len` borrow a bare `p^` too. A mixed `and` or `or` borrows it on
+parameter stays a transfer, which moves the value. So do
+`String`, `print` and `len`. A mixed `and` or `or` borrows it on
 the left even for a `var` or `deinit self`, which takes a copy. On the
 right and under `not`, the call follows the convention of `self`.
 
@@ -115,7 +115,7 @@ Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
 Mojo does not move such a value, and uses the place `p`, which inference puts
 there. That holds wherever `p` is, also an element of a list or an array, or
 a field of one, which keeps its value. It also holds before a field or a method.
-For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
+For an `Int` parameter `x`, `x^.copy()` copies `x` and
 `x^.nope` is rejected: `Int` has no such field.
 
 :::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferBase MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferOwn MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList MojoGrimoire.Parse.indexGetter (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
@@ -316,13 +316,13 @@ MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
 MojoGrimoire.Parse.TyEnv.stringConversion 2339718774648073359
 
-MojoGrimoire.Parse.TyEnv.binary 11068794662750284912
+MojoGrimoire.Parse.TyEnv.binary 1755946418374201995
 
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.getterSubscript 15838576977470050346
 
-MojoGrimoire.Parse.inferOwn 769570365140651359
+MojoGrimoire.Parse.inferOwn 8791661600283861533
 
 MojoGrimoire.Parse.inferBase 2539385982984178505
 

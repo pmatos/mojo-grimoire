@@ -255,23 +255,24 @@ copy and `M` can only move.
 - `wq_`, `w_`, `wr_`, `ws_`, `wu_`, `wx_`, `wy_`: views and lists assigned to a variable that holds a view.
 - `tn_`, `ct_`, `cu_`, `cn_`, `co_`, `cq_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
   `sort`; `lit_`: slices of literals.
+- `vg_`: new lists given as views. `List[T]()`, `l.copy()`, `l^` and a comprehension
+  convert to a `Span`, but not to a `MutSpan`.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 1,212 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 1,242 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 1,177 of them. The others
+each result. The model has the rule: it agrees on 1,202 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:
 
 - a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #1225);
 - conditional expressions with a slice of a slice as an arm, with a view beside a
   whole list in an operand, or whose condition is a conditional expression
   itself (`ct_19`, `ct_21`, `cn_7`, `co_9`, #1753);
-- `repr` of a view parameter with an open origin (`rp_5`, #1820);
+- `repr` of a view parameter with an open origin (`rp_5`, #1225);
 - which of two errors of one call comes first (`er_uninit_vs_inval`,
   `qd_uninit_vs_inval_ref`, #1596);
 - an arm whose type names a whole variable as its origin (`cn_3`, `co_5`, `co_6`),
   the type `ImmutAnyOrigin` for a view, `Span[T, o]()` and `ref [s]` of a view
   parameter (`wo_*`, `cv_ctor_empty`, `qd_ret_elem_span_self`, #1822);
-- slices of a `range` (`sl_range`, `sl_rg_*`, #1599);
-- a slice given to a value parameter (`sl_fn_6`, #1814).
+- slices of a `range` (`sl_range`, `sl_rg_*`, #1599).

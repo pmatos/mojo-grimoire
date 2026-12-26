@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.BitSource
 import MojoGrimoire.Parse.MathSource
 import MojoGrimoire.Parse.VectorSource
 import MojoGrimoire.Parse.PointerOrigins
+import MojoGrimoire.Parse.ArraySource
 import MojoGrimoire.Parse.ListSource
 import MojoGrimoire.Parse.SortSource
 
@@ -282,7 +283,7 @@ def dictOfSource (own : Bool) : String :=
 def functionSource (g : Name) (ts : List Ty) : Option String :=
   match g, ts with
   | "exit", _ => some exitSource
-  | "prefetch", _ => some prefetchSource
+  | "prefetch", _ | "prefetch_write", _ => some prefetchSource
   | "min", [.num _, .num _] | "max", [.num _, .num _] => some (chosenSource (g == "max"))
   | "min", [.bool, .bool] | "max", [.bool, .bool] => some (chosenBoolSource (g == "max"))
   | "min", _ | "max", _ => some (scanSource (g == "max") ts.length)
@@ -311,10 +312,16 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "arrayEachRead", [.array _ n] => some (eachArraySource false n)
   | "arrayDefault", [.array t n] => some (builtArraySource n "" (if isOptionalTy t then "None" else "Element()"))
   | "arrayBuilt", [.array _ n] => some (builtArraySource n "fill_with: def(Int) thin -> Element" "fill_with(i)")
+  | "listOf", _ => some listOfSource
+  | "indexCast", _ => some castIndexSource
+  | "tupleReversed", [_, _, .array _ n] => some (tupleReversedSource n)
+  | "tupleJoined", [_, _, _, .array _ n, .array _ k] => some (tupleJoinedSource n k)
+  | "optionalMapped", _ :: .struct r :: _ => some (optionalMappedSource (.struct r == optionalOf .noneType))
+  | "optionalKept", _ | "optionalPassed", _ => some (optionalKeptSource (g == "optionalPassed"))
   | "dictOf", _ | "dictOfOwn", _ => some (dictOfSource (g == "dictOfOwn"))
   | "flush", [_] => some "def F(flush: T) -> String:\n    return ''\n"
   | "otherType", [_] => some "def F() -> T:\n    _typeMissing()\n    return F()\n"
-  | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
+  | _, _ => arraySource? g ts <|> listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
       sortFunction? g (ts.length == 2) <|> blockSource? g <|> mathSource g ts <|> assertSource g ts <|> bitSource g <|>
       reflectedSource g
 
@@ -345,7 +352,8 @@ def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
   if let some (names, source) := vectorSourceOf g ts then
     return (← (← libraryText (("F", .struct f) :: names) source).funs.head?)
-  let prog ← libraryText (("F", .struct f) :: ("T", t) :: codepointNames t ++ functionNames ts) (← functionSource g ts)
+  let apart := [("Whole", unpackName), ("More", nestedName unpackName unpackName 1)].map fun (x, h) => (x, Ty.struct (ownedUnpack h))
+  let prog ← libraryText (("F", .struct f) :: ("T", t) :: apart ++ codepointNames t ++ functionNames ts) (← functionSource g ts)
   prog.funs.head?.map (FunDecl.origins prog)
 
 end MojoGrimoire.Parse

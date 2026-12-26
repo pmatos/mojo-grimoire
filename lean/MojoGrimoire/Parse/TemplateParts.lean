@@ -32,12 +32,14 @@ def TyEnv.templateArg (env : TyEnv) (e : Expr) : Option (List WrittenPart) :=
   | _ => none
 
 /-- The parts of a t-string with the texts and holes `args` (`templateCall`), whose
-own calls are bound. A hole borrows what it names, also when a `^` marks
+own calls are bound. The text before, between and after the holes is a part where it is empty too, which a writer of
+the program sees. A hole borrows what it names, also when a `^` marks
 it. -/
 def TyEnv.templateParts (env : TyEnv) (args : List Expr) : List WrittenPart :=
   let parts := args.zipIdx.flatMap fun (e, i) =>
-    if i % 2 == 0 then (if e == .str "" then [] else [(e, false)])
-    else (env.templateArg e).getD [(borrowedTransfer e, true)]
+    if i % 2 == 0 then [(e, false)]
+    else if e matches .place _ | .transfer _ then [(borrowedTransfer e, true)]
+    else (env.templateArg e).getD [(e, true)]
   if parts.isEmpty then [(.str "", false)] else parts
 
 /-- The arguments of a call that writes `values`, with those that are
@@ -87,6 +89,8 @@ def TyEnv.writerArgs (env : TyEnv) (m : Name) (args : List Expr) : List Expr :=
   args.flatMap fun e => match env.templateArg e with
     | none => [e]
     | some parts =>
+      -- A variable's t-string writes its own parts.
+      if m == "write" && e matches .place _ | .transfer _ then [e] else
       if m == "write" then parts.map (·.1) else if m == "format" then [env.writtenText [e]] else [e]
 
 /-- The method `m` of the writer at `p`, of the type `t`, with the bound arguments

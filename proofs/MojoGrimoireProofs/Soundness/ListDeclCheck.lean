@@ -123,8 +123,8 @@ theorem list_visible (prog : Program) {u : Ty} (elem : u = .int ∨ u = .bool) :
     rejectTypeName prog (.list u) = pure () := by
   rcases elem with rfl | rfl <;> rfl
 
-theorem list_declarable (prog : Program) {u : Ty} (elem : u = .int ∨ u = .bool) :
-    declarableTy prog (.list u) = true := by
+theorem list_declarable (prog : Program) {u : Ty} (elem : u = .int ∨ u = .bool) (held : Bool) :
+    declarableTy prog (.list u) held = true := by
   rcases elem with rfl | rfl <;> rfl
 
 /-- A list literal of scalar elements initializes a `List[u]`, whether its
@@ -169,7 +169,7 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by
   obtain ⟨fresh, typed, state⟩ := checkedDecl
     (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) (errorEdges_quiet mode.quiet).2.2.2 named (list_visible prog elem)
-    (list_declarable prog elem) rfl (by rcases elem with rfl | rfl <;> rfl) (by rintro _ ⟨⟩ _; rfl) (by
+    (list_declarable prog elem) rfl rfl (by rcases elem with rfl | rfl <;> rfl) (by rintro _ ⟨⟩ _; rfl) (by
       rintro _ ⟨⟩
       exact checkedListInitValue mode fragment noTemps locals elem exprs avoid false) ok
   exact ⟨fresh, typed _ rfl, state⟩

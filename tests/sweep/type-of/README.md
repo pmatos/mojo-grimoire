@@ -61,6 +61,8 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
    `AnyStruct[Int]`, `type_of(K)` for a trait is `AnyTrait[K]` (`ty_int`,
    `ty_struct_in`, `ty_trait`, `use_type_of_type_of`). `type_of(x)` is itself
    a type, so it cannot be stored in a variable or printed (`use_print`).
+   A module has no type that a declaration can name: `type_of(m)` is
+   `valueAsType` there (`mt_*`, `ty_module`).
 8. **As a claim.** `type_of(x) == type_of(y)` and
    `conforms_to(type_of(x), K)` are known at compile time, and the second
    proves that `x` conforms to `K` as `conforms_to(X, K)` does for its type
@@ -88,7 +90,12 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
     - `f[n: IntLiteral]` takes a constant literal, of which `n` is the ordinary
       value (`lt_k35` to `lt_k40`).
     - `IntLiteral` alone is an open type, so it is none for a result, a field, a constant
-      or the elements of a list (`lt_k21`, `lt_k23`, `lt_k24`, `lt_k31`).
+      or the elements of a list (`lt_k21`, `lt_k23`, `lt_k24`, `lt_k31`), and
+      `invalidType` for a variable with no value (`lt_bare`).
+    - No value has it either, so `var x: IntLiteral = 3` is `typeMismatch`, as is
+      `IntLiteral[_]` (`lt_int`, `lt_open`), after the errors of the value itself
+      (`lt_error_first`). Only a conversion gives the parameter a value:
+      `var x: FloatLiteral = 1` is the literal `1.0` (`lt_float_of_int`).
 
 Points 3 to 5 were tested on random expressions: for 150 of them,
 `var y: type_of(e) = e` and `var y = e` behaved alike in all, 20 of which are

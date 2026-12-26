@@ -29,7 +29,7 @@ def BodyScope.filling? (sc : BodyScope) (exp : Ty) : Expr → LowerM (Option Fil
     if isBareType sc.prog exp then return none
     let m := compMethod e
     let some t ← (if exp != .unknown then pure (some exp) else
-        dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.elementTy (← get).env m) m es)) e))
+        dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.elementTy (← get).env) m es)) e))
       | return none
     if t == .list textSpan || !fills sc.prog t m (if m == "__setitem__" then 2 else 1) then return none
     pure ((emptyValue t).map fun start => ⟨e, t, start⟩)
@@ -37,6 +37,6 @@ def BodyScope.filling? (sc : BodyScope) (exp : Ty) : Expr → LowerM (Option Fil
 
 /-- Runs the loops of the comprehension `f`, which put their elements into `p`. -/
 def BodyScope.fill (sc : BodyScope) (p : Place) (f : Filling) : LowerM Unit := do
-  let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method p (compMethod f.clauses) es)); pure none) f.clauses
+  let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method p (compMethod f.clauses) (compValues es))); pure none) f.clauses
 
 end MojoGrimoire.Parse

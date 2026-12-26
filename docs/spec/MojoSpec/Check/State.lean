@@ -152,7 +152,8 @@ restored to an earlier one keeps. It holds the same for the case of a `match`
 around the point and its failures, and for the errors
 and the `return` statements that leave the body of each `try` and `finally`
 around the point (`Clause`), marks an operation whose error edge has not
-left yet, and says for which way out a cleanup is checked. It holds the set of
+left yet, and says for which way out a cleanup is checked. In a handler that no
+error reaches, it holds the parameters that count as having a value there. It holds the set of
 references bound with `ref` that are invalidated, and the shapes of the
 places changed as a whole so far in the current statement, in order. The state holds the phase too, type, flow or instantiation
 (`Phase`): each phase skips the checks of the others (`flowCheck` and
@@ -294,7 +295,7 @@ MojoGrimoire.Check.Path 3423132348887796262
 
 MojoGrimoire.Check.VarState 5423415296378895444
 
-MojoGrimoire.Check.State 17675691138313251577
+MojoGrimoire.Check.State 12358713205095279649
 
 MojoGrimoire.Check.CheckM 11609401921472024557
 

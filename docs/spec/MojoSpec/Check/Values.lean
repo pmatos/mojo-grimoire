@@ -43,11 +43,19 @@ of several functions, which nothing here chooses from (`unsettled`). The argumen
 own expressions are typed first. For example, `print([], zz)` reports
 an undeclared `zz`. Literal elements move when their literal is built,
 after the arguments have been evaluated (`checkPrintMoves`).
+A method of a value that is named without a call is one such name. In the hole of a
+t-string it has the error that it has as a value (`referenceError?`).
 A view that is printed is read where it stands. What stands in the hole of a
 t-string is an argument of its initializer: a value that cannot be written is
 `noMatchingInit` there. A list literal of
 names of types, `print([Int])`, is `typeMismatch`, and `notPrintable` when the
 first of them is a generic type without its parameters.
+:::
+
+:::readable MojoGrimoire.Check.checkBetween
+*Rule: what stands between printed values.* The `sep` and the `end` of a `print` are
+checked after the printed values. A method of a value named without a call is a
+`typeMismatch` there.
 :::
 
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (pin := MojoGrimoire.Check.rangeIndexed)
@@ -94,7 +102,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 14670485557311042592
+MojoGrimoire.Check.checkPrintArg 14264038888898489774
 
 MojoGrimoire.Check.printable 16998723516152850837
 
@@ -109,4 +117,6 @@ MojoGrimoire.Check.rangeIndexed 14575964578788004778
 MojoGrimoire.Check.checkReturnValue 13867241449572130546
 
 MojoGrimoire.Check.printedNames? 733389563894976557
+
+MojoGrimoire.Check.checkBetween 16585302634764507599
 ```

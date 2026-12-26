@@ -40,6 +40,11 @@ compile-time code does what the same code would do at run time.
      `par_infer_*`). The type that the context expects infers nothing, and
      nothing is solved: an argument for `P[n + 1]` gives no `n`
      (`type_infer_expr`).
+   - In a call of a function, a parameter that the brackets do not give, by
+     `_` or by leaving it out, is also told by the type of the value of a later
+     one: `f[_, 3]()` and `f[v=3]()` for `def f[T: AnyType, v: T]()`. It must
+     meet its bound (`tl_*`). A struct does not take `S[_, 3]`
+     (`tl_struct_open`).
    - A value converts implicitly to the parameter's type
      (`error_implicit_conv_param`, `error_u8_param`). It must be a constant
      (`par_var`, `par_arg`). A type for a value, and a value for a type, are
@@ -59,6 +64,9 @@ compile-time code does what the same code would do at run time.
 5. **As a value**, `f[3]` is a function (`par_fnval`, `par_pass_as_arg`).
    With a parameter still open, only a constant can hold it
    (`par_fnval_unbound`, `par_fnval_unbound_ct`).
+   A constant with parameters is no value before the brackets give them, so
+   with `comptime c[n: Int]: Bool = n > 1` both `c(3)` and `c[3]()` lack
+   `__call__`, an error after those of the arguments (`cc_*`).
 6. **The first error of a call** with brackets is the first of these that
    applies (`error_param_*`, `error_params_*`, `error_two_params_bad`,
    `error_unexp_*`, `error_type_*`, `error_dyn_*`):
@@ -137,7 +145,13 @@ compile-time code does what the same code would do at run time.
    The `where` of a function, a method or a struct holds in its own signature
    and in the types of the struct's fields and methods too, wherever it
    stands: `def make[n: Int]() -> S[n] where n >= 0`, for a struct `S` that
-   needs `n >= 0` (`sg_*`).
+   needs `n >= 0` (`sg_*`). There the bounds of one parameter are proved
+   together, though. With `struct W[E: Writable & Copyable]`, a result or a parameter `W[T]`
+   needs both from the bounds of `T`, or both from what the `where` claims
+   beyond those: `def f[T: Copyable]() -> W[T] where conforms_to(T, Writable)`
+   is `unprovenConstraint`, also with a second claim of `Copyable`, and with
+   `conforms_to(T, Writable & Copyable)` it is fine (`sh_*`, `si_*`). In a body,
+   in a call and in the fields of a struct it does not matter where they come from.
    `conforms_to(T, Writable)` is such a claim, and with it proved a `T` can
    be used as `Writable` (`narrow_conf*`).
 10. **Proving is comparing.** A claim is proved by an equal one, with these
@@ -192,8 +206,8 @@ compile-time code does what the same code would do at run time.
   names; `type_`, `same_`: equal values. `same_NAME` assigns a `PP[a]` to a
   variable of type `PP[b]`, where `K` is a constant of type `Int`.
 - `narrow*`, `where_`, `prove_`: claims. `prove_NAME` needs one claim under a
-  `comptime if` of another; `prove_random_N` are random ones. `sg_`: the
-  `where` of a declaration in its own signature. `dv_`: `/` in claims.
+  `comptime if` of another; `prove_random_N` are random ones. `sg_`, `sh_`, `si_`,
+  `sj_`: the `where` of a declaration in its own signature. `dv_`: `/` in claims.
 
 ## Status
 

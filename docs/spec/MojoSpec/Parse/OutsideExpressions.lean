@@ -69,8 +69,8 @@ of its elements hold no value.
 :::
 
 :::readable MojoGrimoire.Parse.hiddenView
-*Views in other values.* A dictionary, or another value that holds a view and is no list, tuple or optional
-value, is outside the subset, unless the view is a text for C. An iterator that holds a view is in the subset.
+*Views in other values.* A value that holds a view and is no list, tuple, optional value, set or
+dictionary is outside the subset, unless the view is a text for C. An iterator that holds a view is in the subset.
 :::
 
 :::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside
@@ -105,7 +105,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 3943299505980394181
+MojoGrimoire.Parse.TypedScope.memberOutside 10725445713787567907
 
 MojoGrimoire.Parse.rangeMemberOutside 2735356397247803245
 
@@ -119,7 +119,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 5420443197802540458
 
-MojoGrimoire.Parse.primary 18225768404226752800
+MojoGrimoire.Parse.primary 16825468082454353115
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -145,7 +145,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 2055201111687599418
 
-MojoGrimoire.Parse.inferSimpleStmt 3016663695332380370
+MojoGrimoire.Parse.inferSimpleStmt 3144299886604689677
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 
@@ -157,6 +157,6 @@ MojoGrimoire.Parse.TypedScope.foreignTextOutside 7949066395535238544
 
 MojoGrimoire.Parse.staticOutside 7632616465781930213
 
-MojoGrimoire.Parse.hiddenView 966907523460668954
+MojoGrimoire.Parse.hiddenView 6072872825453639538
 
 ```

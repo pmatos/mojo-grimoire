@@ -132,5 +132,4 @@ iterator the same questions when the model got iterators over a text as values.
 It corrected one guess, that `next()` of a backwards iterator goes
 backwards as well. The model
 follows the rule: where it gives an answer, the answer is the recorded one, except on
-the programs that `behind.json` lists, nearly all of which make a set or a
-dictionary of views.
+the programs that `behind.json` lists.

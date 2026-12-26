@@ -121,17 +121,19 @@ An error of the system has the text `OPERATION PATH: REASON (os error N)`.
 
 ## What is left
 
-The model follows the rule but for these points, each a probe in `behind.json`.
-Where the machine decides, it chooses: the program starts in the directory
+The model follows the rule, and agrees with every probe. Where the machine decides, it chooses: the program starts in the directory
 `/program`, `/tmp` is empty, and no file is a terminal.
 
 - The report of an `abort` that is reached depends on the machine, so there the run
   ends outside the subset.
-- `getuid`, and the fields of `stat` for the owner, the time and the disk, are
-  outside the subset, as is the text of a whole result.
-- `write_bytes` takes bytes as a view.
+- The user, `getuid()`, and the owner of each file are 0, and the times of each file
+  are one fixed time (`fs_getuid`, `fs_stat_times`). The fields of `stat` for the disk
+  are outside the subset, and are a `?` in the text of a whole result
+  (`fs_stat_print`), whose `repr` is outside the subset.
+These are outside the subset:
+
 - After `from std.os import *`, a name of the module that the model lacks is outside
-  the subset even where the run does not reach it (`fv_star_unused`).
-- Also outside, with no probe: the size of a directory and how many names it has,
+  the subset even where the run does not reach it.
+- With no probe: the size of a directory and how many names it has,
   a second name for a link, removing the working directory, and what lies in
   other directories of the machine.

@@ -73,7 +73,8 @@ function stands inside it.
 *Definition: the declarations that a file gets.* A file that imports one of
 these names has its declaration after its own. The types of a report come with
 `TestSuite`. A type that the program declares under one of their names is
-another type.
+another type. A suite takes `location=` in a file that imports `source_location` or its type,
+and `assert_raises` in any file.
 :::
 
 ```pins
@@ -118,5 +119,5 @@ MojoGrimoire.Parse.topFunctions 2883272550050993021
 
 MojoGrimoire.Parse.inMain 11891670755917100438
 
-MojoGrimoire.Parse.helperSources 17947063377825455472
+MojoGrimoire.Parse.helperSources 12869836614824700389
 ```

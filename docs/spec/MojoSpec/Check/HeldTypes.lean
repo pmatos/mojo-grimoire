@@ -22,7 +22,7 @@ array of such values brings the origins of its elements.
 pointer to memory that no variable holds stays as it is.
 :::
 
-:::readable MojoGrimoire.Check.heldSlot MojoGrimoire.Check.isHeldSlot MojoGrimoire.Check.closedTypes MojoGrimoire.Check.closedText MojoGrimoire.Check.holdingTy MojoGrimoire.Check.tupleOf MojoGrimoire.Check.optionalOf
+:::readable MojoGrimoire.Check.heldSlot MojoGrimoire.Check.isHeldSlot MojoGrimoire.Check.closedTypes MojoGrimoire.Check.sameUse MojoGrimoire.Check.useNumber MojoGrimoire.Check.closedText MojoGrimoire.Check.withUses MojoGrimoire.Check.holdingTy MojoGrimoire.Check.tupleOf MojoGrimoire.Check.optionalOf
 *Rule: the type of a tuple with pointers.* `(Pointer(to=a), 1)` has the type
 `Tuple[Pointer[Int, origin_of(a)], Int]`, and it is used as a value of a struct with an origin
 parameter that is given the origin of `a`:
@@ -38,6 +38,9 @@ move of `a` ends the tuple, and a later use of either element is an error. Two t
 have different origins are of different types: after `var t = (Pointer(to=a), 1)`, the
 assignment `t = (Pointer(to=b), 1)` is rejected. `Optional[Pointer[Int, origin_of(a)]]` is a
 type in the same way, and `None` fits each such type.
+
+The representation of such a value says of each view of a list in it whether the view may change what it shows:
+`repr((xs[0:1], 1))` starts with `Tuple[Span[True, ` where `xs` may change, and with `Tuple[Span[False, ` where it is only read.
 :::
 
 :::readable MojoGrimoire.Check.openedTy
@@ -87,5 +90,11 @@ MojoGrimoire.Check.heldTy? 4059339871497852316
 
 MojoGrimoire.Check.variantTypes? 6001181936901989265
 
-MojoGrimoire.Check.closedText 12494426387581740138
+MojoGrimoire.Check.closedText 4154823157792137107
+
+MojoGrimoire.Check.sameUse 13101414468026208852
+
+MojoGrimoire.Check.useNumber 17007599884903221965
+
+MojoGrimoire.Check.withUses 10494412354814683401
 ```

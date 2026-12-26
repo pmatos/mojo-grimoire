@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.Unread
 import MojoGrimoire.Core.Length
 import MojoGrimoire.Core.Vector
 
@@ -26,7 +26,9 @@ array and no vector of the program has, the same for equal values. `what`
 says what it is the size of. -/
 def sizeOf (e : Expr) (what : String := "the size of an array") : M Nat := do
   let st ← get
-  unless st.checking do outside what
+  unless st.checking do
+    readAll [.value e .unknown]
+    outside what
   let key := (norm st.table false e).key
   if let some k := st.sizes.lookup key then return k
   let k := unknownLength + st.sizes.length
@@ -37,7 +39,7 @@ def sizeOf (e : Expr) (what : String := "the size of an array") : M Nat := do
 def State.sizeValue (st : State) (k : Nat) : Expr :=
   match st.sizes.find? (·.2 == k) with
   | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
-  | none => .int k
+  | none => .int (writtenLength k)
 
 /-- The type of the values that name the type of a scalar, `DType.int8`. Only
 code of compile time has any. -/

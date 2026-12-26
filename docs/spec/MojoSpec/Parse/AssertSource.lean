@@ -10,6 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Parse.assertText MojoGrimoire.Parse.spotText
+*Rule: the place in the error of an assert.* The text of the error starts with `At`, the
+place, and `AssertionError:`. The place is that of the call, or the one that `location=` gives,
+unless that is `None`. A place that the program makes itself has its own name of
+a file: with `location=SourceLocation(3, 4, "a.txt")` the text starts with `At a.txt:3:4: `.
+The place is evaluated even when the assert holds.
+:::
+
 :::readable MojoGrimoire.Parse.assertParams MojoGrimoire.Parse.assertEqualSource
 *Rule: `assert_equal(a, b)` and `assert_not_equal(a, b)`.* They evaluate
 `a == b` once. When the result is not the one that the name says, they raise an
@@ -33,17 +41,22 @@ difference.
 *Definition: the declarations of the asserts.* Each can raise, so a program
 must handle the error or let it pass on. A message is evaluated even when the
 assert holds. The text of each error starts with the place of the call in its
-file, which this semantics leaves open: it writes `?` there.
+file. This semantics leaves the name of the file open: it writes `?.mojo` there, before the
+line and the column (`placeAsserts`).
 :::
 
 ```pins
+MojoGrimoire.Parse.assertText 8710059017869414410
+
+MojoGrimoire.Parse.spotText 12303384899987040267
+
 MojoGrimoire.Parse.assertParams 9062982498770005227
 
-MojoGrimoire.Parse.assertEqualSource 14341571842079852393
+MojoGrimoire.Parse.assertEqualSource 53876709554485674
 
-MojoGrimoire.Parse.assertTrueSource 1732336309766819181
+MojoGrimoire.Parse.assertTrueSource 966331835103994335
 
-MojoGrimoire.Parse.assertCloseSource 9436338105649192022
+MojoGrimoire.Parse.assertCloseSource 18305690971835027212
 
-MojoGrimoire.Parse.assertSource 9396466599229325191
+MojoGrimoire.Parse.assertSource 12295337944023672791
 ```

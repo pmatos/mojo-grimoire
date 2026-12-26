@@ -29,9 +29,9 @@ x.clamp += 1   # immutablePlace
 :::
 
 ```pins
-MojoGrimoire.Check.methodsNamed 15544853801873759458
+MojoGrimoire.Check.methodsNamed 8263221754831423268
 
-MojoGrimoire.Check.boundMethod? 16021548157662805288
+MojoGrimoire.Check.boundMethod? 11315545003989161978
 
 MojoGrimoire.Check.fixedMember 15424467500742480905
 

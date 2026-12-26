@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.SourceDeaths
+import MojoGrimoire.Elab.ThroughReferences
 
 /-!
 Moves at a last use, and the deaths of the sources of copies, among the
@@ -54,9 +54,9 @@ def copiedOnly (prog : Program) (env : TyEnv) (prms : List Param) (args : List E
     | a => !exprMeets p a || madeBefore prog env a
 
 /-- Whether the operand `a` is or refers to a part of the variable that holds
-`p`, other than `p` itself. -/
+`p`, other than `p` itself, or is read through a reference (`readThrough`). -/
 def readsBeside (prog : Program) (env : TyEnv) (p : Place) (a : Expr) : Bool :=
-  !(a matches .place _ && exprMeets p a) && exprMentions (rootOf p) a != 0 && !madeBefore prog env a
+  readThrough prog env a || !(a matches .place _ && exprMeets p a) && exprMentions (rootOf p) a != 0 && !madeBefore prog env a
 
 /-- Whether the variable or field `p`, an argument of an operation that destroys
 `pre` once its operands are read, given to the parameter `prm`, moves:
@@ -70,7 +70,7 @@ def movesTo (prog : Program) (env : TyEnv) (only : Place → Bool) (pre : List P
 
 /-- The argument `a` given to `prm`, a move when it moves there (`movesTo`),
 into a temporary first when `beside` says that an operand read later reads
-another part of the same variable. -/
+another part of the same variable, or reads through a reference. -/
 def moveArg (prog : Program) (env : TyEnv) (only beside : Place → Bool) (pre : List Place) (prm : Param)
     (rest : List Expr) : Expr → Expr
   | .place p =>

@@ -36,7 +36,7 @@ that the getter gives, so `s[s[1]] = [2]` stores the integer 2. The elements of
 a literal run in their turn.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.elementsRead
+:::readable MojoGrimoire.Parse.BodyScope.elementsRead MojoGrimoire.Parse.BodyScope.lateNow
 *Rule: the elements of a literal of an expected type.* When a type is expected
 of a literal, as in `var v: List[T] = [s[i].t, r[j]]`, a whole subscript `r[j]`
 is a value: its getter is called at its turn among the calls. After that the
@@ -116,7 +116,7 @@ MojoGrimoire.Parse.TyEnv.indexAgain 871542541051658314
 
 MojoGrimoire.Parse.TyEnv.takesIndex 4697203542874447401
 
-MojoGrimoire.Parse.BodyScope.elementsRead 4106721128365804812
+MojoGrimoire.Parse.BodyScope.elementsRead 12319692176406247824
 
 MojoGrimoire.Parse.BodyScope.augmentPart 7172555826967201045
 
@@ -143,4 +143,6 @@ MojoGrimoire.Parse.Place.splits 11925069291733630814
 MojoGrimoire.Parse.Expr.splits 7436307891361080579
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
+
+MojoGrimoire.Parse.BodyScope.lateNow 17961426880735222032
 ```

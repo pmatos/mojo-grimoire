@@ -39,7 +39,8 @@ if its only field is a list. The types of the library that own memory, such as
 `ArcPointer`, start with a pointer and leave a pattern unused, so an `Optional` of one takes
 no more room than it. So an `Optional` of a tuple with a `String` in it
 takes no more room than the tuple, and an `Optional` of a struct always has a
-flag. An `Optional` and a `Variant` leave no pattern unused either. `@align(n)` raises the
+flag. An `Optional` and a `Variant` leave no pattern unused either. A `MaybeUninit[T]` is laid out as a $`T`,
+and leaves no pattern unused. `@align(n)` raises the
 alignment of a struct to $`n`, and its size to a multiple of it. A smaller
 $`n` changes nothing.
 :::
@@ -60,12 +61,12 @@ MojoGrimoire.Core.numberLayout 17354332555766535228
 
 MojoGrimoire.Core.typeLayout 8994581705569280833
 
-MojoGrimoire.Core.structLayout 15597916141514759188
+MojoGrimoire.Core.structLayout 15060364387966302194
 
 
 MojoGrimoire.Core.structLayouts 9337408943932942137
 
 MojoGrimoire.Core.fieldStart 1867793901071122357
 
-MojoGrimoire.Core.libraryLayout? 9756482579266156124
+MojoGrimoire.Core.libraryLayout? 17954367042966752618
 ```

@@ -35,6 +35,7 @@ def System.addName (s : System) (path other : String) : Answer System := do
   match found with
   | .file i => .done { s with names := (q, i) :: s.names }
   | .link _ => .outside "a second name of a link"
+  | .device _ => .outside "a second name of a device"
   | _ => .failed .notPermitted
 
 /-- What the system says about a file: its kind and the rights to it as one
@@ -54,19 +55,23 @@ def System.status (s : System) (path : String) (last : Bool) : Answer FileStatus
   | .missing => .failed .noSuchFile
   | .file i => .done ⟨0o100644, some (s.contents (.file i)).size, some (1 + s.names.countP (·.2 == i))⟩
   | .link target => .done ⟨0o120777, some target.utf8ByteSize, some 1⟩
+  | .device .null => .done ⟨0o020666, some 0, some 1⟩
+  | .device _ => .outside "what the system says about standard input"
   | .directory =>
+    if p == [deviceRoot] then .outside "the rights to the directory of the devices"
     if p == [temporaryRoot] then .outside "the rights to the directory for temporary files"
     else .done { mode := 0o40000 + (s.rights.lookup p).getD (directoryRights usualRights) }
 
 /-- The path from the root of the file system to `p`. -/
 def System.absolute (s : System) (p : FilePlace) : String :=
-  "/".intercalate (if p.head? == some temporaryRoot then p else s.home :: p)
+  "/".intercalate (if [some temporaryRoot, some deviceRoot].contains p.head? then p else s.home :: p)
 
 /-- The path from the root to what `path` leads to, which must be there. -/
 def System.realPath (s : System) (path : String) : Answer String := do
   if !path.isEmpty && (withoutSlashes path).isEmpty then return "/"
   let p ← s.resolve path
   if s.entry p == .missing then .failed .noSuchFile
+  if s.entry p == .device .input then .outside "the path of standard input"
   return s.absolute p
 
 /-- Makes the directory `path` the working directory. -/
@@ -83,7 +88,7 @@ def System.removeTree (s : System) (path : String) : Answer System := do
   let p ← s.resolveName path
   match s.entry p with
   | .missing => .failed .noSuchFile
-  | .file _ | .link _ => .failed .notADirectory
+  | .file _ | .link _ | .device _ => .failed .notADirectory
   | .directory =>
     if outermost p || p.isPrefixOf s.current then .outside "the removal of the working directory"
     let inside := (s.files.toList.map (·.1) ++ s.names.map (·.1) ++ s.links.map (·.1)).filter p.isPrefixOf

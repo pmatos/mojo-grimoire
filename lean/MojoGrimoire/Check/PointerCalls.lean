@@ -42,10 +42,21 @@ def reachedBy (prog : Program) (t : Ty) (e : Expr) : CheckM (List Place) := do
       | none => pure []
     | _ => pure []
 
+/-- The shape of the place `q` as it is written, where the list that a loop visits stands for its elements. -/
+def fieldShape : Place → Shape
+  | .field q f => ((fieldShape q).1, (fieldShape q).2 ++ [.field f])
+  | .index q _ => ((fieldShape q).1, (fieldShape q).2 ++ [.listElem])
+  | q => ((splitPlace q).1, [])
+
 /-- Records the changes that an operation given a value of the type `t`, the
 operand `e`, may make (`reachedBy`). -/
 def reachThrough (prog : Program) (t : Ty) (e : Expr) : CheckM Unit := do
-  for q in ← reachedBy prog t e do changePlace prog q
+  for q in ← reachedBy prog t e do
+    if (← typedPrefix prog q) == q then changePlace prog q else
+      -- A field of each element that a loop visits is none of the list: the change is one of such a field.
+      let m := fieldShape q
+      let ns ← invalidatedBy m
+      modify fun s => { s with stale := union s.stale ns, changes := s.changes.push m }
 
 /-- Whether a value of the type `t` is a pointer, or a view that names its origin, that only
 reads. -/

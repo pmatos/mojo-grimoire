@@ -13,16 +13,23 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
-/-- The text of the ordering whose number has the text `k`. -/
+/-- The text of the ordering whose number has the text `k`, or of any other expression (#2069). -/
 def orderingText (k : String) : String :=
-  "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
+  ((orderings.find? (toString ·.2 == k)).map ("Ordering." ++ ·.1)).getD k
+
+/-- The text of the operation `m` of an `Atomic` after its receiver, with the arguments of the
+texts `args`, of which the orderings come first (#2069). -/
+def orderedText (m : Name) (args : List String) : String :=
+  let (orders, args) := if m == "compare_exchange" then
+      ("success_ordering=" ++ orderingText (args.headD "") ++ ", failure_ordering=" ++ orderingText (args.getD 1 ""), args.drop 2)
+    else ("ordering=" ++ orderingText (args.headD ""), args.tail)
+  s!"{m}[{orders}](" ++ ", ".intercalate args ++ ")"
 
 /-- The text of a call of the method `m` of the receiver `r` with arguments
 of the texts `args`. A slice is written as one, and the value of an
 assignment to one, which the program does not keep, as `None`. -/
 def methodText (r : String) (m : Name) (args : List String) : String :=
-  if let some m := orderedForm? m then
-    s!"{r}.{m}[ordering={orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
+  if let some m := orderedForm? m then r ++ "." ++ orderedText m args else
   let slice (s : Slice) := indexedText r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
   match sliceOf m, storeOf m with
   | some s, _ => slice s
@@ -37,7 +44,7 @@ def pairsText (args : List String) : String :=
 
 /-- The types of the library a construction of which fits no initializer as soon
 as it is read. -/
-def misfitNames : List Name := "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
+def misfitNames : List Name := "Atomic" :: "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
 /-- The text of the callee `f`: the method of a struct whose origins the call gives has them in brackets,
 `V[origin_of(a)].make`. -/
@@ -48,10 +55,12 @@ def calleeText (f : Name) : String :=
 
 /-- The text of the call `f` with arguments of the texts `args`. A construction
 that fits no initializer is written with keywords that no initializer has, or with too few
-arguments in brackets. -/
+arguments in brackets. A `fence` has its ordering in brackets. -/
 def callText (f : Name) (args : List String) : String :=
+  if f == Check.numberCallee "fence" (.int .int) then
+    s!"fence[{orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
   match misfitNames.find? (noMatchName · == f) with
-  | some g => g ++ "(" ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
+  | some g => g ++ (if g == "Atomic" then "[Int](" else "(") ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
   | none =>
     let f := (shortNames.find? (noMatchName ·.1 == f)).elim (calleeText f) fun (g, t) => g ++ "[" ++ t ++ "]"
     f ++ "(" ++ ", ".intercalate args ++ ")"
@@ -159,22 +168,21 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$type" [.list t []] => tyText t
   | .call "$late" [e] => "var " ++ exprText 0 e
   | .call "$expected" [.str x] => "." ++ x
+  -- A number by itself stands for the ordering that a program names.
+  | .call "$ordering" [e] => if e matches .int _ then "(" ++ exprText 0 e ++ ")" else exprText 0 e
   | .call f args =>
-    if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"
-    else if let some t := makerText? f then t ++ argsText args ++ ")"
+    if let some t := makerText? f then t ++ argsText args ++ ")"
     else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if f == unpackCall then "*" ++ argsText args
     else if let some x := keywordName? f then (if x == keywordsMark then x else x ++ "=") ++ argsText args
     else if f == elementsPart then "[" ++ argsText args ++ "]"
     else if f == setCall then "{" ++ argsText args ++ "}"
     else if f == typeMissing then "Variant(0)"
-    else if f == counterCall then "Counter(" ++ argsText args ++ ")"
-    else if f == dequeCall then "Deque(" ++ argsText args ++ ")"
-    else if f == linkedListCall then "LinkedList(" ++ argsText args ++ ")"
+    else if let some t := [(counterCall, "Counter"), (dequeCall, "Deque"), (linkedListCall, "LinkedList"), (bitSetCall, "BitSet"), (setTypeCall, "Set")].lookup f then
+      t ++ "(" ++ argsText args ++ ")"
     else if let some (t, names) := keywordMaker? f then
       t ++ "(" ++ ", ".intercalate ((names.zip (argTexts args)).map fun (x, e) => x ++ "=" ++ e) ++ ")"
-    else if f == setTypeCall then "Set(" ++ argsText args ++ ")"
-    else if f == indicesCall then argsText args
+    else if f == indicesCall || f == asIndexCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else if f == Parse.ellipsisType then "..."
@@ -228,8 +236,8 @@ def exprText (ctx : Nat) : Expr → String
       -- The type of the struct itself, which its own members name `Self`. Brackets that
       -- leave all open tell the type from a call of the struct.
       tyText t ++ (if !Check.holdsPointer t || (tyText t).endsWith "]" then "" else "[...]") ++ "(" ++ argsText args ++ ")"
-    else tyText t ++ "(" ++ exprText 0 (.call f args) ++ ")"
-  | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
+    else madeText t [.call f args] ++ "(" ++ exprText 0 (.call f args) ++ ")"
+  | .list t es => madeText t es ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e

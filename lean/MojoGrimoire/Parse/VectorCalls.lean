@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.Numbers
-import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.LaneArguments
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Core.Keywords
 import MojoGrimoire.Core.Length
@@ -52,10 +52,21 @@ def vectorUnary (op : UnOp) (a : Operand) : Option Operand := do
   guard (op matches .neg | .pos | .invert)
   pure (vectorCall { fn := unaryMethod op, self := v } [borrowedTransfer a.1])
 
+/-- A vector of the type `v`, or a number when it has one lane, made of `es`, more
+values of the type of its lanes than it has: all are computed, and the first
+ones count. -/
+def firstLanes (v : VectorTy) (es : List Operand) : Operand :=
+  let n := es.length.nextPowerOfTwo
+  let wide : VectorTy := { v with length := n }
+  let zeros := List.replicate (n - es.length) (given (.num v.lane) (.int 0, some .int))
+  let zeros := if v.lane == .bool then List.replicate (n - es.length) (.num (.bool false), some (.num .bool)) else zeros
+  let whole := vectorOfLanes wide ((es ++ zeros).map fun (e, t) => (borrowedTransfer e, t))
+  vectorCall { fn := "slice", args := [0], self := wide, to := v } [whole.1]
+
 /-- The construction of a vector of the type `v` from the inferred `args`:
 of zeros, of one value in every lane, converted as the type of the lanes
 converts it, of a vector of as many lanes, each converted, or of a value for
-each lane. A `Bool` must fill the lanes by its name. -/
+each lane, or more (`firstLanes`). A `Bool` must fill the lanes by its name. -/
 def vectorOf (v : VectorTy) (args : List Operand) : Option Operand :=
   let misfit := some (.call (noMatchName (methodCallee v.name "__init__")) (args.map (borrowedTransfer ·.1)), some v.ty)
   match args with
@@ -73,9 +84,10 @@ def vectorOf (v : VectorTy) (args : List Operand) : Option Operand :=
     | none => misfit
   | rs => if rs.length == v.length || v.isOpen then
       some (vectorOfLanes v (rs.map fun r => let (e, t) := given (.num v.lane) r; (borrowedTransfer e, t)))
-    else if rs.all fun r => (given (.num v.lane) r).2 == some (.num v.lane) then
-      some (.call vectorOutside (rs.map (·.1)), some v.ty)
-    else misfit
+    else
+      let es := rs.map (given (.num v.lane))
+      if !es.all (·.2 == some (.num v.lane)) then misfit
+      else some (if es.length < v.length then (.call vectorOutside (rs.map (·.1)), some v.ty) else firstLanes v es)
 
 /-- The construction `V(fill=b)` that the callee `f` names (`fillCallee`): `b`,
 a `Bool` or a boolean scalar, in every lane of a vector of booleans. -/
@@ -119,54 +131,6 @@ def vectorOfAny (f : Name) (args : List Operand) : Option Operand := do
   else if t == .bool && u == some .bool then some (vectorCall { fn := "splat", self := ⟨t, 1⟩ } [e])
   else none
 
-/-! # Arguments in brackets -/
-
-/-- An argument in brackets of an operation on vectors: a number, which also
-stands for a truth value, or the name of a member of `DType`. -/
-inductive LaneArg where
-  | int (n : Int)
-  | dtype (t : NumTy)
-
-/-- The argument that the tokens `ts` are. -/
-def laneArg? : List Tok → Option LaneArg
-  | [.int n] => some (.int n)
-  | [.sym "-", .int n] => some (.int (-n))
-  | [.ident "True"] => some (.int 1)
-  | [.ident "False"] => some (.int 0)
-  | [.ident "DType", .sym ".", .ident t] | [.sym ".", .ident t] => (NumTy.ofDType? t).map .dtype
-  | _ => none
-
-/-- The name `m` without its brackets, and the arguments in them, each after
-the name of its parameter if it has one. -/
-def laneArgs? (m : Name) : Option (Name × List (Option Name × LaneArg)) := do
-  if !m.endsWith "]" then return (m, [])
-  let base := (m.takeWhile (· != '[')).toString
-  let toks ← (lex ((m.drop (base.length + 1)).dropEnd 1).toString).toOption
-  let toks := (toks.map (·.tok)).filter (· != .newline)
-  if toks.isEmpty then return (base, [])
-  let args ← (toks.splitOn (.sym ",")).mapM fun
-    | .ident x :: .sym "=" :: ts => (laneArg? ts).map (some x, ·)
-    | ts => (laneArg? ts).map (none, ·)
-  pure (base, args)
-
-/-- The argument for the parameter `x`, the one at the index `i`. -/
-def laneArgAt (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) : Option LaneArg :=
-  (args.lookup (some x)) <|> (args[i]?.bind fun (y, a) => if y.isNone then some a else none)
-
-/-- The number for the parameter `x`, the one at the index `i`, or `n` when
-none is given. -/
-def laneNumber (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) (n : Option Int := none) : Option Int :=
-  match laneArgAt args i x with
-  | some (.int k) => some k
-  | some _ => none
-  | none => n
-
-/-- The number type for the parameter `x`, the one at the index `i`. -/
-def laneType (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) : Option NumTy :=
-  match laneArgAt args i x with
-  | some (.dtype t) => some t
-  | _ => none
-
 /-! # Methods and functions -/
 
 /-- The call of the method `m` on the vector or number `self` with the
@@ -196,6 +160,11 @@ where
     | "reduce_bit_count" | "is_power_of_two" | "reversed" => guard args.isEmpty; call { fn, self := v } []
     | "split" | "deinterleave" => call { fn, self := v, to := { v with length := ← made args (v.length / 2) } } []
     | "cast" => call { fn, self := v, to := ⟨← laneType args 0 "target", v.length⟩ } []
+    | "as_bytes" =>
+      -- The bits of a `Bool` lane have no meaning here, nor has another order.
+      if v.bytes?.isNone || args matches [(some "endian", .int _)] then return (.call vectorOutside [e], none)
+      let k ← greatestFirst? args
+      call { fn, args := [k], self := v } []
     | "to_bits" => guard args.isEmpty; call { fn, self := v, to := ⟨← (v.lane.bits?).bind unsignedOf?, v.length⟩ } []
     | "slice" =>
       let k ← laneNumber args 0 "output_width"
@@ -353,6 +322,7 @@ another function of the prelude, or a function of `std.memory` that `prog`
 imports. -/
 @[irreducible] def vectorConversion (prog : Program) (f : Name) (args : Thunk (List Operand)) : Option Operand :=
   if let some v := (VectorTy.ofName? f).filter (·.length != 1) then vectorOf v args.get
+  else if (numberCallee? prog f).isSome && args.get.length > 1 then (numberCallee? prog f).bind fun t => vectorOf ⟨t, 1⟩ args.get
   else if f.startsWith (fillCallee "") then vectorFilled f args.get
   else if prog.imported.any fun g => memoryFunctions.contains g && f.startsWith g then bitsFunction f args.get
   else if !builtinName prog f then none

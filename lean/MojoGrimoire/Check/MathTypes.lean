@@ -42,14 +42,16 @@ the one that takes the number of digits to keep. -/
 def mathShape? (f : Name) : Option (List MathParam × MathResult) :=
   match f with
   | "sqrt" | "floor" | "ceil" | "trunc" | "exp" | "log" | "sin" | "cos" => some ([.same], .same)
-  | "copysign" | "remainder" | "ceildiv" | "align_up" | "align_down" => some ([.same, .same], .same)
+  | "copysign" | "nextafter" | "remainder" | "ceildiv" | "align_up" | "align_down" => some ([.same, .same], .same)
   | "fma" | "clamp" => some ([.same, .same, .same], .same)
   | "isclose" => some ([.same, .same] ++ mathSig.closeness.map .value, .truth)
   | "isnan" | "isinf" | "isfinite" => some ([.same], .truth)
   | "modf" | "frexp" => some ([.same], .pair)
   | "ldexp" => some ([.same, .lanes (.int .int32)], .same)
   | "round" | "rotate_bits_left" | "rotate_bits_right" => some ([.same, .value .int], .same)
-  | f => if bitFunctions.contains f then some ([.same], .same) else none
+  | f =>
+    if knownPairFunctions.contains f then some ([.same, .same], .same)
+    else if knownMath.contains f || bitFunctions.contains f then some ([.same], .same) else none
 
 /-- The types of the parameters and of the result of the function `f` of
 numbers for vectors of the type `v`. -/
@@ -71,6 +73,7 @@ def mathTakes (f : Name) (t : NumTy) : Bool :=
   | "sqrt" | "floor" | "ceil" | "trunc" | "clamp" | "isnan" | "isinf" | "isfinite" => float || t.isInt || t == .bool
   | "copysign" | "ceildiv" | "fma" | "modf" | "round" => float || t.isInt
   | "align_up" | "align_down" => t.isInt
+  | "nextafter" => t == .float .float32 || t == .float .float64
   | f => if bitFunctions.contains f then t.isInt else float
 
 /-- Whether the function `f` of numbers states the numbers that it is defined
@@ -78,7 +81,7 @@ on as a condition on its instances, so that a call with others is an error of
 the program only where it is instantiated. The other functions state it in
 their declaration. -/
 def mathConstrains (f : Name) : Bool :=
-  ["copysign", "ceildiv", "fma", "modf", "round", "isclose"].contains f || bitFunctions.contains f
+  ["copysign", "nextafter", "ceildiv", "fma", "modf", "round", "isclose"].contains f || bitFunctions.contains f
 
 /-- Whether the function `f` of numbers takes vectors of several lanes. -/
 def mathOnVectors (f : Name) : Bool := (mathShape? f).isSome && f != "log2_ceil"

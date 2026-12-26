@@ -2,6 +2,7 @@ import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.PointerTypes
 import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Core.SpreadLanes
 
 /-!
 The methods of a pointer (#1822), Mojo's `Pointer`: a small value that names
@@ -176,7 +177,7 @@ target, and needs no value there before or leaves none (#1903). -/
 def changesTarget (m : Name) : Bool :=
   ["unsafe_write", "$write", "unsafe_store", "unsafe_take_pointee", "$take", "unsafe_deinit_pointee",
       "unsafe_free", "$copy", "$fill"].contains
-    ((laneMove? m).elim m (·.1))
+    ((laneMove? m).elim m (·.1)) || (spreadMove? m).any (·.writes)
 
 /-- The method that makes a view of what the view `s` shows one whose type names
 its origin, as a field `Span[T, Self.o]` takes it. No program can write its
@@ -217,6 +218,18 @@ def viewsHeldSig : Signature :=
 views that do not (#1820). -/
 def viewsShownSig (t : Ty) : Signature := ⟨some ⟨.read, "self", t⟩, [], .list textSpan, none, false⟩
 
+/-- The signature of `viewHeld` or `heldShown` on a value of the type `t`, if that is a list of views of a text. -/
+def viewsSig? (t : Ty) (m : Name) : Option Signature :=
+  if m == viewHeld then if t == .list textSpan then some viewsHeldSig else none
+  else if m == heldShown && (t matches .list (.listIter (.struct "$text") (.held ..))) then some (viewsShownSig t) else none
+
+/-- The error of the method `m` of `spreadMoves` on a pointer of the kind `k` to a value of the type `t`, which has to be
+a number but no `Bool`, and one that may change where the method writes (#1822). -/
+def spreadError? (t : Ty) (k : ListTraversal) (m : Name) : Option CheckError := do
+  let s ← spreadMove? m
+  guard (t != .num s.moved.lane || s.moved.lane == .bool || s.writes && k matches .pointer .reading _)
+  pure (.typeMismatch (.listIter (.num s.moved.lane) (.pointer .changing .open)) (.listIter t k))
+
 /-- The kind `k` of a pointer, for one that only reads its target. -/
 def readingOnly : ListTraversal → ListTraversal
   | .pointer _ o => .pointer .reading o
@@ -233,7 +246,7 @@ def heldFrom? (t : Ty) (m : Name) : Option Ty :=
 called with `n` arguments, when `k` is a pointer's: none for a method that it
 lacks. The place `p[]` is a part of no parameter: its origin is the
 pointer's own (`pointeeMethod`). A pointer to a number has methods that read
-and write a vector (`laneMove?`), but for vectors of `Bool`, which lie in memory
+and write a vector (`laneMove?`, `spreadMove?`), but for vectors of `Bool`, which lie in memory
 in another way. -/
 def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Signature :=
   let self := Ty.listIter t k
@@ -251,6 +264,9 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
     if t != .num v.lane || v.lane == .bool then none
     else if fn == "unsafe_load" then some ⟨some read, [], v.ty, none, false⟩
     else some ⟨some read, [⟨.read, "value", v.ty⟩], .noneType, none, false⟩
+  else
+  if let (.pointer .., some s) := (k, spreadMove? m) then
+    some ⟨some read, s.given.map fun x => ⟨.read, x, s.paramTy x⟩, if s.writes then .noneType else s.moved.ty, none, false⟩
   else
   match k, m with
   | .pointer .., "__getitem__" => if n == 0 then some ⟨some read, [], t, some ["self"], false⟩ else none

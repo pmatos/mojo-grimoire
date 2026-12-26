@@ -1,5 +1,4 @@
-import MojoGrimoire.Comptime.TypeOf
-import MojoGrimoire.Parse.TypeExpression
+import MojoGrimoire.Comptime.VariableTypes
 import MojoGrimoire.Check.Resolve
 
 /-!
@@ -18,12 +17,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The expression whose text in parentheses is `x`. -/
-def writtenExpression? (x : Name) : Option Expr := do
-  let toks ← (lex x).toOption
-  let (e, _) ← ((expr (10 * toks.length + 100)).run (textState x toks)).toOption
-  pure e
-
 /-- Rejects the value `v` that stands for an error, with that error, and gives whether
 it stands for one that a statement of its own shows. -/
 def rejectMarked (sc : Scope) (v : Expr) : M Bool := do
@@ -41,7 +34,9 @@ def typeExpression (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
   let some e := writtenExpression? x | outside "an expression in the place of a type that cannot be read"
   let sc := { sc with static := true }
   if e matches .call "$var" _ | .call "$ref" _ then reject sc (.invalidType .unknown)
-  let .call "$if" [c, a, b] := e | r.meaning sc .unknown e
+  let .call "$if" [c, a, b] := e | do
+    if ← needsVariable r sc e then rejectVariable r sc e
+    r.meaning sc .unknown e
   -- The condition comes first, of any type that a condition may have.
   let .value v _ ← r.meaning sc .bool (.call condCall [c, .bool true, .bool false]) | reject sc (.typeMismatch .bool .unknown)
   let _ ← rejectMarked sc v
@@ -68,6 +63,16 @@ def rejectUnknown (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
     if y != "None" && (sc.names.lookup y).isNone && (← r.known sc (.var y)).isNone then
       if let some y := unknownIn st (.struct y) then reject sc (.unknownVariable y)
 
+/-- Rejects the arguments `ts` of the generic type `g` of the library when there is one
+too many, once their names are resolved, whatever each one is (`typeSlots?`). An
+`IndexList` may have the type of its numbers after its size. -/
+def checkCount (r : Reader) (sc : Scope) (g : Name) (ts : List Ty) : M Unit := do
+  let some slots := typeSlots? g | return
+  if ts.length ≤ (if g == "IndexList" then 2 else slots.length) then return
+  for t in ts do
+    if let .struct s := t then rejectUnknown r sc (.place (.var s))
+  reject sc (.arityMismatch g slots.length ts.length)
+
 /-- Rejects the constant, the parameter in brackets or the expression named `x` as
 an argument in brackets that must be a type, if it is a value: with the error of the
 value, if it has one, or of a name in it that nothing declares. -/
@@ -86,6 +91,8 @@ def elementTy (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     unless s.startsWith "$" do rejectValue r sc s
     if s == "_" || (libraryParams? (← get).source (openedName s)).isSome || !s.startsWith "$" && ((← r.known sc (.var s)) matches some (.family ..)) then
       reject sc (.typeMismatch (.struct "AnyType") t)
-  r.ty sc t
+  let t ← r.ty sc t
+  readAll [.type t]
+  pure t
 
 end MojoGrimoire.Comptime

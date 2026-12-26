@@ -93,6 +93,65 @@ This rule explains the recorded result of every probe in this folder.
     type (`hs_3`, `hs_12`), but one inside a tuple stays a literal:
     `typeMismatch` (`hs_5`).
 
+13. **`x in (a, b)`** asks each element that has exactly the type of `x`, in order
+    (`in_*`). With none it is `violatedConstraint`: an `Int8` is not in a tuple of
+    `Int`s, nor a literal in one of views. The type of a view names what it shows, so a
+    view of another text, or a type parameter, that stands before the element with the
+    type of `x` leaves the question open: `unprovenConstraint` (`in_other_view_first`,
+    `in_type_param_late`).
+14. **Sets and dictionaries of views** are ordinary ones whose type names the origin
+    (`coll_*`).
+    - A key that is looked up, added or removed must show the same text, else
+      `typeMismatch`; a literal does not fit (`coll_set_in_literal`,
+      `coll_dict_get_literal`). Views of two texts stand together in one literal, whose
+      type names both (`coll_set_literal_two_texts`).
+    - A change of the text ends the collection, its copies and what was taken out of it.
+      The keys and the values may show different texts; a value ends only with its own
+      (`coll_dict_both`, `coll_dict_both_key_ends`).
+    - `StringSpan[origin_of(s)]` names another origin than that of the views that `s`
+      gives, so a collection declared with it takes none of them (`coll_set_annotation`).
+    - A literal stored in a dictionary whose values are views or lists of them takes the type of the
+      values, `d[2] = [s[byte=2:3]]` and `d[2] = List(s.split())` (`dict_list_*`, in `pairs.cases.json`). A text literal is
+      `unprovenConstraint` there (`coll_dict_values_literal`).
+    - Empty braces make an empty one, `var d: Dict[Int, StringSpan[origin_of(s)]] = {}` (`empty_*`).
+    - The tuples that `zip`, `enumerate` and `product` make of a list of views hold views of
+      the same text, whether the loop names the tuple or its parts (`pairs_*`).
+15. **`ref` to a new value.** `ref t = (a, b)`, `ref l = [a, b]` and the braces keep the
+    value as a variable does. A tuple that a call or a conditional expression gives has no
+    place: `escapingReference`, as for a view or a number (`ref_*`).
+16. **Views of a field of each element.** In `for p in ps`, a view of `p.name` has the
+    origin `ps.name["bytes"]`. It stays valid when an element changes, `ps[0].name = "z"`
+    or `ps[0] = q`, and ends when `ps` grows or is assigned (`loop_field_*`). It is no
+    view of `ps[0].name`, whose origin is `ps["element"].name["bytes"]`
+    (`loop_field_other_element`).
+17. **Defaults.** A parameter of the type `StringSpan` can have a default that is a
+    literal, a constant or the call of a function that gives a `StaticString`
+    (`default_*`).
+18. **`join` and `format`** of a view write the text that it shows, by the rules of a
+    `String` (`view_join*`, `view_format*`).
+19. **A member that a text lacks** is reported before an unknown name among the
+    arguments of its call (`lacks_*`).
+20. **`repr` of a view of a list** names its type `Span[mut=True, ELEM]`, with `mut=False`
+    where it only reads, and inside another type `Span[True, {}, ELEM, {}, {0}]`
+    (`repr_view*`).
+21. **A conditional expression of two views** gives a view that may show either text: its
+    type names both origins, and a change of either text ends it (`if_two`,
+    `if_ends_*`, `if_bytes_two`), also with a conditional in an arm (`if_nested`). A view
+    and a `StaticString` go together too (`if_static`). A view does not go with a `String`, a
+    literal or a number: `typeMismatch` (`if_literal`, `if_string`, `if_number`). Tuples and lists
+    of views go together only when their types name the same origins (`if_tuple`, `if_list`).
+22. **A `StaticString` where a `String` is wanted by reference.** A parameter `ref` or
+    `mut` of the type `String`, and the key of `d[k]`, `d[k] = v` and `d[k] += v`, take no
+    variable that holds a `StaticString`: `typeMismatch` (`key_item`, `key_store`,
+    `key_ref_call`). A literal, a new value and the arguments of `get`, `pop`, `in` and of any
+    parameter that only reads are converted (`key_new`, `key_call`, `key_methods`,
+    `key_own_getter_read`).
+23. **Views and t-strings for `*xs: *Ts`** (`pack_*`). Each argument has its own type and so its own
+    origins, also where the function passes them on, `f(*xs)`.
+24. **A list of views into a value that no variable holds** (`cut_*`). In `var x = make().name.split()`
+    the value of `make()` lives until the last use of `x`, as it does for the one view of
+    `make().name.strip()`.
+
 ## How it was checked
 
 The probes came in several rounds, each one after the model had been changed to follow the
@@ -104,6 +163,8 @@ programs below.
 [behind.json](behind.json) lists the probes on which the model is behind:
 
 - `held_split_split`, a list of views of a text that no variable holds;
-- `Span`s in `repr`, an origin as a constant (`ct_1`), a `ref` to a tuple that holds
-  views (`un_52`), `Codepoint.from_u32` called on a character (`on_14`), and
-  keyword arguments of `append` and `reserve_bytes` (`app_6`, `res_4`).
+- `ct_1`, an origin as a constant, `if_static`, a conditional of a view and a `StaticString` whose type names both,
+  and `coll_dict_pointer_array` and `empty_dict_pointers`, a change through a pointer that a dictionary holds: the library's
+  collections are exempt from the exclusivity of what they hold (#1822);
+- `empty_deque`, braces that make an empty `Deque` (#2061);
+- `repr_view_empty` and `repr_view_optional_array`, the `repr` of an empty `Span` and of arrays of views (#1225).

@@ -10,13 +10,15 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isSetTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.tableField
+:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isSetTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.visitedPair MojoGrimoire.Core.tableField
 *Definition: a type of dictionaries.* `Dict[K, V]`, `StringDict[V]` and `Set[T]` are types like that of a
-struct, named by their text as a type of tuples is. A dictionary holds two
+struct, named by their text as a type of tuples is. Where the keys or the values are views or pointers, the type names
+their origins too. A dictionary holds two
 lists that no program can name: its pairs, in the order of the slots of its
 hash table, and the table. A reference that a method of the dictionary
 returns points into one of the pairs. A set holds its elements in the same way. A loop reaches the pairs
-through a hidden reference.
+through a hidden reference. The pair whose key or value it visits has a hidden name too, so that a pointer to the loop's
+variable has an origin.
 :::
 
 :::readable MojoGrimoire.Core.dictCall MojoGrimoire.Core.setCall MojoGrimoire.Core.bracesCall MojoGrimoire.Core.setTypeCall MojoGrimoire.Core.literalMethod
@@ -33,11 +35,11 @@ such call, of the elements, and so is `Set(…)`.
 another, which stands for `not (a in b)`.
 :::
 
-:::readable MojoGrimoire.Core.isCounterTy MojoGrimoire.Core.counterCall MojoGrimoire.Core.isDequeTy MojoGrimoire.Core.isSequenceTy MojoGrimoire.Core.isBitSetTy MojoGrimoire.Core.dequeCall MojoGrimoire.Core.linkedListCall MojoGrimoire.Core.heldDequeCall
+:::readable MojoGrimoire.Core.isCounterTy MojoGrimoire.Core.counterCall MojoGrimoire.Core.isDequeTy MojoGrimoire.Core.isSequenceTy MojoGrimoire.Core.isBitSetTy MojoGrimoire.Core.dequeCall MojoGrimoire.Core.linkedListCall MojoGrimoire.Core.heldDequeCall MojoGrimoire.Core.bitSetCall
 *Definition: the types of the other collections.* `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
 `BitSet[n]` are types of the same kind. A counter holds what a dictionary to
-`Int` does, and each of the others a list of its elements. `Counter(…)`, `Deque(…)` and
-`LinkedList(…)` without a type are calls until the arguments have given it.
+`Int` does, and each of the others a list of its elements. `Counter(…)`, `Deque(…)`,
+`LinkedList(…)` and `BitSet(…)` without a type are calls until the arguments have given it.
 :::
 
 :::readable MojoGrimoire.Core.sizeKeywords MojoGrimoire.Core.makerNames MojoGrimoire.Core.keywordMaker?
@@ -47,19 +49,20 @@ another, which stands for `not (a in b)`.
 have the values 64, 64, no limit, `True` and 0.
 :::
 
-:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.copyingDeques MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod
+:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.copyingDeques MojoGrimoire.Core.searchMethods MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod
 *Rule: methods that need copies.* `find`, `update`, `|`, `|=`, `==` and `!=`
 copy or compare the pairs of a dictionary. One whose keys or values cannot
 be copied does not have them, and calling one is a `violatedConstraint`, as is
 a comparison of tuples, or `==` and `!=` of variants or of shared owners, whose
 values lack it. The same holds for every method of a set that takes another set,
 even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
+A deque or a linked list has `==`, `!=`, `in`, `count` and `index` only when its elements can be compared.
 :::
 
 ```pins
-MojoGrimoire.Core.isSetTy 17471820557124029766
+MojoGrimoire.Core.isSetTy 6892298015554210491
 
-MojoGrimoire.Core.isDictTy 8129089159524071852
+MojoGrimoire.Core.isDictTy 4435691756827782007
 
 MojoGrimoire.Core.entriesField 13470830320684516676
 
@@ -71,9 +74,9 @@ MojoGrimoire.Core.literalMethod 8295479410554209327
 
 MojoGrimoire.Core.copyingLookups 12769608295199296786
 
-MojoGrimoire.Core.constrainedLookup 8888530128193964462
+MojoGrimoire.Core.constrainedLookup 4524663180088603382
 
-MojoGrimoire.Core.constrainedMethod 14668859905276595685
+MojoGrimoire.Core.constrainedMethod 14781749270501234213
 
 MojoGrimoire.Core.setCall 6002696378027110187
 
@@ -113,5 +116,9 @@ MojoGrimoire.Core.copyingDeques 11168248475860437673
 
 MojoGrimoire.Core.isKeywordDictTy 12286752257173035893
 
+MojoGrimoire.Core.bitSetCall 5551296597706690967
+
 MojoGrimoire.Core.visitedName 11487957272078487844
+MojoGrimoire.Core.searchMethods 16902607126192905273
+MojoGrimoire.Core.visitedPair 17369478398841312105
 ```

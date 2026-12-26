@@ -93,7 +93,8 @@ types in scope in the loop's body: `source` is the inferred iterable of the type
 `storage`, whose elements `x` holds as `b` says. -/
 def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
     (source : Expr) (storage : Ty) : Except TypedExclusion TyEnv := do
-  if storage == .unknown && Expr.hasUndeclared sc.prog env source then return env.push x .unknown
+  if storage == .unknown && (Expr.hasUndeclared sc.prog env source || Expr.names CaseFault.untyped.callee source) then
+    return env.push x .unknown
   if let some loop := env.viewTupleLoop? sc.prog x source then
     (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
     return loop.inner
@@ -114,6 +115,11 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
   let source := bindExpr sc.prog env source
   if let some loop := env.dictLoop? sc.prog (inferExpr sc.prog env .unknown) x source b then
     return loop.inner
+  -- A dictionary whose keys or values have the type of a type parameter has no declaration here.
+  if let .method p m [] := source then
+    if (DictPart.ofMethod? m).isSome && (inferExpr sc.prog env .unknown (.place p)).2.any fun
+        | .fn _ r _ => appliedGeneric? r == some "Dict"
+        | _ => false then return env.push x .unknown
   let raw := env.askedSource sc.prog source
   -- The functions that make an iterator of others ask for traits that have no rule here (#2047).
   if let .call f args := raw then
@@ -121,57 +127,39 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
         (inferExpr sc.prog env .unknown a).2.any fun t =>
           !isIteratorTy t && (collectionElem? sc.prog t).isNone && (ownIterable? sc.prog t).isSome && Check.conformsTo sc.prog t "Iterable" then throw .loopHeader
   let (source, t) := env.loopSource sc.prog raw
+  -- An iterator over a value that no variable holds has another type once one does.
+  if t.any fun t => isIteratorTy t && (ownIterable? sc.prog t).isNone then return env.push x .unknown
   if (ownIterable? sc.prog (t.getD .unknown)).isSome then
     unless env.ownWalkable sc.prog raw (t.getD .unknown) do throw .loopHeader
     foundWithin (Expr.typedOutside sc env source)
     return (env.loopOver sc.prog x raw b []).2.inner
   sc.loopOutside env x b source (t.getD .unknown)
 
-/-- What a comprehension is whose list of views the model can't follow to one
-place, or that puts views in other collections. -/
-def outsideGathered := "a comprehension of views of several texts, or one that no list of views is"
-
-/-- Walks the comprehension with the clauses `e` by `walk`, and tells one that
-gives views when it is not known what they are taken from. -/
-def TypedScope.gathered (_ : TypedScope) (walk : TyEnv → Expr → Except TypedExclusion Bool)
-    (env : TyEnv) (e : Expr) : Except TypedExclusion Unit := do
-  if ← walk env e then throw (.expression outsideGathered)
-
-/-- Walks the elements `es` that a comprehension gathers, of which those that
-are views need a `fit`, and gives whether there are any. The comprehensions in
-them are walked by `walk`. -/
-def TypedScope.elementsOutside (sc : TypedScope) (walk : TyEnv → Expr → Except TypedExclusion Bool)
-    (env : TyEnv) (es : List Expr) (fit : Ty → Bool) : Except TypedExclusion Bool := do
-  let views ← es.mapM fun e => do
-    let (e, env) ← sc.withoutComps (sc.gathered walk) env e
-    let (e, t) := inferExpr sc.prog env .unknown (bindExpr sc.prog env e)
-    foundWithin (Expr.typedOutside sc env e)
-    let view := t.any MojoGrimoire.Check.isView
-    if view && !t.any fit then throw (.expression outsideGathered)
-    pure view
-  pure (views.any id)
+/-- Walks the elements `es` that a comprehension gathers. The comprehensions in them are walked by `walk`. -/
+def TypedScope.elementsOutside (sc : TypedScope) (walk : TyEnv → Expr → Except TypedExclusion Unit)
+    (env : TyEnv) (es : List Expr) : Except TypedExclusion Unit :=
+  es.forM fun e => do
+    let (e, env) ← sc.withoutComps walk env e
+    foundWithin (Expr.typedOutside sc env (inferExpr sc.prog env .unknown (bindExpr sc.prog env e)).1)
 
 /-- Walks the clauses of a comprehension as the loops and tests that they
-stand for (#1826), and gives whether its elements are views of a text. The
-number bounds how many it walks. -/
-def TypedScope.clausesOutside (sc : TypedScope) : Nat → TyEnv → Expr → Except TypedExclusion Bool
-  | n + 1, env, .call "$each" es => do
-    let _ ← sc.elementsOutside (sc.clausesOutside n) env es fun _ => true
-    pure false
-  | n + 1, env, .call "$member" es | n + 1, env, .call "$pair" es => sc.elementsOutside (sc.clausesOutside n) env es fun _ => false
+stand for (#1826). The number bounds how many it walks. -/
+def TypedScope.clausesOutside (sc : TypedScope) : Nat → TyEnv → Expr → Except TypedExclusion Unit
+  | n + 1, env, .call "$each" es | n + 1, env, .call "$member" es | n + 1, env, .call "$pair" es =>
+    sc.elementsOutside (sc.clausesOutside n) env es
   | n + 1, env, .call "$when" [c, e] => do
-    let (c, inner) ← sc.withoutComps (sc.gathered (sc.clausesOutside n)) env c
+    let (c, inner) ← sc.withoutComps (sc.clausesOutside n) env c
     foundWithin (Expr.typedOutside sc inner (inferCond sc.prog inner (bindExpr sc.prog inner c)))
     sc.clausesOutside n env e
   | n + 1, env, .call f [target, source, e] => do
     let b := (loopBinding? f).getD .plain
-    let (source, env) ← sc.withoutComps (sc.gathered (sc.clausesOutside n)) env source
+    let (source, env) ← sc.withoutComps (sc.clausesOutside n) env source
     let (x, parts) := loopTarget b target
     let inner ← sc.iterableOutside env x b source
     let inner := parts.zipIdx.foldl (init := inner) fun env (s, k) =>
       ((inferUnpack sc.prog sc.result env s (parts.drop (k + 1)) false).map (·.2)).getD (inferSimpleStmt sc.prog sc.result env s).2
     sc.clausesOutside n inner e
-  | _, _, _ => pure false
+  | _, _, _ => pure ()
 
 /-- Walks the comprehensions in the own expressions of the statement `s`,
 whose index is `k`, and gives `s` with a typed variable for each, and the
@@ -180,7 +168,7 @@ def Stmt.compsOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (s : Stmt) :
     Except (Nat × TypedExclusion) (Stmt × TyEnv) := do
   if !Stmt.makesLists s then return (s, env)
   let (s, _) := (Stmt.visit (freshTargets clauseDepth) s).run env.vars.length
-  ((Stmt.comprehensions s).forM (sc.gathered (sc.clausesOutside clauseDepth) env)).mapError (k, ·)
+  ((Stmt.comprehensions s).forM (sc.clausesOutside clauseDepth env)).mapError (k, ·)
   pure ((Stmt.visit (BodyScope.typedStandIn { prog := sc.prog, result := sc.result, out := none }) s).run env)
 
 /-- The expression `e` that the statement with the index `k` evaluates before

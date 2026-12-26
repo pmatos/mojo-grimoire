@@ -5,57 +5,37 @@ a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
 - A parameter of the type of one literal, `b: type_of(3)`, and `call_location()` where
-  no call of a function by its name stands, as in an operator or an initializer
-  ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
+  no call of a function by its name stands, as in an operator or a conversion
+  ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
-  number of lanes ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
-- A constant with parameters inside a function, and a bare `Tuple` as the type
-  of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
-- Of `Dict` the methods `keys()`, `values()`, `items()` and
-  `take_items()` anywhere but in the header of a loop, `fromkeys` from such an
-  iterator, and `keep_if` with a function that has arguments in brackets
-  ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+  number of lanes ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
+- Of `Dict` the method `take_items()` anywhere but in the header of a loop, and
+  `fromkeys` from an iterator or an optional value whose elements print when they are
+  copied or moved ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
-- A parameter of the type `Variant` without its arguments
-  ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)), and a
-  variant that is a constant or a default value
-  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
-- Of an array the methods `repeat` and `deinit_with`, the constructors with
-  `copy=` and `fill_with_unrolled=`, and a size that is left out, `_`. Of a
-  static tuple or a list of indices a constant or a default value that is one,
-  an assignment to a part of an element, `t[0].x = 1`, an `element_type`, and
-  the hash. `StaticTuple[T, n]()` for an element that is no number and no `Bool`
-  ([#2060](https://github.com/pmatos/mojo-grimoire/issues/2060)).
-- Of a deque and a linked list the method `deinit_with`. A reference to an element of a linked list or
-  of a heap stays usable after the collection has changed, which is an error in Mojo. `Counter(xs)` of an array.
-  Of `BitSet` the method `test_range`, the constructor from a vector, `truncate_set_bits`, and
-  a size below 0
-  ([#2061](https://github.com/pmatos/mojo-grimoire/issues/2061)).
-- The methods `reverse` and `concat` of a tuple
-  ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
-- The methods `map` and `copied` of an optional value, and a `for` loop
-  over one ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
+- The `element_type` of a static tuple
+  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)), and `StaticTuple[T, n]()` for an element that is no
+  number and no `Bool` ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
+- The method `copied` of an optional pointer
+  ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
 - The rest of the standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the
   constructs it rejects.
 - A target of a `for` loop that is no name, such as `xs[0]`
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
-- Some forms of `with`
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): a
-  body with errors of two types that have none in common, under a generic
-  `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
 - A member `.c` with no type before it that is no case of an `enum`, in a default
   value or as an argument of a method, and a struct pattern in an assignment or a
   `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the order of
+  ([#2048](https://github.com/pmatos/mojo-grimoire/issues/2048)): the order of
   the names in a directory that holds more than one, the size of a directory, a file's
-  times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
-  the directory of the run.
+  times and owner, bytes on an output that are not UTF-8, a program that ends because a
+  write failed, and paths that lead out of the directory of the run to anything but
+  `/dev/null` and `/dev/stdin`.
 - Type arguments in a call of a method and a member of `s[i, j]`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
@@ -71,10 +51,12 @@ be unrecognized.
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
-- A type of the library's errors whose argument is left out, as in
-  `raise DictKeyError()`, and the text of such an error whose argument has an origin,
-  such as that of an empty `Optional` of pointers
-  ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
+- The errors of a call of a function with parameters in brackets, where only a branch
+  of a `comptime if` that is not chosen has the call: a `try` around it does not count them
+  ([#1596](https://github.com/pmatos/mojo-grimoire/issues/1596)).
+- The text of a library's error whose argument has an origin, such as that of an empty
+  `Optional` of pointers
+  ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
@@ -82,16 +64,12 @@ be unrecognized.
   lost, and the specification does not say so, where a function borrows it and then enters a
   loop without end that never reads it
   ([#2051](https://github.com/pmatos/mojo-grimoire/issues/2051)).
-- Of `std.testing`, `discover_tests` of every function anywhere but in
-  `main`, and `assert_raises` with a type or a value of an error
-  ([#2053](https://github.com/pmatos/mojo-grimoire/issues/2053)); a call of
-  `vectorize` that is not a line by itself or whose function is not a name
-  ([#2054](https://github.com/pmatos/mojo-grimoire/issues/2054)); and
-  `Bench.bench_function` of a closure that owns what it captured and takes no
-  `Bencher`, and `Bencher.iter` in a function that cannot raise
-  ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
+- Of `std.algorithm`, a call of
+  `vectorize` that is not a line by itself or whose function is not a name, since a
+  function with parameters in brackets is no value of a function type here
+  ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
 - Of a loop over a struct of the program with an iterator of its own: a
-  `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`,
-  `List(r)` of such a struct, and a loop over a value whose type
+  `__next__` that raises another error than `StopIteration`
+  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)), and a loop over a value whose type
   is a parameter that is `Iterable`
   ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).

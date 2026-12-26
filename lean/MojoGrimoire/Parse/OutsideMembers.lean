@@ -59,14 +59,19 @@ def vectorMemberOutside (s m : Name) : Option String :=
   if isVectorName s && (unmodelledNumberMembers.contains m && !declared.contains m || m == "dtype") then
     some s!"the member `{m}` of a vector" else none
 
-/-- The exclusion of a conversion `T(…)` to a number type of several values,
+/-- Whether `e` is a number written out. -/
+def writtenValue : Expr → Bool
+  | .int _ | .num _ | .unary .neg (.int _) => true
+  | _ => false
+
+/-- The exclusion of a conversion `T(…)` to a number type of several numbers written out,
 which gives a SIMD vector's lanes, or names them (#1331), and of an operation on
 vectors with a result that the model does not have (#1813), and of a member
 whose type only the place it stands in tells. -/
 def numberCallOutside (prog : Program) (f : Name) (args : List Expr) : Option String :=
   if f == vectorOutside then some "a vector with values missing, or an operation with arguments not written out" else
   if f == expectedMember && !prog.structs.any (·.name == "DType") then some "a member of the type that is expected" else
-  if args.length > 1 && (numberCallee? prog f).isSome then
+  if args.length > 1 && args.all writtenValue && (numberCallee? prog f).isSome then
     some "a number made of several values" else none
 
 /-- The public compile-time members of a value of type `t` (#977).

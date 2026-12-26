@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.MemoryResults
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.MemberOperands
 import MojoGrimoire.Parse.NamedBraces
+import MojoGrimoire.Parse.SpreadLanes
 
 /-!
 The call of a name with several declarations, once its arguments are inferred:
@@ -58,6 +59,11 @@ def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
     | none, _ => false
   | .callValue _ (.place p) _ => calledForReference prog (env.placeTy prog p)
   | _ => false
+
+/-- Whether a place holds what the inferred `e` of the type `t` gives: a list of views that a method makes is a
+value, though its views show what an argument holds (#1820). -/
+def TyEnv.inPlace (prog : Program) (env : TyEnv) (e : Expr) (t : Ty) : Bool :=
+  e matches .place _ || env.refResult prog e && !(t matches .list (.listIter (.struct "$text") (.view _)))
 
 /-- The receiver of `e` when it is a call of the getter of a struct that
 declares a setter too: a subscript that a `mut` parameter takes as a place,
@@ -145,7 +151,7 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
   List.zipWith (fun a (e, t) => (e, fun prm => if startsExpected e || isUntypedBraces e then none else match a, e with
     | .list .unknown _, .list .unknown _ =>
-      some (literalArg prm (env.retype prog prm.ty e).1)
+      some (literalArg prm (env.retype prog (t.elim id (fun u t => fromElements t u) (leftToArgument prm.ty)) e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
       if !prm.keepsPlace then some e
       else if prm.conv == .mutable &&
@@ -168,14 +174,14 @@ def vectorMark : Name := "$vector"
 may be of (`methodCandidates`), or the mark of an operation on vectors
 (`vectorMark`). -/
 def valueCandidates (prog : Program) (t : Ty) (m : Name) : List Candidate :=
-  if (isVectorMethod m && t.vector?.isSome) || ((takesLanes m || helperMethods.contains m) && isPointer t) then [{ name := vectorMark, fd := ⟨m, [], t, [], none, false⟩ }]
+  if (isVectorMethod m && t.vector?.isSome) || ((takesLanes m || isSpreadMove m || helperMethods.contains m) && isPointer t) then [{ name := vectorMark, fd := ⟨m, [], t, [], none, false⟩ }]
   else methodCandidates prog t m
 
 /-- The operation on vectors that the method `m` is on the first of `args`,
 its receiver, with the others (`vectorMethod`). -/
 def vectorMethodCall (prog : Program) (m : Name) : List (Expr × Option Ty) → Option (Expr × Option Ty)
-  | (.place (.deref _ a), t) :: rest => pointerLanes m (a, t) rest <|> pointerHelper prog m (.place (.deref "$refPointer" a), t) rest <|> vectorMethod m (a, t) rest
-  | self :: rest => pointerLanes m self rest <|> pointerHelper prog m self rest <|> vectorMethod m self rest
+  | (.place (.deref _ a), t) :: rest => spreadLanes m (a, t) rest <|> pointerLanes m (a, t) rest <|> pointerHelper prog m (.place (.deref "$refPointer" a), t) rest <|> vectorMethod m (a, t) rest
+  | self :: rest => spreadLanes m self rest <|> pointerLanes m self rest <|> pointerHelper prog m self rest <|> vectorMethod m self rest
   | [] => none
 
 /-- The call of the overloaded name `f` among the declarations `cands`,

@@ -20,13 +20,13 @@ when the Lean changes under it.
 :::readable MojoGrimoire.Core.viewsList MojoGrimoire.Core.Param.viewsLiteral
 *Definition: a literal that a parameter views.* A call gives a list literal to a
 parameter that takes a view of its elements as the list that it is, and the
-parameter shows all of it. The literal may fill a hidden variable, when what the
+parameter shows all of it. A view that changes its elements (`MutSpan`) takes no literal. The literal may fill a hidden variable, when what the
 call returns points into the list.
 :::
 
 ```pins
 
-MojoGrimoire.Core.viewsList 11251516420165683877
+MojoGrimoire.Core.viewsList 1030642864308811073
 
 MojoGrimoire.Core.Param.viewsLiteral 1624378149403810479
 ```

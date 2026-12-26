@@ -33,8 +33,10 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
   | succ n =>
     have temps : callTemps (.method (.var x) name args) [] = ⟨[], []⟩ := rfl
     have lateNone (backs : Bool) : lateDrops backs [] = ([], []) := by cases backs <;> rfl
+    have dies : diesFirst prog env (.method (.var x) name args) = true := by
+      simp [diesFirst, raisesAtTop, Interp.placeTy, lookup, ty]
     rw [evalCall]
-    simp only [temps, List.filter_nil, lateNone, callEnds]
+    simp only [temps, dies, Bool.and_true, List.filter_nil, lateNone, callEnds]
     apply Executes.nested 1
     have call (raised : Nat → List Pending → List Interp.Arg → EvalM Unit) :
         Executes (methodCallWith prog env n (evaluators prog n env)
@@ -56,12 +58,15 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
         rw [root]
         have notPointer : (name == Check.pointerMaker) = false := by rcases plain with rfl | rfl <;> rfl
         simp only [notPointer, Bool.false_eq_true, ite_false]
-        have notBuffer : ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains name = false := by
+        have notBuffer : ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span", "_storage_ptr", "_unsafe_next_uninit_ptr"].contains name = false := by
           rcases plain with rfl | rfl <;> rfl
         have noBytes (t : Option Ty) (r : Ref) : Interp.shownPointer t name r = pure none := by
           have other : (name != "unsafe_ptr") = true := by rcases plain with rfl | rfl <;> rfl
           simp only [Interp.shownPointer, other, Bool.true_or, ite_true]
-        simp only [notBuffer, noBytes, pure_bind, Bool.false_eq_true, ite_false]
+        have noElement (r : Ref) : elementPointer name r = pure none := by
+          unfold elementPointer
+          simp only [notBuffer, Bool.false_eq_true, ite_false]
+        simp only [noElement, noBytes, pure_bind]
         have notHeld : (name == Check.viewHeld || name == Check.heldShown) = false := by rcases plain with rfl | rfl <;> rfl
         have notUnset : (name == Check.unsetResize) = false := by rcases plain with rfl | rfl <;> rfl
         simp only [notHeld, notUnset, Bool.false_eq_true, ite_false]

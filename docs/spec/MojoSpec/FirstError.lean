@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.Pieces
+import MojoSpec.Parse.CutStatement
 import MojoSpec.Parse.Cut
 import MojoSpec.Parse.FirstError
 
@@ -27,6 +28,8 @@ an error of types can come before a syntax error that stands further down.
 {includeReadable "." MojoGrimoire.Parse.FileScope "Errors at file scope" MojoSpec.Parse.FileScope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Pieces "The declarations of a file" MojoSpec.Parse.Pieces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CutStatement "A body cut at a statement" MojoSpec.Parse.CutStatement (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Cut "The place of a syntax error" MojoSpec.Parse.Cut (level := 1)}
 

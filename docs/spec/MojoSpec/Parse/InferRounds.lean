@@ -39,7 +39,7 @@ parameter for each origin that their type names, as in
 def F[held0: ImmOrigin](this: List[StringSpan[held0]], ...)
 ```
 So both lists of a sum show the same text, and so does the result. `repr` of a value that holds a pointer
-or a t-string takes the origins in the same way.
+or a t-string takes the origins in the same way, and so does the search for a value in a tuple with views or pointers.
 :::
 
 :::readable MojoGrimoire.Parse.inferRounds MojoGrimoire.Parse.declarePicks MojoGrimoire.Parse.declareTypes MojoGrimoire.Parse.roundLimit
@@ -69,5 +69,5 @@ MojoGrimoire.Parse.declareTypes 16284161906289490473
 
 MojoGrimoire.Parse.givenViews 11396552564161253512
 
-MojoGrimoire.Parse.originDecl? 16473340572419229295
+MojoGrimoire.Parse.originDecl? 463804885374132994
 ```

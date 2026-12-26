@@ -34,7 +34,8 @@ they do in `p = e` when `e` needs statements and is not a conditional made in pl
 number, `s[i, j] += v` calls the getter once and then the setter once, and an index that
 a getter gives is read again for each of them, as it is in `s[r[k].n] += v`. A
 store whose setter converts makes its value first too (see storing a
-converted value). In `s[i, j] = v`, where `v` first takes the type that the getter
+converted value), and so does a `raise` of a conditional with a literal of a list in an
+arm. In `s[i, j] = v`, where `v` first takes the type that the getter
 gives, the indices come before `v`. A store makes its value first too when it goes to a part of a subscript read late, which is
 then stored back (see changing a part of a subscript).
 :::
@@ -55,7 +56,7 @@ statement. One in the condition of a `while` is evaluated before each round.
 ```pins
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 11914469521892940512
+MojoGrimoire.Parse.BodyScope.lowerStmt 7247622566224909940
 
 MojoGrimoire.Parse.BodyScope.inferSimple 15483283605069701533
 

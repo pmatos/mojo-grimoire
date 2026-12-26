@@ -228,9 +228,9 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         noArguments
         return ← trailers n (.expr (.list u [.method p f []]))
       if ← orderingNext f then
-        let k ← orderingArgument f
+        let ks ← orderingArguments f (expr n)
         expectSym "("
-        return ← trailers n (.expr (.method p (orderedForm f) (.int k :: (← argList n))))
+        return ← trailers n (.expr (.method p (orderedForm f) (ks ++ (← argList n))))
       if ← acceptSym "(" then
         let args ← argList n
         if f == "copy" && args.isEmpty then trailers n (.expr (.copy p))
@@ -322,16 +322,16 @@ def primary (fuel : Nat) : P Term :=
         if let some t ← collectionApplication applied x then
           return .place (.index (.var x) (.list t []))
       if x == "List" && !(← get).locals.contains x then
-        return ← listTerm (annotation n) (typeArgs (expr n) argument n "]") (exprList n ")") (argList n)
+        return ← listTerm (annotation n) (typeArgs (expr n) argument n "]") (exprList n ")") (argList n) (expr n)
       if x == "Array" && (← bracketsFollow x) then
-        if let some t ← countedArray? applied (exprList n ")") (argList n) then return t
+        if let some t ← countedArray? applied (exprList n ")") (argList n) (expr n) then return t
       if let some e ← openCollection? x (argList n) (exprList n ")") then return .expr e
       if (← appliesHere x) && (← bracketsFollow x) then
         let t ← applied
-        return ← countedTerm x t (exprList n ")") (argList n)
+        return ← countedTerm x t (exprList n ")") (argList n) (expr n)
       if (Check.pointerNames.lookup x).isSome && (← bracketsFollow x) then
         return .expr (← pointerFrom (pointerApplied (← applied)) (argList n))
-      if ← fenceNext x then return .expr (← fenceCall)
+      if ← fenceNext x then return .expr (← fenceCall (expr n))
       if ← foreignHere x then return .expr (← foreignMade x applied (argList n))
       if let some m := Check.typedMethods.lookup x then
         if (← get).imports.contains x && (← bracketsFollow x) then

@@ -1,0 +1,19 @@
+{"template": "more_own.template", "cases": [
+{"name": "mo_k_k7", "statements": ["def f[i: Int]() -> String:\n    return \"a\"\ndef main():\n    print(Array[Int, 3](fill_with_unrolled=f))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mo_k_k8", "statements": ["def f[i: Int]() -> Int:\n    return i\ndef main():\n    print(Array[Int, 3](fill_with=f))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mo_k_k9", "statements": ["def main():\n    var k = 5\n    print(Array[Int, 3](fill_with=lambda i: i + k))"], "outcome": "finished", "stdout": ["[5, 6, 7]"]},
+{"name": "mo_k_k10", "statements": ["def main():\n    def g(i: Int) -> Int:\n        return i + 1\n    print(Array[Int, 3](fill_with=g))"], "outcome": "finished", "stdout": ["[1, 2, 3]"]},
+{"name": "mo_k_k11", "statements": ["def main():\n    print(Array[Int, 3](fill_with=lambda i: \"a\"))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"a\"]' value to 'Int'"},
+{"name": "mo_k_k12", "statements": ["def main():\n    print(Array[String, 2](fill_with=lambda i: String(i)))"], "outcome": "finished", "stdout": ["[0, 1]"]},
+{"name": "mo_k_k13", "statements": ["def main():\n    print(Array[Int, 2](fill_with=lambda (i: Int) -> Int: i))"], "outcome": "finished", "stdout": ["[0, 1]"]},
+{"name": "mo_k_k14", "statements": ["def main():\n    print(Array[Int, 2](fill_with=3))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mo_k_k15", "statements": ["from std.utils import StaticTuple\n\n\ndef main() raises:\n    var t = StaticTuple[Int, 3].__init__[1, 2, 3]()\n    print(t[2])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "mo_k_k16", "statements": ["from std.utils import StaticTuple\n\n\ndef main() raises:\n    var t = StaticTuple[Int, 3].__init__[1, 2]()\n    print(t[1])"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: mismatch in the number of elements"},
+{"name": "mo_k_k17", "statements": ["from std.utils import StaticTuple\n\n\ndef main() raises:\n    var t = StaticTuple[Int, 2].__init__[1, \"a\"]()\n    print(t[1])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to '__init__'"},
+{"name": "mo_k_k18", "statements": ["from std.utils import StaticTuple\n\n\ndef main() raises:\n    var t = StaticTuple[Int, 3].__init__(1, 2, 3)\n    print(t[1])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "mo_k_k20", "statements": ["def main():\n    print(Array[Float64, 2](fill_with=lambda i: 0.5))"], "outcome": "finished", "stdout": ["[0.5, 0.5]"]},
+{"name": "mo_k_k21", "statements": ["def main():\n    print(Array[Float64, 2](fill_with=lambda i: 1))"], "outcome": "finished", "stdout": ["[1.0, 1.0]"]},
+{"name": "mo_m_m1", "statements": ["from std.utils import IndexList\n\n\ndef main():\n    var i = IndexList[2, element_type=DType.uint8](1, 300)\n    print(i, i[1], i[0] - 2)"], "outcome": "finished", "stdout": ["(1, 44) 44 -1"]},
+{"name": "mo_m_m2", "statements": ["from std.utils import IndexList\n\n\ndef main():\n    var i = IndexList[2, element_type=DType.uint8](250, 3)\n    print(i + i, i - i - i, i * 2 if False else i)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__mul__': value passed to 'rhs' cannot be converted from 'IntLiteral[2]' to 'IndexList[Int(2), element_type=.uint8]'"},
+{"name": "mo_m_m3", "statements": ["from std.utils import IndexList\n\n\ndef main():\n    var i = IndexList[2, element_type=DType.int32](1, 2)\n    i[0] = 5000000000\n    print(i)"], "outcome": "finished", "stdout": ["(705032704, 2)"]}
+]}

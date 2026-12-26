@@ -48,7 +48,7 @@ def listdir(path: Path) raises IOError -> List[String]:
 def osPathSources : List (Name × String) := [
   ("exists", "
 def exists(path: Path) -> Bool:
-    return _pathIsFile(path.path) or _pathIsDirectory(path.path)
+    return _pathIsThere(path.path)
 "),
   ("isfile", "
 def isfile(path: Path) -> Bool:
@@ -119,7 +119,7 @@ def withTextForm (source : String) : String :=
 
 /-- The type of `stdout` and `stderr`. -/
 def descriptorSource : String := "
-struct BorrowedFileDescriptor(ImplicitlyCopyable, Movable):
+struct BorrowedFileDescriptor(ImplicitlyCopyable, Movable, Writer):
     var _file: Int
 
     def __init__(out self, file: Int):
@@ -128,14 +128,20 @@ struct BorrowedFileDescriptor(ImplicitlyCopyable, Movable):
     def write(mut self, text: String):
         _fileWrite(self._file, text)
 
-    def write_string(mut self, string: String):
-        _fileWrite(self._file, string)
+    def write_string(mut self, string: StringSpan[_]):
+        _fileWriteString(self._file, String(string))
 
     def _print(self, text: String):
         _fileWrite(self._file, text)
 "
 
-/-- The standard output and error output of `std.sys`. -/
+/-- The method that writes bytes to an open file. -/
+def descriptorBytesSource : String := "
+    def write_bytes(mut self, bytes: Span[UInt8, _]):
+        _fileWriteBytes(self._file, List(bytes))
+"
+
+/-- The standard output, error output and input of `std.sys`. -/
 def descriptorSources : List (Name × String) := [
   ("stdout", "
 def _stdout() -> BorrowedFileDescriptor:
@@ -144,6 +150,10 @@ def _stdout() -> BorrowedFileDescriptor:
   ("stderr", "
 def _stderr() -> BorrowedFileDescriptor:
     return BorrowedFileDescriptor(2)
+"),
+  ("stdin", "
+def _stdin() -> BorrowedFileDescriptor:
+    return BorrowedFileDescriptor(0)
 ")]
 
 /-- The call `join(a, b, …)` of `std.os.path` as calls that join two paths each. -/
@@ -153,35 +163,18 @@ def bindJoin (e : Expr) : Expr :=
   | e => e
 
 /-- The call `p.joinpath(a, b, …)` as calls that join one text each, or as a
-copy of the path when there is none. -/
+copy of the path when there is none. With `*l` it is one call. `Path.joinpath(p, a, b, …)` is the same call,
+and `Path.parts(p)` is that of `p`, which a text converts to. -/
 def bindJoinPath (e : Expr) : Expr :=
   match e with
+  | .method (.var "Path") "parts" args =>
+    .method (.deref "$refOutput" (.method (.var "Path") "$joinpath" args)) "parts" []
+  | .method (.var "Path") "joinpath" (p :: a :: rest) =>
+    rest.foldl (fun path x => .method (.var "Path") "joinpath" [path, x]) (.method (.var "Path") "joinpath" [p, a])
   | .method p "joinpath" [] => .method p "$joinpath" []
+  | .method p "joinpath" [.call "$spread" es] => .method p "$joinEach" [.call "$spread" es]
   | .method p "joinpath" (a :: b :: rest) =>
     (b :: rest).foldl (fun path x => .method (.deref "$refOutput" path) "joinpath" [x]) (.method p "joinpath" [a])
-  | e => e
-
-mutual
-/-- Whether the statement declares a variable `x`, in a block of its own too. -/
-def stmtDeclares (x : Name) : Stmt → Bool
-  | .decl y .. | .refDecl y _ => x == y
-  | .ifElse _ a b => blockDeclares x a || blockDeclares x b
-  | .whileLoop _ b => blockDeclares x b
-  | _ => false
-
-/-- Whether one of the statements declares a variable `x` (`stmtDeclares`). -/
-def blockDeclares (x : Name) : List Stmt → Bool
-  | [] => false
-  | s :: rest => stmtDeclares x s || blockDeclares x rest
-end
-
-/-- The expression `e` with a new value in place of one of `outputs`, which are
-the names of `descriptorSources` that a function reads and does not declare. -/
-def bindOutput (outputs : List Name) (e : Expr) : Expr :=
-  match e with
-  | .place (.var x) => if outputs.contains x then .call ("$" ++ x) [] else e
-  | .method (.var x) m args =>
-    if outputs.contains x then .method (.deref "$refOutput" (.call ("$" ++ x) [])) m args else e
   | e => e
 
 end MojoGrimoire.Parse

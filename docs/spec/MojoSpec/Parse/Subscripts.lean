@@ -49,6 +49,7 @@ several indices, and an error in a part of such a slice comes first.
 *Rule: the subscripts of a text.* `t[byte=i]`, `t[codepoint=i]` and `t[grapheme=i]` give a view
 of one codepoint or cluster, and with a slice in place of `i` a view of a part of the
 text. A step is not allowed. A slice counted in clusters exists only on a view.
+A method named without a call, `t[byte=v.m]`, is no index (`noMatchingMethod`).
 :::
 
 :::readable MojoGrimoire.Parse.misfit?
@@ -114,10 +115,9 @@ MojoGrimoire.Parse.misfitIndices 12314960748473517961
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
-MojoGrimoire.Parse.textSubscript 16556946649993309039
+MojoGrimoire.Parse.textSubscript 11133524196604127647
 
 MojoGrimoire.Parse.memberBase 10467297184971109828
-
 MojoGrimoire.Parse.elementIndex 6282274894065153831
 
 MojoGrimoire.Parse.evaluatedIndices 2747365216188009243

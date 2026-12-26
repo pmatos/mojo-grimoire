@@ -88,7 +88,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .listIter u (.pointer ..) =>
     if u == foreignText && !call && foreignTextMembers.contains m then some outsideForeignText else none
   | .struct "StaticString[]" =>
-    if m == "unsafe_ptr_mut" then some s!"the member `{m}` of a `StaticString`" else none
+    if m == "unsafe_ptr_mut" || !call && MojoGrimoire.Check.spanMemberOutside false m then
+      some s!"the member `{m}` of a `StaticString`" else none
   | .struct "Codepoint[]" =>
     if call && MojoGrimoire.Check.unmodelledCodepointMembers.contains m then some s!"the member `{m}` of a `Codepoint`"
     else none
@@ -200,7 +201,7 @@ def outsideViewConditional := "a conditional expression with a view as one of it
 text that names its type hides what the view shows. A text for C points to what
 it shows, so it is none. -/
 def hiddenView (f : Name) : Option String :=
-  if !f.startsWith "$" && (f.splitOn "Self.held").length == 1 && !(["_", "Tuple[", "Optional[", "Hasher["].any (f.startsWith ·)) && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
+  if !f.startsWith "$" && (f.splitOn "Self.held").length == 1 && !(["_", "Tuple[", "Optional[", "Hasher[", "Set[", "SetLiteral[", "Dict[", "DictEntry[", "DictKeyError["].any (f.startsWith ·)) && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
 
 mutual
 /-- The first construct outside the subset and the type of the place.

@@ -1,7 +1,12 @@
 {
   "note": "Probes of tests/sweep/optional/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "optional/c_args_converted": 1332,
-    "optional/c_map": 1332
+    "optional/ei_b6": 1594,
+    "optional/ei_d3": 1594,
+    "optional/ei_d4": 1594,
+    "optional/ei_d6": 1594,
+    "optional/ei_f1": 1594,
+    "optional/ei_h1": 1594,
+    "optional/ei_h2": 1594
   }
 }

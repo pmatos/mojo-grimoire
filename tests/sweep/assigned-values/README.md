@@ -127,14 +127,9 @@ destructor that print, `H`, with one field of each, and `ix(i)`, which prints
 
 ## Status
 
-The model agrees with 567 of the 576 probes. The other 9 are in
+The model agrees with 573 of the 576 probes. The other 3 are in
 `behind.json`, by cause:
 
-- Rule 4, the last use of `p` as the argument of a `var` parameter: the model
-  moves nothing out of a variable, and copies a field (`av_own_call`,
-  `mp_own_copy`, `oc_field_l`).
-- Rule 5, the first value of a variable declared without one (`rs_uninit`,
-  `ru_twice`, `ru_out`).
 - A conditional value is made before the index of the target is evaluated
   (`av_ternary`, #1753).
 - `ref r` of a part of what a call returns, or of a call with a temporary

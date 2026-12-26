@@ -80,14 +80,17 @@ def renamedTy (f : String → String) : Ty → Ty
 /-- The generic types of the library that may leave parameters open, with
 their parameters: the traits that bound a type, or the type of a value. -/
 def openLibrary : List (Name × List (Name × List Name)) :=
+  let any := ["AnyType"]
   let key := ["Copyable", "Deinitable", "Equatable", "Hashable"]
-  [("List", [("T", ["Copyable"])]), ("Optional", [("T", ["Movable", "Deinitable"])]), ("Set", [("T", key)]),
-    ("Dict", [("K", key), ("V", ["Copyable", "Deinitable"])]), ("Array", [("T", ["Copyable"]), ("length", ["Int"])]),
+  [("List", [("T", any)]), ("Optional", [("T", ["Movable", "Deinitable"])]), ("Set", [("T", key)]),
+    ("Dict", [("K", key), ("V", ["Copyable", "Deinitable"])]), ("Array", [("T", any), ("length", ["Int"])]),
     ("SIMD", [("dtype", ["DType"]), ("length", ["SIMDLength"])]), ("Scalar", [("dtype", ["DType"])]),
     ("StaticTuple", [("T", ["ImplicitlyCopyable", "RegisterPassable", "Deinitable"]), ("size", ["Int"])]), ("IndexList", [("size", ["Int"])]),
-    ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Copyable", "Deinitable"])]),
-    ("LinkedList", [("ElementType", ["Copyable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
-    (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])])]
+    ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Movable", "Deinitable"])]),
+    ("LinkedList", [("ElementType", ["Movable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
+    ("DictKeyError", [("K", key)]), ("EmptyOptionalError", [("T", ["AnyType"])]),
+    ("Atomic", [("T", ["Copyable", "Deinitable"])]), (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])]),
+    (maybeOwner, [("T", [])])]
 
 /-- The generic types of the library with a number among their parameters:
 where that is open, the type is written as its text. -/
@@ -99,16 +102,21 @@ leaves that open too, but `Dict[_, _]` does not. -/
 def defaultedLibrary : List Name := ["Set", "Dict", "Counter", "IndexList"]
 
 /-- The parameters of the generic type `g` of the library, if the program `p`
-declares nothing of its name, and imports it when it is an owner of memory. -/
+declares nothing of its name, and imports it when it is an owner of memory or an `Atomic`. -/
 def libraryParams? (p : Program) (g : Name) : Option (List CtParam) := do
-  guard (!importedOwners.contains g || p.imported.contains g)
+  guard (!(g == "Atomic" || importedOwners.contains g) || p.imported.contains g)
   guard !(p.structs.any (·.name == g) || p.constants.any fun c => c.owner.isNone && c.name == g)
   pure ((← openLibrary.lookup g).map fun (x, bounds) => { name := x, bounds })
+
+/-- Whether the arguments `args` of the type `h` name the type of the numbers of a
+list of indices. -/
+def namesIndexType (h : Name) (args : List BracketArg) : Bool :=
+  h == "IndexList" && args.length == 2 && args.any (·.1 == some "element_type")
 
 /-- Whether the arguments `args` of the generic type `g` of the library leave a
 parameter open, or name one. -/
 def opensLibrary (p : Program) (g : Name) (args : List BracketArg) : Bool :=
-  (libraryParams? p g).any fun ps => !isSimdName g && args.length < ps.length || args.any fun a => isOpen a || a.1.isSome
+  !namesIndexType g args && (libraryParams? p g).any fun ps => !isSimdName g && args.length < ps.length || args.any fun a => isOpen a || a.1.isSome
 
 /-- The generic type `g` of the library with the arguments `args`. -/
 def libraryTy (g : Name) (args : List Ty) : Ty :=
@@ -139,6 +147,9 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
         let x := s!"{pre}_{i}"
         (.struct x, [{ kind := .inferred, name := x, bounds := bound.2 }])
       else openTy p owner n false s!"{pre}_{i}" t
+    -- `Tuple` alone takes any types, and so does `Variant`.
+    if let some g := packedGenerics.find? fun g => top && t == .struct g && !p.structs.any (·.name == g) then
+      (appliedTy g [packTy (pre ++ "_Ts")], [{ kind := .variadic, name := pre ++ "_Ts", bounds := ["Movable"] }]) else
     match t with
     | .list u => let (u, qs) := inner (some "List") 0 u; (.list u, qs)
     | .array u k => let (u, qs) := inner none 0 u; (.array u k, qs)
@@ -146,13 +157,15 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
       match appliedGeneric? r with
       | none => (t, [])
       | some g =>
+        -- What a tuple type names is not left open one by one.
+        if g == "Tuple" && ps.toList.any (·.2.2 == .struct "_") then (t, []) else
         let parts := ps.toList.zipIdx.map fun ((x, c, u), i) => ((x, c, (inner (some g) i u).1), (inner (some g) i u).2)
         (.fn (.ofList (parts.map (·.1))) r e, parts.flatMap (·.2))
     | .struct s =>
       let (s, os) := heldParts s
-      if top && namesLiterals p s then
+      if let (true, some l) := (top, literalsIn? p (.struct s)) then
         let x := literalSlot pre
-        (literalApplied s x, [{ kind := .inferred, name := x, bounds := [s] }])
+        (literalApplied l x, [{ kind := .inferred, name := x, bounds := [l] }])
       else
       -- The origins that the type names stay in it.
       let kept : Ty × List CtParam → Ty × List CtParam
@@ -198,9 +211,10 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
               if open_.any (·.name == x) then name x else if all.any (·.name == x) then s ++ "." ++ x else x
             let ps := open_.map fun q =>
               { q with name := name q.name, kind := if q.kind == .variadic then .variadic else .inferred, default := none, bounds := q.bounds.map (renamedWords new), ty := renamedTy new q.ty }
-            -- One that takes any number of values has no name in brackets.
-            let (many, one) := open_.partition (·.kind == .variadic)
-            let texts := many.map (fun q => "*" ++ name q.name) ++ one.map fun q => q.name ++ "=" ++ name q.name
+            -- One that takes any number of values has no name in brackets, and those before it are not named.
+            let many := open_.any (·.kind == .variadic)
+            let (one, plain) := open_.partition fun q => !many || ![.variadic, .either].contains q.kind
+            let texts := plain.map (fun q => (if q.kind == .variadic then "*" else "") ++ name q.name) ++ one.map fun q => q.name ++ "=" ++ name q.name
             (.struct (s ++ "[" ++ ", ".intercalate texts ++ "]"), ps)
           else match lists with
             | [args] =>

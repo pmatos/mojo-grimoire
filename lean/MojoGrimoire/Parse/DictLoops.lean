@@ -11,6 +11,9 @@ the loop variable is a reference into it: to a key, to a value or to a whole
 pair. Over a value or a transfer it owns the collection and moves the keys
 or elements out, one before each round. The place is found once, before the
 first round, so a call in it runs once (`TyEnv.holdPlace`).
+
+A collection of values that cannot be copied has no such loop. For the values of a type
+parameter only `values` and `reversed` say so before the loop runs.
 -/
 
 namespace MojoGrimoire.Parse
@@ -31,6 +34,17 @@ def DictPart.ofMethod? (m : Name) : Option DictPart :=
   | "values" => some .values
   | "items" => some .items
   | _ => none
+
+/-- Whether a program with type parameters visits a part of a dictionary, as in
+`for v in d.values()`. The types of the pairs of a dictionary of a type parameter
+are those of an instance (#1770). -/
+def visitsOpenPairs (prog : Program) (toks : List Token) : Bool :=
+  let isPart (m : Name) := m == "take_items" || (DictPart.ofMethod? m).isSome
+  let rec visits : List Tok → Bool
+    | .sym "." :: .ident m :: .sym "(" :: .sym ")" :: rest => isPart m || visits rest
+    | _ :: rest => visits rest
+    | [] => false
+  !prog.generics.isEmpty && toks.any (fun t => t.tok == .ident "Dict" || t.tok == .ident "Counter") && visits (toks.map (·.tok))
 
 /-- A loop over a dictionary or a set: the collection, what is visited of a
 dictionary, and whether backwards. The method `take_items` moves the pairs
@@ -68,6 +82,9 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
     return (u, none)
   let (k, v) ← dictTypes? prog t <|> (counterKey? prog t).map (·, .int)
   let .list entry ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  let entry := match t with
+    | .struct s => openedTy s entry
+    | _ => entry
   pure (match part with
     | .keys => (k, some "key")
     | .values => (v, some "value")
@@ -75,7 +92,8 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
 
 /-- The loop over the borrowed collection `p` of the type `t`, which visits
 `elem`, the field `field` of each pair. Each round finds the next element by
-its position, among those that the table orders if the collection is `tabled`. The hidden
+its position, among those that the table orders if the collection is `tabled`. The name `x`
+stands for a place in the collection (`TyEnv.located`), which it may change if it is `free`. The hidden
 reference to the pairs comes first: it may end other references into the collection
 (`MojoGrimoire.Check.startVisit`). -/
 def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place) (elem : Ty)
@@ -99,7 +117,7 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
   let kept := root.startsWith condMark && !env.localRefs.contains root
   let free := b == .ref && env.freePlace prog p && !kept
   let pairs := visitedName ++ toString env.vars.length
-  let pair := "$pair" ++ toString env.vars.length
+  let pair := visitedPair ++ toString env.vars.length
   let read := Expr.method (.var pairs) "$element" [position]
   let next := if x == "_" then [Stmt.discard position]
     else if b == .var then [.decl x elem (some (.place place))]
@@ -111,6 +129,8 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
   let inner := if x == "_" then outer else if b == .var then outer.push x elem else
     { outer.push x elem with
       fixed := if free then outer.fixed else x :: outer.fixed
+      origins := ((placeAt prog env.located place).map fun l =>
+        (x, l.origin, if free then l.kind else .reading)).toList ++ outer.origins
       localRefs := x :: outer.localRefs }
   ⟨setup ++ [.decl cursor range (some (.call "range" bounds))], .call rangeMore [.place (.var cursor)],
     next, inner, outer⟩
@@ -167,9 +187,18 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
   let t ← t
   let (elem, field) ← visited? prog t part
   guard (!back || isDictTy t || isDequeTy t || part == .keys && isSequenceTy t && reversedCall)
+  let uncopied := if copyingOf prog t == .none then (Check.heldTypes prog 4 t).filter (copyingOf prog · == .none) else []
+  -- `values` and `reversed` ask for values that can be copied, a loop only once it runs.
+  if back && part == .keys && !reversedCall && (lacksEvidence prog t "copy" 0 || !uncopied.isEmpty) then
+    return ⟨[], .call (noMatchName "reversed") [], [], env, env⟩
+  let unproven := part == .values && lacksEvidence prog t "values" 0
+  if unproven || part == .values && isDictTy t && !uncopied.isEmpty then
+    let e := match source with | .place p => borrowedTransfer (.place p) | e => e
+    return ⟨[], .call (unmetCallee unproven "values") [e], [], env, env⟩
   let borrowed (env : TyEnv) (p : Place) : ForLoop :=
     let loop := env.borrowedDictLoop prog x p elem field back (!isSequenceTy t) b
-    if copyingOf prog t == .none then { loop with setup := .discard (.method p "copy" []) :: loop.setup }
+    if uncopied.any fun u => !isArchetype prog (typeName u) then
+      { loop with setup := .discard (.method p "copy" []) :: loop.setup }
     else loop
   let name := "$items" ++ toString env.vars.length
   let taking (outer : TyEnv) (setup : List Stmt) (items : Place) (take : Name) : ForLoop :=
@@ -183,6 +212,7 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
   if takes && (callRoot? p).any (!env.refResult prog ·.2) then
     return taking env [] p "$nextEntry"
   let (setup, p, env) := env.holdPlace prog p t
+  let env := setup.foldl (TyEnv.locate prog) env
   let loop := if takes then taking env [] p "$nextEntry" else borrowed env p
   return { loop with setup := setup ++ loop.setup }
 

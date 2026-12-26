@@ -33,7 +33,7 @@ and `Deque` from `deque`. `Variant`,
 for them. It may also name the functions of `std.math`, `std.testing`,
 `std.bit`, `std.itertools`, `std.sys`, `std.os` and `std.time` that the section on types of the
 library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
-`pack_bits`, the owners of memory, `Layout`, `alloc`, `dealloc`, the pointers, such as
+`pack_bits`, the owners of memory, `MaybeUninit`, `Layout`, `alloc`, `dealloc`, the pointers, such as
 `OpaquePointer`, and the functions on memory of `std.memory`, the same and `unsafe_alloc` of
 its inner modules, such as `std.memory.alloc`, `vectorize` of `std.algorithm` and of
 `std.algorithm.functional`, the test suites and `assert_raises` of `std.testing`, the
@@ -46,13 +46,13 @@ for tests and for values held back in `std.testing.suite` and
 `std.benchmark.compiler`, and those that measure a function in
 `std.benchmark.benchmark` and `std.benchmark.bencher`. For files
 and input it may name `IOError` and `IOErrorKind` of `std.io`,
-`Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
+`Path` of `std.pathlib`, `stdout`, `stderr`, `stdin` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
 changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat`
 and `std.tempfile` of the latter section, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. It
 may name `reflect` of `std.reflection`, and `Reflected`, which is the same. The
 small functions of the library have their modules in a section of the chapter on
-compile-time code. Each of these names, and each name that every file has, may
+functions of the library. Each of these names, and each name that every file has, may
 also come from any other module of the library that has it, as the tables of the
 next two sections tell: `Int` from `std.simd`, or `sqrt` from
 `std.math.math`. A
@@ -80,7 +80,8 @@ and so is `Deque.x`.
 
 :::readable MojoGrimoire.Parse.structNames
 *Definition: names that a handler takes for a type.* After `except`, a name alone
-is a type when a struct of the program, of the prelude or an imported `Set` has it.
+is a type when a struct of the program or of the prelude has it, or an imported struct
+of the library, also under the new name that `import X as Y` gives.
 :::
 
 :::readable MojoGrimoire.Parse.literalName? MojoGrimoire.Parse.namesNoTraits
@@ -88,11 +89,11 @@ is a type when a struct of the program, of the prelude or an imported `Set` has 
 and of its constants whose value is a literal.
 :::
 
-:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
+:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.boundConstants MojoGrimoire.Parse.bindsName
 *Rule: the constants of `std.math`.* `pi`, `tau` and `e` are floating-point
 literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
-place asks for. A file that also gives such a name to a variable, a parameter
-or a field reads it as that name.
+place asks for. They cannot change. A file that also gives such a name to a variable, a parameter
+or a field declares the constant as one of its own, which the other name hides.
 :::
 
 :::readable MojoGrimoire.Parse.namesLevels MojoGrimoire.Parse.computesLevel MojoGrimoire.Parse.withBuildImports
@@ -100,7 +101,7 @@ or a field reads it as that name.
 imports of `std.sys`, `Reflected` and `reflect_fn`, and those of small functions of the library,
 of test suites, of measurements and of the functions that hold a value back,
 and has a declaration of each. A call of
-`debug_assert` or `breakpoint` needs no import, nor does the type `InlineLevel`, and an import
+`debug_assert` or `breakpoint` needs no import, nor do the types `InlineLevel` and `CallingConvention`, and an import
 of one of the two functions without a call has no effect.
 :::
 
@@ -121,9 +122,11 @@ import.
 :::
 
 ```pins
+MojoGrimoire.Parse.boundConstants 7285242119556592829
+
 MojoGrimoire.Parse.moduleName 545347457191048276
 
-MojoGrimoire.Parse.importedNames 11512217280378091206
+MojoGrimoire.Parse.importedNames 13380478549322725391
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
@@ -133,25 +136,25 @@ MojoGrimoire.Parse.importsOf 16672648240080267133
 
 MojoGrimoire.Parse.mathConstants 6100342056306381533
 
-MojoGrimoire.Parse.withConstants 13405297056445485011
+MojoGrimoire.Parse.withConstants 17357727386909736669
 
 MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 14026994123438070641
+MojoGrimoire.Parse.withBuildImports 17276118153203530300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 13939852047267733890
+MojoGrimoire.Parse.modelled 7447111197636632629
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
 MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 
-MojoGrimoire.Parse.structNames 15497095894489452394
+MojoGrimoire.Parse.structNames 18063647105917216252
 
-MojoGrimoire.Parse.namedTypes 12801999076296989128
+MojoGrimoire.Parse.namedTypes 1320754956086839094
 
 MojoGrimoire.Parse.computesLevel 4120895798242228585
 

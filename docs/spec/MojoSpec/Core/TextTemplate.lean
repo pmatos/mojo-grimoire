@@ -21,6 +21,11 @@ a `String`. No two t-strings of a program have the same type, so each has a numb
 the source: `t = t"{x}"` is a `typeMismatch` even where $`t` was made by the same text.
 :::
 
+:::readable MojoGrimoire.Core.isTemplateTy
+*Definition: the type of a t-string.* A t-string that another value holds has a type of its
+own, `_TString[id, parts]`, which no other t-string has.
+:::
+
 :::readable MojoGrimoire.Core.templateTrait MojoGrimoire.Core.templateSourceTrait
 *Definition: the name `TString`.* A program that imports it from `std.format.tstring` can write it for
 the type of a parameter, `m: TString`, and of a variable, `var m: TString = t"{x}"`. It stands for the type of
@@ -28,6 +33,7 @@ any t-string, as `Some[TString]` does for a trait `TString` that every t-string 
 :::
 
 ```pins
+MojoGrimoire.Core.isTemplateTy 18389400728986585131
 
 MojoGrimoire.Core.templateCall 4642270820983402196
 

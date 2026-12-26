@@ -158,7 +158,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else namedSignature prog s m (funSig fd false)
     | none => pure (funSig fd false)
-  | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
+  | none, none => if let some m := failedOperator f then throw (operatorError prog f m) else
     if isNoMatchName f then
       if let some m := stringMethod (markedBaseName f) then throw (.noMatchingMethod m) else
       match calleeMethod (markedBaseName f) with
@@ -170,7 +170,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
-      throw (if constrainedLookup (.struct s) m then constraintError prog (.struct s) m
+      throw (if constrainedMethod (.struct s) m then constraintError prog (.struct s) m
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
@@ -238,19 +238,19 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   let noMethod : Except CheckError Signature :=
     if m == "copy" && t matches .list _ | .array .. | .num _ | .bool | .string then pure (copySig t)
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
+    else if isTextSpan t then throw (lackedSpanMethod m n)
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else
   if let some u := heldFrom? t m then pure (viewHeldSig u) else
-  if t == .list textSpan && m == viewHeld then pure viewsHeldSig else
-  if m == heldShown && (t matches .list (.listIter (.struct "$text") (.held ..))) then pure (viewsShownSig t) else
-  if let some sig := if t == .string then textPointer m else elementsPointer t m then pure sig else
+  if let some sig := viewsSig? t m <|> (if t == .string then textPointer m else elementsPointer t m) then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
   | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
-      if (changesTarget m && k matches .pointer .reading _) || (laneMoves.contains m && !(u matches .num _)) then
+      if let some e := spreadError? u k m then throw e
+      else if (changesTarget m && k matches .pointer .reading _) || (laneMoves.contains m && !(u matches .num _)) then
         throw (.noMatchingMethod m)
       else if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
@@ -272,7 +272,9 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if constrainedMethod t m then throw (constraintError prog t m)
-      if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
+      if t == staticText && m != "copy" then throw (lackedSpanMethod m n)
+      if (isLibraryName s && m == "get" || isVariantName s && m.startsWith "$set") && !isKeywordDictTy t then
+        throw (if unprovenMethod prog t m || lacksEvidence prog t m n then .unprovenConstraint m else .noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (if unprovenMethod prog t m then .unprovenConstraint m else uncopyable t)
       pure (copySig t)
@@ -281,12 +283,13 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   | _ => noMethod
 
 /-- The type of the field `f` of a value of type `t`. A list exposes its
-integer length. Struct fields have their declared types. A view of a text
-has methods alone (`boundSpanMember`). -/
+integer length. Struct fields have their declared types. A view of a text, a
+`StaticString` too, has methods alone (`boundSpanMember`). -/
 def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
+    if t == staticText && f != staticField then throw (boundSpanMember f)
     let some sd := dataStruct prog s | throw (missingMember prog s f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure (inHeld prog sd.name t ft)

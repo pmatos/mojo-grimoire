@@ -53,7 +53,7 @@ $`p` and $`q` may point to one variable and can change it. The pointers in a lis
 that only look at the pointers (`looksOnly`), such as `append`, take $`p` all the same.
 What a pointer that a call gives points to must stay valid until the operation
 that takes the pointer starts (`pointedLocs`): `f(Pointer(to=xs[0]), grow(xs))`
-is rejected when `grow` appends to `xs`.
+is rejected when `grow` appends to `xs`. For a field of each element that a loop visits, the list is what must stay valid.
 A view passed to a parameter passes the elements that it shows, `mut` when
 it can change them, whatever the convention of the parameter.
 :::
@@ -79,7 +79,7 @@ MojoGrimoire.Check.checkExclusive.go 3690402328114632980
 
 MojoGrimoire.Check.pointerLocs 10084345287079480972
 
-MojoGrimoire.Check.pointedLocs 667905536479812896
+MojoGrimoire.Check.pointedLocs 12124662986114482922
 
 MojoGrimoire.Check.heldPairs 5029214051279775685
 ```

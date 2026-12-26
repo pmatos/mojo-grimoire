@@ -91,10 +91,11 @@ def pointedLocs (prog : Program) (e : Expr) : CheckM (List Place) := do
   -- The places that a pointer itself points to, which the program wrote.
   let own := ((t.filter namesPlaces).bind pointerTy?).elim [] (·.2.2.places)
   ((ps.filter fun q => !isOpenRoot q.root && q.root != consumedRoot).map (·.place)).mapM fun q => do
-    match q with
     -- The content of a text, which a view shows, is no place that a program can read.
-    | .index p _ => pure (if !own.any (·.place == q) && (← placeTy prog p) == .string then p else q)
-    | q => pure q
+    if let .index p _ := q then
+      if (← placeTy prog (← typedPrefix prog p)) == .string then return if own.any (·.place == q) then q else p
+    -- A field of each element that a loop visits is none of the list, which is what has to be valid.
+    typedPrefix prog q
 
 /-- Whether places of the shapes `a` and `b` may overlap: one is the other
 or a part of it. Every element of a list or an array is one step of the

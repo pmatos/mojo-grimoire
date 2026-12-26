@@ -25,7 +25,7 @@ read the signatures of calls here.
 :::readable MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames
 *Definition: the fields of a value.* `fieldOf` gives the type of the field
 $`f` of a value of type $`t`. A list has one accessible field, the
-`Int` named `_len`. A struct has its declared fields. Any other field
+`Int` named `_len`. A struct has its declared fields. A view of a text, and a `StaticString`, has only methods. Any other field
 is an unknown attribute of its type. An unknown struct is
 rejected as such. `fieldNames` gives the names of the fields of a struct
 type, and none for any other type.
@@ -206,7 +206,7 @@ its convention.
 ```pins
 MojoGrimoire.Check.declaredResult 5992515401720121925
 
-MojoGrimoire.Check.fieldOf 15470316784652088399
+MojoGrimoire.Check.fieldOf 15408939610042262176
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
@@ -216,9 +216,9 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 12642332565715672215
+MojoGrimoire.Check.callSig 4348634545263192937
 
-MojoGrimoire.Check.methodSig 6522377909490588989
+MojoGrimoire.Check.methodSig 14557168093651849159
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
@@ -244,7 +244,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 12171187392191892223
 
-MojoGrimoire.Check.StringOp.signature 5735482396127963972
+MojoGrimoire.Check.StringOp.signature 1321921527827542605
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 

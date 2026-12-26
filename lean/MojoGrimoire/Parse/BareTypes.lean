@@ -21,7 +21,8 @@ def openedName (s : Name) : Name :=
 /-- Whether a variable of the type `t` with a value has its parameters in
 brackets from that (`bareDecl`), in the program `prog`. -/
 def isBareType (prog : Program) : Ty → Bool
-  | .struct s => ["List", "Array", "SIMD", "Scalar", "Span", "Tuple", "Variant"].contains (openedName s) && (findStruct prog (openedName s)).isNone ||
+  | .struct s => (["List", "Array", "SIMD", "Scalar", "Span", "Tuple", "Variant"].contains (openedName s) || s == "Atomic" && prog.imported.contains s) &&
+      (findStruct prog (openedName s)).isNone ||
       s == templateTrait && prog.imported.contains s
   | _ => false
 
@@ -31,6 +32,7 @@ def standsFor (s : Name) (u : Ty) : Bool :=
   | "List", .list _ | "Array", .array .. | "Scalar", .num _ => true
   | "SIMD", u => u.vector?.isSome
   | "Span", u => isView u
+  | "Atomic", .struct u => genericOf? u == some s
   | "Variant", .struct u => isVariantName u
   | "TString", u => isTemplateTy u
   | _, _ => false

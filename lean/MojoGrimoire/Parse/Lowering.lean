@@ -69,11 +69,11 @@ def BodyScope.typeOf (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) : Opti
   let r := inferOwn sc.prog env exp (onceAssigned e)
   (materialized r.1 r.2).filter (· != .unknown)
 
-/-- The type of the element `e` of a comprehension that gives it to the method `m` of what it makes (`typeOf`).
-A list holds a view, or a list of them, as one whose type names what it shows (#1820). -/
-def BodyScope.elementTy (sc : BodyScope) (env : TyEnv) (m : Name) (e : Expr) : Option Ty :=
+/-- The type of the element `e` of a comprehension (`typeOf`).
+What it makes holds a view, or a list of them, as one whose type names what it shows (#1820). -/
+def BodyScope.elementTy (sc : BodyScope) (env : TyEnv) (e : Expr) : Option Ty :=
   let t := sc.typeOf env .unknown e
-  if m == "append" && (t matches some (.listIter _ (.view _)) | some (.list (.listIter _ (.view _)))) then
+  if t matches some (.listIter _ (.view _)) | some (.list (.listIter _ (.view _))) | some (.array (.listIter _ (.view _)) _) then
     (env.heldElement sc.prog (inferOwn sc.prog env .unknown (onceAssigned e))).2 else t
 
 /-- The type that is expected of an arm `.c` of the conditional with the arms `a` and
@@ -106,6 +106,7 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
   let (e', u) := inferExpr sc.prog env .unknown e
   let own := target.any fun x => Expr.names x e
   -- A pointer in an arm may point to less than the conditional.
+  if t matches .listIter _ (.held ..) | .list (.listIter _ (.held ..)) then return ← put e
   if isPointer t && u != some t then return ← put (.list t [e])
   let converts := (u.bind (implicitInit? sc.prog · t)).isSome
   if t == .noneType || !own && !madeByCall sc.prog env e' && (u == some t || constantArg e' && !converts) then put e
@@ -232,7 +233,8 @@ def BodyScope.chooseView (sc : BodyScope) (test : Expr) (x y : ViewArm) : LowerM
 the slice of one of two places. -/
 def valueConditional? (prog : Program) (env : TyEnv) : Expr → Option (Expr × Expr × Expr)
   | .call "$if" [c, a, b] =>
-    if (env.picked prog a b).isNone && (env.pickedAfter prog a b).isNone && (env.viewArms? prog a b).isNone then
+    if (env.picked prog a b).isNone && (env.pickedAfter prog a b).isNone && (env.viewArms? prog a b).isNone &&
+        (env.eitherView? prog a b).isNone && (env.listArms? prog a b).isEmpty then
       some (c, a, b)
     else none
   | _ => none

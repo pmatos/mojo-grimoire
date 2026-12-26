@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Held
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.Library
@@ -53,12 +54,12 @@ def isKeywordDictTy : Ty → Bool
 
 /-- Whether `t` is a type of dictionaries. -/
 def isDictTy : Ty → Bool
-  | .struct s => s.startsWith "Dict[" && s.endsWith "]" || isKeywordDictTy (.struct s)
+  | .struct s => s.startsWith "Dict[" && (heldStruct s).endsWith "]" || isKeywordDictTy (.struct s)
   | _ => false
 
 /-- Whether `t` is a type of sets. -/
 def isSetTy : Ty → Bool
-  | .struct s => genericOf? s == some "Set"
+  | .struct s => s.startsWith "Set[" && (heldStruct s).endsWith "]"
   | _ => false
 
 /-- Whether `t` is a type of counters, which are dictionaries to `Int` with
@@ -92,6 +93,9 @@ def dequeCall : Name := "$Deque"
 /-- The callee of `LinkedList(x, y)`, a linked list whose type its arguments
 give. -/
 def linkedListCall : Name := "$LinkedList"
+
+/-- The callee of `BitSet(v)`, a set whose size a vector gives. -/
+def bitSetCall : Name := "$BitSet"
 
 /-- The callee of `Deque(elements=xs)`, a deque whose type a list gives. -/
 def heldDequeCall : Name := "$DequeOf"
@@ -136,20 +140,26 @@ def copyingSets : List Name :=
 def copyingDeques : List Name :=
   ["peek", "peekleft", "__add__", "__iadd__", "__mul__", "__imul__"]
 
+/-- The methods of a list, a deque or a linked list that search it for an element. -/
+def searchMethods : List Name := ["__contains__", "count", "index"]
+
 /-- Whether the type `t` is one of dictionaries, of sets or of deques that has
-the method `m` only when what it holds can be copied. -/
+the method `m` only when what it holds can be copied, or one of places for a value
+(`maybeOwner`) that has it only when the value can be lost or copied by its bytes. -/
 def constrainedLookup (t : Ty) (m : Name) : Bool :=
   match t with
   | .struct s => s.startsWith "Dict[" && copyingLookups.contains m || s.startsWith "Set[" && copyingSets.contains m
-    || s.startsWith "Deque[" && copyingDeques.contains m
+    || s.startsWith "Deque[" && copyingDeques.contains m || s.startsWith "MaybeUninit[" && (m == "write" || m == "copy")
   | _ => false
 
 /-- Whether the type `t` has the method `m` only with a constraint on what it
 holds: a comparison of tuples (#1332), one of variants for equality (#2059), the
-methods of a dictionary or a set that copy or compare what is in it (#1770), and
-the comparisons of a shared owner (#1822). -/
+methods of a dictionary or a set that copy or compare what is in it (#1770), the comparisons
+of a shared owner (#1822), and those of a deque or a linked list, which it searches too. -/
 def constrainedMethod (t : Ty) (m : Name) : Bool :=
   isTupleTy t && (BinOp.ofMethod m).isSome || constrainedLookup t m ||
+    isSequenceTy t &&
+      (m == "__eq__" || m == "__ne__" || searchMethods.contains m) ||
     (isSharedOwner t || (match t with | .struct s => isVariantName s | _ => false)) && (m == "__eq__" || m == "__ne__")
 
 /-- The hidden list of the pairs of a dictionary or the elements of a set. -/
@@ -157,6 +167,10 @@ def entriesField : Name := "$entries"
 
 /-- What the name of the hidden variable starts with that shows the pairs of a dictionary to a loop over it. -/
 def visitedName : Name := "$pairs"
+
+/-- What the name of the hidden variable starts with that stands for the pair of a dictionary whose key or value
+a loop over it visits. -/
+def visitedPair : Name := "$pair:"
 
 /-- The hidden list that holds the hash table. -/
 def tableField : Name := "$table"

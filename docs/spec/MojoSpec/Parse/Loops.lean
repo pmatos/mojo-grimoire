@@ -36,7 +36,7 @@ element, and it can only read it unless the loop is `for ref`. Its origin is
 that of the whole list, which is not the origin that `xs[0]` has.
 A loop over the codepoints or the bytes of a text binds each as a value that may not
 change. A loop over a list of views binds each view, also with `for var`. The views of a list
-that no variable holds, such as the words of `s.split()`, have the origin that the type of the list names.
+that no variable holds, such as the words of `s.split()`, have the origin that the type of the list names, and those of a literal, `for w in [a.strip(), b.strip()]`, the origins of all of them.
 :::
 
 :::readable MojoGrimoire.Parse.bindsPlace MojoGrimoire.Parse.ForLoop.run
@@ -74,7 +74,7 @@ MojoGrimoire.Parse.lateName 3579568100745761326
 
 MojoGrimoire.Parse.TyEnv.elementName 12958200363821423709
 
-MojoGrimoire.Parse.ForLoop.renamed 11860057721906392905
+MojoGrimoire.Parse.ForLoop.renamed 9631292520969170247
 
 MojoGrimoire.Parse.unusedName 1584506983479029858
 
@@ -88,9 +88,9 @@ MojoGrimoire.Parse.ForLoop 4846245756239085431
 
 MojoGrimoire.Parse.TyEnv.listLoop 4836430038037311005
 
-MojoGrimoire.Parse.TyEnv.containerLoop 10566774138573837676
+MojoGrimoire.Parse.TyEnv.containerLoop 6657242727646865699
 
-MojoGrimoire.Parse.ForLoop.located 6685687182147703345
+MojoGrimoire.Parse.ForLoop.located 15092962080530210564
 
 MojoGrimoire.Parse.valuePieces 5485697036414942653
 

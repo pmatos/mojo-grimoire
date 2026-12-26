@@ -44,7 +44,8 @@ a parameter.
 
 :::readable MojoGrimoire.Check.eachPart MojoGrimoire.Check.bytesStep MojoGrimoire.Check.PassedOrigin.viewed MojoGrimoire.Check.partAt MojoGrimoire.Check.Located.givenTo
 *Rule: the origin of a view of a text.* A view of a `String` has the bytes of the
-text as its origin, and can only read them. A part of a view has the origin of
+text as its origin, and can only read them. The view of the bytes themselves, `s.as_bytes()`, has the same origin,
+and can change them where the program can change $`s`. A part of a view has the origin of
 that view. The same holds for a pointer to the bytes that a view of a text shows. A view of a literal has the static origin, which never ends.
 In `[w.strip() for w in words]` the name $`w` stands for every element of `words`, and the views have
 the origin `words["bytes"]`: a change of the list ends them, and `words[0] = "z"` does not. A view of
@@ -67,11 +68,12 @@ the pointer must have the origin of what is passed for $`a`, a `ref` parameter. 
 its origin is its own, and each pointer passed for $`p` is a `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.Located.pointee MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
+:::readable MojoGrimoire.Check.Located.got MojoGrimoire.Check.Located.pointee MojoGrimoire.Check.Located.subscript MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
 *Rule: a written origin.* `origin_of(p, …)` is the set of the origins of the
 places that it names. A reference in it stands for what it is bound to,
 `q[]` for the target of the pointer `q`, and `q.origin` for the origin of `q`. An index names every element, once
-it is one that a subscript may have.
+it is one that a subscript may have. That of a dictionary, or of a struct of the program, names what the reference
+that `__getitem__` returns does.
 Unless the type says otherwise, the pointer can change its target when each of
 these places can change. For the owner of a value, `o[]` is the place that its method `__getitem__`
 refers to: the value that an `OwnedPointer` owns is a part of `o`, and the origin of the value that an
@@ -95,7 +97,7 @@ MojoGrimoire.Check.Located.join 2515578781658185622
 
 MojoGrimoire.Check.placeAt 4761738339058802045
 
-MojoGrimoire.Check.exprAt 8640691882860623120
+MojoGrimoire.Check.exprAt 2761133203322884933
 
 MojoGrimoire.Check.exprTyAt 17107837134950058855
 
@@ -109,7 +111,7 @@ MojoGrimoire.Check.referred 9952606184077978756
 
 MojoGrimoire.Check.Signature.settled 17869259719999775469
 
-MojoGrimoire.Core.OriginPart.resolve 6671033505359805249
+MojoGrimoire.Core.OriginPart.resolve 6723162917291022728
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
 
@@ -117,13 +119,13 @@ MojoGrimoire.Check.Located.shown 5936936558128737847
 
 MojoGrimoire.Check.Located.owned 8355683315601536628
 
-MojoGrimoire.Check.PassedOrigin.viewed 3815082171312602385
+MojoGrimoire.Check.PassedOrigin.viewed 8026649469074559289
 
 MojoGrimoire.Check.partAt 10238747113167944497
 
 MojoGrimoire.Check.Located.givenTo 11245984199133326551
 
-MojoGrimoire.Check.Located.pointee 4114851766406153075
+MojoGrimoire.Check.Located.pointee 13854916752193326348
 
 MojoGrimoire.Check.Located.passedTy 6159099546671323286
 
@@ -134,4 +136,8 @@ MojoGrimoire.Check.ownOrigins 10364720629350017377
 MojoGrimoire.Check.eachPart 731065527482652232
 
 MojoGrimoire.Check.bytesStep 5208285533271166412
+
+MojoGrimoire.Check.Located.got 1588331612045790276
+
+MojoGrimoire.Check.Located.subscript 6635119945634891291
 ```

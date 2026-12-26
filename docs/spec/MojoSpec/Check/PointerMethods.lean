@@ -112,6 +112,11 @@ The first two, `unsafe_offset`, the casts of the type and the origin, and the co
 other method is a call that is given the pointer.
 :::
 
+:::readable MojoGrimoire.Check.spreadError?
+*Rule: a pointer that has no lanes.* The methods that move lanes with gaps between them need a pointer to a number that
+is no `Bool`, and one that can change its target when they write. Any other pointer is a `typeMismatch`.
+:::
+
 :::readable MojoGrimoire.Check.viewHeld MojoGrimoire.Check.heldShown MojoGrimoire.Check.viewMade MojoGrimoire.Check.makesHeld MojoGrimoire.Check.heldFrom? MojoGrimoire.Check.viewHeldSig
 *Rule: a view in a field.* A field of the type `Span[T, Self.o]` takes any view of
 elements of type $`T`, and the origin of the field is the origin of that view. What is
@@ -120,7 +125,7 @@ step copies an element. A list given to the field becomes a view of its elements
 initializer (`viewMade`).
 :::
 
-:::readable MojoGrimoire.Check.viewsHeldSig MojoGrimoire.Check.viewsShownSig
+:::readable MojoGrimoire.Check.viewsHeldSig MojoGrimoire.Check.viewsShownSig MojoGrimoire.Check.viewsSig?
 *Rule: a list of views in a variable.* The list that `s.split()` gives is an ordinary list
 whose elements have the type of a view with the origin of the text. Reading it as a list of
 views, as `print` and `join` do, copies no element.
@@ -135,6 +140,8 @@ only reads. No program can write the names of these methods.
 :::
 
 ```pins
+MojoGrimoire.Check.viewsSig? 6926459391177032739
+
 MojoGrimoire.Check.pointerMaker 12219713390485648566
 
 MojoGrimoire.Check.pointerTo 11412819247209104617
@@ -149,7 +156,7 @@ MojoGrimoire.Check.pointeeMethod 5916491008820914112
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 15211334700796082274
+MojoGrimoire.Check.pointerMethod 5373753022053710962
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -173,7 +180,7 @@ MojoGrimoire.Check.castResult 18112774990283240805
 
 MojoGrimoire.Check.spanMethod 13065587692418782616
 
-MojoGrimoire.Check.changesTarget 7617802476960643246
+MojoGrimoire.Check.changesTarget 18130316755445844790
 
 MojoGrimoire.Check.bytePointer 6324585373965334464
 
@@ -218,4 +225,6 @@ MojoGrimoire.Check.storagePointers 11168879669073448895
 MojoGrimoire.Check.viewsHeldSig 1879226384652055203
 
 MojoGrimoire.Check.viewsShownSig 6591193845445089504
+
+MojoGrimoire.Check.spreadError? 150544964831878595
 ```

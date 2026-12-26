@@ -5,6 +5,12 @@ import MojoSpec.Check.HeldTypes
 import MojoSpec.Check.HeldBounds
 import MojoSpec.Check.CollectionMembers
 import MojoSpec.Parse.VariantCreation
+import MojoSpec.Comptime.LibraryBrackets
+import MojoSpec.Comptime.SizedTypes
+import MojoSpec.Parse.BitSets
+import MojoSpec.Parse.ArrayCalls
+import MojoSpec.Parse.ArraySource
+import MojoSpec.Core.ArrayParts
 import MojoSpec.Parse.Library
 import MojoSpec.Core.AnyTrait
 import MojoSpec.Core.Hash
@@ -15,17 +21,22 @@ import MojoSpec.Parse.HasherSource
 import MojoSpec.Parse.AllocationCalls
 import MojoSpec.Parse.AllocationSource
 import MojoSpec.Parse.ArcSource
+import MojoSpec.Parse.MaybeSource
 import MojoSpec.Parse.OwnerSource
 import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.LayoutArguments
 import MojoSpec.Parse.DictTypes
+import MojoSpec.Parse.HeldSource
+import MojoSpec.Parse.TupleSearch
 import MojoSpec.Parse.DictKeys
 import MojoSpec.Parse.KeepIf
 import MojoSpec.Parse.EntryNeeds
 import MojoSpec.Parse.StaticTupleTypes
 import MojoSpec.Parse.DequeSource
 import MojoSpec.Parse.LinkedListSource
+import MojoSpec.Parse.TupleMembers
+import MojoSpec.Parse.OptionalMembers
 import MojoSpec.Parse.HeapSource
 import MojoSpec.Parse.BitSetSource
 import MojoSpec.Parse.DequeTypes
@@ -75,6 +86,8 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.OwnerSource "Single owners" MojoSpec.Parse.OwnerSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.MaybeSource "Places without a value" MojoSpec.Parse.MaybeSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.AllocationSource "Memory of the program's own" MojoSpec.Parse.AllocationSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LayoutArguments "The size of memory" MojoSpec.Parse.LayoutArguments (level := 1)}
@@ -87,7 +100,11 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.CounterSource "The methods of counters" MojoSpec.Parse.CounterSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.HeldSource "Types of the library that hold views or pointers" MojoSpec.Parse.HeldSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TupleSearch "Which values `in` can look for among the elements of a tuple" MojoSpec.Parse.TupleSearch (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictKeys "Dictionaries from keys" MojoSpec.Parse.DictKeys (level := 1)}
 
@@ -99,15 +116,31 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.VariantCreation "Making a variant" MojoSpec.Parse.VariantCreation (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.SizedTypes "Types with a number" MojoSpec.Comptime.SizedTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.LibraryBrackets "Library calls with brackets" MojoSpec.Comptime.LibraryBrackets (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ArrayParts "Repeated arrays" MojoSpec.Core.ArrayParts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ArraySource "Repeating and joining arrays" MojoSpec.Parse.ArraySource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ArrayCalls "Calls that make an array of an array" MojoSpec.Parse.ArrayCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.StaticTupleTypes "What static tuples have" MojoSpec.Parse.StaticTupleTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DequeSource "The methods of deques" MojoSpec.Parse.DequeSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LinkedListSource "The methods of linked lists" MojoSpec.Parse.LinkedListSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.TupleMembers "Tuples made of tuples" MojoSpec.Parse.TupleMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OptionalMembers "Optional values made of optional values" MojoSpec.Parse.OptionalMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.HeapSource "The methods of heaps" MojoSpec.Parse.HeapSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BitSetSource "The methods of sets of small numbers" MojoSpec.Parse.BitSetSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BitSets "Sets of small numbers" MojoSpec.Parse.BitSets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DequeTypes "Declaring the types of deques, linked lists, heaps and bit sets" MojoSpec.Parse.DequeTypes (level := 1)}
 

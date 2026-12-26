@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.IteratorSource
 import MojoGrimoire.Parse.TextIterSource
+import MojoGrimoire.Parse.TruthTests
 import MojoGrimoire.Parse.PointerOrigins
 
 /-!
@@ -56,9 +57,9 @@ program declares them: the elements of a set, a deque or a linked list, and the
 pairs of a dictionary or a counter. -/
 def collectionEntry? (prog : Program) (t : Ty) : Option Ty := do
   let .struct s := t | none
-  guard (isAppliedName s)
+  guard (isAppliedName s || isDictTy t || isSetTy t)
   let .list u ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
-  pure u
+  pure (openedTy s u)
 
 /-- The type of what the iterators of the kind `g` give of a collection of the
 type `t`, and the field of an entry that holds it. -/
@@ -68,7 +69,8 @@ def collectionPart? (prog : Program) (g : Name) (t : Ty) : Option (Ty × String)
     let sd ← findStruct prog (typeName entry)
     if g == "_EntryIter" then return (entry, "")
     let part := if g == "_KeyIter" then "key" else "value"
-    pure (← sd.fields.lookup part, "." ++ part)
+    let .struct pair := entry | none
+    pure (openedTy pair (← sd.fields.lookup part), "." ++ part)
   else
     guard (g == "_KeyIter")
     pure (entry, "")
@@ -182,29 +184,14 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
   let bounds := tupleOf [.int, optionalOf .int]
   let read (elem : Ty) (more : List (Name × Ty)) (texts : List (String × String)) (parts : List String) : Option StructDecl := do
     let types := [("Walk", self), ("K", elem), ("Bounds", bounds), ("Bound", optionalOf .int), ("Maybe", optionalOf elem)] ++ more
-    let marks := types.map fun (x, _) => (x, Ty.struct ("$$" ++ x))
+    let marks := types.map fun (x, _) => (x, Ty.struct (sourceMark x))
     let marks := ("Self", .struct "$$Walk") :: marks
     let drawn := (((texts.lookup "TAKEN").getD "").splitOn "self").intersperse "walk" |> String.join
     let texts := texts ++ [("DRAWN", drawn), ("raises Stop", if stops then "raises StopIteration" else "raises"), ("STOP", stop)]
     let sd ← joined (← parts.mapM (fromSource marks texts))
-    let σ : List (Name × Ty) := types.map fun (x, t) => ("$$" ++ x, t)
-    -- A type that stands before arguments is the name of a call.
-    let made : Expr → Expr
-      | .call f es => match σ.lookup f, es with
-        | some (.num n), [e] => .unary (.cast n) e
-        | some t, _ => if isIteratorTy t then construction t es else .list t es
-        | none, _ => .call f es
-      | e => e
-    let mapped := FunDecl.mapIn (Ty.substStructs σ) made
-    let sd := { sd with
-      name := s, fields := sd.fields.map fun (f, t) => (f, Ty.substStructs σ t)
-      init := sd.init.map mapped, replacedInits := []
-      methods := sd.methods.map mapped ++ sd.earlierInits.mapIdx fun i fd => { mapped fd with name := overloadName fd.name (i + 1) } }
-    let all := { prog with structs := prog.structs ++ [sd], markers := if (slotsOf s).isEmpty then prog.markers else
-      prog.markers ++ [(s, { refs := (slotsOf s).map fun o => (o, [⟨openRoot o, []⟩]) })] }
-    pure { sd with init := sd.init.map (FunDecl.origins all), methods := sd.methods.map (FunDecl.origins all) }
+    pure (markedDecl prog s types sd)
   let walking (copying : Copying) := if copying == .none then [movedIterSource] else [copiedIterSource, listedIterSource]
-  let tested (elem : Ty) := if elem == .bool then [testedIterSource] else []
+  let tested (elem : Ty) := if isBoolable prog elem then [testedIterSource] else []
   let walk (i : Ty) (elem : Ty) (more : List (Name × Ty)) (texts : List (String × String)) (source : String)
       (bound : String × String) (inits? : Option (String → String) := none) : Option StructDecl := do
     let values := optionals (("I", i) :: more)

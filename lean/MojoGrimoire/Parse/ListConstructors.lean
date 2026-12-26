@@ -88,6 +88,7 @@ def defaultArray (prog : Program) (f : Name) : Option Expr := do
   guard (f.startsWith "Array[")
   let [.array t n] ← appliedArguments prog (tupleName [f]) | none
   guard ((Ty.structNames t).all fun s => (findStruct prog s).isSome)
+  if n ≥ negativeLength then return otherType .int
   pure (if !conformsTo prog t "Defaultable" then .call (noMatchName f) []
     else .call (functionName (if n ≥ unknownLength then "arrayMade" else "arrayDefault") [Print.tyText (.array t n)]) [])
 
@@ -128,13 +129,15 @@ def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option 
       guard (ps.types == [.int] && u == t)
       pure (made "arrayBuilt" [e])
     | _, _ => none
+  let filled := if ((appliedArguments prog (tupleName [f])).any fun | [.array _ n] => n ≥ negativeLength | _ => false) then
+    filled.map fun _ => otherType .int else filled
   pure (filled.getD (.call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))))
 
 /-- The call of `f` with the arguments `args`, whose own calls are bound: a
 constructor of a list of elements of the type `t`, when it is written
 (`TyEnv.newList`), or what `other` makes of any other call. No constructor
 makes a list from numbers, truth values or texts, not even from the characters
-of a text. -/
+of a text, nor from several values that have no names. -/
 def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args : List Expr)
     (other : List Expr → Expr) : Expr :=
   let list := f == "List" && (t.isSome ||
@@ -150,7 +153,8 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
     | _, _, _ => none
   if let some e := several then e else
   (env.newList prog t names values typed).getD <|
-    if t.isNone && !values.isEmpty && names.all (·.isNone) && typed.get.all scalar then
+    if t.isNone && !values.isEmpty && names.all (·.isNone) &&
+        (typed.get.all scalar || values.length > 1 && typed.get.all (·.2.isSome)) then
       .call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))
     else other args
 

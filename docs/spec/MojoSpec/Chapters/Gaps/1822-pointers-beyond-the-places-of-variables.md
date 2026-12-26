@@ -22,9 +22,8 @@ of these
 - Whether two texts have the same bytes in memory, as in
   `s.unsafe_ptr() == t.unsafe_ptr()` after `var t = s`. The specification gives
   each String its own bytes.
-- The types `MaybeUninit`, `ManagedAllocation` and `Alignment`, the methods of an
-  `Allocation` that fill it, and the methods of a pointer that gather a vector from
-  places apart, `strided_load` and `gather`.
+- The types `ManagedAllocation` and `Alignment`, and the methods of an
+  `Allocation` that fill it.
 - A value in the spare room of a list, behind its last element, as in
   `xs._unsafe_next_uninit_ptr()[] = 9`. The specification gives these places addresses
   but no values.
@@ -48,3 +47,5 @@ of these
 - An index in an origin with a slice, a list or a call of a method, as in `origin_of(xs[q.at()])`, and a
   reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.
 - An origin that the call writes, as in `f[origin_of(x)](x)`.
+- An initializer with a parameter `ref [Self.o] a: List[Self.T]`, in a struct that has the type parameter `T`
+  beside the origin `o`.

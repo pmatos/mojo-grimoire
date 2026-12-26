@@ -22,6 +22,16 @@ def calledStruct? (r : Reader) (sc : Scope) (p : Place) : M (Option StructDecl) 
   let some sd ← instanceDecl? s (((← get).structs.lookup s).elim s (·.1)) | return none
   pure (if sd.methods.any (baseName ·.name == "__call__") then some sd else none)
 
+/-- Whether the method `m` of the value of `p` is one of a vector that takes parameters in
+brackets. A struct of the program may have a method with that name too, and then it
+depends on the type of the value. -/
+def onVector (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Bool := do
+  if !(vectorParameters ++ laneMoves).contains m then return false
+  if !(← isOpenMethod m) then return true
+  let some t ← typeOf sc (.place (← r.place sc p)) | return false
+  let .struct s := t | return true
+  pure ((← instanceDecl? s (((← get).structs.lookup s).elim s (·.1))).isNone)
+
 /-- The place, the brackets and the arguments of the method call that the call
 `e` of a value stands for, when some `__call__` of the program has parameters
 in brackets. A subscript of a value is one, if its struct has a getter, and

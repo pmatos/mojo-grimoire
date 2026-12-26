@@ -56,10 +56,12 @@ may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
 included, or is `unknownAttribute`. A
 type that leaves a parameter open is `invalidType`, but for the types of
 arguments, of parameters and of variables with a first value. As the argument of
-another type, or where a type parameter needs a type, it is a `typeMismatch`. An
+another type, or where a type parameter needs a type, it is a `typeMismatch`. A type of the
+library with more arguments than it takes is an `arityMismatch` (`checkCount`). An
 expression in the place of a type is what the section on types that an expression
 picks says (`typeExpression`). The origins of a
-struct are kept as written, beside the instance that its other arguments choose.
+struct are kept as written, beside the instance that its other arguments choose. A `Variant` of no
+types is a `violatedConstraint`.
 :::
 
 :::readable MojoGrimoire.Comptime.valueMember
@@ -70,17 +72,17 @@ parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the typ
 :::
 
 ```pins
-MojoGrimoire.Comptime.valueOf 14573588854983813271
+MojoGrimoire.Comptime.valueOf 16081689102788387650
 
 MojoGrimoire.Comptime.headOf 18429911045074759612
 
-MojoGrimoire.Comptime.knownStep 12587263023040756637
+MojoGrimoire.Comptime.knownStep 12042414541023139577
 
-MojoGrimoire.Comptime.meaningStep 6284296618447653352
+MojoGrimoire.Comptime.meaningStep 5112745841968844286
 
 MojoGrimoire.Comptime.memberMeaning 5826728499830551504
 
-MojoGrimoire.Comptime.tyStep 9022466254284191575
+MojoGrimoire.Comptime.tyStep 16744462432280076808
 
-MojoGrimoire.Comptime.valueMember 17928237283957287914
+MojoGrimoire.Comptime.valueMember 3077451078801404812
 ```

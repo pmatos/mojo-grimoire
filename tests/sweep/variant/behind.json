@@ -2,30 +2,21 @@
   "note": "Probes of tests/sweep/variant/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "variant/ct_strliteral_type": 1598,
-    "variant/gen_pack": 1917,
     "variant/none_as_T": 1598,
     "variant/none_reflect": 1598,
     "variant/none_repr": 1598,
     "variant/none_type": 1598,
     "variant/ret_ref_interior": 1822,
-    "variant/ty_param_bare": 2052,
-    "variant/ty_param_bare_isa": 2052,
     "variant/type_attr": 1599,
-    "variant/vb_b09": 2052,
-    "variant/vb_b10": 2052,
-    "variant/vb_b11": 2052,
-    "variant/vb_b12": 2052,
-    "variant/vb_b13": 2052,
-    "variant/vb_b14": 2052,
+    "variant/vb_b12": 1596,
     "variant/vi_a03": 1594,
     "variant/vi_b11": 937,
-    "variant/vi_d03": 1814,
-    "variant/vm_p07": 1332,
     "variant/vm_r07": 1599,
     "variant/vm_r08": 1599,
     "variant/vm_r14": 1599,
     "variant/vm_r16": 1599,
     "variant/vm_r17": 1599,
-    "variant/vm_r18": 1599
+    "variant/vm_r18": 1599,
+    "variant/vo_01": 1596
   }
 }

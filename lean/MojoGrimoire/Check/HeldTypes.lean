@@ -68,9 +68,38 @@ origin parameters of the struct in the place of its origins (`heldSlot`). -/
 def closedTypes (ts : List Ty) : List Ty :=
   (ts.foldl (fun (k, out) t => (k + (originsIn t).length, out ++ [closedTy heldSlot k t])) (0, ([] : List Ty))).2
 
-/-- The text of the type `t` in the name of a function of the library that is made for it: the origins in it
-are parameters of the function (`heldSlot`). -/
-def closedText (t : Ty) : String := Print.tyText (if holdsPointer t then closedTy heldSlot 0 t else t)
+/-- The type `u`, made of `t` with origin parameters (`closedTy`), as that of a view of a list which may
+change what `t` may, where `t` says it. -/
+def sameUse (t u : Ty) : Ty :=
+  match t, u with
+  | .listIter _ (.held .reading _), .listIter v (.held _ o) => .listIter v (.held .reading o)
+  | .listIter _ (.held .changing _), .listIter v (.held _ o) => .listIter v (.held .changing o)
+  | _, u => u
+
+/-- What a pointer may do as a number in the name of a function (`closedText`). -/
+def useNumber : PointerKind → Nat
+  | .reading => 0
+  | .changing => 1
+  | _ => 2
+
+/-- The text of the type `t` in the name of the function that writes `repr` of its values: the origins in it
+are parameters of the function (`heldSlot`), and a view of a list tells whether it may change what it shows. Where
+other values hold the views, a number for each origin tells it after the type (`useNumber`), unless all only read. -/
+def closedText (t : Ty) : String :=
+  if !holdsPointer t then Print.tyText t else
+  let text := Print.tyText (sameUse t (closedTy heldSlot 0 t))
+  let uses := (originsIn t).map (·.1)
+  if t matches .listIter .. || uses.all (· == .reading) then text
+  else ", ".intercalate (text :: uses.map (toString <| useNumber ·))
+
+/-- The type `t`, whose origins are parameters in their order (`closedTy`), with what each may do as the numbers `uses`
+say (`useNumber`), or only read where there are none. -/
+def withUses (uses : List Nat) (t : Ty) : Ty :=
+  let slots := (originsIn t).map (·.2)
+  mapOrigins (fun k o => match uses[slots.idxOf o]? with
+    | some 1 => (.changing, o)
+    | some 2 => (k, o)
+    | _ => (.reading, o)) t
 
 /-- The type of the library's struct that `name` names by the texts of the
 types `ts` which it holds: their origins stand after the name. -/

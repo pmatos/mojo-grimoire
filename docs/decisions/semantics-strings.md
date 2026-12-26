@@ -253,6 +253,9 @@ a pointer.
 - `for w in words` over a list of views gives views of the text. Their origin is that of what the elements show, so a
   change of the list does not end them. `words[i]` names the element, and an
   assignment to it ends that view.
+- **A set or a dictionary of views is one of the library's structs** with a parameter for each origin, as a
+  function that takes a list of views is. A key of another text is a value of another type, so it does not fit.
+- **A conditional expression of two views** has a type that names both texts, so a change of either ends it.
 
 Rejected: a list with a type of its own for each kind of view. It needed a copy of each rule of
 lists, and each missing copy was a program that the model rejected.

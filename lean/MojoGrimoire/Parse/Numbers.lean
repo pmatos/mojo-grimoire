@@ -64,6 +64,13 @@ def wholeView (r : Expr) : Expr :=
   | .call .. | .method .. | .copy _ | .listInit .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
   | e => e
 
+/-- Whether the inferred `e` does not become a view that does as `access` says: a list
+literal, of which `[]` has no type of its own unlike the empty list that `List[T]()`
+makes, or a new value where the view changes its elements. -/
+def notViewed (access : ViewAccess) (e : Expr) : Bool :=
+  e matches .list .unknown _ | .list _ (_ :: _) ||
+    access == .changing && e matches .list .. | .copy _ | .transfer _ | .listInit ..
+
 /-- Whether a view compares with, or copies, the operand `e` of type `t` as
 the list that it is, not as a view of it: a literal, or a list that no place
 holds. -/
@@ -122,12 +129,12 @@ boolean scalar, and stays under the conversion. -/
 def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := givenText exp r then r else
   match exp, r with
-  | .listIter u (.view _), (e, some t) =>
-    if viewable t exp && !(e matches .list .unknown _) then (wholeView e, some (.listIter u (.view .inferred))) else r
+  | .listIter u (.view access), (e, some t) =>
+    if viewable t exp && !notViewed access e then (wholeView e, some (.listIter u (.view .inferred))) else r
   | .listIter u (.held k o), (e, some t) =>
     let held (e : Expr) := (heldView e, some (Ty.listIter u (.held k o)))
     if let some (e, _) := givenText (heldViewTy u) (e, some t) then held e
-    else if viewable t exp && !(e matches .list ..) then
+    else if viewable t exp && !notViewed .inferred e then
       -- The initializer that makes a view of a list has an error of its own (`misfitOf`).
       (.method (.deref "$refHeld" (wholeView e)) (if t matches .list _ then viewMade else viewHeld) [],
         some (.listIter u (.held k o)))
@@ -135,7 +142,13 @@ def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   | .list (.listIter _ (.view _)), _ => if (shownViews r).2 == some exp then shownViews r else r
   | .list (.listIter u (.held k o)), (e, some t) =>
     let views := Ty.list (heldViewTy u)
-    if t == views then (heldView e, some exp) else (givenText views r).elim r fun r => (heldView r.1, some (.list (.listIter u (.held k o))))
+    if t == views then
+      -- `List([a, b])` holds the views of its literal.
+      let e := match e with
+        | .listInit _ [.list _ es] => .listInit (.listIter u (.held k o)) [.list exp (es.map heldView)]
+        | e => heldView e
+      (e, some exp)
+    else (givenText views r).elim r fun r => (heldView r.1, some (.list (.listIter u (.held k o))))
   | .int, (.num (.literal _), _) => laneGiven (.int .int) r
   | .int, _ => r
   | .struct _, (.list .unknown es, some (.array u _)) =>
@@ -252,6 +265,12 @@ prelude, by the parameters of `SIMD`, or as the parameter that it is. -/
 def numberCallee? (prog : Program) (f : Name) : Option NumTy :=
   if let some (.param i) := IntKind.ofName? f then some (.int (.param i)) else if f.contains '[' then NumTy.all.find? fun t => t.simdName == f || t.name == f
   else (NumTy.ofPrelude? f).filter fun _ => builtinName prog f
+
+/-- The constant `m` of `FloatLiteral`, for which no literal is written: an infinity, a NaN or
+the zero with a sign. -/
+def literalConstant (m : Name) : Option Expr :=
+  ([("infinity", .infinity false), ("negative_infinity", .infinity true), ("nan", .nan),
+    ("negative_zero", .negativeZero)].lookup m).map fun x => .num (.literal x)
 
 /-- The bound that the member `m` of the number type `t` is: its least
 value for `MIN` and `min`, and its greatest for `MAX` and `max`, which are

@@ -27,6 +27,18 @@ gets, so the file closes at the end of the block.
   start as a `UInt64`.
 - `write` writes at the position. It needs a handle that can change, and never
   raises. The other operations raise an `IOError` when they fail.
+
+A handle conforms to `Writer`, so a function that takes any writer can write to
+a file. It has no `__iter__`: a `for` over a file is a `missingMethod`.
+:::
+
+:::readable MojoGrimoire.Parse.handleBytesSource MojoGrimoire.Parse.handleBufferSource MojoGrimoire.Parse.pathBytesSource
+*Rule: bytes.* `f.write_bytes(b)` and `f.write_all(b)` write the bytes of the view `b`, to
+which a list converts, and a text does not. When the file is not open for writing,
+`write_all` raises an `IOError`, while `write_bytes` and `write_string` end the program with
+a report, which is outside the subset. `f.read(buffer)` fills a view of bytes that can change, from its start, and gives how
+many bytes there were: 0 at the end of the file. `p.write_bytes(b)` makes `b` the bytes of the
+file at the path `p`. Only a view of bytes is taken here, and one of other numbers is not.
 :::
 
 :::readable MojoGrimoire.Parse.stopSource
@@ -39,7 +51,8 @@ everywhere, and a program may declare the name itself.
 *Rule: `Path`.* A path is its text, and a `String`, a view of one or a literal
 converts to one. Paths compare, order and hash as their texts do, and an empty one is
 false. `p / q` and `p.joinpath(q)` put one `/` between the two texts, unless the
-first ends with one. `p /= q` takes a text and no path. `expanduser` puts the
+first ends with one. `p / q` also takes a view of a text. `p /= q` takes a text and no
+path. A path is a `PathLike` in a file that imports that trait. `expanduser` puts the
 home directory in the place of a `~`, `Path.home()` is the home directory, and
 `Path.devnull()` is `/dev/null`. `exists`, `is_file` and
 `is_dir` ask what the path leads to, and `listdir` gives the names in it.
@@ -80,19 +93,18 @@ same in the value of a constant.
 :::
 
 :::readable MojoGrimoire.Parse.unmodelledFileMember
-*Definition: members outside the subset.* These are the members of a path that
-give views of its parts, those of a file that write bytes, and the fields of what
-`stat` gives that tell the time, the owner or the disk.
+*Definition: members outside the subset.* These are the number that the system knows an open file by, and the fields of what
+`stat` gives that belong to the disk.
 :::
 
 ```pins
 MojoGrimoire.Parse.stackTraceSource 827338545439351581
 
-MojoGrimoire.Parse.handleSource 18086178568923713120
+MojoGrimoire.Parse.handleSource 889803363269953075
 
 MojoGrimoire.Parse.openSource 12188989998018804260
 
-MojoGrimoire.Parse.pathSource 7497422930854992846
+MojoGrimoire.Parse.pathSource 4039807986320997602
 
 MojoGrimoire.Parse.inputSource 4286310652506799905
 
@@ -108,15 +120,21 @@ MojoGrimoire.Parse.bindWhence 5759409680395468435
 
 MojoGrimoire.Parse.callsName 12615211201118067544
 
-MojoGrimoire.Parse.withDeclarations 13068916490100386024
+MojoGrimoire.Parse.withDeclarations 10395390793109570839
 
-MojoGrimoire.Parse.inputLibrary 800071571856473890
+MojoGrimoire.Parse.inputLibrary 2231114016760388533
 
-MojoGrimoire.Parse.withInput 3293039553002234616
+MojoGrimoire.Parse.withInput 11232222982224940647
 
-MojoGrimoire.Parse.unmodelledFileMember 11822244789277440007
+MojoGrimoire.Parse.unmodelledFileMember 14191533804315579914
 
 MojoGrimoire.Parse.mapConstants 7701408871155203000
 
 MojoGrimoire.Parse.stopSource 6013400071341761769
+
+MojoGrimoire.Parse.handleBytesSource 8918950497559132495
+
+MojoGrimoire.Parse.handleBufferSource 2712482247892383109
+
+MojoGrimoire.Parse.pathBytesSource 6958483043732136413
 ```

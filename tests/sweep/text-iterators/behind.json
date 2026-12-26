@@ -1,12 +1,5 @@
 {
   "note": "Probes of tests/sweep/text-iterators/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "text-iterators/a_dcomp": 1820,
-    "text-iterators/a_set2": 1820,
-    "text-iterators/a_set3": 1820,
-    "text-iterators/co_11": 1820,
-    "text-iterators/co_12": 1820,
-    "text-iterators/q_17": 1820,
-    "text-iterators/z_textsplit": 1820
   }
 }

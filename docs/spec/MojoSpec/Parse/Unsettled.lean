@@ -20,14 +20,17 @@ method takes a number. So is `s + ko` for a struct with one `__add__`; with
 several of them it is `noMatchingMethod`, as none takes the name. A number
 literal or a text on the left does not tell a type, and neither do `and`, `or`
 and `**`: `1 + ko` and `n ** ko` are `ambiguousCall`. An array has no such
-method, whatever the operand: `missingMethod`.
+method, whatever the operand: `missingMethod`. A method of a value named without a
+call is no such name, though it is marked as one.
 :::
 
 :::readable MojoGrimoire.Parse.updateValue
 *Rule: the name of several functions in an augmented assignment.* `n += ko` and
 `b &= ko` are `typeMismatch`, and `t += ko` for a text `ambiguousCall`. Where the type
 of the place lacks the method of the operator, that is the error, `missingMethod`, as
-for `b += ko` and an array.
+for `b += ko` and an array. A method named without a call, `n += v.m`, is a
+`typeMismatch` for a text too, and `noMatchingMethod` for a struct with several
+methods of the operator.
 :::
 
 :::readable MojoGrimoire.Parse.unsettledIndex? MojoGrimoire.Parse.functionSubscript? MojoGrimoire.Parse.unsettledSubscript?
@@ -43,7 +46,8 @@ arguments there instead (`genericValue?`).
 *Rule: the name of several functions as an arm.* When the arms of a conditional
 have no type in common, each arm's own errors come first. The name of several
 functions has none of its own beside an arm that has a type, so
-`ko if b else 1` is the error of the two arms.
+`ko if b else 1` is the error of the two arms. A method named without a call has an
+error of its own there.
 :::
 
 :::readable MojoGrimoire.Parse.settledRight
@@ -54,7 +58,7 @@ fits, as it is for an argument of a call.
 
 ```pins
 
-MojoGrimoire.Parse.unsettledName? 13781147039355083413
+MojoGrimoire.Parse.unsettledName? 15654502398802905454
 
 MojoGrimoire.Parse.takesFunction 9351638097159944406
 
@@ -66,9 +70,9 @@ MojoGrimoire.Parse.functionSubscript? 10408575250054376561
 
 MojoGrimoire.Parse.unsettledSubscript? 4183807725396580140
 
-MojoGrimoire.Parse.discardedArm 2349743886642595706
+MojoGrimoire.Parse.discardedArm 11244734943029720178
 
-MojoGrimoire.Parse.updateValue 4091029844517484252
+MojoGrimoire.Parse.updateValue 14649464891417522763
 
 MojoGrimoire.Parse.settledRight 11142147028983901385
 ```

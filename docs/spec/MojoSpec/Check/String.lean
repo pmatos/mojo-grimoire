@@ -73,7 +73,8 @@ literal's `split`, is a reference to an overloaded declaration
 (`ambiguousCall`), as `_ = s.__eq__` is. A literal declares `strip`
 and `__eq__` once. A member that is not a method, such as the
 constant `ASCII_LETTERS`, names a value or a type, and a call of a constant is `missingMethod`,
-since it has no `__call__` (`calledValue?`). A call of a member
+since it has no `__call__` (`calledValue?`). The `__len__` of a String has no use: a text has several lengths, and
+naming the method or calling it with no argument is `ambiguousStringLength`. A literal has no such method. A call of a member
 that this specification does not define yet is outside the subset (`textMemberOutside`).
 :::
 
@@ -144,7 +145,7 @@ MojoGrimoire.Check.stringMethod 6520670438830774077
 
 MojoGrimoire.Check.stringOp 14455946402195214492
 
-MojoGrimoire.Check.StringOp.signature 5735482396127963972
+MojoGrimoire.Check.StringOp.signature 1321921527827542605
 
 MojoGrimoire.Check.stringInPlace 654483890710416237
 
@@ -152,7 +153,7 @@ MojoGrimoire.Check.inPlaceCall 1473225297724777786
 
 MojoGrimoire.Check.unmodelledStringMembers 12521882864190920334
 
-MojoGrimoire.Check.stringHasMember 12241542473659712485
+MojoGrimoire.Check.stringHasMember 13993268613841381932
 
 MojoGrimoire.Check.unmodelledLiteralMembers 14367134208553746032
 
@@ -188,7 +189,7 @@ MojoGrimoire.Check.literalValueMembers 7872603176143663460
 
 MojoGrimoire.Check.overloadedLiteralMembers 2613651199217887370
 
-MojoGrimoire.Check.boundTextMember 13558559255040200597
+MojoGrimoire.Check.boundTextMember 15288327467629511365
 
 MojoGrimoire.Check.calledValue? 37306592134669587
 

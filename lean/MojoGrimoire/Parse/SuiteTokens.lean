@@ -240,9 +240,14 @@ def helperSources (toks : List Token) (prog : Program) : List String :=
   let suite := asked.contains "TestSuite"
   let parts := if asked.any (suiteParts.contains ·) || suite then [testResultSource, testReportSource, suiteReportSource] else []
   let more := (discoveredLists toks).zipIdx.map fun (which, k) => discoverSource prog which k
-  let sources := parts ++ (if suite then [suiteSource (String.join more)] else []) ++
+  let placed := toks.any (·.tok == .ident "location")
+  -- The place that a suite may be given is in the title of its report, which is outside the subset.
+  let located (text : String) := if !prog.imported.any ["SourceLocation", "source_location"].contains then text else
+    let last := "cli_args: Optional[List[StaticString]] = None"
+    text.replace last (last ++ ", location: Optional[SourceLocation] = None")
+  let sources := parts ++ (if suite then [located (suiteSource (String.join more))] else []) ++
     ((asked.filter fun x => x != "TestSuite" && !suiteParts.contains x && !benchmarkNames.contains x).map fun x =>
-      if x == "assert_raises" then assertRaisesSource else heldBackSource x) ++ benchmarkSources asked ++
+      if x == "assert_raises" then assertRaisesSource placed else heldBackSource x) ++ benchmarkSources asked ++
     (if prog.imported.contains templateTrait then [templateSourceTrait] else [])
   -- A type that the program declares itself hides the one of the library.
   suiteParts.foldl (init := sources) fun texts x =>

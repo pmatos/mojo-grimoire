@@ -78,11 +78,11 @@ def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false
   (.call (viewedCallee callee views) ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
 
 /-- Whether a value of type `t` can be an argument of the writer of text
-`m`: `format` takes any value that can be written, and `join` a list, an array or a view of one whose elements can be written and copied. A list literal of
+`m`: `format` takes any value that can be written, a `StaticString` too, and `join` a list, an array or a view of one whose elements can be written and copied. A list literal of
 list literals, whose elements have no type yet, fits no `join`
 (`string-literals/join_*`, `format_*`). -/
 def textWriterFits (prog : Program) (m : Name) (e : Expr) (t : Ty) : Bool :=
-  if m == "format" then printable prog t else
+  if m == "format" then printable prog t || t == staticText else
   match t with
   | .list u | .array u _ | .listIter u (.view _) =>
     t != textSpan && printable prog u && copyingOf prog u != .none && !(e matches .list _ (.list .. :: _))
@@ -108,6 +108,37 @@ def isSeveralRef : Expr → Bool
   | .funRef f => isAmbiguousName f
   | _ => false
 
+/-- What stands for a use of `e`, the name of several functions, as a text: no view of one tells which is meant. -/
+def severalAsText (e : Expr) : Expr × Option Ty := (.call "String" [e], none)
+
+/-- Whether the inferred `e` is a method of a value, named without a call. -/
+def isMethodRef : Expr → Bool
+  | .funRef f => (referencedMethod? f).isSome
+  | _ => false
+
+/-- The method of a text that the name `m` of an operation on one stands for: `strip$chars` is `strip`. -/
+def textMethodName (m : Name) : Name := String.ofList (m.toList.takeWhile (· != '$'))
+
+/-- What stands for the call of the method `m` of a text, an operator of a literal when `operator`, with the arguments
+`args` of the types `ts`, one of which is a method named without a call: that fits the type of no parameter, and none of
+several methods of one name. An argument that has no type is an error before that, and so is one too many (#1820). -/
+def methodRefMisfit? (operator : Bool) (m : Name) (args : List Expr) (ts : List (Option Ty)) : Option (Expr × Option Ty) := do
+  guard (args.any isMethodRef)
+  let name := textMethodName m
+  let several := operator || overloadedStringMembers.contains name
+  let op := stringOp (stringCallee m)
+  guard (name == "write" || name == "join" || op.isSome)
+  if let some (e, _) := (args.zip ts).find? fun (e, t) => t.isNone && !isMethodRef e then return (.call "String" [e], none)
+  if !several && op.any (·.signature.params.length ≤ args.length) then return (.call (misboundCallee .extra) (args.filter (!isMethodRef ·)), none)
+  return (.call (if several then noMatchName (stringCallee name) else chainMisfit) [], none)
+
+/-- The first of the arguments `args` of the method `m` of a text, a literal when `literal`, that is the name of several functions and
+stands for a text. A parameter that takes only a literal has an error of its own (`StringOp.literalParam`). -/
+def severalText? (literal : Bool) (m : Name) (args : List Expr) : Option Expr := do
+  let op ← stringOp (if literal then stringLiteralCallee m else stringCallee m)
+  let (_, e) ← ((op.signature.params.drop 1).zip args).find? fun (prm, e) => prm.ty == .string && !op.literalParam prm.name && isSeveralRef e
+  pure e
+
 /-- Whether the text `e` is a literal that asks `format` for no `repr`. -/
 def plainFormat (e : Expr) : Bool :=
   match e with
@@ -120,13 +151,19 @@ of a literal is a literal of the same text, and a slice of one is as
 ambiguous as a String's (#238). The `__hash__` of a String takes it into the
 hasher given (#1770). A method that gives a view gives a `StaticString` when
 the text is a literal or a `StaticString` itself, and one that cuts it a list
-of them (#1820). The name of several functions has no type that `format` could take. -/
+of them (#1820). The name of several functions has no type that `format` could take,
+and a method named without a call fits no parameter (`methodRefMisfit?`). -/
 def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     (operator := false) (ts : List (Option Ty) := []) : Expr × Option Ty :=
   if m.startsWith "format$" && ts.any (·.any isForeignText) && !plainFormat receiver then
     (.call unnamedRepr [receiver], some .string) else
   if m == "format" && args.any isSeveralRef then (.call chainMisfit [], none) else
-  let (args, ts) := if m.startsWith "format$" then ((args.zip ts).map ownText).unzip else (args, ts)
+  let literal := t matches some (.str _)
+  if let some r := methodRefMisfit? (operator && literal) m args ts then r else
+  if let some e := severalText? literal m args then severalAsText e else
+  -- An argument that is a `StaticString` was read as its text already.
+  let text (r : Expr × Option Ty) := if r.2 == some staticText then (r.1, some .string) else ownText r
+  let (args, ts) := if m.startsWith "format$" then ((args.zip ts).map text).unzip else (args, ts)
   let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
   let lasting (r : Expr × Option Ty) :=
     if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r
@@ -134,6 +171,8 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     else m
   match t, m, args with
   | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
+  | some .string, "__hash__", args =>
+    (.call (misboundCallee (if args.isEmpty then .missing "hasher" else .extra)) args, some .noneType)
   | some (.str s), _, _ =>
     if (sliced m).isSome then stringCall m receiver args else
     let (e, r) := stringCall m receiver args true operator views

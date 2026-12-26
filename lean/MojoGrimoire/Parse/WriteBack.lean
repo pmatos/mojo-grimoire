@@ -77,6 +77,10 @@ def BodyScope.valueNow (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Expr := do
   sc.emit (.decl h t (some e))
   sc.heldValue h
 
+/-- The operand `e` of the type `t`, in a hidden variable if it is a whole subscript read late. -/
+def BodyScope.lateNow (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Expr := do
+  if (← get).env.wholeLate sc.prog e then sc.valueNow t e else pure e
+
 /-- The type that a value assigned to the place `p` takes first: that of `p`,
 or of what its getter gives. -/
 def TyEnv.takenTy (prog : Program) (env : TyEnv) (p : Place) : Ty :=
@@ -88,8 +92,7 @@ of one is a place, whose getter is called once all the values are made
 (`loadTuple`). -/
 def BodyScope.elementsRead (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
   let es ← es.mapM fun e => do
-    let e ← sc.hoist e
-    if (← get).env.wholeLate sc.prog e then sc.valueNow .unknown e else pure e
+    sc.lateNow .unknown (← sc.hoist e)
   sc.loadTuple es
 
 /-- The value `e`, of which the type `t` is expected, evaluated before the

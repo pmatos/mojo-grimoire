@@ -24,7 +24,7 @@ of several functions of a name (`resolvedName`), an argument of an open type or 
 or a default value that is computed (`computedDefault`), when a struct conforms
 to `Iterable`, `IterableOwned` or `Iterator`, or when it imports a question about the
 build or a name of `helperNames`, whose text has such parameters, has a value
-of `DType`, or names a small function or type of the library. So does one with a trait that has a default method, an initializer or a
+of `DType`, or names a small function or type of the library, a function of `std.bit` or `prefetch`. So does one with a trait that has a default method, an initializer or a
 method whose types hold a part of `Self`, and one where two traits of a type have
 a method of one name, and one where a trait asks for an `__exit__` and a struct has several.
 Any other program stays as it is.
@@ -39,7 +39,7 @@ brackets takes a string literal. Inside, it is used as a `StaticString` is.
 *Definition: the program that runs.* The program that runs holds `main` and
 the instances that are reached from it, by a conversion too, then each exported function and method
 and the instances that are reached from those. The structs that the traits of the program name
-in their methods stay with the traits. A struct has the methods that its traits
+in their methods stay with the traits, and so does the type of the place that an assert is given. A struct has the methods that its traits
 give it, besides its own (`withDefaults`). A function that writes to a parameter whose type is a type
 parameter with the bound `Writer` counts the bytes of its values before it writes
 them, whatever writer it is called with, as one that takes `Some[Writer]` does.
@@ -55,13 +55,13 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 12923177914275142363
+MojoGrimoire.Comptime.reader 17761890826927087429
 
 MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 11105015254779299613
+MojoGrimoire.Comptime.usesComptime 14539693018036219432
 
 MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
 
@@ -69,7 +69,7 @@ MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
 MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
-MojoGrimoire.Comptime.reached 31132617410358405
+MojoGrimoire.Comptime.reached 5440081851897545381
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 

@@ -49,7 +49,8 @@ getter's result. A *transfer* is a place followed by `^`.
    `rp_rb_dupm`, `rv_fi`, `rv_intlit`, `rv_arith`, `rv_lenl`, `rv_xget`);
    a copy, `x.copy()` or `T(copy=x)`, or the result of a generic function
    it can hold (`rp_rb_cp`, `rp_rb_copykw`, `rp_rb_cpg`, `rv_kcopy`,
-   `rv_gint`).
+   `rv_gint`), as it can that of a function that raises, and what a
+   collection held (`mo_s_*`): these are given in memory.
 2. A place given to a borrowing destination is borrowed: nothing is
    copied, and a `mut` parameter changes the place itself (`ic_mu_x_u`).
 3. A place given to an owning destination is copied. The type must be
@@ -283,20 +284,15 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,409 of the 1,420 recorded probes here. The others are
+The model agrees with 1,430 of the 1,439 recorded probes here. The others are
 listed in `behind.json` files under #1594, by cause:
 
 - The old value of an element that a call's reference replaces, when the
   call may raise or the reference may point into the same list: the model
   ends it when the new one is stored (`cr_raises`).
-- A `ref` to another part of the variable that a field moves out of, read by
-  the same operation: the model moves the field once (`fl_ref_u`).
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`).
 - `deinit` arguments: `dn_*_take_self`, which the model runs into an
   uninitialized value instead of rejecting (#658).
-- A variable passed by its bare name at its last use, with a `ref` name
-  among the other arguments, runs its move initializer (`pass_beside_ref`,
-  found by the closures' random programs).
 - The folded issues' probes still listed before this family: i1187,
   i1204, i1303, i1525, i758_2.
 

@@ -1,0 +1,5 @@
+{"template": "more_own.template", "cases": [
+{"name": "mo_e_hashheap", "statements": ["from std.collections import BinaryHeap\n\n\ndef main():\n    var d = BinaryHeap[Int]()\n    print(hash(d) == hash(d))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'hash': value passed to 'hashable' cannot be converted from 'BinaryHeap[Int]' to 'T', argument type 'BinaryHeap[Int]' does not conform to trait 'Hashable'"},
+{"name": "mo_e_refbh_pop", "statements": ["from std.collections import BinaryHeap\n\n\ndef main() raises:\n    var d = BinaryHeap[Int]()\n    d.push(1)\n    ref r = d.peek()\n    _ = d.pop()\n    print(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'd._data[\"element\"]'"},
+{"name": "mo_e_refbh_len", "statements": ["from std.collections import BinaryHeap\n\n\ndef main() raises:\n    var d = BinaryHeap[Int]()\n    d.push(1)\n    ref r = d.peek()\n    print(len(d), r)"], "outcome": "finished", "stdout": ["1 1"]}
+]}

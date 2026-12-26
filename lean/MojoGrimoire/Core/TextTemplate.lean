@@ -44,6 +44,11 @@ def isTemplateName (s : Name) : Bool := s.startsWith templatePrefix
 /-- The name before the brackets of the types of the t-strings that another value holds. -/
 def valueTemplate : Name := "_TString"
 
+/-- Whether `t` is the type of a t-string that is a value. -/
+def isTemplateTy : Ty → Bool
+  | .struct s => s.startsWith (valueTemplate ++ "[")
+  | _ => false
+
 /-- The name that a program can import for the types of all t-strings, which the library has as a trait of theirs. -/
 def templateTrait : Name := "TString"
 

@@ -28,7 +28,7 @@ struct Links:
     def __bool__(self) -> Bool:
         return len(self._entries) != 0
 
-    def get_nth(ref self, index: Int) -> ref [self] K:
+    def get_nth(ref self, index: Int) -> ref [self._entries[0]] K:
         return self._entries[index]
 
     def append(mut self, var value: K):
@@ -77,6 +77,14 @@ struct Links:
 
     def _checked(self, i: Int):
         ref element = self._entries[i]
+
+    def deinit_with(deinit self, _ends: def(var K) thin -> None):
+        for _ in range(len(self._entries)):
+            _ends(self._taken(0))
+
+    def _deinitRead(deinit self, _ends: def(K) thin -> None):
+        for _ in range(len(self._entries)):
+            _ends(self._taken(0))
 
     def clear(mut self):
         self._entries.clear()

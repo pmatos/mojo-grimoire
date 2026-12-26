@@ -157,11 +157,11 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 4543229998178097814
+MojoGrimoire.Parse.functionSource 1901156708916754702
 
 MojoGrimoire.Parse.functionNames 7938843800144359115
 
-MojoGrimoire.Parse.functionDecl 1494064317834534668
+MojoGrimoire.Parse.functionDecl 15447858724118247521
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 
@@ -174,6 +174,5 @@ MojoGrimoire.Parse.prefetchSource 16832423821685109866
 MojoGrimoire.Parse.uncheckedSource 18007074825993123061
 
 MojoGrimoire.Parse.blockSource? 12920676881849052684
-
 MojoGrimoire.Parse.reflectedSource 3240417223148854984
 ```

@@ -32,6 +32,8 @@ arguments after it is outside the subset. The rest of the expression stays as it
 A call of a value whose `__call__` has parameters in brackets is read as the
 call of that method. A function of the library that stands behind a name, such as the one that gives
 `stderr`, is reached like any other.
+The values in brackets of a function of `std.bit`, of `prefetch` and of an operation of an
+`Atomic` are computed (`bracketCall?`, `orderingStep`).
 `N^`, for a constant or a type `N`, is `transferFromConstant`, and
 `conforms_to(T, S)` for a struct `S` is `traitConformance`.
 In `V[Int, _](x)`, the call of a struct that takes an origin beside other parameters, only the
@@ -41,11 +43,11 @@ others choose the instance. The origins stay in the type of the value.
 ```pins
 MojoGrimoire.Comptime.staticOpen 14022642036024319863
 
-MojoGrimoire.Comptime.methodCall 10820446777448979030
+MojoGrimoire.Comptime.methodCall 15518735619799329748
 
-MojoGrimoire.Comptime.methodStep 10550556023260419273
+MojoGrimoire.Comptime.methodStep 17018598399914357956
 
-MojoGrimoire.Comptime.callStep 10215487563909209774
+MojoGrimoire.Comptime.callStep 13125257568611967000
 
-MojoGrimoire.Comptime.exprStep 2369727412818696279
+MojoGrimoire.Comptime.exprStep 3086086798606577469
 ```
