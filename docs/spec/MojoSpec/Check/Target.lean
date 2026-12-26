@@ -46,7 +46,8 @@ subscript at once; otherwise it first checks its index expressions from
 the innermost out, each as a value of its own, and then reports that the
 target may not change. A subscript of a subscript of a function reports the
 inner one, since a function takes no parameters in brackets there. A subscript of the name of a type is no target of this
-kind: it gives the type parameters, by the rule of members of a type's name.
+kind: it gives the type parameters, by the rule of members of a type's name. A member
+of a type of the library, or a subscript of one, has the error of `lackedTarget?`.
 :::
 
 :::readable MojoGrimoire.Check.augmentsSelf MojoGrimoire.Check.checkAlone MojoGrimoire.Check.typeValueFirst MojoGrimoire.Check.rejectDeclaration MojoGrimoire.Check.rejectDeclaration_fails
@@ -70,7 +71,7 @@ MojoGrimoire.Check.checkIndexExprs 9075445163158507854
 
 MojoGrimoire.Check.declarationTarget 8947021872086756143
 
-MojoGrimoire.Check.rejectSubscriptTarget 11543417981652651882
+MojoGrimoire.Check.rejectSubscriptTarget 15772146590711069722
 
 MojoGrimoire.Check.augmentsSelf 7026846143061095372
 

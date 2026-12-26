@@ -50,7 +50,7 @@ calls and sets the time, `iter_custom(g)` takes the time that `g` gives, and
 `iter_preproc(x, g, p)` calls `p` before each call, outside the time.
 :::
 
-:::readable MojoGrimoire.Parse.benchSource
+:::readable MojoGrimoire.Parse.benchSource MojoGrimoire.Parse.measureSource
 *Rule: a table of measurements.* `bench_function(f, id)` prints `Running` and
 the name, and calls `f` with a `Bencher` once for each batch of the rule above,
 as often as `num_repetitions` says. With `show_progress` off it prints one dot.
@@ -73,13 +73,15 @@ stay free for its own declarations.
 
 ```pins
 
+MojoGrimoire.Parse.measureSource 14981466844886014102
+
 MojoGrimoire.Parse.runSource 5329095639412201717
 
 MojoGrimoire.Parse.reportSource 3547282477690898717
 
-MojoGrimoire.Parse.benchPartsSource 11111099871788282092
+MojoGrimoire.Parse.benchPartsSource 17633923182329400734
 
-MojoGrimoire.Parse.benchSource 16827990557926040042
+MojoGrimoire.Parse.benchSource 17074848408403783795
 
 MojoGrimoire.Parse.benchmarkSources 16356810138638845886
 ```

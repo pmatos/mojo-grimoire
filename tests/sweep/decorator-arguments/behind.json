@@ -1,8 +1,7 @@
 {
   "note": "Probes of tests/sweep/decorator-arguments/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "decorator-arguments/al_param_bad": 1819,
-    "decorator-arguments/al_size": 1819,
+    "decorator-arguments/al_param_bad": 1814,
     "decorator-arguments/st_import": 1819
   }
 }

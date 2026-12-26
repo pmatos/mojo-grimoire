@@ -35,6 +35,13 @@ parameters in order, each with its origin. A view of a text shows its bytes, as 
 shows its elements.
 :::
 
+:::readable MojoGrimoire.Check.Located.passedTy MojoGrimoire.Check.argTyAt
+*Rule: a view passed by reference.* A `ref` or `mut` parameter of the type `Span[T, o]`,
+where $`o` is a parameter of the function, takes the place of any view of elements of type
+$`T`, and $`o` is the origin of that view. A generic parameter `ref x: T` given a view is such
+a parameter.
+:::
+
 :::readable MojoGrimoire.Check.PassedOrigin.viewed MojoGrimoire.Check.partAt MojoGrimoire.Check.Located.givenTo
 *Rule: the origin of a view of a text.* A view of a `String` has the bytes of the
 text as its origin, and can only read them. A part of a view has the origin of
@@ -92,7 +99,7 @@ MojoGrimoire.Check.elemTyAt 12184528933862307497
 
 MojoGrimoire.Check.passedKind 9882600311808043552
 
-MojoGrimoire.Check.passedArgs 1329130523985543431
+MojoGrimoire.Check.passedArgs 2570120892246822584
 
 MojoGrimoire.Check.referred 9952606184077978756
 
@@ -113,6 +120,10 @@ MojoGrimoire.Check.partAt 10238747113167944497
 MojoGrimoire.Check.Located.givenTo 7063966435239946915
 
 MojoGrimoire.Check.Located.pointee 4114851766406153075
+
+MojoGrimoire.Check.Located.passedTy 6159099546671323286
+
+MojoGrimoire.Check.argTyAt 11546138470215446910
 
 MojoGrimoire.Check.ownOrigins 10364720629350017377
 ```

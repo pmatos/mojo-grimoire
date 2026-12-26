@@ -52,6 +52,16 @@ private def rejection (body : List String) : Option CheckError :=
 #guard rejection ["var f: List[Int] = [\"a\" for _ in range(2)]"] matches some (.typeMismatch ..)
 #guard rejection ["var f: Int = [1 for _ in range(2)]"] matches some (.missingMethod ..)
 
+-- Given to a place, a comprehension empties it first and then fills it.
+#guard printed ["var xs: List[Int] = [1, 2, 3]", "xs = [x + 1 for x in xs]", "print(xs)"] == some ["[]"]
+#guard printed ["var xs = [1, 2]", "var ys: List[Int] = [0]", "ys = [x + len(ys) for x in xs]", "print(ys)"] == some ["[1, 3]"]
+#guard printed ["var xs: List[Int] = [1, 2]", "xs = [x + 1 for x in xs] if len(xs) > 1 else [0]", "print(xs)"] == some ["[2, 3]"]
+
+-- A place as the target, and keys that are constants.
+#guard printed ["var a = [0, 0]", "print([a[0] for a[0] in range(2) for a[1] in range(2)], a)"] == some ["[0, 0, 1, 1] [1, 1]"]
+#guard printed ["comptime N: Int = 3", "print({N for _ in range(2)}, {N + 1: 0 for _ in range(2)})"] == some ["{3} {4: 0}"]
+#guard printed ["comptime N = 3", "print({N for _ in range(2)})"] == none
+
 -- The print of a comprehension reads back as the same program.
 #guard match parseRaw "def main():\n    print([i + x for var i, x in enumerate([5]) if i < 2 for _ in range(2)])\n" with
   | .ok p => (parseRaw (Program.print p)).toOption == some p

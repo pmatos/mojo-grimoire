@@ -28,13 +28,13 @@ one that gives its argument back**.
    (`k_boxtake`, `k_order`). `v` is copied unless it is given with `^`
    (`k_boxtakeM`).
 4. **`clobber_memory()`** does nothing (`k_clobber2`).
-5. None of them runs at compile time (`failedEvaluation`, `k_comptime`).
+5. `keep` and `black_box` do not run at compile time (`failedEvaluation`,
+   `k_comptime`, `kl_box`), but a function that does not reach its call of one
+   does (`kl_unreached`, `kl_branch`), and so does `clobber_memory` (`kl_clobber`).
 6. They are in `std.benchmark` and `std.benchmark.compiler` (`k_compiler`,
    `k_module`, `k_asmodule`).
 
 ## In the model
 
 The three functions are declared by a text in the language itself
-([semantics-testing.md](../../../docs/decisions/semantics-testing.md)). What the
-model does not do yet is in `behind.json`: it runs `keep` at compile time
-(`k_comptime`).
+([semantics-testing.md](../../../docs/decisions/semantics-testing.md)).

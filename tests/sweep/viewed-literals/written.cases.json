@@ -1,0 +1,10 @@
+{"template": "results.template", "cases": [
+{"name": "sp_x", "statements": ["def main() raises:\n    var x = 1\n    f(Span([x]), up(x))"], "outcome": "finished", "stdout": ["f [1] 2"]},
+{"name": "sp_t", "statements": ["def main() raises:\n    var x = 1\n    f(Span[Int]([x]), up(x))"], "outcome": "finished", "stdout": ["f [1] 2"]},
+{"name": "sp_sl", "statements": ["def main() raises:\n    var x = 1\n    f([x][:], up(x))"], "outcome": "finished", "stdout": ["f [1] 2"]},
+{"name": "sp_sl2", "statements": ["def main() raises:\n    var x = 1\n    f([x, 2][0:1], up(x))"], "outcome": "finished", "stdout": ["f [1] 2"]},
+{"name": "sp_ic", "statements": ["def main() raises:\n    var t = IC(1)\n    fic(Span([t]), bump(t))\n    print(\"m\")"], "outcome": "finished", "stdout": ["copy 1", "del 2", "fic 101 1 2", "del 101", "m"]},
+{"name": "sp_ic_eat", "statements": ["def main() raises:\n    var t = IC(1)\n    fic(Span([t]), eat(t^))\n    print(\"m\")"], "outcome": "finished", "stdout": ["copy 1", "del 1", "fic 101 1 1", "del 101", "m"]},
+{"name": "sp_ic_last", "statements": ["def main() raises:\n    var t = IC(1)\n    fic(Span([t]), 4)\n    print(\"m\")"], "outcome": "finished", "stdout": ["fic 1 1 4", "del 1", "m"]},
+{"name": "sp_ann", "statements": ["def main() raises:\n    var x = 1\n    f(List[Int](x, 2), up(x))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

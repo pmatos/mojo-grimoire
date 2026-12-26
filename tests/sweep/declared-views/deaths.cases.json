@@ -1,0 +1,7 @@
+{"template": "deaths.template", "cases": [
+{"name": "ve_1", "statements": ["def main():\n    var x = T(1)\n    var y = T(2)\n    var a: Pointer[T, origin_of(x)]\n    print(\"m\", y.n)\n    print(\"end\")"], "outcome": "finished", "stdout": ["del 1", "m 2", "del 2", "end"]},
+{"name": "ve_2", "statements": ["def main():\n    var x = T(1)\n    print(\"a\")\n    var a: Pointer[T, origin_of(x)]\n    print(\"end\")"], "outcome": "finished", "stdout": ["del 1", "a", "end"]},
+{"name": "ve_3", "statements": ["def main():\n    var x = T(1)\n    var a: Pointer[T, origin_of(x)]\n    print(\"b\")\n    if x.n == 1:\n        a = Pointer(to=x)\n    print(\"end\")"], "outcome": "finished", "stdout": ["b", "del 1", "end"]},
+{"name": "ve_4", "statements": ["def main():\n    var x = T(1)\n    var a: Pointer[T, origin_of(x)] = Pointer(to=x)\n    print(\"end\")"], "outcome": "finished", "stdout": ["del 1", "end"]},
+{"name": "ve_5", "statements": ["def main():\n    var x = T(1)\n    var a: List[Pointer[T, origin_of(x)]]\n    print(\"end\")"], "outcome": "finished", "stdout": ["del 1", "end"]}
+]}

@@ -34,6 +34,9 @@ the loop that it abbreviates.
    `cm_dict_dup`). There may be several `for` and `if`, in any order after
    the first `for` (`cm_two_if`, `cm_ifs`), and a comprehension is an
    expression that can stand in another (`cm_nested`, `cm_comp_in_iter`).
+   Where the comprehension is all that a `var`, a `ref` or an assignment gives a
+   place, `r` is that place and no hidden variable
+   ([comprehension-places](../comprehension-places/README.md)).
 2. **The type `X`.** Where a type is expected, `X` is that type.
    - Expected by the type of a `var`, an assignment, a field, an element,
      a `return`, through parentheses, and as an element of a list literal
@@ -46,7 +49,7 @@ the loop that it abbreviates.
      `typeMismatch` follows if that does not fit (`cm_arg`, `cm_ctx_kw`,
      `cm_ctx_append`, `cm_ctx_eq`, `cm_ctx_tern`, `cm_ctx_nest`).
    - Any type will do that has an initializer without arguments and the
-     method, one of the program too (`cm_user`), and the brackets do not
+     method, one of the program too (`cm_user`, `ow_*`), and the brackets do not
      matter: `var s: Set[Int] = [x for …]` fails for want of `append`
      alone. Without the method it is `missingMethod` (`cm_ctx_set`,
      `cm_ctx_int`, `cm_ctx_array`, `cm_ctx_opt`), without the initializer
@@ -63,14 +66,17 @@ the loop that it abbreviates.
      `lk5`, `lk8`, `lk11`), and so are `"a" + "b"` and a `comptime` name that is
      declared without a type (`br_key_concat`, `br_key_const`). `True`, a
      literal as the value, and a literal with an expected type are fine
-     (`lk14`, `lk2`, `lk4`, `lk9`).
+     (`lk14`, `lk2`, `lk4`, `lk9`). So are a `comptime` name that is declared with
+     a type, a parameter, the variable of a `comptime for`, what a call gives,
+     and an operation on one of them (`ke_*`, `ow_8`, `ow_11`, `ow_13`, `ow_14`, `tg_9`,
+     `tg_11`).
 4. **Scopes.** Each `for` opens a scope that holds what follows it and
    `e`, and nothing leaks out (`cm_leak`). The iterable of the first `for`
    is outside: `[x for x in x]` walks the outer `x` (`cm_scope_iter`). A
    later iterable sees the earlier names (`cm_same_target`).
    - The target is what a `for` loop takes: `x`, `var x`, `ref x`, `_`, a
      pattern, even a place such as `a[0]` (`cm_T_var`, `cm_T_refmut`,
-     `cm_under`, `cm_unpack`, `cm_unpack_paren`, `cm_target_elem`).
+     `cm_under`, `cm_unpack`, `cm_unpack_paren`, `cm_target_elem`, `tg_*`).
    - Moving a variable of the function out in `e` is `uninitializedUse`, as
      in a loop (`cm_xfer_out`).
 5. **Where it cannot stand.** Not in the default of a parameter, and
@@ -82,14 +88,9 @@ the loop that it abbreviates.
 
 The model makes the loop of point 1 out of a comprehension
 (`MojoGrimoire.Parse.BodyScope.comprehend`) and follows points 2 to 5
-(`MojoGrimoire.Parse.compType?`). It does not have a place such as `a[0]` as a
-target, `None` as the value of a dictionary (`br_none_val`), and
-what it lacks elsewhere: `:=`, `lambda`, and a loop over a value that cannot be
-walked. When nothing reads the variable that a comprehension gives its value, and
-the comprehension is the last to read another one, that one dies after the new
-value, as with the loop written out (`ur_loop`); the model destroys it before
-(`ur_decl`, `ur_assign`, `ur_if`, `ur_dict`, found by a generated program). The
-list is in `behind.json`.
+(`MojoGrimoire.Parse.compType?`). It does not have `None` as the value of a dictionary
+(`br_none_val`, `ow_5`, `ow_6`, #1770), and what it lacks elsewhere: `:=`, `lambda`,
+and a loop over a value that cannot be walked. The list is in `behind.json`.
 
 `br_*` are 122 more programs with sets and dictionaries, written with the
 model. The rule explained all of them but for two details, which are in it now:

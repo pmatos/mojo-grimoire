@@ -62,7 +62,7 @@ def movesBefore (m : Name) (n cap : Nat) (vs : List Value) : List Nat :=
   | "pop", [] => if n == 0 then [] else [n - 1, n - 1]
   | "pop", [i] => if i < n then i :: all.drop (i + 1) ++ [i] else []
   | "reverse", [] => (List.range (n / 2)).flatMap fun i => exchangeMoves i (n - 1 - i)
-  | "swap_elements", [i, j] => if i < n && j < n then exchangeMoves i j else []
+  | "swap_elements", [i, j] | "unsafe_swap_elements", [i, j] => if i < n && j < n then exchangeMoves i j else []
   | _, _ => grown
 
 /-- The positions of the elements that the method `m`, called with the
@@ -82,13 +82,19 @@ def moveElements (move : Value → EvalM Value) (r : Ref) (ks : List Nat) : Eval
     let e := { r with path := r.path ++ [.elem k] }
     writeRef e (← move (← readRef e))
 
-/-- Runs `call`, the method `m` with the arguments `vs` of the list at `r`,
-with the moves of its elements around it. Without `move`, no type of the
+/-- Runs `call`, the method `m` with the arguments `vs` of the list at `r`, or of a view of
+one, with the moves of its elements around it. A view exchanges two as a list does, and
+moves no others. Without `move`, no type of the
 program has a move initializer, and there is nothing to run. -/
 def withMoves {α : Type} (move : Option (Value → EvalM Value)) (r : Ref) (m : Name)
     (vs : List Value) (call : EvalM α) : EvalM α := do
   let some move := move | call
-  let .list es cap ← readRef r (elements := false) | call
+  let (es, cap) ← match ← readRef r (elements := false) with
+    | .list es cap => pure (es, cap)
+    | .view origin first length =>
+      if ["swap_elements", "unsafe_swap_elements"].contains m then moveElements move origin ((movesBefore m length length vs).map (first + ·))
+      return ← call
+    | _ => return ← call
   moveElements move r (movesBefore m es.length cap vs)
   let result ← call
   moveElements move r (movesInto m es.length vs)

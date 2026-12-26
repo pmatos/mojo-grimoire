@@ -1,0 +1,15 @@
+{"template": "results.template", "cases": [
+{"name": "lr_firstl", "statements": ["def main() raises:\n    var x = 1\n    print(firstl([x], up(x)))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "lr_firsti", "statements": ["def main() raises:\n    var t = IC(1)\n    print(firsti([t], bump(t)).n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["2", "del 2", "m"]},
+{"name": "lr_vieic", "statements": ["def main() raises:\n    var t = IC(1)\n    print(vieic([t], bump(t))[0].n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["2", "del 2", "m"]},
+{"name": "lr_vieic_o", "statements": ["def main() raises:\n    var t = IC(1)\n    print(vieic([t], 4)[0].n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["1", "del 1", "m"]},
+{"name": "lr_vieic_len", "statements": ["def main() raises:\n    var t = IC(1)\n    print(len(vieic([t], bump(t))))\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 2", "1", "m"]},
+{"name": "lr_refv", "statements": ["def main() raises:\n    var t = IC(1)\n    print(refv([t], bump(t)).n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["2", "del 2", "m"]},
+{"name": "lr_keep", "statements": ["def main() raises:\n    var t = IC(1)\n    var v = vieic([t], bump(t))\n    print(v[0].n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["2", "del 2", "m"]},
+{"name": "lr_keep_int", "statements": ["def main() raises:\n    var x = 1\n    var v = ref1([x], up(x))\n    print(v[0], x)\n    print(\"m\")"], "outcome": "finished", "stdout": ["2 2", "m"]},
+{"name": "lr_two", "statements": ["def main() raises:\n    var x = 1\n    print(longer([x], [x], up(x)))"], "outcome": "finished", "stdout": ["[2]"]},
+{"name": "lr_nest", "statements": ["def main() raises:\n    var x = 1\n    f(ref1([x], up(x)), up(x))"], "outcome": "finished", "stdout": ["f [2] 3"]},
+{"name": "lr_nest2", "statements": ["def main() raises:\n    var x = 1\n    f(ref1([x], 3), up(x))"], "outcome": "finished", "stdout": ["f [1] 2"]},
+{"name": "lr_nest3", "statements": ["def main() raises:\n    var x = 1\n    f([x], len(ref1([x, x], up(x))))"], "outcome": "finished", "stdout": ["f [2] 2"]},
+{"name": "lr_var", "statements": ["def main() raises:\n    var t = IC(1)\n    fv([t.n, 2], bump(t))\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 2", "fv [2, 2] 2", "m"]}
+]}

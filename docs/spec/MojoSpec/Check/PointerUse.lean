@@ -73,7 +73,7 @@ targets of the others must have values too.
 :::
 
 ```pins
-MojoGrimoire.Check.openedPlaces 12786515571726861817
+MojoGrimoire.Check.openedPlaces 6189221311917754958
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 

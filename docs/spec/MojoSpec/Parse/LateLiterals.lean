@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Literals that a later argument changes" =>
+#doc (Manual) "Literals passed as views" =>
 
 :::moduleDocs
 :::
@@ -15,26 +15,18 @@ open MojoSpecSite
 that its text names, those in the indices of its places included.
 :::
 
-:::readable MojoGrimoire.Parse.lateVars MojoGrimoire.Parse.lateListVars
-*Definition: what a literal reads when it is made.* An element that is a
-place, a subscript or a call that returns a reference is read when the list
-is made. So are the elements of a literal inside the literal. An operator,
-a written copy `x.copy()` and any other call give their value earlier, when
-the element is evaluated: in `[x, x + 1]` only the first element reads `x`
-late.
-:::
+:::readable MojoGrimoire.Parse.viewedLiteral? MojoGrimoire.Parse.listsViewed MojoGrimoire.Parse.TyEnv.lateLiterals MojoGrimoire.Parse.TyEnv.givenLate
+*Rule: a literal passed as a view.* In `f([x], g(x))`, where $`f` takes a view, the
+elements of the literal are evaluated in their turn, but the places among them
+are read, and the list is made, once every argument is evaluated. So the view
+shows the $`x` that $`g` leaves, as a list passed to a `List` parameter holds it,
+and the list dies as any temporary of the call does. When $`g` moves $`x` away, the
+literal uses a value that is gone, `uninitializedUse`. An operator or a call among
+the elements gives its value in its turn.
 
-:::readable MojoGrimoire.Parse.changing MojoGrimoire.Parse.placeChanges MojoGrimoire.Parse.exprChanges MojoGrimoire.Parse.argChanges
-*Definition: what an argument may change.* A call may change a variable that
-it is given for a `mut` or `ref` parameter, or as the receiver of a method
-whose `self` is one of these. A transfer moves its variable. Calls and
-transfers at any depth of the argument count.
-:::
-
-:::readable MojoGrimoire.Parse.outsideLateLiteral MojoGrimoire.Parse.TyEnv.lateLiteral
-*Outside the subset.* A literal passed as a view is outside the subset when
-it reads a variable late that a later argument may change. An earlier
-argument does no harm: it is evaluated before the list is made in any case.
+The kind of call makes no difference: a function, a method, an initializer or a
+function value. A view that the program writes, as in `f(Span([x]), g(x))` or
+`f([x][:], g(x))`, is a call, which makes the list in its turn.
 :::
 
 ```pins
@@ -45,19 +37,11 @@ MojoGrimoire.Parse.exprVars 9877196425160067243
 
 MojoGrimoire.Parse.listVars 6010837703125531062
 
-MojoGrimoire.Parse.lateVars 8477831224970605400
+MojoGrimoire.Parse.viewedLiteral? 2601771213538010732
 
-MojoGrimoire.Parse.lateListVars 15947965594026902050
+MojoGrimoire.Parse.listsViewed 20876889289559276
 
-MojoGrimoire.Parse.changing 2821870216908395954
+MojoGrimoire.Parse.TyEnv.lateLiterals 15988173805046391053
 
-MojoGrimoire.Parse.placeChanges 52073701370422620
-
-MojoGrimoire.Parse.exprChanges 14504301644422050047
-
-MojoGrimoire.Parse.argChanges 13914580865179541030
-
-MojoGrimoire.Parse.outsideLateLiteral 15782982675714140366
-
-MojoGrimoire.Parse.TyEnv.lateLiteral 16217851530731760308
+MojoGrimoire.Parse.TyEnv.givenLate 9209501486139033575
 ```

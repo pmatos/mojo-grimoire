@@ -52,8 +52,8 @@ Then visit declarations in the order of the names first declared
 (`typeOrder`). For each free function check its name, that it has at most
 one `out` parameter, and its signature, each parameter's convention with
 its type (`resolveSignature`). Resolve `main`'s signature before checking
-that it takes nothing and returns nothing. Then reject a decorator that the
-language does not know (`unknownDecorators`). Check each body before the
+that it takes nothing and returns nothing. Then check its body, and then reject
+a decorator that the language does not know (`unknownDecorators`), before the
 next overload or a redefinition (`laterDecls`). At a struct resolve its
 own declaration unless a struct before it resolved it already
 (`resolveRoot`). Last visit each struct in declaration order
@@ -92,8 +92,8 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
       if fd.name == "main" then
         (checkSignature prog fd).mapError (⟨"main", ·⟩)
         unless fd.params.isEmpty && fd.result == .noneType && fd.raises.type == errorType do throw ⟨"main", .noMain⟩
-      (unknownDecorators prog .function fd.name).mapError (⟨fd.name, ·⟩)
       missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd resolved))
+      (unknownDecorators prog .function fd.name).mapError (⟨fd.name, ·⟩)
       laterDecls prog started fd.name
     | .struct i ms =>
       let some sd := prog.structs[i]? | continue

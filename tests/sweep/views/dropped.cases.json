@@ -1,0 +1,19 @@
+{"template": "transferred.template", "cases": [
+{"name": "dr_1", "statements": ["def main() raises:\n    print(\"go\")\n    mt(1)[1:]\n    print(\"end\")"], "outcome": "finished", "stdout": ["go", "new 1", "new 2", "made", "del 1", "del 2", "end"]},
+{"name": "dr_2", "statements": ["def main() raises:\n    var xs = mt(1)\n    print(\"go\")\n    xs[1:]\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "made", "go", "del 1", "del 2", "end"]},
+{"name": "dr_3", "statements": ["def main() raises:\n    var xs = mt(1)\n    print(\"go\")\n    xs[1:][0]\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "made", "go", "del 1", "del 2", "end"]},
+{"name": "dr_4", "statements": ["def main() raises:\n    var xs = mt(1)\n    var a = xs[1:]\n    print(\"go\")\n    a\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "made", "del 1", "del 2", "go", "end"]},
+{"name": "dr_5", "statements": ["def main() raises:\n    var xs = mt(1)\n    print(\"go\")\n    Span(xs)\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "made", "go", "del 1", "del 2", "end"]},
+{"name": "dr_6", "statements": ["def main() raises:\n    var xs = mt(1)\n    print(\"go\")\n    pt(xs)\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "made", "go", "del 1", "del 2", "end"]},
+{"name": "dr_7", "statements": ["def main() raises:\n    print(\"go\")\n    pt(mt(1))\n    print(\"end\")"], "outcome": "finished", "stdout": ["go", "new 1", "new 2", "made", "del 1", "del 2", "end"]},
+{"name": "dr_8", "statements": ["def main() raises:\n    print(\"go\")\n    mt(1)[0]\n    print(\"end\")"], "outcome": "finished", "stdout": ["go", "new 1", "new 2", "made", "del 1", "del 2", "end"]},
+{"name": "dr_9", "statements": ["def main() raises:\n    print(\"go\")\n    mt(1)[0:][0]\n    print(\"end\")"], "outcome": "finished", "stdout": ["go", "new 1", "new 2", "made", "del 1", "del 2", "end"]},
+{"name": "dr_10", "statements": ["def main() raises:\n    print(\"go\")\n    ma(1)[1:]\n    print(\"end\")"], "outcome": "finished", "stdout": ["go", "new 1", "new 2", "del 1", "del 2", "end"]},
+{"name": "dr_11", "statements": ["def main() raises:\n    var xs = mt(1)\n    print(\"go\")\n    xs[0]\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "made", "go", "del 1", "del 2", "end"]},
+{"name": "dr_12", "statements": ["def main() raises:\n    var xs = mt(1)\n    print(\"go\")\n    xs[::2]\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "made", "go", "copy 1", "del 101", "del 1", "del 2", "end"]},
+{"name": "dr_13", "statements": ["def main() raises:\n    print(\"go\")\n    mt(1)[::2]\n    print(\"end\")"], "outcome": "finished", "stdout": ["go", "new 1", "new 2", "made", "copy 1", "del 101", "del 1", "del 2", "end"]},
+{"name": "dr_14", "statements": ["def main() raises:\n    var s = String(\"abc\")\n    print(\"go\")\n    s[byte=0:1]\n    print(\"end\")"], "outcome": "finished", "stdout": ["go", "end"]},
+{"name": "dr_15", "statements": ["def main() raises:\n    var xs = mt(1)\n    print(\"go\")\n    xs[5:]\n    print(\"end\")"], "outcome": "failed", "stdout": ["new 1", "new 2", "made", "go"], "diagnostic": "slice start index 5 is out of bounds, valid range is 0 to 2"},
+{"name": "dr_16", "statements": ["def main() raises:\n    print(\"go\")\n    mt(1)[1:].n\n    print(\"end\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Span[T, origin_of(__call_result_tmp__[\"element\"])]' value has no attribute 'n'"},
+{"name": "dr_17", "statements": ["def main() raises:\n    print(\"go\")\n    _ = mt(1)[1:]\n    print(\"end\")"], "outcome": "finished", "stdout": ["go", "new 1", "new 2", "made", "del 1", "del 2", "end"]}
+]}

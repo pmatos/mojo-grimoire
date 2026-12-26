@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "origin_method_2", "statements": ["struct S:\n    var y: Int\n\n    def m(self, y: Int) -> ref[None] Int:\n        return self.y\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'None' doesn't have a memory origin in origin specifier"},
+{"name": "origin_method_3", "statements": ["struct S:\n    var y: Int\n\n    def m(self, y: Int) -> ref[y + 1] Int:\n        return self.y\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in origin specifier"},
+{"name": "origin_method_4", "statements": ["struct S:\n    var y: Int\n\n    def m(self, y: Int) -> ref[nosuch()] Int:\n        return self.y\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "origin_method_5", "statements": ["struct S:\n    var y: Int\n\n    def m(self, y: Int) -> ref[self.y] Int:\n        return self.y\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]}
+]}

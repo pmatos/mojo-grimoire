@@ -7,8 +7,6 @@
     "comptime/reach_ret_const": 1814,
     "comptime/reach_unused_eval_type": 1814,
     "comptime/run_sys_flush": 1814,
-    "comptime/up_us_param": 1814,
-    "comptime/use_ct_paren_type": 1814,
-    "comptime/use_mat_type": 1814
+    "comptime/up_us_param": 1814
   }
 }

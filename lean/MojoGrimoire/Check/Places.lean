@@ -86,10 +86,12 @@ def fixedLength : Ty → Option Nat
 
 /-- The error of the member `m` of the place `p` when `p` is the name of a type,
 or a member of one, given the name `x` it starts from (`lackedError?`,
-`lackedPart?`). -/
+`lackedPart?`). A method named so (`heldMethod?`) takes no parameters in brackets. -/
 def lackedOf? (prog : Program) (m : Name) : Place → Option (Name × Option CheckError)
   | .var x => some (x, lackedError? prog x m)
   | .field (.var x) f => some (x, lackedPart? prog x f m)
+  | .deref _ (.call f []) =>
+    if m == typeSubscript then (heldMethod? (.struct f)).map fun k => ("", some (.arityMismatch k 0 1)) else none
   | _ => none
 
 /-- Rejects a member of the name of a type, where no variable in scope has that
