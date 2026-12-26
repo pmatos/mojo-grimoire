@@ -155,7 +155,8 @@ def main() raises:
 #guard prints (withFiles "symlink(\"f\", \"l\"); Path(\"l\").write_text(\"abc\"); print(islink(\"l\"), stat(\"f\").st_size, stat(\"f\").st_nlink)") ["True 3 1"]
 #guard prints (withFiles "var d = mkdtemp(dir=\".\"); print(d, S_ISDIR(stat(d).st_mode)); chdir(d); print(cwd().name())") ["./tmpuuvhtgtr True", "tmpuuvhtgtr"]
 #guard fails (withFiles "print(stat(\".\").st_size)") "the size of a directory"
-#guard fails (withFiles "print(stat(\".\").st_uid)") "the member `st_uid` of a file or a path"
+#guard prints (withFiles "print(stat(\".\").st_uid)") ["0"]
+#guard fails (withFiles "print(stat(\".\").st_dev)") "the member `st_dev` of a file or a path"
 #guard fails (withFiles "print(stat(\".\").uid)") "unknownAttribute"
 -- The file is there until the call that is given its name has ended.
 #guard prints (withFiles "var f = NamedTemporaryFile(name=String(\"k\")); print(exists(f.name)); print(exists(\"k\"))") ["True", "False"]

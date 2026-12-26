@@ -260,7 +260,7 @@ copy and `M` can only move.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 1,237 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 1,242 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
 each result. The model has the rule: it agrees on 1,202 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:
@@ -275,5 +275,4 @@ are in the two folders' `behind.json`, each under the issue it waits for:
 - an arm whose type names a whole variable as its origin (`cn_3`, `co_5`, `co_6`),
   the type `ImmutAnyOrigin` for a view, `Span[T, o]()` and `ref [s]` of a view
   parameter (`wo_*`, `cv_ctor_empty`, `qd_ret_elem_span_self`, #1822);
-- slices of a `range` (`sl_range`, `sl_rg_*`, #1599);
-- a slice given to a value parameter (`sl_fn_6`, #1814).
+- slices of a `range` (`sl_range`, `sl_rg_*`, #1599).

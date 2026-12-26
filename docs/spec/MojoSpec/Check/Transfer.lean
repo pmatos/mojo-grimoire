@@ -31,6 +31,12 @@ or one between it and the field has since moved whole. Moving a variable
 whole clears its touches.
 :::
 
+:::readable MojoGrimoire.Check.isLibraryTy MojoGrimoire.Check.inLibraryMethod MojoGrimoire.Check.inLibraryValue
+*Definition: the library's own functions.* The body of a method of a library type may do what the
+declaration of the type promises, whatever the bounds of the values that it holds say. It is known by
+its `self`, or by a field of a library type that it names.
+:::
+
 :::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.originless MojoGrimoire.Check.givesValue MojoGrimoire.Check.fieldOfValue MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace MojoGrimoire.Check.requireStorable
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
@@ -38,7 +44,8 @@ while copies are checked (`copyChecks`); a struct copied so must lead to
 no rejected cycle when it is copied (`copyCycle`), and such a cycle is
 rejected at the struct on it, before the declarations that follow. Copying it explicitly,
 $`p.\mathsf{copy}()`, needs a copyable type (`requireCopyable`): a list
-or an array whose element type cannot be copied is `violatedConstraint`,
+or an array whose element type cannot be copied is `violatedConstraint`, or `unprovenConstraint` where
+only the bounds of a type parameter do not tell (`lacksEvidence`),
 so is a tuple with such an element, and a struct that cannot be copied is
 `notCopyable`. A check that reports an implicit
 copy, or a rejected cycle that a copy finds, is run again without copies
@@ -119,7 +126,7 @@ MojoGrimoire.Check.transferPlace 8943568140915056324
 
 MojoGrimoire.Check.usePlace 16086786302874762867
 
-MojoGrimoire.Check.requireCopyable 4716369026173156995
+MojoGrimoire.Check.requireCopyable 15555056516418566986
 
 MojoGrimoire.Check.subscriptTransfer 5690115373076572220
 
@@ -130,4 +137,10 @@ MojoGrimoire.Check.givesValue 12750016949641893272
 MojoGrimoire.Check.fieldOfValue 13605620759153962715
 
 MojoGrimoire.Check.requireStorable 15248205082827238355
+
+MojoGrimoire.Check.isLibraryTy 16992510156173610793
+
+MojoGrimoire.Check.inLibraryMethod 10875532605987221622
+
+MojoGrimoire.Check.inLibraryValue 3936136112052047994
 ```

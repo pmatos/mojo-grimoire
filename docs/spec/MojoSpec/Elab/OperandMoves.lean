@@ -31,7 +31,8 @@ field then moves into a temporary first, in the turn that its copy would have,
 and once more into its parameter: `f(h.t, h.n)` moves `h.t` twice, `f(h.t, 3)`
 once, and so does `f(h.u, h.t)` when both parameters are `var`, since the copy
 of `h.u` is made by then. The elements of a list literal move in their turn
-anyway.
+anyway. It moves apart as well beside an operand that is read through a
+reference: with `ref r = y`, `f(x, r)` moves $`x` twice.
 :::
 
 :::readable MojoGrimoire.Elab.takesReceiver
@@ -129,5 +130,5 @@ MojoGrimoire.Elab.exprMeets 1446073868796227224
 
 MojoGrimoire.Elab.exprsMeet 6453128672087910613
 
-MojoGrimoire.Elab.readsBeside 3554192325049031038
+MojoGrimoire.Elab.readsBeside 7775265891894649510
 ```

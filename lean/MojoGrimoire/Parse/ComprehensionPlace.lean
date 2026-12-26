@@ -37,6 +37,6 @@ def BodyScope.filling? (sc : BodyScope) (exp : Ty) : Expr → LowerM (Option Fil
 
 /-- Runs the loops of the comprehension `f`, which put their elements into `p`. -/
 def BodyScope.fill (sc : BodyScope) (p : Place) (f : Filling) : LowerM Unit := do
-  let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method p (compMethod f.clauses) es)); pure none) f.clauses
+  let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method p (compMethod f.clauses) (compValues es))); pure none) f.clauses
 
 end MojoGrimoire.Parse

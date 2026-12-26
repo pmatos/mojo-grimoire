@@ -132,7 +132,7 @@ def packIndices (t : Name) (fds : List FunDecl) : List String :=
   let texts := fds.flatMap fun fd =>
     let all := Stmt.blockWithin fd.body
     let given := [t, "Self." ++ t]
-    let own := (fd.params.filter fun p => given.any (p.ty == packTy ·)).map (bareName ·.name)
+    let own := (fd.params.filter fun p => given.any fun x => p.ty == packTy x || packedTypes? p.ty == some x).map (bareName ·.name)
     let xs := all.foldl (fun xs s => newPackName xs s ++ xs) (given ++ own)
     typePackUses xs fd.result ++ fd.params.flatMap (typePackUses xs ·.ty) ++ all.flatMap (ownPackUses xs)
   (texts.filter (· != wholePack)).eraseDups

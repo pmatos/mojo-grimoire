@@ -41,7 +41,7 @@ name that the program declares is not the library's.
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.copyOrMove 8231284275801283508
+MojoGrimoire.Parse.TyEnv.copyOrMove 5891246073439376140
 
 MojoGrimoire.Parse.literalOf 1126082835851476513
 

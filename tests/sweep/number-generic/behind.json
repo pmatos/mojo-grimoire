@@ -1,7 +1,4 @@
 {
   "note": "Probes of tests/sweep/number-generic/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "number-generic/bo_ctor_two": 2052,
-    "number-generic/dt_mix_dunder": 2052
-  }
+  "behind": {}
 }

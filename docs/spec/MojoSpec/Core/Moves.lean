@@ -31,6 +31,17 @@ reads `h.n` when the field `h.t` moves. The value of `h.t`, written
 have, and from there into the parameter.
 :::
 
+:::readable MojoGrimoire.Core.silentOf MojoGrimoire.Core.Expr.silent?
+*Definition: a move that is not made.* `silentOf p`, the value of a new variable, is
+the value of the field path $`p` where it is: the variable is another name for it, and no
+move initializer runs. `T(copy=p)` can stand for $`p` there.
+:::
+
+:::readable MojoGrimoire.Core.movedIn MojoGrimoire.Core.builtIn MojoGrimoire.Core.Expr.isMovedIn MojoGrimoire.Core.Expr.isBuiltIn
+*Definition: where a result is built.* The value of a call that may raise is built elsewhere and
+moves into its variable (`movedIn`), or is built in the variable (`builtIn`).
+:::
+
 :::readable MojoGrimoire.Core.takenReceiver MojoGrimoire.Core.Place.taken MojoGrimoire.Core.Place.heldIn MojoGrimoire.Core.Expr.takenReceiver?
 *Definition: a receiver that moves.* A call $`p.m(\ldots)` whose `self` is a
 `var` parameter takes the value of the field path $`p` as an argument does,
@@ -75,5 +86,17 @@ MojoGrimoire.Core.Place.heldIn 12439496336017151951
 
 MojoGrimoire.Core.Expr.takenReceiver? 851296771681267570
 
-MojoGrimoire.Core.Expr.asTransfer 5754470717353671587
+MojoGrimoire.Core.Expr.asTransfer 4601774142101429765
+
+MojoGrimoire.Core.silentOf 2815839277658470280
+
+MojoGrimoire.Core.Expr.silent? 13941564283688890570
+
+MojoGrimoire.Core.movedIn 9618019871897980344
+
+MojoGrimoire.Core.builtIn 7814192009064435072
+
+MojoGrimoire.Core.Expr.isMovedIn 3735392271154573777
+
+MojoGrimoire.Core.Expr.isBuiltIn 1856792065005348667
 ```

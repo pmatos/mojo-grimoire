@@ -31,7 +31,9 @@ def addTask (t : Task) : M Unit := do
   let t ← if !((machineFunctions ++ layoutQuestions).contains f && st.source.imported.contains f) then pure t else
     match processorBody st t.source t.names <|> systemCallBody? t.source t.names with
     | some body => pure { t with source := { t.source with body } }
-    | none => outside s!"a call of `{f}` that is reached"
+    | none =>
+      if misusesMark t.source t.names then throw (.rejected ⟨st.current, .violatedConstraint .unknown f⟩)
+      outside s!"a call of `{f}` that is reached"
   modify fun st => { st with pending := t :: st.pending }
 
 /-- The signature of the function `fd`, called `key` (`stub`), with a parameter
@@ -191,7 +193,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
   setStruct i { done with init, replacedInits }
   tellOpenInits x written
-  let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
+  -- The library's `Iterator` has a `bounds`, which `List(r)` calls.
+  let promised := (conformedTraits source sd).flatMap (·.methods.map (·.name)) ++
+    if sd.conformances.contains "Iterator" then ["bounds"] else []
   let st ← get
   let kept (k : Nat) := (st.keptMethods.lookup (x, k)).isSome
   let known (m : Name) := !st.waiting.any fun (y, n, _) => y == x && n == m

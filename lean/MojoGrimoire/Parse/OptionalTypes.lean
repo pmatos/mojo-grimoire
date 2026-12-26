@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.Dict
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Check.HeldTypes
@@ -60,15 +61,39 @@ def holding (t u : Ty) (es : List Expr) : Expr := construction t [.list (.list u
 /-- Whether the optional value named `x` holds a value. -/
 def holds (x : Name) : Expr := .binary .ne (.call "len" [.place (heldIn x)]) (.int 0)
 
+/-- Whether `e` is an inferred dictionary literal with entries (`literalMethod`). -/
+def isDictLiteral (e : Expr) : Bool := match e with
+  | .call f _ => f.startsWith "Dict[" && f.endsWith ("." ++ literalMethod)
+  | _ => false
+
+/-- The elements of `e`, if it is an inferred set literal with some. -/
+def bracedElems? (e : Expr) : Option (List Expr) := match e with
+  | .call f es => if f.startsWith "SetLiteral[" && f.endsWith ".$of" then some es else none
+  | _ => none
+
+/-- What the braces around the elements `es`, inferred as a set of the type `t`,
+are where an optional value of the type `exp`, which holds a `u`, is expected:
+the arguments of its initializer, which takes one. -/
+def braced (exp u : Ty) (es : List Expr) (t : Option Ty) : Expr × Option Ty :=
+  match es with
+  | [e] =>
+    let own := if e matches .int _ then some .int else if t == some (.struct (appliedName "Set" [Print.tyText u])) then some u else none
+    let (e, v) := given u (e, own)
+    (if v == some u then holding exp u [e] else construction exp [e, .call noneCall []], some exp)
+  | _ => (construction exp es, some exp)
+
 /-- The value `r`, inferred with nothing expected, where the type `exp` of
 optional values that hold a `u` is expected: the empty one for `None`, one
-that holds it for a `u`, and `none` when it becomes neither. A list literal
-fits no initializer of the type. -/
+that holds it for a `u`, and `none` when it becomes neither. A list literal fits
+no initializer of the type, and a dictionary literal none of one that holds
+dictionaries. What braces hold are the arguments of the initializer (`braced`), but a set stays
+one where it is what the type holds. -/
 def wrapped (exp u : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) :=
   let t := materialized r.1 r.2
   let plain := mapOrigins fun _ _ => (.inferred, .open)
-  if r.1 matches .list .unknown _ | .withDrops (.list .unknown _) _ _ _ then
+  if r.1 matches .list .unknown _ | .withDrops (.list .unknown _) _ _ _ || (isDictLiteral r.1 && isDictTy u) then
     some (construction exp [r.1, .call noneCall []], some exp)
+  else if let some es := (bracedElems? r.1).filter fun _ => t != some u then some (braced exp u es t)
   else if t == some exp then some (r.1, t)
   else if t == some .noneType then some (holding exp u [], some exp)
   else if t == some u then some (holding exp u [r.1], some exp)
