@@ -16,7 +16,8 @@ stands, a closure as a `def` with this list is. Without a list it captures what 
 uses by `imm`. When it captures nothing, and the list is empty or left out, it is
 a plain function, and only then can it be a constant, as in
 `comptime add = lambda (a: Int, b: Int) -> Int: a + b`. The type of each parameter
-must be known.
+must be known. Its result is the value of its expression, so one declared `-> ref[x] Int` is
+`typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.expectedOf MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf
@@ -27,7 +28,7 @@ initializes, if this is `thin`. The parameter is one of any declaration that the
 :::
 
 ```pins
-MojoGrimoire.Comptime.lambdaStep 5598831505378719859
+MojoGrimoire.Comptime.lambdaStep 13745795307498680712
 
 MojoGrimoire.Comptime.withTypes 2408936219292815649
 

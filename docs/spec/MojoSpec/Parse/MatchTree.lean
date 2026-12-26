@@ -42,7 +42,6 @@ not needed: the subject is used for it, but it decides nothing.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.CaseRow 6968398094176667292
 
 MojoGrimoire.Parse.CaseRow.shared? 5060817551289552923

@@ -54,7 +54,6 @@ its kind.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.iteratorOf 3327463947580101353
 
 MojoGrimoire.Parse.isIteratorTy 6170087286815577973

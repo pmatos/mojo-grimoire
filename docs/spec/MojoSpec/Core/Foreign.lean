@@ -38,7 +38,8 @@ it, and no declaration of the file can have the same name.
 64 bits are of one kind whether they have a sign or not, and so are those of 32
 bits. `Int16`, `UInt16`, `Int8` and `UInt8` are a kind each. `Bool`, `Float64` and
 `Float32` are one kind each. A function passes its address, which is a kind
-too. The last kind, `rest`, is that of no value. It ends the kinds of a call that
+too. The last byte or the last two bytes of a struct are of a kind that no number has.
+What crosses in memory is of a kind of its own for each type. The last kind, `rest`, is that of no value. It ends the kinds of a call that
 names only its fixed arguments.
 :::
 
@@ -59,26 +60,16 @@ a pointer to `NoneType` with the origin `o`. A pointer of the type
 of an error, and the functions `get_errno` and `set_errno`.
 :::
 
-:::readable MojoGrimoire.Core.heldPointer? MojoGrimoire.Core.holdsAddress MojoGrimoire.Core.foreignParts MojoGrimoire.Core.foreignKinds
-*Definition: the kinds of a value.* A struct, a tuple or an array passes its
-bytes, eight at a time. So a struct with two fields of type `Int` passes the
-same as two arguments of type `Int`, and one with a single `Int` the same as an
-`Int`. Only values of at most two such parts are in the subset, each of them a
-number of 64 bits or an address, and those that hold one number of 32 bits.
-A result may also be two numbers of 32 bits.
-`None` passes nothing. An `Optional` of a pointer passes the number of the address, as
-an `Int` does, or 0 when it holds nothing (`holdsAddress` finds its type by name).
-Every pointer and every function passes an address.
+:::readable MojoGrimoire.Core.heldPointer? MojoGrimoire.Core.holdsAddress
+*Definition: an optional pointer.* An `Optional` of a pointer or of a text for C is
+one address, which is 0 when it holds nothing. Its type is known by the pointer that the struct
+holds, or by its name where the struct is not made yet.
 :::
 
 ```pins
-MojoGrimoire.Core.foreignKinds 8907744133402490907
-
-MojoGrimoire.Core.foreignParts 4206741670567895118
-
 MojoGrimoire.Core.NumTy.foreignKind? 842554825635860256
 
-MojoGrimoire.Core.ForeignKind 16294930968961659184
+MojoGrimoire.Core.ForeignKind 5443317293671407726
 
 MojoGrimoire.Core.CtConst.isForeign 10975867817117595495
 

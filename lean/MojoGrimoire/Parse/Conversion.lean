@@ -197,8 +197,8 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
       some (.unary .truth (if (Expr.folding e).test.isSome then .unary (.cast .bool) e else borrowedTransfer e), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
-      else structConversion prog "Boolable" "__bool__" e u <|> u.map fun t =>
-        (.call (noMatchName (if t matches .struct _ then methodCallee "Bool" "__init__" else f)) [e], none)
+      else structConversion prog "Boolable" "__bool__" e u <|> some
+        (.call (noMatchName (if u matches some (.struct _) then methodCallee "Bool" "__init__" else f)) [e], none)
     | args => some (.call (noMatchName f) (args.map (·.1)), none)
 
 /-- The conversion that the call of `f` is (`TyEnv.valueConversion`), where a

@@ -10,17 +10,17 @@ be unrecognized.
   number of lanes ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - A constant with parameters inside a function, and a bare `Tuple` as the type
   of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
-- Of `Dict` the
-  methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
-  `take_items()` anywhere but in the header of a loop
+- Of `Dict` the methods `keys()`, `values()`, `items()` and
+  `take_items()` anywhere but in the header of a loop, `fromkeys` from such an
+  iterator, and `keep_if` with a function that has arguments in brackets
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
-  ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
-- Of `Variant` the methods `deinit_with` and `is_type_supported`, the
-  constructors with `copy=`, `move=` and `init_with=`, the type without its
-  arguments, and a constant or a default value that is one
-  ([#2059](https://github.com/pmatos/mojo-grimoire/issues/2059)).
+  ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
+- A parameter of the type `Variant` without its arguments
+  ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)), and a
+  variant that is a constant or a default value
+  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
 - Of an array the methods `repeat` and `deinit_with`, the constructors with
   `copy=` and `fill_with_unrolled=`, and a size that is left out, `_`. Of a
   static tuple or a list of indices a constant or a default value that is one,
@@ -58,8 +58,8 @@ be unrecognized.
 - Type arguments in a call of a method and a member of `s[i, j]`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
-  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): a function
-  with `*xs` or `**k` used as a value, all the arguments for `*xs: *Ts` given to a
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): an overloaded function
+  with `*xs` or `**k` used as a value, `*a: *Ts` in a function type, all the arguments for `*xs: *Ts` given to a
   function as one value, and the private members of a `StringDict`.
 - A conversion by an `@implicit` initializer with parameters of its own in brackets,
   `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct

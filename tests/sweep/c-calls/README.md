@@ -77,17 +77,30 @@ of `read` arguments, as `print` has, copies, deaths
 
    A struct, a tuple, an array and an `Optional` pass their bytes, one kind
    for every eight, whatever the fields in them are. The bytes that fill a
-   value up to its size count too. So `(Int32, Int32)` is
-   one word, `(Int, Bool)` and `Optional[Int]` are two, the same as two
-   `Int` arguments, three `Int32` are a word and 32 bits, and what is left at
-   the end counts with its own size (`agg_half*`, `agg_quarter4`,
-   `agg_int_bool*`, `agg_struct_pair`, `arg_struct`). Eight bytes of a
-   `Float64` are the kind of a float (`agg_int_float`). Less than 32
-   bits of a struct are of another kind than any number of that width
-   (`agg_true`, `agg_int8`, `agg_quarter1`). More than 16 bytes cross in memory, which is a
-   kind of its own (`agg_long`, with the message "existing function with
-   conflicting attributes"). As a result, two `Int32` and one `Int` give the
-   same bits (`agg_ret_*`).
+   value up to its size count too.
+   - Eight bytes are a word. So `(Int32, Int32)` is one word, and `(Int, Bool)`
+     and `Optional[Int]` are two, the same as two `Int` arguments
+     (`agg_half*`, `agg_quarter4`, `agg_int_bool*`, `agg_struct_pair`,
+     `arg_struct`). A pointer in a struct is a word and no address
+     (`reg_pt_*`).
+   - Eight bytes of floats alone are a `Float64`, and four such bytes at the
+     end a `Float32`: `(Float32, Float32)` is the kind of a `Float64`, and a
+     float beside an integer is a word (`agg_int_float`, `reg_f*`, `reg_dfpad_*`).
+   - What is left at the end counts with its size: five bytes or more are a
+     word, three or four are 32 bits, and one byte or two are of a
+     kind that no number has (`reg_tail*`, `reg_b*`, `agg_true`, `agg_int8`,
+     `agg_quarter1`).
+   - More than 16 bytes cross in memory, which is a kind of its own for each
+     type (`agg_long`, `reg_mem_*`, with the message "existing function with
+     conflicting attributes").
+   - Six registers take words and addresses, and eight others floats. A
+     value of the kinds above that no longer fits as a whole in what the
+     arguments before it leave crosses in memory too: after five `Int`,
+     `(6, 7)` differs from `6, 7`, and after four it does not (`reg_six*`,
+     `reg_seven*`, `reg_f8`, `reg_f9*`). A result that crosses in memory
+     takes the first register (`reg_ret_mem_arg`).
+   - A result has the kinds of its bytes in the same way: two `Int32` and one
+     `Int` give the same bits (`agg_ret_*`, `reg_ret_*`, `reg_f64ret`).
    - Only calls that can run count: not those of a function that nothing
      calls, nor in a branch that a constant condition rules out, `while
      False` and code after `return` included, even if the constant is in a
@@ -125,7 +138,9 @@ of `read` arguments, as `print` has, copies, deaths
    (`wide_arg`), and when `R` is narrower than the C result, the call gives
    its low bits (`narrow_ret`, `narrow_ret8`), of which a `Bool` is the
    lowest (`bool_low`). Arguments that the C function does not have change
-   nothing (`more_args`). When something is passed or
+   nothing (`more_args`). Words and floats do not count as arguments of each
+   other, and what crosses in memory is none of either: `labs(1.5, -5)` and
+   `labs((1, 2, 3), -5)` are 5 (`reg_fn_float`, `reg_int_float_mem`). When something is passed or
    taken that is wider than what is there, the upper bits are garbage, and
    the program is not defined.
 6. **`abi("C")`** stands after the parameters, before `->`. The function is

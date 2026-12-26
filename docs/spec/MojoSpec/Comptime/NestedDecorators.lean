@@ -50,7 +50,6 @@ included. When there are several, the last one is reported.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.isKnown 16571216938817887671
 
 MojoGrimoire.Comptime.bodyDecorators 6770133865998414625

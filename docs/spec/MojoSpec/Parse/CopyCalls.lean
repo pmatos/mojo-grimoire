@@ -31,10 +31,11 @@ used again. For a struct, a list or an array, whose moves can be seen,
 both expressions are calls of a function (`copyMaker`).
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.libraryCopy MojoGrimoire.Parse.writtenType? MojoGrimoire.Parse.ofBareType
+:::readable MojoGrimoire.Parse.TyEnv.libraryCopy MojoGrimoire.Parse.writtenType? MojoGrimoire.Parse.ofBareType MojoGrimoire.Parse.bareTable
 *Rule: the types of the standard library.* They have these constructors too:
 `Int(copy=n)`, `List[Int](copy=xs)`. The arguments of `List`, `Array`, `Optional`,
-`Tuple` and `Span` may be left out, and the value gives them: `List(copy=xs)`. A
+`Tuple`, `Dict`, `Span` and `Variant` may be left out, and the value gives them: `List(copy=xs)`.
+`Dict(…)` with any other arguments, or with none, is `noMatchingInit`. A
 name that the program declares is not the library's.
 :::
 
@@ -44,11 +45,11 @@ MojoGrimoire.Parse.TyEnv.copyOrMove 8231284275801283508
 
 MojoGrimoire.Parse.literalOf 1126082835851476513
 
-MojoGrimoire.Parse.TyEnv.libraryCopy 570239164931891390
+MojoGrimoire.Parse.TyEnv.libraryCopy 9838714702510301793
 
 MojoGrimoire.Parse.writtenType? 10782392706475893913
 
-MojoGrimoire.Parse.ofBareType 17629240878167589993
-
+MojoGrimoire.Parse.ofBareType 4083453074408085427
+MojoGrimoire.Parse.bareTable 8269324066515748439
 MojoGrimoire.Parse.seenMoving 11756554451301767215
 ```

@@ -36,7 +36,6 @@ with one move less than in a loop that goes on, when the body uses it.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.ForLoop.counting 15808143772881766723
 
 MojoGrimoire.Parse.runsOnce 16605441671825815999

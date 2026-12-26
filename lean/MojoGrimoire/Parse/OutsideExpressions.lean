@@ -67,7 +67,9 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     Option String := do
   let t ← receiver
   if !call && (MojoGrimoire.Check.boundMethod? sc.prog t m).isSome then none
-  if compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
+  let literal := t matches .str _
+  let called := call && (literal || t == .string) && (MojoGrimoire.Check.calledValue? literal m).isSome
+  if !called && compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
   if let some r := rangeType? t then return ← rangeMemberOutside r m call
   match t with
   | .list _ =>
@@ -92,8 +94,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .struct s =>
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
-    if isVariantName s && unmodelledVariantMembers.contains (m.takeWhile (· != '[')).toString then
-      some s!"the member `{m}` of a variant" else vectorMemberOutside s m
+    vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value
@@ -107,9 +108,6 @@ any other call that returns a value is a place in a temporary that holds the
 value (#1599). -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   match e with
-  -- A pointer that a C function gives leads to memory of its own (#2086).
-  | .callValue (.fn _ (.listIter _ (.pointer ..)) .abiC) .. | .callValue .unknown .. => none
-  | .callValue .. => some outsideBuiltinValue
   | .call f args =>
     if (callSig sc.prog f) matches .error _ && (env.lookup f).isNone && (f == "len" ||
         (MojoGrimoire.Check.builtinIteration sc.prog f &&
@@ -142,7 +140,7 @@ def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receive
     let other := some "a slice of a value that is not a `List`"
     match receiver with
     | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType | some (.num _) => none
-    | some (.struct n) => if isVectorName n then none else if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
+    | some (.struct n) => if isVectorName n || isDictTy (.struct n) then none else if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
 
