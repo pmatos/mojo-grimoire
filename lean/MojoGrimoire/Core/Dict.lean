@@ -93,6 +93,9 @@ def dequeCall : Name := "$Deque"
 give. -/
 def linkedListCall : Name := "$LinkedList"
 
+/-- The callee of `BitSet(v)`, a set whose size a vector gives. -/
+def bitSetCall : Name := "$BitSet"
+
 /-- The callee of `Deque(elements=xs)`, a deque whose type a list gives. -/
 def heldDequeCall : Name := "$DequeOf"
 

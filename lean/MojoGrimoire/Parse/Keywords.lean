@@ -252,7 +252,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     | some t =>
       if isPointer t && m == "unsafe_write" && (names == [some "copy"] || names == [some "init_with"]) then
         .method p (if names == [some "copy"] then "$writeCopy" else "$writeMade") values else
-      let short := args.isEmpty && (t matches .int | .num _ | .bool) && !(libraryMethod t m).isEmpty
+      -- See `hashingCall`.
+      let short := args.isEmpty && m != "__hash__" && (t matches .int | .num _ | .bool) && !(libraryMethod t m).isEmpty
       if plain && !short then (if textTy t then env.writerCall p t m args else .method p m args) else
       if lacksMember t m then .method p m values else
         let bound := if m == "split" && (textTy t || viewsText t) then (bindSplit names values).map fun (g, vs) => (g, vs, [])

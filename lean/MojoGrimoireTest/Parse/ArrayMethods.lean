@@ -123,8 +123,8 @@ private def ints : String := "var a = [1, 2, 3]"
   | _ => false
 #guard match readLines ["struct H(Movable):", "    var a: Array[Int, 2]",
     "    def __init__(out self):", "        self.a = [1, 2]", "    def go(self):",
-    "        print(self.a.__hash__())"] with
-  | .error (.outside o) => o == ⟨6, "the member `__hash__` of an array"⟩
+    "        print(self.a.write_to())"] with
+  | .error (.outside o) => o == ⟨6, "the member `write_to` of an array"⟩
   | _ => false
 -- The element type of `__contains__` must conform to Equatable.
 #guard runLines ["def nothing():", "    pass", "def main():", "    var a = [nothing()]",

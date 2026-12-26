@@ -92,7 +92,7 @@ MojoGrimoire.Parse.ordered 5909451493399574037
 
 MojoGrimoire.Parse.elementTy 10155010422763182920
 
-MojoGrimoire.Parse.Ty.withTuples 6002769433782516842
+MojoGrimoire.Parse.Ty.withTuples 4817938328495070042
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -110,7 +110,7 @@ MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 16287588922431694315
+MojoGrimoire.Parse.structText 16070209680197387068
 
 MojoGrimoire.Parse.tableText 11849677309812516536
 

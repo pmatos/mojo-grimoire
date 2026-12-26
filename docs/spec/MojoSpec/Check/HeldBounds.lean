@@ -17,10 +17,10 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.heldTypes
+:::readable MojoGrimoire.Check.heldTypes MojoGrimoire.Check.declaredParts
 *Definition: the values in a value.* A value of a library type holds values of
 the types in its brackets, and where one of these is a library type too, those
-that it holds.
+that it holds. What they are is known once each of these types is declared.
 :::
 
 :::readable MojoGrimoire.Check.lacksForMethod MojoGrimoire.Check.unprovenMethod MojoGrimoire.Check.constraintError
@@ -33,12 +33,22 @@ it, their bounds do not prove what the call needs, which is an `unprovenConstrai
 with a type that cannot be copied in place of `Int` it is violated.
 :::
 
+:::readable MojoGrimoire.Check.operatorError
+*Rule: comparing optional values.* `==` of two optional values has several declarations, so
+where the held type cannot be compared none fits, `noMatchingMethod`. When only type parameters lack
+equality, the comparison is an `unprovenConstraint`.
+:::
+
 ```pins
 MojoGrimoire.Check.heldTypes 9482857521671022808
+
+MojoGrimoire.Check.declaredParts 13863544023163269247
 
 MojoGrimoire.Check.lacksForMethod 11680684234430093476
 
 MojoGrimoire.Check.unprovenMethod 11454035033620001177
 
 MojoGrimoire.Check.constraintError 7558823871417594843
+
+MojoGrimoire.Check.operatorError 8985394853959376100
 ```

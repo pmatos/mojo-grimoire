@@ -195,7 +195,7 @@ MojoGrimoire.Check.archetypeName 15880518158240584641
 
 MojoGrimoire.Check.needlessBrackets 8103666270221250231
 
-MojoGrimoire.Check.slotError 14567903357958426548
+MojoGrimoire.Check.slotError 2488151857503218680
 
 MojoGrimoire.Check.placesError 8474043204922703338
 

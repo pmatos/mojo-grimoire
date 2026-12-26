@@ -1,10 +1,10 @@
 {
   "note": "Probes of tests/sweep/prelude-members/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "prelude-members/array_device_type": 2060,
-    "prelude-members/array_uninitialized": 2060,
-    "prelude-members/array_uninitialized_called": 2060,
-    "prelude-members/array_unsafe_assume_init_called": 2060,
+    "prelude-members/array_device_type": 1599,
+    "prelude-members/array_uninitialized": 1822,
+    "prelude-members/array_uninitialized_called": 1822,
+    "prelude-members/array_unsafe_assume_init_called": 1822,
     "prelude-members/bool___and___var": 1597,
     "prelude-members/bool___int___var": 1597,
     "prelude-members/bool_copy_var": 1597,

@@ -83,4 +83,12 @@ private def rejection (body : List String) : Option CheckError :=
 #guard (rejection ["var o: Optional[M] = M(1)", "var p = o", "print(p.value().n, o.value().n)"])
   matches some (.implicitCopy ..)
 
+-- `map` takes a function.
+#guard (rejection ["var o: Optional[Int] = 3", "print(o.map(3))"]) matches some (.typeMismatch ..)
+
+-- `or` and `and` with a value of the type that it holds give an optional value.
+#guard runMain ["var o: Optional[Int] = None", "print(o or 77, 0 or o, 5 and o, 0 and o, (o or 4).value())"] ==
+  some (.finished ["77 None None 0 4"])
+#guard runMain ["var o: Optional[Int] = 1", "print(o or 2.5, o and 3)"] == some (.finished ["True 3"])
+
 end MojoGrimoireTest.Parse.Optional

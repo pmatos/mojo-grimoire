@@ -257,9 +257,9 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         if spelledGenerics.contains s && (← atSym "[") && spelledOut 0 (← get).toks then
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
         if (s == "StaticTuple" || s == "IndexList" || s == "BitSet") && (← atSym "[") then
-          -- A size that is no literal is an expression.
+          -- A size that is a name or no literal is an expression.
           match (do let _ ← next; typeArgs value argument fuel "]").run (← get) with
-          | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts
+          | .ok (ts, st) => if (if s == "StaticTuple" then ts.getLast? else ts.head?).all fun t => t.hidden.isSome || !t matches .struct _ then set st; return sizedArguments s ts
           | _ => pure ()
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
         if ← acceptSym "[" then

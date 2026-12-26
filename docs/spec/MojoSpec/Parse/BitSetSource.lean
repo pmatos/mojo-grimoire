@@ -21,6 +21,13 @@ counts the numbers, and the set is written as `{3, 7}`.
 `BitSet[n](resized_from=b)` holds the numbers of $`b` that are less than $`n`.
 :::
 
+:::readable MojoGrimoire.Parse.lanesBitSetSource
+*Rule: a set from a vector.* `BitSet(v)` of a vector of $`n` truth values holds the
+places whose lane is `True`.
+:::
+
 ```pins
-MojoGrimoire.Parse.bitSetSource 15725739540287168419
+MojoGrimoire.Parse.bitSetSource 966705826956136548
+
+MojoGrimoire.Parse.lanesBitSetSource 1507454888582814985
 ```

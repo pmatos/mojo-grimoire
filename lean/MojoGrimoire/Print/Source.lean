@@ -181,7 +181,7 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
   let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict"),
     ("StringDict", "$StringDict", "std.collections"),
     ("Variant", typeMissing, "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
-    ("IndexList", "$IndexList", "std.utils"),
+    ("IndexList", "$IndexList", "std.utils"), ("Index", asIndexCall, "std.utils"),
     ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),
     ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter"),
     ("DictKeyError", "$DictKeyError", "std.collections.dict"), ("EmptyOptionalError", "$EmptyOptionalError", "std.collections.optional")].filter

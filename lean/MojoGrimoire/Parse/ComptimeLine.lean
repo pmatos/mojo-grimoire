@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.PatternLines
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.OutsidePointers
 import MojoGrimoire.Parse.DefaultValues
+import MojoGrimoire.Parse.DictLoops
 import MojoGrimoire.Parse.OpenTypeLines
 import MojoGrimoire.Comptime.Expand
 
@@ -17,10 +18,10 @@ open MojoGrimoire.Core
 word `comptime` that names no method, a call of `materialize`, of `conforms_to` or of `rebind`,
 a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a default value that
 must be computed (#1689), or the first line when only parameters in brackets
-are such code (#1814), that of a vector type with such code in its
+are such code (#1814) or open pairs are visited (`visitsOpenPairs`), that of a vector type with such code in its
 brackets, that of a type argument that needs it (`appliedArgumentLine`), or that
 of a type as a subject, of a member with no type or of braces with names (`typeSubjectLine`, `expectedMemberLine`,
-`namedBracesLine`). -/
+`bracketsLine`). -/
 def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Option Nat :=
   let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
   let calls (t : Tok) : Bool := [.sym "(", .sym "[", .sym "."].contains t
@@ -30,7 +31,8 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
     (t.tok == .ident "comptime" || (["materialize", "conforms_to", "rebind", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
   nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
     openVectorLine toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
-    typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|> namedBracesLine [] .newline toks <|>
-    if Comptime.usesComptime prog || passesOrigins prog toks || writesTypeExpression prog toks then some 1 else none
+    typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|> bracketsLine toks <|>
+    if Comptime.usesComptime prog || passesOrigins prog toks || writesTypeExpression prog toks ||
+        visitsOpenPairs prog toks then some 1 else none
 
 end MojoGrimoire.Parse

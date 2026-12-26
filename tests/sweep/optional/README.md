@@ -49,8 +49,12 @@ precise which values become one without being asked.
    `Optional` is true when it holds a value, whatever that value is:
    `Optional[Bool](False)` is true (`b_if`, `b_bool_false`, `b_not`,
    `b_and*`, `b_while`). `o or p` between two of one type gives one of
-   the two (`b_or_value`, `b_and_optionals`), and `o or True` a `Bool`
-   (`b_or_type`). `o is None`, `o is not None`, `o == None` and
+   the two (`b_or_value`, `b_and_optionals`). So does an operator between an
+   `Optional[T]` and a value whose own type is `T`, on either side: that value
+   becomes an optional one. In `o or x` it does so only when it is needed,
+   and in `x or o` once `x` itself is tested, so `0 or o` is `o`. A value
+   of another type, such as `3` beside an `Optional[Float64]` or `True` beside an
+   `Optional[Int]`, gives a `Bool` (`b_or_type`, `ei_*`). `o is None`, `o is not None`, `o == None` and
    `None == o` test for the empty one, for any `T` (`b_is_none_M`,
    `b_eq_T`), but `None is o` is `missingMethod` (`b_none_is`). `o == x`
    compares two of one type, or one with a value of `T`: two empty ones
@@ -91,8 +95,14 @@ precise which values become one without being asked.
      (`c_orelse_*`; `implicitCopy` for a `T` that cannot be copied,
      `c_orelse_M`).
    - `o.unsafe_value()` and `o.unsafe_take()` do not test for the empty
-     one, `o.map(f)` applies a function, and `for x in o` runs once or
-     never, on a copy of `o` (`c_unsafe_*`, `c_map`, `c_iter*`).
+     one, and `for x in o` runs once or
+     never, on a copy of `o` (`c_unsafe_*`, `c_iter*`).
+   - `o.map(f)` is `f` of the value as an `Optional` of its own, or an empty
+     one. It takes `o` by value as `or_else` does, and `f` gets the value itself. `f` must take
+     one value of the held type and may not raise: `typeMismatch` otherwise (`c_map`, `mo_m*`).
+   - In generic code `o.or_else(d)` needs a `T` that is `Deinitable`, and `o == o` one with
+     equality: without these bounds they are `unprovenConstraint` (`mo_e*`, `mp_q*`). For a
+     known type that lacks it they are `violatedConstraint` and `noMatchingMethod`.
 6. **Copies and deaths.** `Optional[T]` can be copied when `T` can, and
    moved always (`d_copy_*`, `d_move_*`). A conversion takes its value as
    a `var` parameter does: a copy, a move at the last use or with `^`
@@ -129,18 +139,12 @@ nor moved.
 - `d_*`: copies and moves; `e_*`: deaths, assignments, parameters, returns
   and nesting in structs, lists and tuples; `f_*`: printing.
 - `h_*`: references and two arguments; `i_*`: `List.try_index` (#1213)
-  and uses in larger programs; `v_*`: what is never read.
+  and uses in larger programs; `v_*`: what is never read; `mo_*`: `map`; `mq_*`: moves out of one; `ei_*`: `or` and `and` with a plain value; `mp_*`: generic code.
 
 ## Status
 
 The model has `Optional` as a struct over a hidden list of at most one
-element, which gives rules 4 and 6. It agrees on 298 of the 300 probes, all
-but the ones that `behind.json` lists, and on the random programs of
+element, which gives rules 4 and 6. It agrees on 399 of the 406 probes, and on the random programs of
 [tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
-`Optional`. The rest, by cause:
-
-- `o.map(f)` (`c_map`).
-- Arguments that convert to `Optional` are converted after all the arguments of
-  the call are evaluated, as rule 5 of [implicit](../implicit/README.md) says,
-  so they die before a temporary beside them. The model converts each where it
-  stands (`c_args_converted`, found by a generated program, #177).
+`Optional`. The seven others print the moves of what `or` and `and` choose: the
+result is moved out of its operand once, as for any type (#1594).

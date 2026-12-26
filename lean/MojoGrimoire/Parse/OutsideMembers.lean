@@ -15,7 +15,7 @@ open MojoGrimoire.Check (findStruct triviallyFlags memberKind?)
 /-- The members of the standard library's `List` that the pinned compiler
 has and whose types the model does not have yet (#911). -/
 def unmodelledListMembers : List Name :=
-  ["__hash__", "write_to", "write_repr_to", "unsafe_take_allocation",
+  ["write_to", "write_repr_to", "unsafe_take_allocation",
    "_storage", "_dangling_storage",
    "_dealloc_storage", "_write_self_to", "_PointerType", "_InteriorOrigin"]
 

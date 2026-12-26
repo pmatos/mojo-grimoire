@@ -156,7 +156,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else namedSignature prog s m (funSig fd false)
     | none => pure (funSig fd false)
-  | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
+  | none, none => if let some m := failedOperator f then throw (operatorError prog f m) else
     if isNoMatchName f then
       if let some m := stringMethod (markedBaseName f) then throw (.noMatchingMethod m) else
       match calleeMethod (markedBaseName f) with

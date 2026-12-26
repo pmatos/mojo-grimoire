@@ -1,0 +1,12 @@
+{"template": "sized_misfit.template", "cases": [
+{"name": "sz_s3", "statements": ["def f(d: StaticTuple[Int, \"a\"]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'StaticTuple' parameter 'size' has 'Int' type, but value has type 'StringLiteral[\"a\"]'"},
+{"name": "sz_s4", "statements": ["def f(d: StaticTuple[Int, size=2]): pass\ndef main(): print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "sz_s5", "statements": ["def f(d: StaticTuple[3]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'StaticTuple' parameter 'T' has 'RegisterPassable & ImplicitlyCopyable & Deinitable' type, but value has type 'IntLiteral[3]'"},
+{"name": "sz_s6", "statements": ["def f(d: StaticTuple[]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'StaticTuple' failed to infer parameter 'T', specify the parameter or use '_' or '...' to unbind the parameter explicitly"},
+{"name": "sz_s7", "statements": ["def f(d: StaticTuple[Int, List[Int]]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'StaticTuple' parameter 'size' has 'Int' type, but value has type 'AnyStruct[List[Int]]'"},
+{"name": "sz_s8", "statements": ["def f(d: StaticTuple[Int, Int, Int]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sz_v1", "statements": ["def f(d: Variant[3]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Variant' parameter 'Ts' has 'AnyType' type, but value has type 'IntLiteral[3]'"},
+{"name": "sz_v2", "statements": ["def f(d: Variant[Int, 3]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Variant' parameter 'Ts' has 'AnyType' type, but value has type 'IntLiteral[3]'"},
+{"name": "sz_v3", "statements": ["def f(d: Variant[]): print(2)\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "sz_v4", "statements": ["def main():\n    var v = Variant[]()\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

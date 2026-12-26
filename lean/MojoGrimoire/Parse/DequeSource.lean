@@ -173,6 +173,14 @@ struct Ring:
         var value = self._entries._take(0)
         return value^
 
+    def deinit_with(deinit self, _ends: def(var K) thin -> None):
+        for _ in range(len(self._entries)):
+            _ends(self._entries._take(0))
+
+    def _deinitRead(deinit self, _ends: def(K) thin -> None):
+        for _ in range(len(self._entries)):
+            _ends(self._entries._take(0))
+
     def clear(mut self):
         self._entries.clear()
         self._places = self._least

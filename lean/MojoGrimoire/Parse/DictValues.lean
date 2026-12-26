@@ -237,6 +237,14 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
     if viewsText (some t) then return textIn a b
     guard (isTupleTy t)
     let u ← materialized a.1 a.2
+    -- Only a value of the type of an element is looked for.
+    if !equatable prog u then return (.list (.list (literalTy 0)) [], some .bool)
+    let before := ((tupleTypes? prog t).getD []).takeWhile (· != u)
+    -- Nothing says whether a type parameter is another type than one before it.
+    let opened (t : Ty) := match t with | .struct s => isArchetype prog s | _ => false
+    let unproven := before.any fun t => opened t || opened u
+    if unproven || (tupleTypes? prog t).any (!·.contains u) then
+      return (.call (unmetCallee unproven "__contains__") [borrowedTransfer b.1, borrowedTransfer a.1], some .bool)
     let [a, b] := elements [u, t] | none
     pure (.call (methodCallee (appliedName "Contains" [typeName t, Print.tyText u]) "$of")
       [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
@@ -259,7 +267,10 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
   else if f == namedBraces || f == askedBraces then
     let values := (elements []).map (·.1)
     let names := (values.take (if f == askedBraces then n - 1 else n)).map (splitKeyword · |>.1)
-    sizedBraces? exp names elements <|> some (bracesWithNames exp (f == askedBraces) values)
+    -- `{value=x}` for an optional value is `{x}`.
+    if names == [some "value"] && isOptionalTy exp then
+      some (setLiteral prog env exp 1 fun ts => (elements ts).map fun r => ((splitKeyword r.1).2, r.2))
+    else sizedBraces? exp names elements <|> some (bracesWithNames exp (f == askedBraces) values)
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == dictOfCall then
     let t := ((elements []).head?.bind (·.2)).getD exp

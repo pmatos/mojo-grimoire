@@ -19,10 +19,11 @@ parameter open, gives a generic
 function a type with arguments of its own, `f[Optional[Int]]`, other than a list
 or an array (`appliedArgumentLine`), or
 has a default value that must be computed (`computedDefault`). So does one that may give a
-type parameter a pointer or a view (`passesOrigins`).
+type parameter a pointer or a view (`passesOrigins`), or that visits the pairs of a dictionary of a type
+parameter (`visitsOpenPairs`).
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 :::
 
 ```pins
-MojoGrimoire.Parse.comptimeLine 4375691560777777643
+MojoGrimoire.Parse.comptimeLine 14788457972322196053
 ```

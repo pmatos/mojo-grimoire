@@ -45,7 +45,7 @@ A view is one of these: `for ref` goes through the elements that it shows.
 
 :::readable MojoGrimoire.Parse.lacksIter MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
 *Definition: the loops in the subset.* A loop over a value whose type has no
-`__iter__` (`lacksIter`), such as a number, a vector, a function or the name of a type, is
+`__iter__` (`lacksIter`), such as a number, a vector, a tuple, a function or the name of a type, is
 in the subset, and is rejected there as a call of the missing method. So is one over a
 call that takes no such arguments. A loop with `for ref` over an iterator that makes its elements names a value of the round's own.
 :::
@@ -115,7 +115,7 @@ MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
 
 MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
 
-MojoGrimoire.Parse.lacksIter 2459604125069964998
+MojoGrimoire.Parse.lacksIter 7729318507918573373
 
 MojoGrimoire.Parse.changingIterator 16719668944225530837
 

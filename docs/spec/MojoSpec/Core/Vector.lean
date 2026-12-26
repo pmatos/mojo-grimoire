@@ -26,6 +26,12 @@ values of its parameters, a number that no vector has stands for each number
 of lanes, or number in brackets, that is not known.
 :::
 
+:::readable MojoGrimoire.Core.negativeLength MojoGrimoire.Core.lengthOf MojoGrimoire.Core.writtenLength
+*Definition: a number below zero in a type.* A program may write `BitSet[-1]` or
+`Array[Int, -1]`. For such a number $`k` the type holds $`2 \cdot 10^{15} + |k|`,
+which no other type holds, and a program that asks for the number gets $`k`.
+:::
+
 :::readable MojoGrimoire.Core.VectorCall MojoGrimoire.Core.VectorCall.name MojoGrimoire.Core.VectorCall.ofName? MojoGrimoire.Core.vectorPrefix MojoGrimoire.Core.vectorOutside MojoGrimoire.Core.fillCallee MojoGrimoire.Core.anyLengthPrefix MojoGrimoire.Core.anyLengthOf?
 *Definition: an operation on vectors.* It is named by a method or a function,
 the numbers in its brackets, the type of the vector it is called on, and one
@@ -176,4 +182,10 @@ MojoGrimoire.Core.VectorTy.ofKey? 11478109979262480040
 MojoGrimoire.Core.anyLengthPrefix 765564932016897120
 
 MojoGrimoire.Core.anyLengthOf? 5957798262963747134
+
+MojoGrimoire.Core.negativeLength 333630315111102109
+
+MojoGrimoire.Core.lengthOf 2581543205388274820
+
+MojoGrimoire.Core.writtenLength 604840080927864587
 ```

@@ -2,6 +2,7 @@ import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.FunctionTypes
 import MojoGrimoire.Comptime.MethodConstants
+import MojoGrimoire.Comptime.SizedTypes
 import MojoGrimoire.Comptime.TypeExpressions
 import MojoGrimoire.Comptime.UnknownValues
 
@@ -148,29 +149,8 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let first ← match start, parts with
         | none, .brackets args :: rest =>
           if opensLibrary (← get).source h args then pure (some (.family h [] [], parts)) else
+          if let some t ← sizedType? r sc h args then pure (some (.type t, rest)) else
           match h, args with
-          | "Array", [(_, t), (_, n)] => do
-            let .type t ← r.meaning sc .unknown t | notType sc t
-            match ← r.meaning { sc with static := true } .int n with
-            | .value e _ => match (plainNorm e).int? with
-              | some k => pure (some (Meaning.type (.array t k.toNat), rest))
-              | none =>
-                if ← isCheck e then addExtra (.expr e)
-                pure (some (Meaning.type (.array t (← sizeOf e)), rest))
-            | _ => reject sc (.typeMismatch .int .unknown)
-          | "StaticTuple", [(_, t), (_, n)] => do
-            let .type t ← r.meaning sc .unknown t | notType sc t
-            let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
-            let k ← match (plainNorm e).int? with
-              | some k => pure k.toNat
-              | none => sizeOf e
-            pure (some (Meaning.type (appliedTy h [t, literalTy k]), rest))
-          | "IndexList", [(_, n)] | "BitSet", [(_, n)] => do
-            let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
-            let k ← match (plainNorm e).int? with
-              | some k => pure k.toNat
-              | none => sizeOf e
-            pure (some (Meaning.type (appliedTy h [literalTy k]), rest))
           | "SIMD", args | "Scalar", args =>
             if (VectorTy.ofName? x).isSome then pure none else
             pure (some (Meaning.type (← vectorApplied r sc h args), rest))

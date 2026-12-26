@@ -26,6 +26,13 @@ def heldTypes (prog : Program) : Nat → Ty → List Ty
   | n + 1, .list u | n + 1, .array u _ => heldTypes prog n u
   | _, t => [t]
 
+/-- Whether the program declares each of the library's types that a value of the type `t` holds, and `t`. -/
+def declaredParts (prog : Program) : Nat → Ty → Bool
+  | n + 1, .struct s =>
+    !isAppliedName s || (findStruct prog s).any fun sd => sd.fields.all fun (_, u) => declaredParts prog n u
+  | n + 1, .list u | n + 1, .array u _ => declaredParts prog n u
+  | _, _ => true
+
 /-- Whether the struct type `u` lacks what the method `m` of a type that holds
 its values needs of them: equality, for a comparison, and copies, for every
 method but the comparison of a type that is no table. -/
@@ -49,5 +56,12 @@ def unprovenMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
 /-- The error of the method `m` that the type `t` lacks for what it holds. -/
 def constraintError (prog : Program) (t : Ty) (m : Name) : CheckError :=
   if unprovenMethod prog t m then .unprovenConstraint m else .violatedConstraint t m
+
+/-- The error of the operator that calls the method `m`, by the callee `f`, when no
+declaration takes its operands: a comparison of two values that hold type parameters may only lack
+the proof that these can be compared. -/
+def operatorError (prog : Program) (f m : Name) : CheckError :=
+  let unproven := (calleeMethod f).any fun (s, _) => isOptionalName s && unprovenMethod prog (.struct s) m
+  if unproven then .unprovenConstraint m else .noMatchingMethod m
 
 end MojoGrimoire.Check

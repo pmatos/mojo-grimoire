@@ -48,6 +48,15 @@ hold has no comparison, neither have they. A struct whose own method compares
 it with an optional value uses that method.
 :::
 
+:::readable MojoGrimoire.Parse.eitherOptional
+*Rule: `or` and `and`.* Between an `Optional[T]` and a value whose own type is $`T`, on either side,
+the result is an `Optional[T]`: one of the two, where the plain value is held in an
+optional one. So for an empty $`o` of the type `Optional[Int]`, `o or 77` holds 77 and `(o or 77).value()` is a
+number. A plain value on the left is tested as itself: `0 or o` is $`o`, and `0 and o` holds 0. On the right it is
+worked out and held only when it is the result. A value of any other type, as `2.5` here,
+gives a `Bool`.
+:::
+
 :::readable MojoGrimoire.Parse.mergedOptionals
 *Rule: elements of an untyped literal.* In a list literal of which no type is expected,
 one element that is an `Optional[T]` makes `None` and the values of the type
@@ -77,6 +86,8 @@ MojoGrimoire.Parse.identity 16146999895527559348
 MojoGrimoire.Parse.besideOptional 1975024986085939525
 
 MojoGrimoire.Parse.optionalComparison 6029173483268922224
+
+MojoGrimoire.Parse.eitherOptional 3896752477166488888
 
 MojoGrimoire.Parse.mergedOptionals 8812449621984855420
 

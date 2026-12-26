@@ -104,10 +104,15 @@ def libraryParams? (p : Program) (g : Name) : Option (List CtParam) := do
   guard !(p.structs.any (·.name == g) || p.constants.any fun c => c.owner.isNone && c.name == g)
   pure ((← openLibrary.lookup g).map fun (x, bounds) => { name := x, bounds })
 
+/-- Whether the arguments `args` of the type `h` name the type of the numbers of a
+list of indices. -/
+def namesIndexType (h : Name) (args : List BracketArg) : Bool :=
+  h == "IndexList" && args.length == 2 && args.any (·.1 == some "element_type")
+
 /-- Whether the arguments `args` of the generic type `g` of the library leave a
 parameter open, or name one. -/
 def opensLibrary (p : Program) (g : Name) (args : List BracketArg) : Bool :=
-  (libraryParams? p g).any fun ps => !isSimdName g && args.length < ps.length || args.any fun a => isOpen a || a.1.isSome
+  !namesIndexType g args && (libraryParams? p g).any fun ps => !isSimdName g && args.length < ps.length || args.any fun a => isOpen a || a.1.isSome
 
 /-- The generic type `g` of the library with the arguments `args`. -/
 def libraryTy (g : Name) (args : List Ty) : Ty :=

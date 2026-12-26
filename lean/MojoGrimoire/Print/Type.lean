@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.ReferenceResult
 import MojoGrimoire.Core.Raising
+import MojoGrimoire.Core.StaticTuple
 
 /-! Printing types, strings, the conventions of parameters and the names of atomic operations. -/
 
@@ -212,5 +213,10 @@ def raisingText : Raising → String
 def operationName (m : Name) : Name :=
   let written (m : Name) : Name := if m.startsWith "$" then (m.drop 1).toString else m
   ((orderedForm? m).map (orderedForm <| written ·)).getD (written m)
+
+/-- The callee of a call that makes a value of the type `t` of the values `es`: the type, but
+`Index` where a value is converted as an argument of `Index(…)` is (`asIndexCall`). -/
+def madeText (t : Ty) (es : List Expr) : String :=
+  if es.any (match · with | .call f _ => f == asIndexCall | _ => false) then "Index" else tyText t
 
 end MojoGrimoire.Print

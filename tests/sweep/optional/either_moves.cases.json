@@ -1,0 +1,4 @@
+{"template": "either_moves.template", "cases": [
+{"name": "ei_h1", "statements": ["def main():\n    print(\"made\", B(2) or B(1))\n    print(\"made\", B(3) or B(1))\n    print(\"made\", B(3) and B(1))"], "outcome": "finished", "stdout": ["bool 2", "del 2", "move 1", "made B1", "del 1", "bool 3", "move 3", "made B3", "del 3", "bool 3", "del 3", "move 1", "made B1", "del 1"]},
+{"name": "ei_h2", "statements": ["def main():\n    var o: Optional[T] = T(1)\n    var p: Optional[T] = T(2)\n    print(\"made\", o^ or p^)"], "outcome": "finished", "stdout": ["new 1", "move 1", "new 2", "move 2", "del 2", "move 1", "made T1", "del 1"]}
+]}

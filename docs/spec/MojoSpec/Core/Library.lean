@@ -15,7 +15,7 @@ open MojoSpecSite
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
 two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
 the type of variants, takes any number of types but none (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
-take the number of their elements. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
+take the number of their elements, and the second the type of its numbers too. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
 `DictKeyError[K]` and `EmptyOptionalError[T]` are the types of the errors of a missing value.
 The types of iterators name the types of what they hold, one for `zip` any number.
 The other kinds of types serve only the
@@ -201,7 +201,7 @@ MojoGrimoire.Core.buildFunctions 3297526655964589837
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
-MojoGrimoire.Core.listFunctions 3520958497801222825
+MojoGrimoire.Core.listFunctions 2493327476434584229
 
 MojoGrimoire.Core.unmetCallee 11416037869183455034
 
@@ -277,7 +277,7 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
-MojoGrimoire.Core.libraryTakes 4615425561596435154
+MojoGrimoire.Core.libraryTakes 6467001235890843157
 
 MojoGrimoire.Core.orderings 18274635318381213109
 

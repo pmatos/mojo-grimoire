@@ -96,7 +96,7 @@ MojoGrimoire.Parse.writeTexts 17698053063746576333
 
 MojoGrimoire.Parse.reprRowSource 4042749113359313855
 
-MojoGrimoire.Parse.headPieces 2083345439961942975
+MojoGrimoire.Parse.headPieces 8717998047475445552
 
 MojoGrimoire.Parse.reprWriterSource 13710934059348550740
 
