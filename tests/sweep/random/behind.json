@@ -3,7 +3,7 @@
   "behind": {
     "random/rf_ptr": 2048,
     "random/rf_randint_imm": 1917,
-    "random/rf_shuffle_span": 1225,
+    "random/rf_shuffle_span": 1596,
     "random/rj_normal_near": 2048
   }
 }
