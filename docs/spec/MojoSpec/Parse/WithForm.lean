@@ -34,11 +34,12 @@ that place. The value is then in the variable, or the part of one, that the
 place lies in.
 :::
 
-:::readable MojoGrimoire.Parse.leavingErrorName MojoGrimoire.Parse.failedName MojoGrimoire.Parse.onErrorCall MojoGrimoire.Parse.toldExit?
+:::readable MojoGrimoire.Parse.leavingErrorName MojoGrimoire.Parse.failedName MojoGrimoire.Parse.onErrorCall MojoGrimoire.Parse.toldExit? MojoGrimoire.Parse.onExitCall MojoGrimoire.Parse.toldArgs
 *Hidden names.* The error that ends a body has a name that no program can
 write, and so has the declaration that stands for a method that does not fit. When
 the `__exit__` for errors is generic, the head of the scope of the manager
-holds the call of it with its parameters known.
+holds the call of it with its parameters known. It also holds the variables that
+functions in the manager refer to.
 :::
 
 ```pins
@@ -50,7 +51,7 @@ MojoGrimoire.Parse.withinHead 15929952641664299357
 
 MojoGrimoire.Parse.bodyHead 11547775459788197507
 
-MojoGrimoire.Parse.enterCall 13586258842737804137
+MojoGrimoire.Parse.enterCall 6087155929300641204
 
 MojoGrimoire.Parse.heldManager 2675795155337014655
 
@@ -75,6 +76,10 @@ MojoGrimoire.Parse.storedName 3663889103493794054
 MojoGrimoire.Parse.leavingErrorName 12446645115607099199
 
 MojoGrimoire.Parse.failedName 2636533099111588895
+
+MojoGrimoire.Parse.onExitCall 5697021877358536918
+
+MojoGrimoire.Parse.toldArgs 7472888359610130573
 
 MojoGrimoire.Parse.onErrorCall 13290596766955595303
 

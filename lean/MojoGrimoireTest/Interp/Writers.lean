@@ -122,4 +122,17 @@ private def helper : List String :=
 #guard rejects ["var b = Buf()", "b.write(Buf())"] (· matches .notPrintable ..)
 #guard rejects ["var s = String()", "s.write(s)"] (· matches .argumentExclusivity ..)
 
+-- `write_to` and `write_repr_to` by name, on values of the library (#975).
+private def lists : List String := ["struct M(Movable):", "    var n: Int"]
+#guard shown ["var s = String()", "var xs: List[Int] = [1, 2]", "xs.write_to(writer=s)", "xs[1:].write_to(s)",
+    "var d: Dict[Int, Int] = {1: 2}", "d.write_to(writer=s)", "Optional(3).write_to(s)", "print(s)"] ==
+  some ["[1, 2][2]{1: 2}3"]
+#guard rejects ["var xs: List[Int] = [1]", "xs.write_to()"] (· matches .arityMismatch ..)
+#guard rejects ["var s = String()", "(1, 2).write_repr_to(s, 1)"] (· matches .arityMismatch ..)
+#guard rejects ["var n = 1", "var xs = List[M]()", "xs.write_to(n)"] (· matches .typeMismatch ..) lists
+#guard rejects ["var s = String()", "var xs = List[M]()", "xs.write_repr_to(s)"] (· matches .violatedConstraint ..) lists
+-- A writer needs a value.
+#guard rejects ["var s: String", "s.write(1)"] (· matches .uninitializedUse _)
+#guard rejects ["var s: String", "var n = 3", "n.write_to(s)"] (· matches .uninitializedUse _)
+
 end MojoGrimoireTest.Interp.Writers

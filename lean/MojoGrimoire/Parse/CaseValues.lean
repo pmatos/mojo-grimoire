@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.DType
 import MojoGrimoire.Parse.CaseTypes
+import MojoGrimoire.Check.OperatorNames
 import MojoGrimoire.Check.Signature
 
 /-!
@@ -8,8 +9,8 @@ How a program names a case of an `enum` or a `union` (#1810).
 `E.a` and `E.a(x)` make a value by the static method of the case. An `enum`
 has no parentheses, so there the name alone is the call, and it can be
 reached through a value of the type too. `.a` and `.a(x)` take the type from
-the one that is expected where they stand; `MojoGrimoire.Parse.besideMember`
-tells which one that is beside an operator.
+the one that is expected where they stand (`MojoGrimoire.Parse.ExpectedMembers`);
+`MojoGrimoire.Parse.besideMember` tells which one that is beside an operator.
 -/
 
 namespace MojoGrimoire.Parse
@@ -45,40 +46,60 @@ def memberOfDType (prog : Program) (t : Ty) (c : Name) : Option (Expr × Option 
   guard (t == .struct "DType" && (findStruct prog "DType").any isLibraryDType)
   pure (.call "DType" [.call madeMark [], .num (dtypeCodeValue (← NumTy.ofDType? c))], some t)
 
+mutual
+/-- Whether the expression `e` starts with `.c` or `.c(…)` (`caseOfExpected`), as
+`.c.m().n` does. The type that is expected of all of `e` is then the one that has
+the member `c`. It still does when it was inferred with no type expected. -/
+def startsExpected : Expr → Bool
+  | .call f _ => f == caseOfExpected true || f == caseOfExpected false || f == CaseFault.untyped.callee
+  | .place p | .transfer p | .copy p | .method p _ _ => placeStartsExpected p
+  | _ => false
+
+/-- Whether the place `p` starts with `.c` or `.c(…)`. -/
+def placeStartsExpected : Place → Bool
+  | .deref _ e => startsExpected e
+  | .field p _ | .index p _ | .transferred p => placeStartsExpected p
+  | .var _ => false
+end
+
+mutual
+/-- The expression `e`, which starts with `.c` or `.c(…)`, with `T.c` for it, where
+`T` is a name of the type that is expected. -/
+def startedBy (T : Name) : Expr → Expr
+  | .call f (.str c :: args) =>
+    if f == caseOfExpected true then .method (.var T) c args else
+    if f == caseOfExpected false then .place (.field (.var T) c) else .call f (.str c :: args)
+  | .place p => .place (placeStartedBy T p)
+  | .transfer p => .transfer (placeStartedBy T p)
+  | .copy p => .copy (placeStartedBy T p)
+  | .method p m args => .method (placeStartedBy T p) m args
+  | e => e
+
+/-- The place `p`, which starts with `.c` or `.c(…)`, with `T.c` for it. -/
+def placeStartedBy (T : Name) : Place → Place
+  | .deref x e => match startedBy T e with
+    | .place p => p
+    | e => .deref x e
+  | .field p c => .field (placeStartedBy T p) c
+  | .index p i => .index (placeStartedBy T p) i
+  | .transferred p => .transferred (placeStartedBy T p)
+  | .var x => .var x
+end
+
 /-- The callee of the question which type is expected of the member `.c` with
 the number that is its argument: a list of that type is the other. The pass for
 compile-time code asks it (`MojoGrimoire.Comptime.withMembers`). -/
 def memberQuestion : Name := "$membertype"
-
-/-- The call `f(args)` that stands for `.c` or `.c(…)`, if it does
-(`caseOfExpected`), where the type `exp` is expected: a call of a static
-method of that type. `infer` gives the arguments, the name of the case
-first, where the parameters it takes are expected of them. -/
-def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
-    (infer : List Param → List Expr) : Option (Expr × Option Ty) :=
-  if f != caseOfExpected true && f != caseOfExpected false then none else
-  let asked : Option (Expr × Option Ty) := do
-    let [.str c, .int i] := args | none
-    guard (f == caseOfExpected false && exp != .unknown)
-    (caseOfEnum prog exp c).or (memberOfDType prog exp c) <|>
-      some (.call memberQuestion [.int i, .list exp []], some exp)
-  asked.or <| some <| match exp, args with
-    | .struct s, .str c :: _ =>
-      let made := if f == caseOfExpected false then (caseOfEnum prog exp c).or (memberOfDType prog exp c) else
-        calledCase prog (.var s) (some exp) c (fun ps => (infer (⟨.read, "case", .string⟩ :: ps)).tail) <|> do
-        let sd ← findStruct prog s
-        guard (sd.statics.contains c)
-        let fd ← findMethod sd c
-        let args := infer (⟨.read, "case", .string⟩ :: (funSig fd false).params)
-        pure (.call (methodCallee s c) args.tail, some fd.result)
-      made.getD (if s == "DType" then .call (CaseFault.member s c).callee [] else .place (.field (.var s) c), none)
-    | _, _ => (.call CaseFault.untyped.callee [], none)
 
 /-- Whether the expression is a member written with no type, `.c`, or braces with names,
 `{x=e}` (#1810). -/
 def isUntypedMember : Expr → Bool
   | .call f _ => [caseOfExpected true, caseOfExpected false, "$braces", "$askedbraces"].contains f
   | _ => false
+
+/-- Whether the expression takes its type from where it stands: one that starts with `.c`
+(`startsExpected`), or braces with names. -/
+def lacksType (e : Expr) : Bool := startsExpected e || isUntypedMember e
 
 /-- Whether `e` is a literal in braces: a set, a dictionary, or the arguments of
 an initializer. -/

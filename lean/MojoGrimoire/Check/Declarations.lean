@@ -2,6 +2,7 @@ import MojoGrimoire.Check.TraitDecls
 import MojoGrimoire.Check.Shape
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.Decorators
+import MojoGrimoire.Check.ListedOperators
 
 /-!
 The checks of declarations that the compiler makes as it resolves them,
@@ -87,9 +88,36 @@ def listsClash (prog : Program) (sd : StructDecl) : Bool :=
   let given := given ++ given.flatMap preludeParents
   out.any fun k => out.count k > 1 || given.contains k
 
+/-- Whether the struct `s` names itself in its list of traits, or a struct whose
+list leads back to it, in at most `n` steps. -/
+def listsItself (prog : Program) (s : Name) : Nat → Name → Bool
+  | 0, _ => false
+  | n + 1, c => c == s || (findStruct prog c).any fun sd =>
+    !sd.trait && sd.conformances.any fun c => listsItself prog s n (entryTrait c)
+
+/-- The error of the entry `c` of the list of traits of the struct `s`, when it is a
+value or a type with arguments (`spelledName`, #1596): a name of nothing in it
+is unknown, a value is no type, a trait takes no arguments and neither does a
+type without parameters, and a generic type is no trait, with its arguments or
+without them, when it is not concrete. One with an operator is as `operatorError?` says. -/
+def listedError? (prog : Program) (s c : Name) : Option CheckError :=
+  let unknown (xs : List Name) := (xs.find? (nameKind prog · == .unknown)).map CheckError.unknownVariable
+  if let some (xs, text) := spelled? valueMark c then
+    some ((unknown xs).getD (.valueAsType text)) else
+  match spelled? listedTypeMark c with
+  | some ([x], "") => some (.invalidType (.struct x))
+  | some ([], text) => some (.valueAsType text)
+  | some (x :: xs, text) => match nameKind prog x with
+    | .trait => some (.notAList (.struct x))
+    | .function => some (.arityMismatch x 0 1)
+    | _ => if x == s then some (.recursiveStruct s) else (unknown (x :: xs)).getD (.traitConformance s text)
+  | _ => operatorError? prog s c
+
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program
-(`nameKind`): a type there, a struct of the program or of the prelude,
+(`nameKind`). A generic type whose parameters are not given is `invalidType`,
+and the struct itself, or one that names it there, needs itself
+(`recursiveStruct`). Any other type, a struct of the program or of the prelude,
 `Int` among them, is `traitConformance`, since only traits can be
 conformed to (#1333, #1596), a function or another value is the error
 it is in any type place (`nameError`), and a name of nothing the
@@ -106,14 +134,17 @@ def checkTraitNames (prog : Program) (sd : StructDecl) : Except CheckError Unit 
     throw (.traitConformance sd.name (entryTrait c))
   for (e, i) in sd.conformances.zipIdx do
     let c := entryTrait e
+    (listedError? prog sd.name c).forM throw
     match nameKind prog c with
     | .trait => pure ()
-    | .type | .generic => throw <|
-      if !sd.archetype then .traitConformance sd.name c else
-      -- `P & Int` asks the combination of the traits before it for an operator.
-      match sd.conformances.take i with
-      | [] => .valueAsType c
-      | ks => .missingMethod (.struct s!"AnyTrait[{" & ".intercalate ks}]") "__and__"
+    | .type | .generic =>
+      if sd.archetype then throw <| match sd.conformances.take i with
+        -- `P & Int` asks the combination of the traits before it for an operator.
+        | [] => .valueAsType c
+        | ks => .missingMethod (.struct s!"AnyTrait[{" & ".intercalate ks}]") "__and__"
+      if listsItself prog sd.name (prog.structs.length + 1) c then throw (.recursiveStruct sd.name)
+      if nameKind prog c == .generic || prog.generics.any (·.1 == c) then throw (.invalidType (.struct c))
+      throw (.traitConformance sd.name c)
     -- A type of the library may have a trait that the program does not import.
     | _ => unless isAppliedName sd.name do throw ((nameError prog false c).getD (.unknownVariable c))
 

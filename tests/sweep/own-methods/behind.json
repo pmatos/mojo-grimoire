@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/own-methods/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "own-methods/ct_for": 1596,
-    "own-methods/ga_literal_type": 1820,
     "own-methods/gi_del": 1600,
     "own-methods/iq_places": 1825,
     "own-methods/ja_attr": 1596,

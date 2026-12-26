@@ -188,11 +188,11 @@ MojoGrimoire.Parse.TyEnv.indexMethod 16904374757871437012
 
 MojoGrimoire.Parse.TyEnv.indexOperand 6211418399831669260
 
-MojoGrimoire.Check.methodResolution 8386552603133521402
+MojoGrimoire.Check.methodResolution 6775674564069897138
 
 MojoGrimoire.Parse.writtenIndex 7442698545506470241
 
-MojoGrimoire.Check.funSig 1549491303206443590
+MojoGrimoire.Check.funSig 11591130746016848215
 
 MojoGrimoire.Parse.TyEnv.signatureType 15792628459163442886
 
@@ -206,7 +206,6 @@ MojoGrimoire.Parse.FunDecl.withSelfSignature 10378557691941814302
 
 MojoGrimoire.Check.badParamOrder 5353927709105295613
 
-MojoGrimoire.Parse.Ty.withSelf 14819159610035077295
-
+MojoGrimoire.Parse.Ty.withSelf 2695557693954721715
 MojoGrimoire.Parse.FunDecl.markNames 17981556880048030917
 ```

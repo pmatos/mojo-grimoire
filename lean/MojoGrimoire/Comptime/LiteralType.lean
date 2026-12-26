@@ -37,6 +37,11 @@ def literalType? (e : Expr) : Option Ty :=
 /-- The type of the function `g` of the program, whose one value is `g`. -/
 def functionType (g : Name) : Ty := .struct s!"FunctionLiteral[{g}]"
 
+/-- Whether `t` is the type of one function. -/
+def isFunctionType : Ty → Bool
+  | .struct s => s.startsWith "FunctionLiteral["
+  | _ => false
+
 /-- Whether `t` is the type of a literal, or of one function. -/
 def isLiteralType : Ty → Bool
   | .struct s => ("FunctionLiteral" :: literalTypes).any fun l => s.startsWith (l ++ "[")
@@ -100,5 +105,12 @@ def storedField (x : Name) (sd : StructDecl) (f : Name) (t : Ty) : M Ty := do
   if sd.fieldwiseInit || (literalOf? t).isNone then return ← storedType t
   modify fun st => { st with literals := ((x, f), t) :: st.literals }
   pure (ordinaryType t)
+
+/-- The type of the field `f` of a struct, where `t` is written and `ty` reads a
+type. The list that has what a case of a `union` holds (`isCaseField`) is not
+written, so what is in it is read as a type that stands for itself. -/
+def readFieldTy (ty : Ty → M Ty) (f : Name) : Ty → M Ty
+  | .list u => if isCaseField f then .list <$> ordinaryType <$> ty u else ty (.list u)
+  | t => ty t
 
 end MojoGrimoire.Comptime

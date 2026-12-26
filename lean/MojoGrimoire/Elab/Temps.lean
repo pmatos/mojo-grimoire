@@ -92,8 +92,10 @@ def tempParams (os : List Name) (params : List Param) (all : Bool := false) : Li
 
 /-- The type of the value of `e`, which a declaration calls `t`: the origins in
 the type of a pointer are those of `e`, since the parameters of a callee have
-no meaning where it is called (#1822). -/
+no meaning where it is called (#1822). A literal that a parameter views is
+the list that it makes (#1225). -/
 def givenTy (prog : Program) (env : TyEnv) (t : Ty) (e : Expr) : Ty :=
+  if let .list u _ := e then if viewsList u t then u else t else
   if holdsPointer t then
     (exprTyAt prog (fun x => (env.lookup x).map (⟨·, .parts [⟨x, []⟩], .changing⟩)) e).getD t
   else t

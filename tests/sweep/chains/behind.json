@@ -3,7 +3,6 @@
   "behind": {
     "chains/b_elem": 1819,
     "chains/b_ref": 1819,
-    "chains/f_attr_get": 1819,
     "chains/q_attr_getset": 1819,
     "chains/w_elem": 1819,
     "chains/w_ref": 1819

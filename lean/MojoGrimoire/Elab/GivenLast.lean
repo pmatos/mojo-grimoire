@@ -41,4 +41,12 @@ to lives longer than the struct. -/
 def elementModes (t : Ty) (es : List Expr) : List Bool :=
   es.map fun _ => !(t matches .struct _ && holdsPointer t)
 
+/-- Whether the operand `e` is a literal whose load-time drops are its
+own, a literal `[e]` of one `Int`, which is the value of `e`, excepted. -/
+def wrapLiteral : Expr → Bool
+  | .list .int [_] => false
+  | .list .. => true
+  | .temp _ e => wrapLiteral e
+  | _ => false
+
 end MojoGrimoire.Elab

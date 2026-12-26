@@ -51,9 +51,10 @@ def lengthSource (traits : List Name) : String :=
         self.{lengthField} >>= rhs.{lengthField}
 " ++ index ++ String.join (lengthOperators.map method)
 
-/-- Whether the tokens name `SIMDLength`, or the member `length` of a value. -/
+/-- Whether the tokens name `SIMDLength`, `AddressSpace`, whose value is one, or the member
+`length` of a value. -/
 def usesLength (toks : List Token) : Bool :=
-  toks.any (·.tok == .ident "SIMDLength") ||
+  toks.any (fun t => t.tok == .ident "SIMDLength" || t.tok == .ident "AddressSpace") ||
     (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .sym "." && b.tok == .ident "length"
 
 /-- The program `prog`, parsed from the tokens `toks`, with the struct

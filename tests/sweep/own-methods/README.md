@@ -196,11 +196,11 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 592 of the 599 probes and [behind.json](behind.json) lists the
-other 7 under the issues that they wait for:
+The model agrees with 593 of the 599 probes and [behind.json](behind.json) lists the
+other 6 under the issues that they wait for:
 
 - a list sliced by a `ContiguousSlice` (`sl_contig_make`, #1225);
 - the death of the two bounds of a `range` (`iq_places`, #1825: here each dies before the
   next is made);
-- a `StringLiteral` parameter (`ga_literal_type`, #1820), and `del` (`gi_del`, #1600);
+- `del` (`gi_del`, #1600);
 - the class of some errors (`ct_for`, `ja_attr`, `ln_mut`, #1596).

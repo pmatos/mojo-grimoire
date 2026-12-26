@@ -54,6 +54,7 @@ def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
 /-- What the type `u` of the argument or the first value `e` tells of the open
 parameters that the type `p` names, by itself or by a conversion. -/
 def matchOrConvert (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) : M Found := do
+  if (literalParam? p).isSome then return (literalGiven? p e).elim f fun (x, m) => f.add x m
   let left (f : Found) := f.names.filter fun x => isOpened x && (f.got.lookup x).isNone && (Print.tyText p |> mentions x)
   let g ← matchTy r own 100 p u f
   if (left g).isEmpty then return g
@@ -131,6 +132,9 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
   for ((q, _), i) in params.zip taken do
     if f.got.length == f.names.length then break
     if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any (Expr.names · e)) then
+      if let some (x, m) := literalGiven? q.ty e then
+        f := f.add x m
+        continue
       if let .ok (.value _ u, st) := (r.meaning { names := outer, within := declScope key, static := true } .unknown e).run (← get) then
         let before ← get
         set st

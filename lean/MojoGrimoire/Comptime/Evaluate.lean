@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Comptime.BuiltValues
@@ -203,6 +204,14 @@ def neededBy (prog : Program) (t : Ty) (e : Expr) : Program :=
     structs := prog.structs.filter fun sd =>
       sd.trait || sd.archetype || found.contains sd.name || found.contains (familyOf sd.name) }
 
+/-- The program `prog` as a computation of compile time runs it: it ends at an
+instruction that holds a value back (`heldInstruction`), of which it has none. -/
+def withoutHeld (prog : Program) : Program :=
+  let held (f : FunDecl) := heldBackFunctions.any (heldInstruction · == f.name)
+  let ending : List Stmt := [.expr (.call "$outside" [.str crashReport])]
+  let funs := prog.funs.map fun f => if held f then { f with body := ending } else f
+  if prog.funs.any held then { prog with funs } else prog
+
 /-- The type of a constant of the type `u` of functions with a `ref` parameter, where `t` is expected: its value
 is the name `e` of a function whose type converts to `u`, and stays that name (#934). -/
 def namedConstant (prog : Program) (sc : Scope) (t : Ty) (e : Expr) (u : Ty) : M Ty := do
@@ -224,6 +233,7 @@ each value would check all of it again. An error is that of the whole
 program. -/
 def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (sc : Scope) (t : Ty) (e : Expr) :
     M (Expr × Ty) := do
+  let prog := withoutHeld prog
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
   let some (u, e') ← typeWhere prog (main [] .noneType askedVariable) id t e
     | reject sc .failedEvaluation

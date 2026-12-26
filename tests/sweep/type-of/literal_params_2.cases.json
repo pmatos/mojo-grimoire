@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "lt_k8", "statements": ["struct S:\n    var n: Int\n    def __init__(out self, a: IntLiteral):\n        self.n = a + 1\n    def m(self, a: IntLiteral) -> Int:\n        return self.n + a\ndef main():\n    var s = S(4)\n    print(s.m(5), s.n)"], "outcome": "finished", "stdout": ["10 5"]},
+{"name": "lt_k9", "statements": ["def g(a: IntLiteral) -> Int:\n    return a + 1\ndef f(a: IntLiteral) -> Int:\n    return g(a) + g(a + 1)\ndef main():\n    print(f(10))"], "outcome": "finished", "stdout": ["23"]}
+]}

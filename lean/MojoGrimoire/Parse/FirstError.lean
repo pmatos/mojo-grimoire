@@ -44,15 +44,15 @@ unknown: its use as a value is outside the subset. When the program is outside t
 error that is the first in the order of the pieces. -/
 def firstError (mark : String) (modules : List String) (ts : List Token) (e : SyntaxError) : ReadError :=
   match cutFile mark ts with
-  | none => .syntax e
+  | none => e.read
   | some (ps, f) => match typeError mark modules (fileTokens ps) with
     | some r => match f.named r with
-      | some e => .syntax e
+      | some e => e.read
       | none => match r.error with
         | .unknownVariable x =>
-          if (preludeNames.contains x || ps.any (·.name == x)) then .syntax f.error else .rejected r
+          if (preludeNames.contains x || ps.any (·.name == x)) then f.error.read else .rejected r
         | _ => .rejected r
-    | none => .syntax f.error
+    | none => f.error.read
 
 /-- Reads the text of a `.mojo` file as `parseSubset` does,
 and gives the first error in the compiler's order (`firstError`). An error at
@@ -60,7 +60,7 @@ file scope comes before all others. -/
 def readProgram (source : String) (module : Option String := none) : Except ReadError Program :=
   let lexed := lexAll source
   match firstFileError lexed with
-  | some e => .error (.syntax e)
+  | some e => .error e.read
   | none => match parseSubset source module with
     | .error (.syntax e) => .error (firstError "" module.toList lexed.tokens e)
     | result => result

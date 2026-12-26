@@ -1,0 +1,10 @@
+{"template": "literal_hash.template", "cases": [
+{"name": "hl_1", "statements": ["def main():\n    print((3).__hash__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[3]' value has no attribute '__hash__'"},
+{"name": "hl_2", "statements": ["def main():\n    print(\"ab\".__hash__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'StringLiteral[\"ab\"]' value has no attribute '__hash__'"},
+{"name": "hl_3", "statements": ["def main():\n    print((2.5).__hash__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'FloatLiteral[2.5]' value has no attribute '__hash__'"},
+{"name": "hl_4", "statements": ["def main():\n    print(True.__hash__())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__hash__': missing required argument: 'hasher'"},
+{"name": "hl_5", "statements": ["def main():\n    print((3).__hash__(4))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[3]' value has no attribute '__hash__'"},
+{"name": "hl_6", "statements": ["def main():\n    print(Int(3).__hash__())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__hash__': missing required argument: 'hasher'"},
+{"name": "hl_9", "statements": ["def main():\n    print((3).write_to())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'write_to': missing required argument: 'writer'"},
+{"name": "hl_11", "statements": ["def main():\n    print((-3).__hash__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[-3]' value has no attribute '__hash__'"}
+]}

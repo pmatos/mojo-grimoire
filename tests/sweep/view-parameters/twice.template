@@ -1,0 +1,13 @@
+def rd2(s: Span[Int, _], t: Span[Int, _]): print("rd2", s, t)
+def rl2(s: Span[Int, _], t: Int): print("rl2", s, t)
+def rr2(s: Span[Int, _], ref t: Int): print("rr2", s, t)
+def rg2[T: Copyable & Writable](s: Span[T, _], t: Span[T, _]): print("rg2", s, t)
+def sub(s: Span[Int, _]) -> Span[Int, s.origin]: return s[1:]
+def imm(s: Span[mut=False, Int, _], t: Span[mut=False, Int, _]): print("imm", s, t)
+struct Bx(Movable):
+    var xs: List[Int]
+    def __init__(out self): self.xs = [1, 2]
+    def m(self, s: Span[Int, _]): print("m", s)
+#each
+$body
+#end

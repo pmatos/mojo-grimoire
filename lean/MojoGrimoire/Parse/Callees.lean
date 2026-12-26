@@ -42,9 +42,15 @@ structure Callee where
   that one of them gives the type (`Markers`). -/
   brackets : Nat := 0
   generic : List Name := []
+  /-- The names of its parameters of the type of a literal (`Markers`). -/
+  literals : List Name := []
   /-- Whether it is what a call runs of several methods of its name, whose own
   name does not tell which: the default of a trait, or the one that a trait asks for. -/
   beside : Bool := false
+
+/-- The argument `a` as it is given to the parameter `x` of `c`. -/
+def Callee.argFor (c : Callee) (x : Name) (a : ResArg) : ResArg :=
+  { a with inMemory := c.generic.contains x, asLiteral := c.literals.contains x }
 
 /-- The declaration that a call whose arguments have the names `names` runs, if
 it runs `c`: the copy that takes as many arguments for `*xs` as are left when
@@ -119,7 +125,7 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
   cands.map fun c =>
     let key := (decodeInstance c.name).elim c.name (·.1)
     let m := (prog.markers.lookup key).getD {}
-    { cand := { c with implicit := m.implicit }, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic, size := m.pack.map (·.2) }
+    { cand := { c with implicit := m.implicit }, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic, literals := m.literals, size := m.pack.map (·.2) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, the receiver among their parameters. -/

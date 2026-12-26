@@ -24,7 +24,7 @@ and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of thes
 `ArcPointer[T]` and `OwnedPointer[T]` beside an owner of memory.
 The type of the elements of a pointer or a view is laid beside that of the
 argument's, and that of a list or an array, which converts to a view, too.
-Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
+`S[*ns]` beside `S[1, 2]` gives `ns` both values. Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides. The elements of `[]` have no type
 and give none.
 
@@ -71,7 +71,7 @@ MojoGrimoire.Comptime.matchTy 17951729910332580777
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 
-MojoGrimoire.Comptime.matchArg 9777811043838468934
+MojoGrimoire.Comptime.matchArg 18058270359231807914
 
 MojoGrimoire.Comptime.signatureShape 6344113407325216914
 
@@ -81,7 +81,7 @@ MojoGrimoire.Comptime.genericIn? 8450948271568846454
 
 MojoGrimoire.Comptime.isSequence 9599833643855221570
 
-MojoGrimoire.Comptime.libraryMember? 3188033890622211383
+MojoGrimoire.Comptime.libraryMember? 14110254856527626126
 
 MojoGrimoire.Comptime.isOpened 4974265094577434042
 
