@@ -7,7 +7,7 @@ be unrecognized.
 - Of `DType` the static methods, such as `mantissa_width`
   ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
-  number of lanes ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+  number of lanes ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - A constant with parameters inside a function, and a bare `Tuple` as the type
   of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - Of `Dict` the methods `keys()`, `values()`, `items()` and

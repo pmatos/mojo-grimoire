@@ -228,8 +228,8 @@ needs, from all its files, into one program
 (`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 1,041 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The three
 `behind.json` list the other 2. They need something the model lacks in one file
-too: a name between backticks with a sign in it (`mod_tick`, #1600), or the type
-of a literal (`star_prelude_struct`, #1598).
+too: a name between backticks with a sign in it (`mod_tick`, #1600), or `IntLiteral`
+as the type of a parameter (`star_prelude_struct`, #1329).
 Another 41 programs of several files with a syntax error, which has no class, are in
 [tests/parse](../../parse/files.cases.json), with the line and the file of the
 error ([design](../../../docs/decisions/conformance-parse-files.md)).
