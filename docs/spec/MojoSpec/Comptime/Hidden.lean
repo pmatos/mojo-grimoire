@@ -38,7 +38,6 @@ then the others, the last declared first.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.envOf 14570376831938298918
 
 MojoGrimoire.Comptime.closuresOf 8820476409400953031
