@@ -159,7 +159,7 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,776 probes here the model agrees with
+Steps 1 to 5 of the loop are done. Of the 1,778 probes here the model agrees with
 1,726, all 210 of the grid among them. The others wait for another feature, whose
 issue is beside each in this folder's `behind.json`: a function or method of the
 library used as a value (`lu_*`, `constants1_*`), a member of a library type with its
