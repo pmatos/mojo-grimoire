@@ -144,8 +144,9 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
   | .expr (.call "$raise" [.call "$if" [c, a, b]]) =>
     match (if env.errors.guarded || !(takesErrorType a || takesErrorType b) then none else env.errors.goal) with
     | some u =>
+      let e ← sc.loadLiteral (← sc.lower u (.call condCall [c, a, b]))
       let h ← hiddenName
-      sc.emit (.decl h u (some (← sc.loadLiteral (← sc.lower u (.call condCall [c, a, b])))))
+      sc.emit (.decl h u (some e))
       pure [.expr (.call raiseCallee [← sc.heldValue h])]
     | none => pure [.expr (← sc.lower .unknown (.call raiseCallee [.call condCall [c, a, b]]))]
   | .expr (.call f [.place p, e]) =>

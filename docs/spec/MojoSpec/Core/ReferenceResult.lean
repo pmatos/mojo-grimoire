@@ -21,7 +21,7 @@ var h = count
 h(shop) += 1  # changes shop.n
 ```
 
-:::readable MojoGrimoire.Core.referenceMark MojoGrimoire.Core.referenceResult MojoGrimoire.Core.referencePlaces? MojoGrimoire.Core.referenceResult?
+:::readable MojoGrimoire.Core.referenceMark MojoGrimoire.Core.OriginPart.anyIndex MojoGrimoire.Core.referenceResult MojoGrimoire.Core.referencePlaces? MojoGrimoire.Core.referenceResult?
 *Notation: the result with its places.* The type of `count` is
 `def(mut s: Shop) thin -> ref[s.n] Int`. Its result has two parts: the places into which the reference may point,
 and the type of the value there.
@@ -57,7 +57,7 @@ others follow the rule for all functions.
 ```pins
 MojoGrimoire.Core.referenceMark 13419589000689041094
 
-MojoGrimoire.Core.referenceResult 14110814376934834123
+MojoGrimoire.Core.referenceResult 15356417057201927608
 
 MojoGrimoire.Core.referencePlaces? 6426239027515307128
 
@@ -72,6 +72,7 @@ MojoGrimoire.Core.resultConverts 650488355387841130
 MojoGrimoire.Core.takesReference 482083638137653457
 
 MojoGrimoire.Core.rootsConvert 995785958993004117
-
 MojoGrimoire.Core.leavesChange 6997037786790863785
+
+MojoGrimoire.Core.OriginPart.anyIndex 10691443669387940683
 ```

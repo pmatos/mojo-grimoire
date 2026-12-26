@@ -1,0 +1,27 @@
+def twice[o: ImmOrigin](l: List[StringSpan[o]]) -> List[StringSpan[o]]:
+    var made = List[StringSpan[o]](capacity=2)
+    for x in l:
+        made.append(x)
+        made.append(x)
+    return made^
+
+
+def count(l: List[StringSpan[_]]) -> Int:
+    return len(l)
+
+
+def longest(l: List[StringSpan[_]]) -> Int:
+    var n = 0
+    for x in l:
+        n = max(n, x.byte_length())
+    return n
+
+
+def main() raises:
+    var s: String = "b a c"
+    var t: String = "d e"
+    var words: List[String] = ["x ", " y"]
+    var l = s.split()
+#each
+    $body
+#end

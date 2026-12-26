@@ -71,6 +71,7 @@ def constructed (r : Reader) (sc : Scope) (t : Ty) (call : Name) (args : List Ex
   if isLiteralType t then madeLiteral sc t args else
   match t with
   | .struct x => do
+    if x == noneTypeName then return construct t args
     if isOptionalName x && args.all fun e => (splitKeyword e).1.all (· == "value") then
       return construct t (args.map (splitKeyword · |>.2))
     if let some e ← askedConstruction? r sc x call args then return e

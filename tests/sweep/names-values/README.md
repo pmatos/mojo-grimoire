@@ -67,6 +67,11 @@ This rule explains the recorded result of every probe of the grid.
      argument of a generic function are `typeAsValue`, and `print([List])` is
      `notPrintable`, where `print([Int])` is `typeMismatch`.
    - As a manager of `with`, any type's name is `typeAsValue`.
+   - `T.m(…)` counts its arguments, with the receiver, before it looks at their types:
+     `String.upper(1, 2)` is `arityMismatch`, and `String.upper(1)` `typeMismatch` (`tc_*`).
+   - `FloatLiteral` has the constants `infinity`, `negative_infinity`, `nan` and
+     `negative_zero`, which no literal writes and which become a number of any
+     floating-point type. `IntLiteral` has none (`fl_*`).
    - It meets no bound of a type parameter, not even `AnyType`, so giving it to a
      generic function is `typeMismatch` (`bound_*`). A module's name is the same, but
      `None` and a function's name are values that meet `AnyType`.
@@ -100,6 +105,8 @@ This rule explains the recorded result of every probe of the grid.
      `arityMismatch` (`lu_*`), which the model does not tell apart.
    - A name of the prelude is hidden by a declaration, a variable or a parameter of the program like
      any other name (`lw_*`).
+   - Brackets after a method that has no parameters are `arityMismatch`, as they are after
+     a function, and empty ones say no more than none: `x.f[]()` is `x.f()` (`mb_*`).
 4. **An overloaded function's name** must be settled first. Where a function
    type is expected, the overload whose type converts to it is chosen. A failed
    choice is `typeMismatch` where one type is expected: the operand of a number
@@ -120,7 +127,12 @@ This rule explains the recorded result of every probe of the grid.
    convert to an overloaded function of the library (`lt_*`).
 5. **A module's name** behaves as a type's, except that a member it lacks
    has a message of its own, with no class, and `[0]` is `notAList`.
-6. **None can be set.** `N = 1` and `N += 1` are `immutablePlace` for all
+6. **A number type has `dtype`**, a constant of the type `DType` (`dt_*`): `UInt8.dtype` is
+   `DType.uint8` and `Int.dtype` is `DType.int`, which is not `DType.int64`. `Bool` has none.
+   In a `match`, `Bool.MAX` names a case, which `Bool` lacks: `unknownAttribute`; `Int.MAX` is
+   a value (`bm_*`). Brackets after a name with no parameters are `arityMismatch`, also when
+   they name one, `E[at=1]` (`bk_*`).
+7. **None can be set.** `N = 1` and `N += 1` are `immutablePlace` for all
    seven.
 
 ## Errors with no class yet
@@ -132,8 +144,8 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,388 probes here the model agrees with
-1,348, all 210 of the grid among them. The others wait for another feature, whose
+Steps 1 to 5 of the loop are done. Of the 1,441 probes here the model agrees with
+1,405, all 210 of the grid among them. The others wait for another feature, whose
 issue is beside each in this folder's `behind.json`: a method of the
 library used as a value (`single_e*`), a member of a library type with its
 parameters (`type_list_int_*`, `type_simd_two_*`), a constant of a library type, and forms that the model does not read yet.

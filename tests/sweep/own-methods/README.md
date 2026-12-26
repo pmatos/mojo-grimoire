@@ -155,6 +155,10 @@ are functions, such as `len(a)`, need a trait as well.
 8. **At compile time** all of this holds for a constant and for a parameter in brackets
    that stands for a value: its operators, calls, subscripts and conditions call the
    methods (`ct_op`, `iq_*`, `ir_*`).
+9. **A method named without a call** is no value (`nm_*`): `unsupportedBoundMethod`, or
+   `ambiguousCall` when the struct has several of that name. A struct with parameters does not
+   differ, nor do a type parameter, a static method and a method that a trait gives, such as
+   `copy`. An argument `s.m` is a `typeMismatch`, and `s.m = 3` an `immutablePlace`.
 
 9. **Several methods of one name** (`co_*`). The language gives a conversion, `len`, a condition or a copy
    the receiver alone. So it takes the declaration that needs nothing else, wherever this one stands
@@ -213,10 +217,10 @@ Errors that have no class yet:
 The model agrees with all but 9 of the probes, and [behind.json](behind.json) lists
 these under the issues that they wait for:
 
-- a list sliced by a `ContiguousSlice` (`sl_contig_make`, #2079);
-- the death of the two bounds of a `range` (`iq_places`, #1825: here each dies before the
+- a list sliced by a `ContiguousSlice` (`sl_contig_make`, #1329);
+- the death of the two bounds of a `range` (`iq_places`, #1592: here each dies before the
   next is made);
 - `del` (`gi_del`, #1600);
-- `in` with a `__contains__` that has parameters in brackets (`co_ig_in*`, #1770), and a static `copy()`
+- `in` with a `__contains__` that has parameters in brackets (`co_ig_in*`, #1329), and a static `copy()`
   beside the plain copy (`co_ci_static0`, #1594);
 - the class of some errors (`ct_for`, `ja_attr`, `ln_mut`, #1596).

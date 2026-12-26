@@ -149,6 +149,10 @@ apart, which moves what `var a = part` would copy.
    `_` says which (`type_*`): a literal has the error of `T == 3`, a name is
    `typeAsValue`, `ref x` an `escapingReference`, and a tuple or a struct
    pattern `invalidPattern`. A `guard` looks at the type first.
+10. **Lines.** Each `case` may stand less deep than the one before it, down to the
+   column of the `match`, and none deeper (`ln_shallower_case`, `syntax/ln_*`). The body of a
+   case is a block as any other, deeper than its `case`. No other statement may do this:
+   not an `else`, an `except`, a case of an `enum` or a member of a struct.
 
 ## Left out
 
@@ -236,8 +240,6 @@ another feature, whose issue the list names. [list-targets](../list-targets/READ
 [comptime-match](../comptime-match/README.md) have more programs, and
 their own lists.
 
-- A literal that is compared by a program's own `__eq__` with a parameter of a
-  literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1814).
 - Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`, `da_orwhole`, #1595),
   also when one is an unknown decorator (`sa_1`, `sa_2`, `sa_15`, #1819).
 - An `enum` declared in a function or a struct (`en_in_fn`, `en_in_struct`, #1600).
@@ -247,8 +249,6 @@ their own lists.
 - A field that nothing reads again before it is assigned in a case dies before the
   case starts, as in the body of an `if` (`rs_reassign_field_other`, #1593). The
   model keeps it up to the assignment, in the body of a `while` too.
-- A later `case` less deep than the first but deeper than its `match`
-  (`ln_shallower_case`, #1600).
 
 The random programs of the predictors were also run by the model: 12,000
 that match values and 16,000 that call `__eq__`. It printed what the

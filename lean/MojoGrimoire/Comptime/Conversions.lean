@@ -17,10 +17,12 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- The name of the value that is converted where an initializer is chosen for it. -/
 def convertedName : Name := "$from"
 
-/-- What stands for the value of the type `u` that is converted, with its scope: a variable, or for
-a function the name of one with this type, since a variable that holds a function never converts. -/
+/-- What stands for the value of the type `u` that is converted, with its scope: a variable, a literal
+itself (`literalAsked?`), or for a function the name of one with this type, since a variable that holds a
+function never converts. -/
 def convertedValue (u : Ty) (sc : Scope) : M (Expr × Scope) := do
   let out := (← get).out
+  if let some e := askedLiteral? u then return (e, sc)
   if u matches .fn .. then
     if let some fd := out.funs.find? fun fd =>
         Check.functionTy out fd == u && out.funs.countP (·.name == fd.name) == 1 then
@@ -45,14 +47,16 @@ def convertBy (r : Reader) (x : Name) (u : Ty) : M Unit := do
     let all := ((inits[c.index]?).map (·.1.params)).getD c.params
     let .ok given := filledBy source c.key all args | reject sc (.noMatchingInit (.struct x))
     bindParams r sc s c.sig names [] fun f => inferCall r sc { names, within := declScope s } c.key all args given f
+  let tell (entry : Name × Expr) : M Unit := modify fun st => { st with
+    out := { st.out with defaults := st.out.defaults.map fun (k, ds) => (k, if k == openInitsKey x then ds ++ [entry] else ds) } }
   match ← chooseRival r sc x rivals names args bind with
-  | .error g =>
-    modify fun st => { st with out := { st.out with defaults := st.out.defaults.map fun (k, ds) =>
-      (k, if k == openInitsKey x then ds ++ [if isAmbiguousName g then tiedEntry u else refusedEntry u] else ds) } }
+  | .error g => tell (if isAmbiguousName g then tiedEntry u else refusedEntry u)
   | .ok c =>
     let tag ← requestInit r x c.index (← bind c)
     unless (← hiddenArgs (x ++ "." ++ tag)).isEmpty do
       outside "a conversion of a closure that refers to variables"
+    -- One for a literal converts no other value.
+    if (askedLiteral? u).isSome then return ← tell (madeEntry tag u)
     let out := (← get).out
     let structs := out.structs.map fun of => if of.name != x then of else
       let at_ := (writtenInits of).findIdx fun fd => fd.params.any (·.name == tag)

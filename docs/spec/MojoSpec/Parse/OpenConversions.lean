@@ -40,6 +40,23 @@ var t: S = List[Int](1)
 ```
 :::
 
+:::readable MojoGrimoire.Parse.literalAsked? MojoGrimoire.Parse.askedLiteral? MojoGrimoire.Parse.madeEntry MojoGrimoire.Parse.literalConversion?
+*Rule: a literal converts by an initializer for literals.* An `@implicit` initializer may take the type of a
+literal itself, `StringLiteral` or `IntLiteral`. It converts the literals of that type and no other value: no
+variable, no literal of another type and no conditional expression between two literals. Each literal has a
+type of its own, so each gets an initializer of its own:
+
+```
+struct S:
+    @implicit
+    def __init__(out self, s: StringLiteral): pass
+
+var s: S = "a"
+var text = "a"
+var t: S = text             # error
+```
+:::
+
 :::readable MojoGrimoire.Parse.askedBy MojoGrimoire.Parse.Stmt.ownConversions MojoGrimoire.Parse.Stmt.conversions MojoGrimoire.Parse.Stmt.blockConversions MojoGrimoire.Parse.askedConversions
 *Definition: the conversions that a program needs.* They are those in the bodies of its functions
 and of the members of its structs, each a struct and the type of a value.
@@ -51,6 +68,14 @@ and of the members of its structs, each a struct and the type of a value.
 :::
 
 ```pins
+MojoGrimoire.Parse.literalAsked? 2530357766327287945
+
+MojoGrimoire.Parse.askedLiteral? 7861452510262654055
+
+MojoGrimoire.Parse.madeEntry 3744983954679222370
+
+MojoGrimoire.Parse.literalConversion? 17203273249860305547
+
 MojoGrimoire.Parse.openInitsKey 3361527316010837996
 
 MojoGrimoire.Parse.openInitPlace 7872100637472476886

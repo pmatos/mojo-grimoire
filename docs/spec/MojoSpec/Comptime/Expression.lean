@@ -54,9 +54,9 @@ if one condition says more than the other.
 ```pins
 MojoGrimoire.Comptime.use 4279715795455323285
 
-MojoGrimoire.Comptime.callOpen 13292457763061752844
+MojoGrimoire.Comptime.callOpen 15582236895971189463
 
-MojoGrimoire.Comptime.methodOpen 14784612829789434838
+MojoGrimoire.Comptime.methodOpen 1495315939720454048
 
 MojoGrimoire.Comptime.bracketChecks 17300495593147591410
 

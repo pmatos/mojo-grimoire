@@ -29,7 +29,7 @@ hold there, and whether it is itself computed at compile time. If it is, it may
 use no variable of the running program.
 :::
 
-:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.Env MojoGrimoire.Comptime.Hidden MojoGrimoire.Comptime.Referred MojoGrimoire.Comptime.State MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody MojoGrimoire.Comptime.Slot.owner MojoGrimoire.Comptime.Slot.place MojoGrimoire.Comptime.setBody
+:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.Env MojoGrimoire.Comptime.Hidden MojoGrimoire.Comptime.Referred MojoGrimoire.Comptime.State MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody
 *Definition: the state of the expansion.* Expansion turns a program with
 compile-time code into one without. It keeps the program as written, the
 program that it becomes, the bodies that are still to be read, and what each
@@ -103,13 +103,11 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 2537244797769197936
+MojoGrimoire.Comptime.State 852653341581386568
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
 MojoGrimoire.Comptime.stubBody 7156809465459939583
-
-MojoGrimoire.Comptime.setBody 3154066961541491113
 
 MojoGrimoire.Comptime.Stop 6645912755175789973
 
@@ -140,10 +138,6 @@ MojoGrimoire.Comptime.staticString 987384480723446131
 MojoGrimoire.Comptime.addExtra 715558979011149559
 
 MojoGrimoire.Comptime.takeExtra 10356770304935716104
-
-MojoGrimoire.Comptime.Slot.owner 9440234507689729329
-
-MojoGrimoire.Comptime.Slot.place 15056738379262088765
 
 MojoGrimoire.Comptime.Meaning.isVariable 3092477614224611538
 

@@ -10,6 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.inPlace
+*Definition: a value that has a place.* An argument has one when it names it or is a call that returns a reference. A list of
+views that a method such as `split` gives is a value of its own, though its views show the text of the receiver.
+:::
+
 :::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.calledForReference MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.typedArg MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.knownBraces MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.TyEnv.searchCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, static or not, its receiver first, or `S.m(…)` of
@@ -84,7 +89,7 @@ MojoGrimoire.Parse.TyEnv.refResult 14681861349058650260
 
 MojoGrimoire.Parse.TyEnv.resArg 9434667934184102485
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 9760120484247513672
+MojoGrimoire.Parse.TyEnv.reusedArgs 12516470544573434823
 
 MojoGrimoire.Parse.TyEnv.overloadCall 16083555305805072047
 
@@ -100,7 +105,7 @@ MojoGrimoire.Parse.valueCandidates 3388241808811070640
 
 MojoGrimoire.Parse.vectorMethodCall 14925415610310487544
 
-MojoGrimoire.Parse.TyEnv.typedArg 12777814626239318117
+MojoGrimoire.Parse.TyEnv.typedArg 10568957814547218680
 
 MojoGrimoire.Parse.TyEnv.knownBraces 2123403969386225557
 
@@ -111,4 +116,6 @@ MojoGrimoire.Parse.overloadedName? 16553815118826008142
 MojoGrimoire.Parse.isElementBraces 3200040807791180930
 
 MojoGrimoire.Parse.TyEnv.searchCall 13662806696816604654
+
+MojoGrimoire.Parse.TyEnv.inPlace 1444404176490226787
 ```

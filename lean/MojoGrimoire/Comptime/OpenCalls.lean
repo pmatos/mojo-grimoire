@@ -72,7 +72,8 @@ def inferThrough (r : Reader) (sc : Scope) (c : CtConst) (start : Start) (args :
 
 /-- Calls the open declaration `m` with `brackets` in brackets and the
 arguments `args`, which tell what stays open. A constant with parameters is
-what it stands for. `call` is the text of the call. -/
+what it stands for, and a value that has no `__call__` is an error after those of
+the arguments. `call` is the text of the call. -/
 def callFamily (r : Reader) (sc : Scope) (call : Name) : Nat → Meaning → List BracketArg → List Expr → M Expr
   | 0, _, _, _ => outside "constants too deeply nested"
   | n + 1, m, brackets, args => do
@@ -96,6 +97,10 @@ def callFamily (r : Reader) (sc : Scope) (call : Name) : Nat → Meaning → Lis
       return construct (← libraryWith g params) args
     let some c := constantAt? source g | callOpen r sc g start call brackets args
     let isType := (c.value.bind writtenType?).isSome
+    -- With none of its own parameters given it is no value yet, and nothing calls it: no more than `True`.
+    let unfilled := !c.sig.params.isEmpty && brackets.isEmpty && c.sig.params.all fun p => (given.lookup p.name).isNone
+    if unfilled && c.value.any fun e => !isType && !(e matches .place _ | .call "$if" _) then
+      return .callValue .unknown (.bool true) args
     let params ← bindParams r sc g c.sig (namesAround c.sig start) brackets (inferThrough r sc c start args)
       (if isType then some (.noMatchingInit (.struct g)) else none) start
     match ← constantWith r sc c start params with
@@ -105,6 +110,6 @@ def callFamily (r : Reader) (sc : Scope) (call : Name) : Nat → Meaning → Lis
       pure (.call (← plainlyCalled g t) (args ++ (← hiddenArgs g)))
     | .value e (.fn ..) => pure (.callValue .unknown e args)
     | m@(.family ..) => callFamily r sc call n m [] args
-    | m => use r sc g m
+    | m => callOf r sc g call m args
 
 end MojoGrimoire.Comptime

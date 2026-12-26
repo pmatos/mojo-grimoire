@@ -206,7 +206,7 @@ def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : Lis
     let a ← sc.loadLiteral a
     let h ← if a matches .place _ && prms[i]?.any (fun p => p.conv == .owned && !standsForPack p.name) then turnName else hiddenName
     if first.getD i false || turns.getD i false then
-      sc.emit (.decl h ((prms[i]?.map (·.ty)).getD .unknown) (some a))
+      sc.emit (.decl h (turnTy sc.prog ((prms[i]?.map (·.ty)).getD .unknown) a) (some a))
       sc.heldValue h
     else if i < first.length && env.latePart sc.prog a then
       sc.emit (.refDecl h a)

@@ -1,4 +1,6 @@
 import MojoGrimoire.Check.SystemCalls
+import MojoGrimoire.Core.Library
+import MojoGrimoire.Interp.Environment
 import MojoGrimoire.Interp.Turn
 
 /-!
@@ -45,6 +47,13 @@ fails as an operation on a file does. -/
 def systemStep (f : Name) (args : List Value) : EvalM Value := do
   let clock : EvalM Nat := do pure (((← get).system.map (·.clock)).getD 0)
   let before ← clock
+  if environmentFunctions.contains f then
+    readVariables
+    match f, args with
+    | "setenv", [.string x, _, .bool o] =>
+      if o || (((← get).system.bind (·.variable? x)).isNone) then releaseVariable x
+    | "unsetenv", [.string x] => releaseVariable x
+    | _, _ => pure ()
   match ← onSystem (systemResult f args) with
   | .ok v =>
     if f.startsWith "sleep" then

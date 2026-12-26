@@ -22,7 +22,8 @@ def openedName (s : Name) : Name :=
 brackets from that (`bareDecl`), in the program `prog`. -/
 def isBareType (prog : Program) : Ty → Bool
   | .struct s => (["List", "Array", "SIMD", "Scalar", "Span", "Tuple", "Variant"].contains (openedName s) || s == "Atomic" && prog.imported.contains s) &&
-      (findStruct prog (openedName s)).isNone
+      (findStruct prog (openedName s)).isNone ||
+      s == templateTrait && prog.imported.contains s
   | _ => false
 
 /-- Whether `u` is a type that `s`, written alone, can stand for. -/
@@ -33,6 +34,7 @@ def standsFor (s : Name) (u : Ty) : Bool :=
   | "Span", u => isView u
   | "Atomic", .struct u => genericOf? u == some s
   | "Variant", .struct u => isVariantName u
+  | "TString", u => isTemplateTy u
   | _, _ => false
 
 /-- Whether the element `e` of a list literal, `u` its type on its own, goes with a first

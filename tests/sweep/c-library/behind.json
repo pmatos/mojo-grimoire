@@ -1,18 +1,7 @@
 {
   "note": "Probes of tests/sweep/c-library/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "c-library/access": 2086,
-    "c-library/atexit": 2086,
-    "c-library/cmp_run_strings": 2086,
-    "c-library/fopen_missing": 2086,
-    "c-library/fopen_opaque": 2086,
-    "c-library/math": 2086,
-    "c-library/math2": 2086,
-    "c-library/nan_finite": 2086,
-    "c-library/openat": 2086,
-    "c-library/pipe": 2086,
-    "c-library/pow_int": 2086,
-    "c-library/putenv": 2086,
-    "c-library/strlen_byte": 2086
+    "c-library/math": 1753,
+    "c-library/strlen_byte": 1903
   }
 }

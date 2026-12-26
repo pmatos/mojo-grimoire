@@ -11,6 +11,19 @@ open MojoSpecSite
 :::
 
 
+:::readable MojoGrimoire.Comptime.spelledOut MojoGrimoire.Comptime.placeSpelledOut MojoGrimoire.Comptime.spelledCall MojoGrimoire.Comptime.startName? MojoGrimoire.Comptime.placeStartName? MojoGrimoire.Comptime.namesMethod
+*Rule: all that `T.c` can be.* An expression that starts with `.c` stands for the same one with `T.c`, where `T` is
+the type expected. So the arguments of `.c(…)` and of later calls may have names, and parameters
+may stand in brackets. `copy`, `__init__` and the methods of operators can be called too:
+```
+var x: L = .make(n=3).next(by=2)
+var y: L = .sized[4]()
+var z: Int = .MAX.__sub__(1)
+```
+A method that nothing calls is `typeMismatch`, and one with parameters in brackets that the call does
+not give is `arityMismatch`, as they are after `T`.
+:::
+
 :::readable MojoGrimoire.Comptime.takesType MojoGrimoire.Comptime.needsType MojoGrimoire.Comptime.needsType.text? MojoGrimoire.Comptime.mayBeMember
 *Definition: patterns with no type, and braces.* The pattern `.c` with no type before it is a member of
 the type of the value that it is matched with. When some `enum` of the program has a
@@ -18,7 +31,7 @@ case `c`, it may be that case (`MojoGrimoire.Parse.patternMeaning`). Braces with
 `{x=1}`, take the type that is expected where they stand (`MojoGrimoire.Parse.bracesWithNames`).
 :::
 
-:::readable MojoGrimoire.Comptime.askedAs MojoGrimoire.Comptime.withType MojoGrimoire.Comptime.numberMembers MojoGrimoire.Comptime.putMembers MojoGrimoire.Comptime.headAlone MojoGrimoire.Comptime.isCompileTime MojoGrimoire.Comptime.toldType MojoGrimoire.Comptime.toldMembers MojoGrimoire.Comptime.openBraces MojoGrimoire.Comptime.bracesDepth MojoGrimoire.Comptime.withMembers MojoGrimoire.Comptime.membersAsked MojoGrimoire.Comptime.membersAskedIn
+:::readable MojoGrimoire.Comptime.askedAs MojoGrimoire.Comptime.withType MojoGrimoire.Comptime.numberMembers MojoGrimoire.Comptime.putMembers MojoGrimoire.Comptime.headAlone MojoGrimoire.Comptime.isCompileTime MojoGrimoire.Comptime.toldType MojoGrimoire.Comptime.toldMembers MojoGrimoire.Comptime.openBraces MojoGrimoire.Comptime.nests MojoGrimoire.Comptime.bracesDepth MojoGrimoire.Comptime.withMembers MojoGrimoire.Comptime.membersAsked MojoGrimoire.Comptime.membersAskedIn
 *Rule: a constant as a pattern.* Where a value of the type `T` is matched and `T` has
 no case `c`, the pattern `.c` stands for `T.c`, a constant that `T` declares or that the
 library gives it:
@@ -36,7 +49,8 @@ there (`MojoGrimoire.Parse.TyEnv.expectedMember`).
 
 Braces with names become a call of the type `T` in the same way. What stands in them has
 its types once `T` is known, so nested braces are read from the outside in. The parameters
-of a declared type may be open: `var b: Box = {v=1}` is `Box(v=1)`.
+of a declared type may be open: `var b: Box = {v=1}` is `Box(v=1)`. A reference cannot name a member of
+its type, since the value lies nowhere in memory: `ref x: T = .c` is `escapingReference`.
 :::
 
 :::readable MojoGrimoire.Comptime.constantMembers MojoGrimoire.Comptime.patternMembers
@@ -55,11 +69,11 @@ A constant with no declared type expects none, so `comptime x = .MAX` is
 `caseWithoutType`.
 :::
 
-:::readable MojoGrimoire.Comptime.isBraces MojoGrimoire.Comptime.unasked MojoGrimoire.Comptime.wholeUnbraced MojoGrimoire.Comptime.withTypeInside
+:::readable MojoGrimoire.Comptime.isBraces MojoGrimoire.Comptime.unasked MojoGrimoire.Comptime.wholeUnbraced MojoGrimoire.Comptime.armsUnbraced MojoGrimoire.Comptime.withTypeInside
 *Rule: braces inside an expression.* `{…}` as an argument stands for a value of the parameter's type. The
 values in it are computed at the place of the braces in the text, and the value of the struct is made from them
 when the call takes its arguments, as a conversion is. The braces of `raise {…}` are the whole value, as those that a
-variable starts with are.
+variable starts with are, and so are the braces that are an arm of `a if c else b`.
 :::
 
 :::readable MojoGrimoire.Comptime.madeByType MojoGrimoire.Comptime.tellsNew
@@ -72,13 +86,13 @@ MojoGrimoire.Comptime.mayBeMember 7406863183957291833
 
 MojoGrimoire.Comptime.numberMembers 11374181692579119664
 
-MojoGrimoire.Comptime.putMembers 14978157995379940684
+MojoGrimoire.Comptime.putMembers 5016899706529865061
 
 MojoGrimoire.Comptime.headAlone 9838418109895155411
 
 MojoGrimoire.Comptime.isCompileTime 9792713434718536972
 
-MojoGrimoire.Comptime.withMembers 10019977721067157404
+MojoGrimoire.Comptime.withMembers 14612999535429297904
 
 MojoGrimoire.Comptime.membersAsked 9244364792825285438
 
@@ -88,21 +102,21 @@ MojoGrimoire.Comptime.toldType 6023447951286623442
 
 MojoGrimoire.Comptime.toldMembers 13077096087938596166
 
-MojoGrimoire.Comptime.constantMembers 7278379868588707395
+MojoGrimoire.Comptime.constantMembers 2214731160643170461
 
 MojoGrimoire.Comptime.patternMembers 5657358815259178032
 
-MojoGrimoire.Comptime.takesType 1977064544023167586
+MojoGrimoire.Comptime.takesType 3296944992835314827
 
-MojoGrimoire.Comptime.needsType 13445378443249953553
+MojoGrimoire.Comptime.needsType 4103952864991639444
 
 MojoGrimoire.Comptime.needsType.text? 2038994107095346430
 
-MojoGrimoire.Comptime.askedAs 1804747291788746981
+MojoGrimoire.Comptime.askedAs 11986424840457652760
 
-MojoGrimoire.Comptime.withType 13894082202572644906
+MojoGrimoire.Comptime.withType 5687901811774964812
 
-MojoGrimoire.Comptime.openBraces 7562164547992218809
+MojoGrimoire.Comptime.openBraces 14810405891901415258
 
 MojoGrimoire.Comptime.bracesDepth 12427102301761647551
 
@@ -117,4 +131,20 @@ MojoGrimoire.Comptime.withTypeInside 9584132770127027193
 MojoGrimoire.Comptime.madeByType 16029306371560430486
 
 MojoGrimoire.Comptime.tellsNew 14853379450576742216
+
+MojoGrimoire.Comptime.spelledOut 9337182360292397614
+
+MojoGrimoire.Comptime.placeSpelledOut 5553738473218405433
+
+MojoGrimoire.Comptime.spelledCall 3807421588074437309
+
+MojoGrimoire.Comptime.startName? 9070383711247234616
+
+MojoGrimoire.Comptime.placeStartName? 12558660558231820352
+
+MojoGrimoire.Comptime.namesMethod 1787932888393631039
+
+MojoGrimoire.Comptime.nests 9206741328568696850
+
+MojoGrimoire.Comptime.armsUnbraced 7732871640344806136
 ```

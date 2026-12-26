@@ -2,7 +2,7 @@
   "note": "Probes of tests/sweep/named-braces/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "named-braces/bd_r": 1594,
-    "named-braces/bm_n": 1814,
+    "named-braces/bm_n": 1329,
     "named-braces/nm_length": 1903,
     "named-braces/nm_noctx": 1595,
     "named-braces/nm_paren_mem": 1903,

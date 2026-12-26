@@ -278,8 +278,8 @@ Steps 1 to 3 of #1917 are done, and rules 1 to 17 are modelled
 lists the probes on which the model disagrees, by cause:
 
 - the class of an error (`ft_e`, `ft_g`, `fu_i`, `pv_ad`, #1596);
-- writing all of `*a: Int` in a function with a type parameter (`pw_f`, #2056), and the name of
-  the type of a pack (`pw_c`, #1946).
+- writing all of `*a: Int` in a function with a type parameter (`pw_f`, #1329), and the name of
+  the type of a pack (`pw_c`, #1329).
 
 `for mut x in xs` in a comprehension is an error of syntax, so its program is in `tests/parse/`.
 

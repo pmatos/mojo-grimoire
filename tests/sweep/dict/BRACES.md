@@ -26,8 +26,9 @@ braces too. The number of a rule continues the README's.
     - Both arguments are needed, by position or as `keys=` and `value=` (`ff_f02`, `ff_f14`,
       `bn_aa1`, `fi_i25`).
     - `xs` is a list, an array, a set, a dictionary, a range, an optional value or an iterator; a
-      tuple, a text and `enumerate(l)` are not (`ff_f04` to `ff_f07`, `fi_i11`, `fi_i16`, `ff_f21`,
-      `fi_i14`, `fi_i20`).
+      tuple and a text are not (`ff_f04` to `ff_f07`, `fi_i11`, `fi_i16`, `ff_f21`, `fi_i14`).
+      `enumerate(l)` and `d.items()` fit a `K` that is their element's type only (`fi_i20`, `fk_9`,
+      `fk_12`). An iterator in a variable is copied: it goes on where it was (`fk_3`).
     - An element must have the type `K` itself (`fi_i21`); `v` converts to `V` (`ff_f16`, `fi_i23`).
       `K` and `V` can be copied, or no call fits (`ff_f11`). Without the types in brackets the elements
       and `v` give them, whatever type is expected (`ff_f22`, `ff_f27`, `ff_f28`).
@@ -41,7 +42,8 @@ braces too. The number of a rule continues the README's.
     of the left one, also in `|=`; a left one takes that of the right one in a comparison only
     (`bs_s01`, `bs_s02`, `bt_*`). Where the literal does not fit, it keeps its own type, and the
     operator is `typeMismatch`.
-18. **Braces call an initializer** where a struct, a dictionary or an optional value is expected.
+18. **Braces call an initializer** where a struct, a dictionary, an optional value or an `Error`
+    is expected (`eb_*` in [typed-errors](../typed-errors/README.md)).
     - `{1, b = 2}` binds `b` by its name; a wrong name is `noMatchingInit` (`bs_*`). `{capacity = 3}` is an empty
       dictionary (`bn_aa4`). With no type expected, names in braces are `invalidType`.
     - For an `Optional[T]`, `{}` is the empty one and `{x}` holds `x`. `{1: 2}` and `{1}` for an
@@ -54,8 +56,31 @@ braces too. The number of a rule continues the README's.
 20. **`Set(xs)` of a list literal holds its elements, and of an array variable the array.** `Set("abc")` holds
     one text. `Set(range(4))` and `Set(d.keys())` are `noMatchingInit` (`bu_*`).
 
+21. **Where a type is expected, braces take it from there** (`bg_*`, `bh_*`, `bi_*`, `bk_*`).
+    - A tuple of as many elements, `{3, 4}` for a `Tuple[Int, Int]`, and `{}` with the default of each,
+      which an array takes too (`bh_04`, `bh_08`, `bh_13`). An array has no other braces (`bh_10`).
+    - A parameter of any convention: `ref e: S` takes `{1, 2}`, and a `mut` one no literal (`bg_01`, `bg_02`).
+      A type parameter `T` takes the set or the dictionary (`bg_11`).
+    - The other arm of a conditional, where nothing is expected of it: `S(1, 2) if c else {3, 4}`
+      (`bg_23`, `bg_25`). What does not fit it is `noMatchingInit`, as in `2 if c else {1}`, since a literal
+      has a type without initializers (`bg_28` to `bg_30`).
+    - An argument with a default value may be left out, `{1}` for `S(a: Int, b: Int = 3)` (`bh_35`, `bh_37`).
+    - An argument that does not fit is `typeMismatch` (`bh_01` to `bh_05`), but `noMatchingInit` for an
+      `Optional`, which takes any value (`bh_24`). A dictionary for an `Optional` of another type is
+      `typeMismatch` (`ob_int`, `bj_01`, `bj_05`).
+      It is `noMatchingInit` too where the braces hold something and make a value that an `@implicit` initializer
+      takes: the dictionary or the set that they are by themselves (`bi_01`, `bi_04`, `bi_08`), or a struct of the
+      program or a tuple with so many values. One that takes a number, a `String` or any type counts for every
+      `{1, 2}` (`bi_02`, `bi_11`). `{}` is none (`bi_03`, `bi_06`).
+    - A dictionary literal for an `Error` by value has its own type, and becomes its text (`bg_18`).
+
+22. **A set whose element type is open**, as in `def f(s: Set)`, has no operators, none of the methods that take
+    another set and no hash, since these copy elements: `s == s`, `s <= s` and `s.issubset(s)` are
+    `unprovenConstraint`, `hash(s)` is `typeMismatch` (`bj_06` to `bj_09`, `bj_11`). With the bounds
+    `Copyable & KeyElement` they are allowed (`bj_12`, `bj_13`). The model asks for `Deinitable` too (#2051).
+
 ## Status
 
-The model has these rules. Behind are: `fromkeys` from an iterator that a function makes, from an optional value and
-with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and `{capacity = n}` for a list; the error classes
-of some wrong calls of `keep_if`; and `x.copy()` of a parameter `x: T` where `T` is `NoneType`.
+The model has these rules. Behind are: `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and
+`{capacity = n}` for a list; the error classes of some wrong calls of `keep_if`; and `x.copy()` of a parameter `x: T` where `T`
+is `NoneType`.

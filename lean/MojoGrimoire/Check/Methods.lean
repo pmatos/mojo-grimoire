@@ -180,6 +180,8 @@ of views have one type only when they show one text (`showsSame`). -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
     (held : Bool := false) : CheckM Ty := do
+  if lacksEvidence prog t m args.length && !inLibraryMethod (← get).vars && !(← inLibraryValue prog p) then
+    rejectAfter typing (.unprovenConstraint m)
   if let some err := structMisfit prog (← get).resolved t m then throw err
   rejectMisfit (← seqCallMisfit prog t m args) typing
   let some self := sig.self | throw (CheckError.invalidSelf m)
@@ -211,7 +213,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     if let (true, [e]) := (isView t && (listEquality? m).isSome && t matches .list _, args) then
       unless ← showsSame prog (.place p) e do throw (.typeMismatch t t)
     if elementMisfit prog t m || changing && !changes then
-      throw (if unproven && !elementMisfit prog t m then .unprovenConstraint m else .violatedConstraint t m)
+      throw (if elementMisfit prog t m then constraintError prog t m else if unproven then .unprovenConstraint m else .violatedConstraint t m)
     if isRange then checkRaises (m == "__next__") (errorKind prog (stopTy prog))
     else if t matches .list _ then checkRaises (listMethodName m == "index")
     else if changing then checkRaises (m == "swap_elements")

@@ -14,18 +14,18 @@ open MojoSpecSite
 *Definition: the types of dictionaries, sets, atomic values and hashers.* `Dict[K, V]` is the
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
 two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
-the type of variants, takes any number of types but none (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
+the type of variants, takes any number of types (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
 take the number of their elements, and the second the type of its numbers too. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
 `DictKeyError[K]` and `EmptyOptionalError[T]` are the types of the errors of a missing value.
 `MaybeUninit[T]` is the type of a place that may hold no $`T`.
-The types of iterators name the types of what they hold, one for `zip` any number.
+The types of iterators name the types of what they hold, one for `zip` any number but none.
 The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
 that a `__hash__` takes is one, which a program may import as `DefaultHasher`, and the type of a parameter that takes
 any writer is another. A third, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
 brackets, as for a type of tuples. The types of t-strings are named so too, with
-numbers in the brackets, which no program can write.
+the number of the t-string and the types of its parts in the brackets, which no program can write.
 :::
 
 :::readable MojoGrimoire.Core.neverName MojoGrimoire.Core.foreverName
@@ -58,13 +58,13 @@ or `unsafe_leak`.
 
 :::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.writingAdvice MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.reflectedMethods MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
-`divmod`, `pow`, `swap`, `deinit`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
-and `chr` are functions that a text in the language declares, once for each list of
+`divmod`, `pow`, `swap`, `deinit`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`,
+`chr` and `index` are functions that a text in the language declares, once for each list of
 types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them. Another turns the `flush` of a `print` into
-an empty text, and one is the `prefetch` that announces a write. The methods of the reflected
+an empty text, and one is the `prefetch` that announces a write. `x in (a, b)` looks for $`x` with a function of this kind. The methods of the reflected
 operators of numbers, such as `__rsub__`, are declared so too. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
@@ -82,16 +82,18 @@ is read with the library's type under a name that no program can write. So is on
 that imports `Logger` but not `Level`, `source_location` but not
 `SourceLocation`, `stat` but not `stat_result`, or that uses files but does not import
 `IOError` or `IOErrorKind`. Such a type is still written with its name in the library.
-The type of `...` as a value is hidden in every program.
+The type of `...` as a value and that of the times which `stat` gives are hidden in every program.
 :::
 
-:::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
+:::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.originFunctions MojoGrimoire.Core.searchFunction MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
 *Definition: the functions on lists.* The constructors, operators and
 methods of a list that are made of its other methods are functions that a
 text in the language declares too, once for each type of the elements. A
 call of one whose elements lack what it needs has a name of its own, which
 gives the error, and another name when the elements are of a type parameter
-whose bounds do not give it.
+whose bounds do not give it. A sum, a product or a filled list of elements whose type names an
+origin, such as views of a text, is a list of elements with the same origin. `x in t`, where
+the tuple `t` holds such elements, looks for the value with a function of the same kind.
 :::
 
 :::readable MojoGrimoire.Core.toArrayName MojoGrimoire.Core.toArrayLength?
@@ -101,7 +103,7 @@ array, with no move. The method that does so has a name that no program can
 write.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.allocationFunctions MojoGrimoire.Core.iterationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions MojoGrimoire.Core.layoutFunctions
+:::readable MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.allocationFunctions MojoGrimoire.Core.iterationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions MojoGrimoire.Core.layoutFunctions
 *Definition: the functions that a program must import.* These functions of
 the modules `std.math`, `std.testing`, `std.bit` and `std.sys`, and `alloc` and
 `dealloc` of `std.memory`, are declared by a text in the same way. Those of
@@ -176,21 +178,19 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 6066487634417723147
+MojoGrimoire.Core.libraryGenerics 17169858914611188224
 
-MojoGrimoire.Core.isLibraryName 1477318189902557533
+MojoGrimoire.Core.isLibraryName 12769104488915826858
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
 MojoGrimoire.Core.functionName 293329197587072482
 
-MojoGrimoire.Core.libraryFunctions 6623901234338495556
+MojoGrimoire.Core.libraryFunctions 9734851522574458767
 
 MojoGrimoire.Core.libraryFunction? 12458694034851208515
 
-MojoGrimoire.Core.libraryHelpers 17026461915949238402
-
-MojoGrimoire.Core.mathFunctions 15063513151380821638
+MojoGrimoire.Core.libraryHelpers 1772374923271845813
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
@@ -214,7 +214,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 4053937450090366210
+MojoGrimoire.Core.hiddenFileTypes 3607562393532644375
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 
@@ -280,7 +280,7 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
-MojoGrimoire.Core.libraryTakes 6467001235890843157
+MojoGrimoire.Core.libraryTakes 14849966360113203315
 
 MojoGrimoire.Core.orderings 18274635318381213109
 
@@ -297,6 +297,10 @@ MojoGrimoire.Core.hiddenFile? 10387431718742942482
 MojoGrimoire.Core.maybeOwner 13912592389651231588
 
 MojoGrimoire.Core.reflectedMethods 12345523177287171409
+
+MojoGrimoire.Core.originFunctions 4194663067281703521
+
+MojoGrimoire.Core.searchFunction 10164430988654751253
 
 MojoGrimoire.Core.writingAdvice 17917598179560530087
 ```

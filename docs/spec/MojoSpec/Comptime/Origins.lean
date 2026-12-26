@@ -15,13 +15,14 @@ open MojoSpecSite
 order of the type parameters.
 :::
 
-:::readable MojoGrimoire.Comptime.broughtName MojoGrimoire.Comptime.closedParams
+:::readable MojoGrimoire.Comptime.broughtName MojoGrimoire.Comptime.closedPack MojoGrimoire.Comptime.closedParams
 *Rule: a type argument with an origin.* With `def f[T: Copyable](x: T) -> T`, the
 call `f(Pointer(to=a))` does what a call of
 `def f[o: Origin](x: Pointer[Int, o]) -> Pointer[Int, o]` does. Its result points
 into `a`, so `a` lives as long as the result is used, and a move of `a` ends it. Two
 parameters of the type `T` have one origin: in `pick(Pointer(to=a), Pointer(to=b))` with
-`def pick[T: Copyable](x: T, y: T)` the second argument is no `T`.
+`def pick[T: Copyable](x: T, y: T)` the second argument is no `T`. The types that `*Ts` stands for have origins of their own each, so
+`def show[*Ts: Writable](*xs: *Ts)` takes two t-strings that show different variables.
 :::
 
 :::readable MojoGrimoire.Comptime.State.ownStruct MojoGrimoire.Comptime.withOrigins MojoGrimoire.Comptime.State.settled MojoGrimoire.Comptime.ownCopy?
@@ -39,11 +40,11 @@ origin to the argument.
 
 ```pins
 
-MojoGrimoire.Comptime.paramOrigins 4541364146078053858
+MojoGrimoire.Comptime.paramOrigins 12480670131343810818
 
 MojoGrimoire.Comptime.broughtName 9368159875766085542
 
-MojoGrimoire.Comptime.closedParams 7442247709542319854
+MojoGrimoire.Comptime.closedParams 2527849063492639897
 
 MojoGrimoire.Comptime.State.ownStruct 6284970535104091651
 
@@ -56,4 +57,6 @@ MojoGrimoire.Comptime.originPart? 2488884621644242398
 MojoGrimoire.Comptime.givenOrigin? 8980223864633625641
 
 MojoGrimoire.Comptime.ownCopy? 17794849620575007774
+
+MojoGrimoire.Comptime.closedPack 12660895702391723932
 ```

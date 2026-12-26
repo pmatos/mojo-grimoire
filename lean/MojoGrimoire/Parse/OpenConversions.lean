@@ -51,6 +51,37 @@ def hasBounds (prog : Program) (u : Ty) : Expr → Bool
     | _ => false
   | _ => false
 
+/-- The type that stands for the literal `e` where it converts by an initializer that takes the type of its
+literals, as `s: StringLiteral` does (#1740): each literal asks for an initializer of its own. -/
+def literalAsked? : Expr → Option Ty
+  | .str s => some (.str s)
+  | .int n => some (.struct s!"IntLiteral[{n}]")
+  | _ => none
+
+/-- The literal that such a type stands for. -/
+def askedLiteral? : Ty → Option Expr
+  | .str s => some (.str s)
+  | .struct s => do
+    let n ← s.dropPrefix? "IntLiteral["
+    (← n.toString.dropSuffix? "]").toString.toInt?.map .int
+  | _ => none
+
+/-- What `Program.defaults` holds for the literal of the type `u` (`literalAsked?`) that the initializer named by
+its parameter `tag` converts. -/
+def madeEntry (tag : Name) (u : Ty) : Name × Expr := (tag, .list u [])
+
+/-- The conversion of the literal `e` to the struct `sd`, as a marked call, where one of its initializers with
+parameters in brackets takes the type of such literals and none is declared for this one. -/
+def literalConversion? (prog : Program) (sd : StructDecl) (u : Ty) (e : Expr) : Option (Name × Param × List Expr) := do
+  let asked ← literalAsked? e
+  let entries ← prog.defaults.lookup (openInitsKey sd.name)
+  let kind := if e matches .str _ then "StringLiteral" else "IntLiteral"
+  guard (!entries.contains (refusedEntry asked) && !entries.contains (tiedEntry asked))
+  guard (entries.any fun (x, t) => x == "open" && match t with
+    | .call "$types" [.list (.struct s) _] => s.startsWith kind
+    | _ => false)
+  pure (convertMark ++ sd.name, ⟨.read, "x", u⟩, [.list asked []])
+
 /-- Whether a list literal of `n` elements of the type `u` would give a value of the type `t`. -/
 def takesListLiteral (u : Ty) (n : Nat) (t : Ty) : Bool :=
   let element (v : Ty) := v == u || v == .unknown || u == .int && v.isNum

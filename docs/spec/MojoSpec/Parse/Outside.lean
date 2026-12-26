@@ -43,7 +43,8 @@ $`\mathsf{Array}[\ldots, n]`, is outside the subset (`shadowApplication`),
 at the line of the name: the struct takes no type arguments, so Mojo
 rejects the application. The text of a file is no program of the subset
 when it has a syntax error or such a construct, when a `raise` in it stands outside every
-function, which is `raisingCall`, or when its compile-time
+function, which is `raisingCall`, when the `@stable` of an import has an argument other than
+`recursive=True`, which can be `invalidDecorator`, or when its compile-time
 code has an error, which is found while that code is replaced. Of two constructs,
 `Outside.first` keeps the one that comes first in the file, the first on a
 line that holds both.
@@ -70,7 +71,7 @@ MojoGrimoire.Parse.Outside 11459961351761570382
 
 MojoGrimoire.Parse.ReadError 1850427191055935617
 
-MojoGrimoire.Parse.SyntaxError.read 12190922424160320869
+MojoGrimoire.Parse.SyntaxError.read 619943857601039002
 
 MojoGrimoire.Parse.outsideOutSelf 704553898655704254
 

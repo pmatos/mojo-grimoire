@@ -25,10 +25,11 @@ member of the type that the function raises, or of `Error`, which has none of th
 raised, in a function that `raises Never`, `raise f()` with a call that never returns is just that
 call.
 
-Outside every `try` a literal of a list or of a dictionary, or a comprehension, is made as a value of the type $`u`
-(`takesErrorType`). `Error` has no initializer for one, so `raise [1]` is
-`noMatchingInit`, though `raise xs` with a list `xs` raises its text. In a `try` the
-literal has its own type. The name of a function has none that an error can be made of
+Outside every `try` a literal of a list, a set or a dictionary, or a comprehension, is made as a value of the type $`u`
+(`takesErrorType`). `Error` has no initializer for a list or a dictionary, so `raise [1]` is
+`noMatchingInit`, though `raise xs` with a list `xs` raises its text. `raise {1, 2}` raises
+the error `Error(1, 2)`. In a `try` the
+literal has its own type, there a set. The name of a function has none that an error can be made of
 there: `raise f` is `noMatchingInit` in a `try`, and `typeMismatch` outside.
 :::
 
@@ -75,7 +76,7 @@ passes a `finally` that has no handlers beside it.
 :::
 
 ```pins
-MojoGrimoire.Parse.raiseStmts 6420132374428255995
+MojoGrimoire.Parse.raiseStmts 5120255595520049514
 
 MojoGrimoire.Parse.hiddenError 17644026412473531926
 

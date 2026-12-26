@@ -19,7 +19,7 @@ braces does not: `{x}` calls the initializer.
 
 :::readable MojoGrimoire.Parse.optionalCreation
 *Rule: a construction.* `Optional[T](x)` holds $`x`, converted to $`T` as an
-argument is. `Optional[T]()` and `Optional[T](None)` are empty, and
+argument is. `Optional[T]()`, `Optional[T](None)` and `Optional[T](NoneType())` are empty, and
 `Optional[T](o)` of an `Optional[T]` is $`o` itself.
 :::
 
@@ -50,7 +50,7 @@ holds when both own the same value.
 :::readable MojoGrimoire.Parse.besideOptional MojoGrimoire.Parse.optionalComparison
 *Rule: `==` and `!=`.* An optional value compares with another of its type, or
 with a value of the type that it holds, which becomes optional first. When what they
-hold has no comparison, neither have they. A struct whose own method compares
+hold has no comparison, neither have they, and it is unproven where it has the type of a type parameter. A struct whose own method compares
 it with an optional value uses that method.
 :::
 
@@ -74,7 +74,7 @@ MojoGrimoire.Parse.sameValue 11273778020656137154
 
 MojoGrimoire.Parse.inferWrapped 381306419815156841
 
-MojoGrimoire.Parse.optionalCreation 9877321236180873709
+MojoGrimoire.Parse.optionalCreation 10972247792980954075
 
 MojoGrimoire.Parse.bareOptional 17511888990531132424
 
@@ -91,13 +91,13 @@ MojoGrimoire.Parse.identity 16146999895527559348
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525
 
-MojoGrimoire.Parse.optionalComparison 6029173483268922224
+MojoGrimoire.Parse.optionalComparison 17895286136166323356
 
 MojoGrimoire.Parse.eitherOptional 3896752477166488888
 
 MojoGrimoire.Parse.mergedOptionals 8812449621984855420
 
-MojoGrimoire.Parse.libraryInit 765010192496331134
+MojoGrimoire.Parse.libraryInit 6127289340911395187
 
 MojoGrimoire.Parse.atomicConversion 1914860747532478170
 

@@ -1,4 +1,6 @@
+import MojoGrimoire.Core.TextConstants
 import MojoGrimoire.Parse.PackSyntax
+import MojoGrimoire.Parse.PackedTuple
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.ViewSyntax
 import MojoGrimoire.Parse.Words
@@ -34,16 +36,6 @@ did before `None` was a type a variable may have (#183). -/
 def typeArgument : Ty → Ty
   | .noneType => .unknown
   | t => t
-
-/-- Reads a type argument with `p`. One that is the type of a view is
-outside the model, which does not follow what a view shows through a value
-that holds it (#1225), but for the views of a text in a list when `listed`
-(#1820), and for the types that a function of the library takes. -/
-def heldType (p : P Ty) (listed := false) : P Ty := do
-  if let some x ← bareTextView [.sym "]", .sym ","] then return .struct x
-  let t ← p
-  if t matches .listIter _ (.view _) && !(listed && isTextSpan t) && !(← get).library then fail "a type whose values hold views"
-  pure t
 
 /-- Reads `abi("…")` if it is next, and gives its text (#1907), or `abi(.x)`, a
 member of `CallingConvention`, which gives `.x`. Any other constant is read with
@@ -206,7 +198,9 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     | "List" => do
       if let some s ← writtenParams then return .struct ("List" ++ s)
       if ← acceptSym "]" then return appliedTy "List" []
-      let t ← argument "List" (heldType (ty value argument fuel) true)
+      let t ← argument "List" (insideHolder true (heldType (ty value argument fuel) true))
+      -- The library's own text means a view that names no origin.
+      let t := if (← get).library then plainViews t else t
       if ← acceptSym "," then
         let ts ← typeArgs value argument fuel "]"
         return if ts.isEmpty then .list (typeArgument t) else appliedTy "List" (typeArgument t :: ts)
@@ -224,6 +218,10 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         let _ ← next
         let _ ← next
         return .array (typeArgument t) n
+      if let ⟨.ident "String", _⟩ :: ⟨.sym ".", _⟩ :: ⟨.ident m, _⟩ :: ⟨.sym "]", _⟩ :: toks := (← get).toks then
+        if let some n := textNumber? m then
+          modify fun st => { st with toks }
+          return .array (typeArgument t) n.toNat
       if let (some (.int n), some (.sym ",")) := (← peek, ← peek2) then
         let ts ← typeArgs value argument fuel "]"
         return if ts.length == 1 then .array (typeArgument t) n else appliedTy "Array" (typeArgument t :: ts)
@@ -276,19 +274,17 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       if ← appliesHere s then
         if spelledGenerics.contains s && (← atSym "[") && spelledOut 0 (← get).toks then
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
-        if (s == "StaticTuple" || s == "IndexList" || s == "BitSet") && (← atSym "[") then
-          -- A size that is a name or no literal is an expression.
+        if ["StaticTuple", "IndexList", "BitSet"].contains s && (← atSym "[") then
+          -- Any other size is an expression.
           match (do let _ ← next; typeArgs value argument fuel "]").run (← get) with
-          | .ok (ts, st) => if (if s == "StaticTuple" then ts.getLast? else ts.head?).all fun t => t.hidden.isSome || !t matches .struct _ then set st; return sizedArguments s ts
+          | .ok (ts, st) => if knownSize s ts then set st; return sizedArguments s ts
           | _ => pure ()
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
-        if s == "Atomic" && (← atSym "[") then
-          let _ ← next
-          let t := typeArgument (← ty value argument fuel)
-          return appliedTy s (t :: (← atomicScope <|> (do expectSym ","; typeArgs value argument fuel "]")))
+        if packedGenerics.contains s then if let some t ← packedTuple s (ty value argument fuel) then return t
+        if s == "Atomic" then if ← acceptSym "[" then
+          return appliedTy s (← atomicArguments (typeArgument <$> ty value argument fuel) (typeArgs value argument fuel "]"))
         if ← acceptSym "[" then
-          return appliedTy s (← insideHolder (["Tuple", "Optional"].contains s) (typeArgs value argument fuel "]"))
-        if s == "Variant" && ((← atSym ")") || (← atSym ",")) then fail "a variant without its types"
+          return appliedTy s (← insideHolder (["Tuple", "Optional", "Set", "Dict"].contains s) (typeArgs value argument fuel "]"))
       if isSimdName s && (← atSym "[") then
         match (simdArguments s).run (← get) with
         | .ok (v, st) => set st; return v.ty

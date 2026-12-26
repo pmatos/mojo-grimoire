@@ -136,11 +136,11 @@ def lateFnConversion (expected actual : Ty) : Bool :=
   !fnConverts actual expected && nameConverts actual expected
 
 /-- Whether an argument of the type `actual` is an index, where an `Int` is
-expected, of a list, an array or a range, or the offset of a pointer, but a number of no integer type. The
-compiler takes a number of any type there, and finds that this one is no
+expected, of a list, an array or a range, or the offset of a pointer, but a number of no integer type
+or a vector of several lanes. The compiler takes any of these there, and finds that it is no
 index once it builds the function (#1028). -/
 def numberIndex (fit : Fit) (expected actual : Ty) : Bool :=
-  expected == .int && actual.isNum && !(actual matches .num (.int _)) &&
+  expected == .int && actual.vector?.isSome && !(actual matches .num (.int _)) &&
     fit matches .index | .overload "__getitem__" | .overload "__setitem__" | .overload "unsafe_offset"
 
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,

@@ -1,4 +1,7 @@
-import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.Arguments
+import MojoGrimoire.Comptime.AppliedLibrary
+import MojoGrimoire.Comptime.Questions
+import MojoGrimoire.Check.TypeMembers
 
 /-!
 What a program asks of a function with `reflect_fn[f]` (#1946).
@@ -28,24 +31,91 @@ def handledFunction? (t : Ty) : Option Name := match t with
   | .struct s => if s.startsWith functionHandlePrefix then some (String.ofList (s.toList.drop functionHandlePrefix.length)) else none
   | _ => none
 
+/-- The method `S.m` that the function `g` is as a value (`methodConstant?`), of one of the structs
+`structs`, and `g` itself when it is none. -/
+def methodNamed (structs : List Name) (g : Name) : Name :=
+  if !g.endsWith "__method" then g else
+  (structs.find? (g.startsWith <| · ++ "__")).elim g fun s => s!"{s}.{((g.drop (s.length + 2)).dropEnd 8).toString}"
+
+/-- The functions of the library that are declared once: the prelude's, and those
+that a file imports. -/
+def singleFunctions : List Name × List Name :=
+  (["abs", "min", "max", "print", "hash", "repr", "ord", "chr", "pow", "divmod", "sort", "swap", "enumerate", "any",
+    "all", "iter", "next", "input", "atol", "atof", "bin", "hex", "oct", "ascii", "partition", "debug_assert",
+    "materialize", "index"],
+   unboundFunctions ++ ["gcd", "lcm", "ceildiv", "isclose", "count_leading_zeros", "count_trailing_zeros", "pop_count",
+    "bit_width", "bit_reverse", "byte_swap", "getenv", "setenv", "listdir", "remove", "mkdir", "abort",
+    "random_float64", "random_si64", "random_ui64", "randn_float64", "shuffle", "argv", "exit", "assert_true",
+    "assert_false", "perf_counter", "perf_counter_ns", "monotonic"])
+
+/-- The functions of the library that are declared several times. -/
+def severalFunctions : List Name × List Name :=
+  (["range", "round", "reversed", "zip", "map", "rebind", "slice"],
+   ["exp", "seed", "rand", "randint", "sleep", "assert_equal", "assert_raises", "size_of", "align_of"])
+
+/-- What the name of a library function is as the argument of `reflect_fn`, where
+the program `p` has no declaration of its own: a handle, if it is
+declared once. The parameters of a function of `std.math` follow
+from its arguments, so it takes none in brackets, `brackets`, and `print` takes any types. -/
+def libraryHandle? (p : Program) (g : Name) (brackets : List BracketArg) : Option (Except CheckError Meaning) := do
+  guard (!p.funs.any (·.name == g) && !p.structs.any (·.name == g))
+  let from_ (lists : List Name × List Name) := lists.1.contains g || (lists.2.contains g && p.imported.contains g)
+  unless brackets.isEmpty || g == "print" do
+    guard (unboundFunctions.contains g && p.imported.contains g)
+    return .error (.arityMismatch g 0 brackets.length)
+  if from_ severalFunctions then return .error (.ambiguousCall g)
+  guard (from_ singleFunctions)
+  return .ok (.handle (.struct (functionHandlePrefix ++ g)))
+
+/-- What the member `m` of the type `t` of the library, which the program `p` writes as
+`x`, is as the argument of `reflect_fn`: the handle of a method that the type declares
+once. A member that is no method has no value there. -/
+def libraryMethod? (p : Program) (t : Ty) (x m : Name) : Option (Except CheckError Meaning) :=
+  let kind (m : Name) := libraryKind? t m <|> memberKind? p t m
+  if m == "__init__" && (kind "copy").isSome then some (.error (.ambiguousCall m)) else
+  if m == "__len__" && t == .string then some (.error .ambiguousStringLength) else
+  match kind m with
+  | some .overloaded => some (.error (.ambiguousCall m))
+  | some .method | some .constrained => some (.ok (.handle (.struct s!"{functionHandlePrefix}{x}.{m}")))
+  | some _ => none
+  | none => if (kind "copy").isSome then some (.error (.unknownAttribute x m)) else none
+
 /-- What `reflect_fn` is with the arguments `args` in brackets: the handle of the
 one function that they name. A method is named after its struct. -/
 def reflectedFunction (r : Reader) (sc : Scope) (args : List BracketArg) : M Meaning := do
   let [(_, e)] := args | reject sc (.arityMismatch reflectFunctionWord 1 args.length)
-  let handle (g : Name) : Meaning := .handle (.struct (functionHandlePrefix ++ g))
+  -- The function that stands for one of the prelude (`MojoGrimoire.Parse.libraryValue`) has the name of that one.
+  let handle (g : Name) : Meaning := .handle (.struct (functionHandlePrefix ++ (g.dropSuffix? "__value").elim g (·.toString)))
   let one (g : Name) (named : List FunDecl) (other : M Meaning) : M Meaning := match named with
     | [] => other
     | [_] => pure (handle g)
     | _ => reject sc (.ambiguousCall g)
+  let orReject (h : Except CheckError Meaning) : M Meaning := match h with
+    | .ok m => pure m
+    | .error why => reject sc why
   let value : M Meaning := do
     -- A static method of a struct with parameters.
     if let .place (.field q m) := e then
       if let some (.type (.struct x)) ← r.known sc q then return handle s!"{x}.{m}"
+      let source := (← get).source
+      let head? := match q with
+        | .var s => if openTypes.contains (genericHead s) && (sc.names.lookup s).isNone &&
+            (findStruct source (genericHead s)).isNone then some (genericHead s) else none
+        | _ => none
+      let t ← match head? with
+        | some s => pure (some (.struct s))
+        | none => match ← typeOrTraits? r sc (.place q) with
+          | some (.type t) => pure (some t)
+          | _ => pure none
+      if let some h := t.bind (libraryMethod? source · (Print.tyText (t.getD .unknown)) m) then
+        return ← orReject h
     match ← r.meaning { sc with static := true } .unknown e with
-    | .value (.place (.var g)) _ => pure (handle g)
+    | .value (.place (.var g)) _ => return handle (methodNamed ((← get).structs.map (·.1)) g)
     -- The function that a parameter holds is not known before the calls are.
     | .value _ (.fn ..) => if (← get).checking then pure (handle "$unknown") else reject sc .failedEvaluation
-    | .value _ _ => reject sc .failedEvaluation
+    -- Nor is what a parameter of an open type is.
+    | .value _ t => if (← get).isOpenType t then pure (handle "$unknown") else reject sc .failedEvaluation
+    | .type t => reject sc (.typeMismatch .unknown t)
     | _ => outside "the name of this function"
   match e with
   | .place (.field (.var s) m) => match ← sourceStruct? s with
@@ -58,9 +128,20 @@ def reflectedFunction (r : Reader) (sc : Scope) (args : List BracketArg) : M Mea
       one (if inits.isEmpty then s ++ "." ++ m else m) (inits ++ sd.methods.filter (·.name == m))
         (outside "the name of this method")
     | none => value
-  | .place (.var g) =>
-    if (sc.names.lookup g).isSome then value else
-    one g ((← get).source.funs.filter (·.name == g)) value
+  | .place p => match bracketed? p with
+    | some (g, brackets) =>
+      if (sc.names.lookup g).isSome then value else
+      let source := (← get).source
+      if let some h := libraryHandle? source g brackets then return ← orReject h
+      if let [sig] := (source.signatures.filter (·.1 == g)).map (·.2) then
+        if sig.params.length < brackets.length && sig.params.all (·.kind != .variadic) then
+          reject sc (.arityMismatch g sig.params.length brackets.length)
+      value
+    | none =>
+      let .var g := p | value
+      if (sc.names.lookup g).isSome then value else
+      if let some h := libraryHandle? (← get).source g [] then return ← orReject h
+      one g ((← get).source.funs.filter (·.name == g)) value
   | _ => value
 
 /-- The type `t` as the name of a function of the program `prog` writes it,

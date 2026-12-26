@@ -96,7 +96,8 @@ another number type with one implicit conversion, as a $`\mathsf{Bool}` does a
 boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A quoted literal
 is a `String` for free, and a `StaticString` or a `StringSpan` with one conversion, so
 `f("a", 1)` is ambiguous between `(StaticString, Int)` and `(String, Float64)`. A
-`StaticString` is a `StringSpan` at no cost. The conversion of any value but a literal
+`StaticString` is a `StringSpan` at no cost, and a view fits any type of a view of the same elements that
+names an origin (`sameElements`): whether the origins agree is asked of the selected declaration. The conversion of any value but a literal
 counts twice (`valueConversion`), such as that of a `String` to a `StringSpan` or of a
 `StaticString` to a `String`. What a conversion makes is a temporary whose convention costs nothing, but
 no `mut` parameter takes it, and a `ref` one only when the argument is no place and lies outside memory
@@ -192,7 +193,7 @@ MojoGrimoire.Check.Candidate 13374383352615281585
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 2333199925150033365
+MojoGrimoire.Check.argConversions 7749371590936623671
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 

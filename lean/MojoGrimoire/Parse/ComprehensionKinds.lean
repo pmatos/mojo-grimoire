@@ -19,7 +19,7 @@ value that the type makes without an argument. A type that has none has no
 method for the elements either. -/
 def emptyValue : Ty → Option Expr
   | .list u => some (.list (.list u) [])
-  | .struct s => some (.call s [])
+  | .struct s => some (if holdsPointer (.struct s) then .list (.struct s) [] else .call s [])
   | _ => none
 
 /-- Whether a value of the type `t` has the method `m` of a comprehension,
@@ -56,9 +56,14 @@ def compKey? (prog : Program) (typed : Expr → Option Ty) (e : Expr) : Option T
 `es` to its method. -/
 def compType? (prog : Program) (typed : Expr → Option Ty) (m : Name) : List Expr → Option Ty
   | [e] => if m == "append" then (typed e).map .list else
-    (compKey? prog typed e).map fun t => .struct (appliedName "Set" [Print.tyText t])
+    (compKey? prog typed e).map fun t => holdingTy (appliedName "Set") [t]
   | [k, v] => do
-    pure (.struct (appliedName "Dict" [Print.tyText (← compKey? prog typed k), Print.tyText (← typed v)]))
+    pure (holdingTy (appliedName "Dict") [← compKey? prog typed k, ← typed v])
   | _ => none
+
+/-- The values `es` that a comprehension gives to its method. None has a type from what
+it goes into, so a member `.c` has none to be of (#1819). -/
+def compValues (es : List Expr) : List Expr :=
+  es.map fun e => if startsExpected e then .call CaseFault.untyped.callee [] else e
 
 end MojoGrimoire.Parse

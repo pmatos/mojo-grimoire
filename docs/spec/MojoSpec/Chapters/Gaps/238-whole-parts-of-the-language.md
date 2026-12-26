@@ -5,22 +5,17 @@ a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
 - A parameter of the type of one literal, `b: type_of(3)`, and `call_location()` where
-  no call of a function by its name stands, as in an operator or an initializer
-  ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
+  no call of a function by its name stands, as in a sign, a subscript or a conversion;
+  an operator with two operands has a place ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
-  number of lanes ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
-- A constant with parameters inside a function, and a bare `Tuple` as the type
-  of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
-- Of `Dict` the method `take_items()` anywhere but in the header of a loop, and
-  `fromkeys` from an iterator such as `d.keys()`
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
+  number of lanes ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
+- Of `Dict` the method `take_items()` anywhere but in the header of a loop
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)), and
+  `fromkeys` from an iterator or an optional value whose elements print when they are
+  copied or moved ([#1594](https://github.com/pmatos/mojo-grimoire/issues/1594)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
-- A parameter of the type `Variant` without its arguments
-  ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)), and a
-  variant that is a constant or a default value
-  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
 - The `element_type` of a static tuple
   ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)), and `StaticTuple[T, n]()` for an element that is no
   number and no `Bool` ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
@@ -44,10 +39,10 @@ be unrecognized.
   `/dev/null` and `/dev/stdin`.
 - The errors of a call of a function with parameters in brackets, where only a branch
   of a `comptime if` that is not chosen has the call: a `try` around it does not count them
-  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
+  ([#1596](https://github.com/pmatos/mojo-grimoire/issues/1596)).
 - The text of a library's error whose argument has an origin, such as that of an empty
   `Optional` of pointers
-  ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
+  ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
@@ -55,15 +50,12 @@ be unrecognized.
   lost, and the specification does not say so, where a function borrows it and then enters a
   loop without end that never reads it
   ([#2051](https://github.com/pmatos/mojo-grimoire/issues/2051)).
-- Of `std.algorithm` and `std.benchmark`, a call of
+- Of `std.algorithm`, a call of
   `vectorize` whose `None` is kept or returned, and a type of functions that have brackets of
   their own, `def[w: Int](i: Int) -> None`
-  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)); and
-  `Bench.bench_function` of a closure that owns what it captured and takes no
-  `Bencher`, and `Bencher.iter` in a function that cannot raise
-  ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - Of a loop over a struct of the program with an iterator of its own: a
-  `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`,
-  `List(r)` of such a struct, and a loop over a value whose type
+  `__next__` that raises another error than `StopIteration`
+  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)), and a loop over a value whose type
   is a parameter that is `Iterable`
   ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).

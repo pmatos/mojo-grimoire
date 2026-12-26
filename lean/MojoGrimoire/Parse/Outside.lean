@@ -32,9 +32,11 @@ inductive ReadError where
 
 /-- What the syntax error `e` says of the program. A `raise` outside every
 function is found where syntax errors are, and is `raisingCall`: no function
-around it declares `raises`. -/
+around it declares `raises`. An import's `@stable` with another argument than `recursive=True` is
+`invalidDecorator`. -/
 def SyntaxError.read (e : SyntaxError) : ReadError :=
-  if e.message == raiseOutside then .rejected ⟨"", .raisingCall⟩ else .syntax e
+  if e.message == raiseOutside then .rejected ⟨"", .raisingCall⟩
+  else if e.message == notRecursive then .rejected ⟨"", .invalidDecorator "stable"⟩ else .syntax e
 
 /-- Whether `thin` is among the effects of a function type that the tokens
 start with: `raises`, `thin` and `abi("…")`, in any order. -/

@@ -11,6 +11,9 @@ the loop variable is a reference into it: to a key, to a value or to a whole
 pair. Over a value or a transfer it owns the collection and moves the keys
 or elements out, one before each round. The place is found once, before the
 first round, so a call in it runs once (`TyEnv.holdPlace`).
+
+A collection of values that cannot be copied has no such loop. For the values of a type
+parameter only `values` and `reversed` say so before the loop runs.
 -/
 
 namespace MojoGrimoire.Parse
@@ -79,6 +82,9 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
     return (u, none)
   let (k, v) ← dictTypes? prog t <|> (counterKey? prog t).map (·, .int)
   let .list entry ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  let entry := match t with
+    | .struct s => openedTy s entry
+    | _ => entry
   pure (match part with
     | .keys => (k, some "key")
     | .values => (v, some "value")
@@ -181,9 +187,18 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
   let t ← t
   let (elem, field) ← visited? prog t part
   guard (!back || isDictTy t || isDequeTy t || part == .keys && isSequenceTy t && reversedCall)
+  let uncopied := if copyingOf prog t == .none then (Check.heldTypes prog 4 t).filter (copyingOf prog · == .none) else []
+  -- `values` and `reversed` ask for values that can be copied, a loop only once it runs.
+  if back && part == .keys && !reversedCall && (lacksEvidence prog t "copy" 0 || !uncopied.isEmpty) then
+    return ⟨[], .call (noMatchName "reversed") [], [], env, env⟩
+  let unproven := part == .values && lacksEvidence prog t "values" 0
+  if unproven || part == .values && isDictTy t && !uncopied.isEmpty then
+    let e := match source with | .place p => borrowedTransfer (.place p) | e => e
+    return ⟨[], .call (unmetCallee unproven "values") [e], [], env, env⟩
   let borrowed (env : TyEnv) (p : Place) : ForLoop :=
     let loop := (env.borrowedDictLoop prog x p elem field back (!isSequenceTy t) b).functions prog t x
-    if copyingOf prog t == .none then { loop with setup := .discard (.method p "copy" []) :: loop.setup }
+    if uncopied.any fun u => !isArchetype prog (typeName u) then
+      { loop with setup := .discard (.method p "copy" []) :: loop.setup }
     else loop
   let name := "$items" ++ toString env.vars.length
   let taking (outer : TyEnv) (setup : List Stmt) (items : Place) (take : Name) : ForLoop :=

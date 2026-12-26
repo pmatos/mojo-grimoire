@@ -213,26 +213,30 @@ def unchosenArm? (arms : List (Expr × Option Ty)) : Option (Expr × Option Ty) 
   if arms.any fun r => r.2.any fun t => !(t matches .fn ..) then none else arms.find? unchosen
 
 /-- The declaration of the variable `h` that is the error of a conditional, of which the type `exp` is expected, whose
-inferred arms have no type in common: two names of types are no values at all, and a name of
-several functions says of none which it is. -/
-def misfitArms (h : Name) (exp : Ty) (arms : List (Expr × Option Ty)) : Stmt :=
-  if let some r := unchosenArm? arms then .decl h exp (some r.1) else
-  match arms with
-  | [(e, some t), (_, some u)] =>
-    if isTypeValueTy t && isTypeValueTy u then .decl h t (some e) else .decl h .noneType (some (.int 0))
-  | _ => .decl h .noneType (some (.int 0))
+arms, inferred by `infer`, have no type in common: two names of types are no values at all, a name of
+several functions says of none which it is, and braces that make no value of the type of the other arm
+keep their own error. -/
+def misfitArms (h : Name) (exp : Ty) (a b : Expr) (infer : Expr → Expr × Option Ty) : Stmt :=
+  let (r, s) := (infer a, infer b)
+  if let some u := unchosenArm? [r, s] then .decl h exp (some u.1) else
+  match r, s with
+  | (e, some t), (_, some u) =>
+    if isTypeValueTy t && isTypeValueTy u then .decl h t (some e)
+    else .decl h .noneType (some (if inBraces a != inBraces b then .call "$setOf" [] else .int 0))
+  | _, _ => .decl h .noneType (some (.int 0))
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
 expected of: that type for a list literal and for an arm that takes its type from its place
-(`lacksType`), and nothing otherwise. -/
+(`takesExpected`), and nothing otherwise. -/
 def armExpected (exp : Ty) (a : Expr) : Ty :=
-  if a matches .list .unknown _ || lacksType a then exp else .unknown
+  if a matches .list .unknown _ || takesExpected a then exp else .unknown
 
 /-- The type expected of the arm `a` beside the arm `b` (`armExpected`). Where nothing
-is expected of the conditional, `.c` is a member of the type of `b`, which `infer` gives. A
+is expected of the conditional, `.c` is a member of the type of `b`, which `infer` gives, and
+braces make a value of that type. A
 literal has a type of its own, without the members of the one that it gets by default. -/
 def armBeside (exp : Ty) (a b : Expr) (infer : Expr → Expr × Option Ty) : Ty :=
-  if exp != .unknown || !lacksType a || lacksType b then armExpected exp a else
+  if exp != .unknown || !takesExpected a || takesExpected b then armExpected exp a else
   match armTy? (infer b) with
   | some (.integer _) => .struct "IntLiteral"
   | some (.float _) => .struct "FloatLiteral"

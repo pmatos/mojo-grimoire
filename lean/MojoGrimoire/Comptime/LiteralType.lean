@@ -35,7 +35,27 @@ def literalType? (e : Expr) : Option Ty :=
     | _ => none
 
 /-- The type of the function `g` of the program, whose one value is `g`. -/
-def functionType (g : Name) : Ty := .struct s!"FunctionLiteral[{g}]"
+def functionType (g : Name) : Ty :=
+  -- The function that stands for one of the prelude (`MojoGrimoire.Parse.libraryValue`) has the type of that one.
+  .struct s!"FunctionLiteral[{(g.dropSuffix? "__value").elim g (·.toString)}]"
+
+/-- The type of `None`, which is another one than `NoneType`. -/
+def typeOfNone : Ty := functionType "None"
+
+/-- The type `t`, or the one that a variable, an argument, a result or an element has
+where the type of `None` is written: `NoneType`, to which `None` converts. -/
+def heldType (t : Ty) : Ty := if t == typeOfNone then .noneType else t
+
+/-- Whether the value `e` is `None`, or a variable that holds it with its own type, as
+`Scope.seen` tells (`Scope.withNone`). -/
+def hasTypeOfNone (sc : Scope) : Expr → Bool
+  | .place (.var x) | .copy (.var x) | .transfer (.var x) => x == "None" || (sc.seen.lookup x).any (·.1 == typeOfNone)
+  | _ => false
+
+/-- The scope `sc` where the variable `x` holds `None` with its own type, if `holds`, or
+another value. -/
+def Scope.withNone (sc : Scope) (x : Name) (holds : Bool) : Scope :=
+  { sc with seen := if holds then (x, typeOfNone, []) :: sc.seen else sc.seen.filter fun (y, t, _) => y != x || t != typeOfNone }
 
 /-- Whether `t` is the type of one function. -/
 def isFunctionType : Ty → Bool
@@ -66,6 +86,9 @@ def ordinaryType (t : Ty) : Ty :=
     else t
   | t => t
 
+/-- The type of an element of a list or of another generic type, where `t` is written. -/
+def elementType (t : Ty) : Ty := heldType (ordinaryType t)
+
 /-- Whether the literal or the function `e` is the value of the literal type `t`. -/
 def isValueOf (e : Expr) (t : Ty) : Bool :=
   literalType? e == some t || match e with
@@ -95,6 +118,7 @@ def asksForType (e : Expr) : Bool := ((Print.exprText 0 e).splitOn (typeOfWord +
 /-- The type of a parameter or a result, of which a literal type is outside the
 subset. -/
 def storedType (t : Ty) : M Ty := do
+  let t := heldType t
   if isLiteralType t then outside "a parameter, a field or a result of the type of a literal"
   pure t
 

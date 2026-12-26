@@ -163,7 +163,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
       | .error why => reject sc (misfit g fd.params.length args.length why)
     let own : Scope := { names := (← envOf g).names, within := declScope g }
     let params ← bindParams r sc g sig [] brackets (start := start) (ps := fd.params) fun f =>
-      inferCall r sc own (key i) fd.params args given f (outer := [])
+      inferCall r sc own (key i) fd.params args (telling given) f (outer := [])
     fitsOpened r sc fd.params (params ++ own.names) given
     pure params
   let run (i : Nat) (params : List (Name × Meaning)) : M Expr := do
@@ -184,12 +184,13 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
       let some (i, fd) := of c | reject sc (.unknownVariable g)
       bound i fd c.sig
     match ← chosenRival r sc g call (rivals.map (·.1)) [] args bind with
-    | .error f => return .call f args
+    | .error f => return misfitCall f args
     | .ok c =>
       let some (i, _) := of c | reject sc (.unknownVariable g)
       return ← caught (do run i (← bind c)) (erroneous sc)
   caught (do run i (← bound i fd sig)) fun e => do
-    args.forM checkArgument
+    -- A member `.c` of the type expected has no type of its own to be wrong.
+    (args.filter (!startsExpected ·)).forM checkArgument
     -- An argument that does not fit comes before a parameter without a value
     -- and before a claim that does not hold.
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
@@ -233,7 +234,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
     let params ← bindParams r sc m sig names brackets (ps := ps) fun f =>
-      inferCall r sc { names, within := declScope s } (key i) ps args given f
+      inferCall r sc { names, within := declScope s } (key i) ps args (telling given) f
     fitsOpened r sc fd.params (params ++ names) given
     pure params
   let [(i, fd, sig)] := all | do
@@ -254,7 +255,8 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
       let some (i, _) := of c | reject sc (.unknownAttribute s m)
       return ← if c.sig == {} then pure m else do requestMethod r x i (← bind c)
   caught (do requestMethod r x i (← bound i fd sig)) fun e => do
-    args.forM checkArgument
+    -- A member `.c` of the type expected has no type of its own to be wrong.
+    (args.filter (!startsExpected ·)).forM checkArgument
     -- An argument that does not fit comes before a `where` that does not hold.
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
     if let .ok given := if receiver.isSome then filledBy p (key i) (own i fd) args else filled i fd then

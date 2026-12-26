@@ -11,7 +11,6 @@
     "hashers/hh_builder": 2056,
     "hashers/ho_dict": 2056,
     "hashers/ho_dict_literal": 2056,
-    "hashers/lh33": 2079,
     "hashers/o3_dict_nocopy": 2056,
     "hashers/oh2_field_hash_nokey": 2056
   }

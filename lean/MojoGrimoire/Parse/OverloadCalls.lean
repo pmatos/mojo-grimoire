@@ -74,6 +74,11 @@ def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
   | .callValue _ (.place p) _ => calledForReference prog (env.placeTy prog p)
   | _ => false
 
+/-- Whether a place holds what the inferred `e` of the type `t` gives: a list of views that a method makes is a
+value, though its views show what an argument holds (#1820). -/
+def TyEnv.inPlace (prog : Program) (env : TyEnv) (e : Expr) (t : Ty) : Bool :=
+  e matches .place _ || env.refResult prog e && !(t matches .list (.listIter (.struct "$text") (.view _)))
+
 /-- The receiver of `e` when it is a call of the getter of a struct that
 declares a setter too: a subscript that a `mut` parameter takes as a place,
 which the setter stores back (#1582). -/
@@ -135,7 +140,7 @@ def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : R
   let fixed (u : Ty) := u matches .listIter _ (.view .changing) && e matches .place _ && !env.mutableAt prog e
   let wraps := fun u => t.any (viewable · u) && !fixed u ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held || converts held
-  let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u ||
+  let initializes := fun u => t.any fun t => (implicitInit? prog t u (if (literalAsked? e).isSome then e else .funRef "")).isSome || fillsVector (some t) (literalNumTy? e).isSome u ||
     (match u with
     | .struct s => (findStruct prog s).any fun sd => (initCandidates prog sd).zipIdx.any fun (c, i) =>
         sd.implicitInits.contains i && match c.fd.params with
@@ -174,7 +179,7 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
   List.zipWith (fun a (e, t) => (e, fun prm => if startsExpected e || isUntypedBraces e || (overloadedName? e).isSome then none else match a, e with
     | .list .unknown _, .list .unknown _ =>
-      some (literalArg prm (env.retype prog prm.ty e).1)
+      some (literalArg prm (env.retype prog (t.elim id (fun u t => fromElements t u) (leftToArgument prm.ty)) e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
       if !prm.keepsPlace then some e
       else if prm.conv == .mutable &&

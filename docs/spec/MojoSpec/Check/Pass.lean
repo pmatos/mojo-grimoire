@@ -169,7 +169,8 @@ a `var` parameter, which Mojo reports after the types but before
 such a use. An index that is itself a call returning a reference, with
 releases around it or not, is typed by reference there, so the value it
 points to is not copied. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
-$`\mathsf{Int}`s of the wrong length, or of elements that do not fit, which the call reports later. When the getter takes another number of arguments,
+$`\mathsf{Int}`s of the wrong length, or of elements that do not fit, which the call reports later. Neither
+does a view or a pointer whose type differs from that of the parameter only in its origins. When the getter takes another number of arguments,
 that is the error of the call, once the index has none of its own. An index that
 is a function's name converts to the parameter's type as a name does
 (`nameConverts`). Where the subscript is read late (`lateCheck`), neither
@@ -232,7 +233,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
 MojoGrimoire.Check.passPlace 16574815206412652420
 
-MojoGrimoire.Check.typeFirst 16669867621172080132
+MojoGrimoire.Check.typeFirst 8003388266975172868
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 

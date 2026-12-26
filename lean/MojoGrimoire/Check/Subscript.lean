@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Check.LiteralConvert
 import MojoGrimoire.Check.Ref
 
@@ -165,11 +166,22 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
       else if err matches .implicitCopy _ then ownArgs prog indices
       else throw err
     if let (.ok get, .ok set) := (callSig prog g, callSig prog f) then
+      -- The origins that the types name are those of the receiver (#1820).
+      let opened ← match ← placeTy prog q with
+        | .struct s => pure (openedTy s)
+        | _ => pure id
+      let element := opened get.result
       match v with
-      | .list _ es | .withDrops (.list _ es) .. => setterLiteral prog q get.result set.params es
+      | .list _ es | .withDrops (.list _ es) .. =>
+        setterLiteral prog q element (set.params.map fun p => { p with ty := opened p.ty }) es
       | v =>
         let v := if set.params.getLast?.any (·.ty == get.result) then v else storedValue v
-        expect get.result (← typeArg prog v)
+        let t ← typeArg prog v
+        -- A text of the program becomes a view only where the elements name no place.
+        if (t matches .str _ | .listIter _ (.held _ .static) || t == staticText) && holdsPointer element && !converts t element then
+          throw (.unprovenConstraint "__init__")
+        -- The setter's own call tells whether the origins agree.
+        unless alikeButOrigins t get.result do expect get.result t
   set s0
 
 /-- The indices of `p`, an element of an `Int`, and of each element of an

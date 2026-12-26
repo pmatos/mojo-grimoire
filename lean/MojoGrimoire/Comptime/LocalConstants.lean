@@ -52,6 +52,17 @@ def localConstant (sc : Scope) (x : Name) (t : Ty) (e : Option Expr) : M (List (
   if let some (h, e) := e.bind localFamily? then return [(x, ← addFamily sc s!"${n}" x h e)]
   pure (constMeanings s!"${n}." sc.names sc.within sc.wrap x (expectedOf t (e.map (withTypes t))) (withTypes t (e.getD (.bool false))))
 
+/-- The error in the expression `e`, where it is a function that a trait asks for
+of a type that is not known (`promised`): it is one without a use of the value too. -/
+def askedFunction? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
+  let .place p@(.field (.var x) _) := e | return none
+  -- Another member is not read here, since its own errors may come later.
+  let some (.type (.struct a)) := sc.names.lookup x | return none
+  unless (← get).out.structs.any fun sd => sd.name == a && (sd.archetype || sd.trait) do return none
+  match ← r.known sc p with
+  | some (.value v (.fn ..)) => pure (markIn? [v])
+  | _ => pure none
+
 /-- Rejects the value `e` of the constants `x` when they are several and it is no
 tuple of as many values. -/
 def checkUnpacked (r : Reader) (sc : Scope) (x : Name) (e : Expr) : M Unit := do

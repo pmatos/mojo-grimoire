@@ -59,11 +59,13 @@ with a type, an element of a list and the result of a function are `ambiguousCal
 `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg MojoGrimoire.Parse.namesHolder MojoGrimoire.Parse.unconverted?
+:::readable MojoGrimoire.Parse.literalInit? MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg MojoGrimoire.Parse.namesHolder MojoGrimoire.Parse.unconverted?
 *Rule: the initializer that converts.* A value of the type `T` converts to
 the struct `S` when an initializer of `S` declared `@implicit` takes a
 parameter of the type `T` itself (`bestConversion?`), or else by one with parameters in brackets (`openConversion?`),
-and nothing else then. A literal has its
+and nothing else then. A literal goes
+first to an initializer that takes the type of its literals (`literalConversion?`), in
+whatever order the initializers are declared. Otherwise it has its
 default type here, so `1` converts through an `Int` and not through a
 `Float64`. The conversion of `e` is the construction `S(e)`, with the default
 values of any other parameter. A transfer `e` that the parameter only borrows
@@ -80,6 +82,8 @@ holds where the initializer has parameters in brackets, whatever the function re
 :::
 
 ```pins
+MojoGrimoire.Parse.literalInit? 10407561224019597216
+
 MojoGrimoire.Parse.renameInits 5730559540645086259
 
 MojoGrimoire.Parse.withInits 8509172062395326244
@@ -90,7 +94,7 @@ MojoGrimoire.Parse.derivesInit 7093665985431544500
 
 MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
-MojoGrimoire.Parse.implicitInit? 5324692904002491486
+MojoGrimoire.Parse.implicitInit? 2351808810145188041
 
 MojoGrimoire.Parse.converted? 10609932554347234816
 

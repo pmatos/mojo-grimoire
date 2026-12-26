@@ -1,0 +1,14 @@
+{"template": "whole.template", "cases": [
+{"name": "ve_01", "statements": ["from std.utils import Variant\n\ndef f(d: Variant[]): print(2)\n\ndef main():\n    f(Variant[Int](3))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Type does not exist in Variant."},
+{"name": "ve_02", "statements": ["from std.utils import Variant\n\ndef f(d: Variant[]) -> Bool:\n    return d.isa[Int]()\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ve_03", "statements": ["from std.utils import Variant\n\ndef f() -> Variant[]:\n    return Variant[](3)\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ve_04", "statements": ["from std.utils import Variant\n\ndef main():\n    var v: Variant[] = 3\n    print(1)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Type does not exist in Variant."},
+{"name": "ve_05", "statements": ["from std.utils import Variant\n\ndef main():\n    var v: List[Variant[]] = []\n    print(len(v))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "ve_06", "statements": ["from std.utils import Variant\n\nstruct S:\n    var v: Variant[]\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ve_07", "statements": ["from std.utils import Variant\n\ndef f(var d: Variant[]): pass\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ve_08", "statements": ["from std.utils import Variant\n\ndef f(d: Variant[]): pass\n\ndef main():\n    f(3)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Type does not exist in Variant."},
+{"name": "ve_09", "statements": ["from std.utils import Variant\n\ndef f(mut d: Variant[]):\n    d = 3\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ve_10", "statements": ["from std.utils import Variant\n\ndef f(d: Optional[Variant[]]): pass\n\ndef main():\n    f(None)\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ve_11", "statements": ["from std.utils import Variant\n\ndef main():\n    var v: Variant[]\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ve_12", "statements": ["from std.utils import Variant\n\ndef f(d: Variant[]) -> Int:\n    return d[Int]\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]}
+]}

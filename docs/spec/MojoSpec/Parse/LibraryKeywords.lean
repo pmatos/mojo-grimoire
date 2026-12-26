@@ -63,7 +63,7 @@ run in the order of the text. A `sep`, `end` or `flush` of another type is
 no form of `String` matches it, but for `unsafe_from_utf8`, `from_utf8` and
 `from_utf8_lossy`, each of which alone gives the bytes of the new text, and
 `unsafe_from_utf8_ptr`, which gives a pointer to them, with a zero byte after the
-last. `StringSpan` and `StaticString` take the first two.
+last. `StringSpan` and `StaticString` take the first two, and no form of `StaticString` has any other.
 :::
 
 :::readable MojoGrimoire.Parse.bindSplit
@@ -88,7 +88,7 @@ MojoGrimoire.Parse.leading 10698552636184227038
 
 MojoGrimoire.Parse.bindLibrary 13558855881298842807
 
-MojoGrimoire.Parse.bindText 16806680468061201172
+MojoGrimoire.Parse.bindText 9649534655082938785
 
 MojoGrimoire.Parse.fillers 17083518599711019756
 

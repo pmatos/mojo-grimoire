@@ -24,8 +24,7 @@ def indicesOutside (f : Name) : Option String :=
 /-- The call of the C function `c`, of the type `t`, when it passes or takes
 values that the model does not pass to C (#1907). A `String` is an error of
 its own, and a type parameter stands for the types it has in the calls that
-run. The result of the type `NoneType`, which is not that of `None`, is only
-left unused (`resultUnused`). -/
+run. -/
 def foreignOutside (prog : Program) (t : Ty) (c : Expr) : Option String :=
   match foreignCallee? c, t with
   | some f, .fn ps r _ =>
@@ -33,16 +32,8 @@ def foreignOutside (prog : Program) (t : Ty) (c : Expr) : Option String :=
     -- The compile-time pass has not made the type of an optional value yet.
     let optional (t : Ty) := if let .fn _ r _ := t then appliedGeneric? r == some "Optional" else false
     let known (t : Ty) := optional t || t matches .string | .str _ | .unknown || parameter t || (foreignKinds prog t).isSome
-    if r == .noneType then some "a value of the type `NoneType`"
-    else if known r && ps.toList.all (known ·.2.2) then none
+    if known r && ps.toList.all (known ·.2.2) then none
     else some s!"a type that a call of the C function `{f}` passes or takes"
   | _, _ => none
-
-/-- The expression `e` of a statement that leaves its value unused, for what
-is outside the subset in it: a C function called for nothing may as well give
-an `Int`. -/
-def resultUnused : Expr → Expr
-  | .callValue (.fn ps .noneType x) c args => .callValue (.fn ps .int x) c args
-  | e => e
 
 end MojoGrimoire.Parse

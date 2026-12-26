@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.EvaluatedCalls
 import MojoGrimoire.Comptime.StructNeeds
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.HeldFunctions
@@ -6,6 +7,7 @@ import MojoGrimoire.Comptime.TypeArguments
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
 import MojoGrimoire.Comptime.Packs
+import MojoGrimoire.Comptime.Unread
 
 /-!
 The values of parameters in brackets: given in brackets, or else inferred
@@ -63,6 +65,7 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
 declares, or does not meet a bound of `p`. That of an
 argument, for which `inferred` holds, may lack more (`valueLacks`). -/
 def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) (inferred : Bool := false) : M Unit := do
+  tell t
   let st ← get
   if let some x := unknownIn st t then reject sc (.unknownVariable x)
   if leavesOrigin t && !(isView t) then reject sc (.typeMismatch (.struct "AnyType") t)
@@ -152,9 +155,12 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
       let .value v _ ← r.meaning sc .unknown e | reject sc (.typeMismatch t .unknown)
       let some v := literalAs? l v | reject sc (.typeMismatch t .unknown)
       return .value v .unknown
-    let m ← r.meaning sc t e
+    let m ← argumentValue t e (r.meaning sc t e)
     match m with
-    | .value .. => pure m
+    | .value v _ =>
+      if let (.fn .., some (.call x _)) := (t, markIn? [v]) then
+        if let some why := (← get).marks.lookup x then reject sc why
+      pure m
     | _ => reject sc (.typeMismatch t .unknown)
 
 /-- What a declaration with parameters has of them already, where brackets
@@ -172,8 +178,8 @@ def namesAround (sig : CtSig) (start : Start) : List (Name × Meaning) :=
 
 /-- What the arguments in brackets `args` give the parameters of `sig` that
 `start` leaves open, after what it gives. The parameters may name the ones
-before them, and `outer`. What the type of a value tells of those before `//`
-comes first. -/
+before them, and `outer`. What the type of a value tells of those before `//`,
+and of those of a function that the brackets do not give, comes first. -/
 def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
     (args : List BracketArg) (start : Start) : M (List (Name × Meaning)) := do
   if g == "_RegisterPackType" && args.length != 2 && (← get).source.imported.contains g then
@@ -185,7 +191,11 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
   let own (bound : List (Name × Meaning)) : Scope := { sc with names := bound ++ outer, static := true }
   let static : Scope := { sc with static := true }
   let mut bound := start.1.filter fun (x, _) => sig.params.any (·.name == x)
-  let unnamed := (openFrom sig start).filter fun p => p.kind == .inferred && !args.any (·.1 == some p.name)
+  -- Of a function, also those that the brackets leave open.
+  let source := (← get).source
+  let calls := !source.structs.any (·.name == g) && (libraryParams? source g).isNone && (constantAt? source g).isNone
+  let unnamed := (openFrom sig start).filter fun p => p.kind == .inferred && !args.any (·.1 == some p.name) ||
+    calls && given.any fun (q, es) => q.name == p.name && es.isEmpty && q.kind != .variadic
   for (p, es) in given do
     match p.kind, es with
     | .variadic, [.call "$spread" [e]] =>
@@ -201,10 +211,10 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
       | _ => reject sc .badUnpack
     | .variadic, es =>
       if es.any (· matches .call "$spread" _) then reject sc .badUnpack
+      -- What the brackets do not give, the arguments may: for `*a: *Ts` or `x: S[*ns]`.
+      if es.isEmpty then continue
       let one ← paramTy r (own bound) p
       if one.isNone then
-        -- What the brackets do not give, the arguments for `*a: *Ts` do.
-        if es.isEmpty then continue
         let ts ← es.mapM fun e => do
           match ← argumentFor r static (own bound) { p with kind := .either } e with
           | .type t => pure t
@@ -226,7 +236,10 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
           let u := (namedFunctionTy? (← get).out v).getD u
           let lengths := (unnamed.filter (·.bounds == ["SIMDLength"])).map (·.name)
           let t := if p.ty == .unknown then .struct text else p.ty
-          bound := bound ++ (← matchTy r (own bound) 100 t (settledTy u) { names, lengths }).got
+          let told := (← matchTy r (own bound) 100 t (settledTy u) { names, lengths }).got
+          for q in unnamed do
+            if let some (.type t) := told.lookup q.name then checkBounds r (own bound) q t
+          bound := bound ++ told
       bound := bound ++ [(p.name, ← argumentFor r static (own bound) p e)]
     | _, [] => pure ()
   pure bound
@@ -285,7 +298,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       | none, some m, _ => pure m
       | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
       | none, none, none =>
-        if p.kind == .variadic then pure (.types p.name [] []) else
+        if p.kind == .variadic then
+          pure (((← paramTy r (own all) p).map fun t => .value (.list (.array t 0) []) .unknown).getD (.types p.name [] []))
+        else
         reject sc (lost.getD (match found.filled.find? (mentions p.name <| Print.tyText ·) with
           | some t => .typeMismatch t .unknown
           | none => .arityMismatch g sig.params.length args.length))
@@ -297,7 +312,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     let sc' := (own all).dynamics (ps.map (·.name))
     let claim ← r.expr { sc' with within := { sc'.within with params := ps ++ sc'.within.params } } c
     let st ← get
-    match proved? sc.facts (claimOf st.table (joinChains claim)) with
+    match proved? sc.facts (claimOf st.table (joinChains (evaluatedCalls st.source claim))) with
     | some true => pure ()
     | some false => reject sc (.violatedConstraint (.struct g) "where")
     | none => if st.checking then reject sc (.unprovenConstraint g)

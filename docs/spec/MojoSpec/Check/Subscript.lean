@@ -77,7 +77,7 @@ makes of it (*Destinations of writes*), so it does not reach this rule.
 *Rule: assigning a literal through a setter.* In `q[i] = [...]`, the
 literal initializes a value of the type that the getter of `q` gives. Its
 elements are typed and converted to that type's elements one at a time, in
-order, as in a declaration: with a getter that gives
+order, as in a declaration, where an origin that the type names is that of the receiver: with a getter that gives
 $`\mathsf{List}[\mathsf{Int}]`, `q[i] = [True, nope]` is
 $`\mathsf{typeMismatch}`, whatever `nope` is. An array literal of the wrong
 length, or a literal where the getter gives a type that takes none, is
@@ -98,7 +98,9 @@ the getter call `q[i]`, which is never made, so that it raises, its implicit cop
 rejected cycles that copying its arguments or result finds and the errors
 of a later pass do not count, though a cycle inside the receiver or an
 index does, an element of a literal index, at any depth, among them, and then the type of `v` against the getter's
-result, before an implicit conversion to what the setter takes. A function index requiring a conversion available only to
+result, before an implicit conversion to what the setter takes, but for the origins that the two types name. A text
+literal stored where the elements are views of a variable's text, as in `d[1] = "q"` after `var d = {1: s.strip()}`, is
+`unprovenConstraint`, since nothing shows that the literal's text is one of `s`. A function index requiring a conversion available only to
 a name is not reported here either: the
 setter call reports it, after the errors of `v`. So `q[h] = nope` and
 `q[[h]] = nope` report the unknown name, with such an `h`. The index's own
@@ -118,7 +120,7 @@ MojoGrimoire.Check.rejectSetterOnly 9081547250292243079
 
 MojoGrimoire.Check.assignGetter 11050173636222575050
 
-MojoGrimoire.Check.checkSetter 3134831525033573519
+MojoGrimoire.Check.checkSetter 2952313970107437811
 
 MojoGrimoire.Check.setterLiteral 8274946458311854711
 

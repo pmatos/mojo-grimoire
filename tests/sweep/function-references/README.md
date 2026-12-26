@@ -71,12 +71,14 @@ filled in:
    `def(mut s: S) thin -> ref[s.n] Int`. The places are told by the position of
    the parameter and the part of it, so the parameter's name does not matter
    (`rr_ty_othername`), nor does the order of several places (`rr_two_ty_swap`),
-   nor which element of a list it is (`rr_ty_elem2`). A `ref` without places is
+   nor which element of a list or an array it is, whatever the index
+   (`rr_ty_elem2`, `el_*`). A `ref` without places is
    an error (`rr_ty_empty`).
 3. **It converts to a type with more places.** `ref[s.n]` converts to `ref[s]`,
    and `ref[a]` to `ref[a, b]`, never the other way (`rr_ty_wider`,
    `rr_two_from_one`, `rr_wide_to_narrow`, `rr_one_from_two`). An element of a
-   list is no part of the list here (`rr_ty_elem_whole`). What a call then
+   list is no part of the list here (`rr_ty_elem_whole`, `el_list_whole`), but one
+   of an array is a part of the array (`el_array_whole`). What a call then
    borrows is what the type says (`rr_wide_excl_ty`). The
    parameters that the function's reference points into must have equal conventions
    (`rr_imm_to_mut`, `rr_mut_to_imm`, `rc_*_ref_*`, `rc_*_wide_*`). Any other parameter
@@ -151,7 +153,6 @@ dies (`fm_el_x`, `fm_fld`, `fm_tup`, `fm_nested`). It cannot be changed
 | a function with a `ref` parameter as a default value | cannot implicitly convert ... in default argument | `rp_default` |
 | `ref` with no places in a function type | 'ref' result requires an origin specifier | `rr_ty_empty` |
 | a place in a signature that ends before the call does | origin in origin specifier must outlive the expression naming it | `rr_esc` |
-| a reference to a parameter of a type parameter's type | cannot return 'a's origin, because it might expand to a RegisterPassable type | `rr_generic` |
 
 The bound `F: def(ref q: S) -> Int`, or `F: def(q: S) -> Int`, given a function that returns
 `ref[q.n] Int` stops the compiler with an internal error, so no probe records it
@@ -168,7 +169,7 @@ the probes on which it disagrees, each under the issue that it waits for:
   (`vo_brk_p`), `ImmOpaquePointer[_]` (`vt_*_opq`), a struct with an origin given to a function that a
   variable holds (`vt_own4`), and the origin of a list, `s.origin` (`vt_res1`), under #1822;
 - `f if True else g` in a constant, for functions with a hidden parameter (`vo_cti_*`), and types of functions
-  with brackets of their own, `def[w: Int](i: Int) -> None` (`ow_*`), under #1814. Such a function is
+  with brackets of their own, `def[w: Int](i: Int) -> None` (`ow_*`), under #1329. Such a function is
   no value of the running program, as one with a `ref` parameter, but a constant, a bound and a parameter
   in brackets take it;
 - a list of views as the type of a parameter (`vt_*_listspan`), under #1822;

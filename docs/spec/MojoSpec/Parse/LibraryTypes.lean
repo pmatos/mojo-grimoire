@@ -13,10 +13,11 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.anyWriter MojoGrimoire.Parse.hasNoTypes MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.unfitDecl MojoGrimoire.Parse.libraryParts
 *Definition: the library types of a program.* A program declares each type
 of dictionaries that it uses, after the type of its pairs, each type of sets, and the
-type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type of shared
+type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type that holds views or pointers names their origins,
+and is declared once for all of these. A type of shared
 owners comes after that of what they share. `Allocation[T]` and `ThinAllocation[T]`, whose
 methods name each other, come after `Layout[T]`.
-It declares each type `Atomic[T]` that it uses too. A type of vectors is
+It declares each type `Atomic[T]` that it uses too, and `NoneType`. A type of vectors is
 declared once, and so is one of static tuples or of another collection, and the type of a parameter that takes
 any writer, of which the program knows only that it conforms to `Writer`. A
 counter is declared after the type of a key with its count. The errors that a dictionary or an
@@ -34,13 +35,13 @@ be the argument of a type parameter, `List[Never]`.
 ```pins
 MojoGrimoire.Parse.anyWriter 7316894492206864405
 
-MojoGrimoire.Parse.libraryDecl 4637371141379415951
+MojoGrimoire.Parse.libraryDecl 5239061229338421290
 
-MojoGrimoire.Parse.libraryParts 1774611541956387985
+MojoGrimoire.Parse.libraryParts 3688583135230418252
 
 MojoGrimoire.Parse.neverDecl 16350367474871061925
 
-MojoGrimoire.Parse.hasNoTypes 7056413144539508509
+MojoGrimoire.Parse.hasNoTypes 768854710619189418
 
 MojoGrimoire.Parse.unfitDecl 9032259815189962894
 ```

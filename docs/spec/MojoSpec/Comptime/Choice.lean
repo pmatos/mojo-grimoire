@@ -40,6 +40,13 @@ type of the parameter that such a name is given for, and takes the arguments bef
 whatever the other declarations take.
 :::
 
+:::readable MojoGrimoire.Comptime.telling MojoGrimoire.Comptime.misfitCall
+*Rule: a member of the expected type tells nothing.* In `f(.a, x)` with `def f[T: Copyable](a: T, b: T)`
+the value `x` tells what `T` is, and `.a` is a member of it. When every argument of the
+type `T` is such a member, `T` has no value: `arityMismatch`, or `noMatchingInit` when `f` is
+overloaded. When two declarations fit equally well, `ambiguousCall` comes before the lack of a type for `.a`.
+:::
+
 :::readable MojoGrimoire.Comptime.chosenRival
 *Rule: calls in a body with parameters.* Such a body is read once, for all values
 of its parameters, and its calls choose there. In `def h[T: Copyable](x: T)`,
@@ -85,7 +92,6 @@ MojoGrimoire.Comptime.Own.repeats 2027547497873689759
 MojoGrimoire.Comptime.Own.markerKey 4253624153197689294
 
 MojoGrimoire.Comptime.throughTrait 6494890465033371677
-
 MojoGrimoire.Comptime.noRival 966653924983077668
 
 MojoGrimoire.Comptime.functionBound? 4569933937450860164
@@ -93,4 +99,8 @@ MojoGrimoire.Comptime.functionBound? 4569933937450860164
 MojoGrimoire.Comptime.Rival.wider 17554993593642118164
 
 MojoGrimoire.Comptime.widerCost 7250618412998028102
+
+MojoGrimoire.Comptime.telling 1739637887160614711
+
+MojoGrimoire.Comptime.misfitCall 16613935837424949163
 ```

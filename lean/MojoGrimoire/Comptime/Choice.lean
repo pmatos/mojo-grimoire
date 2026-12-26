@@ -102,6 +102,15 @@ def noRival (sc : Scope) (n : Nat) : FunDecl :=
     name := overloadName rivalName 1, params := (List.range (n + 1)).map fun i => ⟨.read, s!"${i}", .int⟩
     result := .int, raises := false, origin := none, body := stubBody }
 
+/-- The arguments of a call that tell what its parameters in brackets are, with the types of their
+parameters: a member `.c` of the type expected tells nothing (#1819). -/
+def telling (args : List (Ty × Expr)) : List (Ty × Expr) := args.filter (!startsExpected ·.2)
+
+/-- The call of `f`, which stands for the error that none or more than one of its declarations
+fits. That comes before the lack of a type for a member `.c` among the arguments. -/
+def misfitCall (f : Name) (args : List Expr) : Expr :=
+  .call f (args.map fun e => if startsExpected e then .int 0 else e)
+
 /-- The rival that the call with the arguments `args` runs, or the callee that
 stands for the error of none or of more than one. `bind` gives a rival's
 parameters in brackets. When an argument has an error of its own, that is

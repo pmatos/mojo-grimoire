@@ -55,19 +55,19 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 10092057641992653830
+MojoGrimoire.Comptime.reader 16684807256785470738
 
 MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 1226113705093058938
+MojoGrimoire.Comptime.usesComptime 10998304703604964835
 
 MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
 MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
-MojoGrimoire.Comptime.reached 5440081851897545381
+MojoGrimoire.Comptime.reached 11325771632865070399
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 

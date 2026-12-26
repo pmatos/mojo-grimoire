@@ -104,6 +104,12 @@ parameters and bounds (`MojoGrimoire.Comptime.openLibrary`): a new collection ne
 a line there. The rule is in
 [tests/sweep/open-types](../../tests/sweep/open-types/README.md).
 
+`Tuple[*Ts]` is written as a type applied to the pack `*Ts`
+(`MojoGrimoire.Parse.packedTypes?`), so a bare `Tuple` opens to it as any other
+type of the library. The pass that knows no arguments has one archetype for each
+index that the function uses (`MojoGrimoire.Comptime.packIndices`), and an index
+of the tuple is looked up by its text.
+
 ## Code generic over number types
 
 In `def f[dt: DType](x: Scalar[dt])` the first pass needs a type for `x`. It is

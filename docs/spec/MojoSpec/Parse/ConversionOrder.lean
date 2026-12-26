@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.waits MojoGrimoire.Parse.TyEnv.indicesWait MojoGrimoire.Parse.TyEnv.convertsArg MojoGrimoire.Parse.hasConversions
+:::readable MojoGrimoire.Parse.TyEnv.waits MojoGrimoire.Parse.TyEnv.indicesWait MojoGrimoire.Parse.TyEnv.convertsArg MojoGrimoire.Parse.hasConversions MojoGrimoire.Parse.convertsImplicitly
 *Rule: arguments come before conversions.* A call evaluates all of its
 arguments, in the order of the text, before it converts the first one. Then
 it runs the conversions, in the order of its parameters, each in its turn among
@@ -22,10 +22,11 @@ the value of `a` first. An operator that calls a method is such a call too: in
 reflected method. An element of a list or a tuple literal converts as soon
 as it is evaluated. Several indices of a subscript convert once all of them are
 evaluated. The arguments are also evaluated first when a getter waits
-for one of them (see when a field of a subscript is read).
+for one of them (see when a field of a subscript is read). The conversion of `None` to
+`NoneType` does nothing, so it takes no turn.
 :::
 
-:::readable MojoGrimoire.Parse.seesTurns MojoGrimoire.Parse.OperandStep MojoGrimoire.Parse.TyEnv.madeArg MojoGrimoire.Parse.TyEnv.inferredArgs MojoGrimoire.Parse.TyEnv.argumentSteps MojoGrimoire.Parse.TyEnv.listSteps
+:::readable MojoGrimoire.Parse.turnTy MojoGrimoire.Parse.seesTurns MojoGrimoire.Parse.OperandStep MojoGrimoire.Parse.TyEnv.madeArg MojoGrimoire.Parse.TyEnv.inferredArgs MojoGrimoire.Parse.TyEnv.argumentSteps MojoGrimoire.Parse.TyEnv.listSteps
 *Rule: the turns of arguments.* A call takes its arguments in two rounds. In
 the first, everything that stands in the arguments and calls something is
 evaluated, in the order of the text, inside literals too. In the second, each
@@ -34,7 +35,8 @@ argument is made in the turn of its parameter:
 - a place is copied, or moved at its last use, into a `var` parameter;
 - a value is converted, one that becomes an optional value included;
 - a list literal reads, converts and holds its elements, one after another;
-- a tuple of places is made, and so is a dictionary or a set, which converts its elements.
+- a tuple of places is made, and so is a dictionary or a set, which converts its elements. For a parameter of
+  the type `Error` a dictionary has its own type, and becomes text after that.
 
 So `f(a, [b, mk()], 1)`, with a `var` parameter first and a conversion last,
 calls `mk`, copies `a`, copies `b` for the list and then converts `1`. A
@@ -95,9 +97,13 @@ conversions.
 ```pins
 MojoGrimoire.Parse.TyEnv.waits 5601213441502779106
 
+MojoGrimoire.Parse.turnTy 17834225037454237570
+
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 
-MojoGrimoire.Parse.hasConversions 408383929183260023
+MojoGrimoire.Parse.hasConversions 8390402896031042719
+
+MojoGrimoire.Parse.convertsImplicitly 8482793574556429847
 
 MojoGrimoire.Parse.TyEnv.storedAs 4606910266396919486
 
@@ -105,7 +111,7 @@ MojoGrimoire.Parse.constantTurns 5316265460817126126
 
 MojoGrimoire.Parse.TyEnv.indicesWait 8762907370735656637
 
-MojoGrimoire.Parse.seesTurns 17683439368263087304
+MojoGrimoire.Parse.seesTurns 7157104569875032312
 
 MojoGrimoire.Parse.OperandStep 5142100742891285317
 

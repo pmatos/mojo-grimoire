@@ -28,9 +28,9 @@ def viewConversions? (cost : Nat) (changes : Option Bool) (t u : Ty) : Option (O
 
 /-- The error of a value of the type `actual` where a variable, a place or a
 result of the type `expected` takes it: a pointer that only reads is made by an
-initializer whose claim about the two origins nothing shows to hold (#1822). -/
+initializer whose claim about the two origins nothing shows to hold (#1822). A text for C has none. -/
 def misfitPointer (expected actual : Ty) : CheckError :=
-  if pointerMismatch actual expected then .typeMismatch expected actual
+  if pointerMismatch actual expected || isForeignText expected then .typeMismatch expected actual
   else .unprovenConstraint "__init__"
 
 /-- The error of the value `e` of the type `actual` where the type `expected` is wanted

@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: conversion by an initializer with brackets.* A value of the type `T` converts to the struct
 `S` as the call `S(x)` would with a variable `x` of the type `T`, if only the `@implicit`
 initializers with parameters in brackets took part: the value tells the parameters, their
-default values and the `where` clause count, and a tie converts nothing. A function converts by its own
+default values and the `where` clause count, and a tie converts nothing. An initializer that takes a
+`StringLiteral` or an `IntLiteral` converts the literal itself, and nothing else. A function converts by its own
 name, and a variable that holds one does not.
 :::
 
@@ -27,11 +28,11 @@ is left to add. A constant that is computed at compile time needs those of its e
 ```pins
 MojoGrimoire.Comptime.convertedName 13205368927893442627
 
-MojoGrimoire.Comptime.convertBy 12667441699655891000
+MojoGrimoire.Comptime.convertBy 10010021896047854482
 
 MojoGrimoire.Comptime.settleConversions 1720719172653145797
 
 MojoGrimoire.Comptime.settleConversionsOf 5955695029079183450
 
-MojoGrimoire.Comptime.convertedValue 14082113020442390273
+MojoGrimoire.Comptime.convertedValue 9016196423798666097
 ```

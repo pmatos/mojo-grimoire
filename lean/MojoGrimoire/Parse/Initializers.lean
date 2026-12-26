@@ -159,6 +159,16 @@ def namesHolder : Expr → Bool
   | .place _ | .transfer _ | .copy _ => true
   | _ => false
 
+/-- The initializer of the struct `sd` that is declared for the literal `e` (`madeEntry`). -/
+def literalInit? (prog : Program) (sd : StructDecl) (e : Expr) : Option (Name × Param × List Expr) := do
+  let asked ← literalAsked? e
+  let made := ((← prog.defaults.lookup (openInitsKey sd.name)).filter fun (x, t) => x.startsWith "$" && t == .list asked []).map (·.1)
+  let c ← (initCandidates prog sd).find? (·.fd.params.any (made.contains ·.name))
+  let first ← c.fd.params.head?
+  let i ← (initCandidates prog sd).findIdx? (·.name == c.name)
+  let (tags, ps) := c.fd.params.tail.partition (made.contains ·.name)
+  pure (c.name, first, defaultValues prog (overloadName (sd.name ++ ".__init__") i) ps ++ tags.map fun _ => .int 0)
+
 /-- The initializer that converts the value `e` of the type `u` to the type `t`,
 by the name that a construction calls it by, with the parameter that takes
 the value and the default values of the others (`bestConversion?`). The one that an initializer
@@ -170,7 +180,10 @@ def implicitInit? (prog : Program) (u t : Ty) (e : Expr := .funRef "") : Option 
   -- An initializer with parameters in brackets takes a function by its name alone.
   let held := u matches .fn .. && namesHolder e
   let there := (conversionsOf prog sd u).filter fun c => !held || !c.others.any (·.name.startsWith "$o")
-  if there.isEmpty then if held then none else openConversion? prog sd (if u matches .str _ then .string else u) else
+  let ordinary := if u matches .str _ then .string else u
+  -- A literal has the type of its literals before any other.
+  if let some r := literalInit? prog sd e <|> literalConversion? prog sd ordinary e then return r
+  if there.isEmpty then if held then none else openConversion? prog sd ordinary else
   let c ← bestConversion? prog e u there
   -- What tells one such initializer from the others comes last.
   let (tags, ps) := c.others.partition (·.name.startsWith "$o")

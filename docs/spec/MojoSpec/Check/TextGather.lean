@@ -10,31 +10,18 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.ViewSource MojoGrimoire.Check.ViewSource.ofTy? MojoGrimoire.Check.ViewSource.ty
-*Definition: what the views show.* The views that a comprehension gathers are all parts of one
-text, of the texts in one list, or of what one list of views shows.
-:::
-
 :::readable MojoGrimoire.Check.GatherOp MojoGrimoire.Check.GatherOp.method MojoGrimoire.Check.GatherOp.ofMethod MojoGrimoire.Check.GatherOp.params
-*Rule: a list of views.* `[c for c in s.codepoint_slices()]` is a list whose elements have the
-origin of `s`. The comprehension starts from an empty list, and each round adds a view at its
-end. The list is a view of `s` too: a change of `s` makes it invalid, also when it has no
-elements. `v in l` asks whether an element shows the same text as the view `v`.
+*Rule: a text in a list of views.* `v in l` asks whether an element of `l` shows the same text
+as the view `v`. The two views may be parts of different texts.
 :::
 
 ```pins
 
-MojoGrimoire.Check.ViewSource 12352591981443067750
+MojoGrimoire.Check.GatherOp 10665214208975828111
 
-MojoGrimoire.Check.ViewSource.ofTy? 4851464121163334935
+MojoGrimoire.Check.GatherOp.method 9564114067710813746
 
-MojoGrimoire.Check.ViewSource.ty 9338829767757590424
+MojoGrimoire.Check.GatherOp.ofMethod 4978916221412303077
 
-MojoGrimoire.Check.GatherOp 8642039202469522884
-
-MojoGrimoire.Check.GatherOp.method 6205924712870944716
-
-MojoGrimoire.Check.GatherOp.ofMethod 3325388402537749035
-
-MojoGrimoire.Check.GatherOp.params 14291485024446856902
+MojoGrimoire.Check.GatherOp.params 8831504422841163245
 ```

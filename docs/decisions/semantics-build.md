@@ -65,11 +65,15 @@ two parts only: no instruction in the list gives another number.
 
 ## What waits
 
-- `get_defined_dtype` with no value to fall back on (`df_dtype_no`).
+- A function of several forms as a constant, `comptime w = simd_width_of` (`w_assign`, #1597).
 - Instructions that a plain processor lacks.
 - A static method called through a value, `CompilationTarget().is_linux()`.
-- The number of processors and the optimization level depend on more than the
-  build that the model is.
+- The optimization level depends on more than the build that the model is.
+
+The number of processors is a question to the machine at run time, as the time
+is. The model's machine has one, so a program that prints the number may print
+another one elsewhere. Rejected: a stop outside the subset, since programs only
+ask how many threads to start.
 
 ## Small names of the library
 

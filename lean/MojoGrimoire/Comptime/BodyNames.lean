@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Scope
+import MojoGrimoire.Comptime.Slots
 import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Print.Source
 

@@ -52,6 +52,13 @@ def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
     pure f
   | _, _ => pure f
 
+/-- The type of `e`, where the type `p` is expected: braces around one value are an
+optional value that holds it where that is what `p` is, and else a set. -/
+def givenTy (sc : Scope) (p : Ty) (e : Expr) : M (Option Ty) := do
+  if let (some "Optional", .call f [x]) := (genericIn? p, e) then
+    if f == setCall then return (← typeOf sc x).map (optionalOf <| settledTy ·)
+  typeOf sc e
+
 /-- What the type `u` of the argument or the first value `e` tells of the open
 parameters that the type `p` names, by itself or by a conversion. -/
 def matchOrConvert (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) : M Found := do
@@ -102,8 +109,9 @@ def matchBraces (r : Reader) (sc own : Scope) (p : Ty) (es : List Expr) (f : Fou
                 | none => pure f
         return f
   if es.any fun e => (splitKeyword e).1.isSome then reject sc (.typeMismatch p .unknown)
-  if let (.fn _ g _, [e]) := (p, es) then
+  if let (.fn _ g _, e :: more) := (p, es) then
     if appliedGeneric? g == some "Optional" then
+      unless more.isEmpty do reject sc (.noMatchingInit p)
       return ← (← typeOf sc e).elim (pure f) (matchConverted r own p · e f)
   let some u ← typeOf sc (.call setCall es) | return f
   matchTy r own 100 p u f
@@ -147,7 +155,7 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
       if left.any fun x => Print.tyText p |> mentions x then
         f ← matchBraces r sc own p es f
         continue
-    if let some u ← madeTy? e then
+    if let some u ← madeTy? p e then
       -- A literal `[e₁, …]` is a list where a list is expected.
       let u := match p, e, u with
         | .list _, .list .unknown _, .array u _ => .list u
@@ -168,11 +176,11 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
               f := { f with hidden := (paramName x, hiddenBounds st.source sd m) :: f.hidden }
   pure f
 where
-  /-- The type of the argument `e`: braces make a value of the type that they are a call of. -/
-  madeTy? (e : Expr) : M (Option Ty) := do
+  /-- The type of the argument `e` where a `p` is expected: braces make a value of the type that they are a call of. -/
+  madeTy? (p : Ty) (e : Expr) : M (Option Ty) := do
     if let .call "$braced" [.call x _] := e then
       if ((← get).structs.lookup (heldStruct x)).isSome then return some (.struct x)
-    typeOf sc e
+    givenTy sc p e
 
 /-- What the default values that a call with the arguments `args` of the
 declaration `key` takes, whose parameters are `ps`, tell of the parameters in

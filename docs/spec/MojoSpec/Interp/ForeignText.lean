@@ -14,7 +14,8 @@ open MojoSpecSite
 *Definition: the functions on texts and bytes.*
 
 - `strlen` and `strnlen` give the length of a text.
-- `strcmp`, `strcoll`, `strncmp`, `memcmp` and `bcmp` compare. `strcasecmp` and
+- `strcmp`, `strcoll`, `strncmp`, `memcmp` and `bcmp` compare, and read no byte after the
+  first that differs. `strcasecmp` and
   `strncasecmp` take capital letters of ASCII for small ones.
 - `strchr`, `strrchr`, `strstr`, `strpbrk`, `memchr` and `memmem` give the address
   of what they find, or 0. `strspn` and `strcspn` count the bytes at the start
@@ -50,7 +51,7 @@ MojoGrimoire.Interp.textFunctions 3570763923377525172
 
 MojoGrimoire.Interp.elementAt 12196160058419810303
 
-MojoGrimoire.Interp.runOnText 13662578704950876349
+MojoGrimoire.Interp.runOnText 8550058262209586682
 
 MojoGrimoire.Interp.runOnText.moveBytes 14839453678055573153
 

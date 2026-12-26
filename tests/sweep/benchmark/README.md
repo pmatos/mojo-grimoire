@@ -64,7 +64,7 @@ showed the formula. It gave the calls of each of 230 further random settings.
    `b_calm_raise`, `bl_iter_raises`, `bl_iter_error`). With `Mode.test`, `f` is called for one call
    and nothing is kept or printed (`b_mode`).
    The function is read, not copied: what it captured dies after its last use
-   (`b_order`).
+   (`b_order`), also when it owns that (`bl_owned`).
 7. **The table.** `dump_report()` prints a row for each measurement: its name,
    the mean in milliseconds, the calls, and a column for each
    `ThroughputMeasure`, in 10⁹ units a second, `N/A` where a row has none

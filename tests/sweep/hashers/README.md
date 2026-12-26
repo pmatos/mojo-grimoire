@@ -128,12 +128,11 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 365 of the 378 probes and [behind.json](behind.json) lists the
-other 13:
+The model agrees with 366 of the 378 probes and [behind.json](behind.json) lists the
+other 12:
 
 - `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`,
   `ho_dict*`);
-- a method of a list called by the name of its type, `List[Int].__hash__(xs, h)` (`lh33`, #2079);
 - the class or the order of errors: a method that destroys entries as an operator
   or after another error (`dg_or`, `dg_ior`, `dg_setitem`, `dg_copy`, `b1_g`, `b2_conc`),
   a dictionary with values that cannot be copied (`o3_dict_nocopy`), and

@@ -66,6 +66,23 @@ def packIndex (r : Reader) (sc : Scope) (n : Nat) (texts : List String) (i : Exp
 def typeAt (r : Reader) (sc : Scope) (ts : List Ty) (texts : List String) (i : Expr) : M Meaning := do
   pure (.type (ts.getD (← packIndex r sc ts.length texts i) .unknown))
 
+/-- Whether a parameter in the scope `sc` stands for types whose number is unknown. -/
+def Scope.usesPacks (sc : Scope) : Bool := sc.names.any fun (_, m) => match m with
+  | .types _ _ texts => !texts.isEmpty
+  | _ => false
+
+/-- The texts of the indices (`packIndices`) of the parameter that stands for the types
+`ts`, whose number is unknown, if there is one. -/
+def Scope.packOf? (sc : Scope) (ts : List Ty) : Option (List String) :=
+  sc.names.findSome? fun (_, m) => match m with
+    | .types _ us texts => if us == ts && !texts.isEmpty then some texts else none
+    | _ => none
+
+/-- Which element of a tuple of the types `ts` the index written `i` tells, where a
+parameter stands for these types and their number is unknown. -/
+def Scope.packedAt? (sc : Scope) (ts : List Ty) (i : Expr) : Option Nat :=
+  (sc.packOf? ts).map fun texts => (texts.idxOf? (Print.exprText 0 i)).getD 0
+
 /-- How many types or arguments `m` holds, if it is `*Ts` or `*a: *Ts`. -/
 def packSize? (m : Meaning) : M (Option Expr) := do
   let count (t : Name) (n : Nat) : M Expr := do

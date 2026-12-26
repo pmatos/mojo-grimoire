@@ -37,7 +37,9 @@ has `List()`, which gives no type. -/
 def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (Option Name))
     (values : List Expr) (typed : Thunk (List TypedArg)) : Option Expr := do
   let t := t.map (env.collectionType prog false)
-  let at_ (x : Name) := (names.idxOf? (some x)).bind (typed.get[·]?)
+  -- An element that is a view of a text has a type that names the origin.
+  let at_ (x : Name) := ((names.idxOf? (some x)).bind (typed.get[·]?)).map fun r =>
+    if r.2.any isTextSpan then env.heldElement prog r else r
   let given := names.filterMap id
   let unfit : Expr :=
     let read := typed.get.map (borrowedTransfer ·.1)
@@ -57,13 +59,15 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
   if let ([some x], [e]) := (names, values) then
     if let some made := env.libraryCopy prog (t.map Ty.list) "List" x e then return made
   let call (g : Name) (t : Ty) (ps : List Param) : Expr :=
+    -- An empty list gives the origins that no other argument has (`originDecl?`).
+    let like := g == "listReserved" && !(originsIn t).isEmpty
     let fits := (ps.all fun p => (at_ p.name).any fun r => (argumentFor prog env p.ty r).isSome)
     if !fits then unfit else
     let formals := ps.map fun p => (p, Formal.mk p.name .keyword none)
     match bindArgs (formals.map (·.2)) names with
     | .ok filled =>
-      let (g, vs) := boundTo prog env (functionName g [Print.tyText t]) (formals.zip filled) values
-      .call (boundCallee g) vs
+      let (g, vs) := boundTo prog env (functionName g ((closedTypes [t]).map Print.tyText)) (formals.zip filled) values
+      .call (boundCallee g) (if like then .list (.list t) [] :: vs else vs)
     | .error _ => unfit
   let copies (t : Ty) := copyingOf prog t != .none
   match given.length == names.length, given.mergeSort (· ≤ ·), t with
@@ -133,7 +137,7 @@ def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option 
 constructor of a list of elements of the type `t`, when it is written
 (`TyEnv.newList`), or what `other` makes of any other call. No constructor
 makes a list from numbers, truth values or texts, not even from the characters
-of a text. -/
+of a text, nor from several values that have no names. -/
 def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args : List Expr)
     (other : List Expr → Expr) : Expr :=
   let list := f == "List" && (t.isSome ||
@@ -149,7 +153,8 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
     | _, _, _ => none
   if let some e := several then e else
   (env.newList prog t names values typed).getD <|
-    if t.isNone && !values.isEmpty && names.all (·.isNone) && typed.get.all scalar then
+    if t.isNone && !values.isEmpty && names.all (·.isNone) &&
+        (typed.get.all scalar || values.length > 1 && typed.get.all (·.2.isSome)) then
       .call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))
     else other args
 

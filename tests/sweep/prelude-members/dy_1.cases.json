@@ -1,0 +1,8 @@
+{"template": "whole.template", "cases": [
+{"name": "dy_01", "statements": ["def main():\n    DType.copy(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'copy': value passed to 'self' cannot be converted from 'IntLiteral[1]' to 'DType'"},
+{"name": "dy_02", "statements": ["def main():\n    var d = DType.copy(DType.int8)\n    print(d)"], "outcome": "finished", "stdout": ["int8"]},
+{"name": "dy_03", "statements": ["def main():\n    print(DType.copy(DType.int8) == DType.int8)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "dy_04", "statements": ["def main():\n    DType.copy(\"a\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'copy': value passed to 'self' cannot be converted from 'StringLiteral[\"a\"]' to 'DType'"},
+{"name": "dy_05", "statements": ["def main():\n    DType.copy()"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'copy': missing required argument: 'self'"},
+{"name": "dy_06", "statements": ["def main():\n    DType.copy(1, 2)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'copy': unexpected argument"}
+]}

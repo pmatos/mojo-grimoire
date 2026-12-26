@@ -26,8 +26,11 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- Whether the struct `sd` declares a conversion. That of the library's `NoneType` does nothing. -/
+def convertsImplicitly (sd : StructDecl) : Bool := !sd.implicitInits.isEmpty && sd.name != noneTypeName
+
 /-- Whether the program declares a conversion. -/
-def hasConversions (prog : Program) : Bool := prog.structs.any (!·.implicitInits.isEmpty)
+def hasConversions (prog : Program) : Bool := prog.structs.any convertsImplicitly
 
 /-- Whether inference made the argument `arg` from `raw` by converting it
 (`converted?`). -/
@@ -65,7 +68,7 @@ def constantTurns (turns : List Nat) (es : List Expr) : List Nat :=
 /-- Whether the program sees in which order the arguments of a call are copied,
 moved, converted and destroyed. -/
 def seesTurns (prog : Program) : Bool :=
-  prog.structs.any fun sd => !sd.implicitInits.isEmpty || sd.copyInit.isSome || sd.moveInit.isSome || sd.deinit.isSome
+  prog.structs.any fun sd => convertsImplicitly sd || sd.copyInit.isSome || sd.moveInit.isSome || sd.deinit.isSome
 
 /-- What an operation does with an operand, once every operand is evaluated: it
 is there already (`evaluated`), it is loaded in its turn, as a copy into a
@@ -94,6 +97,11 @@ converted to a dictionary or a set. -/
 def TyEnv.madeArg (prog : Program) (env : TyEnv) (t : Option Ty) (raw arg : Expr) : Bool :=
   env.convertsArg prog raw arg || raw matches .call "$dict" _ | .call "$setOf" _ || (t.any fun t => (env.bracesHold? prog t raw).isSome) || (t.any fun t => (heldTy? prog t).isSome &&
     arg matches .call _ (_ :: _) && (inferExpr prog env .unknown raw).2 != some t)
+
+/-- The type of the hidden variable that takes the argument `a` of a parameter of the type `t`: none for a
+dictionary literal that becomes the text of an `Error`, which has a type of its own (#1770). -/
+def turnTy (prog : Program) (t : Ty) (a : Expr) : Ty :=
+  if a matches .call "$dict" _ && t == errorTy prog then .unknown else t
 
 /-- The step of each of the elements of the list literal `raw`, which inference
 made `arg`, of the type `t`. -/

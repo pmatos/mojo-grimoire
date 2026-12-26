@@ -63,6 +63,13 @@ def hashBrackets? (r : Reader) (sc : Scope) (q : Place) (m : Name) (brackets : L
   if isHasher (← get).source (some t) then some <$> (.method q m <$> args.mapM (r.expr sc))
   else some <$> erroneous sc (.typeMismatch (.struct "Hasher") t)
 
+/-- The name `m[T, …]` of the method `m` of a variant with the types that its `brackets` name. -/
+def typedCallee (r : Reader) (sc : Scope) (m : Name) (brackets : List BracketArg) : M Name := do
+  let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
+    | some (.type t) => Print.tyText t
+    | _ => ""
+  pure (m ++ "[" ++ ", ".intercalate ts ++ "]")
+
 /-- The call `q.m[brackets](args)` when `m` is a method of the library that takes
 types or a number in brackets: one of a variant, `get` of a static tuple, or
 `repeat` of an array. -/
@@ -70,10 +77,7 @@ def libraryBrackets? (r : Reader) (sc : Scope) (q : Place) (m : Name) (brackets 
     (args : List Expr) : M (Option Expr) := do
   if m == "repeat" then return ← repeatCall? r sc q brackets args
   if isVariantMethod m && !brackets.isEmpty then
-    let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
-      | some (.type t) => Print.tyText t
-      | _ => ""
-    return some (.method q (m ++ "[" ++ ", ".intercalate ts ++ "]") args)
+    return some (.method q (← typedCallee r sc m brackets) args)
   if m == "get" then if let [(_, e)] := brackets then
     if let .value e _ ← r.meaning { sc with static := true } .int e then
       return some (.method q (m ++ "[" ++ Print.exprText 0 e ++ "]") args)

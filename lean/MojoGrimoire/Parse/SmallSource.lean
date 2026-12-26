@@ -36,6 +36,15 @@ def debug_assert[{params}]({args}):
   form "Cond: def() -> Bool, " "cond: Cond" "cond()" ++ form "" "cond: Bool" "cond" ++
     short "cond: Bool" ++ short "cond: Bool, message: StaticString"
 
+/-- `is_trivially_copyable` and its like for the trait `k`: a constant that asks whether a type
+has a trait that no program can name (`MojoGrimoire.Comptime.triviallyTraits`). -/
+def triviallySource (k : String) : String := "
+trait _trivially" ++ k ++ "(" ++ k ++ "):
+    pass
+
+comptime is_trivially_" ++ k.toLower ++ "[T: AnyType]: Bool = conforms_to(T, _trivially" ++ k ++ ")
+"
+
 /-- The place of a call: its line, its column and its file. The file of a place in
 the program, for which `?.mojo` stands, depends on where the program is. -/
 def locationSource : String := "
@@ -91,6 +100,26 @@ def abort{ps} -> Never:
     _outside(\"{crashReport}an `abort`\")
     while True:
         pass
+"
+  | "getuid" => "
+def getuid() -> Int:
+    return 0
+"
+  | "StackTrace" => "
+struct StackTrace(ImplicitlyCopyable, Writable):
+    var _data: Int
+    def __init__(out self, *, unsafe_from_raw_pointer: Int):
+        self._data = unsafe_from_raw_pointer
+    @staticmethod
+    def collect_if_enabled(depth: Int = 0) -> Optional[StackTrace]:
+        return None
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(\"\")
+"
+  | "PathLike" => "
+trait PathLike:
+    def __fspath__(self) -> String:
+        ...
 "
   | "InlineLevel" => "
 @fieldwise_init
@@ -214,6 +243,16 @@ def get_defined_dtype[name: StaticString, default: DType]() -> DType:
 def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]():
     comptime assert False
 "
+  | "is_trivially_copyable" => triviallySource "Copyable"
+  | "is_trivially_movable" => triviallySource "Movable"
+  | "is_trivially_deinitable" => triviallySource "Deinitable"
+  -- A question to the machine that runs the program, as one to its clock, so no
+  -- compile-time code can ask it. The machine here has one processor.
+  | "num_logical_cores" | "num_physical_cores" | "num_performance_cores" => s!"
+def {x}() -> Int:
+    _ = perf_counter_ns()
+    return 1
+"
   | "optimization_level" => "
 @fieldwise_init
 struct _OptimizationLevel(ImplicitlyCopyable, Intable, Writable):
@@ -269,6 +308,8 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
       else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
+      -- A trait is declared as a struct is, which no `$` starts (`StructDecl.sourceSyntax`).
+      else if x.startsWith "_trivially" then { t with tok := .ident ("`" ++ (x.drop 1).toString) }
       else t
     | _ => t
 

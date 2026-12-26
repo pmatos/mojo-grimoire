@@ -22,10 +22,12 @@ def heldPlaceOf (e : Expr) : M Place := do
 of a tuple is told by a literal. In the pass that computes nothing, the first
 one stands for an unknown one if all have the same type. -/
 def indexOf (sc : Scope) (i : Expr) (q : Place) (i' : Expr) : M Expr := do
-  if i == i' then return i'
+  if i == i' && !sc.usesPacks then return i'
   let some t ← typeOf sc (.place q) | return i'
   let .fn ps r _ := writtenTy t | return i'
   if appliedGeneric? r != some "Tuple" then return i'
+  if let some k := sc.packedAt? (ps.toList.map (·.2.2)) i then return .int k
+  if i == i' then return i'
   match (plainNorm i').int?, ps.toList.map (·.2.2) with
   | some n, _ => pure (.int n)
   | none, t :: ts => if ts.all (· == t) then pure (.int 0) else pure i'
@@ -37,6 +39,30 @@ def isVariantType (t : Ty) : Bool :=
   match writtenTy t with
   | .fn _ g _ => appliedGeneric? g == some "Variant"
   | _ => false
+
+/-- The operand that a conditional expression on a literal chooses, or `e`. -/
+def chosenOperand (e : Expr) : Expr :=
+  match e with
+  | .call "$if" [c, a, b] => match plainNorm c with
+    | .bool true => a
+    | .bool false => b
+    | _ => e
+  | e => e
+
+/-- The index `i` of the tuple at the place `q`, where it is an expression that is computed at
+compile time, as in `t[num(1)]`. The value of a call is not known while the declaration is
+checked: the element then has a type only if all have the same one. -/
+def computedIndex? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr) := do
+  let chosen := chosenOperand i
+  if chosen != i && (plainNorm chosen).int?.isSome then return some chosen
+  if (indices? i).isSome || (plainNorm i).int?.isSome || i matches .place (.var _) then return none
+  let some t ← typeOf sc (.place q) | return none
+  if isVariantType t then return none
+  let some (u :: us) := tupleParts? (← get).out t | return none
+  let .value e _ ← r.meaning { sc with static := true } .int i | return none
+  if let some k := (plainNorm e).int? then return some (.int k)
+  if us.all (· == u) then return some (.int 0)
+  if exprRunsCall i then some <$> erroneous sc (.notPrintable t) else pure none
 
 /-- The call of the method with parameters in brackets that reads the part `p`
 of a value, or that writes `value` to it, and is written `call`. -/
@@ -116,6 +142,8 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
           -- The use of a constant that cannot be made here is the error, whatever is read of it.
           return if whole matches .deref _ (.call ..) && !sc.static && !madeImplicitly (← get).out t then whole else .index whole (typeValue u)
       if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
+      if let some k ← computedIndex? r sc q i then
+        return ← if (plainNorm k).int?.isSome then pure (.index (← r.place sc q) k) else heldPlaceOf k
       let i ← ownIndex r sc (← r.place sc q) i
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
