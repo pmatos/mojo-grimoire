@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.nextNumber MojoGrimoire.Comptime.typeName MojoGrimoire.Comptime.paramFor MojoGrimoire.Comptime.innerNames
+:::readable MojoGrimoire.Comptime.nextNumber MojoGrimoire.Comptime.innerNames
 *Rule: the names in the body.* A function inside another sees the names of the
 file and the constants and the types around it. Of the variables around it, a
 closure sees those that it captures, and a plain function none: to use any other
@@ -20,7 +20,7 @@ one is `notCaptured`. So is a call of itself.
 :::readable MojoGrimoire.Comptime.asFree MojoGrimoire.Comptime.addHeadCopy MojoGrimoire.Comptime.inOrder MojoGrimoire.Comptime.checkedParams MojoGrimoire.Comptime.addHead
 *Rule: where it is checked.* The body is checked where the `def` stands, called or
 not, after the statements before it and before those after it. A function inside
-another may have parameters in brackets, and a `where`, as any function has.
+another may have parameters in brackets, a `where` and decorators, as any function has.
 :::
 
 :::readable MojoGrimoire.Comptime.lambdaBody
@@ -35,16 +35,9 @@ ordinary function that only the rest of its block can name. It can be overloaded
 by another one of the block, and used as a value of its `thin` type.
 :::
 
-:::readable MojoGrimoire.Comptime.Taken MojoGrimoire.Comptime.addTaken MojoGrimoire.Comptime.takenBy
-*Definition: what a closure refers to.* It refers to what it captures by `imm`,
-`mut` or `ref`, and to what the closures that it captures refer to, each variable
-once. It changes a variable when one of them does. Its own body may still not
-change what it captures by `imm`, though a closure in it does.
-:::
-
 :::readable MojoGrimoire.Comptime.closureInit MojoGrimoire.Comptime.declareClosure
 *Definition: closures.* A `def` with a capture list makes a value: a struct whose
-fields are its `var` captures, and whose call runs the body. In the body a field
+fields are its captures, and whose call runs the body. In the body a field
 is a part of the closure, and what the closure refers to is a parameter. It can be
 copied implicitly when each field can. When each field is `Copyable` so is the
 closure, but only a function that takes it with that bound can copy it: the
@@ -74,10 +67,6 @@ captures it by `mut` changes a copy of the round.
 ```pins
 MojoGrimoire.Comptime.nextNumber 5329281158763101455
 
-MojoGrimoire.Comptime.typeName 16823587165906650300
-
-MojoGrimoire.Comptime.paramFor 3293596612488652
-
 MojoGrimoire.Comptime.innerNames 8949165645728300569
 
 MojoGrimoire.Comptime.asFree 15031578099385284852
@@ -86,21 +75,15 @@ MojoGrimoire.Comptime.inOrder 345434103306666821
 
 MojoGrimoire.Comptime.checkedParams 11249383182772169914
 
-MojoGrimoire.Comptime.addHead 17408732111478807941
+MojoGrimoire.Comptime.addHead 702274902002530120
 
 MojoGrimoire.Comptime.lambdaBody 2541295190414095150
 
-MojoGrimoire.Comptime.declarePlain 1705183955299201879
+MojoGrimoire.Comptime.declarePlain 13066947931315509708
 
-MojoGrimoire.Comptime.Taken 1967776556474569356
+MojoGrimoire.Comptime.closureInit 18195121895709906784
 
-MojoGrimoire.Comptime.addTaken 14400281829507987037
-
-MojoGrimoire.Comptime.takenBy 7734564553379544954
-
-MojoGrimoire.Comptime.closureInit 1997320442335964163
-
-MojoGrimoire.Comptime.declareClosure 7808159355777090325
+MojoGrimoire.Comptime.declareClosure 5316966690958098139
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 
@@ -110,7 +93,7 @@ MojoGrimoire.Comptime.loopOf 10270253286626401182
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.makeClosure 18415486261846805825
+MojoGrimoire.Comptime.makeClosure 8174885083771174370
 
 MojoGrimoire.Comptime.addHeadCopy 11020945643561741198
 ```

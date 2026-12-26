@@ -294,10 +294,10 @@ index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
     P (Option Place) := do
   let st ← get
-  let named (x : Name) : P (Option Name) := do
+  let named (x : Name) (variant := false) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := ((st.toks.drop 1).take 2).map (·.tok) == [.sym "]", .sym "("]
-    let operation := ((vectorParameters ++ laneMoves ++ byteMethods).contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
+    let operation := (variant || (vectorParameters ++ laneMoves ++ byteMethods).contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
       (["StaticTuple", "Index", "IndexList"].any st.imports.contains) && x == "get") && called st.toks
     let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       -- A type is the index of a variant, but not before the arguments of a call. What `alloc` has in
@@ -309,7 +309,9 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
     return some ((← ownName x) ++ (← bracketText value type fuel))
   match p with
   | .var g => return (← named g).map .var
-  | .field q m => return (← named m).map (.field q)
+  | .field q m =>
+    let variant := m == "__init__" && match q with | .var x => isVariantName x | _ => false
+    return (← named m variant).map (.field q)
   | _ => return none
 
 end MojoGrimoire.Parse

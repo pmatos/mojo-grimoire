@@ -18,9 +18,9 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 Constant tests. Mojo folds a test whose value it knows from literals
 alone, such as `True`, `1`, `not 0` or `1 < 2`. Code that such a test rules
-out is no use of the values it names, makes no call that is instantiated,
-and reaches no body in another file. Appendix A lists the open question
-about type validation and instantiation of a skipped logical operand.
+out is no use of the values it names
+and reaches no body in another file. What is not instantiated follows the narrower
+reading of `MojoGrimoire.Check.canTake`.
 Integer literal expressions compute at full precision. Any other test, of
 a number or a list say, means the same in a program with a constant test
 as in one without.

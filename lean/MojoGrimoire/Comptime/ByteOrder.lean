@@ -33,11 +33,12 @@ def byteOrderCallee (r : Reader) (sc : Scope) (m : Name) (brackets : List Bracke
   pure s!"{m}[0]"
 
 /-- The name of the method `m`, which is `n` with `brackets`, with the constants in
-its brackets written out, when it is a method of vectors or `as_bytes` or
-`from_bytes`, and no struct of the program has a method of that name. -/
+its brackets written out, when it is a method of vectors, one that reads or writes
+them in memory, `as_bytes` or `from_bytes`, and no struct of the program has a
+method of that name. -/
 def constantCallee? (r : Reader) (sc : Scope) (m n : Name) (brackets : List BracketArg) : M (Option Name) := do
   let bytes := byteMethods.contains n
-  if !(bytes || vectorParameters.contains n) || (← isOpenMethod n) then return none
+  if !(bytes || (vectorParameters ++ laneMoves).contains n) || (← isOpenMethod n) then return none
   some <$> if bytes then byteOrderCallee r sc n brackets else vectorCallee r sc m
 
 end MojoGrimoire.Comptime

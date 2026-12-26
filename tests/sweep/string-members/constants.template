@@ -1,0 +1,25 @@
+@fieldwise_init
+struct Box(Copyable):
+    var text: String
+
+
+def make() -> String:
+    print("make")
+    return "ab"
+
+
+def takes(n: Int):
+    print("takes", n)
+
+
+def change(mut n: Int):
+    n += 1
+
+
+def main():
+    var s = String("ab")
+    var box = Box("cd")
+    var xs: List[String] = ["a", "b"]
+#each
+    $body
+#end

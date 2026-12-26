@@ -93,6 +93,13 @@ def vectorOutside : Name := vectorPrefix ++ "outside"
 names. -/
 def fillCallee (s : Name) : Name := "$fill " ++ s
 
+/-- The start of the callee of `SIMD[t](…)`, which leaves the number of lanes
+to its argument. -/
+def anyLengthPrefix : Name := "$lanes "
+
+/-- The type `t` of the lanes in the callee of `SIMD[t](…)`, if `f` is one. -/
+def anyLengthOf? (f : Name) : Option NumTy := do NumTy.ofDType? (← f.dropPrefix? anyLengthPrefix).toString
+
 /-- A name of the vector type `v` for use inside an internal name. -/
 def VectorTy.key (v : VectorTy) : Name := s!"{v.lane.dtypeName}:{v.length}"
 

@@ -11,13 +11,24 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
+/-- The lines at the depth `d` of the decorators `ds`, where the names in `constants` are
+those of constants. -/
+def shownDecorators (d : Nat) (ds : List Decorator) (constants : List Name := []) : List String :=
+  (ds.filter (· != unfitBody)).flatMap fun a => line d (decoratorText constants a)
+
+/-- The lines `ls` of a function with the decorators `ds`, after those of `ds`. The body
+of an `@unavailable` one is `...` when it fits. -/
+def withDecorators (d : Nat) (ds : List Decorator) (ls : List String) (constants : List Name := []) : List String :=
+  let dots := ds.any (·.name == "unavailable") && !ds.contains unfitBody
+  shownDecorators d ds constants ++ if dots then ls.take 1 ++ line (d + 1) "..." else ls
+
 /-- The text of the head of the `def` in a block, up to its `:`. -/
 def nestedText (h : NestedHead) : String :=
   let (slash, star) := match h.toExprs with
-    | [_, _, _, _, slash, star, _, _, _, _, _, _] => (slash, star)
+    | _ :: _ :: _ :: _ :: slash :: star :: _ => (slash, star)
     | _ => (.int (-1), .int (-1))
   let result := if h.result == .noneType && h.origin.isNone then "" else
-    headResultText ((h.origin.getD []).map .str) h.origin.isSome (tyText h.result)
+    headResultText ((h.origin.getD []).map (.str <| heldPart ·)) h.origin.isSome (tyText h.result)
   "def " ++ h.name ++ bracketsText { params := h.brackets } ++ "(" ++
     markedText slash star (h.params.map fun p => exprText 0 (paramExpr h.defaults p)) ++ ")" ++
     raisingText h.raises ++
@@ -69,7 +80,7 @@ def stmtLines (d : Nat) : Stmt → List String
   | .ifElse (.call "$of" [p]) body _ => line d (caseText p body) ++ blockLines (d + 1) body
   | .ifElse (.call "$guard" [c]) _ b => line d ("guard " ++ exprText 0 c ++ " else:") ++ blockLines (d + 1) b
   | .ifElse c@(.call "$def" es) a _ => match NestedHead.ofExprs? es with
-    | some h => line d (nestedText h ++ ":") ++ blockLines (d + 1) a
+    | some h => withDecorators d h.decorators (line d (nestedText h ++ ":") ++ blockLines (d + 1) a)
     | none => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a
   | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
@@ -185,8 +196,8 @@ def paramText (refs : List (Name × List OriginPart)) (p : Param) : String :=
     "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
-returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
-view, or `-> StringSpan[origin_of(o₁, …)]` for a view of a text, nothing for
+returns a reference, `-> Span[T, o.origin]` for one that returns a
+view of what `o` views, or `-> StringSpan[o.origin]` for a view of a text, nothing for
 one that returns `None`, and `-> T` otherwise. The parameters of an origin
 that have a part of the rest for their own, in `refs`, are not written. -/
 def resultText (refs : List (Name × List OriginPart)) (fd : FunDecl) : String :=
@@ -195,15 +206,16 @@ def resultText (refs : List (Name × List OriginPart)) (fd : FunDecl) : String :
     match originName? o.root with
     | some x => if fd.params.any (·.name == x) then x ++ ".origin" else x
     | none => originPartText o
+  -- A view has the origin of another one, or one that names no variable. A place that `origin_of` names is in
+  -- the type itself (`originText`).
+  let viewed (os : List OriginPart) := ", ".intercalate <| os.map fun o =>
+    if (originName? o.root).isSome || Check.isOriginName o.root then given o else o.root ++ ".origin"
   let shared (os : List OriginPart) (o : OriginPart) := (refs.lookup o.root).any
     (·.all fun p => os.any fun q => q.root != o.root && p.within q)
   let origin := fd.origin.map fun os => os.filter (!shared os ·)
   match origin, fd.result with
-  | some os, .listIter (.struct "$text") _ =>
-    let places := os.map fun o => if view o.root then given o else o.root ++ "[0]"
-    " -> StringSpan[origin_of(" ++ ", ".intercalate places ++ ")]"
-  | some os, .listIter t (.view _) =>
-    " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (·.root ++ "[0]")) ++ ")]"
+  | some os, .listIter (.struct "$text") _ => " -> StringSpan[" ++ viewed os ++ "]"
+  | some os, .listIter t (.view _) => " -> Span[" ++ tyText t ++ ", " ++ viewed os ++ "]"
   | some os, _ => " -> ref [" ++ ", ".intercalate (os.map given) ++ "] " ++ tyText fd.result
   | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
 
@@ -228,14 +240,11 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/
 def decoratorLines (prog : Program) (d : Nat) (key : Name) (i : Nat := 0) : List String :=
-  let ds := (prog.decorators.lookup (overloadName key i)).getD []
-  (ds.filter (· != unfitBody)).flatMap fun a => line d (decoratorText (constantNames prog) a)
+  shownDecorators d ((prog.decorators.lookup (overloadName key i)).getD []) (constantNames prog)
 
 /-- The lines `ls` of the function under `key`, the `i`th of its name, after those of
-its decorators. The body of an `@unavailable` one is `...` when it fits. -/
+its decorators. -/
 def decoratedLines (prog : Program) (d : Nat) (key : Name) (i : Nat) (ls : List String) : List String :=
-  let ds := (prog.decorators.lookup (overloadName key i)).getD []
-  let dots := ds.any (·.name == "unavailable") && !ds.contains unfitBody
-  decoratorLines prog d key i ++ if dots then ls.take 1 ++ line (d + 1) "..." else ls
+  withDecorators d ((prog.decorators.lookup (overloadName key i)).getD []) ls (constantNames prog)
 
 end MojoGrimoire.Print

@@ -14,7 +14,6 @@
     "type-places/e_call_empty": 1600,
     "type-places/e_list_none": 1600,
     "type-places/e_list_two": 1600,
-    "type-places/e_struct": 1600,
     "type-places/t_array_three": 1600,
     "type-places/t_raise_call_elem": 1600
   }

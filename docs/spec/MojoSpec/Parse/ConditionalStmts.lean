@@ -23,13 +23,15 @@ one expected, and when a setter writes the element assigned to.
 *Rule: the statement of a conditional.* Any other statement makes the values
 of its conditionals in hidden variables and then runs. `ref r = a if c else b`
 binds a value that lives as long as `r`, unless the conditional is a
-reference. An assignment to a place that an arm reads makes the value first.
+reference. A conditional that is assigned has the type of what reading the place
+gives, `s[i]` with a getter too. An assignment to a place that an arm reads makes the value first.
 In `p op= a if c else b`, the calls that find `p` run before the condition, and so
 they do in `p = e` when `e` needs statements and is not a conditional made in place. When `s[i, j]` is a
 number, `s[i, j] += v` calls the getter once and then the setter once, and an index that
 a getter gives is read again for each of them, as it is in `s[r[k].n] += v`. A
 store whose setter converts makes its value first too (see storing a
-converted value), and so does one to a part of a subscript read late, which is
+converted value). In `s[i, j] = v`, where `v` first takes the type that the getter
+gives, the indices come before `v`. A store makes its value first too when it goes to a part of a subscript read late, which is
 then stored back (see changing a part of a subscript).
 :::
 
@@ -49,11 +51,11 @@ statement. One in the condition of a `while` is evaluated before each round.
 ```pins
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 16615447704887557847
+MojoGrimoire.Parse.BodyScope.lowerStmt 10121010779882600774
 
 MojoGrimoire.Parse.BodyScope.inferSimple 15483283605069701533
 
-MojoGrimoire.Parse.Stmt.splits 5129974946310075010
+MojoGrimoire.Parse.Stmt.splits 4129811769656305813
 
 MojoGrimoire.Parse.BodyScope.lowerHead 17477313974775748780
 
@@ -65,5 +67,5 @@ MojoGrimoire.Parse.BodyScope.elementsInTurn 3416649732857756931
 
 MojoGrimoire.Parse.BodyScope.emitPlain 3846476454065973422
 
-MojoGrimoire.Parse.TyEnv.storesNumber 16025644200709734380
+MojoGrimoire.Parse.TyEnv.storesNumber 7205863791798721974
 ```

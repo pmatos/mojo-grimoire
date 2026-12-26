@@ -69,8 +69,8 @@ an error in the value: `x.MAX = zz`.
 *Other uses.* A request for a range's length, `len(r)` or
 `r.__len__()`, is valid in form. Reversal and the private counts
 of a strided range are outside the subset.
-Other uses outside the subset include `bounds()`, which returns a tuple,
-and a method used by name without a call. A malformed range call
+So is a method used by name without a call. `r.bounds()` of a range of integers gives its length twice, as the least and the most
+that is left. A malformed range call
 directly inside `reversed` also remains outside the subset. The same
 call in an earlier binding, or inside `len`, `iter` or `next`, keeps its
 error. A name the range lacks gives `unknownAttribute`.
@@ -80,16 +80,16 @@ error. A name the range lacks gives `unknownAttribute`.
 MojoGrimoire.Parse.foundOnce 3170126890652523442
 
 MojoGrimoire.Parse.lengthPlace 8503673408324556043
+
 MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
-
+MojoGrimoire.Parse.TyEnv.rangeRead 16806346244926456857
 
 MojoGrimoire.Parse.TyEnv.rangeCallOutside 14245293175921485503
 
-MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
+MojoGrimoire.Parse.rangeMemberOutside 2735356397247803245
 
 MojoGrimoire.Parse.valuePlace 16763808968687831857
 
@@ -120,5 +120,4 @@ MojoGrimoire.Parse.TyEnv.memberPlace 13658220388536139834
 MojoGrimoire.Parse.dequeEntries 9994622563342470797
 
 MojoGrimoire.Parse.InferredPlace.shown 16964504970327172743
-
 ```

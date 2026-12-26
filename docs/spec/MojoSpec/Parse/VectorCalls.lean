@@ -14,10 +14,11 @@ open MojoSpecSite
 *Rule: operators on vectors.* When one operand of an operator is a vector, the
 other becomes one of its type if it can. The exponent of `**` may stay a number
 or a vector of another type, which a constraint then judges, and so may the base
-of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors.
+of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors. No
+vector has the operator `@`.
 :::
 
-:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber
+:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber MojoGrimoire.Parse.scalarOf MojoGrimoire.Parse.vectorOfAny
 *Rule: constructions.* $`\mathsf{SIMD}[t, n](\dots)` takes
 
 - nothing, for zeros;
@@ -29,8 +30,18 @@ of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors.
 
 Any other arguments are `noMatchingInit`. The meaning of a construction with
 fewer or more values than lanes is not fixed. Where the number of lanes is not
-known yet, any number of values fits. `v.cast[DType.t]()` converts each
-lane.
+known yet, any number of values fits.
+
+$`\mathsf{Scalar}(x)`, without a type, is $`x`, a number or a $`\mathsf{Bool}`. A text
+fits several constructors, `ambiguousCall`, and anything else none.
+
+$`\mathsf{SIMD}[t](x)`, without a number of lanes, takes that of its argument: a
+vector gives one of the same length, each lane converted, as `x.cast[t]()` does, and a
+number gives a number. A literal of a fraction is a $`\mathsf{Float64}` first, so
+`SIMD[DType.int8](1.5)` is 1. Any other arguments than one number or one vector
+are `noMatchingInit`, and a $`\mathsf{Bool}` for a boolean scalar is
+`violatedConstraint`. So is a vector of several lanes for a type that takes one
+number, as in $`\mathsf{Int8}(v)`.
 :::
 
 :::readable MojoGrimoire.Parse.LaneArg MojoGrimoire.Parse.laneArg? MojoGrimoire.Parse.laneArgs? MojoGrimoire.Parse.laneArgAt MojoGrimoire.Parse.laneNumber MojoGrimoire.Parse.laneType
@@ -47,8 +58,8 @@ literal that `insert` puts in a vector stays a literal. A method without an
 argument that it needs is `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Parse.greatestFirst? MojoGrimoire.Parse.bytesRead?
-*Rule: the bytes of a number.* `x.as_bytes()` and `T.from_bytes(bs)`, for a number or
+:::readable MojoGrimoire.Parse.greatestFirst?
+*Rule: the order of the bytes of a number.* `x.as_bytes()` and `T.from_bytes(bs)`, for a number or
 a vector, take the order of the bytes in brackets and by its name,
 `x.as_bytes[endian=.big]()`. Without brackets the least byte comes first. Neither is a
 method of a literal, nor of a `Bool`, and the bytes of boolean scalars, or an
@@ -58,7 +69,7 @@ order that is a number, have no meaning here.
 :::readable MojoGrimoire.Parse.pointerHelper MojoGrimoire.Parse.pointerLanes
 *Rule: vectors in memory.* For a pointer `p` to a number,
 `p.unsafe_load[width=4]()` reads a vector of four lanes and
-`p.unsafe_store[width=4](v)` writes one. A store takes the width from its value
+`p.unsafe_store[width=4](v)` writes one. The width may be a parameter in brackets. A store takes the width from its value
 when it is not given, and one number fills all the lanes. With two
 arguments, or one for a load, the first is an offset, as for `unsafe_offset`.
 An `alignment`, `volatile`, `invariant` and `non_temporal` change nothing. A pointer to
@@ -101,7 +112,7 @@ the program declares hides the one of its name.
 :::
 
 ```pins
-MojoGrimoire.Parse.pointerLanes 6778776188637834017
+MojoGrimoire.Parse.pointerLanes 158375545881703921
 
 MojoGrimoire.Parse.Operand 3802302213847027960
 
@@ -109,7 +120,7 @@ MojoGrimoire.Parse.lanesOf 15318466891468980250
 
 MojoGrimoire.Parse.asVector 9545010706799108230
 
-MojoGrimoire.Parse.vectorOperator 9755984951410206019
+MojoGrimoire.Parse.vectorOperator 464445112261099149
 
 MojoGrimoire.Parse.vectorUnary 2119671600382334959
 
@@ -117,7 +128,7 @@ MojoGrimoire.Parse.vectorOf 5205655753159991492
 
 MojoGrimoire.Parse.vectorFilled 18405125786587401016
 
-MojoGrimoire.Parse.vectorToNumber 15035720055268158563
+MojoGrimoire.Parse.vectorToNumber 16043030201506442047
 
 MojoGrimoire.Parse.LaneArg 729436770910082211
 
@@ -131,9 +142,9 @@ MojoGrimoire.Parse.laneNumber 15287690070938214763
 
 MojoGrimoire.Parse.laneType 10702785889952012171
 
-MojoGrimoire.Parse.vectorMethod 17186296284508063290
+MojoGrimoire.Parse.vectorMethod 16316283121121156946
 
-MojoGrimoire.Parse.vectorMethod.call? 6353658167423597879
+MojoGrimoire.Parse.vectorMethod.call? 14857976410310274322
 
 MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
 
@@ -147,5 +158,7 @@ MojoGrimoire.Parse.pointerHelper 18119539733241650527
 
 MojoGrimoire.Parse.greatestFirst? 13679684204847755816
 
-MojoGrimoire.Parse.bytesRead? 2503729979399570507
+MojoGrimoire.Parse.scalarOf 6198561887716569813
+
+MojoGrimoire.Parse.vectorOfAny 7734580324832265516
 ```

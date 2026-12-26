@@ -67,7 +67,9 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     Option String := do
   let t ← receiver
   if !call && (MojoGrimoire.Check.boundMethod? sc.prog t m).isSome then none
-  if compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
+  let literal := t matches .str _
+  let called := call && (literal || t == .string) && (MojoGrimoire.Check.calledValue? literal m).isSome
+  if !called && compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
   if let some r := rangeType? t then return ← rangeMemberOutside r m call
   match t with
   | .list _ =>
@@ -92,8 +94,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .struct s =>
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
-    if isVariantName s && unmodelledVariantMembers.contains (m.takeWhile (· != '[')).toString then
-      some s!"the member `{m}` of a variant" else vectorMemberOutside s m
+    vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value
@@ -107,9 +108,6 @@ any other call that returns a value is a place in a temporary that holds the
 value (#1599). -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   match e with
-  -- A pointer that a C function gives leads to memory of its own (#2086).
-  | .callValue (.fn _ (.listIter _ (.pointer ..)) .abiC) .. | .callValue .unknown .. => none
-  | .callValue .. => some outsideBuiltinValue
   | .call f args =>
     if (callSig sc.prog f) matches .error _ && (env.lookup f).isNone && (f == "len" ||
         (MojoGrimoire.Check.builtinIteration sc.prog f &&
@@ -133,7 +131,7 @@ the subset. -/
 def outsideValueLoop := "a `for ref` loop over a member of a call that returns a value"
 
 /-- The construct outside the subset that the slice `m` of the place `p`
-is (#1225). A slice of a list, an array or a view is the checker's. The
+is (#1225). A slice of a list, an array, a view, a number or a vector is the checker's. The
 slices of other values, but for
 those that the compiler rejects for their type, are not modelled. -/
 def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receiver : Option Ty)
@@ -141,8 +139,8 @@ def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receive
   (sliced m).bind fun _ =>
     let other := some "a slice of a value that is not a `List`"
     match receiver with
-    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType => none
-    | some (.struct n) => if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
+    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType | some (.num _) => none
+    | some (.struct n) => if isVectorName n || isDictTy (.struct n) then none else if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
 
@@ -243,11 +241,11 @@ def TypedScope.heldTemplate (sc : TypedScope) (env : TyEnv) (argument : Bool) (e
         (root e).any fun x => es.any (root · == some x))
     | _ => false
 
-/-- A value that holds a view and is no list, tuple or optional value is outside the subset (#1820): the
+/-- A value that holds a view and is no list, tuple, optional value or hasher is outside the subset (#1820): the
 text that names its type hides what the view shows. A text for C points to what
 it shows, so it is none. -/
 def hiddenView (f : Name) : Option String :=
-  if !f.startsWith "$" && !(f.startsWith "_" || f.startsWith "Tuple[" || f.startsWith "Optional[") && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
+  if !f.startsWith "$" && !(["_", "Tuple[", "Optional[", "Hasher["].any (f.startsWith ·)) && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
 
 mutual
 /-- The first construct outside the subset and the type of the place.

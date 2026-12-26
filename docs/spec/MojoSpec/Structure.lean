@@ -14,7 +14,6 @@ import MojoSpec.Core.Tuple
 import MojoSpec.Core.TypeValue
 import MojoSpec.Core.Optional
 import MojoSpec.Core.IteratorGenerics
-import MojoSpec.Core.MathNames
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
 import MojoSpec.Core.Comprehension
@@ -42,6 +41,7 @@ import MojoSpec.Core.Graphemes
 import MojoSpec.Core.Comptime
 import MojoSpec.Core.Closure
 import MojoSpec.Core.Foreign
+import MojoSpec.Core.ForeignLayout
 import MojoSpec.Core.Raising
 import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
@@ -74,6 +74,7 @@ import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.SliceKinds
+import MojoSpec.Parse.SliceChoice
 import MojoSpec.Parse.PointerSyntax
 import MojoSpec.Parse.Orderings
 import MojoSpec.Parse.StructSlices
@@ -172,8 +173,6 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.IteratorGenerics "The types of iterators" MojoSpec.Core.IteratorGenerics (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.MathNames "Functions with some known results" MojoSpec.Core.MathNames (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.Library "Types that Mojo itself describes" MojoSpec.Core.Library (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Conditional "Names for conditional expressions" MojoSpec.Core.Conditional (level := 1)}
@@ -226,6 +225,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Pattern "Patterns and types with cases" MojoSpec.Core.Pattern (level := 1)}
 {includeReadable "." MojoGrimoire.Core.Foreign "C functions" MojoSpec.Core.Foreign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ForeignLayout "How values cross to C" MojoSpec.Core.ForeignLayout (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Raising "Types of errors" MojoSpec.Core.Raising (level := 1)}
 
@@ -294,6 +295,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SliceKinds "Contiguous and strided slices" MojoSpec.Parse.SliceKinds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SliceChoice "The type that a written slice takes" MojoSpec.Parse.SliceChoice (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
 

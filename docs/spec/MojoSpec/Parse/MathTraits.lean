@@ -16,11 +16,12 @@ open MojoSpecSite
 are the calls of `__ceil__`, `__floor__`, `__trunc__`, `__round__`, `__ceildiv__` and
 `__divmod__` on it. The struct must declare the trait: `Ceilable`, `Floorable`, `Truncable`,
 `Roundable`, `CeilDivable` or `DivModable`. With the method alone the call does not fit.
-All but `Roundable` come from `std.math`.
+All but `Roundable` come from `std.math`. `DivModable` alone is also `ImplicitlyCopyable`
+and `Movable`: a value of a type parameter with that bound can be copied and moved.
 :::
 
 ```pins
-MojoGrimoire.Parse.mathTraits 16713907383801608585
+MojoGrimoire.Parse.mathTraits 741225512756718686
 
 MojoGrimoire.Parse.mathMethods 16011302414763221362
 

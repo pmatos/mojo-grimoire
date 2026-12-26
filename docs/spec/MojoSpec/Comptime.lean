@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Parse.ComptimeLine
 import MojoSpec.Comptime.Norm
 import MojoSpec.Comptime.Claims
 import MojoSpec.Comptime.Scope
@@ -16,6 +17,7 @@ import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Opened
 import MojoSpec.Comptime.BuiltValues
 import MojoSpec.Comptime.Evaluate
+import MojoSpec.Comptime.LibraryConstants
 import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Core.StaticTuple
 import MojoSpec.Comptime.Questions
@@ -26,6 +28,7 @@ import MojoSpec.Comptime.Inferred
 import MojoSpec.Comptime.Called
 import MojoSpec.Comptime.AddedInits
 import MojoSpec.Comptime.Apply
+import MojoSpec.Comptime.MethodConstants
 import MojoSpec.Comptime.Reach
 import MojoSpec.Comptime.Choice
 import MojoSpec.Comptime.PackUses
@@ -41,7 +44,9 @@ import MojoSpec.Comptime.ParameterParts
 import MojoSpec.Comptime.Updates
 import MojoSpec.Comptime.OwnIndex
 import MojoSpec.Comptime.Hashers
+import MojoSpec.Comptime.ImplicitConstants
 import MojoSpec.Comptime.Expression
+import MojoSpec.Comptime.Places
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Operators
@@ -85,14 +90,6 @@ import MojoSpec.Comptime.Expand
 import MojoSpec.Comptime.Program
 import MojoSpec.Comptime.Conformance
 import MojoSpec.Comptime.Requirements
-import MojoSpec.Comptime.Captures
-import MojoSpec.Comptime.CaptureList
-import MojoSpec.Comptime.Closures
-import MojoSpec.Comptime.Lambdas
-import MojoSpec.Comptime.Hidden
-import MojoSpec.Comptime.ValueCalls
-import MojoSpec.Comptime.FunctionTraits
-import MojoSpec.Comptime.FunctionTypes
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
 import MojoSpec.Parse.Places
@@ -104,6 +101,7 @@ import MojoSpec.Parse.RandomSource
 import MojoSpec.Parse.IntrinsicSource
 import MojoSpec.Comptime.Instructions
 import MojoSpec.Parse.DTypeSource
+import MojoSpec.Parse.LengthSource
 import MojoSpec.Core.DType
 
 open Verso.Genre Manual
@@ -134,8 +132,9 @@ compile time is replaced by the ordinary code that it stands for, and the later
 chapters say what that does.
 
 A function inside a function is replaced in the same way, by a function or a
-struct of the program. The last sections of this chapter say what a closure is,
-what it captures and how long that lives.
+struct of the program, as the next chapter says.
+
+{includeReadable "." MojoGrimoire.Parse.ComptimeLine "Programs with compile-time code" MojoSpec.Parse.ComptimeLine (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Norm "When two values are the same" MojoSpec.Comptime.Norm (level := 1)}
 
@@ -169,6 +168,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.LibraryConstants "Constants of library types" MojoSpec.Comptime.LibraryConstants (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.VectorTypes "Vectors whose lanes are counted at compile time" MojoSpec.Comptime.VectorTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Match "What the type of an argument tells" MojoSpec.Comptime.Match (level := 1)}
@@ -187,6 +188,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Apply "A declaration with arguments in brackets" MojoSpec.Comptime.Apply (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.MethodConstants "A method as a constant" MojoSpec.Comptime.MethodConstants (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Called "Calls of a value with parameters in brackets" MojoSpec.Comptime.Called (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.SystemCall "Calling the system by an instruction" MojoSpec.Comptime.SystemCall (level := 1)}
@@ -203,7 +206,11 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Hashers "Hashers of the program for each type of number" MojoSpec.Comptime.Hashers (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.ImplicitConstants "Constants that a use copies" MojoSpec.Comptime.ImplicitConstants (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Places "Places in compile-time code" MojoSpec.Comptime.Places (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
 
@@ -305,22 +312,6 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Program "The program that runs" MojoSpec.Comptime.Program (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Captures "The variables that a body uses" MojoSpec.Comptime.Captures (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.CaptureList "Capture lists" MojoSpec.Comptime.CaptureList (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.Closures "Functions inside functions" MojoSpec.Comptime.Closures (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.Lambdas "Functions without a name" MojoSpec.Comptime.Lambdas (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.Hidden "What a call passes for a closure" MojoSpec.Comptime.Hidden (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.ValueCalls "Calls of values" MojoSpec.Comptime.ValueCalls (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.FunctionTraits "Function types as traits" MojoSpec.Comptime.FunctionTraits (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.FunctionTypes "Function types at compile time" MojoSpec.Comptime.FunctionTypes (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SmallSource "Small functions of the library" MojoSpec.Parse.SmallSource (level := 1)}
@@ -342,5 +333,7 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Parse.IntrinsicSource "What an instruction gives" MojoSpec.Parse.IntrinsicSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DTypeSource "The type DType" MojoSpec.Parse.DTypeSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LengthSource "The type SIMDLength" MojoSpec.Parse.LengthSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.DType "The number behind a DType" MojoSpec.Core.DType (level := 1)}

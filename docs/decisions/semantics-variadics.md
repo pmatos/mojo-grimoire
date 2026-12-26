@@ -135,8 +135,9 @@ checker, the calculus and the proofs know what an initializer is by its place in
 struct, and each of them would have needed a second kind.
 
 A conversion by an `@implicit` initializer is found by inference, which runs after this
-pass. The model says that it does not cover a struct that has such an initializer with
-parameters in brackets.
+pass. For one with parameters in brackets, inference leaves a marked call
+(`Parse.openConversion?`), and the pass then runs once more and declares the
+initializers that such calls ask for (`Comptime.settleConversions`).
 
 ## Arguments by other names, `var **k: X`
 
@@ -163,7 +164,19 @@ the program has one copy of the function for each number. So the type stands for
 struct (`Parse.withCalledValues`). Its one field is the number of the function that the value is, and its
 `__call__` has the parameters of the type and calls that function with `*xs`. Then the
 copies, conversions, names and default values are those of an ordinary method. A type that converts to
-another one gives the struct of the other an `@implicit` initializer.
+another one gives the struct of the other an `@implicit` initializer. So does one whose
+conversion is chosen and then fails (`Parse.conversion?`). Its parameter has a name that no program
+writes, which tells which error the conversion is (`Parse.unconverted?`). Otherwise the
+type would not be a candidate, and the error would be that of a call which fits nothing.
+
+A type that names another type with `*xs` is not the same as its own text elsewhere. So it stands for a struct too, also
+when it takes no `*xs` itself, and no conversion to its own text is `always` (`Parse.holdsMany`). Two functions
+without a written type can share such a type in one variable, which the model gets wrong only for a function that
+takes `*xs` itself (`variadics/fc_ni_assign_pack`).
+
+A function in a variable fits no bound `F: def(…) -> …`. The type of the variable is that
+of a function given by its name, so inference looks at the declaration of the variable (`Comptime.heldFunction`).
+A variable whose first value is a call, and an element of a list, are not looked at.
 
 The alternative was a function value in the calculus that stands for all the copies.
 Each check and each step of a run that knows function values would then have had to choose a copy.
@@ -178,6 +191,6 @@ in which they die (`Elab.writtenParams`).
 
 ## What is left
 
-A function value that differs from its type in more than names where there is only `**k`,
-an overloaded function as a value, and a pack passed on as one value. The
+An overloaded function as a value, a pack in a function type, a call of the variable of a loop over
+functions, and a pack passed on as one value. The
 [status](../../tests/sweep/variadics/README.md#status) lists the probes.

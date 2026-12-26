@@ -23,7 +23,7 @@ message gets a new class only where no older class says the same.
 |---|---|
 | `unknownVariable` | reference to an unknown value: x |
 | `duplicate` | duplicate capture of 'x'; default capture convention was already specified |
-| `immutablePlace` | Cannot capture x by mut because it could be immutable; register passible value 'x' can not be captured by 'mut' |
+| `immutablePlace` | Cannot capture x by mut because it could be immutable; register passible value 'x' can not be captured by 'mut' or by 'ref' |
 | `transferFromBorrowed` | Cannot capture x by move because the value is read only |
 | `transferFromElement` | cannot consume indirect references to values |
 | `invalidType` | lambda is not fully typed |

@@ -16,7 +16,5 @@ the subset.
 :::
 
 ```pins
-
 MojoGrimoire.Check.unmodelledCodepointMembers 5361777004327817619
-
 ```

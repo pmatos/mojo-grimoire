@@ -58,8 +58,8 @@ def _root_.MojoGrimoire.Core.VectorCall.types (c : VectorCall) : Option (List Ty
   | "reduce_bit_count" | "__len__" => some ([v], .int)
   | "select" => some ([v, to, to], to)
   | "insert" => some ([v, to], v)
-  | "join" | "interleave" => some ([v, v], ({ c.self with length := 2 * n } : VectorTy).ty)
-  | "split" | "deinterleave" => some ([v], pairTy { c.self with length := n / 2 })
+  | "join" | "interleave" => some ([v, v], to)
+  | "split" | "deinterleave" => some ([v], pairTy c.to)
   | "divmod" => some ([v, v], pairTy c.self)
   | "rotate_left" | "rotate_right" | "shift_left" | "shift_right" | "shuffle" | "reversed" | "__abs__" | "__round__"
   | "__floor__" | "__ceil__" | "__trunc__" => some ([v], v)

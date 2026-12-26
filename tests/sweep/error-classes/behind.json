@@ -18,8 +18,6 @@
     "error-classes/pre_OriginSet_ann": 1596,
     "error-classes/pre_OriginSet_list": 1596,
     "error-classes/pre_RawFileDescriptor_ann": 1596,
-    "error-classes/pre_RawFileDescriptor_list": 1596,
-    "error-classes/pre_SIMDLength_ann": 1596,
-    "error-classes/pre_SIMDLength_list": 1596
+    "error-classes/pre_RawFileDescriptor_list": 1596
   }
 }

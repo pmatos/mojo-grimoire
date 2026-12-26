@@ -70,7 +70,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | some (g, _) => sc.real g
     | none => f
   let args ← withLambdas (calleesOf called) args
-  let args' := args.mapM (if takesLength f then asInt r sc else r.expr sc)
+  let args' := args.mapM (r.expr sc)
   if f != "Self" && baseName f == "Self" then
     -- An initializer that a case of the type calls (#1810).
     if let some (.type (.struct x)) ← r.known sc (.var "Self") then
@@ -107,6 +107,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | some .dynamic => if ← isOpenClosure sc (.var g) then return ← callValueAt r sc (.var g) brackets args
     | some (.held p) => if ← isOpenClosure sc p then return ← callValueAt r sc p brackets args
     | _ => pure ()
+    if let some g ← anyLengthCallee? r sc f then return .call g (← args')
     if let some e ← open_ then return e
     if let some e ← refusedBrackets sc g brackets then return ← erroneous sc e
   | none =>
@@ -165,6 +166,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     if let some (_, _, e) := (← get).missing.find? fun (y, n, e) => y == x && n == m && e == .ambiguousCall m then
       return ← erroneous sc e
     let m' ← if generic then methodOpen r sc x m call (if isType then none else some (.place q)) brackets args
+      else if (← get).checking && resizing.contains m && brackets.isEmpty then resizedName sc m (← typeOf sc (.place q))
       else libraryName r sc m brackets
     if m'.startsWith "$error" then return .call m' []
     callMethod r (if x.isEmpty then none else some x) m
@@ -198,9 +200,6 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
         let kept := m == "unsafe_ptr" && !checking && !(p matches .deref ..)
         pure (.deref k (if kept then .call "StaticString" [.str s] else .str s))
       | q => pure q
-    if (← get).checking && ["join", "interleave", "split", "deinterleave"].contains m then
-      if ((← typeOf sc (.place q)).bind Ty.lanes?).any (·.isOpen) then
-        outside "a vector of twice or half an unknown number of lanes"
     if !(← get).closures.isEmpty then
       match ← typeOf sc (.place q) with
       | some (.struct x) =>
@@ -304,9 +303,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     if op == .eq || op == .ne then
       if let some e ← sameDType? r sc a b (op == .eq) then return e
     if let some e ← operatorOnValues r sc op a then return ← erroneous sc e
-    -- The comparison and the shift of a number of lanes are those of an `Int`.
-    let a ← if compares op || op matches .shiftLeft | .shiftRight then asInt r sc a else r.expr sc a
-    let b ← asInt r sc b
+    let a ← r.expr sc a
+    let b ← r.expr sc b
     return (← operatorStep r sc op (Print.exprText 0 e) a b).getD (.binary op a b)
   | .list t es => do
     if let some (g, args) := openApplied? t then

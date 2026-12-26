@@ -180,7 +180,6 @@ changes one, as the rule of argument exclusivity says.
 ```pins
 MojoGrimoire.Check.receiverPassesOn 15927565040525412055
 
-
 MojoGrimoire.Check.Access.canEnd 15013854624204019060
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
@@ -201,7 +200,6 @@ MojoGrimoire.Check.placeOf 14806418413693757300
 
 MojoGrimoire.Check.originsOf 12095541644847441304
 
-
 MojoGrimoire.Check.locOf 18007300832153335549
 
 MojoGrimoire.Check.calleeOf 5228546419338785958
@@ -209,7 +207,6 @@ MojoGrimoire.Check.calleeOf 5228546419338785958
 MojoGrimoire.Check.throughTemp 8761477873838695882
 
 MojoGrimoire.Check.tempOrigin 15098183485721226163
-
 
 MojoGrimoire.Check.tempArgs 6150110935341984626
 
@@ -225,8 +222,7 @@ MojoGrimoire.Check.locationArgs 15116316941432626879
 
 MojoGrimoire.Check.placeShapesOr 9461528305428048501
 
-MojoGrimoire.Check.refShapes 6621116594648790336
-
+MojoGrimoire.Check.refShapes 15359694170865038692
 
 MojoGrimoire.Check.originPlaces 5251114208778908619
 

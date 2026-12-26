@@ -63,7 +63,8 @@ conversions to `Int` and the order of errors in arithmetic expressions.
   (#153, #154). So does the pinned nightly, but for operands that it never
   instantiates: the right operand of `or` after a variable that holds
   `True`, dropped at `-O1` and above, a compiler bug (D-0014), and the
-  neighbours that #346 asks about. Inference types it `Int`, and
+  operand after a literal `True or` or `False and`, dropped at every level, which
+  the model leaves out as well (#346). Inference types it `Int`, and
   each of its elements, as SIMD's initializer takes them. The checker
   types each element without reading it, as the compiler does, and the
   first that is no `Int`, nor such a literal of `Int`s, is a misfit,

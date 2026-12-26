@@ -89,7 +89,7 @@ place asks for. They cannot change. A file that also gives such a name to a vari
 or a field declares the constant as one of its own, which the other name hides.
 :::
 
-:::readable MojoGrimoire.Parse.withBuildImports
+:::readable MojoGrimoire.Parse.namesLevels MojoGrimoire.Parse.computesLevel MojoGrimoire.Parse.withBuildImports
 *Definition: the imported declarations.* A program records the names that it
 imports of `std.sys`, `Reflected`, and those of small functions of the library,
 of test suites, of measurements and of the functions that hold a value back,
@@ -129,7 +129,7 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 4798436375675062100
+MojoGrimoire.Parse.withBuildImports 6691116071550359576
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
@@ -140,6 +140,10 @@ MojoGrimoire.Parse.memoryOwn 1829562043275103188
 MojoGrimoire.Parse.withUnknownTypes 2689351581520842078
 
 MojoGrimoire.Parse.structNames 15497095894489452394
+
+MojoGrimoire.Parse.computesLevel 4120895798242228585
+
+MojoGrimoire.Parse.namesLevels 8877634617384136104
 
 MojoGrimoire.Parse.memberGenerics 16845549266309967717
 ```

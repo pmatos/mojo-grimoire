@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.FunctionTypes
+import MojoGrimoire.Comptime.MethodConstants
 import MojoGrimoire.Comptime.TypeExpressions
 import MojoGrimoire.Comptime.UnknownValues
 
@@ -81,14 +82,6 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
   let open_ := applied && cs.any fun (_, _, sig) => sig != {}
   if !open_ && cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
   return some (.family x [] [])
-
-/-- The declaration of the member `k` of the type `t`, whatever the arguments of
-the type are. -/
-def memberKey (t : Ty) (k : Name) : M Name := do
-  let s := match t with
-    | .struct i => i
-    | t => Print.tyText t
-  pure s!"{(((← get).structs.lookup s).map (·.1)).getD s}.{k}"
 
 /-- What the member `k` of `m` is, if that is known at compile time. -/
 def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Meaning) := do
@@ -196,13 +189,13 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
             pure m
           | _, _ => pure none
       rest.foldlM (init := some m) fun m s => match m, s with
-        | some m, .brackets args => some <$> applied r sc m args
+        | some m, .brackets args => if m.subscripts then pure none else some <$> applied r sc m args
         | some m, .member k => do
           match ← memberMeaning r sc m k with
           | some m => some <$> asPromised r sc h k m
           | none =>
-            -- A call that needs a member of the type it was given finds that a
-            -- trait asks for one that is not there.
+            -- A call that needs a member of its type finds that a
+            -- trait asks for one not there.
             if let some (.type (.struct x)) := if h == "Self" then none else sc.names.lookup h then
               let source := (← get).source
               let asks := ((← sourceStruct? x).elim [] (conformedTraits source)).find? fun tr =>
@@ -235,6 +228,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       | none => pure none
     | some m => do
       let found ← memberMeaning r sc m k
+      if found.isNone && m matches .type _ then return ← methodConstant? r m k
       if found.isNone && m matches .family .. then
         if !(← get).source.structs.any fun sd => sd.methods.any (·.name == k) then reject sc (.unknownAttribute (placeRoot q) k)
       match q with
@@ -336,8 +330,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     | some (.types ..) => reject sc (.valueAsType s)
     | some (.value e _) => .struct <$> valueInType sc s e
     | some (.traits (k :: _)) => pure (if isTypeExpression s then .struct k else t)
-    | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else
-      pure (if s == "Never" && (← sourceStruct? s).isNone then neverType else t)
+    | none => unnamedType r sc t s
     | _ => pure t
   | .list u => .list <$> ordinaryType <$> elementTy r sc u
   | .array u n => (.array · n) <$> ordinaryType <$> elementTy r sc u

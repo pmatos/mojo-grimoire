@@ -58,14 +58,13 @@ MojoGrimoire.Parse.TyEnv.located 3100834658362702852
 
 MojoGrimoire.Parse.TyEnv.locate 10225962393179547293
 
-MojoGrimoire.Parse.pointerMade 14902998576299473584
+MojoGrimoire.Parse.pointerMade 5772224279151514709
 
 MojoGrimoire.Parse.pointerCreation? 9778464430002917539
 
 MojoGrimoire.Parse.typedArguments 11258981635225136121
 
 MojoGrimoire.Parse.TyEnv.settle 18363175695626481504
-
 
 MojoGrimoire.Parse.TyEnv.givenAs 9419436181716972512
 

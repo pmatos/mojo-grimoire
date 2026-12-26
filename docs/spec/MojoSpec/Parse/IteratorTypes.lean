@@ -26,15 +26,14 @@ dictionary there is one kind for the keys, one for the values and one for the en
 and `d.items()` too.
 :::
 
-:::readable MojoGrimoire.Parse.collectionEntry? MojoGrimoire.Parse.collectionPart? MojoGrimoire.Parse.collectionElem? MojoGrimoire.Parse.programIterable? MojoGrimoire.Parse.iteratorElem? MojoGrimoire.Parse.isBoolable
+:::readable MojoGrimoire.Parse.collectionEntry? MojoGrimoire.Parse.collectionPart? MojoGrimoire.Parse.collectionElem? MojoGrimoire.Parse.programIterable? MojoGrimoire.Parse.iteratorElem?
 *Definition: what an iterable gives.* A list, an array and a view give their elements, a
 dictionary its keys, a set, a deque and a linked list their elements, and an `Optional` the
 value that it holds. A struct that declares `Iterable` gives what `__next__` of its iterator gives,
-when that is no reference. An iterator gives what its own `__next__` gives. A number, a truth
-value, a text, a list and a value of a type that is `Boolable` can be tested for truth.
+when that is no reference. An iterator gives what its own `__next__` gives.
 :::
 
-:::readable MojoGrimoire.Parse.walkedParts? MojoGrimoire.Parse.takeText MojoGrimoire.Parse.boundTexts MojoGrimoire.Parse.leastText MojoGrimoire.Parse.iteratorDecl
+:::readable MojoGrimoire.Parse.walkedParts? MojoGrimoire.Parse.takeText MojoGrimoire.Parse.boundTexts MojoGrimoire.Parse.leastText MojoGrimoire.Parse.optionalWalk? MojoGrimoire.Parse.iteratorTraits MojoGrimoire.Parse.iteratorDecl
 *Rule: the struct of an iterator.* Each type of an iterator is a struct with the fields and the methods of
 its kind.
 
@@ -47,12 +46,14 @@ its kind.
   `product(a, b)` has the number of `a` times that of `b`, and what is left of the present round.
 - An iterator over a text is `ImplicitlyCopyable`, and it only reads the text. It has no bounds but for that of `bytes`,
   whose bounds are the number of bytes left.
+- *Traits.* Each iterator is `Movable`, `Deinitable` and an `Iterator`. One that is copied implicitly is `Iterable`. One that only
+  `copy()` copies is `Iterable` and `IterableOwned`, and one that nothing copies `IterableOwned` alone. An iterator over a text or a
+  view is also `Sized`. `reversed(r)` of a range $`r` is `Sized` and `TrivialRegisterPassable`, and `count()` is
+  `TrivialRegisterPassable`.
 - An iterator of values that can be tested for truth can be given to `any` and `all`.
 :::
 
 ```pins
-MojoGrimoire.Parse.isBoolable 8200390515716101194
-
 MojoGrimoire.Parse.iteratorOf 3327463947580101353
 
 MojoGrimoire.Parse.isIteratorTy 6170087286815577973
@@ -83,7 +84,11 @@ MojoGrimoire.Parse.boundTexts 8287599181034546275
 
 MojoGrimoire.Parse.leastText 11092676978096403021
 
-MojoGrimoire.Parse.iteratorDecl 3127683820467938637
+MojoGrimoire.Parse.iteratorDecl 17742264628384567393
 
-MojoGrimoire.Parse.borrowedIterator? 18062091101152504098
+MojoGrimoire.Parse.borrowedIterator? 5200966545477946788
+
+MojoGrimoire.Parse.optionalWalk? 15184756755005492807
+
+MojoGrimoire.Parse.iteratorTraits 5344009336082949758
 ```

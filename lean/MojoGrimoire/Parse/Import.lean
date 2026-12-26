@@ -225,6 +225,21 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
+/-- Whether the arguments of an `@inline`, after its `(`, are all texts and names of
+levels. -/
+def namesLevels : List Tok → Bool
+  | .sym ")" :: _ => true
+  | .str _ :: .sym s :: rest | .sym "." :: .ident _ :: .sym s :: rest
+  | .ident "InlineLevel" :: .sym "." :: .ident _ :: .sym s :: rest => s == ")" || s == "," && namesLevels rest
+  | _ => false
+
+/-- Whether an `@inline(e)` among the tokens computes its level: `e` is more than
+texts or names of levels (`namesLevels`). -/
+def computesLevel : List Tok → Bool
+  | .sym "@" :: .ident "inline" :: .sym "(" :: rest => !namesLevels rest || computesLevel rest
+  | _ :: rest => computesLevel rest
+  | [] => false
+
 /-- The generic types that the lines of a file, whose tokens are `toks`, import and
 whose members it names without their parameters, `Set.x`. -/
 def memberGenerics (toks : List Token) : List Name :=
@@ -243,7 +258,7 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let prelude := ["debug_assert", "breakpoint"]
   let everywhere := prelude.filter fun x =>
     (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && (b.tok == .sym "(" || b.tok == .sym "[")
-  let given := prog.decorators.any (·.2.any fun d => (d.args.getD []).any (· matches .value _))
+  let given := computesLevel (toks.map (·.tok))
   let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
   let everywhere := if levels then "InlineLevel" :: everywhere else everywhere

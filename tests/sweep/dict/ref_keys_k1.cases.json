@@ -1,0 +1,9 @@
+{"template": "ref_keys_k1.template", "cases": [
+{"name": "rk1a1", "statements": ["def main():\n    var s = S(); print(s[1], s[None])"], "outcome": "finished", "stdout": ["1 9"]},
+{"name": "rk1a2", "statements": ["def main():\n    var s = S(); var i = 1; print(s[i])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk1a3", "statements": ["def main():\n    var s = S(); var i = 1; print(s.pop(i))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'pop': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk1a4", "statements": ["def main():\n    var s = S(); print(s[abs(1)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk1a5", "statements": ["def main():\n    var s = S(); var i = 1; print(s[i + 1])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "rk1a6", "statements": ["def main():\n    var s = S(); print(s[1 + 1])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "rk1a7", "statements": ["def main():\n    var s = S(); print(s.pop(1))"], "outcome": "finished", "stdout": ["1"]}
+]}

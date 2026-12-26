@@ -20,7 +20,8 @@ def levelOf? : Expr → Option Name
 
 /-- The decorator `d` with the name of each level that an argument computes in the
 scope `sc`; none when an argument has no known value, as where a parameter in
-brackets stands for any. An error is that of the declaration in the pass that
+brackets stands for any, or where the pass that checks every declaration computes
+no value yet. An error is that of the declaration in the pass that
 checks every declaration (`own`). On a struct (`struct`) nothing is computed, since
 it cannot have this decorator. -/
 def namedLevels (r : Reader) (sc : Scope) (own struct : Bool) (d : Decorator) : M (Option Decorator) := do
@@ -37,7 +38,7 @@ def namedLevels (r : Reader) (sc : Scope) (own struct : Bool) (d : Decorator) : 
       pure none
     match x with
     | some x => args := args ++ [.level x]
-    | none => if own then return none else outside "a level of inlining that is not known"
+    | none => if own || (← get).checking then return none else outside "a level of inlining that is not known"
   pure (some { d with args := d.args.map fun _ => args })
 
 end MojoGrimoire.Comptime

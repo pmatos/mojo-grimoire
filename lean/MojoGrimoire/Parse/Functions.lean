@@ -29,9 +29,10 @@ conversion, which is an error of its own. -/
 def argumentFor (prog : Program) (env : TyEnv) (t : Ty) (r : TypedArg) : Option Expr :=
   let read := fun e => some (borrowedTransfer e)
   if materialized r.1 r.2 == some t then read (given t r).1
+  else if let some r := lengthAs? prog t r then read r.1
   else if let .num _ := t then
     if (literalNumber? r.1).isSome then read (given t r).1 else none
-  else if t.lanes?.isSome && (given t r).2 == some t then read (given t r).1
+  else if let some r := (t.lanes?).bind (filled? · r) then read r.1
   else if let some r := converted? prog t r then read r.1
   else if let some r := (heldTy? prog t).bind (wrapped t · r) then read r.1
   else match untypedList r.1 with
@@ -173,6 +174,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   let number := t matches .num (.int _) | .num (.float _)
   match f, rs.length with
   | "min", n | "max", n =>
+    -- A special format lacks these by the constraint by which it lacks `+`.
+    if let ([a, b], .num (.special _)) := (rs, t) then some (.binary .add a.1 b.1, some t) else
     if comparedAndCopied prog t then callFor prog env f (List.replicate n t) rs t else none
   | "abs", 1 =>
     if number then callFor prog env f [t] rs t else do

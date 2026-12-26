@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Chain
 import MojoGrimoire.Check.Builtins
 import MojoGrimoire.Check.Members
+import MojoGrimoire.Check.HeldBounds
 import MojoGrimoire.Check.HeldCalls
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
@@ -167,7 +168,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
-      throw (if constrainedLookup (.struct s) m then .violatedConstraint (.struct s) m
+      throw (if constrainedLookup (.struct s) m then constraintError prog (.struct s) m
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
@@ -236,9 +237,9 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
-  if m == pointerMaker then pure (pointerMakerSig t) else
+  if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else
   if let (.listIter u (.view _), "$hold") := (t, m) then pure (viewHeldSig u) else
-  if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
+  if let some sig := if t == .string then textPointer m else elementsPointer t m then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
@@ -265,10 +266,10 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
-      if constrainedLookup t m then throw (.violatedConstraint t m)
+      if constrainedMethod t m then throw (constraintError prog t m)
       if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
-      if copyingOf prog t == .none then throw (uncopyable t)
+      if copyingOf prog t == .none then throw (if unprovenMethod prog t m then .unprovenConstraint m else uncopyable t)
       pure (copySig t)
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)
@@ -299,15 +300,17 @@ a number type, `Bool`, `String`, `NoneType`, a struct of the program, a trait (`
 which no value converts to, and which is no type argument and no field's
 type, #1333), what a text for C points to (#1907), a list or an array of such
 values but traits, or a function type of such types with unnamed parameters
-before distinct named ones (#418), and a known `abi` (#1907). -/
-def validTy (prog : Program) : Ty → Bool
+before distinct named ones (#418), and a known `abi` (#1907). One with a `ref`
+parameter may only be the type of what a list or an array holds (#934). -/
+def validTy (prog : Program) (t : Ty) (held := false) : Bool :=
+  match t with
   | .num _ | .bool | .string | .str _ | .noneType => true
   | .struct s =>
     Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
   | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
-  | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
+  | .list t | .listIter t _ | .array t _ => validTy prog t true && !isTraitTy prog t
   | .fn ps r effect =>
-    !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
+    !(effect matches .abi _) && (held || !ps.toList.any (·.2.1 == .ref)) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
       validParams prog ps && validTy prog r
   | .unknown => false
 
@@ -317,6 +320,11 @@ def validParams (prog : Program) : FnParams → Bool
   | .nil => true
   | .cons x _ t ps => (validTy prog t || x == some raisesName && t == neverType) && validParams prog ps
 end
+
+/-- Whether the function `fd` may have its result's type: as a parameter may (`validTy`), or a type of functions
+with a `ref` parameter when `fd` stands for an unknown value of compile time (#934). -/
+def validResult (prog : Program) (fd : FunDecl) : Bool :=
+  fd.result == .noneType || validTy prog fd.result (fd.name.startsWith "value__v")
 
 /-- The type of what a value of type `t` holds through its lists and arrays:
 the element type, through any number of them, or `t` itself. -/
@@ -329,9 +337,9 @@ def elemBase : Ty → Ty
 the type of a literal's elements: as a parameter may (`validTy`), or
 `None`, the type of a call that returns nothing, or a list or an array of
 such values (#131). A type that inference cannot find is `unknown`, which
-none may have. -/
-def declarableTy (prog : Program) (t : Ty) : Bool :=
-  elemBase t == .noneType || validTy prog t
+none may have. `held` is as for `validTy`. -/
+def declarableTy (prog : Program) (t : Ty) (held := false) : Bool :=
+  elemBase t == .noneType || validTy prog t held
 
 /-- Whether a place passed to the parameter `prm` is passed by value: to a
 `var` or `deinit` parameter, or a value used by value (`byValueIn`) to a

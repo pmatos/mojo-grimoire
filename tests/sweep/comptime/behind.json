@@ -1,9 +1,7 @@
 {
   "note": "Probes of tests/sweep/comptime/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comptime/lit_dict": 1814,
-    "comptime/lit_dict_mat": 1814,
-    "comptime/lit_set": 1814,
+    "comptime/ks_struct_named": 1814,
     "comptime/lp_none": 1814,
     "comptime/reach_order_index2": 1814,
     "comptime/reach_ret_const": 1814,

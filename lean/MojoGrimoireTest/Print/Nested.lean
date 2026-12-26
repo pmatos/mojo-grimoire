@@ -36,6 +36,11 @@ private def readAs (ls as : List String) : Bool :=
     | .error _ => none
   (main ls).isSome && main ls == main as && body as
 
+-- Decorators, with arguments of each kind.
+#guard body ["@always_inline", "@deprecated(\"use g\")", "def f():", "    print(1)", "f()"]
+#guard body ["@inline(.never)", "def f() {imm}:", "    print(1)", "f()"]
+#guard errorLine ["def main():", "    @no_inline", "    var x = 1"] == some 3
+
 -- A plain function, with every part of a head.
 #guard body ["def f():", "    print(1)", "f()"]
 #guard body ["def f[n: Int, *, b: Bool = True](x: Int, /, mut y: Int, *, z: Int = 2) raises -> Int where n > 0:",
@@ -73,5 +78,11 @@ private def readAs (ls as : List String) : Bool :=
 #guard errorLine ["def main():", "    def f() {imm x:", "        pass"] == some 2
 #guard errorLine ["def main():", "    def f() {3}:", "        pass"] == some 2
 #guard errorLine ["def f() {}:", "    pass", "def main():", "    pass"] == some 1
+-- Decorators, on a plain function and on a closure.
+#guard body ["var x = 1", "@inline(.always)", "@deprecated(\"old\")", "def f(a: Int) -> Int:", "    return a",
+  "@no_inline", "def g() {imm x}:", "    print(x)", "g()"]
+#guard body ["var x = 1", "@unavailable(\"no\")", "def f(n: Int) {imm} -> Int:", "    ...", "print(x)"]
+#guard body ["@unavailable(\"no\")", "def f(n: Int) -> Int:", "    return n", "print(1)"]
+
 
 end MojoGrimoireTest.Print.Nested

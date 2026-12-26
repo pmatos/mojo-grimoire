@@ -19,14 +19,15 @@ else do not fit the method, as those of `as_bytes[0](x)`.
 
 :::readable MojoGrimoire.Comptime.constantCallee?
 *Rule: constants in the brackets of a method.* The number in the brackets of a method
-of vectors, as in `v.slice[n]()`, and the order above are known when the program is
+of vectors, as in `v.slice[n]()`, or of one that reads or writes them in memory, as in
+`p.unsafe_load[n]()`, and the order above are known when the program is
 compiled, so each value makes a method of its own. A program may declare a struct
 with a method of the same name, whose brackets are then read by the rules of its
 declaration.
 :::
 
 ```pins
-MojoGrimoire.Comptime.constantCallee? 1258693345100155866
+MojoGrimoire.Comptime.constantCallee? 17011444826360044306
 
 MojoGrimoire.Comptime.byteOrderCallee 1043618657065448307
 ```

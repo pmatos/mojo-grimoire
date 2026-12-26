@@ -123,7 +123,6 @@ does not do yet is in `behind.json`:
 - `discover_tests[__functions_in_module()]` outside `main` (`ts_helperdisc`), a
   tuple of functions with another use (`ts_mainlen`), and `cli_args=None`
   (`ts_clinone`).
-- A test that is a static method (`ts_staticm`), or that raises a type of its
-  own (`ts_typed`).
+- A test that raises a type of its own (`ts_typed`).
 - `assert_raises[E]()`, `error=`, `check=` and `location=` (`ar_type`,
   `ar_error`, `ts_location`).

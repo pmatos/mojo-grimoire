@@ -15,7 +15,7 @@ open MojoSpecSite
 a call of `min`, `max`, `round`, `divmod` and `pow`: a literal has the type
 that a variable holding it has. Every later argument for a parameter of type
 $`T` has that type or converts to it, as a literal does, or a value that an
-`@implicit` initializer of $`T` takes. So `min(a, 1)` is a call for an `Int8`
+`@implicit` initializer of $`T` takes, or a `SIMDLength` for a number type. A literal that fills a vector type $`T` does so too. So `min(a, 1)` is a call for an `Int8`
 named `a`, and `min(1, a)` is `noMatchingInit`. The type that the context
 expects does not count.
 :::
@@ -24,7 +24,8 @@ expects does not count.
 *Rule: the types that each function takes.*
 
 - `min` and `max` take one or more values of a type that is `Comparable`
-  and `Copyable`.
+  and `Copyable`. Two numbers of a format that has no `+` are a
+  `violatedConstraint`.
 - `abs` takes a number, or a value of a struct that is `Absable`.
 - `round` takes a number or a vector, and may take an `Int`, the number of digits.
   It also takes a value of a struct that is `Roundable`.
@@ -97,7 +98,7 @@ MojoGrimoire.Parse.bracketType 15400126369088902123
 
 MojoGrimoire.Parse.viewCall 5161847281540116213
 
-MojoGrimoire.Parse.argumentFor 6901117877968213286
+MojoGrimoire.Parse.argumentFor 371879715105079580
 
 MojoGrimoire.Parse.callFor 5274875007899077902
 
@@ -109,7 +110,7 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 8253883584322839711
+MojoGrimoire.Parse.TyEnv.fittingCall 15326711772550129503
 
 MojoGrimoire.Parse.TyEnv.functionCall 1592393357557204323
 

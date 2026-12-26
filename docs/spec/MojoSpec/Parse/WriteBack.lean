@@ -67,7 +67,7 @@ another subscript, its getter comes before that of `s`, and the field is read
 when the operator runs.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.callChanging MojoGrimoire.Parse.BodyScope.readFirst MojoGrimoire.Parse.TyEnv.writesPart MojoGrimoire.Parse.TyEnv.changesPart MojoGrimoire.Parse.TyEnv.operands MojoGrimoire.Parse.TyEnv.converts MojoGrimoire.Parse.TyEnv.wholeLate
+:::readable MojoGrimoire.Parse.BodyScope.callChanging MojoGrimoire.Parse.BodyScope.readFirst MojoGrimoire.Parse.TyEnv.writesPart MojoGrimoire.Parse.TyEnv.changesPart MojoGrimoire.Parse.TyEnv.operands MojoGrimoire.Parse.TyEnv.converts MojoGrimoire.Parse.TyEnv.wholeLate MojoGrimoire.Parse.TyEnv.libraryPart MojoGrimoire.Parse.TyEnv.textWriter MojoGrimoire.Parse.fixedElement
 *Rule: a call that changes a part.* A part `s[i].f` may be given to a `mut`
 parameter, or be the receiver of a method that changes it. The call first takes
 the operands that it does not change: it converts them, copies those of `var`
@@ -75,7 +75,9 @@ parameters and calls the getters of the others. Then it copies the parts that it
 changes, from left to right, and runs. Last, it stores the copies back, from
 right to left. So `swap(s[1].n, s[2].n)` calls the getter for 1 and for 2, and
 then stores at 2 before it stores at 1. All of this happens at the turn
-of the call, before the operands on the right of it are evaluated.
+of the call, before the operands on the right of it are evaluated. A method that changes
+a whole `s[i]` follows this rule when the getter gives a value of the library, such as a
+list in `s[i].append(v)`. The methods `write` and `write_string` of a `String` change it.
 :::
 
 :::readable MojoGrimoire.Parse.Place.splits MojoGrimoire.Parse.Expr.splits MojoGrimoire.Parse.Expr.listSplits
@@ -92,6 +94,12 @@ another order than that of its parameters, and a list that a loop makes
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.libraryPart 8392424571969606234
+
+MojoGrimoire.Parse.TyEnv.textWriter 16183646838424015927
+
+MojoGrimoire.Parse.fixedElement 7607874388319053082
+
 MojoGrimoire.Parse.TyEnv.takenTy 11945359695724970363
 
 MojoGrimoire.Parse.BodyScope.storePart 598906162410529613
@@ -104,7 +112,7 @@ MojoGrimoire.Parse.BodyScope.valueNow 10769227737150925599
 
 MojoGrimoire.Parse.TyEnv.readAgain 3013297905520832165
 
-MojoGrimoire.Parse.TyEnv.indexAgain 1081156624367164844
+MojoGrimoire.Parse.TyEnv.indexAgain 871542541051658314
 
 MojoGrimoire.Parse.TyEnv.takesIndex 4697203542874447401
 
@@ -116,11 +124,11 @@ MojoGrimoire.Parse.BodyScope.callChanging 2106986815868875476
 
 MojoGrimoire.Parse.BodyScope.readFirst 2255712049013558852
 
-MojoGrimoire.Parse.TyEnv.writesPart 17526501878287774413
+MojoGrimoire.Parse.TyEnv.writesPart 12511032761453936917
 
 MojoGrimoire.Parse.TyEnv.changesPart 10854831465235662624
 
-MojoGrimoire.Parse.TyEnv.operands 8858180085918408146
+MojoGrimoire.Parse.TyEnv.operands 12318564014102505273
 
 MojoGrimoire.Parse.TyEnv.converts 8843967811047862613
 
@@ -128,7 +136,7 @@ MojoGrimoire.Parse.TyEnv.wholeLate 12563819735424986104
 
 MojoGrimoire.Parse.TyEnv.indicesAgain 203062835609383433
 
-MojoGrimoire.Parse.BodyScope.readIndexFirst 14374100009492029240
+MojoGrimoire.Parse.BodyScope.readIndexFirst 12398231185100884054
 
 MojoGrimoire.Parse.Place.splits 11925069291733630814
 

@@ -175,10 +175,10 @@ where
 /-- Stores the value `v` that the assignment `p = e` makes into its target
 `r`, and then destroys the value that `r` held, if any. The value is built in
 its target, with no move, unless `e` takes it out of a place (`takesValue`),
-or is a call that may raise and gives a value (`raisesAtTop`), but that of
-`__next__` in a loop (`isNextElement`), or the target
+or is a call that may raise and gives a value (`raisesAtTop`), or the target
 held its old value until `e` was done, as in `a = f(a)` and `a = f(a^)`
-(`heldAtTop`): it then moves there last. A bit copy (`bitCopied`) through the
+(`heldAtTop`): it then moves there last, but not that of
+`__next__` in a loop (`isNextElement`). A bit copy (`bitCopied`) through the
 reference that a call returns never moves: the store makes it in the target. -/
 def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
     (v : Value) (r : Ref) : EvalM Unit := do
@@ -187,8 +187,8 @@ def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : 
   unless old.empty || (← keepsBytes r old) do ev.destroy old
   let refers := refersAtTop prog (placeTy prog env) e
   let t := placeTy prog env p
-  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p refers e ||
-      !refers && raisesAtTop prog (placeTy prog env) e && !isNextElement p) && !(refers && t.any (bitCopied prog)) then
+  if ownsInits prog false && (takesValue e || !old.empty || !isNextElement p e &&
+      (heldAtTop p refers e || !refers && raisesAtTop prog (placeTy prog env) e)) && !(refers && t.any (bitCopied prog)) then
     writeRef r (← moved prog fuel ev t (← take r))
 
 /-- The result of an operation that may raise, after which the values in `pre`
@@ -308,11 +308,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     noteReachable r.loc
     return ← give (.value (.pointer (.place r)))
   if let some made := ← shownPointer (placeTy prog env p) m r then return ← give (.value made)
-  if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
-    match ← readRef r (elements := false) with
-    | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))
-    | .view o start _ => return ← give (.value (.pointer (.place { o with path := o.path ++ [.elem start] })))
-    | _ => pure ()
+  if let some made := ← elementPointer m r then return ← give (.value made)
   if seqMethodCall prog env p m && !(placeTy prog env p).any holdsCompared then do
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   if m == viewHeld || m == heldShown then
@@ -340,7 +336,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     else
     let some fd := (findStruct prog s).bind (findMethod · m) | unsetMethod s m
     let some (self, ps) := methodParams fd args | stuck "a method with no self"
-    let rest ← ev.args (if s.startsWith typeMark then ps.map standing else ps) args
+    let rest ← ev.args (if s.startsWith typeMark then ps.map fun p => if p.conv == .mutable then p else standing p else ps) args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
     ev.call fd args (fun r as => fin 1 rest (pure r.owned) as) (raised 1 rest)
