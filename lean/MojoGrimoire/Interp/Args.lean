@@ -145,27 +145,34 @@ def Written.value : Written → Value
   | .inl t => .string t
   | .inr (v, _) => v
 
-/-- Render the arguments of `print` or `String` separately (`writtenArgs`): each
+/-- Render the arguments of `String` separately (`writtenArgs`): each
 writes its text, with `call` for the writers of structs (`writtenText`), to a
 writer of the kind `sink`. For a `String` they are all counted first, and written
 through a buffer if the text gets long (`countedLong`), but a t-string alone is
-not counted (`TextLayout.single`). `send` takes each
-text as soon as it is written. Also the values that the arguments made
+not counted (`TextLayout.single`). Also the values that the arguments made
 (`writtenTemps`). -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) (sink : Sink)
-    (send : String → EvalM Unit := fun _ => pure ()) :
+    (args : List Expr) (call : GetterCall) (sink : Sink) :
     EvalM ((String → String → String) × List Value) := do
   let (layout, args) := splitLayout args
   let vs ← writtenArgs operand load args call
   let long ← if sink != .text then pure true else
     if layout.any (·.single args) then pure false else countedLong call 0 (vs.map Written.value)
-  let parts ← vs.mapM fun v => do
-    let t ← writtenText call (if long then .buffer else sink) v.value
-    send t
-    pure t
+  let parts ← vs.mapM fun v => writtenText call (if long then .buffer else sink) v.value
   let written (sep stop : String) := (layout.getD {}).text sep stop parts
   pure (written, writtenTemps vs)
+
+/-- Writes the arguments of a `print` to the descriptor `d` (`writeLine`), with
+`sep` between them and `stop` after the last where no argument gives these, through
+a line of at most `room` bytes. Gives the values that the arguments made
+(`writtenTemps`). -/
+def writtenLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (call : GetterCall) (d room : Nat) (sep stop : String) :
+    EvalM (List Value) := do
+  let (layout, args) := splitLayout args
+  let vs ← writtenArgs operand load args call
+  writeLine call d room (((layout.getD {}).order (.inl sep) (.inl stop) vs).map Written.value)
+  pure (writtenTemps vs)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the

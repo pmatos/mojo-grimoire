@@ -185,8 +185,6 @@ input and use arguments, and predicted their output. It was right on
    (`se_generic`). They are outside the subset. A list of more than one name in a
    directory and the size of a directory are too, since the file system decides
    them.
-   In the model a value gives its whole text to `o.write`, so a `print` inside its
-   `write_to` comes out before all of it (`se_order_inside`).
 4. An element of `argv()` is a `String` in the model, so it can be appended to a
    list of them, which the compiler rejects (`ar_append_element`). It needs the
    views of a string (#1820).

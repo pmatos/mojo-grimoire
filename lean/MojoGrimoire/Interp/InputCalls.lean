@@ -33,14 +33,6 @@ hold. -/
 def lookAt (path : String) (last : Bool := true) : EvalM Entry :=
   onFile "" (looking (·.find path last))
 
-/-- The operation `act` that only changes what surrounds the run, as one that
-gives nothing else. -/
-def changing (act : System → Answer System) (s : System) : Answer (Unit × System) :=
-  match act s with
-  | .done s => .done ((), s)
-  | .failed e => .failed e
-  | .outside what => .outside what
-
 /-- Makes the directory `path` with the rights `mode`, and those on the way to
 it with the usual ones. One that is there already is an error unless `existing`
 holds. -/
@@ -80,16 +72,6 @@ def removeParents (path : String) : Nat → EvalM Unit
     match ← onSystem (changing (·.removeDirectory head)) with
     | .ok () => removeParents head fuel
     | .error _ => pure ()
-
-/-- Writes `text` to the descriptor `d`: 1 is what the program prints, 2 the
-standard error output. What is written to a file that is only read is lost, and
-so is what goes to the standard error output at compile time. -/
-def writeText (d : Nat) (text : String) : EvalM Unit := do
-  match d with
-  | 1 => emit text
-  | 2 => modify fun m => { m with
-      system := m.system.map fun s => { s with errorOutput := s.errorOutput.push text } }
-  | d => let _ ← onSystem (changing (·.write d text.toUTF8))
 
 /-- Reads at most `size` bytes of the file `d`, or all that are left when
 `size` is negative. -/
