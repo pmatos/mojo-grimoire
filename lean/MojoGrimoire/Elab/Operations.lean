@@ -105,7 +105,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let ms := methodModes ctx.prog ctx.env p m args.length
     let prms := (methodSigOn ctx.prog ctx.env p m args.length).elim [] (·.params)
     let backs := backReads ctx args prms
-    let d := opDrops ctx.owned (receiverOperand ctx p m ms.1 :: directArgs ctx args ms.2)
+    let d := opDrops ctx.owned (receiverOperand ctx p m ms.1 :: methodArgs ctx p m args ms.2)
       (union after (backUses backs))
     let margs := match (placeTyOf ctx.prog ctx.env p).bind fun t => (methodSig ctx.prog t m args.length).toOption with
       | some sig => transferredArgs ctx.sl false sig.params args
@@ -116,7 +116,8 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let copies := copyDrops ctx e args pre
     let r := elabOps ctx args (union d.2.2 gone) [] copies .written (backLive [] backs) after
     let q := (elabPlaceSum ctx p (union d.2.2 r.uses) false).1
-    .opAt ctx (top && !writesBack ctx.prog args prms) e (.method q.out m r.out) (union (if receiverEvaluated p m then union (ctx.sl.of p) q.uses else []) r.uses)
+    .opAt ctx (top && !writesBack ctx.prog args prms) e (.method q.out m r.out) (union (if receiverEvaluated p m then union (ctx.sl.received p m) q.uses else [])
+        (if ctx.sl.looksWith p m then namedList ctx.sl args else r.uses))
       (diff pre copies.flatten) (diff d.2.1 gone) (q.dropped ++ r.dropped)
       (union gone (union q.transferred r.transferred))
   | .binary op a b =>
@@ -133,7 +134,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
         (ra.dropped ++ (rest ++ rb.dropped)) (union ra.transferred rb.transferred)
     else
       let byVal := fun e => ((refSlots ctx.prog ctx.sl ctx.env e).2.bind (seqCompare op)).isNone
-      let d := opDrops ctx.owned (directArgs ctx [a, b] [byVal a, byVal b]) after
+      let d := opDrops ctx.owned (comparedArgs ctx [a, b] [byVal a, byVal b]) after
       let late := lateValue ctx.prog
       let held := union (if isGetter ctx.prog a then placeUses ctx [a] else [])
         (literalReads ctx a)
@@ -175,13 +176,13 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       q.transferred
   | .temp x v =>
     let r := elabExpr ctx false v after
-    ⟨.temp x r.out, union (ctx.sl.of (.var x)) r.uses, r.dropped, r.transferred⟩
+    ⟨.temp x r.out, union (ctx.sl.named (.var x)) r.uses, r.dropped, r.transferred⟩
   | .place p =>
     let q := (elabPlaceSum ctx p after false).1
-    ⟨.place q.out, union (ctx.sl.of p) q.uses, q.dropped, q.transferred⟩
+    ⟨.place q.out, union (ctx.sl.named p) q.uses, q.dropped, q.transferred⟩
   | .transfer p =>
     let q := (elabPlaceSum ctx p after false).1
-    ⟨.transfer q.out, union (ctx.sl.of p) q.uses, q.dropped,
+    ⟨.transfer q.out, union (ctx.sl.named p) q.uses, q.dropped,
       union (union (transferSlots ctx.sl p false) (transferSlots ctx.sl p true)) q.transferred⟩
   | .callValue t c args =>
     let backs := backReads ctx args (valueParams t)
@@ -239,7 +240,7 @@ def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : Lis
       else if wrapLiteral e || !due.isEmpty then
         elabLate late e (union after (argLoads ctx next)) (union held rs.uses) due
       else elabExpr late false e (union (union after held) rs.uses)
-    ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
+    ⟨r.out :: rs.out, union (union r.uses (ctx.sl.passed e)) rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
 termination_by structural es
 
 /-- Elaborates the operand `e` read late, a subscript whose getter is
@@ -256,7 +257,7 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place 
     .opAt ctx false e (.call f r.out) r.uses k.pre k.post r.dropped r.transferred
   | .temp x v =>
     let r := elabLate ctx v after held due
-    ⟨.temp x r.out, union (ctx.sl.of (.var x)) r.uses, r.dropped, r.transferred⟩
+    ⟨.temp x r.out, union (ctx.sl.named (.var x)) r.uses, r.dropped, r.transferred⟩
   | .list t es =>
     if t == .int then
       let r := elabOps ctx es after held (beforeFirst ctx.prog es due)

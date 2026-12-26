@@ -68,17 +68,17 @@ MojoGrimoire.Elab.treeBlock_yesArm 8902890438829064698
 
 MojoGrimoire.Elab.treeBlock_atLoop 4436171617983426211
 
-MojoGrimoire.Elab.treeBlock_exits 17418880015827324080
+MojoGrimoire.Elab.treeBlock_exits 1689598047704245641
 
-MojoGrimoire.Elab.treeStmt_exits 15291798467574275279
+MojoGrimoire.Elab.treeStmt_exits 12163966585408784047
 
-MojoGrimoire.Elab.noArm_exits 306029704434123406
+MojoGrimoire.Elab.noArm_exits 15615683240961033281
 
-MojoGrimoire.Elab.yesArm_exits 5846501058241609702
+MojoGrimoire.Elab.yesArm_exits 11056662704090091750
 
-MojoGrimoire.Elab.stmtSum_exits 14886825254342686268
+MojoGrimoire.Elab.stmtSum_exits 2151779167757348749
 
-MojoGrimoire.Elab.retSum_exits 8363121275368666119
+MojoGrimoire.Elab.retSum_exits 15571657751608370555
 
 MojoGrimoire.Elab.closing_mem 10761989191429861777
 ```

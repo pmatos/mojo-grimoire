@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.HeldMembers
+import MojoGrimoire.Comptime.ReferredElements
 
 /-!
 Members that a trait fixes in the arguments of a call, in generic code (#2057).
@@ -141,6 +141,10 @@ def refuseUses (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
   let st ← get
   unless st.checking do return
   refuseOperands r sc e
+  match e with
+  | .call f args => (packedArgs st.source (sc.real f) args).forM (refuseMade sc)
+  | .method _ "format" args => args.forM (refuseMade sc)
+  | _ => pure ()
   if sc.names.all fun (_, m) => !(m matches .type (.struct _)) then return
   let some (p, f, written, args) := callParts e | return
   if args.isEmpty then return

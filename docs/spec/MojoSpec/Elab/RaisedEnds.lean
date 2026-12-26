@@ -136,15 +136,15 @@ MojoGrimoire.Elab.valueRaises 4736662029137510196
 
 MojoGrimoire.Elab.skipsRaise 13792802109255780953
 
-MojoGrimoire.Elab.raisesAtOp 10023718091887483578
+MojoGrimoire.Elab.raisesAtOp 10955443495504133054
 
 MojoGrimoire.Elab.raisesLast 16948797541085423933
 
-MojoGrimoire.Elab.endIn 14331665254649281737
+MojoGrimoire.Elab.endIn 3897436431972025649
 
 MojoGrimoire.Elab.endInArgs 4823408342464089000
 
-MojoGrimoire.Elab.endInPlace 14978987482571709296
+MojoGrimoire.Elab.endInPlace 7172604019066694115
 
 MojoGrimoire.Elab.ownTarget 12085248384735367289
 

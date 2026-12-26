@@ -63,24 +63,14 @@ evaluated. So `g([S(1)], mk())`, whose parameters are views, destroys the
 list of the literal before the one that `mk` returns.
 :::
 
-:::readable MojoGrimoire.Interp.destroyerCall MojoGrimoire.Interp.destroyWritten MojoGrimoire.Interp.destroyWith MojoGrimoire.Interp.Written MojoGrimoire.Interp.writtenArgs MojoGrimoire.Interp.writtenTemps MojoGrimoire.Interp.Written.value
-*Definition: the arguments of a write.* The arguments are evaluated in order and
-then read in the rounds above, a place without a copy. A value that an
-argument of `print`, `String` or `write` makes is a temporary: it is destroyed once
-the text is written, after the line comes out, the last made first. A literal is
-made after every argument is evaluated.
+:::readable MojoGrimoire.Interp.destroyerCall MojoGrimoire.Interp.destroyWritten MojoGrimoire.Interp.destroyWith
+*Definition: destroying values.* Several values that die together die the last
+made first, each by its own destructor. The section on written arguments says
+which values a `print` made.
 :::
 
-:::readable MojoGrimoire.Interp.writtenParts MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.placeResult)
-*Definition: four statements.* `print` evaluates its operands in order,
-then reads them in the rounds above, and writes the line of their values
-narrowed to their type, and of its string literals as they are, separated
-by spaces. The String constructor reads the same writable operands
-with the same timing and joins their text with no separator. It writes all
-of them to a counter, to find the length of the text, and then writes them again, so a
-`print` inside `write_to` comes out twice. A text of more than 23 bytes
-is then written to a buffer, not to a `String` (the section on writers).
-$`\_ = e` resolves a place with all its indices. This preserves
+:::readable MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.placeResult)
+*Definition: three statements.* $`\_ = e` resolves a place with all its indices. This preserves
 the effects of each index without requiring a reference to a computed
 integer. For any other expression it evaluates $`e` and destroys
 the value it gives. A returned reference belongs to its owner.
@@ -168,14 +158,6 @@ The copy that `T(copy=x)` makes is taken out of the place that held it, with no 
 :::
 
 ```pins
-MojoGrimoire.Interp.Written 8470012635026874434
-
-MojoGrimoire.Interp.writtenArgs 3631523229910734593
-
-MojoGrimoire.Interp.writtenTemps 17880175170658154806
-
-MojoGrimoire.Interp.Written.value 12968925437488313329
-
 MojoGrimoire.Interp.Result.read 11173268804495183915
 
 MojoGrimoire.Interp.explicitBuiltinCopy 14136170622777912716
@@ -221,8 +203,6 @@ MojoGrimoire.Interp.readRef 6042572235623915876
 MojoGrimoire.Interp.placePart 6335671427953712727
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
-
-MojoGrimoire.Interp.writtenParts 195276058102475744
 
 MojoGrimoire.Interp.destroyerCall 11751669333857090009
 

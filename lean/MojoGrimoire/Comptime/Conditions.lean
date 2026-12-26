@@ -138,26 +138,31 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
       modify fun st => { st with missing := (givenBy source k).map (fun m => (x, m, error m)) ++ st.missing }
       if k == "Movable" || k == "Deinitable" then lacks := lacks ++ [denied k]
       if b.isNone then modify fun st => { st with conforms := (x, k, claim, e) :: st.conforms }
+  let done := withTraits { sd with conformances := sd.conformances ++ lacks } has
+  let ts := conformedTraits source done
+  -- A default method that a trait gives answers the calls for a method like it with a condition.
+  let stands (fd : FunDecl) : Bool :=
+    (givenDefaults source done [fd] ts).length < (givenDefaults source done [] ts).length
   let mut dropped : List Nat := []
   for (k, c) in withWhere do
     let some fd := sd.methods[k]? | pure ()
     let sc : Scope := { names := [("Self", .type (.struct x))], within := declScope x }
     let (b, claim, _) ← told r sc c
     let error : CheckError := if b == some false then .violatedConstraint (.struct fd.name) "where" else .unprovenConstraint fd.name
-    if b != some true then modify fun st => { st with missing := (x, fd.name, error) :: st.missing }
+    if b != some true && !stands fd then modify fun st => { st with missing := (x, fd.name, error) :: st.missing }
     if b == some false then dropped := dropped ++ [k] else
-      if b.isNone then modify fun st => { st with waiting := (x, fd.name, claim) :: st.waiting }
+      if b.isNone && !stands fd then modify fun st => { st with waiting := (x, fd.name, claim) :: st.waiting }
       let same := (sd.methods.zipIdx.filter fun (gd, j) => j != k && !dropped.contains j && gd.name == fd.name &&
         gd.params.map (·.ty) == fd.params.map (·.ty) && (j < k || (whereOf source sd j).isNone))
       let name := if same.isEmpty then fd.name else s!"{fd.name}__w{k}"
       modify fun st => { st with keptMethods := ((x, k), name) :: st.keptMethods }
       if (← get).checking then noteAsked x (.fields x, wherePart name) (← askedAbout r sc c)
-  let done := withTraits { sd with conformances := sd.conformances ++ lacks } has
   let checking := (← get).checking
   -- What the traits give, in place of what is not there or beside a method of its name.
-  let present := (sd.methods.zipIdx.filter fun (_, k) => !dropped.contains k).map (·.1)
-  let ts := conformedTraits source done
-  let taken := (givenDefaults source done present ts).filter fun fd => !checking || present.any (·.name == fd.name)
+  let (without, present) := sd.methods.zipIdx.partition fun (_, k) => dropped.contains k
+  let present := present.map (·.1)
+  let named (fd : FunDecl) : Bool := present.any (·.name == fd.name) || without.any fun (gd, _) => gd.name == fd.name && stands gd
+  let taken := (givenDefaults source done present ts).filter fun fd => !checking || named fd
   if checking && taken.isEmpty then return done
   let statics := (taken.filter fun fd => ts.any (·.statics.contains fd.name)).map (sd.nextName ·.name)
   let done := { done with methods := sd.methods ++ taken, statics := sd.statics ++ statics }

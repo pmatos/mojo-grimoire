@@ -96,6 +96,18 @@ it.
    so copies a value that is destroyed already, and prints another number on
    each run: a compiler bug (D-0012). No probe records that.
 
+10. **A field that every way assigns before it is read dies at its own last
+   use.** `u.u` dies before the statement whose ways all assign it, here before
+   the `while True` or the `match` (`pm_*`, `wp_*`, `wq_*`). The body of a
+   `while True` counts as run. A way that leaves it by `break` or `return`
+   before the assignment does not assign, so the old value lives until the ways
+   part (`wb_break_*`, `wb_ret_before`). A way that starts the loop again does
+   not count, since it comes to the assignment later (`co_8`, `wp_4`). A `match`
+   counts when each case assigns, else the value dies on the way to the cases
+   that do (`wb_match_*`). When a variable is read only on the way out of a `while
+   True`, the compiler sometimes destroys it whenever the loop starts again and then reads
+   it, a likely bug (`co_4`, `co_6`, `co_9`, `wb_continue_before`, #177).
+
 80 random programs with such assignments to variables, fields and elements,
 in branches, loops and `mut` parameters, gave rules 5 and 7. Before
 rule 8 was in the model, 73 of them agreed. The others show rule 8, and a new
@@ -122,14 +134,20 @@ destructor that print, `H`, with one field of each, and `ix(i)`, which prints
   its copies and moves. `mh(z, x)` refers to `z`, and `m2(z, x)` to either.
 - `rb_*`: the same programs with types whose copy copies bits
   (`bits.template`).
+- `pm_*`, `wp_*`, `wq_*`, `wb_*`, `co_*`: a field assigned in a branch, a
+  case or a loop (`first_turn.template`).
 - `rf_*`: `ref r = f(p, l)`, `_ = f(p, l)` and `f(p, l)` with a parameter
   `var p` and with a variable (`binds.template`).
 
 ## Status
 
-The model agrees with 573 of the 576 probes. The other 3 are in
+The model agrees with 612 of the 620 probes. The other 8 are in
 `behind.json`, by cause:
 
+- A value that a `while True` destroys each time it starts again, and then reads: the
+  likely bug of rule 10 (`co_4`, `co_6`, `co_9`, `wb_continue_before`, #177).
+- A field that is assigned after a `continue`, in a variable read after the loop, dies
+  before the loop. The model destroys it in the loop (`co_8`, #1592).
 - A conditional value is made before the index of the target is evaluated
   (`av_ternary`, #1753).
 - `ref r` of a part of what a call returns, or of a call with a temporary

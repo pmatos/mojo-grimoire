@@ -113,8 +113,9 @@ def ownIterable? (prog : Program) (t : Ty) : Option StructDecl := do
   let g := (genericOf? s).getD s
   guard ((rangeType? t).isNone && !s.startsWith "$" && !isTupleName s && !isTraitName prog s)
   guard (!(preludeStructs ++ ["Set", "Path", "DictEntry"]).contains g)
-  guard (!isArchetype prog s || !["Iterable", "IterableOwned"].any (conformsTo prog t))
-  findStruct prog s
+  let sd ← findStruct prog s
+  guard (!sd.archetype || (findMethod sd "__iter__").isSome || !["Iterable", "IterableOwned"].any (conformsTo prog t))
+  pure sd
 
 /-- The place of the receiver of `__iter__` or `__next__` that is called on the value of `e`. -/
 def iteratedPlace (x : Name) : Expr → Place
@@ -331,7 +332,7 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
         let args := storedSlices prog env q args e
         storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
       | none, binds =>
-        if !(binds || slicesApart prog env q) then .assign (bindPlace prog env p) (bindGiven prog env e) else
+        if !(binds || slicesApart prog env q || lacksStore prog env q) then .assign (bindPlace prog env p) (bindGiven prog env e) else
         let args := storedSlices prog env q [i] e
         storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
     | p => .assign (bindPlace prog env p) (bindGiven prog env e)

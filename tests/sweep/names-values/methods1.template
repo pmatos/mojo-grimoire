@@ -1,0 +1,61 @@
+@fieldwise_init
+struct Box[T: AnyType](Copyable):
+    var n: Int
+
+
+def two[n: Int]() -> Int:
+    return n
+
+
+def two[n: Bool]() -> Int:
+    return 1
+
+
+def tw[T: Writable](x: T):
+    print(x)
+
+
+def tw[T: Writable](x: T, y: T):
+    print(x, y)
+
+
+struct A:
+    var a: Int
+    def __init__(out self):
+        self.a = 1
+    def __init__(out self, a: Int):
+        self.a = a
+    @staticmethod
+    def m[U: Writable](u: U):
+        print(u)
+    @staticmethod
+    def k[n: Int](u: Int) -> Int:
+        return n * u
+    @staticmethod
+    def o[n: Int](u: Int) -> Int:
+        return n * u
+    @staticmethod
+    def o[n: Bool](u: Int) -> Int:
+        return u
+    def im[n: Int](self, u: Int) -> Int:
+        return n * u + self.a
+    def mm[n: Int](mut self):
+        self.a += n
+
+
+struct G[T: Writable & Copyable & Deinitable]:
+    var a: Self.T
+    def __init__(out self, a: Self.T):
+        self.a = a.copy()
+    @staticmethod
+    def k[n: Int](u: Self.T):
+        print(n, u)
+
+
+def ap(f: def(Int) thin -> Int) -> Int:
+    return f(2)
+
+
+#each
+$body
+#end

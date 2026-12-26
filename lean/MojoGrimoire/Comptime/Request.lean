@@ -308,16 +308,6 @@ def readTask (r : Reader) (t : Task) : M Unit := do
   modify fun st' => { st' with
     out := setBody st'.out t.slot body, reading := st'.reading.erase t.slot, places, refs := st.refs, kept := st.kept, current }
 
-/-- Reads the bodies that wait, the next one first. -/
-def drain (r : Reader) : Nat → M Unit
-  | 0 => outside "a program that never stops growing"
-  | n + 1 => do
-    let st ← get
-    let t :: rest := st.pending | return
-    set { st with pending := rest }
-    readTask r t
-    drain r n
-
 /-- Reads the bodies that a run of the expression `e` may reach. One that is
 still being read cannot run, but its function may be named as a value. -/
 def drainFor (r : Reader) (e : Expr) : Nat → M Unit

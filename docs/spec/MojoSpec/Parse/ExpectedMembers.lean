@@ -46,7 +46,7 @@ of an expression that starts with `.c`, the answer is that of its place in the s
 
 MojoGrimoire.Parse.TyEnv.memberOfType 286195370626459277
 
-MojoGrimoire.Parse.TyEnv.expectedMember 15349549218847493449
+MojoGrimoire.Parse.TyEnv.expectedMember 2101302143625324370
 
 MojoGrimoire.Parse.constantOfStruct 4003274468749085126
 
@@ -54,7 +54,7 @@ MojoGrimoire.Parse.madeValue 552399341521523381
 
 MojoGrimoire.Parse.madeValues 2607097434080529607
 
-MojoGrimoire.Parse.openCall? 8701587511231361074
+MojoGrimoire.Parse.openCall? 126115882244249805
 
 MojoGrimoire.Parse.askedStart 3685866891351637935
 ```

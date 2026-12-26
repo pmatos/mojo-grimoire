@@ -1,0 +1,17 @@
+def b():
+    comptime assert False, "b"
+
+
+def neg():
+    var n = 3
+    print(n[-1])
+
+
+def negset():
+    var n = 3
+    n[-1] = 2
+
+
+#each
+$body
+#end

@@ -7,7 +7,7 @@ Which error of a program is the first (#1597).
 A program shows the first of its errors in the order in which its
 declarations are resolved. A declaration is resolved where something first
 needs it (`Need`), and otherwise at its own turn (`MojoGrimoire.Check.Rounds`).
-This module tells what is resolved of a declaration that is needed. A
+This module tells what of a needed declaration is resolved. A
 declaration that needs itself is a cycle, reported where it is entered again.
 -/
 
@@ -334,7 +334,7 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
       runNeeded (.func i) (defaultPart p.name)
     runNeeded (.func i) ""
     resolveUses prog (resolveFun prog true fuel) fd.name (some 1) (usesIn prog fd.result)
-    let structs ← resolveSignature prog (← get).structs { fd with params := [] }
+    let structs ← resolveSignature prog (← get).structs { fd with params := [] } fd
     modify ({ · with structs })
     if used then own (checkConventions fd.name fd.params)
     if used || fd.name != "main" then

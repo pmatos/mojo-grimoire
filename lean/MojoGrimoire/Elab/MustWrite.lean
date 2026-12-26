@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.LoopWritesScope
 import MojoGrimoire.Elab.Origins
 
 /-!
@@ -41,21 +42,6 @@ theorem unionInto_eq (a b : List Place) : unionInto a b = union a b := by
       simpa using h q hq
 
 mutual
-/-- Whether the statement `s` assigns a place of the variable `x` where
-`mustWrite` looks for its assignments: at its top or in the branches of
-an `if`. -/
-def assignsTo (x : Name) : Stmt → Bool
-  | .assign p _ => (splitPlace p).1 == x
-  | .ifElse _ a b => assignsToBlock x a || assignsToBlock x b
-  | _ => false
-
-/-- Whether a statement of the block `b` assigns a place of `x` (`assignsTo`). -/
-def assignsToBlock (x : Name) : List Stmt → Bool
-  | [] => false
-  | s :: rest => assignsTo x s || assignsToBlock x rest
-end
-
-mutual
 /-- What a statement assigns on every path is the same in two scopes with
 the same assigned parts that tell the same places from slots, but perhaps
 those of `x`, when `Q` holds or the statement assigns no place of `x`. -/
@@ -70,8 +56,14 @@ theorem mustWrite_scope {sl sl' : Slots} {x : Name} {Q : Prop} (parts : sl'.part
   | .ifElse _ a b =>
     have ha : Q ∨ assignsToBlock x a = false := h.imp_right fun h => (Bool.or_eq_false_iff.mp h).1
     have hb : Q ∨ assignsToBlock x b = false := h.imp_right fun h => (Bool.or_eq_false_iff.mp h).2
-    simp only [mustWrite, mustWriteBlock_scope parts slot a [] ha, mustWriteBlock_scope parts slot b [] hb]
-  | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .whileLoop .. | .ret _
+    simp only [mustWrite, mustWriteBlock_scope parts slot a [] ha, mustWriteBlock_scope parts slot b [] hb,
+      caseWrites_scope (own := fun p => if sl'.isSlot p then sl'.defines p else []) (own' := fun p => if sl.isSlot p then sl.defines p else [])
+        (fun p hp => by simp only [slot p hp, Slots.defines, parts]) a b ha hb]
+  | .whileLoop _ a =>
+    simp only [mustWrite, loopWrites_scope (own := fun p => if sl'.isSlot p then sl'.defines p else [])
+      (own' := fun p => if sl.isSlot p then sl.defines p else [])
+      (fun p hp => by simp only [slot p hp, Slots.defines, parts]) a h]
+  | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .ret _
   | .drop _ | .dropIfPresent _ | .loopExit _ => simp only [mustWrite]
 termination_by structural s
 
@@ -127,12 +119,12 @@ theorem mustWriteBlock_reach (prog : Program) (sl : Slots) (s : Stmt) (types new
     | nil => rfl
     | cons p l ih => simp only [List.map_cons, List.lookup]; split <;> simp_all
   have slot (l : List (Name × List Place)) (p : Place)
-      (h : (l.lookup (splitPlace p).1).isSome = (sl.aliases.lookup (splitPlace p).1).isSome) (g : Thunk (List Name)) (n : List Name) :
-      ({ sl with aliases := l, unvalued := g, anywhere := n } : Slots).isSlot p = sl.isSlot p := by
+      (h : (l.lookup (splitPlace p).1).isSome = (sl.aliases.lookup (splitPlace p).1).isSome) (g : Thunk (List Name)) (n k : List Name) :
+      ({ sl with aliases := l, unvalued := g, anywhere := n, looked := k } : Slots).isSlot p = sl.isSlot p := by
     simp only [Slots.isSlot, Slots.isPart, h]
   refine mustWriteBlock_scope (x := "") (Q := True) ?_ (fun p _ => ?_) b after (.inl trivial)
   · rfl
-  · refine slot _ p ?_ _ _
+  · refine slot _ p ?_ _ _ _
     split
     · rfl
     · exact look (fun q => if (anyHolders new ++ sl.anywhere).contains q.1 then _ else q.2) _ _
@@ -146,7 +138,9 @@ def mustWriteJoin (sl : Slots) : Stmt → List Place
     if c == .call "$try" [] || c == .bool true then yes
     else if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
       unionInto yes (mustWriteBlockJoin sl b [])
+    else if c == casesHead then caseWrites (fun p => if sl.isSlot p then sl.defines p else []) a b
     else yes.filter (mustWriteBlockJoin sl b []).contains
+  | .whileLoop c a => if c == .bool true then loopWrites (fun p => if sl.isSlot p then sl.defines p else []) a else []
   | _ => []
 
 /-- `mustWriteBlock`, joining with `unionInto`. -/

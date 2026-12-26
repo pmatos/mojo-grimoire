@@ -110,7 +110,7 @@ MojoGrimoire.Parse.appliedPlace 5575324904185937140
 
 MojoGrimoire.Parse.called 11689167315280487961
 
-MojoGrimoire.Parse.importedGenerics 14303182899261451697
+MojoGrimoire.Parse.importedGenerics 9554084909762948626
 
 MojoGrimoire.Parse.spelledNames 8864213504672124606
 

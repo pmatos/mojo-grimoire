@@ -89,6 +89,7 @@ def openLibrary : List (Name × List (Name × List Name)) :=
     ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Movable", "Deinitable"])]),
     ("LinkedList", [("ElementType", ["Movable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
     ("DictKeyError", [("K", key)]), ("EmptyOptionalError", [("T", ["AnyType"])]),
+    (hashBuilder, [("H", ["Defaultable", "Hasher", "Deinitable"])]),
     ("Atomic", [("T", ["Copyable", "Deinitable"])]), (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])]),
     (maybeOwner, [("T", [])])]
 

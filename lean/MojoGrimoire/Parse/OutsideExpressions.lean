@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.UndeclaredNames
 import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.Infer
@@ -166,7 +167,7 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
   -- A number's `__hash__` is modelled, so a call with one argument is wrong.
   let member := if m == "__hash__" && args.length == 1 then none else sc.memberOutside t m true
-  (found <|> env.typeMemberOutside sc.prog p m (some args.length) <|> turnsOutside true m <|> env.pointerLookOutside t m <|> member <|> sc.sliceOutside env p t m <|>
+  (found <|> env.typeMemberOutside sc.prog p m (some args.length) <|> turnsOutside true m <|> member <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
 
 /-- An operand `e` that is a text for C, where the parameter `prm` does not take
@@ -238,6 +239,12 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .transfer p => if env.namesMember sc.prog p then none else (Place.typedOutside sc env p).1
   | .funRef f => functionValueOutside sc.prog f
   | .callValue t c args =>
+    -- That nothing here has the name of what is called is the error, whatever the arguments are.
+    let unimported := match c with
+      | .place (.index (.var g) _) => importedGenerics.contains g && !sc.prog.imported.contains g &&
+          (env.lookup g).isNone && (MojoGrimoire.Check.findStruct sc.prog g).isNone
+      | _ => false
+    if unimported || c matches .place _ && Expr.hasUndeclared sc.prog env c then none else
     let params := match t with
       | .fn ps _ _ => MojoGrimoire.Check.fnParamList ps
       | _ => []
@@ -261,7 +268,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)).1
   | .unary _ a => Expr.typedOutside sc env a
   | .binary _ a b =>
-    Expr.typedOutside sc env a <|> Expr.typedOutside sc env b <|> env.pointerValueOutside a <|>
+    Expr.typedOutside sc env a <|> Expr.typedOutside sc env b <|>
       sc.foreignTextOutside env none a <|> sc.foreignTextOutside env none b
   | .list _ es | .listInit _ es =>
     Expr.listTypedOutside sc env es
@@ -272,8 +279,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
     (params : List Param := []) : Option String :=
   match es with
   | [] => none
-  | e :: es => Expr.typedOutside sc env e <|>
-      env.pointerArgOutside sc.prog params.head? e <|> sc.foreignTextOutside env params.head? e <|>
+  | e :: es => Expr.typedOutside sc env e <|> sc.foreignTextOutside env params.head? e <|>
       Expr.listTypedOutside sc env es params.tail
 end
 

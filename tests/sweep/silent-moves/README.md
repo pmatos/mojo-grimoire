@@ -71,22 +71,28 @@ returns. Which last uses move is in [transfers](../transfers/README.md), and wha
 4. **A type that is not `Deinitable` does not move at a last use.** The value is copied,
    and as nothing destroys `x` then, the program is rejected (`x_opt_*`).
 
+5. **A `ref` variable holds what it refers into.** While an operand that names `r` is still to be
+   read, `x` neither moves nor dies, where `ref r = x`, or `r` refers into a part of `x`, through a
+   call or through another `ref` variable too (`rg_whole`, `rg_el`, `rg_call`, `rg_chain`). So
+   `own2(x, r)` copies `x` twice. Another field than the one that `r` refers to is free
+   (`fl_ref_u` in [transfers](../transfers/README.md)). A copy through `r` counts as one of `x`: when it is the last
+   use, `x` dies right after it, before the next argument is copied (`rh_first`, `rh_two`), and
+   `x` may move after it, as in `own2(r, x)` (`rg_whole_rev`).
+
 An assignment that takes its own target, `a = own(a)`, is rule 4 of
 [assigned-values](../assigned-values/README.md).
 
 ## Probes
 
 `uses` holds the uses of `y`, `line` what stands between, `sources` where `x`
-comes from, `raised` rule 2, `beside` rule 3 and `undeinitable` rule 4.
+comes from, `raised` rule 2, `beside` rule 3, `undeinitable` rule 4 and `beside_ref` rule 5.
 
 ## Left
 
-The model agrees with 508 of the 514 probes. `behind.json` lists the others, by cause:
+The model agrees with 542 of the 547 probes. `behind.json` lists the others, by cause:
 
 - A loop over an owned array moves the elements that it has given away once more, a likely
   compiler bug ([record](../../../docs/conformance/compiler-bugs/issue-2060-array-owned-loop.json),
   #177; `f_forvar`, `k_forself2`, `m_forvarc`).
 - A variable that a closure captures by reference is read through a reference in its body
   (`r_closref`, `r_closclos`).
-- A variable that a list literal copies through a `ref` variable dies right after the copy, before
-  the elements move (`r_lit`).

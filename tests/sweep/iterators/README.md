@@ -188,16 +188,12 @@ gives the steps of a loop (rules 2 to 4). An iterator as a value has a folder
 of its own, [iterator-values](../iterator-values/README.md). Left, in
 `behind.json`:
 
-- a call that fits two versions, with the pattern `i, var x`, is not refused (`i3_21`);
-- `map(xs, f)`, whose arguments stand in the wrong order (`mp_ref`);
+- `map(xs, f)`, whose arguments stand in the wrong order (`mp_ref`, #934);
 - `iter(a^)` of an array whose elements are of a type of the program
-  (`dl_iterv`), and `reversed` of a `Set` (`rv_set`);
-- `enumerate` of a list, which ends the references into it in the same
-  statement, as a change of the list does (`en_ends_operand`, `en_ends_print`);
-- `zip(p, p)` and `zip(p, p[1:])` of a parameter `p: Span`, which are
-  `argumentExclusivity` (`zp_view*`);
-- a slice as an owned argument in the costs of point 5: `zip(xs, a[0:], b[0:])`
-  is `ambiguousCall`, as with two list literals (`zp_two_slices*`);
-- one move of the element that `next` of an `enumerate` gives (`zmnext*`),
-  and a list that dies before the body of a loop over it that names nothing
-  (`mt_L_p`, `mt_rv_p`).
+  (`dl_iterv`, #1592).
+
+`enumerate(xs)` ends the references into `xs`, as a change of the list does.
+So it does in a comprehension beside an element that the same statement read
+before, `print(xs[1], [i + x for i, x in enumerate(xs)])`. That is no matter of
+`enumerate`: `[xs.pop() for i in range(2)]` does the same, and loops over `xs`,
+`zip(xs, ys)` and `reversed(xs)` do not (`en_ends_*`, `er_*`).

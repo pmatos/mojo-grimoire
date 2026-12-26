@@ -150,7 +150,11 @@ A generic type of the library names its parameters as members too: `List[Int].T`
 `Dict[String, Int].V` and `Array[Int, 3].length` are `Int`, `Int` and `3`, wherever
 a type or a value may stand, one after another (`am_two`) and before a call
 (`am_call`). The parameter must have a value (`am_open`), and any other name is
-`unknownAttribute` (`am_unknown*`). Two such types are compared with `==` and `!=`
+`unknownAttribute` (`am_unknown*`). A value of the type names them too, and a call of one
+that is a type makes a value: `xs.T(4)` (`am_val_t`, `library1_*`). A `Pointer` has the members `T` and
+`mut`, and `T` also without its origin (`am_ptr_t`, `library2_*`). `List[Int].IteratorType` lacks an
+argument, so it can be discarded (`am_it`), but not compared: `invalidType` (`library1_a6`, `library2_b5`, where
+the model compares it, #1224). Two such types are compared with `==` and `!=`
 (`am_teq_*`). The flags for a trivial copy, move and destruction of an `Optional`, a
 tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` and a
 `Deque` have a trivial move alone (`am_all_flags`, `am_tup_flag`).
@@ -196,7 +200,7 @@ tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` an
     nothing calls too (`fm_*`, `fn_req`). Where the type is known it is a function
     like others (`fm_known`, `fm_struct_self`).
 
-### Generic code over the library's `Iterator`
+### Generic code over the library's `Iterator` and `Iterable`
 
 15. **`I: Iterator`** has a member `Element: AnyType` and
     `__next__(mut self) raises StopIteration -> Self.Element` (`ig_first`,
@@ -206,14 +210,62 @@ tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` an
     (`ig_loop*`). What loops over a list, a range, a dictionary or `enumerate`
     conforms to it, the list itself does not (`ig_lib_*`). Where such an iterator is
     given, `I.Element` is the type of what it gives, and a `where` or a `comptime if`
-    asks about that type (`ih_*`).
+    asks about that type (`ih_*`). An argument that is an error by itself, such as
+    `map[g](xs)` with a `g` that does not take the elements, gives its own error
+    (`ig_kind_map_*`, `ih_17`).
+
+16. **`X: Iterable`** has a member `IteratorType[o]: Iterator` for the origin `o` of
+    the value, and `__iter__(ref self) -> Self.IteratorType[origin_of(self)]`.
+    `X: IterableOwned` has `IteratorOwnedType: Iterator`, and `__iter__(var self)`.
+    - Lists, arrays, ranges, dictionaries, sets, optionals and the iterators of
+      the library conform to both. An `Int`, a `String` and a tuple do not:
+      `typeMismatch` (`ib_10` to `ib_14`, `ib_57`, `ib_58`).
+    - `for x in xs`, `iter(xs)` and `xs.__iter__()` work, and `for x in xs^` with
+      `IterableOwned`. The element has the type
+      `X.IteratorType[origin_of(xs)].Element`, an `AnyType`, so each loop needs a
+      `where` that says that it is `Deinitable`: otherwise
+      `missingExplicitDestruction`, also for `_` (`ib_1`, `ib_8`, `ib_9`, `ib_18`,
+      `it_generic`). Nothing else can be done with it that no claim allows.
+    - **The claim is seen only at a last use of the value itself** (`ib_43` to
+      `ib_73`, `ie_*`). A body in which `x` of `for x in xs` ends in another way is
+      `missingExplicitDestruction` too: at the end of one branch while the other
+      still uses it (`if c: show(x)` with nothing after it, a use in an inner
+      loop, a `break` or `return` before the last use, `x` in one part of a
+      conditional expression); after a use through `ref y = x`; or as one of any
+      number of arguments of any types, as those of `print`, `String`, `format`, a
+      t-string and `def v[*Ts: AnyType](*ys: *Ts)`. A later use of `x` itself
+      makes each of these valid. So does a body that never uses `x`.
+    - The same holds for a value that no variable holds: `print(next(it))` and
+      `ref y = next(it)` are errors, `show(next(it))` is none. `for ref x in xs`
+      always is one. `for var x in xs`, `var x = next(it)` and the loops over an
+      `IterableOwned` are none.
+    - No claim about the elements gives a `List` of them an end (`ib_32`, `ib_33`).
+    - A claim about `X.IteratorType[origin_of(xs)]` does not prove that of a
+      function to which `xs` is given (`ib_54`).
+
+17. **Elements that cannot be copied.** A list of them conforms to `Iterable`, but
+    `iter(ms)`, `ms.__iter__()`, `enumerate(ms)` and a `map` over it are
+    `violatedConstraint` where the type is known. In generic code, with a
+    `List[T]` and `T: Movable`, they are accepted (`ig_non_*`). A loop over an
+    `Optional[T]` refers to its value, so it asks nothing of `T`. `for var x in d^`
+    needs a `T` that is `Movable & Deinitable`, else it is `unprovenConstraint`
+    (`ig_opt_*`).
+
+18. **A requirement `f(ref self)`** is met by a method with `self`, as one with
+    `mut self` or `var self` is, for each parameter. No other two ways to pass
+    fit one another (`it_conv_*`).
 
 ### Which error is first
 
-16. The pairs of errors are in
+19. The pairs of errors are in
     [trait-inheritance](../trait-inheritance/README.md#which-error-is-first).
 
-## Left out: two likely compiler bugs
+## Likely compiler bugs
+
+That a claim about the elements of an `Iterable` does not reach all their last
+uses (point 16) may be one. The probes and the model follow the compiler:
+[the record](../../../docs/conformance/compiler-bugs/issue-1825-iterable-element-end.json).
+Two more are left out of the probes.
 
 A default is not checked against the other traits that ask for the member. A
 struct that takes `comptime E: AnyType = M` from one trait is accepted
@@ -239,6 +291,8 @@ The nearest programs that work are recorded (`wb_*`).
   whose `Element` is such a member. `fn_*`: a member that is a function.
 - `kn_*`: a member that the trait fixes, `comptime E = Int`, in generic code.
 - `am_*`: members of a library type with its arguments. `ig_*`: `I: Iterator`.
+  `ib_*`: `X: Iterable`. `ie_*`: where its elements end. `ig_kind_*`: `map` and
+  others as arguments. `ig_opt_*`, `ig_non_*`: point 17. `it_conv_*`: point 18.
 - `us_*`: defaults that meet another trait's requirement or not.
 - `cl_*`: two types for one member. `tv_*`, `tm_*`: when two defaults are
   reported. `wb_*`: two bounds for one member.

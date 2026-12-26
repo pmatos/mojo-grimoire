@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.callRaises MojoGrimoire.Elab.methodRaises MojoGrimoire.Elab.conditionRaises MojoGrimoire.Elab.subscriptRaises MojoGrimoire.Elab.operatorRaises MojoGrimoire.Elab.exprRaises MojoGrimoire.Elab.exprsRaise MojoGrimoire.Elab.placeRaises MojoGrimoire.Elab.stmtRaises MojoGrimoire.Elab.blockRaises
+:::readable MojoGrimoire.Elab.callRaises MojoGrimoire.Elab.methodRaises MojoGrimoire.Elab.conditionRaises MojoGrimoire.Elab.operatorRaises MojoGrimoire.Elab.exprRaises MojoGrimoire.Elab.exprsRaise MojoGrimoire.Elab.placeRaises MojoGrimoire.Elab.stmtRaises MojoGrimoire.Elab.blockRaises
 *Definition: what may raise.* A call may raise when it calls `raise`, a
 function, a method or an initializer declared `raises`, or one of the
 library's functions that does: reading a number from a text, and `format` or
@@ -26,7 +26,7 @@ element of an iterator or the exchange of two elements. A call of a function
 value may raise when its type says so. A condition may raise when some
 struct declares a `__bool__` that raises, a subscript when one declares such a
 `__getitem__`, `__setitem__`, `__getattr__` or `__setattr__`, and an operator when one declares any other
-such special method. `__enter__` and `__exit__` do not count, since only a
+such special method. The read `p[]` of a pointer has no index, so no `__getitem__` that takes one counts. `__enter__` and `__exit__` do not count, since only a
 `with` calls them. An expression, place, statement or block may raise when
 one of its parts may.
 
@@ -65,13 +65,13 @@ MojoGrimoire.Elab.spareFor 9208608381405880779
 
 MojoGrimoire.Elab.callRaises 15301574871439957508
 
-MojoGrimoire.Elab.methodRaises 12292351784269685681
+MojoGrimoire.Elab.methodRaises 17433707128923004958
 
-MojoGrimoire.Elab.exprRaises 9573980362378825957
+MojoGrimoire.Elab.exprRaises 10564861233231785243
 
 MojoGrimoire.Elab.exprsRaise 4391646946306946221
 
-MojoGrimoire.Elab.placeRaises 17345896161852155724
+MojoGrimoire.Elab.placeRaises 17863876615865058500
 
 MojoGrimoire.Elab.stmtRaises 9111704951829058016
 
@@ -79,9 +79,7 @@ MojoGrimoire.Elab.blockRaises 14754762948397140266
 
 MojoGrimoire.Elab.isDrop 111388403712458260
 
-MojoGrimoire.Elab.conditionRaises 193440230610996674
-
-MojoGrimoire.Elab.subscriptRaises 6542881036104320607
+MojoGrimoire.Elab.conditionRaises 15165435673133888815
 
 MojoGrimoire.Elab.operatorRaises 4802590954866382211
 

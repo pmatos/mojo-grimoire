@@ -37,6 +37,12 @@ whose value is a literal, the bound is an expression with the operator `&`, whic
 that operator: `[T: Copyable & Int]` is `missingMethod`.
 :::
 
+:::readable MojoGrimoire.Parse.discardSubscript
+*Rule: brackets after `_`.* `comptime _[a: Int] = e` declares nothing: `_` is no constant that can have
+parameters, so `a` is no name in $`e`. An error of $`e` comes first, and without one the
+declaration is a syntax error.
+:::
+
 :::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.ConstPattern MojoGrimoire.Parse.constPatterns MojoGrimoire.Parse.constParts MojoGrimoire.Parse.constPattern MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
@@ -91,7 +97,7 @@ MojoGrimoire.Parse.constValue 2755937416957426551
 
 MojoGrimoire.Parse.constDecl 17109234022922140101
 
-MojoGrimoire.Parse.ctConstant 9570607429198804478
+MojoGrimoire.Parse.ctConstant 6487628070731478316
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
 
@@ -118,4 +124,6 @@ MojoGrimoire.Parse.constParts 14387815948141352046
 MojoGrimoire.Parse.constPattern 3698693186609579741
 
 MojoGrimoire.Parse.namesNoTrait 17634681122930743825
+
+MojoGrimoire.Parse.discardSubscript 17780350595105485812
 ```

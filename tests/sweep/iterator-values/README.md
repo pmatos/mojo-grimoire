@@ -122,6 +122,5 @@ copy has 100 more than its original.
 
 ## What is left
 
-- Functions with a parameter `I: Iterable` that loop over it (`x_paramiter`: #2051).
 - Which of two errors is first: `next` of a value without a name, or that the value cannot be made (`g_revrevm`, `er_b3`), and `r_ty4` (#1596).
 - `rs_b9`: the class of the error of a literal in braces with elements of two types (#1596).

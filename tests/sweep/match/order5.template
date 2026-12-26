@@ -1,0 +1,27 @@
+struct SI(Sized):
+    def __init__(out self): pass
+    def __len__(self) -> Int: return 3
+    def __getitem__(self, i: Int) -> Int: return i
+
+
+struct SS(Sized):
+    def __init__(out self): pass
+    def __len__(self) -> Int: return 3
+    def __getitem__(self, i: Int) -> String: return "a"
+
+
+@fieldwise_init
+struct M(ImplicitlyCopyable):
+    var n: Int
+
+
+struct SM(Sized):
+    def __init__(out self): pass
+    def __len__(self) -> Int: return 3
+    def __getitem__(self, i: Int) -> M: return M(i)
+
+
+def main() raises:
+#each
+    $body
+#end

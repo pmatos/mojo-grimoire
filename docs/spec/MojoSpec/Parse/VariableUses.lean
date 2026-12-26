@@ -21,7 +21,8 @@ as what is declared.
 variables that it names wherever its own expressions are evaluated each time
 that it runs: the iterable of a `for` and the condition of an `if` are among
 these. The blocks that it holds, the condition of a `while`, the arms of a
-conditional expression and the right operand of `and` or `or` are not.
+conditional expression and the right operand of `and` or `or` are not. A
+conditional that chooses between two places reads both.
 :::
 
 ```pins
@@ -37,7 +38,7 @@ MojoGrimoire.Parse.Stmt.blockNames 2664953716897968439
 
 MojoGrimoire.Parse.Stmt.reads 6865109894917455943
 
-MojoGrimoire.Parse.Expr.reads 7806675975930257149
+MojoGrimoire.Parse.Expr.reads 2120722761696591049
 
 MojoGrimoire.Parse.Expr.listReads 18377551224028277682
 

@@ -23,12 +23,12 @@ def operatorSig (prog : Program) (env : TyEnv) (m : Name) (a : Expr) : Option Fu
   | some (.struct s) => (findStruct prog s).bind (findMethod · m)
   | _ => none
 
-/-- Whether the method `m` of the value in the place `p` raises. -/
-def methodRaisesAt (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Bool :=
+/-- Whether the method `m` of the value in the place `p`, called with `args`, raises. -/
+def methodRaisesAt (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) : Bool :=
   match placeTyOf prog env p with
   | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).any (·.raises)
   | some (.list _) | some (.array ..) => listMethodName m == "index"
-  | _ => methodRaises prog m
+  | _ => methodRaises prog m args
 
 mutual
 /-- Whether evaluating `e` may raise, where `env` gives the types of the
@@ -36,7 +36,7 @@ variables. -/
 def raisesIn (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   match e with
   | .call f args => callRaises prog f || anyRaisesIn prog env args
-  | .method p m args => methodRaisesAt prog env p m || placeRaisesIn prog env p || anyRaisesIn prog env args
+  | .method p m args => methodRaisesAt prog env p m args || placeRaisesIn prog env p || anyRaisesIn prog env args
   | .callValue t c args =>
     (match t with | .fn .. => t.callRaises | _ => true) || raisesIn prog env c || anyRaisesIn prog env args
   | .unary op a => (operatorSig prog env (unaryMethod op) a).any (·.raises) || raisesIn prog env a

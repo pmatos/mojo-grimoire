@@ -45,11 +45,21 @@ def exprsMeet (p : Place) : List Expr → Bool
   | e :: es => exprMeets p e || exprsMeet p es
 end
 
+/-- Whether an operand that names one of the `ref` variables `refs` is read while the variable or
+field `p` must still be there: any but one that is copied before `p` is given away. -/
+def refsRead (prog : Program) (env : TyEnv) (refs : List Name) (p : Place) : List (Param × Expr) → Bool
+  | [] => false
+  | (prm, a) :: rest =>
+    let copied := owns prm && rest.any fun (_, b) => match b with | .place q => q.samePath p | _ => false
+    !copied && refs.any (exprMentions · a != 0) && !madeBefore prog env a || refsRead prog env refs p rest
+
 /-- Whether an operation with the parameters `prms` reads the variable or
 field `p`, once its operands `args` are evaluated, only to copy it into
-parameters that own it: no other operand is or refers to a part of `p`. -/
+parameters that own it: no other operand is or refers to a part of `p`, nor names a `ref`
+variable that may while it must be there (`refsRead`). -/
 def copiedOnly (prog : Program) (env : TyEnv) (prms : List Param) (args : List Expr) (p : Place) : Bool :=
-  (prms.zip args).all fun (prm, a) => match a with
+  let refs := refsInto env p
+  (refs.isEmpty || !refsRead prog env refs p (prms.zip args)) && (prms.zip args).all fun (prm, a) => match a with
     | .place q => if q.samePath p then owns prm else !placeMeets p q
     | a => !exprMeets p a || madeBefore prog env a
 

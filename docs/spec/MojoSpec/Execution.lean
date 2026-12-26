@@ -57,6 +57,7 @@ import MojoSpec.Interp.VectorCalls
 import MojoSpec.Interp.TableCalls
 import MojoSpec.Interp.SystemCalls
 import MojoSpec.Interp.Unwind
+import MojoSpec.Interp.Written
 import MojoSpec.Interp.String
 import MojoSpec.Interp.TextViews
 import MojoSpec.Interp.ListMethods
@@ -215,6 +216,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.TextViews "Views of a text" MojoSpec.Interp.TextViews (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Unwind "Reading operands when a getter raises" MojoSpec.Interp.Unwind (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Written "The arguments of a write" MojoSpec.Interp.Written (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ListMoves "The moves inside a list" MojoSpec.Interp.ListMoves (level := 1)}
 

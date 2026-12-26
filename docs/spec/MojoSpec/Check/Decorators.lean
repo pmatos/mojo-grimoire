@@ -104,6 +104,11 @@ decorators of the function, and the body of an initializer those written before 
 program or of the prelude has it.
 :::
 
+:::readable MojoGrimoire.Check.repeatedMethod
+*Rule: a method declared twice.* The decorators of the second declaration are checked before the declaration is
+found to be a `duplicate`.
+:::
+
 ```pins
 MojoGrimoire.Check.Decorated 13283336215887437021
 
@@ -156,4 +161,6 @@ MojoGrimoire.Check.misfitDecorator 10286195677927249348
 MojoGrimoire.Core.DecoratorArg.key? 5153760522767258462
 
 MojoGrimoire.Check.misfitArg 13719989310365140195
+
+MojoGrimoire.Check.repeatedMethod 6146103136536752221
 ```

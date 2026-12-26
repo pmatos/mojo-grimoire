@@ -55,7 +55,7 @@ def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   | n + 1 => nested 1 <| env.reverse.forM fun (_, b) => do
     if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)
 
-/-- What `p` gives: a location, or a range's computed element. -/
+/-- What `p` gives: a location or a range's element. -/
 def placeResult (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -101,7 +101,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       binary op x y fun _ => constantExpr e
     | .list .int [e] | .list (.listIter ..) [e] | .list (.struct _) [e] => evalExpr prog n env e
     | .list t es => do
-      let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
+      let os ← operandsReleasing env (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
       literalOf prog n (evaluators prog n env) (literalTy prog env (.list t es)) os
     | .funRef f => pure (.fn f)
     | e => do
@@ -165,7 +165,7 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
         pure (.getter fd (← evalArgs prog n env fd.params args [] f) pre early post)
       | none =>
         let literal es drops := do
-          let os ← operandsReleasing (evalOperand prog n env · standing) es
+          let os ← operandsReleasing env (evalOperand prog n env · standing) es
           standingOperand standing (loadOperand prog n env) (.literal os (literalTy prog env e) drops)
         match e with
         | .list (.listIter ..) _ | .withDrops (.list (.listIter ..) _) .. | .withDrops (.list .int _) ..
@@ -231,7 +231,7 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
 
 /-- The arguments `args` for `prms` (`prepareCallArg`), in reverse order in `acc`. -/
 def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
-    (args : List Expr) (acc : List Pending := []) (callee : Name := "") : EvalM (List Pending) :=
+    (args : List Expr) (acc : List (Pending × Expr) := []) (callee : Name := "") : EvalM (List Pending) :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => match prms, args with
@@ -242,17 +242,17 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       let arg ← nested 1 <| prepareCallArg prog env callee rest (placeRef prog n env)
         (evalExpr prog n env · true) (evalOperand prog n env) (evalResult prog n env ·) copyResult
         (loadArg prog n env) acc prm a
-      evalArgs prog n env tail rest (arg :: acc) callee
-    | _, _ => nested 1 (pure acc.reverse)
+      evalArgs prog n env tail rest ((arg, a) :: acc) callee
+    | _, _ => nested 1 (pure (acc.reverse.map (·.1)))
 
-/-- What calls and copies evaluate with. -/
+/-- What calls evaluate with. -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel
   | n + 1 => ⟨placeRef prog n env, (evalExpr prog n env ·), (evalOperand prog n env ·),
       loadOperand prog n env, loadGetter prog n env, destroy prog n, dropAll prog n env,
       (callFun prog n · · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
-      (evalListArg prog n env ·), argumentOf prog env⟩
+      (evalListArg prog n env ·), argumentOf prog env, env⟩
 
 /-- Calls `fd` with `args`, then `fin` on its result and arguments, or `raised`
 if it raises; then temporaries of late subscripts die. -/
@@ -293,7 +293,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         callTurned (callFun prog n · · · ·) f 0 fd as (fun r => fin 0 ps (pure r.owned)) (raised 0 ps)
       | none, none, _, _ =>
         if f == "print" || f == "String" || writesText f then
-          writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
+          writingResult env f ev ld args (dropAll prog n env pre) (fin 0) get
         else
           builtinResult prog n get env f args (evalRef prog n env) (evalListArg prog n env · false)
             (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)

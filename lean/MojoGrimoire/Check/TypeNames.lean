@@ -220,6 +220,13 @@ def placesError (prog : Program) (ps : FnParams) (r : Ty) : Option CheckError :=
     | some (_, t) => stepsError prog t o.steps
     | none => some (.unknownVariable o.root)
 
+/-- Whether a table may hash with new values of the type `t` (#2056): the library's hasher, or
+a struct that says that it is a hasher made of nothing, itself or by a trait of the program. -/
+def makesHasher (prog : Program) : Ty → Bool
+  | .struct s => s == hasherName || (findStruct prog s).any fun sd =>
+    ["Defaultable", "Hasher"].all sd.conformances.contains || sd.conformances.any fun c => c != "Hasher" && (findStruct prog c).isSome
+  | _ => false
+
 mutual
 /-- Resolve names in source order. A later hidden name must not take
 precedence over an earlier unknown type or duplicate parameter (#1410).
@@ -274,7 +281,10 @@ def slotError (prog : Program) (g : Name) (least n : Nat) : List TypeSlot → Fn
     let own : Option CheckError := match slot with
       | .type => if t == .unknown || (typeNumber? t).isSome then some typeArgumentMismatch else annotationErrorIn prog true t
       | .number => if (typeNumber? t).isSome then none else if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
-      | .hasher => (if t matches .struct _ then annotationErrorIn prog true t else none).getD typeArgumentMismatch
+      | .builder => (if t matches .struct _ || isHashBuilder t then annotationErrorIn prog true t
+          else none).orElse fun _ => if isHashBuilder t then none else some typeArgumentMismatch
+      | .hasher => (if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch).orElse fun _ =>
+          if makesHasher prog t then none else some typeArgumentMismatch
     own <|> slotError prog g least (n + 1) slots ps
 
 /-- Each parameter's type precedes its name. Repetition is local to the

@@ -239,7 +239,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 504 of the 510 probes. Step 4 of the loop models the rule
+model agrees on 505 of the 510 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -274,8 +274,6 @@ that added unpacking made the owner of a copied part die at that copy
   whose block reads `y`. On the path that skips the block, `x` dies first,
   right after its read, and then `y`, where the path starts (rule 2); the
   model destroys both there, the last made first (#1866).
-- `s_alias`, where a later operand is a reference: the model does not
-  know which owner it refers into, so it keeps all alive.
 
 - Parts in a `deinit self`: `i1002`, where a field that is a struct dies
   whole after its last use. And `i1141_1`, a store into a value moved

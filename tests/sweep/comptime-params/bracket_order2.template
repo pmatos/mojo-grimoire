@@ -1,0 +1,29 @@
+def one(a: Int) -> Int:
+    return a
+
+
+def f[n: Int](x: Int) -> Int:
+    return n
+
+
+def g[n: Int](x: Int, y: Int) -> Int:
+    return n
+
+
+struct M(Movable):
+    var a: Int
+    def __init__(out self):
+        self.a = 1
+
+
+def h[n: Int](var m: M) -> Int:
+    return n
+
+
+def q[n: Int](mut x: Int):
+    x = n
+
+
+#each
+$body
+#end

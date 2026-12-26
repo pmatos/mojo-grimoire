@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.InferExpr
+import MojoGrimoire.Parse.OpenOptionals
 
 /-!
 Loops over the iterators that a variable holds (#1825).
@@ -47,9 +48,9 @@ def TyEnv.walkedSource (prog : Program) (env : TyEnv) (e : Expr) : Expr × Optio
   if valued then inferExpr prog env .unknown e else r
 
 /-- What a loop over `e` asks for its iterator: `e`, but `iter(e)` for an optional
-value. -/
+value, unless that is one of a type parameter (`openHeld?`). -/
 def TyEnv.askedSource (prog : Program) (env : TyEnv) (e : Expr) : Expr :=
-  if (inferExpr prog env .unknown e).2.any isOptionalTy then .call iterCall [e] else e
+  if (inferExpr prog env .unknown e).2.any fun t => isOptionalTy t && (openHeld? prog t).isNone then .call iterCall [e] else e
 
 /-- The loop over the iterator `source` of the type `t`, when it gives references
 to the elements, each with the name `x` as `b` says. -/

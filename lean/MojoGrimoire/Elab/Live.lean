@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.LoopWrites
 import MojoGrimoire.Check.Places
 import MojoGrimoire.Check.Reach
 import MojoGrimoire.Elab.Slots
@@ -34,6 +35,26 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The slots of `a` that are not in `b`. -/
 def diff (a b : List Place) : List Place := a.filter (!b.contains ·)
 
+/-- The slots that a call of the method `m` reads of its receiver `p`: one that gives another pointer from a pointer to
+any origin, such as `p.unsafe_offset(1)`, only looks at it. -/
+def Slots.received (sl : Slots) (p : Place) (m : Name) : List Place :=
+  if pointerOnly m && !pointeeMethod m then sl.named p else sl.of p
+
+/-- Whether the method `m` of `p` only looks at a pointer to any origin, and at those among its arguments, as a
+comparison does. -/
+def Slots.looksWith (sl : Slots) (p : Place) (m : Name) : Bool :=
+  sl.looksAt p && pointerOnly m && !pointeeMethod m
+
+/-- The slots that a call given the value of `e` uses besides those that `e` does: all that a pointer to any origin
+may point to, where `e` only looks at one. -/
+def Slots.passed (sl : Slots) (e : Expr) : List Place :=
+  let given := fun (p : Place) => if sl.looksAt p then sl.of p else []
+  match e with
+  | .place p | .transfer p => given p
+  | .method p m _ => if movesPointer m then given p else []
+  | .temp x _ => given (.var x)
+  | _ => []
+
 mutual
 /-- The slots that the index expressions of the place `p` use. -/
 def indexUses (sl : Slots) : Place → List Place
@@ -49,22 +70,34 @@ right operand of `and` or `or` uses nothing when a literal on the left skips
 it (`shortCircuit`). -/
 def uses (sl : Slots) : Expr → List Place
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => []
-  | .place p | .transfer p | .copy p => union (sl.of p) (indexUses sl p)
+  | .place p | .transfer p => union (sl.named p) (indexUses sl p)
+  | .copy p => union (sl.of p) (indexUses sl p)
   | .call _ args => usesList sl args
   | .method p m args =>
-    union (if receiverEvaluated p m then union (sl.of p) (indexUses sl p) else []) (usesList sl args)
+    union (if receiverEvaluated p m then union (sl.received p m) (indexUses sl p) else [])
+      (if sl.looksWith p m then namedList sl args else usesList sl args)
   | .unary _ a => uses sl a
   | .binary op a b => if shortCircuit op a then [] else union (uses sl a) (uses sl b)
   | .list _ es | .listInit _ es => usesList sl es
   | .withDrops e _ _ _ => uses sl e
-  | .temp x e => union (sl.of (.var x)) (uses sl e)
+  | .temp x e => union (sl.named (.var x)) (uses sl e)
   | .callValue _ c args => union (uses sl c) (usesList sl args)
 
-/-- The slots that the expressions `es` use. -/
+/-- The slots that the expressions `es` use, given to a call or to a value that holds them. -/
 def usesList (sl : Slots) : List Expr → List Place
   | [] => []
-  | e :: es => union (uses sl e) (usesList sl es)
+  | e :: es => union (union (uses sl e) (sl.passed e)) (usesList sl es)
+
+/-- The slots that the expressions `es` use, given to an operation that only looks at pointers to any origin. -/
+def namedList (sl : Slots) : List Expr → List Place
+  | [] => []
+  | e :: es => union (uses sl e) (namedList sl es)
 end
+
+/-- The slots that `_ = e` uses (`Slots.discarded`). -/
+def discardUses (sl : Slots) : Expr → List Place
+  | .place (.var x) => sl.discarded (.var x)
+  | e => uses sl e
 
 /-- The slots that the binding `ref x = e` uses. Binding a reference to a
 bare or field place only locates it, so an unused binding keeps nothing
@@ -128,12 +161,10 @@ def usesOpt (sl : Slots) : Option Expr → List Place
   | none => []
 
 /-- The slots that the declaration of a variable of type `t` uses: those of its
-value, and what the pointers in it may point to (`Slots.pointed`). The copy of a pointer to any
-origin is no use of what that may point to. With no value, the places that the type names are
-not used. -/
+value, and what the pointers in it may point to (`Slots.pointed`). With no value, the places that
+the type names are not used. -/
 def declUses (sl : Slots) (t : Ty) (init : Option Expr) : List Place :=
-  let copies := pointsAnywhere t && (init matches some (.place (.var _)) | some (.copy (.var _)))
-  if init.isNone then [] else union (if copies then [] else usesOpt sl init) (sl.pointed t)
+  if init.isNone then [] else union (usesOpt sl init) (sl.pointed t)
 
 /-- The slots that `return` with the optional value `value` uses: those of
 the value, but in a function that returns a reference, where `return x`
@@ -169,9 +200,10 @@ def usesStmt (sl : Slots) : Stmt → List Place
   | .refDecl _ e => bindUses sl e
   | .assign p e =>
     if sl.isSlot p then union (uses sl e) (sl.above p)
-    else union (uses sl e) (union (sl.of p) (indexUses sl p))
+    else union (uses sl e) (union (sl.named p) (indexUses sl p))
   | .expr (.place p) => locatedUses sl p
-  | .expr e | .discard e => uses sl e
+  | .expr e => uses sl e
+  | .discard e => discardUses sl e
   | .print args => usesList sl args
   | _ => []
 
@@ -210,7 +242,8 @@ slots an assignment defines, those both branches of an `if` define, or its
 first one alone when the condition is `True`, and those
 that either block of a `finally`, or the protected body of a `try`, defines:
 an error before the assignment keeps alive what it needs (`edgeBlock`). A
-loop may run no iteration, so it defines none. -/
+loop may run no iteration, so it defines none, but a `while True` runs its first (`loopWrites`),
+and a `case` that fails leaves it to the next ones (`caseWrites`). -/
 def mustWrite (sl : Slots) : Stmt → List Place
   | .assign p _ => if sl.isSlot p then sl.defines p else []
   | .ifElse c a b =>
@@ -218,7 +251,9 @@ def mustWrite (sl : Slots) : Stmt → List Place
     if c == .call "$try" [] || c == .bool true then yes
     else if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
       union yes (mustWriteBlock sl b [])
+    else if c == casesHead then caseWrites (fun p => if sl.isSlot p then sl.defines p else []) a b
     else yes.filter (mustWriteBlock sl b []).contains
+  | .whileLoop c a => if c == .bool true then loopWrites (fun p => if sl.isSlot p then sl.defines p else []) a else []
   | _ => []
 
 /-- The slots that the block `b` assigns on every path to its end, or in

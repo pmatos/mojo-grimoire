@@ -155,7 +155,7 @@ MojoGrimoire.Parse.inferCases 9207745486848029040
 
 MojoGrimoire.Parse.BodyScope.inferStmt 3459346805577936194
 
-MojoGrimoire.Parse.loopKept 16753278150689624895
+MojoGrimoire.Parse.loopKept 6584674414241674276
 
 MojoGrimoire.Parse.FunDecl.isInstance 7100509522416097046
 

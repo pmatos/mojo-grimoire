@@ -10,6 +10,7 @@
     {"pattern": "^(Could not infer capture convention of the captured value .*|recursive references to nested functions are not supported; define '.*' at file scope)$", "class": "notCaptured"},
     {"pattern": "^(capture lists expect references to variables|'.*' does not name a capturable value|'\\^' requires 'var' convention; .*)$", "class": "invalidCapture"},
     {"pattern": "^lambda is not fully typed, .*$", "class": "invalidType"},
+    {"pattern": "^cannot derive an interior origin from a captured container while an interior reference to the container is also captured$", "class": "argumentExclusivity"},
     {"pattern": "^cannot implicitly convert 'def .*' value to 'def.*' in 'if' expression value$", "class": "typeMismatch"},
     {"pattern": "^cannot implicitly convert '.*' value to 'ref\\[.*\\] .*' in synthesized conversion thunk call$", "class": "typeMismatch"},
     {"pattern": "^cannot implicitly convert lambda with captures to a thin function '.*'$", "class": "typeMismatch"},

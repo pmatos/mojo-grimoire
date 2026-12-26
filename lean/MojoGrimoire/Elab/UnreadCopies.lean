@@ -43,7 +43,7 @@ def buildsResult (prog : Program) : Expr → Bool
   | .withDrops e .. => buildsResult prog e
   | .call f _ => !callRaises prog f && f != caughtCall
   | .method _ "$takeFirst" _ => false
-  | .method _ m _ => !methodRaises prog m
+  | .method _ m args => !methodRaises prog m args
   | .callValue t@(.fn ..) _ _ => !t.callRaises
   | .copy _ | .listInit _ [_] => true
   | _ => false
@@ -61,7 +61,7 @@ def raisesResult (prog : Program) : Expr → Bool
   | .withDrops e .. => raisesResult prog e
   | .call f _ => callRaises prog f && f != caughtCall
   | .method _ "$takeFirst" _ => false
-  | .method _ m _ => methodRaises prog m
+  | .method _ m args => methodRaises prog m args
   | .callValue (.fn _ _ effect) _ _ => effect == .mayRaise
   | _ => false
 

@@ -296,9 +296,9 @@ MojoGrimoire.Check.printArg 11770421566979853182
 
 MojoGrimoire.Check.printArgs 14149327328592731096
 
-MojoGrimoire.Check.checkExprAs 7250147717870876566
+MojoGrimoire.Check.checkExprAs 4930879109488522514
 
-MojoGrimoire.Check.typeArg 8029482709257073688
+MojoGrimoire.Check.typeArg 17489551163915643227
 
 MojoGrimoire.Check.typeArgs 16147768432778857190
 
@@ -316,11 +316,11 @@ MojoGrimoire.Check.checkArg 9663187695213226763
 
 MojoGrimoire.Check.checkIndices 5897444827527414124
 
-MojoGrimoire.Check.indicesOf 18240012058862633515
+MojoGrimoire.Check.indicesOf 3982785909492594487
 
 MojoGrimoire.Check.checkIndex 1893929718014938976
 
-MojoGrimoire.Check.typePlace 12194300373221284431
+MojoGrimoire.Check.typePlace 8794642483787055331
 
 MojoGrimoire.Check.checkConstantIndex 12079480273064853266
 
@@ -332,5 +332,5 @@ MojoGrimoire.Check.listIndexOrder 9184315583228339266
 
 MojoGrimoire.Check.rejectHiddenIndex 14552154963137795440
 
-MojoGrimoire.Check.checkDeref 4598489785430739642
+MojoGrimoire.Check.checkDeref 7436629294467634728
 ```

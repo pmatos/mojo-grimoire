@@ -275,7 +275,7 @@ The probes in [behind.json](behind.json) need:
 - the class of the error when none of several setters fits
   (`setter_several_getter`, #1596);
 - the weak bounds of rule 22 where a parameter itself, `var d: Deque`, must be
-  destroyed (#2051), in a loop over a bare `Optional` (#1825), and in a few calls of a `Dict`,
+  destroyed (#2051), and in a few calls of a `Dict`,
   a `Deque` or a `Variant`;
 - a bound of the program that does not imply the library's own (`co_co_infer`);
 - `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`, #1917), and an unknown

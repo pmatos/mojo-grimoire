@@ -112,4 +112,26 @@ def callFamily (r : Reader) (sc : Scope) (call : Name) : Nat → Meaning → Lis
     | m@(.family ..) => callFamily r sc call n m [] args
     | m => callOf r sc g call m args
 
+/-- Calls the static method `m` of the struct `s`, whose own parameters the
+arguments `args` give: `Box.make(4)`. `call` is the text of the call. -/
+def staticOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (m call : Name) (brackets : List BracketArg)
+    (args : List Expr) :
+    M Expr := do
+  let some sd ← sourceStruct? s | reject sc (.unknownAttribute s m)
+  let sig := (signature? (← get).source s).getD {}
+  let one (fd : FunDecl) : M Expr := do
+    let i := sd.methods.findIdx (· == fd)
+    let key := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
+    let given ← match filledBy (← get).source key fd.params args with
+      | .ok given => pure given
+      | .error why => reject sc (misfit m fd.params.length args.length why)
+    let params ← bindParams r sc s sig [] [] (start := start) fun f =>
+      inferFrom r sc (structScope s) given f >>= inferDefaults r key fd.params [] args
+    let x := heldStruct (← reachStruct r sc s params)
+    let m' ← methodOpen r sc x m call none brackets args
+    if m'.startsWith "$error" then return .call m' []
+    callMethod r (some x) m
+    pure (.method (.var x) m' args)
+  firstOf (reject sc (.unknownAttribute s m)) one (sd.methods.filter (·.name == m))
+
 end MojoGrimoire.Comptime

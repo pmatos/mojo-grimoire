@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.splitBracket MojoGrimoire.Parse.bracketParams MojoGrimoire.Parse.originMember? MojoGrimoire.Parse.comptimeMembers MojoGrimoire.Parse.dropArguments MojoGrimoire.Parse.withoutOrigins
+:::readable MojoGrimoire.Parse.splitBracket MojoGrimoire.Parse.bracketParams MojoGrimoire.Parse.originMember? MojoGrimoire.Parse.comptimeMembers MojoGrimoire.Parse.dropArguments MojoGrimoire.Parse.boundsIterable MojoGrimoire.Parse.withoutOrigins
 *Rule: a member with an origin for a parameter.* After
 `comptime N[m: Bool, //, o: Origin[mut=m]] = T`, where $`T` mentions neither $`m` nor
-$`o`, each `Self.N[…]` is $`T`.
+$`o`, each `Self.N[…]` is $`T`. The member `IteratorType` of a type
+parameter bounded by `Iterable` is read in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.openMember? MojoGrimoire.Parse.openMembers MojoGrimoire.Parse.asksMember MojoGrimoire.Parse.leaveOpen
@@ -33,7 +34,7 @@ MojoGrimoire.Parse.comptimeMembers 15415421575603064582
 
 MojoGrimoire.Parse.dropArguments 93970009428668893
 
-MojoGrimoire.Parse.withoutOrigins 2271462589484087930
+MojoGrimoire.Parse.withoutOrigins 10470923269511773478
 
 MojoGrimoire.Parse.openMember? 6234513859834257767
 
@@ -42,4 +43,6 @@ MojoGrimoire.Parse.openMembers 15727636236133888361
 MojoGrimoire.Parse.asksMember 14210483930897254417
 
 MojoGrimoire.Parse.leaveOpen 4836865559969547411
+
+MojoGrimoire.Parse.boundsIterable 14566462572633209243
 ```

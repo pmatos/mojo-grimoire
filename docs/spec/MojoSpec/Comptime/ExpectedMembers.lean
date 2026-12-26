@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 
-:::readable MojoGrimoire.Comptime.spelledOut MojoGrimoire.Comptime.placeSpelledOut MojoGrimoire.Comptime.spelledCall MojoGrimoire.Comptime.startName? MojoGrimoire.Comptime.placeStartName? MojoGrimoire.Comptime.namesMethod
+:::readable MojoGrimoire.Comptime.spelledOut MojoGrimoire.Comptime.placeSpelledOut MojoGrimoire.Comptime.spelledCall MojoGrimoire.Comptime.namesMethod
 *Rule: all that `T.c` can be.* An expression that starts with `.c` stands for the same one with `T.c`, where `T` is
 the type expected. So the arguments of `.c(…)` and of later calls may have names, and parameters
 may stand in brackets. `copy`, `__init__` and the methods of operators can be called too:
@@ -114,10 +114,6 @@ MojoGrimoire.Comptime.spelledOut 9337182360292397614
 MojoGrimoire.Comptime.placeSpelledOut 5553738473218405433
 
 MojoGrimoire.Comptime.spelledCall 3807421588074437309
-
-MojoGrimoire.Comptime.startName? 9070383711247234616
-
-MojoGrimoire.Comptime.placeStartName? 12558660558231820352
 
 MojoGrimoire.Comptime.namesMethod 1787932888393631039
 
