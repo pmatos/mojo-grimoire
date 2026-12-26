@@ -16,7 +16,7 @@ Inference follows the program's declarations: the types of the parameters,
 the variables so far and the fields of each struct, and the signature
 of each call and method call; a call of an overloaded name names the declaration
 that fits its arguments best (`TyEnv.overloadCall`, #417). A variable takes the
-type of its initial value, `None` for a call that returns nothing, unless
+type of its initial value, `None` for a call that gives nothing, unless
 it declares one. A literal takes the type expected there: that of
 its variable, the place assigned to, the function's result
 when it is returned, the parameter it is passed to, or the elements of what

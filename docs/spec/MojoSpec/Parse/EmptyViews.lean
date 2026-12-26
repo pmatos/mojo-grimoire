@@ -25,7 +25,14 @@ print(len(a), a == b)  # 0 True
 The view borrows the place in its origin like any other view of it.
 :::
 
+:::readable MojoGrimoire.Parse.viewFrom?
+*Definition: a view from a pointer.* `Span[T, o](unsafe_ptr=p, length=n)` makes a view of $`n` values from the
+pointer $`p`, and `Span[T, o]()` one of none.
+:::
+
 ```pins
+MojoGrimoire.Parse.viewFrom? 4809210391564427109
+
 MojoGrimoire.Parse.emptyView? 13998274943297394432
 MojoGrimoire.Parse.emptyCall? 13922684999771233706
 ```

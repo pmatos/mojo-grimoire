@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Monad
 import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Parse.RefCalls
 
 /-!
 Views of no elements (#1822).
@@ -33,5 +34,23 @@ def emptyCall? (t : Ty) (st : PState) : Option (Expr × PState) := do
   guard (!(t matches .listIter _ (.view _)) || st.viewOrigin.isSome)
   let e ← if t == .struct "StaticString" then some (.call "StaticString" []) else emptyView? t
   return (e, { st with toks := st.toks.drop 2 })
+
+/-- Reads `Span[T, o](unsafe_ptr=p, length=n)`, or `Span[T, o]()` (`emptyCall?`), where `type` reads the type and
+`args` the arguments, when that is what comes next. -/
+def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
+  let .ok (t@(.listIter _ kind), rest) := type.run (← get) | return none
+  if let some (e, after) := emptyCall? t rest then
+    set after
+    return some e
+  let reads ← match kind with
+    | .view access => pure (access == .reading)
+    | .held k _ => pure (k == .reading)
+    | _ => return none
+  unless [.sym "(", .ident "unsafe_ptr"].isPrefixOf (rest.toks.map (·.tok) |>.take 2) do return none
+  set rest
+  let _ ← next
+  let view := Expr.call "Span" (← args)
+  if kind matches .held _ .any then return some (.list t [heldView view])
+  if reads then return some (.method (← callPlace view) "$reading" []) else return some view
 
 end MojoGrimoire.Parse
