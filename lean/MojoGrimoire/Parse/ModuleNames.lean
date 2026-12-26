@@ -2,6 +2,7 @@ import Std.Data.HashMap
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Parse.ModuleFiles
 import MojoGrimoire.Parse.ModuleItems
+import MojoGrimoire.Parse.LibraryFiles
 import MojoGrimoire.Parse.LibraryNames
 
 /-!
@@ -123,12 +124,18 @@ def libraryEntity (path : List Name) (n : Name) : Option Entity :=
   else if path == ["std", "os"] && n == "path" then some (.module (path ++ [n]) [])
   else some (.unread n)
 
+/-- Whether the tables of the names of the library may lack the name `n`: a private one, or one
+for Python or another device. -/
+def mayBeUnlisted (n : Name) : Bool :=
+  n.startsWith "_" || ["py", "gpu", "device", "mlir"].any fun w => (n.toLower.splitOn w).length > 1
+
 /-- Fails for the name `n`, which the module of the library at `path` is not
 known to have, used in `message`: with an error of the program when the names of
-the module are listed (`packageNames`), and otherwise outside the subset. -/
+the module are listed (`packageNames`, `libraryFiles`), and otherwise outside the subset. -/
 def lacksName {α : Type} (file : List Name) (line : Nat) (path : List Name) (n : Name) (message : String) :
     Link α :=
-  if (libraryHas path n).isSome then linkFail file line message
+  if (libraryHas path n).isSome || (packageRow libraryFiles path).isSome && !mayBeUnlisted n then
+    linkFail file line message
   else linkFail file line s!"the name `{n}` of `{showPath path}`" .outside
 
 /-- What a name declared earlier in a file was declared by. -/

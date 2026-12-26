@@ -163,6 +163,19 @@ def bytesRead? (t : Ty) (m : Name) (infer : Ty → Expr → Option Ty) (args : L
       | _ => v.bytes?
   pure (.call { fn := "from_bytes", args := [← greatestFirst? given, n], self := v : VectorCall }.name [e])
 
+/-- Whether the method `m` of the built-in type `t` takes no call with `n` arguments after its
+receiver, whatever their types. -/
+def refusesCount (prog : Program) (t : Ty) (m : Name) (n : Nat) : Bool :=
+  if t.isNum && (namedOperator? t m).isSome then n != 1 else
+  if t.isNum && [UnOp.neg, .pos, .invert].any (unaryMethod · == m) then n != 0 else
+  let forms := libraryMethod t m
+  if !forms.isEmpty then forms.all fun ps => !ps.any (·.takesMany) && (ps.filter (·.kind != .keyword)).length < n else
+  if t == .string && (textWriterBase m).isNone then (StringOp.ofMethod m).any (·.signature.params.length ≤ n) else
+  match methodSig prog t m n with
+  | .ok sig => sig.params.length < n
+  | .error (.arityMismatch ..) => true
+  | .error _ => false
+
 /-- What the call `p.m(args)` of a member by its name is instead: a new value for
 `__init__`, the method of the first argument when `p` names a built-in type, a copy
 for the `copy` of a struct, and an operator for its method on a number. A method
@@ -184,6 +197,7 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
       let (r', u) := inferExpr prog env (if literal then t else .unknown) r
       if u != some t && !(t == .string && textTy u) then
         guard (!(t matches .struct _) && u.isSome && (memberKind? prog t m).any (·.isMethod))
+        if refusesCount prog t m rest.length then return .call (misboundCallee .extra) args
         return misfitOf t u
       let q := match r with | .place q => q | r => .deref "$ref" (if literal then r' else r)
       if m == "copy" && rest.isEmpty then

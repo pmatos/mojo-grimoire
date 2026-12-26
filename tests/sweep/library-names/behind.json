@@ -1,10 +1,8 @@
 {
   "note": "Probes of tests/sweep/library-names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "library-names/fn_name_infer": 2079,
     "library-names/gc_return": 1822,
     "library-names/nt_as_13": 1596,
-    "library-names/nt_cc_any": 1596,
-    "library-names/op_triv": 2079
+    "library-names/nt_cc_any": 1596
   }
 }

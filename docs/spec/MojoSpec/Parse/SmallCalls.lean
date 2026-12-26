@@ -19,7 +19,8 @@ file imports the function and gives its name to nothing else.
 
 :::readable MojoGrimoire.Parse.withoutEmptyBrackets MojoGrimoire.Parse.openFunctions
 *Rule: empty brackets.* `max[](1, 2)` is `max(1, 2)`, and so for the other functions of the
-prelude above.
+prelude above and for every method: `s.upper[]()` is `s.upper()`. After a field empty brackets
+are a subscript.
 :::
 
 :::readable MojoGrimoire.Parse.abortTexts
@@ -42,7 +43,7 @@ once, this and `get_linkage_name[f]()` are questions of `reflect_fn[f]`.
 :::
 
 ```pins
-MojoGrimoire.Parse.withoutEmptyBrackets 15375802168131907984
+MojoGrimoire.Parse.withoutEmptyBrackets 4212925213318114569
 
 MojoGrimoire.Parse.openFunctions 12754311032426545181
 

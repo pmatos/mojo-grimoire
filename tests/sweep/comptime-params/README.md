@@ -40,6 +40,11 @@ compile-time code does what the same code would do at run time.
      `par_infer_*`). The type that the context expects infers nothing, and
      nothing is solved: an argument for `P[n + 1]` gives no `n`
      (`type_infer_expr`).
+   - In a call of a function, a parameter that the brackets do not give, by
+     `_` or by leaving it out, is also told by the type of the value of a later
+     one: `f[_, 3]()` and `f[v=3]()` for `def f[T: AnyType, v: T]()`. It must
+     meet its bound (`tl_*`). A struct does not take `S[_, 3]`
+     (`tl_struct_open`).
    - A value converts implicitly to the parameter's type
      (`error_implicit_conv_param`, `error_u8_param`). It must be a constant
      (`par_var`, `par_arg`). A type for a value, and a value for a type, are
@@ -59,6 +64,9 @@ compile-time code does what the same code would do at run time.
 5. **As a value**, `f[3]` is a function (`par_fnval`, `par_pass_as_arg`).
    With a parameter still open, only a constant can hold it
    (`par_fnval_unbound`, `par_fnval_unbound_ct`).
+   A constant with parameters is no value before the brackets give them, so
+   with `comptime c[n: Int]: Bool = n > 1` both `c(3)` and `c[3]()` lack
+   `__call__`, an error after those of the arguments (`cc_*`).
 6. **The first error of a call** with brackets is the first of these that
    applies (`error_param_*`, `error_params_*`, `error_two_params_bad`,
    `error_unexp_*`, `error_type_*`, `error_dyn_*`):

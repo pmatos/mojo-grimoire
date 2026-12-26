@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.Questions
 
 /-!
 What a program asks of a function with `reflect_fn[f]` (#1946).
@@ -28,6 +29,12 @@ def handledFunction? (t : Ty) : Option Name := match t with
   | .struct s => if s.startsWith functionHandlePrefix then some (String.ofList (s.toList.drop functionHandlePrefix.length)) else none
   | _ => none
 
+/-- The method `S.m` that the function `g` is as a value (`methodConstant?`), of one of the structs
+`structs`, and `g` itself when it is none. -/
+def methodNamed (structs : List Name) (g : Name) : Name :=
+  if !g.endsWith "__method" then g else
+  (structs.find? (g.startsWith <| · ++ "__")).elim g fun s => s!"{s}.{((g.drop (s.length + 2)).dropEnd 8).toString}"
+
 /-- What `reflect_fn` is with the arguments `args` in brackets: the handle of the
 one function that they name. A method is named after its struct. -/
 def reflectedFunction (r : Reader) (sc : Scope) (args : List BracketArg) : M Meaning := do
@@ -42,10 +49,11 @@ def reflectedFunction (r : Reader) (sc : Scope) (args : List BracketArg) : M Mea
     if let .place (.field q m) := e then
       if let some (.type (.struct x)) ← r.known sc q then return handle s!"{x}.{m}"
     match ← r.meaning { sc with static := true } .unknown e with
-    | .value (.place (.var g)) _ => pure (handle g)
+    | .value (.place (.var g)) _ => return handle (methodNamed ((← get).structs.map (·.1)) g)
     -- The function that a parameter holds is not known before the calls are.
     | .value _ (.fn ..) => if (← get).checking then pure (handle "$unknown") else reject sc .failedEvaluation
-    | .value _ _ => reject sc .failedEvaluation
+    -- Nor is what a parameter of an open type is.
+    | .value _ t => if (← get).isOpenType t then pure (handle "$unknown") else reject sc .failedEvaluation
     | _ => outside "the name of this function"
   match e with
   | .place (.field (.var s) m) => match ← sourceStruct? s with

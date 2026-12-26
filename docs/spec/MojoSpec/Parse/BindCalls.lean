@@ -77,11 +77,14 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 `r.__iter__()`.
 :::
 
-:::readable MojoGrimoire.Parse.reversedBraces? MojoGrimoire.Parse.bracketedIterator?
+:::readable MojoGrimoire.Parse.reversedBraces? MojoGrimoire.Parse.bracketedIterator? MojoGrimoire.Parse.bracketedMethod?
 *Rule: `reversed({…})`, and brackets.* Elements in braces are no set for `reversed` but a sequence, so one that stands there twice is given twice.
 `reversed[T](xs)` is `reversed(xs)` when `xs` is a list or an array of elements of the type `T`, such elements in braces, or a
 dictionary with such keys. A literal `[…]` of them may be a list or an array, which is `ambiguousCall`, and any other argument is `noMatchingInit`.
 `enumerate`, `zip` and the other iterator functions have no parameters in brackets: `map[f](xs)` is `noMatchingInit`.
+A method that declares no parameters in brackets takes none: `s.upper[0]()` is an `arityMismatch`,
+and `noMatchingMethod` when the method has several declarations.
+After a field they are a subscript, so `f.xs[]()` asks the list `f.xs` for an element with no index, which is `noMatchingMethod`.
 :::
 
 ```pins
@@ -89,7 +92,7 @@ MojoGrimoire.Parse.staticGetter 17627782405605117534
 
 MojoGrimoire.Parse.bindBinary 9604208281668610169
 
-MojoGrimoire.Parse.bindExpr 10900189198773742674
+MojoGrimoire.Parse.bindExpr 14243361061421405993
 
 MojoGrimoire.Parse.bindPlace 284472651994265171
 
@@ -126,4 +129,6 @@ MojoGrimoire.Parse.calledField 7421387775655761971
 MojoGrimoire.Parse.reversedBraces? 4189059839533715164
 
 MojoGrimoire.Parse.bracketedIterator? 13389440399789872374
+
+MojoGrimoire.Parse.bracketedMethod? 5804966818873702100
 ```

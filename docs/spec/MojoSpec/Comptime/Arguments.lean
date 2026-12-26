@@ -54,7 +54,8 @@ value. A parameter that has none of them is `arityMismatch`, or `typeMismatch` w
 the type of an argument names it: `3` is no `F[k]`. A parameter before `//`
 may also come from the type of the value of a later one: `f[Float64(2.2)]()` gives
 `dt` for `def f[dt: DType, //, v: Scalar[dt]]()`, and `f[g]()`, where `g` is a function, gives its
-type for `T` in `def f[T: AnyType, //, h: T]()`. An argument of the call whose type is that of a function with a `ref`
+type for `T` in `def f[T: AnyType, //, h: T]()`. In a call of a function so may any parameter that the brackets
+do not give: `f[_, 3]()` and `f[h=3]()` tell `T` in `def f[T: AnyType, h: T]()`. An argument of the call whose type is that of a function with a `ref`
 parameter gives a type only to a parameter with a function type as its bound; for any other it is `arityMismatch`. Such a bound also refuses some functions whose type fits it (`boundConversionError?`).
 A value may also come from the function
 type that bounds a later parameter: with `[Q: AnyType, G: def(Int) raises Q -> Int](g: G)`
@@ -98,7 +99,7 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
-MojoGrimoire.Comptime.givenValues 11987711711310968626
+MojoGrimoire.Comptime.givenValues 17060457516005571385
 
 MojoGrimoire.Comptime.noBrackets 16671860234782589311
 

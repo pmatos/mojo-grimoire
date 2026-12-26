@@ -17,7 +17,7 @@ This rule explains the recorded result of every probe in this folder.
    `std.builtin.sort`, `List` from `std.collections`, from
    `std.collections.list` and from `std.os.os`. `im_all_*` import each name
    that the model knows from each of the 124 modules that have it, 585 pairs in
-   all; every other pair is an error, with no class.
+   all; every other pair is an error, with no class (`no_*`).
    - It is the same thing wherever it comes from (`im_sort`, `im_value`,
      `im_through`, `im_set_other`, `im_set_bool`). So importing a name of the
      prelude changes nothing, but the file may not declare it again (`im_clash`,
@@ -74,7 +74,8 @@ This rule explains the recorded result of every probe in this folder.
 6. **`get_function_name[f]()`** (`std.reflection`) is the name of `f` as it is
    declared, with no struct before it and no brackets after it (`fn_name`,
    `fn_name_generic`, `fn_name_method`), also through a parameter that holds
-   `f` (`fn_name_param`, `fn_name_infer`). A name with overloads is
+   `f` (`fn_name_param`, `fn_name_infer`), whatever type that parameter has (`fi_*`). Where it
+   holds no function the instance fails (`fi_number`). A name with overloads is
    `ambiguousCall` (`fn_name_overload`).
 7. **`Endian`** (`std.sys`) is an `enum` with the cases `big` and `little`,
    and `Endian.native()` is `little` here (`en_native`, `en_info`, `en_match`,
@@ -103,7 +104,12 @@ This rule explains the recorded result of every probe in this folder.
      text (`op_level`, `op_level2`, `op_level3`).
 9. `is_trivially_copyable[T]`, `is_trivially_movable[T]` and
    `is_trivially_deinitable[T]` (`std.traits`) are constants without a call
-   (`op_triv`).
+   (`op_triv`, `tr_direct`, `tr_call`, `tr_call_value`), of the type `Bool`, which
+   any place for a constant takes (`tr_value`, `tr_const`, `tr_branch`, `tr_param`,
+   `tr_where*`). Each holds when `T` has the trait and its values are copied, moved or
+   destroyed by their bits alone, in all their parts (`tr_structs`, `tr_library`,
+   `tr_holders`). So a type that is not `Copyable` is not trivially copyable, though its
+   flag `__unsafe_is_trivially_copyable` is no member then.
 
 10. `from std.testing import *` and `from std.math import *` bring the public
     names of the module (`star_*`), as

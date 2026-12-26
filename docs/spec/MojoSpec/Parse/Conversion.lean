@@ -95,7 +95,7 @@ MojoGrimoire.Parse.TyEnv.conversion 14884763670116926304
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
-MojoGrimoire.Parse.TyEnv.typeMember 14041170103430614283
+MojoGrimoire.Parse.TyEnv.typeMember 8237024963043768476
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 

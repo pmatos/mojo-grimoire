@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.triviallyFlag
 *Definition: trivial copies, moves and destructions.* Each of the three is trivial
-for a number, a `Bool`, a literal of a text and a view. A `String`, a list and an `Error` have a trivial move
+for a number, a `Bool`, `None`, a literal of a text and a view. A `String`, a list and an `Error` have a trivial move
 only. For an array it is trivial when it is for the elements, and for a struct when it is for
 every field, unless the struct declares its own copy initializer, move initializer or
 `__deinit__`. So with
@@ -50,7 +50,7 @@ through a variable that keeps the method, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 8641691721118235610
+MojoGrimoire.Parse.triviallyFlag 4716848491937389433
 
 MojoGrimoire.Parse.typeConstant? 7950804453687425603
 

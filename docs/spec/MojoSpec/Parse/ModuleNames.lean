@@ -35,10 +35,11 @@ they are first read, the main file with 0. What a `from` import leads to is
 looked up at most once, too.
 :::
 
-:::readable MojoGrimoire.Parse.inPrelude MojoGrimoire.Parse.libraryEntity MojoGrimoire.Parse.lacksName
+:::readable MojoGrimoire.Parse.inPrelude MojoGrimoire.Parse.libraryEntity MojoGrimoire.Parse.lacksName MojoGrimoire.Parse.mayBeUnlisted
 *Rule: names of a module of the library.* `std.prelude` has every name of the
 prelude, `List` included. Any other package has the names listed for it and the
-modules inside it, and a name that it lacks is an error. The names that `std.complex`
+modules inside it, and a name that it lacks is an error, as is one that a module in a file of
+its own lacks. A private name has no meaning here, nor has one for Python or another device. The names that `std.complex`
 declares anew, such as its `abs`, have no meaning here.
 :::
 
@@ -136,11 +137,13 @@ MojoGrimoire.Parse.lookupName.member 12834896897771163864
 
 MojoGrimoire.Parse.inPrelude 9951891132746803521
 
-MojoGrimoire.Parse.lacksName 12509207533570589666
+MojoGrimoire.Parse.lacksName 5090553278652538291
 
 MojoGrimoire.Parse.Imported 12301157864108362490
 
 MojoGrimoire.Parse.Imported.entity 7050243840430767979
 
 MojoGrimoire.Parse.Imported.add 16713922001346071441
+
+MojoGrimoire.Parse.mayBeUnlisted 10545565533172232935
 ```

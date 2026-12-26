@@ -67,6 +67,11 @@ This rule explains the recorded result of every probe of the grid.
      argument of a generic function are `typeAsValue`, and `print([List])` is
      `notPrintable`, where `print([Int])` is `typeMismatch`.
    - As a manager of `with`, any type's name is `typeAsValue`.
+   - `T.m(…)` counts its arguments, with the receiver, before it looks at their types:
+     `String.upper(1, 2)` is `arityMismatch`, and `String.upper(1)` `typeMismatch` (`tc_*`).
+   - `FloatLiteral` has the constants `infinity`, `negative_infinity`, `nan` and
+     `negative_zero`, which no literal writes and which become a number of any
+     floating-point type. `IntLiteral` has none (`fl_*`).
    - It meets no bound of a type parameter, not even `AnyType`, so giving it to a
      generic function is `typeMismatch` (`bound_*`). A module's name is the same, but
      `None` and a function's name are values that meet `AnyType`.
@@ -95,6 +100,8 @@ This rule explains the recorded result of every probe of the grid.
      generic function hides it, also before brackets (`merged_b*`).
    - A function of the library that is declared once is a value like one of the
      program; one that is declared several times is an overloaded name (point 4).
+   - Brackets after a method that has no parameters are `arityMismatch`, as they are after
+     a function, and empty ones say no more than none: `x.f[]()` is `x.f()` (`mb_*`).
 4. **An overloaded function's name** must be settled first. Where a function
    type is expected, the overload whose type converts to it is chosen. A failed
    choice is `typeMismatch` where one type is expected: the operand of a number

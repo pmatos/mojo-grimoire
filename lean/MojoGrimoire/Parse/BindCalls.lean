@@ -192,6 +192,26 @@ def bracketedIterator? (prog : Program) (env : TyEnv) (c : Expr) (args : List Ex
   if args matches [.list ..] then return .call (ambiguousName f) args
   return (reversedBraces? prog env f args).getD (.call f args)
 
+/-- The call `c(args)` when `c` gives a method that has no parameters in brackets some of them, as
+in `s.upper[0]()`: no declaration takes them. Of a field, empty brackets ask for an element with no
+index. -/
+def bracketedMethod? (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Option Expr := do
+  let .place q := c | none
+  let (p, m, several) ← match q with
+    | .index (.field p m) _ => some (p, m, false)
+    | .field p m => some (p, genericHead m, true)
+    | _ => none
+  guard (!several || q != .field p m)
+  let t ← (inferBase prog env p).ty
+  -- Those of the library's own structs may have parameters, as `a.load[ordering=o]()` has.
+  guard (!several || !(match t with | .struct s => isLibraryName s | _ => false))
+  match boundMethod? prog t m with
+  | some (.ambiguousCall _) => return .method p (noMatchName m) args
+  | some _ => return .call (misboundCallee .extra) args
+  | none => pure ()
+  guard (q == .field p (m ++ "[]") && (fieldOf prog t m).isOk)
+  pure (.callValue .unknown (.method (.field p m) "__getitem__" []) args)
+
 /-- The call or the literal `e`, whose operands are bound. -/
 def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
   | .call "len" [e] => bindCall prog env "len" [e.given]
@@ -280,7 +300,8 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     if let some e := brackets then e else
     match turn with
     | some (f, k) => bindTurn prog env f k args
-    | none => (bracketedIterator? prog env c args).getD <| bindCalled prog env (bindExpr prog env c) args
+    | none => (bracketedIterator? prog env c args <|> bracketedMethod? prog env c args).getD <|
+        bindCalled prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
   | .list t es => bindMade prog env (.list t (bindList prog env es))
   | .listInit t es => bindMade prog env (.listInit t (bindList prog env es))

@@ -30,6 +30,12 @@ implicitly: with `var x: CallingConvention`, the value `"C"` converts and `1` is
 program. What the machine then reports has no meaning here.
 :::
 
+:::readable MojoGrimoire.Parse.triviallySource
+*Definition: `is_trivially_copyable` and its like.* `is_trivially_copyable[T]`,
+`is_trivially_movable[T]` and `is_trivially_deinitable[T]` of `std.traits` are constants of the
+type `Bool`, and no functions (`MojoGrimoire.Comptime.conformsTrivially`).
+:::
+
 :::readable MojoGrimoire.Parse.debugAssertSource
 *Rule: `debug_assert`.* Every file has `debug_assert(c, m, …)`, which takes a
 condition and any number of values to print. The condition is a `Bool`, or a
@@ -51,13 +57,15 @@ where the program is. This semantics leaves it open, and writes `?.mojo`. That o
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 7096535566835374910
+MojoGrimoire.Parse.smallSource 3945421204710248633
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 
-MojoGrimoire.Parse.smallTokens 15794007526892193294
+MojoGrimoire.Parse.smallTokens 8659715299790947788
 
 MojoGrimoire.Parse.debugAssertSource 4410304240678824124
 
 MojoGrimoire.Parse.locationSource 14681057735090406314
+
+MojoGrimoire.Parse.triviallySource 11726995531052842601
 ```

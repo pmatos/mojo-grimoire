@@ -1,0 +1,11 @@
+{"template": "whole.template", "cases": [
+{"name": "fl_print", "statements": ["def main():\n    print(FloatLiteral.infinity, FloatLiteral.nan, FloatLiteral.negative_zero, FloatLiteral.negative_infinity)\n"], "outcome": "finished", "stdout": ["inf nan -0.0 -inf"]},
+{"name": "fl_var", "statements": ["def main():\n    var x = FloatLiteral.infinity\n    print(x, -x, x + 1)\n"], "outcome": "finished", "stdout": ["inf -inf inf"]},
+{"name": "fl_single", "statements": ["def main():\n    var y: Float32 = FloatLiteral.infinity\n    print(y)\n"], "outcome": "finished", "stdout": ["inf"]},
+{"name": "fl_const", "statements": ["def main():\n    comptime f = FloatLiteral.nan\n    print(f, f == f)\n"], "outcome": "finished", "stdout": ["nan False"]},
+{"name": "fl_double", "statements": ["def main():\n    print(Float64(FloatLiteral.negative_zero))\n"], "outcome": "finished", "stdout": ["-0.0"]},
+{"name": "fl_nope", "statements": ["def main():\n    print(FloatLiteral.nope)\n"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'FloatLiteral[_]' value has no attribute 'nope'"},
+{"name": "fl_int", "statements": ["def main():\n    print(IntLiteral.infinity)\n"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[_]' value has no attribute 'infinity'"},
+{"name": "fl_on_value", "statements": ["def main():\n    print((1.5).infinity)\n"], "outcome": "finished", "stdout": ["inf"]},
+{"name": "fl_compare", "statements": ["def main():\n    var x: Float64 = 3\n    print(x < FloatLiteral.infinity, x == FloatLiteral.infinity)\n"], "outcome": "finished", "stdout": ["True False"]}
+]}

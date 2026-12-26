@@ -172,8 +172,8 @@ def namesAround (sig : CtSig) (start : Start) : List (Name × Meaning) :=
 
 /-- What the arguments in brackets `args` give the parameters of `sig` that
 `start` leaves open, after what it gives. The parameters may name the ones
-before them, and `outer`. What the type of a value tells of those before `//`
-comes first. -/
+before them, and `outer`. What the type of a value tells of those before `//`,
+and of those of a function that the brackets do not give, comes first. -/
 def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
     (args : List BracketArg) (start : Start) : M (List (Name × Meaning)) := do
   if g == "_RegisterPackType" && args.length != 2 && (← get).source.imported.contains g then
@@ -185,7 +185,11 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
   let own (bound : List (Name × Meaning)) : Scope := { sc with names := bound ++ outer, static := true }
   let static : Scope := { sc with static := true }
   let mut bound := start.1.filter fun (x, _) => sig.params.any (·.name == x)
-  let unnamed := (openFrom sig start).filter fun p => p.kind == .inferred && !args.any (·.1 == some p.name)
+  -- Of a function, also those that the brackets leave open.
+  let source := (← get).source
+  let calls := !source.structs.any (·.name == g) && (libraryParams? source g).isNone && (constantAt? source g).isNone
+  let unnamed := (openFrom sig start).filter fun p => p.kind == .inferred && !args.any (·.1 == some p.name) ||
+    calls && given.any fun (q, es) => q.name == p.name && es.isEmpty && q.kind != .variadic
   for (p, es) in given do
     match p.kind, es with
     | .variadic, [.call "$spread" [e]] =>
@@ -226,7 +230,10 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
           let u := (namedFunctionTy? (← get).out v).getD u
           let lengths := (unnamed.filter (·.bounds == ["SIMDLength"])).map (·.name)
           let t := if p.ty == .unknown then .struct text else p.ty
-          bound := bound ++ (← matchTy r (own bound) 100 t (settledTy u) { names, lengths }).got
+          let told := (← matchTy r (own bound) 100 t (settledTy u) { names, lengths }).got
+          for q in unnamed do
+            if let some (.type t) := told.lookup q.name then checkBounds r (own bound) q t
+          bound := bound ++ told
       bound := bound ++ [(p.name, ← argumentFor r static (own bound) p e)]
     | _, [] => pure ()
   pure bound

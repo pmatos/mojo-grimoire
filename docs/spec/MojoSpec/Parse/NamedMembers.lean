@@ -49,13 +49,14 @@ array of bytes, or a literal of one, and the order of the bytes in brackets. The
 an array as long as the type of `bs` says, or the literal is.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.namedMember
+:::readable MojoGrimoire.Parse.TyEnv.namedMember MojoGrimoire.Parse.refusesCount
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
 not even used. A type of variants takes a type in brackets too (`chosenInit?`). `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
 `T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`. A value
 $`x` of another type is a `typeMismatch` when $`T` has the method $`m`, and so is the
-other operand of an operator.
+other operand of an operator. The number of arguments is looked at first:
+`String.upper(1, 2)` is an `arityMismatch`.
 `T.from_bytes(e)` for a type of numbers makes a number of the bytes `e`.
 :::
 
@@ -82,11 +83,13 @@ MojoGrimoire.Parse.TyEnv.numberMethod 6372419538563934269
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 9578108684289312408
+MojoGrimoire.Parse.TyEnv.namedMember 9036192139982852784
 
 MojoGrimoire.Parse.bytesRead? 2503729979399570507
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 
 MojoGrimoire.Parse.misfitOf 6329455615440548715
+
+MojoGrimoire.Parse.refusesCount 14393099281065204852
 ```

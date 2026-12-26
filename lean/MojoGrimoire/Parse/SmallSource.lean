@@ -36,6 +36,15 @@ def debug_assert[{params}]({args}):
   form "Cond: def() -> Bool, " "cond: Cond" "cond()" ++ form "" "cond: Bool" "cond" ++
     short "cond: Bool" ++ short "cond: Bool, message: StaticString"
 
+/-- `is_trivially_copyable` and its like for the trait `k`: a constant that asks whether a type
+has a trait that no program can name (`MojoGrimoire.Comptime.triviallyTraits`). -/
+def triviallySource (k : String) : String := "
+trait _trivially" ++ k ++ "(" ++ k ++ "):
+    pass
+
+comptime is_trivially_" ++ k.toLower ++ "[T: AnyType]: Bool = conforms_to(T, _trivially" ++ k ++ ")
+"
+
 /-- The place of a call: its line, its column and its file. The file of a place in
 the program, for which `?.mojo` stands, depends on where the program is. -/
 def locationSource : String := "
@@ -183,6 +192,9 @@ def get_defined_dtype[name: StaticString, default: DType]() -> DType:
 def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]():
     comptime assert False
 "
+  | "is_trivially_copyable" => triviallySource "Copyable"
+  | "is_trivially_movable" => triviallySource "Movable"
+  | "is_trivially_deinitable" => triviallySource "Deinitable"
   | "optimization_level" => "
 @fieldwise_init
 struct _OptimizationLevel(ImplicitlyCopyable, Intable, Writable):
@@ -238,6 +250,8 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
       else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
+      -- A trait is declared as a struct is, which no `$` starts (`StructDecl.sourceSyntax`).
+      else if x.startsWith "_trivially" then { t with tok := .ident ("`" ++ (x.drop 1).toString) }
       else t
     | _ => t
 

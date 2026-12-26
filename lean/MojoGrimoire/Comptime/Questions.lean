@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.PrintedName
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Parse.DTypeSource
+import MojoGrimoire.Parse.TypeConstants
 
 /-!
 What compile-time code asks of a type: whether it conforms to a trait,
@@ -14,10 +15,33 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- Whether the type `t` names a parameter in the pass that checks every
+declaration: a type that is one, or a number type. -/
+def State.isOpenType (st : State) (t : Ty) : Bool :=
+  (Ty.structNames t).any (isArchetype st.out) ||
+    ((Print.tyText t).toLower.splitOn numberParamMark.toLower).length > 1
+
+/-- The traits that the library's text for `is_trivially_copyable` and its like asks about
+(`MojoGrimoire.Parse.triviallySource`), each with the trait that a type needs and its flag. -/
+def triviallyTraits : List (Name × Name × Name) :=
+  [("`triviallyCopyable", "Copyable", "__unsafe_is_trivially_copyable"),
+   ("`triviallyMovable", "Movable", "__unsafe_is_trivially_movable"),
+   ("`triviallyDeinitable", "Deinitable", "__unsafe_is_trivially_deinitable")]
+
+/-- Whether the type `t`, which is no type parameter, has the trait `base` and is copied, moved or
+destroyed without a call, which its flag `m` tells. -/
+def conformsTrivially (t : Ty) (base m : Name) : M Expr := do
+  let st ← get
+  if !meetsBound st.out t base then return .bool false
+  let some holds := triviallyFlag st.out m (st.out.structs.length + 20) t | outside "whether this type is trivial"
+  pure (.bool holds)
+
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
 whose bounds do not give the trait it is not known. -/
 def conforms (t : Ty) (ks : List Name) : M Expr := do
   let parts ← (ks.flatMap namedTraits).mapM fun k => do
+    if let some (base, m) := triviallyTraits.lookup k then
+      if !(← get).isOpenType t then return [← conformsTrivially t base m]
     let some us := traitParts k 64 t | pure [Expr.bool false]
     us.mapM fun t => do
       let st ← get
@@ -33,12 +57,6 @@ def conforms (t : Ty) (ks : List Name) : M Expr := do
   match parts.flatten with
   | [] => pure (.bool true)
   | p :: ps => pure (ps.foldl (.binary .and) p)
-
-/-- Whether the type `t` names a parameter in the pass that checks every
-declaration: a type that is one, or a number type. -/
-def State.isOpenType (st : State) (t : Ty) : Bool :=
-  (Ty.structNames t).any (isArchetype st.out) ||
-    ((Print.tyText t).toLower.splitOn numberParamMark.toLower).length > 1
 
 /-- `t == u` for two types, or `t != u` when `equal` does not hold. For a type
 parameter it is not known, unless both are the same. -/

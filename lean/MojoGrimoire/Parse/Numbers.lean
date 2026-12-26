@@ -238,6 +238,12 @@ def numberCallee? (prog : Program) (f : Name) : Option NumTy :=
   if let some (.param i) := IntKind.ofName? f then some (.int (.param i)) else if f.contains '[' then NumTy.all.find? fun t => t.simdName == f || t.name == f
   else (NumTy.ofPrelude? f).filter fun _ => builtinName prog f
 
+/-- The constant `m` of `FloatLiteral`, for which no literal is written: an infinity, a NaN or
+the zero with a sign. -/
+def literalConstant (m : Name) : Option Expr :=
+  ([("infinity", .infinity false), ("negative_infinity", .infinity true), ("nan", .nan),
+    ("negative_zero", .negativeZero)].lookup m).map fun x => .num (.literal x)
+
 /-- The bound that the member `m` of the number type `t` is: its least
 value for `MIN` and `min`, and its greatest for `MAX` and `max`, which are
 the infinities of a floating-point type. The bounds among the finite

@@ -30,7 +30,7 @@ def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
   | n + 1, t =>
     let moves := m == "__unsafe_is_trivially_movable"
     match t with
-    | .num _ | .bool | .str _ | .listIter _ (.view _) | .struct "StaticString[]" => some true
+    | .num _ | .bool | .noneType | .str _ | .listIter _ (.view _) | .struct "StaticString[]" => some true
     | .string | .list _ => some moves
     | .array u _ => triviallyFlag prog m n u
     | .struct s => match findStruct prog s with
@@ -41,7 +41,7 @@ def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
         if own then some false else (← sd.fields.mapM fun (_, u) => triviallyFlag prog m n u).all id
       | none =>
         if s == "Error" || s == "List" then some moves
-        else if ["DType", "Codepoint", "NoneType", "Slice"].contains s then some true else none
+        else if ["DType", "Codepoint", "NoneType", "Slice", "StaticString"].contains s then some true else none
     | .fn us g _ => do
       let g ← appliedGeneric? g
       if ["Dict", "Set", "Deque"].contains g then return moves

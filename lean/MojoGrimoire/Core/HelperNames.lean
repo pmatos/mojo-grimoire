@@ -51,6 +51,7 @@ def smallNames : List (Name × String) :=
    ("get_defined_string", "std.sys"), ("get_defined_dtype", "std.sys"), ("optimization_level", "std.sys.compile"),
    ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
    ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),
+   ("is_trivially_copyable", "std.traits"), ("is_trivially_movable", "std.traits"), ("is_trivially_deinitable", "std.traits"),
    ("get_function_name", "std.reflection"), ("get_linkage_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
    ("Level", "std.logger"), ("Logger", "std.logger"),
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
