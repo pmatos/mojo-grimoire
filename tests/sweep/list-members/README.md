@@ -184,7 +184,7 @@ The programs on which the model is behind are in `behind.json`. By cause:
   values, or an `Optional`, whose elements show their copies
   (`it_dict_copies`, `it_values_copies`, `it_opt_copies`).
 - `List` of `enumerate`, `zip` or `map` stops the model, which should reject
-  it (`it_enumerate`, `it_zip`, `it_map`), and `it_generic` and `it_two_args`
-  are rejected with another class.
+  it (`it_enumerate`, `it_zip`, `it_map`), and `it_generic`
+  is rejected with another class.
 - The others need a feature of their own: `in`, `write_to`, a dictionary or a
   function that prints as a value.

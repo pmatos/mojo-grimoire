@@ -48,3 +48,5 @@ of these
 - An index in an origin with a slice, a list or a call of a method, as in `origin_of(xs[q.at()])`, and a
   reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.
 - An origin that the call writes, as in `f[origin_of(x)](x)`.
+- An initializer with a parameter `ref [Self.o] a: List[Self.T]`, in a struct that has the type parameter `T`
+  beside the origin `o`.

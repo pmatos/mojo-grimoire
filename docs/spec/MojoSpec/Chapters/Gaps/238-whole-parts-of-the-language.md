@@ -90,7 +90,7 @@ be unrecognized.
   `Bencher`, and `Bencher.iter` in a function that cannot raise
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
 - Of a loop over a struct of the program with an iterator of its own: a
-  `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`,
-  `List(r)` of such a struct, and a loop over a value whose type
+  `__next__` that raises another error than `StopIteration`
+  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)), and a loop over a value whose type
   is a parameter that is `Iterable`
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
+  ([#2057](https://github.com/pmatos/mojo-grimoire/issues/2057)).

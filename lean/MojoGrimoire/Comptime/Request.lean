@@ -191,7 +191,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
   setStruct i { done with init, replacedInits }
   tellOpenInits x written
-  let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
+  -- The library's `Iterator` has a `bounds`, which `List(r)` calls.
+  let promised := (conformedTraits source sd).flatMap (·.methods.map (·.name)) ++
+    if sd.conformances.contains "Iterator" then ["bounds"] else []
   let st ← get
   let kept (k : Nat) := (st.keptMethods.lookup (x, k)).isSome
   let known (m : Name) := !st.waiting.any fun (y, n, _) => y == x && n == m
