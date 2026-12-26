@@ -23,7 +23,7 @@ A program with compile-time code stands for one without it.
 destroyed by a call and that no call destroys is an error of the declaration that holds it.
 :::
 
-:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.computedEffect MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
 time fails in reached code, and each claim and each `comptime assert` that is
@@ -31,7 +31,8 @@ reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
 compile-time code. A `StaticString` keeps its type there and in the check for all values,
-also as a field, a result or an argument that is passed on.
+also as a field, a result or an argument that is passed on. A function whose
+`abi(e)` is computed has the convention that $`e` is, in both.
 :::
 
 :::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
@@ -70,6 +71,8 @@ read before that use is rejected, so their errors come first.
 :::
 
 ```pins
+MojoGrimoire.Comptime.computedEffect 8571236574198192213
+
 MojoGrimoire.Comptime.lateOrder 8986609175839799292
 
 MojoGrimoire.Comptime.closureOf? 1192494013235661394
@@ -80,11 +83,11 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 504365347008595936
+MojoGrimoire.Comptime.checkDeclared 17564453803442111833
 
-MojoGrimoire.Comptime.declaredTypeError 2444107819083092887
+MojoGrimoire.Comptime.declaredTypeError 2499073652820879055
 
-MojoGrimoire.Comptime.expand 971045800937979343
+MojoGrimoire.Comptime.expand 6947043626713819880
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 

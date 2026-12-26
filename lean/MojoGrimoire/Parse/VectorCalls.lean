@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.Numbers
-import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.LaneArguments
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Core.Keywords
 import MojoGrimoire.Core.Length
@@ -131,54 +131,6 @@ def vectorOfAny (f : Name) (args : List Operand) : Option Operand := do
   else if t == .bool && u == some .bool then some (vectorCall { fn := "splat", self := ⟨t, 1⟩ } [e])
   else none
 
-/-! # Arguments in brackets -/
-
-/-- An argument in brackets of an operation on vectors: a number, which also
-stands for a truth value, or the name of a member of `DType`. -/
-inductive LaneArg where
-  | int (n : Int)
-  | dtype (t : NumTy)
-
-/-- The argument that the tokens `ts` are. -/
-def laneArg? : List Tok → Option LaneArg
-  | [.int n] => some (.int n)
-  | [.sym "-", .int n] => some (.int (-n))
-  | [.ident "True"] => some (.int 1)
-  | [.ident "False"] => some (.int 0)
-  | [.ident "DType", .sym ".", .ident t] | [.sym ".", .ident t] => (NumTy.ofDType? t).map .dtype
-  | _ => none
-
-/-- The name `m` without its brackets, and the arguments in them, each after
-the name of its parameter if it has one. -/
-def laneArgs? (m : Name) : Option (Name × List (Option Name × LaneArg)) := do
-  if !m.endsWith "]" then return (m, [])
-  let base := (m.takeWhile (· != '[')).toString
-  let toks ← (lex ((m.drop (base.length + 1)).dropEnd 1).toString).toOption
-  let toks := (toks.map (·.tok)).filter (· != .newline)
-  if toks.isEmpty then return (base, [])
-  let args ← (toks.splitOn (.sym ",")).mapM fun
-    | .ident x :: .sym "=" :: ts => (laneArg? ts).map (some x, ·)
-    | ts => (laneArg? ts).map (none, ·)
-  pure (base, args)
-
-/-- The argument for the parameter `x`, the one at the index `i`. -/
-def laneArgAt (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) : Option LaneArg :=
-  (args.lookup (some x)) <|> (args[i]?.bind fun (y, a) => if y.isNone then some a else none)
-
-/-- The number for the parameter `x`, the one at the index `i`, or `n` when
-none is given. -/
-def laneNumber (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) (n : Option Int := none) : Option Int :=
-  match laneArgAt args i x with
-  | some (.int k) => some k
-  | some _ => none
-  | none => n
-
-/-- The number type for the parameter `x`, the one at the index `i`. -/
-def laneType (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) : Option NumTy :=
-  match laneArgAt args i x with
-  | some (.dtype t) => some t
-  | _ => none
-
 /-! # Methods and functions -/
 
 /-- The call of the method `m` on the vector or number `self` with the
@@ -208,6 +160,11 @@ where
     | "reduce_bit_count" | "is_power_of_two" | "reversed" => guard args.isEmpty; call { fn, self := v } []
     | "split" | "deinterleave" => call { fn, self := v, to := { v with length := ← made args (v.length / 2) } } []
     | "cast" => call { fn, self := v, to := ⟨← laneType args 0 "target", v.length⟩ } []
+    | "as_bytes" =>
+      -- The bits of a `Bool` lane have no meaning here, nor has another order.
+      if v.bytes?.isNone || args matches [(some "endian", .int _)] then return (.call vectorOutside [e], none)
+      let k ← greatestFirst? args
+      call { fn, args := [k], self := v } []
     | "to_bits" => guard args.isEmpty; call { fn, self := v, to := ⟨← (v.lane.bits?).bind unsignedOf?, v.length⟩ } []
     | "slice" =>
       let k ← laneNumber args 0 "output_width"

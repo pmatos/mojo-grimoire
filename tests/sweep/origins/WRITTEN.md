@@ -11,6 +11,10 @@ These rules go on from those in [README.md](README.md), which says how they were
    (`oi_r_div`, `oi_r_conv`), and any other is `noMatchingMethod` (`oi_r_cmp`, `oi_r_fns`). Its names
    must be known (`unknownVariable`), also in the arguments of a call (`oi_r_lenz`), and so must its fields (`unknownAttribute`).
    A slice has no origin there: `escapingReference` (`oi_r_slice`).
+   For a dictionary the index is a key, and for a struct what its `__getitem__` takes. A value of another type, even
+   of another type of integers, is `typeMismatch` (`ws_di_i8`), and no key has to be there (`ws_d_missing`). The
+   origin is that of the reference that the method returns, `d["value"]`. A method that returns a value and a subscript
+   of a number are `escapingReference` (`ws_g_val`, `ws_q_num`), and a type without the method is `notAList` (`ws_q_set`).
 20. **Methods called on a struct with origins** (`st_*`, `sm_*`). In `V[origin_of(a)].make(p)` the
    origin is `Self.o` in the types of the parameters and of the result, so a pointer to `b` is
    `typeMismatch` (`st_makeb`, `st_ofb`), and `V[origin_of(a, b)].make(Pointer(to=a))` has the type

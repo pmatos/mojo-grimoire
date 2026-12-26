@@ -1,0 +1,6 @@
+{"template": "moves_out.template", "cases": [
+{"name": "mq_c5", "statements": ["def main() raises:\n    var xs: List[Optional[T]] = [T(1), None]\n    print(xs.pop().or_else(T(4)))\n    print(xs.pop().or_else(T(5)))"], "outcome": "finished", "stdout": ["new 1", "move 1", "move 1", "new 4", "move 4", "T4", "del 4", "move 1", "move 1", "new 5", "del 5", "move 1", "T1", "del 1"]},
+{"name": "mq_c6", "statements": ["def main() raises:\n    var o: Optional[Optional[T]] = Optional(T(1))\n    print(o^.or_else(None).or_else(T(3)))"], "outcome": "finished", "stdout": ["new 1", "move 1", "move 1", "move 1", "new 3", "del 3", "move 1", "T1", "del 1"]},
+{"name": "mq_c7", "statements": ["def main() raises:\n    var o: Optional[Tuple[Int, T]] = (1, T(2))\n    var i, t = o^.or_else((3, T(4)))\n    print(i, t)"], "outcome": "finished", "stdout": ["new 2", "move 2", "move 2", "new 4", "move 4", "del 4", "move 2", "move 2", "1 T2", "del 2"]},
+{"name": "mq_c8", "statements": ["def main() raises:\n    var o: Optional[T] = T(6)\n    _ = o^.or_else(T(5))\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 6", "move 6", "new 5", "del 5", "move 6", "del 6", "end"]}
+]}

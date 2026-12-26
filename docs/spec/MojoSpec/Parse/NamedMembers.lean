@@ -48,6 +48,12 @@ not have is an error.
 type `T`, `s.T(e)` is `T(e)`. A constant, such as `s.mut`, cannot be called.
 :::
 
+:::readable MojoGrimoire.Parse.bytesRead?
+*Rule: a number of given bytes.* `T.from_bytes(bs)`, for a type $`T` of numbers or of vectors, takes one
+array of bytes, or a literal of one, and the order of the bytes in brackets. The operation is on
+an array as long as the type of `bs` says, or the literal is.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.namedMember
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
@@ -55,6 +61,7 @@ not even used. A type of variants takes a type in brackets too (`chosenInit?`). 
 `T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`. A value
 $`x` of another type is a `typeMismatch` when $`T` has the method $`m`, and so is the
 other operand of an operator.
+`T.from_bytes(e)` for a type of numbers makes a number of the bytes `e`.
 :::
 
 ```pins
@@ -80,7 +87,8 @@ MojoGrimoire.Parse.TyEnv.numberMethod 1991928227759611410
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 9110507314386860647
+MojoGrimoire.Parse.TyEnv.namedMember 6377902521557481828
+MojoGrimoire.Parse.bytesRead? 2503729979399570507
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 

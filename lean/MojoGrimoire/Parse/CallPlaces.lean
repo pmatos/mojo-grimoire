@@ -11,11 +11,15 @@ and the column of its call, and each call of it gives them. With
 `inline_count=2` the function asks for the call of the function that calls it,
 which then has these parameters too and passes them on.
 
+The place that a function has which is not always inlined depends on the build. It can be
+asked for and passed on, but a program that reads it is outside the subset: it is the
+line 0 and the column 1 here. In the default value of a parameter, where no function runs,
+there is no place.
+
 A file where this does not tell every place keeps its text, and
-`call_location` is outside the subset there: when a function that asks is not
-always inlined or is used as a value. Functions that share a name all take the
-places, since a call does not tell which of them it calls, and so do all
-initializers of a struct.
+`call_location` is outside the subset there: when a function that asks is used as a
+value. Functions that share a name all take the places, since a call does not tell which
+of them it calls, and so do all initializers of a struct.
 -/
 
 namespace MojoGrimoire.Parse
@@ -168,8 +172,13 @@ def callerPlaces (source : String) (toks : List Token) : List Token := Option.ge
     ((needs.find? fun (d, _) => calledAs d == c.name && isMember d == c.member).map (·.2)).getD 0
   let raised (needs : List (Nat × Nat)) (d n : Nat) : List (Nat × Nat) :=
     if (needs.lookup d).any (n ≤ ·) || n == 0 then needs else (d, n) :: needs.filter (·.1 != d)
+  -- What the arguments of a question are that no caller answers.
+  let unanswered (i k : Nat) : Option (List Tok) :=
+    let s := stands.getD i {}
+    if k == 0 then none else if s.placeless then some [.int 0, .int 0] else
+    if s.owner.any fun d => alwaysInlined (decoratorLines all d) then none else some [.int 0, .int 1]
   let first ← asked.foldlM (init := []) fun needs (i, _, k) => do
-    if k == 0 then return needs
+    if k == 0 || (unanswered i k).isSome then return needs
     raised needs (← (stands.getD i {}).owner) k
   let shares (d e : Nat) : Bool := calledAs d == calledAs e && isMember d == isMember e
   let round (needs : List (Nat × Nat)) : Option (List (Nat × Nat)) := do
@@ -189,10 +198,9 @@ def callerPlaces (source : String) (toks : List Token) : List Token := Option.ge
     head.contains (.ident "copy") || head.contains (.ident "move") || (decoratorLines all d).contains [.sym "@", .ident "implicit"]
   guard (needs.all fun (d, _) => if nameAt d == "__init__" then !hidden d else !(nameAt d).startsWith "__")
   guard (!(needs.any (nameAt ·.1 == "__init__") && all.contains (.ident "Defaultable")))
-  -- Those that ask, or pass on what another asks for, are always inlined.
-  let askers := (asked.filter fun (_, _, k) => k != 0).filterMap (fun (i, _, _) => (stands.getD i {}).owner) ++
-    (calls.filter fun c => needed needs c ≥ 2 && !c.standing.placeless).filterMap (·.standing.owner)
-  guard (askers.all fun d => alwaysInlined (decoratorLines all d))
+  -- Those that pass on what another asks for are always inlined.
+  let passing := (calls.filter fun c => needed needs c ≥ 2 && !c.standing.placeless).filterMap (·.standing.owner)
+  guard (passing.all fun d => alwaysInlined (decoratorLines all d))
   -- No function that asks is a value.
   guard <| (List.range size).all fun i => match at_ i with
     | .ident x => (needs.all fun (d, _) => nameAt d != x) || at_ (after i) == .sym "("
@@ -222,7 +230,8 @@ def callerPlaces (source : String) (toks : List Token) : List Token := Option.ge
     let shown := ((params.map (· ++ [.sym ","])).flatten).dropLast
     if start == o then (o, shown ++ if at_ (o + 1) == .sym ")" then [] else [.sym ","]) else (start, .sym "," :: shown)
   let forAsked ← asked.mapM fun (i, o, k) => do
-    let args ← if k == 0 then place o (stands.getD i {}) else pure ((callerParameters k).map .ident)
+    let args ← if k == 0 then place o (stands.getD i {}) else
+      pure ((unanswered i k).getD ((callerParameters k).map .ident))
     pure (o, listed args (at_ (o + 1)))
   let added := forCalls ++ forDefs ++ forAsked
   let dropped := (asked.filter fun (i, _, _) => !refused i).flatMap fun (i, o, _) => (List.range (o - i - 1)).map (i + 1 + ·)

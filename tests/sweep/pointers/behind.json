@@ -5,6 +5,7 @@
     "pointers/br_b15": 1822,
     "pointers/br_c2": 1822,
     "pointers/ex_meth_unt": 1822,
+    "pointers/gp_ga_three": 1822,
     "pointers/lst_addr": 1822,
     "pointers/lt_w_kill_usedafter": 1822,
     "pointers/mo_any_arg": 1822,

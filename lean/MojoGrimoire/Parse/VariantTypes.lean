@@ -52,7 +52,7 @@ def variantSource (n : Nat) (ks : List Nat) : String :=
   let two (i o : Nat) :=
     textLines 1 [s!"def _replace{i}_{o}(mut self, var value: T{i}) -> T{o}:"] ++
     textLines 2 [s!"var old = self._held{o}._takeFirst()", s!"self._held{i}.append(value^)", "return old^"]
-  "struct V:\n" ++ textLines 1 (all.map fun k => s!"var _held{k}: List[T{k}]") ++
+  "struct V:\n" ++ textLines 1 (if n == 0 then ["pass"] else all.map fun k => s!"var _held{k}: List[T{k}]") ++
     String.join (ks.map made) ++ String.join (ks.map one) ++ String.join (ks.flatMap fun i => ks.map (two i))
 
 /-- The comparison of two variants of `n` types: they are equal when both
@@ -70,6 +70,7 @@ def equalVariantSource (n : Nat) : String :=
 holds. -/
 def writtenVariantSource (ts : List Ty) : String :=
   "struct V:\n" ++ textLines 1 ["def write_to(self, mut writer: Some[Writer]):"] ++
+    (if ts.isEmpty then textLines 2 ["pass"] else "") ++
     String.join (ts.zipIdx.map fun (t, k) =>
       textLines 2 [s!"if len(self._held{k}) != 0:"] ++
       textLines 3 [if t == .noneType then "writer._writeOne(\"None\")" else s!"writer._writeOne(self._held{k}[0])"])

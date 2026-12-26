@@ -115,7 +115,8 @@ Below, `V` is `Variant[A, B]`, `T` a type and *held* is the value in `v`.
     types to choose from, so `Variant(3)`, `Variant[](3)` and
     `var v: Variant = 3` fail as a type that is no member does (`vb_b01`,
     `vb_b03`). Elsewhere the bare name is no type (`vb_b04`, `vb_b07`,
-    `vb_b08`).
+    `vb_b08`), but `Variant[]` is one, a variant that holds nothing, wherever a
+    type stands (`ve_*`).
 18. **A function that makes the value.** The `f` of `init_with=f` takes
     nothing, does not raise and gives a member; its result reaches the place
     without a move. Another function, or a value, fits no initializer

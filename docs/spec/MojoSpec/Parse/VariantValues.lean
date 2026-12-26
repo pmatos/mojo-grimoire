@@ -46,7 +46,7 @@ MojoGrimoire.Parse.variantArguments 1485904554677778586
 
 MojoGrimoire.Parse.variantCall? 2563311122155999716
 
-MojoGrimoire.Parse.typedMethodName 11253205020286784445
+MojoGrimoire.Parse.typedMethodName 14612464655449249816
 
 MojoGrimoire.Parse.notAType 4341912816662629773
 

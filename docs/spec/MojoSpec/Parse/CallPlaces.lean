@@ -34,9 +34,10 @@ initializer of `Z`. `call_location` takes no argument in brackets by place: `ari
 An initializer that the language itself may call, to copy, to convert or to make a default
 value, has no such place here.
 
-A call that a constant or a default value makes has the line 0 and the column 0.
-In a function that is not always inlined, or that is used as a value,
-`call_location()` has no meaning here.
+A call that a constant or a default value makes has the line 0 and the column 0, and so
+has `call_location()` in a default value. In a function that is not always inlined, as in `main`,
+`call_location()` gives a place, but which one has no meaning here. In a function
+that is used as a value it has none at all.
 :::
 
 :::readable MojoGrimoire.Parse.standings MojoGrimoire.Parse.Standing MojoGrimoire.Parse.StandingWalk
@@ -52,7 +53,7 @@ with `@` right before its `def`.
 
 ```pins
 
-MojoGrimoire.Parse.callerPlaces 12792730723201068648
+MojoGrimoire.Parse.callerPlaces 16031831689878351171
 
 MojoGrimoire.Parse.callerFunction 1017375518831148422
 

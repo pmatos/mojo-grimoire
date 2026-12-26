@@ -20,7 +20,7 @@ named `a`, and `min(1, a)` is `noMatchingInit`. The type that the context
 expects does not count.
 :::
 
-:::readable MojoGrimoire.Parse.comparedAndCopied MojoGrimoire.Parse.walksTruths MojoGrimoire.Parse.walksTruths.boolable MojoGrimoire.Parse.ordersValues MojoGrimoire.Parse.TyEnv.sortCall MojoGrimoire.Parse.TyEnv.blockCall MojoGrimoire.Parse.TyEnv.fittingCall
+:::readable MojoGrimoire.Parse.viewCall MojoGrimoire.Parse.comparedAndCopied MojoGrimoire.Parse.walksTruths MojoGrimoire.Parse.ordersValues MojoGrimoire.Parse.TyEnv.sortCall MojoGrimoire.Parse.TyEnv.blockCall MojoGrimoire.Parse.TyEnv.fittingCall
 *Rule: the types that each function takes.*
 
 - `min` and `max` take one or more values of a type that is `Comparable`
@@ -30,18 +30,20 @@ expects does not count.
 - `round` takes a number or a vector, and may take an `Int`, the number of digits.
   It also takes a value of a struct that is `Roundable`.
 - `divmod` takes two numbers of one type, and `pow` takes three integers of
-  one type. `pow` of two numbers is the operator `**`.
+  one type. `pow` of two numbers is the operator `**` on an `Int` where the first is a
+  whole number that is written out.
 - `swap` takes two places of one type that is `Movable`.
 - `deinit` takes one value of a type that is `Deinitable`, and destroys it.
-- `any` and `all` take a range, a list or an array whose elements can be
-  tested for truth, or one number.
+- `any` and `all` take a range, a list, an array, a view, a collection or an optional
+  whose elements can be tested for truth, or one number. Of a dictionary they are the keys.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
-  or 1. `chr` takes an `Int`.
+  or 1, and a prefix that is a literal or a `StaticString`. `chr` takes an `Int`.
 - `assert` takes a `Bool`, and a message that can be printed.
 - `repr` takes a value that `print` can write. Of a view it also tells whether
   the view may change its elements (`TyEnv.shownTy`).
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
-- `prefetch` takes a pointer to a number.
+- `prefetch` takes a pointer to a number, one that can change it when the options say
+  that the program will write.
 - `sort` takes a list or an array in a place that can change, or a view that
   can change its elements. The elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
@@ -60,7 +62,7 @@ only reads. A parameter of the type `Span[T, _]` says neither, as each caller de
 representation is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.numbersCall MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
+:::readable MojoGrimoire.Parse.TyEnv.numbersCall MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone
 *Rule: the types that the imported functions take.* Here too the first
 argument gives the type, and the later ones convert to it.
 
@@ -68,11 +70,8 @@ argument gives the type, and the later ones convert to it.
   functions of `std.math` and those of `std.bit` take: numbers, or vectors of
   them. A literal or a number of the type of the lanes stands for a vector with
   that value in every lane.
-- `gcd`, `lcm`, `factorial`, `comb` and `perm` take values of the type `Int`.
-- `assert_equal` and `assert_not_equal` take two values of a type that is
-  `Equatable` and that `print` can write. `assert_true` and `assert_false` take
-  one that can be tested for truth, and `assert_almost_equal` two
-  floating-point numbers. A message may follow, which is a `String`.
+- `gcd`, `lcm`, `factorial`, `comb` and `perm` take values of the type `Int`, and the first two
+  also a list, an array or a view of them, but no list of several that is written out.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.systemCall
@@ -91,46 +90,46 @@ A function that the program declares hides the prelude's
 function of its name.
 :::
 
-:::readable MojoGrimoire.Parse.typedFunctions MojoGrimoire.Parse.explicitFunction
+:::readable MojoGrimoire.Parse.typedFunctions MojoGrimoire.Parse.bracketType MojoGrimoire.Parse.explicitFunction
 *Rule: a type written in brackets.* `max[T](x, y)`, and `min`, `abs`,
 `divmod`, `swap`, `any`, `all` and `repr` in the same way, name the type of all the arguments,
 which convert to it. In `alloc[T](l)` and `dealloc[T](a)` it is that of the values in
-memory. Anything but a type in the brackets is
-`noMatchingInit`, and so are brackets after any other function here.
+memory. Anything but a type in the brackets does not fit the function, and neither do
+brackets after any other function here.
 :::
 
 ```pins
+MojoGrimoire.Parse.bracketType 15400126369088902123
+
+MojoGrimoire.Parse.viewCall 5161847281540116213
+
 MojoGrimoire.Parse.argumentFor 371879715105079580
 
 MojoGrimoire.Parse.callFor 5274875007899077902
 
 MojoGrimoire.Parse.comparedAndCopied 8740719146198896634
 
-MojoGrimoire.Parse.walksTruths 1219734880488384945
-
-MojoGrimoire.Parse.walksTruths.boolable 45647587282034914
+MojoGrimoire.Parse.walksTruths 1727439838507929094
 
 MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 11897650207794351276
+MojoGrimoire.Parse.TyEnv.fittingCall 15829045681331058257
 
-MojoGrimoire.Parse.TyEnv.functionCall 8522548010353880977
+MojoGrimoire.Parse.TyEnv.functionCall 1592393357557204323
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
-MojoGrimoire.Parse.unmet 9043838935000611854
+MojoGrimoire.Parse.unmet 4717456545237087251
 
-MojoGrimoire.Parse.TyEnv.mathCall 6352784591353263031
+MojoGrimoire.Parse.TyEnv.mathCall 2027699527184882923
 
 MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 
-MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
-
 MojoGrimoire.Parse.typedFunctions 9568448048458081072
 
-MojoGrimoire.Parse.explicitFunction 7317007065909392659
+MojoGrimoire.Parse.explicitFunction 1466052311572292581
 
 MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 

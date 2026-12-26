@@ -25,7 +25,7 @@ def settled (f : Name) (xs : List Name) (rs : List (Expr × Option Ty)) : Option
     value "equal_nan" (.bool false, some .bool)]
   match f with
   | "hex" | "bin" | "oct" => match named with
-    | [(_, p)] => if p.1 matches .str _ then some (front ++ [p]) else none
+    | [(_, p)] => if p.1 matches .str _ || p.2 == some staticText then some (front ++ [p]) else none
     | _ => if front.length != 1 then none else
       (digitBase? f).map fun (_, before) => front ++ [(.str before, some (.str before))]
   | "any" | "all" => match named with
@@ -46,6 +46,8 @@ def settled (f : Name) (xs : List Name) (rs : List (Expr × Option Ty)) : Option
     | _ => front)
   -- Without its name, the number of copies is one argument too many.
   | "repeat" => some (if named.isEmpty then front ++ [(.bool false, some .bool), (.bool false, some .bool)] else rs)
+  -- Whether it is for writing is no argument in parentheses.
+  | "prefetch" => some (if named.isEmpty && rs.length == 2 then rs ++ rs else rs)
   | "exit" => some (if rs.isEmpty then [(.int 0, some .int)] else rs)
   | "sort" => some (front ++ [value "stable" (.bool false, some .bool)])
   | _ => some front

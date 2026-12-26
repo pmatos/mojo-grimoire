@@ -73,13 +73,8 @@ the bound's method. When a type argument has a static method and an ordinary one
 name, the call runs the one of the kind that the bound requires.
 :::
 
-:::readable MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds
-*Rule: the instances a program has.* A program has each instance that one
-of its bodies or one of its instances' bodies calls or names as a value, found round by
-round, after its other declarations; an instance of a generic method is
-one more method of its struct, also when an operator calls it. An instance that calls its function
-at a deeper type makes another each round; the rounds are bounded.
-The types of vectors that a call takes or gives count as names it calls. So do
+:::readable MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding
+*Definition: the names that a program calls.* The types of vectors that a call takes or gives count as names it calls. So do
 what writes the representation of an argument of `format` and a type of the library before a member that the program names, as in
 `Atomic[Int].load(p)`. A statement that prints calls `print`. A name that stands
 for a value is told apart from one that is called. The type that a call of a C function
@@ -123,12 +118,6 @@ MojoGrimoire.Parse.withArchetypesOf 1328301127575163583
 MojoGrimoire.Parse.withArchetypes 17437196812487596066
 
 MojoGrimoire.Parse.programCallNames 11445934551251913747
-
-MojoGrimoire.Parse.withInstances 13663986111087547292
-
-MojoGrimoire.Parse.inferInstances 10767254307397814825
-
-MojoGrimoire.Parse.instanceRounds 590891863419091774
 
 MojoGrimoire.Parse.boundMarkers 9547228752930563086
 

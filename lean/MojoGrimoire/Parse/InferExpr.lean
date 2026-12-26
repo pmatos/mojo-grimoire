@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.MethodReferences
 import MojoGrimoire.Parse.ValueTransfer
 import MojoGrimoire.Parse.Counters
 import MojoGrimoire.Parse.HiddenTypes
@@ -6,8 +7,6 @@ import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.WriterCalls
 import MojoGrimoire.Parse.ExpectedMembers
 import MojoGrimoire.Parse.VectorInits
-import MojoGrimoire.Parse.GetterCalls
-import MojoGrimoire.Parse.TypeCounts
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -95,7 +94,7 @@ def inferBase (prog : Program) (env : TyEnv) (p : Place) : InferredPlace :=
   else (inferPlace prog env p).shown
   termination_by (1 + sizeOf p, 2)
 
-/-- Whether a getter of a struct reads the place `p`. -/
+/-- Whether a getter of a struct reads `p`. -/
 def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i =>
     have := sizeOf_expr_pos i
@@ -129,8 +128,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i) qt)
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f exp
-  | .place p =>
-    let q := inferPlace prog env p; (q.read, q.ty)
+  | .place p => (inferPlace prog env p).value prog env
   | .transfer p =>
     let q := inferPlace prog env p
     env.transferOf prog p q
@@ -205,7 +203,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := calledCase prog p' pt m (inferArgs prog env · args) <|> env.earlyCall prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
-    if let some r := variantCall? prog env p' pt m typed <|> staticCall? prog p' pt m then r else
+    if let some r := variantCall? prog env p' pt m typed <|> staticCall? prog p' pt m typed then r else
     let m := typedMethodName prog env pt m args typed
     let getter := env.stringGetter prog p'
     let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone) ||
@@ -218,11 +216,12 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
     | .var x, none =>
+      let (x, m) := (atomicOperation prog x m typed).getD (x, m)
       match (findStruct prog x).filter fun _ => (sliceOf m).isNone with
       | some sd =>
         env.namedMethodCall prog sd x m typed args.length
           (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (inferArgs prog env · args)
-      | none => (.method p' m (inferArgs prog env [] args), none)
+      | none => (.method (if p' == .var "Atomic" then .var x else p') m (inferArgs prog env [] args), none)
     | _, _ =>
       let pad := match pt with
         | some (.struct s) => defaultArgs prog (methodCallee s m) (args.length + 1)

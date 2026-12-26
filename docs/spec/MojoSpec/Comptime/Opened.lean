@@ -19,17 +19,20 @@ that of a constant, which stands for the type that is its value.
 :::readable MojoGrimoire.Comptime.openLibrary MojoGrimoire.Comptime.countedLibrary MojoGrimoire.Comptime.libraryParams? MojoGrimoire.Comptime.opensLibrary MojoGrimoire.Comptime.libraryTy MojoGrimoire.Comptime.openApplied?
 *Definition: generic types of the library.* `List`, `Optional`, `Set`, `Dict`,
 `Array`, `SIMD`, `Scalar`, `StaticTuple`, `IndexList`, `BitSet`, `Counter`,
-`Deque`, `LinkedList` and `BinaryHeap` have parameters as a struct of the program
+`Deque`, `LinkedList`, `BinaryHeap`, `DictKeyError`, `EmptyOptionalError` and `Atomic` have parameters as a struct of the program
 does, and may leave them open or give them by name: `Array[_, 2]`, `SIMD[_, 4]`,
 `StaticTuple[size=2, T=_]`. The parameter of `Deque` and `LinkedList` is called
-`ElementType`, that of `Counter` is `V`. `ArcPointer` and `OwnedPointer` have the parameter `T`, in a file that
+`ElementType`, that of `Counter` is `V`. `ArcPointer`, `OwnedPointer`, `MaybeUninit` and `Atomic` have the
+parameter `T`, in a file that
 imports them. The elements of an open `List` or `Array` may have any type, `AnyType`. A struct or a constant of the program that has such a name hides the type.
 :::
 
-:::readable MojoGrimoire.Comptime.defaultedLibrary
+:::readable MojoGrimoire.Comptime.defaultedLibrary MojoGrimoire.Comptime.namesIndexType
 *Definition: a parameter with a default value.* `Dict`, `Set`, `Counter` and
 `IndexList` have one more parameter, which has a default value: `Dict[_, _]`
-leaves two open, and a bare `Dict` or `Dict[...]` three.
+leaves two open, and a bare `Dict` or `Dict[...]` three. That of `IndexList` is the
+type of its numbers, which a program gives by its name:
+`IndexList[2, element_type=DType.int32]` leaves nothing open.
 :::
 
 :::readable MojoGrimoire.Comptime.opensIn MojoGrimoire.Comptime.openTy
@@ -66,9 +69,9 @@ MojoGrimoire.Comptime.renamedWords 9584472629053889744
 
 MojoGrimoire.Comptime.renamedTy 6493705099756607928
 
-MojoGrimoire.Comptime.openLibrary 13605627439020848571
+MojoGrimoire.Comptime.openLibrary 5583660897866431640
 
-MojoGrimoire.Comptime.libraryParams? 12859477898671929170
+MojoGrimoire.Comptime.libraryParams? 1704406855076468019
 
 MojoGrimoire.Comptime.libraryTy 365308964433133177
 
@@ -90,7 +93,9 @@ MojoGrimoire.Comptime.withOpened 17310548882334936744
 
 MojoGrimoire.Comptime.countedLibrary 10746673377682630665
 
-MojoGrimoire.Comptime.opensLibrary 398402283386830725
+MojoGrimoire.Comptime.opensLibrary 4147736950007317273
 
 MojoGrimoire.Comptime.defaultedLibrary 10127242466798157981
+
+MojoGrimoire.Comptime.namesIndexType 7856463836393091816
 ```

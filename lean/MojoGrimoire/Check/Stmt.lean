@@ -302,7 +302,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     operation (deferMatch? (some fun _ => pure ())
         ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
       (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do
-        if isBetween args i then discard (checkExprAs prog true e true) else checkPrintArg prog e (isHole args i)
+        if isBetween args i then checkBetween prog e else checkPrintArg prog e (isHole args i)
         mark))
       (finishText prog false args)
     recordPrint

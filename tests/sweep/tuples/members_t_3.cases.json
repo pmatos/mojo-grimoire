@@ -1,0 +1,20 @@
+{"template": "members_t.template", "cases": [
+{"name": "tm_for3", "statements": ["def main():\n    var t = (1, 2)\n    for ref x in t: print(x)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Tuple[Int, Int]' does not implement the '__iter__' method"},
+{"name": "tm_for4", "statements": ["def main():\n    var t = (1, 2)\n    print([x for x in t])"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Tuple[Int, Int]' does not implement the '__iter__' method"},
+{"name": "tm_st1", "statements": ["def main():\n    var a = 0\n    a, e(3) = (4, 5)\n    print(a)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "tm_st2", "statements": ["def main():\n    var a = 0\n    a, 3 = (4, 5)\n    print(a)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "tm_st3", "statements": ["def main():\n    var a = 0\n    a, \"x\" = (4, 5)\n    print(a)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "tm_st4", "statements": ["def main():\n    var a = 0\n    a, a + 1 = (4, 5)\n    print(a)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "tm_st5", "statements": ["def main():\n    e(3) = 5"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "tm_st6", "statements": ["def main():\n    var a = 0\n    (a, 3) = (4, 5)\n    print(a)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "tm_st7", "statements": ["def main():\n    var a = 0\n    var b = \"s\"\n    a, b.byte_length() = (4, 5)\n    print(a)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "tm_st8", "statements": ["def main():\n    var a = 0\n    a, [b] = (4, 5)\n    print(a)"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "tm_st9", "statements": ["def main():\n    3, a = (4, 5)\n    print(a)"], "outcome": "rejected", "diagnostic": "implicit declaration of 'a' is not allowed; add 'var' to declare a new name"},
+{"name": "tm_in1", "statements": ["def main():\n    var t = (1, 2)\n    print(True in t)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"},
+{"name": "tm_in2", "statements": ["def main():\n    var t = (1, \"a\")\n    print(\"a\" in t, 1 in t, 3 in t, \"b\" not in t)"], "outcome": "finished", "stdout": ["True True False True"]},
+{"name": "tm_in3", "statements": ["def main():\n    var t = (1, 2)\n    print(\"a\" in t)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"},
+{"name": "tm_in4", "statements": ["def main():\n    var t = (1, 2)\n    print(1.0 in t)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"},
+{"name": "tm_in5", "statements": ["def main():\n    var t = (1.0, 2.0)\n    print(1 in t)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"},
+{"name": "tm_in6", "statements": ["def main():\n    var t = (1, 2)\n    print(UInt8(1) in t)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"},
+{"name": "tm_in7", "statements": ["def main():\n    print(1 in ())"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"}
+]}

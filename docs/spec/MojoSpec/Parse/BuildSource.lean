@@ -37,7 +37,8 @@ that does not hold is. There is no GPU, so each question about one gives
 *Note.* The answer is a constant, but nothing is known of it where the
 declarations are checked, as of the result of any function. So it proves no
 claim after `where`, and a variable that only a branch for Linux gives a value
-may have none after it.
+may have none after it. A type of the library with cases, such as `Endian`, is declared
+in the same way. So is `SourceLocation` where an assert may be given a place (`givesPlaces`).
 :::
 
 :::readable MojoGrimoire.Parse.targetSource MojoGrimoire.Parse.processorFeatures
@@ -85,14 +86,20 @@ holds one in a branch that is not chosen, or in a function that is never called,
 has a meaning; one that reaches it has none here.
 :::
 
-:::readable MojoGrimoire.Parse.callCounts MojoGrimoire.Parse.methodCounts MojoGrimoire.Parse.argumentCount MojoGrimoire.Parse.withLogNames
+:::readable MojoGrimoire.Parse.callCounts MojoGrimoire.Parse.argumentCount
 *Definition: the calls of a file.* There is one declaration of these two
-functions, and of each method of a `Logger`, for each number of arguments that
-the file calls it with.
+functions for each number of arguments that the file calls it with.
+:::
+
+:::readable MojoGrimoire.Parse.withConventionTexts
+*Rule: a convention from its name.* `CallingConvention("C")`, with one of the four names of a
+convention, is that convention.
 :::
 
 ```pins
-MojoGrimoire.Parse.withBuildSources 12088482220822550798
+MojoGrimoire.Parse.withBuildSources 9110396806037136442
+
+MojoGrimoire.Parse.withConventionTexts 9305546377608721434
 
 MojoGrimoire.Parse.buildSource 15006416444451766883
 
@@ -110,11 +117,7 @@ MojoGrimoire.Parse.callCounts 10753585658833228658
 
 MojoGrimoire.Parse.argumentCount 9258381618653035863
 
-MojoGrimoire.Parse.buildLibrary 16809418102439937707
-
-MojoGrimoire.Parse.methodCounts 9702337105849305654
-
-MojoGrimoire.Parse.withLogNames 598952076430168654
+MojoGrimoire.Parse.buildLibrary 3142883466862668538
 
 MojoGrimoire.Parse.layoutQuestionSource 4677401879587936401
 

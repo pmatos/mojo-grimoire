@@ -247,6 +247,8 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   if t == lengthTy then
     let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
     return .value e t
+  if let .place (.var x) := e then if t == .bool || t == dtypeTy then
+    if let some (.value _ u) := sc.names.lookup x then if u == lengthTy then reject sc (.typeMismatch t u)
   if t == .int || t == .unknown then
     if let some e' ← lengthIn? r sc e then
       let .value e' _ ← valueOf r sc .int e' | reject sc (.typeMismatch .int .unknown)
@@ -348,6 +350,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     let read := if (appliedGeneric? u).isSome then elementTy r sc else r.ty sc
     if let some params := (appliedGeneric? u).bind (openLibrary.lookup ·) then
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
+    if let some g := appliedGeneric? u then checkCount r sc g ps.types
     let raised ← ps.raised.mapM (r.ty sc)
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
     -- A range has no such name.

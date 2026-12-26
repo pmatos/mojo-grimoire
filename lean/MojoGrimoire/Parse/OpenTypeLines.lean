@@ -28,14 +28,36 @@ def computesLength (ts : List Token) : Bool :=
     length.length > 1 && length.length < inner.length && !named && length.any fun t =>
       ["+", "-", "*", "//", "%", "**", "<<", ">>", "&", "|", "^", "("].any (t == .sym ·) || t == .ident "if"
 
+/-- Whether the tokens start with the brackets of an array type whose length is a name, or of
+a set of bits whose size is no whole number: `[Int, n]`, `[2.5]`. -/
+def namesLength (g : Name) (ts : List Token) : Bool :=
+  (closedBrackets 0 ts).any fun (inner, _) => match g, (inner.dropLast).reverse with
+    | "Array", .ident n :: .sym "," :: _ => n != "_"
+    | "BitSet", [.float .., .sym "["] => true
+    | _, _ => false
+
+/-- The line of the first subscript, among the tokens, of a variable that is bound to a tuple
+by an index that is computed, `t[1 + 1]`. `tuples` are the names of such variables so far. -/
+def computedIndexLine (tuples : List Name) : List Token → Option Nat
+  | ⟨.ident x, l⟩ :: ⟨.sym a, l'⟩ :: ts =>
+    let after : List Token := ⟨.sym a, l'⟩ :: ts
+    let bound := if a == "=" then ts.head?.any (·.tok == .sym "(") && (closedBrackets 0 ts).any (·.1.contains (.sym ","))
+      else a == ":" && ts.head?.any (·.tok == .ident "Tuple")
+    if a == "[" && tuples.contains x && (closedBrackets 0 after).any (fun (inner, _) => inner.length > 3 && inner[1]? != some (.sym "-"))
+    then some l else computedIndexLine (if bound then x :: tuples else tuples) after
+  | _ :: ts => computedIndexLine tuples ts
+  | [] => none
+termination_by ts => ts.length
+
 /-- The line of the first vector type among the tokens whose parameters are not
-written out (`simdArguments`), or of the first array whose length is computed. -/
+written out (`simdArguments`), of the first array whose length is computed, or of the first
+length that is no number (`namesLength`). -/
 def openVectorLine : List Token → Option Nat
   | [] => none
   | t :: ts =>
     let written (x : Name) : Bool := (simdArguments x).run { toks := ts, lines := [], bodies := [] } matches .ok _
     match t.tok with
-    | .ident x => if x == "Array" && ts.head?.any (·.tok == .sym "[") && (bracketsCall ts || computesLength ts) then some t.line else
+    | .ident x => if x == "Array" && ts.head?.any (·.tok == .sym "[") && (bracketsCall ts || computesLength ts) || namesLength x ts then some t.line else
         if isSimdName x && ts.head?.any (·.tok == .sym "[") && (closedBrackets 0 ts).isSome && !written x then
         some t.line else openVectorLine ts
     | _ => openVectorLine ts

@@ -58,7 +58,7 @@ def argumentPart : IndexPart → IndexPart
   | p => p
 
 /-- Reads an index in an origin up to its `]` or `)`, as the parts of it that the program declares: `i + 1`,
-`xs[i]`, `len(xs)`. In the arguments of a call, where `called` holds, a comma parts two of them. -/
+`xs[i]`, `len(xs)`. A text, also one that `String` makes, is the part `""`. In the arguments of a call, where `called` holds, a comma parts two of them. -/
 def indexParts (called : Bool) : Nat → P (List IndexPart)
   | 0 => fail "an index too long"
   | fuel + 1 => do
@@ -76,6 +76,7 @@ def indexParts (called : Bool) : Nat → P (List IndexPart)
           expectSym ")"
           let args := args.map argumentPart
           if indexFunctions.contains x then pure args
+          else if x == "String" then pure (args ++ [.value ["\"\""]])
           else if Check.preludeNames.contains x then fail s!"a call of `{x}` in the index of an origin"
           else pure (.result x :: args)
         else

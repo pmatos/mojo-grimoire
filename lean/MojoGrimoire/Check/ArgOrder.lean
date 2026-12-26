@@ -334,7 +334,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
       mutableTransfer
       deferMatch? rest typing (throw (if built then fit.misfit (temporaryPassedMut callee)
         else notPlaceError prog fit callee e))
-    valueArg prog (if isCopyMaker callee then none else rest) e fit prm.ty (fun r => valueAt prog prm.ty e (check r)) (returnsRef prog e)
+    valueArg prog (if isCopyMaker callee then none else rest) e fit prm.ty (fun r => argumentAt prog callee prm.ty e (check r)) (returnsRef prog e)
     let k ← mark
     pure (← if built then pure [] else lateLocs prog e, k)
 

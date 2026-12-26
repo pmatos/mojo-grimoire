@@ -1,9 +1,12 @@
+import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.Monad
 import MojoGrimoire.Check.PointerTypes
 import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Pack
+import MojoGrimoire.Core.SpreadLanes
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 The arguments in brackets of a declaration with parameters (#1814), as in
@@ -161,6 +164,42 @@ def spelledOut (depth : Nat) : List Token → Bool
     | .ident _, some (.sym "=") => depth == 1 || spelledOut depth ts
     | _, _ => spelledOut depth ts
 
+/-- The type of the library `s` that counts something, applied to `ts` by position. An
+`IndexList` takes the type of its numbers only by name, so a second argument is one more than it has
+(#2060), but for the type in the name of the list itself (`indexListName`). -/
+def sizedArguments (s : Name) (ts : List Ty) : Ty :=
+  let named : Bool := match ts with
+    | [_, .num k] => k != .int .int
+    | _ => false
+  appliedTy s (if s == "IndexList" && ts.length == 2 && !named then ts ++ [literalTy 0] else ts)
+
+/-- Reads what follows the type in the brackets of an `Atomic`, up to their `]`: nothing, or
+the `scope`, whose text is an argument of the type unless it is empty (#1906). A text
+without that name is an argument too many, as a type there is. -/
+def atomicScope : P (List Ty) := do
+  if ← acceptSym "]" then return []
+  expectSym ","
+  let named := (← peek) == some (.ident "scope")
+  if named then
+    let _ ← next
+    expectSym "="
+  let some (.str text) ← peek | fail "expected a text"
+  let _ ← next
+  expectSym "]"
+  if !named then return [.num (.int .int)]
+  return if text == "" then [] else [.struct (scopeStart ++ text.quote)]
+
+/-- Reads the arguments of an `Atomic` after its `[`: the type, read by `type`, and what
+`atomicScope` reads, or other types, read by `more`, which are too many. -/
+def atomicArguments (type : P Ty) (more : P (List Ty)) : P (List Ty) := do
+  let t ← type
+  return t :: (← atomicScope <|> (do expectSym ","; more))
+
+/-- Whether the size among the arguments `ts` of the type `s`, a `StaticTuple`, an `IndexList` or a
+`BitSet`, is no name, which would be that of a constant. -/
+def knownSize (s : Name) (ts : List Ty) : Bool :=
+  (if s == "StaticTuple" then ts.getLast? else ts.head?).all fun t => t.hidden.isSome || !t matches .struct _
+
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do
@@ -279,11 +318,16 @@ def atUnitIndex : P Bool := do
   | ⟨.sym "[", _⟩ :: ⟨.ident u, _⟩ :: ⟨.sym "=", _⟩ :: _ => pure (["byte", "codepoint", "grapheme"].contains u)
   | _ => pure false
 
+/-- The methods of numbers and vectors that may be told an order of bytes in
+brackets, `x.as_bytes[endian=.big]()` (#2079). -/
+def byteMethods : List Name := ["as_bytes", "from_bytes"]
+
 /-- The place that the brackets after the place `p` name, when they are
 arguments of a declaration with parameters and no index of a value: several
 of them, a type that is no value, one with the name of its parameter, or
 none before the arguments of a call, `f[](x)`, or those of an operation on
-vectors or on variants, `v.slice[4]()` (`vectorParameters`, `laneMoves`, `variantMethods`). The name of a unit, as in
+vectors or on variants, `v.slice[4]()` (`vectorParameters`, `laneMoves`, `byteMethods`,
+`variantMethods`). The name of a unit, as in
 `p.name[byte=0:2]`, is that of an index of a text (#1820). `index` reads an
 index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
@@ -292,7 +336,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) (variant := false) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := ((st.toks.drop 1).take 2).map (·.tok) == [.sym "]", .sym "("]
-    let operation := (variant || (vectorParameters ++ laneMoves).contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
+    let operation := (variant || x == "repeat" || x == "test_range" || (vectorParameters ++ laneMoves ++ byteMethods).contains x || isSpreadMove x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
       (["StaticTuple", "Index", "IndexList"].any st.imports.contains) && x == "get") && called st.toks
     let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       -- A type is the index of a variant, but not before the arguments of a call. What `alloc` has in
@@ -305,7 +349,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   match p with
   | .var g => return (← named g).map .var
   | .field q m =>
-    let variant := m == "__init__" && match q with | .var x => isVariantName x | _ => false
+    let variant := m == "__init__" && match q with | .var x => (isVariantName x || isStaticTupleName x) | _ => false
     return (← named m variant).map (.field q)
   | _ => return none
 

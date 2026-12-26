@@ -1,0 +1,6 @@
+from std.atomic import Atomic, Ordering, fence
+
+
+#each
+$body
+#end

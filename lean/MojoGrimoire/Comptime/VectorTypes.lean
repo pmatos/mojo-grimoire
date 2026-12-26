@@ -39,7 +39,7 @@ def sizeOf (e : Expr) (what : String := "the size of an array") : M Nat := do
 def State.sizeValue (st : State) (k : Nat) : Expr :=
   match st.sizes.find? (·.2 == k) with
   | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
-  | none => .int k
+  | none => .int (writtenLength k)
 
 /-- The type of the values that name the type of a scalar, `DType.int8`. Only
 code of compile time has any. -/

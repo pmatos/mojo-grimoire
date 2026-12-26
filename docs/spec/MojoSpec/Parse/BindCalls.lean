@@ -64,6 +64,12 @@ equal elements keep their order, and `T`, the type of the elements, both by
 keyword. Anything else in them is `noMatchingInit`.
 :::
 
+:::readable MojoGrimoire.Parse.bindPrefetch
+*Rule: `prefetch[o](p)`.* Its argument is bound as that of any other call. When the options
+$`o` say that the program will write, another function runs, whose pointer must be able to
+change its target.
+:::
+
 :::readable MojoGrimoire.Parse.turnFunction MojoGrimoire.Parse.turnCall MojoGrimoire.Parse.bindTurn
 *Rule: `rotate_bits_left[k](x)`.* The count $`k` of a turn of bits stands in
 brackets, with or without its name `shift`, and is a whole number. The call
@@ -90,7 +96,7 @@ MojoGrimoire.Parse.staticGetter 17627782405605117534
 
 MojoGrimoire.Parse.bindBinary 9604208281668610169
 
-MojoGrimoire.Parse.bindExpr 16739464731868403542
+MojoGrimoire.Parse.bindExpr 10900189198773742674
 
 MojoGrimoire.Parse.bindPlace 284472651994265171
 
@@ -114,7 +120,7 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 288290895641137739
+MojoGrimoire.Parse.bindMade 7023624352658948683
 
 MojoGrimoire.Parse.ownIterable? 9990742250578899376
 
@@ -127,4 +133,6 @@ MojoGrimoire.Parse.calledField 7421387775655761971
 MojoGrimoire.Parse.reversedBraces? 4189059839533715164
 
 MojoGrimoire.Parse.bracketedIterator? 13389440399789872374
+
+MojoGrimoire.Parse.bindPrefetch 15377882233093800185
 ```

@@ -85,6 +85,8 @@ def BodyScope.hoist (sc : BodyScope) : Expr → LowerM Expr
   | .transfer p => do pure (.transfer (← sc.hoistPlace p))
   | .list .unknown es => do pure (.list .unknown (← sc.hoistAll es))
   | .call "$tuple" es => do pure (.call tupleCall (← sc.hoistAll es))
+  | .call "$dict" es => do pure (.call dictCall (← sc.hoistAll es))
+  | .call "$setOf" es => do pure (.call setCall (← sc.hoistAll es))
   | .call "$none" es => pure (.call noneCall es)
   | .call "$attribute" es => pure (.call attributeCall es)
   | .str s => pure (.str s)
@@ -237,12 +239,14 @@ def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : L
 
 /-- The elements `es` of a literal, of the types `ts`, with those that it loads
 before it makes a later tuple of places in its turn read now. A list literal
-whose type is expected is made now, before those. -/
-def BodyScope.elementTurns (sc : BodyScope) (ts : List Ty) (es : List Expr) : LowerM (List Expr) := do
+whose type is expected is made now, before those. `read` evaluates an element
+that is a subscript read late, whose getter is called in the turn of the element. -/
+def BodyScope.elementTurns (sc : BodyScope) (read : Ty → Expr → LowerM Expr) (ts : List Ty) (es : List Expr) :
+    LowerM (List Expr) := do
   let typed i := ts.getD i .unknown != .unknown
   if !seesTurns sc.prog || !(← get).env.elementsTurn sc.prog es (typed 0) then return es
   let es ← es.zipIdx.mapM fun (a, i) => do
-    let a ← sc.hoistMade (ts.getD i .unknown) a
+    let a ← read (ts.getD i .unknown) (← sc.hoistMade (ts.getD i .unknown) a)
     if !(typed i && a matches .list _ (_ :: _)) then return a
     let h ← hiddenName
     sc.emit (.decl h (ts.getD i .unknown) (some a))

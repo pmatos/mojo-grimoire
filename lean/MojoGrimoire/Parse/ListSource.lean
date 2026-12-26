@@ -213,6 +213,15 @@ def F(var this: T, deinit_func: def({if owned then "var " else ""}Element) thin 
         deinit_func(this._takeFirst())
 "
 
+/-- The list of copies of what a loop over a value gives, in order. -/
+def listOfSource : String := "
+def F(this: T) -> List[T1]:
+    var made = List[T1]()
+    for each in this:
+        made._build(each.copy())
+    return made^
+"
+
 /-- `Array[E, n](fill=v)`: `n` copies of a borrowed value, side by side. -/
 def filledArraySource (n : Nat) : String := s!"
 def F(fill: Element) -> T:
@@ -242,6 +251,42 @@ def F({params}) -> T:
         made._build({one})
     return made^._toArray{n}()
 "
+
+/-- The function that converts the numbers of a list of indices, one by one. -/
+def castIndexSource : String := "
+def F(this: T) -> T1:
+    var made = T1(this._lanes.copy())
+    for i in range(len(this)):
+        made[i] = this[i]
+    return made
+"
+
+/-- The function that gives the elements of a tuple of `n` elements from the last
+to the first. `Whole` is a tuple whose elements move out one by one (`movesApart`). -/
+def tupleReversedSource (n : Nat) : String := s!"
+def F(var Whole: T) -> T1:
+    return T1({", ".intercalate ((List.range n).reverse.map fun k => s!"Whole[{k}]^")})
+"
+
+/-- The function that gives the elements of a tuple of `n` elements and then those of
+one of `k`. -/
+def tupleJoinedSource (n k : Nat) : String := s!"
+def F(var Whole: T, var More: T1) -> T2:
+    return T2({", ".intercalate ((List.range n).map (s!"Whole[{·}]^") ++ (List.range k).map (s!"More[{·}]^"))})
+"
+
+/-- The function that gives what `mapper` makes of the value that `this` holds, which moves once.
+A `mapper` that gives nothing leaves `None` as a value, when `nothing` holds. -/
+def optionalMappedSource (nothing : Bool) : String :=
+  "\ndef F(var this: T, mapper: T2) -> T1:\n" ++ (if nothing then "    var result: T1 = None\n" else "") ++
+  "    if this:\n        var value = this._held._take(0)\n        var given = value^\n" ++ (if nothing then
+      "        mapper(given^)\n        result._held.append(NoneType())\n    return result^\n"
+    else "        return mapper(given^)\n    return None\n")
+
+/-- The function that gives `value` in an optional value when it tests true, or when it
+does not and `passed` holds, and else the empty one. -/
+def optionalKeptSource (passed : Bool) : String :=
+  "\ndef F(var value: T) -> T1:\n    if " ++ (if passed then "not value" else "value") ++ ":\n        return value^\n    return None\n"
 
 /-- The text of the function `g` on lists, one of `listFunctions`, with `n`
 arguments more than it needs. -/

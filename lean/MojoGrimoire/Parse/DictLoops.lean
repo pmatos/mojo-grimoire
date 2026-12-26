@@ -35,6 +35,17 @@ def DictPart.ofMethod? (m : Name) : Option DictPart :=
   | "items" => some .items
   | _ => none
 
+/-- Whether a program with type parameters visits a part of a dictionary, as in
+`for v in d.values()`. The types of the pairs of a dictionary of a type parameter
+are those of an instance (#1770). -/
+def visitsOpenPairs (prog : Program) (toks : List Token) : Bool :=
+  let isPart (m : Name) := m == "take_items" || (DictPart.ofMethod? m).isSome
+  let rec visits : List Tok → Bool
+    | .sym "." :: .ident m :: .sym "(" :: .sym ")" :: rest => isPart m || visits rest
+    | _ :: rest => visits rest
+    | [] => false
+  !prog.generics.isEmpty && toks.any (fun t => t.tok == .ident "Dict" || t.tok == .ident "Counter") && visits (toks.map (·.tok))
+
 /-- A loop over a dictionary or a set: the collection, what is visited of a
 dictionary, and whether backwards. The method `take_items` moves the pairs
 out of the dictionary, one before each round, and leaves the others there
@@ -78,7 +89,8 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
 
 /-- The loop over the borrowed collection `p` of the type `t`, which visits
 `elem`, the field `field` of each pair. Each round finds the next element by
-its position, among those that the table orders if the collection is `tabled`. The hidden
+its position, among those that the table orders if the collection is `tabled`. The name `x`
+stands for a place in the collection (`TyEnv.located`), which it may change if it is `free`. The hidden
 reference to the pairs comes first: it may end other references into the collection
 (`MojoGrimoire.Check.startVisit`). -/
 def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place) (elem : Ty)
@@ -102,7 +114,7 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
   let kept := root.startsWith condMark && !env.localRefs.contains root
   let free := b == .ref && env.freePlace prog p && !kept
   let pairs := visitedName ++ toString env.vars.length
-  let pair := "$pair" ++ toString env.vars.length
+  let pair := visitedPair ++ toString env.vars.length
   let read := Expr.method (.var pairs) "$element" [position]
   let next := if x == "_" then [Stmt.discard position]
     else if b == .var then [.decl x elem (some (.place place))]
@@ -114,6 +126,8 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
   let inner := if x == "_" then outer else if b == .var then outer.push x elem else
     { outer.push x elem with
       fixed := if free then outer.fixed else x :: outer.fixed
+      origins := ((placeAt prog env.located place).map fun l =>
+        (x, l.origin, if free then l.kind else .reading)).toList ++ outer.origins
       localRefs := x :: outer.localRefs }
   ⟨setup ++ [.decl cursor range (some (.call "range" bounds))], .call rangeMore [.place (.var cursor)],
     next, inner, outer⟩
@@ -195,6 +209,7 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
   if takes && (callRoot? p).any (!env.refResult prog ·.2) then
     return taking env [] p "$nextEntry"
   let (setup, p, env) := env.holdPlace prog p t
+  let env := setup.foldl (TyEnv.locate prog) env
   let loop := if takes then taking env [] p "$nextEntry" else borrowed env p
   return { loop with setup := setup ++ loop.setup }
 

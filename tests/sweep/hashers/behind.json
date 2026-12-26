@@ -11,8 +11,10 @@
     "hashers/hh_builder": 2056,
     "hashers/ho_dict": 2056,
     "hashers/ho_dict_literal": 2056,
-    "hashers/o3_deque": 2061,
-    "hashers/o3_dict_method": 2056,
+    "hashers/lh13": 1917,
+    "hashers/lh33": 1917,
+    "hashers/li10": 1917,
+    "hashers/li29": 1917,
     "hashers/o3_dict_nocopy": 2056,
     "hashers/oh2_field_hash_nokey": 2056
   }

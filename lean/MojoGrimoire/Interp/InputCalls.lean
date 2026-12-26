@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Links
 import MojoGrimoire.Core.PathText
 import MojoGrimoire.Check.InputCalls
+import MojoGrimoire.Interp.OutputText
 import MojoGrimoire.Interp.String
 
 /-!
@@ -33,14 +34,6 @@ hold. -/
 def lookAt (path : String) (last : Bool := true) : EvalM Entry :=
   onFile "" (looking (·.find path last))
 
-/-- The operation `act` that only changes what surrounds the run, as one that
-gives nothing else. -/
-def changing (act : System → Answer System) (s : System) : Answer (Unit × System) :=
-  match act s with
-  | .done s => .done ((), s)
-  | .failed e => .failed e
-  | .outside what => .outside what
-
 /-- Makes the directory `path` with the rights `mode`, and those on the way to
 it with the usual ones. One that is there already is an error unless `existing`
 holds. -/
@@ -60,7 +53,7 @@ def makeParents (path : String) : EvalM Unit := do
   if parent.isEmpty then return
   match ← lookAt parent with
   | .directory => pure ()
-  | .file _ | .link _ => throw (raiseText (fileInTheWay parent))
+  | .file _ | .link _ | .device _ => throw (raiseText (fileInTheWay parent))
   | .missing => makeAll parent usualRights true
 
 /-- Opens the file `path` in the mode written `mode`, and gives its
@@ -81,15 +74,21 @@ def removeParents (path : String) : Nat → EvalM Unit
     | .ok () => removeParents head fuel
     | .error _ => pure ()
 
-/-- Writes `text` to the descriptor `d`: 1 is what the program prints, 2 the
-standard error output. What is written to a file that is only read is lost, and
-so is what goes to the standard error output at compile time. -/
-def writeText (d : Nat) (text : String) : EvalM Unit := do
-  match d with
-  | 1 => emit text
-  | 2 => modify fun m => { m with
-      system := m.system.map fun s => { s with errorOutput := s.errorOutput.push text } }
-  | d => let _ ← onSystem (changing (·.write d text.toUTF8))
+/-- Writes `bytes` to the open file `d` at once, where `stops` says what a file that is
+not open for writing does. -/
+def writeBytes (d : Nat) (bytes : ByteArray) (stops : FileError → Signal) : EvalM Unit := do
+  if d == 1 || d == 2 then putOutputBytes d bytes
+  else if let .error e ← onSystem (changing (·.write d bytes)) then throw (stops e)
+
+/-- How a program ends that writes to a file that is not open for writing, where no
+error is raised. -/
+def failedWrite (_ : FileError) : Signal := .outside s!"{crashReport}a write that failed"
+
+/-- The bytes that the list `v` of numbers holds. -/
+def Value.byteArray (v : Value) : ByteArray :=
+  match v with
+  | .list xs _ => ⟨(xs.toList.map fun x => (x.bits?.getD 0).toUInt8).toArray⟩
+  | _ => .empty
 
 /-- Reads at most `size` bytes of the file `d`, or all that are left when
 `size` is negative. -/
@@ -146,6 +145,15 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
   | "$fileWrite", [_, .string text], [d] => do
     writeText d.toNat text
     pure .none
+  | "$fileWriteString", [_, .string text], [d] => do
+    writeBytes d.toNat text.toUTF8 failedWrite
+    pure .none
+  | "$fileWriteBytes", [_, bytes], [d] => do
+    writeBytes d.toNat bytes.byteArray failedWrite
+    pure .none
+  | "$fileWriteAll", [_, bytes], [d] => do
+    writeBytes d.toNat bytes.byteArray fun e => raiseText (e.text "write")
+    pure .none
   | "$fileClose", _, [d] => do
     let _ ← onSystem (changing (·.closeFile d.toNat))
     pure .none
@@ -168,6 +176,7 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
     let names ← onFile s!"opendir {path}" (looking (·.listDirectory path))
     pure (.list (.ofList (names.map .string)) names.length)
   | "$fileSize", [.string path], _ => do pure (.int (← onFile s!"stat {path}" (looking (·.fileSize path))))
+  | "$pathIsThere", [.string path], _ => do pure (.bool ((← lookAt path) != .missing))
   | "$pathIsFile", [.string path], _ => do pure (.bool ((← lookAt path) matches .file _))
   | "$pathIsDirectory", [.string path], _ => do pure (.bool ((← lookAt path) matches .directory))
   | "$pathIsLink", [.string path], _ => do pure (.bool ((← lookAt path false) matches .link _))
@@ -205,7 +214,7 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
   | "$pathVariables", [.string path], _ => .string <$> onFile "" (looking (·.expandVariables path))
   | "$pathUser", [.string path], _ => .string <$> onFile "" (looking (·.expandHome path))
   | "$inputLine", [.string prompt], _ => do
-    emit prompt
+    writeText 1 prompt
     .string <$> inputLine
   | "$workingDirectory", [], _ => .string <$> onFile "" fun s => .done (s.absolute s.current, s)
   | "$outside", [.string what], _ => throw (.outside what)

@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.repeatedConstants MojoGrimoire.Comptime.inOtherFile MojoGrimoire.Comptime.visitedType MojoGrimoire.Comptime.declaredStep MojoGrimoire.Comptime.declaredBlock
 *Rule: compile-time statements in a declaration.* A body is checked once, for
 all values of its parameters. Both branches of a `comptime if` must be valid,
-unless its condition is known, and each may be the one that runs. A
+unless its condition is known, and each may be the one that runs. The errors of each
+count for a `try` around it, known or not. A
 `comptime for` may run any number of rounds, and the variable of the loop has an
 unknown value. A `comptime assert` whose condition is known to be false ends the
 path. A constant that a body declares is checked where it is first used, and
@@ -44,9 +45,9 @@ of its methods.
 ```pins
 MojoGrimoire.Comptime.visitedType 3132693066702197628
 
-MojoGrimoire.Comptime.declaredStep 1078902057180709665
+MojoGrimoire.Comptime.declaredStep 13120736898822405991
 
-MojoGrimoire.Comptime.declaredBlock 733712790149055500
+MojoGrimoire.Comptime.declaredBlock 16233946727030422005
 
 MojoGrimoire.Comptime.inOtherFile 16877179063336724805
 

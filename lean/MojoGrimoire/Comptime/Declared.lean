@@ -83,6 +83,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
     let known := (norm (← get).table false (joinChains c)).truth?
     decide_ (some n.toNat) known
     if known.isSome && !(c matches .bool _) then addExtra (.discard c)
+    let marks ← if known.isSome then armMarks r sc [a, b] else pure []
     let head : Expr := known.elim c .bool
     let a ← branch [claim] (fun rest => .ifElse head rest []) a
     let b ← if b.isEmpty then pure [] else branch [claim.otherwise] (fun rest => .ifElse head [.pass] rest) b
@@ -90,7 +91,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
       let st ← get
       let place := (st.reading.head?.map (·.place st.out)).getD ""
       set { st with unchosen := (place, if k then b else a) :: st.unchosen }
-    goOn [.ifElse head a b]
+    goOn (marks ++ [.ifElse head a b])
   -- What an `else` block returns does not end a function: the loop might.
   | .ifElse (.call "$else" []) [loop@(.whileLoop (.call "$ctfor" _) _)] b => do
     unless ends 100 b do return none
@@ -197,6 +198,7 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
     if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
     let before ← takeExtra
     let step (sc : Scope) (s : Stmt) : M Read := do
+      refuseMisfit r sc s
       match ← declaredStep r sc s with
       | some read => pure read
       | none => stmtStep r sc s

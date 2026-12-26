@@ -88,7 +88,9 @@ def openLibrary : List (Name × List (Name × List Name)) :=
     ("StaticTuple", [("T", ["ImplicitlyCopyable", "RegisterPassable", "Deinitable"]), ("size", ["Int"])]), ("IndexList", [("size", ["Int"])]),
     ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Movable", "Deinitable"])]),
     ("LinkedList", [("ElementType", ["Movable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
-    (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])])]
+    ("DictKeyError", [("K", key)]), ("EmptyOptionalError", [("T", ["AnyType"])]),
+    ("Atomic", [("T", ["Copyable", "Deinitable"])]), (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])]),
+    (maybeOwner, [("T", [])])]
 
 /-- The generic types of the library with a number among their parameters:
 where that is open, the type is written as its text. -/
@@ -100,16 +102,21 @@ leaves that open too, but `Dict[_, _]` does not. -/
 def defaultedLibrary : List Name := ["Set", "Dict", "Counter", "IndexList"]
 
 /-- The parameters of the generic type `g` of the library, if the program `p`
-declares nothing of its name, and imports it when it is an owner of memory. -/
+declares nothing of its name, and imports it when it is an owner of memory or an `Atomic`. -/
 def libraryParams? (p : Program) (g : Name) : Option (List CtParam) := do
-  guard (!importedOwners.contains g || p.imported.contains g)
+  guard (!(g == "Atomic" || importedOwners.contains g) || p.imported.contains g)
   guard !(p.structs.any (·.name == g) || p.constants.any fun c => c.owner.isNone && c.name == g)
   pure ((← openLibrary.lookup g).map fun (x, bounds) => { name := x, bounds })
+
+/-- Whether the arguments `args` of the type `h` name the type of the numbers of a
+list of indices. -/
+def namesIndexType (h : Name) (args : List BracketArg) : Bool :=
+  h == "IndexList" && args.length == 2 && args.any (·.1 == some "element_type")
 
 /-- Whether the arguments `args` of the generic type `g` of the library leave a
 parameter open, or name one. -/
 def opensLibrary (p : Program) (g : Name) (args : List BracketArg) : Bool :=
-  (libraryParams? p g).any fun ps => !isSimdName g && args.length < ps.length || args.any fun a => isOpen a || a.1.isSome
+  !namesIndexType g args && (libraryParams? p g).any fun ps => !isSimdName g && args.length < ps.length || args.any fun a => isOpen a || a.1.isSome
 
 /-- The generic type `g` of the library with the arguments `args`. -/
 def libraryTy (g : Name) (args : List Ty) : Ty :=

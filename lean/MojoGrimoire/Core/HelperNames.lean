@@ -38,15 +38,16 @@ def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunction
 (`MojoGrimoire.Parse.randomSource`, #2048). -/
 def randomNames : List Name :=
   ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
-   "shuffle", "Random"]
+   "shuffle", "Random", "NormalRandom"]
 
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
-it. Every file has `debug_assert`, `breakpoint` and `InlineLevel` without an import. -/
+it. Every file has `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention` without an import. -/
 def smallNames : List (Name × String) :=
   [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
-   ("InlineLevel", "std.builtin.inline_level"), ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"),
-   ("RawFileDescriptor", "std.io"), ("CallingConvention", "std.builtin.calling_convention"),
+   ("InlineLevel", "std.builtin.inline_level"), ("CallingConvention", "std.builtin.calling_convention"),
+   ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"), ("RawFileDescriptor", "std.io"),
+   ("Ordering", "std.atomic"), ("PrefetchOptions", "std.sys.intrinsics"), ("time_function", "std.time"),
    ("platform_map", "std.sys.info"),
    ("get_defined_string", "std.sys"), ("get_defined_dtype", "std.sys"),
    ("num_logical_cores", "std.sys"), ("num_physical_cores", "std.sys"), ("num_performance_cores", "std.sys"),
@@ -55,7 +56,8 @@ def smallNames : List (Name × String) :=
    ("get_function_name", "std.reflection"), ("get_linkage_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
    ("Level", "std.logger"), ("Logger", "std.logger"),
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
-    ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics") ++
-    [("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
+    ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan", "get_accum_type", "FPUtils"].map
+      (·, "std.utils.numerics") ++
+    [("Endian", "std.sys"), ("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
 
 end MojoGrimoire.Core

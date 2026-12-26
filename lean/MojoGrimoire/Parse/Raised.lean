@@ -28,6 +28,7 @@ def errorsOf (prog : Program) (fd : FunDecl) : List Ty :=
 /-- The errors that a call of `f` with the operands `args` raises itself. -/
 def callErrors (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : List Ty :=
   if f == raiseCallee then [errorTy prog] else
+  if f == mayRaiseCall then operandTypes args else
   if f == throwCall then
     args.filterMap fun | .transfer (.var x) | .place (.var x) => env.lookup x | _ => none
   else
@@ -166,5 +167,12 @@ def withConversions (prog : Program) : Program :=
     funs := prog.funs ++ made
     order := if prog.order.isEmpty then [] else
       prog.order ++ (List.range made.length).map (Decl.func <| prog.funs.length + ·) }
+
+/-- Whether the error that the operand `e` of a `raise` makes depends on the type that is
+expected of it (#1918): a literal of a list or a dictionary, or a comprehension. -/
+def takesErrorType : Expr → Bool
+  | .list .unknown _ => true
+  | .call f _ => f == compCall || f == dictCall
+  | _ => false
 
 end MojoGrimoire.Parse

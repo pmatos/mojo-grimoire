@@ -46,7 +46,7 @@ value of a number, a String or a list, but not of a list literal (`valueOfList`)
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
 `String` and `Error` take a text for C as the text it holds (`writtenForeign`).
 `Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` and `OwnedPointer(x)` own it. `NoneType()` is a value of the type of `None`. `hash(x)` has its own rule (`hashConversion`), and so
-have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
+have the asserts (`TyEnv.assertedCall`), the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, which may be a list literal, and `List(x)` a list of copies
 of them, where $`x` is a list, an array, a view, a range or an optional value,
 which has one element or none. An iterator that a variable holds has a rule of its own (`TyEnv.iterValue?`), and
@@ -109,9 +109,9 @@ MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 6873866025772149690
 
-MojoGrimoire.Parse.TyEnv.listMade 7762721651120591647
+MojoGrimoire.Parse.TyEnv.valueConversion 15140867466137305815
 
-MojoGrimoire.Parse.TyEnv.valueConversion 11579200328273113304
+MojoGrimoire.Parse.TyEnv.listMade 7762721651120591647
 
 MojoGrimoire.Parse.heldSpanOf 16112599322877090905
 ```

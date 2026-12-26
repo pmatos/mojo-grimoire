@@ -41,8 +41,8 @@ what $`o` holds, and `o.take()` and `o.unsafe_take()` move it out, so that $`o` 
 afterwards. All four fail when $`o` is empty. `o[]` gives the same reference
 as `o.value()`, but raises an `EmptyOptionalError[T]`. A condition on $`o`
 holds when $`o` is full, whatever it holds. `o.or_else(d)` takes $`o` and
-$`d` as `var` parameters do, and gives what $`o` holds, or $`d` when it is empty.
-`o^.deinit_with(f)` takes $`o` and calls `f` with what it holds, if anything.
+$`d` as `var` parameters do, and gives what $`o` holds, which moves once, or $`d` when it is empty.
+`o^.deinit_with(f)` takes $`o` and calls `f` with what it holds, if anything, without a move.
 :::
 
 :::readable MojoGrimoire.Parse.optionalEquality MojoGrimoire.Parse.optionalWriter
@@ -70,7 +70,7 @@ MojoGrimoire.Parse.holds 17412311238671048270
 
 MojoGrimoire.Parse.wrapped 2351685886238576317
 
-MojoGrimoire.Parse.optionalMembers 18000768126537356690
+MojoGrimoire.Parse.optionalMembers 13993297546400249590
 
 MojoGrimoire.Parse.optionalEquality 77486347592978869
 

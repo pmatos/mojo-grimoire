@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.NumericSource
 
 /-!
 The small functions and constants of the library (#2079), as declarations in
@@ -16,22 +17,27 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- `debug_assert` with `n` messages. It is off in an ordinary build; one that is
-on and fails stops the program with a text that names the file. -/
-def debugAssertSource (n : Nat) : String :=
-  let name (k : Nat) := if k == 0 then "message" else s!"message{k}"
-  let types := String.join ((List.range n).map fun k => s!"T{k}: Writable, ")
-  let messages := String.join ((List.range n).map fun k => s!", {name k}: T{k}")
-  s!"
-def debug_assert[{types}{if n == 0 then "" else "//, "}assert_mode: StaticString = \"none\", cpu_only: Bool = False](cond: Bool{messages}):
+/-- `debug_assert`, whose condition is a value or a function that gives one. It is
+off in an ordinary build, and calls no function then; one that is on and fails
+stops the program with a text that names the file. -/
+def debugAssertSource : String :=
+  let one (params args test : String) := s!"
+def debug_assert[{params}]({args}):
     comptime assert assert_mode == \"none\" or assert_mode == \"safe\"
     comptime if assert_mode == \"safe\":
-        if not cond:
+        if not {test}:
             _outside(\"{crashReport}a `debug_assert` that fails\")
 "
+  let mode := "assert_mode: StaticString = \"none\""
+  let messages := ", *messages: *Ts, location: Optional[SourceLocation] = None"
+  let form (cond condition test : String) :=
+    one (cond ++ mode ++ ", *Ts: Writable, cpu_only: Bool = False") (condition ++ messages) test
+  let short (args : String) := one (mode ++ ", cpu_only: Bool = False") args "cond"
+  form "Cond: def() -> Bool, " "cond: Cond" "cond()" ++ form "" "cond: Bool" "cond" ++
+    short "cond: Bool" ++ short "cond: Bool, message: StaticString"
 
 /-- The place of a call: its line, its column and its file. The file of a place in
-the program depends on where the program is, so `?` stands for its path, as in the error of an assert. -/
+the program, for which `?.mojo` stands, depends on where the program is. -/
 def locationSource : String := "
 struct SourceLocation(ImplicitlyCopyable, Writable):
     var _line: Int
@@ -44,31 +50,38 @@ struct SourceLocation(ImplicitlyCopyable, Writable):
         self._file_name = file_name
 
     def line(self) -> Int:
+        if self._line < 0:
+            _outside(\"the place of the call of a function that is not always inlined\")
         return self._line
 
     def column(self) -> Int:
+        if self._line < 0:
+            _outside(\"the place of the call of a function that is not always inlined\")
         return self._col
 
     def file_name(self) -> StaticString:
+        if self._line < 0:
+            _outside(\"the place of the call of a function that is not always inlined\")
         return self._file_name
 
     def prefix[T: Writable](self, msg: T) -> String:
         return String(\"At \", self, \": \", msg)
 
     def write_to(self, mut writer: Some[Writer]):
-        writer.write(self.file_name(), \":\", self._line, \":\", self._col)
+        writer.write(self.file_name(), \":\", self.line(), \":\", self.column())
 
 def source_location(line: Int, column: Int) -> SourceLocation:
+    if line == 0 and column == 1:
+        return SourceLocation(-1, -1, \"?.mojo\")
     if line == 0:
         return SourceLocation(0, 0, \"<unknown location in parameter context>\")
-    return SourceLocation(line, column, \"?\")
+    return SourceLocation(line, column, \"?.mojo\")
 "
 
-/-- The text of the name `x` of `smallNames` for a program that calls
-`debug_assert` with the numbers `ns` of messages. -/
-def smallSource (ns : List Nat) (x : Name) : String :=
-  if randomNames.contains x then "" else match x with
-  | "debug_assert" => String.join (ns.map debugAssertSource)
+/-- The text of the name `x` of `smallNames`. -/
+def smallSource (x : Name) : String :=
+  if let some text := numericSources.lookup x then text else match x with
+  | "debug_assert" => debugAssertSource
   | "breakpoint" => s!"
 def breakpoint():
     _outside(\"{crashReport}a breakpoint\")
@@ -87,6 +100,48 @@ struct InlineLevel(TrivialRegisterPassable, Equatable):
     comptime always = Self(1)
     comptime nodebug = Self(2)
     comptime never = Self(3)
+"
+  | "CallingConvention" => "
+@fieldwise_init
+struct CallingConvention(TrivialRegisterPassable, Equatable):
+    var _value: Int
+    var _unused: Int
+    comptime mojo = Self(0, 0)
+    comptime c = Self(1, 0)
+"
+  | "PrefetchOptions" => "
+@fieldwise_init
+struct PrefetchOptions(TrivialRegisterPassable):
+    var _writes: Int
+    var _near: Int
+    var _data: Int
+
+    def __init__(out self):
+        self = Self(0, 3, 1)
+" ++ String.join ([("for_read", "0, self._near, self._data"), ("for_write", "1, self._near, self._data"),
+      ("no_locality", "self._writes, 0, self._data"), ("low_locality", "self._writes, 1, self._data"),
+      ("medium_locality", "self._writes, 2, self._data"), ("high_locality", "self._writes, 3, self._data"),
+      ("to_data_cache", "self._writes, self._near, 1"), ("to_instruction_cache", "self._writes, self._near, 0")].map
+    fun (m, fields) => s!"
+    def {m}(self) -> Self:
+        return Self({fields})
+")
+  | "time_function" => String.join <| ["", " raises"].map fun raises => s!"
+def time_function[F: def(){raises} -> None](func: F){raises} -> Int:
+    var start = perf_counter_ns()
+    func()
+    return Int(perf_counter_ns() - start)
+"
+  | "Ordering" => "
+@fieldwise_init
+struct Ordering(TrivialRegisterPassable, Equatable, Hashable, Writable):
+    var _number: Int
+    var _unused: Int
+" ++ String.join (orderings.map fun (x, k) => s!"    comptime {x} = Self({k}, 0)\n") ++ "
+    def write_to(self, mut writer: Some[Writer]):
+" ++ String.join (orderings.map fun (x, k) => s!"        if self._number == {k}:\n            writer.write(\"{x}\")\n") ++ "
+    def write_repr_to(self, mut writer: Some[Writer]):
+        writer.write(\"Ordering.\", self)
 "
   | "AddressSpace" => "
 struct AddressSpace(TrivialRegisterPassable, Equatable, Intable, Writable):
@@ -141,17 +196,6 @@ struct RawFileDescriptor(TrivialRegisterPassable):
     def __init__(out self, value: Int = 0):
         self._value = value
 "
-  | "CallingConvention" => "
-struct CallingConvention(TrivialRegisterPassable, Equatable):
-    var _value: Bool
-
-    @implicit
-    def __init__(out self, value: String):
-        self._value = True
-
-    def __init__(out self, *, mojo: Bool):
-        self._value = mojo
-"
   | "get_defined_string" => "
 def get_defined_string[name: StaticString]() -> StaticString:
     comptime assert False
@@ -167,9 +211,8 @@ def get_defined_dtype[name: StaticString, default: DType]() -> DType:
   -- What is left is a call that its declaration refuses or that has no value
   -- for Linux (`platformValue`).
   | "platform_map" => "
-def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]() -> Int:
+def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]():
     comptime assert False
-    return 0
 "
   -- A question to the machine that runs the program, as one to its clock, so no
   -- compile-time code can ask it. The machine here has one processor.
@@ -209,19 +252,13 @@ def _globalConstant():
     pass
 "
   | "SourceLocation" | "source_location" => locationSource
-  | "Level" | "Logger" => ""
   | "default_level" | "DEFAULT_LEVEL" => s!"
 comptime {x} = Level.notset
 "
   | "sep" | "dir_separator" => s!"
 comptime {x}: StaticString = \"/\"
 "
-  | "get_function_name" | "get_linkage_name" => ""
-  | x => s!"
-def {x}[number: Bool]() -> Float64:
-    comptime assert number
-    return 0
-"
+  | _ => ""
 
 /-- The types that a text of the library declares beside a name that a program
 asks for. -/
@@ -237,27 +274,9 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
       let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
       if hidden then { t with tok := .ident (appliedName x []) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
-      else if ["_outside", "_globalConstant"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
+      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       else t
     | _ => t
-
-/-- The numbers of messages for which the tokens `toks` may call
-`debug_assert`: every number up to the most arguments of a call. -/
-def messageCounts (toks : List Token) : List Nat :=
-  let rec go (inside : Option (Nat × Nat)) (most : Nat) : List Token → Nat
-    | [] => most
-    | t :: ts =>
-      let opens := [.sym "(", .sym "[", .sym "{"].contains t.tok
-      let closes := [.sym ")", .sym "]", .sym "}"].contains t.tok
-      match inside with
-      | none => go (if t.tok == .ident "debug_assert" then some (0, 0) else none) most ts
-      | some (depth, commas) =>
-        let depth := if opens then depth + 1 else if closes then depth - 1 else depth
-        let commas := if t.tok == .sym "," && depth == 1 then commas + 1 else commas
-        let after := ts.head?.map (·.tok)
-        if depth == 0 && !(closes && after == some (.sym "(")) then go none (max most commas) ts
-        else go (some (depth, if closes && depth == 0 then 0 else commas)) most ts
-  List.range (go none 0 toks + 1)
 
 end MojoGrimoire.Parse

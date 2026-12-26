@@ -110,7 +110,7 @@ def optionalMembers (s : Name) (t : Ty) : List FunDecl :=
   let self (c : Conv) : Param := ⟨c, "self", holderTy s⟩
   let reads (m : Name) := (⟨m, [self .ref], t, [.ret (some (.place (heldValue "self")))], some ["self"], false⟩ : FunDecl)
   let takes (m : Name) := (⟨m, [self .mutable], t, [.ret (some (.method (heldIn "self") "pop" []))], none, false⟩ : FunDecl)
-  let ends : Stmt := .ifElse (holds "self") [.expr (.call "deinit_func" [.method (heldIn "self") "pop" []])] []
+  let ends : Stmt := .ifElse (holds "self") [.expr (.call "deinit_func" [.method (heldIn "self") "$take" [.int 0]])] []
   let error := appliedName "EmptyOptionalError" [Print.tyText t]
   [reads "value", reads "unsafe_value", takes "take", takes "unsafe_take",
     { reads "__getitem__" with
@@ -120,7 +120,8 @@ def optionalMembers (s : Name) (t : Ty) : List FunDecl :=
     ⟨"__bool__", [self .read], .bool, [.ret (some (holds "self"))], none, false⟩,
     ⟨"__invert__", [self .read], .bool, [.ret (some (.unary .not (holds "self")))], none, false⟩,
     ⟨"or_else", [self .owned, ⟨.owned, "default_value", t⟩], t,
-      [.ifElse (holds "self") [.ret (some (.method (heldIn "self") "pop" []))] [],
+      -- The value moves once, out of the optional value.
+      [.ifElse (holds "self") [.decl "$value" t (some (.method (heldIn "self") "$take" [.int 0])), .ret (some (.transfer (.var "$value")))] [],
         .ret (some (.transfer (.var "default_value")))], none, false⟩,
     ⟨"deinit_with", [self .deinit, ⟨.read, "deinit_func", .fn (.cons none .owned t .nil) .noneType false⟩], .noneType, [ends], none, false⟩]
 

@@ -99,6 +99,9 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
    the power `-e` of the inverse of `b` modulo `m` (`pw_mod_inverse`,
    `pw_mod_inverse_sign`). Everything is 0 modulo 1 (`pw_mod_zero_exp`).
    The program ends at run time when `m` is 0 or `b` has no inverse.
+   Of a literal `b` or `e` it takes the `Int` or the `Float64`: `pow(3, 50)`
+   wraps where `3 ** 50` is exact, and does not convert to another type
+   (`pw_two_*`).
 8. **`swap(a, b)`** takes two places of one type. It moves `a` out, `b`
    into `a`, and what it holds into `b` (`sw_MV`, `zmswapl`); nothing is
    copied, and a type that only moves is fine (`sw_M`).
@@ -120,8 +123,12 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
    and `all` is `True` (`an_empty`).
    - A single number is accepted too, and is its own truth value (`an_l2`,
      `an_l4`, `an_l5`, `an_intvar`); `True` is not (`an_l1`).
-   - A `String`, a tuple, `[]`, no argument and two arguments are
-     `noMatchingInit` (`an_strs`, `an_tuple`, `an_l7`, `an_none`,
+   - A slice, a view and an optional are walked too, and of a dictionary
+     its keys, or its values by `d.values()` (`fl_any_views`, `fl_any_dict`,
+     `fl_any_optional`, `fl_any_own`).
+   - A `String`, its characters, `enumerate(…)`, a tuple, `[]`, no argument
+     and two arguments are `noMatchingInit` (`an_strs`, `fl_any_text`,
+     `fl_any_points`, `fl_any_pairs`, `an_tuple`, `an_l7`, `an_none`,
      `an_two`, `an_nonbool`).
    - What a loop walks is `iterable`, and a number is `value` (`nf_f17`,
      `nf_f18`, `nf_g2`, `nf_g4`).
@@ -131,7 +138,8 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
 10. **`hex`, `bin`, `oct`** write the sign, a prefix and the digits of the
     magnitude (`hx`), also for `Bool` (`hx_ty`). `prefix=` replaces `0x`,
     `0b` or `0o` (`hx_pre`). It is given by keyword only, and is a string
-    literal; the number is given by position only (`nf_f20` to `nf_f28`).
+    literal or a `StaticString` (`nf_v1`, `nf_prefix_static`), not a `String`
+   (`nf_prefix_text`); the number is given by position only (`nf_f20` to `nf_f28`).
 11. **`repr`** writes a number as `Int(1)`, `Int8(3)`, `Float64(1.5)`; a
     `Bool` as itself; a string in quotes with escapes (`rp`, `rp2`,
     `rp3`, `rp_str`). A collection writes its type with each parameter
@@ -153,12 +161,20 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
       declares this (`rp_dict`, `rp_set`, `rp_dict_dict`, `rp_list3`, in
       [dict](../dict/README.md)).
 12. **A type in brackets.** `min`, `max`, `abs`, `divmod`, `swap`, `any`,
-    `all` and `repr` take the one type of their arguments, as `abs[Int](3)`
-    (`br_abs`, `br_divmod`, `br_swap`, `br_any`, `rp_br`), and empty brackets
-    leave it open (`br_abs_empty`). For any other function here, or with two
-    types, it is `noMatchingInit` (`br_round`, `br_pow`, `br_hex`,
-    `br_max_two`), and so is an argument that does not become the type, but
-    for `abs` (`br_max_misfit`, `br_abs_misfit`).
+    `all`, `len` and `repr` take the one type of their arguments, as
+    `abs[Int](3)` (`br_abs`, `br_divmod`, `br_swap`, `br_any`, `fl_typed_len`,
+    `rp_br`), also by the name `T` (`fl_named_type`), which is `IterableType`
+    for `any` and `all`. Empty brackets leave it open, for every function of
+    the prelude (`br_abs_empty`, `fl_empty_brackets`).
+    - A function with one declaration, `abs`, `divmod`, `swap` or `chr`, has
+      the error of what does not fit: `arityMismatch` for a type too many
+      (`fl_two_types`, `fl_two_swap`, `fl_typed_chr`), and that of the argument
+      that does not become the type (`br_abs_misfit`).
+    - For the others each of these is `noMatchingInit` (`br_round`, `br_pow`,
+      `br_hex`, `br_max_two`, `br_max_misfit`, `fl_typed_misfit`,
+      `fl_typed_repr`, `fl_typed_any`, `fl_typed_round`).
+    - A name that nothing declares is `unknownVariable` for all
+      (`fl_unknown_type`).
 13. **`index(x)`** is the number that `x` stands for as a subscript, an `Int`.
     - Any integer is converted as `Int(x)` does, without a check of its size
       (`ix_var`, `ix_bracket`, `ix_ct`, `ix_overflow`, `ix_lit_big`). A
@@ -187,14 +203,9 @@ compared with what it predicts:
 
 ## Found by generated programs
 
-The programs are in `generated.cases.json`. The model is behind on two things
-(`behind.json`, #1824):
-
-- `any` and `all` of a slice or a view (`br_any_view`);
-- `pow` of two literals, whose result the model takes as an exact literal in
-  a further `%` or `//`, and the compiler as an `Int` (`pw_literal_rest`).
-
-It was behind on two more until 2026-12-24: `any` and `all` of a list of numbers
+The programs are in `generated.cases.json`. The model was behind on `any` and `all`
+of a slice or a view (`br_any_view`) and on `pow` of two literals, whose result it took as an
+exact literal in a further `%` or `//` (`pw_literal_rest`), until 2026-12-25, and on two more until 2026-12-24: `any` and `all` of a list of numbers
 or texts beside an `if False:` (`an_folded_false`), and `swap` of a name that a
 pattern binds, `var a, b = …` (`sw_pattern*`).
 

@@ -58,7 +58,7 @@ def packedArgs (type : P Ty) : Nat → P (List Ty)
     pure [t]
 
 /-- Reads the brackets of `g[*Ts]` or `g[...]`, if they are next, where `g` is `Tuple` or
-`Variant` and `type` reads a type. -/
+`Variant` and `type` reads a type. `Variant[]` is a variant that holds no type. -/
 def packedTuple (g : Name) (type : P Ty) : P (Option Ty) := do
   let toks := (← get).toks
   if toks matches ⟨.sym "[", _⟩ :: ⟨.sym "...", _⟩ :: ⟨.sym "]", _⟩ :: _ then
@@ -66,6 +66,10 @@ def packedTuple (g : Name) (type : P Ty) : P (Option Ty) := do
     expectSym "..."
     expectSym "]"
     return some (.struct g)
+  if g == "Variant" && toks matches ⟨.sym "[", _⟩ :: ⟨.sym "]", _⟩ :: _ then
+    expectSym "["
+    expectSym "]"
+    return some (appliedTy g [])
   if !unpacksArgument 0 toks then return none
   expectSym "["
   some <$> appliedTy g <$> packedArgs type toks.length

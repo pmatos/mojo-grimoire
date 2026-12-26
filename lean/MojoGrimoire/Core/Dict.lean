@@ -93,6 +93,9 @@ def dequeCall : Name := "$Deque"
 give. -/
 def linkedListCall : Name := "$LinkedList"
 
+/-- The callee of `BitSet(v)`, a set whose size a vector gives. -/
+def bitSetCall : Name := "$BitSet"
+
 /-- The callee of `Deque(elements=xs)`, a deque whose type a list gives. -/
 def heldDequeCall : Name := "$DequeOf"
 
@@ -140,11 +143,12 @@ def copyingDeques : List Name :=
 def searchMethods : List Name := ["__contains__", "count", "index"]
 
 /-- Whether the type `t` is one of dictionaries, of sets or of deques that has
-the method `m` only when what it holds can be copied. -/
+the method `m` only when what it holds can be copied, or one of places for a value
+(`maybeOwner`) that has it only when the value can be lost or copied by its bytes. -/
 def constrainedLookup (t : Ty) (m : Name) : Bool :=
   match t with
   | .struct s => s.startsWith "Dict[" && copyingLookups.contains m || s.startsWith "Set[" && copyingSets.contains m
-    || s.startsWith "Deque[" && copyingDeques.contains m
+    || s.startsWith "Deque[" && copyingDeques.contains m || s.startsWith "MaybeUninit[" && (m == "write" || m == "copy")
   | _ => false
 
 /-- Whether the type `t` has the method `m` only with a constraint on what it
@@ -162,6 +166,10 @@ def entriesField : Name := "$entries"
 
 /-- What the name of the hidden variable starts with that shows the pairs of a dictionary to a loop over it. -/
 def visitedName : Name := "$pairs"
+
+/-- What the name of the hidden variable starts with that stands for the pair of a dictionary whose key or value
+a loop over it visits. -/
+def visitedPair : Name := "$pair:"
 
 /-- The hidden list that holds the hash table. -/
 def tableField : Name := "$table"

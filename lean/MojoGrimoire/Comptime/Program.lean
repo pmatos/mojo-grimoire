@@ -74,7 +74,9 @@ def reached (r : Reader) : M Program := do
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w
-  for s in traitTypes source do let _ ← requestStruct r s []
+  -- An assert may hold a place whose type the program does not name.
+  let places := if source.structs.any (·.name == hiddenLocation) then [hiddenLocation] else []
+  for s in traitTypes source ++ places do let _ ← requestStruct r s []
   drain r 1000000
   settleConversions r [] (drain r 1000000) roundLimit
   pure (← get).out
@@ -148,6 +150,8 @@ def usesComptime (p : Program) : Bool :=
   if p.imported.any helperNames.contains then true else
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).contains then true else
+  -- These functions have values in brackets (`bracketCall?`, #1906).
+  if p.imported.any (bitFunctions ++ adviceFunctions).contains then true else
   if p.structs.any isLibraryDType then true else
   if p.cases.any fun t => (signature? p t.name).isSome then true else
   let twice (sd : StructDecl) := !((conformedTraits p sd).flatMap fun tr => (tr.methods.map (·.name)).eraseDups).Nodup

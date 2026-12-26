@@ -63,7 +63,7 @@ same rule. An untracked origin names no parameter and is always allowed.
 ```pins
 MojoGrimoire.Check.registerOrigins 12356715890839215817
 
-MojoGrimoire.Check.partsPresent 4738595181445413697
+MojoGrimoire.Check.partsPresent 8140312055112322950
 
 MojoGrimoire.Check.refsPresent 14948038369056087263
 

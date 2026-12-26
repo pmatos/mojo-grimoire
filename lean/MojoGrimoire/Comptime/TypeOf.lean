@@ -72,6 +72,12 @@ def literalPlace? (sc : Scope) (p : Place) : M (Option Ty) := do
   let some (.struct x) ← typeOf sc (.place q) | pure none
   pure (fields.lookup (x, f))
 
+/-- The type of the standard output, error output or input that `x` names in the
+source, a value that a function of the library makes at each use (#1821). -/
+def outputTy? (x : Name) : M (Option Ty) := do
+  let t := Ty.struct (appliedName "BorrowedFileDescriptor" [])
+  pure (((findFun (← get).source ("$" ++ x)).map (·.result)).filter (· == t))
+
 /-- The type that the text `x`, `type_of(e)`, names in the scope `sc`. -/
 def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
   -- A module has a type that is none for a variable.
@@ -99,6 +105,7 @@ def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
   match ← typeOf sc e with
   | some t => pure (.type (settledTy t))
   | none =>
+    if let .place (.var g) := e then if let some t ← outputTy? g then return .type t
     if let some why ← errorOf sc e then reject sc why
     outside "`type_of` of an expression whose type is not known"
 

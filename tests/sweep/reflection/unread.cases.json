@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "cu_main_unread", "statements": ["from std.reflection import call_location\nfrom std.testing import assert_true\n\n\ndef main() raises:\n    assert_true(True, location=call_location())\n    var here = call_location()\n    print(\"end\")\n"], "outcome": "finished", "stdout": ["end"]},
+{"name": "cu_plain_unread", "statements": ["from std.reflection import call_location, SourceLocation\n\n\ndef f(x: Int) -> SourceLocation:\n    return call_location()\n\n\ndef main():\n    var here = f(1)\n    var again = here\n    print(\"end\")\n"], "outcome": "finished", "stdout": ["end"]},
+{"name": "cu_mixed", "statements": ["from std.reflection import call_location, SourceLocation\n\n\n@inline(.always)\ndef inner() -> Int:\n    return call_location().line()\n\n\ndef outer() -> SourceLocation:\n    print(inner())\n    return call_location()\n\n\ndef main():\n    _ = outer()\n"], "outcome": "finished", "stdout": ["10"]},
+{"name": "cu_default_named", "statements": ["from std.reflection import call_location, SourceLocation\n\n\ndef f(a: Int, l: SourceLocation = call_location()):\n    print(a, l.line(), l.column())\n\n\ndef main():\n    f(1)\n    f(2, l=SourceLocation(3, 4, \"a\"))\n"], "outcome": "finished", "stdout": ["1 0 0", "2 3 4"]}
+]}

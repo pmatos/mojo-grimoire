@@ -43,6 +43,12 @@ nothing in common in the handler for the rest, and for an error that does not
 convert to what its function raises.
 :::
 
+:::readable MojoGrimoire.Core.mayRaiseCall
+*Definition: errors by the text alone.* A mark in the body of a `try` keeps the types of
+errors that the text of the body can raise and that the run cannot, such as those of
+a branch of a `comptime if` that is not chosen. The handlers count them.
+:::
+
 :::readable MojoGrimoire.Core.convertName
 *Definition: the name of a conversion.* An error that leaves a function is
 converted by a hidden function, one for each pair of types.
@@ -84,6 +90,8 @@ MojoGrimoire.Core.unhandledCall 7181735723680157406
 MojoGrimoire.Core.noCommonCall 7863797740464649719
 
 MojoGrimoire.Core.misraisedCall 12703498388675035934
+
+MojoGrimoire.Core.mayRaiseCall 7840010428413552858
 
 MojoGrimoire.Core.convertName 1108987965703693758
 

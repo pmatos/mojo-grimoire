@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.MathTraits
+import MojoGrimoire.Parse.FunctionBrackets
 import MojoGrimoire.Parse.Subscripts
 import MojoGrimoire.Parse.IteratorNames
 import MojoGrimoire.Parse.GenericValues
@@ -88,6 +89,13 @@ def turnCall (prog : Program) (env : TyEnv) (f : Name) : Option (Name × Expr) :
   turnFunctions.findSome? fun g => do
     let [(some "shift", k)] ← bracketsOf g f | none
     turnFunction prog env g k
+
+/-- The call of `prefetch` for writing, `prefetch[params=True](args)`, whose own calls are
+bound: the last argument says that the pointer has to allow it. -/
+def bindPrefetch (prog : Program) (env : TyEnv) (args : List Expr) : Expr :=
+  match bindCall prog env "prefetch" args with
+  | .call "prefetch" vs => .call (givenCallee ["params"] "prefetch") (vs ++ [.bool true])
+  | e => e
 
 /-- The call of the function `f` that turns bits by the count `k` on the
 arguments `args`, whose own calls are bound. -/
@@ -204,7 +212,12 @@ def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
     match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
-    | none => match turnCall prog env f with
+    | none =>
+    if f == "prefetch[params=True]" then bindPrefetch prog env args else
+    let g := (f.takeWhile (· != '[')).toString
+    if let some written := (if g != f && hasBrackets prog env g then bracketsOf g f else none) then
+      bindBrackets prog env g written args else
+    match turnCall prog env f with
       | some (f, k) => bindTurn prog env f k args
       | none => match env.lookup f with
         | some (.struct _) => bindCalled prog env (.place (.var f)) args
@@ -271,6 +284,10 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     let turn := match c with
       | .place (.index (.var f) k) => turnFunction prog env f k
       | _ => none
+    let brackets := match c with
+      | .place (.index (.var f) a) => if hasBrackets prog env f then some (bindBrackets prog env f [(none, a)] args) else none
+      | _ => none
+    if let some e := brackets then e else
     match turn with
     | some (f, k) => bindTurn prog env f k args
     | none => (bracketedIterator? prog env c args).getD <| bindCalled prog env (bindExpr prog env c) args

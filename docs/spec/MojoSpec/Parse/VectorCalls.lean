@@ -45,13 +45,6 @@ are `noMatchingInit`, and a $`\mathsf{Bool}` for a boolean scalar is
 number, as in $`\mathsf{Int8}(v)`.
 :::
 
-:::readable MojoGrimoire.Parse.LaneArg MojoGrimoire.Parse.laneArg? MojoGrimoire.Parse.laneArgs? MojoGrimoire.Parse.laneArgAt MojoGrimoire.Parse.laneNumber MojoGrimoire.Parse.laneType
-*Definition: arguments in brackets.* An argument in the brackets of a method or
-a function on vectors is an integer or a member of `DType`, which may be written
-with a dot alone, `.int8`. It stands for the parameter at its position, or for
-the one that it names.
-:::
-
 :::readable MojoGrimoire.Parse.vectorMethod MojoGrimoire.Parse.vectorMethod.call? MojoGrimoire.Parse.vectorMethod.lanePicks
 *Rule: methods of vectors.* A number has the methods of a vector of one lane.
 An argument of a method becomes a vector as the operand of an operator does. A
@@ -123,21 +116,9 @@ MojoGrimoire.Parse.vectorFilled 18405125786587401016
 
 MojoGrimoire.Parse.vectorToNumber 16043030201506442047
 
-MojoGrimoire.Parse.LaneArg 6801708735286578428
+MojoGrimoire.Parse.vectorMethod 16316283121121156946
 
-MojoGrimoire.Parse.laneArg? 15121099841850193431
-
-MojoGrimoire.Parse.laneArgs? 18391777008806289616
-
-MojoGrimoire.Parse.laneArgAt 7895870605190729089
-
-MojoGrimoire.Parse.laneNumber 15287690070938214763
-
-MojoGrimoire.Parse.laneType 10702785889952012171
-
-MojoGrimoire.Parse.vectorMethod 4675862555605271809
-
-MojoGrimoire.Parse.vectorMethod.call? 10762700690064723386
+MojoGrimoire.Parse.vectorMethod.call? 14857976410310274322
 
 MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
 
