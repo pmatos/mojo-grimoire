@@ -147,7 +147,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 8986347159256805421
 
-MojoGrimoire.Parse.inferSimpleStmt 1378250915742943680
+MojoGrimoire.Parse.inferSimpleStmt 1612537694949546663
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 

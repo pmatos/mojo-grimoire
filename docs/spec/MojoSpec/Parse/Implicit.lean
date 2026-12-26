@@ -69,7 +69,7 @@ MojoGrimoire.Parse.misfitBraces 15689556989925235566
 
 MojoGrimoire.Parse.inferConverted 6227356258672163071
 
-MojoGrimoire.Parse.TyEnv.inferPassed 290391913588198875
+MojoGrimoire.Parse.TyEnv.inferPassed 16403073019062525656
 
 MojoGrimoire.Parse.fitsParam 12792659099893244828
 
