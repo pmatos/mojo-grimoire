@@ -132,12 +132,9 @@ them.
     `noMatchingInit`, and so are two variables of `Int8` for `Int`, and any two
     values for `Bool`.
 
-## What the model does not do
+## Status
 
-The probes that disagree with the model, in [behind.json](behind.json), need:
-
-- a literal as an operand of an operator of the program's own struct
-  (`dt_mix_dunder`).
+The model agrees with every probe.
 
 ## Probes
 

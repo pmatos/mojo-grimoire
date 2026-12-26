@@ -11,7 +11,7 @@ be unrecognized.
   number of lanes ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
 - Of `Dict` the method `take_items()` anywhere but in the header of a loop, and
   `fromkeys` from an iterator or an optional value whose elements print when they are
-  copied or moved ([#2057](https://github.com/pmatos/mojo-grimoire/issues/2057)).
+  copied or moved ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
@@ -72,4 +72,4 @@ be unrecognized.
   `__next__` that raises another error than `StopIteration`
   ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)), and a loop over a value whose type
   is a parameter that is `Iterable`
-  ([#2057](https://github.com/pmatos/mojo-grimoire/issues/2057)).
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).

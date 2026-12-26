@@ -136,6 +136,6 @@ printed the same. 30 are `random_*`.
 
 The model agrees with 188 of the 191 probes and [behind.json](behind.json)
 lists the other 3: a loop in a function whose type parameter is `Iterable`
-(`it_generic`, `it_generic_ok`, #2057), and an iterator with a type parameter
+(`it_generic`, `it_generic_ok`, #1825), and an iterator with a type parameter
 whose initializer takes `ref [Self.o] r` (`lm_3`, #1822; with a pointer
 instead, `lm_4`, it agrees).

@@ -176,7 +176,7 @@ a variant inside other expressions and types.
 
 ## Status
 
-The model agrees on 559 of the 576 programs. The others are in `behind.json`
+The model agrees on 571 of the 588 programs. The others are in `behind.json`
 under the issue that each waits for: `v.set(x)` for a parameter `v` of the bare
 type (#2059), the type of `None` and of a literal (#1598), fields of the library's
 struct (#1599), and single programs of six more issues.

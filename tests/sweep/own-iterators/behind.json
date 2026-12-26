@@ -1,8 +1,8 @@
 {
   "note": "Probes of tests/sweep/own-iterators/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "own-iterators/it_generic": 2057,
-    "own-iterators/it_generic_ok": 2057,
+    "own-iterators/it_generic": 1825,
+    "own-iterators/it_generic_ok": 1825,
     "own-iterators/lm_3": 1822
   }
 }

@@ -260,7 +260,7 @@ copy and `M` can only move.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 1,237 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 1,242 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
 each result. The model has the rule: it agrees on 1,202 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:

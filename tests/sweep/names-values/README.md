@@ -134,8 +134,8 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,237 probes here the model agrees with
-1,197, all 210 of the grid among them. The others wait for another feature, whose
+Steps 1 to 5 of the loop are done. Of the 1,272 probes here the model agrees with
+1,238, all 210 of the grid among them. The others wait for another feature, whose
 issue is beside each in this folder's `behind.json`: a function or method of the
-library used as a value (`library_abs_*`, `library_chr_*`, `single_e7`), and forms that
+library used as a value (`library_abs_*`, `library_chr_*`), and forms that
 the model does not read yet.
