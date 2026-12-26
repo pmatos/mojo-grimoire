@@ -201,7 +201,7 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.memberCheck 10001827873808676512
 
-MojoGrimoire.Check.checkStruct 6312099217730344213
+MojoGrimoire.Check.checkStruct 6067063351825664617
 
 MojoGrimoire.Check.checkCopying 6045572566583916288
 

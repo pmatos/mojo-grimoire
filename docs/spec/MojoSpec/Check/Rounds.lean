@@ -84,7 +84,7 @@ MojoGrimoire.Check.withMemberBody 9542999879577958021
 
 MojoGrimoire.Check.firstRound 18104609882222590583
 
-MojoGrimoire.Check.secondRound 15688314951098654002
+MojoGrimoire.Check.secondRound 4254354625981991278
 
 MojoGrimoire.Check.lastRound 14890872933625116613
 

@@ -146,7 +146,7 @@ MojoGrimoire.Parse.withBuildImports 17276118153203530300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 4370937127184392276
+MojoGrimoire.Parse.modelled 3459709356182825237
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
