@@ -21,7 +21,7 @@ var h = count
 h(shop) += 1  # changes shop.n
 ```
 
-:::readable MojoGrimoire.Core.referenceMark MojoGrimoire.Core.referenceResult MojoGrimoire.Core.referencePlaces? MojoGrimoire.Core.referenceResult?
+:::readable MojoGrimoire.Core.referenceMark MojoGrimoire.Core.OriginPart.anyIndex MojoGrimoire.Core.referenceResult MojoGrimoire.Core.referencePlaces? MojoGrimoire.Core.referenceResult?
 *Notation: the result with its places.* The type of `count` is
 `def(mut s: Shop) thin -> ref[s.n] Int`. Its result has two parts: the places into which the reference may point,
 and the type of the value there.
@@ -33,9 +33,12 @@ parameters do not matter, nor the order of several places, nor which element of 
 `ref[a, b]` and `ref[b, a]` are one result.
 :::
 
-:::readable MojoGrimoire.Core.takesReference
+:::readable MojoGrimoire.Core.takesReference MojoGrimoire.Core.leavesChange
 *Definition: functions with a `ref` parameter.* The type of such a function says `ref` before the type of the
 parameter. The function has a hidden parameter in brackets, the origin of the argument, which each call gives.
+So has a function with a parameter `Span[T, _]` or `Pointer[T, _]`, or a list, an `Optional`, a tuple or a struct
+that holds one: its type leaves open whether what it is given may change. `ImmSpan[T, _]`, `MutPointer[T, _]`
+and `StringSpan` say it, so their functions are values as any other.
 :::
 
 :::readable MojoGrimoire.Core.resultConverts
@@ -54,7 +57,7 @@ others follow the rule for all functions.
 ```pins
 MojoGrimoire.Core.referenceMark 13419589000689041094
 
-MojoGrimoire.Core.referenceResult 14110814376934834123
+MojoGrimoire.Core.referenceResult 15356417057201927608
 
 MojoGrimoire.Core.referencePlaces? 6426239027515307128
 
@@ -66,7 +69,10 @@ MojoGrimoire.Core.resultByPosition 3277839734256056448
 
 MojoGrimoire.Core.resultConverts 650488355387841130
 
-MojoGrimoire.Core.takesReference 14989437161734059477
+MojoGrimoire.Core.takesReference 482083638137653457
 
 MojoGrimoire.Core.rootsConvert 995785958993004117
+MojoGrimoire.Core.leavesChange 6997037786790863785
+
+MojoGrimoire.Core.OriginPart.anyIndex 10691443669387940683
 ```

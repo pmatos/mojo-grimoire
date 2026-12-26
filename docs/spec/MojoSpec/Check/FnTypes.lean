@@ -16,12 +16,14 @@ to a function type that differs from its own only in the names of its
 parameters; a function's name converts further, to a type that differs in
 what a caller may do with it.
 
-:::readable MojoGrimoire.Check.funTy MojoGrimoire.Check.functionTy MojoGrimoire.Check.fnParamList MojoGrimoire.Check.fnSig MojoGrimoire.Check.Ty.sizeOf_pos
+:::readable MojoGrimoire.Check.funTy MojoGrimoire.Check.unnamedOrigin MojoGrimoire.Check.functionTy MojoGrimoire.Check.valuesOf MojoGrimoire.Check.fnParamList MojoGrimoire.Check.fnSig MojoGrimoire.Check.Ty.sizeOf_pos
 *Definition: the type of a function value.* The type of the function `f`
 used as a value has `f`'s parameters, but an `out` one, each with its
 name, convention, type, kind and default value, then `f`'s result, which an `out` parameter
-gives when there is one, and `f`'s effect with the type of its errors. Where `f` returns a reference, the result says into which places
-(`functionTy`), but not that of a function with a `ref` parameter. A value of a function
+gives when there is one, and `f`'s effect with the type of its errors. A method `S.m` used as a value has the names, the
+kinds and the default values of the parameters of `m`, `self` included. An origin that `f` leaves to its caller has no name in the type, `ImmSpan[T, _]`. Where `f` returns a reference, the result says into which places
+(`functionTy`), but not that of a function with a `ref` parameter. Where a type is expected of the name of several
+functions, it may be each one whose type converts to that type (`valuesOf`), and must be just one. A value of a function
 type is called with the parameters of its type, where a parameter written
 with no name has the empty name, and the call gives a value of the
 type's result, never a reference. Every type is larger than nothing, so a
@@ -80,10 +82,22 @@ converts to none, and no type converts to `Int`, `Bool` or a list as a
 function type does.
 :::
 
-```pins
-MojoGrimoire.Check.funTy 8612063233259360750
+:::readable MojoGrimoire.Check.fixedOrigins
+*Rule: origins in brackets.* `def f[o: ImmOrigin](ref[o] s: S)` says that its argument may not be changed, and
+`MutOrigin` that it must be mutable. As a value `f` has a type of its own, which converts to no type
+that a program writes.
+:::
 
-MojoGrimoire.Check.fnParamList 88369794800702570
+:::readable MojoGrimoire.Check.constantConverts
+*Rule: constants that are functions.* `comptime h: def(ref s: S) thin -> Int = f` takes each `f` whose name
+converts to the type. If the type returns a reference, the one that `f` returns must point into the
+places that the type names.
+:::
+
+```pins
+MojoGrimoire.Check.funTy 18291591196082752078
+
+MojoGrimoire.Check.fnParamList 17088281287105324179
 
 MojoGrimoire.Check.fnSig 14596537994582197967
 
@@ -118,4 +132,12 @@ MojoGrimoire.Check.implicitlyFits 9236775379614201571
 MojoGrimoire.Check.viewConverts 8589682530174220722
 
 MojoGrimoire.Check.functionTy 13687136922334212124
+
+MojoGrimoire.Check.fixedOrigins 2019361007519518866
+
+MojoGrimoire.Check.constantConverts 15285050262361698757
+
+MojoGrimoire.Check.unnamedOrigin 13821521018344253958
+
+MojoGrimoire.Check.valuesOf 12738791125643383886
 ```

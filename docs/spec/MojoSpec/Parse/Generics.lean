@@ -83,7 +83,7 @@ body names as a value and a struct's destructor that it names.
 :::
 
 ```pins
-MojoGrimoire.Parse.construct 21162827445563567
+MojoGrimoire.Parse.construct 5583729574024829850
 
 MojoGrimoire.Parse.takesWriter 7026104810037315942
 

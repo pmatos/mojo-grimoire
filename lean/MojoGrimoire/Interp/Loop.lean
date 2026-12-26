@@ -156,7 +156,7 @@ def leadingDrops : List Stmt → List Place
 destruction. A return must leave the outer bindings live until cleanup
 has run. Unwind the bindings through the nearest protected boundary,
 in the order of `unwindOrder`, the temporaries that the statement left
-(`defer`) right after the parameters. When the callee of the call at the top of
+(`defer`) right after the parameters. A destructor that runs on the way finds none of them. When the callee of the call at the top of
 `s` raised, the values that die right after `s`, at the start of `rest`,
 die first, with `drop`, as the call's normal end would destroy them
 (#1593), but for the value that `s` never stored (`filled`). -/
@@ -168,15 +168,14 @@ def unwindStep (env : Env) (release : Env → EvalM Unit) (destroy : Value → E
     | sig@(.raised ..) | sig@(.returned _) => do
       modify ({ · with depth := d })
       let top := (← get).raisedAt
-      modify ({ · with raisedAt := none })
+      let later := (← get).deferred
+      modify ({ · with raisedAt := none, deferred := [] })
       if sig matches .raised .. && top.isSome && top == topCall s then
         drop (← ((leadingDrops rest).filter (some · != filled s)).filterM (diesRaised env))
       let (locals, params) := unwindOrder env
       params.reverse.forM fun b => do
         release [b]
         if sig matches .raised .. then leaveRaised destroy b
-      let later := (← get).deferred
-      modify ({ · with deferred := [] })
       later.forM destroy
       release locals
       throw sig

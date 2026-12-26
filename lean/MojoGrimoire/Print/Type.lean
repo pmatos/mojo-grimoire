@@ -45,21 +45,13 @@ def stringText (s : String) : String :=
       else acc.push c) "\""
   body.push '"'
 
-/-- A part of an index in an origin, as Mojo writes it. Of the calls and the subscripts in the index only what
-they name is kept, so the text is one that is read as the same part. -/
-def indexPartText : IndexPart → String
-  | .value path => ".".intercalate path
-  | .element path => ".".intercalate path ++ "[0]"
-  | .result f => f ++ "()"
-  | .mention path => "len(" ++ ".".intercalate path ++ ")"
-
 /-- The place that an origin names, as Mojo writes it: any index stands for all
 those of a list or an array. A value there has a text of its own (`spelledText`). -/
 def originPartText (p : OriginPart) : String :=
   spelledText p.root ++ String.join (p.steps.map fun
     | .field f => "." ++ f
     | .element | .index => "[0]"
-    | .indexBy parts => "[" ++ " + ".intercalate (parts.map indexPartText) ++ "]"
+    | .indexBy i => "[" ++ i.show ++ "]"
     | .pointee => "[]"
     | .origin => ".origin"
     | .mut _ => "")
@@ -119,13 +111,13 @@ def tyText : Ty → String
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
-  | .noneType => "NoneType"
-  | .unknown => "None"
+  | .noneType | .unknown => "None"
   | .struct "Hasher[]" => "DefaultHasher"
   | .struct "Writer[]" => "Some[Writer]"
   | .struct "SomeHasher[]" => "Some[Hasher]"
   | .struct "Slice[]" => "Slice"
   | .struct "Never[]" => "Never"
+  | .struct "NoneType[]" => "NoneType"
   | .struct "StaticString[]" => "StaticString"
   | .struct "StringSlice[]" => "StringSlice"
   | .struct "Codepoint[]" => "Codepoint"
@@ -137,7 +129,7 @@ def tyText : Ty → String
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
   | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"
   | .listIter (.struct "C text") (.pointer k o) => s!"CStringSpan[{originText k o}]"
-  | .listIter .noneType (.pointer k o) =>
+  | .listIter (.struct "NoneType[]") (.pointer k o) =>
     (match k with
       | .changing => "Mut"
       | .reading => "Imm"
@@ -193,7 +185,7 @@ def fnParamsText (before : Option ParamKind) : FnParams → String
       | .nil | .cons (some "$raises") .. => ""
       | ps => ", " ++ fnParamsText (some p.kind) ps
     let many := match p.kind with
-      | .variadic => "*"
+      | .variadic => if named == "" && (tyText t).startsWith "*" then "* " else "*"
       | .keywords => keywordsMark
       | _ => ""
     star ++ conv ++ many ++ named ++ tyText t ++ default ++ slash ++ rest

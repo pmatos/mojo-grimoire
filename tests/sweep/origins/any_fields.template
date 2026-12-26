@@ -1,0 +1,7 @@
+@fieldwise_init
+struct T(Copyable, Movable):
+    var n: Int
+
+#each
+$body
+#end

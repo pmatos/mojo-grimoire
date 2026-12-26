@@ -21,10 +21,19 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         if t == .unknown || t == fd.result then return .value e fd.result
   addExtra (checks t)
   modify fun st => { st with fresh := st.fresh + 1 }
-  if markIn? [e] |>.isSome then return .value (.call (← marked .failedEvaluation) []) t
+  -- A value made of one that has an error has that error (#1595).
+  if let some m := markIn? [e] then
+    let why := match m with
+      | .call m _ => (st.marks.lookup m).getD .failedEvaluation
+      | _ => .failedEvaluation
+    return .value (.call (← marked why) []) t
   match ← typeWhere st.out (declScope sc.within.name) id t e with
   | none => pure (.value (.call (← marked .failedEvaluation) []) t)
-  | some (u, _) =>
+  | some (u, e') =>
+    -- A function that is no value of the type leaves a call to another declaration of its name.
+    if let (true, .funRef f, .fn ..) := (st.choosing, e', t) then
+      let named := if isAmbiguousName f then markedBaseName f else baseName f
+      if (valuesOf st.out named t).isEmpty then reject sc (.typeMismatch t .unknown)
     let u := settledTy u
     if takesReference u then return .value e u
     let n := match norm st.table false e, u with

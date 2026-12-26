@@ -9,8 +9,7 @@ The argument and operand helpers of the evaluator
 (`MojoGrimoire.Interp.Eval`) that need no evaluation of their own: the
 order in which the values a call made die (#199), the write-backs of the
 temporaries of the elements of `Int`s passed `mut` before they do (#222),
-the text that `print` and `String` write, what `_ = e` evaluates, the helpers for values and places,
-and `and` and `or`.
+what `_ = e` evaluates, the helpers for values and places, and `and` and `or`.
 -/
 
 namespace MojoGrimoire.Interp
@@ -102,65 +101,6 @@ decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_
 made first (#199). -/
 def destroyWritten (call : GetterCall) (vs : List Value) : EvalM Unit :=
   vs.reverse.forM (destroyWith call)
-
-/-- The values that a call writes, once they are evaluated: a text that the
-program holds, or a value with whether a literal made it, or none when it is
-only read. -/
-abbrev Written := String ⊕ (Value × Option Bool)
-
-/-- The arguments of `print`, `String` or a `write`, given `operand`, which
-evaluates an operand, and `load`, which reads one: the
-operands are evaluated in order and then read (`loadFirst`, with `call`
-for the getters), a place without a copy of the value in it. A view owns none
-of the elements that it shows. -/
-def writtenArgs (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) : EvalM (List Written) := do
-  let os ← args.mapM fun
-    | .str t => pure (Sum.inl t)
-    | a => do pure (Sum.inr (← operand a))
-  let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
-  loadFirst late (fun
-    | .inl t => pure (Sum.inl t)
-    | .inr (.loc r) => do pure (.inr ((← shownList (← readRef r)).narrow, none))
-    | .inr o => do
-      let made ← load o
-      let v := (← shownList made).narrow
-      pure (.inr (v, if made matches .view .. then none else some (o matches .literal ..)))) os
-    (stage := fun
-      | .inr o => do pure ((← stageWith call o).map Sum.inr)
-      | .inl _ => pure none)
-
-/-- The values among `vs` that the arguments made, temporaries that die once
-their text is written (#1333), in the order in which they were made: a literal
-is built once every argument is evaluated. -/
-def writtenTemps (vs : List Written) : List Value :=
-  let made (literal : Bool) := vs.filterMap fun
-    | .inr (v, some l) => if l == literal then some v else none
-    | _ => none
-  made false ++ made true
-
-/-- The value `v` as what is written of it: a text that the program holds is
-one. -/
-def Written.value : Written → Value
-  | .inl t => .string t
-  | .inr (v, _) => v
-
-/-- Render the arguments of `print` or `String` separately (`writtenArgs`): each
-writes its text, with `call` for the writers of structs (`writtenText`), to a
-writer of the kind `sink`. For a `String` they are all counted first, and written
-through a buffer if the text gets long (`countedLong`), but a t-string alone is
-not counted (`TextLayout.single`). Also the values that the arguments made
-(`writtenTemps`). -/
-def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) (sink : Sink) :
-    EvalM ((String → String → String) × List Value) := do
-  let (layout, args) := splitLayout args
-  let vs ← writtenArgs operand load args call
-  let long ← if sink != .text then pure true else
-    if layout.any (·.single args) then pure false else countedLong call 0 (vs.map Written.value)
-  let parts ← vs.mapM fun v => writtenText call (if long && sink == .text then .buffer else sink) v.value
-  let written (sep stop : String) := (layout.getD {}).text sep stop parts
-  pure (written, writtenTemps vs)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the

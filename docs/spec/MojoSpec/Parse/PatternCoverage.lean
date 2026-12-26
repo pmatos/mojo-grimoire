@@ -16,7 +16,7 @@ value, or when the type has finitely many combinations of cases and each is
 matched by one of them. `Bool`, an `enum`, a `union` and `Optional` have their
 cases as combinations, and a tuple or a struct of such types the combinations
 of its parts, up to 1024. A case that looks further into what a case holds
-covers nothing: `.some(True)` and `.some(False)` together leave `Optional[Bool]`
+covers nothing, and `NoneType` has no combinations: `.some(True)` and `.some(False)` together leave `Optional[Bool]`
 open.
 :::
 
@@ -32,7 +32,7 @@ MojoGrimoire.Parse.CaseValue 14083233790169691008
 
 MojoGrimoire.Parse.coverageLimit 4054109003436485271
 
-MojoGrimoire.Parse.caseValues? 2493817610676436828
+MojoGrimoire.Parse.caseValues? 13123870924463306590
 
 MojoGrimoire.Parse.Matched.covers 5857601307866345533
 

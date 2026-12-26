@@ -63,7 +63,11 @@ def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
     | some ts =>
       let t := tupleOf ts
       (Expr.call (typeName t) (es.map Prod.fst), some t)
-    | none => if es.any fun (e, _) => unsettled e || startsExpected e then (.call (noMatchName tupleCall) ((es.filter fun (e, _) => !unsettled e && !startsExpected e).map Prod.fst), none)
+    | none => if es.any fun (e, _) => unsettled e || startsExpected e || isUntypedBraces e then
+        (.call (noMatchName tupleCall) ((es.filter fun (e, _) => !unsettled e && !startsExpected e).flatMap fun (e, _) =>
+          match e with
+          | .call _ held => if isUntypedBraces e then held else [e]
+          | _ => [e]), none)
       else (Expr.call tupleCall (es.map Prod.fst), none)
 
 /-- The value of the type `t` that `Tuple[…]()` gives a place of that type:
@@ -89,6 +93,20 @@ def tupleCreation (prog : Program) (t : Ty) (us : List Ty) (es : List (Expr × O
   | [] => (construction t ((us.mapM (defaultElement prog)).getD []), some t)
   | es => (construction t (es.map Prod.fst), some t)
 
+/-- The value that braces around `n` elements make where a tuple or an array `t` is expected: the tuple of
+as many elements as it has, and with none of them the default of each element, for an array too
+(#1770). -/
+def bracedElements? (prog : Program) (t : Ty) (n : Nat) (elements : List Ty → List (Expr × Option Ty)) :
+    Option (Expr × Option Ty) :=
+  match t with
+  | .array u k => do
+    guard (n == 0)
+    return (.list t (List.replicate k (← defaultElement prog u)), some t)
+  | _ => do
+    let us ← tupleTypes? prog t
+    guard (n == us.length || n == 0 && us.all fun u => (defaultElement prog u).isSome)
+    return tupleCreation prog t us (elements us)
+
 /-- The calls of the prelude that tuples have: `len(x)` is the method
 `__len__` of a tuple, and of a value of a struct that conforms to `Sized`
 or `SizedRaising`, and `Tuple(e₁, …, eₙ)` makes a tuple of the types that the
@@ -99,8 +117,11 @@ def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
   else if f == "len" then
     match args.get with
     | [(e, some t)] =>
-      if (isAppliedTy t || conformsTo prog t "Sized" || conformsTo prog t "SizedRaising") &&
-        (declaredMethod prog (some t) "__len__").isSome
+      let sized := conformsTo prog t "Sized" || conformsTo prog t "SizedRaising"
+      let method := (declaredMethod prog (some t) "__len__").map (·.2)
+      -- The struct is rejected for such a method, after the bodies, which see only the trait.
+      if sized && method.any (·.params.countP (·.conv != .out) != 1) then some (.int 0, some .int) else
+      if (isAppliedTy t || sized) && method.isSome
       then some (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int) else none
     | _ => none
   else if f == "Tuple" then some (tupleLiteral prog .unknown args.get.length fun _ => args.get)

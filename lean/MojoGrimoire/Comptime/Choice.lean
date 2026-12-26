@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.EqualForOneType
 import MojoGrimoire.Comptime.TraitDefaults
 
 /-!
@@ -23,14 +24,15 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- A declaration that a call may run: its place among those of its name, its
 name in `Program.defaults`, its parameters but the receiver, and its signature
 in brackets. `skipped` counts the parameters before these, which are the value
-that an initializer makes. `implicit` says that it is an initializer declared
-`@implicit`. -/
+that an initializer makes, and `added` one before its own that takes the receiver of a static method. `implicit`
+says that it is an initializer declared `@implicit`. -/
 structure Rival where
   index : Nat
   key : Name
   params : List Param
   sig : CtSig
   skipped : Nat := 0
+  added : Nat := 0
   implicit : Bool := false
 
 /-- Those of the rivals `cs` that the call of the method `m` of `receiver` runs. A call
@@ -47,13 +49,33 @@ def throughTrait {α : Type} (st : State) (receiver : Option Expr) (m : Name) (c
 chooses among them. -/
 def rivalName : Name := "rival__of"
 
-/-- What the call of a rival whose parameters in brackets are `bound` sees of the
-number and the use of these. -/
-def Rival.markers (st : State) (c : Rival) (bound : List (Name × Meaning)) : Markers :=
+/-- The function type that a value of the parameter in brackets `p` has, or that bounds it. -/
+def functionBound? (p : CtParam) : Option Ty :=
+  if p.ty matches .fn .. then some p.ty else calledAs? p
+
+/-- The parameters in brackets of the rival `c` that take functions that raise where one of the rivals `cs` takes
+only those that do not. -/
+def Rival.wider (cs : List Rival) (c : Rival) : List CtParam :=
+  c.sig.params.filter fun p => (functionBound? p).any fun want => want matches .fn _ _ .mayRaise &&
+    cs.any (·.sig.params.any fun q => (functionBound? q).any fun t => t matches .fn _ _ .plain && nameConverts t want)
+
+/-- What a parameter in brackets of `Rival.wider` counts: more than all parameters in brackets. -/
+def widerCost : Nat := 1000
+
+/-- What the call of a rival among `cs` whose parameters in brackets are `bound` sees of the
+number and the use of these. A closure that does not raise, given where one that does may stand, is converted, and
+the rival that takes only those that do not is better among two that fit equally well. -/
+def Rival.markers (st : State) (cs : List Rival) (c : Rival) (bound : List (Name × Meaning)) : Markers :=
+  let wider := Rival.wider cs c
+  let closed (q : CtParam) : Bool := match bound.lookup q.name with
+    | some (.type t@(.struct _)) => (callTypes st t).any (· matches .fn _ _ .plain)
+    | _ => false
+  let inMemory (q : CtParam) : Bool := !(boundNames st.source (st.source.structs.length + 1) q.bounds).contains "TrivialRegisterPassable"
+  let around := ((signature? st.source ((c.key.splitOn ".").headD "")).getD {}).params
   let any (p : Param) : Bool := match p.ty with
     | .struct x => match c.sig.params.find? (·.name == x), bound.lookup x with
-      | some q, some (.type _) => !(boundNames st.source (st.source.structs.length + 1) q.bounds).contains "TrivialRegisterPassable"
-      | _, _ => false
+      | some q, some (.type _) => inMemory q
+      | _, _ => around.any fun q => isOwnParameter [q] p.ty && inMemory q
     | _ => false
   let m := (st.source.markers.lookup c.key).getD {}
   let size := c.params.findSome? fun p => match packTyName? p.ty with
@@ -63,12 +85,22 @@ def Rival.markers (st : State) (c : Rival) (bound : List (Name × Meaning)) : Ma
     | none => none
   let m := size.elim m (slotMarkers c.params · m)
   { m with
-    slash := m.slash.map (· - c.skipped)
-    star := m.star.map (· - c.skipped)
-    brackets := (c.sig.params.map fun q => if q.kind == .variadic then 2 else 1).sum + c.params.countP (opensDefault c.sig.params ·.ty)
+    slash := m.slash.map (· - c.skipped + c.added)
+    star := m.star.map (· - c.skipped + c.added)
+    brackets := ((c.sig.params.filter (·.name != equalMark)).map fun q => if q.kind == .variadic then 2 else 1).sum + c.params.countP (opensDefault c.sig.params ·.ty) + c.added +
+      widerCost * wider.length
+    converted := wider.countP closed
     generic := (c.params.filter any).map (·.name)
     literals := (c.params.filter fun p => (literalParam? p.ty).isSome).map (·.name)
-    implicit := c.implicit }
+    -- A static method loses to any other that fits as well.
+    implicit := c.implicit || c.added > 0 }
+
+/-- One more declaration beside the rivals of a call with `n` arguments, which the call does not fit, so that there
+are always several. -/
+def noRival (sc : Scope) (n : Nat) : FunDecl :=
+  { sc.within with
+    name := overloadName rivalName 1, params := (List.range (n + 1)).map fun i => ⟨.read, s!"${i}", .int⟩
+    result := .int, raises := false, origin := none, body := stubBody }
 
 /-- The arguments of a call that tell what its parameters in brackets are, with the types of their
 parameters: a member `.c` of the type expected tells nothing (#1819). -/
@@ -86,6 +118,21 @@ reported instead. -/
 def chooseRival (r : Reader) (sc : Scope) (f : Name) (cs : List Rival) (outer : List (Name × Meaning))
     (args : List Expr) (bind : Rival → M (List (Name × Meaning))) : M (Except Name Rival) := do
   let start ← get
+  let source := start.source
+  -- Whether the arguments of the call before the name `g` fit the rival, as far as their types are written.
+  let reaches (c : Rival) (g : Name) : M Bool := do
+    let some k := args.findIdx? (fun e => match e with | .place (.var x) => x == g | _ => false) | return false
+    let before := (c.params.drop c.skipped).take k
+    if source.funs.countP (·.name == g) < 2 then return false
+    if before.any fun p => (Ty.structNames p.ty).any fun x => c.sig.params.any (mentions ·.name x) then return true
+    let fd ← stub r outer { sc.within with name := overloadName rivalName 2, params := before, result := .int, raises := false, origin := none }
+    let prog := { (← get).out with funs := (← get).out.funs ++ [fd, noRival sc args.length] }
+    let st ← get
+    let typed ← typeWhere prog sc.within sc.wrap .int (.call rivalName (args.take k))
+    set st
+    pure <| match typed with
+      | some (_, .call f _) => calleeName f == overloadName rivalName 2
+      | _ => false
   let mut declared : List (FunDecl × Markers × List (Name × Expr)) := []
   for c in cs do
     let one : M (FunDecl × List (Name × Meaning)) := do
@@ -93,20 +140,19 @@ def chooseRival (r : Reader) (sc : Scope) (f : Name) (cs : List Rival) (outer : 
       let fd ← stub r (bound ++ outer) { sc.within with
         name := overloadName rivalName (c.index + 2), params := c.params, result := .int, raises := false, origin := none }
       pure (fd, bound)
-    match one.run (← get) with
+    match one.run { ← get with choosing := true } with
     | .ok ((fd, bound), st) =>
       set st
-      declared := declared ++ [(fd, c.markers st bound, (st.source.defaults.lookup c.key).getD [])]
-    | .error (.rejected _) => pure ()
+      declared := declared ++ [(fd, c.markers st cs bound, (st.source.defaults.lookup c.key).getD [])]
+    | .error (.rejected why) =>
+      -- The name of several functions says nothing of a type that it should tell.
+      if let .ambiguousCall g := why.error then
+        if ← reaches c g then return .error (ambiguousName g)
     | .error e => throw e
-  -- One more, which no call fits, so that there are always several.
-  let never : FunDecl := { sc.within with
-    name := overloadName rivalName 1, params := (List.range (args.length + 1)).map fun i => ⟨.read, s!"${i}", .int⟩
-    result := .int, raises := false, origin := none, body := stubBody }
   let out := (← get).out
   set start
   let prog := { out with
-    funs := out.funs ++ declared.map (·.1) ++ [never]
+    funs := out.funs ++ declared.map (·.1) ++ [noRival sc args.length]
     markers := out.markers ++ declared.map fun (fd, m, _) => (fd.name, m)
     defaults := out.defaults ++ declared.map fun (fd, _, ds) => (fd.name, ds.map fun (x, _) => (x, .int 0)) }
   let typed ← typeWhere prog sc.within sc.wrap .int (.call rivalName args)

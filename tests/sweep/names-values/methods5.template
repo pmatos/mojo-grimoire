@@ -1,0 +1,18 @@
+@fieldwise_init
+struct V[a: Int](Copyable):
+    var n: Int
+    def p(self, o: Int) -> Int:
+        return 1
+    def q[k: Int](self, o: Int) -> Int:
+        return 1
+
+
+def h(x: Int): pass
+
+
+def k(f: def(Int) thin -> Int): pass
+
+
+#each
+$body
+#end

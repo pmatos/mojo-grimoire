@@ -228,29 +228,30 @@ def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List M
       if c.guarded.isNone || c.guarded == some true && !m.matched.refutable then some m.matched else none
     for c in cases do rejectTwice c.names
     if let some e := ms.findSome? (s.unreferable? sc.prog) then sc.emit (.refDecl "$ref" e)
-    if !(ms.all (·.tests.isEmpty)) then
-      addInferred (neverRun (← ms.mapM fun m => do
-        pure (tried (← asBlock (sc.runTests base (m.tests.map (·.literally s.place s.value)))) [])))
     let certain (k : Nat) : Bool :=
       if (before k).any (fun m => match m with | .literal e => s.value == some e | _ => false) then true else
       if whole then covered sc.prog s.ty (before k) else (before k).any (!·.refutable)
     let n := (List.range (cases.length + 1)).find? certain
     let rows := (cases.zip ms).mapIdx fun i (c, m) =>
       CaseRow.mk i m.tests (sc.runCase base s c m.names) c.guarded.isSome
+    -- The numbers that a number is compared with are asked together, also after the one that it is.
+    if s.isLiteral && !(s.value matches some (.str _)) then
+      let asked := (rows.takeWhile (·.shared?.isSome)).flatMap (·.tests)
+      if !asked.isEmpty then sc.checkTests base (asked.map (·.literally s.place s.value))
     let repeated (r : CaseRow) : Bool := (ms[r.number]?).any fun m => repeatsLiterals (before r.number) m.matched
     let live := (rows.take (n.getD rows.length)).filter fun r =>
       !((ms[r.number]?).any fun m => neverMatches sc.prog s.ty (before r.number) m.matched)
     let live := live.map fun r => if repeated r then { r with run := pure [nextCase] } else r
     let fuel := live.foldl (fun k r => k + r.tests.length + 1) 1
-    let (tree, ran) ← sc.caseTree base n.isSome fuel live
-    let dead ← (rows.filter fun r => repeated r || !ran.contains r.number).mapM fun r => do
+    let (tree, ran) ← sc.caseTree base (if s.isLiteral then some (·.literally s.place s.value) else none) n.isSome fuel live
+    let dead ← (rows.filter fun r => repeated r || !ran.contains r.number).flatMapM fun r => do
+      let tests ← asBlock (sc.runTests base (((ms[r.number]?).elim [] (·.tests)).map (·.literally s.place s.value)))
       let block ← asBlock do
         sc.runReads base ((ms[r.number]?).elim [] (·.tests))
         let run ← r.run
         modify fun st => { st with done := run.reverse ++ st.done }
-      pure (tried block [])
-    if !dead.isEmpty then addInferred (neverRun dead)
-    addInferred (tried tree (other (← get).env))
+      pure [tried tests [], tried block []]
+    addInferred (tried tree ((if dead.isEmpty then [] else [neverRun dead]) ++ other (← get).env))
 
 /-- The parts of the only case of a `guard`, whose names the statements after
 it see. -/
@@ -266,7 +267,7 @@ def BodyScope.guarded (sc : BodyScope) (p e : Expr) (names : List (BindingKind �
     for n in choicesOf [m] do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
     rejectTwice names
     let row := CaseRow.mk 0 m.tests (pure []) false
-    let (tree, _) ← sc.caseTree base (!m.matched.refutable) (m.tests.length + 2) [row]
+    let (tree, _) ← sc.caseTree base none (!m.matched.refutable) (m.tests.length + 2) [row]
     addInferred (tried tree (other (← get).env))
     sc.runReads base m.tests
     let parts := (m.names.head?.getD {}).parts

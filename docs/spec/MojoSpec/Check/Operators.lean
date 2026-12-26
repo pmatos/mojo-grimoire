@@ -50,6 +50,8 @@ itself has the method, the error is that the name is no value of $`T`:
 without `__add__`. The equality of a `String` or an `Optional` and the power of a number have
 several overloads, so none of them fits, `noMatchingMethod`. The name of a generic type
 without its arguments cannot be compared, `invalidType`.
+The name of a function without its parameters lacks every method: `gen + 1` and `gen == gen` are
+`missingMethod`.
 :::
 
 :::readable MojoGrimoire.Check.boolLiteralMisfit
@@ -248,7 +250,7 @@ MojoGrimoire.Check.numLiteral 4924625886789154198
 
 MojoGrimoire.Check.leftLiteral 15958955585810839735
 
-MojoGrimoire.Check.lackedMethod 13592733579903570049
+MojoGrimoire.Check.lackedMethod 3655272503954954183
 
 MojoGrimoire.Check.literalNumber 6106971553263573336
 

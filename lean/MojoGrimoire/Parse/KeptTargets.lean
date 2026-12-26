@@ -69,13 +69,27 @@ def keptIndices (prog : Program) (env : TyEnv) (kept : Name) : List Expr → Lis
     (ss ++ ts, e :: es)
 end
 
+/-- The call that gives the value in which the place `p`, a field, lies. -/
+def fieldOfCall? : Place → Option Expr
+  | .field p _ => fieldOfCall? p
+  | .deref _ e => some (lateValue e)
+  | _ => none
+
+/-- Whether the target `p` finds no place: an expression that gives a value of its
+own, or a field of one. -/
+def TyEnv.findsNone (env : TyEnv) (prog : Program) (p : Place) : Bool :=
+  match fieldOfCall? (latePlace p) with
+  | none | some (.place _) | some (.transfer _) => false
+  | some e => !env.refResult prog (inferExpr prog env .unknown e).1
+
 /-- The place `p`, which takes the element `k` of `h`, in terms of what is
 kept of it (`keptName`), and the statements that keep it, before the right
 side: the indices of a struct with a setter (`keptIndex`), or a reference to a
-place inside an element. A variable, and a field of one, needs nothing. -/
+place inside an element. A variable, and a field of one, needs nothing, and an
+expression that finds no place keeps none (`findsNone`). -/
 def keptTarget (prog : Program) (env : TyEnv) (h : Name) (k : Nat) (p : Place) : List Stmt × Place :=
   let kept := keptName h k
-  if p matches .deref _ (.call "$late" _) then ([], p) else
+  if p matches .deref _ (.call "$late" _) || env.findsNone prog p then ([], p) else
   if env.locatedLast prog p then keptPart prog env kept p else
   match p with
   | .index q i =>

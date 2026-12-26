@@ -34,7 +34,7 @@ left to `MojoGrimoire.Parse.foreignOutside`. -/
 def fitsRegisters (prog : Program) : Nat → Ty → Bool
   | 0, _ => false
   | n + 1, t => match t, tupleTypes? prog t, heldTy? prog t with
-    | .noneType, _, _ => true
+    | .noneType, _, _ | .struct "NoneType[]", _, _ => true
     -- A pointer fits, whatever it points to.
     | .listIter _ (.pointer ..), _, _ => true
     | .fn ps r _, _, _ => (appliedGeneric? r).isNone || ps.toList.all (fitsRegisters prog n ·.2.2)
@@ -48,7 +48,7 @@ def fitsRegisters (prog : Program) : Nat → Ty → Bool
 for a C function that gives nothing. `None` is a value and no type here. -/
 def foreignResult (r : Reader) (sc : Scope) (e : Expr) : M Ty := do
   if isOpen (none, e) then reject sc (.arityMismatch externalCall 2 1)
-  if e == .place (.var "NoneType") then return .noneType
+  if e == .place (.var "NoneType") then return noneTy
   let trait : Ty := .struct "RegisterPassable"
   match e == .place (.var "None"), ← typeOrTraits? r sc e with
   | false, some (.type t) =>
@@ -90,5 +90,15 @@ def foreignCall (r : Reader) (sc : Scope) (brackets : List BracketArg) (args : L
   caught (do let (f, fixed, t) ← read; pure (call f t args fixed)) fun
     | e@(.unknownVariable _) | e@(.unknownStruct _) => erroneous sc e
     | e => do pure (call "" .int (args ++ [← erroneous sc e]))
+
+/-- Reads `external_call[NAME, R]` with no call: a function that takes nothing,
+since what a C function takes is known only from its call. -/
+def foreignFunction (r : Reader) (sc : Scope) (brackets : List BracketArg) : M Expr := do
+  let call ← foreignCall r sc brackets []
+  let .callValue (.fn _ t _) _ [] := call | pure call
+  let f ← freshName externalCall
+  modify fun st => { st with out := { st.out with
+    funs := st.out.funs ++ [{ name := f, params := [], result := t, body := [.ret (some call)] }] } }
+  pure (.funRef f)
 
 end MojoGrimoire.Comptime

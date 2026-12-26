@@ -15,12 +15,14 @@ open MojoSpecSite
 `w.write(a, b)` writes the values of $`a` and $`b` to $`w`, `w.write_string(t)`
 a text, `x.write_to(w)` the value of $`x` as `print` writes it, and
 `x.write_repr_to(w)` what `repr(x)` gives. Each needs values that can be
-written. A call that returns a reference to a writer is such a place. A struct's own method of the name comes first, but a parameter of type
+written. A method named without a call, `s.write(v.m)`, fits neither form of the `write` of a String (`noMatchingMethod`).
+A call that returns a reference to a writer is such a place. A struct's own method of the name comes first, but a parameter of type
 `Some[Writer]` has the methods that `Writer` promises and no others. Each call
 is one of the operations that write, which differ in how often a `String` is given the
 text (the section on writers in the chapter on execution). `d.keys()`, `d.values()` and `d.items()` are no such calls and
 make an iterator (`TyEnv.entriesCall?`), as do `s.codepoints()` and the other methods that give the parts of a text
 (`TyEnv.textIterator?`), and `d.fromkeys(ks, v)` makes a dictionary (`TyEnv.fromKeys?`).
+`s.as_ref()` points to the first element of a view (`TyEnv.viewReference?`).
 :::
 
 :::readable MojoGrimoire.Parse.misfitWrite?
@@ -37,9 +39,9 @@ MojoGrimoire.Parse.isWriter 16898343086913091754
 
 MojoGrimoire.Parse.writesTo 2612152518303476561
 
-MojoGrimoire.Parse.TyEnv.earlyCall 11230829842256509626
+MojoGrimoire.Parse.TyEnv.earlyCall 8290168020456135687
 
-MojoGrimoire.Parse.reprWrite 12753647731270175282
+MojoGrimoire.Parse.reprWrite 10549058313634072267
 
-MojoGrimoire.Parse.writingCall 9946078927672146631
+MojoGrimoire.Parse.writingCall 7552016541281477806
 ```

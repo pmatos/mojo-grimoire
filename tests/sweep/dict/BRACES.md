@@ -42,7 +42,8 @@ braces too. The number of a rule continues the README's.
     of the left one, also in `|=`; a left one takes that of the right one in a comparison only
     (`bs_s01`, `bs_s02`, `bt_*`). Where the literal does not fit, it keeps its own type, and the
     operator is `typeMismatch`.
-18. **Braces call an initializer** where a struct, a dictionary or an optional value is expected.
+18. **Braces call an initializer** where a struct, a dictionary, an optional value or an `Error`
+    is expected (`eb_*` in [typed-errors](../typed-errors/README.md)).
     - `{1, b = 2}` binds `b` by its name; a wrong name is `noMatchingInit` (`bs_*`). `{capacity = 3}` is an empty
       dictionary (`bn_aa4`). With no type expected, names in braces are `invalidType`.
     - For an `Optional[T]`, `{}` is the empty one and `{x}` holds `x`. `{1: 2}` and `{1}` for an
@@ -55,7 +56,43 @@ braces too. The number of a rule continues the README's.
 20. **`Set(xs)` of a list literal holds its elements, and of an array variable the array.** `Set("abc")` holds
     one text. `Set(range(4))` and `Set(d.keys())` are `noMatchingInit` (`bu_*`).
 
+21. **Where a type is expected, braces take it from there** (`bg_*`, `bh_*`, `bi_*`, `bk_*`, `bo_*`, `oc_*`).
+    - A tuple of as many elements, `{3, 4}` for a `Tuple[Int, Int]`, and `{}` with the default of each,
+      which an array takes too (`bh_04`, `bh_08`, `bh_13`). An array has no other braces (`bh_10`).
+    - A parameter of any convention: `ref e: S` takes `{1, 2}`, and a `mut` one no literal (`bg_01`, `bg_02`).
+      A type parameter `T` takes the set or the dictionary (`bg_11`).
+    - The other arm of a conditional, where nothing is expected of it: `S(1, 2) if c else {3, 4}`
+      (`bg_23`, `bg_25`). What does not fit it is `noMatchingInit`, as in `2 if c else {1}`, since a literal
+      has a type without initializers (`bg_28` to `bg_30`).
+    - An argument with a default value may be left out, `{1}` for `S(a: Int, b: Int = 3)` (`bh_35`, `bh_37`).
+    - An argument that does not fit is `typeMismatch` (`bh_01` to `bh_05`), but `noMatchingInit` for an
+      `Optional`, which takes any value (`bh_24`). A dictionary for an `Optional` of another type is
+      `typeMismatch` (`ob_int`, `bj_01`, `bj_05`).
+      It is `noMatchingInit` too where the braces hold something and make a value that an `@implicit` initializer
+      takes: the dictionary or the set that they are by themselves (`bi_01`, `bi_04`, `bi_08`), or a struct of the
+      program or a tuple with so many values. One that takes a number, a `String` or any type counts for every
+      `{1, 2}` (`bi_02`, `bi_11`). `{}` is none (`bi_03`, `bi_06`).
+    - A dictionary literal for an `Error` by value has its own type, and becomes its text (`bg_18`).
+    - For a type parameter with traits, `f[X: Sized](x: X)`, the braces are their own set or dictionary, if that
+      has the traits. A set has `Sized`, `Boolable`, `Defaultable`, `Iterable`, `IterableOwned`, `Equatable`,
+      `Comparable`, `Hashable`, `KeyElement`, `Copyable` and `Writable`, and is neither `Intable` nor
+      `ImplicitlyCopyable` (`bo_1` to `bo_17`). Two arguments of one `X` must be of one type (`bo_two_mix`).
+      Where `X` is given, as in a method of `B[X: K]`, the initializer that `K` asks for comes first (`bo_init_held`).
+    - Among several functions, braces of values fit equally well a number, a vector, an `Error`, a
+      `String`, a set and a struct with a fitting initializer, so two of these are ambiguous (`oc_ps`, `oc_pf`,
+      `oc_pv`, `oc_pset`, `oc_pst`). A type parameter fits less well than these (`oc_i2`), and
+      an `Optional` and a tuple less well still (`oc_go`, `oc_gt`, `oc_po`, `oc_pt`). Each value must fit the lane: `{a, a}` with a
+      `UInt8` is no `Int`, and `{True, False}` no `Int` or `Bool` (`oc_iu`, `oc_ib`, `oc_bo`). A literal of a number fits
+      any lane, though `{1.5, 2.5}` is then no `Int` (`oc_ifl`, `oc_v2x`). The number of lanes does not count (`oc_v4`).
+
+22. **A set whose element type is open**, as in `def f(s: Set)`, has no operators, none of the methods that take
+    another set and no hash, since these copy elements: `s == s`, `s <= s` and `s.issubset(s)` are
+    `unprovenConstraint`, `hash(s)` is `typeMismatch` (`bj_06` to `bj_09`, `bj_11`). With the bounds
+    `Copyable & KeyElement` they are allowed (`bj_12`, `bj_13`). The model asks for `Deinitable` too (#2051).
+
 ## Status
 
-The model has these rules. Behind are: `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and `{capacity = n}` for a list; the error classes
-of some wrong calls of `keep_if`; and `x.copy()` of a parameter `x: T` where `T` is `NoneType`.
+The model has these rules. Behind are: a vector with fewer values in braces than lanes (`oc_v4`, #1329); the error class of
+`f({1, True})` among several functions (`oc_im`); `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and
+`{capacity = n}` for a list; the error classes of some wrong calls of `keep_if`; and `x.copy()` of a parameter `x: T` where `T`
+is `NoneType`.

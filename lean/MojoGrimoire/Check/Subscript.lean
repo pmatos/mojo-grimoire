@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Check.LiteralConvert
 import MojoGrimoire.Check.Ref
 
@@ -36,7 +37,7 @@ def valueSubscript (prog : Program) (p : Place) : CheckM (Option Expr) := do
 
 /-- Rejects the place `p`, assigned to, when it holds a subscript `q[i]` of
 a struct that declares `__setitem__` but not `__getitem__`: `missingMethod`
-of `__getitem__`, as the compiler reports it once it has typed `q`, from
+of `__getitem__`, or `__setattr__` but not `__getattr__` for an attribute, as the compiler reports it once it has typed `q`, from
 its variable outward (`typePlace`), and before it looks at `i`, at the
 value assigned, or at what a later pass checks, such as a read of a moved
 or uninitialized receiver, or a literal of `Int`s of the wrong length
@@ -46,10 +47,10 @@ checking that reports its error. -/
 def rejectSetterOnly (prog : Program) : Place → CheckM Unit
   | .var _ | .deref .. => pure ()
   | .field q _ | .transferred q => rejectSetterOnly prog q
-  | .index q _ => do
+  | .index q i => do
     rejectSetterOnly prog q
     let t ← tryCatch (placeTy prog q) fun _ => pure .unknown
-    rejectMisfit (missingGetter prog (← get).resolved (some t)) do
+    rejectMisfit (missingGetter prog i (← get).resolved (some t)) do
       typePlace prog q
 
 /-- Checks `q[i] = e`, an assignment of the subscript `p` of a struct that
@@ -142,8 +143,9 @@ it was. -/
 def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   let .call f (.place q :: args) := e | pure ()
   let some getter := pairedMethod prog getterFor (calleeName f) | pure ()
-  -- The value is the setter's last parameter, wherever the text gives it.
+  -- The value is the setter's last parameter. Only a call that the program writes gives it before an index.
   let ts := (calleeTurns f).1
+  if !ts.isEmpty && ts.getLast? != some args.length then return
   let last := if ts.isEmpty then args.length - 1 else ts.idxOf args.length - 1
   let some v := args[last]? | pure ()
   let indices := args.eraseIdx last
@@ -164,11 +166,22 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
       else if err matches .implicitCopy _ then ownArgs prog indices
       else throw err
     if let (.ok get, .ok set) := (callSig prog g, callSig prog f) then
+      -- The origins that the types name are those of the receiver (#1820).
+      let opened ← match ← placeTy prog q with
+        | .struct s => pure (openedTy s)
+        | _ => pure id
+      let element := opened get.result
       match v with
-      | .list _ es | .withDrops (.list _ es) .. => setterLiteral prog q get.result set.params es
+      | .list _ es | .withDrops (.list _ es) .. =>
+        setterLiteral prog q element (set.params.map fun p => { p with ty := opened p.ty }) es
       | v =>
         let v := if set.params.getLast?.any (·.ty == get.result) then v else storedValue v
-        expect get.result (← typeArg prog v)
+        let t ← typeArg prog v
+        -- A text of the program becomes a view only where the elements name no place.
+        if (t matches .str _ | .listIter _ (.held _ .static) || t == staticText) && holdsPointer element && !converts t element then
+          throw (.unprovenConstraint "__init__")
+        -- The setter's own call tells whether the origins agree.
+        unless alikeButOrigins t get.result do expect get.result t
   set s0
 
 /-- The indices of `p`, an element of an `Int`, and of each element of an

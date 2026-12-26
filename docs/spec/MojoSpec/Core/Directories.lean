@@ -21,17 +21,19 @@ A program that removes a device is outside the subset.
 *Rule: making a directory.* The directory around it must be there, and nothing
 may have its name. A `/` at the end of the path changes nothing. The rights to
 it say who may use it. They are only kept, and nothing here is refused for them.
+A new directory in the root of the file system is outside the subset.
 :::
 
 :::readable MojoGrimoire.Core.System.namesIn MojoGrimoire.Core.System.dropDirectories MojoGrimoire.Core.System.removeDirectory
 *Rule: removing a directory.* It must be empty. A path that ends in `.` or `..`
 names none that can be removed. What follows when the working directory goes is
-outside the subset.
+outside the subset, and so is the removal of a directory of the root.
 :::
 
 :::readable MojoGrimoire.Core.System.listDirectory
 *Rule: listing a directory.* The names come in the order of the disk. So a
-directory with more than one name in it is outside the subset.
+directory with more than one name in it is outside the subset, and so are the
+directories of the root.
 :::
 
 :::readable MojoGrimoire.Core.System.fileSize
@@ -44,13 +46,13 @@ MojoGrimoire.Core.System.removeFile 17083806327801856323
 
 MojoGrimoire.Core.withoutSlashes 4740282261482376711
 
-MojoGrimoire.Core.System.makeDirectory 14670114281552377491
+MojoGrimoire.Core.System.makeDirectory 7666132724344312146
 
 MojoGrimoire.Core.System.namesIn 9325190696242588058
 
-MojoGrimoire.Core.System.removeDirectory 18261878320784253061
+MojoGrimoire.Core.System.removeDirectory 17261549229740586458
 
-MojoGrimoire.Core.System.listDirectory 3380412987922104190
+MojoGrimoire.Core.System.listDirectory 17880143518818902995
 
 MojoGrimoire.Core.System.fileSize 6341931539574436352
 

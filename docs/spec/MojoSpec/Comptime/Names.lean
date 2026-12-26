@@ -79,11 +79,6 @@ checked where the program writes it. The body of a trait's default method is
 one that the program writes.
 :::
 
-:::readable MojoGrimoire.Comptime.setBody
-*Definition: a body that is read.* It takes the place of the body as written, which stands
-until then for code that never ends.
-:::
-
 :::readable MojoGrimoire.Comptime.traitMethodMarkers
 *Rule: markers in a trait.* The markers `/` and `*` of a trait's method hold for a
 call through a type parameter that has the trait.
@@ -139,6 +134,4 @@ MojoGrimoire.Comptime.nestedLimit 6020195918978852370
 MojoGrimoire.Comptime.declaredMeaning 13008362897799805142
 
 MojoGrimoire.Comptime.isGiven 15779551801077839283
-
-MojoGrimoire.Comptime.setBody 3154066961541491113
 ```

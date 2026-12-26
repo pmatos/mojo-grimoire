@@ -14,12 +14,18 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The name of the parameter of a String's `join`, which is a view of the whole list that it is given. -/
+def joinedParam : Name := "$elems"
+
+/-- Whether an argument passed to `prm` counts by what it can change: one passed as a view of a list. -/
+def takesView (prm : Param) : Bool := isView prm.ty || prm.name == joinedParam
+
 /-- The convention that an argument passed to the parameter `prm` counts as
 passed by, when it `changes` what it shows: a view that can change its
 elements is an access that may change them, unless the parameter's type says
 that it only reads. -/
 def viewConv (prm : Param) (changes : Bool) : Conv :=
-  match prm.ty with
+  if changes && prm.name == joinedParam then .mutable else match prm.ty with
   | .listIter _ (.view a) => if changes && a != .reading then .mutable else .read
   | _ => prm.conv
 

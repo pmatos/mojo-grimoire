@@ -89,6 +89,7 @@ def openLibrary : List (Name × List (Name × List Name)) :=
     ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Movable", "Deinitable"])]),
     ("LinkedList", [("ElementType", ["Movable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
     ("DictKeyError", [("K", key)]), ("EmptyOptionalError", [("T", ["AnyType"])]),
+    (hashBuilder, [("H", ["Defaultable", "Hasher", "Deinitable"])]),
     ("Atomic", [("T", ["Copyable", "Deinitable"])]), (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])]),
     (maybeOwner, [("T", [])])]
 
@@ -163,9 +164,9 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
         (.fn (.ofList (parts.map (·.1))) r e, parts.flatMap (·.2))
     | .struct s =>
       let (s, os) := heldParts s
-      if top && namesLiterals p s then
+      if let (true, some l) := (top, literalsIn? p (.struct s)) then
         let x := literalSlot pre
-        (literalApplied s x, [{ kind := .inferred, name := x, bounds := [s] }])
+        (literalApplied l x, [{ kind := .inferred, name := x, bounds := [l] }])
       else
       -- The origins that the type names stay in it.
       let kept : Ty × List CtParam → Ty × List CtParam

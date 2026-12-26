@@ -1,0 +1,11 @@
+{"template": "whole.template", "cases": [
+{"name": "ixf_unsigned", "statements": ["def main():\n    var f = index[UInt8]\n    print(f(3), index(4))"], "outcome": "finished", "stdout": ["3 4"]},
+{"name": "ixf_alone", "statements": ["def main():\n    var f = index"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "cannot use parametric function as a runtime closure"},
+{"name": "ixf_bool", "statements": ["def main():\n    var f = index[Bool]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'index' parameter 'T' has 'Indexer' type, but value has type 'AnyStruct[Bool]'"},
+{"name": "ixf_float", "statements": ["def main():\n    var f = index[Float64]\n    print(f(2.5))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: cannot index using a floating point type"},
+{"name": "ixf_constant", "statements": ["def main():\n    comptime f = index[Int]\n    print(f(3))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ixf_argument", "statements": ["def ap(f: def(Int) thin -> Int, x: Int) -> Int: return f(x)\ndef main():\n    print(ap(index[Int], 4))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ixf_parameter", "statements": ["def ap[f: def(Int) thin -> Int](x: Int) -> Int: return f(x)\ndef main():\n    print(ap[index[Int]](4))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ixf_own_struct", "statements": ["struct S(Indexer):\n    def __init__(out self): pass\n    def __mlir_index__(self) -> __mlir_type.index: return index(7).__mlir_index__()\ndef main():\n    var f = index[S]\n    print(f(S()))"], "outcome": "finished", "stdout": ["7"]},
+{"name": "ixf_named_index", "statements": ["def main():\n    var index = [3, 4]\n    print(index[1])\n    for index in range(2): print(index)"], "outcome": "finished", "stdout": ["4", "0", "1"]}
+]}

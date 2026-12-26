@@ -34,10 +34,10 @@ first time only counts the bytes.
 :::readable MojoGrimoire.Core.TextLayout.outputMark MojoGrimoire.Core.TextLayout.directMark MojoGrimoire.Core.writesDirectly MojoGrimoire.Core.splitOutput
 *Definition: a text that goes to an output.* Its layout says that the last
 argument names the output, `stdout` or `stderr`. It also says whether the text
-goes there as one, as for `print`, or value by value, as for `write`.
+goes there by way of a line, as for `print`, or piece by piece, as for `write`.
 :::
 
-:::readable MojoGrimoire.Core.TextLayout.text
+:::readable MojoGrimoire.Core.TextLayout.order MojoGrimoire.Core.TextLayout.text
 *Rule: the text written.* The values are written in order with `sep` between two of
 them and `end` after the last. By default `print` separates with a space and ends
 the line, and `String` does neither. The parts of a t-string have nothing between them.
@@ -49,7 +49,7 @@ of the text. A t-string that is its only argument is written once.
 :::
 
 ```pins
-MojoGrimoire.Core.TextLayout.text 2680502883276073860
+MojoGrimoire.Core.TextLayout.text 11924306496358976082
 
 MojoGrimoire.Core.TextLayout.fileMark 11943398694416723649
 
@@ -80,4 +80,6 @@ MojoGrimoire.Core.splitLayout 7122455607984600949
 MojoGrimoire.Core.isBetween 11333547655433898785
 
 MojoGrimoire.Core.placesAfter 12858505149316703979
+
+MojoGrimoire.Core.TextLayout.order 2995895298584225742
 ```

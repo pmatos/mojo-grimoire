@@ -14,10 +14,11 @@ open MojoSpecSite
 *Definition: iterables that a loop reads.* `List(e)` takes the elements of
 $`e` in the order in which a loop over $`e` visits them. The type of the list
 is that of the elements, and in `List[T](e)` it must be $`T`, or the call is
-`noMatchingInit`. The elements are copied, so they need a copy. A dictionary
+`noMatchingInit`. The elements are copied, so they need a copy; keys of a type
+parameter have none that is proven (`givesKeys`). A dictionary
 gives its keys, and `d.keys()`, `d.values()`, `d.items()` and `reversed` of a
-range what a loop over them visits. `enumerate`, `zip` and `map` give
-no list: `noMatchingInit`.
+range what a loop over them visits. What `enumerate`, `zip`
+and `map` give is walked as an iterator that a variable holds is (`TyEnv.iterValue?`).
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.ownGathered? MojoGrimoire.Parse.TyEnv.ownGatherLoop MojoGrimoire.Parse.BodyScope.gatherOwn
@@ -57,7 +58,7 @@ MojoGrimoire.Parse.gatheredName 8586417806079708936
 
 MojoGrimoire.Parse.TyEnv.gathered? 2561939389084494689
 
-MojoGrimoire.Parse.TyEnv.gathers 1955055869472037419
+MojoGrimoire.Parse.TyEnv.gathers 3232689465044317720
 
 MojoGrimoire.Parse.BodyScope.gather 11519213454227240644
 

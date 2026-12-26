@@ -40,7 +40,7 @@ that has more is an error before the arguments of the call are looked at. -/
 def countedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Expr) : P Term := do
   if let some (given, taken) := typeCounts? x t then
     let short := given < taken && (x != "Tuple" || (← peek2) != some (.sym ")"))
-    if short || given > taken && !["Tuple", "Variant"].contains x then
+    if short || given > taken && !["Tuple", "Variant"].contains x && !libraryTakes x given then
       if ← acceptSym "(" then
         let es ← args
         return .expr (if short then misfitCall x (es.map (splitKeyword · |>.2)) else .list t [])
@@ -88,7 +88,7 @@ they give a function nothing, and are an error of a type without parameters, as 
 argument there is. A type of the library under a name of its own, `Path[]`, has none,
 and one that only the library's functions name keeps its hidden name (`hasherName`). -/
 def emptyBracketsCall (prog : Program) (f g : Name) (args : List Expr) : Expr :=
-  if (Check.findStruct prog f).isSome || [hasherName, writerName, neverName].contains f then .call f args
+  if (Check.findStruct prog f).isSome || [hasherName, writerName, neverName, noneTypeName].contains f then .call f args
   else if (Check.preludeFunctions ++ Check.preludeOverloaded).contains g then .call g args
   else if (Check.findStruct prog g).isSome || Check.preludeTypes.contains g then
     .callValue .unknown (.place (.index (.var g) (.int 0))) args

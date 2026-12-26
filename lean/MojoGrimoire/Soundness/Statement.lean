@@ -224,18 +224,18 @@ theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunc
   subst fd
   exact ⟨by simp [scalarFun, scalar], blockFree_nil structs _⟩
 
-/-- An empty function ends with nothing, or its fuel ends first. One by which
-the library reads several places at once has a body of its own. -/
+/-- An empty function ends with nothing, or its fuel ends first, and leaves the surroundings as
+they are. One by which the library reads several places at once has a body of its own. -/
 theorem run_empty (prog : Program) (f : Name) (raises : Core.Raising) (fuel : Nat)
     (trivial : Thunk (List Name)) (system : Option System) (book : AddressBook)
     (ordinary : isGather f = false) :
     let m : Machine := ⟨#[], #[], maxDepth, trivial, none, [], system, book, {}⟩
-    let result := ((callFun prog fuel ⟨f, [], .noneType, [], none, raises⟩ []).run m).1
-    result = .error (.error .outOfFuel) ∨ result = .ok (.value .none) := by
+    let (result, m') := (callFun prog fuel ⟨f, [], .noneType, [], none, raises⟩ []).run m
+    (result = .error (.error .outOfFuel) ∨ result = .ok (.value .none)) ∧ m'.system = system := by
   match fuel with
-  | 0 => exact .inl rfl
-  | 1 | 2 => simp only [callFun, ordinary]; exact .inl rfl
-  | _ + 3 => simp only [callFun, ordinary]; exact .inr rfl
+  | 0 => exact ⟨.inl rfl, rfl⟩
+  | 1 | 2 => simp only [callFun, ordinary]; exact ⟨.inl rfl, rfl⟩
+  | _ + 3 => simp only [callFun, ordinary]; exact ⟨.inr rfl, rfl⟩
 
 /-- An empty function never pauses. -/
 theorem empty_alone (prog : Program) (f : Name) (raises : Core.Raising) (fuel : Nat)
@@ -279,8 +279,13 @@ theorem soundEmptyMain : SoundOn (fun p =>
   have ended := run_empty prog.indexed "main" raises fuel (Thunk.mk fun _ => trivialStructs []) (some {})
     (.ofStructs [] prog.indexed.decorators) (by decide)
   dsimp only at ended
-  rw [← runThreads_alone _ fuel _ _ rfl rfl rfl (empty_alone _ "main" raises fuel _ _ _ (by decide))] at ended
+  rw [← runThreads_alone prog.indexed fuel _ _ rfl rfl rfl (empty_alone _ "main" raises fuel _ _ _ (by decide))] at ended
   rw [elabProgram_empty]
-  exact allowed_of_empty _ ended
+  have one := runMainIn.runs_once (fuel := fuel) (depth := maxDepth) (prog := prog.indexed)
+    (fd := ⟨"main", [], .noneType, [], none, raises⟩) (n := fuel) (system := {}) (output := #[])
+    (finishRun_none _ fuel fuel _ (by erw [ended.2]; rfl))
+    (by rcases ended.1 with h | h <;> erw [h] <;> nofun)
+  refine allowed_of_empty _ ?_
+  exact (congrArg (fun r => r.1 = _ ∨ r.1 = _) one).mpr ended.1
 
 end MojoGrimoire.Soundness

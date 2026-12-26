@@ -34,12 +34,12 @@ def concatLength (m : Name) : Option Nat :=
 
 /-- The members of an array that the compiler accepts and that are outside
 the subset (#912, by the ruling of 2026-12-10 on #911): those whose types
-the model does not have yet, a hasher, a writer, a pointer, an iterator, a
+the model does not have yet, a hasher, a writer, a pointer, a
 string or a parameter of a method; the initializers and the
 destructor called by name; and the private methods and fields. -/
 def arrayOutsideMembers : List Name :=
   ["__init__", "__deinit__", "__getitem_param__", "__hash__",
-   "write_to", "write_repr_to", "__iter__", "__reversed__", "get_type_name",
+   "write_to", "write_repr_to", "__reversed__", "get_type_name",
    "_unchecked_get", "_compare", "_write_self_to", "_to_device_type",
    "_byte_size_favors_field_copy", "_is_convertible_to_device_type",
    "_is_implicitly_encodable_to", "_array", "_cabi_element_type", "_cabi_length",

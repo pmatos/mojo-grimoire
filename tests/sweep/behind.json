@@ -4,13 +4,12 @@
     "destruction/e_if_test_last": 1592,
     "destruction/i1002": 1592,
     "destruction/i1141_1": 1592,
-    "destruction/s_alias": 1592,
     "destruction/u_const_if_typed": 1592,
     "destruction/u_print_param": 1592,
-    "generated/error_implicit_copy_007": 937,
-    "generated/error_implicit_copy_016": 937,
-    "generated/error_implicit_copy_017": 937,
-    "generated/error_implicit_copy_019": 937,
+    "generated/error_implicit_copy_007": 1329,
+    "generated/error_implicit_copy_016": 1329,
+    "generated/error_implicit_copy_017": 1329,
+    "generated/error_implicit_copy_019": 1329,
     "generated/error_type_mismatch_357": 1599,
     "iterable/iterable_nested_transfer": 1594,
     "members-places/i859": 1599,
@@ -37,7 +36,7 @@
     "operand-order/r_set_conv_nested_back": 1582,
     "operand-order/r_set_conv_ref_mut_int": 1582,
     "operand-order/r_set_conv_store_readonly_ref": 1582,
-    "syntax/in_list_literal": 1600,
+    "syntax/in_list_literal": 1582,
     "transfers/cr_raises": 1594,
     "transfers/dn_ic_take_self": 1594,
     "transfers/dn_mo_take_self": 1594,
@@ -45,7 +44,6 @@
     "transfers/i1204": 1594,
     "transfers/i1303": 1594,
     "transfers/i1525": 1594,
-    "transfers/i758_2": 1594,
-    "transfers/rv_listlit": 1594
+    "transfers/i758_2": 1594
   }
 }

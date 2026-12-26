@@ -28,9 +28,9 @@ def viewConversions? (cost : Nat) (changes : Option Bool) (t u : Ty) : Option (O
 
 /-- The error of a value of the type `actual` where a variable, a place or a
 result of the type `expected` takes it: a pointer that only reads is made by an
-initializer whose claim about the two origins nothing shows to hold (#1822). -/
+initializer whose claim about the two origins nothing shows to hold (#1822). A text for C has none. -/
 def misfitPointer (expected actual : Ty) : CheckError :=
-  if pointerMismatch actual expected then .typeMismatch expected actual
+  if pointerMismatch actual expected || isForeignText expected then .typeMismatch expected actual
   else .unprovenConstraint "__init__"
 
 /-- The error of the value `e` of the type `actual` where the type `expected` is wanted
@@ -41,5 +41,14 @@ def misfitOf (e : Expr) (expected actual : Ty) : CheckError :=
   | .method _ m [], .listIter t (.held ..), .listIter u (.held ..) =>
     if m == viewMade && t == u then .unprovenConstraint "__init__" else misfitPointer expected actual
   | _, _, _ => misfitPointer expected actual
+
+/-- What a call binds for the view of the type `t`: its origin and, if the type
+leaves it open, whether the view may change what it shows. A `StringSpan` leaves
+that open too. -/
+def viewBindings (t : Ty) : Nat :=
+  if isTextSpan t then 2 else match t with
+  | .listIter _ (.view .inferred) => 2
+  | .listIter _ (.view _) => 1
+  | _ => 0
 
 end MojoGrimoire.Check

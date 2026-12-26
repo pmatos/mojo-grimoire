@@ -42,10 +42,21 @@ def reachedBy (prog : Program) (t : Ty) (e : Expr) : CheckM (List Place) := do
       | none => pure []
     | _ => pure []
 
+/-- The shape of the place `q` as it is written, where the list that a loop visits stands for its elements. -/
+def fieldShape : Place → Shape
+  | .field q f => ((fieldShape q).1, (fieldShape q).2 ++ [.field f])
+  | .index q _ => ((fieldShape q).1, (fieldShape q).2 ++ [.listElem])
+  | q => ((splitPlace q).1, [])
+
 /-- Records the changes that an operation given a value of the type `t`, the
 operand `e`, may make (`reachedBy`). -/
 def reachThrough (prog : Program) (t : Ty) (e : Expr) : CheckM Unit := do
-  for q in ← reachedBy prog t e do changePlace prog q
+  for q in ← reachedBy prog t e do
+    if (← typedPrefix prog q) == q then changePlace prog q else
+      -- A field of each element that a loop visits is none of the list: the change is one of such a field.
+      let m := fieldShape q
+      let ns ← invalidatedBy m
+      modify fun s => { s with stale := union s.stale ns, changes := s.changes.push m }
 
 /-- Whether a value of the type `t` is a pointer, or a view that names its origin, that only
 reads. -/
@@ -93,6 +104,25 @@ def moveCalls (prog : Program) (t : Ty) : Bool :=
   | .list _ | .array .. => true
   | _ => false
 
+/-- Whether the method `m` stores its argument in the dictionary of the type `t`, as `d[k] = v` and
+`d.setdefault(k, v)` do: `v` may be a pointer to what the values of `d` point to. The other methods of a dictionary
+that take one, such as `d.get(k, v)` and `d.update(e)`, may not be given such a pointer. -/
+def storesValue (t : Ty) (m : Name) : Bool :=
+  match t with
+  | .struct s => genericOf? (heldStruct s) == some "Dict" && (m == "__setitem__" || m == "setdefault")
+  | _ => false
+
+/-- The locations `locs` that the call of `f` with the parameters `ps` passes. In `d[k] = v` the pointers that `d`
+holds already are none of them, as the call only stores `v` (`storesValue`). -/
+def callLocations (f : Name) (ps : List Param) (locs : List PassedLoc) : List PassedLoc :=
+  let locs := locs.map (·.passedTo f)
+  match ps with
+  | p :: _ =>
+    if holdsPointer p.ty && storesValue p.ty "__setitem__" && (f.splitOn ".__setitem__").length > 1 then
+      locs.filter fun l => !(l.pointed && l.param == p.name)
+    else locs
+  | [] => locs
+
 /-- Whether the method `m` of a value of the type `t` changes nothing through that value: it reads the
 pointer or the view alone, or, for `append` and `insert`, stores a value. What the pointer or the view
 leads to may still hold pointers of its own, which count (`reachedCall`). -/
@@ -102,7 +132,7 @@ def looksOnly (t : Ty) (m : Name) : Bool :=
   | .listIter _ (.held ..) => m == heldShown
   | .listIter _ (.view _) => makesHeld m || (sliceOf m).isSome ||
       ["__iter__", "$walked", "$positions", "$element", "__getitem__", "__len__", "__bool__", "unsafe_ptr", "as_imm", "unsafe_get", "__eq__", "__ne__"].contains m
-  | .list _ => m == "append" || m == "insert"
+  | .list _ => m == "append" || m == "insert" || m == viewHeld
   | t => isTupleTy t && m == "__len__" || walksElements t && ["$more", "$show", "$read", "$take"].contains m
 
 /-- The places that a call with the parameters `prms` may change through the
@@ -172,7 +202,7 @@ def reachWhen (prog : Program) (e : Expr) (t : Ty) (calls : Ty → Bool := fun _
 def heldValue (prog : Program) (t : Ty) (e : Expr) (misfit value : CheckM Ty) : CheckM Ty := do
   if let .struct s := t then
     if (heldParts s).2.isEmpty then return ← misfit
-  rejectOriginNames prog t
+  rejectTypeName prog t
   if let .struct s := t then
     unless reachesHeld prog s do throw (.noMatchingInit t)
   let t ← givenPointer t (← value) e

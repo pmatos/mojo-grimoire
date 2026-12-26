@@ -21,24 +21,29 @@ makes no sense. A program has the addresses from 65,536 on, up to the last page
 before 2^47.
 :::
 
-:::readable MojoGrimoire.Interp.currentDirectory MojoGrimoire.Interp.onDescriptor MojoGrimoire.Interp.openAt MojoGrimoire.Interp.closeDescriptor MojoGrimoire.Interp.readDescriptor MojoGrimoire.Interp.seekIn
+:::readable MojoGrimoire.Interp.currentDirectory MojoGrimoire.Interp.onDescriptor MojoGrimoire.Interp.openAt MojoGrimoire.Interp.closeDescriptor MojoGrimoire.Interp.readDescriptor MojoGrimoire.Interp.seekIn MojoGrimoire.Interp.writeOutput MojoGrimoire.Interp.writeDescriptor MojoGrimoire.Interp.makePipe
 *Rule: files.*
 
-- `openat` opens a file to be read and gives its descriptor. The path ends at
-  the first zero byte. It leads from the directory where the program runs, whose
-  number is -100. To open a file for more than reading is outside this
-  semantics, and so is a path from another directory.
+- `openat` opens a file as its flags say and gives its descriptor. The path ends at
+  the first zero byte. It leads from the directory with the descriptor given, or
+  from the one where the program runs, whose number is -100. A path that starts with
+  `/` does not use that directory. The rights that a new file gets must let its
+  owner read and write it. Without them the call is outside this semantics.
 - `read` copies bytes from the position of an open file to an address, and gives
   how many: none at the end.
 - `lseek` moves the position from the start, from where it is, or from the end,
   and gives the new one.
+- `write` copies bytes from an address to an open file, and gives how many. What goes
+  to the standard output comes out at once, and must be UTF-8.
+- `pipe` makes a pipe and stores its two descriptors: the bytes that are written to
+  the second can be read from the first, in the same order, once.
 - `close` closes the file.
 
-A descriptor that is not open is the error -9. What a program does with its
-standard output in this way is outside this semantics.
+A descriptor that is not open is the error -9. Reading, moving or closing the
+standard output or the standard error output is outside this semantics.
 :::
 
-:::readable MojoGrimoire.Interp.onlyFlags MojoGrimoire.Interp.placeFor MojoGrimoire.Interp.mapMemory MojoGrimoire.Interp.unmapMemory MojoGrimoire.Interp.adviseMemory
+:::readable MojoGrimoire.Interp.onlyFlags MojoGrimoire.Interp.placeFor MojoGrimoire.Interp.fixedPlace MojoGrimoire.Interp.mapMemory MojoGrimoire.Interp.unmapMemory MojoGrimoire.Interp.adviseMemory
 *Rule: memory from the system.*
 
 - `mmap` gives new memory and its address, or an error for a length or an offset
@@ -47,40 +52,23 @@ standard output in this way is outside this semantics.
   whole pages.
 - A program may ask for an address. The memory is there when all of its pages
   are free, and else at another address. With the flag 0x100000 the call fails
-  instead: with -17 for pages in use.
+  instead: with -17 for pages in use. With the flag 0x10 the memory is at that address
+  in any case, and takes the place of what was there.
+- The memory of a file is either the program's own (the flag 2), and what the program
+  writes there does not change the file, or shared with the file (the flag 1). The file
+  must be open to be read, and else the call gives -13. Memory that is shared and can be
+  written needs a file that can be written too. What a program writes there would go to
+  the file, which is outside this semantics, and so is a change of a file that is in
+  memory.
 - `munmap` gives back the pages of a range.
-- `madvise` with the advice 4 clears the pages of a range. The other pieces of
+- `madvise` with the advice 4 clears the pages of a range, but not those of shared
+  memory, which keep what they hold. The other pieces of
   advice that it takes change nothing that a program can see. It gives an error
   when a part of the range is not reserved, and clears the rest all the same.
 
 How much memory there is depends on the machine, so a request for very much
-memory is outside this semantics. So is memory that a program may not both read
-and write, and a file that is shorter than the range.
-:::
-
-:::readable MojoGrimoire.Interp.startDate MojoGrimoire.Interp.readTime MojoGrimoire.Interp.readUse
-*Rule: time and use.* `clock_gettime` stores seconds and nanoseconds of
-the clock of the run. The clock of the date is ahead of it by a fixed time.
-`getrusage` stores the time on the clock as the time used, how much memory has an
-address as the most memory used, and 0 for all else. A program may find other
-numbers on a machine.
-:::
-
-:::readable MojoGrimoire.Interp.executePath
-*Rule: running another program.* `execve` gives an error for a path that leads
-nowhere, and for a file that is no program. No file of a run is one. A program
-that starts itself again is outside this semantics.
-:::
-
-:::readable MojoGrimoire.Interp.processNumber
-*Definition: the number of the program.* The call `getpid` tells the number that the machine gave
-the program. A program may find another one on another machine.
-:::
-
-:::readable MojoGrimoire.Interp.systemCall
-*Definition: the table.* Each call has a number. The table says what it reads
-from the registers for arguments, and what it does. Any other call is outside
-this semantics.
+memory is outside this semantics. So is memory that a program may not read, or whose
+bytes it may run, and a file that is shorter than the range.
 :::
 
 ```pins
@@ -107,7 +95,7 @@ MojoGrimoire.Interp.currentDirectory 10361895323156141584
 
 MojoGrimoire.Interp.onDescriptor 3015244451570066306
 
-MojoGrimoire.Interp.openAt 11452830874998715098
+MojoGrimoire.Interp.openAt 942618970884768657
 
 MojoGrimoire.Interp.closeDescriptor 15383883615322854486
 
@@ -119,21 +107,17 @@ MojoGrimoire.Interp.onlyFlags 11983515254056655923
 
 MojoGrimoire.Interp.placeFor 2690227140264116384
 
-MojoGrimoire.Interp.mapMemory 16708445762102594988
+MojoGrimoire.Interp.mapMemory 3187036639230151896
 
 MojoGrimoire.Interp.unmapMemory 4083146506354910564
 
 MojoGrimoire.Interp.adviseMemory 6302586600663290945
 
-MojoGrimoire.Interp.startDate 16608006344594302730
+MojoGrimoire.Interp.writeOutput 3335505670948049287
 
-MojoGrimoire.Interp.readTime 66767852601784556
+MojoGrimoire.Interp.writeDescriptor 14272534203967087628
 
-MojoGrimoire.Interp.readUse 1826353452487826400
+MojoGrimoire.Interp.makePipe 4046255731355799895
 
-MojoGrimoire.Interp.executePath 9286245063126567489
-
-MojoGrimoire.Interp.systemCall 16031747658110219366
-
-MojoGrimoire.Interp.processNumber 10798561863450631581
+MojoGrimoire.Interp.fixedPlace 11698883503368252019
 ```

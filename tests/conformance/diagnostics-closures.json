@@ -10,9 +10,11 @@
     {"pattern": "^(Could not infer capture convention of the captured value .*|recursive references to nested functions are not supported; define '.*' at file scope)$", "class": "notCaptured"},
     {"pattern": "^(capture lists expect references to variables|'.*' does not name a capturable value|'\\^' requires 'var' convention; .*)$", "class": "invalidCapture"},
     {"pattern": "^lambda is not fully typed, .*$", "class": "invalidType"},
+    {"pattern": "^cannot derive an interior origin from a captured container while an interior reference to the container is also captured$", "class": "argumentExclusivity"},
     {"pattern": "^cannot implicitly convert 'def .*' value to 'def.*' in 'if' expression value$", "class": "typeMismatch"},
     {"pattern": "^cannot implicitly convert '.*' value to 'ref\\[.*\\] .*' in synthesized conversion thunk call$", "class": "typeMismatch"},
     {"pattern": "^cannot implicitly convert lambda with captures to a thin function '.*'$", "class": "typeMismatch"},
+    {"pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from lambda expression to '[^']*'$", "class": "typeMismatch"},
     {"pattern": "^cannot use a capturing lambda in comptime initializer$", "class": "valueAsType"},
     {"pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from 'def.*' to '.*', (expected .* found \\d+|compile-time parameter .* has no match in the expected type)$", "class": "typeMismatch"},
     {"pattern": "^invalid indirect call: invalid use of mutating method on rvalue of type '.*'$", "class": "immutablePlace"}

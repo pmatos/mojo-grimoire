@@ -16,7 +16,7 @@ open MojoSpecSite
 its iterables and one that owns them. A place given to the version that owns
 costs 2, and an owned value, such as `xs^` or the result of a call, given to
 the one that reads costs 1. The lower sum wins, and equal sums are
-`ambiguousCall`. A slice `xs[a:b]` is a value that only reads its elements, so it costs nothing to own
+`ambiguousCall`. The list that `s.split()` gives is an owned value too, though its views show the text `s`. A slice `xs[a:b]` is a value that only reads its elements, so it costs nothing to own
 and 1 to read. A range, and any other iterator that can be copied implicitly, such as `iter(xs)`, `reversed(xs)` or
 `s.codepoints()`, can only be read, and an
 iterator that owns the elements it walks can only be owned. One over
@@ -65,17 +65,17 @@ Any other arguments are `noMatchingInit`. When a call inside another one is such
 ```pins
 MojoGrimoire.Parse.IterableCost 3124795597654632173
 
-MojoGrimoire.Parse.TyEnv.iterableCost 11577434870298416283
+MojoGrimoire.Parse.TyEnv.iterableCost 1268983815727757218
 
 MojoGrimoire.Parse.costSum 4217569091430569073
 
 MojoGrimoire.Parse.TyEnv.iterablesOwned 18346427324784553966
 
-MojoGrimoire.Parse.TyEnv.iterableFor 11942235849175753989
+MojoGrimoire.Parse.TyEnv.iterableFor 16763057147649367073
 
-MojoGrimoire.Parse.TyEnv.ownsIterable 17452071673708197613
+MojoGrimoire.Parse.TyEnv.ownsIterable 13028895173326681691
 
-MojoGrimoire.Parse.TyEnv.iteratorCall 17618414376939279855
+MojoGrimoire.Parse.TyEnv.iteratorCall 7095009698082459546
 
 MojoGrimoire.Parse.sequenceType? 13301431750545738326
 

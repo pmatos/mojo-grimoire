@@ -47,7 +47,7 @@ A method of a value that is named without a call is one such name. In the hole o
 t-string it has the error that it has as a value (`referenceError?`).
 A view that is printed is read where it stands. What stands in the hole of a
 t-string is an argument of its initializer: a value that cannot be written is
-`noMatchingInit` there, and the name of a type `typeAsValue`. A list literal of
+`noMatchingInit` there, and a function without its parameters in brackets `arityMismatch`. A list literal of
 names of types, `print([Int])`, is `typeMismatch`, and `notPrintable` when the
 first of them is a generic type without its parameters.
 :::
@@ -92,6 +92,13 @@ A pointer that does not convert has the error that the rule on such pointers
 gives.
 :::
 
+:::readable MojoGrimoire.Check.rejectRaisingHole
+*Rule: a subscript in a t-string that may not raise.* A t-string is made
+where it stands. So a late getter in it that raises, where nothing may
+raise, is `raisingCall` after the errors of what stands before it in the
+`print` and those inside its own subscript, and before the errors of what follows.
+:::
+
 :::readable MojoGrimoire.Check.checkReturnValue
 *Rule: returned values.* `return x` copies the variable $`x`
 implicitly, whether or not the function owns it, so a type that is not
@@ -102,7 +109,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 6084176273815067315
+MojoGrimoire.Check.checkPrintArg 7089668833891850484
 
 MojoGrimoire.Check.printable 16998723516152850837
 
@@ -119,4 +126,6 @@ MojoGrimoire.Check.checkReturnValue 13867241449572130546
 MojoGrimoire.Check.printedNames? 733389563894976557
 
 MojoGrimoire.Check.checkBetween 16585302634764507599
+
+MojoGrimoire.Check.rejectRaisingHole 13830858968608588556
 ```

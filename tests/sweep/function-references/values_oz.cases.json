@@ -1,0 +1,10 @@
+{"template": "values_oz.template", "cases": [
+{"name": "val_oz_a", "statements": ["def w[o: ImmOrigin, p: ImmOrigin](ref[o] s: Sz, ref[p] t: Sz) -> Int:\n    return two(s, t)\ndef main():\n    pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'two': value passed to 't' cannot be converted from 'Sz' to ref 'Sz'"},
+{"name": "val_oz_b", "statements": ["def w[p: ImmOrigin](ref[p] s: Sz, ref[p] t: Sz) -> Int:\n    return two(t, s)\ndef main():\n    var s = Sz(3)\n    print(w(s, s))"], "outcome": "finished", "stdout": ["6"]},
+{"name": "val_oz_c", "statements": ["def w[p: ImmOrigin](ref[p] s: Sz, ref[p] t: Sz, u: Sz) -> Int:\n    return two(s, u)\ndef main():\n    pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'two': value passed to 't' cannot be converted from 'Sz' to ref 'Sz'"},
+{"name": "val_oz_d", "statements": ["def w[p: MutOrigin](ref[p] s: Sz, ref[p] t: Sz) -> Int:\n    return tm(s, t)\ndef main():\n    pass"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 's' argument and passed mutably to 't' argument in 'tm' call"},
+{"name": "val_oz_e", "statements": ["def w[p: MutOrigin](ref[p] s: Sz, ref[p] t: Sz) -> Int:\n    return two(s, t)\ndef main():\n    pass"], "outcome": "finished"},
+{"name": "val_oz_f", "statements": ["def w[p: ImmOrigin](ref[p] s: Sz, ref[p] t: Sz) -> Int:\n    ref a = s\n    ref b = t\n    return two(a, b)\ndef main():\n    pass"], "outcome": "finished"},
+{"name": "val_oz_g", "statements": ["struct P:\n    var a: Sz\n    var b: Sz\ndef tn[o: ImmOrigin](ref[o] s: Int, ref[o] t: Int) -> Int:\n    return 1\ndef w[p: ImmOrigin](ref[p] s: Sz, ref[p] t: Sz) -> Int:\n    return tn(s.n, t.n)\ndef main():\n    pass"], "outcome": "finished"},
+{"name": "val_oz_h", "statements": ["def tn[o: ImmOrigin](ref[o] s: Sz, p: Pointer[Sz, o]) -> Int:\n    return 1\ndef w[p: ImmOrigin](ref[p] s: Sz, q: Pointer[Sz, p]) -> Int:\n    return tn(s, q)\ndef main():\n    pass"], "outcome": "finished"}
+]}

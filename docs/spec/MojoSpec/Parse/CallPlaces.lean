@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.callerPlaces MojoGrimoire.Parse.callerFunction MojoGrimoire.Parse.callerParameters MojoGrimoire.Parse.PlacedCall MojoGrimoire.Parse.openingColumns
 *Rule: `call_location`.* In a function with the decorator `@inline(.always)` or
 `@inline(.nodebug)`, `call_location()` is the place in the text of the call that
-runs it: its line, and the column of its `(`, both counted from 1. An operator
+runs it: its line, and the column of its `(`, both counted from 1, the column in bytes. An operator
 that calls such a method has the place of the operator. With `inline_count=k`
 it is the place $`k` calls further out, when those are such functions
 too, and with `inline_count=0` its own:
@@ -61,7 +61,7 @@ MojoGrimoire.Parse.callerParameters 11479998860866353060
 
 MojoGrimoire.Parse.PlacedCall 4311213075121088767
 
-MojoGrimoire.Parse.openingColumns 1097629119890690131
+MojoGrimoire.Parse.openingColumns 1463025980995781246
 
 MojoGrimoire.Parse.standings 14689108066447982148
 

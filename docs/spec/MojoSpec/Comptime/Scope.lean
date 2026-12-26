@@ -29,7 +29,7 @@ hold there, and whether it is itself computed at compile time. If it is, it may
 use no variable of the running program.
 :::
 
-:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.Env MojoGrimoire.Comptime.Hidden MojoGrimoire.Comptime.Referred MojoGrimoire.Comptime.State MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody MojoGrimoire.Comptime.Slot.owner MojoGrimoire.Comptime.Slot.place
+:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.Env MojoGrimoire.Comptime.Hidden MojoGrimoire.Comptime.Referred MojoGrimoire.Comptime.State MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody
 *Definition: the state of the expansion.* Expansion turns a program with
 compile-time code into one without. It keeps the program as written, the
 program that it becomes, the bodies that are still to be read, and what each
@@ -38,8 +38,8 @@ parameter, since these take the default values of a trait, and which of several
 declarations each call was found to run. A body that is not read yet is one that never ends.
 The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`). For each closure it keeps the variables
-that the closure refers to. It notes what only a claim gives a type, and in which
-blocks which claims hold.
+that the closure refers to. It knows whether a call is choosing among several declarations.
+It notes what only a claim gives a type, and in which blocks which claims hold.
 :::
 
 :::readable MojoGrimoire.Comptime.Stop MojoGrimoire.Comptime.reject MojoGrimoire.Comptime.outside MojoGrimoire.Comptime.freshName
@@ -104,7 +104,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 11295623913115192095
+MojoGrimoire.Comptime.State 9489076318767719701
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -139,10 +139,6 @@ MojoGrimoire.Comptime.staticString 987384480723446131
 MojoGrimoire.Comptime.addExtra 715558979011149559
 
 MojoGrimoire.Comptime.takeExtra 10356770304935716104
-
-MojoGrimoire.Comptime.Slot.owner 9440234507689729329
-
-MojoGrimoire.Comptime.Slot.place 15056738379262088765
 
 MojoGrimoire.Comptime.Meaning.isVariable 3092477614224611538
 

@@ -14,7 +14,9 @@ open MojoSpecSite
 *Rule: arguments tell parameters.* The arguments of a call are taken in order, each
 with the type of the parameter that it fills, and each tells what its type tells.
 For `*a: *Ts`, each argument gives `*Ts` one more type. An argument that is an error
-comes before `None` that lacks a trait.
+comes before `None` that lacks a trait. A call that is an error, and so has no type to tell, gives
+the error of its own. Not so `{}` and `{v=1}`, whose type is that of the parameter: the
+other arguments determine it.
 
 A function given by its name has a type of its own, which has the traits that describe
 its calls. So two different functions are `typeMismatch` for two parameters of one
@@ -44,18 +46,38 @@ the literal itself.
 function of the program, of which none was chosen for an open type.
 :::
 
+:::readable MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.heldInBraces? MojoGrimoire.Comptime.matchBraces
+*Rule: what braces tell of parameters.* With `def f[T: Writable & Copyable](b: Box[T])`, the call `f({1})` finds `T` from
+the arguments of the first initializer of `Box` that the braces fill. For an `Optional[T]` the one value
+gives `T`, and several are `noMatchingInit`. For a `Set[T]` the elements do.
+:::
+
+:::readable MojoGrimoire.Comptime.inferCall
+*Rule: default values that tell.* An argument that a call leaves out tells of the parameters in brackets by its
+default value: `def f[X: Writable](a: X = 5)` runs with `X` as `Int` for `f()`. Arguments and
+default values tell in the order of the parameters.
+:::
+
 ```pins
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
-MojoGrimoire.Comptime.inferFrom 3826740319822428349
+MojoGrimoire.Comptime.inferFrom 11753593587281974329
 
-MojoGrimoire.Comptime.inferDefaults 6534868791822217242
+MojoGrimoire.Comptime.inferDefaults 1081356050067132311
 
 MojoGrimoire.Comptime.severalNamed? 12344983346642222447
 
 MojoGrimoire.Comptime.holdsFunction 15721065333476300007
+
+MojoGrimoire.Comptime.initParams 10998478855249267369
+
+MojoGrimoire.Comptime.heldInBraces? 2095123530075028586
+
+MojoGrimoire.Comptime.matchBraces 15915514725556636219
+
+MojoGrimoire.Comptime.inferCall 3364087435751269871
 
 MojoGrimoire.Comptime.givenTy 1948781189016271621
 ```

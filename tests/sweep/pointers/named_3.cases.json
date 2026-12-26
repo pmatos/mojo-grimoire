@@ -1,0 +1,14 @@
+{"template": "named.template", "cases": [
+{"name": "kn_copy_own", "statements": ["p.unsafe_write(copy=p[])", "print(p[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'copy' argument in 'unsafe_write' call"},
+{"name": "kn_copy_other", "statements": ["var m: List[Int] = [1]", "p.unsafe_write(copy=m[0])", "print(p[])"], "outcome": "finished", "stdout": ["1", "5"]},
+{"name": "kn_copy_var", "statements": ["var a = 1", "var q = Pointer(to=a)", "q.unsafe_write(copy=a)", "print(q[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'copy' argument in 'unsafe_write' call"},
+{"name": "kn_copy_named", "statements": ["var a = [1, 2]", "var q = Pointer(to=a[0])", "var i = 1", "q.unsafe_write(copy=a[i])", "print(q[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'copy' argument in 'unsafe_write' call"},
+{"name": "kn_copy_untracked", "statements": ["var q = p.unsafe_origin_cast[MutUntrackedOrigin]()", "q.unsafe_write(copy=l[2])", "print(p[])"], "outcome": "finished", "stdout": ["12", "5"]},
+{"name": "kn_copy_any", "statements": ["var q = p.unsafe_origin_cast[MutAnyOrigin]()", "q.unsafe_write(copy=l[2])", "print(p[])"], "outcome": "finished", "stdout": ["12", "5"]},
+{"name": "kn_copy_through", "statements": ["var q = p.unsafe_offset(1)", "p.unsafe_write(copy=q[])", "print(p[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'copy' argument in 'unsafe_write' call"},
+{"name": "kn_copy_len", "statements": ["p.unsafe_write(copy=len(l))", "print(p[])"], "outcome": "finished", "stdout": ["5", "5"]},
+{"name": "kn_place_elem", "statements": ["p.unsafe_write(l[2])", "print(p[])"], "outcome": "finished", "stdout": ["12", "5"]},
+{"name": "kn_copy_text", "statements": ["var ts: List[String] = [\"a\", \"b\"]", "var q = ts.unsafe_ptr()", "q.unsafe_write(copy=ts[1])", "print(q[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'copy' argument in 'unsafe_write' call"},
+{"name": "kn_copy_fresh", "statements": ["p.unsafe_write(copy=l[2].copy())", "print(p[])"], "outcome": "finished", "stdout": ["12", "5"]},
+{"name": "kn_copy_field", "statements": ["var t = (1, 2)", "var q = Pointer(to=t[0])", "q.unsafe_write(copy=t[1])", "print(q[])"], "outcome": "finished", "stdout": ["2", "5"]}
+]}

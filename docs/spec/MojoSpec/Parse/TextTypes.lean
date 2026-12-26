@@ -23,13 +23,6 @@ compared and written. A write gives the text of its character, and `Int(c)` and
 `c.to_u32()` its number.
 :::
 
-:::readable MojoGrimoire.Parse.templateSource MojoGrimoire.Parse.templateDecl
-*Definition: the type of a t-string.* A `TString` can be moved and written, and not
-copied. As a value it holds its text, and a write gives that text. One
-that a variable holds has the parts of the t-string in variables of its own, which a
-write of it reads, so a later change of a hole's variable shows.
-:::
-
 ```pins
 MojoGrimoire.Parse.staticSource 4955102766430129861
 
@@ -39,7 +32,4 @@ MojoGrimoire.Parse.codepointSource 5566643127273994592
 
 MojoGrimoire.Parse.codepointDecl 1187990304991230835
 
-MojoGrimoire.Parse.templateSource 12229715621623945895
-
-MojoGrimoire.Parse.templateDecl 3284795153716970983
 ```

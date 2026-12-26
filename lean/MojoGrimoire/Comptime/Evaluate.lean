@@ -2,7 +2,6 @@ import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Comptime.BuiltValues
-import MojoGrimoire.Comptime.LibraryConstants
 import MojoGrimoire.Comptime.Norm
 import MojoGrimoire.Comptime.Scope
 
@@ -68,8 +67,6 @@ of it. The type `t` is expected of it, if it is known. Only the function that
 declares `askedVariable` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
-  -- A variable would hold the parts of a t-string, and an argument is its text.
-  if isTemplate e then return some (.struct templateName, e)
   let typed (e : Expr) :=
     inferWhere prog { within with name := askedVariable, origin := none, body := wrap [.decl askedVariable t (some e)] }
   let fd ← typed e
@@ -86,6 +83,7 @@ def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stm
 values is the application of the generic type again. -/
 def writtenTy (t : Ty) : Ty :=
   if t == staticText then staticString else
+  if t == noneTy then t else
   match t with
   | .struct s =>
     if !isAppliedName s then t else
@@ -152,17 +150,14 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
       else if let some (vs, u) := builtFrom? prog s fs then do
         let es ← reifyAll (fun v t => do pure (typed t (← reify prog make n v t))) vs [u]
         pure (if isStaticTupleName s then .list (.struct s) es else .call s es)
-      else if let some parts := libraryParts? prog (writtenTy t) t fs then do
-        pure (parts.whole (← reifyAll (reify prog make n) (parts.values.map (·.1)) (parts.values.map (·.2))))
-      else if isAppliedName s then do
-        let ts := match tupleTypes? prog t, heldTy? prog t with
-          | some ts, _ => ts
-          | _, some u => [u]
-          | _, _ => []
+      else if s == noneTypeName then pure (.call s [.call noneCall []])
+      else if let some ts := (tupleTypes? prog t).orElse fun _ => (heldTy? prog t).map ([·]) then do
         pure (.list (writtenTy t) (← reifyAll (reify prog make n) (elementValues fs) ts))
       else do
         let some sd := findStruct prog s | outside s!"a constant of the type `{s}`"
         let es ← reifyAll (reify prog make n) (fs.map (·.2)) (sd.fields.map (·.2))
+        if sd.methods.any (·.name == wholeMethod) then return .call wholeCall (.list (writtenTy t) [] :: es)
+        if isAppliedName s then outside "a constant of a type whose values no literal gives"
         make s ((fs.map (·.1)).zip es)
     | _, _ => outside "a constant of a type whose values no literal gives"
 
@@ -214,13 +209,18 @@ def withoutHeld (prog : Program) : Program :=
   let funs := prog.funs.map fun f => if held f then { f with body := ending } else f
   if prog.funs.any held then { prog with funs } else prog
 
-/-- The type of a constant of the type `u` of functions with a `ref` parameter, where `t` is expected: its value
-is the name `e` of a function whose type converts to `u`, and stays that name (#934). -/
-def namedConstant (prog : Program) (sc : Scope) (t : Ty) (e : Expr) (u : Ty) : M Ty := do
-  let .funRef f := e | reject sc .failedEvaluation
+/-- The constant that the name `e` of a function is, whose type `u` has a `ref` parameter, where `t` is expected: it
+stays a name (#934), and one of several functions is named by its own copy (`withOverloadedValues`). -/
+def namedConstant (prog : Program) (sc : Scope) (t : Ty) (e e' : Expr) (u : Ty) : M (Expr × Ty) := do
+  let .funRef f := e' | reject sc .failedEvaluation
+  if isAmbiguousName f then
+    reject sc (if (valuesOf prog (markedBaseName f) t).isEmpty then .typeMismatch t .unknown else .ambiguousCall (markedBaseName f))
+  let g := baseName f
+  if prog.funs.countP (baseName ·.name == g) > 1 then
+    return (.place (.var (overloadCopy g (((f.drop (g.length + 1)).toString.toNat?).getD 0))), u)
   if let some fd := findFun prog f then
-    unless t == .unknown || nameConverts (functionTy prog fd) t do reject sc (.typeMismatch t (functionTy prog fd))
-  pure u
+    unless t == .unknown || constantConverts prog fd t do reject sc (.typeMismatch t (functionTy prog fd))
+  pure (e, u)
 
 /-- Whether a run at compile time that stops outside the subset with the report `what`
 is one that the compiler cannot do either: one that ends the program, or a shift by
@@ -254,7 +254,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
   let some (u, e') ← typeWhere prog (main [] .noneType askedVariable) id t e
     | reject sc .failedEvaluation
-  if takesReference u then return (e, ← namedConstant prog sc t e' u)
+  if takesReference u then return ← namedConstant prog sc t e e' u
   match e', t with
   | .int _, .unknown => return (e', u)
   | .num _, _ | .bool _, _ => if u matches .num _ | .bool then return (e', u)

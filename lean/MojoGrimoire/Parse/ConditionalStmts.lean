@@ -109,8 +109,9 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
     if let some (q, i, t) := storedAs? prog env p e then
       let q ← sc.hoistPlace (← sc.lowerPlace q)
       let i ← sc.hoist (← sc.lower .unknown i)
+      let e ← sc.lower t e
       let h ← hiddenName
-      sc.emit (.decl h t (some (← sc.lower t e)))
+      sc.emit (.decl h t (some e))
       return [.assign (.index q i) (← sc.heldValue h)]
     let exp := env.takenTy prog p
     -- A setter takes the finished value.
@@ -143,8 +144,9 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
   | .expr (.call "$raise" [.call "$if" [c, a, b]]) =>
     match (if env.errors.guarded || !(takesErrorType a || takesErrorType b) then none else env.errors.goal) with
     | some u =>
+      let e ← sc.loadLiteral (← sc.lower u (.call condCall [c, a, b]))
       let h ← hiddenName
-      sc.emit (.decl h u (some (← sc.loadLiteral (← sc.lower u (.call condCall [c, a, b])))))
+      sc.emit (.decl h u (some e))
       pure [.expr (.call raiseCallee [← sc.heldValue h])]
     | none => pure [.expr (← sc.lower .unknown (.call raiseCallee [.call condCall [c, a, b]]))]
   | .expr (.call f [.place p, e]) =>
@@ -173,8 +175,9 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
         let (x, a) := splitKeyword a
         let a ← sc.hoist (← sc.lower .unknown a)
         pure (x.elim a (keywordArg · a))
+      let e ← sc.lower t e
       let h ← hiddenName
-      sc.emit (.decl h t (some (← sc.lower t e)))
+      sc.emit (.decl h t (some e))
       let v ← sc.heldValue h
       return [.expr (bindMethod prog (← get).env q "__setitem__" (args ++ [keywordArg value v]))]
     let r ← sc.lower .unknown e

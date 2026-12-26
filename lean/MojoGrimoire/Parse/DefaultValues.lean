@@ -43,6 +43,7 @@ def defaultValues (prog : Program) (key : Name) (ps : List Param) : List Expr :=
       | some u => holding p.ty u []
       | none => match p.ty, e with
         | .string, .str s => .call "String" [.str s]
+        | .struct "NoneType[]", .place (.var "None") => .call noneTypeName [.call noneCall []]
         | t, .str s => ((givenText t (.str s, some (.str s))).map (·.1)).getD (.str s)
         | t, e => (given t (e, none)).1).getD []
   | none => []
@@ -59,7 +60,7 @@ def defaultArgs (prog : Program) (key : Name) (n : Nat) : List Expr :=
 /-- Whether the default value `e` of a parameter of the type `t` is a literal
 that gives a value of this type with nothing to compute: a number, maybe
 negated, a Boolean literal of a `Bool`, a string literal of a `String` or of a
-view of a text, or `None` for an optional value. -/
+view of a text, or `None` for an optional value or a `NoneType`. -/
 def literalDefault (t : Ty) : Expr → Bool
   | .int _ => t.isNum
   | .unary .neg (.int _) => t == .int
@@ -67,6 +68,7 @@ def literalDefault (t : Ty) : Expr → Bool
   | .str _ => t == .string || t == .struct "StaticString" || t == staticText || isTextSpan t
   | .place (.var "None") => match t with
     | .fn _ r _ => appliedGeneric? r == some "Optional"
+    | .struct s => s == "NoneType" || s == noneTypeName
     | _ => false
   | _ => false
 

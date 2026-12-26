@@ -347,10 +347,10 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
     if let .transfer p := a then
       let c := if prm.conv == .owned then .mutable else prm.conv
       return (← passedPlace prog c p) :: rest
-    if passedByValue prog prm && !isView prm.ty then return rest
+    if passedByValue prog prm && !takesView prm then return rest
     if let .place p := a then
       if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
-      let found ← if isView prm.ty then (do pure ((← heldLoc prog p) <|> (← locOf prog a))) else pure none
+      let found ← if takesView prm then (do pure ((← heldLoc prog p) <|> (← locOf prog a))) else pure none
       return (← passedPlace prog prm.conv p).asView prm (← get).vars found :: rest
     if let .withDrops (.place p) _ _ _ := a then
       if ← intElemBool prog p then return rest

@@ -108,6 +108,8 @@ inductive Signal where
   | raised (error : Value) (type : Ty)
   | returned (r : Result)
   | exited (k : LoopExit)
+  /-- The program starts again, in the place of this run of it (#1907). -/
+  | restarted
 
 /-- The signal of an `Error` of the library with the text `message`. -/
 def raiseText (message : String) : Signal := .raised (.error message) builtinErrorType

@@ -29,7 +29,7 @@ def libraryKind? (t : Ty) (m : Name) : Option MemberKind :=
   | .bool => boolMembers.kind? m
   | .string =>
     if overloadedStringMembers.contains m then some .overloaded
-    else if stringHasMember m || m == "__len__" then some .method else none
+    else if stringHasMember m then some .method else none
   | .list _ | .struct "List" => listMembers.kind? m
   | .array .. | .struct "Array" => arrayMembers.kind? m
   | .struct "Optional" => optionalMembers.kind? m

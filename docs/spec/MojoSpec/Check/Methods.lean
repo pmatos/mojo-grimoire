@@ -75,7 +75,8 @@ operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
 (`MojoGrimoire.Check.Compare`). A subscript of a struct that declares
 `__setitem__` but no `__getitem__` gives `missingMethod` of
-`__getitem__` when it is read (`missingGetter`), unless the setter's
+`__getitem__` when it is read (`missingGetter`), and so does an attribute `a.x` of one that declares
+`__setattr__` but no `__getattr__`, unless the setter's
 signature fails to resolve, whose error comes first; Mojo reports it once
 the subscript's receiver is typed, before its index
 (`rejectMissingGetter`). A type written with its parameters takes no more of
@@ -155,7 +156,7 @@ receiver waits for the arguments' own expressions and its implicit copy
 for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
 checked last (`callOrder`). The places that the pointers in a list, an array or a struct lead to count as
-such locations when it is the receiver, unless the method only stores or looks at a pointer (`looksOnly`). A method that changes the elements of a view needs one that
+such locations when it is the receiver, unless the method only stores or looks at a pointer (`looksOnly`, `storesValue`). A method that changes the elements of a view needs one that
 may change them: `fill` is `violatedConstraint` where it is known that they may not, and
 `unprovenConstraint` where only the caller knows. A generic index, which the `unsafe_get` of an
 array takes, is a location passed immutably (`methodArgLocs`). The receiver and the arguments are
@@ -242,9 +243,9 @@ MojoGrimoire.Check.afterMethod 15668284759930542169
 
 MojoGrimoire.Check.lacks 2683290459690854386
 
-MojoGrimoire.Check.missingGetter 12112801326739508876
+MojoGrimoire.Check.missingGetter 11080790689881763140
 
-MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
+MojoGrimoire.Check.rejectMissingGetter 18439731265235307765
 
 MojoGrimoire.Check.unaryMisfit 14443246769438191089
 
@@ -262,7 +263,7 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 8096113162229211106
 
-MojoGrimoire.Check.methodCall 655137162415926971
+MojoGrimoire.Check.methodCall 16825775842676481863
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
@@ -276,7 +277,7 @@ MojoGrimoire.Check.rejectCalledVar 8276844544946536678
 
 MojoGrimoire.Check.requireInPlace 6075528109034991136
 
-MojoGrimoire.Check.settleOperands 6963294460152667944
+MojoGrimoire.Check.settleOperands 6514795425526002059
 
 MojoGrimoire.Check.recheckIntElemArgs 12988797869242589781
 ```

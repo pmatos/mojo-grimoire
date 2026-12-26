@@ -1,0 +1,20 @@
+{"template": "brace_targets.template", "cases": [
+{"name": "bg_01", "statements": ["@fieldwise_init\nstruct S(Copyable):\n    var a: Int\n    var b: Int\n\n\ndef p(ref e: S): print(e.a, e.b)\ndef main():\n    p({1, 2})"], "outcome": "finished", "stdout": ["1 2"]},
+{"name": "bg_02", "statements": ["@fieldwise_init\nstruct S(Copyable):\n    var a: Int\n    var b: Int\n\n\ndef p(mut e: S): print(e.a, e.b)\ndef main():\n    p({1, 2})"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'p': value passed to mutable argument 'e' must be mutable"},
+{"name": "bg_03", "statements": ["@fieldwise_init\nstruct S(Copyable):\n    var a: Int\n    var b: Int\n\n\ndef p(ref e: S): print(e.a, e.b)\ndef main():\n    p({1})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'p': value passed to 'e' cannot be converted from initializer list or set literal to 'S'"},
+{"name": "bg_04", "statements": ["def p(ref e: Dict[Int, Int]): print(len(e))\ndef main():\n    p({})\n    p({1: 2})"], "outcome": "finished", "stdout": ["0", "1"]},
+{"name": "bg_05", "statements": ["def p(ref e: Dict[Int, Float64]): print(e)\ndef main():\n    p({1: 2})"], "outcome": "finished", "stdout": ["{1: 2.0}"]},
+{"name": "bg_06", "statements": ["def p(ref e: Optional[Int]): print(e.value())\ndef main():\n    p({3})"], "outcome": "finished", "stdout": ["3"]},
+{"name": "bg_07", "statements": ["def p(ref e: Optional[Int]): print(e.__bool__())\ndef main():\n    p({})"], "outcome": "finished", "stdout": ["False"]},
+{"name": "bg_08", "statements": ["from std.collections import Set\n\n\ndef p(ref e: Set[Float64]): print(e)\ndef main():\n    p({3, 4})"], "outcome": "finished", "stdout": ["{3.0, 4.0}"]},
+{"name": "bg_09", "statements": ["from std.collections import Set\n\n\ndef p(ref e: Set[Int]): print(e)\ndef main():\n    p({3, 4})"], "outcome": "finished", "stdout": ["{3, 4}"]},
+{"name": "bg_10", "statements": ["from std.collections import Set\n\n\ndef p(ref e: Set[Int]): print(e)\ndef main():\n    var s = {3, 4}\n    p(s)"], "outcome": "finished", "stdout": ["{3, 4}"]},
+{"name": "bg_11", "statements": ["def p[T: Writable](ref e: T): print(e)\ndef main():\n    p({3, 4})\n    p({1: 2})"], "outcome": "finished", "stdout": ["{3, 4}", "{1: 2}"]},
+{"name": "bg_12", "statements": ["def p[T: Copyable & Deinitable](ref e: Optional[T]): print(1)\ndef main():\n    p({3})"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bg_13", "statements": ["def p(ref e: Tuple[Int, Int]): print(e)\ndef main():\n    p({3, 4})"], "outcome": "finished", "stdout": ["(3, 4)"]},
+{"name": "bg_14", "statements": ["def p(ref e: List[Int]): print(e)\ndef main():\n    p({3, 4})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'p': value passed to 'e' cannot be converted from initializer list or set literal to 'List[Int]'"},
+{"name": "bg_15", "statements": ["def p(ref e: List[Int]): print(e)\ndef main():\n    p({})"], "outcome": "finished", "stdout": ["[]"]},
+{"name": "bg_16", "statements": ["def p(ref e: Error): print(e)\ndef main():\n    p([1])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_17", "statements": ["def p(ref e: Error): print(e)\ndef main():\n    p({1: 2})"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bg_18", "statements": ["def p(e: Error): print(e)\ndef main():\n    p({1: 2})"], "outcome": "finished", "stdout": ["{1: 2}"]}
+]}

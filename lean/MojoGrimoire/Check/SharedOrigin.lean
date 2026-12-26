@@ -55,7 +55,8 @@ def sharedLocs (prog : Program) (key : Name) (sig : Signature) (self : Option Pl
   let refs := refOrigins prog (match calleeMethod key with
     | some (s, m, false) => heldStruct s ++ "." ++ m
     | _ => key)
-  if refs.isEmpty then return []
+  -- The call of a function's value has checked what the value's struct passes on (`calledSelf`).
+  if refs.isEmpty || (← get).vars.any (·.name == calledSelf) then return []
   let env := scopeOrigins prog (← get).vars
   let recv := match sig.self, self.bind (placeAt prog env) with
     | some s, some l => [⟨s.name, l.ty, l.origin, passedKind s.conv (some l)⟩]

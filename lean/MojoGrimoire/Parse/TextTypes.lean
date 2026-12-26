@@ -133,28 +133,4 @@ def codepointDecl : Option StructDecl :=
   fromSource [("Codepoint", codepointTy), ("Chr", .struct (MojoGrimoire.Check.numberCallee "chr" (.int .int)))] []
     codepointSource
 
-/-- A t-string that is a value, which holds its text, and one that a variable
-holds, which holds nothing: what it writes is in variables. -/
-def templateSource (held : Bool) : String := if held then "
-struct TString(Movable, Writable):
-    def __init__(out self):
-        pass
-
-    def write_to(self, mut writer: Some[Writer]):
-        pass
-" else "
-struct TString(Movable, Writable):
-    var _text: String
-
-    def __init__(out self, text: String):
-        self._text = text
-
-    def write_to(self, mut writer: Some[Writer]):
-        writer._writeOne(self._text)
-"
-
-/-- The declaration of the type of t-strings named `s`. -/
-def templateDecl (s : Name) : Option StructDecl :=
-  fromSource [("TString", .struct s)] [] (templateSource !(isTemplateValue s))
-
 end MojoGrimoire.Parse

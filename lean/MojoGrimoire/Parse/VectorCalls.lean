@@ -264,10 +264,11 @@ def pointerHelper (prog : Program) (m : Name) (self : Operand) (rest : List Oper
   let unmet : Operand := (.call (unmetCallee false m) (self.1 :: rest.map (·.1)), none)
   match m, rest with
   | "write", [x] => pure <| if trivialType (trivialStructs prog.structs) t then write (given t x).1 else unmet
-  | "$writeCopy", [(.place q, _)] => pure <| match copyingOf prog t with
-    | .none => unmet
-    | .explicit => write (.copy q)
-    | .implicit => write (.place q)
+  -- Not all forms of `unsafe_write` need `Copyable`.
+  | "$writeCopy", [(e@(.place _), _)] | "$writeCopy", [(e@(.method _ "__getitem__" []), _)] =>
+    pure <| match copyingOf prog t with
+    | .none => (.method p (noMatchName "unsafe_write") [e], none)
+    | _ => (.call (functionName "write_copy" [Print.tyText t]) [borrowedTransfer self.1, e], some .noneType)
   | "$writeCopy", [x] => pure (write (given t x).1)
   | "$writeMade", [(f, some u)] => pure (write (.callValue u f []))
   | "unsafe_deinit_pointee_with", [(f, some u)] => pure (.callValue u f [.method p "$take" []], some .noneType)

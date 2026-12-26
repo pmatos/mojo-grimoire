@@ -1,8 +1,10 @@
 {
   "note": "Probes of tests/sweep/comptime/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comptime/lp_none": 1596,
-    "comptime/reach_order_index2": 1595,
-    "comptime/up_us_param": 1597
+    "comptime/lp_none": 1329,
+    "comptime/order1_a7": 1329,
+    "comptime/order1_a8": 1329,
+    "comptime/order1_b2": 1329,
+    "comptime/order1_b5": 1329
   }
 }

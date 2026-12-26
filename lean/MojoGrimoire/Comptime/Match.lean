@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Core.StaticTuple
+import MojoGrimoire.Parse.IteratorValues
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Parse.TypeConstants
 import MojoGrimoire.Core.Tuple
@@ -51,6 +52,15 @@ def Found.addToPack (f : Found) (x : Name) (t : Ty) : Found :=
     | some (.types _ ts _) => ts
     | _ => []
   { f with got := f.got.filter (·.1 != x) ++ [(x, .types x (ts ++ [t]) [])] }
+
+/-- What a function whose parameters have the types `us` tells of `Ts` where one with those of the types `ps` is
+expected, `def(*a: *Ts)`: the types of all from there on, unless arguments of the call give them. -/
+def Found.addFunctionPack (f : Found) (ps us : List Ty) : Found :=
+  match ps.findIdx? (packTyName? · |>.isSome) with
+  | none => f
+  | some i => match ps[i]?.bind packTyName? with
+    | some x => if f.filled.contains (packTy x) then f else (us.drop i).foldl (fun f t => f.addToPack x t) f
+    | none => f
 
 /-- The parameter that the name `x` in the type of an argument is: `n`, or
 `Self.n` in a struct. -/
@@ -147,16 +157,33 @@ def tupleParts? (prog : Program) (t : Ty) : Option (List Ty) :=
   | .fn ps g _ => if (appliedGeneric? g).any packedGenerics.contains then some (ps.toList.map (·.2.2)) else none
   | _ => none
 
+/-- The type of the iterator over a value of the library's type `t`, one that takes the
+elements out if the iterator has the value for its own (`owned`). -/
+def iteratorType? (prog : Program) (t : Ty) (owned : Bool) : Option Ty := do
+  let declared := (((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) prog
+  let x := "$walked"
+  let env : TyEnv := { vars := [(x, t)], resolved := [] }
+  let e := if owned then Expr.call givenArgument [.transfer (.var x)] else .place (.var x)
+  return (← env.iteratorOver declared (!owned) t e).2
+
 /-- What the parameter `k` of the generic type of the library that `t` applies
 is, or the type of the pointer that a list keeps its elements by, or a flag of the
 type (#1224). A deque starts with room for 64 elements. The `Element` of an iterator of the
-library is the type of what it gives. -/
+library is the type of what it gives, and the `IteratorType` of what a loop walks that of
+its iterator. -/
 def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
   if let .list u := t then if k == "_PointerType" then return .type (elementPointer u)
+  match t, k with
+  | .listIter u (.pointer ..), "T" => return .type u
+  | .listIter _ (.pointer .changing _), "mut" => return .value (.bool true) .bool
+  | .listIter _ (.pointer .reading _), "mut" => return .value (.bool false) .bool
+  | _, _ => pure ()
   if let .listIter u (.view _) := t then if k == "T" then return .type u
   if k == "Element" && (isIteratorTy t || (rangeType? t).isSome) then
     let declared := (((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) st.out
     if let some u := iteratorElem? declared t then return .type u
+  if k == "IteratorType" || k == "IteratorOwnedType" then
+    if let some u := iteratorType? st.out t (k == "IteratorOwnedType") then return .type u
   if k == "Ts" then if let some ts := tupleParts? st.out t then return .types k ts []
   if k == "default_capacity" && genericIn? t == some "Deque" then return .value (.int 64) .int
   if Check.triviallyFlags.contains k then
@@ -243,7 +270,9 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
     | .fn ps g _, .fn us g' _ => do
       if let some x := packedTypes? p then
         return ((tupleParts? st.out u).map fun us => f.add (paramName x) (.types x (us.map settledTy) [])).getD f
-      let f ← matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f
+      let (ps', us') := (ps.toList.map (·.2.2), us.toList.map (·.2.2))
+      let f ← matchAll r sc n (ps'.takeWhile (packTyName? · |>.isNone)) us' f
+      let f := f.addFunctionPack ps' us'
       let f ← ps.raised.elim (pure f) (matchTy r sc n · (Raising.ofFnTy u).errors f)
       matchTy r sc n g g' f
     | _, _ => pure f

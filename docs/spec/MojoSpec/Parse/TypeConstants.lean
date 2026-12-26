@@ -12,12 +12,13 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.typeConstant? MojoGrimoire.Parse.TyEnv.typeConstant
 *Definition: what a type alone gives.* Besides the flags, `Bool` gives its two bounds,
-and a list, an array and a view the type `T` of their elements and the types of their
+and a list, an array, a view and a pointer the type `T` of what they hold or show, the first three also the types of their
 iterators. A list also gives the type of its pointer (`elementPointer`), and
 `_InteriorOrigin`, which makes the origin of its elements from that of the list: a value
 that a program may only discard. A `String` gives its numbers, such as `String.INLINE_CAPACITY`, and it and a literal the
-type `Error` as `ConversionToPythonErrorType`. The member `mut` of a view says whether it may change its
-elements, where its type tells: it is `False` for `s.as_imm()`. All of these may be named on a value too, which is not read: `x.MAX` is the
+type `Error` as `ConversionToPythonErrorType`. A literal gives its `value`,
+and a view of a text its `origin` and `_kgen_niched_field_name`: values that a variable may hold and that have no use else.
+The member `mut` of a view or a pointer says whether it may change what it shows, where its type tells: it is `False` for `s.as_imm()`. All of these may be named on a value too, which is not read: `x.MAX` is the
 same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::
 
@@ -28,14 +29,13 @@ may be discarded, but it cannot be printed and has no members. A variable keeps 
 but no type. An overloaded method is `ambiguousCall`.
 :::
 
-:::readable MojoGrimoire.Parse.memberValueOutside MojoGrimoire.Parse.TyEnv.keptCallOutside MojoGrimoire.Parse.TyEnv.typeMemberOutside
-*Excluded members of types.* An origin that a variable or an argument keeps is outside
-the subset. So are a call of a method through a generic type, such as `List[Int].append(xs, 3)`, or
-through a variable that keeps the method, and a constant that has no value here.
+:::readable MojoGrimoire.Parse.TyEnv.keptCallOutside MojoGrimoire.Parse.TyEnv.typeMemberOutside
+*Excluded members of types.* A call of a method through a generic type, such as `List[Int].append(xs, 3)`, is
+outside the subset. So are one through a variable that keeps the method, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.typeConstant? 9343978307198839246
+MojoGrimoire.Parse.typeConstant? 11721945746774150886
 
 MojoGrimoire.Parse.TyEnv.typeConstant 11650313787905321333
 
@@ -46,8 +46,6 @@ MojoGrimoire.Parse.TyEnv.typeMemberValue 16439361553940530548
 MojoGrimoire.Parse.TyEnv.typeMemberValue.named 17406660255974056921
 
 MojoGrimoire.Parse.TyEnv.namesMember 5774541888152758969
-
-MojoGrimoire.Parse.memberValueOutside 7259134371321901503
 
 MojoGrimoire.Parse.TyEnv.typeMemberOutside 12001396686558794883
 

@@ -1,0 +1,3 @@
+{"template": "rival_inits.template", "cases": [
+{"name": "hc_h", "statements": ["struct S(Movable):\n    var n: Int\n    def __init__(out self, n: Int):\n        self.n = n\n    def __init__(out self, *, deinit move: Self, k: Int = 2):\n        self.n = move.n + k\ndef f(ref s: S) -> Int:\n    return s.n\ndef main():\n    var a = S(1)\n    print(f(a^))\n    var b = S(4)\n    _ = b^"], "outcome": "finished", "stdout": ["1"]}
+]}

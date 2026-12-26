@@ -23,17 +23,25 @@ A program with compile-time code stands for one without it.
 destroyed by a call and that no call destroys is an error of the declaration that holds it.
 :::
 
-:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkMade MojoGrimoire.Comptime.viewedProgram MojoGrimoire.Comptime.viewedTypes MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.computedEffect MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkMade MojoGrimoire.Comptime.viewedProgram MojoGrimoire.Comptime.inferredWith MojoGrimoire.Comptime.settledStructs MojoGrimoire.Comptime.inferBeside MojoGrimoire.Comptime.viewedTypes MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.computedEffect MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, each part of it with the claims that
-hold there (`claimedViews`), no computation at compile
-time fails in reached code, and each claim and each `comptime assert` that is
+hold there (`claimedViews`; a type of the library that no claim is about is the
+same everywhere), no computation at compile time fails in reached code, and each claim and each `comptime assert` that is
 reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
 compile-time code. A `StaticString` keeps its type there and in the check for all values,
 also as a field, a result or an argument that is passed on. A function whose
 `abi(e)` is computed has the convention that $`e` is, in both.
+:::
+
+:::readable MojoGrimoire.Comptime.indexError? MojoGrimoire.Comptime.holdsNumber
+*Rule: a known index outside its array.* An index that is known before the program
+runs and lies outside its array, or is negative, is an error of the function that it stands in, as
+a `comptime assert` that fails is. With such an index in `main` and a failing
+`comptime assert` in `f`, which `main` calls, the index is the error,
+wherever the call stands. An index of a number is not one of these.
 :::
 
 :::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
@@ -84,11 +92,11 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 16572459217620084213
+MojoGrimoire.Comptime.checkDeclared 16732317152269345094
 
-MojoGrimoire.Comptime.declaredTypeError 9432008306410600893
+MojoGrimoire.Comptime.declaredTypeError 15022948264591488592
 
-MojoGrimoire.Comptime.expand 6947043626713819880
+MojoGrimoire.Comptime.expand 16517728073145897074
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -104,9 +112,19 @@ MojoGrimoire.Comptime.signatureFirst 10841746882827466532
 
 MojoGrimoire.Comptime.keptIn 2346567072734601565
 
-MojoGrimoire.Comptime.checkMade 15777787782348051308
+MojoGrimoire.Comptime.checkMade 16465284859555103322
 
 MojoGrimoire.Comptime.viewedProgram 18048904860390030668
 
-MojoGrimoire.Comptime.viewedTypes 11658322234504663501
+MojoGrimoire.Comptime.viewedTypes 10575288231793628661
+
+MojoGrimoire.Comptime.indexError? 17998497722283595024
+
+MojoGrimoire.Comptime.holdsNumber 7691057244843601550
+
+MojoGrimoire.Comptime.inferredWith 2323061222690088521
+
+MojoGrimoire.Comptime.settledStructs 1909052288507237777
+
+MojoGrimoire.Comptime.inferBeside 9086245994704994644
 ```

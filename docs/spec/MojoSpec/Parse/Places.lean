@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.placeFunction MojoGrimoire.Parse.placeColumns MojoGrimoire.Parse.PlaceWalk MojoGrimoire.Parse.placeCalls
 *Rule: the place of a call.* `source_location()` of `std.reflection` gives the
-place of the call itself: its line, and the column of its `(`, both counted from
+place of the call itself: its line, and the column of its `(` in bytes, both counted from
 1. In a constant and in a default value it has no place, and both are 0:
 
 ```
@@ -30,7 +30,7 @@ This program prints `0 6`.
 ```pins
 MojoGrimoire.Parse.placeFunction 16655539414206436524
 
-MojoGrimoire.Parse.placeColumns 9031577084123356065
+MojoGrimoire.Parse.placeColumns 13065245877069354055
 
 MojoGrimoire.Parse.PlaceWalk 17356641505121057977
 

@@ -23,9 +23,19 @@ one that is not is a `violatedConstraint`, and one that the facts in scope leave
 The length of the result is the product of $`k` and the length of $`a`.
 :::
 
+:::readable MojoGrimoire.Comptime.hashBrackets?
+*Rule: the type of a hasher in brackets.* `x.__hash__[H](h)` is `x.__hash__(h)` for a value `x` of a type of the
+library, as `h` has the type $`H` already. A type that is no `Hasher` is a `typeMismatch`.
+:::
+
 :::readable MojoGrimoire.Comptime.typedCallee MojoGrimoire.Comptime.libraryBrackets?
 *Definition: constants in brackets.* The methods of a variant take types, and `get` of a static tuple takes a number. Each constant is replaced by
 its value.
+:::
+
+:::readable MojoGrimoire.Comptime.tableMaker?
+*Rule: a table made from keywords.* In `Dict[Key, Int](capacity=3)` the type is read as anywhere else, so
+`Key` may be a type of the program.
 :::
 
 :::readable MojoGrimoire.Comptime.staticInit?
@@ -57,6 +67,9 @@ MojoGrimoire.Comptime.endingLambda 15197861210385795959
 MojoGrimoire.Comptime.arrayFrom? 7529689596949766232
 
 MojoGrimoire.Comptime.libraryCall? 4826740389043622118
+MojoGrimoire.Comptime.hashBrackets? 5192028903384810133
 
 MojoGrimoire.Comptime.typedCallee 2215294998085624320
+
+MojoGrimoire.Comptime.tableMaker? 15074668533314290580
 ```

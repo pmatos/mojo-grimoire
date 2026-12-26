@@ -45,7 +45,7 @@ made last, in the order of the parameters.
 :::readable MojoGrimoire.Parse.literalDefault MojoGrimoire.Parse.defaultParams MojoGrimoire.Parse.computedDefault MojoGrimoire.Parse.computedDefaultLine
 *Definition: default values to compute.* A literal of the type of its parameter
 is its own value: a number, maybe negated, `True` or `False`, a string, or
-`None` of an optional value. Any other default value is computed as the section
+`None` of an optional value or a `NoneType`. Any other default value is computed as the section
 "Compile-time code" says, and so is one that a trait declares, which stands for
 a value in each type that has the trait.
 :::
@@ -55,9 +55,9 @@ MojoGrimoire.Parse.defaultDecl 10781606846552475599
 
 MojoGrimoire.Parse.defaultArgs 12958990041740915349
 
-MojoGrimoire.Parse.defaultValues 1649732039084312820
+MojoGrimoire.Parse.defaultValues 4640391757780147011
 
-MojoGrimoire.Parse.literalDefault 13489509529363240199
+MojoGrimoire.Parse.literalDefault 6430870692394483930
 
 MojoGrimoire.Parse.defaultParams 6638624564355732811
 

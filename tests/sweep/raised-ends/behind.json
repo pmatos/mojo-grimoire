@@ -2,11 +2,9 @@
   "note": "Probes of tests/sweep/raised-ends/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "raised-ends/la_de_top_unread": 1592,
-    "raised-ends/pattern_branch": 1593,
-    "raised-ends/pattern_conditional": 1593,
-    "raised-ends/pattern_if": 1593,
-    "raised-ends/pattern_three": 1593,
-    "raised-ends/tn_nested_pointer": 1593,
-    "raised-ends/tn_nested_pointer_plain": 1593
+    "raised-ends/pa_for": 177,
+    "raised-ends/te_printok": 1592,
+    "raised-ends/tl_okh3": 1592,
+    "raised-ends/tl_okh6": 1592
   }
 }

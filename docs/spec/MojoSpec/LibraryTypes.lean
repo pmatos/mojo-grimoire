@@ -24,9 +24,12 @@ import MojoSpec.Parse.ArcSource
 import MojoSpec.Parse.MaybeSource
 import MojoSpec.Parse.OwnerSource
 import MojoSpec.Parse.AtomicSource
+import MojoSpec.Parse.NoneSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.LayoutArguments
 import MojoSpec.Parse.DictTypes
+import MojoSpec.Parse.HeldSource
+import MojoSpec.Parse.TupleSearch
 import MojoSpec.Parse.DictKeys
 import MojoSpec.Parse.KeepIf
 import MojoSpec.Parse.EntryNeeds
@@ -43,6 +46,7 @@ import MojoSpec.Parse.SetSource
 import MojoSpec.Parse.CounterSource
 import MojoSpec.Parse.LibraryTypes
 import MojoSpec.Parse.AppliedMembers
+import MojoSpec.Parse.ConstantCollections
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -98,7 +102,11 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.CounterSource "The methods of counters" MojoSpec.Parse.CounterSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.HeldSource "Types of the library that hold views or pointers" MojoSpec.Parse.HeldSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TupleSearch "Which values `in` can look for among the elements of a tuple" MojoSpec.Parse.TupleSearch (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictKeys "Dictionaries from keys" MojoSpec.Parse.DictKeys (level := 1)}
 
@@ -138,6 +146,8 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.DequeTypes "Declaring the types of deques, linked lists, heaps and bit sets" MojoSpec.Parse.DequeTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.NoneSource "The type `NoneType`" MojoSpec.Parse.NoneSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.AtomicSource "Atomic values" MojoSpec.Parse.AtomicSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
@@ -147,3 +157,5 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Check.HeldBounds "Methods that need a bound of what a type holds" MojoSpec.Check.HeldBounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.CollectionMembers "The members of the collections" MojoSpec.Check.CollectionMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ConstantCollections "Constants of collections" MojoSpec.Parse.ConstantCollections (level := 1)}

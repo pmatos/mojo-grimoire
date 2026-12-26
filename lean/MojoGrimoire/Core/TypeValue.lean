@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Number
+import MojoGrimoire.Core.TextView
 
 /-!
 The names of types used as values (#1597).
@@ -12,8 +13,15 @@ as the same use of a value of any other type.
 
 namespace MojoGrimoire.Core
 
-/-- The type of the value that the name of the type `x` is. -/
-def typeValueName (x : Name) : Name := "AnyStruct[" ++ x ++ "]"
+/-- The names of the prelude that stand for an origin. Each is a value, of the one type that
+origins have, which a variable keeps and nothing reads. -/
+def originValues : List Name :=
+  ["AnyOrigin", "ImmAnyOrigin", "ImmStaticOrigin", "ImmUnsafeAnyOrigin", "ImmUnsafeUntrackedOrigin", "ImmUntrackedOrigin",
+   "ImmutAnyOrigin", "MutAnyOrigin", "MutUnsafeAnyOrigin", "MutUnsafeUntrackedOrigin", "MutUntrackedOrigin", "UnsafeAnyOrigin",
+   "UnsafeUntrackedOrigin", "UntrackedOrigin"]
+
+/-- The type of the value that the name of the type `x` is, or that an origin named `x` is. -/
+def typeValueName (x : Name) : Name := "AnyStruct[" ++ (if originValues.contains x then "AnyOrigin" else x) ++ "]"
 
 /-- The type whose name is a value of the type `s`, if there is one
 (`typeValueName`). -/
@@ -28,18 +36,25 @@ def elementPointer (t : Ty) : Ty := .listIter t (.pointer .changing .untracked)
 and no program can write it. -/
 def literalValueName : Name := "!kgen.string"
 
+/-- What names the type of the member `origin` of a view of a text, which is a value too (#1820). -/
+def originValueName : Name := "!origin"
+
+/-- Whether the type that `x` names is that of a value which a member of a text gives, or of an origin of the prelude,
+which a variable may hold, and not that of the name of a type. -/
+def isMemberValue (x : Name) : Bool := x == literalValueName || x == originValueName || originValues.contains x
+
 /-- The type that the name `x` names. -/
 def namedTy (x : Name) : Ty :=
   match x with
   | "Bool" => .bool
   | "String" => .string
-  | "NoneType" => .noneType
+  | "NoneType" => noneTy
   | x => ((NumTy.ofName? x).map Ty.num).getD (.struct x)
 
 /-- The type whose name is a value of the type `t`, if there is one. What the member `value` of a literal
-is has a type of the same kind, but is a value (`literalValueName`). -/
+is has a type of the same kind, but is a value (`isMemberValue`). -/
 def typeValueOf? : Ty → Option Ty
-  | .struct s => ((typeValue? s).filter (· != literalValueName)).map namedTy
+  | .struct s => ((typeValue? s).filter (!isMemberValue ·)).map namedTy
   | _ => none
 
 /-- The name that stands for the method `m` of the library's type `x` where a value
@@ -70,6 +85,16 @@ def openTypeValue? (t : Ty) : Option Name :=
   match typeValueOf? t with
   | some (.struct s) => if s.endsWith "[_]" then some (s.dropEnd 3).toString else none
   | _ => none
+
+/-- The name that stands for the function `f` where a value is expected and `f` has parameters in brackets
+that nothing gives: a value of a type of its own, which no variable keeps (`typeValueName`). No module of the
+library is named `function`. -/
+def openFunctionName (f : Name) : Name := openTypeName ("function." ++ f)
+
+/-- The function whose name alone, without its parameters, is a value of the type `t`, if there is one
+(`openFunctionName`). -/
+def openFunction? (t : Ty) : Option Name :=
+  (openTypeValue? t).bind fun x => if x.startsWith "function." then some (x.drop 9).toString else none
 
 /-- The text of the type written with its parameters, `List[Int]`, whose name is
 a value of the type `t`, if there is one. -/
@@ -115,9 +140,9 @@ def isOriginGenerator (t : Ty) : Bool :=
 
 /-- The struct that declares the type of the value that the name of the type
 `x` is. That of a method (`methodValueOf`) has the traits of a function. The member
-`value` of a literal is copied as a number is, and used by value. -/
+`value` of a literal and an origin are copied as a number is, and used by value. -/
 def typeValueDecl (x : Name) : StructDecl :=
-  let value := x == literalValueName || (methodValue? x).isSome
+  let value := isMemberValue x || (methodValue? x).isSome
   { name := typeValueName x, fields := [], copying := if value then .implicit else .none, fieldwiseInit := true
     conformances := if value then ["TrivialRegisterPassable"] else []
     registerPassable := value, init := none, deinit := none, methods := [] }

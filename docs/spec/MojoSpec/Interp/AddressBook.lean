@@ -16,7 +16,7 @@ program sees is not defined. The following is: each part of a value lies at the
 address of the whole plus the offset that the layout of its type gives, and an
 address leads back to the value as long as the value is there.
 
-:::readable MojoGrimoire.Interp.AddressEntry MojoGrimoire.Interp.firstAddress MojoGrimoire.Interp.AddressBook MojoGrimoire.Interp.AddressBook.ofStructs MojoGrimoire.Interp.AddressBook.add
+:::readable MojoGrimoire.Interp.Clearing MojoGrimoire.Interp.AddressEntry MojoGrimoire.Interp.firstAddress MojoGrimoire.Interp.AddressBook MojoGrimoire.Interp.AddressBook.ofStructs MojoGrimoire.Interp.AddressBook.add
 *Definition: the address book.* An entry says which addresses the memory of a
 variable has, or the memory with the elements of a list. It gives the first
 address, the number of bytes, the type of what lies there and its place in the
@@ -26,7 +26,8 @@ value that is gone never leads to another value. After each entry some addresses
 unused.
 
 Memory that the program asked the system for has an entry too. It can be given
-back in parts, and the entry names the ranges that are gone. Memory of C's `malloc`
+back in parts, and the entry names the ranges that are gone. It also says what the
+memory holds after the program says that it does not need it for now. Memory of C's `malloc`
 holds no values at first. A value put into the memory of another entry lies inside that
 one. Values get addresses from 2^45 on, so that the lower
 ones are free for a program that chooses the addresses of memory from the system.
@@ -79,7 +80,7 @@ list is then found by the number that its memory has in the book.
 :::
 
 ```pins
-MojoGrimoire.Interp.AddressEntry 14025898504646810753
+MojoGrimoire.Interp.AddressEntry 8140162420856018738
 
 MojoGrimoire.Interp.Value.apart 15165828571731078140
 
@@ -118,4 +119,6 @@ MojoGrimoire.Interp.firstAddress 16857131331696400500
 MojoGrimoire.Interp.AddressBook.within 17725377264960383576
 
 MojoGrimoire.Interp.AddressBook.addAt 3184232840680824092
+
+MojoGrimoire.Interp.Clearing 3679103545506041618
 ```

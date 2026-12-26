@@ -1,0 +1,21 @@
+def gen[n: Int](u: Int) -> Int:
+    return n * u
+
+
+def pl(u: Int) -> Int:
+    return u
+
+
+@fieldwise_init
+struct Box[T: AnyType](Copyable):
+    var n: Int
+
+
+@fieldwise_init
+struct H(Copyable):
+    var n: Int
+
+
+#each
+$body
+#end

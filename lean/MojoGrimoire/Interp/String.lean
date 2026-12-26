@@ -133,7 +133,7 @@ decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_
 type `t`, a parameter of its own (`Core.reprWriter`). -/
 def reprCall (t : Ty) : FunDecl :=
   ⟨"$repr", [⟨.read, "x", t⟩, ⟨.mutable, "w", .struct writerName⟩], .noneType,
-    [.expr (.call (functionName reprWriter [Print.tyText t]) [.place (.var "x"), .place (.var "w")])], none, false⟩
+    [.expr (.call (functionName reprWriter [closedText t]) [.place (.var "x"), .place (.var "w")])], none, false⟩
 
 /-- The text of `repr` for the value `v` of the type `t`, as `{!r}` writes it
 (`string-literals/repr_*`). -/
@@ -207,19 +207,12 @@ def textValue (op : TextOp) (text : String) (vs : List Value) : EvalM (Except St
 /-- The value of the operation `op` on a list of views, the argument `self`. -/
 def gatherValue (op : GatherOp) (self : Arg) (rest : List Arg) : EvalM Value := do
   match op, rest with
-  | .empty _, [] => pure (.list (.ofList []) 0)
-  | .made, [] => self.read
   | .has, [view] =>
     let .list es _ ← self.read | stuck "expected a list of views"
     let text ← view.text
     pure (.bool (es.toList.any fun
       | .string t => t == text
       | _ => false))
-  | .put, [view] =>
-    let some r := self.cell | stuck "a list of views without a location"
-    let .list es _ ← readRef r | stuck "expected a list of views"
-    writeRef r (.list (es.push (.string (← view.text))) (es.length + 1))
-    pure .none
   | _, _ => stuck "unexpected arguments to an operation on a list of views"
 
 /-- Apply the selected operation with the `fuel` left. Return a
@@ -272,8 +265,11 @@ def stringValue (fuel : Nat) (call : GetterCall) (op : StringOp) (args : List Ar
     pure (.ok (.string (← stringJustify fuel side text (← fill.text) (← asInt (← width.read)))))
   | .replace, [old, new] => pure (.ok (.string (stringReplace text (← old.text) (← new.text))))
   | .join _, [elems] => do
-    let .list es _ ← elems.read | stuck "join of a value that is not a list"
-    pure (.ok (.string (← stringJoin call text es.toList)))
+    let es ← match ← elems.read with
+      | .list es _ => pure es.toList
+      | .view origin first length => viewElems origin first length
+      | _ => stuck "join of a value that is not a list"
+    pure (.ok (.string (← stringJoin call text es)))
   | .format ts, args => stringFormat call text ts args
   | .text op, args => do textValue op text (← args.mapM (·.read))
   | .pieces op lasting, args => do pure (.ok (← pieceValues op lasting text (← args.mapM (·.read))))

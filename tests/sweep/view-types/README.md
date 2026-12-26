@@ -40,8 +40,15 @@ README, and this page adds to it.
      `List(a)` copies the elements into a new list (`mt_ty_list_ctor*`).
 2. **The type as written.** The origin must be given, inferred with `_`, or
    named by a place: `origin_of(xs[0])` for a list `xs`, `s.origin` for a
-   view `s`, or `ImmutAnyOrigin`. `Span[Int, ImmutAnyOrigin]()` is an empty view,
-   and `Span[Int, _]()` is `noMatchingInit` (`wo_e_*`). `Span[Int]` alone is `arityMismatch`, and `Span[Int, _]` as a
+   view `s`, or `ImmutAnyOrigin`. `Span[Int, o]()` is an empty view for any
+   origin `o`, and so is `{}` where that type is expected, but `Span[Int, _]()`
+   and `Span[Int]()` are `noMatchingInit` (`wo_e_*`, `ev_*`). Nothing but a view of
+   any origin converts to one: `var a: Span[Int, ImmAnyOrigin] = xs` is
+   `unprovenConstraint`, and as an argument `xs` is `typeMismatch` (`ev_cv*`).
+   One that may change the elements converts to one that may not, and a view of memory that never
+   changes to one of any origin (`ew_m*`, `ew_stat`, `ew_anst`). Each use of a
+   view of any origin that reads it keeps every variable alive up to there, but
+   a copy of it does not (`ev_dead*`, `ew_loop`, `ew_eq`, `ew_copy`). `Span[Int]` alone is `arityMismatch`, and `Span[Int, _]` as a
    result is `invalidType` (`mt_ty_*`). A parameter of type `Span[Int, _]`
    cannot change its elements, as the callee does not know that it may; one
    of type `Span[mut=True, Int, _]` can, and takes only a view that can
@@ -107,6 +114,9 @@ README, and this page adds to it.
    whose parts do not fit a `Slice`, has an error with no class yet: "value
    passed to 'i' cannot be converted from slice literal to 'Int'". It is not
    recorded.
+9. **`StringSpan[ImmStaticOrigin]`** is `StaticString`: as a type, as what a call makes, in a list of parameters and for
+   `reflect` and `conforms_to`, under its old name `StringSlice` too (`st_*`). A text is no
+   `StringSpan[ImmUnsafeAnyOrigin]`: `st_any` is `unprovenConstraint`.
 
 ## Not recorded
 
@@ -120,4 +130,4 @@ The pointers and the members named `unsafe_`, but for `unsafe_get`, are left out
 ## Probes
 
 `cv_` conversions, `op_` operators, `mb_` members, `ug_` `unsafe_get`, `mt_ty_` written types, `mt_name_` other names of the element type,
-`sl_` slices of structs and other types, and slices with other bounds.
+`sl_` slices of structs and other types, and slices with other bounds, `st_` the long name of `StaticString`.

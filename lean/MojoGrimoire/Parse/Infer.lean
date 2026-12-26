@@ -5,7 +5,7 @@ import MojoGrimoire.Parse.Matching
 import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.KeywordPacks
-import MojoGrimoire.Parse.VariadicValues
+import MojoGrimoire.Parse.OriginFunctions
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.NeededRounds
 import MojoGrimoire.Parse.InputSource
@@ -53,7 +53,8 @@ def BodyScope.inferStmt (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
 its `body`, when it takes the tuple `x` apart (`keptTargets`, #1819), and what is in
 scope after them. The first one marks them (`placeName`). -/
 def loopKept (prog : Program) (result : Ty) (env : TyEnv) (x : Name) (body : List Stmt) : List Stmt × TyEnv :=
-  let kept := if isUnpacked x then keptTargets prog env (patternSplit body).1 else []
+  let ms := (patternSplit body).1
+  let kept := if isUnpacked x && !env.isLoopValue prog ms unpackDepth x then keptTargets prog env ms else []
   if kept.isEmpty then ([], env) else
   let mark := Stmt.decl (placeName ++ toString env.vars.length) .bool (some (.bool true))
   (mark :: kept).foldl (init := ([], env)) fun (ss, env) s =>
@@ -195,12 +196,16 @@ def borrowReturnedIn : List Stmt → List Stmt
 end
 
 /-- Whether the function `fd` is an instance of one with parameters, `f[Int]` or
-`f__v1`, or a method of an instance of a struct. -/
+`f__v1`, or a method of an instance of a struct, by its receiver, or by its
+result for a hidden one of the library that makes a value without one. -/
 def FunDecl.isInstance (fd : FunDecl) : Bool :=
   let named (x : Name) := x.endsWith "]" || ((x.splitOn "__v").drop 1).any (·.front.isDigit)
-  named fd.name || (fd.params ++ fd.resultOut.toList).any fun p => match p.ty with
+  let method := (fd.params ++ fd.resultOut.toList).any fun p => match p.ty with
     | .struct s => p.name == "self" && named s
     | _ => false
+  named fd.name || method || fd.name.startsWith "$" && match fd.result with
+      | .struct s => named s
+      | _ => false
 
 /-- What inference starts the body of the function `fd` from: the type it
 expects of a returned value, the `out` parameter that is the result, if
@@ -303,13 +308,15 @@ def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.withTuples raw fd
   if FunDecl.namesPointer fd then FunDecl.origins (withOwners (if FunDecl.namesField fd then unlocated raw else raw) [fd]) fd else fd
 
+/-- The program that inference starts from for the program `raw`, as parsed: the one that `lowered` gives, where a
+struct stands for each type of functions that take any number of arguments (`withFunctionStructs`). -/
+def startingProgram (raw : Program) : Program := lowered (withFunctionStructs raw)
+
 /-- The program of the core calculus that the program `raw`, as parsed,
-stands for: inference fills in what the program leaves open, from the
-program that `lowered` gives, where a struct stands for each type of functions that take any
-number of arguments (`withCalledValues`). The parser has already
+stands for: inference fills in what the program leaves open, from its `startingProgram`. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
-def inferRaw (raw : Program) : Program := inferProgram (lowered (withCalledValues raw))
+def inferRaw (raw : Program) : Program := inferProgram (startingProgram raw)
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

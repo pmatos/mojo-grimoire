@@ -69,6 +69,13 @@ in declaration order, equals it. The initializer that the cases of an `enum` or
 a `union` use is not one that a program can repeat.
 :::
 
+:::readable MojoGrimoire.Check.operatorNoMatch MojoGrimoire.Check.failedOperator
+*Failure to select an overload.* If no overload fits a comparison
+operator, the method name is preserved and the diagnostic is
+`noMatchingMethod`. A static call through the struct name reports a
+function mismatch instead.
+:::
+
 ```pins
 MojoGrimoire.Check.findFun 2617531712778524561
 
@@ -86,7 +93,7 @@ MojoGrimoire.Check.implicitMembers 11426641313847022288
 
 MojoGrimoire.Check.hasMember 3274137854846114089
 
-MojoGrimoire.Check.uncopyable 1253544106535749903
+MojoGrimoire.Check.uncopyable 17277507394844049307
 
 MojoGrimoire.Check.lackedMember 17031351869270479104
 
@@ -97,4 +104,8 @@ MojoGrimoire.Check.repeatsFieldwise 6509758633838644828
 MojoGrimoire.Check.repeatedFieldwise 11655077693779067147
 
 MojoGrimoire.Check.turnedDecl 16402837330960697362
+
+MojoGrimoire.Check.operatorNoMatch 10172505016072624333
+
+MojoGrimoire.Check.failedOperator 1040901672830759040
 ```

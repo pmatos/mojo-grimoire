@@ -1,0 +1,16 @@
+struct T(Movable):
+    var n: Int
+    def __init__(out self, *, n: Int): self.n = n
+@fieldwise_init
+struct U(Movable):
+    var n: Int
+def e(n: Int) -> Int: return n
+def f(a: T): print("f", a.n)
+def k(a: T): print("first")
+def f2(a: U): print("f2")
+def k(a: U): print("second")
+
+
+#each
+$body
+#end

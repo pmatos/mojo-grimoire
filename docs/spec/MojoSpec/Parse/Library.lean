@@ -16,7 +16,7 @@ are defined here by a struct written in Mojo. In that text a name may stand
 for a type, as a type parameter does, and each use of the type reads the
 text again with the types that its names stand for. A name in the text that
 starts with one underscore stands for a name that no program can write. The type
-of `None` is written `NoneType` there. Several
+of `None` is written `None` there. Several
 texts can give the methods of one type, each only when its arguments allow it.
 :::
 
@@ -29,7 +29,7 @@ the function around it is instantiated, after every error in the types.
 ```pins
 MojoGrimoire.Parse.joined 8561910276754715225
 
-MojoGrimoire.Parse.typeTokens 18019775489104883169
+MojoGrimoire.Parse.typeTokens 16512252471616091237
 
 MojoGrimoire.Parse.librarySplice 16157586104162491518
 

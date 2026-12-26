@@ -22,11 +22,12 @@ of a type is that number itself, since the type has no other. The letters that
 change case are those of ASCII, and every other byte stays as it is.
 :::
 
-:::readable MojoGrimoire.Interp.runSystemCall
+:::readable MojoGrimoire.Interp.callSystem MojoGrimoire.Interp.runSystemCall
 *Rule: a call of the system.* The low 32 bits of `rax` are the number of the
 call. The system reads the low bits of an argument that is wider than what it
 expects. A call that leaves out a register that the system reads, or passes less
-than it reads there, is outside this semantics.
+than it reads there, is outside this semantics. Only the call that opens a file reads one
+more, the rights to a new file, when it makes one.
 :::
 
 :::readable MojoGrimoire.Interp.foreignTables MojoGrimoire.Interp.runForeign
@@ -38,11 +39,14 @@ than it reads there, is outside this semantics.
   A division by zero is outside the subset.
 - `isalpha` and its like test a character.
 - `usleep` waits, as `sleep` does.
+- `syscall` calls the system by a number, with the arguments that follow it.
+- `open`, `openat` and `creat` open a file. The rights to a new file are one more
+  argument of the first two.
 - `close` closes an open file, and `lseek` moves its position from the start,
   from where it is, or from the end, and gives the new one.
 - `mmap`, `munmap` and `madvise` reserve memory, give it back and clear it.
 
-The last five call the system, and give -1 for each of its errors, whose number
+Those from `syscall` on call the system, and give -1 for each of its errors, whose number
 they note.
 
 Those that work on memory, texts, files and floating-point numbers follow in
@@ -63,7 +67,8 @@ kept for `pthread_join`.
 :::readable MojoGrimoire.Interp.callForeign
 *Rule: calling a C function.* A call reads its arguments, runs the function on
 their numbers and makes a value of the type of the result. Only
-`pthread_create`, `qsort` and `bsearch` can call a function of the program. A format cannot
+`pthread_create`, `atexit`, `qsort` and `bsearch` can call a function of the program. One
+for `atexit` takes nothing and does not raise. A format cannot
 have an argument that crosses in memory: such a call is outside the subset.
 No C function runs at compile time: the call fails.
 :::
@@ -75,7 +80,7 @@ first, and above 0 when it comes last.
 :::
 
 ```pins
-MojoGrimoire.Interp.runForeign 8067617215964030125
+MojoGrimoire.Interp.runForeign 16410376935138735558
 
 MojoGrimoire.Interp.shiftLetter 7561470145507936239
 
@@ -83,9 +88,9 @@ MojoGrimoire.Interp.magnitude 15853143105615852306
 
 MojoGrimoire.Interp.foreignInt 7843030707880239408
 
-MojoGrimoire.Interp.callForeign 15356182350805022389
+MojoGrimoire.Interp.callForeign 4908085014914498631
 
-MojoGrimoire.Interp.runSystemCall 10549184179454694260
+MojoGrimoire.Interp.runSystemCall 5263203178589838031
 
 MojoGrimoire.Interp.foreignTables 15534730832816203052
 
@@ -96,4 +101,6 @@ MojoGrimoire.Interp.elementsAt 7663484177179852519
 MojoGrimoire.Interp.orderElements 7473134538069713513
 
 MojoGrimoire.Interp.runThread 14043778200902528164
+
+MojoGrimoire.Interp.callSystem 12442856067054120021
 ```

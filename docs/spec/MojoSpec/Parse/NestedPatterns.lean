@@ -23,17 +23,31 @@ sequence are not among them: they are declared when the sequence is taken
 apart.
 :::
 
+:::readable MojoGrimoire.Parse.crossesNames
+*Definition: names that cross.* The names of `var a, b = e` cross when `b` gets
+its element first: the statements after the pattern read `b` themselves, and `a`
+only in a branch or a loop.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.planPattern
 *Rule: the order of declarations and moves.* `var (a, [b], c) = e` with a
 tuple of its own declares `a` and `c`, then moves the whole tuple out. `a` gets
 its value by one more move, `[b]` is taken apart, and `c`, which comes after a
 sequence, gets its value last. In an assignment all parts wait like `c`,
-also when no pattern is nested. A tuple
+also when no pattern is nested. Names that cross are declared ahead too. They get
+their elements in the order of their reads, and die in the reverse order of the
+text, as declared variables do. A tuple
 that is a place stays where it is, and each name copies its part.
 
 In a `for` over tuples that the loop owns, a plain name stands for its part, and what a `var` after it takes waits like `c`. The tuple
 of the plain name stays whole. Each tuple in the pattern is decided by itself: `(x, y), var z` takes the outer one
 apart and leaves the inner one whole.
+:::
+
+:::readable MojoGrimoire.Parse.firstDeclared?
+*Definition: the first name of a pattern.* The names that a pattern declares are counted in the order of
+the text, those of the tuples in it at their place. `_` counts too, but not where the pattern stores into a
+place.
 :::
 
 ```pins
@@ -49,7 +63,11 @@ MojoGrimoire.Parse.innerPattern? 9645551887052873395
 
 MojoGrimoire.Parse.plannedParts 15846611370233023843
 
-MojoGrimoire.Parse.TyEnv.planPattern 16270621607200198571
+MojoGrimoire.Parse.TyEnv.planPattern 6082324619844844356
 
 MojoGrimoire.Parse.wholeMark 14615531855841165811
+
+MojoGrimoire.Parse.firstDeclared? 12826969531193512489
+
+MojoGrimoire.Parse.crossesNames 11886969024587226193
 ```

@@ -81,7 +81,10 @@ The rule that explains every recorded probe:
    `Writable & Copyable` elements, so a String gives `typeMismatch`
    (`join_string_arg_var`). It borrows the list mutably when the list may
    change, so `xs[0].join(xs)` gives `argumentExclusivity` for a variable
-   `xs` (`join_own_element`). The literal receivers are in
+   `xs`, and so do a part of `xs` as the argument and a view of `xs[0]` as the
+   receiver (`join_own_element`, `join_own_first`, `join_part`, `join_strip`).
+   In a function that only reads `xs` the call is valid (`join_fixed`), and so
+   it is for two fields of one value (`join_field`). The literal receivers are in
    `../string-literals/join_*`.
 9. **Formatting.** `t.format(…)` writes its arguments into the template
    `t`, and raises the template's first error from the left: a caller
@@ -117,6 +120,12 @@ The rule that explains every recorded probe:
    takes parameters, `notMaterializable` in a variable. Both may
    be discarded, and `print` of them is `notPrintable`.
 
+11. **`__len__`.** The programs are in `length_method.cases.json`. A String and a view declare `__len__` only to
+   say that a text has several lengths: naming the method or calling it without an argument is
+   `ambiguousStringLength`, with an argument `arityMismatch`. A literal has no such method (`unknownAttribute`).
+   In `String.__len__(x)` a literal becomes a String, as for each method that a literal lacks
+   (`length_type_literal_lacks`), and anything else that is no String is `typeMismatch`, a view too.
+
 ## Gaps
 
 - A fill whose first byte is not ASCII pads with that byte alone,
@@ -125,7 +134,7 @@ The rule that explains every recorded probe:
   kept. Padding with such a fill, however it is written, stops the
   model's run as outside the subset (`just_copy_fill`).
 - The private fields `_ptr_or_data`, `_len_or_data` and `_capacity_or_data`
-  depend on where the bytes of a text lie, which the model does not say (#1903).
+  depend on where the bytes of a text lie, which the model does not say (#1329).
 - A repetition or padding of more bytes than the run's fuel left stops
   it with `outOfFuel`, as a list's `resize` does.
 - A struct that `join` or `format` writes, by its writer or as its

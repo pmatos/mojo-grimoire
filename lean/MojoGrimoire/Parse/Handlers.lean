@@ -66,7 +66,7 @@ def raiseStmts (prog : Program) (env : TyEnv) (args : List Expr) : List Stmt := 
   | [e], _ =>
     if let (false, some u, true) := (env.errors.guarded, env.errors.goal, takesErrorType e) then return made u e
     let (e', t) := inferExpr prog env .unknown e
-    if env.errors.guarded && e matches .list .unknown [] then return made .unknown e
+    if env.errors.guarded && (e matches .call "$setOf" [] || e' matches .list .unknown [] || isUntypedBraces e') then return made .unknown e
     -- A `try` takes the type of its errors from them, and that of a function has no initializer.
     if env.errors.guarded && e' matches .funRef _ && t matches some (.fn ..) then return [.expr (.call (noMatchName "Error") [])]
     let t := materialized e' t
@@ -75,7 +75,7 @@ def raiseStmts (prog : Program) (env : TyEnv) (args : List Expr) : List Stmt := 
         -- Nothing is raised where the call that makes the error never returns.
         if t == neverType && u == neverType then return [.expr e]
         if u == neverType || isTraitTy prog u || u == errorTy prog && !errorFits prog t u then return unfit e t u
-    raised e t
+    if t.isNone && lacksType e && !env.errors.guarded && env.errors.goal.all (· == errorTy prog) then [.expr (.call raiseCallee [raisedOperand e e'])] else raised e t
   | _, _ => plain
 
 /-- What follows the statements `here`, inferred with `env`, where they raise
@@ -135,11 +135,17 @@ def retargetedStmt (prog : Program) (goal : Ty → Ty) (env : TyEnv) (seen : Lis
 type `t` makes one of the type `goal t` instead, and the types of the errors
 raised so far, `seen` before them. The first error of a type in the order of the
 text is made where the handler finds it. Each later `raise` moves its error
-there, but not one that a cleanup has moved (`finallyTry`). -/
+there, but not one that a cleanup has moved (`finallyTry`). A call that never returns, as in
+`raise exit(1)`, is made and nothing is raised. -/
 def retargeted (prog : Program) (goal : Ty → Ty) (env : TyEnv) (seen : List Ty) :
     List Stmt → List Stmt × List Ty
   | [] => ([], seen)
   | .decl x t (some v) :: .expr (.call "$throw" args) :: rest =>
+    -- `raise f()` raises nothing where `f` never returns.
+    if t == neverType then
+      let (rest, seen) := retargeted prog goal env (exprErrors prog env v ++ seen) rest
+      (.expr v :: rest, seen)
+    else
     let made := .decl x t (some v)
     let here := if seen.contains t && movesLoudly prog t && !x.endsWith "$passed" then
         let y := x ++ "$moved"

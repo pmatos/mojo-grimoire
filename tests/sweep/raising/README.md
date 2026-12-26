@@ -198,7 +198,7 @@ and with none of the folded ones. In outline, the model:
 - did not read a method of a call's result (`g_temp_receiver`,
   `c_conv_self_var`; fixed for #1599).
 
-After step 4 the model agrees with every probe here but
+After step 4 the model agreed with every probe here but
 `try_hidden_temp_order` and those found on 2026-12-22 (see below).
 
 ## Folded issues
@@ -246,16 +246,14 @@ reads every program under `tests/`, would fail on it. It becomes a
 - `try_hidden_temp_order` and `raise_var_param_first`: the arguments of
   a call already evaluated when a later one raises die last first, and
   after a `var` parameter's temporary. `raise_var_param_first` is fixed
-  in step 4 (the parameters die before the statement's temporaries); the
-  model still destroys a hidden temporary declared for the statement
-  with the locals, after the arguments made before it
-  (`try_hidden_temp_order`).
+  in step 4 (the parameters die before the statement's temporaries), and
+  `try_hidden_temp_order` with rule 9 of the
+  [ends around a statement that may raise](../raised-ends/README.md).
 - `g_method_temp`: a method that raises, given a temporary, `x.r(T(4))`.
   The compiler destroys the temporary after the method's own values, as
   for a function. Found while modelling [Optional](../optional/README.md)
   (#1332), and fixed there: the model never destroyed it.
-- Found on 2026-12-22 by rewriting the probes at random; the model is
-  behind on `raise_destructor_calls`:
+- Found on 2026-12-22 by rewriting the probes at random:
   - `try_declared_outside`: a variable declared before a `try` and set in
     its body dies on the way to the handler. Fixed with the
     [ends around a statement that may raise](../raised-ends/README.md)
@@ -267,8 +265,8 @@ reads every program under `tests/`, would fail on it. It becomes a
     branch in the loop that always raises. Fixed with the ways through a
     [`finally`](../finally/README.md) (#1460).
   - `raise_destructor_calls`: a `var` parameter dies before a temporary
-    when a later argument raises, as in `raise_var_param_first`. The model
-    has the other order when `__deinit__` calls a function.
+    when a later argument raises, as in `raise_var_param_first`, also when
+    `__deinit__` calls a function. Fixed.
 - Found on 2026-12-22 by generated programs (#1793):
   - `try_set_outside`: a variable from outside a `try` that its body
     assigns whole, and the handler again. The value from the body dies on
@@ -297,7 +295,7 @@ reads every program under `tests/`, would fail on it. It becomes a
     raise gives to a variable or a field, and that is never read. When the
     call raises, nothing was stored, and nothing dies there. Fixed.
   - `g_print_temp_raises`: `print(W(1), f())`, where `f` raises. The first
-    argument, a temporary, dies then; the model never destroys it.
+    argument, a temporary, dies then. Fixed with the same rule.
   - `g_mut_assign`: a function assigns its `mut` parameter whole
     after a call that may raise. When the call raises, the parameter keeps
     its old value. Fixed as `try_assign_after_raise`.
@@ -314,7 +312,8 @@ reads every program under `tests/`, would fail on it. It becomes a
 `e.get_stack_trace()` is an `Optional[String]`. It is `None` unless a variable
 of the environment turns traces on when the error is raised (`stack*`,
 `st_*`), so the model always gives `None`. An `Error` has no field of that kind
-(`st_field`).
+(`st_field`). `StackTrace.collect_if_enabled(depth=0)`, which a file imports from
+`std.builtin.error`, is an `Optional[StackTrace]` and as empty (`sx_*`).
 
 ## Programs left out
 

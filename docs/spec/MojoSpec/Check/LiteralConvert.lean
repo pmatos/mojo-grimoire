@@ -46,7 +46,8 @@ at once here, so an error of copying `i` comes before $`e_{i+1}`'s. A
 literal among the
 elements converts its own elements to the type that its own element type
 gives, and is then built, so with a `c` that cannot be copied implicitly,
-`[[c], nope]` reports that copy. Where $`u` takes no literal, or is an array of another length, it
+`[[c], nope]` reports that copy. A pointer, or a struct with one, made with its type written before it, as in
+`[Pointer[T, o](to=x)]`, is no literal. Where $`u` takes no literal, or is an array of another length, it
 fits no initializer of $`u` once its own elements are typed, before the
 next element is.
 :::
@@ -70,7 +71,7 @@ MojoGrimoire.Check.copyElems 5331574213430962377
 
 MojoGrimoire.Check.typeElem 7378542649510810284
 
-MojoGrimoire.Check.convertElems 11437316433059010579
+MojoGrimoire.Check.convertElems 15317319096573575061
 
 MojoGrimoire.Check.convertLiteral 10517175925728964256
 ```

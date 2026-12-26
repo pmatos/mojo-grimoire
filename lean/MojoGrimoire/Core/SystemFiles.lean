@@ -14,8 +14,8 @@ def System.isThere (s : System) (path : String) : Answer (Unit × System) :=
   | .outside what => .outside what
   | .done p => match s.entry p with
     | .missing | .link _ => .failed .noSuchFile
-    | .file _ => if path.endsWith "/" then .failed .notADirectory else .done ((), s)
-    | .directory | .device _ => .done ((), s)
+    | .file _ | .device _ => if path.endsWith "/" then .failed .notADirectory else .done ((), s)
+    | .directory => .done ((), s)
 
 /-- How `fopen` opens a file for the mode `mode`, if it is one: `r`, `w` or `a`,
 and after it `+` for reading and writing, and `b`, which changes nothing. -/

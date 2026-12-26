@@ -62,7 +62,7 @@ loop goes over, a temporary lives until the loop ends.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.ownLoop? 12018670423159596324
+MojoGrimoire.Parse.TyEnv.ownLoop? 16956958400232881499
 
 MojoGrimoire.Parse.TyEnv.loopOver 17095682466910729736
 

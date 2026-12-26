@@ -91,7 +91,7 @@ iterator that owns the elements of a list (#1825). -/
 def uncopyable (t : Ty) : CheckError :=
   if t == .struct hasherName then .notCopyable t else
   match t with
-  | .struct s => if isAppliedName (heldStruct s) && !ownsValue s && genericOf? s != some "_OwnedIter" && genericOf? s != some "Atomic" then .violatedConstraint t "Copyable" else .notCopyable t
+  | .struct s => if isAppliedName (heldStruct s) && !ownsMemory s && genericOf? s != some "_OwnedIter" && genericOf? s != some "Atomic" then .violatedConstraint t "Copyable" else .notCopyable t
   | _ => .notCopyable t
 
 /-- The error of the member `m`, used on the name of the struct `s`, which
@@ -141,5 +141,16 @@ initializers repeats the synthesized one (`repeatsFieldwise`). The one of an
 `enum` or a `union` takes hidden fields, which none repeats (#1810). -/
 def repeatedFieldwise (sd : StructDecl) : Bool :=
   sd.fieldwiseInit && !sd.fields.any (·.1 == tagField) && (sd.replacedInits ++ sd.init.toList).any (repeatsFieldwise sd)
+
+/-- An operator lowered to a function call is still a method call when
+no overload fits. Distinguish that case from the static call `S.m(...)`,
+whose overload resolution reports a function error. -/
+def operatorNoMatch (m : Name) : Name := "$operator" ++ noMatchName m
+
+/-- The method named in a failed operator lookup. -/
+def failedOperator (f : Name) : Option Name := do
+  let (_, m, _) ← calleeMethod f
+  guard (m.startsWith "$operator" && isNoMatchName m)
+  return markedBaseName (m.drop "$operator".length).toString
 
 end MojoGrimoire.Check

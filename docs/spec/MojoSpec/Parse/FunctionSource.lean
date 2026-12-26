@@ -88,12 +88,6 @@ $`m`, and does nothing with them: a program runs with its asserts off. So
 that names no codepoint the program ends at run time.
 :::
 
-:::readable MojoGrimoire.Parse.holdSource
-*Holding values.* The values of the holes of a t-string that a variable holds
-are kept together: none of them dies before the last use of the t-string. A
-function of all these values, which only borrows them and does nothing, gives this use.
-:::
-
 :::readable MojoGrimoire.Parse.exitSource
 *Rule: `exit(code)`.* The program ends at once with the code `Int(code)`. The
 rest of the text is there for its type alone, and never runs.
@@ -123,6 +117,7 @@ types of the arguments choose the text. The functions on memory have these:
   destination comes later;
 - `p.swap_pointees(q)` moves the value of $`p` out, moves that of $`q` there, and then moves
   the first to $`q`;
+- `p.unsafe_write(copy=x)` takes $`x` by reference and puts a copy of it where $`p` points;
 - `forget_deinit(v^)` ends a variable and runs no destructor.
 :::
 
@@ -167,7 +162,7 @@ MojoGrimoire.Parse.functionSource 1901156708916754702
 
 MojoGrimoire.Parse.functionNames 7938843800144359115
 
-MojoGrimoire.Parse.functionDecl 8668075337993399160
+MojoGrimoire.Parse.functionDecl 15447858724118247521
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 
@@ -179,8 +174,7 @@ MojoGrimoire.Parse.prefetchSource 16832423821685109866
 
 MojoGrimoire.Parse.uncheckedSource 18007074825993123061
 
-MojoGrimoire.Parse.holdSource 2195033726228239033
+MojoGrimoire.Parse.blockSource? 9854998231772873026
 
-MojoGrimoire.Parse.blockSource? 12920676881849052684
 MojoGrimoire.Parse.reflectedSource 3240417223148854984
 ```

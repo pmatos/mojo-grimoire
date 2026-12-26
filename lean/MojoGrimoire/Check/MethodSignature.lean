@@ -29,7 +29,8 @@ def seqElem : Ty → Bool
 hold when they are lists or arrays too, are views of a text, whose own `__ne__`
 compares them (#1820), or pointers (#1822). -/
 def holdsCompared : Ty → Bool
-  | .list u | .array u _ => holdsCompared u || isTextSpan u || (u matches .listIter _ (.pointer ..))
+  | .list u | .array u _ => holdsCompared u || isTextSpan u ||
+    (u matches .listIter _ (.pointer ..) | .listIter (.struct "$text") (.held ..))
   | _ => false
 
 /-- Whether the type `t` is one of arrays of pointers, or of arrays of them, which have an order (#1822). -/
@@ -290,6 +291,7 @@ reports that no declaration fits the call. Of the methods of a pointer, those th
 with gaps (`spreadMoves`) have one declaration each. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
   t matches .list _ && (m == "pop" || m == "__iter__" || ["resize", "extend"].contains (listMethodName m)) ||
+    isKeywordDictTy t && m == "__getitem__" ||
     t matches .list _ | .array .. | .listIter _ (.view _) && getterName m == "__getitem__" ||
     t matches .listIter _ (.view _) &&
       ["__eq__", "__ne__", "__contains__", "__eq__$list", "__ne__$list"].contains m ||

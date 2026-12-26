@@ -1,0 +1,25 @@
+struct V[a: Int](Copyable, Movable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+    def p(self, o: Int) -> Int:
+        return 1
+    def q[k: Int](self, o: Int) -> Int:
+        return 1
+
+
+struct W(Copyable, Movable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+    def p(self, o: Int) -> Int:
+        return 1
+    def q[k: Int](self, o: Int) -> Int:
+        return 1
+    def q[k: String](self, o: Int) -> Int:
+        return 1
+
+
+#each
+$body
+#end

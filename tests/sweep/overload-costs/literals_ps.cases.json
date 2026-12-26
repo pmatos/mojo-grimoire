@@ -1,0 +1,11 @@
+{"template": "literals_ps.template", "cases": [
+{"name": "lis_a", "statements": ["def main() raises:\n    print(f([]))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'a' cannot be converted from list literal to 'Span[Int, a.origin]'"},
+{"name": "lis_b", "statements": ["def main() raises:\n    print(g([]))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "function instantiation failed: constraint failed: expected 1 elements in the SIMD list literal, found 0"},
+{"name": "lis_c", "statements": ["def main() raises:\n    print(h([]))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "lis_d", "statements": ["def main() raises:\n    print(i([]))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "function instantiation failed: constraint failed: expected 1 elements in the SIMD list literal, found 0"},
+{"name": "lis_e", "statements": ["def main() raises:\n    print(j([]))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "lis_f", "statements": ["def main() raises:\n    print(k(1, [1]))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "lis_g", "statements": ["def main() raises:\n    var l: List[Int] = []\n    print(k(1.5, l))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "lis_h", "statements": ["def main() raises:\n    print(k(1.5, [1]))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k', each candidate requires 1 implicit conversion, disambiguate with an explicit cast"},
+{"name": "lis_i", "statements": ["def main() raises:\n    print(k(1, []))"], "outcome": "finished", "stdout": ["1"]}
+]}

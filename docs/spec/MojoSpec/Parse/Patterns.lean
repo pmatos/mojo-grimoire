@@ -50,13 +50,13 @@ a pattern outside brackets, `*y` reads the variable $`y`.
 :::
 
 ```pins
-MojoGrimoire.Parse.namePattern 829954053781012201
+MojoGrimoire.Parse.namePattern 18281743392756305116
 
 MojoGrimoire.Parse.boundIn 9488832972277617623
 
 MojoGrimoire.Parse.loopKeyword 8685138237801835804
 
-MojoGrimoire.Parse.loopTarget 10768381486720465915
+MojoGrimoire.Parse.loopTarget 5148885333831858076
 
 MojoGrimoire.Parse.targetPlace 6676427353584687570
 

@@ -1,0 +1,17 @@
+{"template": "methods4.template", "cases": [
+{"name": "methods4_a1", "statements": ["def main():\n    var x = V[3](2)\n    print(x.p)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods4_a2", "statements": ["def main():\n    var x = V[3](2)\n    var f = x.p"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'p'"},
+{"name": "methods4_a3", "statements": ["def main():\n    var x = V[3](2)\n    print(x.q)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods4_a4", "statements": ["def main():\n    var x = V[3](2)\n    var f = x.q"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'q'"},
+{"name": "methods4_a5", "statements": ["def main():\n    var x = V[3](2)\n    var f = x.q[2]"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'q'"},
+{"name": "methods4_a6", "statements": ["def main():\n    var x = V[3](2)\n    var f = 1 + x.q[2]"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__add__'"},
+{"name": "methods4_a7", "statements": ["def main():\n    var x = V[3](2)\n    var f = [x.q]"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'q'"},
+{"name": "methods4_a8", "statements": ["def main():\n    var x = V[3](2)\n    var f: Int = x.q"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'q'"},
+{"name": "methods4_b1", "statements": ["def main():\n    var x = W(2)\n    var f = x.q"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'q'"},
+{"name": "methods4_b2", "statements": ["def main():\n    var x = W(2)\n    var f = x.q[2]"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'q'"},
+{"name": "methods4_b3", "statements": ["def main():\n    var x = W(2)\n    print(x.q[2])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods4_b4", "statements": ["def main():\n    var x = W(2)\n    print(x.q)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods4_b5", "statements": ["def main():\n    var x = W(2)\n    var f = 1 + x.q"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__add__'"},
+{"name": "methods4_b6", "statements": ["def main():\n    var x = W(2)\n    var f = 1 + x.q[2]"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__add__'"},
+{"name": "methods4_b7", "statements": ["def main():\n    var x = W(2)\n    var f = [x.q]"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'q'"}
+]}

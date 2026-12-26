@@ -37,7 +37,7 @@ def numberLayout (t : NumTy) : Layout := .number (Nat.log2 (numberBits t / 8))
 `s`: a vector lies at a multiple of its own size, and a table keeps its entries elsewhere. -/
 def libraryLayout? (s : Name) : Option TypeLayout :=
   if s == staticName then some ⟨.view, true⟩
-  else if isDictTy (.struct s) || isCounterTy (.struct s) || genericOf? s == some "Set" then some ⟨.table, false⟩
+  else if isDictTy (.struct s) || isCounterTy (.struct s) || isSetTy (.struct s) then some ⟨.table, false⟩
   else if let some v := VectorTy.ofName? s then some ⟨.vector (numberLayout v.lane) v.length, false⟩
   else none
 

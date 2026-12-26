@@ -1,0 +1,20 @@
+{"template": "late_pf.template", "cases": [
+{"name": "bf_ab", "statements": ["def k(a: A): print(\"first\")\ndef k(a: B): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ac", "statements": ["def k(a: A): print(\"first\")\ndef k(a: C): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_af", "statements": ["def k(a: A): print(\"first\")\ndef k(a: F): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ag", "statements": ["def k(a: A): print(\"first\")\ndef k(a: G): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ah", "statements": ["def k(a: A): print(\"first\")\ndef k(a: H): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ai", "statements": ["def k(a: A): print(\"first\")\ndef k(a: I): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_aj", "statements": ["def k(a: A): print(\"first\")\ndef k(a: J): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ca", "statements": ["def k(a: C): print(\"first\")\ndef k(a: A): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ce", "statements": ["def k(a: C): print(\"first\")\ndef k(a: E): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_cf", "statements": ["def k(a: C): print(\"first\")\ndef k(a: F): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ci", "statements": ["def k(a: C): print(\"first\")\ndef k(a: I): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_fa", "statements": ["def k(a: F): print(\"first\")\ndef k(a: A): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_fc", "statements": ["def k(a: F): print(\"first\")\ndef k(a: C): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ga", "statements": ["def k(a: G): print(\"first\")\ndef k(a: A): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ha", "statements": ["def k(a: H): print(\"first\")\ndef k(a: A): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ia", "statements": ["def k(a: I): print(\"first\")\ndef k(a: A): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_ja", "statements": ["def k(a: J): print(\"first\")\ndef k(a: A): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "bf_jc", "statements": ["def k(a: J): print(\"first\")\ndef k(a: C): print(\"second\")\ndef main():\n    k({3})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"}
+]}

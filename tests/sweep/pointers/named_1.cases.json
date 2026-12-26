@@ -1,0 +1,13 @@
+{"template": "named.template", "cases": [
+{"name": "kn_off", "statements": ["print(p.unsafe_offset(offset=1)[])"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'unsafe_offset'"},
+{"name": "kn_write", "statements": ["p.unsafe_write(value=3)", "print(p[])"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'unsafe_write'"},
+{"name": "kn_write_other", "statements": ["p.unsafe_write(other=3)", "print(p[])"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'unsafe_write'"},
+{"name": "kn_load_other", "statements": ["print(p.unsafe_load(at=1))"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'unsafe_load'"},
+{"name": "kn_store_turned", "statements": ["p.unsafe_store(val=7, offset=1)", "print(p[unsafe_offset=1])"], "outcome": "finished", "stdout": ["7", "5"]},
+{"name": "kn_store_mixed", "statements": ["p.unsafe_store(2, val=8)", "print(p[unsafe_offset=2])"], "outcome": "finished", "stdout": ["8", "5"]},
+{"name": "kn_eq", "statements": ["print(p.__eq__(rhs=p))"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__eq__'"},
+{"name": "kn_add", "statements": ["print(p.__add__(offset=2)[])"], "outcome": "finished", "stdout": ["12", "5"]},
+{"name": "kn_sub", "statements": ["var q = p.unsafe_offset(3)", "print(q.__sub__(rhs=p))"], "outcome": "finished", "stdout": ["3", "5"]},
+{"name": "kn_deinit_other", "statements": ["p.unsafe_deinit_pointee(at=1)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'unsafe_deinit_pointee': unexpected keyword argument 'at'"},
+{"name": "kn_load_twice", "statements": ["print(p.unsafe_load(1, offset=1))"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'unsafe_load'"}
+]}

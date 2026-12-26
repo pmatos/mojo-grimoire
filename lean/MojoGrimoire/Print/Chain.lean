@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Assignment
+import MojoGrimoire.Parse.ChainPlaces
 import MojoGrimoire.Print.Simple
 
 /-!
@@ -21,13 +22,6 @@ def placeIndices (is : List (Name × Expr)) : Place → Place
   | .index p i => .index (placeIndices is p) i
   | p => p
 
-/-- The hidden names of indices in the place `p`. -/
-def indexNames : Place → List Name
-  | .field p _ | .transferred p => indexNames p
-  | .index p (.place (.var x)) => indexNames p ++ if x.startsWith "$index" then [x] else []
-  | .index p _ => indexNames p
-  | _ => []
-
 /-- One target of a chain: its text with the type and the operator after it, the
 value it takes, the hidden indices it uses, how many statements it is, and whether
 the target before it must follow. -/
@@ -45,10 +39,10 @@ def annotationText (t : Ty) : String := if t == .unknown then "" else ": " ++ ty
 indices `is` in their places. -/
 def linkText? (is : List (Name × Expr)) : List Stmt → Option LinkText
   | .decl "_" t none :: .assign p v :: _ =>
-    some { text := placeText (placeIndices is p) ++ annotationText t ++ " =", value := v, indices := indexNames p, size := 2 }
+    some { text := placeText (placeIndices is p) ++ annotationText t ++ " =", value := v, indices := hiddenIndices p, size := 2 }
   | .decl "$typed" t (some v) :: .assign p (.transfer (.var "$typed")) :: _ =>
     if t != .unknown && takesContext v then
-      some { text := placeText (placeIndices is p) ++ annotationText t ++ " =", value := v, indices := indexNames p, size := 2 }
+      some { text := placeText (placeIndices is p) ++ annotationText t ++ " =", value := v, indices := hiddenIndices p, size := 2 }
     else some { text := "_" ++ annotationText t ++ " =", value := v, more := true }
   | .decl "$typed" t (some v) :: _ => some { text := "_" ++ annotationText t ++ " =", value := v, more := true }
   | .refDecl "$typed" v :: _ => some { text := "ref _ =", value := v, more := true }
@@ -61,9 +55,9 @@ def linkText? (is : List (Name × Expr)) : List Stmt → Option LinkText
   | .refDecl x (.call "$typed" [.list t _, v]) :: _ => some { text := "ref " ++ x ++ ": " ++ tyText t ++ " =", value := v }
   | .refDecl x v :: _ => some { text := "ref " ++ x ++ " =", value := v }
   | .discard v :: _ => some { text := "_ =", value := v }
-  | .assign p v :: _ => some { text := placeText (placeIndices is p) ++ " =", value := v, indices := indexNames p }
+  | .assign p v :: _ => some { text := placeText (placeIndices is p) ++ " =", value := v, indices := hiddenIndices p }
   | .expr (.call f [.place p, v]) :: _ => (augText f).map fun op =>
-    { text := placeText (placeIndices is p) ++ " " ++ op, value := v, indices := indexNames p }
+    { text := placeText (placeIndices is p) ++ " " ++ op, value := v, indices := hiddenIndices p }
   | _ => none
 
 /-- Whether only a chain gives the value `v` to a target: that of an element just

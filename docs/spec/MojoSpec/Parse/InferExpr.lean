@@ -178,7 +178,7 @@ literal is $`\mathsf{Array}[t, n]` of that element's type $`t`, which
 each other element is expected to have (`lenConverted`). An empty
 literal, or one whose first element is, has no type, and stays open.
 In `String` and `print` used as a value, a nested literal takes the
-same type as in a `print` statement (`TyEnv.printArg`).
+same type as in a `print` statement (`TyEnv.printArgs`).
 A call of `range`, when the program declares no
 function or struct `range`, expects of each argument the type of the first
 bound, by `rangeParams`: a literal after it takes that type. That type and the
@@ -286,7 +286,7 @@ MojoGrimoire.Parse.TyEnv.rangeRead 16806346244926456857
 
 MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
-MojoGrimoire.Parse.inferPlace 15684505881879073739
+MojoGrimoire.Parse.inferPlace 16504565637187678945
 
 MojoGrimoire.Parse.inferExpr 8897696756375830738
 
@@ -314,15 +314,15 @@ MojoGrimoire.Parse.TyEnv.mutableArgs 7287862094743689875
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
-MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
+MojoGrimoire.Parse.TyEnv.stringConversion 2339718774648073359
 
-MojoGrimoire.Parse.TyEnv.binary 1755946418374201995
+MojoGrimoire.Parse.TyEnv.binary 8693252945482648530
 
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.getterSubscript 15838576977470050346
 
-MojoGrimoire.Parse.inferOwn 15755088186375916835
+MojoGrimoire.Parse.inferOwn 2173295473634425612
 
 MojoGrimoire.Parse.inferBase 2539385982984178505
 

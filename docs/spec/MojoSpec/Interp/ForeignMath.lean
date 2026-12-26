@@ -27,15 +27,16 @@ look. Such a call is outside the subset.
   no `Int64` is outside the subset;
 - `isnan`, `isinf` and `finite` test a number.
 
-The root of a negative number is no number, and `sqrt` notes the error 33.
+The root of a negative number is no number, and `sqrt` notes the error 33. `pow` and
+`hypot` note the errors that the section before names.
 :::
 
 ```pins
-MojoGrimoire.Interp.otherFloatFunctions 11986543135989224367
+MojoGrimoire.Interp.otherFloatFunctions 7993077162504747552
 
 MojoGrimoire.Interp.floatFunction? 12560350088221176001
 
 MojoGrimoire.Interp.binaryExponent 4917397514767568491
 
-MojoGrimoire.Interp.runOnFloats 2821506473063783973
+MojoGrimoire.Interp.runOnFloats 14506219035036284855
 ```

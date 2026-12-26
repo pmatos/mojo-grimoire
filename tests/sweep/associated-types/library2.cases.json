@@ -1,0 +1,21 @@
+{"template": "library2.template", "cases": [
+{"name": "library2_a1", "statements": ["var x: 1 if nosuch else Int = 1"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "library2_a2", "statements": ["var x: \"a\" if nosuch else Int = 1"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "library2_a3", "statements": ["var x: 1 if True else Int = 1"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'IntLiteral[1]' is not compatible with value of type 'AnyStruct[Int]'"},
+{"name": "library2_a4", "statements": ["var x: Int if nosuch else 2 = 1"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "library2_a5", "statements": ["print(Pointer[Int, StaticConstantOrigin].mut)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'StaticConstantOrigin'"},
+{"name": "library2_a6", "statements": ["print(Pointer[String, MutUntrackedOrigin].T == Int)"], "outcome": "finished", "stdout": ["False"]},
+{"name": "library2_a7", "statements": ["_ = Pointer[Int, MutUntrackedOrigin].T"], "outcome": "finished"},
+{"name": "library2_a8", "statements": ["var x: Pointer[Int, MutUntrackedOrigin].T = 3\nprint(x)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "library2_a9", "statements": ["print(Pointer[Int, MutUntrackedOrigin].nosuch)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Pointer[Int, MutUntrackedOrigin]' value has no attribute 'nosuch'"},
+{"name": "library2_b1", "statements": ["print(Pointer[Int].T == Int)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "library2_b2", "statements": ["comptime P = Pointer[Int, MutUntrackedOrigin]\nprint(P.T == Int)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "library2_b3", "statements": ["comptime P = Pointer[Int, MutUntrackedOrigin]\nprint(P.mut)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "library2_b4", "statements": ["print(Pointer[Int, ImmutUntrackedOrigin].mut)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'ImmutUntrackedOrigin'"},
+{"name": "library2_b5", "statements": ["print(List[Int].IteratorType != Int)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'List[Int].IteratorType' is not concrete, use '[]' to bind missing parameters"},
+{"name": "library2_b6", "statements": ["var n = 1\nvar p = Pointer(to=n)\nprint(p.mut)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "library2_b7", "statements": ["var n = 1\nvar p = Pointer(to=n)\nprint(p.T == Int)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "library2_b8", "statements": ["print(Pointer[Int, MutUntrackedOrigin] == Pointer[Int, MutUntrackedOrigin])"], "outcome": "finished", "stdout": ["True"]},
+{"name": "library2_b9", "statements": ["print(Pointer[Int, MutUntrackedOrigin].T.MAX)"], "outcome": "finished", "stdout": ["9223372036854775807"]},
+{"name": "library2_c1", "statements": ["print(Pointer[Int, MutUntrackedOrigin].T(4))"], "outcome": "finished", "stdout": ["4"]}
+]}

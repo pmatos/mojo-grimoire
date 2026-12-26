@@ -84,7 +84,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         | [e] => checkListSource prog u true e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
           (fun a _ asRef late => checkExprAs prog asRef a late)
         | _ => pure .unknown
-  | .unary op a => do
+  | .unary op a => withSlotted false do
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
       discard (typeArg prog a); literalArgs prog a true
     let ta ← checkExprAs prog (!op.isArithmetic) a
@@ -166,10 +166,8 @@ def printArgs (prog : Program) (es : List Expr) (construct := false) (ends : Lis
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
 the compiler types it before the form of `range` that fits: a place by
-`typePlace`, a call by reference (#363), without releases (#38).
-For a subscript read late (`lateGetter`), unless it is read `atOnce`, what
-its match makes in the tier of copies (`copyTier`) waits for the match of
-the operation that takes it (#1398). -/
+`typePlace`, a call by reference (#363), without releases (#38), a subscript read late
+as `typeGetter` does. -/
 def typeArg (prog : Program) (e : Expr) (atOnce := false) : CheckM Ty :=
   match e with
   | .withDrops a .. => typeArg prog a atOnce
@@ -177,11 +175,7 @@ def typeArg (prog : Program) (e : Expr) (atOnce := false) : CheckM Ty :=
     typePlace prog p
     placeTy prog p
   | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
-  | .call f es => do
-    if !atOnce && lateGetter prog f && (← get).copyChecks then
-      ownArgs prog es
-      withoutCopies (checkExprAs prog true (.call f es))
-    else checkExprAs prog true (.call f es)
+  | .call f es => typeGetter prog f atOnce (ownArgs prog es) (checkExprAs prog true (.call f es))
   | e => checkExprAs prog (callForm e) e
   termination_by (sizeOf e, 1)
 
@@ -270,12 +264,12 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     indicesOf prog typed p
     (if typed then do
       let t ← placeTy prog p
-      rejectMissingGetter prog (some t)
+      rejectMissingGetter prog i (some t)
       checkSubscriptType prog t i (typeArg prog i) else pure () : CheckM Unit)
     let base ← operandTy prog (.place p)
-    rejectMissingGetter prog base
+    rejectMissingGetter prog i base
     let k ← mark
-    checkIndex prog base i
+    withSlotted false (checkIndex prog base i)
     subscript prog p k
     checkConstantIndex prog p i base
     reachedElement prog base p
@@ -303,8 +297,8 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
   placeCopyLast i (checkExprAs prog · i)
   termination_by (sizeOf i, 4)
 
-/-- Type the place from its root out, checking each subscript and
-transfer at its own position before errors of later phases. -/
+/-- Type the place from its root out, checking subscripts and
+transfers at their positions before errors of later phases. -/
 def typePlace (prog : Program) : Place → CheckM Unit
   | .var x => do let _ ← lookup x
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
@@ -313,9 +307,9 @@ def typePlace (prog : Program) : Place → CheckM Unit
     rejectLackedMember prog p typeSubscript
     typePlace prog p
     let t ← placeTy prog p
-    rejectMissingGetter prog (some t)
+    rejectMissingGetter prog i (some t)
     checkSubscriptType prog t i (typeArg prog i)
-    checkIndex prog (some t) i
+    withSlotted false (checkIndex prog (some t) i)
     let _ ← placeTy prog (.index p i)
   | .transferred p => do
     typePlace prog p

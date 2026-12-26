@@ -26,7 +26,7 @@ def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
   | n + 1, t =>
     let moves := m == "__unsafe_is_trivially_movable"
     match t with
-    | .num _ | .bool | .noneType | .str _ | .listIter _ (.view _) | .struct "StaticString[]" => some true
+    | .num _ | .bool | .noneType | .str _ | .listIter _ (.view _) | .listIter _ (.held ..) | .struct "StaticString[]" | .struct "NoneType[]" => some true
     | .string | .list _ => some moves
     | .array u _ => triviallyFlag prog m n u
     | .struct s => match findStruct prog s with

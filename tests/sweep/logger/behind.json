@@ -1,8 +1,4 @@
 {
   "note": "Probes of tests/sweep/logger/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "logger/lh_arg_err": 1917,
-    "logger/lh_method_ref": 2048,
-    "logger/li_static": 1917
-  }
+  "behind": {}
 }

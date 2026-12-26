@@ -72,11 +72,14 @@ def anyTuple : List Token → Bool
 /-- The line of the first type in the tokens that leaves parameters open
 (#2052): one of the library or of the program `prog` with `_` in its brackets,
 or one of the library with none after `:` or in brackets. So is a type that is a
-parameter of the type of another value, `x.T`. `heads` are the names
+parameter of the type of another value, `x.T`, and one of the types of literals
+(`Comptime.namesLiterals`), with `_` or for a variable that has a value. `heads` are the names
 before the brackets around. -/
 def openTypeLine (prog : Program) (heads : List Name) : List Token → Option Nat
   | ⟨.ident x, _⟩ :: ⟨.sym "[", l⟩ :: ts =>
-    if (spelledGenerics.contains x || prog.structs.any (·.name == x) || prog.funs.any (·.name == x)) && spelledOut 1 ts then some l else openTypeLine prog (x :: heads) (⟨.sym ",", l⟩ :: ts)
+    let leaves := Comptime.namesLiterals prog x && ts.head?.any (·.tok == .ident "_")
+    let named := spelledGenerics.contains x || prog.structs.any (·.name == x) || prog.funs.any (·.name == x)
+    if named && spelledOut 1 ts || leaves then some l else openTypeLine prog (x :: heads) (⟨.sym ",", l⟩ :: ts)
   | ⟨.sym ":", _⟩ :: ⟨.ident "Tuple", l⟩ :: ts => if anyTuple ts then some l else openTypeLine prog heads (⟨.ident "Tuple", l⟩ :: ts)
   | ⟨.sym ":", _⟩ :: ⟨.ident "Variant", l⟩ :: ts => if anyTuple ts then some l else openTypeLine prog heads (⟨.ident "Variant", l⟩ :: ts)
   | ⟨.sym a, l⟩ :: ⟨.ident x, l'⟩ :: ⟨.sym ".", _⟩ :: ⟨.ident k, l''⟩ :: ts =>
@@ -86,7 +89,8 @@ def openTypeLine (prog : Program) (heads : List Name) : List Token → Option Na
     let library := (Comptime.openLibrary.lookup x).isSome
     let around := heads.head?.any fun h => (Comptime.openLibrary.lookup h).isSome || (Check.findStruct prog h).isSome
     let ends := [.sym ",", .sym "]"].contains t.tok
-    if (a == "," && ends && (around && (x == "_" || library) || heads.head? == some "Tuple" && x == "_")) || (a == ":" && library && (ends || t.tok == .sym ")" || t.tok == .sym "=")) then
+    if (a == "," && ends && (around && (x == "_" || library) || heads.head? == some "Tuple" && x == "_")) || (a == ":" && library && (ends || t.tok == .sym ")" || t.tok == .sym "=")) ||
+        a == ":" && t.tok == .sym "=" && Comptime.namesLiterals prog x then
       some l
     else openTypeLine prog heads (⟨.ident x, l'⟩ :: t :: ts)
   | ⟨.sym "[", _⟩ :: ts => openTypeLine prog ("" :: heads) ts

@@ -26,6 +26,13 @@ both `c(3)` and `c[3]()` are a `missingMethod`, since neither has a `__call__`. 
 elements from the first argument.
 :::
 
+:::readable MojoGrimoire.Comptime.staticOpen
+*Rule: calling a static method.* In a call of a static method on a struct
+without brackets, `Box.make(4)`, the parameters of the struct come from the
+arguments. One that is named with its origins, `V[origin_of(a)].make(p)`, has these. A struct
+that the program does not have, or a method that it lacks, is an `unknownAttribute`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.calleeParts 40152550270060130
 
@@ -33,7 +40,9 @@ MojoGrimoire.Comptime.openCallee 7972768601262378897
 
 MojoGrimoire.Comptime.inferThrough 5588332463026169502
 
-MojoGrimoire.Comptime.callFamily 16733431822223775973
+MojoGrimoire.Comptime.callFamily 11372924969113091553
 
 MojoGrimoire.Comptime.receiverMeaning 11666259682274414262
+
+MojoGrimoire.Comptime.staticOpen 2245549474666502017
 ```

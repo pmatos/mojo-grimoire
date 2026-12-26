@@ -22,7 +22,7 @@ is written, compared for equality, ordered and hashed when all of its elements
 are. It has a default value, and is passed in registers, when all of them have one or are so.
 :::
 
-:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
+:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments MojoGrimoire.Parse.leftBuilder MojoGrimoire.Parse.Ty.namedNone MojoGrimoire.Parse.FnParams.namedNone
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
@@ -31,7 +31,7 @@ value `None`. A trait is no type of an element. A pointer whose origin is
 or a view with an origin of places (`tupleOf`).
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
-one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
+one of dictionaries, `Set[K]` one of sets, also of views and pointers with an origin of places, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
 tuples, whose elements `staticElement` allows. `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
 `BitSet[n]` name types of the other collections, and a type of iterators the types of what it holds. The elements of a heap must be `ordered`. A $`K` that cannot be the type
 of a key (`keyTy`) is a `typeMismatch` wherever the type is written.
@@ -62,9 +62,9 @@ starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
 of the file `main.mojo`.
 :::
 
-:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText
+:::readable MojoGrimoire.Parse.tableText
 *Rule: the names of dictionaries and sets.* A dictionary is `Dict[K, V]` and a set
-`Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
+`Set[T, Hasher=H]`, where `H` is the name of what makes the hashers of the keys, with the name of their type.
 Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
 `H` also says the module that declares it. Two types deep or more, so do `Dict` and
 `Set` themselves. The dictionary of a `**k` is `StringDict[V]`, with its module at that depth.
@@ -91,9 +91,9 @@ MojoGrimoire.Parse.tupleDecl 9892169148695384087
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 
-MojoGrimoire.Parse.elementTy 10155010422763182920
+MojoGrimoire.Parse.elementTy 8111547651552984390
 
-MojoGrimoire.Parse.Ty.withTuples 5188609724287175118
+MojoGrimoire.Parse.Ty.withTuples 14784405742835797269
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -101,9 +101,13 @@ MojoGrimoire.Parse.FunDecl.withTuples 8352642326874072036
 
 MojoGrimoire.Parse.namesTuples 9217875235653978446
 
-MojoGrimoire.Parse.appliedArguments 3142552073139819225
+MojoGrimoire.Parse.appliedArguments 16023465239356720307
 
-MojoGrimoire.Parse.programTuples 5605269266777554010
+MojoGrimoire.Parse.Ty.namedNone 4059153924465215556
+
+MojoGrimoire.Parse.FnParams.namedNone 873468203648944434
+
+MojoGrimoire.Parse.programTuples 3461892286415205226
 
 MojoGrimoire.Parse.declareTuple 14900314010186833893
 
@@ -111,19 +115,19 @@ MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 854644568539044115
+MojoGrimoire.Parse.structText 14665573590418845442
 
-MojoGrimoire.Parse.tableText 11849677309812516536
+MojoGrimoire.Parse.tableText 15768016028553111037
 
-MojoGrimoire.Parse.hashBuilderText 16462957466411959587
-
-MojoGrimoire.Parse.undeclaredIn 15711901627822426281
+MojoGrimoire.Parse.undeclaredIn 2398174331950652361
 
 MojoGrimoire.Parse.keyGenerics 17576854195470455567
 
-MojoGrimoire.Parse.Ty.writtenKey 17554933678540386534
+MojoGrimoire.Parse.Ty.writtenKey 1504593897489830296
 
-MojoGrimoire.Parse.FnParams.writtenKeys 17832489345333515181
+MojoGrimoire.Parse.FnParams.writtenKeys 5638039418828252368
 
 MojoGrimoire.Parse.heldTyText 2403840689007176082
+
+MojoGrimoire.Parse.leftBuilder 11819115051898095196
 ```

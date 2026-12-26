@@ -90,19 +90,21 @@ def starred : Stmt → Bool
   | .decl x _ _ => x.startsWith "*"
   | _ => false
 
-/-- The statements that fail when a pattern of the parts `ps` takes apart
-the value `e` of the type `u`, if it does: a `var` or a `for` gives a name
-no type when the number of elements differs, and a value that is no tuple
-does not have the type of one. -/
-def unpackError (prog : Program) (ps : List Stmt) (e : Expr) (u : Ty) : List Stmt :=
+/-- The statements that fail when the pattern of the statements `ms` takes the
+value `e` of the type `u` apart, in the hidden variable `h`, if it does: the first
+name that it declares has no type when the number of elements differs, and a value
+that is no tuple does not have the type of one. -/
+def unpackError (prog : Program) (h : Name) (ms : List Stmt) (e : Expr) (u : Ty) : List Stmt :=
+  let ps := partsOf h ms
   let whole := unpackName ++ "="
   let misfit := [if e matches .place _ then Stmt.refDecl whole e else .decl whole .unknown (some e),
     .decl (unpackName ++ "!") (if u == .noneType then .int else .noneType) (some (.place (.var whole)))]
   match tupleTypes? prog u with
   | some ts =>
     if ts.length == ps.length && !ps.any starred then []
-    else if (ps.head?.any (· matches .assign ..)) then misfit
-    else [.decl (match ps with | .decl x .. :: _ | .refDecl x _ :: _ => x | _ => "_") .unknown none]
+    else match firstDeclared? ms unpackDepth h with
+      | some x => [.decl x .unknown none]
+      | none => misfit
   | none => if isTupleTy u then [] else misfit
 
 /-- The value of the element that `e` names, which a pattern takes from the
@@ -210,7 +212,7 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
     else if exp != .unknown && u != exp && assigns ms then [Stmt.decl h exp (some e)]
     else
       let fixed := if (tupleTypes? prog u).isSome then fixedTargets prog env (partsOf h ms) else []
-      if fixed.isEmpty then unpackError prog (partsOf h ms) e u else fixed
+      if fixed.isEmpty then unpackError prog h ms e u else fixed
   if !wrong.isEmpty then kept ++ wrong else
     kept ++
     if moved then [.decl (ownedUnpack h) t (some e)]
@@ -236,7 +238,7 @@ def openTuple (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Lis
     let owned := (env.lookup (ownedUnpack h)).isSome
     let (ms, after) := patternSplit (s :: rest)
     let ps := partsOf h ms
-    let (names, env) := env.planPattern prog ms h owned
+    let (names, env) := env.planPattern prog ms h owned after
     if owned && ps.any (· matches .refDecl ..) then (names, env.push (wholeMark h) .noneType) else
     (names ++ if owned then takeApart env h ps after else [], env)
   | _ => ([], env)
@@ -266,7 +268,7 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
     if let some ss := bound then
       let own := ownedUnpack x
       some (match env.lookup own with
-        | some u => if isUnpacked x then unpackError prog (partsOf x (patternSplit rest).1) (.place (.var own)) u ++ ss else ss
+        | some u => if isUnpacked x then unpackError prog x (patternSplit rest).1 (.place (.var own)) u ++ ss else ss
         | none => ss)
     else
     if isUnpacked x then some (holdTuple prog env x t e rest held) else
@@ -280,7 +282,7 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
       let (e, moved) := takenPart env h k
       let part := sharedPart h k
       if env.counters.contains part then
-        [.decl x .unknown (some (.method (.transferred (.var part)) "$takeFirst" []))]
+        [.decl x .unknown (some (env.countedPart part))]
       -- A name for a view is a view of its own.
       else if !(e matches .place (.var _)) && (inferExpr prog env .unknown e).2.any isView then [.decl x .unknown (some e)]
       else [.refDecl x (match e with
@@ -332,14 +334,6 @@ def TyEnv.loopTuple (env : TyEnv) (prog : Program) (h : Name) (source : Expr) (t
     | .listIter .., _ => !borrowedIterator t
     | _, _ => (iteratorElement? prog t).isSome
   nameElement h owns b body
-
-/-- The statements that fail when the names of a `for`, whose statements
-start its `body`, do not fit the tuple `x` that each round takes apart. -/
-def loopMisfit (prog : Program) (env : TyEnv) (x : Name) (body : List Stmt) : List Stmt :=
-  let ms := (patternSplit body).1
-  match env.lookup x, ms.head?.bind stmtPart? with
-  | some t, some (h, _) => if t == .unknown then [] else unpackError prog (partsOf h ms) (.place (.var x)) t
-  | _, _ => []
 
 /-- Infers the statements that a statement of a pattern stands for
 (`unpackStmt`), each where those before it are in scope; `held` as in `holdTuple`. -/

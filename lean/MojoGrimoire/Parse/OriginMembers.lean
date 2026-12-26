@@ -113,6 +113,10 @@ def comptimeMembers : List Token → List (String × Bool)
   | _ :: rest => comptimeMembers rest
   | [] => []
 
+/-- Whether the tokens `toks` bound a type parameter by `Iterable` or `IterableOwned`, `[T: Iterable]`. -/
+def boundsIterable (toks : List Token) : Bool :=
+  (toks.zip (toks.drop 1)).any fun (a, b) => [.sym ":", .sym "&"].contains a.tok && [.ident "Iterable", .ident "IterableOwned"].contains b.tok
+
 /-- The tokens `toks` of a file with each member that is the same for every origin read
 without its parameters, and with the type of each that no expression asks for left open
 (`openMember?`). A name that also has another declaration stays. -/
@@ -121,6 +125,8 @@ def withoutOrigins (toks : List Token) : List Token :=
   let declared := comptimeMembers toks
   let same (x : String) := declared.all fun (y, same) => y != x || same || unasked.contains x
   let names := (declared.filter (·.2)).map (·.1) |>.filter same
+  -- So is the member of a type parameter bounded by the library's trait.
+  let names := if boundsIterable toks && declared.all (·.1 != "IteratorType") then "IteratorType" :: names else names
   let toks := if unasked.isEmpty then toks else leaveOpen unasked toks.length toks
   if names.isEmpty then toks else dropArguments names toks.length toks
 

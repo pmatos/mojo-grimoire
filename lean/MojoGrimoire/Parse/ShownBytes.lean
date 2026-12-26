@@ -4,7 +4,6 @@ import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.TargetNames
-import MojoGrimoire.Parse.ViewRoots
 
 /-!
 A text made of bytes that a statement then changes (#1820).
@@ -15,8 +14,7 @@ text that it showed when it was made, which is right for the bytes of a
 `String`, since nothing may change those while the view is in use. A variable
 that holds a text of the elements of a list, an array or a pointer, with a
 change of such an element where the variable is in scope, is outside the
-subset. So is a variable that holds a list literal of views, with a later use of
-the text that they show.
+subset.
 -/
 
 namespace MojoGrimoire.Parse
@@ -99,24 +97,5 @@ def outsideShownBytes := "a change of the bytes that a text shows"
 gives a variable a text whose bytes a statement in its scope may change. -/
 def TyEnv.changedText (prog : Program) (env : TyEnv) (st : Stmt) (rest : List Stmt) : Bool :=
   env.keepsBytes prog st && Stmt.anyChangesBytes prog env rest
-
-/-- Whether one of the statements `rest` names a variable that one of `es`, the
-elements of a list literal of views, is taken from, or it is not known which
-that is. Nothing here follows what such an array shows, so a change of it would
-not be seen. -/
-def TyEnv.usesShown (env : TyEnv) (es : List Expr) (rest : List Stmt) : Bool :=
-  es.any fun e => !(e matches .str _) && ((viewRoot [] 64 e).map fun p => (splitPlace p).1).all fun y =>
-    (env.lookup y).any isView || Stmt.blockNames y rest
-
-/-- Whether the statement `st`, before the statements `rest`, gives a variable a
-list literal of views whose text one of them uses. The types `env` are in scope
-after `st`. -/
-def TyEnv.keepsViews (env : TyEnv) (st : Stmt) (rest : List Stmt) : Bool :=
-  match st with
-  | .decl x _ (some (.list _ es)) | .assign (.var x) (.list _ es) =>
-    (env.lookup x).any (fun t => match t with
-      | .array u _ => isView u
-      | _ => false) && env.usesShown es rest
-  | _ => false
 
 end MojoGrimoire.Parse

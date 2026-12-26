@@ -1,0 +1,13 @@
+{"template": "plain_top.template", "cases": [
+{"name": "num_two", "statements": ["def main() raises:\n    print(Int(\"ff\", 16))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "num_base", "statements": ["def main() raises:\n    print(Int(\"12\", base=16))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "num_float", "statements": ["def main() raises:\n    print(Float64(\"1.5\", 2))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "num_bool", "statements": ["def main():\n    print(Bool(1, 2))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "num_unknown", "statements": ["def main():\n    print(Int(1, zz))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "num_text", "statements": ["def main():\n    print(Int8(\"1\", 2))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "num_none", "statements": ["def main():\n    print(Int())"], "outcome": "finished", "stdout": ["0"]},
+{"name": "num_from_text", "statements": ["def main() raises:\n    var s: String = \"ff\"\n    print(Int(s, 16))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "num_misfit", "statements": ["def main():\n    print(Int8(1, \"a\"))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "num_raises", "statements": ["def main():\n    print(Int(\"ff\", 16))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "num_variable", "statements": ["def main():\n    var a = 1\n    print(Int16(a, a))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

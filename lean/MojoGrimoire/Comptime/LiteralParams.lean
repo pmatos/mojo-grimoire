@@ -43,9 +43,11 @@ def literalParam? (t : Ty) : Option (Name × Name) := do
 /-- The ordinary type of a value made from a literal of the type `l`. -/
 def ordinaryOf (l : Name) : Ty := ordinaryType (.struct (l ++ "["))
 
-/-- The type of literals that `t` is, with its parameter left open. -/
+/-- The type of literals that `t` is, with its parameter left open: `IntLiteral` or `IntLiteral[_]`. -/
 def literalsIn? (p : Program) : Ty → Option Name
-  | .struct l => if namesLiterals p l then some l else none
+  | .struct s =>
+    let l := if s.endsWith "[_]" then (s.dropEnd 3).toString else s
+    if namesLiterals p l then some l else none
   | _ => none
 
 /-- The literal of the type `l` that `e` is, or becomes: a `FloatLiteral` can be made
@@ -57,6 +59,14 @@ def literalAs? (l : Name) (e : Expr) : Option Expr :=
     if l == "IntLiteral" then some (.int n) else some (.num (.literal (.finite n)))
   | .float x => if l == "FloatLiteral" then some (.num (.literal x)) else none
   | _ => none
+
+/-- What the name of a variable stands for that is declared with the type `l` of
+literals and has the value `e`, where a conversion makes that literal: `1.0` for
+`var x: FloatLiteral = 1`. -/
+def convertedLiteral? (l : Name) (e : Expr) : Option Meaning := do
+  guard (l == "FloatLiteral" && (literalAs? "IntLiteral" e).isSome)
+  let t ← literalType? (← literalAs? l e)
+  pure (.value (← literalOf? t) t)
 
 /-- The literal of the type `l` that stands for all where a declaration is checked. -/
 def anyLiteral (l : Name) : Expr :=

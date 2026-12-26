@@ -20,7 +20,7 @@ of the list `xs`. No view has the type `Span[Int, origin_of(xs)]`. `MutSpan` and
 `mut=False`.
 :::
 
-:::readable MojoGrimoire.Parse.textView MojoGrimoire.Parse.bareTextView
+:::readable MojoGrimoire.Parse.textView MojoGrimoire.Parse.bareTextView MojoGrimoire.Parse.heldType
 *Definition: the type of a view of a text.* `StringSpan[o]` is a view of a text whose
 origin is `o`: `origin_of(p)` for a place, or `v.origin` for another view. `StringSpan`
 with no origin takes that of the value, so it is the type of a parameter or of a
@@ -32,6 +32,8 @@ means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
 :::
 
 ```pins
+MojoGrimoire.Parse.heldType 16161767461194987439
+
 MojoGrimoire.Parse.bareTextView 16998758143144136241
 
 MojoGrimoire.Parse.viewName? 4082834582365626378

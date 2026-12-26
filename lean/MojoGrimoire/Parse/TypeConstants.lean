@@ -29,6 +29,11 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .list u, "_PointerType" => named (Print.tyText (elementPointer u))
     | .array .., "IteratorType" | .array .., "IteratorOwnedType"
     | .list _, "IteratorType" | .list _, "IteratorOwnedType" | .list _, "_InteriorOrigin" => named (Print.tyText t ++ "." ++ m)
+    | .listIter u (.pointer ..), "T" => named (Print.tyText u)
+    | .listIter _ (.pointer .changing _), "mut" => some (.bool true, some .bool)
+    | .listIter _ (.pointer .reading _), "mut" => some (.bool false, some .bool)
+    | .str _, "value" | .listIter (.struct "$text") _, "_kgen_niched_field_name" => named literalValueName
+    | .listIter (.struct "$text") _, "origin" => named originValueName
     -- What a view may do is known where its type says it.
     | .listIter u (.view .changing), "mut" => if u == .struct "$text" then none else some (.bool true, some .bool)
     | .listIter u (.view .reading), "mut" => if u == .struct "$text" then none else some (.bool false, some .bool)
@@ -39,7 +44,6 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .string, "_InteriorOrigin" => named "String._InteriorOrigin"
     | .string, m => (textNumber? m).map fun n => (.int n, some .int)
     | .str _, "_From" => named "StringLiteral[_get_kgen_string[_]()]"
-    | .str _, "value" => named literalValueName
     | _, _ => none
 
 /-- `typeConstant?` for the place `p`, a member of a variable, a field of one, a literal of a text, or
@@ -87,15 +91,6 @@ where
 /-- Whether the place `p` is a member named on a type of the library: neither an
 assignment nor a transfer reads its value. -/
 def TyEnv.namesMember (prog : Program) (env : TyEnv) (p : Place) : Bool := (env.namedKind prog p).isSome
-
-/-- What the value `e` is outside the subset, where it is an origin and the
-program keeps it. -/
-def memberValueOutside : Expr → Option String
-  | .call f [] => do
-    let x ← typeValue? f
-    guard (isOriginName x && !isOriginGenerator (.struct f))
-    some s!"the origin `{x}` as a value"
-  | _ => none
 
 /-- What the call `f(args)` is outside the subset, where the variable `f` keeps a method
 of a type of the library: the model has no result for it. -/

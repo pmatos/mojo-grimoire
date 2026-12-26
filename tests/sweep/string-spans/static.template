@@ -1,0 +1,7 @@
+def main():
+    var t: StaticString = "ab c"
+    var s = String("ab")
+    var v = s[byte=:]
+#each
+    $body
+#end

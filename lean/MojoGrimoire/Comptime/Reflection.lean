@@ -32,7 +32,7 @@ def libraryFieldCount : Ty → Option Nat
   | .list _ => some 2
   | t@(.struct s) => match writtenTy t with
     | .fn _ r _ => if (appliedGeneric? r).any ["Optional", "Tuple"].contains then some 1 else none
-    | _ => if s == "Error" then some 2 else none
+    | _ => if s == "Error" then some 2 else if s == noneTypeName then some 1 else none
   | .fn _ r _ => if (appliedGeneric? r).any ["Optional", "Tuple"].contains then some 1 else none
   | _ => none
 
@@ -126,9 +126,9 @@ def fieldTypeNamed (sc : Scope) (t : Ty) (f : Name) : M Ty := do
   | some (some k) => pure ((((← fieldsOf sc t).getD [])[k]?).elim .unknown (·.2))
   | _ => unknown
 
-/-- The full name of the type `t`. That of one function has no name of its own. -/
+/-- The full name of the type `t`. That of one function, or of `None`, has no name of its own. -/
 def fullName (prog : Program) (t : Ty) : Option String :=
-  if isFunctionType t then some "std.builtin._stubs.__MLIRType[<unprintable>]" else
+  if isFunctionType t || t == .noneType then some "std.builtin._stubs.__MLIRType[<unprintable>]" else
   let (prog, t) := withLibraryTypes prog t
   typeText (structText prog 64) 2 t
 

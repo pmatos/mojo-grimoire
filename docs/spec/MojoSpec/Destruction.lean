@@ -20,6 +20,7 @@ import MojoSpec.Elab.Late
 import MojoSpec.Elab.GivenLast
 import MojoSpec.Elab.PatternDeaths
 import MojoSpec.Elab.Mark
+import MojoSpec.Elab.ComparedOperands
 import MojoSpec.Elab.Operands
 import MojoSpec.Elab.LoadUses
 import MojoSpec.Elab.CopyDrops
@@ -35,6 +36,8 @@ import MojoSpec.Elab.Assign
 import MojoSpec.Elab.ExitOperands
 import MojoSpec.Elab.ExitElaboration
 import MojoSpec.Elab.ElaborateCongr
+import MojoSpec.Elab.LoopWrites
+import MojoSpec.Elab.LoopWritesScope
 import MojoSpec.Elab.MustWrite
 import MojoSpec.Elab.MustMembers
 import MojoSpec.Elab.MustCtx
@@ -125,6 +128,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.ComparedOperands "Operands that are only looked at" MojoSpec.Elab.ComparedOperands (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.LoadUses "What the operands read at their load" MojoSpec.Elab.LoadUses (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.CopyDrops "The order of a call's copies" MojoSpec.Elab.CopyDrops (level := 1)}
@@ -151,6 +156,10 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Dying "Parameters that die field by field" MojoSpec.Elab.Dying (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.ReadOrder "The order in which fields die" MojoSpec.Elab.ReadOrder (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LoopWrites "What an endless loop assigns" MojoSpec.Elab.LoopWrites (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LoopWritesScope "What an endless loop assigns, in two scopes" MojoSpec.Elab.LoopWritesScope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.MustWrite "What each suffix assigns" MojoSpec.Elab.MustWrite (level := 1)}
 

@@ -17,13 +17,13 @@ open MojoGrimoire.Core
 /-- The function that tells the place of its call. -/
 def placeFunction : Name := "source_location"
 
-/-- The columns, from 1, of the `(` of each call of `placeFunction` in the line
+/-- The columns, from 1 and counted in bytes, of the `(` of each call of `placeFunction` in the line
 `s`. -/
 def placeColumns (s : String) : List Nat :=
   let rec go (before : Char) (column : Nat) : List Char → List Nat
     | [] => []
     | c :: cs =>
-      let rest := go c (column + 1) cs
+      let rest := go c (column + c.utf8Size) cs
       let word := placeFunction.toList
       if before.isAlphanum || before == '_' || before == '.' || !word.isPrefixOf (c :: cs) then rest else
       let after := (c :: cs).drop word.length

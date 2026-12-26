@@ -1,9 +1,11 @@
+import MojoGrimoire.Check.AnyOrigins
 import MojoGrimoire.Check.LoopReplay
 import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Evaluated
 import MojoGrimoire.Check.Overloads
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
+import MojoGrimoire.Check.RivalInits
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Core.StaticMethods
 
@@ -50,11 +52,11 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
     structs.all (fun sd => ok (checkFieldNames sd) && ok (checkDeinitDecls prog sd.name sd.deinitDecls) &&
-      sd.fields.all (fun (_, t) => validTy prog t) &&
-      sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
+      sd.fields.all (fun (_, t) => validTy prog t (isAppliedName sd.name)) &&
+      sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd (isAppliedName sd.name)) &&
     methods.all fun (s, fd) => ok do
       checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
-      checkSignature prog fd; origin fd
+      checkSignature prog fd (isAppliedName s); origin fd
 where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
   /-- Only an origin naming no parameter can preempt this error. Another
@@ -70,6 +72,21 @@ of the argument, which is there even in a handler that no error reaches (#1918).
 def registerParams (prog : Program) (fd : FunDecl) : List Name :=
   (fd.params.filter fun prm => prm.conv == .read && inRegister prog prm.ty).map (·.name)
 
+mutual
+/-- Whether the statement `s` holds a `for` whose pattern raises an error where none may be
+raised (`unraisedName`). -/
+def Stmt.unraised : Stmt → Bool
+  | .decl x .. => x.startsWith unraisedName
+  | .ifElse _ a b => blockUnraised a || blockUnraised b
+  | .whileLoop _ body => blockUnraised body
+  | _ => false
+
+/-- `Stmt.unraised` for a statement of the block `b`. -/
+def blockUnraised : List Stmt → Bool
+  | [] => false
+  | s :: rest => Stmt.unraised s || blockUnraised rest
+end
+
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
@@ -79,16 +96,17 @@ a caller that checks many bodies finds once (#880).
 When the body has a
 `break` or a `continue` outside any loop that can be reached, it gives
 that error (`notInLoop`, #276); otherwise, when it can reach its end and
-the function returns a result, it gives the missing return. The flow phase
+the function returns a result, it gives the missing return, and then `raisingCall` for
+a `for` that raises where it may not (`blockUnraised`). The flow phase
 reports either before its other errors (`checkFlow`). The type phase then checks the
 body at `place` of a function that the compiler evaluates itself (`checkEvaluated`).
-An `@unavailable` function has no body to check. Otherwise the state
+An `@unavailable` function has no body to check. `held` is as for `checkSignature`. Otherwise the state
 at the end is checked as at a return. -/
 def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
     (owner : Option (Option Name) := none)
-    (resolved : List Name := resolvedInOrder prog) (place : Name := fd.name) :
+    (resolved : List Name := resolvedInOrder prog) (place : Name := fd.name) (held := false) :
     Except CheckError BodyResult := do
-  checkSignature prog fd
+  checkSignature prog fd held
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
     (owner.join.elim fd.name (· ++ "." ++ fd.name))
   if isUnavailable prog place then return (none, [])
@@ -102,7 +120,10 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
       if fd.result != Ty.noneType || fd.origin.isSome then return some (CheckError.missingReturn fd.name)
       checkExit prog
       return none).run start
-  if phase == .type then checkEvaluated prog place fd missing.isSome
+  let missing := missing <|> if phase == .flow && blockUnraised fd.body then some CheckError.raisingCall else none
+  if phase == .type then
+    checkMoves prog fd
+    checkEvaluated prog place fd missing.isSome
   pure (missing, s.events)
 
 /-- Checks a function. An instance of a generic function is not checked
@@ -133,7 +154,7 @@ def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage)
     Except CheckError BodyResult := do
   methodHead prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
   let result ← checkBody prog strict phase stage fd (owner := some (some s)) (resolved := resolved)
-    (place := methodCallee s fd.name)
+    (place := methodCallee s fd.name) (held := isAppliedName s)
   unknownDecorators prog .method (s ++ "." ++ fd.name)
   pure result
 
@@ -143,7 +164,7 @@ def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
     (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   checkInitShape s fd
-  checkBody prog strict phase stage fd (resolved := resolved) (place := methodCallee s fd.name)
+  checkBody prog strict phase stage fd (resolved := resolved) (place := methodCallee s fd.name) (held := isAppliedName s)
 
 /-- The member `m` of the struct `sd` that has a body, with where it is
 and its check in a phase, up to a stage: its initializer, its destructor,
@@ -178,8 +199,8 @@ declares its values are: at all for `Copyable`, implicitly for
 compiler cannot synthesize the copy initializer from it (#164). A field
 that can be copied but leads to a cycle of fields that the compiler
 rejects when it is copied is the error at its place too, located at the
-struct on the cycle that the compiler names (`copyCycle`). A struct that only
-a claim makes copyable (`Markers.claimed`) is checked where it is declared. -/
+struct on the cycle that the compiler names (`copyCycle`). One that only a claim
+makes copyable (`Markers.claimed`) is checked as declared. -/
 def checkCopying (prog : Program) (sd : StructDecl) :
     Except Rejection Unit :=
   for (f, t) in if sd.copyInit.isNone then sd.fields else [] do
@@ -254,7 +275,8 @@ a method that redefines an earlier one of its name rejected there
 (`repeatedBefore`), with the struct's members (#360). The required strict
 order of a Comparable struct is checked after the source methods and
 before any supplied comparison uses it (#194). A trait holds no field:
-its first is `invalidType` (#1333). The copy initializer
+its first is `invalidType` (#1333). A field whose type names a pointer to any origin is the error where it
+stands among the members (`anyField`, #1822). The copy initializer
 that the compiler synthesizes is checked right after `__init__`, where a
 field that holds an `ImplicitlyCopyable` struct by value also meets the
 cycle that the search for trivial copies finds (`copyCycle`), field by
@@ -275,11 +297,13 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   let mut missing : List Rejection := []
   let ordered := orderedMembers sd ms
   for m in ordered do
+    atStruct (checkFieldsBefore sd ms m)
     atStruct (if suppliedMethod sd m then checkComparable prog sd else pure ())
-    if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
+    if let some n := repeatedBefore sd ordered m then repeatedMethod prog sd.name n
     if let some (where_, check) := memberCheck prog strict sd resolved m then
       missing := missing ++ (← located where_ (check .type .ends))
     if m == .init then checkCopying prog sd
+  if let some t := anyField sd ms then throw ⟨sd.name, .invalidType t⟩
   for (_, t) in sd.fields do
     if let some v := deinitCycle prog sd t then throw ⟨v, .recursiveStruct v⟩
   if sd.init.isNone then checkCopying prog sd
@@ -287,6 +311,7 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
     if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
   if let some v := optionalCycle prog sd then throw ⟨v, .recursiveStruct v⟩
   atStruct (checkFieldMoves prog sd)
+  atStruct (checkFieldInits prog sd)
   atStruct (checkComparable prog sd)
   pure missing
 

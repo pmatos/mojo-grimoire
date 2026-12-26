@@ -63,6 +63,13 @@ def callsApplied (f : Name) : List Token → Bool
       callsApplied f (b :: ts)
   | _ => false
 
+/-- Whether the tokens name `f` where it may be a value, and nowhere bind that name. -/
+def namesFunction (f : Name) (toks : List Token) : Bool :=
+  let uses := (((⟨.newline, 0⟩ : Token) :: toks).zip (toks.zip (toks.drop 1))).filter (·.2.1.tok == .ident f)
+  let binds (before after : Tok) : Bool := [.sym ":", .sym "=", .ident "in"].contains after ||
+    ["var", "ref", "for", "comptime", "def", "read", "mut", "deinit", "import", "as"].any (before == .ident ·)
+  uses.any (·.1.tok != .sym ".") && !uses.any fun (a, _, c) => binds a.tok c.tok
+
 /-- The program `prog`, parsed from the tokens `toks`, with the declarations of
 `indexerSource` and of `indexSource` after its own if it writes a name of theirs that it
 does not declare. -/
@@ -70,7 +77,7 @@ def withIndexer (toks : List Token) (prog : Program) : Program :=
   let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++
     prog.constants.map (·.name)
   let calls := !own.contains "index" && toks.any (·.tok == .ident "index") &&
-    (callsApplied "index" toks || prog.funs.any fun fd => (Stmt.blockCallNames fd.body).contains "index")
+    (callsApplied "index" toks || namesFunction "index" toks || prog.funs.any fun fd => (Stmt.blockCallNames fd.body).contains "index")
   let named := toks.any fun t => t.tok == .ident "Indexer" || t.tok == .ident "__mlir_index__"
   if own.contains "Indexer" || !(calls || named) then prog else
   let prog := mapConstants (mapFuns prog (FunDecl.mapIn id machineIndexCall)) machineIndexCall

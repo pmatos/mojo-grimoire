@@ -153,6 +153,9 @@ are values, which a plain name holds as it does a number of a range (#1820). A
 list whose elements lack `Deinitable` keeps them while it is traversed (#2051). -/
 def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (byRef : Bool) (b : LoopBinding := .plain) : ForLoop :=
+  -- The views that a literal gives name what they show, as those of a list do (#1820).
+  let (source, t) := if byRef || source matches .place _ || !(t matches .array (.listIter (.struct "$text") (.view _)) _) then (source, t)
+    else let (e, u) := env.heldElement prog (source, some t); (e, u.getD t)
   match t, source with
   | .list u, .place p =>
     env.listLoop x u (.listIter u .forward) (.method p "__iter__" []) b p (env.freePlace prog p)

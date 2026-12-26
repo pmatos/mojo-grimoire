@@ -71,7 +71,8 @@ An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
 A program that uses an address where there is no value stops with `noValueAt`.
 A data race between two threads stops it with `dataRace`.
-`exit(c)` stops the run with its code $`c`, which no handler catches.
+`exit(c)` stops the run with its code $`c`, which no handler catches. A program that
+starts itself again stops this run of it (`restarted`).
 A call gives back a value, or a reference when its function has an origin.
 A `return` carries it to the call, and a returned value narrows its integer
 literals to their type. A `break` or a `continue` carries which it is to
@@ -224,7 +225,7 @@ MojoGrimoire.Interp.Result 16336357655891057598
 
 MojoGrimoire.Interp.Result.narrow 16811214166660982950
 
-MojoGrimoire.Interp.Signal 7356458663213822517
+MojoGrimoire.Interp.Signal 10837634959156362051
 
 MojoGrimoire.Interp.Machine 10555850146622067340
 

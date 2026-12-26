@@ -1,0 +1,8 @@
+from std.ffi import external_call, c_char, c_long, c_long_long, c_ulong, c_ulong_long, c_int, c_uchar, c_size_t, CStringSpan
+from std.sys import size_of
+from std.reflection import reflect
+
+
+#each
+$body
+#end

@@ -43,7 +43,7 @@ private def text : String := "var s: String = \"aéb\""
 #guard prints [text, "print([c for c in s.codepoint_slices()])"] ["[a, é, b]"]
 #guard rejects [text, "var l = [c for c in s.codepoint_slices()]", "s += \"x\"", "print(l)"] "invalidatedReference"
 #guard prints [text, "for i, c in enumerate(s.codepoint_slices()):", "    print(i, c)"] ["0 a", "1 é", "2 b"]
-#guard outside [text, "var l = [s.strip()]", "s += \"x\"", "print(l)"] 2
+#guard rejects [text, "var l = [s.strip()]", "s += \"x\"", "print(l)"] "invalidatedReference"
 
 -- A text of bytes shows them where they are.
 #guard prints ["print(StringSpan(unsafe_from_utf8=\"abc\".as_bytes()[1:]))"] ["bc"]

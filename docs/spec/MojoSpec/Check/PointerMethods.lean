@@ -90,7 +90,7 @@ origin of `p`. It can change its elements when `p` can change its target. `unsaf
 change its target, `noMatchingMethod` otherwise.
 :::
 
-:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.pointerOnly MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerText MojoGrimoire.Check.pointerMethod
+:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.pointerOnly MojoGrimoire.Check.movesPointer MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerText MojoGrimoire.Check.pointerMethod
 *Definition: the methods.* These are the methods of a pointer to a value of
 type $`T`:
 
@@ -125,15 +125,23 @@ step copies an element. A list given to the field becomes a view of its elements
 initializer (`viewMade`).
 :::
 
+:::readable MojoGrimoire.Check.viewsHeldSig MojoGrimoire.Check.viewsShownSig MojoGrimoire.Check.viewsSig?
+*Rule: a list of views in a variable.* The list that `s.split()` gives is an ordinary list
+whose elements have the type of a view with the origin of the text. Reading it as a list of
+views, as `print` and `join` do, copies no element.
+:::
+
 :::readable MojoGrimoire.Check.bytesMethod MojoGrimoire.Check.shownMethod MojoGrimoire.Check.textAtMethod MojoGrimoire.Check.bytesAtMethod MojoGrimoire.Check.readingOnly
 *Definition: pointers and texts for C.* `s.as_c_string_span()` gives a text for a C
 function, which ends at a zero byte. It counts as a change of `s`, so `s` must be
 a place that can change, and it ends when `s` changes again. A pointer to a character of C becomes a
 text for C with the same origin, and a text for C gives its pointer back, which
-only reads. No program can write the names of these methods.
+only reads. It also gives a view of its bytes, without the zero one. No program can write the names of these methods.
 :::
 
 ```pins
+MojoGrimoire.Check.viewsSig? 6926459391177032739
+
 MojoGrimoire.Check.pointerMaker 12219713390485648566
 
 MojoGrimoire.Check.pointerTo 11412819247209104617
@@ -144,11 +152,11 @@ MojoGrimoire.Check.pointerMakerSig 14623242108682314891
 
 MojoGrimoire.Check.offsetPlace 4381344674726967185
 
-MojoGrimoire.Check.pointeeMethod 5916491008820914112
+MojoGrimoire.Check.pointeeMethod 9331743194669572804
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 5373753022053710962
+MojoGrimoire.Check.pointerMethod 9544316038429606918
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -186,7 +194,7 @@ MojoGrimoire.Check.typedMethods 9175084370333224235
 
 MojoGrimoire.Check.helperMethods 13410310451414908939
 
-MojoGrimoire.Check.bytesMethod 18029187045380470899
+MojoGrimoire.Check.bytesMethod 10440172208237109648
 
 MojoGrimoire.Check.shownMethod 4309606205869960858
 
@@ -214,5 +222,11 @@ MojoGrimoire.Check.heldFrom? 5303057362812045002
 
 MojoGrimoire.Check.storagePointers 11168879669073448895
 
+MojoGrimoire.Check.viewsHeldSig 1879226384652055203
+
+MojoGrimoire.Check.viewsShownSig 6591193845445089504
+
 MojoGrimoire.Check.spreadError? 150544964831878595
+
+MojoGrimoire.Check.movesPointer 17155252574148094516
 ```

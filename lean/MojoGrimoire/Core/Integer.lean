@@ -20,8 +20,9 @@ namespace MojoGrimoire.Core
 form is free for it, as `f__v1` is for an instance of `f`. -/
 def numberParamMark : String := "Number__p"
 
-/-- The distinct integer types, including the two machine-sized types. The
-type `param i` stands for a number type that is a parameter, where a
+/-- The distinct integer types, including the two machine-sized types. Those from
+`cChar` to `cULongLong` are types of C: each has the values and the operations of
+another type, `settled`, and is still a type of its own (#1907). The type `param i` stands for a number type that is a parameter, where a
 declaration is checked for all of them (#2052). -/
 inductive IntKind where
   | int
@@ -38,24 +39,39 @@ inductive IntKind where
   | uint128
   | int256
   | uint256
+  | cChar
+  | cLong
+  | cULong
+  | cLongLong
+  | cULongLong
   | param (i : Nat)
   deriving DecidableEq, Repr
 
 /-- Width of one lane in bits. -/
 def IntKind.width : IntKind → Nat
-  | .int8 | .uint8 => 8
+  | .int8 | .uint8 | .cChar => 8
   | .int16 | .uint16 => 16
   | .int32 | .uint32 => 32
-  | .int64 | .uint64 | .int | .uint => 64
+  | .int64 | .uint64 | .int | .uint | .cLong | .cULong | .cLongLong | .cULongLong => 64
   | .int128 | .uint128 => 128
   | .int256 | .uint256 | .param _ => 256
 
 /-- Whether the most significant bit carries a negative weight. -/
 def IntKind.signed : IntKind → Bool
-  | .int | .int8 | .int16 | .int32 | .int64 | .int128 | .int256 | .param _ => true
-  | .uint | .uint8 | .uint16 | .uint32 | .uint64 | .uint128 | .uint256 => false
+  | .int | .int8 | .int16 | .int32 | .int64 | .int128 | .int256 | .cChar | .cLong | .cLongLong | .param _ => true
+  | .uint | .uint8 | .uint16 | .uint32 | .uint64 | .uint128 | .uint256 | .cULong | .cULongLong => false
 
-/-- The short name of the type. -/
+/-- The type that an integer type of C turns into once a program is checked: the same
+bits, and equal to it in a question of compile-time code (#1907). Any other type is
+itself. -/
+def IntKind.settled : IntKind → IntKind
+  | .cChar => .int8
+  | .cLong | .cLongLong => .int64
+  | .cULong | .cULongLong => .uint64
+  | k => k
+
+/-- The short name of the type. No program writes the one of an integer type of C, which it
+imports under another name (`foreignTypes`). -/
 def IntKind.name : IntKind → String
   | .int => "Int"
   | .uint => "UInt"
@@ -71,7 +87,22 @@ def IntKind.name : IntKind → String
   | .uint128 => "UInt128"
   | .int256 => "Int256"
   | .uint256 => "UInt256"
+  | .cChar => "Number__c_char"
+  | .cLong => "Number__c_long"
+  | .cULong => "Number__c_ulong"
+  | .cLongLong => "Number__c_long_long"
+  | .cULongLong => "Number__c_ulong_long"
   | .param i => s!"{numberParamMark}{i}"
+
+/-- The integer types of C that are types of their own. -/
+def IntKind.foreign : List IntKind := [.cChar, .cLong, .cULong, .cLongLong, .cULongLong]
+
+/-- The text `s`, which names types, with the types that the integer types of C turn into
+(`settled`). -/
+def settledNames (s : String) : String :=
+  -- The longer names come first, since a shorter one starts them.
+  if !s.contains "Number__c_" then s else
+  [IntKind.cLongLong, .cULongLong, .cLong, .cULong, .cChar].foldl (fun s k => s.replace k.name k.settled.name) s
 
 /-- The integer types that have a scalar spelling. -/
 def IntKind.all : List IntKind :=
@@ -81,15 +112,20 @@ def IntKind.all : List IntKind :=
 /-- Whether the type is a parameter. -/
 def IntKind.isParam (k : IntKind) : Bool := k matches .param _
 
+/-- Whether no program writes the name of the type: that of a parameter or of an integer
+type of C. -/
+def IntKind.unwritten (k : IntKind) : Bool := k.isParam || foreign.contains k
+
 /-- The integer type named by an identifier such as `UInt8`, or by the name
 of a parameter. -/
 def IntKind.ofName? (name : String) : Option IntKind :=
-  if name.startsWith numberParamMark then (name.drop numberParamMark.length).toNat?.map .param else all.find? (·.name == name)
+  if name.startsWith numberParamMark then (name.drop numberParamMark.length).toNat?.map .param
+  else (all ++ foreign).find? (·.name == name)
 
 /-- The integer type of `Scalar[DType.field]` or `SIMD[DType.field, lanes]`
 when there is exactly one lane. The field is the short name in lower case. -/
 def IntKind.ofDType? (field : String) (lanes : Nat := 1) : Option IntKind :=
-  let fields := all.map fun k => (k.name.toLower, k)
+  let fields := (all ++ foreign).map fun k => (k.name.toLower, k)
   let index := (field.dropPrefix? numberParamMark.toLower).bind (·.toNat?)
   if lanes != 1 then none else (index.map .param) <|> fields.lookup field
 

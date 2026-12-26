@@ -1,0 +1,15 @@
+{"template": "constant1.template", "cases": [
+{"name": "constant1_a1", "statements": ["comptime a = 1\na = 2"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "constant1_a2", "statements": ["comptime a = 1\nvar b = 1\nb, a = 1, 2"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "constant1_a3", "statements": ["comptime a = 1\nvar b = 1\n(a, b) = (1, 2)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "constant1_a4", "statements": ["comptime a = 1\nvar b = 1\na, b = nosuch"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "constant1_a5", "statements": ["comptime a = 1\na += 2"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "constant1_a6", "statements": ["comptime a = 1\n(a, a) = 3"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot unpack value of type 'Int' into 2 values"},
+{"name": "constant1_a7", "statements": ["comptime a = 1\n[a] = [3]"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in collection literal"},
+{"name": "constant1_a8", "statements": ["comptime a = 1\nfor a in [3]: print(a)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "constant1_a9", "statements": ["comptime a = 1\nvar b = 1\nfor (a, b) in [(3, 2)]: print(a, b)"], "outcome": "finished", "stdout": ["3 2"]},
+{"name": "constant1_b1", "statements": ["comptime a = 1\nvar b = 1\nb = a = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "constant1_b2", "statements": ["comptime a = 1\nvar b = 1\na, b = b, \"x\""], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "constant1_b3", "statements": ["comptime a = (1, 2)\nvar b = 1\na[0], b = 1, 2"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "constant1_b4", "statements": ["comptime a = (1, 2)\na[0] = 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"}
+]}

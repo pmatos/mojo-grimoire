@@ -66,6 +66,7 @@ import MojoSpec.Check.NoCopy
 import MojoSpec.Check.FnTypes
 import MojoSpec.Check.ValueCall
 import MojoSpec.Check.ForeignKinds
+import MojoSpec.Check.KnownTests
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
 import MojoSpec.Check.Decorators
@@ -245,6 +246,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.MethodReference "Methods named without a call" MojoSpec.Check.MethodReference (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FunValue "Functions as values" MojoSpec.Check.FunValue (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KnownTests "Tests that variables make known" MojoSpec.Check.KnownTests (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ForeignKinds "What C functions pass" MojoSpec.Check.ForeignKinds (level := 1)}
 
