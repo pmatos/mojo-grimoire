@@ -43,9 +43,8 @@ second argument by position is one too many there too.
 :::
 
 ```pins
+MojoGrimoire.Comptime.elementTy 15599406188894412237
 MojoGrimoire.Comptime.checkCount 6830528207109488270
-
-MojoGrimoire.Comptime.elementTy 9098375524565624853
 
 
 MojoGrimoire.Comptime.typeExpression 9719863085214284403

@@ -10,13 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.bracketsCall MojoGrimoire.Parse.openVectorLine MojoGrimoire.Parse.openTypeLine
+:::readable MojoGrimoire.Parse.bracketsCall MojoGrimoire.Parse.computesLength MojoGrimoire.Parse.namesLength MojoGrimoire.Parse.computedIndexLine MojoGrimoire.Parse.openVectorLine MojoGrimoire.Parse.anyTuple MojoGrimoire.Parse.openTypeLine
 *Definition: types of compile-time code.* A vector type whose number of lanes is
 no literal, `SIMD[DType.int8, n]`, makes the code that holds it compile-time code, and
-so does an array whose length a call gives, `Array[Int, f(1)]`.
+so does an array whose length is computed, `Array[Int, 1 + 2]` or `Array[Int, f(1)]`, or
+a name, `Array[Int, n]`. The size of a set of bits that is no whole number, `BitSet[2.5]`,
+and a subscript of a tuple that is computed, `t[1 + 1]`, do the same.
 So does a type with `_` in its brackets, and a type of the library that has
-parameters where they are not written, `x: SIMD`, `List[Array]`, or written by
-name, `Dict[V=Int, ...]`. So does a type that is a parameter of another value,
+parameters where they are not written, `x: SIMD`, `x: Tuple`, `x: Variant`, `List[Array]`, or written by
+name, `Dict[V=Int, ...]`. A struct or a function of the program with parameters by name,
+`f[n=1]()`, does too. So does a type that is a parameter of another value,
 `x.T`.
 :::
 
@@ -28,14 +31,19 @@ of a variable or of a type parameter, such as `y: x.E`.
 :::
 
 ```pins
-MojoGrimoire.Parse.openVectorLine 15814242512539866057
+MojoGrimoire.Parse.openVectorLine 3002322603381054255
 
-MojoGrimoire.Parse.openTypeLine 556108922555612324
+MojoGrimoire.Parse.openTypeLine 13073049811363152686
 
 MojoGrimoire.Parse.appliesToExpression 4432821150678484095
 
 MojoGrimoire.Parse.writesTypeExpression 3301377570636095393
 
 MojoGrimoire.Parse.bracketsCall 5725965105147407539
+MojoGrimoire.Parse.anyTuple 13209583777315019507
+MojoGrimoire.Parse.computesLength 8305837875615703061
 
+MojoGrimoire.Parse.namesLength 13167857658567942406
+
+MojoGrimoire.Parse.computedIndexLine 10470041683951485909
 ```

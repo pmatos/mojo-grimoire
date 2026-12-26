@@ -117,7 +117,12 @@ This rule explains the recorded result of every probe of the grid.
    name is `immutablePlace` (`target_*`).
 5. **A module's name** behaves as a type's, except that a member it lacks
    has a message of its own, with no class, and `[0]` is `notAList`.
-6. **None can be set.** `N = 1` and `N += 1` are `immutablePlace` for all
+6. **A number type has `dtype`**, a constant of the type `DType` (`dt_*`): `UInt8.dtype` is
+   `DType.uint8` and `Int.dtype` is `DType.int`, which is not `DType.int64`. `Bool` has none.
+   In a `match`, `Bool.MAX` names a case, which `Bool` lacks: `unknownAttribute`; `Int.MAX` is
+   a value (`bm_*`). Brackets after a name with no parameters are `arityMismatch`, also when
+   they name one, `E[at=1]` (`bk_*`).
+7. **None can be set.** `N = 1` and `N += 1` are `immutablePlace` for all
    seven.
 
 ## Errors with no class yet
@@ -129,8 +134,8 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,219 probes here the model agrees with
-1,183, all 210 of the grid among them. The others wait for another feature, whose
+Steps 1 to 5 of the loop are done. Of the 1,237 probes here the model agrees with
+1,197, all 210 of the grid among them. The others wait for another feature, whose
 issue is beside each in this folder's `behind.json`: a function or method of the
 library used as a value (`library_abs_*`, `library_chr_*`, `single_e7`), and forms that
 the model does not read yet.

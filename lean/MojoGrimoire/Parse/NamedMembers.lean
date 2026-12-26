@@ -95,11 +95,11 @@ def TyEnv.numberMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (ar
   guard (args.all fun a => (splitKeyword a).1.isNone)
   let x := receiverValue p
   let t ← (inferExpr prog env .unknown x).2
-  guard (t matches .int | .num _ | .bool)
+  guard (t matches .int | .num _ | .bool || m == "__mlir_index__" && t.vector?.isSome)
   if m == "__mlir_index__" then
     guard (args.isEmpty && t != .bool && (findStruct prog machineIndexName).isSome)
-    -- A number that is no integer is no index, of a list either.
-    return .call machineIndexName [if t matches .num (.float _) then
+    -- A number that is no integer is no index, of a list either, and so is no vector.
+    return .call machineIndexName [if t matches .num (.float _) | .struct _ then
       .place (.index (.deref "$ref" (.list (.list .int) [.int 0])) x) else .call "Int" [x]]
   if let some f := namedFunction? m then
     -- A literal has a type of its own, which has few of these methods.
@@ -171,6 +171,23 @@ def TyEnv.genericMethod (prog : Program) (env : TyEnv) (x m : Name) (r : Expr) (
   guard kind.isMethod
   pure (if kind == .overloaded then .call (noMatchName m) (r :: rest.map (splitKeyword · |>.2)) else misfitOf (.struct "AnyType") (some u))
 
+/-- What the call `p.m(args)` of a member that is no method is, for a list, an array or a view at
+`p`: a value of the type that `T` stands for, and an error where the member is a constant. -/
+def TyEnv.typeMemberCall (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
+    Option Expr := do
+  guard p.isPath
+  let t ← env.placeTy prog p
+  let u ← match t with
+    | .list u | .array u _ | .listIter u (.view _) => some u
+    | _ => none
+  guard !isTextSpan t
+  match ← memberKind? prog t m with
+  | .type =>
+    guard (m == "T")
+    env.construction prog u args
+  | .constant => some (.callValue .unknown (.bool true) args)
+  | _ => none
+
 /-- The call `T.from_bytes(bs)` for the type `t` of numbers, named `m` with its
 brackets, on the bound arguments `args`: an operation on an array of bytes, as
 long as the type of `bs` or the literal is. -/
@@ -219,7 +236,8 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
       let literal := writtenNumber r
       let (r', u) := inferExpr prog env (if literal then t else .unknown) r
       if u != some t && !(t == .string && textTy u) then
-        guard (!(t matches .struct _) && u.isSome && (memberKind? prog t m).any (·.isMethod))
+        let known := !(t matches .struct _) || m == "copy" && (findStruct prog (typeName t)).any isLibraryDType
+        guard (known && u.isSome && (memberKind? prog t m).any (·.isMethod))
         if refusesCount prog t m rest.length then return .call (misboundCallee .extra) args
         return misfitOf t u
       let q := match r with | .place q => q | r => .deref "$ref" (if literal then r' else r)
@@ -244,6 +262,6 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
     if m == "__init__" then do
       guard p.isPath
       env.construction prog (← (inferPlace prog env p).ty) args
-    else env.numberMethod prog p m args
+    else env.typeMemberCall prog p m args <|> env.numberMethod prog p m args
 
 end MojoGrimoire.Parse

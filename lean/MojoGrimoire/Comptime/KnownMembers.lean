@@ -61,8 +61,9 @@ that a trait fixes, or holds one: a literal of a number does not convert to it,
 and to make a list or an `Optional` of values needs what is not known. -/
 def refuseFixed (r : Reader) (sc : Scope) : Ty → Expr → M Unit
   | .list (.list t), .list _ es => es.forM (refuseFixed r sc (.list t))
-  | .list t, .list _ [] => do
-    if (← fixedMember? r sc t).isSome then reject sc (.unprovenConstraint "__init__")
+  | .list t, .list u [] => do
+    -- `List[T.E]()` is no literal.
+    if u != .list t && (← fixedMember? r sc t).isSome then reject sc (.unprovenConstraint "__init__")
   | .list t, .list _ es => es.forM (element t)
   | .array t _, .list _ es => es.forM (element t)
   | .fn ps g _, e => do
@@ -84,6 +85,7 @@ where
     -- What is known at compile time is no value of the running program here.
     let known ← match e with
       | .bool _ => pure true
+      | .call "Int" [a] => pure (Print.tyText u == "Int" && (literalType? a).isSome)
       | .place p => pure ((← r.known sc p) matches some (.value ..))
       | _ => pure false
     if known then reject sc (.typeAsValue "")

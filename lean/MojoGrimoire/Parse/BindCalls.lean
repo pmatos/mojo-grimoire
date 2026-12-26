@@ -106,12 +106,14 @@ def bindTurn (prog : Program) (env : TyEnv) (f : Name) (k : Expr) (args : List E
   | e => e
 
 /-- The struct of the program that the type `t` is, whose own methods a loop
-over it calls. The library's types have loops of their own. -/
+over it calls. The library's types have loops of their own. A type parameter bounded by no
+trait that a loop asks for has none of these methods. -/
 def ownIterable? (prog : Program) (t : Ty) : Option StructDecl := do
   let .struct s := t | none
   let g := (genericOf? s).getD s
   guard ((rangeType? t).isNone && !s.startsWith "$" && !isTupleName s && !isTraitName prog s)
-  guard (!(preludeStructs ++ ["Set", "Path", "DictEntry"]).contains g && !isArchetype prog s)
+  guard (!(preludeStructs ++ ["Set", "Path", "DictEntry"]).contains g)
+  guard (!isArchetype prog s || !["Iterable", "IterableOwned"].any (conformsTo prog t))
   findStruct prog s
 
 /-- The place of the receiver of `__iter__` or `__next__` that is called on the value of `e`. -/

@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.EvaluatedCalls
 import MojoGrimoire.Comptime.StructNeeds
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.HeldFunctions
@@ -6,6 +7,7 @@ import MojoGrimoire.Comptime.TypeArguments
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
 import MojoGrimoire.Comptime.Packs
+import MojoGrimoire.Comptime.Unread
 
 /-!
 The values of parameters in brackets: given in brackets, or else inferred
@@ -153,9 +155,12 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
       let .value v _ ← r.meaning sc .unknown e | reject sc (.typeMismatch t .unknown)
       let some v := literalAs? l v | reject sc (.typeMismatch t .unknown)
       return .value v .unknown
-    let m ← r.meaning sc t e
+    let m ← argumentValue t e (r.meaning sc t e)
     match m with
-    | .value .. => pure m
+    | .value v _ =>
+      if let (.fn .., some (.call x _)) := (t, markIn? [v]) then
+        if let some why := (← get).marks.lookup x then reject sc why
+      pure m
     | _ => reject sc (.typeMismatch t .unknown)
 
 /-- What a declaration with parameters has of them already, where brackets
@@ -206,10 +211,10 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
       | _ => reject sc .badUnpack
     | .variadic, es =>
       if es.any (· matches .call "$spread" _) then reject sc .badUnpack
+      -- What the brackets do not give, the arguments may: for `*a: *Ts` or `x: S[*ns]`.
+      if es.isEmpty then continue
       let one ← paramTy r (own bound) p
       if one.isNone then
-        -- What the brackets do not give, the arguments for `*a: *Ts` do.
-        if es.isEmpty then continue
         let ts ← es.mapM fun e => do
           match ← argumentFor r static (own bound) { p with kind := .either } e with
           | .type t => pure t
@@ -293,7 +298,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       | none, some m, _ => pure m
       | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
       | none, none, none =>
-        if p.kind == .variadic then pure (.types p.name [] []) else
+        if p.kind == .variadic then
+          pure (((← paramTy r (own all) p).map fun t => .value (.list (.array t 0) []) .unknown).getD (.types p.name [] []))
+        else
         reject sc (lost.getD (match found.filled.find? (mentions p.name <| Print.tyText ·) with
           | some t => .typeMismatch t .unknown
           | none => .arityMismatch g sig.params.length args.length))
@@ -305,7 +312,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     let sc' := (own all).dynamics (ps.map (·.name))
     let claim ← r.expr { sc' with within := { sc'.within with params := ps ++ sc'.within.params } } c
     let st ← get
-    match proved? sc.facts (claimOf st.table (joinChains claim)) with
+    match proved? sc.facts (claimOf st.table (joinChains (evaluatedCalls st.source claim))) with
     | some true => pure ()
     | some false => reject sc (.violatedConstraint (.struct g) "where")
     | none => if st.checking then reject sc (.unprovenConstraint g)

@@ -67,9 +67,14 @@ the type of an argument, `conforms_to(type_of(x), K)`. A
 claim that does not hold is `violatedConstraint`.
 
 A parameter `*ns: Int` or `*Ts: K` takes all the arguments in brackets that the
-others leave, and there may be none. In `g[*ns]` it takes what a parameter of that
+others leave, and there may be none. When the brackets give none, the arguments may: `f(S[1, 2]())`
+gives `ns` both values for `def f[*ns: Int](x: S[*ns])`. In `g[*ns]` it takes what a parameter of that
 kind stands for where the call is. This must then be all: `g[5, *ns]` is
 `badUnpack`, and so is `*ns` for a single parameter.
+
+A function type that bounds a parameter tells those that it names. For
+`def f[U: Copyable, F: def(Int) -> U](g: F)`, a function that returns a `String` gives
+`U` that type.
 :::
 
 ```pins
@@ -87,9 +92,9 @@ MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
 MojoGrimoire.Comptime.checkBounds 11771657905744423702
 
-MojoGrimoire.Comptime.argumentFor 15260199868897583242
+MojoGrimoire.Comptime.argumentFor 16757708634230230138
 
-MojoGrimoire.Comptime.bindParams 12359602071323257951
+MojoGrimoire.Comptime.bindParams 16782494827850411388
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 

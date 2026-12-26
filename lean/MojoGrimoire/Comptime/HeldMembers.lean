@@ -19,6 +19,12 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 def moves (x : Name) (s : Stmt) : Bool :=
   Stmt.someHolds (fun e => (transfersIn e).contains (.var x)) s
 
+/-- The empty values that the block `ss` makes of a written type, `var a = List[T]()`, each
+with the name of the variable and its type, where the declaration has none. -/
+def madeEmpty (ss : List Stmt) : List (Name × Ty) := ss.filterMap fun
+  | .decl x .unknown (some (.list u [])) => some (x, u)
+  | _ => none
+
 mutual
 /-- Whether the statement may give the variable `x` away: it moves it or returns it. -/
 def givesAway (x : Name) : Stmt → Bool
@@ -41,7 +47,7 @@ def refuseKept (r : Reader) (slot : Slot) (names : List (Name × Meaning)) (fd :
   unless (← get).checking do return
   let owned := (fd.params.filter (·.conv == .owned)).map fun p => (p.name, p.ty)
   let sc : Scope := { names, within := { fd with body := [] } }
-  for (x, t) in owned ++ Parse.Stmt.blockDeclared fd.body do
+  for (x, t) in owned ++ Parse.Stmt.blockDeclared fd.body ++ madeEmpty fd.body do
     if anyGivesAway x fd.body then continue
     if ← holdsFixed r sc t then
       return ← modify fun st => { st with late := st.late ++ [⟨slot.place st.out, .missingExplicitDestruction x⟩] }

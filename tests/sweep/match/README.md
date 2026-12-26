@@ -241,7 +241,7 @@ another feature, whose issue the list names. [list-targets](../list-targets/READ
 their own lists.
 
 - A literal that is compared by a program's own `__eq__` with a parameter of a
-  literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1814).
+  literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1917).
 - Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`, `da_orwhole`, #1595),
   also when one is an unknown decorator (`sa_1`, `sa_2`, `sa_15`, #1819).
 - An `enum` declared in a function or a struct (`en_in_fn`, `en_in_struct`, #1600).

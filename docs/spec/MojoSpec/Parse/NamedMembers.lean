@@ -52,6 +52,11 @@ $`T`, or is $`T` with some arguments where the name has none. A list literal has
 $`T` has one method $`m`, and fits none of them, `noMatchingInit`, where it has several.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.typeMemberCall
+*Rule: a call of a member that is no method.* For a list, an array or a view `s` of elements of the
+type `T`, `s.T(e)` is `T(e)`. A constant, such as `s.mut`, cannot be called.
+:::
+
 :::readable MojoGrimoire.Parse.bytesRead?
 *Rule: a number of given bytes.* `T.from_bytes(bs)`, for a type $`T` of numbers or of vectors, takes one
 array of bytes, or a literal of one, and the order of the bytes in brackets. The operation is on
@@ -88,7 +93,7 @@ MojoGrimoire.Parse.namedFunction? 1239211265025883903
 
 MojoGrimoire.Parse.writtenNumber 166313804457964830
 
-MojoGrimoire.Parse.TyEnv.numberMethod 6372419538563934269
+MojoGrimoire.Parse.TyEnv.numberMethod 1991928227759611410
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
@@ -105,4 +110,6 @@ MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 MojoGrimoire.Parse.misfitOf 6329455615440548715
 
 MojoGrimoire.Parse.refusesCount 14393099281065204852
+
+MojoGrimoire.Parse.TyEnv.typeMemberCall 12312182110831973840
 ```

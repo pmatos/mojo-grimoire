@@ -73,13 +73,12 @@ def platformValue (line : Nat) (ps : List (List Token)) : Option (List Token) :=
   | none, none => none
 
 /-- What `get_function_name[f]()` stands for in a file with the tokens `toks`: the
-name of a function as it is declared, once. -/
+name of a function as it is declared, once. One with brackets is not read here. -/
 def functionNameValue (toks : List Token) (line : Nat) (ps : List (List Token)) : Option (List Token) := do
   let [part] := ps | none
-  let path := part.takeWhile (·.tok != .sym "[")
-  let ⟨.ident f, _⟩ ← path.getLast? | none
+  let ⟨.ident f, _⟩ ← part.getLast? | none
   let declared := (toks.zip (toks.drop 1)).countP fun (a, b) => a.tok == .ident "def" && b.tok == .ident f
-  guard (declared == 1 && path.all fun t => t.tok == .sym "." || t.tok matches .ident _)
+  guard (declared == 1 && part.all fun t => t.tok == .sym "." || t.tok matches .ident _)
   pure [⟨.str f, line⟩]
 
 /-- What `get_function_name[f]()` and `get_linkage_name[f]()` stand for, the calls

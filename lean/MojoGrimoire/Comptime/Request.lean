@@ -31,7 +31,9 @@ def addTask (t : Task) : M Unit := do
   let t ← if !((machineFunctions ++ layoutQuestions).contains f && st.source.imported.contains f) then pure t else
     match processorBody st t.source t.names <|> systemCallBody? t.source t.names with
     | some body => pure { t with source := { t.source with body } }
-    | none => outside s!"a call of `{f}` that is reached"
+    | none =>
+      if misusesMark t.source t.names then throw (.rejected ⟨st.current, .violatedConstraint .unknown f⟩)
+      outside s!"a call of `{f}` that is reached"
   modify fun st => { st with pending := t :: st.pending }
 
 /-- The signature of the function `fd`, called `key` (`stub`), with a parameter

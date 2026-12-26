@@ -85,7 +85,7 @@ def completedTy (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
     let made := [("append", "List"), ("add", "Set"), ("__setitem__", "Dict")].lookup (compMethod c)
     let _ ← typeOf sc e
     reject sc (if made == genericIn? p then .typeMismatch t .unknown else .missingMethod t (compMethod c))
-  let some u ← typeOf sc e | return .unknown
+  let some u ← givenTy sc p e | return .unknown
   let u := match p, u with
     | .list _, .array u _ => if e matches .list .. then .list u else .array u 0
     | _, u => u

@@ -18,7 +18,14 @@ values, `g[Int]`, or a parameter or a constant that holds a function. The type o
 one, `f: T`, and then an instance whose $`f` is no function fails. The name must
 stand for one function: that of several is an `ambiguousCall`, and so is `S.__init__` for a
 struct that can be moved or copied, which has more than one initializer.
-`get_function_name[f]()` is the same question.
+`get_function_name[f]()` is the same question. More values in brackets than $`f` has
+parameters are `arityMismatch`, and a type in the place of $`f` is `typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Comptime.libraryHandle? MojoGrimoire.Comptime.singleFunctions MojoGrimoire.Comptime.severalFunctions
+*Rule: the name of a function of the library.* It is told as that of the program's
+own functions is, for `print` or `sqrt`. A function that the library declares
+several times, such as `range`, is an `ambiguousCall`.
 :::
 
 :::readable MojoGrimoire.Comptime.linkageName MojoGrimoire.Comptime.linkageType
@@ -45,7 +52,6 @@ full name of a function with parameters in brackets has no text here.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.askFunction 10788831053457349001
 
 MojoGrimoire.Comptime.reflectedFunction 8135338241948430435
@@ -61,4 +67,10 @@ MojoGrimoire.Comptime.linkageName 16693371120722575353
 MojoGrimoire.Comptime.linkageType 9102099312296888525
 
 MojoGrimoire.Comptime.methodNamed 16213154748959309044
+
+MojoGrimoire.Comptime.libraryHandle? 12771745418081316367
+
+MojoGrimoire.Comptime.singleFunctions 12463555038472231454
+
+MojoGrimoire.Comptime.severalFunctions 13567451567636456304
 ```

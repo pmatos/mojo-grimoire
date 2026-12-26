@@ -116,6 +116,8 @@ def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
 
 /-- The type that the text `x`, `type_of(e)`, names in the scope `sc`. -/
 def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
+  -- A module has a type that is none for a variable.
+  if x.contains '$' && x.startsWith (typeOfWord ++ "(" ++ moduleValueName "") then return .value (.str x) .unknown
   let some es := typeOfOperands x | outside "`type_of` of an expression that cannot be read"
   let [e] := es | reject sc (.arityMismatch typeOfWord 1 es.length)
   match ← typeOfValue? r sc e with

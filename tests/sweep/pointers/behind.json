@@ -21,7 +21,6 @@
     "pointers/off_m_i32": 1822,
     "pointers/off_m_u64": 1822,
     "pointers/off_m_uint": 1822,
-    "pointers/off_o_vec": 1822,
     "pointers/ov_M_OM_mut": 1822,
     "pointers/ov_P_O_mut": 1822,
     "pointers/r_73": 1822,

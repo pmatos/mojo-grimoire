@@ -17,7 +17,8 @@ in it needs no value, and may have been moved away. In a signature, `e` may name
 the parameters before it. The type of a type, `type_of(Int)`, is one that no
 value of the program has. `type_of(stdout)` is the type of the outputs and of the input
 of the program. `type_of` takes one expression, or it is
-`arityMismatch`, and a method that is not called is `unsupportedBoundMethod`.
+`arityMismatch`, and a method that is not called is `unsupportedBoundMethod`. The type of a module is
+none for a variable or a parameter: `valueAsType`.
 :::
 
 :::readable MojoGrimoire.Comptime.unreadGetter MojoGrimoire.Comptime.errorOf
@@ -39,7 +40,6 @@ types of the fields of $`T`.
 MojoGrimoire.Comptime.placeTy 9757456465056725437
 
 MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
-
 
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 

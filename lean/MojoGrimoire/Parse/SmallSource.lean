@@ -235,6 +235,13 @@ def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int =
   | "is_trivially_copyable" => triviallySource "Copyable"
   | "is_trivially_movable" => triviallySource "Movable"
   | "is_trivially_deinitable" => triviallySource "Deinitable"
+  -- A question to the machine that runs the program, as one to its clock, so no
+  -- compile-time code can ask it. The machine here has one processor.
+  | "num_logical_cores" | "num_physical_cores" | "num_performance_cores" => s!"
+def {x}() -> Int:
+    _ = perf_counter_ns()
+    return 1
+"
   | "optimization_level" => "
 @fieldwise_init
 struct _OptimizationLevel(ImplicitlyCopyable, Intable, Writable):

@@ -115,6 +115,11 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
   let source := bindExpr sc.prog env source
   if let some loop := env.dictLoop? sc.prog (inferExpr sc.prog env .unknown) x source b then
     return loop.inner
+  -- A dictionary whose keys or values have the type of a type parameter has no declaration here.
+  if let .method p m [] := source then
+    if (DictPart.ofMethod? m).isSome && (inferExpr sc.prog env .unknown (.place p)).2.any fun
+        | .fn _ r _ => appliedGeneric? r == some "Dict"
+        | _ => false then return env.push x .unknown
   let raw := env.askedSource sc.prog source
   -- The functions that make an iterator of others ask for traits that have no rule here (#2047).
   if let .call f args := raw then

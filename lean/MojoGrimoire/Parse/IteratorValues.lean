@@ -240,6 +240,10 @@ def TyEnv.entriesCall? (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty
     return (← env.iteratorOver prog false t (.place p)).map id some
   let g ← entriesMethods.lookup m
   guard ((isDictTy t || isCounterTy t) && args.get.isEmpty)
+  -- `values` asks for values that can be copied.
+  if m == "values" && isDictTy t then
+    let unproven := lacksEvidence prog t m 0
+    if unproven || (Check.heldTypes prog 4 t).any (copyingOf prog · == .none) then return (.call (unmetCallee unproven m) [.place p], none)
   let (e, u) ← env.pointingIterator prog g (!env.freePlace prog p) (.place p)
   pure (e, some u)
 
