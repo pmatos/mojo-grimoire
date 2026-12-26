@@ -118,7 +118,7 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
     ScalarTypedAs prog (Strict s) s.vars i .int ∧ ScalarTypedAs prog (Strict s) s.vars e u ∧
       v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true))) s.changes () s' ok
   apply CheckReads.bind (elemIndicesReads mode found list
-    (locals.access.listScalar (List.mem_of_find?_eq_some found) list) noList noString (fun _ h => ScalarCheck.typed_fixed h) checkedIndex)
+    (locals.access.listScalar (List.mem_of_find?_eq_some found) list) noList noString (fun _ h => ScalarCheck.typed_fixedIn (.inr (opExpr_notConstruct index)) h) checkedIndex)
   intro _ typedIndex
   apply CheckReads.bind (markReads s)
   intro _ _

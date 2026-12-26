@@ -24,10 +24,12 @@ structure PlainListMethod (name : Name) : Prop where
   compares : (listMethodName name == "index" || name == "count" || name == "__contains__") = false
   changes : changesView name = false
   equality : (listEquality? name).isSome = false
+  search : searchMethods.contains (listMethodName name) = false
+  fit : ∀ u, indexFit (callFit (.list u) name) = false
 
-theorem append_plain : PlainListMethod "append" := by constructor <;> decide +kernel
+theorem append_plain : PlainListMethod "append" := by constructor <;> first | decide +kernel | exact fun _ => rfl
 
-theorem pop_plain : PlainListMethod "pop" := by constructor <;> decide +kernel
+theorem pop_plain : PlainListMethod "pop" := by constructor <;> first | decide +kernel | exact fun _ => rfl
 
 /-- The signature of `append` on a list. -/
 theorem methodSig_append (prog : Program) (u : Ty) (n : Nat) :
@@ -47,6 +49,13 @@ theorem methodSig_pop (prog : Program) (u : Ty) (n : Nat) :
   have copies : ("pop" == "resize" || (extendSpanLength "pop").isSome || (sliced "pop").any (·.strided)) = false := by
     decide +kernel
   cases n <;> simp only [methodSig, bound, listMethod, copies] <;> rfl
+
+/-- A list of `Int`s or `Bool`s holds nothing of a type parameter, so nothing is unproven of its elements. -/
+theorem lacksEvidence_scalar (prog : Program) {u : Ty} (scalar : u = .int ∨ u = .bool) (name : Name) (n : Nat) :
+    lacksEvidence prog (.list u) name n = false := by
+  have held : heldTypes prog 4 (.list u) = [u] := by rcases scalar with rfl | rfl <;> rfl
+  simp only [lacksEvidence, held]
+  rcases scalar with rfl | rfl <;> cases askedTrait? _ name n <;> rfl
 
 /-- When the root variable holds a list and a built-in method's signature
 is found, checking its expression runs that list method's check. -/
@@ -69,13 +78,15 @@ theorem checkExprAs_listRoot {prog : Program} {s : State} {x name : Name} {v : V
   have resolved (typing : CheckM Unit) : resolveMethodArgs prog (.list u) name args typing = pure sig := by
     simp only [resolveMethodArgs, plain.init, calledMethodSig, known]
     rfl
+  have search : searchMisfit prog (.list u) name args = pure none := by
+    simp only [searchMisfit, searchedElem?, plain.search, Bool.not_false, ite_true]
   have after : afterMethod prog (.list u) (.var x) name = pure () := by
     simp only [afterMethod, plain.store]
     rfl
   rw [checkExprAs]
   unfold checkMethodCall
   rw [bind_value (rejectLackedCall_found prog name found), checkIndices_var, pure_bind, bind_value t, init]
-  simp only [resolved, after, pure_bind, id]
+  simp only [resolved, search, rejectMisfit, after, pure_bind, id]
   simp only [bind_pure]
   rfl
 
@@ -86,6 +97,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
     (u r : Ty) (params : List Param) (generic : Bool) (typing : CheckM Unit)
     (check : Fit → CheckM (List (List Place × Nat))) (plain : PlainListMethod name)
     (noMethod : calleeMethod name = none) (element : holdsPointer u = false)
+    (evidence : lacksEvidence prog (.list u) name args.length = false)
     (leads : ∀ p ∈ params, reachesNothing p.ty = true) (unbound : refOrigins prog name = []) (clean : gettersHaveCleanup prog args = false)
     (noDrops : ∀ e ∈ args, ∀ inner pre early post, e ≠ .withDrops inner pre early post)
     (taken : takenArgs params args = []) :
@@ -132,7 +144,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
   have pointed (e : Expr) : pointerLocs prog ⟨.mutable, "self", .list u⟩ e = pure [] :=
     pointerLocs_plain prog (reachesNothing_plain list) e
   unfold methodCall
-  simp only [key, pointed, ite_self, boundFit_plain unbound, sharedLocs_plain ((originKey_other noMethod).symm ▸ unbound), structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, plain.equality, Bool.and_false, got, view, kept, copied,
+  simp only [evidence, key, pointed, ite_self, boundFit_plain unbound, sharedLocs_plain ((originKey_other noMethod).symm ▸ unbound), structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, plain.equality, Bool.and_false, got, view, kept, copied,
     refResult_none prog ref args (sig := ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩) rfl,
     evaluated, whole, again, target, forM_checkArgLiteralDrops_other prog args noDrops, rejectMisfit, pure_bind, reached,
     prepareArgs_plain prog (fun p mem => reachesNothing_plain (leads p mem)), List.append_nil,
