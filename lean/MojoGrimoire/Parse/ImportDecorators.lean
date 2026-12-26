@@ -68,8 +68,9 @@ where
     | _, _, e, done, [] => (done.reverse, e)
     | n + 1, start, e, done, t :: ts =>
       let (lines, rest) := if start then leadingDecorators ts.length (t :: ts) else ([], t :: ts)
+      if lines.isEmpty then go n (t.tok matches .newline | .indent _ | .dedent) e (t :: done) ts else
       let form := (rest.takeWhile fun t => t.tok != .newline && t.tok != .sym ";").map (·.tok)
-      if !lines.isEmpty && (form.head? == some (.ident "import") || form.head? == some (.ident "from")) then
+      if form.head? == some (.ident "import") || form.head? == some (.ident "from") then
         let wrong := lines.findSome? fun line =>
           (importDecoratorError ((line.drop 1).map (·.tok)) form).map fun (message, atImport) =>
             ⟨((if atImport then rest else line).head?.getD t).line, message⟩

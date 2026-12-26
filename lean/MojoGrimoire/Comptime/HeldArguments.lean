@@ -72,6 +72,14 @@ def holdsHere (r : Reader) (sc : Scope) (e : Expr) : M (Option Bool) := do
     if fd.result matches .list _ | .fn .. then some <$> holdsFixed r sc fd.result else pure none
   | _, _ => pure none
 
+/-- Whether `holdsHere` can tell anything of the argument `e` of a call. -/
+def mayHold (sc : Scope) (e : Expr) : Bool :=
+  let e := (splitKeyword e).2
+  match sourceOf e, e with
+  | some x, _ => ((seenAs sc x).1 matches .list _ | .fn ..)
+  | none, .list .. | none, .call .. => true
+  | _, _ => false
+
 /-- Whether an argument of the types `args` is refused: its type or that of
 the parameter holds a member that a trait fixes, and the other does not. -/
 def refused? (r : Reader) (sc : Scope) (undecided : List Name) (named : List (Name × Name)) (args : List (Ty × Expr)) :
@@ -140,9 +148,12 @@ def refuseUses (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
   match p with
   | none =>
     if let some sd ← sourceStruct? f then return ← refuseFields r sc sd brackets args
+    unless args.any (mayHold sc) do return
     let funs := st.source.funs.filter (·.name == sc.real f)
     refuseCall r sc (.noMatchingInit (.struct f)) (funs.zipIdx.map fun (fd, i) => (signatureKey none fd.name i, fd.params)) [] brackets args
   | some p =>
+    -- The type of `p` takes long to find.
+    unless args.any (mayHold sc) do return
     let some (.struct x) ← typeOf sc (.place p) | return
     let some sd ← sourceStruct? ((st.structs.lookup x).elim x (·.1)) | return
     let ms := sd.methods.zipIdx.filter (·.1.name == f)

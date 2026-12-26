@@ -16,7 +16,7 @@ names that the call gives the parameters in brackets, as `List[X.E]` for `h[X](n
 that is the whole type of an argument is given by that argument.
 :::
 
-:::readable MojoGrimoire.Comptime.holdsHere MojoGrimoire.Comptime.refused? MojoGrimoire.Comptime.refuseCall
+:::readable MojoGrimoire.Comptime.holdsHere MojoGrimoire.Comptime.mayHold MojoGrimoire.Comptime.refused? MojoGrimoire.Comptime.refuseCall
 *Rule: a `List[Int]` is no `List[T.E]`.* With `comptime E = Int` in a trait, neither is passed for
 the other, and no list literal for a `List[T.E]`: `typeMismatch`. An `Optional` is the same. Where several
 functions have the name and none fits, it is `noMatchingInit`, and for a method `noMatchingMethod`.
@@ -42,6 +42,8 @@ MojoGrimoire.Comptime.namesGiven 12331502083419929408
 
 MojoGrimoire.Comptime.holdsHere 17943573858015052745
 
+MojoGrimoire.Comptime.mayHold 2460772496334696858
+
 MojoGrimoire.Comptime.refused? 3298866701166543248
 
 MojoGrimoire.Comptime.refuseCall 15673745158967727130
@@ -50,5 +52,5 @@ MojoGrimoire.Comptime.refuseFields 6582840573148733325
 
 MojoGrimoire.Comptime.callParts 11627826651300654763
 
-MojoGrimoire.Comptime.refuseUses 2780694642619191240
+MojoGrimoire.Comptime.refuseUses 9693259101777514020
 ```
