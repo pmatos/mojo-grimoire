@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/string-literals/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "string-literals/escape_unknown": 1600,
     "string-literals/trivial_flags_view": 1599
   }
 }

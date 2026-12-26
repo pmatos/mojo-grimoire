@@ -73,7 +73,7 @@ filled in:
    (`rr_ty_othername`), nor does the order of several places (`rr_two_ty_swap`),
    nor which element of a list or an array it is, whatever the index
    (`rr_ty_elem2`, `el_*`). A `ref` without places is
-   an error (`rr_ty_empty`).
+   a syntax error (`rr_ty_empty` in `tests/parse`).
 3. **It converts to a type with more places.** `ref[s.n]` converts to `ref[s]`,
    and `ref[a]` to `ref[a, b]`, never the other way (`rr_ty_wider`,
    `rr_two_from_one`, `rr_wide_to_narrow`, `rr_one_from_two`). An element of a
@@ -151,7 +151,7 @@ dies (`fm_el_x`, `fm_fld`, `fm_tup`, `fm_nested`). It cannot be changed
 | a function type with a `ref` parameter, an open view (`vo_arg_*`, `vo_unu_*`) or brackets (`ow_param_type`) as the type of a parameter, or inside it | parametric functions must not be used as arguments; pass as a parameter instead | `rp_refty_alone`, `rp_refty_param`, `gx_ann_nest`, `gx_ann_param_unused` |
 | a constant whose type is written and does not take the function | cannot implicitly convert ... in comptime initializer | `gx_ct_type_mut` |
 | a function with a `ref` parameter as a default value | cannot implicitly convert ... in default argument | `rp_default` |
-| `ref` with no places in a function type | 'ref' result requires an origin specifier | `rr_ty_empty` |
+| `ref` with no places in a function type | 'ref' result requires an origin specifier | `rr_ty_empty` in `tests/parse` |
 | a place in a signature that ends before the call does | origin in origin specifier must outlive the expression naming it | `rr_esc` |
 
 The bound `F: def(ref q: S) -> Int`, or `F: def(q: S) -> Int`, given a function that returns
@@ -174,7 +174,6 @@ the probes on which it disagrees, each under the issue that it waits for:
   in brackets take it;
 - a function whose result lies in one element, as the value of a type that names the whole array (`el_array_whole`), under #1329;
 - the class of an error (`val_cd_g`), and several methods in a pack (`sm_pack`), under #1329;
-- a rejection without a class, which the model reads as a syntax error (`rr_ty_empty`), under #1600;
 - the call of what an empty `Optional` of such functions holds (`val_op_d`), under #1329.
 
 A function with `*a: Int` given to and returned by a generic function is, when called, a use

@@ -21,7 +21,6 @@
 {"name": "value_v22", "statements": ["def f(): pass\ndef main():\n    ref r = f"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'def() thin -> None' doesn't have a memory origin in 'ref' binding"},
 {"name": "value_v23", "statements": ["def f(): pass\ndef main():\n    f.x.y = 1"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'def f() thin -> None' has no attributes"},
 {"name": "value_v24", "statements": ["def f(): pass\ndef main():\n    f.copy()"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'def f() thin -> None' has no attributes"},
-{"name": "value_v25", "statements": ["def f(): pass\ndef main():\n    del f"], "outcome": "rejected", "diagnostic": "unexpected token in expression"},
 {"name": "value_v26", "statements": ["def f(): pass\ndef main():\n    f = f"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
 {"name": "value_v27", "statements": ["def f(): pass\ndef main():\n    f += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
 {"name": "value_v28", "statements": ["def f(x: Int): pass\ndef f(x: Bool): pass\ndef main():\n    f.x = 1"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'f'"},

@@ -122,7 +122,7 @@ probes. The other 29 are in `behind.json`, each under the issue that it waits fo
   (`hv_field`, #1329);
 - a dictionary literal whose pointers lead to two variables, a pointer in a `Deque` (`nl_d_two_vars`, `nl_dq_append`,
   #1329), `d[k] = []` and `d[k] = None` in a dictionary whose values hold pointers (`nl_d_list_append`, `nl_d_opt`,
-  #1329), and `ImmOrigin(o)` in the type of a dictionary's values (`nl_d_update_imm`, #1600);
+  #1329), and `ImmOrigin(o)` in the type of a dictionary's values (`nl_d_update_imm`, #1329);
 - calls that end a reference through a view of lists, such as `Bool(s)`, `s.copy()` and a loop over `reversed` or
   `enumerate` of one, and `s.as_imm()`, which ends none (`n4_s_*`, `n9_*`, #1329);
 - `None` as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`, #1329), and a

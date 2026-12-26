@@ -27,7 +27,7 @@
     "held-pointers/nl_d_list_append": 1329,
     "held-pointers/nl_d_opt": 1329,
     "held-pointers/nl_d_two_vars": 1329,
-    "held-pointers/nl_d_update_imm": 1600,
+    "held-pointers/nl_d_update_imm": 1329,
     "held-pointers/nl_dq_append": 1329,
     "held-pointers/t_in1_l": 1329
   }

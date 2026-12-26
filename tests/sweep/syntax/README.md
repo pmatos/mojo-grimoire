@@ -84,8 +84,10 @@ words and the order of errors.
    `sl_try`, `sl_def`, `mb_if_junk`). After `while`, `for`, their `else`,
    `finally`, a top-level `def`, a method and a one-line struct, the same
    text is an error (`sl_while`, `sl_finally`, `sl_top_def`,
-   `mb_def_top_deeper`). This is the likely compiler bug D-0024, which was
-   recorded for `if` and deeper lines only.
+   `mb_def_top_deeper`). This is the compiler bug
+   [D-0024](../../../docs/conformance/decision-log-d0024.md), which the model does not
+   copy. A `case` and the `else` of a `guard` lose such text too; a one-line `with`
+   rejects it. The programs are in `tests/parse/syntax_dropped.cases.json`.
 
 ## The rule: declarations
 
@@ -310,7 +312,7 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 1360 probes here and 563 in
+Steps 1 to 3 of the loop are done, with 1,343 probes here and 728 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
@@ -329,10 +331,9 @@ Steps 1 to 3 of the loop are done, with 1360 probes here and 563 in
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 34 of the probes here, listed in `behind.json`, and
-reports another line for 13 of those in `tests/parse/`, marked `excused`.
-The model never copies point 4's dropped text (`sl_*`, `mb_*`, `ma_*_1line_deeper`), which
-D-0024 rules a compiler bug. Others need features that are modelled elsewhere.
+The model disagrees with 7 of the probes here, listed in `behind.json` here and in
+`tests/sweep`. In `tests/parse/` it differs on purpose from the programs marked
+`excused`: point 4's dropped text, and the line of a few syntax errors.
 
 `ternary_getter` (a conditional expression) and `in_list_literal` (`in`)
 were found in the review of #1582.
