@@ -23,5 +23,5 @@ one on every path (`missingReturn`), for which a bare `return` is enough.
 
 MojoGrimoire.Parse.noneSource 3196942922066088444
 
-MojoGrimoire.Parse.noneDecl 4290711438250289454
+MojoGrimoire.Parse.noneDecl 2338009840931620271
 ```
