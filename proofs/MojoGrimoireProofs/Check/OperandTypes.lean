@@ -118,6 +118,29 @@ theorem fromReading_readonly (prog : Program) (e : Expr) : ReadOnly (fromReading
   · exact (operandTy_readonly prog _).bind fun _ => Preserves.pure _
   · exact Preserves.pure _
 
+/-- Whether the values in brackets of a callee fit it is read from the state. -/
+theorem checkOptions_readonly (prog : Program) (f : Name) (args : List Expr) : ReadOnly (checkOptions prog f args) := by
+  have rejects (err : CheckError) : ReadOnly (instThrow err) := by
+    refine Preserves.get.bind fun s => ?_
+    split
+    · exact Preserves.throw _
+    · exact Preserves.pure _
+  have advice : ReadOnly (do
+      if let some (some (.listIter _ (.pointer .reading _))) := (← args.mapM (operandTy prog)).head? then
+        instThrow (.violatedConstraint .unknown "MutPointer")) := by
+    refine (readonly_mapM _ (operandTy_readonly prog) args).bind fun _ => ?_
+    split
+    · exact rejects _
+    · exact Preserves.pure _
+  unfold checkOptions
+  split
+  · split
+    · exact (rejects _).bind fun _ => advice
+    · exact advice
+  · split
+    · exact (rejects _).bind fun _ => Preserves.pure _
+    · exact Preserves.pure _
+
 /-- The place that an operation borrows is read from the state. -/
 theorem borrowedLoc_readonly (prog : Program) (e : Expr) : ReadOnly (borrowedLoc prog e) := by
   have here := locOf_readonly prog e

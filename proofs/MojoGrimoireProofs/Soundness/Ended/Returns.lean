@@ -26,8 +26,7 @@ theorem printStep {n : Nat} (O : OperandOk q n) {args : List Expr} {ls : List (O
   obtain ⟨w', ts'⟩ := r'
   cases e
   simp only [destroyWritten_flat fl, destroyWritten_flat fl', pure_bind]
-  refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.emit g' ⟨rfl,
-    rfl⟩) fun _ _ s'' S'' g ⟨e, e'⟩ => ?_
+  refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.writeText g' fun _ _ => ⟨rfl, rfl⟩) fun _ _ s'' S'' g ⟨e, e'⟩ => ?_
   rw [← e, ← e'] at m
   exact .pure g (m.ended sc i f)
 
