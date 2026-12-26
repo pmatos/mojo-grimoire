@@ -47,9 +47,8 @@ holds the first probes on it. These ask in which places a type is expected.
 ## Where the model is behind
 
 - `.MAX.MIN`, a member of such a member, and `.c()` where the member is no call
-  (`mb_17`, `mb_18`, `na_18`).
+  (`mb_17`, `na_18`).
 - `.c + q` where both `q` and the type of `.c` have a method for it (`oa_30`).
 - Calls of library functions that no argument decides, and operators that a list or
   text does not have: another error is found first (`me_27`).
-- A default value of another type that no call uses (`ma_u6`), and one for a type
-  parameter (`ma_v5`). `Bool.MAX` as the pattern of a constant (`qa_4`).
+- A default value for a type parameter (`ma_v5`).

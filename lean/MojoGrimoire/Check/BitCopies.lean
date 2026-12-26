@@ -35,6 +35,12 @@ where
             (match t with | .list u => if isOptionalName sd.name then u else t | t => t)) then some sd.name else none
       if next == known then known else collect n next
 
+/-- The structs of which a program cannot tell a copy from a move: those with no
+destructor and no copy or move initializer of their own whose fields are such
+values too, found by iteration as `trivialStructs` finds its structs. -/
+def quietStructs (decls : List StructDecl) : List Name :=
+  trivialStructs (decls.filter fun sd => sd.copyInit.isNone && sd.moveInit.isNone)
+
 /-- Whether a copy of a value of type `t` is a bit copy that a last use
 makes rather than moving the value: a struct that is not register-passable
 and whose copy copies its bits (`bitCopyStructs`), such as one of `Int`

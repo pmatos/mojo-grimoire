@@ -19,21 +19,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The types of the keys and of the values of the dictionaries of the type
-`t`, if the program declares it. -/
-def dictTypes? (prog : Program) (t : Ty) : Option (Ty × Ty) := do
-  guard (isDictTy t)
-  let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
-  let sd ← findStruct prog entry
-  pure (← sd.fields.lookup "key", ← sd.fields.lookup "value")
-
-/-- The type of the keys of the counters of the type `t`, if the program
-declares it. -/
-def counterKey? (prog : Program) (t : Ty) : Option Ty := do
-  guard (isCounterTy t)
-  let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
-  (← findStruct prog entry).fields.lookup "key"
-
 /-- Whether the values that `elements` gives fit the types `ts` in order: each
 has that type, or becomes a value of it as an argument does. A tuple must have
 it by itself: its elements do not convert. An array has as many elements as the
@@ -225,7 +210,8 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
     (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
   let search (row t : Ty) : Option (Expr × Option Ty) :=
     if !equatable prog t then
-      some (.call (unmetCallee false "__contains__") [borrowedTransfer b.1, borrowedTransfer a.1], some .bool) else do
+      if (materialized a.1 a.2).any (· != t) && (heldTy? prog t).isNone && !(findStruct prog (typeName t)).any (!·.implicitInits.isEmpty) then some (.call chainMisfit [], none) else
+      some (.call (unmetCallee (unprovenMethod prog row "__contains__") "__contains__") [borrowedTransfer b.1, borrowedTransfer a.1], some .bool) else do
       let [a, b] := elements [t, row] | none
       if holdsPointer t then
         let p := match b.1 with | .place p => p | e => .deref "$refView" e
@@ -247,6 +233,8 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)
   | t => do
     if viewsText (some t) then return textIn a b
+    if isSequenceTy t then
+      return ← search t (← (← declaredMethod prog t "append").2.params[1]?).ty
     -- The name of a type is no value that has elements (#1596).
     if isTypeValueTy t && lackedMethod prog t "__contains__" matches .typeMismatch .. then
       return (.call chainMisfit [], none)

@@ -42,7 +42,7 @@ def boolTraits : List Name :=
 def stringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable",
-   "KeyElement", "IntableRaising", "FloatableRaising", "Writer"]
+   "KeyElement", "IntableRaising", "FloatableRaising", "Writer", "PathLike"]
 
 /-- The traits of the prelude that `Error` conforms to. -/
 def errorTraits : List Name :=
@@ -52,16 +52,24 @@ def errorTraits : List Name :=
 compiler, conforms to. -/
 def staticStringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
-   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "PathLike"]
 
 /-- The traits of `Never`: those that a type has whose values need nothing. -/
 def neverTraits : List Name :=
   ["AnyType", "Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable", "TrivialRegisterPassable"]
 
+/-- The error of a value of the type `t` that a variable or a part of a value would keep, when it is the name of
+a generic type or of a function that lacks its parameters in brackets (`openTypeValue?`, `openFunction?`). -/
+def openNameError? (t : Ty) : Option CheckError :=
+  match openFunction? t with
+  | some f => some (.arityMismatch f 1 0)
+  | none => (openTypeValue? t).map .typeAsValue
+
 /-- The error of the type `t` where one with the trait `k` is asked for. The name
-of a generic type alone gives a parameter no type at all (`typeAsValue`). -/
+of a generic type alone gives a parameter no type at all (`typeAsValue`), and that of a function
+one that has no traits. -/
 def lackedTrait (k : Name) (t : Ty) : CheckError :=
-  match openTypeValue? t with
+  match (openTypeValue? t).filter fun _ => (openFunction? t).isNone with
   | some x => .typeAsValue x
   | none => .typeMismatch (.struct k) t
 

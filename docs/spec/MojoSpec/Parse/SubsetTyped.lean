@@ -51,7 +51,8 @@ the key and the value. In the rest of the statement it is a value of its type, a
 list that a loop makes of an iterable. A loop over a struct of the program
 is outside the subset where `TyEnv.ownWalkable` says so, and `enumerate`, `zip`,
 `map` and `filter` of such a struct are too when it conforms to `Iterable`, unless its iterator is one
-that an iterator function can hold (`programIterable?`).
+that an iterator function can hold (`programIterable?`). In a generic function the keys, the values
+and the pairs of a dictionary have no type here yet.
 :::
 
 :::readable MojoGrimoire.Parse.outsideGathered MojoGrimoire.Parse.TypedScope.gathered MojoGrimoire.Parse.TypedScope.elementsOutside
@@ -105,7 +106,7 @@ MojoGrimoire.Parse.inferExpr 8897696756375830738
 
 MojoGrimoire.Parse.TypedScope.loopOutside 14978843890038610724
 
-MojoGrimoire.Parse.TypedScope.iterableOutside 10107839456664355071
+MojoGrimoire.Parse.TypedScope.iterableOutside 14760926107177180116
 
 MojoGrimoire.Parse.TypedScope.clausesOutside 14986739107377276361
 

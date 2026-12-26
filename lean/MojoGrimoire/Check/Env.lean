@@ -145,7 +145,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       let own := fd.params.head?.elim (.struct sd.name) (·.ty)
       pure ⟨none, fd.params.tail, if holdsPointer own then own else .struct sd.name, none, false⟩
     | none =>
-      if sd.fields.any fun (_, t) => (openTypeValue? t).isSome then throw (.typeAsValue sd.name)
+      if let some e := sd.fields.findSome? (openNameError? ·.2) then throw e
       else if let some e := sd.fields.findSome? (openMember? ·.2) then throw e
       else if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
       else if sd.fieldwiseInit then
@@ -170,7 +170,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
-      throw (if constrainedLookup (.struct s) m then constraintError prog (.struct s) m
+      throw (if constrainedMethod (.struct s) m then constraintError prog (.struct s) m
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
@@ -271,7 +271,8 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if constrainedMethod t m then throw (constraintError prog t m)
-      if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
+      if (isLibraryName s && m == "get" || isVariantName s && m.startsWith "$set") && !isKeywordDictTy t then
+        throw (if unprovenMethod prog t m || lacksEvidence prog t m n then .unprovenConstraint m else .noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (if unprovenMethod prog t m then .unprovenConstraint m else uncopyable t)
       pure (copySig t)

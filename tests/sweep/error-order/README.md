@@ -98,7 +98,7 @@ point about a name declared again; all 600 agree since. The 159 `late*` probes f
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 767 of the 788 probes here and
+Steps 1 to 5 of the loop are done. The model agrees with 768 of the 788 probes here and
 with all but five of the `generated/error_*` programs. The others wait for another
 feature, whose issue is beside each in the `behind.json`:
 
@@ -109,7 +109,6 @@ feature, whose issue is beside each in the `behind.json`:
 - four `order_c*` and `generated/error_type_mismatch_357`: a wrong value set through the
   index of a list of structs (#1599);
 - `late2_d3` and `late3_a2`: two targets with an index, `s[1], s[2] = s[1], zz` (#1599);
-- `late3_e5`, a number made from two values, `Int(s[1], zz)` (#1596);
 - six `late*` programs with two errors in a t-string (#1820), and `late3_e9`, a text sought in a list
   of numbers (#1770).
 

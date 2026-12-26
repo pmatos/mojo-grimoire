@@ -538,9 +538,9 @@ struct Walk:
             left = none[n]
         while True:
             try:
-                var taken = TAKEN
                 if left <= 0:
-                    return Maybe(taken^)
+                    return Maybe(TAKEN)
+                _ = TAKEN
                 left -= 1
             except:
                 break

@@ -229,9 +229,7 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 
 - `(a, b) := …` (`wb_unpack`);
 - `print(n += 1)`, an error that the compiler has no class for and the model
-  reports as one of syntax (`wb_op_assign`);
-- `pop` on a list whose type a parameter leaves open, a constraint that nothing
-  proves (`p_mut_clear`).
+  reports as one of syntax (`wb_op_assign`).
 
 On decorators it is behind on purpose:
 

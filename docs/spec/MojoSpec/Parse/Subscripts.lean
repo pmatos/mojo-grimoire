@@ -115,9 +115,7 @@ MojoGrimoire.Parse.misfitIndices 12314960748473517961
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
 MojoGrimoire.Parse.textSubscript 16556946649993309039
-
 MojoGrimoire.Parse.memberBase 10467297184971109828
-
 MojoGrimoire.Parse.elementIndex 6282274894065153831
 
 MojoGrimoire.Parse.evaluatedIndices 2747365216188009243

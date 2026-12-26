@@ -91,12 +91,12 @@ of the library.
 
 ## Status
 
-Steps 1 to 5 of the loop are done: the model agrees on 165 of the 207 probes.
+Steps 1 to 5 of the loop are done: the model agrees on 180 of the 222 probes.
 The others are in `behind.json`, each under the issue it waits for:
 
 - `as_ref`, `unsafe_origin_cast` and the stored parts `_len` and `_data`
   (#1822);
 - `apply` and `count`, which take functions of vectors (#1813);
-- the constants `T`, `mut` and `device_type` in expressions (#1814);
-- `get_type_name` (#1946), `__merge_with__` (#1753), `unsafe_assume_init` (#2060), an iterator that no one uses (#1825), and a
-  function given in brackets (#934).
+- the constant `mut` of a view whose type does not say it, as that of `Span(xs)` (#1822);
+- `device_type` as a call and `get_type_name` (#1225), `__merge_with__` (#1753),
+  `unsafe_assume_init` (#2060), and a function given in brackets (#934).

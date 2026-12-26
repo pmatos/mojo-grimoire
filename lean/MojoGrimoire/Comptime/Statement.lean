@@ -217,7 +217,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       if let some (.value v _) ← r.known sc p then
         unless v matches .place _ do
           if ← isCheck v then addExtra (.expr v)
-          return { out := [], scope := sc }
+          return { out := (← askedFunction? r sc e).toList.map .discard, scope := sc }
     pure (simple (.discard (← r.expr sc e)))
   | .print es => do
     let es ← writtenArgs r sc es
@@ -307,44 +307,11 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let s : Stmt := .whileLoop c' (if body.isEmpty then [.pass] else body)
     pure { out := [s], scope := sc.after s, goesOn := !(ends 1 [s]) }
 
-/-- What a run computes at compile time in the statements `ss`, which follow a
-`return` in the chosen branch of a `comptime if`: the claims, the
-conditions with what they choose, and the values asked for by `comptime (e)`. -/
-def computeRest (r : Reader) : Nat → Scope → List Stmt → M Unit
-  | 0, _, _ => pure ()
-  | _, _, [] => pure ()
-  | n + 1, sc, s :: rest => do
-    let sc ← match s with
-      | .expr (.call "$ctassert" _) => pure (← stmtStep r sc s).scope
-      | .ifElse (.call "$at" [_, .call "$ctif" [c]]) a b => do
-        computeRest r n sc (if ← truth r sc c then a else b)
-        pure sc
-      | .decl x .. =>
-        if (constName? x).isSome then pure (← stmtStep r sc s).scope else pure (sc.dynamics [x])
-      | .refDecl x _ => pure (sc.dynamics [x])
-      | .expr e => do
-        if (Expr.callNames e).contains ctValueCall then let _ ← stmtStep r sc s
-        pure sc
-      | _ => pure sc
-    computeRest r n sc rest
-
 /-- What the statement `s` stands for when it is a `match` of a type: a chain
 of `comptime if`, as a type has no value (#1810). -/
 def matchOfType? (r : Reader) (sc : Scope) (s : Stmt) : M (Option (List Stmt)) := do
   let .ifElse (.call "$at" [.int n, .call "$match" [e]]) cases _ := s | return none
   unless ← isNoValue r sc e do return none
   pure (some ((typeChain e cases).run n.toNat).1)
-
-/-- One step of the reading of a block. -/
-def blockStep (r : Reader) : Scope → List Stmt → M (List Stmt)
-  | _, [] => pure []
-  | sc, s :: rest => do
-    if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
-    refuseMisfit r sc s
-    let (read, places) ← withPlaces (keeping sc (withMembers r (stmtStep r) { sc with next := rest ++ sc.next } s))
-    let read := { read with out := (← boundMarks r sc s) ++ places ++ read.out }
-    if read.goesOn then return read.out ++ (← blockStep r { read.scope with next := sc.next } rest)
-    if s matches .ifElse (.call "$at" [_, .call "$ctif" _]) .. then computeRest r 10000 read.scope rest
-    pure read.out
 
 end MojoGrimoire.Comptime

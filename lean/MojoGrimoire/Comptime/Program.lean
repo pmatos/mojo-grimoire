@@ -1,4 +1,6 @@
 import MojoGrimoire.Core.HelperNames
+import MojoGrimoire.Comptime.Block
+import MojoGrimoire.Comptime.IteratorTrait
 import MojoGrimoire.Comptime.Declared
 import MojoGrimoire.Comptime.ExpectedConstants
 import MojoGrimoire.Comptime.Made
@@ -22,7 +24,7 @@ def reader : Nat → Reader
     { expr := fun _ _ => deep, place := fun _ _ => deep, ty := fun _ _ => deep
       meaning := fun _ _ _ => deep, known := fun _ _ => deep, block := fun _ _ => deep }
   | n + 1 =>
-    { expr := fun sc e => caught (do keepExpected (reader n) sc e; madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e))) fun e => return .call (← marked e) []
+    { expr := fun sc e => caught (do keepExpected (reader n) sc e; readValue sc (← madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e)))) fun e => return .call (← marked e) []
       place := fun sc p => placeStep (reader n) sc p
       ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
       wrong := errorOf
@@ -61,22 +63,36 @@ def traitTypes (p : Program) : List Name :=
     (fd.result :: fd.params.map (·.ty)).filterMap fun | .struct s => some s | _ => none
   (named.eraseDups.filter fun s => (findStruct p s).any fun sd => !sd.trait && (signature? p s).isNone)
 
+/-- Reads the bodies that wait, the next one first. Where one is rejected, an error that `earlier`
+finds in the bodies read before it comes first. -/
+def drain (r : Reader) (earlier : Program → Option Rejection) : Nat → M Unit
+  | 0 => outside "a program that never stops growing"
+  | n + 1 => do
+    let st ← get
+    let t :: rest := st.pending | return
+    let st := { st with pending := rest }
+    match (readTask r t).run st with
+    | .error (.rejected e) => throw (.rejected ((earlier st.out).getD e))
+    | .error stop => throw stop
+    | .ok ((), st) => set st
+    drain r earlier n
+
 /-- The program that runs, from the functions that `main` reaches and those
-that the program exports. -/
-def reached (r : Reader) : M Program := do
+that the program exports. `earlier` finds an error in the bodies read so far (`drain`). -/
+def reached (r : Reader) (earlier : Program → Option Rejection) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
       modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases } }
   requestPlain r "main"
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
-  drain r 1000000
+  drain r earlier 1000000
   for (w, _) in exports source do requestExported r w
   -- An assert may hold a place whose type the program does not name.
   let places := if source.structs.any (·.name == hiddenLocation) then [hiddenLocation] else []
   for s in traitTypes source ++ places do let _ ← requestStruct r s []
-  drain r 1000000
-  settleConversions r [] (drain r 1000000) roundLimit
+  drain r earlier 1000000
+  settleConversions r [] (drain r earlier 1000000) roundLimit
   pure (← get).out
 
 /-- The program with `StaticString` for `StringLiteral` as the type of a
@@ -137,7 +153,7 @@ is no plain type parameter bounded by traits, a type with cases and
 parameters, an argument whose type leaves
 parameters open, a method with type parameters, a function with type
 parameters among several of its name (`resolvedName`), or a default value that
-must be computed, or a struct that conforms to one of `iterationTraits`. So
+must be computed, a type parameter bounded by `Iterator`, or a struct that conforms to one of `iterationTraits`. So
 does one with a trait with an initializer, with a default method, whose body is
 checked for any type that has the trait, or with a method of a type such as
 `List[Self]`, and one with a declaration or a type parameter two of whose traits
@@ -156,7 +172,7 @@ def usesComptime (p : Program) : Bool :=
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   let exits (sd : StructDecl) := sd.methods.countP (·.name == "__exit__")
   p.structs.any (fun sd => sd.trait && exits sd > 0) && p.structs.any (fun sd => !sd.trait && exits sd > 1) ||
-  !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
+  !p.constants.isEmpty || boundsIterator p || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
     p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
     p.defaults.any (computedDefault p) || p.structs.any twice ||
     (p.structs.any fun sd => sd.trait && sd.methods.any fun fd =>

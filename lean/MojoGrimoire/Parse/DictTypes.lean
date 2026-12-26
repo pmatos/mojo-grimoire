@@ -164,4 +164,19 @@ def setLiteralDecl (s : Name) (t : Ty) (n : Nat) : Option StructDecl :=
     [("PARAMETERS", ", ".intercalate (names.map (· ++ ": K"))),
      ("BODY", String.join (names.map fun x => s!"        result.add({x}.copy())\n"))] setLiteralSource
 
+/-- The types of the keys and of the values of the dictionaries of the type
+`t`, if the program declares it. -/
+def dictTypes? (prog : Program) (t : Ty) : Option (Ty × Ty) := do
+  guard (isDictTy t)
+  let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  let sd ← findStruct prog entry
+  pure (← sd.fields.lookup "key", ← sd.fields.lookup "value")
+
+/-- The type of the keys of the counters of the type `t`, if the program
+declares it. -/
+def counterKey? (prog : Program) (t : Ty) : Option Ty := do
+  guard (isCounterTy t)
+  let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  (← findStruct prog entry).fields.lookup "key"
+
 end MojoGrimoire.Parse

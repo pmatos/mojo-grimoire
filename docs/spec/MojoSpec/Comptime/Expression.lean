@@ -20,6 +20,7 @@ made. A variable of the running program has no value there. A constant that
 holds a type gives the running program the value that the name of the type is, and so does
 the handle `reflect[T]`: `var r = reflect[Int]` is `typeAsValue`. A variable of the
 type of a literal is still a variable: `comptime k = a` is `dynamicError`.
+A function that lacks its parameters is a value that nothing keeps (`openFunctionName`).
 A number of lanes makes a value of the struct `SIMDLength`, and a `DType` one of
 the struct `DType`.
 :::
@@ -31,12 +32,18 @@ before anything else of the call: an error in a field of `S` comes first. `S` al
 needs nothing.
 :::
 
-:::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.checkGivenOrigins MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.checkGivenOrigins MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.isWritten MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the one that fits it
 best (`chosenRival`), if it takes the arguments: with `f(x: P[3, _])`, a `P[4, 5]` does
 not fit. An argument of the wrong type is reported before a parameter
 that has no value, and before a claim that does not hold.
+
+The errors of `f[k](x)` come in this order: a name in the brackets that nothing declares, and what must be computed
+there, as `k + 1`; the errors that `x` has by itself; the number of arguments; and at last a value in the
+brackets that does not fit its parameter, such as a variable, a text for an `Int`, or one value too many. So
+`f[k](nada)` is `unknownVariable`, and `f[k](1)` with a variable `k` is `valueAsType`.
+
 A pointer whose origin is not within the one that the brackets name is `typeMismatch`.
 :::
 

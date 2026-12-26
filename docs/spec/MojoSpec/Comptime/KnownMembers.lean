@@ -14,9 +14,9 @@ open MojoSpecSite
 *Rule: a literal for a member that a trait fixes.* With `comptime E = Int` in a
 trait, `T.E` is an `Int` in generic code, but a literal of a number does not
 convert to it: `var a: T.E = 3`, `return 3` and `a = 3` are `typeMismatch`, also
-with `-3` and `3 + 4`. `True` and a constant that was declared with its type are
+with `-3` and `3 + 4`. `True`, `Int(3)` and a constant that was declared with its type are
 `typeAsValue` there. A value of the run converts. A list or an `Optional` of `T.E` is
-not made of single values at all, nor as `[]`, which is `unprovenConstraint`. The
+not made of single values at all, nor as `[]`, which is `unprovenConstraint`; `List[T.E]()` makes an empty one. The
 argument of a call converts as it does for `Int`.
 :::
 
@@ -25,11 +25,14 @@ argument of a call converts as it does for `Int`.
 is known. A method that asks something of the elements, as `append`, `copy` and
 `pop` do, is `unprovenConstraint`. An element can be read and replaced, and the
 list has a length and can be gone through.
+
+A function without its parameters has no methods, `unknownAttribute`. A generic type without them is not
+copied by `Box.copy()`: that is `notCopyable` when its values cannot be copied, and otherwise `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.hasNoPlace
+:::readable MojoGrimoire.Comptime.namesOpenFunction MojoGrimoire.Comptime.hasNoPlace
 *Rule: values with no place to leave.* An argument of a pack cannot be transferred by its index,
-and neither can a member of the expected type, `.a^` or `.f()^`: `transferFromElement`.
+and neither can a member of the expected type, `.a^` or `.f()^`: `transferFromElement`. So is a function without its parameters in brackets, `f^`.
 :::
 
 :::readable MojoGrimoire.Comptime.seenAs MojoGrimoire.Comptime.lackedBy MojoGrimoire.Comptime.withSeen
@@ -64,7 +67,7 @@ MojoGrimoire.Comptime.holdsFixed 14639421964727322822
 
 MojoGrimoire.Comptime.givenLiteral? 5715690197326923818
 
-MojoGrimoire.Comptime.refuseFixed 698658699069078080
+MojoGrimoire.Comptime.refuseFixed 5813726373158839606
 
 MojoGrimoire.Comptime.refuseAssigned 4153661427887776454
 

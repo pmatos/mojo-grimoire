@@ -34,7 +34,8 @@ and `expanduser` put in the values of variables and the home directory.
 :::readable MojoGrimoire.Parse.bindJoinPath
 *Definition: joining several texts.* `p.joinpath(a, b)` is
 `p.joinpath(a).joinpath(b)`. With no text it is a copy of the path. Its path may also be
-its first argument, `Path.joinpath(p, a, b)`.
+its first argument, `Path.joinpath(p, a, b)`. In `p.joinpath(*l)` each element of `l` is
+one of the texts.
 :::
 
 :::readable MojoGrimoire.Parse.textForm MojoGrimoire.Parse.withTextForm
@@ -64,7 +65,7 @@ MojoGrimoire.Parse.descriptorSource 5001119874052259414
 
 MojoGrimoire.Parse.descriptorSources 14557614877114556737
 
-MojoGrimoire.Parse.bindJoinPath 9838635700846354157
+MojoGrimoire.Parse.bindJoinPath 2478321156984152234
 
 MojoGrimoire.Parse.textForm 11243027221244560321
 

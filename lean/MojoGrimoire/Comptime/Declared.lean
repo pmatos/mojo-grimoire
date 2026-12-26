@@ -63,7 +63,8 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
         let st ← get
         let place := (st.reading.head?.map (·.place st.out)).getD ""
         for (_, m) in ms do setTurn (← checkerOf r sc m) (.unused place)
-      return some { out := [], scope := after }
+      let error ← init.elim (pure none) (askedFunction? r static)
+      return some { out := error.toList.map .discard, scope := after }
     if (← get).own.contains x then return ← goOn [← errorStmt (.duplicate x)]
     pure none
   | .expr (.call "$ctassert" (c :: message)) => do

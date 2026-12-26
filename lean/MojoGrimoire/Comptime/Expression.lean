@@ -39,7 +39,9 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .family g .. =>
     let source := (← get).source
     if source.structs.any (·.name == g) && !source.cases.any (·.name == g) then named (openTypeName g) else
-      erroneous sc (if source.funs.countP (·.name == g) > 1 then .ambiguousCall g else .arityMismatch g 0 0)
+    let several := source.funs.countP (·.name == g)
+    if several == 1 && !sc.static then named (openFunctionName g) else
+      erroneous sc (if several > 1 then .ambiguousCall g else .arityMismatch g 0 0)
   | .handle t => if (handledFunction? t).isSome then erroneous sc (.valueAsType x) else named s!"Reflected[{Print.tyText t}]"
   | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
@@ -48,6 +50,10 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .held p => if sc.static then erroneous sc (dynamicError x) else pure (.place p)
   | .uncaptured => erroneous sc (.notCaptured x)
   | .nested g => outside s!"the function `{g}`"
+
+/-- Whether the argument `e` in brackets is a name, a type or a literal, which nothing computes. -/
+def isWritten (e : Expr) : Bool :=
+  (literalType? e).isSome || e matches .bool _ | .funRef _ | .place (.var _) | .call "$type" _
 
 /-- Whether the argument `a` of the type `v` cannot be passed as the type `u`:
 instances of one generic type that differ, or types of which none converts to
@@ -181,6 +187,10 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
         for (t, a) in taken do
           if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
           modify fun st => { st with fresh := st.fresh + 1 }
+    -- What the brackets name is looked up before the arguments, and fits its parameter after them.
+    if e matches .valueAsType _ | .typeMismatch .. | .arityMismatch .. && brackets.all (isWritten ·.2) then
+      for a in args do
+        unless startsExpected a do addExtra (.discard (splitKeyword a).2)
     erroneous sc e
 
 /-- The method `m` of the struct `x` of the program that a call with `args` and

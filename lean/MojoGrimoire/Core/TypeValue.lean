@@ -71,6 +71,16 @@ def openTypeValue? (t : Ty) : Option Name :=
   | some (.struct s) => if s.endsWith "[_]" then some (s.dropEnd 3).toString else none
   | _ => none
 
+/-- The name that stands for the function `f` where a value is expected and `f` has parameters in brackets
+that nothing gives: a value of a type of its own, which no variable keeps (`typeValueName`). No module of the
+library is named `function`. -/
+def openFunctionName (f : Name) : Name := openTypeName ("function." ++ f)
+
+/-- The function whose name alone, without its parameters, is a value of the type `t`, if there is one
+(`openFunctionName`). -/
+def openFunction? (t : Ty) : Option Name :=
+  (openTypeValue? t).bind fun x => if x.startsWith "function." then some (x.drop 9).toString else none
+
 /-- The text of the type written with its parameters, `List[Int]`, whose name is
 a value of the type `t`, if there is one. -/
 def wholeTypeValue? (t : Ty) : Option Name :=

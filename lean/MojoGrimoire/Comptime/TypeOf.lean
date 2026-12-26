@@ -114,12 +114,23 @@ def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
     if let some why ← errorOf sc e then reject sc why
     pure none
 
+/-- The type `t` of the expression `e`, with the origin of `e` in it when it is a view: that which a tuple of
+`e` keeps. -/
+def viewWithOrigin (sc : Scope) (e : Expr) (t : Ty) : M Ty := do
+  unless t matches .listIter _ (.view _) do return t
+  let some held ← typeOf { sc with static := false } (.call tupleCall [e]) | return t
+  pure (match tupleParts? (← get).out held with
+    | some [u] => u
+    | _ => t)
+
 /-- The type that the text `x`, `type_of(e)`, names in the scope `sc`. -/
 def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
+  -- A module has a type that is none for a variable.
+  if x.contains '$' && x.startsWith (typeOfWord ++ "(" ++ moduleValueName "") then return .value (.str x) .unknown
   let some es := typeOfOperands x | outside "`type_of` of an expression that cannot be read"
   let [e] := es | reject sc (.arityMismatch typeOfWord 1 es.length)
   match ← typeOfValue? r sc e with
-  | some t => pure (.type t)
+  | some t => .type <$> viewWithOrigin sc e t
   | none => outside "`type_of` of an expression whose type is not known"
 
 /-- The type of the place `p`, whose members may be known at compile time. That of

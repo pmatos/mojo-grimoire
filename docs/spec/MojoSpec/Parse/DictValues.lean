@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
+:::readable MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
 *Rule: the type of a dictionary literal.* Where a type of dictionaries is
 expected, each key and each value takes its type from it. Where none is
 expected, or a type parameter is, the first pair alone gives the types, each as a variable declared
@@ -19,10 +19,6 @@ is no `Tuple[Float64, Int]`. A list literal has as many elements as an array typ
 cannot be that of a key, and one that cannot be copied leave the literal
 without a type, which is `noMatchingInit`. Where a struct is expected that has no
 initializer, the literal is the call of it with an argument missing, `arityMismatch`.
-:::
-
-:::readable MojoGrimoire.Parse.counterKey?
-*Definition: the keys of a counter.* They have the type that the first field of its pairs has.
 :::
 
 :::readable MojoGrimoire.Parse.setType? MojoGrimoire.Parse.setValue MojoGrimoire.Parse.listLiteral MojoGrimoire.Parse.setCreation MojoGrimoire.Parse.setOfType?
@@ -63,9 +59,9 @@ literal of the constant's type (`dictOfCall`).
 :::readable MojoGrimoire.Parse.containsCall
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
 first, and it has the type that the method returns. $`a` becomes a value of the
-type of the parameter, unless that is a tuple. In a list, an array, a view or a
-tuple it is a search among the elements, which must be comparable, and so must $`a`:
-`typeMismatch` otherwise. A tuple with no element of the type of $`a` is a `violatedConstraint`. The types of the elements are
+type of the parameter, unless that is a tuple. In a list, an array, a view, a deque, a linked
+list or a tuple it is a search among the elements, which must be comparable, and so must $`a`:
+`typeMismatch` otherwise, before the constraint is one. A tuple with no element of the type of $`a` is a `violatedConstraint`. The types of the elements are
 compared with that of $`a` from the first on, and a type parameter met before they agree is an `unprovenConstraint`. In a
 string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
 parameter of `__contains__`, such as `StaticString`. A number holds only itself.
@@ -115,7 +111,7 @@ MojoGrimoire.Parse.setLiteral 4086546790209382443
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 12169787148539507726
+MojoGrimoire.Parse.containsCall 1877136061057535814
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 

@@ -114,4 +114,4 @@ others are named for what they show.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 230 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 243 probes.

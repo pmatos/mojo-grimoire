@@ -6,7 +6,7 @@ Moves at a last use, as elaboration writes them (#1594).
 A copy that is the last use of a variable, or of a field that is assigned
 again before it is read, is a move. Elaboration marks each one, with a pattern
 of drops that nothing else writes: a value that moves where a copy would go
-(`movedOf`, `movedApart`), a receiver that moves into the call's `self`
+(`movedOf`, `movedApart`), or that stays where it is (`silentOf`), a receiver that moves into the call's `self`
 (`takenReceiver`), and a copy right after which its source dies
 (`dyingAfter`).
 -/
@@ -50,6 +50,37 @@ def movedApart (p : Place) : Expr := .withDrops (movedOf p) [] [] []
 def Expr.movedApart? : Expr → Option Place
   | .withDrops (.withDrops (.place p) [q] [] []) [] [] [] => if p.samePath q then some p else none
   | _ => none
+
+/-- The variable or field `p` moved out at its last use into a new variable that takes the
+value where it is, with no move initializer run: only elaboration writes it, for a
+move that is not made (#1594). No other expression names the death of what it moves. -/
+def silentOf (p : Place) : Expr := .withDrops (movedOf p) [] [p] []
+
+/-- The variable or field that `e` gives to a new variable where it is (`silentOf`),
+by itself or in `T(copy=x)`. -/
+def Expr.silent? : Expr → Option Place
+  | .withDrops (.withDrops (.place p) [q] [] []) [] [r] []
+  | .withDrops (.call _ [.withDrops (.place p) [q] [] []]) [] [r] [] =>
+    if p.samePath q && p.samePath r then some p else none
+  | _ => none
+
+/-- The value of the call `e`, which may raise, moved into the variable that takes it
+(`movedIn`), or built there (`builtIn`): only elaboration writes them (#1594). -/
+def movedIn (e : Expr) : Expr := .withDrops (.withDrops e [] [] []) [] [] []
+
+@[inherit_doc movedIn]
+def builtIn (e : Expr) : Expr := .withDrops (movedIn e) [] [] []
+
+/-- Whether `e` moves the value of a call into its variable (`movedIn`). -/
+def Expr.isMovedIn : Expr → Bool
+  | .withDrops (.withDrops (.withDrops _ [] [] []) [] [] []) [] [] [] => false
+  | .withDrops (.withDrops _ [] [] []) [] [] [] => true
+  | _ => false
+
+/-- Whether `e` builds the value of a call in its variable (`builtIn`). -/
+def Expr.isBuiltIn : Expr → Bool
+  | .withDrops (.withDrops (.withDrops _ [] [] []) [] [] []) [] [] [] => true
+  | _ => false
 
 theorem moved?_movedOf {p : Place} (h : p.isPath) : (movedOf p).moved? = some p := by
   simp [Expr.moved?, movedOf, samePath_self h]
@@ -99,11 +130,14 @@ def Expr.takenReceiver? (e : Expr) (pre : List Place) : Option (Expr × List Pla
   | _, _ => none
 
 /-- The expression `e`, but a variable or field moved out at its last use
-(`movedOf p`) as the transfer `p^`, and a receiver that moves there
+(`movedOf p`, `silentOf p`) as the transfer `p^`, and a receiver that moves there
 (`takenReceiver`) as one too, which they are evaluated as. -/
 def Expr.asTransfer (e : Expr) : Expr :=
   match e with
   | .withDrops (.place p) [q] [] [] => if p.samePath q then .transfer p else e
+  | .withDrops (.withDrops (.place p) [q] [] []) [] [r] []
+  | .withDrops (.call _ [.withDrops (.place p) [q] [] []]) [] [r] [] =>
+    if p.samePath q && p.samePath r then .transfer p else e
   | .withDrops op pre early post =>
     match op.takenReceiver? pre with
     | some (op, pre) => .withDrops op pre early post

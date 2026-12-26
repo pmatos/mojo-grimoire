@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Core.StaticTuple
+import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Parse.TypeConstants
 import MojoGrimoire.Core.Tuple
 
@@ -87,9 +88,11 @@ def appliedOf (r : Reader) (sc : Scope) (s : Name) :
   let mut pairs : List (Name × Expr) := []
   for args in lists do
     let .ok taken := assignArgs g left args | return none
-    pairs := pairs ++ taken.filterMap fun (q, es) => match es with
-      | [e] => some (q.name, e)
-      | _ => none
+    pairs := pairs ++ taken.filterMap fun (q, es) => match q.kind, es with
+      | _, [] => none
+      | .variadic, [.call "$spread" _] => es.head?.map (q.name, ·)
+      | .variadic, es => some (q.name, .call "$slots" es)
+      | _, e :: _ => some (q.name, e)
     let open_ := leftOpen left args
     left := left.filter (open_.contains ·.name)
   return some (g, sig, given, pairs)
@@ -137,9 +140,17 @@ def genericIn? (t : Ty) : Option Name := do
 converts. -/
 def isSequence (t : Ty) : Bool := (genericIn? t).any ["Deque", "LinkedList"].contains
 
+/-- The types of the elements of the tuple type `t`, or those that a variant type names, if it is one. -/
+def tupleParts? (prog : Program) (t : Ty) : Option (List Ty) :=
+  match t with
+  | .struct i => if isTupleName i || isVariantName i then (appliedArguments prog i).map (·.map (openedTy i)) else none
+  | .fn ps g _ => if (appliedGeneric? g).any packedGenerics.contains then some (ps.toList.map (·.2.2)) else none
+  | _ => none
+
 /-- What the parameter `k` of the generic type of the library that `t` applies
 is, or the type of the pointer that a list keeps its elements by, or a flag of the
-type (#1224). A deque starts with room for 64 elements. -/
+type (#1224). A deque starts with room for 64 elements. The `Element` of an iterator of the
+library is the type of what it gives. -/
 def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
   if let .list u := t then if k == "_PointerType" then return .type (elementPointer u)
   match t, k with
@@ -147,6 +158,11 @@ def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
   | .listIter _ (.pointer .changing _), "mut" => return .value (.bool true) .bool
   | .listIter _ (.pointer .reading _), "mut" => return .value (.bool false) .bool
   | _, _ => pure ()
+  if let .listIter u (.view _) := t then if k == "T" then return .type u
+  if k == "Element" && (isIteratorTy t || (rangeType? t).isSome) then
+    let declared := (((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) st.out
+    if let some u := iteratorElem? declared t then return .type u
+  if k == "Ts" then if let some ts := tupleParts? st.out t then return .types k ts []
   if k == "default_capacity" && genericIn? t == some "Deque" then return .value (.int 64) .int
   if Check.triviallyFlags.contains k then
     return .value (.bool (← triviallyFlag st.out k (st.out.structs.length + 20) t)) .bool
@@ -216,6 +232,8 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         through (← matchTy r { sc with names := given } n t u { names := sig.params.map (·.name) }).got
     | .fn ps g _, .struct i =>
       if (appliedGeneric? g).isNone then pure f else
+      if let some x := packedTypes? p then
+        pure (((tupleParts? st.out u).map fun us => f.add (paramName x) (.types x (us.map settledTy) [])).getD f) else
       -- What a tuple or an optional value holds may name origins (#1822).
       if holdsPointer (.struct i) then
         let same := isTupleName i && appliedGeneric? g == some "Tuple" || isOptionalName i && appliedGeneric? g == some "Optional"
@@ -228,6 +246,8 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         | some (g', us) => if appliedGeneric? g == some g' then matchAll r sc n (ps.toList.map (·.2.2)) us f else pure f
         | none => pure f
     | .fn ps g _, .fn us g' _ => do
+      if let some x := packedTypes? p then
+        return ((tupleParts? st.out u).map fun us => f.add (paramName x) (.types x (us.map settledTy) [])).getD f
       let f ← matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f
       let f ← ps.raised.elim (pure f) (matchTy r sc n · (Raising.ofFnTy u).errors f)
       matchTy r sc n g g' f
@@ -253,6 +273,13 @@ def matchArg (r : Reader) (sc : Scope) : Nat → Expr → Meaning → Found → 
     | .place (.field (.var "Self") x), m => pure (f.add x m)
     -- `S[*ns]`: all the values or types of a parameter that takes any number.
     | .call "$spread" [.place (.var x)], m => pure (f.add x m)
+    -- `S[a, 2]`: one argument for each of them.
+    | .call "$slots" es, m =>
+      let ms : List Meaning := match m with
+        | .types _ ts _ => ts.map .type
+        | .value (.list (.array t _) vs) .unknown => vs.map (.value · t)
+        | _ => []
+      if ms.length != es.length then pure f else (es.zip ms).foldlM (init := f) fun f (e, m) => matchArg r sc n e m f
     | .place (.index (.var "Scalar") t), .type (.num v) => matchArg r sc n t (.value (st.dtypeOf v) dtypeTy) f
     | e, .type u => match writtenType? e with
       | some t => matchTy r sc n t u f

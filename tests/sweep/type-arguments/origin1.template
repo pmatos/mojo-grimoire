@@ -1,0 +1,18 @@
+struct Stack[T: Copyable & Deinitable]:
+    var xs: List[Self.T]
+    def __init__(out self):
+        self.xs = []
+    def push(mut self, var x: Self.T):
+        self.xs.append(x^)
+    def size(self) -> Int:
+        return len(self.xs)
+
+
+@fieldwise_init
+struct One[T: Copyable & Deinitable]:
+    var x: Self.T
+
+
+#each
+$body
+#end

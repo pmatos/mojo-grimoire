@@ -1,0 +1,8 @@
+{"template": "whole.template", "cases": [
+{"name": "no_from", "statements": ["from std.math.math import nope\n\ndef main():\n    pass\n"], "outcome": "rejected", "diagnostic": "module 'math' does not contain 'nope'"},
+{"name": "no_from_list", "statements": ["from std.math.math import List\n\ndef main():\n    pass\n"], "outcome": "rejected", "diagnostic": "module 'math' does not contain 'List'"},
+{"name": "no_from_second", "statements": ["from std.builtin.sort import sort, nope\n\ndef main():\n    pass\n"], "outcome": "rejected", "diagnostic": "module 'sort' does not contain 'nope'"},
+{"name": "no_member", "statements": ["import std.format.repr as r\n\ndef main():\n    print(r.List)\n"], "outcome": "rejected", "diagnostic": "module 'repr' has no declaration 'List'"},
+{"name": "no_member_path", "statements": ["import std.bit.mask\n\ndef main():\n    print(std.bit.mask.sort)\n"], "outcome": "rejected", "diagnostic": "module 'mask' has no declaration 'sort'"},
+{"name": "no_as", "statements": ["from std.bit.bit import nope as n\n\ndef main():\n    pass\n"], "outcome": "rejected", "diagnostic": "module 'bit' does not contain 'nope'"}
+]}

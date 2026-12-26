@@ -32,6 +32,9 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .listIter u (.pointer ..), "T" => named (Print.tyText u)
     | .listIter _ (.pointer .changing _), "mut" => some (.bool true, some .bool)
     | .listIter _ (.pointer .reading _), "mut" => some (.bool false, some .bool)
+    -- What a view may do is known where its type says it.
+    | .listIter u (.view .changing), "mut" => if u == .struct "$text" then none else some (.bool true, some .bool)
+    | .listIter u (.view .reading), "mut" => if u == .struct "$text" then none else some (.bool false, some .bool)
     | .listIter u (.view _), _ =>
       if isTextSpan t then none else if m == "T" then named (Print.tyText u)
       else if viewMembers.types.contains m then named (Print.tyText t ++ "." ++ m) else none

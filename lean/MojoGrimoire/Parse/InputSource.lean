@@ -21,15 +21,14 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The members of `Path` and of `FileHandle` that the model lacks: they need
-the time, the owner or the order of files, or bytes or texts as views. -/
+/-- The members of `Path`, of `FileHandle` and of what `stat` gives that the model lacks:
+they need the disk or the number of an open file. -/
 def unmodelledFileMember (s m : Name) : Bool :=
   match s with
   | "Path" | "Path[]" =>
     false
   | "stat_result" | "stat_result[]" =>
-    ["st_dev", "st_ino", "st_uid", "st_gid", "st_rdev", "st_atimespec", "st_mtimespec", "st_ctimespec",
-     "st_birthtimespec", "st_blocks", "st_blksize", "st_flags"].contains m
+    ["st_dev", "st_ino", "st_blocks", "st_blksize"].contains m
   | "FileHandle" | "FileHandle[]" | "NamedTemporaryFile" | "NamedTemporaryFile[]" => m == "_get_raw_fd"
   | _ => false
 
@@ -144,10 +143,16 @@ struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable, Boolabl
     def __truediv__(self, suffix: Path) -> Path:
         return self.joinpath(suffix.path)
 
+    def __truediv__(self, suffix: StringSpan[_]) -> Path:
+        return self.joinpath(String(suffix))
+
     def __itruediv__(mut self, suffix: String):
         self = self.joinpath(suffix)
 
     def _joinpath(self) -> Path:
+        return self
+
+    def _joinEach(self, *pathsegments: String) -> Path:
         return self
 
     def joinpath(self, suffix: String) -> Path:
@@ -328,16 +333,17 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let error := (imports.contains "ErrNo" || !errors.isEmpty) && !taken "ErrNo"
   let named (x : Name) (own : Bool) : Name × Ty := (x, .struct (if own then x else appliedName x []))
   let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false,
-    named "stat_result" (imports.contains "stat_result" && !taken "stat_result"),
+    named "_CTimeSpec" false, named "stat_result" (imports.contains "stat_result" && !taken "stat_result"),
     named "ErrNo" (imports.contains "ErrNo" && error), named "IOError" (imports.contains "IOError" && !taken "IOError"),
     named "IOErrorKind" (imports.contains "IOErrorKind" && !taken "IOErrorKind")]
-  let stops := toks.any (fun t => [.ident stopName, .ident "next", .ident "__next__"].contains t.tok) && !taken stopName
+  let stops := toks.any (fun t => [.ident stopName, .ident "Iterator", .ident "next", .ident "__next__"].contains t.tok) && !taken stopName
   let files := opens || path || handle || !system.isEmpty
+  let likePath := if imports.contains "PathLike" && !taken "PathLike" then pathSource.replace "Boolable):" "Boolable, PathLike):" else pathSource
   let sources := (if stops then [stopSource] else []) ++
     (if imports.contains "EmptyDictError" && !taken "EmptyDictError" then [emptyErrorSource "EmptyDictError()"] else []) ++
     (if files then
       [handleSource ++ (if bytes then handleBytesSource else "") ++ (if fills then handleBufferSource else "")] ++ (if status then [statusSource] else []) ++
-        [pathSource ++ (if status then pathStatusSource else "") ++ (if bytes then pathBytesSource else "")] else []) ++ (if opens then [withTextForm openSource] else []) ++
+        [likePath ++ (if status then pathStatusSource else "") ++ (if bytes then pathBytesSource else "")] else []) ++ (if opens then [withTextForm openSource] else []) ++
     (if callsName toks "input" && !taken "input" then [inputSource] else []) ++
     (if toks.any (·.tok == .ident "get_stack_trace") then [stackTraceSource] else []) ++
     (if arguments then [argumentsSource] else []) ++ system.map (withTextForm ·.2) ++ (asked kindSources).map (·.2) ++

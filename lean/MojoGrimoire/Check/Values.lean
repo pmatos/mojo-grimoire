@@ -48,6 +48,7 @@ def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
+    if let some e := if hole then openNameError? t else none then throw e
     if hole then if let .struct s := t then if let some x := typeValue? s then throw (.typeAsValue x)
     unless printable prog t do throw (if hole then .noMatchingInit t else .notPrintable t)
     checkWriters prog t

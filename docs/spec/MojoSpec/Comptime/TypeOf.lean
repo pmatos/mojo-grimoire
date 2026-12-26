@@ -17,7 +17,14 @@ in it needs no value, and may have been moved away. In a signature, `e` may name
 the parameters before it. The type of a type, `type_of(Int)`, is one that no
 value of the program has. `type_of(stdout)` is the type of the outputs and of the input
 of the program. `type_of` takes one expression, or it is
-`arityMismatch`, and a method that is not called is `unsupportedBoundMethod`.
+`arityMismatch`, and a method that is not called is `unsupportedBoundMethod`. The type of a module is
+none for a variable or a parameter: `valueAsType`.
+:::
+
+:::readable MojoGrimoire.Comptime.viewWithOrigin
+*Rule: the origin in the type of a view.* `type_of(Span(a))` is the type of a view of `a`, not of any list. So
+`Stack[type_of(Span(a))]()` is a stack of views of `a`, and to change it by a method that is given another
+view through which `a` can change is `argumentExclusivity`.
 :::
 
 :::readable MojoGrimoire.Comptime.unreadGetter MojoGrimoire.Comptime.errorOf
@@ -40,12 +47,11 @@ MojoGrimoire.Comptime.placeTy 9757456465056725437
 
 MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 
-
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
-MojoGrimoire.Comptime.typeOfValue? 5480912328906925744
+MojoGrimoire.Comptime.typeOfValue? 13312071550753110207
 
-MojoGrimoire.Comptime.typeOfMeaning 12422657563574464540
+MojoGrimoire.Comptime.typeOfMeaning 2525163941168463061
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 

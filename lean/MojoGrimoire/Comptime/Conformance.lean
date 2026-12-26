@@ -39,12 +39,14 @@ def possibleTraits (r : Reader) (sd : StructDecl) : M (List Name × List StructD
   pure (boundNames source (source.structs.length + 1) names, conformedTraits source { sd with conformances := names })
 
 /-- Checks the struct `sd` against those of `iterationTraits` that are among its
-traits `names`: each needs its constant and its method. -/
+traits `names`: each needs its constant and its method. The `__next__` of an `Iterator`
+raises nothing but `StopIteration`. -/
 def declaredIteration (sd : StructDecl) (names : List Name) : M Unit := do
   let source := (← get).source
   for (k, constant, method) in iterationTraits do
     if names.contains k && !(source.constants.any (fun c => c.owner == some sd.name && c.name == constant) &&
-        sd.methods.any (baseName ·.name == method)) then
+        sd.methods.any fun fd => baseName fd.name == method &&
+          (k != "Iterator" || fd.raises == .none || fd.error == stopTy source)) then
       addError (.traitConformance sd.name k)
 
 /-- What is wrong with what the cases of the type `sd` hold, in the program
