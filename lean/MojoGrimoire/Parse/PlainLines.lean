@@ -112,11 +112,12 @@ where
       go st (out.reverse ++ done) rest
 
 /-- The tokens of a `.mojo` file, with the error in its text. Each call
-`source_location()` has its place (`placeCalls`), and each function that asks for that
-of its own call has it too (`callerPlaces`). -/
+`source_location()` has its place (`placeCalls`), each function that asks for that
+of its own call has it too (`callerPlaces`), and so has each assert (`placeAsserts`). -/
 def lexAll (source : String) : Lexed :=
   let lexed := lexLines source
-  { lexed with tokens := callerPlaces source (placeCalls source (plainLines (layout (source.toList.count '\n' + 1) lexed.tokens))) }
+  let toks := placeCalls source (plainLines (layout (source.toList.count '\n' + 1) lexed.tokens))
+  { lexed with tokens := placeAsserts source (callerPlaces source toks) }
 
 /-- The tokens of a `.mojo` file that has no error in its text. -/
 def lex (source : String) : Except SyntaxError (List Token) :=

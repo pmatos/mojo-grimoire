@@ -1,0 +1,31 @@
+import VersoManual
+import MojoGrimoire.Parse.TrivialFlags
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Trivial copies, moves and destructions" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.triviallyFlag
+*Definition: trivial copies, moves and destructions.* Each of the three is trivial
+for a number, a `Bool`, a literal of a text and a view. A `String`, a list and an `Error` have a trivial move
+only. For an array it is trivial when it is for the elements, and for a struct when it is for
+every field, unless the struct declares its own copy initializer, move initializer or
+`__deinit__`. So with
+
+```
+struct S(Copyable):
+    var name: String
+```
+
+`S.__unsafe_is_trivially_movable` is `True` and `S.__unsafe_is_trivially_copyable` is
+`False`.
+:::
+
+```pins
+MojoGrimoire.Parse.triviallyFlag 8641691721118235610
+```

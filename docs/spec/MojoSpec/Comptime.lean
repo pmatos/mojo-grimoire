@@ -55,6 +55,7 @@ import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Operators
 import MojoSpec.Comptime.CasePatterns
 import MojoSpec.Comptime.Clauses
+import MojoSpec.Comptime.ByteOrder
 import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.SystemCall
 import MojoSpec.Comptime.Made
@@ -83,6 +84,8 @@ import MojoSpec.Comptime.ExpectedMembers
 import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.ErrorExit
+import MojoSpec.Comptime.ErrorMarks
+import MojoSpec.Comptime.Misfits
 import MojoSpec.Comptime.Arms
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Rounds
@@ -98,12 +101,11 @@ import MojoSpec.Comptime.Requirements
 import MojoSpec.Comptime.FunctionNames
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
+import MojoSpec.Comptime.OrderingValues
 import MojoSpec.Parse.CallPlaces
 import MojoSpec.Parse.Places
+import MojoSpec.Parse.AssertPlaces
 import MojoSpec.Parse.SmallCalls
-import MojoSpec.Parse.SmallSource
-import MojoSpec.Parse.LoggerSource
-import MojoSpec.Parse.RandomSource
 import MojoSpec.Parse.IntrinsicSource
 import MojoSpec.Comptime.Instructions
 import MojoSpec.Parse.DTypeSource
@@ -251,6 +253,8 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.ByteOrder "The order of bytes" MojoSpec.Comptime.ByteOrder (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.AppliedLibrary "Library types with their arguments" MojoSpec.Comptime.AppliedLibrary (level := 1)}
@@ -304,6 +308,10 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.ErrorExit "The generic exit of a with statement" MojoSpec.Comptime.ErrorExit (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.ErrorMarks "Errors that the text of a body can raise" MojoSpec.Comptime.ErrorMarks (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Misfits "Constants of another type" MojoSpec.Comptime.Misfits (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.LocalConstants "Constants of a block" MojoSpec.Comptime.LocalConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Arms "The branch that a condition chooses" MojoSpec.Comptime.Arms (level := 1)}
@@ -331,18 +339,16 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.SmallSource "Small functions of the library" MojoSpec.Parse.SmallSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.RandomSource "Random numbers of the library" MojoSpec.Parse.RandomSource (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.SmallCalls "Calls that stand for an expression" MojoSpec.Parse.SmallCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Places "The place of a call" MojoSpec.Parse.Places (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.CallPlaces "The place of the caller" MojoSpec.Parse.CallPlaces (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.AssertPlaces "The places of asserts" MojoSpec.Parse.AssertPlaces (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Globals "Constants that are places" MojoSpec.Comptime.Globals (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.OrderingValues "Orderings that are computed" MojoSpec.Comptime.OrderingValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Instructions "Bodies that depend on types" MojoSpec.Comptime.Instructions (level := 1)}
 

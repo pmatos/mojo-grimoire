@@ -33,8 +33,8 @@ count for the hash of its values.
 *Rule: the hash of a value.* `hash(x)` starts a hasher, takes $`x` into it
 and gives the hash of its state. A list, an array and a tuple give their
 elements in order, without their number. So `hash((1, 2))` equals
-`hash([1, 2])` for a `List[Int]`. A view of a list gives the number of its elements as an `Int` and then the
-elements, so its hash is not that of the list. A `StaticString` and a view of a text give their text, as a `String` does. An optional value gives 1 and then what it
+`hash([1, 2])` for a `List[Int]`. A view gives the number of its elements before them, so its hash is not that of the list, except one of a text, which
+gives its bytes. A `StaticString` gives its text, as a `String` does. An optional value gives 1 and then what it
 holds, or 0 when it is empty. A variant gives the number of the type of its
 value, counted from 0, as a `UInt8`, and then the value. A set gives the exclusive or of the hashes of
 its elements, so their order does not count.
@@ -54,7 +54,7 @@ MojoGrimoire.Parse.hasherDecl 781792090131496284
 
 MojoGrimoire.Parse.hashable 17327269545331537766
 
-MojoGrimoire.Parse.hashParts 7252347385436295954
+MojoGrimoire.Parse.hashParts 6064988168898745838
 
 MojoGrimoire.Parse.hashSource 17206113239087855397
 

@@ -125,7 +125,7 @@ MojoGrimoire.Comptime.laneOf 9333508428822596981
 
 MojoGrimoire.Comptime.State.dtypeOf 3968521827465457933
 
-MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
+MojoGrimoire.Comptime.State.sizeValue 3781963987445564433
 
 MojoGrimoire.Comptime.isDTypeMethod 12561002951585016681
 

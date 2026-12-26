@@ -52,7 +52,7 @@ or `bit_width_of` is `noMatchingInit`, and a name that `DType` does not have
 :::
 
 ```pins
-MojoGrimoire.Comptime.conforms 9873553976508323624
+MojoGrimoire.Comptime.conforms 71061119464553086
 
 MojoGrimoire.Comptime.sameType 1707496714607045528
 

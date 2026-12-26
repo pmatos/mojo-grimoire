@@ -58,8 +58,9 @@ value of its own, and then given to the parameters.
 *Rule: what is made in the first round.* A tuple that is no tuple of places is
 made as soon as its elements are evaluated, and so is one that stands in a list
 literal. A list literal that is an element of a literal whose type is known is
-made at the same time. The elements of a literal that come before one made in
-its turn are read before that.
+made at the same time. Beside such a list literal, a subscript whose struct has a setter too is a
+value: in `[q[0], [x]]` the getter of `q` runs before `x` is read. The elements of a literal that
+come before one made in its turn are read before that.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.ownsRight MojoGrimoire.Parse.BodyScope.twoUses
@@ -103,7 +104,7 @@ MojoGrimoire.Parse.BodyScope.loadKept 10170081699583521170
 
 MojoGrimoire.Parse.BodyScope.keepMethod 12724316252239018290
 
-MojoGrimoire.Parse.BodyScope.hoist 11056487276662410840
+MojoGrimoire.Parse.BodyScope.hoist 7945801396212377702
 
 MojoGrimoire.Parse.BodyScope.hoistAll 15250866209090071352
 
@@ -137,7 +138,7 @@ MojoGrimoire.Parse.BodyScope.hoistMade 17710134121863428911
 
 MojoGrimoire.Parse.BodyScope.hoistArgs 14002720062541831791
 
-MojoGrimoire.Parse.BodyScope.elementTurns 15028643347875353107
+MojoGrimoire.Parse.BodyScope.elementTurns 317438398842547150
 
 MojoGrimoire.Parse.BodyScope.hoistTurned 8222457335759113337
 

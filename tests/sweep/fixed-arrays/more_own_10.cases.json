@@ -1,0 +1,14 @@
+{"template": "more_own.template", "cases": [
+{"name": "mo_n_n13", "statements": ["from std.utils import Index\n\n\ndef main():\n    var x = 5\n    var i = Index(x, x + 1)\n    print(i)"], "outcome": "finished", "stdout": ["(5, 6)"]},
+{"name": "mo_o_o1", "statements": ["def f() -> Int:\n    return 3\ndef main():\n    ref r = f()\n    print(r)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "mo_o_o3", "statements": ["def main():\n    var d = [1, 2]\n    ref r = d.pop()\n    d.append(3)\n    print(r)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Array[Int, Int(2)]' value has no attribute 'pop'"},
+{"name": "mo_o_o4", "statements": ["def main():\n    var d = List[Int](length=2, fill=1)\n    d^.deinit_with(lambda x: print(x))"], "outcome": "finished", "stdout": ["1", "1"]},
+{"name": "mo_o_o5", "statements": ["def main():\n    var d: Array[Int, 2] = [1, 2]\n    d^.deinit_with(lambda x: print(x))"], "outcome": "finished", "stdout": ["1", "2"]},
+{"name": "mo_o_o6", "statements": ["def main():\n    var d: Array[String, 2] = [\"a\", \"b\"]\n    var n = 1\n    d^.deinit_with(lambda x: print(x, n))"], "outcome": "finished", "stdout": ["a 1", "b 1"]},
+{"name": "mo_o_o7", "statements": ["def main():\n    var d: Array[String, 2] = [\"a\", \"b\"]\n    d^.deinit_with(lambda (var x: String): print(x))"], "outcome": "finished", "stdout": ["a", "b"]},
+{"name": "mo_q_q1", "statements": ["def main():\n    var a: Array[Int, 1] = [1]\n    var b: Array[Int, 1] = [2]\n    print(Array[Int, 1].concat(a^, b^))"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "mo_q_q2", "statements": ["def main():\n    var a: Array[Int, 1] = [1]\n    print(Array.repeat[2](a^))"], "outcome": "finished", "stdout": ["[1, 1]"]},
+{"name": "mo_r_r1", "statements": ["from std.utils import IndexList\n\n\ndef main():\n    print(IndexList[1, element_type=DType.uint32](4294967295), IndexList[1, element_type=DType.uint16](65535), IndexList[1, element_type=DType.uint64](-1), IndexList[1, element_type=DType.uint32](2147483648))"], "outcome": "finished", "stdout": ["(-1,) (65535,) (-1,) (-2147483648,)"]},
+{"name": "mo_r_r2", "statements": ["from std.utils import IndexList\n\n\ndef main():\n    var x = IndexList[1, element_type=DType.uint32](4294967295)\n    print(repr(x), String(x))\n    print(x == IndexList[1, element_type=DType.uint32](-1))"], "outcome": "finished", "stdout": ["IndexList[1, uint32]((-1,)) (-1,)", "True"]},
+{"name": "mo_r_r3", "statements": ["from std.utils import Index\n\n\ndef main():\n    var x = 1.7\n    print(Index(x), Index(1.7, -1.7), Index(True))"], "outcome": "finished", "stdout": ["(1,) (1, -1) (1,)"]}
+]}

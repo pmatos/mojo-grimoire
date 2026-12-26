@@ -12,9 +12,9 @@ Conditionals as statements (#1753).
 
 A conditional that is a reference to one of two places is a call
 (`TyEnv.conditional`). Any other is a new value, which the statement that
-holds it makes first, in a hidden variable: an `if` on the condition, whose
-branches each initialize the variable from one arm. The statement then
-takes the variable as it takes the result of a call. So
+holds it makes first, in a hidden variable: an `if` whose branches each
+initialize it from one arm. The statement then takes it as it takes the
+result of a call. So
 `take(mk(1) if c else x)` is read as `var h: T`, then an `if c` whose
 branches are `var v = mk(1)` with `h = v^`, and `h = x`, and then
 `take(h^)`.
@@ -169,7 +169,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | .call f es => do
     let ts := if f == tupleCall then elementsOf sc.prog exp es.length else []
     let es ← sc.lowerAll ts es
-    if f == tupleCall then return ← sc.lowerCall f (← sc.elementTurns ts es)
+    if f == tupleCall then return ← sc.lowerCall f (← sc.elementTurns sc.lateNow ts es)
     if (← get).env.writesPart sc.prog (.call f es) then
       let (f, es) := inParamOrder f (← sc.hoistAll es)
       sc.callChanging (.call f es)
@@ -179,7 +179,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let ts := elementsOf sc.prog exp es.length
     let es ← sc.lowerAll ts es
     if exp != .unknown && (← get).env.mixedElems sc.prog es then return .list t (← sc.elementsRead es)
-    pure (.list t (← sc.elementTurns ts (← sc.beforeGetters es)))
+    pure (.list t (← sc.elementTurns sc.lateNow ts (← sc.beforeGetters es)))
   | .listInit t es => do
     let es ← sc.lowerAll [] es
     match es.filter ((← get).env.gathers sc.prog t) with

@@ -47,6 +47,12 @@
     "origins/wr_c21": 1822,
     "origins/wr_p11": 1822,
     "origins/wr_p16": 1822,
-    "origins/wr_p21": 1822
+    "origins/wr_p21": 1822,
+    "origins/ws_g_two": 1822,
+    "origins/ws_q_deque": 1822,
+    "origins/ws_q_opt": 1822,
+    "origins/ws_q_str": 1822,
+    "origins/ws_q_tuple": 1822,
+    "origins/ws_q_tuple0": 1822
   }
 }

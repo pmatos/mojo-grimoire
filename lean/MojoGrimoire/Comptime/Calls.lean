@@ -1,3 +1,6 @@
+import MojoGrimoire.Comptime.ByteOrder
+import MojoGrimoire.Comptime.ValueBrackets
+import MojoGrimoire.Comptime.OrderingValues
 import MojoGrimoire.Comptime.Clauses
 import MojoGrimoire.Comptime.Rebind
 import MojoGrimoire.Comptime.Lambdas
@@ -9,6 +12,7 @@ import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.CasePatterns
 import MojoGrimoire.Comptime.PatternValues
+import MojoGrimoire.Comptime.LibraryBrackets
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -98,6 +102,8 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if ← callsForeign sc g then return ← foreignCall r sc brackets args
     if ← callsGlobal sc g then return ← globalCall r sc brackets args
     if let some e ← rebindCall? r sc g brackets args then return e
+    if let some e ← libraryCall? r sc f g brackets args then return e
+    if let some e ← bracketCall? r sc g brackets args then return e
     let g := sc.real g
     match sc.names.lookup g with
     | some .dynamic => if ← isOpenClosure sc (.var g) then return ← callValueAt r sc (.var g) brackets args
@@ -153,6 +159,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   let args ← match ← methodTargets m with
     | none => writtenArgs r sc args
     | targets => spreadPacks r sc targets args
+  let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
   let brackets ← withTraitBrackets r sc p m brackets
   let generic ← isOpenMethod m
@@ -180,6 +187,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   | some (.family s given closed) =>
     if s == reflectWord then erroneous sc (.arityMismatch s 1 0) else staticOpen r sc s (given, closed) m call brackets args
   | some (.type t) =>
+    if let some e ← staticInit? r sc t m brackets args then return e
     match (← memberOf t m), t with
     | some k, _ => match ← force r sc k with
       | k@(.family ..) => callFamily r sc call 100 k brackets args
@@ -208,14 +216,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
         return ← callValueAt r sc (.field q m) brackets args
     let args ← withTraitValues r p m (typeOf sc (.place q)) args
     if let some m ← if generic then pure none else viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
-    if !generic && isVariantMethod m && !brackets.isEmpty then
-      let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
-        | some (.type t) => Print.tyText t
-        | _ => ""
-      return .method q (m ++ "[" ++ ", ".intercalate ts ++ "]") args
-    if !generic && m == "get" then if let [(_, e)] := brackets then
-      if let .value e _ ← r.meaning { sc with static := true } .int e then
-        return .method q (m ++ "[" ++ Print.exprText 0 e ++ "]") args
+    if !generic then if let some e ← libraryBrackets? r sc q m brackets args then return e
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)
     let ambiguous := (← get).missing.any fun (_, n, e) => n == m && e == .ambiguousCall m
@@ -234,10 +235,9 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
   checkDTypeCall r sc p (((bracketed? (.var m)).map (·.1)).getD m)
   let p ← dtypeLayout r sc p m
   match bracketed? (.var m) with
-  | some (m', brackets) => do
-    if (vectorParameters ++ laneMoves).contains m' && !(← isOpenMethod m') then
-      methodCall r sc p (← vectorCallee r sc m) [] args
-    else methodCall r sc p m' brackets args
+  | some (n, brackets) => do
+    if let some f ← constantCallee? r sc m n brackets then methodCall r sc p f [] args
+    else methodCall r sc p n brackets args
   | none => methodCall r sc p m [] args
 
 /-- One step of the reading of an expression. -/
@@ -290,6 +290,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       pure (.copy q)
     | none => pure (.copy q)
   | .call "$lambda" es => lambdaStep r sc es
+  | .call "$ordering" [e] => orderingStep r sc e
   | .call f args =>
     if let [.place p, x] := args then if let some e ← inPlaceStep r sc f (Print.exprText 0 e) p x then return e
     callStep r sc f (← ownIndices r sc f args)
@@ -345,6 +346,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
           if ← callsForeign sc g then return ← foreignCall r sc brackets args
           if ← callsGlobal sc g then return ← globalCall r sc brackets args
           if let some e ← rebindCall? r sc g brackets args then return e
+          if let some e ← bracketCall? r sc g brackets args then return e
       if let some (m, brackets) ← openCallee r sc p then
         let args ← args.mapM (r.expr sc)
         return ← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure

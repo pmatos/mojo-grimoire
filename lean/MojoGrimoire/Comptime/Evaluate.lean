@@ -68,6 +68,8 @@ of it. The type `t` is expected of it, if it is known. Only the function that
 declares `askedVariable` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
+  -- A variable would hold the parts of a t-string, and an argument is its text.
+  if isTemplate e then return some (.struct templateName, e)
   let typed (e : Expr) :=
     inferWhere prog { within with name := askedVariable, origin := none, body := wrap [.decl askedVariable t (some e)] }
   let fd ← typed e

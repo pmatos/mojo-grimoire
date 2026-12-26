@@ -62,13 +62,13 @@ several values that have no names, whatever they are.
 :::
 
 ```pins
-MojoGrimoire.Parse.defaultArray 11367607545699957895
+MojoGrimoire.Parse.defaultArray 14350221753083496373
 
 MojoGrimoire.Parse.TyEnv.newList 16377111856116076397
 
 MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
-MojoGrimoire.Parse.filledArray 4896424817387315946
+MojoGrimoire.Parse.filledArray 6851674746406621330
 
 MojoGrimoire.Parse.bindNewList 14680434207882891807
 

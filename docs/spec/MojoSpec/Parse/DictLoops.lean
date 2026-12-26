@@ -25,7 +25,8 @@ deque and `d.__reversed__()` of a linked list.
 (`MojoGrimoire.Check.startVisit`). Each round finds the next key in the order in
 which the keys were first stored, among as many as the dictionary had when
 the loop began. A plain loop variable is a reference that cannot change what
-it refers to. With `ref` it can where the dictionary can change, which one that no variable holds cannot. With `var`
+it refers to. With `ref` it can where the dictionary can change, which one that no variable holds cannot. A pointer to
+either has the origin of the whole dictionary. With `var`
 it is an implicit copy, so a pair, which has none, is `implicitCopy`, and so
 is a key or a value whose type has none. The elements of a deque or a linked list come in
 their own order, by the same rule.
@@ -52,7 +53,15 @@ call gives keep it whole until the loop ends. A loop that borrows a
 dictionary whose pairs cannot be copied is a `violatedConstraint`.
 :::
 
+:::readable MojoGrimoire.Parse.visitsOpenPairs
+*Rule: pairs of a type parameter.* In a function with a type parameter $`K`, the pairs of a
+`Dict[K, V]` have types that its instances give. So a program in which such a function
+visits `d.keys()`, `d.values()` or `d.items()` is read as one with compile-time code.
+:::
+
 ```pins
+MojoGrimoire.Parse.visitsOpenPairs 1879572637588148465
+
 MojoGrimoire.Parse.DictPart 14727901286082798699
 
 MojoGrimoire.Parse.DictPart.ofMethod? 4327060682991840916
@@ -63,9 +72,9 @@ MojoGrimoire.Parse.dictTraversal? 9395119626181700828
 
 MojoGrimoire.Parse.visited? 6921104763930246305
 
-MojoGrimoire.Parse.TyEnv.borrowedDictLoop 9847381403277530376
+MojoGrimoire.Parse.TyEnv.borrowedDictLoop 567532029483265890
 
-MojoGrimoire.Parse.TyEnv.dictLoop? 13267733600945606875
+MojoGrimoire.Parse.TyEnv.dictLoop? 5467018695260992164
 
 MojoGrimoire.Parse.callRoot? 7986090297152103722
 

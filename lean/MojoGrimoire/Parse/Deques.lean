@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.BitSets
 import MojoGrimoire.Parse.DictValues
 import MojoGrimoire.Parse.Functions
 
@@ -37,6 +38,9 @@ def sequenceCall? (prog : Program) (env : TyEnv) (f : Name) (n : Nat) (typed : L
     let .list u ← (← es.head?).2 | none
     let s := appliedName "Deque" [Print.tyText u]
     return (.call (methodCallee s "$holding") (es.map (·.1)), some (.struct s))
+  if f == bitSetCall then
+    let es := typed []
+    return (bitSetOf? none es).getD (.call (noMatchName "BitSet") (es.map (borrowedTransfer ·.1)), none)
   let (s, m, _) ← calleeMethod f
   if m == "$sized" then
     let ts := (sizeKeywords ((genericOf? s).getD "")).map fun (_, e) => if e matches .bool _ then Ty.bool else .int

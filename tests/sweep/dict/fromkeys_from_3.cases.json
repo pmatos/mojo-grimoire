@@ -1,0 +1,4 @@
+{"template": "fromkeys_from.template", "cases": [
+{"name": "fk_15", "statements": ["def main() raises:\n    var l: List[K] = [K(1), K(2)]\n    print(\"#\")\n    var d = Dict[K, Int].fromkeys(iter(l), 4)\n    print(\"##\")\n    print(len(d))"], "outcome": "finished", "stdout": ["newk 1", "newk 2", "movek 1", "movek 2", "#", "copyk 1", "movek 101", "movek 101", "movek 101", "movek 101", "copyk 2", "movek 102", "movek 102", "movek 102", "movek 102", "delk 1", "delk 2", "##", "delk 101", "delk 102", "2"]},
+{"name": "fk_16", "statements": ["def main() raises:\n    var o: Optional[K] = K(1)\n    print(\"#\")\n    var d = Dict[K, Int].fromkeys(o, 4)\n    print(\"##\")\n    print(len(d))"], "outcome": "finished", "stdout": ["newk 1", "movek 1", "#", "copyk 1", "movek 101", "movek 101", "movek 101", "movek 101", "movek 101", "movek 101", "movek 101", "movek 101", "delk 1", "##", "delk 101", "1"]}
+]}

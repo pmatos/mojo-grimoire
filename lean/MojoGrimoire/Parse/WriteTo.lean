@@ -63,19 +63,41 @@ type inside alone does. -/
 def atSomeFunction : P Bool :=
   return ((← get).toks.take 3).map (·.tok) == [.ident "Some", .sym "[", .ident "def"]
 
+/-- The tokens of the block that is the first of `toks`, `depth` blocks being open, with what
+stands before it. -/
+def bodyTokens : Nat → List Token → List Token
+  | _, [] => []
+  | depth, t :: rest => match t.tok with
+    | .indent _ => t :: bodyTokens (depth + 1) rest
+    | .dedent => if depth ≤ 1 then [t] else t :: bodyTokens (depth - 1) rest
+    | .newline => if depth == 0 && !(rest.head?.any (·.tok matches .indent _)) then [t] else t :: bodyTokens depth rest
+    | _ => t :: bodyTokens depth rest
+
 /-- The parameters `ps` and type parameters `tps` of a function. When each of its
 type parameters has the only bound `Writer` and is that of one parameter, these
 parameters are ones of any writer (`writerTy`), and the function has no type
-parameters. The
+parameters, unless its `body` names one or a parameter owns its writer. The
 same holds for `Hasher`, if it is among the `imports` of the file. -/
-def writerParams (imports : List Name) (ps : List Param) (tps : List (Name × List Name)) :
+def writerParams (imports : List Name) (ps : List Param) (tps : List (Name × List Name)) (body : List Token := []) :
     List Param × List (Name × List Name) :=
-  let single (tp : Name × List Name) : Bool := tp.2 == ["Writer"] && ps.countP (·.ty == .struct tp.1) == 1
+  let single (tp : Name × List Name) : Bool := tp.2 == ["Writer"] && ps.countP (·.ty == .struct tp.1) == 1 &&
+    !ps.any (fun p => p.ty == .struct tp.1 && p.conv == .owned) && !body.any (·.tok == .ident tp.1)
   let writers := if tps.all single then tps.map (·.1) else []
   let hashes (bounds : List Name) : Bool := bounds == ["Hasher"] && imports.contains "Hasher"
   let hashers := (tps.filter (hashes ·.2)).map (·.1)
   (ps.map fun p => if writers.any (p.ty == .struct ·) then { p with ty := writerTy }
       else if hashers.any (p.ty == .struct ·) then { p with ty := hasherTy } else p,
    tps.filter fun tp => !writers.contains tp.1 && !hashes tp.2)
+
+/-- The tokens `toks` of the body of a function whose parameters of any writer
+have the type parameters `ws`: a parameter of one of these types that a function
+in the body has is of any writer as well (`someType`). -/
+def writersInside (ws : List Name) : List Token → List Token
+  | t :: w :: stop :: rest =>
+    let typed := t.tok == .sym ":" && ws.any (w.tok == .ident ·) && [.sym ",", .sym ")"].contains stop.tok
+    if typed then t :: ([.ident "Some", .sym "[", .ident "Writer", .sym "]"].map fun k => { w with tok := k }) ++
+        writersInside ws (stop :: rest)
+    else t :: writersInside ws (w :: stop :: rest)
+  | toks => toks
 
 end MojoGrimoire.Parse

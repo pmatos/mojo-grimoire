@@ -45,7 +45,7 @@ A view is one of these: `for ref` goes through the elements that it shows.
 
 :::readable MojoGrimoire.Parse.lacksIter MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
 *Definition: the loops in the subset.* A loop over a value whose type has no
-`__iter__` (`lacksIter`), such as a number, a vector, a function or the name of a type, is
+`__iter__` (`lacksIter`), such as a number, a vector, a tuple, a function, a file or the name of a type, is
 in the subset, and is rejected there as a call of the missing method. So is one over a
 call that takes no such arguments. A loop with `for ref` over an iterator that makes its elements names a value of the round's own.
 :::
@@ -68,23 +68,7 @@ holds for `product`, which also takes no list beside another iterator over it:
 that may change counts as that list, so `zip(p, p)` is an error too. An argument that fits no declaration comes before this error.
 :::
 
-:::readable MojoGrimoire.Parse.namedElement MojoGrimoire.Parse.TyEnv.anyLoop MojoGrimoire.Parse.TyEnv.forLoop
-*Rule: the name of an element.* What the iterator gives belongs to the round.
-A plain name is that value, with no further move when the body reads the name
-itself, and cannot change it. The
-names of a pattern refer to the parts of the tuple. `for var` gives variables
-that may change.
-:::
-
-:::readable MojoGrimoire.Parse.ForLoop.plain
-*Rule: a loop over views without `var`.* No assignment can change the name of the loop. For a character or
-a byte that the text is cut into, the loop holds the value in a variable that the program cannot name, and gives it
-to the name from there.
-:::
-
 ```pins
-MojoGrimoire.Parse.TyEnv.anyLoop 13764133816663012531
-
 MojoGrimoire.Parse.TyEnv.valueLoop 15629886805812385388
 
 MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
@@ -109,13 +93,7 @@ MojoGrimoire.Parse.TyEnv.bindable 1103183459091891368
 
 MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
-MojoGrimoire.Parse.namedElement 1040071708660889007
-
-MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
-
-MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
-
-MojoGrimoire.Parse.lacksIter 2459604125069964998
+MojoGrimoire.Parse.lacksIter 18193441111414476273
 
 MojoGrimoire.Parse.changingIterator 16719668944225530837
 

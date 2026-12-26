@@ -1,5 +1,7 @@
 import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.BitSets
 import MojoGrimoire.Parse.Range
+import MojoGrimoire.Parse.OptionalMembers
 
 /-!
 What a program does with a static tuple (#2060): it makes one from its
@@ -34,6 +36,7 @@ than elements stays, and is outside the subset. -/
 def staticCreation? (prog : Program) (env : TyEnv) (t : Ty) (n : Nat) (typed : List Ty → List TypedArg) :
     Option (Expr × Option Ty) := do
   let (u, k) ← staticTuple? prog t
+  if (indexType? (typeName t)).any fun (_, k) => k matches .float _ | .special _ | .bool then return (otherType t, some t)
   let rs := typed (List.replicate n u)
   let made (e : Expr) : Expr × Option Ty := (.call (typeName t) [e], some t)
   let filled (e : Expr) := made (.call (functionName "arrayFilled" [Print.tyText (.array u k)]) [e])
@@ -44,7 +47,7 @@ def staticCreation? (prog : Program) (env : TyEnv) (t : Ty) (n : Nat) (typed : L
     if let some r := (indexCount? t).bind (indexListFrom t · v e) then return r
   let some es := rs.mapM (argumentFor prog env u) |
     return (.call (noMatchName (methodCallee (typeName t) "__init__")) (rs.map (borrowedTransfer ·.1)), some t)
-  match es with
+  match es.map (storedIn t) with
   | [] => return if k == 0 then made (.list (.array u 0) []) else ((emptyElement? u).map filled).getD (.call (typeName t) [], some t)
   | [e] => return filled e
   | es => return if es.length == k then made (.list (.array u k) es) else (.call (typeName t) es, some t)
@@ -60,15 +63,17 @@ def memberPlace (prog : Program) (p : Place) (t : Option Ty) (f : Name) : Inferr
     ⟨.field p ("$" ++ f.drop 1), t.bind fun t => (fieldOf prog t ("$" ++ f.drop 1)).toOption, false⟩ else
   if let (some (.array _ n), "length") := (t, f) then lengthPlace p n else
   if f == "default_capacity" && owner.any isDequeTy then ⟨.deref "$refItem" (.int 64), some .int, false⟩ else
-  let numbers := owner.bind fun t => if isBitSetTy t then (((typeName t).drop "BitSet[".length).dropEnd 1).toNat? else none
+  let numbers := owner.bind bitCount?
   if let (some n, "size") := (numbers, f) then ⟨.deref "$refItem" (.int n), some .int, false⟩ else
   match owner.bind (staticTuple? prog), f with
   | some (_, n), "size" => ⟨.deref "$refItem" (.int n), some .int, false⟩
   | _, _ => ⟨.field p f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
 
 /-- The call of the method `m` of the static tuple `p` of the type `pt` with an
-index in brackets. One past the elements is an error of its instantiation. -/
-def staticCall? (prog : Program) (p : Place) (pt : Option Ty) (m : Name) : Option (Expr × Option Ty) := do
+index in brackets, or `bitSetCall?`, `tupleCall?` or `optionalCall?`. One past the elements is an error of its instantiation. -/
+def staticCall? (prog : Program) (p : Place) (pt : Option Ty) (m : Name) (typed : Thunk (List TypedArg)) : Option (Expr × Option Ty) := do
+  if let some r := bitSetCall? p pt m typed <|> pt.bind (tupleCall? prog p · m typed) <|>
+      pt.bind (optionalCall? prog p · m typed) then return r
   let (u, n) ← pt.bind (staticTuple? prog)
   guard (isStaticMethod m)
   let i ← ((m.drop 4).dropEnd 1).toInt?

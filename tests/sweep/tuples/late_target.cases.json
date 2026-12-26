@@ -1,0 +1,6 @@
+{"template": "late_target.template", "cases": [
+{"name": "lp_r1", "statements": ["def main():\n    var n = 1\n    var (g(n), a) = (v(3), 4)\n    print(n, a)"], "outcome": "finished", "stdout": ["v", "g", "3 4"]},
+{"name": "lp_r2", "statements": ["def main():\n    var n = 1\n    var a: Int\n    g(n), a = v(3), 4\n    print(n, a)"], "outcome": "finished", "stdout": ["g", "v", "3 4"]},
+{"name": "lp_r4", "statements": ["def main():\n    var n = [1, 2]\n    var (n[v(1)], a) = (v(3), 4)\n    print(n[1], a)"], "outcome": "finished", "stdout": ["v", "v", "3 4"]},
+{"name": "lp_r5", "statements": ["def main():\n    var n = 1\n    var ((g(n), b), a) = ((v(3), 5), 4)\n    print(n, a, b)"], "outcome": "finished", "stdout": ["v", "g", "3 4 5"]}
+]}

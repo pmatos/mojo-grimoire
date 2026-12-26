@@ -63,6 +63,7 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
 declares, or does not meet a bound of `p`. That of an
 argument, for which `inferred` holds, may lack more (`valueLacks`). -/
 def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) (inferred : Bool := false) : M Unit := do
+  tell t
   let st ← get
   if let some x := unknownIn st t then reject sc (.unknownVariable x)
   if leavesOrigin t && !(isView t) then reject sc (.typeMismatch (.struct "AnyType") t)

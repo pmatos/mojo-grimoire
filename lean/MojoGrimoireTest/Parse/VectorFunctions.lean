@@ -17,6 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 private def outcome (module names rest : String) : Option Outcome :=
   match parseSubset s!"from std.{module} import {names}\n\n\n{rest}" with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 /-- The text of a `main` whose body is `body`. -/

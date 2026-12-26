@@ -31,7 +31,8 @@ assign to it, also with an operator such as `+=`. A constant that is discarded, 
 for a constant that is no tuple of its length. A variable of a literal type is
 a name for the literal: assigning it any other value is `typeMismatch`. A type
 alone does nothing as a statement, and printing one is `notPrintable`. A `def` in a block
-declares a plain function or makes a closure, and the error of an unknown decorator on it comes after its body. What the closures in a statement refer to lives to
+declares a plain function or makes a closure, and the error of an unknown decorator on it comes after its body. An `abi("C")` function that captures
+is outside the subset. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
 A variable whose type leaves parameters open has them from its first value.
 A handler takes its error, of the common type of the errors in the body before it, before
@@ -48,13 +49,13 @@ constant and `comptime (e)` that follows is.
 ```pins
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 4056766131881728804
+MojoGrimoire.Comptime.stmtStep 1063006139183559808
 
 MojoGrimoire.Comptime.computeRest 7040466751694481741
 
-MojoGrimoire.Comptime.blockStep 13917439556973839397
+MojoGrimoire.Comptime.blockStep 1867397767212454739
 
-MojoGrimoire.Comptime.nestedStep 11401226373506995309
+MojoGrimoire.Comptime.nestedStep 14409176456743469353
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
 

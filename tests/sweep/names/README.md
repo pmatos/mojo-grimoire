@@ -247,8 +247,8 @@ The messages of names used as values are in
 
 Steps 1 to 5 of the loop are done
 ([design](../../../docs/decisions/semantics-names.md)). Of the 1,125 probes here
-the model agrees with 1,115. The others wait for another feature, whose issue is
+the model agrees with 1,119. The others wait for another feature, whose issue is
 beside each in this folder's `behind.json`, such as a
-handler for errors of one type (`ex_gen_struct`). On 1,400 random programs with imports
+few names of the library (`lib_random_11`, #2079). On 1,400 random programs with imports
 (`lib_random_*` are 60 of the kind) the model gives the compiler's output, or its first error at the same
 line, in each of the 1,140 that it reads.

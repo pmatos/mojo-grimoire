@@ -1,0 +1,12 @@
+{"template": "program.template", "page": "conformance-parse-order.md", "rows": {
+
+}, "cases": [
+{"name": "unhandled_try_prose_raising_main", "statements": ["def ra() raises: pass\n\n\ndef main() raises:\n    try:\n        ra()\n    else:\n        pass"], "line": 7, "diagnostic": "expected 'except' or 'finally' block"},
+{"name": "unhandled_try_prose_plain_call", "statements": ["def ra(): pass\n\n\ndef main():\n    try:\n        ra()\n    else:\n        pass"], "line": 7, "diagnostic": "expected 'except' or 'finally' block"},
+{"name": "unhandled_try_prose_error_in_else", "statements": ["def ra(): pass\n\n\ndef main():\n    try:\n        ra()\n    else:\n        y.f()"], "line": 7, "diagnostic": "expected 'except' or 'finally' block"},
+{"name": "unhandled_try_prose_error_after", "statements": ["def main():\n    try:\n        print(1)\n    else:\n        pass\n    x.f()"], "line": 4, "diagnostic": "expected 'except' or 'finally' block"},
+{"name": "unhandled_try_prose_error_in_later_function", "statements": ["def main():\n    try:\n        print(1)\n    else:\n        pass\n\n\ndef g():\n    x.f()"], "line": 4, "diagnostic": "expected 'except' or 'finally' block"},
+{"name": "unhandled_try_prose_raise_in_else", "statements": ["def main():\n    try:\n        print(1)\n    else:\n        raise Error(\"a\")"], "line": 4, "diagnostic": "expected 'except' or 'finally' block"},
+{"name": "unhandled_try_prose_inner_try", "statements": ["def ra() raises: pass\n\n\ndef main():\n    try:\n        try:\n            ra()\n        print(1)\n    except:\n        pass"], "line": 8, "diagnostic": "expected 'except' or 'finally' block"},
+{"name": "unhandled_try_prose_break", "statements": ["def main():\n    while True:\n        try:\n            break\n        else:\n            y.f()"], "line": 5, "diagnostic": "expected 'except' or 'finally' block"}
+]}
