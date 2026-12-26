@@ -94,7 +94,8 @@ This rule explains the recorded result of every probe of the grid.
      it are `arityMismatch`, and where a function type is expected it is
      `typeMismatch`. So it is in `print(gen)`, `[gen]`, `gen == gen` and `gen[]`, while
      `gen.copy()` and `gen.x` are `unknownAttribute`, and an argument of a call is an
-     error before the call's own (`unbound*`).
+     error before the call's own (`unbound*`). A slice in the brackets, `gen[0:1]`, is
+     `typeMismatch` where the parameter is no `Slice` (`slices1_*`).
    - A method with parameters is a function after its type and all its brackets,
      `A.times[4]`, and the first of several methods that takes the brackets is meant. With no
      brackets or too few it is `arityMismatch`, `ambiguousCall` when several have the
@@ -147,8 +148,8 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,587 probes here the model agrees with
-1,522, all 210 of the grid among them. The others wait for another feature, whose
+Steps 1 to 5 of the loop are done. Of the 1,597 probes here the model agrees with
+1,529, all 210 of the grid among them. The others wait for another feature, whose
 issue is beside each in this folder's `behind.json`: the type `NoneType`, which is not the type of
 `None` but takes its value, and can be printed (`none2_*`, #2079), a function or method of the
 library used as a value (`library_abs_*`, `library_chr_*`, `constants1_*`), and forms that

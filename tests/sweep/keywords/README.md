@@ -245,7 +245,7 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,240 of the 1,246 probes. This folder's own `behind.json`
+The model agrees with 1,241 of the 1,246 probes. This folder's own `behind.json`
 lists the others under #1740, by cause:
 
 - a member of a `String` that it lacks (`lb_string_more`), and `next`, which may raise
@@ -254,9 +254,6 @@ lists the others under #1740, by cause:
   getter gives another type than the setter takes (`mx_lib_s1`);
 - a call of a function value whose keywords have effects out of the order of
   the parameters (`va_order*`).
-
-One differs for a reason that needs no keyword: `ta_function` (a function where a type argument
-stands).
 
 ## Left out
 

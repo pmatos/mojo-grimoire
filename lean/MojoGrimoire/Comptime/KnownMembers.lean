@@ -182,7 +182,12 @@ def hasNoPlace (r : Reader) (sc : Scope) (p : Place) : M Bool := do
 elements is not known. A function without its parameters has no methods, and a
 type without them does not copy itself. -/
 def refuseHeld (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr) : M Unit := do
-  if ← namesOpenFunction r sc p then reject sc (if m == "__getitem__" then .arityMismatch (placeRoot p) 1 0 else .unknownAttribute (placeRoot p) m)
+  if ← namesOpenFunction r sc p then
+    if (sliceOf m).isSome then
+      for a in args do
+        if let some why@(.unknownVariable _) ← r.wrong sc a then reject sc why
+      reject sc (.typeMismatch .int .unknown)
+    reject sc (if m == "__getitem__" then .arityMismatch (placeRoot p) 1 0 else .unknownAttribute (placeRoot p) m)
   if m == "copy" then if let some (.family g ..) ← r.known sc p then if let some sd ← sourceStruct? g then
     reject sc (if sd.copying == .none then uncopyable (.struct g) else .arityMismatch g 1 0)
   refuseDouble r sc p m
