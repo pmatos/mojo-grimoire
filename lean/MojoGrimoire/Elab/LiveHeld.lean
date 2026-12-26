@@ -138,6 +138,7 @@ theorem liveHeld_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
       · simp [union]
     · rw [heldFrom_eq _ _ _ _ _ (List.Subset.refl _)]
       simp only [union_group_places]
+  -- What an expression leaves behind depends on its form.
   | expr e =>
     cases e <;> simp only [liveHeld, liveStmt, usesStmt, raiseCall, Bool.false_eq_true, ↓reduceIte,
       heldFrom_eq _ _ _ _ _ (List.Subset.refl _)] <;> rfl

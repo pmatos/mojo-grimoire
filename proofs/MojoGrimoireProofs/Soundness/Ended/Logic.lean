@@ -245,12 +245,12 @@ theorem logicStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (Rs : ∀ m < n, Resul
       constructor
       · intro f args e
         rcases shape with rfl | ⟨_, _, _, rfl⟩
-        · exact plain₀ f args e
+        · exact (plain₀ f args e).1
         · cases e
       · intro f args e
         rw [strip] at e
         cases is with
-        | call _ => rw [stripExpr] at e; cases e; exact plain₀ _ _ rfl
+        | call _ => rw [stripExpr] at e; cases e; exact (plain₀ _ _ rfl).1
         | _ => simp [stripExpr] at e
     obtain ⟨rest, eq, val, box, -⟩ := run plain.1
     obtain ⟨rest', right⟩ := run' plain.2

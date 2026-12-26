@@ -154,7 +154,8 @@ leaves. -/
 theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param} {a : Expr}
     {rest : List Expr} {acc : List Pending} {n : Nat} {m : Machine} {P : Pending → Machine → Prop}
     {post : List Pending → Machine → Prop}
-    {callee : Name} (setter : setterCallee callee = false) (notRef : prm.conv ≠ .ref) (still : a.moved? = none)
+    {callee : Name} (setter : setterCallee callee = false) (maker : isCopyMaker callee = false) (notRef : prm.conv ≠ .ref)
+    (still : a.moved? = none) (made : a.copied? = none)
     (first : RunsAs (do
       let p ← prepareArg prog env (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
         (fun a => match (generalizing := false) n with
@@ -166,8 +167,9 @@ theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param}
   rw [evalArgs]
   have ref : (prm.conv == .ref) = false := by simpa using notRef
   refine RunsAs.bind (RunsAs.nested 1 ?_) later
+  have same : argumentOf prog env a = a := by simp [argumentOf, made]
   unfold prepareCallArg
-  simp only [setter, ref, still, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false, bind_pure]
+  simp only [setter, ref, same, ite_self, still, maker, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false, bind_pure]
   cases prm.conv == .owned && standsForPack prm.name <;> split
   all_goals first
     | exact first
