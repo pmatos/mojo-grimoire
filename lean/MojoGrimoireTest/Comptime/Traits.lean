@@ -375,7 +375,7 @@ def g[X: P & Int](x: X):
 def main():
     print(1)
 "
-  "missingMethod" "_X_g"
+  "missingMethod" "checks__v3"
 
 -- A parameter is inferred through a member that names it.
 #guard prints "struct S[Z: Copyable & Deinitable]:
@@ -387,5 +387,23 @@ def main():
     print(S(3).v)
 "
   ["3"]
+
+-- A list of a member that a trait fixes must be given away, and nothing compares it.
+#guard rejected "trait D:
+    comptime E = Int
+def g[X: D](var a: List[X.E]):
+    pass
+def main():
+    print(1)
+"
+  "missingExplicitDestruction" "g"
+#guard rejected "trait D:
+    comptime E = Int
+def g[X: D](a: List[X.E], b: List[X.E]) -> Bool:
+    return a == b
+def main():
+    print(1)
+"
+  "unprovenConstraint" "g"
 
 end MojoGrimoireTest.Comptime.Traits

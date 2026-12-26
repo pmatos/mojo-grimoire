@@ -31,16 +31,16 @@ def binaryExponent (q : Rat) : Int :=
   let guess : Int := (q.num.natAbs.log2 : Int) - q.den.log2
   if decide ((2 : Rat) ^ guess ≤ q) then guess + 1 else guess
 
-/-- Runs the function `f` of `floatFunction?` on `args`, numbers of the format
-`fmt`. -/
-def runOnFloats (f : Name) (fmt : FloatFormat) (args : List Number) : EvalM ForeignResult := do
+/-- Runs the function `f` of `floatFunction?` on the floating-point numbers `floats`, of the format
+`fmt`, and the other numbers `words`. -/
+def runOnFloats (f : Name) (fmt : FloatFormat) (floats words : List Number) : EvalM ForeignResult := do
   let outside {α : Type} : EvalM α := throw (.outside s!"a call of the C function `{f}` of this form")
   let one (x : FloatNumber) : ForeignResult := [.float (.round fmt x)]
   let whole (n : FloatNumber) : EvalM ForeignResult := match n with
     | .finite q => if (ScalarInt.ofInt .int64 q.floor).toInt == q.floor then pure (given .int64 q.floor) else outside
     | .negativeZero => pure (given .int64 0)
     | _ => outside
-  let .float x :: rest := args | outside
+  let .float x :: rest := floats | outside
   if x.format != fmt then outside
   if let some g := foreignFloatFunctions.lookup f then
     if f == "sqrt" && x.negative && x.value.toBool && !x.value.isNaN then noteError 33
@@ -51,31 +51,32 @@ def runOnFloats (f : Name) (fmt : FloatFormat) (args : List Number) : EvalM Fore
     -- C does not say which of 0 and -0 is larger.
     if (f == "fmax" || f == "fmin") && !x.value.toBool && !y.value.toBool && x.negative != y.negative then outside
     return one (g x.value y.value)
-  match f, rest with
-  | "pow", .float y :: _ =>
+  match f, rest, words with
+  | "pow", .float y :: _, _ =>
+    if y.format != fmt then outside
     let some z := x.foreignPower? y | throw (.outside "a call of `pow` whose last digit the library chooses")
     return [.float z]
-  | "ldexp", .int e :: _ | "scalbn", .int e :: _ =>
+  | "ldexp", _, .int e :: _ | "scalbn", _, .int e :: _ =>
     if e.kind.width < 32 then outside
     return [.float (x.timesPower (ScalarInt.ofInt .int32 e.toInt).toInt)]
-  | "frexp", .int to :: _ =>
+  | "frexp", _, .int to :: _ =>
     let (y, e) := match x.value with
       | .finite q => if q == 0 then (x, 0) else (x.timesPower (-(binaryExponent q)), binaryExponent q)
       | _ => (x, 0)
     writeMemory (to.toInt % 2 ^ 64).toNat ⟨((lowDigits 256 4 (e % 2 ^ 32).toNat).map UInt8.ofNat).toArray⟩
     return [.float y]
-  | "modf", .int to :: _ =>
+  | "modf", _, .int to :: _ =>
     let (front, rest) := if x.value.isInfinite then (x.value, .zero x.negative) else
       (x.value.trunc, x.value.truncatedRemainder (.finite 1))
     let size := if fmt == .float32 then 4 else 8
     let bits := (ScalarFloat.round fmt front).bits.toNat
     writeMemory (to.toInt % 2 ^ 64).toNat ⟨((lowDigits 256 size bits).map UInt8.ofNat).toArray⟩
     return one rest
-  | "lround", _ | "llround", _ => whole x.value.nearestAway
-  | "lrint", _ | "llrint", _ => whole x.value.nearest
-  | "isnan", _ => return given .int32 (if x.value.isNaN then 1 else 0)
-  | "isinf", _ => return given .int32 (if x.value.isInfinite then (if x.negative then -1 else 1) else 0)
-  | "finite", _ => return given .int32 (if x.value.isNaN || x.value.isInfinite then 0 else 1)
-  | _, _ => outside
+  | "lround", _, _ | "llround", _, _ => whole x.value.nearestAway
+  | "lrint", _, _ | "llrint", _, _ => whole x.value.nearest
+  | "isnan", _, _ => return given .int32 (if x.value.isNaN then 1 else 0)
+  | "isinf", _, _ => return given .int32 (if x.value.isInfinite then (if x.negative then -1 else 1) else 0)
+  | "finite", _, _ => return given .int32 (if x.value.isNaN || x.value.isInfinite then 0 else 1)
+  | _, _, _ => outside
 
 end MojoGrimoire.Interp

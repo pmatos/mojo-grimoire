@@ -28,6 +28,18 @@ def iteratorOrigin (loop : Bool) : Expr → Expr
   | .transfer p => .method p (if loop then "__iter__" else "$moveIterator") []
   | e => e
 
+/-- What a loop with the binding `b` walks over the view `source` of the type `t`, with its type:
+a plain name only reads the elements, so the loop walks a view that only reads. A view that no place
+holds is not given to a call for that (`$walked`). -/
+def viewWalked (b : LoopBinding) (source : Expr) (t : Ty) : Expr × Ty :=
+  match b, t with
+  | .plain, .listIter u (.view _) =>
+    if isTextSpan t then (iteratorOrigin true source, t) else
+    (match source with
+      | .copy p | .transfer p | .place p => readingView (.place p)
+      | e => .method (.deref "$refReading" e) "$walked" [], .listIter u (.view .reading))
+  | _, _ => (iteratorOrigin true source, t)
+
 /-- A traversal's private bindings and the part that runs for each
 element. The source is evaluated once, outside the body scope. -/
 structure ForLoop where
@@ -169,7 +181,8 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
       let loop := env.listLoop x u (.listIter u .consuming) (.method (.transferred (.var root)) "$intoIter" []) b
       { loop with setup := .decl root t (some source) :: loop.setup }
   | .listIter u (.view _), _ =>
-    env.listLoop x u t (iteratorOrigin true source) b
+    let (walked, t) := viewWalked b source t
+    env.listLoop x u t walked b
       (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog source)
   | .listIter _ (.pointer ..), _ => env.cursorLoop x source t b
   | .listIter u _, _ =>

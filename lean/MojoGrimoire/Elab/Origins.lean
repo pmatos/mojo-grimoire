@@ -46,8 +46,8 @@ def placeTyOf (prog : Program) (env : TyEnv) : Place → Option Ty
   | .transferred p => placeTyOf prog env p
   | .deref _ (.copy p) | .deref _ (.temp _ (.copy p)) => placeTyOf prog env p
   | .deref _ (.list t _) | .deref _ (.temp _ (.list t _)) => some t
-  | .deref _ (.temp x e) => env.lookup x <|> (refCallee prog env e).map (·.1.result)
-  | .deref _ e => (refCallee prog env e).map (·.1.result)
+  | .deref _ (.temp x e) => env.lookup x <|> (refCallee prog env e).map (·.1.result) <|> calledResult? e
+  | .deref _ e => (refCallee prog env e).map (·.1.result) <|> calledResult? e
 
 /-- The signature of what the expression `e` calls, with its arguments, the
 receiver of a method first. -/
@@ -130,7 +130,10 @@ def refSlots (prog : Program) (sl : Slots) (env : TyEnv) (e : Expr) :
     List Place × Option Ty :=
   match e with
   | .place p => (sl.of p, placeTyOf prog env p)
-  | e => (locSlots prog sl env e, (refCallee prog env e).map (·.1.result))
+  | e =>
+    let t := (refCallee prog env e).map (·.1.result)
+    -- The type of a pointer names the places of the call, not those of the callee (#1225).
+    (locSlots prog sl env e, if t.any holdsPointer then exprTyAt prog (originEnv sl env) e <|> t else t)
 
 /-- The place `p` as origins, with each reference variable in it replaced by
 what that reference may point into (`Slots.binds`). A part of a reference has

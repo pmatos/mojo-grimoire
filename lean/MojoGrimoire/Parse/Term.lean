@@ -1,9 +1,11 @@
+import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.CallNames
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Parse.RefCalls
 
@@ -29,18 +31,17 @@ def Term.toExpr : Term → Expr
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use, as is that of a literal
-or of the result of an operator (#238, #2056). A call `f[a](…)` is one of a
-value only when `f` is no function with parameters in brackets, and is then
-outside the subset (`outsideValueCall`). -/
+or of the result of an operator (#238, #2056). -/
 def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
+  | .expr (.transfer p) => pure (.transferred p)
   | .expr e => callPlace e
 
-/-- The type that `type` reads, where it stands as a value: neither a call nor a
-member follows it, and no parameter of it is left open. Nothing is read
+/-- The type that `type` reads, where it stands as a value or a member of it does:
+no call follows it, and no parameter of it is left open. Nothing is read
 otherwise. -/
 def typeAlone? (type : P Ty) : P (Option Ty) := do
-  match (do let t ← type; pure (t, (← atSym "(") || (← atSym "."))).run (← get) with
+  match (do let t ← type; pure (t, ← atSym "(")).run (← get) with
   | .ok ((t, false), st) =>
     if (Ty.structNames t).contains "_" then return none
     set st
@@ -53,9 +54,17 @@ argument too many. -/
 def variantValues (args : List Expr) : P (List Expr) := do
   let (names, values) := (args.map splitKeyword).unzip
   if names.all (·.isNone) || names == [some "value"] then return values
-  if names.any fun x => [some "copy", some "move", some "init_with"].contains x then
-    fail "a variant made from another variant or by a function"
+  if names == [some "init_with"] then return args
   pure (values ++ [.int 0])
+
+/-- What `Variant(…)` with the arguments `args` makes: with `copy=` or `move=` the type is
+that of the value. One value gives no types to choose from, which is an error of
+its instantiation, and no initializer takes another number. -/
+def bareVariant (args : List Expr) : Expr :=
+  match args.map splitKeyword with
+  | [(some x, e)] => if x == "copy" || x == "move" then .call "Variant" args else .call (noMatchName "Variant") [e]
+  | [(none, _)] => .call typeMissing []
+  | es => .call (noMatchName "Variant") (es.map (·.2))
 
 /-- The arguments `args` of the construction of a static tuple (#2060), whose
 one value may be given by its name, `fill`. No initializer has another name. -/
@@ -64,10 +73,10 @@ def staticValues (args : List Expr) : P (List Expr) := do
   pure (if names.all (·.isNone) || names == [some "fill"] then values else [.call (noMatchName "StaticTuple") values])
 
 /-- The generic types that `collectionValue` makes. -/
-def collectionNames : List Name := ["Deque", "LinkedList", "BinaryHeap", "BitSet"]
+def collectionNames : List Name := ["Dict", "Deque", "LinkedList", "BinaryHeap", "BitSet"]
 
 /-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
-def memberTypes : List Name := ["StaticTuple", "IndexList", "Counter", maybeOwner] ++ collectionNames
+def memberTypes : List Name := ["Variant", "StaticTuple", "IndexList", "Counter", maybeOwner] ++ collectionNames
 
 /-- What the arguments `args` make of the type `t`, an application of the
 generic type `g` of deques, linked lists, heaps or sets of small numbers, or
@@ -92,21 +101,6 @@ def collectionValue (g : Name) (t : Option Ty) (args : List Expr) : P Expr := do
   if !known || elements.any (· matches .list ..) || t.isNone && elements.isNone then return other
   let sizes := sizes.map fun (x, e) => (given.lookup x).getD e
   pure (elements.elim (.call (made "$sized") sizes) fun e => .call (made "$holding") (e :: sizes))
-
-/-- Whether, after the name `List`, a field of it is next that the model
-reads: a name that `List` lacks, one that is an error wherever it is read, or a member of `List`
-that an assignment, augmented or not, follows. A method alone is a value that the model
-does not have. -/
-def atListField : P Bool := do
-  match ← peek, ← peek2 with
-  | some (.sym "."), some (.ident a) =>
-    if !Check.listAttributes.contains a || (Check.listOpenMembers ++ Check.listFields).contains a then pure true
-    else
-      let assigned := match ← peek3 with
-        | some (.sym s) => s == "=" || (augOps.lookup s).isSome
-        | _ => false
-      pure (Check.listImmutableMembers.contains a && assigned)
-  | _, _ => pure false
 
 /-- The declaration that brackets after the place `p` name, as `applied`
 reads them (`appliedPlace`). After a member they name a method only when a
@@ -143,13 +137,15 @@ def noArguments : P Unit := do
   expectSym ")"
 
 /-- Reads what follows the pointer type `t` in an expression: `.unsafe_dangling()`,
-or the arguments that make a pointer, which `args` reads. -/
+or the arguments that make a pointer, which `args` reads, or nothing, where it is
+the type. -/
 def pointerFrom (t : Ty) (args : P (List Expr)) : P Expr := do
   if (← atSym ".") && (← peek2) == some (.ident Check.danglingName) then
     let _ ← next
     let _ ← next
     noArguments
     return Check.danglingPointer t
+  if ← endsType then return typeValue t
   expectSym "("
   return .list t (← args)
 
@@ -163,14 +159,15 @@ def memoryArguments (args : List Expr) : List Expr :=
     [(some "alignment", a), (some "count", n)] => [n, a]
   | es => if es.isEmpty || es.length > 2 then es.map (·.2) else es.map (·.2) ++ [.int 1, .int 1]
 
-/-- Reads the type of the values of `unsafe_stack_allocation[n, T]`: `type`, or
-the `DType` of numbers. -/
+/-- Reads the type in the brackets of `size_of[T]`, `align_of[T]` or
+`unsafe_stack_allocation[n, T]`: `type`, or the `DType` of numbers. One that has no numbers
+keeps its name. -/
 def stackedType (type : P Ty) : P Ty := do
   if (← peek) == some (.ident "DType") && (← peek2) == some (.sym ".") then
     let _ ← next
     let _ ← next
-    let some t := NumTy.ofDType? (← memberName) | fail "outside the subset: memory for values of this type"
-    return .num t
+    let k ← memberName
+    return (NumTy.ofDType? k).elim (.struct ("DType." ++ k)) .num
   type
 
 /-- Reads the call of a function with arguments in brackets, whose method is `m`
@@ -202,7 +199,7 @@ def typedQuestion (m : Name) (type : P Ty) (value : P Expr) (args : P (List Expr
     noArguments
     ask t (n :: alignment)
   else
-    let t ← type
+    let t ← if Check.layoutMethods.any (·.2 == m) then stackedType type else type
     expectSym "]"
     if m == Check.newMethod then
       expectSym "("
@@ -297,6 +294,10 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
     return .list t (← args)
   if generic == some "Atomic" && (← acceptSym ".") then
     let m ← memberName
+    if ← orderingNext m then
+      let k ← orderingArgument m
+      expectSym "("
+      return .list t [.call (staticMark ++ orderedForm (pointedForm m)) (.int k :: (← args))]
     expectSym "("
     return .list t [.call (staticMark ++ pointedForm m) (← args)]
   expectSym "("
@@ -321,16 +322,31 @@ def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) :
     let es ← read values
     return some (.list (appliedTy "IndexList" [literalTy es.length]) es)
   unless ["Variant", "StaticTuple", "IndexList", "Counter"].contains x || collectionNames.contains x do return none
+  -- A program may have a `Dict` of its own, but none with this name of a parameter,
+  -- which the printer gives an argument that fits no initializer.
+  if x == "Dict" && (← peek3) != some (.ident "none0") then return none
   unless ← appliesHere x do return none
-  if x == "Variant" then fail "a variant without its types"
+  if x == "Variant" then return some (← bareVariant <$> read args)
   if x == "StaticTuple" || x == "IndexList" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
   if x == "Counter" then return some (.call counterCall (← read values))
   some <$> (do collectionValue x none (← read args))
 
+/-- Whether `p` names a type of variants. -/
+def namesVariant (p : Place) : Bool :=
+  match p with
+  | .var x => isVariantName x
+  | _ => false
+
 /-- Whether `m` names a method of a type of the library with arguments in
-brackets, as in `v.slice[4]()` or `v.isa[Int]()`. -/
-def takesBrackets (m : Name) : Bool :=
-  (takesLanes m || isSpreadMove m || isVariantMethod m || isStaticMethod m) && m.endsWith "]"
+brackets, as in `v.slice[4]()` or `v.isa[Int]()`, or the initializer of the type `p` of variants
+with them. -/
+def takesBrackets (p : Place) (m : Name) : Bool :=
+  (takesLanes m || isSpreadMove m || isVariantMethod m || isStaticMethod m || m.startsWith "__init__[" && namesVariant p) && m.endsWith "]"
+
+/-- The construction of the generic type `x` with the arguments `es` and too few types in
+brackets, which fits no initializer. `Dict()` has none of them anyway. -/
+def misfitCall (x : Name) (es : List Expr) : Expr :=
+  .call (if x == "Dict" && es.isEmpty then x else noMatchName x) es
 
 /-- What an expression that starts with the applied type `t` of the generic type
 `x` reads as: the type, where it ends an index of a variant; the type before a
@@ -343,9 +359,17 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
   let given : P (List Expr) := do
     expectSym "("
     args
+  let lacks := match t with
+    | .fn ps _ _ => Check.lacksArguments x ps.types.length
+    | _ => false
+  if lacks && (← atSym "(") then
+    let es := (← given).map (splitKeyword · |>.2)
+    return .expr (misfitCall x es)
   if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← given)))
-  if x == "Variant" then return .expr (.list t (← variantValues (← given)))
-  if collectionNames.contains x then return .expr (← collectionValue x t (← given))
+  let copies := [some (.ident "copy"), some (.ident "move")].contains (← peek2) && (← peek3) == some (.sym "=")
+  if x == "Variant" && (t matches .fn .nil ..) then return .expr (bareVariant (← given))
+  if x == "Variant" && !copies then return .expr (.list t (← variantValues (← given)))
+  if collectionNames.contains x && !copies then return .expr (← collectionValue x t (← given))
   .expr <$> appliedCall t values args
 
 /-- Reads `.c` or `.c(…)`, a case or another member of the type that is

@@ -35,7 +35,8 @@ leaves two open, and a bare `Dict` or `Dict[...]` three.
 :::readable MojoGrimoire.Comptime.opensIn MojoGrimoire.Comptime.openTy
 *Rule: open types.* `P[3, _]` leaves the second parameter of `P` open, `P[...]`
 and a bare `P` leave all of them open. `D[3]` leaves none open when the other
-parameters have default values, which a bare `D` does not use. Inside another
+parameters have default values, which a bare `D` does not use. `SIMD[t]` leaves none
+open either, and is no type. Inside another
 type only brackets leave a parameter open: in `List[P[3, _]]` one is open, and
 `List[P]` is no type.
 :::
@@ -48,7 +49,8 @@ function, which only the argument gives: `def f(x: P[3, _])` means
 `def f[b: Int, //](x: P[3, b])`, but for the name `b`, which the program reads as
 `x.b`. No call gives such a parameter in brackets, and two arguments have
 parameters of their own. So does an argument declared `Some[K]`, whose one type
-parameter `K` bounds. The type of a parameter in brackets may be open in the same
+parameter `K` bounds. An open parameter that takes any number of values, as that of
+`struct S[*ns: Int]`, stays one: `def f(x: S)` means `def f[*ns: Int](x: S[*ns])`. The type of a parameter in brackets may be open in the same
 way, `def f[v: P[3, _]]()`, and the value of that parameter tells what is open.
 :::
 
@@ -73,7 +75,7 @@ MojoGrimoire.Comptime.openApplied? 9919341906907569201
 
 MojoGrimoire.Comptime.opensIn 13720374554061601926
 
-MojoGrimoire.Comptime.openTy 2227997283221766093
+MojoGrimoire.Comptime.openTy 3786954834084485277
 
 MojoGrimoire.Comptime.openedSig 17331533011116694428
 

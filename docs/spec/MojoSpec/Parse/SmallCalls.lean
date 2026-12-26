@@ -22,17 +22,18 @@ file imports the function and gives its name to nothing else.
 another function with a parameter of the type `String` takes no t-string.
 :::
 
-:::readable MojoGrimoire.Parse.platformValue
+:::readable MojoGrimoire.Parse.platformValue MojoGrimoire.Parse.platformParts
 *Rule: `platform_map`.* `platform_map["name", linux=a, macos=b]()` of
 `std.sys.info` is $`a`, since programs run on Linux. The two values have to be of
 one type. Without a value for Linux the call is a `violatedConstraint` where the
-program reaches it.
+program reaches it. Another keyword is `unexpectedKeyword`, and a second value
+without a name `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Parse.functionNameValue
+:::readable MojoGrimoire.Parse.functionNameValue MojoGrimoire.Parse.handleQuestion
 *Rule: `get_function_name`.* `get_function_name[f]()` of `std.reflection` is the
-name of the function $`f` as it is declared. It has no meaning here for a
-function with more than one declaration, or for one that a parameter holds.
+name of the function $`f` as it is declared. Where $`f` is not a function declared
+once, this and `get_linkage_name[f]()` are questions of `reflect_fn[f]`.
 :::
 
 :::readable MojoGrimoire.Parse.limitValue MojoGrimoire.Parse.limitFunctions
@@ -50,7 +51,7 @@ Here $`d` has to be written out, as `DType.float32` or `.float32`.
 :::
 
 ```pins
-MojoGrimoire.Parse.smallCalls 6085932429362513509
+MojoGrimoire.Parse.smallCalls 1771834793499973143
 
 MojoGrimoire.Parse.bracketGroup 5837356862632227375
 
@@ -58,7 +59,7 @@ MojoGrimoire.Parse.commaParts 10793993123061238629
 
 MojoGrimoire.Parse.namedPart 597366318737487674
 
-MojoGrimoire.Parse.platformValue 2402579026062761690
+MojoGrimoire.Parse.platformValue 217666086789342455
 
 MojoGrimoire.Parse.functionNameValue 2304956221903772611
 
@@ -67,4 +68,8 @@ MojoGrimoire.Parse.limitValue 1050056050542779512
 MojoGrimoire.Parse.limitFunctions 16492915812145230400
 
 MojoGrimoire.Parse.abortTexts 1423690932666063197
+
+MojoGrimoire.Parse.platformParts 14649617757779623902
+
+MojoGrimoire.Parse.handleQuestion 16859873582187215906
 ```

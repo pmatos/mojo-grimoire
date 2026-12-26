@@ -23,15 +23,30 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The type of the inferred value `r`, and of a view also whether it may change its
+elements, which its representation tells (#1225): it may when the place that it is of
+may, and it is known not to when it is a slice of a list or an array that may not. Nothing is
+known of a view that a `Span[T, _]` parameter is given. -/
+def TyEnv.shownTy (prog : Program) (env : TyEnv) (r : Expr × Option Ty) (t : Ty) : Ty :=
+  match t with
+  | .listIter u (.view .inferred) =>
+    if u == .struct "$text" then t else if env.mutableAt prog r.1 then .listIter u (.view .changing) else
+    match r.1 with
+    | .method p m _ =>
+      if (sliceOf m).isSome && (env.placeTy prog p) matches some (.list _) | some (.array ..) then .listIter u (.view .reading) else t
+    | _ => t
+  | t => t
+
 /-- The argument `r` where a value of the type `t` is read, when it is one or
 becomes one. A literal of a float beside an integer stays under the
 conversion, which is an error of its own. -/
 def argumentFor (prog : Program) (env : TyEnv) (t : Ty) (r : TypedArg) : Option Expr :=
   let read := fun e => some (borrowedTransfer e)
   if materialized r.1 r.2 == some t then read (given t r).1
+  else if let some r := lengthAs? prog t r then read r.1
   else if let .num _ := t then
     if (literalNumber? r.1).isSome then read (given t r).1 else none
-  else if t.lanes?.isSome && (given t r).2 == some t then read (given t r).1
+  else if let some r := (t.lanes?).bind (filled? · r) then read r.1
   else if let some r := converted? prog t r then read r.1
   else if let some r := (heldTy? prog t).bind (wrapped t · r) then read r.1
   else match untypedList r.1 with
@@ -168,6 +183,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   let number := t matches .num (.int _) | .num (.float _)
   match f, rs.length with
   | "min", n | "max", n =>
+    -- A special format lacks these by the constraint by which it lacks `+`.
+    if let ([a, b], .num (.special _)) := (rs, t) then some (.binary .add a.1 b.1, some t) else
     if comparedAndCopied prog t then callFor prog env f (List.replicate n t) rs t else none
   | "abs", 1 =>
     if number then callFor prog env f [t] rs t else do
@@ -201,6 +218,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   | "repr", 1 => do
     guard (t == .noneType || printable prog t)
     if t == .noneType then return (.str "None", some .string)
+    let t := (rs.head?.map (env.shownTy prog · t)).getD t
+    let rs := if isView t then rs.map fun r => (r.1, some t) else rs
     if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
   | "exit", 1 =>

@@ -27,7 +27,6 @@ before an error in the text of the file.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.listedParams 12776393853451913821
 
 MojoGrimoire.Parse.InnerNames 17449217058979978305

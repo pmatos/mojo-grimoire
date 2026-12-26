@@ -1,12 +1,23 @@
 {
   "note": "Probes of tests/sweep/type-arguments/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "type-arguments/f_h_mut_s": 1822,
-    "type-arguments/m_asg_s": 1822,
+    "type-arguments/lt_BitSet0a": 2061,
+    "type-arguments/lt_BitSet0b": 2061,
+    "type-arguments/lt_BitSet2a": 2061,
+    "type-arguments/lt_BitSet2b": 2061,
+    "type-arguments/lt_IndexList0a": 2060,
+    "type-arguments/lt_IndexList0b": 2060,
+    "type-arguments/lt_IndexList2a": 2060,
+    "type-arguments/lt_IndexList2b": 2060,
+    "type-arguments/lt_StaticTuple0a": 2060,
+    "type-arguments/lt_StaticTuple0b": 2060,
+    "type-arguments/lt_StaticTuple2a": 2060,
+    "type-arguments/lt_StaticTuple2b": 2060,
+    "type-arguments/lt_StaticTuple4a": 2060,
+    "type-arguments/lt_Variant0a": 2059,
     "type-arguments/m_asg_t": 1822,
     "type-arguments/m_fsl_s": 1822,
     "type-arguments/m_fsl_t": 1822,
-    "type-arguments/m_swp_s": 1822,
     "type-arguments/m_swp_t": 1822,
     "type-arguments/s_st_s": 1946
   }

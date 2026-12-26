@@ -1,0 +1,545 @@
+{
+  "template": "whole.template",
+  "cases": [
+    {
+      "name": "open_arr_len_typed",
+      "statements": [
+        "def main():\n    var a: Int = Array.__len__"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def __len__[T: AnyType, length: Int, //](self: Array[T, length]) thin -> Int' value to 'Int'"
+    },
+    {
+      "name": "open_arr_len_arg",
+      "statements": [
+        "def main():\n    print(len(Array.__len__))"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'len'"
+    },
+    {
+      "name": "open_arr_len_intlist",
+      "statements": [
+        "def main():\n    var a = [Array.__len__]\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_arr_len_tuple",
+      "statements": [
+        "def main():\n    var a = (Array.__len__, 1)\n    print(a[1])"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_arr_len_if",
+      "statements": [
+        "def main():\n    if Array.__len__:\n        print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'def __len__[T: AnyType, length: Int, //](self: Array[T, length]) thin -> Int' does not implement the '__bool__' method"
+    },
+    {
+      "name": "open_arr_len_ret",
+      "statements": [
+        "def main():\n    return Array.__len__"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def __len__[T: AnyType, length: Int, //](self: Array[T, length]) thin -> Int' value to 'None' in return value"
+    },
+    {
+      "name": "open_arr_len_other",
+      "statements": [
+        "def main():\n    var a = Array.__len__\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_arr_len_called1",
+      "statements": [
+        "def main():\n    Array.__len__(1)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to '__len__': value passed to 'self' cannot be converted from 'IntLiteral[1]' to 'Array[T, length]', it depends on an unresolved parameter 'T'"
+    },
+    {
+      "name": "open_arr_len_assign",
+      "statements": [
+        "def main():\n    Array.__len__ = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "open_arr_len_aug",
+      "statements": [
+        "def main():\n    Array.__len__ += 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable for in-place operator destination"
+    },
+    {
+      "name": "open_arr_len_member",
+      "statements": [
+        "def main():\n    print(Array.__len__.q)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def __len__[T: AnyType, length: Int, //](self: Array[T, length]) thin -> Int' has no attributes"
+    },
+    {
+      "name": "open_arr_len_subread",
+      "statements": [
+        "def main():\n    print(Array.__len__[0])"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "unexpected parameter"
+    },
+    {
+      "name": "open_arr_len_arg2",
+      "statements": [
+        "def f(x: Int):\n    pass\ndef main():\n    f(Array.__len__)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'def __len__[T: AnyType, length: Int, //](self: Array[T, length]) thin -> Int' to 'Int'"
+    },
+    {
+      "name": "list_pop_print",
+      "statements": [
+        "def main():\n    print(List.pop)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"
+    },
+    {
+      "name": "list_pop_discard",
+      "statements": [
+        "def main():\n    _ = List.pop"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'pop'"
+    },
+    {
+      "name": "list_pop_var",
+      "statements": [
+        "def main():\n    var a = List.pop\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'pop'"
+    },
+    {
+      "name": "list_pop_called",
+      "statements": [
+        "def main():\n    List.pop()"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'pop'"
+    },
+    {
+      "name": "list_pop_called1",
+      "statements": [
+        "def main():\n    print(List.pop(1))"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'pop'"
+    },
+    {
+      "name": "list_pop_assign",
+      "statements": [
+        "def main():\n    List.pop = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_pop_trans",
+      "statements": [
+        "def main():\n    var a = List.pop^"
+      ],
+      "outcome": "rejected",
+      "class": "transferFromElement",
+      "diagnostic": "expression does not live in a memory location, so it need not be transferred"
+    },
+    {
+      "name": "list_pop_ref",
+      "statements": [
+        "def main():\n    ref r = List.pop"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'pop'"
+    },
+    {
+      "name": "list_pop_sub",
+      "statements": [
+        "def main():\n    List.pop[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_pop_field",
+      "statements": [
+        "def main():\n    List.pop.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'pop'"
+    },
+    {
+      "name": "list_pop_stmt",
+      "statements": [
+        "def main():\n    List.pop"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'pop'"
+    },
+    {
+      "name": "list_resize_print",
+      "statements": [
+        "def main():\n    print(List.resize)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"
+    },
+    {
+      "name": "list_resize_discard",
+      "statements": [
+        "def main():\n    _ = List.resize"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'resize'"
+    },
+    {
+      "name": "list_resize_var",
+      "statements": [
+        "def main():\n    var a = List.resize\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'resize'"
+    },
+    {
+      "name": "list_resize_called",
+      "statements": [
+        "def main():\n    List.resize()"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'resize'"
+    },
+    {
+      "name": "list_resize_called1",
+      "statements": [
+        "def main():\n    print(List.resize(1))"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'resize'"
+    },
+    {
+      "name": "list_resize_assign",
+      "statements": [
+        "def main():\n    List.resize = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_resize_trans",
+      "statements": [
+        "def main():\n    var a = List.resize^"
+      ],
+      "outcome": "rejected",
+      "class": "transferFromElement",
+      "diagnostic": "expression does not live in a memory location, so it need not be transferred"
+    },
+    {
+      "name": "list_resize_ref",
+      "statements": [
+        "def main():\n    ref r = List.resize"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'resize'"
+    },
+    {
+      "name": "list_resize_sub",
+      "statements": [
+        "def main():\n    List.resize[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_resize_field",
+      "statements": [
+        "def main():\n    List.resize.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'resize'"
+    },
+    {
+      "name": "list_resize_stmt",
+      "statements": [
+        "def main():\n    List.resize"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'resize'"
+    },
+    {
+      "name": "list_init_print",
+      "statements": [
+        "def main():\n    print(List.__init__)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"
+    },
+    {
+      "name": "list_init_discard",
+      "statements": [
+        "def main():\n    _ = List.__init__"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of '__init__'"
+    },
+    {
+      "name": "list_init_var",
+      "statements": [
+        "def main():\n    var a = List.__init__\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of '__init__'"
+    },
+    {
+      "name": "list_init_called",
+      "statements": [
+        "def main():\n    List.__init__()"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to '__init__'"
+    },
+    {
+      "name": "list_init_called1",
+      "statements": [
+        "def main():\n    print(List.__init__(1))"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to '__init__'"
+    },
+    {
+      "name": "list_init_assign",
+      "statements": [
+        "def main():\n    List.__init__ = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_init_trans",
+      "statements": [
+        "def main():\n    var a = List.__init__^"
+      ],
+      "outcome": "rejected",
+      "class": "transferFromElement",
+      "diagnostic": "expression does not live in a memory location, so it need not be transferred"
+    },
+    {
+      "name": "list_init_ref",
+      "statements": [
+        "def main():\n    ref r = List.__init__"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of '__init__'"
+    },
+    {
+      "name": "list_init_sub",
+      "statements": [
+        "def main():\n    List.__init__[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_init_field",
+      "statements": [
+        "def main():\n    List.__init__.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of '__init__'"
+    },
+    {
+      "name": "list_init_stmt",
+      "statements": [
+        "def main():\n    List.__init__"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of '__init__'"
+    },
+    {
+      "name": "list_len_print",
+      "statements": [
+        "def main():\n    print(List._len)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_discard",
+      "statements": [
+        "def main():\n    _ = List._len"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_var",
+      "statements": [
+        "def main():\n    var a = List._len\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_called",
+      "statements": [
+        "def main():\n    List._len()"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_called1",
+      "statements": [
+        "def main():\n    print(List._len(1))"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_assign",
+      "statements": [
+        "def main():\n    List._len = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_trans",
+      "statements": [
+        "def main():\n    var a = List._len^"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_ref",
+      "statements": [
+        "def main():\n    ref r = List._len"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_sub",
+      "statements": [
+        "def main():\n    List._len[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_field",
+      "statements": [
+        "def main():\n    List._len.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_len_stmt",
+      "statements": [
+        "def main():\n    List._len"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_print",
+      "statements": [
+        "def main():\n    print(List._storage)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_discard",
+      "statements": [
+        "def main():\n    _ = List._storage"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_var",
+      "statements": [
+        "def main():\n    var a = List._storage\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    }
+  ]
+}

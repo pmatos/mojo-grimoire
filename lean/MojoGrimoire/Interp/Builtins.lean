@@ -77,7 +77,7 @@ hasher `mut` first, the values last used are released, and the hasher is
 changed in its place. One that the program declares is given the value by its own
 methods, which `call` runs (`giveHasher`, #2056); a number is one that the program
 passes itself if it is `raw`. -/
-def hashIntoResult (call : GetterCall) (raw : Bool) (prepare : EvalM (List Pending)) (load : List Pending → EvalM (List Arg))
+def hashIntoResult (prog : Program) (call : GetterCall) (raw : Bool) (prepare : EvalM (List Pending)) (load : List Pending → EvalM (List Arg))
     (drop : EvalM Unit) (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   let ps ← prepare
   let args ← load ps
@@ -88,7 +88,7 @@ def hashIntoResult (call : GetterCall) (raw : Bool) (prepare : EvalM (List Pendi
   | .struct s fs =>
     if s != hasherName then
       drop
-      giveHasher call r s raw value
+      giveHasher prog call r s raw value
     else
       let some v := hashInto (.struct s fs) raw (← shownList value) | stuck "a hash of another value"
       drop
@@ -183,7 +183,7 @@ def builtinResult (prog : Program) (fuel : Nat) (call : GetterCall) (env : Env) 
     return ← computedResult (vectorResult c sig.result) (prepare sig.params args) load drop cleanup
   if let some sig := Check.hashSig f then
     return ← if f == Check.hashFinish then hashFinishResult call (prepare sig.params args) load drop cleanup
-      else if (Check.hashedTy? f).isSome then hashIntoResult call (Check.rawHash f) (prepare sig.params args) load drop cleanup
+      else if (Check.hashedTy? f).isSome then hashIntoResult prog call (Check.rawHash f) (prepare sig.params args) load drop cleanup
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
   if let (some step, some sig) := (atomicStep? f, Check.numberSig f) then
     atomicStep step do

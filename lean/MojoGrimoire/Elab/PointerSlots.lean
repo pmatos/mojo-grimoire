@@ -84,7 +84,7 @@ to the parameter `prm`, give: those of an origin parameter and of `p.origin`. -/
 def openedBy (prog : Program) (sl : Slots) (env : List (Name × Ty)) (os : List Name) (prm : Param) (a : Expr) :
     List OriginPart :=
   if !holdsPointer prm.ty || !os.any isOpenRoot then [] else
-  let given := ((exprTyAt prog (originEnv sl env) a).map (bindOpen prm.ty)).getD []
+  let given := ((argTyAt prog (originEnv sl env) prm a).map (bindOpen prm.ty)).getD []
   (given.filter (os.contains ·.1)).flatMap (·.2.1.places) |>.filter fun p =>
     !isOpenRoot p.root && p.root != consumedRoot
 

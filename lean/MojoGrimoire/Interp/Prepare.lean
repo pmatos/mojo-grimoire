@@ -153,7 +153,7 @@ a transfer `p^` is moved once every argument has been read, and a `read`,
 `ref` or `mut` one borrows `p`, as Mojo borrows a transfer that it does not
 need to move. A variable moved out at its last use is such a transfer
 (`Expr.asTransfer`, #1594). A scalar literal borrowed by the callee is copied when the
-pending arguments are loaded. A subscript read late passed `mut`, an
+pending arguments are loaded, and a list is made then for a view of it. A subscript read late passed `mut`, an
 element of an `Int` among them, whose base is read late too when it is an
 element of an `Int` (`intElemBase`), is read into a temporary that it
 stores back (`Pending.mutLate`, #1582). -/
@@ -161,7 +161,7 @@ stores back (`Pending.mutLate`, #1582). -/
     (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
     (prm : Param) (a : Expr) : EvalM Pending :=
   let elemBase := intElemBase prog env (fun p => do pure (.ref (← locate p))) operand
-  match prm.conv, a.asTransfer with
+  match if prm.viewsLiteral a then .read else prm.conv, a.asTransfer with
   | .owned, .transfer p => pure (.move p)
   | .deinit, .transfer p => pure (.move p)
   | .owned, a@(.withDrops (.list _ _) _ _ _) => do pure (.copy (← operand a))
@@ -188,21 +188,18 @@ stores back (`Pending.mutLate`, #1582). -/
     let o ← operand e
     pure (if passedByValue prog prm then .load o else .literal o none)
   | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
-  | _, a@(.list _ _) => do
+  | _, a@(.list _ _) | _, a@(.withDrops (.list _ _) _ _ _) => do
     let o ← operand a
-    pure (if passedByValue prog prm then .load o else .temp o)
-  | _, a@(.withDrops (.list _ _) _ _ _) => do
-    let o ← operand a
-    pure (if passedByValue prog prm then .load o else .temp o)
+    pure (if passedByValue prog prm && !prm.viewsLiteral a then .load o else .temp o)
   | c, a => if let (.mutable, some (f, es, _)) := (c, lateCall prog a) then do
       let set := lateSetter prog f
       pure (.mutLate (byRefIndices prog set es (← operand a)) set)
     else if let (.mutable, some (q, i, pre, early, post)) := (c, lateElem prog env a) then do
       pure (.mutLate (.intElem (← elemBase q) (← operand i) pre early post) none)
     else match lateTemp prog env a with
-    | some (x, _) => do
-      let o ← operand a
-      if passedByValue prog prm then pure (.load o) else pure (.literal o (some x))
+    | some (x, e) => do
+      let o ← operand e
+      if passedByValue prog prm && !prm.viewsLiteral e then pure (.load o) else pure (.literal o (some x))
     | none =>
       if lateOperand prog env a then do
         let o ← operand a

@@ -1,7 +1,0 @@
-{
-  "program": 280966870038545,
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "invalidType",
-  "diagnostic": "argument type must be specified"
-}

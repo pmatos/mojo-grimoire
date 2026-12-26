@@ -34,6 +34,10 @@ before their `typeMismatch`. The clauses of a comprehension are evaluated in
 the same way, as the loops and tests that they stand for. A chain of comparisons becomes statements in the
 same way, by the rule of the last section.
 
+In a chain `a < b < c < d` a member `.x` takes a type in each comparison that it stands in, from the
+operand beside it (`BodyScope.beside`). As `c`, it is evaluated in both of its comparisons, and may be of
+two types. As `b`, it is evaluated once, before both, where no type is expected: `caseWithoutType`.
+
 A call of the library with its arguments out of the order of the parameters
 evaluates them in the order of the text, after its receiver (`hoistTurned`).
 
@@ -52,7 +56,7 @@ transfer beside a place is a place.
 :::
 
 ```pins
-MojoGrimoire.Parse.BodyScope.lower 8237792209201599279
+MojoGrimoire.Parse.BodyScope.lower 17325476783932339977
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
@@ -62,11 +66,11 @@ MojoGrimoire.Parse.BodyScope.lowerPlace 8948223273831149574
 
 MojoGrimoire.Parse.BodyScope.comprehend 4608803185641857310
 
-MojoGrimoire.Parse.BodyScope.lowerChain 13253669614585524481
+MojoGrimoire.Parse.BodyScope.lowerChain 2666387629378670970
 
 MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
 
-MojoGrimoire.Parse.BodyScope.lowerLink 9795917116541868152
+MojoGrimoire.Parse.BodyScope.lowerLink 9822013435148451833
 
 MojoGrimoire.Parse.BodyScope.findReceiver 12646595814878692557
 

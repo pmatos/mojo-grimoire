@@ -1,0 +1,19 @@
+struct S(Movable):
+    var n: Int
+    def __init__(out self): self.n = 0
+    def __getitem__(self, ref k: Optional[Int]) -> Int: return k.or_else(9)
+    def pop(self, ref k: Optional[Int]) -> Int: return k.or_else(9)
+struct U(Movable):
+    var n: Int
+    @implicit
+    def __init__(out self, n: Int): self.n = n
+struct R(Movable):
+    var n: Int
+    def __init__(out self): self.n = 0
+    def __getitem__(self, ref k: U) -> Int: return k.n
+    def pop(self, ref k: U) -> Int: return k.n
+
+
+#each
+$body
+#end

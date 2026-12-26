@@ -33,6 +33,7 @@ theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
       if let .var x := p then
         if declarationTarget prog x then
           if (← findVar x).isNone then rejectDeclaration prog x e
+        else if (← findVar x).isNone && !augmentsSelf x e then checkAlone prog e
       rejectSubscriptTarget prog p
       let value := checkExprAs prog false e false (some p)
       rejectSetterOnly prog p
@@ -51,7 +52,7 @@ theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
         if (← operandTy prog (.place q)).any (fixedMember prog · m) then throw (.immutablePlace p)
       if let .var x := p then
         let v ← lookup x
-        if isView v.ty then return ← assignView prog v e
+        if isView v.ty && v.access != .owned then return ← assignView prog v e
         if let (true, .alias os ..) := (isIterator v.ty, v.access) then
           -- Rebinding changes the iterator snapshot, never the source list.
           -- Both direction and origin are part of the iterator type.

@@ -1,0 +1,27 @@
+{
+  "note": "Probes of tests/sweep/error-places/ on which the model is behind the compiler, each with its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "error-places/ks6": 1596,
+    "error-places/listed_34": 1596,
+    "error-places/listed_35": 1596,
+    "error-places/listed_36": 1596,
+    "error-places/listed_61": 1596,
+    "error-places/listed_65": 1596,
+    "error-places/oo_type_param": 1596,
+    "error-places/op_call": 1596,
+    "error-places/op_call2": 1596,
+    "error-places/op_deff": 1596,
+    "error-places/op_deff2": 1596,
+    "error-places/op_ife": 1596,
+    "error-places/op_mx": 1596,
+    "error-places/op_tup": 1596,
+    "error-places/op_tup2": 1596,
+    "error-places/op_wh": 1596,
+    "error-places/origin_value_47": 1596,
+    "error-places/origin_value_58": 1596,
+    "error-places/out_span": 1946,
+    "error-places/q_self_generic": 1596,
+    "error-places/t_new_self_nope": 1596,
+    "error-places/t_var_zz": 1596
+  }
+}

@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.Implicit
@@ -76,7 +77,8 @@ def armTy? (r : Expr × Option Ty) : Option ArmTy :=
 /-- Whether an arm of the kind `a` converts by itself to what an arm of the
 kind `b` is. -/
 def ArmTy.converts (prog : Program) (a b : ArmTy) : Bool :=
-  a == b || (implicitInit? prog a.ty b.ty).isSome || match a, b with
+  a == b || (implicitInit? prog a.ty b.ty).isSome || isLength prog (some a.ty) && !(b matches .integer _) && lengthFits b.ty ||
+      match a, b with
   | .integer _, .float _ | .float _, .integer _ => true
   | .integer _, .value t => t.isNum || (t.lanes?).isSome || heldTy? prog t == some a.ty
   | .float _, .value t => t.isNum || (t.lanes?).any (·.lane.isFloat) || heldTy? prog t == some a.ty
@@ -99,12 +101,21 @@ def ArmTy.alike : ArmTy → ArmTy → Bool
   | .integer _, .integer _ | .float _, .float _ | .text _, .text _ => true
   | _, _ => false
 
+/-- The type of a conditional whose arms are views of the types `t` and `u`, when one of them only
+reads the elements that the other may change: so does the conditional (#1225). -/
+def joinViews (t u : Ty) : Option Ty :=
+  match t, u with
+  | .listIter e (.view .reading), .listIter e' (.view .inferred)
+  | .listIter e (.view .inferred), .listIter e' (.view .reading) =>
+    if e == e' && !isTextSpan t && !isTextSpan u then some (.listIter e (.view .reading)) else none
+  | _, _ => none
+
 /-- The type of the conditional whose arms are `a` and `b` where the type
 `exp` is expected, `unknown` when none is; `none` when they have no type in
 common. -/
 def mergedTy (prog : Program) (exp : Ty) (a b : ArmTy) : Option Ty :=
   if a == b then some a.ty else
-  if let some t := joinPointers a.ty b.ty then some t else
+  if let some t := joinPointers a.ty b.ty <|> joinViews a.ty b.ty then some t else
   match a.converts prog b, b.converts prog a with
   | true, false => some b.ty
   | false, true => some a.ty
@@ -199,11 +210,21 @@ def misfitArms (h : Name) : List (Expr × Option Ty) → Stmt
   | _ => .decl h .noneType (some (.int 0))
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
-expected of: that type for a list literal, that or else the type `other` of the
-other arm for a member with no type, and nothing otherwise. -/
-def armExpected (exp : Ty) (a : Expr) (other : Option Ty := none) : Ty :=
-  if a matches .list .unknown _ then exp else
-  if !isUntypedMember a then .unknown else if exp != .unknown then exp else other.getD .unknown
+expected of: that type for a list literal and for an arm that takes its type from its place
+(`lacksType`), and nothing otherwise. -/
+def armExpected (exp : Ty) (a : Expr) : Ty :=
+  if a matches .list .unknown _ || lacksType a then exp else .unknown
+
+/-- The type expected of the arm `a` beside the arm `b` (`armExpected`). Where nothing
+is expected of the conditional, `.c` is a member of the type of `b`, which `infer` gives. A
+literal has a type of its own, without the members of the one that it gets by default. -/
+def armBeside (exp : Ty) (a b : Expr) (infer : Expr → Expr × Option Ty) : Ty :=
+  if exp != .unknown || !lacksType a || lacksType b then armExpected exp a else
+  match armTy? (infer b) with
+  | some (.integer _) => .struct "IntLiteral"
+  | some (.float _) => .struct "FloatLiteral"
+  | some (.text _) => .struct "StringLiteral"
+  | r => (r.map ArmTy.ty).getD .unknown
 
 /-- The test for truth of the inferred condition `r` of an `if`, a loop or
 a conditional, which calls `__bool__` on a struct that declares it. A type
@@ -244,11 +265,9 @@ def TyEnv.conditional (prog : Program) (env : TyEnv) (exp : Ty) (args : List Exp
     (infer : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   match args with
   | [_, a, b] =>
-    let types (t u : Option Ty) := infer [.unknown, armExpected exp a t, armExpected exp b u]
-    let found := if !(isUntypedMember a || isUntypedMember b) then types none none else
-      let ts := (types none none).map (·.2)
-      types (ts[2]?.getD none) (ts[1]?.getD none)
-    match found with
+    let alone := Thunk.mk fun _ => infer [.unknown, .unknown, .unknown]
+    let other (i : Nat) := fun (e : Expr) => alone.get.getD i (e, none)
+    match infer [.unknown, armBeside exp a b (other 2), armBeside exp b a (other 1)] with
     | [c, x, y] =>
       match env.picked prog a b with
       | some (fixed, t) =>

@@ -144,7 +144,9 @@ element of the same literal, `bs == [[1], [x]]`, both a `typeMismatch`;
 before a later copy and after an earlier one. One inside a call that is
 an argument comes where that call is typed: `h(f([1]), s)` is
 `noMatchingInit`. A literal passed to a parameter of another type fits
-it as any argument does.
+it as any argument does, and a list fits a `read` parameter that views it (`viewsList`).
+One that is made for a view that the parameter takes `ref` is `noMatchingInit`, in the
+same tier (`refusesLiteral`).
 :::
 
 :::readable MojoGrimoire.Check.emptyMisfit MojoGrimoire.Check.rejectEmpty
@@ -198,8 +200,9 @@ are:
   instead, so that its own errors, its copies among them, come first,
   and so is a literal on the left of `and` or `or`. For `and` and `or`,
   the left operand's test (`leftTest`) comes between the two, before the
-  right operand is typed. For flow, a literal that decides the result
-  skips the right operand. The short path still releases any cells
+  right operand is typed. A literal that decides the result
+  skips the right operand for flow and for instantiation, once its names and types
+  are checked. The short path still releases any cells
   due on that path.
 * when the left literal is one that `heldLeft` builds, converted or not,
   and the check fails in the type phase, both operands' own expressions
@@ -279,9 +282,9 @@ MojoGrimoire.Check.emptyMisfit 8135632517607049589
 
 MojoGrimoire.Check.rejectEmpty 17029744637026339620
 
-MojoGrimoire.Check.expectLiteralArg 14897776702413965276
+MojoGrimoire.Check.expectLiteralArg 3472615614482575666
 
-MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
+MojoGrimoire.Check.expectLiteralArg_notBool 17067610632781076980
 
 MojoGrimoire.Check.failedOperands 3164771354831352734
 
@@ -289,7 +292,7 @@ MojoGrimoire.Check.literalLeaves 14607756799992680526
 
 MojoGrimoire.Check.leavesTy 8777348133338101261
 
-MojoGrimoire.Check.checkBinary 921896304038483469
+MojoGrimoire.Check.checkBinary 585875049809861831
 
 MojoGrimoire.Check.structMisfit 8485405786209112542
 

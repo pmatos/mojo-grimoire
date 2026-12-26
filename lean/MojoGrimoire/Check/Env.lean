@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Chain
 import MojoGrimoire.Check.Builtins
 import MojoGrimoire.Check.Members
+import MojoGrimoire.Check.HeldBounds
 import MojoGrimoire.Check.HeldCalls
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
@@ -11,6 +12,7 @@ import MojoGrimoire.Check.LateGetters
 import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
+import MojoGrimoire.Check.Exponent
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.InputCalls
 import MojoGrimoire.Check.TableCalls
@@ -93,15 +95,6 @@ def failedOperator (f : Name) : Option Name := do
   guard (m.startsWith "$operator" && isNoMatchName m)
   return markedBaseName (m.drop "$operator".length).toString
 
-/-- The error of a call of the method `m` that a value of the type `s` has only for some element types
-(`constrainedLookup`), and not for this one. Generic code knows too little of a type parameter to
-say whether a place for a value of it (`maybeOwner`) has the method (#1822). -/
-def unmetLookup (prog : Program) (s m : Name) : CheckError :=
-  let ofParameter := (dataStruct prog s).any fun sd => sd.fields.any fun
-    | (_, .listIter (.struct u) _) => (dataStruct prog u).any (·.archetype)
-    | _ => false
-  if s.startsWith (maybeOwner ++ "[") && ofParameter then .unprovenConstraint m else .violatedConstraint (.struct s) m
-
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
@@ -113,7 +106,7 @@ that the program lacks is its `instanceError`, and any other undeclared
 function `unknownVariable` (#126). The built-in `len`, `print`,
 `range`, `iter`, `next` and `String` have no declared signature either, and
 `checkExprAs` handles them separately. The in-place operators of numbers
-have their own signature (`numInPlaceSig`), and so has the value of an
+have their own signature (`numInPlaceSig`, `exponentSig`), and so has the value of an
 element that is `None` (`noneCall`). An operand of `is` that
 is not `None` fits no parameter of the operator (`isCall`), and a type with
 no such operator lacks its method. A chain whose comparisons give no common
@@ -130,7 +123,7 @@ method's name (#417, #761). Numbers of a kind that a function of `std.math`
 does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
-  if let some sig := numInPlaceSig f then pure sig else
+  if let some sig := numInPlaceSig f <|> exponentSig f then pure sig else
   if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f then pure sig else
   if f == setCall then throw (.noMatchingInit .unknown) else
   if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
@@ -153,6 +146,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       pure ⟨none, fd.params.tail, if holdsPointer own then own else .struct sd.name, none, false⟩
     | none =>
       if sd.fields.any fun (_, t) => (openTypeValue? t).isSome then throw (.typeAsValue sd.name)
+      else if let some e := sd.fields.findSome? (openMember? ·.2) then throw e
       else if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
       else if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, ownType prog sd.name, none, false⟩
@@ -176,12 +170,13 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
-      throw (if constrainedLookup (.struct s) m then unmetLookup prog s m
+      throw (if constrainedLookup (.struct s) m then constraintError prog (.struct s) m
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
     | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f <|> importedMisfit? prog f).getD
-        (if isOriginName f then .missingMethod (.struct f) "__call__" else .unknownVariable f))
+        (if isOriginName f then .missingMethod (.struct f) "__call__"
+          else if preludeTraits.contains f then .noMatchingInit (.struct f) else .unknownVariable f))
 
 /-- The result known from a callee's declaration, including the built-in
 `len` or `String` when nothing hides it. The form of a range depends on its bounds
@@ -245,8 +240,8 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
-  if m == pointerMaker then pure (pointerMakerSig t) else
-  if let (.listIter u (.view _), "$hold") := (t, m) then pure (viewHeldSig u) else
+  if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else
+  if let some u := heldFrom? t m then pure (viewHeldSig u) else
   if let some sig := if t == .string then textPointer m else elementsPointer t m then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
@@ -275,10 +270,10 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
-      if constrainedLookup t m then throw (unmetLookup prog s m)
+      if constrainedMethod t m then throw (constraintError prog t m)
       if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
-      if copyingOf prog t == .none then throw (uncopyable t)
+      if copyingOf prog t == .none then throw (if unprovenMethod prog t m then .unprovenConstraint m else uncopyable t)
       pure (copySig t)
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)
@@ -309,15 +304,17 @@ a number type, `Bool`, `String`, `NoneType`, a struct of the program, a trait (`
 which no value converts to, and which is no type argument and no field's
 type, #1333), what a text for C points to (#1907), a list or an array of such
 values but traits, or a function type of such types with unnamed parameters
-before distinct named ones (#418), and a known `abi` (#1907). -/
-def validTy (prog : Program) : Ty → Bool
+before distinct named ones (#418), and a known `abi` (#1907). One with a `ref`
+parameter may only be the type of what a list or an array holds (#934). -/
+def validTy (prog : Program) (t : Ty) (held := false) : Bool :=
+  match t with
   | .num _ | .bool | .string | .str _ | .noneType => true
   | .struct s =>
     Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
   | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
-  | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
+  | .list t | .listIter t _ | .array t _ => validTy prog t true && !isTraitTy prog t
   | .fn ps r effect =>
-    !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
+    !(effect matches .abi _) && (held || !ps.toList.any (·.2.1 == .ref)) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
       validParams prog ps && validTy prog r
   | .unknown => false
 
@@ -327,6 +324,11 @@ def validParams (prog : Program) : FnParams → Bool
   | .nil => true
   | .cons x _ t ps => (validTy prog t || x == some raisesName && t == neverType) && validParams prog ps
 end
+
+/-- Whether the function `fd` may have its result's type: as a parameter may (`validTy`), or a type of functions
+with a `ref` parameter when `fd` stands for an unknown value of compile time (#934). -/
+def validResult (prog : Program) (fd : FunDecl) : Bool :=
+  fd.result == .noneType || validTy prog fd.result (fd.name.startsWith "value__v")
 
 /-- The type of what a value of type `t` holds through its lists and arrays:
 the element type, through any number of them, or `t` itself. -/
@@ -339,9 +341,9 @@ def elemBase : Ty → Ty
 the type of a literal's elements: as a parameter may (`validTy`), or
 `None`, the type of a call that returns nothing, or a list or an array of
 such values (#131). A type that inference cannot find is `unknown`, which
-none may have. -/
-def declarableTy (prog : Program) (t : Ty) : Bool :=
-  elemBase t == .noneType || validTy prog t
+none may have. `held` is as for `validTy`. -/
+def declarableTy (prog : Program) (t : Ty) (held := false) : Bool :=
+  elemBase t == .noneType || validTy prog t held
 
 /-- Whether a place passed to the parameter `prm` is passed by value: to a
 `var` or `deinit` parameter, or a value used by value (`byValueIn`) to a

@@ -104,8 +104,18 @@ them.
     or from a string (`dt_lt`, `dt_none`, `dt_int`, `dt_from_str`,
     `dt_unknown`). `is_signed`, `is_unsigned`, `is_integral`,
     `is_floating_point`, `is_numeric`, `is_half_float` and `is_float8` are as
-    `dt_all` and `dt_all_f` list: `bool` is none of them. `dt_methods` and
-    `dt_static` have the rest.
+    `dt_all` and `dt_all_f` list: `bool` is none of them, and a floating-point type
+    of fewer than eight bits is not numeric. `dt_methods` and `dt_static` have the rest:
+    - `size_of[dt]()` and `align_of[dt]()` are those of `Scalar[dt]`
+      (`dg_size`, `dv_size*`).
+    - `DType.exponent_width[dt]()`, `mantissa_width`, `max_exponent` and
+      `exponent_bias` tell the parts of a floating-point type, and fail for any other
+      (`ds_*`). The bias is `max_exponent - 1`, but `max_exponent` for a type
+      with no negative zero, whose name ends in `uz`.
+    - `DType._from_str(s)` takes `int8` and `DType.int8` alike, and gives an
+      `Optional` (`ds_from_str*`).
+    - `float8_e3m4`, `float6_e2m3fn` and `float6_e3m2fn` are members of which no
+      number can be made (`dv_odd_*`).
 14. **In brackets it must be known at compile time** (`dt_dynamic`). It may be
     computed there: by a function, `Scalar[wide(a)]`, by a condition, in a loop
     of `comptime for`, or be `x.dtype` (`dt_ct_fn`, `dt_fn_param`,
@@ -118,18 +128,13 @@ them.
 
 ## What the model does not do
 
-265 of the 274 probes agree with the model. The others, in
-[behind.json](behind.json), need:
+The probes that disagree with the model, in [behind.json](behind.json), need:
 
-- a number of lanes that is half or twice an unknown one (`ve_auto_dtype`,
-  `ve_len_other`), or a value (`ve_reduce_doc`);
 - a literal as an operand of an operator of the program's own struct
   (`dt_mix_dunder`);
-- the static methods of `DType`, `size_of`, three more types of numbers, and
-  `Scalar[dt](x, x)` (`dt_static`, `dt_from_str2`, `dt_size`,
-  `dt_all_f`, `bo_ctor_two`).
+- `Scalar[dt](x, x)` (`bo_ctor_two`).
 
 ## Probes
 
 `sc_*`: one scalar parameter; `bo_*`: bodies; `ve_*`: vectors; `dt_*`: `DType`
-as a value; `nl_*`: literals of number types without a parameter.
+as a value, `ds_*`, `dv_*`, `dg_*`: its members and what it is asked; `nl_*`: literals of number types without a parameter.

@@ -4,11 +4,12 @@ import MojoSpec.Check.Errors
 import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
-import MojoSpec.Check.ViewMethods
+import MojoSpec.Check.IndexErrors
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
 import MojoSpec.Check.IntInPlace
+import MojoSpec.Check.Exponent
 import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.InputCalls
@@ -22,6 +23,7 @@ import MojoSpec.Check.ErrorTypes
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
 import MojoSpec.Check.MemberNames
+import MojoSpec.Check.TypeMembers
 import MojoSpec.Check.MemberKinds
 import MojoSpec.Check.BoundMembers
 import MojoSpec.Check.NamedValues
@@ -50,19 +52,19 @@ import MojoSpec.Check.FunValue
 import MojoSpec.Check.SetterIndex
 import MojoSpec.Check.OperatorNames
 import MojoSpec.Check.Operators
-import MojoSpec.Check.MathTypes
 import MojoSpec.Check.VectorCalls
 import MojoSpec.Check.Overloads
+import MojoSpec.Check.Registers
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
+import MojoSpec.Check.DeclaredOrigins
 import MojoSpec.Check.SliceMisfit
 import MojoSpec.Check.Methods
 import MojoSpec.Check.NoCopy
 import MojoSpec.Check.FnTypes
 import MojoSpec.Check.ValueCall
 import MojoSpec.Check.ForeignKinds
-import MojoSpec.Check.LibraryForeign
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
 import MojoSpec.Check.Decorators
@@ -91,7 +93,6 @@ import MojoSpec.Check.CallArms
 import MojoSpec.Check.PrintDrops
 import MojoSpec.Check.Invocation
 import MojoSpec.Check.Ref
-import MojoSpec.Check.ViewAccess
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
 import MojoSpec.Check.Exit
@@ -109,6 +110,8 @@ import MojoSpec.Check.Block
 import MojoSpec.Check.LoopReplay
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
+import MojoSpec.Check.ListedOperators
+import MojoSpec.Parse.ListedParts
 import MojoSpec.Check.TraitDecls
 import MojoSpec.Check.FunctionKeys
 import MojoSpec.Check.Generics
@@ -151,13 +154,15 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.RangeMethods "The methods of a range" MojoSpec.Check.RangeMethods (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
+{includeReadable "." MojoGrimoire.Check.IndexErrors "Errors of a subscript in a type" MojoSpec.Check.IndexErrors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.BitCopies "Copies that copy bits" MojoSpec.Check.BitCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.IntInPlace "The in-place operators of Int" MojoSpec.Check.IntInPlace (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Exponent "The exponent of an in-place power" MojoSpec.Check.Exponent (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.HashCalls "Signatures of the hash operations" MojoSpec.Check.HashCalls (level := 1)}
 
@@ -187,13 +192,15 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.MemberKinds "What a member of a type is" MojoSpec.Check.MemberKinds (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.TypeMembers "Members of library types where a type stands" MojoSpec.Check.TypeMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.BoundMembers "Members of a value named without a call" MojoSpec.Check.BoundMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.NamedValues "Names that are no variables" MojoSpec.Check.NamedValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.LibraryFunctions "Functions of the library that a file imports" MojoSpec.Check.LibraryFunctions (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
+{includeReadable "." MojoGrimoire.Check.PreludeAttributes "A name that nothing declares" MojoSpec.Check.PreludeAttributes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
 
@@ -237,17 +244,15 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ForeignKinds "What C functions pass" MojoSpec.Check.ForeignKinds (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.LibraryForeign "C functions that the library calls" MojoSpec.Check.LibraryForeign (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.SetterIndex "Indices that a setter changes" MojoSpec.Check.SetterIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.OperatorNames "The methods of operators" MojoSpec.Check.OperatorNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.MathTypes "Types of the functions of numbers" MojoSpec.Check.MathTypes (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.VectorCalls "Operations on vectors" MojoSpec.Check.VectorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Registers "Values in registers" MojoSpec.Check.Registers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
@@ -262,6 +267,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.DeclaredOrigins "Declared origins" MojoSpec.Check.DeclaredOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SliceMisfit "Parts that no slice takes" MojoSpec.Check.SliceMisfit (level := 1)}
 
@@ -319,8 +326,6 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.ViewAccess "Views and the places they show" MojoSpec.Check.ViewAccess (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Reach "Literal conditions and reachable paths" MojoSpec.Check.Reach (level := 1)}
@@ -358,6 +363,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Shape "Declaration shapes" MojoSpec.Check.Shape (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Declarations "Declarations" MojoSpec.Check.Declarations (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ListedOperators "Operators in a list of traits" MojoSpec.Check.ListedOperators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ListedParts "The parts of an entry with an operator" MojoSpec.Parse.ListedParts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TraitDecls "Traits of a program" MojoSpec.Check.TraitDecls (level := 1)}
 

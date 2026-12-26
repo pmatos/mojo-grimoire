@@ -96,8 +96,9 @@ and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
    one belongs to the signature: after its types, before the receiver and a
    redefinition, and found by an earlier body that calls the function
    (`dc_o_call_before`, `dc_o_method_own_self`, `dc_q_free_dup_known`). An
-   unknown one on a function comes right before its body
-   (`dc_q_call_before_unknown`, `dc_q_main_unknown`). Those of a struct come at
+   unknown one on a function or a method comes right after its body, before the next
+   declaration (`dc_q_call_before_unknown`, `dc_q_main_unknown`, and `late_*` in
+   [decorator-arguments](../decorator-arguments/README.md)). Those of a struct come at
    the end of its own declaration (`dc_o_struct_field`, `dc_o_struct_method`),
    with the known ones of its initializers and destructor before them
    (`dc_o_init`, `dc_o_deinit`).
@@ -112,6 +113,18 @@ and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
    of instantiation count (`dc_x_unused_inst`). Its symbol is the string given or
    its name, and no two are the same (`dc_s_export_same`, `dc_x_two_structs`,
    `dc_x_name_main`).
+
+7. **On a function inside another**, plain or a closure, decorators are those of a
+   function (`nest_*`), with the same errors. Four things depend on where it stands:
+   - `@deprecated(use=g)` may name anything in scope there (`nest_n_use_file`), but not
+     the function itself (`nest_n_use_self`).
+   - A decorator that is the name of a variable is `valueAsType` (`nest_c_local`), the
+     name of the function itself `notCaptured` (`nest_c_self`), any other declared name
+     `invalidDecorator` (`nest_n_g`), and else it is `unknownVariable` (`nest_unknown`).
+     This error comes after those of the body (`nest_c_unk_body`).
+   - `@export` on one with parameters in brackets is `invalidDecorator` (`nest_exportgen`).
+   - Before `pass` or `...` a decorator is accepted and means nothing, even an
+     unknown one (`nest_pass_*`).
 
 `@always_inline("builtin")` also limits the body to operations that the compiler
 evaluates itself (`i_builtin`, `dc_b_*`), whose rule is in
@@ -182,14 +195,15 @@ report (#177).
 
 ## Probes
 
-`u_*` and `v_*` are types without parameters on variables, where `v_t_*`
-convert to `W` so that the error names the type found, and `p_*` on
-parameters. `i_*`, `z_*` and `dc_*` are decorators, `st_*` static methods, `doc_*`
-docstrings, `rs_*` raw strings, `el_*` `...`, `a_*` `assert`, `wa_*`, `wb_*` and
-`wc_*` `:=`, `ra_*` typed `ref` bindings, and `mx_*` several of these forms in one
-program, with chains, comprehensions and `with`. Eight programs whose docstring is a
-syntax error (`doc_*`) are in `tests/parse/small_forms.cases.json`, and eleven whose
-decorator is one in `tests/parse/decorators.cases.json`.
+`u_*` and `v_*` are types without parameters on variables, where `v_t_*` convert
+to `W` so that the error names the type found, and `p_*` on parameters. `i_*`,
+`z_*` and `dc_*` are decorators, `nest_*` those of nested functions, `st_*` static
+methods, `doc_*` docstrings, `rs_*` raw strings, `el_*` `...`, `a_*` `assert`,
+`wa_*`, `wb_*` and `wc_*` `:=`, `ra_*` typed `ref` bindings, and `mx_*` several of
+these forms in one program, with chains, comprehensions and `with`. Eight programs
+whose docstring is a syntax error (`doc_*`) are in
+`tests/parse/small_forms.cases.json`, and eleven whose decorator is one in
+`tests/parse/decorators.cases.json`.
 
 ## Rejections with no class
 
@@ -199,7 +213,9 @@ decorator is one in `tests/parse/decorators.cases.json`.
 | invalid escape sequence | `doc_escape` |
 
 Two programs on `@inline(e)` have such an error too and are not recorded: a level
-that is a run-time variable, and one whose condition is.
+that is a run-time variable, and one whose condition is. Nor are decorators of a nested
+function that stand before a statement other than a `def`, on the line of their `def` or
+with nothing after them.
 
 ## Status
 
@@ -217,12 +233,11 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 
 On decorators it is behind on purpose:
 
-- `.x` for a level outside a decorator and the value of a constant, as in
-  `f[.always]()`, which is a form of its own (`inl_param`, `inl_nested`);
-- `@explicit_destroy` and nested functions, which are outside it;
+- `@explicit_destroy`, which is outside it;
+- `@always_inline("builtin")` on a closure, whose call is no such operation in the
+  model (`nest_c_builtin`), and the class of `nest_n_use_self`;
 - a decorator where the text allows none, before a field, `var` or `if`, dotted,
   or on the line of its `def`, which it reports as a syntax error;
-- `False and f(n)`, whose call it counts in rule 5 (`dc_r_and_const`);
 - three orders of errors in rule 4: the second of two methods of one name
   (`dc_o_method_dup`), a struct that a body before it constructs
   (`dc_o_make_before*`), and an unknown origin (`dc_q_fun_conv_known`).

@@ -164,12 +164,18 @@ def main():
 "
   "unknownAttribute" "main"
 
-#guard outside "def main():
+#guard prints "def main():
     print(DType.mantissa_width[DType.float32](), DType.exponent_width[DType.float32](), DType.max_exponent[DType.float32](), DType.exponent_bias[DType.float32]())
 "
+  ["23 8 128 127"]
+
+#guard prints "def main():
+    print(DType._from_str(\"int8\").value())
+"
+  ["int8"]
 
 #guard outside "def main():
-    print(DType._from_str(\"int8\").value())
+    print(Scalar[DType.float8_e3m4](1))
 "
 
 -- In brackets it is known at compile time.
@@ -290,5 +296,81 @@ def main():
     print(hash(DType.int8) == hash(UInt8(134)), len(types))
 "
   ["False 25"]
+
+-- The parts of a floating-point type, and the size of a type by its `DType`.
+#guard prints "from std.sys import size_of
+def main():
+    print(DType.exponent_width[.float16](), DType.mantissa_width[.float16](), DType.max_exponent[.float16](),
+        DType.exponent_bias[.float16](), size_of[DType.int16](), size_of[DType.float4_e2m1fn]())
+"
+  ["5 10 16 15 2 1"]
+
+-- A number type that a condition chooses (`cd_*` of `tests/sweep/open-types/`).
+#guard prints "struct Cell[W: Bool]:
+    comptime K = DType.uint64 if Self.W else DType.uint32
+    var a: Scalar[Self.K]
+
+    def __init__(out self, a: Scalar[Self.K]):
+        self.a = a
+
+    def add(self, b: Scalar[Self.K]) -> Scalar[Self.K]:
+        return self.a + b
+
+
+def main():
+    print(Cell[False](0xFFFF_FFFF).add(1), Cell[True](0xFFFF_FFFF).add(UInt64(1)))
+"
+  ["0 4294967296"]
+
+#guard rejected "struct Cell[W: Bool]:
+    comptime K = DType.uint64 if Self.W else DType.uint32
+    var a: Scalar[Self.K]
+
+    def __init__(out self, a: Scalar[Self.K]):
+        self.a = a
+
+    def add(self, b: Scalar[Self.K]) -> Scalar[Self.K]:
+        return self.a + b
+
+
+def main():
+    print(Cell[True](5).add(UInt32(3)))
+"
+  "typeMismatch" "main"
+
+#guard prints "def main():
+    comptime K = DType.uint64 if 1 > 2 else DType.uint32
+    var b: Scalar[K] = UInt32(6)
+    print(b, K == DType.uint32)
+"
+  ["6 True"]
+
+#guard rejected "def main():
+    var b: Scalar[DType.uint99 if 1 > 2 else DType.uint32] = UInt32(6)
+    print(b)
+"
+  "unknownAttribute" "main"
+
+#guard rejected "def f[W: Bool](x: UInt32):
+    comptime K = DType.uint64 if W else DType.uint32
+    var y: Scalar[K] = x
+    print(y)
+
+
+def main():
+    f[False](3)
+"
+  "typeMismatch" "f"
+
+#guard prints "def f[W: Bool](x: UInt32):
+    comptime K = DType.uint32 if W else DType.uint32
+    var y: Scalar[K] = x
+    print(y)
+
+
+def main():
+    f[False](3)
+"
+  ["3"]
 
 end MojoGrimoireTest.Comptime.DTypeValues

@@ -58,9 +58,9 @@ argument takes, of several functions of one name, the one without parameters. If
 is none, or more than one, the call is `ambiguousCall`.
 :::
 
-:::readable MojoGrimoire.Comptime.valueInType MojoGrimoire.Comptime.noMember MojoGrimoire.Comptime.rejectSeveral
+:::readable MojoGrimoire.Comptime.valueInType MojoGrimoire.Comptime.unnamedType MojoGrimoire.Comptime.noMember MojoGrimoire.Comptime.rejectSeveral
 *Rule: a constant that is no type.* Where a type is expected, a constant that holds a value is
-`valueAsType`. If the value is a function whose signature names the constant, the
+`valueAsType`, and so is a subscript of it, `K[0]`. If the value is a function whose signature names the constant, the
 constant needs itself, `recursiveStruct`. A function made by brackets, `f[3]`, has no members. The name
 of a function that is declared several times is `ambiguousCall` where no type is expected.
 :::
@@ -74,7 +74,7 @@ MojoGrimoire.Comptime.libraryWith 10572330646489495236
 
 MojoGrimoire.Comptime.functionValue 1561011295083456674
 
-MojoGrimoire.Comptime.applied 12958553207890369681
+MojoGrimoire.Comptime.applied 8898423822487881730
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
@@ -95,4 +95,6 @@ MojoGrimoire.Comptime.valueInType 18376605768754975193
 MojoGrimoire.Comptime.noMember 8781508317868036910
 
 MojoGrimoire.Comptime.rejectSeveral 11895952563749384444
+
+MojoGrimoire.Comptime.unnamedType 6452704839495904939
 ```

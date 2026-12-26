@@ -12,7 +12,7 @@ open MojoSpecSite
 
 A `for` loop over a range, a list or an array, in terms of simpler steps.
 
-:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.ForLoop.located MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.valuePieces MojoGrimoire.Parse.TyEnv.cursorLoop MojoGrimoire.Parse.TyEnv.containerLoop
+:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.ForLoop.located MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.valuePieces MojoGrimoire.Parse.TyEnv.cursorLoop MojoGrimoire.Parse.TyEnv.containerLoop MojoGrimoire.Parse.viewWalked
 *Traversal.* The source is evaluated in the enclosing scope.
 A range supplies its own cursor. A pointer or a number has none, so a loop over
 it is `missingMethod`. A list or an array in a place, or a
@@ -24,7 +24,8 @@ It binds a read-only reference at each position, in order from the
 chosen end. A change to the element through the list is visible through
 that reference. A consuming traversal instead takes the first remaining
 element into a fresh slot. Its remaining elements live until the last
-use of the traversal. An empty list skips the body. Advancing precedes
+use of the traversal. A loop `for x in s` over a view reads its elements and never changes them, also when
+the view may, so `x += 1` is `immutablePlace` there. An empty list skips the body. Advancing precedes
 the body, so that `continue` reaches the next element.
 `for var` binds instead a variable of its own: a copy of a borrowed
 element, or the element or the range's value itself. `for ref` binds a
@@ -87,7 +88,7 @@ MojoGrimoire.Parse.ForLoop 4846245756239085431
 
 MojoGrimoire.Parse.TyEnv.listLoop 4836430038037311005
 
-MojoGrimoire.Parse.TyEnv.containerLoop 4893929032790591211
+MojoGrimoire.Parse.TyEnv.containerLoop 10566774138573837676
 
 MojoGrimoire.Parse.ForLoop.located 15092962080530210564
 
@@ -98,4 +99,6 @@ MojoGrimoire.Parse.bindsPlace 2534968827495801431
 MojoGrimoire.Parse.ForLoop.run 2165100293133041101
 
 MojoGrimoire.Parse.TyEnv.cursorLoop 17291338314297586150
+
+MojoGrimoire.Parse.viewWalked 2881651495823787344
 ```

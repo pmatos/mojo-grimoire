@@ -22,6 +22,11 @@ A `&` after the result of a function's type joins that type to a trait, as in
 `def(Int) -> Int & Copyable`.
 :::
 
+:::readable MojoGrimoire.Parse.memberOfType
+*Rule: the member of a type.* `List[Int].T` is the type `Int` that the parameter `T` has, as
+for an array, an `Optional` and a view. Any other member is kept for its error.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.isTypeExpression 17574304678563685724
@@ -33,4 +38,6 @@ MojoGrimoire.Parse.goesOnAfterType 8260850694207305695
 MojoGrimoire.Parse.expressionAsType 6010622337313572941
 
 MojoGrimoire.Parse.typeOrExpression 4776519610121003354
+
+MojoGrimoire.Parse.memberOfType 8837598511422581403
 ```

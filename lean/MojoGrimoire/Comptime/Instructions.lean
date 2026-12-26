@@ -1,4 +1,6 @@
 import MojoGrimoire.Comptime.VectorTypes
+import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Core.Marks
 import MojoGrimoire.Core.TypeLayout
 import MojoGrimoire.Parse.IntrinsicSource
 
@@ -39,6 +41,16 @@ def statementsOf (ls : List String) : Option (List Stmt) := do
   let p ← (parseRaw ("def f():\n" ++ String.join (ls.map ("    " ++ · ++ "\n")))).toOption
   (← p.funs.head?).body
 
+/-- Whether the instruction `name` of `markInstructions` takes arguments of the
+types `types` and gives a result of the type `res`. -/
+def takesMark (name : Name) (types : List Ty) (res : Ty) : Bool :=
+  match name, types with
+  | "llvm.frameaddress", [n] | "llvm.frameaddress.p0", [n] => n == .num (.int .int32) && isPointer res
+  | "llvm.stacksave", [] | "llvm.stacksave.p0", [] => isPointer res
+  | "llvm.eh.sjlj.setjmp", [p] => isPointer p && res == .num (.int .int32)
+  | "llvm.eh.sjlj.longjmp", [p] => isPointer p && res == .noneType
+  | _, _ => false
+
 /-- The body of the function `fd` of `std.sys` whose parameters in brackets
 have the values `names`, when the model has it. -/
 def processorBody (st : State) (fd : FunDecl) (names : List (Name × Meaning)) : Option (List Stmt) := do
@@ -47,7 +59,7 @@ def processorBody (st : State) (fd : FunDecl) (names : List (Name × Meaning)) :
     | _ => none
   let bytes : Option Nat := match typeNamed "T", names.lookup "dtype" with
     | some t, _ => bytesOf st.out t
-    | none, some (.value e _) => (knownDType? e).map (numberBits · / 8)
+    | none, some (.value e _) => (knownMember? e).map fun (k, _) => max ((NumTy.ofDType? k).elim 8 numberBits) 8 / 8
     | _, _ => none
   match fd.name with
   | "simd_width_of" =>
@@ -59,12 +71,23 @@ def processorBody (st : State) (fd : FunDecl) (names : List (Name × Meaning)) :
     let some (.value e _) := names.lookup "intrin" | none
     let name ← literalText? e
     let res ← typeNamed "ResultType"
+    if (markInstructions.lookup name).isSome then
+      -- One that works on the run itself is like a function of C.
+      let types ← fd.params.mapM fun p => match p.ty with
+        | .struct t => typeNamed t
+        | _ => none
+      guard (takesMark name types res)
+      let call : Expr := .callValue (.fn .nil fd.result .abiC) (.funRef (foreignName name))
+        (fd.params.map fun p => .place (.var p.name))
+      return if res == .noneType then [.expr call] else [.ret (some call)]
     if res == .noneType then
       guard (fd.params.isEmpty && ["donothing", "x86.sse2.pause"].contains (intrinsicBase name))
       return [.pass]
     let args ← fd.params.mapM fun p => match p.ty with
       | .struct t => (typeNamed t).bind intrinsicResult.vector?
       | _ => none
+    -- A function of the program hides the one of the library.
+    guard !(args.any (·.lane matches .float _) && st.source.funs.any (laneFunctions.contains ·.name))
     statementsOf (← intrinsicSource name args (← intrinsicResult st res))
   | _ => none
 where
@@ -78,6 +101,6 @@ that only the processor of the program has, by the names of the instances of
 `llvm_intrinsic`. A computation of compile time cannot run one. -/
 def needsProcessor (st : State) (names : List Name) : Bool :=
   st.instances.any fun (key, x) => key.startsWith "llvm_intrinsic#" && names.contains x &&
-    (key.splitOn "\"llvm.x86.").length > 1
+    ((key.splitOn "\"llvm.x86.").length > 1 || markInstructions.any fun (f, _) => (key.splitOn s!"\"{f}\"").length > 1)
 
 end MojoGrimoire.Comptime

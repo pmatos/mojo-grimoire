@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Ended.Lending
+import MojoGrimoireProofs.Soundness.Ended.Uncopied
 
 /-!
 All arguments of a call in both runs.
@@ -24,7 +24,7 @@ theorem evalArgs_cons (n : Nat) (prm : Param) (ps : List Param) (a : Expr) (args
   rfl
 
 /-- The arguments of a call: what waits to be read is what the check says. -/
-theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) : ∀ {n : Nat} (_ : ∀ m ≤ n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m)
+theorem argsStep {f : Name} (plain : Named f) (args : List Expr) : ∀ {n : Nat} (_ : ∀ m ≤ n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m)
     {ps : List Param} {g₀ : Held} (_ : Ended.params q ps = some g₀) {h h' : Held} {ls : List (Bool × Option Late)} {ms : List Name}
     (_ : arguments q h ps args = some (h', ls, ms)) {s S : St} (_ : Good s S) (_ : Scope s.store S.store h env) (acc acc' : List Pending),
     Sim t T (evalArgs q n env ps args acc f) (fun N => evalArgs (stripProgram q) N env ps (stripExprs args) acc' f) s S
@@ -69,7 +69,7 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
             rw [stripExprs, stripExpr, stripPlace]
             simp only [evalArgs_cons]
             refine Sim.bind (Q := fun p P s' S' => p = .arg (.place b.ref) ∧ P = .arg (.place b.ref) ∧ s' = s ∧ S' = S) (Sim.level ?_) ?_
-            · simp only [prepare_frame plain noRef (a := .place (.var x)) rfl, prepare_mut conv]
+            · simp only [prepare_frame plain noRef (a := .place (.var x)) ⟨rfl, .place _⟩, prepare_mut conv]
               refine Sim.framed _ _ ?_
               exact Sim.apart ((ownPlaceRef look n).and fun r st e => .pure (P := fun (p :
                 Pending) s' => p = .arg (.place b.ref) ∧ s' = s)

@@ -66,8 +66,11 @@ def hasherCall (p : Expr) (m : Name) (retype : Ty → Expr → Expr × Option Ty
     Option (Expr × Option Ty) := do
   match m, args with
   | "_update_with_simd", [(e, t)] =>
-    let .num k ← t | return (.call vectorOutside [p, borrowedTransfer e], some .noneType)
-    return (.call (hashNumber k) [p, e], some .noneType)
+    match t with
+    | some (.num k) => return (.call (hashNumber k) [p, e], some .noneType)
+    | t => match t.bind (·.lanes?) with
+      | some v => return (.call (hashLanes v) [p, borrowedTransfer e], some .noneType)
+      | none => return (.call vectorOutside [p, borrowedTransfer e], some .noneType)
   | "update", args =>
     let bytes (r : Expr × Option Ty) : Expr := match r.1 with
       | .list .unknown _ => (retype byteSpan r.1).1
@@ -87,9 +90,17 @@ def hashingCall (prog : Program) (p : Expr × Option Ty) (m : Name) (retype : Ty
     hasherCall p.1 m retype args.get
   else if p.1 matches .str _ | .int _ | .num (.literal _) then none else do
     guard (m == "__hash__" && (declaredMethod prog p.2 m).isNone)
-    let [h] := args.get | none
-    guard (isHasher prog h.2)
-    hashUpdate prog h.1 p
+    match args.get with
+    | [h] => if isHasher prog h.2 then hashUpdate prog h.1 p <|> misfitHash? true [h] else misfitHash? false [h]
+    | args => misfitHash? false args
+where
+  /-- The call with the arguments `args` that hashes nothing, of a value of a type of the library: `fits`
+  says whether it is given a hasher, so that what it holds has no hash (`violatedConstraint`).
+  Any other is a call with the signature of the method. -/
+  misfitHash? (fits : Bool) (args : List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
+    let t ← p.2
+    guard (t matches .list _ | .array .. | .num _ | .bool | .string | .listIter _ (.view _))
+    return (.call ((if fits then unmetMark else misfitMark) ++ m) (args.map fun r => borrowedTransfer r.1), some .noneType)
 
 /-- The names of the prelude's `hash` in a call of it, which may give the type of
 the hashers of the library as its parameter (#2056). -/

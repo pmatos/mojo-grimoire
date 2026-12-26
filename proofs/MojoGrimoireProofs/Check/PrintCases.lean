@@ -63,12 +63,19 @@ theorem printArg_value (prog : Program) {e : Expr} (notStr : ∀ t, e ≠ .str t
 theorem printArgs_nil (prog : Program) : printArgs prog [] = pure [] := by
   rw [printArgs.eq_1]
 
-/-- `print` checks its first argument, marks it, and then the rest. -/
-theorem printArgs_cons (prog : Program) (e : Expr) (es : List Expr) :
+/-- `print` checks its first argument, marks it, and then the rest, when that
+argument is no layout, which would say which of the rest are a `sep` or an `end`. -/
+theorem printArgs_cons (prog : Program) {e : Expr} (notFun : ∀ f, e ≠ .funRef f) (es : List Expr) :
     printArgs prog (e :: es) = (do
       printArg prog e
       pure ((← mark) :: (← printArgs prog es))) := by
-  rw [printArgs.eq_2]
+  have after : placesAfter [] e = [] := by
+    unfold placesAfter
+    split
+    · exact absurd rfl (notFun _)
+    · rfl
+  rw [printArgs.eq_2, after]
+  rfl
 
 /-- The print case of `checkSimple`: it types and checks the arguments,
 then what the views among them show, and finishes the text. The value of a
@@ -78,7 +85,9 @@ theorem checkSimple_print (prog : Program) (sig : FunDecl) (args : List Expr) :
       rejectCalledVar prog "print" (typeArgs prog args)
       operation (deferMatch? (some fun _ => pure ())
           ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
-        (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do checkPrintArg prog e (isHole args i); mark) <* checkViewAccess prog args)
+        (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do
+          if isBetween args i then discard (checkExprAs prog true e true) else checkPrintArg prog e (isHole args i)
+          mark) <* checkViewAccess prog args)
         (finishText prog false args)
       recordPrint) := by
   rw [checkSimple.eq_def]
@@ -103,8 +112,9 @@ theorem checkSimple_print_plain (prog : Program) (sig : FunDecl) {args : List Ex
         (finishText prog false args)
       recordPrint) := by
   have none (i : Nat) : isHole args i = false := by simp [isHole, plain]
+  have within (i : Nat) : isBetween args i = false := by simp [isBetween, plain]
   rw [checkSimple_print, mapM_zipIdx (g := fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
-    (fun a i => by simp only [none])]
+    (fun a i => by simp only [none, within, Bool.false_eq_true, ite_false])]
 
 /-- The drops that elaboration puts around a literal argument of `print`. -/
 theorem checkPrintLiteralDrops_wrapped (prog : Program) (t : Ty) (es : List Expr)

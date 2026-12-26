@@ -38,12 +38,13 @@ _ = o.copied     # violatedConstraint
 ```
 :::
 
-:::readable MojoGrimoire.Check.openTypes MojoGrimoire.Check.typeKind? MojoGrimoire.Check.typeMemberError? MojoGrimoire.Check.typeCallError?
+:::readable MojoGrimoire.Check.openTypes MojoGrimoire.Check.genericHead MojoGrimoire.Check.lacksParameters MojoGrimoire.Check.typeKind? MojoGrimoire.Check.typeMemberError? MojoGrimoire.Check.typeCallError?
 *Rule: a member named on a type.* In `T.m`, where `T` names a type of the library,
 no assignment changes a method, a constant or a type: `Int.MAX = 1` is
 `immutablePlace`. A field belongs to a value and not to the type, so any use of it is
 `unknownVariable`. A generic type named without its parameters gives no constant and
-no type, which is `arityMismatch`. A name that `T` lacks is `unknownAttribute`, and
+no type, which is `arityMismatch`; only the flags of `List` need no parameters. With its
+parameters, as in `List[Int].T`, it gives them. A name that `T` lacks is `unknownAttribute`, and
 traits and origins have no members at all.
 
 The call `T.m()` of a method has no value to work on, which is `arityMismatch`, or
@@ -51,14 +52,26 @@ The call `T.m()` of a method has no value to work on, which is `arityMismatch`, 
 `Int.MAX()` is `missingMethod`.
 :::
 
+:::readable MojoGrimoire.Check.openMember?
+*Rule: a method of a type without its parameters.* `List.append` lacks the parameters
+that `List` lacks. It may be discarded, but a variable, a list or a
+tuple cannot keep it, which is `arityMismatch`:
+
+```
+_ = List.append            # accepted
+var a = List.append        # arityMismatch
+var b = List[Int].append   # accepted
+```
+:::
+
 ```pins
 MojoGrimoire.Check.numberLacks 1178916547959041660
 
 MojoGrimoire.Check.stringKind? 3680577814193490185
 
-MojoGrimoire.Check.namedMembers? 9064967225575778542
+MojoGrimoire.Check.namedMembers? 4129646356747350043
 
-MojoGrimoire.Check.memberKind? 4491768712118316906
+MojoGrimoire.Check.memberKind? 8487645474203106151
 
 MojoGrimoire.Check.triviallyFlags 17951994209641716699
 
@@ -66,11 +79,17 @@ MojoGrimoire.Check.MemberKind.isMethod 2111925309525553677
 
 MojoGrimoire.Check.MemberKind.unbound? 4637010960158896084
 
-MojoGrimoire.Check.openTypes 2081412082880710580
+MojoGrimoire.Check.openTypes 14239213509127039110
 
-MojoGrimoire.Check.typeKind? 15252489568234830255
+MojoGrimoire.Check.typeKind? 16047425255688867124
 
-MojoGrimoire.Check.typeMemberError? 13082126422715021056
+MojoGrimoire.Check.typeMemberError? 5815946870996073917
 
 MojoGrimoire.Check.typeCallError? 12156521705793403776
+
+MojoGrimoire.Check.genericHead 10128945797172270725
+
+MojoGrimoire.Check.lacksParameters 7528420075303132512
+
+MojoGrimoire.Check.openMember? 11652376376508994642
 ```

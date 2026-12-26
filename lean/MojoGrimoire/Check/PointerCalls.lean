@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.SharedOrigin
 
 /-!
@@ -70,19 +71,25 @@ def movesInRegisters (prog : Program) : Ty → Bool :=
   partsHave prog (fun sd => if isTupleName sd.name || isOptionalName sd.name then none
     else some (passedInRegisters sd)) false (prog.structs.length + 1)
 
+/-- Whether `t` is the type of an iterator over the elements of a list, an array or a view (#1825),
+which passes in registers and whose steps only read the pointer that it holds. -/
+def walksElements : Ty → Bool
+  | .struct s => s.startsWith "_ListIter[" || s.startsWith "_ReversedIter["
+  | _ => false
+
 /-- Whether the implicit copy of a value of the type `t` is a call: a copy that does more than copy
 its bits, and one of a value that passes in registers, unless its struct
 is `TrivialRegisterPassable`. -/
 def copyCalls (prog : Program) (t : Ty) : Bool :=
   match t with
-  | .struct s => if movesInRegisters prog t then !(dataStruct prog s).any (·.registerPassable) else !copiesBits prog t
+  | .struct s => if walksElements t then false else if movesInRegisters prog t then !(dataStruct prog s).any (·.registerPassable) else !copiesBits prog t
   | _ => false
 
 /-- Whether the move `p^` of a value of the type `t` is a call: one that does
 not pass in registers. -/
 def moveCalls (prog : Program) (t : Ty) : Bool :=
   match t with
-  | .struct _ => !movesInRegisters prog t
+  | .struct _ => !walksElements t && !movesInRegisters prog t
   | .list _ | .array .. => true
   | _ => false
 
@@ -93,10 +100,10 @@ def looksOnly (t : Ty) (m : Name) : Bool :=
   match t with
   | .listIter _ (.pointer ..) => pointerOnly m
   | .listIter _ (.held ..) => m == heldShown
-  | .listIter _ (.view _) => m == viewHeld || (sliceOf m).isSome ||
-      ["__iter__", "$positions", "$element", "__getitem__", "__len__", "__bool__", "unsafe_ptr", "as_imm", "unsafe_get", "__eq__", "__ne__"].contains m
+  | .listIter _ (.view _) => makesHeld m || (sliceOf m).isSome ||
+      ["__iter__", "$walked", "$positions", "$element", "__getitem__", "__len__", "__bool__", "unsafe_ptr", "as_imm", "unsafe_get", "__eq__", "__ne__"].contains m
   | .list _ => m == "append" || m == "insert"
-  | t => isTupleTy t && m == "__len__"
+  | t => isTupleTy t && m == "__len__" || walksElements t && ["$more", "$show", "$read", "$take"].contains m
 
 /-- The places that a call with the parameters `prms` may change through the
 pointers in its arguments (`reachedBy`). -/
@@ -104,6 +111,23 @@ def reachedArgs (prog : Program) : List Param → List Expr → CheckM (List Pla
   | prm :: prms, a :: args => do
     pure ((← reachedBy prog prm.ty a) ++ (← reachedArgs prog prms args))
   | _, _ => pure []
+
+/-- Whether `e` makes an iterator (#1825) by its initializer, which only stores the pointers that it is
+given. One that a function is given was converted to its own type once more. -/
+def makesIterator : Expr → Bool
+  | .list t [.call f _] => walksValues t && walksValues (.struct f)
+  | _ => false
+
+/-- The places that the call of `callee` may change through the pointers in its arguments
+(`reachedArgs`). To make an iterator changes nothing through a pointer to what it walks and through
+an iterator below it that is made for it. -/
+def reachedByCall (prog : Program) (callee : Name) (prms : List Param) (args : List Expr) : CheckM (List Place) :=
+  if !walksValues (.struct callee) then reachedArgs prog prms args else
+  let given := (prms.zip args).filter fun (prm, a) => !makesIterator a &&
+    match prm.ty with
+    | .listIter t (.pointer ..) => walksValues t
+    | _ => true
+  reachedArgs prog (given.map (·.1)) (given.map (·.2))
 
 /-- The places that the method `m` of a value of the type `t`, the operand
 `e`, may change through the pointers in that value: all of them, or only
@@ -138,9 +162,9 @@ def convertPointer (prog : Program) (t : Ty) (e : Expr) : CheckM Unit := do
       unless readsOnly u do reachThrough prog u e
 
 /-- The type `t` of the value of `e`, whose making is a call when `calls` says so of `t`: what its
-pointers lead to is changed then (`reachThrough`). -/
+pointers lead to is changed then (`reachThrough`), but not by `makesIterator`. -/
 def reachWhen (prog : Program) (e : Expr) (t : Ty) (calls : Ty → Bool := fun _ => true) : CheckM Ty := do
-  if calls t then reachThrough prog t e
+  if calls t && !makesIterator e then reachThrough prog t e
   pure t
 
 /-- The type of a pointer, or of a struct that holds one, written as `t` and made of `e`, whose type

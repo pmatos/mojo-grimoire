@@ -37,12 +37,14 @@ statements. It also says whether control can continue past them and
 whether a `break` can leave the enclosing loop. A `return`, a `break` and
 a `continue` each cut off the rest of the block, and so does the failure of a
 case, after which the cases behind it are reachable. When the result of a
-test follows from literals, only the selected branch of an `if` is
+test follows from literals (`canTake`), only the selected branch of an `if` is
 reachable. The `__exit__` for errors of a `with` is reachable only when an
 error of the body reaches it. Otherwise either branch can continue or break. A loop
 with a constant false test skips its body. A loop with a constant true
 test continues past the loop only through a reachable `break` of its own.
-The test itself remains whole, including both operands of `and` and `or`.
+The test itself remains whole, but for an operand of `and` or `or` that a
+literal on its left rules out: nothing in that is instantiated, at any place in an
+expression.
 So are the targets that the pointers among the parameters leave open
 (`openStates`).
 :::
@@ -117,7 +119,6 @@ Acceptance gives the same explicit program used for instantiation. Ownership bec
 :::
 
 ```pins
-
 MojoGrimoire.Check.stmtDrops 8098375499638887040
 
 MojoGrimoire.Check.keptDrops 2120073856334405599
@@ -126,7 +127,7 @@ MojoGrimoire.Check.withDropStmt 2739427303733936703
 
 MojoGrimoire.Check.InstExits 9510275328540663986
 
-MojoGrimoire.Check.instCond 14078951056876512430
+MojoGrimoire.Check.instCond 2836569765684550066
 
 MojoGrimoire.Check.instBlock 7199110306763230023
 
@@ -140,7 +141,7 @@ MojoGrimoire.Check.instTemporary 4894044266756937562
 
 MojoGrimoire.Check.instBorrowed 16741735388862614485
 
-MojoGrimoire.Check.instExprTemps 4911300335375667325
+MojoGrimoire.Check.instExprTemps 14064370945956568071
 
 MojoGrimoire.Check.instArgTemps 2377073295192140632
 

@@ -1,4 +1,3 @@
-import MojoGrimoire.Parse.PreludeFields
 import MojoGrimoire.Parse.GenericCopies
 import MojoGrimoire.Parse.DefaultInits
 import MojoGrimoire.Parse.ConditionalStmts
@@ -89,7 +88,8 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       | some b =>
         let (first, env, source) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env source)
         if let some loop := env.dictLoop? prog (inferExpr prog env .unknown) x source b then
-          first ++ loop.setup ++ (loop.run (inferBlock prog result out loop.inner body') ::
+          let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
+          first ++ loop.setup ++ (loop.run (wrong ++ inferBlock prog result out loop.inner body') ::
             inferBlock prog result out loop.outer rest)
         else
         let (x, loop) := env.loopOver prog x source b body'
@@ -269,13 +269,12 @@ its generic functions copy (`withGenericCopies`). -/
 def inferProgram (prog : Program) : Program := withGenericCopies (withNever (inferWithTuples prog).2)
 
 /-- The program `raw`, as parsed, before the origins in its signatures are
-found: the types that a variable hides are marked (`markHidden`) and
-the fields of the type `List` (`markPreludeFields`), once each type
-parameter stands for its archetype (`withArchetypes`), then
+found: the types that a variable hides are marked (`markHidden`), once each
+type parameter stands for its archetype (`withArchetypes`), then
 `Self` is resolved, then each declaration that shadows a variable of an
 enclosing block takes a name of its own (`unshadow`, #1017). -/
 def unlocated (raw : Program) : Program :=
-  unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw))))
+  unshadow (resolveSelf (markHidden (withArchetypes raw)))
 
 /-- The program `prog` as the origins in the signatures of `fds` need it: with the owners that it
 names declared (`writtenTuples`) if one of them names what an owner holds, such as `origin_of(o[])`, or a dictionary. -/
@@ -293,9 +292,8 @@ def lowered (raw : Program) : Program :=
 each `type_of(e)` in its signature, when the
 program `raw` has it beside its other declarations. -/
 def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
-  let fd := FunDecl.markHidden (if raw.generics.isEmpty && !raw.funs.any takesWriter then fd else FunDecl.explicitCalls raw fd)
-  let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
-  let fd := FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
+  let fd := FunDecl.markNames raw (if raw.generics.isEmpty && !raw.funs.any takesWriter && !FunDecl.emptyBrackets fd then fd else FunDecl.explicitCalls raw fd)
+  let fd := FunDecl.unshadow fd
   let fd := FunDecl.withTuples raw fd
   if FunDecl.namesPointer fd then FunDecl.origins (withOwners (if FunDecl.namesField fd then unlocated raw else raw) [fd]) fd else fd
 

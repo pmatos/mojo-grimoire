@@ -1,7 +1,8 @@
 import MojoGrimoire.Check.State
 
 /-!
-Literal conditions that remove an edge from the flow graph (#265).
+Literal conditions that remove an edge from the flow graph (#265), and with it the
+instantiation of the code behind it (#346).
 An integer literal expression keeps its exact value. Even two literal
 operands of `and` or `or` do not make a flow constant.
 -/
@@ -65,7 +66,8 @@ def canTake (c : Expr) (b : Bool) : Bool :=
   | _ => true
 
 /-- Which logical operations skip the right operand as a result of a
-literal left operand. Type checking and instantiation still visit both. -/
+literal left operand. Its names and types are still checked, but nothing in it
+is instantiated (#346). -/
 def shortCircuit (op : BinOp) (a : Expr) : Bool :=
   match flowLiteral a with
   | some x => if x.truth then op == .or else op == .and

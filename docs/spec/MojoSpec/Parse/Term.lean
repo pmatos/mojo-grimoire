@@ -29,13 +29,16 @@ place used where an expression is expected is read as a value.
 *Definition: the place a postfix form reads.* A field, an index, a method or a
 transfer reads from a place. Parentheses around a place change nothing:
 `(a)^` is `a^`. After a call, a literal or any other expression in
-parentheses, it reads from the location that the value names.
+parentheses, it reads from the location that the value names. After a transfer in
+parentheses, as in `(a^).n`, it reads from `a` itself, which may not change there and
+stays initialized.
 :::
 
-:::readable MojoGrimoire.Parse.variantValues
+:::readable MojoGrimoire.Parse.variantValues MojoGrimoire.Parse.bareVariant
 *Rule: arguments of a variant.* The
-value of a new variant may be named, `value=x`. A name that no initializer has
-is an argument too many.
+value of a new variant may be named, `value=x`, or given by a function, `init_with=f`. A name that no initializer has
+is an argument too many. `Variant(copy=v)` and `Variant(move=v^)` have the type of $`v`. One other value alone, as in
+`Variant(3)`, does not tell the types, a `violatedConstraint`, and more values or none are a `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.staticValues
@@ -45,15 +48,9 @@ static tuple may be named, `fill=x`. Any other name is `noMatchingInit`.
 
 :::readable MojoGrimoire.Parse.collectionNames MojoGrimoire.Parse.memberTypes MojoGrimoire.Parse.collectionValue
 *Rule: arguments of a collection.* A deque or a linked list is made of its elements, or a deque
-by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
-A heap and a `BitSet[n]` take no positional argument. Any other argument is
+and a dictionary by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
+A dictionary, a heap and a `BitSet[n]` take no positional argument. Any other argument is
 `noMatchingInit`. After the name of such a type, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
-:::
-
-:::readable MojoGrimoire.Parse.atListField
-*Definition: a field of `List`.* After the prelude name `List`, a field is next when
-`.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
-is a member of `List` that `=` or an augmented assignment follows.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCallee
@@ -70,10 +67,11 @@ the struct that it is written in, so a local variable cannot hide the type.
 :::readable MojoGrimoire.Parse.noArguments MojoGrimoire.Parse.pointerFrom MojoGrimoire.Parse.memoryArguments MojoGrimoire.Parse.stackedType MojoGrimoire.Parse.typedQuestion MojoGrimoire.Parse.viewFrom?
 *Definition: calls of a type of pointers, and of a size.* After `Pointer[T, o]`
 stand the arguments that make a pointer, or `.unsafe_dangling()`, which has none.
-`size_of[T]()` and `align_of[T]()` have no arguments either. `unsafe_alloc[T](n)` has the
+`size_of[T]()` and `align_of[T]()` have no arguments either, and $`T` may be a member of
+`DType`. `unsafe_alloc[T](n)` has the
 number of places, and may have an `alignment` by keyword.
 `unsafe_stack_allocation[n, T]()` has the number in brackets, and $`T` may be a member of
-`DType`. `unsafe_memset_zero[count=n](p)` has its number there too.
+`DType` too. `unsafe_memset_zero[count=n](p)` has its number there too.
 `Span[T, o](unsafe_ptr=p, length=n)` makes a view of $`n` values from the
 pointer $`p`.
 :::
@@ -82,7 +80,7 @@ pointer $`p`.
 *Definition: what follows an applied type.* After `T[…]` stand the arguments
 that make a value of the type, in parentheses, or another value by the keyword
 `copy` or `move`. After `Atomic[T]` a name may
-stand first, `.m(…)`, which calls that operation. The arguments of `Layout[T]`
+stand first, `.m(…)`, which calls that operation, or `.m[ordering=…](…)`. The arguments of `Layout[T]`
 may have names, and `Layout[T].single()` is the layout of one value. So may those of an
 owner of memory.
 :::
@@ -94,20 +92,19 @@ or a `union`, or a type of numbers where a `DType` is expected. A name follows
 the dot.
 :::
 
-:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone?
+:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.misfitCall MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone?
 *Definition: making a value of a generic type of the library.* `Counter(xs)`,
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
-types in brackets. `Variant(x)` is outside the grammar, as nothing tells the
-other types, and no initializer fits `StaticTuple(x)`. With brackets, as in
+types in brackets. No initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). With brackets, as in
 `Variant[Int, String](x)`, the call makes a value of that type. A type with
-neither a call nor a member after it stands for itself: in `v[List[Int]]` it is the
+no call after it stands for itself: in `v[List[Int]]` it is the
 index of a variant, and in `print(List[Int])` a value.
 :::
 
-:::readable MojoGrimoire.Parse.takesBrackets
+:::readable MojoGrimoire.Parse.namesVariant MojoGrimoire.Parse.takesBrackets
 *Definition: methods with arguments in brackets.* A call `x.m[…](…)` is a call of a
 method of the library when $`m` is a method of vectors, variants or static
-tuples that takes such arguments, as in `v.isa[Int]()`.
+tuples that takes such arguments, as in `v.isa[Int]()`, or the initializer of a type of variants, `V.__init__[Int](3)`.
 :::
 
 :::readable MojoGrimoire.Parse.declaredHere
@@ -129,19 +126,17 @@ MojoGrimoire.Parse.memberOfExpected 8572549951265438737
 
 MojoGrimoire.Parse.noArguments 13750557666787077219
 
-MojoGrimoire.Parse.pointerFrom 15535678932829654230
+MojoGrimoire.Parse.pointerFrom 3698324048007944868
 
 MojoGrimoire.Parse.viewFrom? 8557826663777107850
 
-MojoGrimoire.Parse.appliedCall 5183250169756808430
+MojoGrimoire.Parse.appliedCall 4986268347773909894
 
 MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 10269752227837584337
-
-MojoGrimoire.Parse.atListField 1043956177739062074
+MojoGrimoire.Parse.Term.asPlace 1975819394232702577
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
@@ -149,29 +144,34 @@ MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
 MojoGrimoire.Parse.memoryArguments 8646765609993870496
 
-MojoGrimoire.Parse.stackedType 6209162131279057537
+MojoGrimoire.Parse.stackedType 8441825354871671451
 
-MojoGrimoire.Parse.typedQuestion 13017182584711659197
+MojoGrimoire.Parse.typedQuestion 17963748446067534299
 
-MojoGrimoire.Parse.variantValues 1941355561996219395
+MojoGrimoire.Parse.variantValues 10781400251868121173
 
 MojoGrimoire.Parse.staticValues 6523938117059805805
 
-MojoGrimoire.Parse.collectionNames 16238285633441767516
+MojoGrimoire.Parse.collectionNames 11598741782179140922
 
-MojoGrimoire.Parse.memberTypes 12658170766523411075
+MojoGrimoire.Parse.memberTypes 1164153495687596158
 
 MojoGrimoire.Parse.collectionValue 8951300320015419991
 
-MojoGrimoire.Parse.openCollection? 5583417582407848113
+MojoGrimoire.Parse.openCollection? 12701675993665274174
+MojoGrimoire.Parse.misfitCall 17293650282564878296
 
-MojoGrimoire.Parse.appliedTerm 10790853242926188081
+MojoGrimoire.Parse.appliedTerm 11880148596211391771
 
-MojoGrimoire.Parse.takesBrackets 10363287520221334936
+MojoGrimoire.Parse.takesBrackets 9966448324287424869
 
 MojoGrimoire.Parse.originCall? 1365861005613769723
 
-MojoGrimoire.Parse.typeAlone? 4666199727724062224
+MojoGrimoire.Parse.typeAlone? 9652607452095454945
 
 MojoGrimoire.Parse.ownCall? 15156619118631385450
+
+MojoGrimoire.Parse.bareVariant 9556812705961628548
+
+MojoGrimoire.Parse.namesVariant 16854536523498417511
 ```

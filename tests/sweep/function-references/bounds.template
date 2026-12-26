@@ -1,0 +1,56 @@
+struct Sz(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def me(ref self) -> Int:
+        return self.n
+
+    def mm(mut self) -> Int:
+        self.n += 1
+        return self.n
+
+    def rr(self) -> Int:
+        return self.n + 50
+
+
+def f(ref s: Sz) -> Int:
+    return s.n
+
+
+def fread(s: Sz) -> Int:
+    return s.n + 10
+
+
+def fmut(mut s: Sz) -> Int:
+    s.n += 1
+    return s.n + 20
+
+
+def fvar(var s: Sz) -> Int:
+    return s.n + 30
+
+
+def fr(ref s: Sz) -> ref[s.n] Int:
+    return s.n
+
+
+def fra(ref s: Sz) raises -> Int:
+    return s.n + 40
+
+
+def f2(ref a: Sz, ref b: Sz) -> Int:
+    return a.n * 10 + b.n
+
+
+def fi(ref a: Int) -> Int:
+    return a + 1
+
+
+#each
+$body
+#end

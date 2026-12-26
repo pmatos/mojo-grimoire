@@ -71,7 +71,7 @@ def restStop (length : Expr) (after : Nat) : Option Expr :=
 /-- The value of the part `r` of the sequence of the type `t` at `p`. The getter
 of a struct gets the slice as an index, which chooses among several getters. -/
 def _root_.MojoGrimoire.Core.Rest.value (t : Ty) (p : Place) (r : Rest) : Expr :=
-  if t matches .struct _ then .place (.index p (.call "Slice" [.int r.start, r.stop.getD (.call noneCall [])]))
+  if t matches .struct _ then .place (.index p (sliceIndex (some (.int r.start)) r.stop none))
   else sliceCall p (some (.int r.start)) r.stop none
 
 /-- What the `*` of a list pattern with `before` patterns before it and `after`

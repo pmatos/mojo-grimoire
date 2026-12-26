@@ -3,7 +3,6 @@
   "behind": {
     "atomics/copym": 1906,
     "atomics/cx_weak": 1906,
-    "atomics/dtype": 1906,
     "atomics/fencerel": 1906,
     "atomics/kw": 1906,
     "atomics/len": 1906,
@@ -16,6 +15,8 @@
     "atomics/ordvals": 1906,
     "atomics/scope": 1906,
     "atomics/st_noT": 1906,
+    "atomics/stord_bad_load": 1906,
+    "atomics/stord_cx": 1906,
     "atomics/storeacqrel": 1906
   }
 }

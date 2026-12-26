@@ -1,0 +1,17 @@
+{"template": "fromkeys_from.template", "cases": [
+{"name": "fi_i18", "statements": ["def main() raises:\n    var l: List[Int] = [3, 4]\n    var d = Dict[Int, String].fromkeys(l, \"a\")\n    print(d)"], "outcome": "finished", "stdout": ["{3: a, 4: a}"]},
+{"name": "fi_i19", "statements": ["def main() raises:\n    var l: List[Int] = [3, 4]\n    var d = Dict[Int, String].fromkeys(reversed(l), \"a\")\n    print(d)"], "outcome": "finished", "stdout": ["{4: a, 3: a}"]},
+{"name": "fi_i20", "statements": ["def main() raises:\n    var l: List[Int] = [3, 4]\n    var d = Dict[Int, String].fromkeys(enumerate(l), \"a\")\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'fromkeys'"},
+{"name": "fi_i21", "statements": ["def main() raises:\n    var l: List[Int] = [3, 4]\n    var d = Dict[Optional[Int], String].fromkeys(l, \"a\")\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'fromkeys'"},
+{"name": "fi_i22", "statements": ["def main() raises:\n    var l: List[String] = [\"a\", \"b\"]\n    var t = \"x\"\n    var d = Dict[String, String].fromkeys(l, t)\n    print(d, l, t)"], "outcome": "finished", "stdout": ["{a: x, b: x} [a, b] x"]},
+{"name": "fi_i23", "statements": ["def main() raises:\n    var l: Array[Int, 2] = [3, 4]\n    var d = Dict[Int, Float64].fromkeys(l, 1)\n    print(d)"], "outcome": "finished", "stdout": ["{3: 1.0, 4: 1.0}"]},
+{"name": "fi_i24", "statements": ["def main() raises:\n    var l: List[Int] = [3, 4]\n    var d = Dict[Int, Int].fromkeys(l, 1, 2)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'fromkeys'"},
+{"name": "fi_i25", "statements": ["def main() raises:\n    var l: List[Int] = [3, 4]\n    var d = Dict[Int, Int].fromkeys(l, foo=1)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'fromkeys'"},
+{"name": "fi_i26", "statements": ["def main() raises:\n    var d = Dict[Int, Int].fromkeys(5, 1)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'fromkeys'"},
+{"name": "fi_i27", "statements": ["def main() raises:\n    var d = Dict[Int, Int].keys\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "cannot use parametric function as a runtime closure"},
+{"name": "fi_i28", "statements": ["def main() raises:\n    var d = {1: 2}\n    print(Dict[Int, Int].get(d, 1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "fi_i29", "statements": ["def main() raises:\n    var d = {1: 2}\n    print(Dict.get(d, 1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "fi_i30", "statements": ["def main() raises:\n    var d = {1: 2}\n    print(Dict[Int, Int].__len__(d))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "fi_i31", "statements": ["def main() raises:\n    var l: List[Int] = [3, 4]\n    var d = Dict[Int, _].fromkeys(l, 1)\n    print(d)"], "outcome": "finished", "stdout": ["{3: 1, 4: 1}"]},
+{"name": "fi_i32", "statements": ["def main() raises:\n    var l: List[Int] = [3, 4]\n    var d = Dict[K=Int, V=Int].fromkeys(l, 1)\n    print(d)"], "outcome": "finished", "stdout": ["{3: 1, 4: 1}"]}
+]}

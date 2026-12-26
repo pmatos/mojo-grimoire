@@ -116,7 +116,7 @@ private def rejectsImmutable (body : List String) : Bool :=
 
 -- A getter that already denotes a place needs no second dereference.
 #guard prints ["var xs: List[List[Int]] = [[7]]", "print(xs.__getitem__(0)[0])"] ["7"]
-#guard outside ["var g = arg", "print(arg(1), g(2).copy())"]
+#guard prints ["var g = arg", "print(arg(1), g(2).copy())"] ["arg 1", "arg 2", "1 2"]
 #guard prints ["p.a = 0", "var n = 5", "n[same(p).a] += 1", "same(p).a[0] += 1", "print(n, p.a)"]
   ["same", "same", "6 1"]
 

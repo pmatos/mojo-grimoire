@@ -87,18 +87,17 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 :::
 
 ```pins
-
 MojoGrimoire.Parse.TyEnv.waits 15223523579018754527
 
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 
 MojoGrimoire.Parse.hasConversions 408383929183260023
 
-MojoGrimoire.Parse.TyEnv.storedAs 17359516858778935407
+MojoGrimoire.Parse.TyEnv.storedAs 4606910266396919486
 
 MojoGrimoire.Parse.constantTurns 5316265460817126126
 
-MojoGrimoire.Parse.TyEnv.indicesWait 10573153853801108696
+MojoGrimoire.Parse.TyEnv.indicesWait 8762907370735656637
 
 MojoGrimoire.Parse.seesTurns 14898102272131755982
 

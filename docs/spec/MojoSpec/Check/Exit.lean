@@ -85,19 +85,26 @@ which the type phase skips: Mojo reports it after a function's
 other flow errors.
 :::
 
-:::readable MojoGrimoire.Check.checkExit MojoGrimoire.Check.inRegisters
+:::readable MojoGrimoire.Check.inRegisters
+*Definition: a result in registers.* A result is given back in registers when its type is
+used by value (`byValueIn`), as numbers are, or is a view, a `StaticString`, a `DType`, a struct that
+declares `RegisterPassable`, or an optional value or a tuple made of such types. Any other result is
+written into memory that the caller gives.
+:::
+
+:::readable MojoGrimoire.Check.checkExit
 *Rule: a return.* When a function returns, each `mut` parameter, the
 `self` of `__init__` and the `out` parameter that is a function's result
 must hold a whole value, since the caller holds them. The `out` result
-starts in a fresh cell that holds nothing, and a return that leaves it so
-is a use of the variable, $`\mathsf{uninitializedUse}`, as Mojo reports:
-the rule names it apart from a `self`, whose wholly unset value is
-$`\mathsf{uninitializedAtExit}` naming a field. A value built field by
+starts in a fresh cell that holds nothing. A result given back in registers
+(`inRegisters`), the `self` of `__init__` among them, is read by the return, so one with a
+part that has no value is a use of the variable, $`\mathsf{uninitializedUse}`. A result in
+memory is $`\mathsf{uninitializedAtExit}`, and so is every result of a function that
+may raise: `def pick(out r: Int): pass` is the first, and with `raises`, or with a
+`List[Int]`, the second. A value built field by
 field, with a piece in $`P`, is $`\mathsf{uninitializedAtExit}` too, or a
 use of the variable when it is itself the only piece and nothing of it is
-uninitialized. The `self` of a struct passed in registers leaves
-`__init__` as its result, so a part of it with no value is a use of it,
-$`\mathsf{uninitializedUse}`. The `mut` parameters are checked in their order, then the
+uninitialized. The `mut` parameters are checked in their order, then the
 constructing ones, the `self` of `__init__` and the `out` results, as
 Mojo reports them. Every variable must then be allowed to end; the
 parameters are checked first, since Mojo reports a parameter left
@@ -185,7 +192,7 @@ MojoGrimoire.Check.cannotEnd 7255664204388623649
 
 MojoGrimoire.Check.checkEnd 12266276760475371996
 
-MojoGrimoire.Check.checkExit 13324459744549524196
+MojoGrimoire.Check.checkExit 17285994446542056448
 
 MojoGrimoire.Check.endScope 12457233446479169229
 
@@ -239,5 +246,5 @@ MojoGrimoire.Check.blockExitFrom 17713415639750351432
 
 MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
-MojoGrimoire.Check.inRegisters 311049226773231908
+MojoGrimoire.Check.inRegisters 6163805220389383258
 ```

@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.PointerOrigins
-import MojoGrimoire.Parse.TypeConstants
+import MojoGrimoire.Parse.TrivialFlags
 
 /-!
 A place for a value that may not be there (#1822), Mojo's `MaybeUninit`, from its text in the

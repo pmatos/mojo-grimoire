@@ -1,6 +1,7 @@
 import MojoGrimoireProofs.Soundness.StructGrammar
 import MojoGrimoireProofs.Soundness.StructConstruct
 import MojoGrimoireProofs.Soundness.ScalarBind
+import MojoGrimoireProofs.Soundness.Uncopied
 
 /-!
 The arguments of a call of a function whose parameters are scalars or
@@ -215,7 +216,7 @@ construction into a temporary past every cell of the store it starts
 from, each in a cell of its own, and overwrites only scalars in cells of
 the variables. -/
 theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} {callee : Name}
-    (setter : setterCallee callee = false) :
+    (setter : setterCallee callee = false) (maker : isCopyMaker callee = false) :
     ∀ (params : List Param) (args : List Expr) (acc : List Pending) (fuel : Nat) (m : Machine),
       (∀ prm ∈ params, scalarParam prm = true ∨ structParam prog prm = true) →
       args.length = params.length →
@@ -284,18 +285,22 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} {call
       · have typedA := typed a prm (by simp) borrowed
         generalize prm.ty = t at typedA
         cases typedA <;> rfl
+    have made : a.copied? = none := by
+      by_cases borrowed : Forwarded prog vars a prm
+      · obtain ⟨-, p, x, _, rfl, -⟩ := borrowed; rfl
+      · exact (typed a prm (by simp) borrowed).uncopied.1
     have notRef : prm.conv ≠ .ref := by
       rcases each prm (.head _) with param | param
       · rcases (scalarParam_parts param).1 with h | h | h <;> simp [h]
       · simp [(passedByValue_struct param).2]
-    refine RunsAs.executes (argsOrder setter notRef still (P := fun p s =>
+    refine RunsAs.executes (argsOrder setter maker notRef still made (P := fun p s =>
         PendingAt prog env s.store prm p ∧ Overwrites env m.store s.store ∧
         placeLocs [prm] [p] = (mutNames [a] [prm]).map (cellOf env) ∧
         (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < s.store.size))
       (here.runs.bind fun p s hp => ?_)
       fun p s ⟨pending, grown, locs, temps⟩ => ?_)
     · rw [intElemArg_eq_pure prog env prm a p noIndex]; exact RunsAs.pure hp
-    refine (evalArgs_typed setter tail rest (p :: acc) n s (fun q mem => each q (.tail _ mem))
+    refine (evalArgs_typed setter maker tail rest (p :: acc) n s (fun q mem => each q (.tail _ mem))
       (by simpa using length)
       (fun b q mem => typed b q (by simp [mem])) (fun b q mem => places b q (by simp [mem]))
       (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))

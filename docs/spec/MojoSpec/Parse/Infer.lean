@@ -40,7 +40,7 @@ loops in scope have distinct cursors.
 A loop over a list or an array instead binds the source once and uses its
 element type. Forward iteration takes ownership when given a new list or
 a transfer. Iteration over a place or a reversed view borrows it. A loop over
-a dictionary is the one of `dictLoop?`, and one over a struct of the program is
+a dictionary is the one of `dictLoop?`, and gives one name a value, and one over a struct of the program is
 the one of its own iterator. The
 statements that take a tuple apart are inferred as the section on the types
 of unpacking says, each in the scope of the ones before it. Those that take a
@@ -87,8 +87,7 @@ its text into tokens and reads its syntax and binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`). It then (`unlocated`) makes each type
 parameter of a generic function stand for its archetype
 (`withArchetypes`), marks the types
-whose name a variable hides (`markHidden`) and the fields of the type `List`
-(`markPreludeFields`), replaces `Self` in each
+whose name a variable hides (`markHidden`), replaces `Self` in each
 struct's fields and methods (`resolveSelf`), gives each loop counter and
 declaration that shadows a variable of an enclosing block a name of its
 own (`unshadow`). In that program it finds the origins in the types of each
@@ -120,7 +119,7 @@ parameters, for one choice of them, or is a method of a struct made so.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 7578706585084293579
 
-MojoGrimoire.Parse.inferBlock 8703637111174240635
+MojoGrimoire.Parse.inferBlock 931567326271882051
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
@@ -136,9 +135,9 @@ MojoGrimoire.Parse.inferRaw 6168603920247392898
 
 MojoGrimoire.Parse.lowered 503761073909233859
 
-MojoGrimoire.Parse.loweredFun 1256702447145522329
+MojoGrimoire.Parse.loweredFun 7256240570799998266
 
-MojoGrimoire.Parse.unlocated 7271762818729716733
+MojoGrimoire.Parse.unlocated 540926946809526528
 
 MojoGrimoire.Parse.parse 12017452527819454013
 

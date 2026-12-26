@@ -14,6 +14,10 @@ open MojoSpecSite
 A call argument that the explicit form wrapped in the drops its literal build makes is checked as the literal itself. An operand of a literal, and a subscript's index, keep their own check with their drops, since no call reads their operation's arguments after them.
 :::
 
+:::readable MojoGrimoire.Check.lateList
+A list literal that fills a hidden variable for a call is made once every argument is evaluated, as one that fills none is.
+:::
+
 :::readable MojoGrimoire.Check.elemArg MojoGrimoire.Check.sizeOf_elemArg_le MojoGrimoire.Check.passedArg MojoGrimoire.Check.sizeOf_passedArg_le MojoGrimoire.Check.lex_of_le
 *Definition: an element of an `Int` passed `mut`.* Passed `mut`, an
 element of an $`\mathsf{Int}` read late is checked with the getter in its
@@ -45,6 +49,8 @@ MojoGrimoire.Check.sizeOf_argChecked_le 18093830912652741232
 MojoGrimoire.Check.argLoadOf 10227373453692557546
 
 MojoGrimoire.Check.literalStands 3549052730861168752
+
+MojoGrimoire.Check.lateList 12158261210194609764
 
 MojoGrimoire.Check.elemArg 16259158457494300781
 

@@ -198,9 +198,10 @@ theorem expectBound_pointer {prog : Program} {fit : Fit} {target t : Ty} (h : ho
     intro same
     rw [sameShape_holds same, plain] at h
     cases h
-  have writer : (target == .struct writerName) = false := beq_eq_false_iff_ne.mpr (noStruct _)
+  have closed : openTrait? target = none := by
+    simp only [openTrait?, beq_eq_false_iff_ne.mpr (noStruct _), Bool.false_eq_true, ite_false]
   unfold expectBound
-  simp only [other, writer, Bool.false_and, Bool.or_false, Bool.false_eq_true, ite_false]
+  simp only [other, closed, Option.any_none, Bool.or_self, Bool.false_eq_true, ite_false]
   cases t <;> first
     | (simp only [holdsPointer] at h; cases h; done)
     | exact expectArg_pointer h plain noStruct s r

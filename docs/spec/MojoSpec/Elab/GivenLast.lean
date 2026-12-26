@@ -25,7 +25,14 @@ copy, and the variable dies once the call is done. An operand that is read into 
 the struct, so making the struct does not end it. The elements of any other literal are read once it is made.
 :::
 
+:::readable MojoGrimoire.Elab.wrapLiteral
+*Definition: literals that end values.* A literal destroys what its elements last use once it is built.
+A literal of one element that stands for a single $`\mathsf{Int}` is that element, and ends nothing of its own.
+:::
+
 ```pins
+
+MojoGrimoire.Elab.wrapLiteral 17085543989112799318
 MojoGrimoire.Elab.ownedOperands 14025447154765456862
 
 MojoGrimoire.Elab.givenLast 4860198520042447905

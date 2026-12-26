@@ -15,7 +15,7 @@ open MojoSpecSite
 a call of `min`, `max`, `round`, `divmod` and `pow`: a literal has the type
 that a variable holding it has. Every later argument for a parameter of type
 $`T` has that type or converts to it, as a literal does, or a value that an
-`@implicit` initializer of $`T` takes. So `min(a, 1)` is a call for an `Int8`
+`@implicit` initializer of $`T` takes, or a `SIMDLength` for a number type. A literal that fills a vector type $`T` does so too. So `min(a, 1)` is a call for an `Int8`
 named `a`, and `min(1, a)` is `noMatchingInit`. The type that the context
 expects does not count.
 :::
@@ -24,7 +24,8 @@ expects does not count.
 *Rule: the types that each function takes.*
 
 - `min` and `max` take one or more values of a type that is `Comparable`
-  and `Copyable`.
+  and `Copyable`. Two numbers of a format that has no `+` are a
+  `violatedConstraint`.
 - `abs` takes a number, or a value of a struct that is `Absable`.
 - `round` takes a number or a vector, and may take an `Int`, the number of digits.
   It also takes a value of a struct that is `Roundable`.
@@ -37,7 +38,8 @@ expects does not count.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
   or 1. `chr` takes an `Int`.
 - `assert` takes a `Bool`, and a message that can be printed.
-- `repr` takes a value that `print` can write.
+- `repr` takes a value that `print` can write. Of a view it also tells whether
+  the view may change its elements (`TyEnv.shownTy`).
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
 - `prefetch` takes a pointer to a number.
 - `sort` takes a list or an array in a place that can change, or a view that
@@ -49,6 +51,13 @@ expects does not count.
   type and an `Int`, the number of values. The first pointer can change its target, unless
   the function compares. `unsafe_memset` takes a `UInt8` in place of the second.
   `unsafe_uninit_copy_n` needs values that can be copied (`TyEnv.blockCall`).
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.shownTy
+*Definition: whether a view may change its elements.* It may when the place whose elements it
+shows may change where the view is taken. A slice of a list or an array that may not change
+only reads. A parameter of the type `Span[T, _]` says neither, as each caller decides, so its
+representation is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.numbersCall MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
@@ -91,7 +100,7 @@ memory. Anything but a type in the brackets is
 :::
 
 ```pins
-MojoGrimoire.Parse.argumentFor 6901117877968213286
+MojoGrimoire.Parse.argumentFor 371879715105079580
 
 MojoGrimoire.Parse.callFor 5274875007899077902
 
@@ -105,7 +114,7 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 2326708322963651381
+MojoGrimoire.Parse.TyEnv.fittingCall 11897650207794351276
 
 MojoGrimoire.Parse.TyEnv.functionCall 8522548010353880977
 
@@ -128,4 +137,6 @@ MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 MojoGrimoire.Parse.TyEnv.blockCall 13573580144111676039
 
 MojoGrimoire.Parse.TyEnv.numbersCall 15168715735542127976
+
+MojoGrimoire.Parse.TyEnv.shownTy 15216230314164801078
 ```

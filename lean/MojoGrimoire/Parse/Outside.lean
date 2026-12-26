@@ -30,6 +30,12 @@ inductive ReadError where
   | rejected (r : Check.Rejection)
   deriving BEq
 
+/-- What the syntax error `e` says of the program. A `raise` outside every
+function is found where syntax errors are, and is `raisingCall`: no function
+around it declares `raises`. -/
+def SyntaxError.read (e : SyntaxError) : ReadError :=
+  if e.message == raiseOutside then .rejected ⟨"", .raisingCall⟩ else .syntax e
+
 /-- Whether `thin` is among the effects of a function type that the tokens
 start with: `raises`, `thin` and `abi("…")`, in any order. -/
 def thinFollows : List Token → Bool
@@ -90,9 +96,6 @@ def outsideShadow (n : Name) : String := s!"a type argument applied to the struc
 
 /-- What the function `f` of the program used as a value is. -/
 def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value"
-
-/-- What a place in the result of a call of a value, `fs[0](x).y`, is. -/
-def outsideValueCall : String := "a field or method of the result of a call of a value"
 
 /-- What `List[T](…)` with arguments is when `T` is a function type: Mojo
 gives its elements another type, which the subset does not have. -/

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Core.Program
 
 /-!
@@ -22,6 +23,19 @@ open MojoGrimoire.Core
 
 /-- The types of `std.testing.suite` that `TestSuite` uses. -/
 def suiteParts : List Name := ["TestResult", "TestReport", "TestSuiteReport"]
+
+/-- The names of the forms of `assert_raises` with `error=`, with `check=` and with a type
+in brackets, and of the function that makes the one with a type and `check=`. -/
+def errorForm : Name := "_assertRaisesError"
+
+@[inherit_doc errorForm]
+def checkForm : Name := "_assertRaisesCheck"
+
+@[inherit_doc errorForm]
+def typeForm : Name := "_assertRaisesType"
+
+@[inherit_doc errorForm]
+def typedCheckForm : Name := "_assertRaisesTypedCheck"
 
 /-- How a test ended: it did not run, it passed or it failed. -/
 def testResultSource : String := "
@@ -131,37 +145,37 @@ struct TestSuiteReport(Copyable, Writable):
 /-- `TestSuite`, with the methods `more` after its own. A test is a function
 with no arguments and no result, which may raise. `test[f]()` of a program
 gives the name of `f` as an argument here (`suiteTokens`), and so does
-`skip[f]()`. `TestSuite(cli_args=…)` is a call of `_given`. A call of
-`discover_tests` with its brackets is a method of `more`, so the one here only
-says what a call without them lacks.
+`skip[f]()`. A call of `discover_tests` with its brackets is a method of `more`. The
+one here says what a call without them lacks, and stands for a suite that would hold the
+function that makes it, for which there is no such suite.
+
+A suite has to be consumed, by `run` or by `abandon`.
 
 Before any test runs, `_chosen` finds which tests are skipped: those that the
 program skips, which must be tests of the suite, and those that the arguments
 leave out. These are the arguments of the program (`_arguments()`,
 `MojoGrimoire.Parse.withBuildSources`), or those that `cli_args` gives. -/
 def suiteSource (more : String) : String := "
-struct TestSuite(Movable):
+struct TestSuite(Movable, not Deinitable):
     var _names: List[String]
     var _tests: List[def() raises thin -> None]
     var _skipped: List[String]
     var _args: List[String]
 
-    def __init__(out self):
+    def __init__(out self, *, var cli_args: Optional[List[StaticString]] = None):
         self._names = []
         self._tests = []
         self._skipped = []
-        self._args = _arguments()
+        if cli_args:
+            self._args = []
+            for arg in cli_args.value():
+                self._args.append(String(arg))
+        else:
+            self._args = _arguments()
 
     @staticmethod
-    def _given(*, var cli_args: List[StaticString]) -> Self:
-        var suite = Self()
-        suite._args = []
-        for arg in cli_args:
-            suite._args.append(String(arg))
-        return suite^
-
-    @staticmethod
-    def discover_tests[test_funcs: Int]() raises -> Self:
+    def discover_tests[test_funcs: Int](*, var cli_args: Optional[List[StaticString]] = None) raises -> Self:
+        comptime assert False
         return Self()
 
     def test[f: def() raises thin -> None](mut self, name: String):
@@ -237,8 +251,34 @@ struct TestSuite(Movable):
         pass
 " ++ more
 
-/-- `assert_raises`: the block under it must raise an error, whose text holds
-`contains` when that is given. Another error goes on. -/
+/-- One of the forms of `assert_raises`: the struct `name` with the parameters `params`,
+whose field `field` of the type `type` is given by the keyword `key`, if any. An error
+that is raised under it ends there if it has the type `X` and `fits` holds. -/
+def assertRaisesForm (name params field type key fits : String) : String := "
+struct " ++ name ++ "[" ++ params ++ "](Movable):
+    var " ++ field ++ ": " ++ type ++ "
+
+    def __init__(out self, *, var " ++ key ++ ": " ++ type ++ "):
+        self." ++ field ++ " = " ++ key ++ "^
+
+    def __enter__(self):
+        pass
+
+    def __exit__(self) raises:
+        raise Error(\"AssertionError: Didn't raise at ?\")
+
+    def __exit__[Raised: AnyType](self, error: Raised) -> Bool:
+        comptime if Raised == Self.X:
+            return " ++ fits ++ "
+        else:
+            return False
+"
+
+/-- `assert_raises`: the block under it must raise an error whose text holds `contains`
+when that is given. Another error goes on. With a type in brackets the error has to be of
+that type, with `error=` equal to that one, and with `check=` the function has to hold for
+it: a call with one of these is a call of `typeForm`, `errorForm`,
+`checkForm` or `typedCheckForm` (`suiteTokens`). -/
 def assertRaisesSource : String := "
 struct assert_raises:
     var _part: String
@@ -257,20 +297,48 @@ struct assert_raises:
 
     def __exit__(self, error: Error) -> Bool:
         return Bool(String(error).find(self._part))
-"
+
+struct " ++ typeForm ++ "[X: AnyType]:
+    def __init__(out self):
+        pass
+
+    def __enter__(self):
+        pass
+
+    def __exit__(self) raises:
+        raise Error(\"AssertionError: Didn't raise at ?\")
+
+    def __exit__[Raised: AnyType](self, error: Raised) -> Bool:
+        return Raised == Self.X
+
+def " ++ typedCheckForm ++ "[X: AnyType, F: def(X) -> Bool](*, var check: F) -> " ++ checkForm ++ "[X, F]:
+    return " ++ checkForm ++ "[X, F](check=check^)
+" ++ assertRaisesForm errorForm "X: Equatable & Deinitable & Movable" "_error" "Self.X" "error"
+      "rebind[Self.X](error) == self._error" ++
+  assertRaisesForm checkForm "X: AnyType, F: def(X) -> Bool" "_check" "Self.F" "check"
+      "self._check(rebind[Self.X](error))"
 
 /-- `keep`, `black_box` or `clobber_memory`, which do nothing that a program
-can see. -/
+can see. The first two are instructions of the machine, so compile-time code has
+none of them. -/
 def heldBackSource : Name → String
-  | "keep" => "
-def keep[T: AnyType, //](value: T):
+  | "keep" => s!"
+def {heldInstruction "keep"}():
     pass
+
+def keep[T: AnyType, //](value: T):
+    {heldInstruction "keep"}()
 "
-  | "black_box" => "
+  | "black_box" => s!"
+def {heldInstruction "black_box"}():
+    pass
+
 def black_box[T: AnyType, //](ref value: T) -> ref[value] T:
+    {heldInstruction "black_box"}()
     return value
 
 def black_box[T: Movable, //](*, var take: T) -> T:
+    {heldInstruction "black_box"}()
     return take^
 "
   | _ => "

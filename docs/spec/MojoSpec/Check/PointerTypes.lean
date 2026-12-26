@@ -115,7 +115,6 @@ MojoGrimoire.Check.receiverOrigins 12842336568821791629
 
 MojoGrimoire.Check.substOrigins 7546462843322499009
 
-
 MojoGrimoire.Check.pointerNames 13576386518436498827
 
 MojoGrimoire.Core.OriginPart.place 7023206841056085162

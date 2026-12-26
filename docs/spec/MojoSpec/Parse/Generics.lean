@@ -30,7 +30,8 @@ type and expression its body holds, inner ones first.
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
 instance `g[S]`, with the default values of `g` for the arguments it leaves out,
-and `g[](x)` is `g(x)`. Where a variable named `g` hides the
+and `g[](x)` is `g(x)`. For a struct $`S` without parameters `S[](x)` is an
+error, as `S[0](x)` is. Where a variable named `g` hides the
 function, the call is one of the element `g[S]` of that variable. A function that takes any writer by its
 only type parameter has no instances, so `g[Buf](b)` is `g(b)`. A type's name in a call, a construction, a type
 argument of an instance, the type of an element of a tuple, a type that
@@ -109,9 +110,9 @@ MojoGrimoire.Parse.FunDecl.mapIn 2443045533299949456
 
 MojoGrimoire.Parse.mapFuns 12855530497966901021
 
-MojoGrimoire.Parse.explicitCall 16277916925124600799
+MojoGrimoire.Parse.explicitCall 9642886712539252854
 
-MojoGrimoire.Parse.renameCall 3367039457025626862
+MojoGrimoire.Parse.renameCall 1759649243785384249
 
 MojoGrimoire.Parse.boundMethods 2109914333914403581
 
@@ -119,7 +120,7 @@ MojoGrimoire.Parse.archetype 526690057715942328
 
 MojoGrimoire.Parse.withArchetypesOf 1328301127575163583
 
-MojoGrimoire.Parse.withArchetypes 11901366128554918801
+MojoGrimoire.Parse.withArchetypes 17437196812487596066
 
 MojoGrimoire.Parse.programCallNames 11445934551251913747
 

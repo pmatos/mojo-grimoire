@@ -68,14 +68,14 @@ A typing error in any argument comes before the misfit, which gives
 `next(r)` gives an element. Both calls type their arguments before
 testing the number supplied. Each takes one. With another number,
 `iter` gives `noMatchingInit` and `next` gives `arityMismatch`.
-An integer, a Boolean or `None` fits no overload of `iter`, and the name of an
+An integer, a vector, a Boolean or `None` fits no overload of `iter`, and the name of an
 overloaded function is `ambiguousCall`.
 Passing the result of a call through a function value follows
 the same rules as passing the result of a direct call.
 
 The argument of `next` must be a mutable place. Passing a temporary
 such as `iter(r)`, `r[0]` or `print(1)` gives `immutablePlace`. A mutable
-integer, Boolean, list, array, `String` or value of type `None` gives `typeMismatch`. A lane
+integer, vector, Boolean, list, array, `String` or value of type `None` gives `typeMismatch`. A lane
 of an integer must fit the parameter before it can be written back.
 Thus `next(r[0][0])` gives `typeMismatch` even though the integer
 computed by `r[0]` cannot change. A struct of the program must be such a place
@@ -120,10 +120,9 @@ MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
 MojoGrimoire.Check.operandTy.formTy 18196407808375019405
 
-
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
-MojoGrimoire.Check.iterationMisfit 13558840212062395865
+MojoGrimoire.Check.iterationMisfit 7234894197977700603
 
 MojoGrimoire.Check.checkRaises 13548150950006310715
 
@@ -133,7 +132,7 @@ MojoGrimoire.Check.checkIteration 17562961071132990193
 
 MojoGrimoire.Check.passIntElem 10712395266683458033
 
-MojoGrimoire.Check.passPlace 12829062311786903544
+MojoGrimoire.Check.passPlace 16574815206412652420
 
 MojoGrimoire.Check.rejectAfter 6631156798241556546
 

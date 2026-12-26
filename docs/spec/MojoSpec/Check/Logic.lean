@@ -31,7 +31,7 @@ checked, as Mojo converts the left operand first (`leftTest`).
 :::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: the test of a struct operand.* A struct operand of `and` or `or`
 is tested with its struct's `__bool__`, which takes only `self`, as the
-declaration's check requires. What it returns must be a
+declaration's check requires. What it returns, its `out` result included, must be a
 $`\mathsf{Bool}`: anything else lacks `__mlir_bool__`, which converts
 the result, and is `missingMethod`. This holds for the calls of
 `__bool__` that inference makes, and for the left operand when both have
@@ -66,7 +66,7 @@ too, before the right operand is checked. On the left of a mixed
 a copy of that place and leaves `p` initialized.
 :::
 
-:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy
+:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.powerMisfit MojoGrimoire.Check.checkedBinaryTy
 *Rule: the left operand of `and` and `or` comes first.* Mojo
 converts the left operand of `and` or `or` with `__bool__` before it
 looks at the right one. Once the left operand's own expression is
@@ -104,14 +104,16 @@ operands are read when tested; the operation then has the type that its
 operands' types give, unless the type lacks the operator
 (`binaryConstraint`), and only then is what a literal operand reads late
 checked again (`recheckLiterals`), since Mojo reports a
-misfit of the types first. The test of a struct operand on the right of
+misfit of the types first. A right operand that does not fit a number is `typeMismatch`, but
+for `**`, which a number has several of, one for each kind of exponent: it is
+`noMatchingMethod` there (`powerMisfit`). The test of a struct operand on the right of
 `and` or `or` is checked there.
 :::
 
 ```pins
 MojoGrimoire.Check.passLeft 11846634414021493201
 
-MojoGrimoire.Check.testOperand 4449918228194486484
+MojoGrimoire.Check.testOperand 4196366635740086027
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
@@ -129,5 +131,7 @@ MojoGrimoire.Check.copiedValue 10770873789060058375
 
 MojoGrimoire.Check.leftConvention 17194482806141811883
 
-MojoGrimoire.Check.checkedBinaryTy 16732122693335235180
+MojoGrimoire.Check.checkedBinaryTy 7583229650805393662
+
+MojoGrimoire.Check.powerMisfit 11280752925823298456
 ```

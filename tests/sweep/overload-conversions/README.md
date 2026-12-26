@@ -51,7 +51,9 @@ Not converted:
   `mut` when it is a place; and a slice costs what the value of a call does.
 
 A declaration with `raises` costs one more
-([static-methods](../static-methods/README.md#overloads-that-may-raise)).
+([static-methods](../static-methods/README.md#overloads-that-may-raise)),
+if its result is returned in registers
+([implicit-overloads](../implicit-overloads/README.md)).
 
 ## Probes
 
@@ -67,6 +69,4 @@ and to a register-passable one, `some*` and `none` to an `Optional`.
 The model follows the rule; 600 random sets of two to four candidates with one to three
 arguments gave the same choice as the compiler. A `ref` parameter that is a view
 competes for a list literal, and the call has no matching function when it wins
-(`viewlit_ref_2`). `behind.json` lists what the model leaves out: a list passed to a `ref`
-parameter that is a view, which it accepts (#1225); parameters of the types `IntLiteral` and `StringLiteral`, and the
-type `NoneType` in a declaration (#1819).
+(`viewlit_ref_2`). It agrees with every probe here.

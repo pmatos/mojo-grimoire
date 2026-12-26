@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/members-places/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "members-places/c_int": 1599,
     "members-places/m_move_make": 1599,
     "members-places/n_copy_value": 1599,
     "members-places/n_list_len": 1599,
@@ -13,7 +12,6 @@
     "members-places/q_deinit_int": 1599,
     "members-places/q_init_order": 1599,
     "members-places/q_init_type_mismatch": 1599,
-    "members-places/r_mix_2": 1599,
     "members-places/r_mix_3": 1599,
     "members-places/r_mix_4": 1599,
     "members-places/s_int_init": 1599,

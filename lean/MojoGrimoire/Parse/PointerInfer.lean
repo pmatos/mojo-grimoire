@@ -69,7 +69,7 @@ whose type names its origin is read as a view (`shownView`), and one of a type
 that names it is made where such a type is expected. -/
 def TyEnv.givenAs (prog : Program) (env : TyEnv) (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   let r := match r.1 with
-    | .method _ "$hold" _ => r
+    | .method _ m _ => if makesHeld m then r else MojoGrimoire.Parse.given exp (shownView r)
     | _ => MojoGrimoire.Parse.given exp (shownView r)
   env.settle prog r
 
@@ -82,9 +82,11 @@ def TyEnv.heldElement (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : E
 
 /-- The pointer to what `e` gives: to the place that it is, or to a hidden
 variable that holds the value. -/
-def pointerMade : Expr → Expr
-  | .place p => .method p pointerMaker []
-  | e => .method (.deref "$refPointer" e) pointerMaker []
+def pointerMade (e : Expr) (reads := false) : Expr :=
+  let p := match e with
+    | .place p => p
+    | e => .deref "$refPointer" e
+  .method p pointerMaker (if reads then [.bool true] else [])
 
 /-- The view that `args` make, `unsafe_ptr=p, length=n`: of the `n` values from
 the target of the pointer `p` on (#1903). -/

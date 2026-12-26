@@ -56,7 +56,7 @@ one. Neither is `Deinitable`: a program must end it with `dealloc`
 or `unsafe_leak`.
 :::
 
-:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
+:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.reflectedMethods MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `swap`, `deinit`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
 and `chr` are functions that a text in the language declares, once for each list of
@@ -64,7 +64,8 @@ types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them. Another turns the `flush` of a `print` into
-an empty text. The statement `assert c, m` is a
+an empty text. The methods of the reflected operators of
+numbers, such as `__rsub__`, are declared so too. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
@@ -81,6 +82,7 @@ is read with the library's type under a name that no program can write. So is on
 that imports `Logger` but not `Level`, `source_location` but not
 `SourceLocation`, `stat` but not `stat_result`, or that uses files but does not import
 `IOError` or `IOErrorKind`. Such a type is still written with its name in the library.
+The type of `...` as a value is hidden in every program.
 :::
 
 :::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
@@ -185,7 +187,7 @@ MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 10300361280148028507
+MojoGrimoire.Core.libraryHelpers 5673468444860835362
 
 MojoGrimoire.Core.mathFunctions 6708662531802972853
 
@@ -201,7 +203,7 @@ MojoGrimoire.Core.buildFunctions 3297526655964589837
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
-MojoGrimoire.Core.listFunctions 14284407291538441722
+MojoGrimoire.Core.listFunctions 7038965819019053855
 
 MojoGrimoire.Core.unmetCallee 11416037869183455034
 
@@ -211,7 +213,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 11146012164959427928
+MojoGrimoire.Core.hiddenFileTypes 4053937450090366210
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 
@@ -285,6 +287,7 @@ MojoGrimoire.Core.orderedForm 2970131445786515002
 
 MojoGrimoire.Core.orderedForm? 12348010419780051706
 
+
 MojoGrimoire.Core.crashReport 6986266872778612960
 
 MojoGrimoire.Core.iterationFunctions 6323366109861720721
@@ -292,4 +295,6 @@ MojoGrimoire.Core.iterationFunctions 6323366109861720721
 MojoGrimoire.Core.hiddenFile? 10387431718742942482
 
 MojoGrimoire.Core.maybeOwner 13912592389651231588
+
+MojoGrimoire.Core.reflectedMethods 12345523177287171409
 ```

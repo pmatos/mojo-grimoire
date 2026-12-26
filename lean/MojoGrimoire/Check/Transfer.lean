@@ -36,7 +36,7 @@ can be copied: a list or an array whose element type cannot be copied is
 def requireCopyable (prog : Program) (t : Ty) : CheckM Ty :=
   if copyingOf prog t == .none then
     (if t matches .list _ | .array .. then throw (CheckError.violatedConstraint t "copy")
-     else throw (uncopyable t))
+     else throw (if unprovenMethod prog t "copy" then .unprovenConstraint "copy" else uncopyable t))
   else pure t
 
 /-- Runs `check`; when it reports an implicit copy, or a rejected cycle
@@ -77,11 +77,12 @@ def originless (p : Place) : CheckError :=
   if constantPlace p then .transferFromConstant p else .transferFromElement p
 
 /-- Whether the call `e` gives a value, no reference: its signature is known
-and has no origin. -/
+and has no origin, or it calls a function value. -/
 def givesValue (prog : Program) : Expr → CheckM Bool
   | .call f _ => pure (callSig prog f matches .ok ⟨_, _, _, none, _⟩)
   | .method p m args => do
     pure (methodSig prog (← placeTy prog p) m args.length matches .ok ⟨_, _, _, none, _⟩)
+  | .callValue (.fn ..) _ _ => pure true
   | .withDrops e _ _ _ | .temp _ e => givesValue prog e
   | _ => pure false
 

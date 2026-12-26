@@ -23,7 +23,7 @@ and its three companion pages, put in two sentences:
    that an expression gives no reference (`notAReference`), in a `ref`
    binding and where a field, subscript or method needs a place.
 
-Nine points follow from the two, each found with the probes below:
+Ten points follow from the two, each found with the probes below:
 
 - **An assignment to a name.** `z = e`, where nothing declares `z`, and `None = e`
   report the errors of `e` first, those of the implicit copies inside it too. A
@@ -55,6 +55,12 @@ Nine points follow from the two, each found with the probes below:
   (`i1543_*`, `getter_*`).
 - **Fixed names set together.** In `f, x = 1, 2` the values come first, then the
   names from left to right. In `None /= e` the errors of `e` come first (`fixed_*`).
+- **A name declared again.** In `var f = e`, where the block has a variable, a constant, a
+  parameter or a function `f` already, the errors that finding the type of `e` meets come
+  first: an unknown name, a misfit, `var f = max`, which is `ambiguousCall`. Then comes
+  `duplicate`, and only then what keeping the value needs: its conversion to a written
+  type, the use of a variable without a value, and a method without a call, as in
+  `var f = s.upper` (`again_*`).
 
 Before part 2 was applied to references, 1,909 of the 1,994 agreed; after
 it, 1,933, and the conformance suite still agrees on every program
@@ -78,20 +84,23 @@ rest ([the sweep's README](../README.md)).
 Later probes, 218 more, fitted the points about operands, literals and names set
 together: `operand_*`, `order_*`, `getter_*` and `fixed_*`.
 
+`random_pairs` is a check of the finished rule on programs that it was not made from: 600
+random programs, each with two errors, of which 54 are kept here. The model named the
+compiler's error in 599. The other one, `r126`, led to the 48 `again_*` probes and the
+last point above; all 600 agree since.
+
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 511 of the 527 probes here and
+Steps 1 to 5 of the loop are done. The model agrees with 616 of the 629 probes here and
 with all but five of the `generated/error_*` programs. The others wait for another
 feature, whose issue is beside each in the `behind.json`:
 
 - three `i1429_*`, two `operand_*` and four `generated/error_implicit_copy_*`: a function
   where a value of another function type is expected, which the compiler rejects late (#937);
 - `getter_a2`, `getter_a8`, `getter_b1` and `getter_b4`: a value that is no constant in the
-  brackets of a getter's type, and `operand_b42`: a literal whose type breaks a rule of the
-  library (#1596);
+  brackets of a getter's type (#1596);
 - four `order_c*` and `generated/error_type_mismatch_357`: a wrong value set through the
-  index of a list of structs (#1599);
-- `origin_two_lit_*`: a number as an origin, which the model does not read (#1600).
+  index of a list of structs (#1599).
 
 ## Folded issues
 

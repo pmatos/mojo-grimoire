@@ -112,6 +112,7 @@ theorem copiedKnown {α : Type} {prog : Program} {p : Place} {next : Ty → Chec
       cases last
       obtain ⟨_, _, typed, last⟩ := Check.CallInput.bind_success first
       obtain ⟨_, _, _, last⟩ := Check.CallInput.bind_success last
+      obtain ⟨_, _, _, last⟩ := Check.CallInput.bind_success last
       cases last
       rw [same] at typed
       exact (plain.2 _ _ _ typed).2

@@ -39,14 +39,16 @@ never changes the calls. That is so for a size of zero or more, but not for
    (`v_neg_param`).
 6. **Constraints.** `W` and `U` must be at least 1 (`v_zero`, `v_negw`,
    `v_unroll0`: `violatedConstraint`). `W` is required and an `Int`
-   (`v_nowidth`, `v_floatwidth`: `noMatchingInit`).
+   (`v_nowidth`: `noMatchingInit`), and so is a variable in the brackets
+   (`v_floatwidth`, `vl_unroll_variable`).
 7. **The function** has one parameter in brackets and one or two arguments of
    type `Int`, whose names do not matter (`v_names`). It is a nested
    function, one of the file, or a `lambda` (`v_top`, `v_lambda`,
    `v_inline`), and may capture (`v_mut`, `v_imm`, `v_varcap`). It may not
    raise, return a value or have other parameters (`v_raises`, `v_result`,
    `v_partial`), and a type with `__call__` is none (`v_struct`). Anything
-   else is `noMatchingInit`, as are the arguments in the other order
+   else is `noMatchingInit` (`vl_number`), as are a size that is no `Int`
+   (`v_literal`, `vl_narrow`, `vl_text`) and the arguments in the other order
    (`v_order_old`). The arguments are named `size` and `closure` (`v_kw`,
    `v_kwbad`), and `W` has no name (`v_kwwidth`).
 8. **Order.** The size is evaluated once, before the first call (`v_order`).
@@ -60,10 +62,5 @@ never changes the calls. That is so for a size of zero or more, but not for
 A call stands for the loops of points 1 to 5, with the assertions of point 6
 (`Parse/Vectorize`), since no type of the model can say that a function has
 brackets of its own. The model reads a call that is a line by itself and gives
-the function by its name. `behind.json` lists the probes on which it is
-behind:
-
-- a `lambda` as the function (`v_lambda`) and the decorator `@inline(.always)`
-  (`v_inline`);
-- another class of error than the compiler's (`v_literal`, `v_floatwidth`), or
-  none for a struct with `__call__` (`v_struct`).
+the function by its name or as a `lambda` (`v_lambda`, `vl_lambda`), which stands
+for a function declared before the loops.

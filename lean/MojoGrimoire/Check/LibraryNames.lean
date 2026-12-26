@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Binding
 import MojoGrimoire.Check.OperatorNames
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Check.PreludeAttributes
+import MojoGrimoire.Check.MemberNames
 import MojoGrimoire.Check.String
 
 /-!
@@ -151,9 +152,9 @@ def libraryFunction : Name → List (List Formal)
   | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iteratorParameters f ++ iterationParameters f
 
 /-- Whether every call of the function `f` on blocks of memory gives an argument by
-its name. -/
+its name, as one of `Dict` does that gives it no types. -/
 def namesArguments (f : Name) : Bool :=
-  blockFunctions.contains f && (libraryFunction f).all (·.any fun p => p.kind == .keyword && p.default.isNone)
+  f == "Dict" || blockFunctions.contains f && (libraryFunction f).all (·.any fun p => p.kind == .keyword && p.default.isNone)
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)
@@ -191,9 +192,11 @@ def viewParameters : Name → List (List Formal)
   | "__eq__" | "__ne__" => [required ["rhs"], required ["rhs"]]
   | "fill" => [required ["value"]]
   | "copy_from" => [required ["other"]]
-  | "swap_elements" => [required ["a", "b"]]
+  | "swap_elements" | "unsafe_swap_elements" => [required ["a", "b"]]
   | "unsafe_get" => [required ["idx"]]
-  | "reverse" | "__len__" => [[]]
+  | "unsafe_subspan" => [requiredNames ["offset", "length"]]
+  | "binary_search_by" => [required ["func"]]
+  | "reverse" | "as_imm" | "__len__" => [[]]
   | "__getitem__" => [required ["idx"], unnamed ["slice"]]
   | _ => []
 
@@ -241,6 +244,9 @@ def numberParameters (truth : Bool) (m : Name) : List (List Formal) :=
 standard library, each by its parameters; none when the model does not
 name them. -/
 def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
+  let writes := m == "write_repr_to" || m == "write_to" && !(t matches .struct _)
+  if writes && !(t matches .fn .. | .unknown) then [required ["writer"]] else
+  if m == "__hash__" && !(t matches .struct _ | .fn .. | .unknown) then [required ["hasher"]] else
   match t with
   | .list _ => listParameters m
   | .array .. => arrayParameters m
@@ -270,7 +276,7 @@ def listOnly : List Name :=
 `m`, whatever the arguments of a call of it. -/
 def lacksMember (t : Ty) (m : Name) : Bool :=
   match t with
-  | .list _ => !listAttributes.contains m
+  | .list _ => (listMembers.kind? m).isNone
   | .array .. => listOnly.contains m
   | .string => !stringHasMember m
   | .str _ => !literalHasMember m
