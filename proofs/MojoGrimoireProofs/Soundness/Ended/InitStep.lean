@@ -157,10 +157,12 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
   have own : me.owned = false := by simp only [me, conv]; rfl
   have isLent : lent me = true := by unfold lent; exact ty
   have isOut : me.conv = Option.some .out := by simp only [me, conv]
+  have shown (r : Ref) : shownWhole self r = Pure.pure r :=
+    shownWhole_plain (fun t k eq => by rw [eq] at ty; cases ty) r
   have bind (prog : Program) (N : Nat) (as : List Arg) : bindParams prog N (self :: ps) (.place ⟨a.size, []⟩ :: as) = (do
       let bound ← bindParams prog N ps as
       Pure.pure (("self", me) :: bound)) := by
-    simp only [bindParams, conv, name, beq_self_eq_true, bne_self_eq_false, Bool.and_false, Bool.false_eq_true, ite_false, ite_true, pure_bind, me]
+    simp only [bindParams, conv, name, beq_self_eq_true, bne_self_eq_false, Bool.and_false, Bool.false_eq_true, ite_false, ite_true, pure_bind, shown, me]
   have params₁ : (initReturns fd).params = self :: ps := e
   have params₂ : (initReturns (stripFun fd)).params = self :: ps := e
   have body₁ : (initReturns fd).body = fd.body := initBody_bare [] bare

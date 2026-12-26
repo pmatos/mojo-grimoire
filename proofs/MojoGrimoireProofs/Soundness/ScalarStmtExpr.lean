@@ -81,7 +81,7 @@ theorem checkedInitValueOf {prog : Program} {s : Check.State} {e : Expr} {P : Li
   intro _ _
   have value := standingReads (CheckReads.typedFirst (valueOwn prog e)
     (initMisfit (handler := fun
-      | .typeMismatch expected actual => throw (misfitPointer expected actual)
+      | .typeMismatch expected actual => throw (misfitOf e expected actual)
       | err => throw err) fits fun err => by split <;> exact fail _))
   cases e <;> first
     | (simp [opExpr] at h; done)

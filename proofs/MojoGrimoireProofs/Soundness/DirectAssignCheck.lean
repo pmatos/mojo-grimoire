@@ -97,8 +97,21 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
   case' field q f =>
     have range : rangeIndexBase prog (.field q f) = pure none := rfl
     have bare : bareIntElemIndices prog (.field q f) = pure (.field q f) := rfl
-    have reject : rejectSubscriptTarget prog (.field q f) = pure () := rfl
-    simp only [valueMode, reject, rejectSetterOnly_fields prog path, valueSubscript, range, bare, indices, getter,
+    have reject : (rejectSubscriptTarget prog (.field q f)).run s = .ok ((), s) := by
+      cases q with
+      | var y =>
+        cases root
+        simp only [rejectSubscriptTarget, rejectNamed]
+        generalize lackedTarget? prog y f false = lacked
+        cases lacked with
+        | none => rfl
+        | some err =>
+          have find : (findVar y).run s = .ok (some v, s) := congrArg (fun r => Except.ok (r, s)) found
+          rw [bindOk _ find]
+          rfl
+      | _ => rfl
+    rw [bindOk _ reject] at ok
+    simp only [valueMode, rejectSetterOnly_fields prog path, valueSubscript, range, bare, indices, getter,
       pure_bind, noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte] at ok
     rw [bindOk _ marked, bindOk _ marked] at ok
     replace ok := fixedMemberPrefix _ ok

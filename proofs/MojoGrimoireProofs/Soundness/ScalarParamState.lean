@@ -28,9 +28,12 @@ theorem paramState_ordinary {prm : Param} (plain : ∀ u k, prm.ty ≠ .listIter
     · rfl
   rcases conv with h | h | h
   · simp only [paramState, h]
-    split
-    · next eq => exact absurd eq (plain _ _)
-    · simp [ScalarAccess] <;> rfl
+    have fixed : paramState.fixed prm .readOnly = .readOnly := by
+      unfold paramState.fixed
+      split
+      · next eq => exact absurd eq (plain _ _)
+      · rfl
+    simp [ScalarAccess, fixed] <;> rfl
   all_goals simp [paramState, h, ScalarAccess, held] <;> rfl
 
 /-- The checker's state of a scalar parameter. -/

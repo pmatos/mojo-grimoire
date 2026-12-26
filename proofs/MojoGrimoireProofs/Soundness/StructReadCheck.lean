@@ -153,6 +153,7 @@ theorem placeTy_fields {prog : Program} {s out : Check.State} {r : Ty} {x : Name
           | none => rfl
           | some err => simp only [found, Option.isNone_some, Bool.false_eq_true, ite_false]
         | _ => rfl
+      | deref => simp [fieldSteps] at hq
       | _ => rfl
     rw [Check.placeTy_field, ScalarCheck.bindOk _ member] at ok
     obtain ⟨t, mid, inside, last⟩ := CallInput.bind_success ok

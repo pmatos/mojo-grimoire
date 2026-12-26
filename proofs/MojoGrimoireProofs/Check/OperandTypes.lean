@@ -111,12 +111,20 @@ theorem operandTy_readonly (prog : Program) (e : Expr) : ReadOnly (operandTy pro
   unfold operandTy
   exact readonly_try (formTy_readonly prog false e) fun _ => Preserves.pure _
 
+/-- Whether an operand is taken from a view that only reads is read from the state. -/
+theorem fromReading_readonly (prog : Program) (e : Expr) : ReadOnly (fromReading prog e) := by
+  unfold fromReading
+  split
+  · exact (operandTy_readonly prog _).bind fun _ => Preserves.pure _
+  · exact Preserves.pure _
+
 /-- The place that an operation borrows is read from the state. -/
 theorem borrowedLoc_readonly (prog : Program) (e : Expr) : ReadOnly (borrowedLoc prog e) := by
   have here := locOf_readonly prog e
   have type := operandTy_readonly prog e
   have shapes := refShapes_reads prog e
   have shown := shownSteps_readonly prog true "$view" e
+  have reading := fromReading_readonly prog e
   unfold borrowedLoc viewShapes
   reads
 
