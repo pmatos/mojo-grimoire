@@ -3,14 +3,14 @@ import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Check.Overloads
 
 /-!
-A member `.c` with no type before it, beside an operator and among the
-arguments of a call (#1810).
+A member `.c` with no type before it, or a literal in braces, beside an operator, and such a
+member among the arguments of a call (#1810, #1770).
 
 An operator calls a method, and `.c` is an argument of that call. In `q + .c`
 it is one of `q.__add__`, so `.c` has the type of the parameter. In `.c + q` it
 has the type that the parameter of `q.__radd__` has, and no type if `q` has no
-such method or several. A call of an overloaded function chooses without it:
-`.c` fits each parameter (`tests/sweep/member-types/README.md`).
+such method or several. Braces, as in `q + {1}`, are read in the same way. A call of an
+overloaded function chooses without it: `.c` fits each parameter (`tests/sweep/member-types/README.md`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -36,29 +36,36 @@ def memberMethods (prog : Program) (op : BinOp) (reflected : Bool) (t : Option T
   guard (!cs.isEmpty || !((op == .eq || op == .ne) && conformsTo prog (.struct s) "Equatable"))
   pure (s, m, cs)
 
+/-- Whether `e` is a literal in braces that holds a value. -/
+def holdsValues (e : Expr) : Bool := e matches .call "$setOf" (_ :: _)
+
 /-- The type that the operand `e` of `op` is expected to have, beside another of
 the type `t`; `reflected` says that `e` is the left one. It is known only for
-one that takes its type from where it stands (`lacksType`). No string is added on the
-right of `.c`, and `.c` before an array, or added to a list, has no type. Braces with
-names on the left have the type of a parameter only. -/
+one that takes its type from where it stands (`takesExpected`), a literal in braces too. No string is added on the
+right of `.c`, but one is on the right of `{x}`, and `.c` before an array, or added to a list, has no type. Braces with
+names on the left have the type of a parameter only. Of the types of the library
+only numbers, truth values and vectors have the methods that a left operand is an argument of:
+`{1} - s` for a set `s` is a difference of sets. -/
 def besideMember (prog : Program) (op : BinOp) (reflected : Bool) (t : Thunk (Option Ty)) (e : Expr) : Ty :=
-  if !lacksType e || op == .and || op == .or then .unknown else
+  if !takesExpected e || op == .and || op == .or then .unknown else
   match memberMethods prog op reflected t.get with
   | some (_, _, [c]) => ((otherParam c).map (·.ty)).getD .unknown
   | some _ => .unknown
   | none =>
-    if textTy t.get then if op == .mul && !reflected then .int else if reflected && !compares op then .unknown else .string
-    else if reflected && (!startsExpected e || t.get.any fun t => t matches .array .. || !compares op && t matches .list _) then .unknown
+    let number := t.get.any fun t => t.isNum || t == .bool || t.lanes?.isSome
+    if textTy t.get then if op == .mul && !reflected then .int else
+      if reflected && !compares op && !(op == .add && holdsValues e) then .unknown else .string
+    else if reflected && (if inBraces e then !compares op && !number else
+      !startsExpected e || t.get.any fun t => t matches .array .. || !compares op && t matches .list _) then .unknown
     else t.get.getD .unknown
 
-/-- The type that the left operand `a` of `op` is expected to have, before a right one
-of the type `t`, or `leaf` as far as it shows without inference: that of a member
-(`besideMember`), and that of braces (`besideBraces`) beside a vector, or in a comparison,
-which the right side may answer. -/
-def leftOperandTy (prog : Program) (op : BinOp) (t : Thunk (Option Ty)) (leaf : Option Ty) (a : Expr) : Ty :=
-  if !inBraces a then besideMember prog op true t a
-  else if (t.get.bind Ty.lanes?).isSome then besideBraces t.get a
-  else if [.eq, .ne, .lt, .le, .gt, .ge].contains op then besideBraces leaf a else .unknown
+/-- The operand `e` of `op`, which `infer` gives where a type is expected, beside another of
+the type `t`; `reflected` says that `e` is the left one. A literal in braces that does not
+fit the type expected of it (`besideMember`) has its own type, which the operator does not take. -/
+def operandBeside (prog : Program) (op : BinOp) (reflected : Bool) (t : Thunk (Option Ty)) (e : Expr)
+    (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
+  let r := infer (besideMember prog op reflected t e)
+  if inBraces e && r.2.isNone then infer .unknown else r
 
 /-- The operation `op` on `a` and `b`, inferred as `left` and `right`, one of them
 a member with no type of its own, beside a value of a struct of the program: the

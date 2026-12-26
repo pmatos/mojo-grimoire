@@ -76,14 +76,12 @@ def untypedRight? (prog : Program) (env : TyEnv) (op : BinOp) (left : Expr × Op
   if left.2.any has then pure (e, none) else pure (.binary op left.1 e, none)
 
 /-- The right operand `b` of `op`, which `infer` gives where a type is expected,
-beside a left one of the type `t`. A literal in braces that does not
-fit `t` has its own type, which the operator does not take. Braces with names have the type
+beside a left one of the type `t`. A literal in braces takes its type
+as on the left (`operandBeside`). Braces with names have the type
 of a parameter whose initializer takes them, and a list literal that holds a member has `t`. -/
 def TyEnv.rightOperand (prog : Program) (env : TyEnv) (op : BinOp) (t : Option Ty) (b : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
-  if inBraces b then
-    let r := infer (besideBraces t b)
-    if r.2.isNone then infer .unknown else r
+  if inBraces b then operandBeside prog op false t b infer
   else if namesValues b then
     let r := infer .unknown
     let methods := ((memberMethods prog op false t).map (·.2.2)).getD []

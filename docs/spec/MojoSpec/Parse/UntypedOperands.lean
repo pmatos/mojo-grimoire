@@ -33,9 +33,7 @@ An unknown name inside the braces comes before all this. Beside `and` and `or` n
 
 :::readable MojoGrimoire.Parse.TyEnv.rightOperand MojoGrimoire.Parse.TyEnv.updateOperand
 *Rule: what an operator expects of its right operand.* A member has the type of the
-parameter (`besideMember`). A literal in braces beside a dictionary, a set or a vector
-takes its type; one that does not fit keeps a type of its own, which the operator does not
-take. Braces with names have the type of a parameter whose initializer takes them, and a list literal
+parameter (`besideMember`), and so has a literal in braces (`operandBeside`). Braces with names have the type of a parameter whose initializer takes them, and a list literal
 that holds a member has the type of the left operand. After `x += e`, the parameter is that of the method that
 changes `x` in place.
 :::
@@ -56,7 +54,7 @@ MojoGrimoire.Parse.untypedOperand? 7275665585492618379
 
 MojoGrimoire.Parse.untypedRight? 6769180333144785390
 
-MojoGrimoire.Parse.TyEnv.rightOperand 265233063599040053
+MojoGrimoire.Parse.TyEnv.rightOperand 19550067965498120
 
 MojoGrimoire.Parse.TyEnv.updateOperand 1894022467261779322
 ```

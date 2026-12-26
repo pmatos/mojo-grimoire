@@ -45,10 +45,9 @@ the value is a member of that type, which compile-time code finds. It finds the 
 braces with names, and of what starts with `.a`, in the same way.
 :::
 
-:::readable MojoGrimoire.Parse.inBraces MojoGrimoire.Parse.besideBraces
-*Rule: braces beside a dictionary, a set, a tuple or a vector.* The type expected of an operand `{…}` is that of the
-other operand, when this is a dictionary, a set, a tuple or a vector: `v + {1, 2}` adds a vector
-that `{1, 2}` makes. Beside a tuple or a vector the braces hold values, not pairs.
+:::readable MojoGrimoire.Parse.inBraces
+*Definition: a literal in braces.* It is a set, a dictionary, or the arguments of an initializer, as
+the type expected of it says.
 :::
 
 :::readable MojoGrimoire.Parse.memberOfDType
@@ -73,7 +72,6 @@ MojoGrimoire.Parse.startsExpected 4724111777266636425
 MojoGrimoire.Parse.placeStartsExpected 13075052399512466166
 MojoGrimoire.Parse.startedBy 16307426668128961316
 MojoGrimoire.Parse.placeStartedBy 4974667524829525275
-MojoGrimoire.Parse.besideBraces 7408755647402455976
 
 MojoGrimoire.Parse.memberOfDType 11228369372762739137
 

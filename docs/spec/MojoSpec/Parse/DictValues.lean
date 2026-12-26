@@ -48,6 +48,7 @@ value with room for $`n` elements.
 *Rule: the type of a set literal.* Where a type of sets is expected, each
 element takes its type from it, and the literal its hasher. Where a struct of the program is expected,
 or a number, the braces are a call of that type, which may leave out the arguments that have a default value.
+Values that do not fit the parameters of the initializer are `noMatchingInit`.
 Where a tuple is expected, they hold its elements. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
 the type itself. Where no type is expected,
 the elements take one type together, as those of a list literal do, and views the origins of all of them.
@@ -113,7 +114,7 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 17229024471427733601
+MojoGrimoire.Parse.setLiteral 10520126287344353263
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 

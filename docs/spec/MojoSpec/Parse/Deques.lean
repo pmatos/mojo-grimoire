@@ -18,7 +18,7 @@ leaves no matching initializer. So does a keyword such as `capacity` with a valu
 
 ```pins
 
-MojoGrimoire.Parse.sequenceOf 6634457715654727221
+MojoGrimoire.Parse.sequenceOf 17253390885143712898
 
 MojoGrimoire.Parse.sequenceCall? 9705816996942950388
 ```

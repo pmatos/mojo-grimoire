@@ -16,7 +16,12 @@ def sequenceOf (prog : Program) (env : TyEnv) (t u : Ty) (n : Nat) (typed : List
   if n == 0 then (.call (typeName t) [], some t) else
   let rs := typed (List.replicate n u)
   match rs.mapM (argumentFor prog env u) with
-  | some es => (.call (methodCallee (typeName t) "$of") [.list (.list u) es], some t)
+  | some es =>
+    -- A list owns its elements, so one that is moved is no reference to its place.
+    let owned : Expr → Expr
+      | .place (.transferred p) => .transfer p
+      | e => e
+    (.call (methodCallee (typeName t) "$of") [.list (.list u) (es.map owned)], some t)
   | none =>
     if rs.any (·.2.isNone) then (.list t (rs.map (·.1)), some t)
     else (.call (noMatchName (methodCallee (typeName t) "__init__")) (rs.map (borrowedTransfer ·.1)), some t)

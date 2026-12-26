@@ -269,8 +269,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | _ =>
         if op == .pow && t.any (·.isNum) then
           (.assign p' (.binary op (.place p') (powerInPlace prog env e).1), env) else
-        let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else besideMember prog op false t e
-        let (_, rhs) := balanced op (.place p', t) (value u)
+        let r := if t.any (·.isNum) && e matches .list .. then value (t.getD .unknown) else operandBeside prog op false t e value
+        let (_, rhs) := balanced op (.place p', t) r
         -- `**=` has one method, unlike `**`, so an exponent that is no number misfits it.
         if op == .pow && t.any (·.isNum) && rhs.2.any (fun u => u != .unknown && !u.isNum) then
           (.expr (.call chainMisfit []), env)
