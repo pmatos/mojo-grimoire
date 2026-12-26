@@ -34,7 +34,7 @@ MojoGrimoire.Parse.openTypeLine 556108922555612324
 
 MojoGrimoire.Parse.appliesToExpression 4432821150678484095
 
-MojoGrimoire.Parse.writesTypeExpression 10833105882093816696
+MojoGrimoire.Parse.writesTypeExpression 3301377570636095393
 
 MojoGrimoire.Parse.bracketsCall 5725965105147407539
 

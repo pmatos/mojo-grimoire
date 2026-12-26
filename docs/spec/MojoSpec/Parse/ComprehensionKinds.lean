@@ -41,9 +41,9 @@ comprehension whose type is expected are not, and neither is `UInt8(1)`.
 :::
 
 ```pins
-MojoGrimoire.Parse.numberLiteral 12787018383163588885
-
 MojoGrimoire.Parse.compValues 8059979150656855562
+
+MojoGrimoire.Parse.numberLiteral 12787018383163588885
 
 MojoGrimoire.Parse.emptyValue 5802110229557791313
 

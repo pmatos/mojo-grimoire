@@ -52,7 +52,7 @@ if one condition says more than the other.
 ```pins
 MojoGrimoire.Comptime.use 282993326815130322
 
-MojoGrimoire.Comptime.callOpen 5797441283148823556
+MojoGrimoire.Comptime.callOpen 10641165140362623230
 
 MojoGrimoire.Comptime.methodOpen 9651622781538615385
 
