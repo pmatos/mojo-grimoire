@@ -47,7 +47,7 @@ A method of a value that is named without a call is one such name. In the hole o
 t-string it has the error that it has as a value (`referenceError?`).
 A view that is printed is read where it stands. What stands in the hole of a
 t-string is an argument of its initializer: a value that cannot be written is
-`noMatchingInit` there. A list literal of
+`noMatchingInit` there, and a function without its parameters in brackets `arityMismatch`. A list literal of
 names of types, `print([Int])`, is `typeMismatch`, and `notPrintable` when the
 first of them is a generic type without its parameters.
 :::
@@ -109,7 +109,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 14264038888898489774
+MojoGrimoire.Check.checkPrintArg 7089668833891850484
 
 MojoGrimoire.Check.printable 16998723516152850837
 

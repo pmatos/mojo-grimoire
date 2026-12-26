@@ -39,5 +39,9 @@ away between, and a change of a list ends a t-string with one of its elements.
 
 MojoGrimoire.Parse.TyEnv.templatePiece 13786368299612379808
 
-MojoGrimoire.Parse.TyEnv.templateMade 2669644521260653808
+MojoGrimoire.Parse.TyEnv.templateMade 10510970792176312816
+
+MojoGrimoire.Parse.TyEnv.knownPiece? 8423946235554064191
+
+MojoGrimoire.Parse.TyEnv.uncalledMethod 8954295738265317819
 ```

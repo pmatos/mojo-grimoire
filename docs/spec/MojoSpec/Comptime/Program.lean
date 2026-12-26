@@ -77,7 +77,7 @@ MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
 MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
-MojoGrimoire.Comptime.reached 11325771632865070399
+MojoGrimoire.Comptime.reached 14757976560526708406
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 

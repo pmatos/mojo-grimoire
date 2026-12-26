@@ -24,7 +24,7 @@ MojoGrimoire.Parse.isReference 7188111816975162083
 
 MojoGrimoire.Parse.severalForms 9723696944673525737
 
-MojoGrimoire.Parse.referenceGiven? 3768495351973991138
+MojoGrimoire.Parse.referenceGiven? 5306592964956816349
 
 MojoGrimoire.Parse.referenceOperand? 3101481502854973855
 ```

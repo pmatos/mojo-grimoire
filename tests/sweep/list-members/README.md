@@ -214,4 +214,3 @@ The programs on which the model is behind are in `behind.json`. By cause:
   (`it_generic`, both #1825).
 - A keyword given twice is an error of the syntax that has no class
   (`ci_dup`, #1600).
-- The private name `_PointerType` of a list's type (`lp_make`, #1597).
