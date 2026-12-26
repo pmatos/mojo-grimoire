@@ -214,7 +214,8 @@ def unboundedRange (prog : Program) (t : Ty) : Bool :=
     | _ => true
 
 /-- The iterator that the method `m` of the place `p` of the type `t` gives: over a
-dictionary for `keys`, `values` and `items`, and over a range from its end for `__reversed__`. -/
+dictionary for `keys`, `values` and `items`, over a range from its end for `__reversed__`, and over a
+view for `__iter__`. -/
 def TyEnv.entriesCall? (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) (m : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   let t ← t
@@ -228,6 +229,8 @@ def TyEnv.entriesCall? (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty
   if m == "__reversed__" && ((rangeType? t).isSome || backwardRange (.place p) t) && args.get.isEmpty then
     let e := match p with | .deref _ e => e | p => .place p
     return env.iteratorValue prog (← env.iteratorCall prog "reversed" [(e, some t)] fun _ => none)
+  if m == "__iter__" && t matches .listIter _ (.view _) && !isTextSpan t && args.get.isEmpty then
+    return (← env.iteratorOver prog false t (.place p)).map id some
   let g ← entriesMethods.lookup m
   guard ((isDictTy t || isCounterTy t) && args.get.isEmpty)
   let (e, u) ← env.pointingIterator prog g (!env.freePlace prog p) (.place p)
@@ -245,7 +248,8 @@ which no program can write. -/
 def iterCall : Name := "$iter"
 
 /-- The call `iter(x)` of the prelude on the inferred `x`, a list, an array or a
-view, and `List(x)`, `any(x)` and `all(x)` of an iterator that a variable holds. -/
+view, and `List(x)`, `any(x)` and `all(x)` of an iterator that a variable holds, or
+`List(x)` of the iterator over a dictionary, a set or an optional value `x`. -/
 def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   if f == iterCall then
@@ -265,12 +269,16 @@ def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (Li
     guard (t matches .list _ | .array .. | .listIter _ (.view _) || (collectionEntry? prog t).isSome || isOptionalTy t)
     let some (e, t) := env.iteratorOver prog false t e | return (.call (iteratorCallee f) [e], none)
     return (e, some t)
-  guard (isIteratorTy t)
-  let u ← iteratorElem? prog t
+  let u ← iteratorElem? prog t <|> collectionElem? prog t
   guard (f == "List" || appliedName "List" [Print.tyText u] == f)
   -- One that cannot be copied is no iterable that a list is made of.
   if copyingOf prog t == .none then return (.call (noMatchName "List") [borrowedTransfer e], none)
   if unboundedRange prog t then return (.call (unmetMark ++ "List") [borrowedTransfer e], none)
+  if !isIteratorTy t then
+    -- A program that sees each copy and move also sees those of the iterator.
+    guard (prog.structs.any fun sd => sd.copyInit.isSome || sd.moveInit.isSome)
+    guard ((collectionEntry? prog t).isSome || isOptionalTy t)
+    return (.call (functionName "listWalked" [Print.tyText t, Print.tyText u]) [borrowedTransfer e], some (.list u))
   let p := match e with
     | .place p => p
     | .transfer p => .transferred p

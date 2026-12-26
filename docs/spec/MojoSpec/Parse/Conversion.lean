@@ -46,11 +46,11 @@ value of a number, a String or a list, but not of a list literal (`valueOfList`)
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
 `String` and `Error` take a text for C as the text it holds (`writtenForeign`).
 `Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` and `OwnedPointer(x)` own it. `NoneType()` is a value of the type of `None`. `hash(x)` has its own rule (`hashConversion`), and so
-have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
+have the asserts (`TyEnv.assertedCall`), the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, which may be a list literal, and `List(x)` a list of copies
 of them, where $`x` is a list, an array, a view, a range or an optional value,
 which has one element or none. An iterator that a variable holds has a rule of its own (`TyEnv.iterValue?`), and
-`List[T](x)` walks one too. Other iterables give theirs to a loop
+`List[T](x)` walks one too. `List(a, b)`, with more than one value, is `noMatchingInit`. Other iterables give theirs to a loop
 (`TyEnv.gathers`), and any other $`x`, a parameter `*xs` among them, is
 `noMatchingInit`. `repr(xs)` names the type of a parameter `*xs`.
 :::
@@ -85,8 +85,6 @@ them, and `MutSpan[T](x)` needs an $`x` that can change. Any other $`x` is
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.listMade 11662940193323303630
-
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
 MojoGrimoire.Parse.numberConversion 17032494302344625515
@@ -101,7 +99,7 @@ MojoGrimoire.Parse.TyEnv.typeMember 14041170103430614283
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Parse.elementsConversion 5733783172460259647
+MojoGrimoire.Parse.elementsConversion 10543848478268937527
 
 MojoGrimoire.Parse.TyEnv.errorOfValues 923725861094762842
 
@@ -111,7 +109,9 @@ MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 6873866025772149690
 
-MojoGrimoire.Parse.TyEnv.valueConversion 11579200328273113304
+MojoGrimoire.Parse.TyEnv.listMade 7762721651120591647
+
+MojoGrimoire.Parse.TyEnv.valueConversion 10760289947428620634
 
 MojoGrimoire.Parse.heldSpanOf 16112599322877090905
 ```

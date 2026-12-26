@@ -7,7 +7,7 @@ import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.SliceTypes
-import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.AssertCalls
 import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Parse.TextIters
@@ -75,6 +75,7 @@ reads its elements. -/
 def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
+  if f == "List" && args.get.length > 1 then return (.call (noMatchName f) (args.get.map (borrowedTransfer ·.1)), none)
   let [(e, some t)] := args.get | none
   guard (f == "List" || !isTextSpan t)
   if f == "List" && t == .struct packTypeName then return (.call (noMatchName f) [e], none)
@@ -98,8 +99,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
 variable could hold is walked for it (#1825). -/
 def TyEnv.listMade (prog : Program) (env : TyEnv) (u : Ty) (rs : List (Expr × Option Ty)) : Expr × Option Ty :=
   let walked : Option (Expr × Option Ty) := do
-    let [(_, some t)] := rs | none
-    guard (isIteratorTy t)
+    let [_] := rs | none
     env.iterValue? prog (appliedName "List" [Print.tyText u]) rs
   walked.getD
     (.listInit u (env.listSource prog (some u) (rs.map fun r => listed prog (iterPieces true r))), some (.list u))
@@ -173,7 +173,8 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
   let held := args.map (·.map (env.heldElement prog))
   if let some r := tupleConversion prog f held <|> optionalConversion prog f held <|> ownerConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>
-      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
+      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|>
+      env.assertedCall prog f args <|> env.functionCall prog f args then some r else
   -- The arguments are inferred only for a conversion: any other call infers them itself.
   if let some r := (anyLengthOf? f).bind fun _ => vectorOfAny f args.get then some r else
   if f == "Scalar" && builtinName prog f then some (scalarOf args.get) else

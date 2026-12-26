@@ -23,6 +23,20 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The type of the inferred value `r`, and of a view also whether it may change its
+elements, which its representation tells (#1225): it may when the place that it is of
+may, and it is known not to when it is a slice of a list or an array that may not. Nothing is
+known of a view that a `Span[T, _]` parameter is given. -/
+def TyEnv.shownTy (prog : Program) (env : TyEnv) (r : Expr × Option Ty) (t : Ty) : Ty :=
+  match t with
+  | .listIter u (.view .inferred) =>
+    if u == .struct "$text" then t else if env.mutableAt prog r.1 then .listIter u (.view .changing) else
+    match r.1 with
+    | .method p m _ =>
+      if (sliceOf m).isSome && (env.placeTy prog p) matches some (.list _) | some (.array ..) then .listIter u (.view .reading) else t
+    | _ => t
+  | t => t
+
 /-- The argument `r` where a value of the type `t` is read, when it is one or
 becomes one. A literal of a float beside an integer stays under the
 conversion, which is an error of its own. -/
@@ -122,22 +136,6 @@ def TyEnv.mathCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List
   | "comb" | "perm" => same 2 (t == .int)
   | f => env.numbersCall prog f t rs
 
-/-- The call of the assert `f` of `std.testing` on the inferred arguments
-`rs`, the first of the type `t`, when a declaration takes them: two values
-that can be compared and written, or one that has a truth, and a message. -/
-def TyEnv.assertCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List TypedArg) :
-    Option (Expr × Option Ty) :=
-  let taking (ts : List Ty) (fits : Bool) := do
-    guard (fits && (rs.length == ts.length || rs.length == ts.length + 1))
-    callFor prog env f ((ts ++ [Ty.string]).take rs.length) rs .noneType
-  match f with
-  | "assert_equal" | "assert_not_equal" => taking [t, t] (equatable prog t && printable prog t)
-  | "assert_true" | "assert_false" => taking [t] (isBoolable prog t)
-  | "assert_almost_equal" => do
-    guard (t matches .num (.float _))
-    callFor prog env f ([t, t, .string] ++ mathSig.closeness) rs .noneType
-  | _ => none
-
 /-- The call of the function `f` of `blockFunctions` on the inferred arguments
 `rs`, the first of the type `t`, when they fit: pointers to values of one type,
 the first of which may change them unless `f` compares, a byte, and how many
@@ -213,6 +211,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   | "repr", 1 => do
     guard (t == .noneType || printable prog t)
     if t == .noneType then return (.str "None", some .string)
+    let t := (rs.head?.map (env.shownTy prog · t)).getD t
+    let rs := if isView t then rs.map fun r => (r.1, some t) else rs
     if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
   | "exit", 1 =>
@@ -231,7 +231,7 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       | _, _ => none
     let rs := rs.map fun (e, u) => if u == some staticText then (.call "String" [e], some .string) else (e, u)
     callFor prog env f [t, .string] rs .string
-  | _, _ => env.blockCall prog f t rs <|> env.mathCall prog f t rs <|> env.assertCall prog f t rs
+  | _, _ => env.blockCall prog f t rs <|> env.mathCall prog f t rs
 
 /-- The call of the function `f` of `std.os` or `std.time` on the inferred
 arguments `rs`, when a declaration takes them (#1906). A parameter that owns
@@ -263,7 +263,7 @@ def divisorOfNone : Name → Option Int
 /-- Whether a call of `f` on the numbers `rs` fails since the first of them has
 a type for which `f` is not declared (`MojoGrimoire.Check.numbersOfKind`). -/
 def unmet (f : Name) (rs : List TypedArg) : Bool :=
-  let ts := (if f == "isclose" || f == "assert_almost_equal" then rs.take 2 else rs).map fun r => materialized r.1 r.2
+  let ts := (if f == "isclose" then rs.take 2 else rs).map fun r => materialized r.1 r.2
   (mathSig f).any (·.params.length == rs.length) && ts.all (·.any (·.vector?.isSome)) &&
     (ts.head?.join.bind Ty.vector?).any fun v => (numbersOfKind f).any fun float =>
       if float then !(v.lane matches .float _) else !v.lane.isInt

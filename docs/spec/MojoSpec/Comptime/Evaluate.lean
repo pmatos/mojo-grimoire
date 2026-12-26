@@ -19,13 +19,13 @@ The type of a t-string that is an argument is that of its text with its values, 
 parameter that takes a `Writable` accepts.
 :::
 
-:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.evaluate
+:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
-the width of the type or that fails in any other way is
-`failedEvaluation`. A function with a `ref` parameter is no value that such a function could return. As a constant it
+the width of the type, that reaches `keep` or `black_box`, or that fails in any other
+way is `failedEvaluation`. A function with a `ref` parameter is no value that such a function could return. As a constant it
 stays the function that the expression names.
 :::
 
@@ -59,7 +59,9 @@ MojoGrimoire.Comptime.writtenTy 2479177453717096174
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 2226339833905315526
+MojoGrimoire.Comptime.withoutHeld 2109818153147108218
+
+MojoGrimoire.Comptime.evaluate 15579144071593115682
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 

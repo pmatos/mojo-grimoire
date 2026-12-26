@@ -105,6 +105,8 @@ structure TyEnv where
   /-- What the names of the pattern of the case around the statement stand
   for (#1810). -/
   parts : List Part := []
+  /-- The type expected of the expression around, which starts with `.c`. -/
+  start : Ty := .unknown
   /-- Whether the statements are those of an instance of a generic function,
   which were checked before for every type (#1597). -/
   inInstance : Bool := false
@@ -211,7 +213,7 @@ into the parameters `os` points to. -/
 def TyEnv.mutableArgs (prog : Program) (env : TyEnv) (os : List Name) :
     List Param → List Expr → Bool
   | prm :: prms, a :: as =>
-    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && prm.name != fixedParam && env.mutableAt prog a))
+    (!os.contains prm.name || prm.conv == .mutable || (prm.passesOn && env.mutableAt prog a))
       && env.mutableArgs prog os prms as
   | _, _ => !readsUntracked os
 end

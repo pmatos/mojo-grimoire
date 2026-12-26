@@ -1,29 +1,29 @@
 import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.RunsCall
+import MojoGrimoire.Parse.PowerInPlace
 
 /-!
 What a write evaluates once, before its value. An augmented assignment
 `p += e` is read as `p = p + e`, which names `p` twice, while the compiler
-evaluates the indices of `p` once (#1134, #1538). So an index that runs a
+reads the indices of `p` once. So an index that runs a
 call is saved in a variable first (`bindTarget`), and the read and the
 write both use the variable. A call that returns the reference in which the
-target lies is saved in the same way (#83).
+target lies is saved in the same way.
 
 When no index runs a call, each stays where it is, since evaluating it
 again has no effect of its own. So does a constant, and a place that is the
 index of a subscript read late, of an `Int` or of a struct with a getter and
 a setter, which the compiler reads after the value. A subscript read late
 in such an index stays too, so its getter runs twice, with the element's
-getter and with its setter, while the calls in it are saved (#1577, #1582).
+getter and with its setter, while the calls in it are saved (#1582).
 Through a getter and a setter whose element is an `Int`, `p op= e` is
 `p = p op e`, inferred so, with the getter's read of the element then made
 a literal of one `Int`, which is read after the value, and the value
 inferred on its own, so that only the operator of the `Int` applies
 (`lateStore`).
 So does every index of a target with an error, unless a call in the
-target returns a reference, so that the check of the assignment reports the
-same error as without a call.
+target returns a reference, so that the assignment has the same error as without a call.
 -/
 
 namespace MojoGrimoire.Parse
@@ -269,8 +269,8 @@ def inPlaceCall (prog : Program) (env : TyEnv) (s : Name) (op : BinOp) (recv e :
   | some r => r.1
   | none =>
     let prms := (declaredMethod prog (some (.struct s)) m).map (·.2.params.tail)
-    -- A method that is not there is found before a member with no type.
-    let e := if prms.isNone && isUntypedMember e then .int 0 else e
+    -- A missing method comes before a member with no type.
+    let e := if prms.isNone && lacksType e then .int 0 else e
     build m (inferArgs prog env (prms.getD []) [e] ++ defaultArgs prog (methodCallee s m) 2)
 
 /-- The inferred `p op= e` through the getter of the struct `s`, whose
@@ -302,11 +302,12 @@ def inPlaceThrough (prog : Program) (env : TyEnv) (s getter : Name) (t : Option 
       .expr (inPlaceCall prog env u op g e)
     | t =>
       let t := (t.filter (·.isNum)).getD .int
-      let rhs := (balanced op (g, some t) (inferExpr prog env (if e matches .list .. then t else .unknown) e)).2
-      match t, rhs.2 with
-      | .num k, some (.num u) => .expr (.call (numInPlace k op (if op == .pow then u else k)) [g, rhs.1])
-      | .num k, _ => .expr (.call (numInPlace k op k) [g, rhs.1])
-      | _, _ => st
+      match t with
+      | .num k =>
+        if op == .pow then .expr (.call (numInPlace k op (.int .int)) [g, (powerInPlace prog env e).1]) else
+        let rhs := (balanced op (g, some t) (inferExpr prog env (if e matches .list .. then t else .unknown) e)).2
+        .expr (.call (numInPlace k op k) [g, rhs.1])
+      | _ => st
   | none => st
 
 /-- The declaration that saves the value of the augmented assignment `s`, and
@@ -348,6 +349,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
   | .expr (.call f [.place p, rhs]) => do
     let (_, op) ← augOps.find? (·.1 == f)
     let late := lateElement prog env p
+    let rhs := if late then exponentOf prog env op p rhs else rhs
     let through := inPlaceStruct prog env p
     let (store, after) : (Place → Stmt) × (Stmt → Stmt) := if late
       then (fun q => .assign q (.binary op (.place q) rhs), lateStore prog env op rhs)

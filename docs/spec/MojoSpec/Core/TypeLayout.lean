@@ -32,6 +32,7 @@ struct that holds such a type, or itself, by value.
 :::readable MojoGrimoire.Core.structLayout MojoGrimoire.Core.structLayouts
 *Definition: the layout of a struct.* The fields of a struct lie in the order
 of their declaration, also when a struct is declared after one that holds it.
+A vector takes the bytes of its lanes, and starts at a multiple of that number.
 A tuple is laid out as a struct with its elements as fields. A tuple leaves a
 pattern unused where one of its elements does, and a struct of the program never does, even
 if its only field is a list. The types of the library that own memory, such as
@@ -59,7 +60,7 @@ MojoGrimoire.Core.numberLayout 17354332555766535228
 
 MojoGrimoire.Core.typeLayout 8994581705569280833
 
-MojoGrimoire.Core.structLayout 1940680461336108997
+MojoGrimoire.Core.structLayout 15597916141514759188
 
 
 MojoGrimoire.Core.structLayouts 9337408943932942137

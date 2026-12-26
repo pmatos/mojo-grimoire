@@ -37,8 +37,9 @@ and `end`, after a head: the `prefix` of the logger, or the name of the level an
 The values may be those of a parameter `*values`, passed on with `*`. The values of a
 message that is not written are computed all the same. Only their `write_to` does not run.
 
-`critical` ends the program after its message, whatever the level. That end, and
-the place of the call that `source_location=True` writes, have no meaning here.
+`critical` ends the program after its message, whatever the level. That end has no meaning here.
+With `source_location=True` the place that `location=` gives follows the head, as in `[a.txt:3:4] `.
+Without one it is that of the call with the path of the file, which has no meaning here.
 :::
 
 ```pins
@@ -46,7 +47,7 @@ MojoGrimoire.Parse.logLevels 2144842813994768486
 
 MojoGrimoire.Parse.levelSource 17436342571636540914
 
-MojoGrimoire.Parse.loggerSource 12244626301103914606
+MojoGrimoire.Parse.loggerSource 4253943092103761291
 
-MojoGrimoire.Parse.logMethod 2550665282645092222
+MojoGrimoire.Parse.logMethod 6868828492309854935
 ```

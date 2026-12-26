@@ -22,7 +22,7 @@ with one, `ref [o] x: T`: the places that its argument is one of (#1822). For
 the choice among overloads, `brackets` is the number of parameters that the
 declaration has in brackets, one that takes any number of values counting as
 two, and `generic` names the parameters whose type is one of those and may be
-any type (#1917). `pack` tells how many
+any type (#1917), and `literals` those whose type is one of a literal (#1946). `pack` tells how many
 parameters are written before `*a: *Ts`, and how many arguments stand for it.
 `keywords` is the type of the values that the last parameter, `var **k: X`, takes.
 `implicit` says that the declaration stands for an initializer declared `@implicit`
@@ -35,6 +35,7 @@ structure Markers where
   refs : List (Name × List OriginPart) := []
   brackets : Nat := 0
   generic : List Name := []
+  literals : List Name := []
   pack : Option (Nat × Nat) := none
   keywords : Option Ty := none
   implicit : Bool := false
@@ -83,6 +84,28 @@ def givenNames (f : Name) : List Name × Name :=
   match (f.drop givenPrefix.length).toString.splitOn " " with
   | [xs, g] => (xs.splitOn ",", g)
   | _ => ([], f)
+
+/-- The parameter that holds the place of the call of an assert, which no assert of the
+library declares: `MojoGrimoire.Parse.placeAsserts` gives it. -/
+def placeKeyword : Name := "_call_place"
+
+/-- The start of what stands for the place of a call among the names of `givenCallee`, and
+in the name of the function that the call runs. -/
+def placeMark : String := "@"
+
+/-- The end of the name of the function that an assert calls which is given a place, as its
+last argument. -/
+def spotMark : String := "+"
+
+/-- The name of `SourceLocation` in a program that does not import it, which it cannot
+write. -/
+def hiddenLocation : Name := "SourceLocation[]"
+
+/-- The place in the name `f` of a function that an assert at a place calls, or `?`, and the
+name without it and without `spotMark`. -/
+def placeOf (f : Name) : String × Name := match (f.dropSuffix spotMark).toString.splitOn placeMark with
+  | [g, place] => ("?.mojo:" ++ place, g)
+  | _ => ("?", f)
 
 /-- The callee that stands for the indices of a subscript, when they are
 several or one is given by keyword. -/

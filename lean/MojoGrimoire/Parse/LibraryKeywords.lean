@@ -61,15 +61,20 @@ the order `turns` of the text; `e` itself when that is empty. -/
 def inTextOrder (turns : List Nat) (e : Expr) : Expr :=
   if turns.isEmpty then e else .call turnedLibrary [e, .list .int (turns.map fun i => Expr.int (Int.ofNat i))]
 
+/-- The callee `g` that a call of the assert `f` at the place `place` has: one with that
+place too (`givenCallee`), unless the arguments do not bind. -/
+def placedCallee (f g : Name) (place : String) : Name :=
+  let (given, h) := givenNames g
+  if h == f then givenCallee ((placeMark ++ place) :: given) f else g
+
 /-- The callee and the arguments of a call of `f`, whose overloads have the
 parameters `cs`, with the values `values` given by the names `names`, and the
 places of the arguments in the text (`inTextOrder`) when that order differs
 from that of the parameters in what the call does, as `turned` tells. It gives
 none for a call whose parameters the model does not name. -/
-def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name))
+def bindParameters (cs : List (List Formal)) (f : Name) (names : List (Option Name))
     (values : List Expr) (turned : List Nat → Bool) : Option (Name × List Expr × List Nat) :=
   let found := cs.filterMap fun ps => (bindArgs ps names).toOption.map (ps, ·)
-  if names.any (·.any unmodelledParameters.contains) then none else
   match cs, found with
   | [], _ => none
   | _, (ps, filled) :: _ => do
@@ -87,6 +92,16 @@ def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name)
   -- No form of `range` takes four arguments.
   | _, [] => some (if f == "range" then (f, values ++ List.replicate 4 (.bool false), [])
       else (noMatchName f, values, []))
+
+/-- `bindParameters` for a call that may hold its place (`placeKeyword`). With no other name
+its arguments stay as they are. -/
+def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name))
+    (values : List Expr) (turned : List Nat → Bool) : Option (Name × List Expr × List Nat) := do
+  let (places, rest) := (names.zip values).partition (·.1 == some placeKeyword)
+  let [(_, .str place)] := places | bindParameters cs f names values turned
+  let (names, values) := rest.unzip
+  let (g, values, turns) ← if names.all (·.isNone) then some (f, values, []) else bindParameters cs f names values turned
+  pure (placedCallee f g place, values, turns)
 
 /-- The form and the arguments of a call of `split` on a text (#1820) with the
 arguments `values`, some of them given by the names `names`: a separator and
@@ -144,5 +159,11 @@ def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
     | some i => given.set i (some "flush", Expr.call (functionName "flush" [Print.tyText .bool]) ((given[i]?).map (·.2)).toList)
     | none => given
   pure (f, TextLayout.mark { sep := place "sep", stop := place "end", joined := if last == 0 || flush.isNone then [] else [last] } :: given.map (·.2))
+
+/-- Whether the call `p.m()` on a number `p` of type `t` lacks the arguments that the
+method `m` takes, if the model names its parameters. A literal has no `__hash__`. -/
+def lacksArguments (p : Place) (t : Ty) (m : Name) : Bool :=
+  (t matches .int | .num _ | .bool) && !(libraryMethod t m).isEmpty &&
+    !(m == "__hash__" && p matches .deref _ (.int _) | .deref _ (.num (.literal _)))
 
 end MojoGrimoire.Parse

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.SystemCalls
+import MojoGrimoire.Parse.AssertPlaces
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.CaseTypes
 import MojoGrimoire.Parse.Generics
@@ -181,7 +182,8 @@ def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String)
   let (small, build) := asked.partition fun x => smallNames.any (·.1 == x)
   let texts := helpers ++ build.map (fun x => buildSource x (callCounts x toks) (asked.contains "CompilationTarget")) ++
     (small.map smallSource).eraseDups ++
-    (if (small.contains "Logger" || small.contains "debug_assert") && !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
+    (if (small.contains "Logger" || small.contains "debug_assert" || givesPlaces toks) &&
+      !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
     (if small.contains "Logger" then [levelSource, loggerSource]
       else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
     randomSource small
@@ -194,7 +196,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
   let asked := prog.imported.filter fun x =>
     buildFunctions.contains x || machineFunctions.contains x || smallNames.any (·.1 == x)
   let helpers := helperSources toks prog ++ if sortsByClosure toks then [closureSortSource] else []
-  if asked.isEmpty && helpers.isEmpty then prog else
+  if asked.isEmpty && helpers.isEmpty && !givesPlaces toks then prog else
   match buildLibrary toks asked helpers with
   | .error _ => prog
   | .ok own =>

@@ -25,13 +25,13 @@ name of several functions is `ambiguousCall`.
 
 ```pins
 
-MojoGrimoire.Parse.takesAnyFirst 4931374716129977723
+MojoGrimoire.Parse.takesAnyFirst 10490561439984398077
 
-MojoGrimoire.Parse.takesNoneSecond 3003267841155122258
+MojoGrimoire.Parse.takesNoneSecond 10002983735470760325
 
 MojoGrimoire.Parse.changesFirst 6879167583408767728
 
-MojoGrimoire.Parse.TyEnv.unsettledCall? 12644712200263090826
+MojoGrimoire.Parse.TyEnv.unsettledCall? 2756482393959090671
 
 MojoGrimoire.Parse.unsettledElement 11576889038092526261
 

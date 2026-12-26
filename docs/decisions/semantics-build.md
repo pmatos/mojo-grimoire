@@ -65,11 +65,8 @@ two parts only: no instruction in the list gives another number.
 
 ## What waits
 
-- `get_defined_string` needs a value of the type `StaticString` (#1820).
-- `get_defined_dtype` needs a `DType` as a value (#1813).
-- Instructions on floating-point numbers, and those that a plain processor
-  lacks.
-- `platform_map` needs an `Optional` as a parameter.
+- `get_defined_dtype` with no value to fall back on (`df_dtype_no`).
+- Instructions that a plain processor lacks.
 - A static method called through a value, `CompilationTarget().is_linux()`.
 - The number of processors and the optimization level depend on more than the
   build that the model is.

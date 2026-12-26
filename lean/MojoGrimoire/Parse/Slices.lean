@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Quick.Slice
 
 /-!
@@ -34,6 +35,14 @@ def sliceCall (p : Place) (start stop step : Option Expr) : Expr :=
   let step := writtenPart step
   .method p (Slice.name ⟨boundMark start, boundMark stop, if step.isSome then .given else .absent⟩)
     ([start, stop, step].filterMap id)
+
+/-- The value `value` that is assigned to a place, where `e` is what is
+written: the view of a list that `e` names is its conversion (`convertedSlice`). -/
+def convertedView (e value : Expr) : Expr :=
+  match e, value with
+  | .place _, .method p m [] =>
+    if m == Slice.name ⟨.absent, .absent, .absent⟩ then .method p convertedSlice.name [.call noneCall []] else value
+  | _, value => value
 
 /-- The callee of the `Slice` that the parts of a written slice make, which
 no variable hides. -/

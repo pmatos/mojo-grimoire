@@ -91,7 +91,7 @@ This rule explains the recorded result of every probe in this folder.
 | What | Result |
 | --- | --- |
 | `critical` in any form | the message, if enabled, then the program ends with an illegal instruction and a dump of its stack, which changes from run to run (#172); `try` does not catch it |
-| `Logger[v](source_location=True)` | `[FILE:LINE:COLUMN] ` stands between the head and the first value, with the place of the call's opening parenthesis and the full path of the file; `location=` replaces the place, and does nothing without `source_location` (`lh_loc_given`) |
+| `Logger[v](source_location=True)` | `[FILE:LINE:COLUMN] ` stands between the head and the first value, with the place of the call's opening parenthesis and the full path of the file; `location=` replaces the place (`lk_given`), and does nothing without `source_location` (`lh_loc_given`) |
 | a build with `-D LOGGING_LEVEL=info` | sets `default_level`, upper or lower case alike; any other text gives `notset`. A variable of the environment with this name does nothing, at build or run time (`lj_env`) |
 | output to a terminal | the head is colored |
 | an argument that is not `Writable` | rejected with a message that has no class |

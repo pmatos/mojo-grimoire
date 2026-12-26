@@ -18,13 +18,13 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The functions and types of the library whose first parameter takes its type
 from the argument, or that have several forms with one. -/
 def takesAnyFirst : List Name :=
-  ["abs", "divmod", "hash", "iter", "ascii", "sqrt", "floor", "ceil", "trunc", "assert_true", "assert_false",
+  ["abs", "divmod", "hash", "iter", "ascii", "sqrt", "floor", "ceil", "trunc", "assert_true", "assert_false", "assert_not_equal",
    "Bool", "Error", "List", "Optional", "Span", "ArcPointer", "OwnedPointer"]
 
 /-- The functions and types of the library that have several forms with two
 parameters or more, none of which takes a function second. -/
 def takesNoneSecond : List Name :=
-  ["max", "min", "range", "round", "assert_equal", "assert_not_equal", "String", "SIMD", "zip"]
+  ["max", "min", "range", "round", "assert_equal", "String", "SIMD", "zip"]
 
 /-- The functions of the library whose first parameter changes its argument. -/
 def changesFirst : List Name := ["swap", "next"]
@@ -34,6 +34,8 @@ them is the name of several functions and `f` is of the library: the error of th
 call. A `raise` inside `try` leaves the name with no meaning. -/
 def TyEnv.unsettledCall? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
+  -- An assert has the place of its call with its name.
+  let (_, f) := givenNames f
   let raises := f == raiseCallee && env.errors.guarded
   let g := (f.takeWhile (· != '[')).toString
   guard (raises || (takesAnyFirst ++ takesNoneSecond ++ changesFirst).contains g &&

@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/made-copies/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "made-copies/cp_struct_trivial_move": 1594,
-    "made-copies/im_ref": 1594,
     "made-copies/keep_c_if": 1594,
     "made-copies/keep_c_loop": 1594,
     "made-copies/keep_c_two": 1594,

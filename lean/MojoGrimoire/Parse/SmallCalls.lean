@@ -2,7 +2,8 @@ import MojoGrimoire.Parse.Import
 
 /-!
 The calls of small functions of the library that become other expressions
-before a program is parsed (#2079): `platform_map` and `get_function_name`.
+before a program is parsed (#2079): `platform_map`, `get_function_name` and
+`get_linkage_name`.
 
 Each takes its arguments in brackets, so all that it says is known without
 the types of the program, and an expression that the language has already says
@@ -41,10 +42,24 @@ def namedPart (x : Name) (ps : List (List Token)) : Option (List Token) :=
     | ⟨.ident y, _⟩ :: ⟨.sym "=", _⟩ :: value => if y == x then some value else none
     | _ => none
 
+/-- Whether the parts `ps` fit the brackets of `platform_map`: the values for
+`linux` and `macos` by name, and what the program wants to do as a text in front or as
+`operation`, each once. -/
+def platformParts (ps : List (List Token)) : Bool :=
+  let named := ps.filterMap fun
+    | ⟨.ident x, _⟩ :: ⟨.sym "=", _⟩ :: _ => some x
+    | _ => none
+  let front := ps.length - named.length
+  front ≤ 1 && named.eraseDups.length == named.length && named.all ["linux", "macos", "operation"].contains &&
+    !(front == 1 && (named.contains "operation" || (ps.head?.bind (·.head?)).any fun t => match t.tok with
+      | .ident _ | .str _ => false
+      | _ => true))
+
 /-- What `platform_map[…]()` stands for: the value for Linux. That for macOS has
 to be of the same type. Alone it is the second part of a pair whose first is the
 call without it, which breaks a constraint. -/
-def platformValue (line : Nat) (ps : List (List Token)) : Option (List Token) :=
+def platformValue (line : Nat) (ps : List (List Token)) : Option (List Token) := do
+  guard (platformParts ps)
   let at_ (ts : List Tok) : List Token := ts.map (⟨·, line⟩)
   match namedPart "linux" ps, namedPart "macos" ps with
   | some linux, some macos =>
@@ -66,6 +81,15 @@ def functionNameValue (toks : List Token) (line : Nat) (ps : List (List Token)) 
   let declared := (toks.zip (toks.drop 1)).countP fun (a, b) => a.tok == .ident "def" && b.tok == .ident f
   guard (declared == 1 && path.all fun t => t.tok == .sym "." || t.tok matches .ident _)
   pure [⟨.str f, line⟩]
+
+/-- What `get_function_name[f]()` and `get_linkage_name[f]()` stand for, the calls
+named `f` with `inside` in brackets, where the tokens do not say it: a question of the handle of the
+function (`MojoGrimoire.Comptime.askFunction`). -/
+def handleQuestion (f : Name) (line : Nat) (inside : List (List Token)) : List Token :=
+  let at_ (ts : List Tok) : List Token := ts.map (⟨·, line⟩)
+  let question := if f == "get_linkage_name" then "linkage_name" else "display_name"
+  at_ [.ident "reflect_fn", .sym "["] ++ (inside.intersperse (at_ [.sym ","])).flatten ++
+    at_ [.sym "]", .sym ".", .ident question, .sym "(", .sym ")"]
 
 /-- The tokens `toks` with `String(t"…")` for each t-string that is the message of
 a call of `abort`, which makes a text of it. -/
@@ -105,28 +129,32 @@ def withoutEmptyBrackets (toks : List Token) : List Token :=
 
 /-- The tokens `toks` with what each call of a small function stands for in its
 place, where the file imports the function, one of `imports`, and binds the
-name nowhere else. A call that the model cannot read is outside the subset. -/
-def smallCalls (imports : List Name) (toks : List Token) : Except SyntaxError (List Token) :=
+name nowhere else. -/
+def smallCalls (imports : List Name) (toks : List Token) : List Token :=
   let toks := withoutEmptyBrackets toks
   let toks := if imports.contains "abort" && !bindsName "abort" toks then abortTexts toks else toks
-  let known := ["platform_map", "get_function_name"].filter fun x =>
+  let known := ["platform_map", "get_function_name", "get_linkage_name"].filter fun x =>
     imports.contains x && !bindsName x toks
-  if known.isEmpty then pure toks else
-  let value (f : Name) (line : Nat) (ps : List (List Token)) : Except SyntaxError (Option (List Token)) :=
-    let outside : SyntaxError := ⟨line, s!"outside the subset: a call of `{f}` whose brackets hold more than a constant"⟩
-    if f == "platform_map" then pure (platformValue line ps)
-    else (functionNameValue toks line ps).elim (throw outside) (pure ∘ some)
-  let rec go : Nat → Tok → List Token → Except SyntaxError (List Token)
-    | n + 1, before, f :: o :: ts => do
-      let .ident x := f.tok | return f :: (← go n f.tok (o :: ts))
-      if !known.contains x || before == .sym "." || o.tok != .sym "[" then return f :: (← go n f.tok (o :: ts))
-      let (inside, after) := bracketGroup 0 ts
-      let (a :: b :: rest) := after | return f :: (← go n f.tok (o :: ts))
-      if a.tok != .sym "(" || b.tok != .sym ")" then return f :: (← go n f.tok (o :: ts))
-      match ← value x f.line (commaParts 0 [] inside) with
-      | some v => return v ++ (← go n (.sym ")") rest)
-      | none => return f :: (← go n f.tok (o :: ts))
-    | _, _, ts => pure ts
+  if known.isEmpty then toks else
+  let value (f : Name) (line : Nat) (ps : List (List Token)) : Option (List Token) :=
+    if f == "platform_map" then platformValue line ps
+    else if f == "get_function_name" then some ((functionNameValue toks line ps).getD (handleQuestion f line ps))
+    else some (handleQuestion f line ps)
+  let rec go : Nat → Tok → List Token → List Token
+    | n + 1, before, f :: o :: ts =>
+      match f.tok with
+      | .ident x =>
+        if !known.contains x || before == .sym "." || o.tok != .sym "[" then f :: go n f.tok (o :: ts) else
+        let (inside, after) := bracketGroup 0 ts
+        match after with
+        | a :: b :: rest =>
+          if a.tok != .sym "(" || b.tok != .sym ")" then f :: go n f.tok (o :: ts) else
+          match value x f.line (commaParts 0 [] inside) with
+          | some v => v ++ go n (.sym ")") rest
+          | none => f :: go n f.tok (o :: ts)
+        | _ => f :: go n f.tok (o :: ts)
+      | t => f :: go n t (o :: ts)
+    | _, _, ts => ts
   go toks.length .newline toks
 
 end MojoGrimoire.Parse

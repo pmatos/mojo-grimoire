@@ -27,7 +27,7 @@ name.
 that is a reference may have an origin before its name, `ref [o] a: T`. With them
 stand the facts of a declaration that has parameters in brackets, for the choice
 among overloads: their number, which parameters have the type that one of them
-gives, how many arguments stand for `*a: *Ts`, the type of the values that `**k`
+gives or that of a literal, how many arguments stand for `*a: *Ts`, the type of the values that `**k`
 takes, whether it is an initializer declared `@implicit`, and whether a trait supplied
 it as a default.
 :::
@@ -69,8 +69,17 @@ parameters that only a keyword reaches is called with the values of those that
 the call names, after the others, and with their names.
 :::
 
+:::readable MojoGrimoire.Core.placeKeyword MojoGrimoire.Core.placeMark MojoGrimoire.Core.spotMark MojoGrimoire.Core.hiddenLocation MojoGrimoire.Core.placeOf
+*Definition: a call with a place.* The place of an assert, such as `16:21` for the line and
+the column, stands among those names behind a mark, and in the name of the function that
+the call runs. The name of the file is left open, and written as `?.mojo`. A call without a
+place has a `?` alone. A mark at the end of the name of the function tells that the call
+gives a place itself. In a program that does not import `SourceLocation`, the type of that place
+has a name that no program can write.
+:::
+
 ```pins
-MojoGrimoire.Core.Markers 18096062088433421818
+MojoGrimoire.Core.Markers 3189725512926874752
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 
@@ -109,6 +118,16 @@ MojoGrimoire.Core.givenPrefix 14801060496208980626
 MojoGrimoire.Core.givenCallee 7147990281097939407
 
 MojoGrimoire.Core.givenNames 15670333150891055908
+
+MojoGrimoire.Core.placeKeyword 8515463188535490651
+
+MojoGrimoire.Core.placeMark 6271114651939441478
+
+MojoGrimoire.Core.placeOf 5555916936787361259
+
+MojoGrimoire.Core.spotMark 4545263972610004552
+
+MojoGrimoire.Core.hiddenLocation 2384215400850606764
 
 MojoGrimoire.Core.boundIndicesCall 14473199864587104670
 

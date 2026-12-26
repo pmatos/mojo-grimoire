@@ -100,7 +100,7 @@ def mathSig (f : Name) : Option Signature :=
   | "sqrt" | "floor" | "ceil" | "trunc" | "isnan" | "isinf" | "isfinite" | "modf" | "frexp"
   | "log" | "sin" | "cos"
   | "assert_true" | "assert_false" => some (numbers 1)
-  | "copysign" | "nextafter" | "remainder" | "align_up" | "align_down" | "ldexp" => some (numbers 2)
+  | "copysign" | "nextafter" | "remainder" | "align_up" | "align_down" | "ldexp" | "assert_not_equal" => some (numbers 2)
   | "isclose" => some (readingSig ([number, number] ++ closeness) .bool)
   | "assert_almost_equal" => some (readingSig ([number, number, .string] ++ closeness) .noneType)
   | "fma" | "clamp" => some (numbers 3)
@@ -112,6 +112,8 @@ def mathSig (f : Name) : Option Signature :=
   | "unsafe_memset" => some (readingSig [.struct "Pointer", .num (.int .uint8), .int] .noneType)
   | "unsafe_destroy_n" => some (readingSig [.struct "Pointer", .int] .noneType)
   | "forget_deinit" => some (readingSig [.struct "Movable"] .noneType)
+  | "__hash__" => some ⟨none, [⟨.mutable, "hasher", .struct anyHasherName⟩], .noneType, none, false⟩
+  | "write_to" | "write_repr_to" => some ⟨none, [⟨.mutable, "writer", .struct writerName⟩], .noneType, none, false⟩
   | "unsafe_alloc" => some (readingSig [] .noneType)
   | "rotate_bits_left" | "rotate_bits_right" => some (numbers 2)
   | f =>

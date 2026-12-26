@@ -92,9 +92,10 @@ method with the right operand count must return nothing
 result `__mlir_type.i1`, outside the subset, so it gives `invalidReturn`.
 Mojo reports these errors (`operatorMisfit`) at the first lookup or
 after the functions' bodies if unused.
-Signature checks (`methodSignature`) cover the types, the names of the
+Signature checks (`methodHead`) cover the types, the names of the
 origin, the remaining register-passable origins, the receiver, the operand
-count and any result requirement in order.
+count and any result requirement in order. A decorator that Mojo does not know
+is an error after the body (`unknownDecorators`).
 An initializer's first parameter is `out self` of type $`S`, and it
 returns nothing.
 Each is checked in the phase it is given. An instance of a generic
@@ -178,13 +179,13 @@ MojoGrimoire.Check.BodyResult 5965758780483627330
 
 MojoGrimoire.Check.checkBody 4276854133113738332
 
-MojoGrimoire.Check.resolvesBefore 1020450306111604352
+MojoGrimoire.Check.resolvesBefore 8924153416841891596
 
 MojoGrimoire.Check.resolvedBefore 5966507619971520559
 
-MojoGrimoire.Check.checkFun 15732687240950351195
+MojoGrimoire.Check.checkFun 13331785361441896060
 
-MojoGrimoire.Check.checkMethod 2799704714088807232
+MojoGrimoire.Check.checkMethod 7366496028149667070
 
 MojoGrimoire.Check.checkInit 12304796877950364728
 

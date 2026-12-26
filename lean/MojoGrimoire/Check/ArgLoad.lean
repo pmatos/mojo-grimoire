@@ -21,6 +21,11 @@ def literalArg : Expr → Expr
   | .withDrops inner@(.list ..) _ _ _ => inner
   | e => e
 
+/-- Whether the value `e` of a hidden variable, read late when `late` holds,
+is a list literal, whose elements are read only when it is made (#1225). -/
+def lateList (late : Bool) (e : Expr) : Bool :=
+  late && literalArg e matches .list ..
+
 /-- The element of an `Int` read late (`MojoGrimoire.Elab.markLate`) with
 the getter in its index bare of its drops: passed `mut`, the call reads the
 index again once it is done, and its drops come only then (`backDrops`,

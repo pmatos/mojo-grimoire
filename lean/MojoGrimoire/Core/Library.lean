@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.IteratorGenerics
+import MojoGrimoire.Core.Keywords
 import MojoGrimoire.Core.MathNames
 
 /-!
@@ -105,11 +106,11 @@ def givenAway : Ty → Bool
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
 no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle`, `Path`, `IOError`
 and `IOErrorKind` for a program that does not import the name or that declares a type of the same name
-itself; and those that `MojoGrimoire.Parse.buildLibrary` declares for another
-name that the program imports. -/
+itself; those that `MojoGrimoire.Parse.buildLibrary` declares for another
+name that the program imports; and the type of `...` as a value (#1600). -/
 def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
-   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind"].map (appliedName · [])
+   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "Ellipsis"].map (appliedName · [])
 
 /-- The name in the library of the type that `hiddenFileTypes` has as `x`, if it does. -/
 def hiddenFile? (x : Name) : Option Name :=
@@ -306,7 +307,7 @@ def libraryHelpers : List Name :=
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
   ["listFilled", "listReserved", "listUnset", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
+   "listFind", "listEach", "listEachRead", "listEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
    "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "dictOf", "dictOfOwn"]
 
@@ -332,12 +333,12 @@ def unmetMethod? (f : Name) : Option (Bool × Name) :=
 
 /-- The function of `libraryFunctions`, `importedFunctions`, `libraryHelpers`
 or `listFunctions` that `f` names, with the text of the types of its
-arguments, if it is one (`functionName`). -/
+arguments, if it is one (`functionName`). Its name may hold a place (`placeOf`). -/
 def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (f.startsWith "$")
   let g := ((← genericOf? f).drop 1).toString
-  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g ||
-    listFunctions.contains g)
+  let plain := (placeOf g).2
+  guard ([libraryFunctions, importedFunctions, libraryHelpers, listFunctions].any (·.contains plain))
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
 
 /-- The names of `std.sys` that ask about the build (#1947), which a text of

@@ -1,23 +1,8 @@
 {
   "note": "Probes of tests/sweep/error-classes/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "error-classes/conforms_list": 1596,
-    "error-classes/i1123": 1596,
-    "error-classes/i1173": 1596,
-    "error-classes/i1485": 1596,
-    "error-classes/i922": 1596,
     "error-classes/k1216_self": 1891,
     "error-classes/k1220_alloc": 1822,
-    "error-classes/k1535_const": 1596,
-    "error-classes/k1535_unknown_sum": 1596,
-    "error-classes/k310_getter_setter_only": 1596,
-    "error-classes/m_param_of_applied": 1596,
-    "error-classes/out_generic_unset": 1596,
-    "error-classes/pre_AddressSpace_ann": 1596,
-    "error-classes/pre_AddressSpace_list": 1596,
-    "error-classes/pre_OriginSet_ann": 1596,
-    "error-classes/pre_OriginSet_list": 1596,
-    "error-classes/pre_RawFileDescriptor_ann": 1596,
-    "error-classes/pre_RawFileDescriptor_list": 1596
+    "error-classes/k310_getter_setter_only": 2047
   }
 }

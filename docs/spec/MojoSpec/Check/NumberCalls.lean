@@ -42,8 +42,9 @@ also be places that can change, or the call is an `immutablePlace`.
 declaration follow the same rule:
 `arityMismatch` for the number of arguments, and `typeMismatch` for a value of
 another type. A turn of bits with no count in brackets is an `arityMismatch`
-too. `ceildiv`, `gcd`, `lcm`, `assert_equal` and `assert_not_equal`
-have several declarations, and a call that fits none is `noMatchingInit`.
+too. `ceildiv`, `gcd`, `lcm` and `assert_equal`
+have several declarations, and a call that fits none is `noMatchingInit`. `write_to`, `write_repr_to` and
+`__hash__` of a value of the library take one argument, which they may change.
 :::
 
 :::readable MojoGrimoire.Check.unmetMark MojoGrimoire.Check.numbersOfKind MojoGrimoire.Check.unmetError?
@@ -67,7 +68,7 @@ MojoGrimoire.Check.unfitSig 15253027320706023789
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 2567760150999298612
+MojoGrimoire.Check.mathSig 16171315844264076707
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 

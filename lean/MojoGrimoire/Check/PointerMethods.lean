@@ -196,6 +196,13 @@ def pointerOnly (m : Name) : Bool :=
   pointeeMethod m || ["unsafe_offset", "unsafe_bitcast", "unsafe_origin_cast", "$size", "$align", "$held",
     "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"].contains m
 
+/-- The method `viewHeld` where a list, which is no view yet, becomes one: that is an
+initializer, with an error of its own (#1225). -/
+def viewMade : Name := "$made"
+
+/-- Whether the method `m` makes a view whose type names its origin. -/
+def makesHeld (m : Name) : Bool := m == viewHeld || m == viewMade
+
 /-- The method `viewHeld` of a view of elements of type `t`. -/
 def viewHeldSig (t : Ty) : Signature :=
   ⟨some ⟨.ref, "self", heldViewTy t⟩, [],
@@ -205,6 +212,13 @@ def viewHeldSig (t : Ty) : Signature :=
 def readingOnly : ListTraversal → ListTraversal
   | .pointer _ o => .pointer .reading o
   | k => k
+
+/-- The type of the elements where the method `m` of a value of type `t` makes a view whose
+type names its origin. -/
+def heldFrom? (t : Ty) (m : Name) : Option Ty :=
+  match t with
+  | .listIter u (.view _) => if makesHeld m then some u else none
+  | _ => none
 
 /-- The signature of the method `m` of a pointer to a value of type `t`,
 called with `n` arguments, when `k` is a pointer's: none for a method that it

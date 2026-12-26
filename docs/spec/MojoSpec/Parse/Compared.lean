@@ -63,15 +63,11 @@ part of its place, located when the place is, so in
 `k[[xs[i]]][inc(i)] += 1` the element is read before `inc` changes `i`.
 :::
 
-:::readable MojoGrimoire.Parse.showable MojoGrimoire.Parse.boundLiteral
+:::readable MojoGrimoire.Parse.boundLiteral
 *Rule: a literal where a view is expected.* A list literal passed to a
 parameter that takes a view, as in `f([1, 2])`, makes a list that lives as
 long as the view, which shows all of its elements. It needs an element, and
-each element must fit (`showable`): it has the type that the view shows, once
-an integer or a floating-point literal has taken a number type, or it is a
-quoted literal where a `String` is shown. Where a list or a struct is shown,
-the element has that type by itself, so `[[1], [2]]`, a literal of arrays,
-shows no lists, and `[1, None]` no optional values. A view that must be able
+each element must fit (`showable`). A view that must be able
 to change its elements takes no literal. Nor does a variable: `var a: Span[Int, _] = [1, 2]`
 and the assignment `a = [1, 2]` are `noMatchingInit` (`boundLiteral`).
 :::
@@ -170,8 +166,9 @@ including at nested levels. In `print([List[Int](), []])`, both elements
 are empty lists of integers. In `print([1, []])`, the second element
 must initialize an `Int`. An argument that cannot take the required type
 leaves the argument pack unresolved. So does a bound method such
-as `xs.index`, `s.upper`, `s.strip` or `"ab".find`. An error in the receiver comes first. Braces
-with names are a `typeMismatch` there, once what they hold is read.
+as `xs.index`, `s.upper`, `s.strip` or `"ab".find`. An error in the receiver comes first.
+The arguments of `print` expect no type, so `.a` there is a `typeMismatch`, and so are braces
+with names, once what they hold is read.
 :::
 
 :::readable MojoGrimoire.Parse.lenConverted
@@ -230,7 +227,7 @@ MojoGrimoire.Parse.rangeElement 8715399891995143320
 
 MojoGrimoire.Parse.TyEnv.indexCall 7735411568381139287
 
-MojoGrimoire.Parse.TyEnv.printArg 452739138607136640
+MojoGrimoire.Parse.TyEnv.printArg 6125716880620360869
 
 MojoGrimoire.Parse.openLiteralTy 1104153350109229787
 
@@ -238,9 +235,7 @@ MojoGrimoire.Parse.elemExpected 15366891041196042481
 
 MojoGrimoire.Parse.foldable 15250810531883105228
 
-MojoGrimoire.Parse.literalResult 9702297615985400349
-
-MojoGrimoire.Parse.showable 709813700482485113
+MojoGrimoire.Parse.literalResult 3986158961654328771
 
 MojoGrimoire.Parse.boundLiteral 6735693844699325527
 

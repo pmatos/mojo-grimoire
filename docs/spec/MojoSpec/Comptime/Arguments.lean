@@ -39,7 +39,11 @@ names several traits. A parameter with a type takes
 a value, which converts to that type as an argument of a call does. The type may
 be `SIMDLength` or `DType`. The type of
 a pointer or of a struct with an origin parameter, written in brackets, names its origin:
-`f[Pointer[Int, origin_of(a)]]`. One that names none is `typeMismatch`.
+`f[Pointer[Int, origin_of(a)]]`. One that names none is `typeMismatch`, and so is the
+type of a type, `f[type_of(Int)]`. For `f[n: IntLiteral]` the value must be a literal, and `n` is
+one wherever it stands: after `f[300]`, `var x: Int8 = n` gives `44`.
+A conditional in brackets expects nothing of its arms, so `f[.a if c else .b]` is
+`caseWithoutType`.
 :::
 
 :::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.namedFunctionTy? MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.throughBounds MojoGrimoire.Comptime.bindParams
@@ -67,12 +71,6 @@ kind stands for where the call is. This must then be all: `g[5, *ns]` is
 `badUnpack`, and so is `*ns` for a single parameter.
 :::
 
-:::readable MojoGrimoire.Comptime.structsOf MojoGrimoire.Comptime.neededStructs MojoGrimoire.Comptime.selfNeeding?
-*Rule: a struct in its own parameters.* The type and the traits of a parameter in brackets
-have to be known before the struct is. So `struct S[n: List[S]]`, or two structs whose
-parameters name each other, are `recursiveStruct`.
-:::
-
 ```pins
 MojoGrimoire.Comptime.libraryName 12153364278985541004
 
@@ -82,13 +80,13 @@ MojoGrimoire.Comptime.filledBy 5485096787225968947
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 8968204604436846114
+MojoGrimoire.Comptime.paramTy 2428666818391390236
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
 MojoGrimoire.Comptime.checkBounds 10237432485777966629
 
-MojoGrimoire.Comptime.argumentFor 17565723141421037212
+MojoGrimoire.Comptime.argumentFor 15260199868897583242
 
 MojoGrimoire.Comptime.bindParams 12359602071323257951
 
@@ -103,12 +101,6 @@ MojoGrimoire.Comptime.namesAround 5183501685315468305
 MojoGrimoire.Comptime.givenValues 11987711711310968626
 
 MojoGrimoire.Comptime.noBrackets 16671860234782589311
-
-MojoGrimoire.Comptime.structsOf 8251957908710366852
-
-MojoGrimoire.Comptime.neededStructs 18140255692799183329
-
-MojoGrimoire.Comptime.selfNeeding? 3400713520979763496
 
 MojoGrimoire.Comptime.throughBounds 17705545915664260851
 

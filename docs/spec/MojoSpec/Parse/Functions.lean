@@ -39,7 +39,8 @@ expects does not count.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
   or 1, and a prefix that is a literal or a `StaticString`. `chr` takes an `Int`.
 - `assert` takes a `Bool`, and a message that can be printed.
-- `repr` takes a value that `print` can write.
+- `repr` takes a value that `print` can write. Of a view it also tells whether
+  the view may change its elements (`TyEnv.shownTy`).
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
 - `prefetch` takes a pointer to a number.
 - `sort` takes a list or an array in a place that can change, or a view that
@@ -53,7 +54,14 @@ expects does not count.
   `unsafe_uninit_copy_n` needs values that can be copied (`TyEnv.blockCall`).
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.numbersCall MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
+:::readable MojoGrimoire.Parse.TyEnv.shownTy
+*Definition: whether a view may change its elements.* It may when the place whose elements it
+shows may change where the view is taken. A slice of a list or an array that may not change
+only reads. A parameter of the type `Span[T, _]` says neither, as each caller decides, so its
+representation is outside the subset.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.numbersCall MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone
 *Rule: the types that the imported functions take.* Here too the first
 argument gives the type, and the later ones convert to it.
 
@@ -63,10 +71,6 @@ argument gives the type, and the later ones convert to it.
   that value in every lane.
 - `gcd`, `lcm`, `factorial`, `comb` and `perm` take values of the type `Int`, and the first two
   also a list, an array or a view of them, but no list of several that is written out.
-- `assert_equal` and `assert_not_equal` take two values of a type that is
-  `Equatable` and that `print` can write. `assert_true` and `assert_false` take
-  one that can be tested for truth, and `assert_almost_equal` two
-  floating-point numbers. A message may follow, which is a `String`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.systemCall
@@ -110,19 +114,17 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 15326711772550129503
+MojoGrimoire.Parse.TyEnv.fittingCall 2633787566182790401
 
 MojoGrimoire.Parse.TyEnv.functionCall 1592393357557204323
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
-MojoGrimoire.Parse.unmet 9043838935000611854
+MojoGrimoire.Parse.unmet 4717456545237087251
 
 MojoGrimoire.Parse.TyEnv.mathCall 2027699527184882923
 
 MojoGrimoire.Parse.divisorOfNone 15316396465839799412
-
-MojoGrimoire.Parse.TyEnv.assertCall 13261052367366089040
 
 MojoGrimoire.Parse.typedFunctions 9568448048458081072
 
@@ -133,4 +135,6 @@ MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 MojoGrimoire.Parse.TyEnv.blockCall 13573580144111676039
 
 MojoGrimoire.Parse.TyEnv.numbersCall 15168715735542127976
+
+MojoGrimoire.Parse.TyEnv.shownTy 15216230314164801078
 ```

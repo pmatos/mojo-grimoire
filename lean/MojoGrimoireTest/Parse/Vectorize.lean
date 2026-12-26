@@ -4,7 +4,7 @@ import MojoGrimoire.Interp.Run
 /-!
 Tests of calls of `vectorize` of `std.algorithm` (#2054). Each expected
 outcome is the compiler's (the pinned nightly), as `tests/sweep/vectorize/`
-records it, and "outside" is the model's own answer.
+records it.
 -/
 
 namespace MojoGrimoireTest.Parse.Vectorize
@@ -59,7 +59,7 @@ private def rejection (l : String) : Option CheckError :=
 #guard rejection "vectorize[width=4](3, f)" matches some (.noMatchingInit ..)
 #guard (rejection "vectorize[0](3, f)").isSome
 
--- Outside the subset: a function that is not given by its name.
-#guard runMain ["vectorize[4](3, lambda[w: Int](i: Int) {}: print(i))"] == none
+-- A function that is not given by its name.
+#guard calls "vectorize[4](3, lambda[w: Int](i: Int) {}: print(i))" == some ["0", "1", "2"]
 
 end MojoGrimoireTest.Parse.Vectorize

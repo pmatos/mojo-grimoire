@@ -56,7 +56,7 @@ comes before the message. -/
 def logMethod (x : String) (k : Nat) : String := s!"
     def {x}[*Ts: Writable](self, *values: *Ts, sep: StaticString = \" \", end: StaticString = \"\\n\", location: Optional[SourceLocation] = None):
         comptime if Self.level._value != 0 and Self.level._value <= {k}:
-            var text = self._head(\"{x}::: \")
+            var text = self._head(\"{x}::: \", location)
             comptime for i in range(Ts.length):
                 comptime if i > 0:
                     text.write(sep)
@@ -77,12 +77,13 @@ struct Logger[level: Level = Level.notset](ImplicitlyCopyable):
         self._prefix = prefix
         self._source_location = source_location
 
-    def _head(self, name: String) -> String:
+    def _head(self, name: String, location: Optional[SourceLocation]) -> String:
+        var head = name if self._prefix == \"\" else self._prefix
         if self._source_location:
-            _outside(\"the path of the file of the program\")
-        if self._prefix == \"\":
-            return name
-        return self._prefix
+            if not location:
+                _outside(\"the path of the file of the program\")
+            head += \"[\" + String(location.value()) + \"] \"
+        return head
 " ++ String.join (logLevels.tail.map fun (x, k) => logMethod x k)
 
 end MojoGrimoire.Parse
