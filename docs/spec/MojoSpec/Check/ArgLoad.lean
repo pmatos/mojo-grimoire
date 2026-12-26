@@ -31,6 +31,14 @@ the argument larger, so the check of an argument ends.
 *Definition: the literal that a subscript assignment assigns.* In `q[i] = [...]` the literal is built as it is evaluated, before the index is read, as the value of a declaration is. A literal among its elements is built in its turn, at any depth. In `q.__setitem__(i, [...])` the literal is an argument like any other, built once every argument is evaluated.
 :::
 
+:::readable MojoGrimoire.Check.typeGetter
+*Rule: the type of a subscript read late.* The type of an operand that is
+a late getter's call is found before the operation is matched. In the
+tier of copies the copies that the match of the getter makes wait for the match of the
+operation, unless the subscript is read at once. That the getter raises
+where nothing may is not reported yet.
+:::
+
 ```pins
 MojoGrimoire.Check.literalArg 1066381450948370679
 
@@ -61,4 +69,6 @@ MojoGrimoire.Check.passedArg 7553147677385529855
 MojoGrimoire.Check.sizeOf_passedArg_le 8333780943234820879
 
 MojoGrimoire.Check.lex_of_le 14854350418750111388
+
+MojoGrimoire.Check.typeGetter 15476553100187671001
 ```

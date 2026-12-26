@@ -183,9 +183,11 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (reach : 
       matched := .some }
   | .call "$star" [_] => pure {}
   | .call "$or" [a, b] => do
-    let x ← reach.alternative (← patternMeaning prog env p t reach a)
-    let y ← reach.alternative (← patternMeaning prog env p t reach b)
-    (sameNames x.names y.names : Except CaseFault Unit)
+    let x ← reach.alternative prog (← patternMeaning prog env p t reach a)
+    let y ← reach.alternative prog (← patternMeaning prog env p t reach b)
+    -- Names that differ are an error once the tests are read (#1595).
+    if let .error fault := sameNames x.names y.names then
+      return { x with tests := [.either none x.tests y.tests, .holds p none (.call fault.callee [])] }
     let matched := .either x.matched y.matched
     let binds := (x.names ++ y.names).any fun c => !c.parts.isEmpty
     if !binds then

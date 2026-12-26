@@ -21,7 +21,8 @@ that cannot be copied. So is `raise Int`, the name of a type. `raise v^` moves
 the error, and `raise v` of a variable copies it. A bare `raise` in a handler
 raises the handler's variable, as it is then, with its own type. `raise .c` names a
 member of the type that the function raises, or of `Error`, which has none of them
-(`unknownAttribute`). Where nothing can be
+(`unknownAttribute`). In the body of a `try` nothing says what type a value is to have:
+`raise .c` is `caseWithoutType` there, and `raise {}` and `raise []` are `invalidType`. Where nothing can be
 raised, in a function that `raises Never`, `raise f()` with a call that never returns is just that
 call.
 

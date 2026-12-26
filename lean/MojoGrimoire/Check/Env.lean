@@ -134,7 +134,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       let own := fd.params.head?.elim (.struct sd.name) (·.ty)
       pure ⟨none, fd.params.tail, if holdsPointer own then own else .struct sd.name, none, false⟩
     | none =>
-      if sd.fields.any fun (_, t) => (openTypeValue? t).isSome then throw (.typeAsValue sd.name)
+      if let some e := sd.fields.findSome? (openNameError? ·.2) then throw e
       else if let some e := sd.fields.findSome? (openMember? ·.2) then throw e
       else if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
       else if sd.fieldwiseInit then

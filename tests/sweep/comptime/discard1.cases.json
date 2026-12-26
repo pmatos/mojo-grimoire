@@ -1,0 +1,9 @@
+{"template": "discard1.template", "cases": [
+{"name": "discard1_b6", "statements": ["def main():\n    comptime _[a: Int] = a\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"},
+{"name": "discard1_c1", "statements": ["def main():\n    comptime _[T: AnyType] = T\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'T'"},
+{"name": "discard1_c2", "statements": ["def main():\n    comptime _[T: AnyType] = List[T]\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'T'"},
+{"name": "discard1_c3", "statements": ["def main():\n    comptime _[a: Int, b: Int] = b + a\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'b'"},
+{"name": "discard1_c7", "statements": ["def main():\n    comptime _[a: Int] = _\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "cannot read from discard pattern '_'"},
+{"name": "discard1_c8", "statements": ["def main():\n    comptime F[a: Int] = a\n    comptime _[a: Int] = F[a]\n    print(F[2])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"},
+{"name": "discard1_d4", "statements": ["def main():\n    var a = 7\n    comptime _[a: Int] = a\n    print(1)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in comptime initializer"}
+]}

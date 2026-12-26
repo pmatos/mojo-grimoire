@@ -29,6 +29,13 @@ def rejectMarked (sc : Scope) (v : Expr) : M Bool := do
   | some .failedEvaluation => pure true
   | some why => reject sc why
 
+/-- Rejects a name in the expression `e` that nothing declares. -/
+def rejectUnknown (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
+  let st ← get
+  for y in argNames e do
+    if y != "None" && (sc.names.lookup y).isNone && (← r.known sc (.var y)).isNone then
+      if let some y := unknownIn st (.struct y) then reject sc (.unknownVariable y)
+
 /-- What the expression named `x` is in the scope `sc`. -/
 def typeExpression (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
   let some e := writtenExpression? x | outside "an expression in the place of a type that cannot be read"
@@ -52,16 +59,10 @@ def typeExpression (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
       if truth false || !(← get).checking then return second
     let st ← get
     return .type (← unknownType s!"{Print.exprText 0 v} if {Print.tyText t} else {Print.tyText u}" (preludeTraits.filter fun k => meets st t k && meets st u k))
-  | .type _, _ => notType sc b
-  | _, .type _ => notType sc a
+  -- A name that the condition lacks comes before an arm that is no type (#1595).
+  | .type _, _ => rejectUnknown r sc c; notType sc b
+  | _, .type _ => rejectUnknown r sc c; notType sc a
   | _, _ => r.meaning sc .unknown e
-
-/-- Rejects a name in the expression `e` that nothing declares. -/
-def rejectUnknown (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
-  let st ← get
-  for y in argNames e do
-    if y != "None" && (sc.names.lookup y).isNone && (← r.known sc (.var y)).isNone then
-      if let some y := unknownIn st (.struct y) then reject sc (.unknownVariable y)
 
 /-- Rejects the arguments `ts` of the generic type `g` of the library when there is one
 too many, once their names are resolved, whatever each one is (`typeSlots?`). An

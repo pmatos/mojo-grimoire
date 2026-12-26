@@ -150,7 +150,11 @@ A generic type of the library names its parameters as members too: `List[Int].T`
 `Dict[String, Int].V` and `Array[Int, 3].length` are `Int`, `Int` and `3`, wherever
 a type or a value may stand, one after another (`am_two`) and before a call
 (`am_call`). The parameter must have a value (`am_open`), and any other name is
-`unknownAttribute` (`am_unknown*`). Two such types are compared with `==` and `!=`
+`unknownAttribute` (`am_unknown*`). A value of the type names them too, and a call of one
+that is a type makes a value: `xs.T(4)` (`am_val_t`, `library1_*`). A `Pointer` has the members `T` and
+`mut`, and `T` also without its origin (`am_ptr_t`, `library2_*`). `List[Int].IteratorType` lacks an
+argument, so it can be discarded (`am_it`), but not compared: `invalidType` (`library1_a6`, `library2_b5`, where
+the model compares it, #1224). Two such types are compared with `==` and `!=`
 (`am_teq_*`). The flags for a trivial copy, move and destruction of an `Optional`, a
 tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` and a
 `Deque` have a trivial move alone (`am_all_flags`, `am_tup_flag`).

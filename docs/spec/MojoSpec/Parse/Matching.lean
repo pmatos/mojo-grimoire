@@ -96,11 +96,11 @@ MojoGrimoire.Parse.Subject.unreferable? 10926376635059936574
 
 MojoGrimoire.Parse.rejectTwice 3722382254573146072
 
-MojoGrimoire.Parse.BodyScope.matched 11484738088279106522
+MojoGrimoire.Parse.BodyScope.matched 15136521835027970868
 
 MojoGrimoire.Parse.casesIn 3361214773564934386
 
-MojoGrimoire.Parse.BodyScope.guarded 4606529796024937350
+MojoGrimoire.Parse.BodyScope.guarded 12826353298322319145
 
 MojoGrimoire.Parse.guardEnd 11695668256748375974
 

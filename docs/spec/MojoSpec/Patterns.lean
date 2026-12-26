@@ -7,6 +7,8 @@ import MojoSpec.Parse.CaseErrors
 import MojoSpec.Parse.CaseValues
 import MojoSpec.Parse.ExpectedMembers
 import MojoSpec.Parse.MemberOperands
+import MojoSpec.Parse.UntypedArguments
+import MojoSpec.Parse.UntypedOperands
 import MojoSpec.Parse.NamedBraces
 import MojoSpec.Parse.ListPatterns
 import MojoSpec.Parse.InferElements
@@ -54,6 +56,10 @@ is stored as the values of a `union` are.
 {includeReadable "." MojoGrimoire.Parse.ExpectedMembers "A member of the expected type" MojoSpec.Parse.ExpectedMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MemberOperands "Members beside operators and in calls" MojoSpec.Parse.MemberOperands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UntypedOperands "Operands with no type of their own" MojoSpec.Parse.UntypedOperands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UntypedArguments "Arguments with no type of their own" MojoSpec.Parse.UntypedArguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.NamedBraces "Braces with names" MojoSpec.Parse.NamedBraces (level := 1)}
 

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.UndeclaredNames
 import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.Infer
@@ -238,6 +239,12 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .transfer p => if env.namesMember sc.prog p then none else (Place.typedOutside sc env p).1
   | .funRef f => functionValueOutside sc.prog f
   | .callValue t c args =>
+    -- That nothing here has the name of what is called is the error, whatever the arguments are.
+    let unimported := match c with
+      | .place (.index (.var g) _) => importedGenerics.contains g && !sc.prog.imported.contains g &&
+          (env.lookup g).isNone && (MojoGrimoire.Check.findStruct sc.prog g).isNone
+      | _ => false
+    if unimported || c matches .place _ && Expr.hasUndeclared sc.prog env c then none else
     let params := match t with
       | .fn ps _ _ => MojoGrimoire.Check.fnParamList ps
       | _ => []

@@ -78,6 +78,13 @@ compile-time code does what the same code would do at run time.
    5. an argument that does not convert;
    6. a parameter with no value.
 
+   When the brackets hold an error of point 3 or 4 and only names, literals and types, the
+   errors inside each argument come before it, such as an unknown name, a wrong operand or a
+   missing member, and so does an argument that is a function without its brackets
+   (`bracket_order1_*` to `bracket_order3_*`). A wrong bracket of any other form, such as `f[k + 1](nada)`
+   with a variable `k`, comes before the arguments (`bracket_order1_c1` to `c3`), and so does each wrong
+   bracket of a struct (`bracket_order1_a6`).
+
    Creating a struct reports 4 in the same way, and 2, 5 and 6 as
    `noMatchingInit` (`error_struct_*`).
 
@@ -211,7 +218,7 @@ compile-time code does what the same code would do at run time.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 511 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 644 probes.
 The model does not see that a part is destroyed out of the
 middle of a value in a function with parameters that is never called
 (`par_part_uncalled`, found by the program generator, #2046).

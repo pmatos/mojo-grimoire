@@ -1,0 +1,22 @@
+{"template": "place1.template", "cases": [
+{"name": "place1_a1", "statements": ["for (a, a + 1) in [(1, 2)]: pass"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'ref[MutUnsafeAnyOrigin] Int' does not implement the '__add__' method"},
+{"name": "place1_a2", "statements": ["for (a, f(a)) in [(1, 2)]: pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'n' cannot be converted from 'ref[MutUnsafeAnyOrigin] Int' to 'Int'"},
+{"name": "place1_a3", "statements": ["for (a, (b, c), 1) in [(1, (2, 3), 4)]: pass"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "place1_a4", "statements": ["for (a, (b, 1)) in [(1, (2, 3))]: pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in 'for' iterator expression"},
+{"name": "place1_a5", "statements": ["for ((a, 1), b) in [((1, 2), 3)]: pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in 'for' iterator expression"},
+{"name": "place1_a6", "statements": ["for (1, (b, c)) in [(1, (2, 3))]: pass"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "place1_a7", "statements": ["for (a, [b, c], 1) in [(1, [2, 3], 4)]: pass"], "outcome": "rejected", "diagnostic": "cannot load from list pattern"},
+{"name": "place1_a8", "statements": ["for (a, \"x\" + \"y\", a.zz) in [(1, 2, 3)]: pass"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'ref[MutUnsafeAnyOrigin] Int' has no attributes"},
+{"name": "place1_a9", "statements": ["for ((a, b), 1) in [((\"s\", 2), 3)]: pass"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "place1_b1", "statements": ["var a = 0\nvar b = 0\n((a, b), 1) = ((1, 2), 3)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "place1_b2", "statements": ["var a = 0\nvar (a2, a2 + 1) = (1, 2)"], "outcome": "rejected", "diagnostic": "'var' patterns are only valid on the left side of an assignment"},
+{"name": "place1_b3", "statements": ["var ((a, b), 1) = ((1, 2), 3)"], "outcome": "rejected", "diagnostic": "'var' patterns are only valid on the left side of an assignment"},
+{"name": "place1_b4", "statements": ["var (a, (b, 1)) = (1, (2, 3))"], "outcome": "rejected", "diagnostic": "'var' patterns are only valid on the left side of an assignment"},
+{"name": "place1_b5", "statements": ["var (a, -a) = (1, 2)"], "outcome": "rejected", "diagnostic": "'var' patterns are only valid on the left side of an assignment"},
+{"name": "place1_b6", "statements": ["print([3 for (a, -a) in [(1, 2)]])"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'ref[MutUnsafeAnyOrigin] Int' does not implement the '__neg__' method"},
+{"name": "place1_b7", "statements": ["print([3 for {a} in [1]])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"},
+{"name": "place1_b8", "statements": ["print([3 for {1} in [1]])"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in 'for' iterator expression"},
+{"name": "place1_b9", "statements": ["print([3 for {x=1} in [1]])"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in 'for' iterator expression"},
+{"name": "place1_c1", "statements": ["print([3 for Pt(1, 2) in [1]])"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in 'for' iterator expression"},
+{"name": "place1_c2", "statements": ["print([a for {x=a} in [1]])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"}
+]}

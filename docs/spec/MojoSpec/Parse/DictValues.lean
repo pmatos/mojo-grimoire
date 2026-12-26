@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
+:::readable MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
 *Rule: the type of a dictionary literal.* Where a type of dictionaries is
 expected, each key and each value takes its type from it. Where none is
 expected, or a type parameter is, the first pair alone gives the types, each as a variable declared
@@ -23,10 +23,6 @@ initializer, the literal is the call of it with an argument missing, `arityMisma
 Where no type is expected, views among the keys all have the type that names what any of them shows, and so do
 those among the values. So `{a.strip(): 1, b.strip(): 2}` holds views of `a` and of `b`, and ends when
 either changes.
-:::
-
-:::readable MojoGrimoire.Parse.counterKey?
-*Definition: the keys of a counter.* They have the type that the first field of its pairs has.
 :::
 
 :::readable MojoGrimoire.Parse.setType? MojoGrimoire.Parse.setValue MojoGrimoire.Parse.listLiteral MojoGrimoire.Parse.setCreation MojoGrimoire.Parse.setOfType?
@@ -87,9 +83,12 @@ initializer's parameters when it is a type of dictionaries. The arguments of an 
 memory may have names (`ownerOf?`).
 :::
 
-```pins
-MojoGrimoire.Parse.dictTypes? 5267796603879030462
+:::readable MojoGrimoire.Parse.untypedSought?
+*Rule: seeking what has no type.* In `.c in s` for a text `s`, a view of any origin is expected, so
+the type of `.c` stays open, `arityMismatch`. Braces with names are no number and no text, `typeMismatch`.
+:::
 
+```pins
 MojoGrimoire.Parse.TyEnv.fitAll 17346400832545409781
 
 MojoGrimoire.Parse.dictLiteral 8193873010636638267
@@ -118,11 +117,11 @@ MojoGrimoire.Parse.openCreation? 17840241697684239527
 
 MojoGrimoire.Parse.containsCall 12463866593075048734
 
-MojoGrimoire.Parse.counterKey? 769670091716018275
-
 MojoGrimoire.Parse.listLiteral 11428585960388642433
 
 MojoGrimoire.Parse.sizedBraces? 17669241847726559825
 
 MojoGrimoire.Parse.dictOfCall 3400885536291340482
+
+MojoGrimoire.Parse.untypedSought? 10406929566896249555
 ```

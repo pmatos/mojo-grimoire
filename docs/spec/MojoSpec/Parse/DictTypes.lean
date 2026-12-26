@@ -53,6 +53,11 @@ function that compares $`x` with the elements. Of a tuple, those of the type
 of $`x` count, where the origins in the types do not matter: a view equals any view that shows the same.
 :::
 
+:::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.counterKey?
+*Definition: the types that a dictionary holds.* A type of dictionaries names the type of its keys and that of
+its values, and so does a type of counters that of its keys: the types of the first two fields of its pairs.
+:::
+
 ```pins
 MojoGrimoire.Parse.keyTy 14265593682279689883
 
@@ -85,4 +90,8 @@ MojoGrimoire.Parse.keywordDictDecl 14043271502849229713
 MojoGrimoire.Parse.destroyingDictMethods 5608623613117842019
 
 MojoGrimoire.Core.FunDecl.inLists 5534236292643008309
+
+MojoGrimoire.Parse.dictTypes? 12027233280921246451
+
+MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

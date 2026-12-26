@@ -25,12 +25,15 @@ one of several types. -/
 def severalForms : List Name := ["len", "range", "min", "max", "Int", "Bool", "String", "Optional", "Error"]
 
 /-- What stands for the call of `f` with the arguments `args`, one of which is a
-method named without a call, where `f` has several forms: a call that fits none. -/
+method named without a call, where `f` has several forms: a call that fits none. In a hole of a t-string
+the method is a value by itself, and its error is its own. -/
 def referenceGiven? (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
   let init := (findStruct prog f).isSome
   let several := if init || (findFun prog f).isSome then init || overloadedFun prog f
     else builtinName prog f && (severalForms.contains f || namedTy f matches .num _)
   guard (several && args.get.any isReference)
+  let (l, values) := splitLayout (args.get.map (·.1))
+  if let some (e, _) := values.zipIdx.find? fun (e, i) => isReference (e, none) && l.any (·.holes.contains i) then return (.call "String" [e], none)
   return (.call (noMatchName (if init then methodCallee f "__init__" else f)) ((args.get.filter (!isReference ·)).map (·.1)), none)
 
 /-- What stands for the operation `op` of `left`, a value of a type of the

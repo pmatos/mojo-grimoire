@@ -16,6 +16,7 @@ is meant, the argument is a `typeMismatch`. Where there are several functions `f
 function of the library with several forms, such as `len` or `min`, none of them fits
 (`noMatchingInit` for a struct). An operator between a number or a text and `v.m` has no
 form that fits either, but `+` and `*` of a String have a single form, and `s + v.m` is a `typeMismatch`.
+In a hole of a t-string `v.m` is a value by itself, with the error of its own.
 :::
 
 ```pins

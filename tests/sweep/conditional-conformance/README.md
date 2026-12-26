@@ -74,7 +74,10 @@ it conforms to `K` where the condition is proved.
    (`cd_overload_cond_bad`), and `violatedConstraint` without one
    (`cd_overload_cond_bad3`). A method with a `where` meets a requirement or hides a
    default only if the conformance has that condition (`cd_cond_conf_own_where*`,
-   `cd_own_where*`, `cd_other_where`, `cd_two_overloads`).
+   `cd_own_where*`, `cd_other_where`, `cd_two_overloads`). Otherwise the
+   struct is `traitConformance`. A call `b.h()` where the condition of the method is false is
+   `violatedConstraint` before that, unless the trait has a default for `h`, which such a call
+   then finds: there `traitConformance` is the only error (`tr_default_own_where2`, `standing1_*`).
 6. **Bodies know the `where` of their own method and that of the struct's
    head, not the condition of a conformance.** So a method that uses `K` of
    `X` repeats the condition (`tr_method_nowhere_body`, `tr_comptime_dep`,

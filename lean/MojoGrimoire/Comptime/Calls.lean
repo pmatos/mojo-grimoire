@@ -129,7 +129,7 @@ arguments `args` give: `Box.make(4)`. `call` is the text of the call. -/
 def staticOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (m call : Name) (brackets : List BracketArg)
     (args : List Expr) :
     M Expr := do
-  let some sd ← sourceStruct? s | outside "a struct that is not there"
+  let some sd ← sourceStruct? s | reject sc (.unknownAttribute s m)
   let sig := (signature? (← get).source s).getD {}
   let one (fd : FunDecl) : M Expr := do
     let i := sd.methods.findIdx (· == fd)
@@ -200,6 +200,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       if m == danglingName && args.isEmpty && isPointer t then return danglingPointer t
       pure (.method (.var (Print.tyText t)) (← if isVariantMethod m && !brackets.isEmpty then typedCallee r sc m brackets else pure m) args)
   | _ =>
+    if let some t ← calledType? sc p m then return ← constructed r sc t call args
     let checking := (← get).checking
     -- The pass that computes nothing has refused a constant that is a literal.
     let q ← match ← r.place sc p with

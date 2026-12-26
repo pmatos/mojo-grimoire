@@ -160,7 +160,7 @@ MojoGrimoire.Check.checkCursor 3909706673569149902
 
 MojoGrimoire.Check.requireMutableArg 81686143620044043
 
-MojoGrimoire.Check.settleOperands 6963294460152667944
+MojoGrimoire.Check.settleOperands 6514795425526002059
 
 MojoGrimoire.Core.RangeType.supported 14515910963556066542
 

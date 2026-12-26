@@ -1,0 +1,20 @@
+{"template": "place3.template", "cases": [
+{"name": "place3_a1", "statements": ["def main() raises:\n    ref [a, b] = S()\n    print(a, b)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "place3_a2", "statements": ["def main() raises:\n    var s = S()\n    ref [a, b] = s\n    print(a, b)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "place3_a3", "statements": ["def main() raises:\n    ref [a, *b] = T()\n    print(a, b)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "place3_a4", "statements": ["def main() raises:\n    ref [a, *b] = [1, 2]\n    print(a)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Span[Int, origin_of(__call_result_tmp__)]' doesn't have a memory origin in 'ref' binding"},
+{"name": "place3_a5", "statements": ["def main() raises:\n    var xs = [1, 2]\n    ref [a, *b] = xs\n    print(a)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Span[Int, origin_of(xs)]' doesn't have a memory origin in 'ref' binding"},
+{"name": "place3_a6", "statements": ["def main() raises:\n    var t = T()\n    ref [a, *b] = t\n    print(a)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "place3_a7", "statements": ["def main() raises:\n    var t = T()\n    ref [a, *_] = t\n    print(a)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "place3_a8", "statements": ["def main() raises:\n    var t = T()\n    var [ref a, b] = t\n    print(a, b)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "place3_a9", "statements": ["def main() raises:\n    var t = T()\n    var [a, ref *b] = t\n    print(a)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'b'"},
+{"name": "place3_b1", "statements": ["def main() raises:\n    var t = [1, 2]\n    var [a, ref *b] = t\n    print(a)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'b'"},
+{"name": "place3_b2", "statements": ["def main() raises:\n    var [a, b] = E.a"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'E' does not conform to 'Sized'"},
+{"name": "place3_b3", "statements": ["def main() raises:\n    [_, _] = E.a"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'E' does not conform to 'Sized'"},
+{"name": "place3_b4", "statements": ["def main() raises:\n    ref [a, b] = E.a"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'E' does not conform to 'Sized'"},
+{"name": "place3_b5", "statements": ["def main() raises:\n    var [a, *b] = E.a"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'E' does not conform to 'Sized'"},
+{"name": "place3_b7", "statements": ["def main() raises:\n    var [a, b] = True"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'Bool' does not conform to 'Sized'"},
+{"name": "place3_b8", "statements": ["def main() raises:\n    for ref [a, *b] in [[1, 2]]: pass"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Span[Int, origin_of(__call_result_tmp__)]' doesn't have a memory origin in 'ref' binding"},
+{"name": "place3_c1", "statements": ["def main() raises:\n    var e = E.a\n    var [a, b] = e"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'E' does not conform to 'Sized'"},
+{"name": "place3_c2", "statements": ["def main():\n    var [a, b] = E.a"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'E' does not conform to 'Sized'"}
+]}

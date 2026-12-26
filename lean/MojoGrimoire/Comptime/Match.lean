@@ -153,6 +153,11 @@ type (#1224). A deque starts with room for 64 elements. The `Element` of an iter
 library is the type of what it gives. -/
 def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
   if let .list u := t then if k == "_PointerType" then return .type (elementPointer u)
+  match t, k with
+  | .listIter u (.pointer ..), "T" => return .type u
+  | .listIter _ (.pointer .changing _), "mut" => return .value (.bool true) .bool
+  | .listIter _ (.pointer .reading _), "mut" => return .value (.bool false) .bool
+  | _, _ => pure ()
   if let .listIter u (.view _) := t then if k == "T" then return .type u
   if k == "Element" && (isIteratorTy t || (rangeType? t).isSome) then
     let declared := (((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) st.out

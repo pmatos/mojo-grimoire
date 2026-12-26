@@ -62,7 +62,8 @@ to the text.
 *Rule: holes of a t-string.* What stands in a hole is typed by itself. So a method named without a
 call is one there: `print(t"{s.upper}")` is `unsupportedBoundMethod`, while in `print(s.upper)` it
 leaves the arguments unresolved. The name of several functions in a hole is `ambiguousCall`, and the
-name of a type, as in `t"{Int}"`, is `typeAsValue`.
+name of a type, as in `t"{Int}"`, is `typeAsValue`. A function that lacks its parameters in brackets
+is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.stringConversion

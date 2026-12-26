@@ -245,7 +245,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
     let x := inferExpr prog env (leftOperandTy prog op (inferExpr prog env .unknown b).2 (env.leafTy prog b) a) a
-    env.binary prog op a b x (rightOperand prog op x.2 b (inferExpr prog env · b))
+    env.binary prog op a b x (env.rightOperand prog op x.2 b (inferExpr prog env · b))
   | .list t es =>
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) <|>

@@ -44,7 +44,7 @@ def pairsText (args : List String) : String :=
 
 /-- The types of the library a construction of which fits no initializer as soon
 as it is read. -/
-def misfitNames : List Name := "Atomic" :: "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
+def misfitNames : List Name := "Set" :: "Counter" :: "Atomic" :: "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
 /-- The text of the callee `f`: the method of a struct whose origins the call gives has them in brackets,
 `V[origin_of(a)].make`. -/
@@ -60,7 +60,7 @@ def callText (f : Name) (args : List String) : String :=
   if f == Check.numberCallee "fence" (.int .int) then
     s!"fence[{orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
   match misfitNames.find? (noMatchName · == f) with
-  | some g => g ++ (if g == "Atomic" then "[Int](" else "(") ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
+  | some g => g ++ (if ["Atomic", "Set", "Counter"].contains g then " [Int](" else "(") ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
   | none =>
     let f := (shortNames.find? (noMatchName ·.1 == f)).elim (calleeText f) fun (g, t) => g ++ "[" ++ t ++ "]"
     f ++ "(" ++ ", ".intercalate args ++ ")"
@@ -169,6 +169,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected" [.str x] => "." ++ x
   -- A number by itself stands for the ordering that a program names.
   | .call "$ordering" [e] => if e matches .int _ then "(" ++ exprText 0 e ++ ")" else exprText 0 e
+  | .call "$value" [e] => exprText ctx e
   | .call f args =>
     if let some t := makerText? f then t ++ argsText args ++ ")"
     else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
@@ -263,11 +264,7 @@ def compText : Expr → String × String
   | .call "$when" [c, e] =>
     let (element, clauses) := compText e
     (element, " if " ++ exprText 1 c ++ clauses)
-  | .call f [x, source, e] => Id.run do
-    -- A target that finds no place stands where the element would (`storedNowhere`).
-    if let .call "$each" [.list t [target]] := e then
-      if .list t [target] == storedNowhere target then
-        return ("0", " for " ++ exprText 0 target ++ " in " ++ exprText 1 source)
+  | .call f [x, source, e] =>
     let (element, clauses) := compText e
     let binding := ((loopBinding? f).map (·.keyword)).getD ""
     (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)

@@ -1,0 +1,16 @@
+struct V[a: Int, b: Int = 2](Copyable, Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__[k: Int](self, o: V[k, _]) -> Int:
+        return k * 100 + o.b * 10 + self.n
+
+    def __call__[c: Int](self, o: V[c, _]) -> Int:
+        return c * 10 + o.b
+
+
+#each
+$body
+#end

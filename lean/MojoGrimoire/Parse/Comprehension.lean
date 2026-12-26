@@ -15,29 +15,8 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- The callee of a target of a comprehension that finds no place (`placelessTarget?`). -/
-def placelessCall : Name := "$noplace"
-
-mutual
-/-- The first part of the target `e` of a comprehension that finds no place. -/
-def placelessTarget? : Expr → Option Expr
-  | .call "$noplace" [e] => some e
-  | .call _ ps => placelessPart? ps
-  | _ => none
-
-/-- `placelessTarget?` for the first of the parts `ps` that has one. -/
-def placelessPart? : List Expr → Option Expr
-  | [] => none
-  | p :: ps => (placelessTarget? p).or (placelessPart? ps)
-end
-
-/-- What a comprehension makes of an element that it would store into `e`, which finds
-no place: `e` is read as a value, and then the program is rejected. -/
-def storedNowhere (e : Expr) : Expr :=
-  .list (Check.indexErrorType (.immutablePlace (.var "_"))) [e]
-
 /-- Reads the clauses of a comprehension, whose targets `target` reads where they are no
-names, but places such as `a[0]`, and whose iterables and conditions `operand` reads: what they make of the element, and the names that they
+names, but places such as `a[0]`, or values that find no place, and whose iterables and conditions `operand` reads: what they make of the element, and the names that they
 bind. A clause sees the names of those before it. -/
 def compClauses (target operand : P Expr) : Nat → P ((Expr → Expr) × List Name)
   | 0 => fail "a comprehension too long"
@@ -46,18 +25,17 @@ def compClauses (target operand : P Expr) : Nat → P ((Expr → Expr) × List N
       let b ← loopKeyword
       let stores (kept : Bool) : P Expr := do
         let e ← target
-        unless e matches .place _ do return .call placelessCall [e]
+        unless e matches .place _ do return .place (← targetPlace false e)
         if kept then return .place (← targetPlace true e)
         fail "outside the subset: a list pattern of a comprehension that stores into a place"
-      let bound ← namePattern (stores true) (stores true) (stores false) (fun _ => false) n
+      let bound ← loopPattern target (namePattern (stores true) (stores true) (stores false) (fun _ => false) n)
       expectKw "in"
       let source ← operand
-      let wrong? := placelessTarget? bound
-      let (b, bound) := ownBinding b (if wrong?.isSome then .place (.var "_") else bound)
+      let (b, bound) := ownBinding b bound
       let (x, parts) := loopTarget b bound
       let names := x :: boundIn parts
       let (rest, inner) ← withLocals names (compClauses target operand n)
-      pure (fun e => .call b.header [bound, source, wrong?.elim (rest e) (.call elementCall [storedNowhere ·])], inner ++ names)
+      pure (fun e => .call b.header [bound, source, rest e], inner ++ names)
     else if ← acceptKw "if" then
       let c ← operand
       let (rest, names) ← compClauses target operand n

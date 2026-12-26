@@ -3,7 +3,7 @@ import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.VariantCreation
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
-import MojoGrimoire.Parse.OverloadCalls
+import MojoGrimoire.Parse.UntypedOperands
 import MojoGrimoire.Parse.PointerInfer
 
 /-!
@@ -18,24 +18,6 @@ evaluated first.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The types of the keys and of the values of the dictionaries of the type
-`t`, if the program declares it. -/
-def dictTypes? (prog : Program) (t : Ty) : Option (Ty × Ty) := do
-  guard (isDictTy t)
-  let .struct s := t | none
-  let .list (.struct entry) ← (findStruct prog s).bind (·.fields.lookup entriesField) | none
-  let sd ← findStruct prog entry
-  -- The pairs name the origins as the dictionary's own type does, and that says what these are.
-  let part := fun f => (sd.fields.lookup f).map fun u => openedTy s (openedTy entry u)
-  pure (← part "key", ← part "value")
-
-/-- The type of the keys of the counters of the type `t`, if the program
-declares it. -/
-def counterKey? (prog : Program) (t : Ty) : Option Ty := do
-  guard (isCounterTy t)
-  let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
-  (← findStruct prog entry).fields.lookup "key"
 
 /-- Whether the values that `elements` gives fit the types `ts` in order: each
 has that type, or becomes a value of it as an argument does. A tuple must have
@@ -213,6 +195,16 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     | some (t, u) => setValue prog t u (elements (List.replicate n u))
     | none => (.call setCall ((elements []).map Prod.fst), none)
 
+/-- What `a in b` is where `a` has no type of its own and `b` has one: a text takes a view of any origin, and
+braces with names are no number and no text (#1595). -/
+def untypedSought? (a b : Expr × Option Ty) : Option Expr := do
+  let t ← b.2
+  if startsExpected a.1 then
+    guard (textTy (some t) || viewsText (some t))
+    return .call (CaseFault.unbound "__contains__").callee []
+  guard (isUntypedBraces a.1 && !(t matches .struct _ | .list (.struct _) | .array (.struct _) _ | .listIter (.struct _) _))
+  return .call chainMisfit (bracedValues a.1)
+
 /-- `a in b` on the operands that `elements` gives: the method
 `__contains__` of a struct, a search among the elements of a list, an array, a
 view or a tuple, or for a text in another. A number holds itself alone. The
@@ -223,8 +215,10 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   if b matches (.list .unknown [], _) then return (.call (CaseFault.type "_").callee [], none)
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
     let expected := ((fd.params[1]?).map (·.ty)).getD .unknown
+    if isUntypedBraces a.1 && !(expected matches .struct _) then return (.call chainMisfit (bracedValues a.1), none)
     let a := if isTupleTy expected then a else (elements [expected]).headD a
     return (.call (methodCallee s "__contains__" true) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
+  if let some e := untypedSought? a b then return (e, none)
   let textIn (a b : Expr × Option Ty) : Expr × Option Ty :=
     if isMethodRef a.1 then (.call chainMisfit [], none) else if isSeveralRef a.1 then severalAsText a.1 else
     (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
@@ -296,6 +290,8 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
   else if f == setTypeCall then
     let elements := fun ts => env.heldTogether prog (elements ts)
     let es := elements []
+    if es.any fun r => (splitKeyword r.1).1.any (!["copy", "move"].contains ·) then
+      some (.call (noMatchName "Set") (es.map fun r => (splitKeyword r.1).2), none) else
     match n, es.head?.bind fun r => r.2.filter fun t => !(t matches .array ..) || listLiteral r.1 with
     | 1, some (.list u) => some (setCreation prog (holdingTy (appliedName "Set") [u]) u n elements)
     | 1, some (.array u _) =>

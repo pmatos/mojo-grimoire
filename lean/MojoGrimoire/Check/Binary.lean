@@ -92,7 +92,7 @@ cells on completion. The source form has no cells to release. -/
 def checkBinaryTemps (prog : Program) (original : Expr)
     (check : Bool → (CheckM Ty → CheckM Ty) → CheckM Ty) : CheckM Ty := do
   let operands (op : BinOp) (a b : Expr) (pre post : List Place) := do
-    if op == .and || op == .or then check false (checkLogicTemps prog op a b pre post)
+    if op == .and || op == .or then withSlotted false (check false (checkLogicTemps prog op a b pre post))
     else
       let order := binaryLoadOrder prog a b
       operation (check true id) fun t => do

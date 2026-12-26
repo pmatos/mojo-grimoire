@@ -92,6 +92,13 @@ A pointer that does not convert has the error that the rule on such pointers
 gives.
 :::
 
+:::readable MojoGrimoire.Check.rejectRaisingHole
+*Rule: a subscript in a t-string that may not raise.* A t-string is made
+where it stands. So a late getter in it that raises, where nothing may
+raise, is `raisingCall` after the errors of what stands before it in the
+`print` and those inside its own subscript, and before the errors of what follows.
+:::
+
 :::readable MojoGrimoire.Check.checkReturnValue
 *Rule: returned values.* `return x` copies the variable $`x`
 implicitly, whether or not the function owns it, so a type that is not
@@ -119,4 +126,6 @@ MojoGrimoire.Check.checkReturnValue 13867241449572130546
 MojoGrimoire.Check.printedNames? 733389563894976557
 
 MojoGrimoire.Check.checkBetween 16585302634764507599
+
+MojoGrimoire.Check.rejectRaisingHole 13830858968608588556
 ```
