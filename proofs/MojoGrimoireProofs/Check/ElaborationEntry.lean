@@ -63,7 +63,7 @@ theorem distinct_of_check (xs : List Name) (ok : checkDistinct xs = .ok ()) : xs
     · cases ok
     · rename_i h; exact List.nodup_cons.mpr ⟨by simpa using h, ih ok⟩
 
-theorem signature_distinct (p : Program) (fd : FunDecl) (ok : checkSignature p fd = .ok ()) :
+theorem signature_distinct (p : Program) (fd : FunDecl) {held : Bool} (ok : checkSignature p fd held = .ok ()) :
     (fd.params.map Param.name).Nodup := by
   cases h : checkDistinct (fd.params.map Param.name) with
   | error err => simp only [checkSignature, h] at ok; cases ok

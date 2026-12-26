@@ -28,20 +28,6 @@ theorem heldTypes_eq (p : Program) : ∀ n t, heldTypes (elabProgram p) n t = he
     | array u _ => simpa only [heldTypes] using heldTypes_eq p n u
     | _ => rfl
 
-theorem unprovenMethod_eq (p : Program) (t : Ty) (m : Name) :
-    unprovenMethod (elabProgram p) t m = unprovenMethod p t m := by
-  have lacks (table : Bool) : lacksForMethod (elabProgram p) table m = lacksForMethod p table m := by
-    funext u
-    cases u with
-    | struct s =>
-      simp only [lacksForMethod, findStruct_eq]
-      cases findStruct p s <;> rfl
-    | _ => rfl
-  have archetype (s : Name) : (findStruct (elabProgram p) s).any (·.archetype) = (findStruct p s).any (·.archetype) := by
-    rw [findStruct_eq]
-    cases findStruct p s <;> rfl
-  simp only [unprovenMethod, heldTypes_eq, lacks, archetype]
-
 theorem boundNames_eq (p : Program) : ∀ n ks, boundNames (elabProgram p) n ks = boundNames p n ks
   | 0, _ => by unfold boundNames; rfl
   | n + 1, ks => by
@@ -72,6 +58,30 @@ theorem conformsTo_struct (p : Program) (s k : Name) :
       rfl
   simp only [conformsTo, meets, funext meets]
 
+/-- Elaboration keeps the bounds that a struct does not have. -/
+theorem lacksBound_struct (p : Program) (s k : Name) :
+    lacksBound (elabProgram p) (.struct s) k = lacksBound p (.struct s) k := by
+  simp only [lacksBound, findStruct_eq, conformsTo_struct]
+  cases findStruct p s with
+  | none => rfl
+  | some sd =>
+    simp only [Option.map_some, givesBound_eq]
+    rfl
+
+theorem unprovenMethod_eq (p : Program) (t : Ty) (m : Name) :
+    unprovenMethod (elabProgram p) t m = unprovenMethod p t m := by
+  have lacks (table : Bool) : lacksForMethod (elabProgram p) table m = lacksForMethod p table m := by
+    funext u
+    cases u with
+    | struct s =>
+      simp only [lacksForMethod, findStruct_eq, lacksBound_struct]
+      cases findStruct p s <;> rfl
+    | _ => rfl
+  have archetype (s : Name) : (findStruct (elabProgram p) s).any (·.archetype) = (findStruct p s).any (·.archetype) := by
+    rw [findStruct_eq]
+    cases findStruct p s <;> rfl
+  simp only [unprovenMethod, heldTypes_eq, lacks, archetype]
+
 theorem lacksEvidence_eq (p : Program) (t : Ty) (m : Name) (n : Nat) :
     lacksEvidence (elabProgram p) t m n = lacksEvidence p t m n := by
   simp only [lacksEvidence, heldTypes_eq]
@@ -81,12 +91,8 @@ theorem lacksEvidence_eq (p : Program) (t : Ty) (m : Name) (n : Nat) :
   funext u
   cases u with
   | struct a =>
-    simp only [lacksBound, findStruct_eq, conformsTo_struct]
-    cases findStruct p a with
-    | none => rfl
-    | some sd =>
-      simp only [Option.map_some, givesBound_eq]
-      rfl
+    simp only [lacksBound_struct, findStruct_eq]
+    cases findStruct p a <;> rfl
   | _ => rfl
 
 theorem requireCopyable_eq (p : Program) (t : Ty) :

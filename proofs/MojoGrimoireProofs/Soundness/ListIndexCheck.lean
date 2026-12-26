@@ -41,9 +41,10 @@ and gives what checking the index gives of an `Int`. -/
 theorem elemIndicesReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u : Ty} {i : Expr}
     {Q : Ty → Prop} (mode : ScalarMode s) (found : s.vars.find? (·.name == x) = some v) (ty : v.ty = .list u)
     (scalar : u = .int ∨ u = .bool) (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
-    (fixed : ∀ t, Q t → ScalarCheck.fixedIn (.overload "__getitem__") t = true) (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) :
+    (fixed : ∀ t, Q t → ScalarCheck.fixedIn (.overload "__getitem__") t = true)
+    (value : ∀ k ref, CheckReads (checkExprAs prog ref i) (booked s k) Q) :
     CheckReads (checkIndices prog (.index (.var x) i)) s (fun _ => Q .int) := by
-  have index := listIndexReads u list str fixed value
+  have index := CheckReads.slotted false (listIndexReads u list str fixed (value ⟨false, s.slotFrom, s.standing, s.owed⟩))
   intro c a s' ok
   refine index c a s' (checkIndices_elem (s := {s with changes := c}) found ty
     (by rcases scalar with rfl | rfl <;> rfl) ?_ (fun mid run => ?_) ok)
@@ -72,7 +73,7 @@ theorem elemUse {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u 
     (access : ScalarAccess v.access) (ty : v.ty = .list u) (scalar : u = .int ∨ u = .bool)
     (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
     (fixed : ∀ t, Q t → ScalarCheck.fixedIn (.overload "__getitem__") t = true)
-    (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) (asRef : Bool) :
+    (value : ∀ k ref, CheckReads (checkExprAs prog ref i) (booked s k) Q) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef (.place (.index (.var x) i))) s
       (fun t => t = u ∧ (Strict s → initialized v.uninit [] = true) ∧ Q .int) := by
   have indices := elemIndicesReads mode found ty scalar list str fixed value
@@ -111,7 +112,7 @@ and the element at the list's element type. -/
 theorem checkedListElement {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
     {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L R P s.vars)
     (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a) (plain : NotConstruct prog i)
-    (index : ∀ ref, CheckReads (checkExprAs prog ref i) s
+    (index : ∀ k ref, CheckReads (checkExprAs prog ref i) (booked s k)
       (ScalarTypedAs prog (Strict s) s.vars i)) (ref : Bool) :
     CheckReads (checkExprAs prog ref (.place (.index (.var x) i))) s
       (ScalarTypedAs prog (Strict s) s.vars (.place (.index (.var x) i))) := by
@@ -128,7 +129,7 @@ theorem checkedListElement {prog : Program} {s : Check.State} {L R : List Name} 
 theorem plainElement {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
     {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L R P s.vars)
     (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a) (plain : NotConstruct prog i)
-    (index : ∀ ref, CheckReads (checkExprAs prog ref i) s
+    (index : ∀ k ref, CheckReads (checkExprAs prog ref i) (booked s k)
       (ScalarTypedAs prog (Strict s) s.vars i)) : ScalarCheck.PlainPlace prog s (.index (.var x) i) := by
   cases found : s.vars.find? (·.name == x) with
   | none =>

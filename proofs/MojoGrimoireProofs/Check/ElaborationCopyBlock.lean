@@ -54,14 +54,14 @@ theorem lives (names : List Name) (after : List Place) (q : Place) : ∀ (ctx : 
     simp only [liveStmt, withHeld]
     apply mem_union_of_left
     by_cases isFirst : q = .var x
-    · simp [uses,root,indexUses,union,isFirst]
+    · simp [discardUses,uses,root,indexUses,union,isFirst]
     · have later : q ∈ (elabBlockLive next (copies xs) after).1 := tail (by
         rcases h with h | ⟨y, hy, rfl⟩
         · exact .inl h
         · rcases List.mem_cons.mp hy with rfl | hy
           · exact absurd rfl isFirst
           · exact .inr ⟨y, hy, rfl⟩)
-      simp [uses,root,indexUses,union,isFirst,later]
+      simp [discardUses,uses,root,indexUses,union,isFirst,later]
 
 theorem live_kept {ps t s} (r : Consumed ps s t) : t.live = s.live := by
   induction r with

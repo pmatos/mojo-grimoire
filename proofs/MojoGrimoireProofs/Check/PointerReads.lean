@@ -31,7 +31,9 @@ def originKey (f : Name) : Name :=
 /-- Such a callee asks nothing of the places that a call passes. -/
 theorem sharedLocs_plain {prog : Program} {f : Name} (none : refOrigins prog (originKey f) = []) (sig : Signature)
     (self : Option Place) (args : List Expr) : sharedLocs prog f sig self args = pure [] := by
-  exact ite_eq_left (List.isEmpty_iff.mpr none)
+  have empty (b : Bool) : ((refOrigins prog (originKey f)).isEmpty || b) = true := by rw [none]; rfl
+  funext s
+  exact congrFun (ite_eq_left (empty (s.vars.any (·.name == calledSelf)))) s
 
 /-- The callee of an ordinary call is no method, so its origins are kept under its own name. -/
 theorem originKey_other {f : Name} (h : calleeMethod f = none) : originKey f = f := by

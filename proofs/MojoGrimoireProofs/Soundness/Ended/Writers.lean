@@ -1,16 +1,13 @@
-import MojoGrimoireProofs.Soundness.Ended.Sequences
+import MojoGrimoireProofs.Soundness.Ended.LineWriter
 
 /-!
-How a value that takes no function of the program (`Flat`) writes itself: a new
-writer that is no `String` holds its text in the end, in a new cell, which then
-holds nothing that can be read.
+How `print` writes values that take no function of the program (`Flat`) and texts. Its line is in a new cell, and sends
+its text in parts when it gets long. Joined, the parts are the texts of the values.
 -/
 
 namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check
-
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h : Held} {env : Env}
 
 /-! # Texts -/
 
@@ -85,145 +82,120 @@ theorem elements_join (vs : List Value) : String.join (vs.zipIdx.map element) = 
     rw [← String.toList_inj]
     simp [element, String.toList_join]
 
-/-! # Writing to a writer in the last cell -/
+/-! # Values -/
 
-/-- The store with one more cell, which holds `v`. -/
-def St.more (s : St) (v : Value) : St := { s with store := s.store.push v }
-
-/-- The last cell of `s.more v`. -/
-def St.last (s : St) : Ref := ⟨s.store.size, []⟩
-
-theorem more_set (s : St) (v w : Value) :
-    ({ s.more v with store := (s.more v).store.set! s.last.loc w } : St) = s.more w := by
-  have : (s.store.push v).set! s.store.size w = s.store.push w := by
-    apply Array.ext'
-    simp
-  simp only [St.more, St.last, this]
-
-theorem more_cell (s : St) (v : Value) : (s.more v).store[s.last.loc]? = some v := by simp [St.more, St.last]
-
-theorem sureLast (whole : v.initialized = true) : Sure T (readRef S.last) (S.more v) v (S.more v) :=
-  sureRead (detInspect rfl (more_cell S v)) whole true
-
-theorem surePut (v w : Value) : Sure T (writeRef S.last w) (S.more v) () (S.more w) := by
-  have := detWrite (T := T) (r := S.last) rfl (more_cell S v) w
-  rwa [more_set] at this
-
-/-- A writer that is no `String`, which holds `text`. -/
-def buffer (text : String) (n : Int) : Value := .struct bufferName [("text", .string text), ("open", .int n)]
-
-theorem buffer_whole (text : String) (n : Int) : (buffer text n).initialized = true := by
-  simp [buffer, Value.initialized, Value.initializedFields]
-
-theorem sureOpen (text : String) (n : Int) : Sure T (openWriter S.last) (S.more (buffer text n)) () (S.more (buffer text (n + 1))) := by
-  unfold openWriter
-  refine (sureLast (buffer_whole text n)).bind ?_
-  simp only [buffer, beq_self_eq_true, ite_true]
-  exact surePut _ _
-
-theorem sureClose (text : String) {n : Int} (pos : 0 < n) :
-    Sure T (closeWriter S.last) (S.more (buffer text (n + 1))) () (S.more (buffer text n)) := by
-  unfold closeWriter
-  refine (sureLast (buffer_whole text _)).bind ?_
-  have more : (n + 1 == 1) = false := by simp; omega
-  have back : n + 1 - 1 = n := by omega
-  simp only [buffer, beq_self_eq_true, ite_true, more, back, Bool.false_eq_true, ite_false]
-  exact surePut _ _
-
-theorem surePieces (call : GetterCall) (text : String) (n : Int) (ps : List String) :
-    Sure T (putPieces call S.last ps) (S.more (buffer text n)) () (S.more (buffer (text ++ String.join ps) n)) := by
-  unfold putPieces
-  refine (sureLast (buffer_whole text n)).bind ?_
-  simp only [buffer, beq_self_eq_true, ite_true]
-  exact surePut _ _
-
-/-- A flat value adds its text to a writer that is no `String`. -/
-theorem Flat.writes {v : Value} (f : Flat v) (call : GetterCall) (text : String) {n : Int} (pos : 0 < n) :
-    Sure T (writeValue call S.last v) (S.more (buffer text n)) () (S.more (buffer (text ++ v.show) n)) := by
+/-- A flat value adds its text to a line. -/
+theorem Flat.adds {v : Value} (f : Flat v) : Adds (fun call w => writeValue call w v) v.show := by
   by_cases is : ∃ es c, v = .list es c
   · obtain ⟨es, c, rfl⟩ := is
-    have each : ∀ v ∈ es.toList, ∀ text, Sure T (writeValue call S.last v) (S.more (buffer text (n + 1))) ()
-        (S.more (buffer (text ++ v.show) (n + 1))) := fun v mem text =>
-      ((Flat.list.mp f).2 v mem).writes call text (by omega)
-    have loop : ∀ (us : List { p // p ∈ es.toList.zipIdx }) (text : String),
-        Sure T (us.forM fun ⟨(v, i), _⟩ => do
-          if i > 0 then putPieces call S.last [", "]
-          writeValue call S.last v) (S.more (buffer text (n + 1))) ()
-          (S.more (buffer (text ++ String.join (us.map fun p => element p.1)) (n + 1))) := by
-      intro us
-      induction us with
-      | nil => intro text; simpa [String.join] using Sure.pure
-      | cons u us ih =>
-        intro text
-        obtain ⟨⟨v, i⟩, mem⟩ := u
-        have whole := each v (List.fst_mem_of_mem_zipIdx mem)
-        have next := ih (text ++ element (v, i))
-        have joined : text ++ element (v, i) ++ String.join (us.map fun p => element p.1) =
-            text ++ String.join ((⟨(v, i), mem⟩ :: us).map fun p => element p.1) := by
-          rw [← String.toList_inj]; simp [String.toList_join]
-        rw [joined] at next
-        refine Sure.bind (a := ()) (s' := S.more (buffer (text ++ element (v, i)) (n + 1))) ?_ next
-        by_cases first : i > 0
-        · simp only [first, ite_true]
-          refine (surePieces call text (n + 1) [", "]).bind ?_
-          have := whole (text ++ String.join [", "])
-          have eq : text ++ String.join [", "] ++ v.show = text ++ element (v, i) := by
-            simp [element, first, String.join, String.append_assoc]
-          rwa [eq] at this
-        · simp only [first, ite_false]
-          have := whole text
-          have eq : text ++ v.show = text ++ element (v, i) := by simp [element, first]
-          rwa [eq] at this
-    have all : text ++ String.join ["["] ++ String.join (es.toList.zipIdx.attach.map fun p => element p.1) ++ String.join ["]"] =
-        text ++ (Value.list es c).show := by
-      have same : (es.toList.zipIdx.attach.map fun p => element p.1) = es.toList.zipIdx.map element := by
-        rw [List.map_subtype (g := element) fun _ _ => rfl, List.unattach_attach]
-      have shown : (es.toList.attach.map fun ⟨v, _⟩ => v.show) = es.toList.map Value.show := by
-        rw [List.map_subtype (g := Value.show) fun _ _ => rfl, List.unattach_attach]
+    have each : ∀ p ∈ es.toList.zipIdx.attach, Adds (fun call w => do
+        if p.1.2 > 0 then putPieces call w [", "]
+        writeValue call w p.1.1) (element p.1) := by
+      rintro ⟨⟨v, i⟩, mem⟩ -
+      have inside := List.fst_mem_of_mem_zipIdx mem
+      have whole := ((Flat.list.mp f).2 v inside).adds
+      by_cases first : i > 0
+      · have := (addsPieces [", "]).next whole
+        simpa only [element, first, ite_true, String.join, List.foldl_cons, List.foldl_nil, String.empty_append] using this
+      · simpa only [element, first, ite_false, pure_bind, String.empty_append] using whole
+    have shown : (es.toList.attach.map fun ⟨v, _⟩ => v.show) = es.toList.map Value.show := by
+      rw [List.map_subtype (g := Value.show) fun _ _ => rfl, List.unattach_attach]
+    have same : (es.toList.zipIdx.attach.map fun p => element p.1) = es.toList.zipIdx.map element := by
+      rw [List.map_subtype (g := element) fun _ _ => rfl, List.unattach_attach]
+    have all := addsOpen.next ((addsPieces ["["]).next ((Adds.each _ each).next
+      ((addsPieces ["]"]).next addsClose)))
+    have text : "" ++ (String.join ["["] ++ (String.join (es.toList.zipIdx.attach.map fun p => element p.1) ++
+        (String.join ["]"] ++ ""))) = (Value.list es c).show := by
       rw [same, elements_join, Value.show, shown]
       simp [String.join, String.append_assoc]
-    rw [writeValue]
-    refine (sureOpen text n).bind ((surePieces call text (n + 1) ["["]).bind ((loop _ _).bind ((surePieces call _ _ ["]"]).bind ?_)))
-    rw [all]
-    exact sureClose _ pos
+    rw [text] at all
+    exact all.of fun call w => by rw [writeValue]
   · have pieces := join_show f fun es c e => is ⟨es, c, e⟩
-    have plain : writeValue call S.last v = putPieces call S.last v.pieces := by
-      cases v with
-      | list es c => exact absurd ⟨es, c, rfl⟩ is
-      | _ => first | (simp [Flat] at f; done) | simp [writeValue]
-    rw [plain, ← pieces]
-    exact surePieces call text n _
+    rw [← pieces]
+    refine (addsPieces v.pieces).of fun call w => ?_
+    cases v with
+    | list es c => exact absurd ⟨es, c, rfl⟩ is
+    | _ => first | (simp [Flat] at f; done) | simp [writeValue]
 termination_by sizeOf v
-decreasing_by subst_vars; simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem mem; omega
+decreasing_by subst_vars; simp only [Value.list.sizeOf_spec]; have : sizeOf v < sizeOf es := Value.sizeOf_elem inside; omega
 
-/-- The text of a flat value is what it shows. A list leaves the cell of its writer. -/
-theorem Flat.writtenText {v : Value} (f : Flat v) : (∀ call, writtenText call .buffer v = pure v.show) ∨
-    ∃ w, isStruct w = true ∧ ∀ (T : Thunk (List Name)) (S : St) call, Sure T (writtenText call .buffer v) S v.show (S.more w) := by
-  cases v with
-  | list es c =>
-    refine .inr ⟨(buffer (Value.list es c).show 1).blank, rfl, fun T S call => ?_⟩
-    unfold Interp.writtenText collected
-    refine (detAlloc _).bind ((f.writes (S := S) call "" (n := 1) (by decide)).bind ?_)
-    rw [String.empty_append]
-    unfold take
-    simp only [lift_bind, lift_pure]
-    refine Sure.bind (a := buffer (Value.list es c).show 1) (s' := S.more (buffer (Value.list es c).show 1).blank)
-      ((sureLast (buffer_whole _ _)).bind ((surePut _ _).bind .pure)) ?_
-    exact .pure
-  | _ => first | (simp [Flat] at f; done) | exact .inl fun _ => rfl
+/-- What `print` is given to write: a text or a flat value. -/
+def Writes (v : Value) : Prop := (∃ text, v = .string text) ∨ Flat v
 
-/-- Both runs write a flat value alike. -/
-theorem simText (f : Flat v) (g : Good s S) (sc : Scope s.store S.store h env) (call : GetterCall) (call' : Nat → GetterCall) :
-    Sim t T (writtenText call .buffer v) (fun N => writtenText (call' N) .buffer v) s S fun a A s' S' =>
-      a = v.show ∧ A = v.show ∧ Moves h h env s.store S.store s'.store S'.store := by
-  rcases f.writtenText with same | ⟨w, is, sure⟩
-  · simp only [same]
-    exact .pure g ⟨rfl, rfl, .refl sc⟩
-  · have blank : isStruct w = false → Plain w := fun no => by rw [is] at no; cases no
-    refine Sim.apart (P := fun a s' => a = v.show ∧ s' = s.more w) (sure t s call).own
-      ⟨0, fun N D _ _ => sure T S (call' N) D⟩ fun a st e => ?_
-    obtain ⟨rfl, e⟩ := e
-    cases (congrArg St.store e : st = _)
-    exact ⟨g.push blank blank, rfl, rfl, push_moves g sc w w⟩
+theorem Writes.adds {v : Value} (h : Writes v) : Adds (fun call w => writeValue call w v) v.show := by
+  rcases h with ⟨text, rfl⟩ | f
+  · have := (addsPieces [text]).of (x' := fun call w => writeValue call w (.string text)) fun call w => by
+      simp [writeValue, Value.pieces, Value.show]
+    simpa [String.join, Value.show] using this
+  · exact f.adds
+
+/-- What is left in the cell of a line. -/
+def lineLeft : Value := (lineWriter 1 "").blank
+
+/-- Writing texts and flat values sends parts that join to their texts, and leaves the cell of the line. The run may
+stop outside the subset where a part of a character waits on the output. -/
+theorem lineSent {vs : List Value} (all : ∀ v ∈ vs, Writes v) :
+    ∃ sent : List String, String.join sent = String.join (vs.map Value.show) ∧ ∀ (o : Array String) (y : Option System),
+      (∃ output system, (NothingWaits y → output = o ++ sent.toArray ∧ system = y) ∧ (NothingLeft y → NothingLeft system) ∧
+        ∀ call m, Writable m → m.output = o → m.system = y →
+          (writeLine call 1 vs).solo m = (.ok (), { m with store := m.store.push lineLeft, output, system })) ∨
+      ∃ w output system, ∀ call m, Writable m → m.output = o → m.system = y →
+        ∃ store, (writeLine call 1 vs).solo m = (.error (.outside w), { m with store, output, system }) := by
+  obtain ⟨sent, text, joined, run⟩ := Adds.each vs (fun v mem => (all v mem).adds) ""
+  have whole : ∀ call m, Writable m → match (sendTexts (sent ++ if text.isEmpty then [] else [text])).solo m with
+      | (.ok _, m') => (writeLine call 1 vs).solo m = (.ok (), { m' with store := m.store.push lineLeft })
+      | (.error e, m') => ∃ store, (writeLine call 1 vs).solo m = (.error e, { m' with store }) := by
+    intro call m one
+    have start : (liftM (alloc (lineWriter 1 "")) : EvalM Ref).solo m = (.ok ⟨m.store.size, []⟩, lined m "") := by
+      rw [runLift]; rfl
+    have first := run call m one
+    obtain ⟨-, cells, still⟩ := sendTexts_store sent m m.store
+    replace still := still one
+    unfold writeLine
+    rw [runReadBind, start]
+    simp only
+    rw [runReadBind, sendTexts_append, runReadBind]
+    generalize (sendTexts sent).solo m = r at first cells still ⊢
+    obtain ⟨r, m₁⟩ := r
+    cases r with
+    | error e =>
+      obtain ⟨store, first⟩ := first
+      rw [first]
+      exact ⟨store, rfl⟩
+    | ok _ =>
+      replace still : Writable m₁ := still.resolve_right nofun
+      rw [show (vs.forM fun v => writeValue call ⟨m.store.size, []⟩ v).solo (lined m "") = _ from first]
+      dsimp only at cells ⊢
+      have took : (liftM (take ⟨m.store.size, []⟩) : EvalM Value).solo (lined m₁ text) =
+          (.ok (lineWriter 1 text), { m₁ with store := m.store.push lineLeft }) := by
+        rw [← cells]
+        unfold take
+        simp only [lift_bind, lift_pure]
+        rw [runReadBind, readLine still]
+        simp only
+        rw [runReadBind, writeLast still]
+        rfl
+      rw [runReadBind, took]
+      simp only [lineWriter]
+      by_cases none : text.isEmpty = true
+      · simp only [none, Bool.not_true, Bool.false_eq_true, ite_false, ite_true]; rfl
+      · simp only [none, Bool.not_false, Bool.false_eq_true, ite_false, ite_true, sendTexts_one]
+        have last := (sendTexts_store [text] m₁ (m.store.push lineLeft)).1
+        rw [sendTexts_one] at last
+        rw [last]
+        generalize (writeText 1 text).solo m₁ = r
+        obtain ⟨r, m₂⟩ := r
+        cases r with
+        | ok _ => rfl
+        | error e => exact ⟨_, rfl⟩
+  refine ⟨sent ++ if text.isEmpty then [] else [text], ?_, fun o y => ?_⟩
+  · rw [String.join_append, flushed, joined, String.empty_append]
+  rcases sendTexts_ends (sent ++ if text.isEmpty then [] else [text]) o y with ⟨output, system, plain, left, ends⟩ | ⟨w, output, system, -, ends⟩
+  · refine .inl ⟨output, system, plain, left, fun call m one out sys => ?_⟩
+    have := whole call m one
+    rwa [ends m out sys] at this
+  · refine .inr ⟨w, output, system, fun call m one out sys => ?_⟩
+    have := whole call m one
+    rwa [ends m out sys] at this
 
 end MojoGrimoire.Soundness.Ended

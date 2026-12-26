@@ -71,10 +71,10 @@ theorem initMisfit {s : Check.State} {x : CheckM Unit} {handler : CheckError →
 declared target type. -/
 theorem checkedInitValueOf {prog : Program} {s : Check.State} {e : Expr} {P : List (Name × Ty)} (target : Ty)
     (h : opExpr prog P e = true) {value : CheckM Ty}
-    (check : CheckReads value (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) (ScalarTypedAs prog (Strict s) s.vars e)) :
+    (check : CheckReads value (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩) (ScalarTypedAs prog (Strict s) s.vars e)) :
     CheckReads (checkInitValue prog target e value) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
   have fits : CheckReads (misfitFirst e .call target fun r => if r then checkExprAs prog true e else value)
-      (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) :=
+      (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩) (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) :=
     CheckReads.copyLast (resultCopyRetry .call target _ _ (fun _ => typed_fixedIn (.inl rfl)) check)
   unfold checkInitValue
   apply CheckReads.bind (convertLiteral_reads prog _ _ s)
@@ -96,7 +96,7 @@ theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L 
     (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) (asRef : Bool := false) :
     CheckReads (checkInitValue prog target e (checkExprAs prog asRef e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) :=
-  checkedInitValueOf target h (checkedScalarExpr (s := booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩)
+  checkedInitValueOf target h (checkedScalarExpr (s := booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩)
     ⟨mode.phase, mode.quiet⟩ fragment noTemps locals h avoid asRef)
 
 end MojoGrimoire.Soundness

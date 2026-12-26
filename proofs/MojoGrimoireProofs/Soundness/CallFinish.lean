@@ -273,6 +273,8 @@ theorem finishReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
   apply CheckReads.bind (scalarChangedArgs (s := s) fragment sig.params args params places)
   intro qs hqs
   rw [hqs passed]
+  apply CheckReads.bind (CheckReads.rejectOwed s)
+  intro _ _
   apply CheckReads.bind (settleReads fields _ idle)
   intro _ _
   apply CheckReads.bind (claimReads prog idle)

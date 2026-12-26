@@ -196,7 +196,7 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (rightCons : NotConstruct prog b) (notMat : op ≠ .matMul)
       (checked : binaryTy op ta tb = .ok t) : ScalarTypedAs prog strict vars (.binary op a b) t
   | short {op a b t} (left : ScalarTypedAs prog strict vars a t) (leftCons : NotConstruct prog a)
-      (decided : shortCircuit op a = true) : ScalarTypedAs prog strict vars (.binary op a b) t
+      (decided : shortCircuit op a = true) (still : tempsIn b = []) : ScalarTypedAs prog strict vars (.binary op a b) t
   | field {p x v u} (found : vars.find? (·.name == x) = some v) (root : placeRoot p = some x)
       (param : ((v.access = .readOnly ∨ v.access = .mutable) ∨
         v.access = .constructing ∧ (strict → initialized v.uninit (splitPlace p).2 = true)) ∧
@@ -239,7 +239,7 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | print free builtin unbound arity _ scalar ih => exact .print free builtin unbound arity ih scalar
   | unary _ notCons plain checked ih => exact .unary ih notCons plain checked
   | binary _ _ lc rc notMat checked ih1 ih2 => exact .binary ih1 ih2 lc rc notMat checked
-  | short _ lc decided ih => exact .short ih lc decided
+  | short _ lc decided still ih => exact .short ih lc decided still
   | field found root param notVar typed scalar =>
     exact .field found root ⟨param.1.imp_right fun r => ⟨r.1, fun _ => r.2 h⟩, param.2⟩ notVar typed scalar
   | construct found cons noInit unbound arity _ ih => exact .construct found cons noInit unbound arity ih
@@ -298,7 +298,7 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   | binary left right lc rc _ checked ha hb =>
     obtain ⟨sa, sb⟩ := binaryTy_scalar (ha lc) (hb rc) checked
     rcases binaryTy_result sa sb checked with h | h <;> simp [ValueTy, h]
-  | short _ lc _ ih => exact ih lc
+  | short _ lc _ _ ih => exact ih lc
   | field _ _ _ _ _ scalar => rcases scalar with h | h <;> simp [ValueTy, h]
   | construct _ cons | initializer _ cons => exact absurd (notCons _ _ rfl) (by simp [cons])
 

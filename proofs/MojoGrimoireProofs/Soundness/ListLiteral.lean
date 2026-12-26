@@ -32,21 +32,22 @@ theorem operandsScalar {prog : Program} {vars : List VarState} {env : Env} {fuel
     {building : Bool} (calls : SafeCalls prog fuel) (es : List Expr) (m : Machine)
     (frame : ScalarFrame prog m.store vars env building) (typed : ∀ e ∈ es, ScalarTyped prog vars e u) (value : ValueTy u)
     (standing : Bool := false) :
-    RunsAs (operandsReleasing (evalOperand prog fuel env · standing) es) m
+    RunsAs (operandsReleasing env (evalOperand prog fuel env · standing) es) m
       (fun os s => os.length = es.length ∧ (∀ o ∈ os, OperandAt s.store u o) ∧ Overwrites env m.store s.store) := by
-  have go : ∀ (es : List Expr) (made : List Operand) (m : Machine), ScalarFrame prog m.store vars env building →
-      (∀ e ∈ es, ScalarTyped prog vars e u) → (∀ o ∈ made, OperandAt m.store u o) →
-      RunsAs (operandsReleasing.go (evalOperand prog fuel env · standing) es made) m
+  have go : ∀ (es : List Expr) (made : List (Operand × Expr)) (m : Machine), ScalarFrame prog m.store vars env building →
+      (∀ e ∈ es, ScalarTyped prog vars e u) → (∀ o ∈ made, OperandAt m.store u o.1) →
+      RunsAs (operandsReleasing.go env (evalOperand prog fuel env · standing) es made) m
         (fun os s => os.length = made.length + es.length ∧ (∀ o ∈ os, OperandAt s.store u o) ∧
           Overwrites env m.store s.store) := by
     intro es
     induction es with
-    | nil => exact fun made m _ _ held => RunsAs.pure ⟨by simp, by simpa using held, Overwrites.refl _ _⟩
+    | nil => exact fun made m _ _ held => RunsAs.pure ⟨by simp, fun o mem => by
+        obtain ⟨x, among, rfl⟩ := List.mem_map.mp mem; exact held x (List.mem_reverse.mp among), Overwrites.refl _ _⟩
     | cons e rest ih =>
       intro made m frame typed held
       simp only [operandsReleasing.go, evalOperand_standing (typed e (.head _))]
       refine (evalScalarTyped (typed e (.head _)) value fuel m calls frame).operand.runs.releasing.bind fun o s ⟨first, grown⟩ => ?_
-      refine (ih (o :: made) s (frame.overwrite grown) (fun x mem => typed x (.tail _ mem)) fun y mem => ?_).weaken
+      refine (ih ((o, e) :: made) s (frame.overwrite grown) (fun x mem => typed x (.tail _ mem)) fun y mem => ?_).weaken
         fun os s' ⟨len, all, more⟩ => ⟨by simp only [List.length_cons] at len ⊢; omega, all, grown.trans more⟩
       rcases List.mem_cons.mp mem with rfl | mem
       · exact first

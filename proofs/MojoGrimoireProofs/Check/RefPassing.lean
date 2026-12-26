@@ -147,15 +147,15 @@ theorem locationArgs_mutVar (prog : Program) (n : Name) (t : Ty) (prms : List Pa
     (args : List Expr) (noView : isView t = false) (own : (n == joinedParam) = false) (plain : holdsPointer t = false) :
     locationArgs prog (⟨.mutable, n, t⟩ :: prms) (.place (.var x) :: args) = (do
       let rest ← locationArgs prog prms args
-      pure ((← passedPlace prog .mutable (.var x)) :: rest)) := by
+      pure ({ ← passedPlace prog .mutable (.var x) with param := n } :: rest)) := by
   rw [locationArgs_cons _ _ _ _ _ noView own plain]
   simp [passedByValue, intElemBool_var]
 
 /-- Where the exclusivity check accepts the locations of a call, a location
-passed `mut` clashes with no other location of the call. -/
+passed `mut`, that no closure captured, clashes with no other location of the call. -/
 theorem checkExclusive_apart {locs : List PassedLoc} {s out : State}
     (ok : (checkExclusive locs).run s = .ok ((), out)) {pre post : List PassedLoc} {l o : PassedLoc}
-    (split : locs = pre ++ l :: post) (other : o ∈ pre ++ post) (mutable : l.conv = .mutable) :
+    (split : locs = pre ++ l :: post) (other : o ∈ pre ++ post) (mutable : l.conv = .mutable) (own : l.captured = false) :
     ∀ a ∈ l.located, ∀ b ∈ o.located, clashes a.1 a.2 b.1 b.2 = false := by
   have go : ∀ (pre seen : List PassedLoc) (s : State),
       (checkExclusive.go (pre ++ l :: post) seen).run s = .ok ((), out) → o ∈ seen ++ pre ++ post →
@@ -169,7 +169,7 @@ theorem checkExclusive_apart {locs : List PassedLoc} {s out : State}
       · obtain ⟨_, _, never, _⟩ := bind_success run
         cases never
       · rename_i fine
-        simp only [mutable, beq_self_eq_true, Bool.true_and, Bool.not_eq_true,
+        simp only [mutable, own, beq_self_eq_true, Bool.true_and, Bool.false_and, Bool.not_false, Bool.not_eq_true,
           List.any_eq_false] at fine
         have each := fine o (by simpa using mem) a inL b inO
         simpa using each
@@ -190,13 +190,13 @@ theorem checkExclusive_apart {locs : List PassedLoc} {s out : State}
   · exact go pre [] s ok (by simpa using other)
 
 /-- Two locations of one call that may both be the variable `y` whole, the
-first passed `mut` and no part of a case, are rejected. -/
+first passed `mut`, no part of a case and captured by no closure, are rejected. -/
 theorem checkExclusive_same {locs : List PassedLoc} {s out : State}
     (ok : (checkExclusive locs).run s = .ok ((), out)) {pre post : List PassedLoc} {l o : PassedLoc}
-    (split : locs = pre ++ l :: post) (other : o ∈ pre ++ post) (mutable : l.conv = .mutable)
+    (split : locs = pre ++ l :: post) (other : o ∈ pre ++ post) (mutable : l.conv = .mutable) (own : l.captured = false)
     {a b : Place} {y : Name} (inL : (a, some (y, [])) ∈ l.located)
     (inO : (b, some (y, [])) ∈ o.located) (whole : caseHolder? a = none) : False := by
-  have apart := checkExclusive_apart ok split other mutable _ inL _ inO
+  have apart := checkExclusive_apart ok split other mutable own _ inL _ inO
   simp [clashes, whole, shapesOverlap, stepRests, stepRests.go] at apart
 
 /-- A variable `r` bound with `ref` to the variable `y`, passed `mut`, may
@@ -209,7 +209,7 @@ theorem checkExclusive_refVar_origin {s out : State} {r y : Name} {c : Conv}
     (checkExclusive (pre ++
       { conv := .mutable, place := .var r, places := [.var y], shapes := [some (y, [])] } ::
         post)).run s ≠ .ok ((), out) :=
-  fun ok => checkExclusive_same ok rfl other rfl (a := .var y) (y := y) (b := .var y)
+  fun ok => checkExclusive_same ok rfl other rfl rfl (a := .var y) (y := y) (b := .var y)
     (by simp [PassedLoc.located]) (by simp [PassedLoc.located]) rfl
 
 end MojoGrimoire.Check.RefFacts

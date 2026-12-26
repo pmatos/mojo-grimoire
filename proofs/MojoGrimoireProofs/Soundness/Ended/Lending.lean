@@ -124,7 +124,7 @@ theorem lendStep {n : Nat} (M : MadeOk q n) {c : Name} {p : Parts} (ty : prm.ty 
     (plain : Named callee) (parts : structParts q c = some p)
     (acc : lend q h c a = some h')
     (g : Good s S) (sc : Scope s.store S.store h env)
-    {rest rest' : List Expr} {made made' : List Pending}
+    {rest rest' : List Expr} {made made' : List (Pending × Expr)}
     {eval : Expr → EvalM Value} {eval' : Nat → Expr → EvalM Value} {load : Pending → EvalM Arg} {load' : Nat → Pending → EvalM Arg}
     {opd : Expr → EvalM Operand} {opd' : Nat → Expr → EvalM Operand}
     {result copy : Expr → EvalM Result} {result' copy' : Nat → Expr → EvalM Result} (er : ∀ a, result a = evalResult q n env a)

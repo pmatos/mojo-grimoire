@@ -68,7 +68,7 @@ theorem checkedListMutationStmt {prog : Program} {s : Check.State} {fd : FunDecl
 method's result type. -/
 theorem checkedListMutationInit {prog : Program} {s : Check.State} {x name : Name} {args : List Expr}
     (target : Ty) {asRef : Bool}
-    (checked : CheckReads (checkExprAs prog asRef (.method (.var x) name args)) (booked s ⟨s.slotted, s.slotFrom, false⟩)
+    (checked : CheckReads (checkExprAs prog asRef (.method (.var x) name args)) (booked s ⟨s.slotted, s.slotFrom, false, s.owed⟩)
       (ListMutation prog (Strict s) s.vars (.method (.var x) name args)))
     (plain : holdsPointer target = false) :
     CheckReads (checkInitValue prog target (.method (.var x) name args)
@@ -120,7 +120,7 @@ and binds a new local to the method's scalar result. -/
 theorem checkedListMutationDecl {prog : Program} {fd : FunDecl} {s s' : Check.State}
     {x recv name : Name} {args : List Expr} {t res : Ty} (reached : s.phantom = false) (named : x ≠ "_")
     (scalar : t = .int ∨ t = .bool)
-    (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) (booked s ⟨s.slotted, s.slotFrom, false⟩)
+    (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) (booked s ⟨s.slotted, s.slotFrom, false, s.owed⟩)
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
     (ok : (checkSimple prog fd (.decl x t (some (.method (.var recv) name args)))).run s = .ok ((), s')) :
     (Strict s → RunsStmt prog res s.vars s'.vars true (.decl x t (some (.method (.var recv) name args)))) ∧
@@ -163,7 +163,7 @@ theorem checkedPopDeclStmt {prog : Program} {fd : FunDecl} {s s' : Check.State}
     {L R : List Name} {P : List (Name × Ty)} {x recv name : Name} {t res : Ty} {args : List Expr}
     (reached : s.phantom = false) (locals : ScalarVars L R P s.vars) (ordinary : isTempName x = false) (named : x ≠ "_")
     (notP : P.lookup x = none) (out : x ∉ L) (notR : x ∉ R) (scalar : t = .int ∨ t = .bool)
-    (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) (booked s ⟨s.slotted, s.slotFrom, false⟩)
+    (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) (booked s ⟨s.slotted, s.slotFrom, false, s.owed⟩)
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
     (ok : (checkSimple prog fd (.decl x t (some (.method (.var recv) name args)))).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.decl x t (some (.method (.var recv) name args))) s s' := by

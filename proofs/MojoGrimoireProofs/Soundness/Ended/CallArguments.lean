@@ -15,20 +15,20 @@ theorem Sim.level {α β : Type} {Q : Post α β} {R : RetPost} {x : EvalM α} {
     Sim t T (Interp.nested 1 x) (fun N => Interp.nested 1 (y N)) s S Q R := h.nested 1 1
 
 omit [NoCopies prog] in
-theorem evalArgs_cons (n : Nat) (prm : Param) (ps : List Param) (a : Expr) (args : List Expr) (acc : List Pending) (f : Name) :
+theorem evalArgs_cons (n : Nat) (prm : Param) (ps : List Param) (a : Expr) (args : List Expr) (acc : List (Pending × Expr)) (f : Name) :
     evalArgs prog (n + 1) env (prm :: ps) (a :: args) acc f = (do
       let arg ← nested 1 (prepareCallArg prog env f args (placeRef prog n env) (evalExpr prog n env · true) (evalOperand prog n env)
         (evalResult prog n env ·) (lowerResult prog n env) (loadArg prog n env) acc prm a)
-      evalArgs prog n env ps args (arg :: acc) f) := by
+      evalArgs prog n env ps args ((arg, a) :: acc) f) := by
   rw [evalArgs]
   rfl
 
 /-- The arguments of a call: what waits to be read is what the check says. -/
 theorem argsStep {f : Name} (plain : Named f) (args : List Expr) : ∀ {n : Nat} (_ : ∀ m ≤ n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m)
     {ps : List Param} {g₀ : Held} (_ : Ended.params q ps = some g₀) {h h' : Held} {ls : List (Bool × Option Late)} {ms : List Name}
-    (_ : arguments q h ps args = some (h', ls, ms)) {s S : St} (_ : Good s S) (_ : Scope s.store S.store h env) (acc acc' : List Pending),
+    (_ : arguments q h ps args = some (h', ls, ms)) {s S : St} (_ : Good s S) (_ : Scope s.store S.store h env) (acc acc' : List (Pending × Expr)),
     Sim t T (evalArgs q n env ps args acc f) (fun N => evalArgs (stripProgram q) N env ps (stripExprs args) acc' f) s S
-      fun r R s' S' => ∃ qs Qs, r = acc.reverse ++ qs ∧ R = acc'.reverse ++ Qs ∧ Args q s'.store S'.store h' env s.store.size ps ls ms qs Qs ∧
+      fun r R s' S' => ∃ qs Qs, r = acc.reverse.map (·.1) ++ qs ∧ R = acc'.reverse.map (·.1) ++ Qs ∧ Args q s'.store S'.store h' env s.store.size ps ls ms qs Qs ∧
         Moves h h' env s.store S.store s'.store S'.store := by
   induction args with
   | nil =>

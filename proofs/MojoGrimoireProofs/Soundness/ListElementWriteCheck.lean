@@ -98,9 +98,9 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
     s' = {s with changes := s'.changes} ∧
       ScalarTypedAs prog (Strict s) s.vars i .int ∧ ScalarTypedAs prog (Strict s) s.vars e u ∧
       v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true) := by
-  have checkedIndex : ∀ ref, CheckReads (checkExprAs prog ref i) s
-      (ScalarTypedAs prog (Strict s) s.vars i) :=
-    checkedScalarExpr ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access index indexUses
+  have checkedIndex : ∀ k ref, CheckReads (checkExprAs prog ref i) (booked s k)
+      (ScalarTypedAs prog (Strict s) s.vars i) := fun k =>
+    checkedScalarExpr (s := booked s k) ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access index indexUses
   have noList : ∀ t es, i ≠ .list t es := by intro _ _ eq; subst i; simp [opExpr] at index
   have noString : ∀ t, i ≠ .str t := by intro _ eq; subst i; simp [opExpr] at index
   have access := locals.access.notScalarAccess (List.mem_of_find?_eq_some found) (by rw [list]; simp)
@@ -136,7 +136,7 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
   apply CheckReads.bind (standingReads (ScalarAssign.assignmentValueReads
     (Q := ScalarTypedAs prog (Strict s) s.vars e) (fun t typed => ?_)
     plainElem
-    (listElementTypeReads (prog := prog) (s := booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) i found list)
+    (listElementTypeReads (prog := prog) (s := booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩) i found list)
     (checkedScalarExpr (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access rhs rhsUses false)))
   · intro _ typedRight
     apply CheckReads.bind (foundReads found)
