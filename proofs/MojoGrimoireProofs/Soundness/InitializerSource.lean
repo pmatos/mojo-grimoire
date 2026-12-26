@@ -227,6 +227,7 @@ theorem InitializerSource.typed (source : InitializerSource prog name ps fresh e
         intro prm mem
         obtain ⟨d, field, rfl⟩ := List.mem_map.mp mem
         exact (noViews d field).2
+      refine CheckReads.bind (checkOptionsReads prog f _ s) fun _ _ => ?_
       rw [Check.settledSig_plain prog none _ (holdsPointer_struct ordinary.unheld) plain, pure_bind]
       refine (sigCallReads (P := []) frame.mode fragment ordinary _
         ⟨fun w mem => .inl (frame.noAlias w mem), frame.origins, fun a prm mem => .inr
