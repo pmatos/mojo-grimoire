@@ -95,7 +95,7 @@ of the library.
 
 ## Status
 
-Steps 1 to 5 of the loop are done: the model agrees on 218 of the 254 probes.
+Steps 1 to 5 of the loop are done: the model agrees on 219 of the 254 probes.
 The others are in `behind.json`, each under the issue it waits for:
 
 - `unsafe_origin_cast`, `as_ref` of an empty view, and the errors of wrong
@@ -104,4 +104,4 @@ The others are in `behind.json`, each under the issue it waits for:
 - the constant `mut` of a view whose type does not say it, as that of `Span(xs)`, `device_type`
   as a call and `get_type_name` (#1822);
 - `__merge_with__` (#1753) and the class of the error for `unsafe_assume_init` (`vf_15`, #1596);
-- `__init__` called on a value of another type (`init1_b*`, `init1_c1`), under the issue of the type.
+- `__init__` called on a value of another type (`init1_b*`), under the issue of the type.
