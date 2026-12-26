@@ -56,6 +56,7 @@ theorem checkExprAs_listRoot {prog : Program} {s : State} {x name : Name} {v : V
     (known : methodSig prog (.list u) name args.length = .ok sig) :
     (checkExprAs prog ref (.method (.var x) name args)).run s =
       (do
+        checkOptions prog (methodCallee (typeName (.list u)) name) args
         let sig ← settledSig prog sig (some (.var x)) args
         methodCall prog ref (.var x) (.list u) name args sig (ownArgs prog args) fun fit =>
           checkArgs prog fit name .value sig.params args sig.params.length args.length).run s := by

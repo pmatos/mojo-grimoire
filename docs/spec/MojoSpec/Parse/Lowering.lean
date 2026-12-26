@@ -157,7 +157,7 @@ MojoGrimoire.Parse.BodyScope.chooseView 9947567723176753735
 
 MojoGrimoire.Parse.TyEnv.findsForStatic 5632103682097991013
 
-MojoGrimoire.Parse.BodyScope.find 4698377265774001563
+MojoGrimoire.Parse.BodyScope.find 17811545027701690938
 
 MojoGrimoire.Parse.BodyScope.elementTy 8291002424703423700
 

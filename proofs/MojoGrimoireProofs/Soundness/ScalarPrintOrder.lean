@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.OutputWrites
 import MojoGrimoireProofs.Soundness.ScalarOrder
 
 /-!
@@ -68,7 +69,7 @@ theorem printLine_plain {args : List Expr} (plain : ∀ f rest, args ≠ .funRef
     (load : Operand → EvalM Value) (call : GetterCall) : printLine operand load args call = (do
       turn
       let (written, temps) ← writtenParts operand load args call .buffer
-      emit (written " " "\n")
+      writeText 1 (written " " "\n")
       return temps) := by
   have output : splitOutput args = (args, none) := by
     unfold splitOutput
@@ -82,7 +83,6 @@ theorem printLine_plain {args : List Expr} (plain : ∀ f rest, args ≠ .funRef
     · rfl
   unfold printLine
   simp only [output, outputNumber, pure_bind, direct, Bool.false_eq_true, ite_false]
-  rfl
 
 /-- Arguments that are typed expressions name no function first. -/
 theorem firstArg_typed {prog : Program} {strict : Prop} {vars : List VarState} {args : List Expr} {types : List Ty}
@@ -235,16 +235,23 @@ theorem writtenOrder {prog : Program} {env : Env} {args : List Expr} {n : Nat} {
       rw [List.forM_eq_forM, List.forM_cons, all v (.head _)]
       exact ih fun w mem => all w (.tail _ mem)
   have readTexts := texts os each ▸ ReadOnly.pure (os.map (partText s.store)) s
-  simp only [Option.getD_none, bind_pure]
+  simp only [Option.getD_none]
   refine readTexts.bindRuns (RunsAs.pure ⟨os, h, ?_, ?_⟩)
   · funext sep stop
     exact plainLayout_text sep stop _
   · exact dies _ fun v mem => (List.mem_append.mp mem).elim (temps false v) (temps true v)
 
-/-- Writing a line changes no cell of the store. -/
-theorem emitRuns (line : String) (m : Machine) :
-    RunsAs (emit line) m (fun _ s => s = {m with output := m.output.push line}) :=
-  fun _ writable => ⟨⟨rfl, rfl, writable⟩, rfl⟩
+/-- Writing a line changes no cell of the store. The output gets the line, unless a
+part of a character waits there, which the line then comes after. -/
+theorem writeTextRuns (line : String) (m : Machine) :
+    RunsAs (writeText 1 line) m (fun _ s => ∃ output system, s = {m with output, system} ∧
+      (NothingWaits m.system → output = m.output.push line ∧ system = m.system)) := by
+  intro depth writable
+  rcases writeText_ends line m.output m.system with ⟨output, system, plain, ends⟩ | ⟨_, _, ends⟩
+  · rw [ends {m with depth, deferred := []} rfl rfl]
+    exact ⟨⟨rfl, rfl, writable⟩, output, system, rfl, plain⟩
+  · rw [ends {m with depth, deferred := []} rfl rfl]
+    exact ⟨trivial, nofun⟩
 
 /-- The turn of the only thread does not end. -/
 theorem turnRuns (m : Machine) : RunsAs turn m (fun _ s => s = m) := by
@@ -260,14 +267,18 @@ theorem turnRuns (m : Machine) : RunsAs turn m (fun _ s => s = m) := by
 from the machine `m`, in the order of `print`'s arguments; every one is
 read, with no change, from the machine the last one leaves; and the line
 of the texts read is written there, after every line the arguments
-wrote. -/
+wrote. A part of a character that the program wrote as bytes may wait on the
+output (`NothingWaits`). The line then goes after it, or the run stops outside the
+subset, and nothing is said of the output. -/
 theorem printOrder {prog : Program} {env : Env} {args : List Expr} {refs : Bool} {n : Nat}
     {m : Machine} {P : List (Sum String Operand) → Machine → Prop} {post : Env → Machine → Prop}
     (bare : ∀ f rest, args ≠ .funRef f :: rest)
     (parts : RunsAs (args.mapM (printPart (evalOperand prog n env))) m P)
     (loads : ∀ os s, P os s → ∀ part ∈ os, PartLoads s.store part)
-    (finish : ∀ os s, P os s →
-      post env {s with output := s.output.push (" ".intercalate (os.map (partText s.store)) ++ "\n")}) :
+    (finish : ∀ os s output system, P os s →
+      (NothingWaits s.system → output = s.output.push (" ".intercalate (os.map (partText s.store)) ++ "\n") ∧
+        system = s.system) →
+      post env {s with output, system}) :
     RunsAs (execStmt prog (n + 1) refs env (.print args)) m post := by
   apply RunsAs.nested 1
   show RunsAs (printStmt (evalOperand prog n env) (loadOperand prog n env) env args (loadGetter prog n env)) m post
@@ -278,10 +289,10 @@ theorem printOrder {prog : Program} {env : Env} {args : List Expr} {refs : Bool}
   rintro _ _ rfl
   refine (writtenOrder bare parts loads).bind ?_
   rintro ⟨written, temps⟩ s ⟨os, held, rfl, dies⟩
-  refine (emitRuns _ s).bind ?_
-  rintro _ _ rfl
+  refine (writeTextRuns _ s).bind ?_
+  rintro _ _ ⟨output, system, rfl, plain⟩
   dsimp only at dies ⊢
   rw [dies]
-  exact (ReadOnly.pure () _).bindRuns (RunsAs.pure (finish os s held))
+  exact (ReadOnly.pure () _).bindRuns (RunsAs.pure (finish os s output system held plain))
 
 end MojoGrimoire.Soundness

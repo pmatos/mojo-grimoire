@@ -120,8 +120,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       refine (writtenStep (oks n (Nat.le_refl _)).2.2.1 k₁ k₂ g sc _ _).bind fun r r' s' S' g ⟨e, f, f', m⟩ => ?_
       rw [e]
       simp only [destroyWritten_flat f, destroyWritten_flat f']
-      refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.emit g ⟨rfl,
-        rfl⟩) fun _ _ s'' S'' g ⟨e, e'⟩ => ?_
+      refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.writeText g fun _ _ => ⟨rfl, rfl⟩) fun _ _ s'' S'' g ⟨e, e'⟩ => ?_
       rw [← e, ← e'] at m
       simp only [pure_bind]
       refine Sim.bindLeft (ownDropAll m.scope k₃ n) fun _ st f₁ => ?_

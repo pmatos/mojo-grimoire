@@ -1,0 +1,89 @@
+import MojoGrimoireProofs.Soundness.Solo
+
+/-!
+What writing a text to the output of the program does to a machine
+(`MojoGrimoire.Interp.writeText`). The output may still wait for the rest of a
+character that the program wrote as bytes. The text then goes after those bytes,
+and the run stops outside the subset if they are no text together.
+-/
+
+namespace MojoGrimoire.Soundness
+
+open MojoGrimoire.Core MojoGrimoire.Interp
+
+/-- No part of a character waits on an output of a program with the system `y`. -/
+def NothingWaits (y : Option System) : Prop := (y.map (·.unfinished)).getD [] = []
+
+/-- Reading the machine goes on with it. -/
+theorem get_step {α : Type} (f : Machine → EvalM α) (m : Machine) : (get >>= f : EvalM α) m = f m m := rfl
+
+/-- Changing the machine goes on with the changed one. -/
+theorem modify_step {α : Type} (g : Machine → Machine) (f : Unit → EvalM α) (m : Machine) :
+    (modify g >>= f : EvalM α) m = f () (g m) := rfl
+
+/-- Writing bytes changes only the output and the system, in a way that depends on
+them and the bytes alone, or stops the run outside the subset and changes nothing. -/
+theorem putOutputBytes_ends (bytes : ByteArray) (o : Array String) (y : Option System) :
+    (∃ o' y', ∀ m : Machine, m.output = o → m.system = y →
+      putOutputBytes 1 bytes m = .done () {m with output := o', system := y'}) ∨
+    ∃ w, ∀ m : Machine, m.output = o → m.system = y → putOutputBytes 1 bytes m = .stopped (.outside w) m := by
+  unfold putOutputBytes
+  generalize whole : (y.bind (·.unfinished.lookup 1)).getD .empty = waiting
+  cases read : textOf ((waiting ++ bytes).extract 0 ((waiting ++ bytes).size - unfinishedBytes (waiting ++ bytes))) with
+  | error _ =>
+    refine .inr ⟨"bytes on an output that are no UTF-8", ?_⟩
+    rintro m rfl rfl
+    rw [get_step]
+    simp only [whole, read]
+    rfl
+  | ok text =>
+    generalize kept : (waiting ++ bytes).extract ((waiting ++ bytes).size - unfinishedBytes (waiting ++ bytes))
+      (waiting ++ bytes).size = left
+    by_cases alone : (left.size != 0 && y.isNone) = true
+    · refine .inr ⟨"a part of a character on an output", ?_⟩
+      rintro m rfl rfl
+      rw [get_step]
+      simp only [whole, read, kept]
+      rw [get_step, ite_eq_left alone]
+      rfl
+    · refine .inl ⟨if (!text.isEmpty) = true then o.push text else o,
+        if (left.size != 0 || waiting.size != 0) = true then y.map fun s =>
+          { s with unfinished := (if (left.size == 0) = true then [] else [(1, left)]) ++ s.unfinished.filter (·.1 != 1) } else y, ?_⟩
+      rintro m rfl rfl
+      rw [get_step]
+      simp only [whole, read, kept]
+      rw [get_step, ite_eq_right alone]
+      by_cases waits : (left.size != 0 || waiting.size != 0) = true <;> by_cases shown : (!text.isEmpty) = true
+      all_goals
+        simp only [waits, shown, ite_true, ite_false, Bool.false_eq_true]
+        rfl
+
+/-- Writing a text changes only the output and the system, in a way that depends on
+them and the text alone, or stops the run outside the subset and changes nothing.
+Where no part of a character waits, the output gets the text and nothing else changes. -/
+theorem writeText_ends (text : String) (o : Array String) (y : Option System) :
+    (∃ o' y', (NothingWaits y → o' = o.push text ∧ y' = y) ∧ ∀ m : Machine, m.output = o → m.system = y →
+      (writeText 1 text).solo m = (.ok (), {m with output := o', system := y'})) ∨
+    ∃ w, ¬NothingWaits y ∧ ∀ m : Machine, m.output = o → m.system = y → (writeText 1 text).solo m = (.error (.outside w), m) := by
+  by_cases waits : NothingWaits y
+  · refine .inl ⟨o.push text, y, fun _ => ⟨rfl, rfl⟩, ?_⟩
+    rintro m rfl rfl
+    have empty : ((m.system.map (·.unfinished)).getD [] == []) = true := beq_iff_eq.mpr waits
+    have run : writeText 1 text m = (if ((m.system.map (·.unfinished)).getD [] == []) = true then putOutput 1 text
+        else putOutputBytes 1 text.toUTF8 : EvalM Unit) m := rfl
+    unfold Pausing.solo
+    rw [run, ite_eq_left empty]
+    rfl
+  · have busy : ((y.map (·.unfinished)).getD [] == []) = false := beq_eq_false_iff_ne.mpr waits
+    have run (m : Machine) (same : m.system = y) : writeText 1 text m = putOutputBytes 1 text.toUTF8 m := by
+      subst same
+      have step : writeText 1 text m = (if ((m.system.map (·.unfinished)).getD [] == []) = true then putOutput 1 text
+          else putOutputBytes 1 text.toUTF8 : EvalM Unit) m := rfl
+      rw [step, busy]
+      rfl
+    unfold Pausing.solo
+    rcases putOutputBytes_ends text.toUTF8 o y with ⟨o', y', ends⟩ | ⟨w, ends⟩
+    · exact .inl ⟨o', y', fun h => absurd h waits, fun m out sys => by rw [run m sys, ends m out sys]; rfl⟩
+    · exact .inr ⟨w, waits, fun m out sys => by rw [run m sys, ends m out sys]; rfl⟩
+
+end MojoGrimoire.Soundness

@@ -127,12 +127,10 @@ theorem exitComplete {v : VarState} {t : Check.State} (strict : Strict s)
     rw [ite_eq_left (by simp only [strict.1, strict.2]; rfl)]
     apply CheckReads.bindGet
     intro c'
-    apply CheckReads.bindGet
-    intro c''
+    dsimp only
     apply CheckReads.bind (P := fun _ => v.uninit = [])
     · refine (CheckReads.forIn_each (P := fun w : VarState => w.uninit = []) _ _ fun w _ => ?_).weaken
         fun _ all => all v (List.mem_append_right _ (List.mem_filter.mpr ⟨mem, by rw [out]; rfl⟩))
-      dsimp only
       split
       · exact CheckReads.fail _
       · split

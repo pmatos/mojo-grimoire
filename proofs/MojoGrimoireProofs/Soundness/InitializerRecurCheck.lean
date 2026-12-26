@@ -43,6 +43,7 @@ theorem checkedInitializerRecur {prog : Program} {s : Check.State} {name : Name}
     rw [sig]
     dsimp only
     have plain : ∀ p ∈ ps, holdsPointer p.ty = false := fun p mem => plainParam (ordinary p mem).1
+    refine CheckReads.bind (checkOptionsReads prog name _ s) fun _ _ => ?_
     rw [Check.settledSig_plain prog none _ (holdsPointer_struct callee.unheld) plain, pure_bind]
     refine (sigCallReads (f := name) frame.mode fragment callee ⟨none, ps, .struct name, none, false⟩
       (frame.callVars each fields) rfl (fun p mem => ((ordinary p mem).1).elim ArgParam.scalar ArgParam.struct)

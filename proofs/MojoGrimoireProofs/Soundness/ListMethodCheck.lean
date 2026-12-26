@@ -133,8 +133,10 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
       (fun t => t = r ∧ (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ args.length = params.length ∧
         ∀ a prm, (a, prm) ∈ args.zip params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) := by
   intro c t s' ok
-  rw [Check.checkExprAs_listRoot (s := {s with changes := c}) ref plain found list known,
-    Check.settledSig_plain prog _ _ result fun prm mem => (parameter prm mem).1.2.2.2, pure_bind] at ok
+  rw [Check.checkExprAs_listRoot (s := {s with changes := c}) ref plain found list known] at ok
+  obtain ⟨_, _, options, ok⟩ := CallInput.bind_success ok
+  cases checkOptions_readonly prog _ args _ _ _ options
+  rw [Check.settledSig_plain prog _ _ result fun prm mem => (parameter prm mem).1.2.2.2, pure_bind] at ok
   have changed : changedArgs prog (⟨.mutable, "self", .list u⟩ :: params) (.place (.var x) :: args) =
       pure [.var x] := by
     rw [Check.changedArgs_cons, Check.changedArgs_readOwned prog params args convention]

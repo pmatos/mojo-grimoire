@@ -84,11 +84,11 @@ This rule explains the recorded result of every probe in this folder.
    results were as predicted.
 7. **`randn_float64(mean=0, standard_deviation=1)`** draws twice, `u` and
    `v` as in 6, and gives `mean + sd * sqrt(-2 log(u)) * cos(2 pi v)`
-   (`rj_normal_near`, `rs_randn_float`). The last digit of the cosine can be
+   (`rs_randn_float`). The last digit of the cosine can be
    open, and that of the result with it.
 8. **Filling.** `randint`, `rand` and `randn` fill a list, an array, a
    mutable view or `size` elements behind a pointer, from the first element
-   on, with one result per element (`rf_ptr`, `rf_rand_array`,
+   on, with one result per element (`rf_rand_array`,
    `rf_randint_span`, `rf_randint_empty`, `rs_pointers`). The type of the
    elements is a parameter, so they work in a function that has it as one
    (`rs_generic`), and for every number type (`rs_types`).
@@ -143,4 +143,5 @@ the sum are then rounded once.
 | --- | --- |
 | `rand` on integers with a bound outside `Int64`, a negative bound for an unsigned type, or a NaN | the bound is converted to an integer before it is moved into the range, which gives a different number at `-O0` and `-O3`: a likely compiler bug, [issue-2048-rand-bounds.json](../../../docs/conformance/compiler-bugs/issue-2048-rand-bounds.json) |
 | `rand` with an `int_scale` of 63 or more | the scale does not fit |
+| `randn_float64`, or `randn` on `Float64`, where the last digit of the cosine is open | the C library of the machine gives that digit ([math](../math/README.md), point 9) |
 | `from std.random import choice` | rejected with a message that has no class; there is no such function |

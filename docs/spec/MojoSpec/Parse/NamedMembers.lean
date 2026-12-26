@@ -122,7 +122,7 @@ MojoGrimoire.Parse.refusesCount 14393099281065204852
 
 MojoGrimoire.Parse.TyEnv.typeMemberCall 12312182110831973840
 
-MojoGrimoire.Parse.TyEnv.initTakes 11454204033313951812
+MojoGrimoire.Parse.TyEnv.initTakes 7270015324490633230
 
-MojoGrimoire.Parse.TyEnv.madeThrough 5372317293957083017
+MojoGrimoire.Parse.TyEnv.madeThrough 5485277485424044172
 ```

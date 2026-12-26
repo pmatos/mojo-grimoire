@@ -83,24 +83,17 @@ theorem checkCallee_ok {prog : Program} {callee : Option FunDecl} {s out : State
     cases ok
     rfl
 
-/-- The check that no parameter passed `mut` has a part left uninitialized,
-unless the error is one of a handler that no error reaches. -/
-def wholeAtEdge (s : State) : CheckM Unit :=
-  unless s.phantom do flowCheck do
-    for v in s.vars.reverse do
-      if v.access == .mutable then
-        if let some u := v.uninit.head? then throw (.uninitializedUse (partPlace v.name u))
+/-- The check that no parameter that the caller goes on using has a part left
+uninitialized. -/
+def wholeAtEdge (s : State) : CheckM Unit := flowCheck do
+  for v in s.keptParams do
+    if let some u := v.uninit.head? then throw (.uninitializedUse (partPlace v.name u))
 
 theorem wholeAtEdge_readonly (s : State) : ReadOnly (wholeAtEdge s) := by
-  unfold wholeAtEdge
-  split
-  · exact Preserves.pure _
   apply flowCheck_readonly
   refine (Preserves.loop _ _ _ fun v _ _ => ?_).bind fun _ => Preserves.pure _
   split
-  · split
-    · intro _ _ _ bad; cases bad
-    · exact Preserves.pure _
+  · intro _ _ _ bad; cases bad
   · exact Preserves.pure _
 
 /-- With no clause of a `try` around it, leaving a statement by the edge of

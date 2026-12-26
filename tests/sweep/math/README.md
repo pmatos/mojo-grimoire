@@ -138,9 +138,9 @@ last point says what no rule covers yet.
 The model follows points 1 to 9, and point 10 where the result is a number that the
 rule gives. Any other result there ends the run outside the subset, and so do the
 five that are wrong. Where point 9 leaves the last digit of a sine
-open, the program is outside it (`ma_s_close`). It does not have a function of `std.math` used as a value, or a
+open, the program is outside it. It does not have a function of `std.math` used as a value, or a
 struct with a `floor` of its own. Where a result is not recorded because it is not predictable, such as
-`factorial(21)`, the model ends the program. The list is in `behind.json`.
+`factorial(21)`, the model ends the program.
 
 ## Predictions
 
@@ -165,6 +165,8 @@ rule was checked on integers and on the floats of `ma_clampf`.
 - `gcd(2, y)` for a large odd `y`, whose time grows with `y`: a likely bug,
   [issue-1824-gcd.json](../../../docs/conformance/compiler-bugs/issue-1824-gcd.json).
 - `exp`, `log` and the others of point 8 where the result is not exact.
+- `sin` and `cos` of a `Float64` where point 9 leaves the last digit open, as for
+  131.2944: the C library of the machine gives it.
 - Errors that have no class yet:
 
   | Program | The compiler's first error |

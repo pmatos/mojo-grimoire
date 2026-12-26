@@ -120,17 +120,25 @@ theorem passedLocsReads (prog : Program) (e : Expr) (os : List Place) (late : Bo
   · exact lateLocsReads prog e s
   · exact CheckReads.ofReadOnly (viewedLocs_readonly prog e os) s
 
+/-- An argument that names no function is checked for a parameter as it is. -/
+theorem argumentAt_of_ne {prog : Program} {callee : Name} {t : Ty} {e : Expr} {value : CheckM Ty}
+    (notFun : ∀ f, e ≠ .funRef f) : argumentAt prog callee t e value = value := by
+  unfold argumentAt
+  split
+  · exact absurd rfl (notFun _)
+  · exact valueAt_of_ne notFun
+
 /-- What follows an argument taken as a value, the places it reads late,
 reads the state. -/
-theorem takenValueReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop}
+theorem takenValueReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop} {callee : Name}
     (rest : Option (CheckError → CheckM Unit)) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool)
     (notFun : ∀ f, e ≠ .funRef f) (fixed : ∀ u, Q u → fixedTy u = true) (value : ∀ ref, CheckReads (check ref) s Q) :
     CheckReads (do
-      valueArg prog rest e fit t (fun r => valueAt prog t e (check r)) retry
+      valueArg prog rest e fit t (fun r => argumentAt prog callee t e (check r)) retry
       let k ← mark
       if (ArgTurn.late == ArgTurn.built) = true then pure ([], k) else do pure (← lateLocs prog e, k)) s
       (fun _ => Q t) := by
-  simp only [valueAt_of_ne notFun]
+  simp only [argumentAt_of_ne notFun]
   apply CheckReads.bind (valueArgReads rest fit t check retry fixed value)
   intro _ typed
   apply CheckReads.bind (markReads s)

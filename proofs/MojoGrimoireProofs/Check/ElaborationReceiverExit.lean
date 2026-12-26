@@ -23,16 +23,17 @@ def ExitBinding (p : Program) (v : VarState) : Prop :=
   ((v.access == .mutable || v.access == .constructing) = true → v.uninit = [] ∧ v.pieces = []) ∧
   ((v.access matches .readOnly | .refParam) = false → checkEnd p v = pure ())
 
-/-- A return passes when every binding passes its tests. -/
-theorem exit_of_bindings (p : Program) (s : State) (each : ∀ v ∈ s.vars, ExitBinding p v) :
+/-- A return passes when every binding passes its tests, in a point that no handler
+without errors holds. -/
+theorem exit_of_bindings (p : Program) (s : State) (reached : s.phantom = false) (each : ∀ v ∈ s.vars, ExitBinding p v) :
     (checkExit p).run s = .ok ((), s) := by
   unfold checkExit flowCheck flowCheckAt
   simp only [StateT.run_bind, StateT.run_get, pure_bind]
   split
   next _ =>
-    let prms := (s.vars.reverse.filter (·.access == .mutable)) ++ s.vars.filter (·.access == .constructing)
+    let prms := s.keptParams ++ s.vars.filter (·.access == .constructing)
     have hp (v : VarState) (mem : v ∈ prms) : v.uninit = [] ∧ v.pieces = [] := by
-      simp only [prms, List.mem_append, List.mem_filter, List.mem_reverse] at mem
+      simp only [prms, State.keptParams, reached, Bool.false_and, Bool.or_false, List.mem_append, List.mem_filter, List.mem_reverse] at mem
       rcases mem with ⟨inVars, m⟩ | ⟨inVars, c⟩
       · exact (each v inVars).1 (by simp [m])
       · exact (each v inVars).1 (by simp [c])

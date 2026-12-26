@@ -98,7 +98,7 @@ theorem evalCall_print {prog : Program} {ctx : EvalContext prog} {vars : List Va
           fun _ _ ⟨_, held, _, dies⟩ => ⟨held.2, dies⟩)).bind ?_
       rintro ⟨written, temps⟩ s ⟨grown, dies⟩
       refine Executes.bind (RunsAs.executes (post := fun _ store => store = s.store)
-        ((emitRuns _ s).weaken fun _ _ h => by rw [h])) ?_
+        ((writeTextRuns _ s).weaken fun _ _ ⟨_, _, h, _⟩ => by rw [h])) ?_
       rintro _ s1 same
       dsimp only at dies
       rw [dies]

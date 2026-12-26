@@ -46,6 +46,8 @@ def missingCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
   | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack
   | _, _, .invalidType .. => rejectAfter (typeArgs prog args) err
+  | g, _, .unknownVariable _ =>
+    if lacksBrackets prog g args.length then rejectAfter (typeArgs prog args) (.noMatchingInit .unknown) else throw err
   | _, _, _ => throw err
 
 /-- The arguments and the result of a call of an ordinary callee: the
@@ -66,9 +68,11 @@ theorem checkInvocation_ordinary (prog : Program) {f : Name} (sig : Signature) (
   rfl
 
 /-- The signature of an ordinary callee depends on its arguments only by the
-places that its pointers may point to. -/
+places that its pointers may point to, once the values in brackets fit. -/
 theorem literalResult_ordinary (prog : Program) {f : Name} (sig : Signature) (args : List Expr)
-    (ordinary : OrdinaryCallee f) : literalResult prog f sig args = settledSig prog sig none args := by
+    (ordinary : OrdinaryCallee f) : literalResult prog f sig args = (do
+      checkOptions prog f args
+      settledSig prog sig none args) := by
   simp [literalResult, checkTextPosition, checkTextWriters, ordinary.string, ordinary.notLiteral, ordinary.lacks]
 
 /-- A signature without pointers is the same for all arguments. -/
@@ -96,6 +100,8 @@ theorem builtinCall_ordinary (prog : Program) {f : Name} (args : List Expr) (err
     builtinCall prog f args err typing owning printing check indices typeArg expr = (match err with
       | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. | .badUnpack
       | .invalidType .. => rejectAfter typing err
+      | .unknownVariable _ =>
+        if lacksBrackets prog f args.length then rejectAfter typing (.noMatchingInit .unknown) else throw err
       | _ => throw err) := by
   have other := ordinary.standard
   have text := ordinary.text
@@ -126,6 +132,7 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
       rejectCalledVar prog f (typeArgs prog args)
       match callSig prog f with
       | .ok declared =>
+        checkOptions prog f args
         let sig ← settledSig prog declared none args
         let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else boundFit prog f sig.params .call
         let locs ← (do pure ((← sharedLocs prog f declared none args) ++ (← locationArgs prog sig.params args)))
@@ -134,7 +141,7 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
           (finishCall prog asRef false f sig args)
       | .error err => missingCall prog f args err) := by
   rw [checkExprAs.eq_def]
-  simp only [literalResult_ordinary prog _ _ ordinary, misfitsInTurn_ordinary _ _ ordinary, pure_bind,
+  simp only [literalResult_ordinary prog _ _ ordinary, misfitsInTurn_ordinary _ _ ordinary, pure_bind, bind_assoc,
     checkInvocation_ordinary prog _ _ _ _ _ _ ordinary, builtinCall_ordinary prog _ _ _ _ _ _ _ _ _ ordinary,
     fun sig => finishCall_late prog asRef late sig args ordinary]
   have other := ordinary.standard
@@ -168,8 +175,10 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
   have missing (err : CheckError) : missingCall prog f args err = (match err with
       | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. | .badUnpack
       | .invalidType .. => rejectAfter (typeArgs prog args) err
+      | .unknownVariable _ =>
+        if lacksBrackets prog f args.length then rejectAfter (typeArgs prog args) (.noMatchingInit .unknown) else throw err
       | _ => throw err) := by
-    cases err <;> simp [missingCall, len, print]
+    cases err <;> simp [missingCall, len]
   simp only [missing]
   rcases args with _ | ⟨e, rest⟩
   all_goals try cases e
@@ -200,6 +209,7 @@ theorem checkExprAs_plainCall (prog : Program) (asRef : Bool) {f : Name} (args :
       rejectCalledVar prog f (typeArgs prog args)
       match callSig prog f with
       | .ok declared =>
+        checkOptions prog f args
         let sig ← settledSig prog declared none args
         let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
         let locs ← locationArgs prog sig.params args

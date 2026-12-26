@@ -58,7 +58,8 @@ phase checks the body of `fd` up to its final stage: its parameters, bound
 by their conventions, are its only locals. -/
 def funStart (prog : Program) (fd : FunDecl) (phase : Phase) : Check.State :=
   { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase,
-    stage := .ends, resolved := resolvedInOrder prog, raises := fd.raises.written }
+    stage := .ends, resolved := resolvedInOrder prog, raises := fd.raises.written,
+    kept := registerParams prog fd }
 
 /-- A successful check of a function that is no instance checked its
 signature, and its whole body from the frame of its parameters. What the
