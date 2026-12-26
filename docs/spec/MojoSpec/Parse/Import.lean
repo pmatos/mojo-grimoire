@@ -52,7 +52,7 @@ changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat
 and `std.tempfile` of the latter section, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. It
 may name `reflect` of `std.reflection`, and `Reflected`, which is the same. The
 small functions of the library have their modules in a section of the chapter on
-compile-time code. Each of these names, and each name that every file has, may
+functions of the library. Each of these names, and each name that every file has, may
 also come from any other module of the library that has it, as the tables of the
 next two sections tell: `Int` from `std.simd`, or `sqrt` from
 `std.math.math`. A
@@ -146,7 +146,7 @@ MojoGrimoire.Parse.withBuildImports 17276118153203530300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 17948650456295169993
+MojoGrimoire.Parse.modelled 16906289679945246283
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 

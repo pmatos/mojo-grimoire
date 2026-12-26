@@ -111,7 +111,7 @@ MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 16070209680197387068
+MojoGrimoire.Parse.structText 854644568539044115
 
 MojoGrimoire.Parse.tableText 11849677309812516536
 
