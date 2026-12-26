@@ -88,8 +88,8 @@ def requireWhole (t : Ty) : CheckM Unit := do
         flowThrowAt .ends (.partiallyDestroyed q.root)
 
 /-- The error of an index in the origins of the type `t` (`subscriptError`). -/
-def originIndexError (prog : Program) (look : Name → Option Ty) (t : Ty) : Option CheckError :=
-  (originParts t).findSome? fun p => subscriptError prog look (look p.root) p.steps
+def originIndexError (prog : Program) (scope : IndexScope) (t : Ty) : Option CheckError :=
+  (originParts t).findSome? fun p => subscriptError prog scope ((scope p.root).map (·.1)) p.steps
 
 /-- The error of an origin in a type of the signature of `fd` that names no
 parameter: a name that is none and no origin parameter. Or that of one that the function may not
@@ -100,7 +100,7 @@ def signatureOriginError (prog : Program) (fd : FunDecl) : Option CheckError :=
     ((pointedParts t).findSome? fun (k, p) => match originName? p.root with
       | some x => if k == .inferred then some (noOriginError prog false x) else none
       | none => if fd.params.any (·.name == p.root) then none else some (noOriginError prog true p.root)) <|>
-    originIndexError prog (fun x => (fd.params.find? (·.name == x)).map (·.ty)) t
+    originIndexError prog (paramScope fd) t
 
 /-- Rejects an origin in the type `t` that names nothing in scope, or a
 variable where an origin is expected. -/
@@ -116,7 +116,7 @@ def rejectOriginNames (prog : Program) (t : Ty) : CheckM Unit := do
       if known x then throw (.valueAsType x)
       unless known q.root do throw (noOriginError prog false x)
     else unless known q.root || q.root == consumedRoot do throw (noOriginError prog true q.root)
-  if let some e := originIndexError prog (fun x => (vars.find? (·.name == x)).map (·.ty)) t then throw e
+  if let some e := originIndexError prog (fun x => (vars.find? (·.name == x)).map fun v => (v.ty, v.access matches .owned | .mutable)) t then throw e
 
 /-- Rejects a use of the pointers in the place `p` of the variable `v`: one
 that was invalidated, or whose target is gone (`requireTargets`). -/

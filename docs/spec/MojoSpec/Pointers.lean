@@ -2,6 +2,8 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.PointerTypes
 import MojoSpec.Check.PointerConvert
+import MojoSpec.Check.IndexCalls
+import MojoSpec.Check.OriginIndex
 import MojoSpec.Check.WrittenOrigins
 import MojoSpec.Check.HeldCalls
 import MojoSpec.Check.PointerMethods
@@ -33,6 +35,10 @@ has, and until when it is valid.
 {includeReadable "." MojoGrimoire.Check.PointerTypes "Origins in a signature" MojoSpec.Check.PointerTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerConvert "Conversion of pointers" MojoSpec.Check.PointerConvert (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.IndexCalls "Calls in the index of an origin" MojoSpec.Check.IndexCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.OriginIndex "The index in an origin" MojoSpec.Check.OriginIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.WrittenOrigins "What is no origin" MojoSpec.Check.WrittenOrigins (level := 1)}
 

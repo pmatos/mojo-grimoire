@@ -71,11 +71,11 @@ MojoGrimoire.Check.readAgain 9906333739913519397
 
 MojoGrimoire.Check.requireWhole 15912223739056123103
 
-MojoGrimoire.Check.signatureOriginError 13714113227956412473
+MojoGrimoire.Check.signatureOriginError 14088359065197722380
 
-MojoGrimoire.Check.rejectOriginNames 12521499962188731847
+MojoGrimoire.Check.rejectOriginNames 11609251678362366300
 
-MojoGrimoire.Check.originIndexError 8365416088574833879
+MojoGrimoire.Check.originIndexError 10455486141502450013
 
 MojoGrimoire.Check.walksValues 14168775318762598025
 ```

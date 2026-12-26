@@ -43,7 +43,7 @@ def destroyingDictMethods : List Name :=
 
 /-- The method `fd` of a dictionary, in the origin of whose result each subscript is one of a list. -/
 def _root_.MojoGrimoire.Core.FunDecl.inLists (fd : FunDecl) : FunDecl :=
-  let step (s : OriginStep) : OriginStep := if s matches .index then .element else s
+  let step (s : OriginStep) : OriginStep := if s matches .index | .indexBy _ then .element else s
   { fd with origin := fd.origin.map (·.map fun p => { p with steps := p.steps.map step }) }
 
 /-- The struct of the dictionaries from `k` to `v`, named `s`. The error of a
