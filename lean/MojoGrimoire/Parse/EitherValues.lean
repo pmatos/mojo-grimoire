@@ -36,15 +36,29 @@ def foundAgain (prog : Program) (env : TyEnv) : Place → Bool
   | .index p i => (i matches .int _ | .place (.var _)) && foundAgain prog env p && !getterSubscript prog env (.index p i)
   | _ => false
 
+/-- The operands of the chain of `or` and `and` that `e` is, such as `a`, `b` and `c` of `a or b and c`. -/
+def chainOperands : Expr → List Expr
+  | .binary .or a b | .binary .and a b => chainOperands a ++ chainOperands b
+  | e => [e]
+
+/-- The chain `e` with what `f` makes of each of its operands (`chainOperands`). -/
+def visitOperands (f : Expr → StateM (List (Name × Ty)) Expr) : Expr → StateM (List (Name × Ty)) Expr
+  | .binary .or a b => return .binary .or (← visitOperands f a) (← visitOperands f b)
+  | .binary .and a b => return .binary .and (← visitOperands f a) (← visitOperands f b)
+  | e => f e
+
 /-- The operation `op` on the operands `a` and `b`, `or` or `and`, as a conditional, when its
 result is a value whose copies, moves or end a program may see. The hidden variable that
-holds the left operand is noted, for it to be declared first. The depth of operations in
-operands is at most `n`. -/
+holds the left operand is noted, for it to be declared first. A chain of nothing but `Bool`
+values is one at each level, so it stays, and each of its operands is inferred once. The depth
+of operations in operands is at most `n`. -/
 def TyEnv.eitherValue (prog : Program) (env : TyEnv) : Nat → Expr → Option (StateM (List (Name × Ty)) Expr)
   | 0, _ => none
   | n + 1, .binary op a b => do
     guard (op == .or || op == .and)
     let infer := fun e => (inferExpr prog env .unknown e).2
+    if (chainOperands (.binary op a b)).all (infer · == some .bool) then
+      return visitOperands (Expr.visit (env.eitherValue prog n)) (.binary op a b)
     let t ← infer (.binary op a b)
     guard (seenMoving t && !trivialType (quietStructs prog.structs) t)
     let u ← infer a

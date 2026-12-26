@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.armOf MojoGrimoire.Parse.foundAgain MojoGrimoire.Parse.TyEnv.eitherValue MojoGrimoire.Parse.eitherDepth
+:::readable MojoGrimoire.Parse.armOf MojoGrimoire.Parse.foundAgain MojoGrimoire.Parse.chainOperands MojoGrimoire.Parse.visitOperands MojoGrimoire.Parse.TyEnv.eitherValue MojoGrimoire.Parse.eitherDepth
 *Rule: `or` and `and` on values.* When the operands of `a or b` are values of a struct, the
 result is one of the two. The operation runs as the conditional `h if h else b`, where
 `h` is `a`, made once, and `a and b` as `b if h else h`. So the operand that is the
@@ -25,7 +25,8 @@ var r = make(1) or make(2)
 `make(1)` is destroyed before `make(2)` runs when it tests false, and moves into `r`
 otherwise. The left operand may also be an element whose index runs no call. An operand of type `T` beside an `Optional[T]` converts first, which moves it once more.
 Where the result would be a copy of a variable whose type has no implicit copy, the program is rejected
-with `implicitCopy`, once both operands are free of other errors.
+with `implicitCopy`, once both operands are free of other errors. A chain of `Bool` values, such as
+`a or b and c`, stays as it is, since no program sees a `Bool` move.
 :::
 
 :::readable MojoGrimoire.Parse.Expr.joins MojoGrimoire.Parse.heldDecls MojoGrimoire.Parse.TyEnv.eitherIn MojoGrimoire.Parse.TyEnv.eitherInStmt
@@ -41,7 +42,7 @@ MojoGrimoire.Parse.armOf 12666944486300409310
 
 MojoGrimoire.Parse.foundAgain 16516962135028420088
 
-MojoGrimoire.Parse.TyEnv.eitherValue 3166257357810269902
+MojoGrimoire.Parse.TyEnv.eitherValue 4594170335730211951
 
 MojoGrimoire.Parse.eitherDepth 9981616429691056025
 
@@ -52,4 +53,8 @@ MojoGrimoire.Parse.heldDecls 16692659960723032905
 MojoGrimoire.Parse.TyEnv.eitherIn 8681286639123896522
 
 MojoGrimoire.Parse.TyEnv.eitherInStmt 15537348754934596079
+
+MojoGrimoire.Parse.chainOperands 11458855262717122724
+
+MojoGrimoire.Parse.visitOperands 9839228334132531232
 ```
