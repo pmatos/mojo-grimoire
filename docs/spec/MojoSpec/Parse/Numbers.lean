@@ -39,10 +39,11 @@ of a view $`a` only reads the elements. A parameter
 taken `mut` or `ref` accepts no converted argument (`keepsPlace`).
 :::
 
-:::readable MojoGrimoire.Parse.heldView MojoGrimoire.Parse.shownView MojoGrimoire.Parse.shownViews
+:::readable MojoGrimoire.Parse.heldView MojoGrimoire.Parse.seenBy? MojoGrimoire.Parse.shownView MojoGrimoire.Parse.shownViews
 *Rule: views that name their origin.* Where a field or a parameter of the type
 `Span[T, Self.o]` is expected, a view of elements of type $`T` is taken as one
-with that origin. Every read of such a field gives a plain view. The same holds for the elements of a list
+with that origin. Every read of such a field gives a plain view. A view of any origin
+stays one where such a view is expected. The same holds for the elements of a list
 of views, and for the list as a whole.
 :::
 
@@ -105,7 +106,7 @@ A literal has them too, `(1.5).infinity`, and like it they become any floating-p
 :::
 
 ```pins
-MojoGrimoire.Parse.given 4356777556864142051
+MojoGrimoire.Parse.given 6961402001418603526
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
@@ -168,4 +169,6 @@ MojoGrimoire.Parse.shownViews 8517918238215732497
 MojoGrimoire.Parse.literalConstant 5106155604246816264
 
 MojoGrimoire.Parse.notViewed 10813893157069403303
+
+MojoGrimoire.Parse.seenBy? 5129787828028462511
 ```

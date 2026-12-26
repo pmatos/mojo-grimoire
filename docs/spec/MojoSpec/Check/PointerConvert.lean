@@ -62,7 +62,7 @@ name: `f([Pointer(to=x)])` passes a `List[Pointer[Int, origin_of(x)]]`. The call
 argument, whether that origin fits the one that the receiver has.
 :::
 
-:::readable MojoGrimoire.Check.originWithin MojoGrimoire.Check.originConverts MojoGrimoire.Check.pointerConverts
+:::readable MojoGrimoire.Check.originWithin MojoGrimoire.Check.originConverts MojoGrimoire.Check.widensView MojoGrimoire.Check.pointerConverts
 *Rule: conversion.* A pointer to a value of type $`T` converts to another
 pointer type for $`T` in two cases:
 
@@ -72,7 +72,8 @@ pointer type for $`T` in two cases:
 
 So one conversion may add places to the origin or give up changing the target,
 but not both. An untracked origin converts to every origin. Only an origin of
-any value takes one of any value.
+any value takes one of any value. A pointer converts to one of any origin, but a view never does, unless its
+own origin is that of any value or of memory that never changes.
 
 A struct with origin parameters converts to the same struct when each origin
 converts by the first case. It never gives up changing a target.
@@ -137,20 +138,19 @@ MojoGrimoire.Check.leavesOrigin 5000915759673348727
 
 MojoGrimoire.Check.fillPointer 3741351224480811432
 
-
 MojoGrimoire.Check.originWithin 7312808519601649271
 
 MojoGrimoire.Check.originConverts 13214463402252703036
 
-MojoGrimoire.Check.pointerConverts 7277304162989461541
+MojoGrimoire.Check.pointerConverts 8725821692776410214
 
-MojoGrimoire.Check.pointerGiven 7969592305397296474
+MojoGrimoire.Check.pointerGiven 1406990713702653159
 
 MojoGrimoire.Check.pointerMismatch 3460942851739720950
 
 MojoGrimoire.Check.joinPointers 6453886079006632885
 
-MojoGrimoire.Check.pointerCost 6016463715274759632
+MojoGrimoire.Check.pointerCost 13702142454978477817
 
 MojoGrimoire.Check.pointerBindings 16501908046661946599
 
@@ -171,4 +171,6 @@ MojoGrimoire.Check.sameElements 13275133241742400139
 MojoGrimoire.Check.leftToArgument 7530634615919167976
 
 MojoGrimoire.Check.fromElements 4564825491862080138
+
+MojoGrimoire.Check.widensView 10988435106690472828
 ```

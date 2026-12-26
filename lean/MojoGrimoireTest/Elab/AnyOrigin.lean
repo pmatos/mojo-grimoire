@@ -38,9 +38,32 @@ private def lives (body : List String) : Option (List String) :=
   some ["x", "1", "del 3", "del 2", "del 1", "y"]
 -- A copy of the pointer is no use of them.
 #guard lives ["print(\"x\")", "var q = p", "print(\"y\")"] == some ["del 2", "del 1", "x", "y"]
+-- Nor is what else only looks at the pointer: comparing, assigning, moving and dropping it.
+#guard ["print(p == p)", "p = p.unsafe_offset(0)", "_ = p", "print(p.unsafe_offset(1) != p)"].all fun look =>
+  (lives ["print(\"x\")", look, "print(\"y\")"]).any (·.take 3 == ["del 2", "del 1", "x"])
+-- A call that is given the pointer uses them, and so does one that is given what the call gives.
+#guard lives ["print(\"x\")", "var i = Int(p)", "print(\"y\")"] == some ["x", "del 2", "del 1", "y"]
+#guard lives ["print(\"x\")", "var o = Optional(p)", "print(\"y\")", "_ = o"] == some ["x", "del 2", "del 1", "y"]
 -- A variable that some path moved dies as if there were no pointer.
 #guard lives ["if a.n == 1:", "    take(b^)", "print(\"x\")", "print(p[].n)"] == some ["take 2", "del 2", "x", "1", "del 1"]
 #guard lives ["if a.n == 2:", "    take(b^)", "print(\"x\")", "print(p[].n)"] == some ["del 2", "x", "1", "del 1"]
+
+/-- The error of a program with the struct `H`, whose members are `members`, and `body` in `main`. -/
+private def fieldError (members body : List String) : Option CheckError :=
+  match outcome (["struct H:"] ++ members.map ("    " ++ ·)) body with
+  | some (.rejected r) => some r.error
+  | _ => none
+
+/-- Whether the error is that of a field whose type names a pointer to any origin. -/
+private def pointsOut (e : Option CheckError) : Bool := e matches some (.invalidType _)
+
+-- No struct declares a field that may point anywhere, also in an argument of its type.
+#guard ["Pointer[Int, MutUnsafeAnyOrigin]", "List[Pointer[Int, ImmUnsafeAnyOrigin]]",
+    "Dict[Int, Pointer[Int, MutUnsafeAnyOrigin]]"].all fun t => pointsOut (fieldError [s!"var p: {t}"] ["pass"])
+-- The error comes where the field stands: before a method below it, after one above it and after `main`.
+#guard pointsOut (fieldError ["var p: Pointer[Int, MutUnsafeAnyOrigin]", "def g(self):", "    var x: Int = \"a\""] ["pass"])
+#guard !pointsOut (fieldError ["def g(self):", "    var x: Int = \"a\"", "var p: Pointer[Int, MutUnsafeAnyOrigin]"] ["pass"])
+#guard !pointsOut (fieldError ["var p: Pointer[Int, MutUnsafeAnyOrigin]"] ["var x: Int = \"a\""])
 
 /-- A struct with an owner of each kind, and the function `f` that gives a pointer to what the field `of` holds. -/
 private def owners (conv of : String) : List String :=

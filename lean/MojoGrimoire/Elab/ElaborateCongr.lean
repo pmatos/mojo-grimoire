@@ -90,7 +90,7 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
       elabExpr_congr ctx false c (SameMembers.union hu (SameMembers.refl _))]
   | .method p m args =>
     have hd := opDrops_congr ctx.owned (receiverOperand ctx p m (methodModes ctx.prog ctx.env p m args.length).1 ::
-      directArgs ctx args (methodModes ctx.prog ctx.env p m args.length).2)
+      methodArgs ctx p m args (methodModes ctx.prog ctx.env p m args.length).2)
       (SameMembers.union h (SameMembers.refl (backUses (backReads ctx args
         ((methodSigOn ctx.prog ctx.env p m args.length).elim [] (·.params))))))
     simp only [elabExpr]
@@ -107,7 +107,7 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
       have hd := opDrops_congr ctx.owned [if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true,
         ((elabExpr ctx false b (union (union A' (opKeep ctx b)) (literalReads ctx a))).uses, false)] h
       rw [hd.1, hd.2.1, elabExpr_congr ctx false a hd.2.2]
-    · have hd := opDrops_congr ctx.owned (directArgs ctx [a, b]
+    · have hd := opDrops_congr ctx.owned (comparedArgs ctx [a, b]
         [((refSlots ctx.prog ctx.sl ctx.env a).2.bind (seqCompare op)).isNone,
          ((refSlots ctx.prog ctx.sl ctx.env b).2.bind (seqCompare op)).isNone]) h
       have hu := fun X => SameMembers.union hd.2.2 (SameMembers.refl X)
@@ -297,8 +297,8 @@ theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} 
   rw [any_congr_contains h]
   have hlive := SameMembers.union (SameMembers.union (SameMembers.union (SameMembers.diff h (SameMembers.refl
     (if ctx.sl.isSlot p then ctx.sl.defines p else []))) (SameMembers.refl
-    (if ctx.sl.isSlot p then ctx.sl.above p else ctx.sl.of p))) (SameMembers.refl
-    (if (if ctx.sl.isSlot p then ctx.sl.above p else ctx.sl.of p).isEmpty ||
+    (if ctx.sl.isSlot p then ctx.sl.above p else ctx.sl.named p))) (SameMembers.refl
+    (if (if ctx.sl.isSlot p then ctx.sl.above p else ctx.sl.named p).isEmpty ||
         A'.any (fun r => (splitPlace r).1 == (splitPlace p).1) then [] else
       (ctx.sl.partsUnder (splitPlace p).1).filter fun r => r != p && !belowPlace p r)))
     (SameMembers.refl (lateIndexSlots ctx true p).flatten)

@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Core.IndexExpr
 import MojoSpec.Check.PointerTypes
+import MojoSpec.Check.AnyOrigins
 import MojoSpec.Check.PointerConvert
 import MojoSpec.Check.IndexCalls
 import MojoSpec.Check.OriginIndex
@@ -16,6 +17,8 @@ import MojoSpec.Check.PointerCalls
 import MojoSpec.Check.SharedOrigin
 import MojoSpec.Check.OwnedOrigin
 import MojoSpec.Parse.OriginValues
+import MojoSpec.Parse.LibraryOrigins
+import MojoSpec.Parse.ManagedMemory
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -54,6 +57,8 @@ has, and until when it is valid.
 
 {includeReadable "." MojoGrimoire.Check.PointerPlaces "The origin of a place" MojoSpec.Check.PointerPlaces (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.AnyOrigins "Types that name any origin" MojoSpec.Check.AnyOrigins (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.PointerValid "When a pointer is valid" MojoSpec.Check.PointerValid (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerUse "Pointers among the variables in scope" MojoSpec.Check.PointerUse (level := 1)}
@@ -65,3 +70,7 @@ has, and until when it is valid.
 {includeReadable "." MojoGrimoire.Check.SharedOrigin "Parameters with an origin of their own" MojoSpec.Check.SharedOrigin (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.OwnedOrigin "A var parameter in an origin" MojoSpec.Check.OwnedOrigin (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LibraryOrigins "Origins in the types of library functions" MojoSpec.Parse.LibraryOrigins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ManagedMemory "Memory that is given back by itself" MojoSpec.Parse.ManagedMemory (level := 1)}

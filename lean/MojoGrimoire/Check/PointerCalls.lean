@@ -183,7 +183,7 @@ def reachWhen (prog : Program) (e : Expr) (t : Ty) (calls : Ty → Bool := fun _
 def heldValue (prog : Program) (t : Ty) (e : Expr) (misfit value : CheckM Ty) : CheckM Ty := do
   if let .struct s := t then
     if (heldParts s).2.isEmpty then return ← misfit
-  rejectOriginNames prog t
+  rejectTypeName prog t
   if let .struct s := t then
     unless reachesHeld prog s do throw (.noMatchingInit t)
   let t ← givenPointer t (← value) e

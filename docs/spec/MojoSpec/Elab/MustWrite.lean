@@ -65,9 +65,9 @@ MojoGrimoire.Elab.mustWrite_scope 17985824705667525411
 
 MojoGrimoire.Elab.mustWriteBlock_scope 3646278763944427568
 
-MojoGrimoire.Elab.isSlot_bind 10547384779037897255
+MojoGrimoire.Elab.isSlot_bind 5861164888249468682
 
-MojoGrimoire.Elab.mustWriteBlock_refDecl 5633808174736361051
+MojoGrimoire.Elab.mustWriteBlock_refDecl 4609644299807866943
 
 MojoGrimoire.Elab.mustWriteJoin 16356101669717178454
 

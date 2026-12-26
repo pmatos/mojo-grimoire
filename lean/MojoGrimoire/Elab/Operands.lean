@@ -2,8 +2,7 @@ import MojoGrimoire.Elab.GivenLast
 import MojoGrimoire.Elab.PatternDeaths
 
 /-!
-What an operation of an elaborated expression destroys (#191), for
-`MojoGrimoire.Elab.Elaborate`. An operation uses directly the slots of the
+What an operation of an elaborated expression destroys (#191), for `Elaborate`. An operation uses directly the slots of the
 places among its operands, by value or by reference, and those that a call
 returning a reference points into; a subscript that Mojo reads late uses
 the places among its getter's arguments until its getter is called
@@ -22,7 +21,7 @@ slots it owns in the order they die when several die at once, the types
 of the variables declared so far, and the slots of its parameters among
 those it owns, with their assigned parts. In the index of a place,
 `indexOwned` makes the slots whose last use is the index die there,
-before the place is read or assigned (#306, #377). In the elements of a
+before the place is read or assigned (#306). In the elements of a
 literal that initializes a value where it stands, `standing` builds each
 literal among them in its turn, so that what it last uses dies then
 (#1397). -/
@@ -260,9 +259,9 @@ def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
 
 /-- The receiver `p` of a call of the method `m` as an operand, read by
 value when `byValue` holds (`directOf`): none when the call does not
-evaluate it (`receiverEvaluated`). -/
+evaluate it or only looks at it (`Slots.looksWith`). -/
 def receiverOperand (ctx : Ctx) (p : Place) (m : Name) (byValue : Bool) : List Place × Bool :=
-  if receiverEvaluated p m then directOf ctx (.place p) byValue else ([], false)
+  if receiverEvaluated p m && !ctx.sl.looksWith p m then directOf ctx (.place p) byValue else ([], false)
 
 /-- What the operand `e`, read once it is done, keeps alive until then: what
 a call's reference points into, and for a subscript read late only that,

@@ -63,6 +63,13 @@ a pending `return` is a slot too, which the caller reads unless the cleanup
 leaves another way. The slots also tell which variables may hold no value and which hold a pointer to any origin.
 :::
 
+:::readable MojoGrimoire.Elab.looksAtAny MojoGrimoire.Elab.Slots.looksAt MojoGrimoire.Elab.Slots.named MojoGrimoire.Elab.Slots.discarded
+*Rule: looking at a pointer to any origin.* A variable whose type is a pointer with the origin
+`MutUnsafeAnyOrigin` or `ImmUnsafeAnyOrigin` is only looked at where an expression names it, and so is
+what `p.unsafe_offset(i)` or a cast makes of it. Looking at it uses none of the places that it may point to.
+The statement `_ = o` looks at any other variable that holds such a pointer, as an `Optional` does.
+:::
+
 :::readable MojoGrimoire.Elab.Exits MojoGrimoire.Elab.Exits.at MojoGrimoire.Elab.Raising MojoGrimoire.Elab.Slots.keptOut MojoGrimoire.Elab.Slots.wayOn MojoGrimoire.Elab.Slots.keptBy MojoGrimoire.Elab.Slots.raiseDest MojoGrimoire.Elab.Slots.wayDest MojoGrimoire.Elab.Slots.armExits MojoGrimoire.Elab.blockEnd MojoGrimoire.Elab.Slots.yesArm MojoGrimoire.Elab.Slots.noArm MojoGrimoire.Elab.Slots.atLoop MojoGrimoire.Elab.Slots.jumps MojoGrimoire.Elab.wayOn_jumps MojoGrimoire.Elab.head_ne
 *Definition: where the ways out go.* The error of a `raise` leaves the
 function, goes to the handler or the cleanup around it, or passes the
@@ -139,7 +146,7 @@ MojoGrimoire.Elab.Raising 2394944232087128838
 
 MojoGrimoire.Elab.Exits 16320590101041568838
 
-MojoGrimoire.Elab.Slots 5635860524439637025
+MojoGrimoire.Elab.Slots 12414673818298921622
 
 MojoGrimoire.Elab.Slots.within 4008739346679049866
 
@@ -202,4 +209,13 @@ MojoGrimoire.Elab.head_ne 9089732536780691563
 MojoGrimoire.Elab.heldAlias 2678218642654207799
 
 MojoGrimoire.Elab.Slots.held 11749656946749412027
+
+
+MojoGrimoire.Elab.looksAtAny 2776114450355802674
+
+MojoGrimoire.Elab.Slots.looksAt 13592295969720237571
+
+MojoGrimoire.Elab.Slots.named 11508870558347262889
+
+MojoGrimoire.Elab.Slots.discarded 11649253419396900662
 ```

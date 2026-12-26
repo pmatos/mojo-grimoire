@@ -1,4 +1,5 @@
 import MojoGrimoire.Elab.Slots
+import MojoGrimoire.Check.AnyOrigins
 import MojoGrimoire.Check.PointerPlaces
 import MojoGrimoire.Check.Places
 
@@ -33,16 +34,6 @@ point to. The origins that a caller gives are none of the function's. -/
 def Slots.pointed (sl : Slots) (t : Ty) : List Place :=
   ((originParts t).filter fun p => !isOpenRoot p.root && p.root != consumedRoot).flatMap fun p => sl.of p.place
 
-/-- Whether the type `t` is that of a pointer that may point to any variable. -/
-def pointsAnywhere (t : Ty) : Bool := t matches .listIter _ (.pointer _ .any)
-
-/-- Whether the type `t` names a pointer that may point to any variable. -/
-def namesAny : Ty → Bool
-  | .listIter t (.pointer _ o) | .listIter t (.held _ o) => o == .any || namesAny t
-  | .struct s => (heldParts s).2.any (·.2 == .any)
-  | .list t | .array t _ | .listIter t _ => namesAny t
-  | _ => false
-
 /-- The slots of the variables in scope, `env`, that hold a value on every path: a pointer to any origin may
 point to each. A reference has none of its own. -/
 def Slots.inScope (sl : Slots) (env : List (Name × Ty)) : List Place :=
@@ -52,6 +43,9 @@ def Slots.inScope (sl : Slots) (env : List (Name × Ty)) : List Place :=
 /-- The names that stand for a variable among `env` that holds a pointer to any origin, or for what it holds. -/
 def anyHolders (env : List (Name × Ty)) : List Name :=
   (env.filter (namesAny ·.2)).flatMap fun (x, _) => [x, heldAlias x]
+
+/-- The variables among `env` that are a pointer to any origin. -/
+def anyPointers (env : List (Name × Ty)) : List Name := (env.filter (pointsAnywhere ·.2)).map (·.1)
 
 /-- The slots `sl` in the scope of the variables `env`, some of which hold a pointer to any origin: a use of one
 of these is a use of every variable that has a value there. -/
@@ -71,7 +65,7 @@ def makesEmpty : Expr → Bool
 /-- The slots that the pointers in what `e` gives point into. -/
 def pointedBy (prog : Program) (sl : Slots) (env : List (Name × Ty)) (e : Expr) : List Place :=
   if makesEmpty e then [] else
-  ((exprTyAt prog (originEnv sl env) e).map sl.pointed).getD []
+  ((exprTyAt prog (originEnv sl env) e).map fun t => if namesAny t then sl.inScope env else sl.pointed t).getD []
 
 /-- What the pointers in the value that the call `e`, of the signature `sig`,
 gives may point to. -/

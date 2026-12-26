@@ -39,6 +39,13 @@ def TyEnv.locate (prog : Program) (env : TyEnv) : Stmt → TyEnv
     | none => env
   | _ => env
 
+/-- The inferred value `r` of a variable, which `shownView` reads as a view: one that its type says is a view of any
+origin stays one (#1822). -/
+def TyEnv.anyView (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
+  match (seenBy? r.1).bind fun e => (exprTyAt prog env.located e).map (e, ·) with
+  | some (e, t@(.listIter _ (.held _ .any))) => (e, some t)
+  | _ => r
+
 /-- The type `t` that a literal with the elements `es` is expected to have, where
 it is that of a parameter with an origin parameter of the callee, or leaves an origin open (`leftToArgument`): the
 elements say then what the origin is. -/
@@ -181,8 +188,8 @@ def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Ex
   let m := binaryMethod op
   let e := Expr.method p m [if op == .add then intIndex .int b else b.1]
   let sig ← (methodSig prog t m 1).toOption
-  -- Only a pointer is taken from a pointer.
-  if op == .sub && !b.2.any namesPlaces then return (e, none)
+  -- Only a pointer is taken from a pointer. The checker rejects `e`, whatever is done with it.
+  if op == .sub && !b.2.any namesPlaces then return (.list t [e], some t)
   return env.settle prog (e, some sig.result)
 
 end MojoGrimoire.Parse

@@ -82,7 +82,7 @@ by a call, also where nothing is written, as in `var q: ImmPointer[T, o] = p`.
 
 :::readable MojoGrimoire.Check.heldValue
 *Rule: a value of a type that names its origins.* A pointer written with its type is made of a value
-that converts to that type, and so is a struct with origin parameters. For the name of
+that converts to that type, and so is a struct with origin parameters. The names in the type are checked before the value. For the name of
 a struct that names no origin this is `invalidType`, or `unknownVariable` when no such struct is declared.
 :::
 
@@ -129,7 +129,7 @@ MojoGrimoire.Check.prepareArgs 12243409060699079747
 
 MojoGrimoire.Check.reachWhen 16355106249752622572
 
-MojoGrimoire.Check.heldValue 16754995318819575594
+MojoGrimoire.Check.heldValue 5283936673530429796
 
 MojoGrimoire.Check.walksElements 4056259058429243328
 

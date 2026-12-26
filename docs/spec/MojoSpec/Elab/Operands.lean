@@ -93,7 +93,8 @@ of operands read by reference uses directly are the union of theirs.
 
 :::readable MojoGrimoire.Elab.receiverOperand
 *Definition: the receiver of a method call.* The receiver is an operand of
-the call only when the call evaluates it (`receiverEvaluated`).
+the call only when the call evaluates it (`receiverEvaluated`), and when it does more than look at a pointer to any
+origin.
 :::
 
 :::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.literalMoved MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved
@@ -191,7 +192,7 @@ MojoGrimoire.Elab.withDropsOf_empty 16245313163217767897
 
 MojoGrimoire.Elab.withDropsOf_nonempty 13771886235693933350
 
-MojoGrimoire.Elab.receiverOperand 5326719346529729855
+MojoGrimoire.Elab.receiverOperand 5107626577426179194
 
 MojoGrimoire.Elab.Ctx.valueOf 8967575192463531101
 

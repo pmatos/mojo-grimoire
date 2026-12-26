@@ -276,6 +276,8 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     if names == [some "value"] && isOptionalTy exp then
       some (setLiteral prog env exp 1 fun ts => (elements ts).map fun r => ((splitKeyword r.1).2, r.2))
     else sizedBraces? exp names elements <|> some (bracesWithNames exp (f == askedBraces) values)
+  else if let some e := if f == setCall && n == 0 then emptyView? exp else none then
+    some (env.settle prog (e, some exp))
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == dictOfCall then
     let t := ((elements []).head?.bind (·.2)).getD exp

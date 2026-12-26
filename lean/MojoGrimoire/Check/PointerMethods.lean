@@ -198,6 +198,9 @@ def pointerOnly (m : Name) : Bool :=
   pointeeMethod m || ["unsafe_offset", "unsafe_bitcast", "unsafe_origin_cast", "$size", "$align", "$held",
     "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"].contains m
 
+/-- Whether the method `m` of a pointer gives another pointer in place of it, with the same origin. -/
+def movesPointer (m : Name) : Bool := m == "unsafe_offset" || m == "unsafe_bitcast" || m == "unsafe_origin_cast"
+
 /-- The method `viewHeld` where a list, which is no view yet, becomes one: that is an
 initializer, with an error of its own (#1225). -/
 def viewMade : Name := "$made"

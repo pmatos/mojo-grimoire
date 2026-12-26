@@ -14,6 +14,12 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
+/-- The type of the view `e` when it is one of no elements (`Parse.emptyView?`), with the origin named. -/
+def emptyViewTy? : Expr → Option Ty
+  | .method (.deref "$refPointer" (.list (.listIter u (.pointer k o)) [.call f _])) m [.int 0] =>
+    if f == Check.fromAddress && m == Check.spanMethod then some (.listIter u (.held k o)) else none
+  | _ => none
+
 /-- The text of the ordering whose number has the text `k`, or of any other expression (#2069). -/
 def orderingText (k : String) : String :=
   ((orderings.find? (toString ·.2 == k)).map ("Ordering." ++ ·.1)).getD k
@@ -200,6 +206,7 @@ def exprText (ctx : Nat) : Expr → String
     | some f, .listIter u _ => s!"{f}[{tyText u}]()"
     | _, _ => methodText (placeText (.deref x (.list t es))) m []
   | .method (.deref x (.list t es)) m (n :: alignment) =>
+    if let some v := emptyViewTy? (.method (.deref x (.list t es)) m (n :: alignment)) then tyText v ++ "()" else
     let aligned := match alignment with
       | [a] => ", alignment=" ++ exprText 0 a
       | extra => String.join ((argTexts extra).map (", " ++ ·))
@@ -226,8 +233,11 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)
   -- Before inference only a literal leaves the type unknown.
   | .list .unknown es => "[" ++ argsText es ++ "]"
+  -- A view whose type is written before what it is made of (`Parse.heldView`).
+  | .list t [.method (.deref "$refHeld" (.call "Span" args)) "$hold" []] => tyText t ++ "(" ++ argsText args ++ ")"
   | .list t [.method p m []] =>
-    if Check.castMethods.contains m then s!"{placeText p}.{m}[{castText m t}]()"
+    if m == Check.viewHeld && (match p with | .deref _ e => (emptyViewTy? e).isSome | _ => false) then tyText t ++ "()"
+    else if Check.castMethods.contains m then s!"{placeText p}.{m}[{castText m t}]()"
     else tyText t ++ "(" ++ methodText (placeText p) m [] ++ ")"
   -- A call of an operation of the type `t` (`Parse.appliedCall`).
   | .list t [.call f args] =>

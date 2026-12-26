@@ -53,7 +53,7 @@ MojoGrimoire.Comptime.awayName 15541507307369692318
 
 MojoGrimoire.Comptime.takenAway 11706088072438580407
 
-MojoGrimoire.Comptime.resultOrigin 3272383999575787545
+MojoGrimoire.Comptime.resultOrigin 3853788865789877984
 
 MojoGrimoire.Comptime.originMarkers 12938621418807144277
 

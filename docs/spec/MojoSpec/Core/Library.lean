@@ -43,10 +43,10 @@ does. An `if` alone in a block after `else:` has a `pass` after it, so it is
 not one.
 :::
 
-:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.thinOwner MojoGrimoire.Core.singleOwner MojoGrimoire.Core.maybeOwner MojoGrimoire.Core.ownsAlone MojoGrimoire.Core.ownsValue MojoGrimoire.Core.ownsMemory MojoGrimoire.Core.importedOwners
+:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.thinOwner MojoGrimoire.Core.managedOwner MojoGrimoire.Core.singleOwner MojoGrimoire.Core.maybeOwner MojoGrimoire.Core.ownsAlone MojoGrimoire.Core.ownsValue MojoGrimoire.Core.ownsMemory MojoGrimoire.Core.importedOwners
 *Definition: the types of memory.* `ArcPointer[T]`, `OwnedPointer[T]`, `Allocation[T]`,
-`ThinAllocation[T]`, `MaybeUninit[T]` and `Layout[T]` are types of the same kind, which a program must import from
-`std.memory`. So is the type of what the owners of one value share, which no program can name.
+`ThinAllocation[T]`, `ManagedAllocation[T]`, `MaybeUninit[T]` and `Layout[T]` are types of the same kind, which a program must import from
+`std.memory`, or from `std.memory.alloc` for `ManagedAllocation`. So is the type of what the owners of one value share, which no program can name.
 :::
 
 :::readable MojoGrimoire.Core.holdsAllocation MojoGrimoire.Core.givenAway
@@ -165,7 +165,7 @@ MojoGrimoire.Core.allocationOwner 8067863882414091260
 
 MojoGrimoire.Core.layoutOwner 4892513132804461087
 
-MojoGrimoire.Core.importedOwners 16589940434349871117
+MojoGrimoire.Core.importedOwners 15433252400292453821
 
 MojoGrimoire.Core.holdsAllocation 13309916142330368748
 
@@ -271,7 +271,7 @@ MojoGrimoire.Core.ownsAlone 11468374525822967043
 
 MojoGrimoire.Core.ownsValue 4388404102491554293
 
-MojoGrimoire.Core.ownsMemory 11111784464813246592
+MojoGrimoire.Core.ownsMemory 12692212571509315788
 
 MojoGrimoire.Core.bareAllocation 18439269709784587390
 
@@ -304,4 +304,6 @@ MojoGrimoire.Core.searchFunction 10164430988654751253
 MojoGrimoire.Core.writingAdvice 17917598179560530087
 
 MojoGrimoire.Core.hashBuilder 5414527761537629915
+
+MojoGrimoire.Core.managedOwner 17742017876597171319
 ```

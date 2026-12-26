@@ -33,12 +33,12 @@ from the target of the pointer `p` on. A program's own declaration or variable o
 hides the library's.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.elementOrigins MojoGrimoire.Parse.TyEnv.settle MojoGrimoire.Parse.TyEnv.givenAs
+:::readable MojoGrimoire.Parse.TyEnv.elementOrigins MojoGrimoire.Parse.TyEnv.anyView MojoGrimoire.Parse.TyEnv.settle MojoGrimoire.Parse.TyEnv.givenAs
 *Rule: the type of the result.* The type of a pointer that an expression gives
 has the origins of its operands. A type written before the arguments keeps the
 origin that it names, and takes the origin of the place when it names none. A list literal
 of pointers for a parameter of the type `List[Pointer[T, o]]` or `Array[Pointer[T, o], n]` takes its origin from
-its elements.
+its elements. A variable that is made of a view of any origin has that origin in its type.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.heldElement MojoGrimoire.Parse.TyEnv.heldTexts
@@ -78,7 +78,7 @@ MojoGrimoire.Parse.TyEnv.givenAs 17200128707390930247
 
 MojoGrimoire.Parse.offsetPlaceOf 1355005870397756579
 
-MojoGrimoire.Parse.TyEnv.pointerOperation 5339543207775811370
+MojoGrimoire.Parse.TyEnv.pointerOperation 15076807029288245216
 
 MojoGrimoire.Parse.viewMade? 6650192605868917998
 
@@ -87,4 +87,6 @@ MojoGrimoire.Parse.TyEnv.elementOrigins 3246458593323733076
 MojoGrimoire.Parse.TyEnv.heldElement 4017233749225777902
 
 MojoGrimoire.Parse.TyEnv.heldTexts 8422358412828177884
+
+MojoGrimoire.Parse.TyEnv.anyView 985471088527449148
 ```

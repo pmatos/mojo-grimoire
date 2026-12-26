@@ -180,9 +180,9 @@ def importLines (prog : Program) : List String :=
   let imports := [("std.hash", prog.imported.filter [defaultHasher, hashBuilder].contains), ("std.bit", prog.imported.filter bitFunctions.contains),
     ("std.math", prog.imported.filter mathFunctions.contains),
     ("std.format.tstring", prog.imported.filter (· == templateTrait)),
-    ("std.memory", prog.imported.filter (importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++
+    ("std.memory", prog.imported.filter (importedOwners.erase managedOwner ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++
       stackFunctions ++ opaqueNames.map (·.1)).contains),
-    ("std.memory.alloc", prog.imported.filter (· == bareAllocation)),
+    ("std.memory.alloc", prog.imported.filter [bareAllocation, managedOwner].contains),
     ("std.os", prog.imported.filter environmentFunctions.contains),
     ("std.sys", prog.imported.filter (layoutFunctions ++ exitFunctions ++ adviceFunctions).contains),
     ("std.testing", prog.imported.filter assertFunctions.contains),

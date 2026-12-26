@@ -167,4 +167,4 @@ programs below.
   and `coll_dict_pointer_array` and `empty_dict_pointers`, a change through a pointer that a dictionary holds: the library's
   collections are exempt from the exclusivity of what they hold (#1822);
 - `empty_deque`, braces that make an empty `Deque` (#2061);
-- `repr_view_empty` and `repr_view_optional_array`, the `repr` of an empty `Span` and of arrays of views (#1822).
+- `repr_view_optional_array`, the `repr` of arrays of views (#1822).

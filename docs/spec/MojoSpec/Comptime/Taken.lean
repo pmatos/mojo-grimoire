@@ -10,9 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.typeName MojoGrimoire.Comptime.paramFor
+:::readable MojoGrimoire.Comptime.typeName MojoGrimoire.Comptime.paramFor MojoGrimoire.Comptime.hiddenFor
 *Definition: names of captures.* Each variable that a closure captures has a name in
-it, which is that of the variable, and a name for its type.
+it, which is that of the variable, and a name for its type. Where one of the captures is a pointer, the parameters
+for what the closure refers to have names of their own.
 :::
 
 :::readable MojoGrimoire.Comptime.Taken MojoGrimoire.Comptime.addTaken MojoGrimoire.Comptime.takenBy
@@ -39,11 +40,13 @@ MojoGrimoire.Comptime.Taken 1967776556474569356
 
 MojoGrimoire.Comptime.addTaken 14400281829507987037
 
-MojoGrimoire.Comptime.takenBy 11334178910487331308
+MojoGrimoire.Comptime.takenBy 14866322279337040556
 
 MojoGrimoire.Comptime.heldReference 5292202813536833275
 
 MojoGrimoire.Comptime.heldReferenceDecl 15773024202309112172
 
 MojoGrimoire.Comptime.declareHeldReference 15662228623446794583
+
+MojoGrimoire.Comptime.hiddenFor 14310487470030453145
 ```

@@ -13,7 +13,7 @@ open MojoSpecSite
 A call that changes a place must be the only one that reaches it: no other
 argument of the call may lead to the same place.
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.passedPlace MojoGrimoire.Check.heldPairs MojoGrimoire.Check.pointerLocs MojoGrimoire.Check.pointedLocs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.passedTo MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.passedPlace MojoGrimoire.Check.heldPairs MojoGrimoire.Check.pointerLocs MojoGrimoire.Check.pointedLocs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go
 *Rule: argument exclusivity.* Two places overlap when they have the same
 variable and one path is a prefix of the other, where every element of a
 list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and
@@ -56,6 +56,20 @@ that takes the pointer starts (`pointedLocs`): `f(Pointer(to=xs[0]), grow(xs))`
 is rejected when `grow` appends to `xs`. For a field of each element that a loop visits, the list is what must stay valid.
 A view passed to a parameter passes the elements that it shows, `mut` when
 it can change them, whatever the convention of the parameter.
+A call of a closure, and no other, passes what the closure refers to. A variable and a pointer to that same variable may both be among
+that, but not a list that the closure changes and a pointer to an element of the list:
+```
+var a: List[Int] = [3, 4]
+var t = Pointer(to=a)
+
+def c() {mut}:
+    t[].append(1)
+    a.append(2)
+
+c()
+print(a)  # [3, 4, 1, 2]
+```
+With `Pointer(to=a[0])` in the place of `Pointer(to=a)` the call `c()` is rejected.
 :::
 
 ```pins
@@ -63,7 +77,7 @@ MojoGrimoire.Check.overlaps 1924291050708994524
 
 MojoGrimoire.Check.placeShape 15021692912936794311
 
-MojoGrimoire.Check.PassedLoc 3377344548575734829
+MojoGrimoire.Check.PassedLoc 2910754644252810964
 
 MojoGrimoire.Check.PassedLoc.located 16605278430700184498
 
@@ -73,13 +87,15 @@ MojoGrimoire.Check.shapesOverlap 7776769054144881637
 
 MojoGrimoire.Check.clashes 1074855191798644204
 
-MojoGrimoire.Check.checkExclusive 1201852846908256652
+MojoGrimoire.Check.checkExclusive 4999431548155915247
 
-MojoGrimoire.Check.checkExclusive.go 3690402328114632980
+MojoGrimoire.Check.checkExclusive.go 7114829098006719679
 
-MojoGrimoire.Check.pointerLocs 10084345287079480972
+MojoGrimoire.Check.pointerLocs 5822099372198980596
 
 MojoGrimoire.Check.pointedLocs 12124662986114482922
 
 MojoGrimoire.Check.heldPairs 5029214051279775685
+
+MojoGrimoire.Check.PassedLoc.passedTo 3302655264404873967
 ```

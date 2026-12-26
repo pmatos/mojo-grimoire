@@ -40,12 +40,6 @@ structure Captured where
   place : Place
   ty : Ty
 
-/-- The captured variable `v` as the body of the closure sees it. Where the closure
-refers to it, the origins in its type are unknown there, as those of a
-parameter are: the variables that they name need not be captured (#1820). -/
-def Captured.within (v : Captured) : Captured :=
-  if v.way.refers && holdsPointer v.ty then { v with ty := closedTy (s!"{v.name}__held{·}") 0 v.ty } else v
-
 /-- Whether the place `p` is a variable that the function being read refers to,
 as a closure, or a part of one. -/
 def isReferred (p : Place) : M Bool := do

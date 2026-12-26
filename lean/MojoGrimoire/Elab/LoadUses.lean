@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.Operands
+import MojoGrimoire.Elab.ComparedOperands
 
 /-!
 What the operands of an operation read once all of them are evaluated, and

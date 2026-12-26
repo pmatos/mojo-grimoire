@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.NestedDecorators
 import MojoGrimoire.Comptime.Parameters
 import MojoGrimoire.Comptime.ResultOrigins
+import MojoGrimoire.Parse.LibraryOrigins
 
 /-!
 Functions inside functions as declarations of the program (#937).
@@ -158,7 +159,6 @@ state tells where the variables stand that it refers to. The origin of its
 result names `away` too, which it does not refer to. -/
 def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt ⊕ Expr) (cs : List Captured)
     (owned : Bool) (away : List Captured := []) : M Name := do
-  let cs := cs.map (·.within)
   let named := body matches .inl _
   let c ← nameInFile sc (closureStart ++ toString (← nextNumber))
   let key := c ++ ".__call__"
@@ -171,8 +171,10 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   let own (taken : List Taken) := cs.map fun v => (v.name, Meaning.held <|
     if v.way.refers then .var (((taken.find? (·.target == target v.place)).map (·.param)).getD v.name)
     else .field (.var "self") v.name)
-  let types := cs.map (fun v => (typeName (paramFor v.name), Meaning.type v.ty)) ++
-    taken.map fun t => (typeName t.param, Meaning.type t.ty)
+  -- Its code cannot name the places that a pointer among them leads to.
+  let types := cs.map (fun v => (paramFor v.name, v.ty)) ++ taken.map fun t => (t.param, t.ty)
+  let origins := (types.flatMap (originsIn ·.2)).eraseDups
+  let types := types.map fun (x, t) => (typeName x, Meaning.type (Parse.withParameters "taken" origins t))
   let names := innerNames sc (own taken ++ (if named then [(h.name, .uncaptured)] else []) ++ types)
   let hidden := taken.map fun t => (⟨t.conv, t.param, .struct (typeName t.param)⟩ : Param)
   let call : FunDecl :=

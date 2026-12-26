@@ -1,13 +1,7 @@
 {
   "note": "Probes of tests/sweep/origins/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "origins/an_b_off": 1822,
-    "origins/an_b_oo": 1822,
-    "origins/an_call2": 1822,
-    "origins/an_disc": 1822,
-    "origins/an_eq": 1822,
-    "origins/an_mva": 1822,
-    "origins/cv_asg_ok_am": 1822,
+    "origins/al_tup": 1822,
     "origins/mb_c": 1822,
     "origins/mb_g": 1822,
     "origins/mo_na_j": 1822,

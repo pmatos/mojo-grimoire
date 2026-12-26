@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.AnyOrigins
 import MojoGrimoire.Check.LoopReplay
 import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Evaluated
@@ -270,7 +271,8 @@ a method that redefines an earlier one of its name rejected there
 (`repeatedBefore`), with the struct's members (#360). The required strict
 order of a Comparable struct is checked after the source methods and
 before any supplied comparison uses it (#194). A trait holds no field:
-its first is `invalidType` (#1333). The copy initializer
+its first is `invalidType` (#1333). A field whose type names a pointer to any origin is the error where it
+stands among the members (`anyField`, #1822). The copy initializer
 that the compiler synthesizes is checked right after `__init__`, where a
 field that holds an `ImplicitlyCopyable` struct by value also meets the
 cycle that the search for trivial copies finds (`copyCycle`), field by
@@ -291,11 +293,13 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   let mut missing : List Rejection := []
   let ordered := orderedMembers sd ms
   for m in ordered do
+    atStruct (checkFieldsBefore sd ms m)
     atStruct (if suppliedMethod sd m then checkComparable prog sd else pure ())
     if let some n := repeatedBefore sd ordered m then repeatedMethod prog sd.name n
     if let some (where_, check) := memberCheck prog strict sd resolved m then
       missing := missing ++ (← located where_ (check .type .ends))
     if m == .init then checkCopying prog sd
+  if let some t := anyField sd ms then throw ⟨sd.name, .invalidType t⟩
   for (_, t) in sd.fields do
     if let some v := deinitCycle prog sd t then throw ⟨v, .recursiveStruct v⟩
   if sd.init.isNone then checkCopying prog sd
