@@ -39,17 +39,18 @@ a view shows what its type says, whichever name holds it.
 One that the body never reads dies before the body.
 :::
 
-:::readable MojoGrimoire.Parse.notAsked? MojoGrimoire.Parse.namedMethods MojoGrimoire.Parse.failing
+:::readable MojoGrimoire.Parse.notAsked? MojoGrimoire.Parse.stepless MojoGrimoire.Parse.namedMethods MojoGrimoire.Parse.failing
 *Rule: what a loop asks for.* Only the two methods are needed, and no trait. A
 struct with no `__iter__` is `missingMethod`, also when it has a `__next__` of its
-own, or a `__getitem__` and a `__len__`. An error of the value that the loop goes over
+own, or a `__getitem__` and a `__len__`. So is one whose `__iter__` returns something with no `__next__`, such as a number, a list or
+a struct without that method. An error of the value that the loop goes over
 comes before that. Each of the two methods is called on a
 value with no argument, so a static one is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.ownWalkable
 *Definition: the loops of the subset.* `__iter__` must give a struct of the program,
-and its `__next__` may raise `StopIteration` only. Any iterator of the library can be walked.
+whose `__next__` may raise `StopIteration` only. Any iterator of the library can be walked.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.referredElement
@@ -61,7 +62,7 @@ loop goes over, a temporary lives until the loop ends.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.ownLoop? 6675689415232097309
+MojoGrimoire.Parse.TyEnv.ownLoop? 16956958400232881499
 
 MojoGrimoire.Parse.TyEnv.loopOver 17095682466910729736
 
@@ -71,7 +72,9 @@ MojoGrimoire.Parse.namedMethods 13334122755864873098
 
 MojoGrimoire.Parse.failing 15595395581184601151
 
-MojoGrimoire.Parse.TyEnv.ownWalkable 7446233218246096898
+MojoGrimoire.Parse.TyEnv.ownWalkable 5956408807949205319
 
 MojoGrimoire.Parse.TyEnv.referredElement 12337159385006476680
+
+MojoGrimoire.Parse.stepless 15807404196032794688
 ```

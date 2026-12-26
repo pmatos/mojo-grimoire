@@ -12,6 +12,11 @@ open MojoSpecSite
 
 A call of a type with one value converts the value to that type.
 
+:::readable MojoGrimoire.Parse.noneConversion?
+*Rule: a value of `NoneType`.* `NoneType()` and `NoneType(None)` give the one value of the type.
+Nothing else makes one: `NoneType(3)` is `noMatchingInit`.
+:::
+
 :::readable MojoGrimoire.Parse.structConversion
 *Definition: conversion of a struct.* A struct that conforms to `Intable`
 converts to a number by its `__int__`, one that conforms to `Floatable` to a
@@ -39,7 +44,8 @@ writes its arguments as often as that does.
 :::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.TyEnv.valueConversion MojoGrimoire.Parse.elementsConversion MojoGrimoire.Parse.TyEnv.listMade (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
-zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. A call that is an
+zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. With more than one argument it gives a vector, or has no
+initializer that fits: `noMatchingInit`. A call that is an
 operation on vectors comes first (`vectorConversion`), and `SIMD[t](x)` of one number
 converts it to the type of the lanes (`vectorOfAny`). `Bool(e)` is the truth
 value of a number, a String or a list, but not of a list literal (`valueOfList`). Text converts to and from
@@ -93,9 +99,9 @@ MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
 MojoGrimoire.Parse.TyEnv.conversion 14884763670116926304
 
-MojoGrimoire.Parse.numberCallee? 10889856087594581514
+MojoGrimoire.Parse.numberCallee? 2096736350361706900
 
-MojoGrimoire.Parse.TyEnv.typeMember 14041170103430614283
+MojoGrimoire.Parse.TyEnv.typeMember 8237024963043768476
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
@@ -109,9 +115,11 @@ MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 6873866025772149690
 
-MojoGrimoire.Parse.TyEnv.valueConversion 15140867466137305815
+MojoGrimoire.Parse.TyEnv.valueConversion 1020609071656059711
 
 MojoGrimoire.Parse.TyEnv.listMade 7762721651120591647
 
 MojoGrimoire.Parse.heldSpanOf 16112599322877090905
+
+MojoGrimoire.Parse.noneConversion? 5335251830486088779
 ```

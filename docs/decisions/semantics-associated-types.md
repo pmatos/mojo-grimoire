@@ -86,6 +86,12 @@ written: a literal that would convert to it, `T.E(3)`, and the methods of
 Rejected: an archetype of its own for such a member. Everything else that a
 program does with `T.E` needs `Int`, and each such use would need a conversion.
 
+## The library's `Iterator`
+
+A bound `Iterator` puts the declaration of the trait, a text of the library, behind the
+traits of the program (`MojoGrimoire.Comptime.withIteratorTrait`). Without such a
+bound the trait stays a name, and the program needs no expansion.
+
 ## Which error comes first
 
 Errors have turns (`MojoGrimoire.Check.Turn`), in the order in which the
@@ -108,6 +114,10 @@ earlier one.
 - Generic code copies a value of a type parameter also at its last use, and never
   moves it (`at_loud`).
 - An error in the body of a default initializer is not found.
+- What a claim about the elements of an `Iterable` says where it is given on to
+  another function or through `enumerate` (`ib_54`, `ib_55`), and iterators over an
+  `Optional[T]` or a `List[T]` whose `T` cannot be copied (`ig_opt_4`,
+  `ig_non_14`), #1945.
 - Two traits that bound one member differently, of which the struct takes the
   value from the other: the compiler loses the value, which is a likely bug
   (`issue-2057-bound-loses-value`). The model keeps it.

@@ -48,8 +48,18 @@ def takesMark (name : Name) (types : List Ty) (res : Ty) : Bool :=
   | "llvm.frameaddress", [n] | "llvm.frameaddress.p0", [n] => n == .num (.int .int32) && isPointer res
   | "llvm.stacksave", [] | "llvm.stacksave.p0", [] => isPointer res
   | "llvm.eh.sjlj.setjmp", [p] => isPointer p && res == .num (.int .int32)
-  | "llvm.eh.sjlj.longjmp", [p] => isPointer p && res == .noneType
+  | "llvm.eh.sjlj.longjmp", [p] => isPointer p && res == noneTy
   | _, _ => false
+
+/-- Whether the function `fd` of `std.sys` with the values `names` of its parameters is an
+instruction of `markInstructions` with other types than its own (`takesMark`), or with a longer name than it
+has: an error where a call is reached. -/
+def misusesMark (fd : FunDecl) (names : List (Name × Meaning)) : Bool :=
+  let mark : Bool := match names.lookup "intrin" with
+    | some (.value (.str s) _) | some (.value (.call "String" [.str s]) _) =>
+      markInstructions.any fun (f, _) => s == f || s == f ++ ".p0"
+    | _ => false
+  fd.name == "llvm_intrinsic" && mark
 
 /-- The body of the function `fd` of `std.sys` whose parameters in brackets
 have the values `names`, when the model has it. -/
@@ -79,10 +89,10 @@ def processorBody (st : State) (fd : FunDecl) (names : List (Name × Meaning)) :
       guard (takesMark name types res)
       let call : Expr := .callValue (.fn .nil fd.result .abiC) (.funRef (foreignName name))
         (fd.params.map fun p => .place (.var p.name))
-      return if res == .noneType then [.expr call] else [.ret (some call)]
-    if res == .noneType then
+      return [.ret (some call)]
+    if res == noneTy then
       guard (fd.params.isEmpty && ["donothing", "x86.sse2.pause"].contains (intrinsicBase name))
-      return [.pass]
+      return [.ret (some (.call "NoneType" []))]
     let args ← fd.params.mapM fun p => match p.ty with
       | .struct t => (typeNamed t).bind intrinsicResult.vector?
       | _ => none

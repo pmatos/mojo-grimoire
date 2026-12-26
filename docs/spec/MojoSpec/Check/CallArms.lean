@@ -29,7 +29,8 @@ without a handler is `unhandledError`, two types without a common one are
 is a `typeMismatch`.
 A generic type of the library called with nothing, such as `Dict()`, is
 `noMatchingInit`, also where a variable, a parameter or a result has the full type;
-and so is `DictKeyError(3)`. A type that needs an import, such as `Set`, has no
+and so is `DictKeyError(3)`. `List(e)` is so too when $`e` gives no elements, once the
+errors of $`e` itself are reported: `List(map[f](xs))` has the error of `map`. A type that needs an import, such as `Set`, has no
 name without it, and the call is an `unknownVariable`.
 A `*e` that the call cannot take is an error once the arguments are typed.
 A library call of `range` gives the range type determined by its
@@ -50,11 +51,18 @@ Any other undeclared name may be a method of a string, and is otherwise
 `unknownVariable`.
 :::
 
+:::readable MojoGrimoire.Check.searchedElem? MojoGrimoire.Check.searchMisfit
+*Rule: a search among values without equality.* `xs.count(x)`, `xs.index(x)` and `x in xs` compare
+`x` with the elements of a list, an array, a deque or a linked list. When these have no equality,
+the call is an error: a `typeMismatch` when `x` has another type than they have, and otherwise that of the
+constraint, which is violated, or unproven for the type of a type parameter.
+:::
+
 :::readable MojoGrimoire.Check.checkMethodCall
 *Rule: a method call.* The indices of the receiver are checked first.
 $`p.\mathsf{\_\_init\_\_}(e)` on a list $`p` makes a new list from $`e`;
 with no argument it is an empty list, and with more than one it is
-`noMatchingMethod` once its arguments are typed. A method call
+`noMatchingMethod` once its arguments are typed. A search comes next (`searchMisfit`). A method call
 $`p.m(e^*)` resolves its arguments (`resolveMethodArgs`) and takes its
 signature from `calledMethodSig`: when the receiver's type has no method
 $`m` but a field $`m`, it is a call of that field, rejected once its
@@ -66,11 +74,12 @@ type names (`settledSig`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkMethodCall 10381736653320615005
+MojoGrimoire.Check.checkMethodCall 16010692014915389496
 
 MojoGrimoire.Check.builtinCall 15144363111509416933
 
 MojoGrimoire.Check.endsBroken 316704749769568211
-
-MojoGrimoire.Check.lacksBrackets 16636359567446840883
+MojoGrimoire.Check.searchedElem? 14437669522023951565
+MojoGrimoire.Check.searchMisfit 17799985092946810346
+MojoGrimoire.Check.lacksBrackets 17296292341820936647
 ```

@@ -19,7 +19,11 @@ about the build describes, so `optimization_level` is 3,
 `breakpoint()` does has no meaning here. `sep` of `std.os` and `dir_separator` of
 `std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
 `always`, `nodebug` and `never`, and needs no import. A constant or a parameter may
-hold one, for a decorator `@inline(e)`.
+hold one, for a decorator `@inline(e)`. `getuid()` is the number of the user, 0.
+`PathLike` is the trait of the values that stand for a path: it has one method,
+`__fspath__(self) -> String`.
+`StackTrace.collect_if_enabled(depth)` gives an empty `Optional[StackTrace]`, as no error has a
+trace here.
 An `AddressSpace` holds a number, which `value()` gives as a `SIMDLength`, and prints as its name,
 such as `AddressSpace.shared`, or as `AddressSpace(7)`. A
 `CallingConvention` is the type of what a function says in `abi("C")`. It has two members, `c` and
@@ -34,6 +38,15 @@ program will read the memory soon, and its methods, such as `for_write()`, give 
 nanoseconds that it took.
 `abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the
 program. What the machine then reports has no meaning here.
+`num_logical_cores()`, `num_physical_cores()` and `num_performance_cores()` of `std.sys` ask the
+machine that runs the program, as its clock is asked, so compile-time code that calls
+one is `failedEvaluation`. The machine here has one processor.
+:::
+
+:::readable MojoGrimoire.Parse.triviallySource
+*Definition: `is_trivially_copyable` and its like.* `is_trivially_copyable[T]`,
+`is_trivially_movable[T]` and `is_trivially_deinitable[T]` of `std.traits` are constants of the
+type `Bool`, and no functions (`MojoGrimoire.Comptime.conformsTrivially`).
 :::
 
 :::readable MojoGrimoire.Parse.debugAssertSource
@@ -57,13 +70,15 @@ where the program is. This semantics leaves it open, and writes `?.mojo`. That o
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 16825328998351963203
+MojoGrimoire.Parse.smallSource 8072186242246196552
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 
-MojoGrimoire.Parse.smallTokens 15794007526892193294
+MojoGrimoire.Parse.smallTokens 8659715299790947788
 
 MojoGrimoire.Parse.debugAssertSource 4410304240678824124
 
 MojoGrimoire.Parse.locationSource 14681057735090406314
+
+MojoGrimoire.Parse.triviallySource 11726995531052842601
 ```

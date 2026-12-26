@@ -14,7 +14,9 @@ open MojoSpecSite
 *Rule: arguments tell parameters.* The arguments of a call are taken in order, each
 with the type of the parameter that it fills, and each tells what its type tells.
 For `*a: *Ts`, each argument gives `*Ts` one more type. An argument that is an error
-comes before `None` that lacks a trait.
+comes before `None` that lacks a trait. A call that is an error, and so has no type to tell, gives
+the error of its own. Not so `{}` and `{v=1}`, whose type is that of the parameter: the
+other arguments determine it.
 
 A function given by its name has a type of its own, which has the traits that describe
 its calls. So two different functions are `typeMismatch` for two parameters of one
@@ -22,10 +24,12 @@ type `G: def(Int) -> Int`, and so is a variable that holds a function: its type 
 function type, which many functions share (`boundConversionError?`).
 :::
 
-:::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
+:::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert MojoGrimoire.Comptime.givenTy
 *Rule: conversion to an open type.* An argument whose own type tells nothing may
 convert, when that determines all that is open: `3` to an `Optional`, `[1, 2]` to
 a `SIMD[_, 2]`, a `Deque` or a `LinkedList`, `[4]` to a `Scalar`, and any value by an `@implicit` initializer of the struct.
+For an `Optional`, `{3}` tells that it holds an `Int`: the braces hold the argument of its
+initializer and are no set.
 :::
 
 :::readable MojoGrimoire.Comptime.inferDefaults
@@ -47,11 +51,13 @@ MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
-MojoGrimoire.Comptime.inferFrom 15676581887402992299
+MojoGrimoire.Comptime.inferFrom 1866707035504898986
 
 MojoGrimoire.Comptime.inferDefaults 6534868791822217242
 
 MojoGrimoire.Comptime.severalNamed? 12344983346642222447
 
 MojoGrimoire.Comptime.holdsFunction 15721065333476300007
+
+MojoGrimoire.Comptime.givenTy 1948781189016271621
 ```

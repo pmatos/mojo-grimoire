@@ -38,7 +38,7 @@ program runs.
 array that are outside the subset are `__init__` and `__deinit__` called
 by name, `__getitem_param__`, which takes a parameter, `__hash__`, which takes a hasher,
 `write_to` and `write_repr_to`,
-which take a writer, `__iter__` and `__reversed__`, which give an
+which take a writer, `__reversed__`, which gives an
 iterator, `get_type_name`, which gives a string, and the private methods
 and fields `_unchecked_get`, `_compare`, `_write_self_to`,
 `_to_device_type`, `_byte_size_favors_field_copy`,
@@ -54,5 +54,5 @@ MojoGrimoire.Check.concatName 11247863585032050641
 
 MojoGrimoire.Check.concatLength 6093581099215630374
 
-MojoGrimoire.Check.arrayOutsideMembers 10909816840643455962
+MojoGrimoire.Check.arrayOutsideMembers 10350899035867169529
 ```

@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Subscripts
 import MojoGrimoire.Parse.IteratorNames
 import MojoGrimoire.Parse.GenericValues
 import MojoGrimoire.Parse.NamedMembers
+import MojoGrimoire.Parse.MethodBrackets
 import MojoGrimoire.Parse.Expr
 import MojoGrimoire.Parse.WholeValues
 
@@ -105,13 +106,16 @@ def bindTurn (prog : Program) (env : TyEnv) (f : Name) (k : Expr) (args : List E
   | e => e
 
 /-- The struct of the program that the type `t` is, whose own methods a loop
-over it calls. The library's types have loops of their own. -/
+over it calls. The library's types have loops of their own. A type parameter bounded by no
+trait that a loop asks for has none of these methods. -/
 def ownIterable? (prog : Program) (t : Ty) : Option StructDecl := do
   let .struct s := t | none
   let g := (genericOf? s).getD s
   guard ((rangeType? t).isNone && !s.startsWith "$" && !isTupleName s && !isTraitName prog s)
-  guard (!(preludeStructs ++ ["Set", "Path", "DictEntry"]).contains g && !isArchetype prog s)
-  findStruct prog s
+  guard (!(preludeStructs ++ ["Set", "Path", "DictEntry"]).contains g)
+  let sd ← findStruct prog s
+  guard (!sd.archetype || (findMethod sd "__iter__").isSome || !["Iterable", "IterableOwned"].any (conformsTo prog t))
+  pure sd
 
 /-- The place of the receiver of `__iter__` or `__next__` that is called on the value of `e`. -/
 def iteratedPlace (x : Name) : Expr → Place
@@ -226,7 +230,7 @@ def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
         let t := env.collectionType prog false t
         some ((env.copyOrMove prog (some t) x e).getD (.call (noMatchName (Print.tyText t)) [borrowedTransfer e]))
       | _ => none
-    made.getD (.list t (templateElements es))
+    made.getD (.list t es)
   | .listInit t es => bindNewList prog env "List" (some t) es (.listInit t)
   | e => e
 
@@ -288,7 +292,8 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     if let some e := brackets then e else
     match turn with
     | some (f, k) => bindTurn prog env f k args
-    | none => (bracketedIterator? prog env c args).getD <| bindCalled prog env (bindExpr prog env c) args
+    | none => (bracketedIterator? prog env c args <|> bracketedMethod? prog env c args).getD <|
+        bindCalled prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
   | .list t es => bindMade prog env (.list t (bindList prog env es))
   | .listInit t es => bindMade prog env (.listInit t (bindList prog env es))

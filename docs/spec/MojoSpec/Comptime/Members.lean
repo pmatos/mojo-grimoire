@@ -26,8 +26,8 @@ there and in the list of what a trait or a struct conforms to. A member
 
 :::readable MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.signature? MojoGrimoire.Comptime.methodKey MojoGrimoire.Comptime.openMethods MojoGrimoire.Comptime.takingMethods MojoGrimoire.Comptime.seenIn
 *Definition: methods with open types.* A method of a trait is open when its
-signature names a member of `Self`, holds `Self` inside another type, or has
-parameters in brackets. What such a method is depends on the type that has
+signature names a member of `Self`, holds `Self` inside another type, has an expression in
+the place of a type, or has parameters in brackets. What such a method is depends on the type that has
 the trait.
 :::
 
@@ -37,7 +37,7 @@ with the one of a struct only when the value of the constant is known.
 :::
 
 ```pins
-MojoGrimoire.Comptime.preludeType? 7997388557074489734
+MojoGrimoire.Comptime.preludeType? 2670369606822006200
 
 MojoGrimoire.Comptime.writtenType 16645999583005569827
 
@@ -47,7 +47,7 @@ MojoGrimoire.Comptime.traitsIn 4042849026255814795
 
 MojoGrimoire.Comptime.memberBounds 4103574645642412449
 
-MojoGrimoire.Comptime.plainSignature 17597736724091730366
+MojoGrimoire.Comptime.plainSignature 1550264480107232065
 
 MojoGrimoire.Comptime.signature? 11374485088318994690
 

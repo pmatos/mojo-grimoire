@@ -116,7 +116,7 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    environment, the clock or `exit` (`run_sys_*`). No `try` catches this
    (`run_c_try`, `run_sys_open`), and code that does not reach it is fine
    (`run_c_branch_not_taken`, `run_c_short`). Printing reaches nothing, not
-   even to `stderr`, but `flush=True` does (`run_sys_flush`). A function that
+   even to `stderr`, but `flush=True` does where it runs (`run_sys_flush`, `run_flush_*`). A function that
    the program declares may have `abi("C")` (`run_c_own_abi`), and one may be
    called through its value (`run_fn_*`). The rule is the same for a default
    value, which only a call that leaves the argument out computes
@@ -128,6 +128,10 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    (`eval_oob_unused`, `eval_file_unused_*`, `reach_const_unused_bad`,
    `reach_unused_eval_*`), also when its only use is in code that is not
    reached (`reach_const_dead_use`, `reach_const_file_dead_use`).
+
+   The length of an array is such a value wherever its type stands, and
+   may be computed there, `Array[Int, 1 + 2]` (`al_n_*`). A variable of the run
+   is `valueAsType` in it (`al_n_dynamic`).
 
 ### Using a constant at run time
 
@@ -186,9 +190,19 @@ behaved alike. The `random_*` probes of `comptime-if/` and
       not reached (`reach_fnval_ct`).
     - After a `return` in the *chosen* branch of a `comptime if` on a
       parameter, calls are not reached (`reach_after_return_ctif_true`,
-      `reach_ret_recursion`). But `comptime assert`, the conditions of
-      `comptime if` and constants written there still are
-      (`reach_ret_assert`, `reach_ret_ctif`, `reach_ret_const`). With `else:` around the rest, they are not.
+      `reach_ret_recursion`, `reach_late_print_bad`). But a `comptime assert`,
+      the conditions of `comptime if` and the range of a `comptime for` still are
+      (`reach_ret_assert`, `reach_ret_ctif`, `reach_late_ctfor`), those in the blocks
+      of a plain `if`, `for`, `while` or `try` included (`reach_late_*_assert`), but not
+      in those of a `comptime for`. So are the constants written there, `comptime (e)` and
+      the arguments of parameters (`reach_ret_const`, `reach_late_print_*`,
+      `reach_late_call_*`), but not one that the program discards (`reach_late_discard`,
+      `reach_late_call_int`). With `else:` around the rest, none of this is.
+    - **An argument for a struct's parameter that cannot be computed** is an error only
+      where code that is reached reads the parameter: `P[bad()](3)` is a value like
+      any other (`reach_unread_ctor`, `reach_unread_arg`, `reach_unread_read*`). A type of the library reads its own, and
+      `List[P[bad()]]` those of its elements (`reach_unread_list*`,
+      `reach_unread_optional`, `reach_unread_arr`).
 11. **The first error.** All errors of checking come before any of this kind,
     in every function of the file (`reach_order_flow_other_fn`). Among these,
     a function's own errors come before those of the functions it calls, in
@@ -204,7 +218,9 @@ Their probes have no recorded result:
 
 - a failing constant given to a variable, or as a parameter, that is never
   read: accepted at `-O3` and rejected at `-O0` (`reach_unused_eval_var`,
-  `reach_unused_eval_param`);
+  `reach_unused_eval_param`), also after the `return` of a chosen branch
+  (`reach_late_var*`, `reach_late_call_eff2`), and where it is an argument of a
+  function or of a type whose methods run (`reach_unread_fun*`, `reach_unread_method`);
 - a function taken as a value that is never used: `-O0` reaches it
   (`reach_fnval`);
 - a constant index out of range beside another error of this kind, or after
@@ -236,7 +252,9 @@ Their probes have no recorded result:
 - `up_`, `uq_`: patterns of constants. `lp_`: constants with parameters in a block.
   `sh_`: shifts by any count. `il_`: `comptime` statements within a line.
 - `ks_`: a subscript of a constant, and of a variable of the same type.
-- `reach_`: which code is reached, and the first error.
+- `reach_`: which code is reached, and the first error; `reach_late_`: after a
+  `return` in a chosen branch; `reach_unread_`: parameters that nothing reads.
+- `al_n_`: computed lengths of arrays.
 - `run_c_`, `run_sys_`: C functions and other surroundings of a run at compile
   time. `run_fn_`: calls of function values there. `run_d_`: default values
   that fail.

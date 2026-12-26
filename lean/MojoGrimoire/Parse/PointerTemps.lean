@@ -86,7 +86,7 @@ def TyEnv.walkedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List 
       let (a, t) := inferExpr prog env .unknown a
       let walked := t.any fun t => t matches .list _ | .array .. ||
         if isIteratorTy t then (givenNames f).2 == "zip" && copyingOf prog t != .implicit else (collectionElem? prog t).isSome
-      if walked && !(a matches .place _ | .transfer _) && !env.refResult prog a then some ⟨.read, "iterable", .listIter .unknown .forward⟩ else none)
+      if walked && !(a matches .place _ | .transfer _) && !t.any (env.inPlace prog a ·) then some ⟨.read, "iterable", .listIter .unknown .forward⟩ else none)
   | _ => (false, [])
 
 /-- The call that gives the view that `e` shows (`heldShown`), and any other operand itself. -/
@@ -95,12 +95,26 @@ def unseen (e : Expr) : Expr :=
   | .method (.deref _ c) m [] => if m == heldShown then c else e
   | _ => e
 
+/-- Whether the call `e` cuts a text into a list of views, and the text is a part of a value that no variable
+holds, as in `make().name.split()`: that value lives as long as the list does (#1820). `parts` of a path cuts its text. -/
+def TyEnv.cutsValue (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
+  match e with
+  | .method p m _ =>
+    let part := match p with
+      | .field .. | .index .. => true
+      | _ => false
+    (m == "parts" || (m == "split" || m == "splitlines") && part) && env.madePlace prog p && match (inferExpr prog env .unknown e).2 with
+      | some (.list (.listIter (.struct "$text") _)) => true
+      | _ => false
+  | _ => false
+
 /-- What a pointer from the call `e` may point to, of what no variable holds:
 whether the receiver is such a value, and for each argument the parameter
 that it is passed for if it is one. -/
 def TyEnv.pointedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List (Option Param) :=
   let walked := env.walkedValues prog e
   if walked.1 || !walked.2.isEmpty then walked else
+  if env.cutsValue prog e then (true, []) else
   if !givesPointers prog then (false, []) else
   let found (sig : Signature) (p : Option Place) (raw args : List Expr) : Bool × List (Option Param) :=
     let names := (originParts sig.result).map (·.root)

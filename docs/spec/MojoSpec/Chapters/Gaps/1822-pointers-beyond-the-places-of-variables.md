@@ -44,6 +44,8 @@ of these
   pointer with an origin of any value, such as `MutUnsafeAnyOrigin`, as `p == q` does, and a call that is given
   such a pointer when no variable holds it.
 - A parameter of the type `Pointer` with no argument in brackets.
-- An index in an origin with a slice, a list or a call of a method, as in `origin_of(xs[q.at()])`, and a
+- An index in an origin with a comprehension, a `:=` or a call with parameters, as in `origin_of(xs[f[3]()])`, and a
   reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.
 - An origin that the call writes, as in `f[origin_of(x)](x)`.
+- An initializer with a parameter `ref [Self.o] a: List[Self.T]`, in a struct that has the type parameter `T`
+  beside the origin `o`.

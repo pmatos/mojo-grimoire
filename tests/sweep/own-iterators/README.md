@@ -93,8 +93,27 @@ and it held (`it_manual`, `it_manual_ok`).
      `it_pack`). Comprehensions are the same loops (`it_compr`).
 5. **Which error.** The iterable is checked before the body
    (`it_order_err`, `it_order_err2`). A struct without `__iter__` is `missingMethod`
-   (`it_noiter`). One whose `__iter__` gives something without `__next__` has
-   no class yet (below).
+   (`it_noiter`). One whose `__iter__` gives something without `__next__`, such as a number, a
+   list, `None` or itself, is `missingMethod` too (`it_nonext`, `nn_*`). An error in
+   the iterable itself is the first (`nn_6`).
+6. **`List(r)`** needs `Iterable` (`li_6`, `li_7`, `ld_15`) and asks `r` for **two** iterators:
+   - It drops the first before it asks for the second (`ld_1`). It wants to know from the
+     first how many elements to expect, and calls its `bounds` when the program wrote one (`ld_3`).
+   - The second gives the elements until it raises. `r` is evaluated once, and
+     dies after the second iterator, also when it is a variable that is not used later or `r^`
+     (`ld_6`, `ld_16`, `ld_17`), and at the end of the statement's use of it when it is part of a
+     value without a name (`ld_8`, `le_11`).
+   - An element that `__next__` returns moves three times, twice on its way and once into the
+     list, and once more each time the list grows (`le_1`, `le_3`). It is never copied (`le_2`),
+     and still its type must be `Copyable` (`ld_4`). One that `__next__` returns a reference to is copied
+     (`le_6`, `le_7`).
+   - The type of the list is that of the elements, `List[T](r)` allows no other
+     (`li_4`, `li_5`), and two iterables are `noMatchingInit` (`le_10`).
+   - An iterator may refer to `r`, whose `IteratorType` then passes its origin on,
+     with other parameters or without (`le_5`, `lm_1`, `lm_2`, `lm_4`).
+7. **`Iterator` is a promise about errors.** A struct that declares it has a `__next__` that raises
+   `StopIteration` or nothing. `raises`, `raises Error` and any other type are
+   `traitConformance` (`lc_1` to `lc_4`, `ld_20`).
 
 ## How it was tested
 
@@ -112,16 +131,10 @@ printed the same. 30 are `random_*`.
   also destroys an error in **every** step, one that was never made, so a
   plain `raises` crashes:
   [issue-2047-loop-error.json](../../../docs/conformance/compiler-bugs/issue-2047-loop-error.json).
-- Errors that have no class yet: `'R' does not conform to 'Iterable'`, for an
-  iterator without `__next__` (`it_nonext`, `it_nonext_struct`).
 
 ## In the model
 
-The model agrees with 118 of the 124 probes and [behind.json](behind.json)
-lists the other 6 under #1825:
-
-- `List(r)` over a struct of the program (`it_list_of`);
-- a loop in a function whose type parameter is `Iterable` (`it_generic`,
-  `it_generic_ok`);
-- an `__iter__` that gives something without a `__next__`, which has no class
-  yet (`it_nonext*`, `it_order_err2`).
+The model agrees with 190 of the 191 probes and [behind.json](behind.json)
+lists the other: an iterator with a type parameter
+whose initializer takes `ref [Self.o] r` (`lm_3`, #1822; with a pointer
+instead, `lm_4`, it agrees).

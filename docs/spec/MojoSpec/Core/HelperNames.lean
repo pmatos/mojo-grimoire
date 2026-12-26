@@ -22,7 +22,7 @@ calls another one, `heldInstruction`, that stands for its instruction of the mac
 :::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
 *Definition: the small names of the library.* These are functions, types and
 constants of the library that a file must import, each with the module that has
-it. The exceptions are `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention`, which every file has. `Ordering`, `PrefetchOptions` and `time_function` are among them.
+it. The exceptions are `debug_assert`, `breakpoint`, `InlineLevel` and `CallingConvention`, which every file has. `Ordering`, `PrefetchOptions`, `StackTrace` and `time_function` are among them.
 :::
 
 ```pins
@@ -40,7 +40,7 @@ MojoGrimoire.Core.benchmarkNames 5860060219854556419
 
 MojoGrimoire.Core.helperNames 247800102771983521
 
-MojoGrimoire.Core.smallNames 18392811715779586612
+MojoGrimoire.Core.smallNames 6985219439711230033
 
 MojoGrimoire.Core.randomNames 15760067022717212552
 ```

@@ -51,6 +51,13 @@ def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
     pure f
   | _, _ => pure f
 
+/-- The type of `e`, where the type `p` is expected: braces around one value are an
+optional value that holds it where that is what `p` is, and else a set. -/
+def givenTy (sc : Scope) (p : Ty) (e : Expr) : M (Option Ty) := do
+  if let (some "Optional", .call f [x]) := (genericIn? p, e) then
+    if f == setCall then return (← typeOf sc x).map (optionalOf <| settledTy ·)
+  typeOf sc e
+
 /-- What the type `u` of the argument or the first value `e` tells of the open
 parameters that the type `p` names, by itself or by a conversion. -/
 def matchOrConvert (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) : M Found := do
@@ -96,7 +103,7 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
       reject sc (.typeMismatch p .unknown)
     if (Ty.structNames p).any (left.contains <| paramName ·) then
       if let some g ← severalNamed? sc e then reject sc (.ambiguousCall g)
-    if let some u ← typeOf sc e then
+    if let some u ← givenTy sc p e then
       -- A literal `[e₁, …]` is a list where a list is expected.
       let u := match p, e, u with
         | .list _, .list .unknown _, .array u _ => .list u
@@ -115,6 +122,15 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
             let st ← get
             if let some sd := (findStruct st.out a).filter (·.archetype) then
               f := { f with hidden := (paramName x, hiddenBounds st.source sd m) :: f.hidden }
+    -- A call without a type has an error of its own, but for what has none by itself: `{}`, and
+    -- `{v=1}`, a call of an instance that is still being made.
+    else if e matches .call .. | .callValue .. then
+      if let some why ← r.wrong sc e then
+        let unmade := match why with
+          | .invalidType _ => true
+          | .unknownVariable x => isMadeInstance x
+          | _ => false
+        unless unmade do reject sc why
   pure f
 
 /-- What the default values that a call with the arguments `args` of the

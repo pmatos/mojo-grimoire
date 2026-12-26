@@ -1,0 +1,3 @@
+{"template": "programs.template", "cases": [
+{"name": "ar_add_to_element", "statements": ["from std.sys import argv\n\n\ndef main() raises:\n    var x = argv()[0]\n    x += \"b\""], "input": {"args": ["hello"]}, "outcome": "rejected", "class": "missingMethod", "diagnostic": "'StringSpan[ImmStaticOrigin]' does not implement the '__iadd__' method"}
+]}

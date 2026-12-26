@@ -14,10 +14,30 @@ open MojoSpecSite
 *Definition: iterables that a loop reads.* `List(e)` takes the elements of
 $`e` in the order in which a loop over $`e` visits them. The type of the list
 is that of the elements, and in `List[T](e)` it must be $`T`, or the call is
-`noMatchingInit`. The elements are copied, so they need a copy. A dictionary
+`noMatchingInit`. The elements are copied, so they need a copy; keys of a type
+parameter have none that is proven (`givesKeys`). A dictionary
 gives its keys, and `d.keys()`, `d.values()`, `d.items()` and `reversed` of a
-range what a loop over them visits. `enumerate`, `zip` and `map` give
-no list: `noMatchingInit`.
+range what a loop over them visits. What `enumerate`, `zip`
+and `map` give is walked as an iterator that a variable holds is (`TyEnv.iterValue?`).
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.ownGathered? MojoGrimoire.Parse.TyEnv.ownGatherLoop MojoGrimoire.Parse.BodyScope.gatherOwn
+*Rule: a struct of the program.* `List(r)` takes the elements of a struct of the program
+that declares `Iterable`. Without that trait it is `noMatchingInit`, also when a loop could go over $`r`. It is
+
+```
+var s = r.__iter__()
+s.bounds()
+var h = List[T]()
+for var x in r:
+    h.append(x^)
+```
+
+where $`s` dies at once, and `bounds` is asked only of an iterator that has one of its own.
+So `__iter__` runs twice. $`r` is evaluated once and lives until the loop has ended.
+An element that `__next__` returns as a value is moved to the list, through two more variables, which only a
+move initializer of the program shows. One that it returns a reference to is copied. In both cases the
+type of the elements needs a copy.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.gather
@@ -36,9 +56,15 @@ MojoGrimoire.Parse.TyEnv.gatherLoop? 12355703130673271184
 
 MojoGrimoire.Parse.gatheredName 8586417806079708936
 
-MojoGrimoire.Parse.TyEnv.gathered? 1588703999893389405
+MojoGrimoire.Parse.TyEnv.gathered? 2561939389084494689
 
-MojoGrimoire.Parse.TyEnv.gathers 11004414591385110623
+MojoGrimoire.Parse.TyEnv.gathers 3232689465044317720
 
-MojoGrimoire.Parse.BodyScope.gather 8288970527644251182
+MojoGrimoire.Parse.BodyScope.gather 11519213454227240644
+
+MojoGrimoire.Parse.TyEnv.ownGathered? 14360322439694636588
+
+MojoGrimoire.Parse.TyEnv.ownGatherLoop 14689108976162939348
+
+MojoGrimoire.Parse.BodyScope.gatherOwn 11358269574364776156
 ```

@@ -52,12 +52,18 @@ the conventions of C. The name of a parameter matters only when it is
 keyword-only in the method or in the requirement: then both have the same
 name there, keyword-only in both (`keywordsAgree`). A parameter `*xs` of one is a
 parameter `*xs` of the other. Each parameter has the
-requirement's convention, or `read` where the requirement's is `mut` or
+requirement's convention, or `read` where the requirement's is `mut`, `ref` or
 `var`: a method that only reads its argument can stand in for one that
 changes or owns it, never the reverse. A result that either gives in an `out`
 parameter counts as what it returns. A default value does not make an
 extra parameter optional. `Self` in a struct with origin parameters is
 the type with the struct's own origins, and fits `Self` in the trait.
+:::
+
+:::readable MojoGrimoire.Check.returnsOpenOrigin MojoGrimoire.Check.checkOpenOrigins
+*Rule: a reference into a value of an open type.* A function that returns `ref[x]` for a parameter `x: T` or
+`mut x: T`, where `T` is a type parameter, or `Self` in a trait, is `escapingReference`: a
+register-passable type would have no memory there. A `ref` parameter has.
 :::
 
 :::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
@@ -98,7 +104,7 @@ MojoGrimoire.Check.traitClosure 7202796651959273319
 
 MojoGrimoire.Check.conformedTraits 7503962618449200070
 
-MojoGrimoire.Check.convFits 12371108438776378521
+MojoGrimoire.Check.convFits 13007924099969529379
 
 MojoGrimoire.Check.fitsRequirement 1621897172174310950
 
@@ -106,7 +112,7 @@ MojoGrimoire.Check.preludeRequirement 9673658613408488376
 
 MojoGrimoire.Check.unmetTrait 2984005883495985784
 
-MojoGrimoire.Check.checkTraitRequirements 13289309754754804988
+MojoGrimoire.Check.checkTraitRequirements 9574629499510513054
 
 MojoGrimoire.Check.methodMarkers 1962634437350394372
 
@@ -115,6 +121,7 @@ MojoGrimoire.Check.keywordsAgree 14909114609476276628
 MojoGrimoire.Check.ownInits 7867605602893106325
 
 MojoGrimoire.Core.StructDecl.requires 16949023070022521941
-
+MojoGrimoire.Check.returnsOpenOrigin 7720155788409568241
+MojoGrimoire.Check.checkOpenOrigins 10151821756659548175
 MojoGrimoire.Check.withResult 16408538584339071898
 ```

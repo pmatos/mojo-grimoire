@@ -182,7 +182,10 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
         valueDecorators (some k) ds.all
         return ← traitMembers k n sd ms
       modify fun s => { s with ellipsis := some false }
+      let named := namesOwnSelf k (← get).toks
       let fd ← funDecl (some (.struct k)) n ds.others
+      -- The name of the trait is no type of `self`, as `Self` is.
+      let fd := if named then { fd with params := fd.params.modifyHead ({ · with ty := .int }) } else fd
       checkImplicit ds.implicit fd
       addSignature (signatureKey (some k) fd.name (sd.methods.countP (·.name == fd.name))) (plainSig (← get).typeParams)
       let required := (← get).ellipsis == some true
@@ -300,7 +303,7 @@ def decls : Nat → Program → P Program
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
         imported := ((["Variant", "Atomic", "DictKeyError", "EmptyOptionalError", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
-            foreignTextName :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
+            foreignTextName :: templateTrait :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
           opaqueImports st.imports declared
         cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog

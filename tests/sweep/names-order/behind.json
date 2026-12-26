@@ -1,12 +1,12 @@
 {
   "note": "Probes of tests/sweep/names-order/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "names-order/cond_a_a5": 1945,
-    "names-order/cond_b_a3": 1945,
-    "names-order/cond_b_a8": 1945,
-    "names-order/cond_b_h2": 1945,
-    "names-order/dtype_constant_called": 2052,
-    "names-order/operator_ever_more": 2052,
+    "names-order/cond_a_a5": 1596,
+    "names-order/cond_b_a3": 1596,
+    "names-order/cond_b_a8": 1596,
+    "names-order/cond_b_h2": 1596,
+    "names-order/dtype_constant_called": 1596,
+    "names-order/operator_ever_more": 2047,
     "names-order/su_p_span_conf": 1822,
     "names-order/su_p_span_ftype": 1822
   }

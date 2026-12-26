@@ -40,8 +40,9 @@ rejections. A sample is recorded as `random_*`.
 
    What is raised is made as in `var e: X = v`, so `raise [1]` is `noMatchingInit` for `Error`
    too, which has no initializer for a literal of a list, though a list in a variable is
-   raised as its text. A constant that is a list is a `typeMismatch` for a struct. In a `try`
-   the value has its own type, and `raise f` of a function is `noMatchingInit` (`rv_*`, `r_*`,
+   raised as its text. Braces are the arguments of the call of the type: `var e: Error = {1, 2}`
+   and `raise {1, 2}` make `Error(1, 2)`, whose text is `12`, wherever an `Error` is expected (`eb_*`). A constant that is a list is a `typeMismatch` for a struct. In a `try`
+   the value has its own type, so `raise {1, 2}` raises the text `{1, 2}` of a set there, and `raise f` of a function is `noMatchingInit` (`rv_*`, `r_*`,
    `ev_*`, `ep_*`, `et_*`). `Error(v)` of a value that cannot be written is `noMatchingInit` (`ec_*`, `er_*`).
 3. **`main`** can only raise `Error`: any other type after its `raises`,
    `Never` too, is rejected (below). With `raises` alone an error of another
@@ -269,5 +270,6 @@ design is in
 [semantics-typed-errors.md](../../../docs/decisions/semantics-typed-errors.md).
 
 Left: a call where a type stands, as after `raises` (`ty_call`), which is a part of
-[syntax](../syntax/README.md), a set given where an `Error` is expected (`ev_set`), and the
+[syntax](../syntax/README.md), the choice of an overload for braces that an
+`Error` takes too (`eb_08`, `eb_09`, `eb_10`, `eb_38`, #1917), and the
 class of four rejections (`wt_genc`, `r_typ_cond`, `ec_len`, `er_len`).

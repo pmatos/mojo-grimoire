@@ -82,7 +82,7 @@ private def namedRange := ["var List = range(5)", "var i = 1"]
 #guard rejects (namedRange ++ ["List[Int](missing)"]) "typeMismatch"
 #guard rejects ["var List = 5", "List[Int](missing)"] "typeMismatch"
 #guard rejects (namedRange ++ ["ref x = List[Int](missing)"]) "typeMismatch"
-#guard rejects ["ref x = List[Int]()"] "notAReference"
+#guard prints ["ref x = List[Int]()", "print(x)"] ["[]"]
 #guard rejects (namedRange ++ ["var x = List[List[i]]()"]) "missingMethod"
 
 -- The inner getter supplies the first index. Only the outer result

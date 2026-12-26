@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.MethodReferences
+import MojoGrimoire.Parse.TemplateValues
 import MojoGrimoire.Parse.ValueTransfer
 import MojoGrimoire.Parse.Counters
 import MojoGrimoire.Parse.HiddenTypes
@@ -34,9 +35,8 @@ other operand is an `Int`, but for a literal on the left of a comparison
 or arithmetic operation that holds a place whose value is not implicitly
 copyable and an element that does not fit `Int`: it keeps its own type, so its
 copies come first. Where none is expected, it is an
-`Array[t, n]` of its `n` elements, with the type `t` of the first: inference
-gives it to what holds the literal, and leaves the literal's own type `unknown`,
-unlike a literal that initializes an expected type. Passed to
+`Array[t, n]` of its `n` elements, with the type `t` of the first: what
+holds the literal gets it, and its own type stays `unknown`. Passed to
 the built-in `len`, it is expected to have the type `Array[t, n]` of its first
 element's type; an empty literal, or one whose first element is, has none. What inference
 cannot find stays `unknown`. Nothing is
@@ -104,7 +104,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 
 /-- Infers inside the expression `e`, expected to have the type `exp`
 (`unknown` when nothing is expected), and gives its type, if it has one.
-An integer literal takes the type of a number expected (`given`). -/
+An integer literal takes a number type expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
   env.givenLate prog exp (inferConverted prog exp (braces := inBraces e) fun exp => env.settle prog (inferOwn prog { env with start := exp } exp e))
   termination_by (sizeOf e, 1)
@@ -145,6 +145,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some g := boundName? f then
       boundCall prog env g typed (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else
+    if isTemplateName f then env.templateMade prog f (inferList prog env [] args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> env.braced prog f exp args.length (inferList prog env · args) then r else
     if let some r := env.expectedMember prog exp f args typed (inferArgs prog env · args) <|> env.identity prog f typed.get then r else
@@ -173,7 +174,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         rangeParams args.length (rangeElement prog env (typed.get.map (·.1))) else []) (·.params)
       let xs := if cands.length ≥ 2 then argsFor params
         else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
-        else if f == "print" && !hidden && builtinPrint prog then typed.get.map (borrowedTransfer <| env.printArg prog ·)
+        else if f == "print" && !hidden && builtinPrint prog then env.printArgs prog typed.get
         else if params.isEmpty then typed.get.map (textArg prog f)
         else inferArgs prog env params args
       (.call (unboundCallee prog f) (xs ++ pad), if hidden then none else
@@ -249,7 +250,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) <|>
       functionList? prog t exp es (inferList prog env · es) then r else
-    literalResult t exp (fun u => mergedValues prog u (inferList prog env (List.replicate es.length u) es))
+    literalResult t exp (fun u => (mergedValues prog u (inferList prog env (List.replicate es.length u) es)).map (env.heldTexts prog))
   | .listInit u args =>
     let u := env.collectionType prog false u
     env.listMade prog u (inferList prog env [] args)

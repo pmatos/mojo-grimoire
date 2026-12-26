@@ -140,10 +140,11 @@ def meets (st : State) (t : Ty) (k : Name) : Bool :=
   | none => match t with
     -- A tuple or an optional value is written as such a type too, and has the traits of what it holds.
     | .fn _ r _ =>
-      let held := (withLibraryTypes st.out t).2 matches .struct _
-      meetsBound st.out t k || (!held && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
+      let held := (st.withLibrary t).2 matches .struct _
+      meetsBound st.out t k st.withLibrary || (!held && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
         "RegisterPassable"].contains k) || ((appliedGeneric? r).isNone && k == "TrivialRegisterPassable")
-    | _ => meetsBound st.out t k
+    -- A type that no declaration makes can be copied, moved and destroyed, and nothing more.
+    | _ => meetsBound st.out t k st.withLibrary || isFunctionType t && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "AnyType"].contains k
 
 /-- The function type whose trait bounds the parameter in brackets `p`. -/
 def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?

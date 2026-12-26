@@ -1,5 +1,6 @@
+import MojoGrimoire.Parse.ImportDecorators
 import MojoGrimoire.Parse.Layout
-import MojoGrimoire.Parse.CallPlaces
+import MojoGrimoire.Parse.OperatorPlaces
 
 /-!
 Lines that mean nothing, or the same as others, once the layout is known
@@ -111,13 +112,17 @@ where
       let (out, st) := st.step ts t rest
       go st (out.reverse ++ done) rest
 
-/-- The tokens of a `.mojo` file, with the error in its text. Each call
-`source_location()` has its place (`placeCalls`), each function that asks for that
-of its own call has it too (`callerPlaces`), and so has each assert (`placeAsserts`). -/
+/-- The tokens of a `.mojo` file, with the first error in its text or in a decorator before an
+import (`withoutImportDecorators`). Each call `source_location()` has its place (`placeCalls`),
+each function that asks for that of its own call has it too (`callerPlaces`, and `operatorPlaces`
+for an operator), and so has each assert (`placeAsserts`). -/
 def lexAll (source : String) : Lexed :=
   let lexed := lexLines source
-  let toks := placeCalls source (plainLines (layout (source.toList.count '\n' + 1) lexed.tokens))
-  { lexed with tokens := placeAsserts source (callerPlaces source toks) }
+  let (ts, wrong) := withoutImportDecorators (plainLines (layout (source.toList.count '\n' + 1) lexed.tokens))
+  let fileError := match wrong, lexed.fileError with
+    | some e, some e' => some (if e'.line < e.line then e' else e)
+    | e, e' => e <|> e'
+  { tokens := placeAsserts source (callerPlaces source (operatorPlaces source (placeCalls source ts))), fileError }
 
 /-- The tokens of a `.mojo` file that has no error in its text. -/
 def lex (source : String) : Except SyntaxError (List Token) :=

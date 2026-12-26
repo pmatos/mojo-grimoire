@@ -48,7 +48,7 @@
 {"name": "syntax_prose_df_dotted", "statements": ["def a.b(): pass\ndef main(): print(1)"], "line": 1, "diagnostic": "expected '(' for argument list"},
 {"name": "syntax_prose_df_1line_if", "statements": ["def main(): if True: print(1)"], "line": 1, "diagnostic": "'if' statement must be on its own line"},
 {"name": "syntax_prose_df_two_on_line", "statements": ["def f(): pass; def main(): print(1)"], "line": 1, "diagnostic": "'def' statement must be on its own line"},
-{"name": "syntax_prose_df_deco_import", "statements": ["@always_inline\nimport std.math\ndef main(): print(1)"], "excused": "#1600", "line": 2, "diagnostic": "'import' statement does not support decorators; remove the decorator"},
+{"name": "syntax_prose_df_deco_import", "statements": ["@always_inline\nimport std.math\ndef main(): print(1)"], "line": 2, "diagnostic": "'import' statement does not support decorators; remove the decorator"},
 {"name": "syntax_prose_df_deco_end", "statements": ["def main(): print(1)\n@always_inline"], "line": 3, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_df_deco_empty", "statements": ["@\ndef main(): print(1)"], "line": 1, "diagnostic": "found stray '@'; '@' must be followed by a decorator name"},
 {"name": "syntax_prose_df_deco_expr", "statements": ["@always_inline + 1\ndef f(): print(1)\ndef main(): f()"], "line": 1, "diagnostic": "invalid expression in decorator"},

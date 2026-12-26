@@ -55,10 +55,10 @@ lanes is that of the argument.
 
 ## The programs left out
 
-With fewer or more values than lanes, `SIMD[DType.int32, 2](1, 2, 3)` and
-`Int32(1, 2)`, and the same in braces, run on: the values past the end are dropped, and
-lanes without one hold what the memory held, or the program crashes. Such a
-construction is outside the subset and not recorded.
+With more values than lanes, `SIMD[DType.int32, 2](1, 2, 3)` and `Int32(1, 2)`, and the
+same in braces, the values past the end are dropped (`several_values_*` of
+`tests/sweep/number-generic/`). With fewer, the lanes without one hold what the memory
+held, or the program crashes. Such a construction is outside the subset and not recorded.
 
 ## The model
 

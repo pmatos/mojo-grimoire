@@ -113,15 +113,27 @@ and nothing else.
      argument: `noMatchingInit` (`kn_ctor*`, `kn_u8c`, `kn_s_ctorn`,
      `ct_opaque_self_construct`). `Bool` and `String` have theirs
      (`kn_boolctor`, `kn_strctor*`).
+   - A call takes a literal for a `T.E`, and `S[X](n)` a value for a field of the
+     type (`kn_m_lit`, `kn_m_init`, `kn_m_fields`, `kn_m_same`, `kn_m_app`).
+     The initializer that `@fieldwise_init` makes takes no literal of a number for
+     it: `noMatchingInit` (`kn_struct_make`, `kn_q_*`, `kn_r_both`). One
+     that the struct writes does (`kn_q_own`). There, in a variable and in a
+     result, `Int(3)` is `typeAsValue`, as a constant is (`kn_q_int`,
+     `kn_r_var`, `kn_r_ret`), and `Float64(2.5)` is a value (`kn_fcall`).
    - **`List[T.E]` is a list of a type of which nothing is known.** What asks
      something of the elements is not there (`unprovenConstraint`): `append`,
      `insert`, `copy`, `pop`, `clear`, `reverse`, `==`, `in`, and a list or
      `Optional` made of elements (`kn_l_*`, `kn_app*`, `kn_s_append`,
      `kn_optn`, `kn_tuplen`). It is not printed (`kn_l_print`), and must be
      given away, since it cannot be destroyed (`kn_l_drop`, `kn_l_empty`,
-     `kn_optnone`). Reading, `a[0] = n`, `len`, `for` and `^` are fine
+     `kn_optnone`, `kn_m_list`, `kn_m_opt`, `kn_m_param`, `kn_m_typed`). Reading, `a[0] = n`, `len`, `for` and `^` are fine
      (`kn_l_get`, `kn_l_set`, `kn_l_len`, `kn_l_for`, `kn_l_move`), and
-     a `List[Int]` is no `List[T.E]` (`kn_listi`, `kn_l_pass`).
+     a `List[Int]` is no `List[T.E]`, nor the other way round (`kn_listi`,
+     `kn_l_pass`, `kn_m_arg`, `kn_m_infer`, `kn_m_ret`). So neither is
+     passed for the other, in a function or a method, by place or by name, nor is a
+     list literal passed for a `List[T.E]`: `typeMismatch`, or `noMatchingInit`
+     where several functions have the name (`kn_p_*`, `kn_r_*`). A `List[S]`
+     with its own parameter `S` takes both (`kn_p_elem*`).
 10. **A call.** A parameter is inferred from an argument whose type it is,
     never from one of the type `T.E`, and the arguments are read from left to
     right: `g(x: T, y: T.E)` can be called without brackets, `g(y: T.E, x: T)`
@@ -178,12 +190,78 @@ tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` an
     (`at_two_defaults*`, `at_two_consts`). It is reported in the order of the
     declarations, among the bodies (`tv_*`, `tm_after_body`).
 
+14. **A member that is a function**, `comptime j: def(Int) thin -> Int`, can only
+    be called in generic code, `X.j(4)`. As a value (a constant, a variable, an
+    argument, alone in a statement) it is `unexpectedKeyword`, in a body that
+    nothing calls too (`fm_*`, `fn_req`). Where the type is known it is a function
+    like others (`fm_known`, `fm_struct_self`).
+
+### Generic code over the library's `Iterator` and `Iterable`
+
+15. **`I: Iterator`** has a member `Element: AnyType` and
+    `__next__(mut self) raises StopIteration -> Self.Element` (`ig_first`,
+    `ig_collect*`, `ig_noraise`, `ig_unmet*`). So a value that it gives is only
+    moved, unless a `where` says more (`ig_discard`, `ig_print`, `ig_sum`). There is no
+    `for x in it`, since an `Iterator` is not `Iterable`: `missingMethod`
+    (`ig_loop*`). What loops over a list, a range, a dictionary or `enumerate`
+    conforms to it, the list itself does not (`ig_lib_*`). Where such an iterator is
+    given, `I.Element` is the type of what it gives, and a `where` or a `comptime if`
+    asks about that type (`ih_*`). An argument that is an error by itself, such as
+    `map[g](xs)` with a `g` that does not take the elements, gives its own error
+    (`ig_kind_map_*`, `ih_17`).
+
+16. **`X: Iterable`** has a member `IteratorType[o]: Iterator` for the origin `o` of
+    the value, and `__iter__(ref self) -> Self.IteratorType[origin_of(self)]`.
+    `X: IterableOwned` has `IteratorOwnedType: Iterator`, and `__iter__(var self)`.
+    - Lists, arrays, ranges, dictionaries, sets, optionals and the iterators of
+      the library conform to both. An `Int`, a `String` and a tuple do not:
+      `typeMismatch` (`ib_10` to `ib_14`, `ib_57`, `ib_58`).
+    - `for x in xs`, `iter(xs)` and `xs.__iter__()` work, and `for x in xs^` with
+      `IterableOwned`. The element has the type
+      `X.IteratorType[origin_of(xs)].Element`, an `AnyType`, so each loop needs a
+      `where` that says that it is `Deinitable`: otherwise
+      `missingExplicitDestruction`, also for `_` (`ib_1`, `ib_8`, `ib_9`, `ib_18`,
+      `it_generic`). Nothing else can be done with it that no claim allows.
+    - **The claim is seen only at a last use of the value itself** (`ib_43` to
+      `ib_73`, `ie_*`). A body in which `x` of `for x in xs` ends in another way is
+      `missingExplicitDestruction` too: at the end of one branch while the other
+      still uses it (`if c: show(x)` with nothing after it, a use in an inner
+      loop, a `break` or `return` before the last use, `x` in one part of a
+      conditional expression); after a use through `ref y = x`; or as one of any
+      number of arguments of any types, as those of `print`, `String`, `format`, a
+      t-string and `def v[*Ts: AnyType](*ys: *Ts)`. A later use of `x` itself
+      makes each of these valid. So does a body that never uses `x`.
+    - The same holds for a value that no variable holds: `print(next(it))` and
+      `ref y = next(it)` are errors, `show(next(it))` is none. `for ref x in xs`
+      always is one. `for var x in xs`, `var x = next(it)` and the loops over an
+      `IterableOwned` are none.
+    - No claim about the elements gives a `List` of them an end (`ib_32`, `ib_33`).
+    - A claim about `X.IteratorType[origin_of(xs)]` does not prove that of a
+      function to which `xs` is given (`ib_54`).
+
+17. **Elements that cannot be copied.** A list of them conforms to `Iterable`, but
+    `iter(ms)`, `ms.__iter__()`, `enumerate(ms)` and a `map` over it are
+    `violatedConstraint` where the type is known. In generic code, with a
+    `List[T]` and `T: Movable`, they are accepted (`ig_non_*`). A loop over an
+    `Optional[T]` refers to its value, so it asks nothing of `T`. `for var x in d^`
+    needs a `T` that is `Movable & Deinitable`, else it is `unprovenConstraint`
+    (`ig_opt_*`).
+
+18. **A requirement `f(ref self)`** is met by a method with `self`, as one with
+    `mut self` or `var self` is, for each parameter. No other two ways to pass
+    fit one another (`it_conv_*`).
+
 ### Which error is first
 
-14. The pairs of errors are in
+19. The pairs of errors are in
     [trait-inheritance](../trait-inheritance/README.md#which-error-is-first).
 
-## Left out: two likely compiler bugs
+## Likely compiler bugs
+
+That a claim about the elements of an `Iterable` does not reach all their last
+uses (point 16) may be one. The probes and the model follow the compiler:
+[the record](../../../docs/conformance/compiler-bugs/issue-1825-iterable-element-end.json).
+Two more are left out of the probes.
 
 A default is not checked against the other traits that ask for the member. A
 struct that takes `comptime E: AnyType = M` from one trait is accepted
@@ -208,7 +286,9 @@ The nearest programs that work are recorded (`wb_*`).
   the fields of a struct and in results. `it_*`: the library's `Iterator`,
   whose `Element` is such a member. `fn_*`: a member that is a function.
 - `kn_*`: a member that the trait fixes, `comptime E = Int`, in generic code.
-- `am_*`: members of a library type with its arguments.
+- `am_*`: members of a library type with its arguments. `ig_*`: `I: Iterator`.
+  `ib_*`: `X: Iterable`. `ie_*`: where its elements end. `ig_kind_*`: `map` and
+  others as arguments. `ig_opt_*`, `ig_non_*`: point 17. `it_conv_*`: point 18.
 - `us_*`: defaults that meet another trait's requirement or not.
 - `cl_*`: two types for one member. `tv_*`, `tm_*`: when two defaults are
   reported. `wb_*`: two bounds for one member.
