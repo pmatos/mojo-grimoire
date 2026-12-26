@@ -257,16 +257,14 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,750 of the 1,755
+Steps 1 to 5 of the loop are done. The model agrees with 1,750 of the 1,754
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The other 5 are in the `behind.json` of their folder:
+The other 4 are in the `behind.json` of their folder:
 
 - One uses a form that the model reads as a syntax error, a function type with
   parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #1917).
-- One declares a struct inside a function, which the compiler does not support. The
-  model reads it as a syntax error (`de_struct_inside`, #1600).
 - 2 differ in the settled rules: a value that is captured at its last use beside a
   reference runs its move initializer (`mk_copy_beside_outer`), and a discarded
   closure keeps nothing alive in a loop (`dt_loop_discard`). They are #1594's.

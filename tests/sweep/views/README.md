@@ -271,7 +271,7 @@ are in the two folders' `behind.json`, each under the issue it waits for:
   itself (`ct_19`, `ct_21`, `cn_7`, `co_9`, #1753);
 - `repr` of a view parameter with an open origin (`rp_5`, #1820);
 - which of two errors of one call comes first (`er_uninit_vs_inval`,
-  `qd_uninit_vs_inval_ref`, #1596);
+  `qd_uninit_vs_inval_ref`, #1329);
 - an arm whose type names a whole variable as its origin (`cn_3`, `co_5`, `co_6`),
   the type `ImmutAnyOrigin` for a view, `Span[T, o]()` and `ref [s]` of a view
   parameter (`wo_*`, `cv_ctor_empty`, `qd_ret_elem_span_self`, #1822);

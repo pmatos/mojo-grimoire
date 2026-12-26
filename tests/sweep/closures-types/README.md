@@ -52,8 +52,8 @@ lifetimes.
      the decorators that the language knows come with the signature, and an unknown one
      where the body is checked. Nothing else in a function can have a decorator.
    - A nested function may have its own parameters in brackets, with
-     captures (`ge_nested_*`). A nested `struct` is not allowed
-     (`de_struct_inside`).
+     captures (`ge_nested_*`). A nested `struct` is a syntax error
+     (`de_struct_inside` in `tests/parse`).
 2. **The capture list** stands after `raises` and before `->`. Its entries
    are `imm x`, `mut x`, `ref x`, `var x`, `var x^`, `x` (as `imm x`,
    beside any default too), `x^` (as `var x^`), and at most one default,
@@ -140,9 +140,8 @@ lifetimes.
 
 The classes are in
 [conformance-classes-closures.md](../../../docs/decisions/conformance-classes-closures.md).
-Three of these messages have no class: that of `read x`, that of a `lambda` with
-the wrong number of parameters, and that of a `struct` in a function, which is
-outside the model (`de_struct_inside`). `var x^` of a
+Two of these messages have no class: that of `read x`, and that of a `lambda` with
+the wrong number of parameters. `var x^` of a
 type that cannot move is `arityMismatch`, because the compiler reports the move
 initializer's missing argument (`mk_nomove`).
 
@@ -185,5 +184,5 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 914 probes here, the
+See [closures](../closures/README.md#status). Of the 913 probes here, the
 model agrees with 911. The others are in this folder's `behind.json`.

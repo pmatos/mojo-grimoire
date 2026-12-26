@@ -63,5 +63,5 @@ the caller, which the generic function cannot name.
 Behind are `B[_]` as the type of a parameter,
 `f[Span[Int, origin_of(a)]](…)`, a variable with a view for `mut x: T`, a list of texts for
 `xs: List[T]`, one argument too many after `StaticTuple[Int, 2]` or `IndexList[DType.int32]` and an
-unknown name before one (`sz_c7` to `sz_c9`, #1596), and `type_of(…)` in brackets, which is the
+unknown name before one (`sz_c7` to `sz_c9`, #1329), and `type_of(…)` in brackets, which is the
 feature of #1946.

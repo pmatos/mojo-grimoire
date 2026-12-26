@@ -273,7 +273,7 @@ for a variadic parameter (`va_tuple_part`,
 The probes in [behind.json](behind.json) need:
 
 - the class of the error when none of several setters fits
-  (`setter_several_getter`, #1596);
+  (`setter_several_getter`, #1329);
 - the weak bounds of rule 22 where a parameter itself, `var d: Deque`, must be
   destroyed (#2051), in a loop over a bare `Optional` (#1825), and in a few calls of a `Dict`,
   a `Deque` or a `Variant`;

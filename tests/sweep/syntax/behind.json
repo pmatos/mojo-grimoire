@@ -1,14 +1,14 @@
 {
   "note": "Probes of tests/sweep/syntax/ on which the model is behind the compiler, each with its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "syntax/as_e_var_paren2": 1600,
+    "syntax/as_e_var_paren2": 1329,
     "syntax/as_move_tuple_vars": 1594,
-    "syntax/ce_noeq_paren": 1600,
+    "syntax/ce_noeq_paren": 1329,
     "syntax/i1600_lines": 1600,
     "syntax/ma_def_1line_deeper": 1600,
     "syntax/ma_elif_1line_deeper": 1600,
     "syntax/ma_else_1line_deeper": 1600,
-    "syntax/ma_raise_from": 1600,
+    "syntax/ma_raise_from": 1593,
     "syntax/ma_try_1line_deeper": 1600,
     "syntax/mb_except_deeper": 1600,
     "syntax/mb_if_1line_return": 1600,
@@ -16,8 +16,8 @@
     "syntax/mb_nested_def_junk": 1600,
     "syntax/mb_try_junk": 1600,
     "syntax/mb_with_deeper": 1600,
-    "syntax/or_const_bad_value": 1600,
-    "syntax/pr_xfer_brace": 1600,
+    "syntax/or_const_bad_value": 1329,
+    "syntax/pr_xfer_brace": 1329,
     "syntax/sl_assign": 1600,
     "syntax/sl_ctif": 1600,
     "syntax/sl_def": 1600,
@@ -35,6 +35,6 @@
     "syntax/sl_semi": 1600,
     "syntax/sl_try": 1600,
     "syntax/st_if_block_then_line": 1600,
-    "syntax/to_y13": 1600
+    "syntax/to_y13": 1329
   }
 }
