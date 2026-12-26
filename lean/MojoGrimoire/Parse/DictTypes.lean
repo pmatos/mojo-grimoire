@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.HeldBounds
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Core.Dict
@@ -128,13 +129,14 @@ def keywordDictDecl (prog : Program) (s : Name) (v : Ty) : Option StructDecl := 
                  conformances := sd.conformances.filter (!["Boolable", "Equatable", "Hashable"].contains ·) }
 
 /-- The struct of the sets of elements of the type `t`, named `s`. The error of
-a missing element names their type `held`. -/
+a missing element names their type `held`. Those of a type that is left open, as in `def f(s: Set)`,
+are not known to be copied (`isOpenedName`), so such a set has no operators and no hash. -/
 def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option StructDecl := do
   let σ := [("K", t), ("Elements", Ty.struct s), ("Maybe", .struct (optionalName (Print.tyText t))),
     ("Hasher", .struct hasherName)]
   let read := fromSource σ [("KEY", held)]
   let dies := !lacksBound prog t "Deinitable"
-  let copies := dies && copyingOf prog t != .none
+  let copies := dies && copyingOf prog t != .none && !(match t with | .struct x => isOpenedName x | _ => false)
   let writes := printable prog t
   let sd ← joined ((read setSource).toList ++ (if copies then (read copiedSetSource).toList else []) ++
     (if writes then (read writtenSetSource).toList else []))

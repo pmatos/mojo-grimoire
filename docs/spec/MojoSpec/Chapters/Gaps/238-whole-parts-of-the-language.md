@@ -9,9 +9,10 @@ be unrecognized.
   ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
   number of lanes ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
-- Of `Dict` the method `take_items()` anywhere but in the header of a loop, and
+- Of `Dict` the method `take_items()` anywhere but in the header of a loop
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)), and
   `fromkeys` from an iterator or an optional value whose elements print when they are
-  copied or moved ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+  copied or moved ([#1594](https://github.com/pmatos/mojo-grimoire/issues/1594)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
