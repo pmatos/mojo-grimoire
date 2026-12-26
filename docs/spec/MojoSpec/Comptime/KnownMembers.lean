@@ -14,9 +14,10 @@ open MojoSpecSite
 *Rule: a literal for a member that a trait fixes.* With `comptime E = Int` in a
 trait, `T.E` is an `Int` in generic code, but a literal of a number does not
 convert to it: `var a: T.E = 3`, `return 3` and `a = 3` are `typeMismatch`, also
-with `-3` and `3 + 4`. A value converts. A list or an `Optional` of `T.E` is not
-made of single values at all, which is `unprovenConstraint`. The argument of a
-call converts as it does for `Int`.
+with `-3` and `3 + 4`. `True` and a constant that was declared with its type are
+`typeAsValue` there. A value of the run converts. A list or an `Optional` of `T.E` is
+not made of single values at all, nor as `[]`, which is `unprovenConstraint`. The
+argument of a call converts as it does for `Int`.
 :::
 
 :::readable MojoGrimoire.Comptime.needsNothing MojoGrimoire.Comptime.refuseHeld
@@ -58,7 +59,7 @@ MojoGrimoire.Comptime.holdsFixed 14639421964727322822
 
 MojoGrimoire.Comptime.givenLiteral? 5715690197326923818
 
-MojoGrimoire.Comptime.refuseFixed 9370857733612423323
+MojoGrimoire.Comptime.refuseFixed 698658699069078080
 
 MojoGrimoire.Comptime.refuseAssigned 4153661427887776454
 

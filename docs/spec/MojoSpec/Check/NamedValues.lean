@@ -41,8 +41,9 @@ that its name gives, not even one that it asks for: `Writer.write` is
 one that the file imports, such as `Set`. Which members `AddressSpace` has depends on the
 machine, so one that it lacks is `violatedConstraint`. A subscript of a type's name
 gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
-none, and `notAList` for a trait or a module. An origin such as `AnyOrigin` takes a
-parameter by its name, so its subscript is `arityMismatch` too, and that of any other origin is `notAList`. Any member or subscript of the
+none, and `notAList` for a trait or a module. A slice there, $`S[0:1]`, is a subscript too. An
+origin such as `AnyOrigin` takes a parameter by its name, so its subscript is `arityMismatch` too,
+and that of any other origin is `notAList`. Any member or subscript of the
 name of several functions is `ambiguousCall`.
 A function that the file imports from the
 library is like one of the program.
@@ -50,10 +51,18 @@ library is like one of the program.
 
 :::readable MojoGrimoire.Check.lackedPart? MojoGrimoire.Check.lackedCall?
 *Rule: a part of a member of a type.* In `Int.clamp.x` the method `clamp` has no
-members, which is `unknownAttribute`, and in `DType.int8[0]` a constant has no
-subscript, which is `notAList`. A call `S.m()` on the name of a struct of the program
+members, which is `unknownAttribute`, and in `Int.clamp[0]` it takes no parameters in
+brackets, which is `arityMismatch`. In `DType.int8[0]` a constant has no
+subscript, which is `notAList`. `String.__len__` is `ambiguousStringLength` in every use. A call `S.m()` on the name of a struct of the program
 is checked as a member that $`S` may lack, and one on a type of the library follows
 the rule of a member named on a type.
+:::
+
+:::readable MojoGrimoire.Check.lackedTarget?
+*Rule: an assignment to a member of a type.* Nothing assigns to a method, whatever
+follows it in brackets: `Int.copy = 1` and `Int.copy[0] = 1` are both
+`immutablePlace`. That holds for `String.__len__ = 1` too, but `String.__len__[0] = 1`
+reads the method first, which is `ambiguousStringLength`.
 :::
 
 :::readable MojoGrimoire.Check.importedMisfit?
@@ -73,9 +82,9 @@ MojoGrimoire.Check.missingIterError 3729910453523538431
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 4955697030127292367
+MojoGrimoire.Check.lackedError? 1630840108883742555
 
-MojoGrimoire.Check.lackedPart? 14991066121651149211
+MojoGrimoire.Check.lackedPart? 7136040802815351213
 
 MojoGrimoire.Check.lackedCall? 2011483609154305016
 
@@ -88,4 +97,6 @@ MojoGrimoire.Check.namesPreludeTrait 6428332737771826821
 MojoGrimoire.Check.importsGeneric 9570863971755608176
 
 MojoGrimoire.Check.importedMisfit? 1206706432904588468
+
+MojoGrimoire.Check.lackedTarget? 13246851666988775005
 ```

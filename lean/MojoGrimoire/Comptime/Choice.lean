@@ -67,6 +67,7 @@ def Rival.markers (st : State) (c : Rival) (bound : List (Name × Meaning)) : Ma
     star := m.star.map (· - c.skipped)
     brackets := (c.sig.params.map fun q => if q.kind == .variadic then 2 else 1).sum + c.params.countP (opensDefault c.sig.params ·.ty)
     generic := (c.params.filter any).map (·.name)
+    literals := (c.params.filter fun p => (literalParam? p.ty).isSome).map (·.name)
     implicit := c.implicit }
 
 /-- The arguments of a call that tell what its parameters in brackets are, with the types of their

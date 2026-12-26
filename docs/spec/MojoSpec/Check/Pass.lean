@@ -45,11 +45,11 @@ unless it converts to it (`converts`): a function type as a function
 value converts (`fnConverts`), or a quoted literal to `String`.
 :::
 
-:::readable MojoGrimoire.Check.misfitPointer (pin := MojoGrimoire.Check.pointerMismatch)
-*Rule: a pointer that does not convert.* Where a variable, a place or a result
-takes a pointer that does not convert to its type, the error is
-`typeMismatch`, or, when only the origins differ and the expected pointer can
-only read, `unprovenConstraint`. The same holds for two tuples whose types differ only in origins.
+:::readable MojoGrimoire.Check.shownAs
+*Rule: a view whose type names its origin, by reference.* `ref s: Span[T, _]` and
+`mut s: Span[T, _]` take the place of such a view, in a field, a tuple or an element, as they
+take a variable that holds a view. A `ref` or `mut` parameter whose type names an origin
+takes such a variable too.
 :::
 
 :::readable MojoGrimoire.Check.checkTemp
@@ -230,9 +230,9 @@ MojoGrimoire.Check.recheckIntElemArgs_place 12627493560792700517
 
 MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
-MojoGrimoire.Check.passPlace 12829062311786903544
+MojoGrimoire.Check.passPlace 16574815206412652420
 
-MojoGrimoire.Check.typeFirst 4489532918288804615
+MojoGrimoire.Check.typeFirst 10586103264659261926
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
@@ -254,10 +254,7 @@ MojoGrimoire.Check.recheckBack 307081129616273442
 
 MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 
-MojoGrimoire.Check.misfitPointer 4802698388143636714
-
-MojoGrimoire.Check.pointerMismatch 3460942851739720950
+MojoGrimoire.Check.shownAs 6992270082130963145
 
 MojoGrimoire.Check.placeCopyLast 13029895304681511805
-
 ```

@@ -123,6 +123,11 @@ def declarationTypes (st : State) (terms : Program) : Except Rejection (List Rej
   if let some r := field then throw r
   pure missing
 
+/-- The variable of the body `w` that `r` says is never given away (`refuseKept`). -/
+def keptIn (w : Name) (r : Rejection) : Option Name := match r.error with
+  | .missingExplicitDestruction x => if r.decl == w then some x else none
+  | _ => none
+
 /-- What the pass that checks every declaration of the program `source` starts
 with: each struct has the default methods of its traits (`withDefaults`), whose
 bodies are checked where the traits stand. -/
@@ -141,14 +146,15 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   let checks (st : State) (terms : Program) : Except Rejection Unit := do
     let missing ← declarationTypes st terms
     -- A member that a trait declares again with another type comes last.
-    let (again, late) := st.late.partition (·.error matches .duplicate _)
+    let (held, late) := st.late.partition (·.error matches .missingExplicitDestruction _)
+    let (again, late) := late.partition (·.error matches .duplicate _)
     if let some r := (late ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
     let defaults := source.defaults.map fun (key, ds) => (key, ds.map fun (_, e) => Stmt.expr e)
     let (reached, kept) := flowPart (lateOrder st terms) (st.unchosen ++ defaults)
     let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)
     checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
-      if declares source ((dotParts w).headD "") then ends.abandonedAt w else none
+      if declares source ((dotParts w).headD "") then ends.abandonedAt w <|> held.findSome? (keptIn w) else none
   let checked : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with

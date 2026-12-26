@@ -86,9 +86,9 @@ theorem call_temps {f : Name} {args : List Expr} {pre post : List Place} (acc : 
     simpa using no.2
 
 omit [NoCopies q] in
-theorem plain_method {f : Name} (k : plainCallee q f = true) : calleeMethod f = none := by
+theorem plain_method {f : Name} (k : plainCallee q f = true) : Named f := by
   simp only [plainCallee, Bool.and_eq_true] at k
-  simpa using k.1.1.1.2
+  simpa [Named] using k.1.1.1.2
 
 /-- The operands that are evaluated as results: no place, and no subscript read late. -/
 inductive Computed (prog : Program) : Expr → Prop
@@ -117,10 +117,10 @@ theorem evalOperand_computed {prog : Program} {e : Expr} (is : Computed prog e) 
       simp only [evalOperand, lateElem, Expr.asTransfer, Expr.movedApart?, Expr.takenReceiver?, Interp.lateCall]
 
 omit [NoCopies q] in
-theorem computed_strip {e : Expr} (is : Computed q e) (plain : ∀ f args, e = .call f args → calleeMethod f = none) :
+theorem computed_strip {e : Expr} (is : Computed q e) (plain : ∀ f args, e = .call f args → Named f) :
     Computed (stripProgram q) (stripExpr e) := by
   cases is with
-  | call late => rw [stripExpr]; exact .call (lateGetter_of_none _ (plain _ _ rfl))
+  | call late => rw [stripExpr]; exact .call (lateGetter_of_none _ (plain _ _ rfl).1)
   | method => rw [stripExpr, stripPlace]; constructor
   | _ => rw [stripExpr]; constructor
 
@@ -147,18 +147,18 @@ inductive Operation (q : Program) (h h' : Held) : Expr → Option Late → Prop
       Operation q h h' (.withDrops (.withDrops (.place p) [] [] (d :: ds)) [] [] (p' :: ps)) (some ⟨x, d :: ds⟩)
   | ends {p : Place} {pre early post : List Place} : expr q h (.withDrops (.place p) pre early post) = some h' →
       (∀ x g, Names q h p x g → h'.full x = some false) → Operation q h h' (.withDrops (.place p) pre early post) none
-  | value {e a : Expr} : expr q h e = some h' → Computed q a → (∀ f args, a = .call f args → calleeMethod f = none) →
+  | value {e a : Expr} : expr q h e = some h' → Computed q a → (∀ f args, a = .call f args → Named f) →
       stripExpr e = stripExpr a → (e = a ∨ ∃ pre early post, e = .withDrops a pre early post) → Operation q h h' e none
 
 omit [NoCopies q] in
 theorem computed {a : Expr} (b : Bare a) (noPlace : ∀ p, a ≠ .place p) (noList : ∀ t es, a ≠ .list t es)
     (plain : ∀ f args, a = .call f args → plainCallee q f = true) :
-    Computed q a ∧ ∀ f args, a = .call f args → calleeMethod f = none := by
+    Computed q a ∧ ∀ f args, a = .call f args → Named f := by
   refine ⟨?_, fun f args e => plain_method (plain f args e)⟩
   cases b with
   | place => exact absurd rfl (noPlace _)
   | list => exact absurd rfl (noList _ _)
-  | call => exact .call (lateGetter_of_none _ (plain_method (plain _ _ rfl)))
+  | call => exact .call (lateGetter_of_none _ (plain_method (plain _ _ rfl)).1)
   | _ => constructor
 
 omit [NoCopies q] in
@@ -256,7 +256,7 @@ theorem simLocate {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {x : Name} (
 omit [NoCopies q] in
 /-- An operand that is evaluated as a result: both runs have its value. -/
 theorem valueOperand {n : Nat} (Rs : ResultOk q n) {e a : Expr} (acc : expr q h e = some h')
-    (is : Computed q a) (plain : ∀ f args, a = .call f args → calleeMethod f = none) (strip : stripExpr e = stripExpr a)
+    (is : Computed q a) (plain : ∀ f args, a = .call f args → Named f) (strip : stripExpr e = stripExpr a)
     (way : e = a ∨ ∃ pre early post, e = .withDrops a pre early post) (g : Good s S) (sc : Scope s.store S.store h env) :
     Sim t T (evalOperand q (n + 1) env e) (fun N => evalOperand (stripProgram q) (N + 1) env (stripExpr e)) s S fun o O s' S' =>
       ∃ w, Flat w ∧ o = .val w ∧ O = .val w ∧ Moves h h' env s.store S.store s'.store S'.store := by

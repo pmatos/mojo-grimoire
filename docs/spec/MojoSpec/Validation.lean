@@ -4,7 +4,6 @@ import MojoSpec.Check.Errors
 import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
-import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.IndexErrors
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.BitCopies
@@ -94,7 +93,6 @@ import MojoSpec.Check.CallArms
 import MojoSpec.Check.PrintDrops
 import MojoSpec.Check.Invocation
 import MojoSpec.Check.Ref
-import MojoSpec.Check.ViewAccess
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
 import MojoSpec.Check.Exit
@@ -156,8 +154,6 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.RangeMethods "The methods of a range" MojoSpec.Check.RangeMethods (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.IndexErrors "Errors of a subscript in a type" MojoSpec.Check.IndexErrors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
@@ -204,7 +200,7 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.LibraryFunctions "Functions of the library that a file imports" MojoSpec.Check.LibraryFunctions (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
+{includeReadable "." MojoGrimoire.Check.PreludeAttributes "A name that nothing declares" MojoSpec.Check.PreludeAttributes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
 
@@ -329,8 +325,6 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Invocation "Validating a call" MojoSpec.Check.Invocation (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.ViewAccess "Views and the places they show" MojoSpec.Check.ViewAccess (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 1)}
 

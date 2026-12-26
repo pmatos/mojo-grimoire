@@ -208,6 +208,10 @@ def raisingText : Raising → String
   | .error t => " raises " ++ tyText t
   | r => effectText r.effect
 
+/-- The text `s` of a value where a bracket follows: `x^[0]` would be a `^` between
+`x` and a list, so a transfer stands in parentheses. -/
+def indexedText (s : String) : String := if s.endsWith "^" then "(" ++ s ++ ")" else s
+
 /-- The name of the operation that `Atomic[T].m(…)` calls, whose method is named
 `m`: the one that a program writes, marked when an ordering stands beside it
 (`orderedForm`). -/

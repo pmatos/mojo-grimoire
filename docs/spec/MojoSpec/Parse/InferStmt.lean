@@ -76,6 +76,8 @@ type of the place it is assigned to, and a returned value the function's
 result. The target of a `ref` binding, and the value a function that
 returns a reference returns, keep a place as it is (`inferTarget`), so a
 subscript of a user struct there is not read through its getter.
+When the place holds a view, $`x` is that place, so `x = xs[1:]` gives it another view, and
+so is `ref x = o.value()` of an `Optional` that holds one.
 `ref x = s[i]` binds what the `__getitem__` of the struct of $`s` gives: its
 reference, or a temporary that holds its value.
 A range subscript gives an element without a memory origin. The name
@@ -114,7 +116,8 @@ own: the `print` statement, whose value is $`\mathsf{None}`, or a call,
 whose value is discarded. The value of the typed discard $`\_ : t = e`
 is expected to have the type $`t`, and $`\_` stays out of scope.
 A stand-alone call of an array's `unsafe_get` discards its returned
-reference without copying the element.
+reference without copying the element, and a view on a line of its own is discarded
+as `_ = e` does.
 A `ref` bound to an explicit copy of a range or to `iter(r)` names a
 fresh variable, even for a range in an array. A direct binding of
 `r.__iter__()` stays a reference binding. The element given by `next(r)`
@@ -154,7 +157,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 5168040282512425711
 
-MojoGrimoire.Parse.inferSimpleStmt 11553622231562453506
+MojoGrimoire.Parse.inferSimpleStmt 2798501626965663606
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 

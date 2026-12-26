@@ -56,13 +56,12 @@ def countedArray? (applied : P Ty) (values args : P (List Expr)) : P (Option Ter
   return none
 
 /-- Reads an expression that starts with the name `List`, no variable: `List[T]()`,
-`List[T](e₁, …, eₙ)`, the type alone, or the name before a field (`atListField`) or a call.
+`List[T](e₁, …, eₙ)`, the type alone, or the name `List` alone.
 `type` and `types` read one type and the rest of several, `values` and `args` as for
 `appliedTerm`. -/
 def listTerm (type : P Ty) (types : P (List Ty)) (values args : P (List Expr)) : P Term := do
   let _ ← next
   unless ← acceptSym "[" do
-    if (← atSym ".") && !(← atListField) then fail "a method of `List` as a value"
     return .place (.var "List")
   if ← acceptSym "]" then return ← countedTerm "List" (appliedTy "List" []) values args
   let t := typeArgument (← heldType type)
@@ -70,6 +69,7 @@ def listTerm (type : P Ty) (types : P (List Ty)) (values args : P (List Expr)) :
     let ts ← types
     unless ts.isEmpty do return ← countedTerm "List" (appliedTy "List" (t :: ts)) values args
   else expectSym "]"
+  if ← atSym "." then return .place (.var (Print.tyText (.list t)))
   unless ← acceptSym "(" do return .expr (typeValue (.list t))
   match ← args with
   | [] => return .expr (.list (.list t) [])

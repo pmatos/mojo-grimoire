@@ -76,10 +76,9 @@ theorem passPlace_read (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p 
     passPlace prog fit callee .read t p = (do expectArg fit t (← readPassed prog callee p)) := by
   first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
 
-theorem passPlace_owned (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
+theorem passPlace_owned (prog : Program) (fit : Fit) {callee : Name} (other : isCopyMaker callee = false) (t : Ty) (p : Place) :
     passPlace prog fit callee .owned t p = (do expectArg fit t (← copyPlace prog p)) := by
-  first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
-
+  rw [passPlace, other]; rfl
 
 theorem passPlace_mutable (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
     passPlace prog fit callee .mutable t p = (do

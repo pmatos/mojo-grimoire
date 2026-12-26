@@ -18,6 +18,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A program with compile-time code stands for one without it.
 
+:::readable MojoGrimoire.Comptime.keptIn
+*Definition: a value that is never given away.* A variable whose type must be
+destroyed by a call and that no call destroys is an error of the declaration that holds it.
+:::
+
 :::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
@@ -73,7 +78,7 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 1605121629471311530
+MojoGrimoire.Comptime.checkDeclared 10971307308573307245
 
 MojoGrimoire.Comptime.declaredTypeError 2059200929591910536
 
@@ -90,4 +95,6 @@ MojoGrimoire.Comptime.lackingWhere 14512158481159694954
 MojoGrimoire.Comptime.checkedState 1858728908931381595
 
 MojoGrimoire.Comptime.signatureFirst 10841746882827466532
+
+MojoGrimoire.Comptime.keptIn 2346567072734601565
 ```

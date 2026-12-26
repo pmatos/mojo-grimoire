@@ -28,15 +28,15 @@ inductive Making : Expr → Name → List Expr → Prop
   | ends {f : Name} {args : List Expr} {pre early post : List Place} : Making (.withDrops (.call f args) pre early post) f args
 
 omit [NoCopies q] in
-theorem made_shape {c : Name} {e : Expr} (acc : made q h c e = some h') : ∃ args, Making e c args ∧ calleeMethod c = none ∧
+theorem made_shape {c : Name} {e : Expr} (acc : made q h c e = some h') : ∃ args, Making e c args ∧ Named c ∧
     stripExpr e = .call c (stripExprs args) := by
-  have named {args : List Expr} {pre post : List Place} (acc : construct q h c args pre post = some h') : calleeMethod c = none := by
+  have named {args : List Expr} {pre post : List Place} (acc : construct q h c args pre post = some h') : Named c := by
     rw [construct] at acc
     split at acc
     · cases acc
     · rename_i no
       simp only [Bool.or_eq_true, not_or, Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at no
-      exact no.1.1.2
+      exact ⟨no.1.1.2.1, no.1.1.2.2⟩
   rw [made.eq_def] at acc
   split at acc
   · split at acc
@@ -48,6 +48,15 @@ theorem made_shape {c : Name} {e : Expr} (acc : made q h c e = some h') : ∃ ar
       exact ⟨_, .ends, named acc, by rw [ends_strip, stripExpr]⟩
     · cases acc
   · cases acc
+
+omit [NoCopies q] in
+/-- A new struct is an argument that no move gives and that `T(copy=x)` does not make. -/
+theorem made_still {c : Name} {e : Expr} (acc : made q h c e = some h') : Unmoved e ∧ Unmoved (stripExpr e) := by
+  obtain ⟨_, is, named, strip⟩ := made_shape acc
+  rw [strip]
+  cases is with
+  | call => exact ⟨⟨rfl, .call named.2 _⟩, rfl, .call named.2 _⟩
+  | ends => exact ⟨⟨rfl, .ends named.2 _ _ _ _⟩, rfl, .call named.2 _⟩
 
 variable {prog : Program} {callee : Name} {rest : List Expr} {locate : Place → EvalM Ref} {eval : Expr → EvalM Value}
   {opd : Expr → EvalM Operand} {result copyResult : Expr → EvalM Result} {load : Pending → EvalM Arg}
@@ -65,9 +74,9 @@ def newArg : Result → EvalM Pending
   | .value v => do Pure.pure (.arg (.temp (← alloc v)))
 
 theorem prepare_made (conv : prm.conv = .read) (reg : passedByValue prog prm = false) {c : Name} {args : List Expr} (is : Making a c args)
-    (named : calleeMethod c = none) :
+    (named : Named c) :
     (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) = (do newArg (← result a)) := by
-  have late := lateGetter_of_none prog named
+  have late := lateGetter_of_none prog named.1
   cases is <;>
   · simp only [prepareArg, conv, Expr.asTransfer, Expr.takenReceiver?, lateTemp, lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem,
       late, reg, Bool.false_eq_true, ite_false, Option.isSome_none, Bool.or_self, bind_assoc]
@@ -112,7 +121,7 @@ theorem params_cons {ps : List Param} {g : Held} (k : Ended.params q (prm :: ps)
 omit [NoCopies q] in
 /-- A struct as an argument: the place of one or a new one. -/
 theorem lendStep {n : Nat} (M : MadeOk q n) {c : Name} {p : Parts} (ty : prm.ty = .struct c) (conv : prm.conv = .read)
-    (plain : calleeMethod callee = none) (parts : structParts q c = some p)
+    (plain : Named callee) (parts : structParts q c = some p)
     (acc : lend q h c a = some h')
     (g : Good s S) (sc : Scope s.store S.store h env)
     {rest rest' : List Expr} {made made' : List Pending}
@@ -128,13 +137,11 @@ theorem lendStep {n : Nat} (M : MadeOk q n) {c : Name} {p : Parts} (ty : prm.ty 
   obtain rfl := funext er; obtain rfl := funext fun N => funext (er' N)
   have noRef : prm.conv ≠ .ref := by rw [conv]; decide
   obtain ⟨reg, reg', -⟩ := lent_param ty conv parts
-  have still : a.moved? = none ∧ (stripExpr a).moved? = none := by
+  have still : Unmoved a ∧ Unmoved (stripExpr a) := by
     rw [lend.eq_def] at acc
     split at acc
-    · rw [stripExpr]; exact ⟨rfl, rfl⟩
-    · obtain ⟨_, is, -, strip⟩ := made_shape acc
-      rw [strip]
-      cases is <;> exact ⟨rfl, rfl⟩
+    · rw [stripExpr]; exact ⟨⟨rfl, .place _⟩, rfl, .place _⟩
+    · exact made_still acc
   simp only [prepare_frame plain noRef still.1, prepare_frame plain noRef still.2]
   refine Sim.framed _ _ ?_
   rw [lend.eq_def] at acc

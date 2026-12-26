@@ -23,7 +23,7 @@ assignment to one, which the program does not keep, as `None`. -/
 def methodText (r : String) (m : Name) (args : List String) : String :=
   if let some m := orderedForm? m then
     s!"{r}.{m}[ordering={orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
-  let slice (s : Slice) := r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
+  let slice (s : Slice) := indexedText r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
   match sliceOf m, storeOf m with
   | some s, _ => slice s
   | _, some s => slice s ++ " = None"
@@ -88,7 +88,7 @@ def placeText : Place → String
   -- space after one such as `Set` keeps it from needing its import (`usesGeneric`).
   | .index (.var "List") (.list t@(.list _) [])
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
-  | .index p i => placeText p ++ (match p with
+  | .index p i => indexedText (placeText p) ++ (match p with
       | .var g => if Parse.importedGenerics.contains g then " " else ""
       | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"

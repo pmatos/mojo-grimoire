@@ -33,11 +33,8 @@ is read as a call of `List`'s initializer, which the checker
 takes only with one argument, a list or an array of `T` that it copies
 (#103), or an integer range when `T` is `Int` (#121, #239).
 
-`List.a` without `[…]` is read as a field of the name `List` when the model
-gives the compiler's error for it (`atListField`, #1039): for a name `a` that
-`List` lacks, and for a member of `List` that is assigned to. Any other use
-of the prelude type without `[…]` is a syntax error. A local variable named
-`List` follows the ordinary rules for variables (#232).
+`List` without `[…]` is a name like any other, and `List.a` a member of it. A
+local variable named `List` follows the ordinary rules for variables (#232).
 
 `^` after a term is binary XOR when the next token of the logical line can
 start an expression and is not `.`, else a transfer.
@@ -54,8 +51,8 @@ def expr (fuel : Nat) : P Expr :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do assignRest n (← valueExpr n)
 
-/-- Reads the rest of a chain of `:=`, which binds more loosely than any
-operator, and from the left (#1819). -/
+/-- Reads the rest of a chain of `:=`, which binds loosest, and from the left
+(#1819). -/
 def assignRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
@@ -127,8 +124,8 @@ def comparand (fuel : Nat) : P Expr :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do if ← atKw "not" then notExpr n else arith n binaryLevels
 
-/-- Reads the comparison whose first operand is `a`, or the chain of them
-(#1819), if a comparison operator is next. -/
+/-- Reads the rest, if any, of a comparison that begins with `a`, or of a chain
+of them (#1819). -/
 def compareRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
@@ -292,8 +289,7 @@ def sliceBound (fuel : Nat) (ends : List String) : P (Option Expr) :=
     | _ => some <$> valueExpr n
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
-expression, a tuple, `Tuple[A, B](x, y)`, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field
-(`atListField`) or a call, `List(x)`. -/
+expression, a tuple, `Tuple[A, B](x, y)`, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` alone. -/
 def primary (fuel : Nat) : P Term :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
@@ -316,9 +312,10 @@ def primary (fuel : Nat) : P Term :=
       unless ← acceptSym "(" do fail "expected '(' after 'comptime'"
       let e ← expr n
       expectSym ")"
+      if e matches .place (.var _) && (← atSym "(") then return .expr e
       pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
-      if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
+      if let some x ← computedName? (expr n) (annotation n) n then return .place (.var x)
       dropEmptyBrackets x
       let argument := collectionArgument (arith n [addOps, mulOps])
       let applied := bareTy (expr n) argument (n + 1)
@@ -347,7 +344,7 @@ def primary (fuel : Nat) : P Term :=
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))
       if x == "Array" && !(← get).locals.contains x && (← bracketsFollow x) then
-        if let some t ← typeAlone? applied then return .expr (typeValue t)
+        if let some t ← typeAlone? applied then return ← if ← atSym "." then pure (.place (.var (Print.tyText t))) else pure (.expr (typeValue t))
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next

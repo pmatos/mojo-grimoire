@@ -15,6 +15,10 @@ def suiteNames : List Name := ["TestSuite", "TestResult", "TestReport", "TestSui
 (#2055), which a text of the library declares too. -/
 def heldBackFunctions : List Name := ["keep", "black_box", "clobber_memory"]
 
+/-- The function that the text of `x`, one of these, calls for its instruction of the
+machine, which compile-time code cannot run (`MojoGrimoire.Comptime.needsProcessor`). -/
+def heldInstruction (x : Name) : Name := "_instruction_of_" ++ x
+
 /-- The names of `std.benchmark.benchmark` (#2055): `run`, and what its report
 is made of. -/
 def measuringNames : List Name := ["run", "Report", "Unit", "Batch"]
@@ -44,10 +48,10 @@ def smallNames : List (Name × String) :=
    ("InlineLevel", "std.builtin.inline_level"), ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"),
    ("RawFileDescriptor", "std.io"), ("CallingConvention", "std.builtin.calling_convention"),
    ("platform_map", "std.sys.info"),
-   ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
+   ("get_defined_string", "std.sys"), ("get_defined_dtype", "std.sys"), ("optimization_level", "std.sys.compile"),
    ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
    ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),
-   ("get_function_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
+   ("get_function_name", "std.reflection"), ("get_linkage_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
    ("Level", "std.logger"), ("Logger", "std.logger"),
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics") ++

@@ -150,11 +150,9 @@ struct CallingConvention(TrivialRegisterPassable, Equatable):
     @implicit
     def __init__(out self, value: String):
         self._value = True
-"
-  | "platform_map" => "
-def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]() -> Int:
-    comptime assert False
-    return 0
+
+    def __init__(out self, *, mojo: Bool):
+        self._value = mojo
 "
   | "get_defined_string" => "
 def get_defined_string[name: StaticString]() -> StaticString:
@@ -163,6 +161,17 @@ def get_defined_string[name: StaticString]() -> StaticString:
 
 def get_defined_string[name: StaticString, default: StaticString]() -> StaticString:
     return default
+"
+  | "get_defined_dtype" => "
+def get_defined_dtype[name: StaticString, default: DType]() -> DType:
+    return default
+"
+  -- What is left is a call that its declaration refuses or that has no value
+  -- for Linux (`platformValue`).
+  | "platform_map" => "
+def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]() -> Int:
+    comptime assert False
+    return 0
 "
   | "optimization_level" => "
 @fieldwise_init
@@ -202,7 +211,7 @@ comptime {x} = Level.notset
   | "sep" | "dir_separator" => s!"
 comptime {x}: StaticString = \"/\"
 "
-  | "get_function_name" => ""
+  | "get_function_name" | "get_linkage_name" => ""
   | x => s!"
 def {x}[number: Bool]() -> Float64:
     comptime assert number

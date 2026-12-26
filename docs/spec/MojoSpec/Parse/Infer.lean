@@ -87,8 +87,7 @@ its text into tokens and reads its syntax and binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`). It then (`unlocated`) makes each type
 parameter of a generic function stand for its archetype
 (`withArchetypes`), marks the types
-whose name a variable hides (`markHidden`) and the fields of the type `List`
-(`markPreludeFields`), replaces `Self` in each
+whose name a variable hides (`markHidden`), replaces `Self` in each
 struct's fields and methods (`resolveSelf`), gives each loop counter and
 declaration that shadows a variable of an enclosing block a name of its
 own (`unshadow`). In that program it finds the origins in the types of each
@@ -136,9 +135,9 @@ MojoGrimoire.Parse.inferRaw 6168603920247392898
 
 MojoGrimoire.Parse.lowered 503761073909233859
 
-MojoGrimoire.Parse.loweredFun 518399119396291503
+MojoGrimoire.Parse.loweredFun 7256240570799998266
 
-MojoGrimoire.Parse.unlocated 7271762818729716733
+MojoGrimoire.Parse.unlocated 540926946809526528
 
 MojoGrimoire.Parse.parse 12017452527819454013
 

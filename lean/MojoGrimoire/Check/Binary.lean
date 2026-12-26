@@ -1,4 +1,6 @@
 import MojoGrimoire.Check.BoolCompare
+import MojoGrimoire.Check.RefusedLiterals
+import MojoGrimoire.Check.ViewParams
 import MojoGrimoire.Check.Logic
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operation
@@ -169,23 +171,26 @@ def literalInit (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (u : Ty) :
   boolInitSite fit callee t && u != .bool && initializesBool u (.list .unknown es)
 
 /-- Rejects unless the literal of elements `es`, whose elements give it the
-type `u`, fits `callee`'s parameter of type `t`, in a call of fit `fit`
-(`expectArg`). One that initializes a `Bool` (`literalInit`) fits no
+type `u`, fits `callee`'s parameter `prm`, in a call of fit `fit`
+(`expectArg`). One that initializes a `Bool` (`literalInit`), or is given to a
+view taken `ref` (`refusesLiteral`), which is then the type `u`, fits no
 initializer of it, `noMatchingInit`, which comes as an implicit copy does,
 after the misfits of every argument (`copyTier`), so only while copies are
-checked. -/
-def expectLiteralArg (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (u : Ty) :
+checked. A list fits a `read` parameter that views it (`viewsList`). -/
+def expectLiteralArg (fit : Fit) (callee : Name) (prm : Param) (es : List Expr) (u : Ty) :
     CheckM Unit := do
-  if literalInit fit callee t es u then
-    if (← get).copyChecks then throw (CheckError.noMatchingInit .bool)
-  else expectArg fit t u
+  if literalInit fit callee prm.ty es u || u == prm.ty && prm.conv == .ref && isView u then
+    if (← get).copyChecks then throw (CheckError.noMatchingInit prm.ty)
+  else unless viewsList u prm.ty do expectArg fit prm.ty u
 
-/-- A literal passed to a parameter of a type other than `Bool` fits it
-as any argument does. -/
-theorem expectLiteralArg_notBool (fit : Fit) (callee : Name) {t : Ty} (ht : t ≠ .bool)
-    (es : List Expr) (u : Ty) : expectLiteralArg fit callee t es u = expectArg fit t u := by
-  have h : (t == .bool) = false := by simpa using ht
-  simp [expectLiteralArg, literalInit, boolInitSite, h]
+/-- A literal passed to a parameter of a type other than `Bool`, and not a
+view of it nor refused, fits it as any argument does. -/
+theorem expectLiteralArg_notBool (fit : Fit) (callee : Name) {prm : Param} (ht : prm.ty ≠ .bool)
+    (es : List Expr) (u : Ty) (hv : viewsList u prm.ty = false)
+    (hr : (u == prm.ty && prm.conv == .ref && isView u) = false) :
+    expectLiteralArg fit callee prm es u = expectArg fit prm.ty u := by
+  have h : (prm.ty == .bool) = false := by simpa using ht
+  simp [expectLiteralArg, literalInit, boolInitSite, h, hv, hr]
 
 /-- The misfit of a literal of elements `es` that holds an empty literal,
 so has no type of its own, passed to `callee`'s parameter of type `t`, no

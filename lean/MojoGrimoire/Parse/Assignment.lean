@@ -201,6 +201,15 @@ def bindsSelf : Expr → Bool
   | .call f (p :: ps) => bindsSelf p || bindsSelf (.call f ps)
   | _ => false
 
+/-- Reads the type of a variable, where a view names its origin as that of a
+field does. One with the origin `_` has that of its first value. -/
+def declaredView (n : Nat) : P Ty := do
+  match ← insideHolder true (annotation n) with
+  | .listIter t (.held .inferred .open) => pure (.listIter t (.view .inferred))
+  | .listIter t (.held .changing .open) => pure (.listIter t (.view .changing))
+  | .listIter t (.held .reading .open) => pure (.listIter t (.view .reading))
+  | t => pure t
+
 /-- Reads the names that a `var` or a `ref` declares, after it, with the
 type of a `var` or of a `ref` of one name. -/
 def namesTarget (kind : PatternKind) (n : Nat) : P ChainLink := do
@@ -217,7 +226,7 @@ def namesTarget (kind : PatternKind) (n : Nat) : P ChainLink := do
     return { target := .names .ref bound, ty := ← if typed then annotation n else pure .unknown }
   if let (some x, .place _) := (starredName? bound, bound) then
     return { target := .value (.call noOperator [.place (.var x)]), ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
-  return { target := .names .var bound, ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
+  return { target := .names .var bound, ty := ← if ← acceptSym ":" then declaredView n else pure .unknown }
 
 /-- Reads a target of a chain, or its value. -/
 def target (n : Nat) : P ChainLink := do
@@ -277,7 +286,12 @@ that the function declares: whether another can be stored into, only its
 declaration says. -/
 def lastTarget (l : ChainLink) : P (List Stmt) := do
   match l.target with
-  | .names _ bound => match unboundStmts l.ty unpackDepth bound with
+  | .names _ bound =>
+    -- A view with no value to give it its origin has none.
+    let t := match l.ty with
+      | .listIter t (.view _) => if t == .struct "$text" then l.ty else .listIter t (.held .inferred .open)
+      | t => t
+    match unboundStmts t unpackDepth bound with
     | some [] => pure [exprStmt (.call tupleCall [])]
     | some ss => pure ss
     | none => fail "outside the subset: a named type of a pattern"

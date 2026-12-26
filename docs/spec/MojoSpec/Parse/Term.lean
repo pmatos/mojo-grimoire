@@ -29,7 +29,9 @@ place used where an expression is expected is read as a value.
 *Definition: the place a postfix form reads.* A field, an index, a method or a
 transfer reads from a place. Parentheses around a place change nothing:
 `(a)^` is `a^`. After a call, a literal or any other expression in
-parentheses, it reads from the location that the value names.
+parentheses, it reads from the location that the value names. After a transfer in
+parentheses, as in `(a^).n`, it reads from `a` itself, which may not change there and
+stays initialized.
 :::
 
 :::readable MojoGrimoire.Parse.variantValues MojoGrimoire.Parse.bareVariant
@@ -51,12 +53,6 @@ A dictionary, a heap and a `BitSet[n]` take no positional argument. Any other ar
 `noMatchingInit`. After the name of such a type, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
 :::
 
-:::readable MojoGrimoire.Parse.atListField
-*Definition: a field of `List`.* After the prelude name `List`, a field is next when
-`.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
-is a member of `List` that `=` or an augmented assignment follows.
-:::
-
 :::readable MojoGrimoire.Parse.appliedCallee
 *Rule: brackets after a member.* The brackets in $`p.m[\mathit{args}](e^*)` hold
 arguments of the method $`m` where the arguments read as such. When no call follows,
@@ -71,10 +67,11 @@ the struct that it is written in, so a local variable cannot hide the type.
 :::readable MojoGrimoire.Parse.noArguments MojoGrimoire.Parse.pointerFrom MojoGrimoire.Parse.memoryArguments MojoGrimoire.Parse.stackedType MojoGrimoire.Parse.typedQuestion MojoGrimoire.Parse.viewFrom?
 *Definition: calls of a type of pointers, and of a size.* After `Pointer[T, o]`
 stand the arguments that make a pointer, or `.unsafe_dangling()`, which has none.
-`size_of[T]()` and `align_of[T]()` have no arguments either. `unsafe_alloc[T](n)` has the
+`size_of[T]()` and `align_of[T]()` have no arguments either, and $`T` may be a member of
+`DType`. `unsafe_alloc[T](n)` has the
 number of places, and may have an `alignment` by keyword.
 `unsafe_stack_allocation[n, T]()` has the number in brackets, and $`T` may be a member of
-`DType`. `unsafe_memset_zero[count=n](p)` has its number there too.
+`DType` too. `unsafe_memset_zero[count=n](p)` has its number there too.
 `Span[T, o](unsafe_ptr=p, length=n)` makes a view of $`n` values from the
 pointer $`p`.
 :::
@@ -100,7 +97,7 @@ the dot.
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
 types in brackets. No initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). With brackets, as in
 `Variant[Int, String](x)`, the call makes a value of that type. A type with
-neither a call nor a member after it stands for itself: in `v[List[Int]]` it is the
+no call after it stands for itself: in `v[List[Int]]` it is the
 index of a variant, and in `print(List[Int])` a value.
 :::
 
@@ -129,7 +126,7 @@ MojoGrimoire.Parse.memberOfExpected 8572549951265438737
 
 MojoGrimoire.Parse.noArguments 13750557666787077219
 
-MojoGrimoire.Parse.pointerFrom 15535678932829654230
+MojoGrimoire.Parse.pointerFrom 3698324048007944868
 
 MojoGrimoire.Parse.viewFrom? 8557826663777107850
 
@@ -139,9 +136,7 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 10269752227837584337
-
-MojoGrimoire.Parse.atListField 1043956177739062074
+MojoGrimoire.Parse.Term.asPlace 1975819394232702577
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
@@ -149,9 +144,9 @@ MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
 MojoGrimoire.Parse.memoryArguments 8646765609993870496
 
-MojoGrimoire.Parse.stackedType 6209162131279057537
+MojoGrimoire.Parse.stackedType 8441825354871671451
 
-MojoGrimoire.Parse.typedQuestion 13017182584711659197
+MojoGrimoire.Parse.typedQuestion 17963748446067534299
 
 MojoGrimoire.Parse.variantValues 10781400251868121173
 
@@ -172,7 +167,7 @@ MojoGrimoire.Parse.takesBrackets 5883470705294230954
 
 MojoGrimoire.Parse.originCall? 1365861005613769723
 
-MojoGrimoire.Parse.typeAlone? 4666199727724062224
+MojoGrimoire.Parse.typeAlone? 9652607452095454945
 
 MojoGrimoire.Parse.ownCall? 15156619118631385450
 

@@ -1,0 +1,7 @@
+{"template": "operands.template", "cases": [
+{"name": "ca_1", "statements": ["def main() raises:\n    var xs: List[Int] = [1, 2]\n    var ys: List[Int] = [3, 4]\n    for t in (xs[1:] if len(xs) == 1 else ys):\n        print(t)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Span[Int, origin_of(xs[\"element\"])]' is not compatible with value of type 'List[Int]'"},
+{"name": "ca_2", "statements": ["def main() raises:\n    var xs: List[Int] = [1, 2]\n    var ys: List[Int] = [3, 4]\n    for t in (xs[1:] if len(xs) == 1 else ys[:]):\n        print(t)"], "outcome": "finished", "stdout": ["3", "4"]},
+{"name": "ca_3", "statements": ["def main() raises:\n    var xs: List[Int] = [1, 2]\n    var ys: List[Int] = [3, 4]\n    var t = xs[1:] if len(xs) == 1 else ys\n    print(t)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Span[Int, origin_of(xs[\"element\"])]' is not compatible with value of type 'List[Int]'"},
+{"name": "ca_4", "statements": ["def main() raises:\n    var xs: List[Int] = [1, 2]\n    var ys: List[Int] = [3, 4]\n    for t in (ys if len(xs) == 1 else xs[1:]):\n        print(t)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'List[Int]' is not compatible with value of type 'Span[Int, origin_of(xs[\"element\"])]'"},
+{"name": "ca_5", "statements": ["def main() raises:\n    var xs: List[Int] = [1, 2]\n    print(xs[1:] if len(xs) == 1 else xs)"], "outcome": "finished", "stdout": ["[1, 2]"]}
+]}

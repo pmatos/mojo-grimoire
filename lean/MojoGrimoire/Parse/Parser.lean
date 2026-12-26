@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.ViewSyntax
 import MojoGrimoire.Parse.Words
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.AppliedMembers
 import MojoGrimoire.Parse.TypeExpression
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
@@ -185,6 +186,8 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← atTypeOf then
       let x ← typeOfText value (ty value argument fuel) fuel
       return .struct (x ++ (← typeSuffix value (ty value argument fuel) fuel))
+    if ← atAppliedType then
+      return .struct ((← ownName (← name)) ++ (← typeSuffix value (ty value argument fuel) fuel))
     match ← name with
     | "List" => do
       if let some s ← writtenParams then return .struct ("List" ++ s)

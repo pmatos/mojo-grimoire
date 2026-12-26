@@ -132,13 +132,15 @@ def isTraitTy (prog : Program) : Ty → Bool
 
 /-- The type, the function or the trait that the type `s` gives parameters,
 such as `T` in `T[0]`, and the error of the brackets if it has none: one
-parameter more, and for a trait and for `None` no subscript at all (#1597). -/
+parameter more, and for a trait and for `None` no subscript at all (#1597). No value of
+the program is one that the type of a literal takes, as in `IntLiteral[3]` (#1946). -/
 def needlessBrackets (prog : Program) (s : Name) : Option (Name × CheckError) :=
   match s.splitOn "[" with
   | "None" :: _ :: _ => some ("None", .notAList .noneType)
   | x :: _ :: _ => if !s.endsWith "]" then none else match nameKind prog x with
     | .type | .function => some (x, .arityMismatch x 0 1)
     | .trait => some (x, .notAList (.struct x))
+    | .unknown => if ["IntLiteral", "FloatLiteral", "StringLiteral"].contains x then some (x, .typeMismatch .unknown .unknown) else none
     | _ => none
   | _ => none
 

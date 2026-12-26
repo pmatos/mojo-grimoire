@@ -65,7 +65,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : Arg
     match ← if passedByValue prog prm then pure none else p.probeLoc with
     | some (os, mq) =>
       let t ← check true
-      if prm.conv == .mutable && !mq && !(storedGetter prog e && argTurn prog f (some prm) e == .late) then
+      if prm.conv == .mutable && (!mq || isView prm.ty) && !(storedGetter prog e && argTurn prog f (some prm) e == .late) then
         deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var f)))))
       deferMatch? rest (pure ())
         (if prm.conv matches .mutable | .ref then expectBound prog fit prm.ty t else expectArg fit prm.ty t)
@@ -129,13 +129,14 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
         if passedByValue prog prm && !isView prm.ty then return rest
         if let .place q := e then
           if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog q) then return rest
-          let changes ← if isView prm.ty then do pure ((← p.probeLoc).any (·.2)) else pure false
-          return { ← passedPlace prog (viewConv prm changes) q with misfit := viewMisfit prm changes } :: rest
+          let found ← if isView prm.ty then (do pure ((← heldLoc prog q) <|> (← p.probeLoc))) else pure none
+          return (← passedPlace prog prm.conv q).asView prm (← get).vars found :: rest
         if let .withDrops (.place q) _ _ _ := e then
           if ← intElemBool prog q then return rest
-        let some (o :: os, changes) ← p.probeLoc | return rest
+        let found ← p.probeLoc
+        let some (o :: os, _) := found | return rest
         let shapes ← (o :: os).mapM (placeShape prog)
-        pure ({ conv := viewConv prm changes, place := o, places := o :: os, shapes, misfit := viewMisfit prm changes } :: rest)
+        pure (PassedLoc.asView { conv := prm.conv, place := o, places := o :: os, shapes } prm (← get).vars found :: rest)
     run := fun fit f ps n m => match ps with
       | [] => throw (fit.misfit (CheckError.arityMismatch f n m))
       | prm :: prms => do

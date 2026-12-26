@@ -35,8 +35,26 @@ that a value that was moved away could not be named.
 the literal, as a constant is, and is not stored. An assignment to it is checked
 and dropped. `type_of(f)` for a function `f` works the same way. A field of such
 a type is stored as one of the ordinary type, and an assignment to it is checked
-in the same way (`MojoGrimoire.Comptime.literalPlace?`). A parameter or a result
-of such a type is outside the subset.
+in the same way (`MojoGrimoire.Comptime.literalPlace?`).
+
+A parameter `x: IntLiteral` is an implicit parameter in brackets: each literal that is
+passed makes an instance, where `x` is a name for the literal
+(`MojoGrimoire.Comptime.LiteralParams`). Rejected: a parameter of the type `Int`, since
+`var y: Int8 = x` converts the literal, whatever its size. A parameter of the type of one
+literal, `x: type_of(3)`, is outside the subset.
+
+## Functions and calls by their place
+
+`reflect_fn[f]` and its relatives answer with the name of `f` in the source, or with the
+name that the linker sees (`MojoGrimoire.Comptime.FunctionNames`). Both are read from the
+declaration, not from the instance that the pass made of it.
+
+`call_location()` is the place of the call that runs an `@inline(.always)` function.
+Only the text knows it. So `MojoGrimoire.Parse.callerPlaces` gives such a function two
+parameters more, the line and the column, and writes them at each call before the file
+is parsed. Rejected: a stack of places while the program runs, which every rule of a
+call would have to carry. A call that names no function, such as an operator, has no
+place to write them at and stays outside the subset.
 
 ## Known and unknown answers
 
@@ -59,12 +77,20 @@ functions with parameters in brackets follows the rule for all overloads of
 [variadic-overloads](../../tests/sweep/variadic-overloads/README.md)
 (`MojoGrimoire.Comptime.chosenRival`).
 
+## Members of library types
+
+`List[Int].T` keeps its text until the pass reads the type before the point
+(`MojoGrimoire.Comptime.appliedLibrary`), as `P[3].k` does for a struct of the
+program. `List[T]._PointerType` is the type `Pointer[T, MutUntrackedOrigin]`
+(`MojoGrimoire.Core.elementPointer`, #1224), and `_InteriorOrigin` a value that can only
+be discarded. The probes are in `tests/sweep/list-members/pointer_type_1.cases.json` and
+`tests/sweep/associated-types/applied_members_*.cases.json`.
+
 ## What waits
 
-- `source_location`, `call_location`, and the names of functions
-  (`sl_*`, `cl_*`, `ff_*`): no program that the project aims at needs them.
-- The fields of the types of the library, and the text of a parameter that is a
-  list, a function or variadic (`nm_list`, `nm_fnparam`, `nm_vari*`).
+- `call_location()` in an operator, an initializer or a closure (`cp_*`), and the path
+  of the file, which depends on where the program is built (`sl_file`, `cl_print`).
+- The fields of the types of the library.
 - `type_of` of an iterator or a view (`ty_iter`, `ty_view`, `nm_span`).
 - Expressions that the parser does not read yet, such as an element of a list
   literal, a lambda or a dictionary (`lit_*`, `ta_closure*`, `ta_walrus*`).

@@ -5,6 +5,7 @@ import MojoGrimoire.Check.Transfer
 import MojoGrimoire.Check.OwnedOrigin
 import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.LibraryForeign
+import MojoGrimoire.Check.ViewConversions
 
 /-!
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -45,8 +46,7 @@ abbrev Below (β α : Type) [SizeOf β] (r : List Expr) : Type :=
   (x : β) → sizeOf x ≤ sizeOf r → CheckM α
 
 /-- Proves that a part of a value whose size the hypothesis `h` bounds,
-such as an element of a list or the elements of a literal in it, is no
-larger than that bound, for a check of `Below`. -/
+such as an element of a list, is no larger than that bound (`Below`). -/
 macro "below_bound " h:ident : tactic => `(tactic| (subst_vars; simp at $h:ident ⊢; omega))
 
 /-- Rejects unless the type `actual` is the type `expected`, or converts
@@ -55,16 +55,8 @@ def expect (expected actual : Ty) : CheckM Unit :=
   unless expected == actual || converts actual expected do
     throw (CheckError.typeMismatch expected actual)
 
-/-- The error of a value of the type `actual` where a variable, a place or a
-result of the type `expected` takes it: a pointer that only reads is made by an
-initializer whose claim about the two origins nothing shows to hold (#1822). -/
-def misfitPointer (expected actual : Ty) : CheckError :=
-  if pointerMismatch actual expected then .typeMismatch expected actual
-  else .unprovenConstraint "__init__"
-
-/-- Records the value put into the hidden variable `x` by an elaborated
-temporary expression. The slot is owned, empty and of the value's type.
-After the store it may be read or destroyed. -/
+/-- Records the value put into the hidden variable `x` by a temporary
+expression: the slot is owned, empty and of the value's type. -/
 def checkTemp (x : Name) (t : Ty) : CheckM Ty := do
   let v ← lookup x
   unless isTempName x && v.access == .owned do throw (CheckError.immutablePlace (.var x))
@@ -144,10 +136,9 @@ def placeCopyLast (i : Expr) (check : Bool → CheckM Ty) : CheckM Unit := do
       | _ => pure ()
     throw err)
 
-/-- Whether `e` is a call or a method call that may return a reference, as
-its signature says, leaving the state as it was. Only then can checking `e`
-by reference differ from checking it as a value (`refResult`), so a
-nested index is not checked again at each level (#356). -/
+/-- Whether `e` is a call that may return a reference, as its signature says.
+Only then can checking `e` by reference differ from checking it as a value
+(`refResult`), so a nested index is not checked again at each level (#356). -/
 def returnsRef (prog : Program) : Expr → CheckM Bool
   | .call f _ => pure ((callSig prog f).toOption.any (·.origin.isSome))
   | .method p m args => do
@@ -273,6 +264,15 @@ theorem recheckIntElemArgs_other (prog : Program) (prm : Param) (prms : List Par
     · rfl
   simp only [recheckIntElemArgs, hs]; split <;> simp
 
+/-- The type `u` of the place `p` where a parameter takes one of the type `t` by reference:
+a view whose type names its origin is a view as any other there, and the other way round
+(`Located.passedTy`). -/
+def shownAs (prog : Program) (t u : Ty) (p : Place) : CheckM Ty := do
+  if isView t && isHeldView u then pure (heldViewTy (match u with | .listIter v _ => v | v => v))
+  else if isHeldView t && isView u then
+    pure ((exprTyAt prog (scopeOrigins prog (← get).vars) (.method p viewHeld [])).getD u)
+  else pure u
+
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
 a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
 one borrows the place as a value that may change, a `read` or `ref` one
@@ -287,11 +287,11 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
     CheckM Unit := do
   match c with
   | .read => expectArg fit t (← readPassed prog callee p)
-  | .ref => expectBound prog fit t (← readPassed prog callee p)
+  | .ref => expectBound prog fit t (← shownAs prog t (← readPassed prog callee p) p)
   | .mutable => do
     let u ← readPassed prog callee p
-    requireMutableArg prog p fit
-    expectBound prog fit t u
+    requirePassedMut prog callee u p fit
+    expectBound prog fit t (← shownAs prog t u p)
   | .owned | .deinit => expectArg fit t (← if isCopyMaker callee then do requireCopyable prog (← readPlace prog p) else copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 
@@ -348,7 +348,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
         let ty ← tryCatch t fun err => do
           unless a matches .list .. && err matches .noMatchingInit _ do throw err
           pure .unknown
-        unless ty == .unknown || sig.params.length != rest.length + 1 || a matches .funRef _ && nameConverts ty prm.ty do
+        unless ty == .unknown || sig.params.length != rest.length + 1 || viewsList ty prm.ty || a matches .funRef _ && nameConverts ty prm.ty do
           expectArg .call prm.ty ty
           if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
               copyingOf prog ty != .implicit then

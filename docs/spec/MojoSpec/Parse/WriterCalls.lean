@@ -23,7 +23,16 @@ make an iterator (`TyEnv.entriesCall?`), as do `s.codepoints()` and the other me
 (`TyEnv.textIterator?`), and `d.fromkeys(ks, v)` makes a dictionary (`TyEnv.fromKeys?`).
 :::
 
+:::readable MojoGrimoire.Parse.misfitWrite?
+*Rule: a wrong call of `write_to`.* `write_to` and `write_repr_to` take one argument, `writer`, `mut`: another number of
+arguments is `arityMismatch`, and a place that is no writer `typeMismatch`. When the
+argument fits and $`x` holds what cannot be written, as a list of values with no text, the
+call is `violatedConstraint`.
+:::
+
 ```pins
+MojoGrimoire.Parse.misfitWrite? 10528507204348377315
+
 MojoGrimoire.Parse.isWriter 16898343086913091754
 
 MojoGrimoire.Parse.writesTo 2612152518303476561
@@ -32,5 +41,5 @@ MojoGrimoire.Parse.TyEnv.earlyCall 11230829842256509626
 
 MojoGrimoire.Parse.reprWrite 12753647731270175282
 
-MojoGrimoire.Parse.writingCall 8526456030856734626
+MojoGrimoire.Parse.writingCall 9946078927672146631
 ```

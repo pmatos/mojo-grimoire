@@ -22,7 +22,7 @@ def reader : Nat → Reader
     { expr := fun _ _ => deep, place := fun _ _ => deep, ty := fun _ _ => deep
       meaning := fun _ _ _ => deep, known := fun _ _ => deep, block := fun _ _ => deep }
   | n + 1 =>
-    { expr := fun sc e => caught (do keepExpected (reader n) sc e; madeLast (reader n) sc e (← exprStep (reader n) sc e)) fun e => return .call (← marked e) []
+    { expr := fun sc e => caught (do keepExpected (reader n) sc e; madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e))) fun e => return .call (← marked e) []
       place := fun sc p => placeStep (reader n) sc p
       ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
       wrong := errorOf
@@ -67,7 +67,7 @@ def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
-      modules := source.modules, shown := source.shown, imported := source.imported, cases := source.cases } }
+      modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases } }
   requestPlain r "main"
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000

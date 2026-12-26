@@ -1,0 +1,557 @@
+{
+  "template": "whole.template",
+  "cases": [
+    {
+      "name": "kept_int_copy_call0",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    a()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: missing required argument: 'self'"
+    },
+    {
+      "name": "kept_int_copy_print",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def(self: Int) thin -> Int' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "kept_int_copy_again",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    var b = a\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_copy_move",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    var b = a^\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_copy_twice",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    a = Int.copy\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_copy_other",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'def(self: Int) thin -> Int' in assignment"
+    },
+    {
+      "name": "kept_int_copy_field",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    a.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def(self: Int) thin -> Int' has no attributes"
+    },
+    {
+      "name": "kept_int_copy_sub",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    a[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "notAList",
+      "diagnostic": "'def(self: Int) thin -> Int' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods"
+    },
+    {
+      "name": "kept_int_copy_member",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    print(a.q)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def(self: Int) thin -> Int' has no attributes"
+    },
+    {
+      "name": "kept_int_copy_discard",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    _ = a"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "kept_int_copy_ref",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    ref r = a\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_copy_moved_use",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    var b = a^\n    _ = a"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "kept_int_copy_intlist",
+      "statements": [
+        "def main():\n    var a = [Int.copy]\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_copy_typed",
+      "statements": [
+        "def main():\n    var a: Int = Int.copy"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def copy(self: Int) thin -> Int' value to 'Int'"
+    },
+    {
+      "name": "kept_int_copy_arg",
+      "statements": [
+        "def main():\n    print(len(Int.copy))"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'len'"
+    },
+    {
+      "name": "kept_int_copy_eq",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    print(a == a)"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'def(self: Int) thin -> Int' does not implement the '__eq__' method"
+    },
+    {
+      "name": "kept_int_copy_if",
+      "statements": [
+        "def main():\n    if Int.copy:\n        print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'def copy(self: Int) thin -> Int' does not implement the '__bool__' method"
+    },
+    {
+      "name": "kept_int_copy_tuple",
+      "statements": [
+        "def main():\n    var a = (Int.copy, 1)\n    print(a[1])"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_copy_ret",
+      "statements": [
+        "def main():\n    return Int.copy"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def copy(self: Int) thin -> Int' value to 'None' in return value"
+    },
+    {
+      "name": "kept_int_copy_loop",
+      "statements": [
+        "def main():\n    for i in range(2):\n        var a = Int.copy\n        print(i)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_copy_unused",
+      "statements": [
+        "def main():\n    var a = Int.copy"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "kept_int_copy_called",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    print(a(1))"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_copy_calledmis",
+      "statements": [
+        "def main():\n    var a = Int.copy\n    print(a([1], [2], [3]))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: unexpected argument"
+    },
+    {
+      "name": "kept_int_add_again",
+      "statements": [
+        "def main():\n    var a = Int.__add__\n    var b = a\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_add_twice",
+      "statements": [
+        "def main():\n    var a = Int.__add__\n    a = Int.__add__\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_int_add_print",
+      "statements": [
+        "def main():\n    var a = Int.__add__\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def(self: Int, rhs: Int) thin -> Int' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "kept_int_add_other",
+      "statements": [
+        "def main():\n    var a = Int.__add__\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'def(self: Int, rhs: Int) thin -> Int' in assignment"
+    },
+    {
+      "name": "kept_int_add_call0",
+      "statements": [
+        "def main():\n    var a = Int.__add__\n    a()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: missing required argument: 'self'"
+    },
+    {
+      "name": "kept_int_add_called",
+      "statements": [
+        "def main():\n    var a = Int.__add__\n    print(a(1, 2))"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "3"
+      ]
+    },
+    {
+      "name": "kept_int_add_calledmis",
+      "statements": [
+        "def main():\n    var a = Int.__add__\n    print(a([1], [2], [3]))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: unexpected argument"
+    },
+    {
+      "name": "kept_str_upper_call0",
+      "statements": [
+        "def main():\n    var a = String.upper\n    a()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: missing required argument: 'self'"
+    },
+    {
+      "name": "kept_str_upper_print",
+      "statements": [
+        "def main():\n    var a = String.upper\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def(self: String) thin -> String' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "kept_str_upper_again",
+      "statements": [
+        "def main():\n    var a = String.upper\n    var b = a\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_str_upper_move",
+      "statements": [
+        "def main():\n    var a = String.upper\n    var b = a^\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_str_upper_twice",
+      "statements": [
+        "def main():\n    var a = String.upper\n    a = String.upper\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_str_upper_other",
+      "statements": [
+        "def main():\n    var a = String.upper\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'def(self: String) thin -> String' in assignment"
+    },
+    {
+      "name": "kept_str_upper_field",
+      "statements": [
+        "def main():\n    var a = String.upper\n    a.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def(self: String) thin -> String' has no attributes"
+    },
+    {
+      "name": "kept_str_upper_sub",
+      "statements": [
+        "def main():\n    var a = String.upper\n    a[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "notAList",
+      "diagnostic": "'def(self: String) thin -> String' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods"
+    },
+    {
+      "name": "kept_str_upper_member",
+      "statements": [
+        "def main():\n    var a = String.upper\n    print(a.q)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def(self: String) thin -> String' has no attributes"
+    },
+    {
+      "name": "kept_str_upper_discard",
+      "statements": [
+        "def main():\n    var a = String.upper\n    _ = a"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "kept_str_upper_ref",
+      "statements": [
+        "def main():\n    var a = String.upper\n    ref r = a\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_str_upper_moved_use",
+      "statements": [
+        "def main():\n    var a = String.upper\n    var b = a^\n    _ = a"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "kept_str_upper_intlist",
+      "statements": [
+        "def main():\n    var a = [String.upper]\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_str_upper_typed",
+      "statements": [
+        "def main():\n    var a: Int = String.upper"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def upper(self: String) thin -> String' value to 'Int'"
+    },
+    {
+      "name": "kept_str_upper_arg",
+      "statements": [
+        "def main():\n    print(len(String.upper))"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'len'"
+    },
+    {
+      "name": "kept_str_upper_eq",
+      "statements": [
+        "def main():\n    var a = String.upper\n    print(a == a)"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'def(self: String) thin -> String' does not implement the '__eq__' method"
+    },
+    {
+      "name": "kept_str_upper_if",
+      "statements": [
+        "def main():\n    if String.upper:\n        print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'def upper(self: String) thin -> String' does not implement the '__bool__' method"
+    },
+    {
+      "name": "kept_str_upper_tuple",
+      "statements": [
+        "def main():\n    var a = (String.upper, 1)\n    print(a[1])"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_str_upper_ret",
+      "statements": [
+        "def main():\n    return String.upper"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def upper(self: String) thin -> String' value to 'None' in return value"
+    },
+    {
+      "name": "kept_str_upper_loop",
+      "statements": [
+        "def main():\n    for i in range(2):\n        var a = String.upper\n        print(i)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "name": "kept_str_upper_unused",
+      "statements": [
+        "def main():\n    var a = String.upper"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "kept_str_upper_called",
+      "statements": [
+        "def main():\n    var a = String.upper\n    print(a(\"x\"))"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "X"
+      ]
+    },
+    {
+      "name": "kept_str_upper_calledmis",
+      "statements": [
+        "def main():\n    var a = String.upper\n    print(a([1], [2], [3]))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: unexpected argument"
+    },
+    {
+      "name": "kept_bool_and_again",
+      "statements": [
+        "def main():\n    var a = Bool.__and__\n    var b = a\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_bool_and_twice",
+      "statements": [
+        "def main():\n    var a = Bool.__and__\n    a = Bool.__and__\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_bool_and_print",
+      "statements": [
+        "def main():\n    var a = Bool.__and__\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def(self: Bool, rhs: Bool) thin -> Bool' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "kept_bool_and_other",
+      "statements": [
+        "def main():\n    var a = Bool.__and__\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'def(self: Bool, rhs: Bool) thin -> Bool' in assignment"
+    },
+    {
+      "name": "kept_bool_and_call0",
+      "statements": [
+        "def main():\n    var a = Bool.__and__\n    a()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: missing required argument: 'self'"
+    },
+    {
+      "name": "kept_bool_and_called",
+      "statements": [
+        "def main():\n    var a = Bool.__and__\n    print(a(True, False))"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "False"
+      ]
+    },
+    {
+      "name": "kept_bool_and_calledmis",
+      "statements": [
+        "def main():\n    var a = Bool.__and__\n    print(a([1], [2], [3]))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: unexpected argument"
+    }
+  ]
+}

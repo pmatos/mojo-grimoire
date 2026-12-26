@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/names-values/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "names-values/dtype_of_number": 2052,
     "names-values/float_literal_member": 2079,
     "names-values/function_lib_val": 934,
     "names-values/given_a_startswith_ko": 1820,
@@ -16,9 +15,6 @@
     "names-values/library_chr_a": 934,
     "names-values/library_chr_b": 934,
     "names-values/library_chr_c": 934,
-    "names-values/match_on_type_bool": 1810,
-    "names-values/match_on_type_number": 1810,
-    "names-values/match_on_type_text": 1810,
     "names-values/member_d7": 1600,
     "names-values/merged_a22": 937,
     "names-values/merged_a24": 937,
@@ -27,7 +23,6 @@
     "names-values/merged_c06": 1596,
     "names-values/more_35": 1819,
     "names-values/open_overload_addr": 1596,
-    "names-values/single_e5": 2079,
     "names-values/single_e7": 2079,
     "names-values/single_g1": 1819,
     "names-values/single_g5": 1819,
@@ -36,7 +31,6 @@
     "names-values/target_b6": 934,
     "names-values/type_gen_with": 1821,
     "names-values/type_list_gen": 2052,
-    "names-values/type_simd_two_mem": 1813,
     "names-values/type_simd_two_sub": 1813,
     "names-values/typed_a8": 1599,
     "names-values/typed_b1": 2079,

@@ -37,6 +37,11 @@ def literalType? (e : Expr) : Option Ty :=
 /-- The type of the function `g` of the program, whose one value is `g`. -/
 def functionType (g : Name) : Ty := .struct s!"FunctionLiteral[{g}]"
 
+/-- Whether `t` is the type of one function. -/
+def isFunctionType : Ty → Bool
+  | .struct s => s.startsWith "FunctionLiteral["
+  | _ => false
+
 /-- Whether `t` is the type of a literal, or of one function. -/
 def isLiteralType : Ty → Bool
   | .struct s => ("FunctionLiteral" :: literalTypes).any fun l => s.startsWith (l ++ "[")

@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Grant
+import MojoGrimoire.Comptime.StructNeeds
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.HeldFunctions
 import MojoGrimoire.Comptime.Match
@@ -29,26 +29,6 @@ def bracketed? : Place → Option (Name × List BracketArg)
   | .index (.var g) i => some (g, indexArgs i)
   | _ => none
 
-/-- The structs with parameters in brackets that the type or the bounds of the
-parameter `p` name. -/
-def structsOf (source : Program) (p : CtParam) : List Name :=
-  let words (s : Name) := s.splitToList fun c => !(c.isAlphanum || c == '_')
-  ((p.bounds ++ Ty.structNames p.ty).flatMap words).filter fun s => (signature? source s).any (!·.params.isEmpty)
-
-/-- The structs that the parameters of the structs `todo` need, and those need in
-turn, with `seen`, at most `fuel` of them. -/
-def neededStructs (source : Program) : Nat → List Name → List Name → List Name
-  | _, seen, [] => seen
-  | 0, seen, _ => seen
-  | fuel + 1, seen, s :: todo =>
-    let next := (((signature? source s).getD {}).params.flatMap (structsOf source)).filter (!seen.contains ·)
-    neededStructs source fuel (next ++ seen) (next ++ todo)
-
-/-- A struct that the type of the parameter `p` names and whose own parameters
-need that struct, so that nothing can say what it is. -/
-def selfNeeding? (source : Program) (p : CtParam) : Option Name :=
-  (structsOf source p).find? fun s => (neededStructs source (source.structs.length + 1) [] [s]).contains s
-
 /-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
 traits, or else the type of the value that it is. -/
 def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
@@ -58,6 +38,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
   | [] => pure none
   | [k] =>
     if isFunctionTrait k then return none
+    if namesLiterals (← get).source k && (sc.names.lookup k).isNone then return some (.struct k)
     if (← sourceStruct? k).any (·.trait) || preludeTraits.contains k then return none
     match sc.names.lookup k <|> (← constantOf none "" [] k) with
     | some m => match ← force r sc m with
@@ -143,6 +124,9 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     match ← (← heldArgument? r sc e).elim (r.meaning sc .unknown e) pure with
     | .type t =>
       let t := ordinaryType t
+      -- `type_of(Int)` is a type that no value has, and none for a parameter either.
+      if (← get).instances.any fun (k, x) => t == .struct x && (k.startsWith "AnyStruct[" || k.startsWith "AnyTrait[") then
+        reject sc (.typeMismatch (.struct "AnyType") t)
       checkBounds r { own with facts := sc.facts } p t
       pure (.type t)
     | .traits ks => pure (.traits ks)
@@ -158,10 +142,16 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
         let p := (← get).source
         unless (sc.names.lookup g).isSome || p.structs.any (·.name == g) || p.funs.any (·.name == g) ||
             p.constants.any (·.name == g) do
+          if literalTypes.contains g then reject sc (.typeMismatch .unknown .unknown)
           if preludeGenerics.contains g then outside s!"the type `{g}[…]`"
           unless preludeNonTraits.contains g do reject sc (.unknownVariable g)
       notType sc e
   | some t =>
+    if let some l := literalsIn? (← get).source t then
+      -- The value of a type of literals is a literal wherever it stands.
+      let .value v _ ← r.meaning sc .unknown e | reject sc (.typeMismatch t .unknown)
+      let some v := literalAs? l v | reject sc (.typeMismatch t .unknown)
+      return .value v .unknown
     let m ← r.meaning sc t e
     match m with
     | .value .. => pure m

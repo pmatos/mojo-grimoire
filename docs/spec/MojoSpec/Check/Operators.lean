@@ -109,6 +109,12 @@ found at instantiation, after every error in the types. Every number type has
 the six comparisons.
 :::
 
+:::readable MojoGrimoire.Check.viewOperandMisfit
+*Rule: a view beside a list.* A view on the right of an operator that the list or the
+array on its left has is `typeMismatch`, as a view converts to neither. `==` and `!=` take the
+two, and compare the list as a view.
+:::
+
 :::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.repeatMisfit MojoGrimoire.Check.malformedRepeat
 *Rule: the operands of an operator method.* Count every parameter except
 an `out` parameter. A wrong count gives `arityMismatch`, even on a method
@@ -249,6 +255,8 @@ MojoGrimoire.Check.literalNumber 6106971553263573336
 MojoGrimoire.Check.plainConstant 4735012543910441042
 
 MojoGrimoire.Check.copiedConstant 14008577566422343298
+
+MojoGrimoire.Check.viewOperandMisfit 16987274043016074559
 
 MojoGrimoire.Check.structOperand 8450605481845871654
 

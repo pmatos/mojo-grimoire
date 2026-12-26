@@ -62,7 +62,7 @@ every struct with the trait that gives none of its own.
 :::readable MojoGrimoire.Comptime.unknownIn MojoGrimoire.Comptime.notType
 *Rule: no type where a type is expected.* What stands in the place of a type and
 is none is `typeMismatch`, but a name that nothing declares is
-`unknownVariable`.
+`unknownVariable`, also inside the type of a function, `def(Nope) -> Int`.
 :::
 
 :::readable MojoGrimoire.Comptime.typeOf MojoGrimoire.Comptime.dynamicError
@@ -109,7 +109,7 @@ MojoGrimoire.Comptime.isMemberName 715303134459108059
 
 MojoGrimoire.Comptime.unknownIn 4915507254868261332
 
-MojoGrimoire.Comptime.notType 17465168360137564793
+MojoGrimoire.Comptime.notType 4433336072651923507
 
 MojoGrimoire.Comptime.typeOf 12589794044818846812
 

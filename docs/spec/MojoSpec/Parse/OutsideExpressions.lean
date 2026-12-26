@@ -21,7 +21,7 @@ construction or $`p \mathrel{+}= e` calls.
 :::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.memberOutside (pin := MojoGrimoire.Parse.rangeMemberOutside)
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
-members of a list, an array or a range, and the members of a String
+members of a list, an array, a view (`unmodelledViewMembers`) or a range, and the members of a String
 or of a quoted literal that are not specified yet, such as `append` or `reserve_bytes`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
 number are outside the subset in any use (`unmodelledNumberMembers`), and so are those of a file or a path
@@ -124,7 +124,7 @@ and no assignment to an element.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 13278056680470033309
+MojoGrimoire.Parse.TypedScope.memberOutside 3943299505980394181
 
 MojoGrimoire.Parse.rangeMemberOutside 2735356397247803245
 
@@ -138,7 +138,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 5420443197802540458
 
-MojoGrimoire.Parse.primary 2747815973472339746
+MojoGrimoire.Parse.primary 18282802513027740672
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -146,11 +146,11 @@ MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
 MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
-MojoGrimoire.Parse.Place.typedOutside 14984793693217780273
+MojoGrimoire.Parse.Place.typedOutside 5907154762172182285
 
-MojoGrimoire.Parse.Expr.typedOutside 18398913778104200643
+MojoGrimoire.Parse.Expr.typedOutside 8569944818063162923
 
-MojoGrimoire.Parse.Expr.listTypedOutside 219418132476073437
+MojoGrimoire.Parse.Expr.listTypedOutside 16152556491228601652
 
 MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
@@ -164,7 +164,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 9293465745503793195
 
-MojoGrimoire.Parse.inferSimpleStmt 11553622231562453506
+MojoGrimoire.Parse.inferSimpleStmt 2798501626965663606
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 

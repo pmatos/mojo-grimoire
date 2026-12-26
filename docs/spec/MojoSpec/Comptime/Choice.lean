@@ -67,7 +67,7 @@ MojoGrimoire.Comptime.Rival 16271140930199470592
 
 MojoGrimoire.Comptime.rivalName 13676194847161846421
 
-MojoGrimoire.Comptime.Rival.markers 10178499668900588218
+MojoGrimoire.Comptime.Rival.markers 6337891103268260929
 
 MojoGrimoire.Comptime.chooseRival 9514580921917480999
 

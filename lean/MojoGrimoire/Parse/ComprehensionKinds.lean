@@ -37,14 +37,12 @@ def textLiteral : Expr → Bool
   | .binary .add a b => textLiteral a && textLiteral b
   | _ => false
 
-/-- Whether the constant `e` is made of literals of numbers alone, which has no type
-yet. A constant of compile time that was declared with a type has one. -/
-def untypedNumber : Expr → Bool
-  | .num (.literal _) => true
-  | .num _ => false
-  | .unary _ a => untypedNumber a
-  | .binary _ a b => untypedNumber a && untypedNumber b
-  | _ => true
+/-- Whether the expression `e` is a literal of a number, or made of such literals. -/
+def numberLiteral : Expr → Bool
+  | .int _ | .num (.literal _) => true
+  | .unary _ a => numberLiteral a
+  | .binary _ a b => numberLiteral a && numberLiteral b
+  | _ => false
 
 /-- The type of the elements of a set, or of the keys of a dictionary, whose
 comprehension makes them with `e`, if they can be that. A literal of a number
@@ -52,7 +50,7 @@ or a text cannot, since a comprehension does not give it the type of a variable.
 `typed` gives the type of a variable that starts as an expression. -/
 def compKey? (prog : Program) (typed : Expr → Option Ty) (e : Expr) : Option Ty :=
   (typed e).filter fun t =>
-    (t == .bool || !(constantArg e && untypedNumber e || textLiteral e)) && keyTy prog t && copyingOf prog t != .none
+    (t == .bool || !(e == .call noneCall [] || numberLiteral e || textLiteral e)) && keyTy prog t && copyingOf prog t != .none
 
 /-- The type of a comprehension where none is expected, which gives the values
 `es` to its method. -/

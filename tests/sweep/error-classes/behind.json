@@ -1,10 +1,8 @@
 {
   "note": "Probes of tests/sweep/error-classes/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "error-classes/i1485": 1946,
     "error-classes/k1216_self": 1891,
     "error-classes/k1220_alloc": 1822,
-    "error-classes/k310_getter_setter_only": 2047,
-    "error-classes/m_param_of_applied": 1596
+    "error-classes/k310_getter_setter_only": 2047
   }
 }

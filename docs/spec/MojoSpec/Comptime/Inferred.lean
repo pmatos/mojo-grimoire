@@ -33,7 +33,8 @@ a `SIMD[_, 2]`, a `Deque` or a `LinkedList`, `[4]` to a `Scalar`, and any value 
 brackets nor the arguments of the call fix takes what the type of a default
 value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
 `f()` has `X` equal to `Int`, and `f("a")` has `String`. A default value that
-names the parameter, such as `X()`, tells nothing of it.
+names the parameter, such as `X()`, tells nothing of it. For `a: IntLiteral = 5` it is
+the literal itself.
 :::
 
 :::readable MojoGrimoire.Comptime.severalNamed?
@@ -44,11 +45,11 @@ function of the program, of which none was chosen for an open type.
 ```pins
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
-MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
+MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
 MojoGrimoire.Comptime.inferFrom 15676581887402992299
 
-MojoGrimoire.Comptime.inferDefaults 8297682441976373095
+MojoGrimoire.Comptime.inferDefaults 6534868791822217242
 
 MojoGrimoire.Comptime.severalNamed? 12344983346642222447
 

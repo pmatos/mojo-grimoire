@@ -107,7 +107,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 (`unknown` when nothing is expected), and gives its type, if it has one.
 An integer literal takes the type of a number expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
-  env.givenAs prog exp (inferConverted prog exp (braces := inBraces e) fun exp => env.settle prog (inferOwn prog { env with start := exp } exp e))
+  env.givenLate prog exp (inferConverted prog exp (braces := inBraces e) fun exp => env.settle prog (inferOwn prog { env with start := exp } exp e))
   termination_by (sizeOf e, 1)
 
 /-- `inferExpr`, but for the type that a literal takes. -/
@@ -308,8 +308,8 @@ declares `__getitem__` is a call of its getter, whose result
 the setter stores back, or the reference it returns, or a value (#1582). -/
 def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | .place (.var x) =>
-    (env.inferPassed prog prm (.place (.var x)) fun exp =>
-      if prm.keepsPlace then nameValue prog env x else inferExpr prog env exp (.place (.var x))).1
+    if prm.keepsPlace then passedName prog env prm x
+    else (env.inferPassed prog prm (.place (.var x)) fun exp => inferExpr prog env exp (.place (.var x))).1
   | .place p =>
     if prm.keepsPlace && !isCondValue p && !getterSubscript prog env p then (inferPlace prog env p).read
     else (env.inferPassed prog prm (.place p) fun exp => inferExpr prog env exp (.place p)).1
