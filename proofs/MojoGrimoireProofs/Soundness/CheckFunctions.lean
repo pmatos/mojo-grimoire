@@ -86,9 +86,10 @@ theorem checkFun_parts {prog : Program} {fd : FunDecl} {phase : Phase} {r : Body
   obtain ⟨_, _, hc⟩ := except_bind hc
   simp only [available, Bool.false_eq_true, ite_false] at hc
   obtain ⟨⟨missing, last⟩, body, hc⟩ := except_bind hc
-  replace hc : r = (missing, last.events) := by
+  replace hc : r = (missing <|> if phase == .flow && blockUnraised fd.body then some .raisingCall else none, last.events) := by
     split at hc
     · obtain ⟨_, _, hc⟩ := except_bind hc
+      obtain ⟨_, _, hc⟩ := except_bind hc
       cases hc; rfl
     · cases hc; rfl
   cases hc
@@ -96,6 +97,7 @@ theorem checkFun_parts {prog : Program} {fd : FunDecl} {phase : Phase} {r : Body
   refine ⟨signature, fun plain => ?_⟩
   rw [Check.openStates_plain prog plain, List.append_nil] at block
   refine ⟨st, block, fun none live => ?_⟩
+  replace none : missing = Option.none := by cases missing <;> first | rfl | cases none
   subst none
   split at body
   · cases body

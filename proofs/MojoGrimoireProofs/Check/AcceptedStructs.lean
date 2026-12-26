@@ -17,7 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 
 /-- What the resolution of a struct requires of its fields. -/
 def Fine (p : Program) (sd : StructDecl) : Prop :=
-  (sd.fields.map (·.1)).Nodup ∧ ∀ d ∈ sd.fields, validTy p d.2 = true ∨ d.2 = .noneType
+  (sd.fields.map (·.1)).Nodup ∧ ∀ d ∈ sd.fields, validTy p d.2 (isAppliedName sd.name) = true ∨ d.2 = .noneType
 
 /-- Every struct named in `started` is found with fine fields, except those
 of `active`, whose resolution is not complete. The structs of `base` are
@@ -52,13 +52,14 @@ theorem fieldNames_ok (p : Program) (sd : StructDecl) :
 /-- The types of the fields are declarable. -/
 theorem fieldTypes_ok {p : Program} {sd : StructDecl} {resolve : Resolution → Name → Except Rejection Resolution}
     {P : Resolution → Prop} (step : ∀ r v, P r → Ok (resolve r v) P) {initial : Resolution} (start : P initial) :
-    Ok (checkFieldTypes p sd resolve initial) fun r => P r ∧ ∀ d ∈ sd.fields, validTy p d.2 = true ∨ d.2 = .noneType := by
+    Ok (checkFieldTypes p sd resolve initial) fun r => P r ∧ ∀ d ∈ sd.fields, validTy p d.2 (isAppliedName sd.name) = true ∨ d.2 = .noneType := by
   unfold checkFieldTypes
-  refine Ok.bind (Ok.forIn_each (P := P) (D := fun d _ => validTy p d.2 = true ∨ d.2 = .noneType) ?_ _ start)
+  refine Ok.bind (Ok.forIn_each (P := P) (D := fun d _ => validTy p d.2 (isAppliedName sd.name) = true ∨ d.2 = .noneType) ?_ _ start)
     fun r ⟨pr, all, _⟩ => Ok.pure ⟨pr, all⟩
   rintro ⟨f, t⟩ b hb
   dsimp only
-  have valid (h : (validTy p t || t == .noneType && isTupleName sd.name) = true) : validTy p t = true ∨ t = .noneType := by
+  have valid (h : (validTy p t (isAppliedName sd.name) || t == .noneType && isTupleName sd.name) = true) :
+      validTy p t (isAppliedName sd.name) = true ∨ t = .noneType := by
     simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
     exact h.imp_right And.left
   have each (b : Resolution) (hb : P b) : Ok (ForIn.forIn (argumentStructs p (p.structs.length + 1) t) b

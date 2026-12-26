@@ -35,7 +35,7 @@ theorem locationArgs_mutListElement {prog : Program} {s : State} {x : Name} {v :
     (own : (n == joinedParam) = false) (noPtr : holdsPointer u = false) :
     let p : Place := .index (.var x) i
     (locationArgs prog [⟨.mutable, n, u⟩] [.place p]).run s =
-      .ok ([{ conv := .mutable, place := p, places := [p], shapes := [some (x, [.listElem])] }], s) := by
+      .ok ([{ conv := .mutable, place := p, places := [p], shapes := [some (x, [.listElem])], param := n }], s) := by
   have typed : (placeTy prog (.var x)).run s = .ok (.list u, s) := list ▸ placeTy_found found
   have int : (intElem prog (.index (.var x) i)).run s = .ok (some false, s) := by
     unfold intElem
@@ -61,7 +61,7 @@ theorem ListBorrow.location {s : State} {x : Name} {a : Expr × Param} (borrow :
     ∃ p path, a.1 = .place p ∧ caseHolder? p = none ∧ (path = [] ∨ path = [.listElem]) ∧
       (a.2.conv = .read ∨ a.2.conv = .mutable) ∧
       (locationArgs prog [a.2] [a.1]).run s =
-        .ok ([{ conv := a.2.conv, place := p, places := [p], shapes := [some (x, path)] }], s) := by
+        .ok ([{ conv := a.2.conv, place := p, places := [p], shapes := [some (x, path)], param := a.2.name }], s) := by
   cases borrow with
   | @root v u n c found _ plain mode view noPtr =>
     refine ⟨.var x, [], rfl, rfl, .inl rfl, mode, ?_⟩
@@ -73,15 +73,15 @@ theorem ListBorrow.location {s : State} {x : Name} {a : Expr × Param} (borrow :
     exact ⟨_, _, rfl, rfl, .inr rfl, .inr rfl, locationArgs_mutListElement i n found list plain view own noPtr⟩
 
 /-- A mutable list or element cannot share a root with any other
-location of the whole list or of an element, at any index. -/
+location of the whole list or of an element, at any index, unless a closure captured it. -/
 theorem checkExclusive_list {locs : List PassedLoc} {s out : State}
     (ok : (checkExclusive locs).run s = .ok ((), out)) {pre post : List PassedLoc} {l o : PassedLoc}
     (split : locs = pre ++ l :: post) (other : o ∈ pre ++ post)
-    (mutable : l.conv = .mutable)
+    (mutable : l.conv = .mutable) (own : l.captured = false)
     {a b : Place} {x : Name} {p q : List ShapeStep}
     (left : (a, some (x, p)) ∈ l.located) (right : (b, some (x, q)) ∈ o.located)
     (whole : caseHolder? a = none) (first : p = [] ∨ p = [.listElem]) (second : q = [] ∨ q = [.listElem]) : False := by
-  refine checkExclusive_direct ok split other mutable left right (.inl whole) ?_
+  refine checkExclusive_direct ok split other mutable own left right (.inl whole) ?_
   rcases first with rfl | rfl <;> rcases second with rfl | rfl <;> decide
 
 end MojoGrimoire.Check

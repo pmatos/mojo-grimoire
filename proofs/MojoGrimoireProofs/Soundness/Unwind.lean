@@ -67,12 +67,13 @@ theorem Executes.unwindStep {env : Env} {release : Env → EvalM Unit} {destroy 
     | raised _ | restarted => exact prior.1.elim
     | returned r =>
       obtain ⟨⟨empty, held⟩, kept⟩ := prior
-      let u : Machine := {t with depth := depth, raisedAt := none}
-      simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, bind_pure_unit, runModifyBind, runGetBind]
+      let u : Machine := {t with depth := depth, raisedAt := none, deferred := []}
+      simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, bind_pure_unit, runModifyBind, runGetBind, empty,
+        List.forM_eq_forM, List.forM_nil, pure_bind]
       change ExecResult depth post ret' ((_ : EvalM Env).solo u)
       have first := (Executes.forEach (act := fun b => release [b]) (held := ret r) (unwindOrder env).2.reverse
         (fun b mem => params r b (List.mem_reverse.mp mem))
-        u held).run empty (kept trivial)
+        u held).run rfl (kept trivial)
       rw [runReadBind]
       generalize ((unwindOrder env).2.reverse.forM fun b => release [b]).solo u = res at first ⊢
       obtain ⟨r1, v⟩ := res
@@ -85,12 +86,10 @@ theorem Executes.unwindStep {env : Env} {release : Env → EvalM Unit} {destroy 
         | _ => exact first.1.elim
       | ok =>
         obtain ⟨⟨same, clear, writes⟩, between⟩ := first
-        simp only [runModifyBind, runGetBind, clear]
-        change ExecResult depth post ret' ((release (unwindOrder env).1 >>= fun _ => throw (.returned r) : EvalM Env).solo
-          {v with deferred := []})
-        have second := (locals r {v with deferred := []} between).run rfl writes
+        have second := (locals r v between).run clear writes
+        dsimp only
         rw [runReadBind]
-        generalize (release (unwindOrder env).1).solo {v with deferred := []} = res at second ⊢
+        generalize (release (unwindOrder env).1).solo v = res at second ⊢
         obtain ⟨r2, w⟩ := res
         cases r2 with
         | error sig =>

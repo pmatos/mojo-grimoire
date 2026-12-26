@@ -51,7 +51,7 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     (origins : RefFacts.VarOrigins s.vars)
     (valueMode : checkExprAs prog false e false (some p) = checkExpr prog e)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none) (fixed : ∀ t, Q t → fixedTy t = true)
-    (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) Q)
+    (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩) Q)
     (ok : (checkAssign prog p e).run s = .ok ((), s')) :
     v.access.canChange = true ∧ Q u ∧ DeclaredPath prog v.ty (splitPlace p).2 ∧
       s' = {s with vars := setVar.go (receiverAssigned prog v (splitPlace p).2) s.vars, changes := s'.changes} ∧

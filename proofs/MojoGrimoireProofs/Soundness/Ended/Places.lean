@@ -57,7 +57,7 @@ def CallOk (q : Program) (n : Nat) : Prop := ∀ {env : Env} {h h' : Held} {e : 
 
 /-- The value of a list literal of the type `u`, whose elements are the operands `es`. -/
 def literalOf (prog : Program) (n : Nat) (env : Env) (u : Option Ty) (es : List Expr) (st : Bool) : EvalM Value := do
-  let os ← operandsReleasing (evalOperand prog n env · st) es
+  let os ← operandsReleasing env (evalOperand prog n env · st) es
   Interp.literalOf prog n (evaluators prog n env) u os
 
 @[inherit_doc ExprOk]

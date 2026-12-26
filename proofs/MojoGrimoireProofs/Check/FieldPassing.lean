@@ -36,7 +36,7 @@ theorem locationArgs_direct {prog : Program} {s : State} {prm : Param} {p : Plac
     (int : (intElemBool prog p).run s = .ok (false, s))
     (shape : (placeShape prog p).run s = .ok (some path, s)) :
     (locationArgs prog [prm] [.place p]).run s =
-      .ok ([{ conv := prm.conv, place := p, places := [p], shapes := [some path] }], s) := by
+      .ok ([{ conv := prm.conv, place := p, places := [p], shapes := [some path], param := prm.name }], s) := by
   have placed : (passedPlace prog prm.conv p).run s =
       .ok ({ conv := prm.conv, place := p, places := [p], shapes := [some path] }, s) := by
     rw [passedPlace_eq _ _ _ through, direct]
@@ -113,16 +113,16 @@ theorem stepRests_prefix {p q : List ShapeStep} (pre : p.isPrefixOf q = true) : 
   exact go p q _ (by omega) pre
 
 /-- A direct mutable location cannot overlap another argument
-along a prefix of the same path, unless both are parts of cases. -/
+along a prefix of the same path, unless both are parts of cases or a closure captured it. -/
 theorem checkExclusive_direct {locs : List PassedLoc} {s out : State}
     (ok : (checkExclusive locs).run s = .ok ((), out)) {pre post : List PassedLoc} {l o : PassedLoc}
     (split : locs = pre ++ l :: post) (other : o ∈ pre ++ post)
-    (mutable : l.conv = .mutable)
+    (mutable : l.conv = .mutable) (own : l.captured = false)
     {a b : Place} {x : Name} {p q : List ShapeStep}
     (left : (a, some (x, p)) ∈ l.located) (right : (b, some (x, q)) ∈ o.located)
     (whole : caseHolder? a = none ∨ caseHolder? b = none)
     (over : p.isPrefixOf q = true ∨ q.isPrefixOf p = true) : False := by
-  have apart := RefFacts.checkExclusive_apart ok split other mutable _ left _ right
+  have apart := RefFacts.checkExclusive_apart ok split other mutable own _ left _ right
   have shapes : clashes a (some (x, p)) b (some (x, q)) = shapesOverlap (x, p) (x, q) := by
     unfold clashes
     split

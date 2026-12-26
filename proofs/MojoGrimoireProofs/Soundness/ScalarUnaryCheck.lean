@@ -40,26 +40,28 @@ the built-in typing rule. Both the operand precheck and folded-test check
 may reject before the final result. -/
 theorem scalarUnaryReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {op : UnOp} {a : Expr}
     (asRef : Bool) (plain : noCast op = true) (h : opExpr prog P a = true)
-    (arg : CheckReads (checkExprAs prog (!op.isArithmetic) a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
+    (arg : CheckReads (checkExprAs prog (!op.isArithmetic) a) {s with slotted := false}
+      (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (checkExprAs prog asRef (.unary op a)) s (ScalarTypedAs prog (Strict s) s.vars (.unary op a)) := by
   rw [checkExprAs]
+  apply CheckReads.slotted
   apply CheckReads.bind (operandTyReads (opArg_of_expr h))
   intro form _
   apply CheckReads.bind (CheckReads.rejectMisfit _ _ _)
   intro _ _
   apply CheckReads.bind arg
   intro ta typed
-  have result : CheckReads (checkedUnaryTy prog op a ta) s
+  have result : CheckReads (checkedUnaryTy prog op a ta) {s with slotted := false}
       (ScalarTypedAs prog (Strict s) s.vars (.unary op a)) := by
     unfold checkedUnaryTy
-    apply CheckReads.bind (CheckReads.lift s _)
+    apply CheckReads.bind (CheckReads.lift _ _)
     intro t ok
-    apply CheckReads.bind (constraintReads _ s)
+    apply CheckReads.bind (constraintReads _ _)
     intro _ _
     have value := typed.valueTy (opExpr_notConstruct h)
     have reached : reachedReceiver prog ta "__bool__" a = pure [] := by
       rcases value with rfl | rfl | rfl <;> exact Check.reachedReceiver_plain prog rfl _ rfl a
-    have last : CheckReads (pure t) s (ScalarTypedAs prog (Strict s) s.vars (.unary op a)) :=
+    have last : CheckReads (pure t) {s with slotted := false} (ScalarTypedAs prog (Strict s) s.vars (.unary op a)) :=
       CheckReads.pure _ <| .unary typed (opExpr_notConstruct h) plain (unaryTyOfMethod value plain ok)
     rw [reached]
     split <;> exact last

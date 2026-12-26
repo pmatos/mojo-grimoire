@@ -1,15 +1,14 @@
 import MojoGrimoireProofs.Check.PointerCallReads
 import MojoGrimoire.Check.Expr
 import MojoGrimoireProofs.Check.EnvCases
+import MojoGrimoireProofs.Check.MissingGetter
 import MojoGrimoire.Check.Methods
 
 /-!
 What the checks of a place do, one case at a time (ADR-2026-12-04-1042):
 finding and looking up a variable, typing, shaping, splitting and reading
 a place, requiring it initialized, unchanged or mutable, locating it as an
-argument, and the indices of a place, its subscript and the missing getter
-of a read subscript of a struct with a setter and no getter, with the check
-that rejects it (#298). The proofs this change adds or rewrites reach these
+argument, and the indices of a place and its subscript. The proofs this change adds or rewrites reach these
 functions only through these lemmas, never by unfolding them; under the
 ADR, an older proof that was not touched may still unfold one.
 -/
@@ -243,67 +242,10 @@ theorem placeShape_eq (prog : Program) (p : Place) :
     placeShape prog p = tryCatch (do pure (some (← shapeOf prog p))) fun _ => pure none := by
   first | (rw [placeShape]; done) | (rw [placeShape]; rfl) | (unfold placeShape; rfl) | (rw [placeShape] <;> (intros; contradiction))
 
-theorem missingGetter_none (prog : Program) (r : List Name) : missingGetter prog r none = none := rfl
-
-/-- The missing getter of a read subscript of type `t`, which is not that of a
-type with all of its parameters: the error of the setter's resolution, or else `missingMethod` of `__getitem__`, when `t`
-declares a setter and no getter, and none otherwise. -/
-theorem missingGetter_some (prog : Program) (r : List Name) (t : Ty) :
-    missingGetter prog r (some t) =
-      (if let some x := wholeTypeValue? t then some (.arityMismatch x 0 1) else
-      if hasMethod prog t "__setitem__" then
-        (lacks prog "__getitem__" (some t)).map fun err => (structMisfit prog r t "__setitem__").getD err
-      else none) :=
-  rfl
-
-/-- The check of a read subscript looks for its missing getter from the
-structs that the state says the declarations resolve in their order. -/
-theorem rejectMissingGetter_run (prog : Program) (t : Option Ty) (s : State) :
-    (rejectMissingGetter prog t).run s =
-      (match missingGetter prog s.resolved t with
-        | some err => throw err
-        | none => pure () : CheckM Unit).run s := rfl
-
-/-- The check rejects the error of a read subscript when there is one. -/
-theorem rejectMissingGetter_some (prog : Program) {t : Option Ty} {err : CheckError} {s : State}
-    (h : missingGetter prog s.resolved t = some err) :
-    (rejectMissingGetter prog t).run s = .error err := by
-  rw [rejectMissingGetter_run, h]
-  rfl
-
-/-- The check does nothing when a read subscript has no missing getter. -/
-theorem rejectMissingGetter_none (prog : Program) {t : Option Ty} {s : State}
-    (h : missingGetter prog s.resolved t = none) :
-    (rejectMissingGetter prog t).run s = .ok ((), s) := by
-  rw [rejectMissingGetter_run, h]
-  rfl
-
-/-- The check does nothing for a type that has no missing getter, whatever
-the structs resolved. -/
-theorem rejectMissingGetter_never (prog : Program) {t : Option Ty}
-    (h : ∀ r, missingGetter prog r t = none) : rejectMissingGetter prog t = pure () := by
-  apply StateT.ext
-  intro s
-  rw [rejectMissingGetter_none prog (h s.resolved)]
-  rfl
-
 /-- The subscript `p[i]`, once its index is evaluated, requires that no
 later change invalidates `p`. -/
 theorem subscript_def (prog : Program) (p : Place) (k : Nat) :
     subscript prog p k = requireUnchanged prog p k := rfl
-
-/-- A list has no setter, so reading a subscript of a list has no missing
-getter. -/
-theorem rejectMissingGetter_list (prog : Program) (u : Ty) :
-    rejectMissingGetter prog (some (.list u)) = pure () := by
-  apply rejectMissingGetter_never
-  intro r
-  rw [missingGetter_some]
-  have h : hasMethod prog (.list u) "__setitem__" = false := by
-    simp only [hasMethod]
-    decide
-  rw [h]
-  rfl
 
 /-- Typing a place that is a variable looks the variable up. -/
 theorem typePlace_var (prog : Program) (x : Name) :
@@ -324,9 +266,9 @@ theorem typePlace_index (prog : Program) (p : Place) (i : Expr) :
       rejectLackedMember prog p typeSubscript
       typePlace prog p
       let t ← placeTy prog p
-      rejectMissingGetter prog (some t)
+      rejectMissingGetter prog i (some t)
       checkSubscriptType prog t i (typeArg prog i)
-      checkIndex prog (some t) i
+      withSlotted false (checkIndex prog (some t) i)
       let _ ← placeTy prog (.index p i)) := by
   simp only [typePlace]
 
@@ -350,12 +292,12 @@ theorem indicesOf_index (prog : Program) (typed : Bool) (p : Place) (i : Expr) :
       indicesOf prog typed p
       (if typed then do
         let t ← placeTy prog p
-        rejectMissingGetter prog (some t)
+        rejectMissingGetter prog i (some t)
         checkSubscriptType prog t i (typeArg prog i) else pure () : CheckM Unit)
       let base ← operandTy prog (.place p)
-      rejectMissingGetter prog base
+      rejectMissingGetter prog i base
       let k ← mark
-      checkIndex prog base i
+      withSlotted false (checkIndex prog base i)
       subscript prog p k
       checkConstantIndex prog p i base
       reachedElement prog base p) := by

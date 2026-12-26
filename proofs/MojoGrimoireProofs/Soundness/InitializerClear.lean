@@ -105,9 +105,9 @@ theorem ScalarTypedAs.withReceiver {strict : Prop} {e : Expr} {t : Ty}
   | binary _ _ lc rc notMat checked ih1 ih2 =>
     simp [exprReads] at independent
     exact .binary (ih1 independent.1) (ih2 independent.2) lc rc notMat checked
-  | short _ lc decided ih =>
+  | short _ lc decided still ih =>
     simp [exprReads] at independent
-    exact .short (ih independent.1) lc decided
+    exact .short (ih independent.1) lc decided still
   | @field p x _ _ found root param notVar typed scalar =>
     have other : x ≠ "self" := fun eq => by
       rw [exprReads, ← eq, placeRoot_reads root] at independent

@@ -40,7 +40,7 @@ theorem checkedListMutationAssign {prog : Program} {fd : FunDecl} {s s' : Check.
     (locals : ScalarVars L R P s.vars) (out : x ∉ L) (notR : x ∉ R) (notP : P.lookup x = none)
     (alone : CheckReads (checkExprAs prog true (.method (.var recv) name args)) s
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
-    (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) (booked s ⟨s.slotted, s.slotFrom, false⟩)
+    (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) (booked s ⟨s.slotted, s.slotFrom, false, s.owed⟩)
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
     (ok : (checkSimple prog fd (.assign (.var x) (.method (.var recv) name args))).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.assign (.var x) (.method (.var recv) name args)) s s' := by

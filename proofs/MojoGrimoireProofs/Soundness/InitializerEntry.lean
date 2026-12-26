@@ -37,7 +37,7 @@ exit tests. -/
 theorem checkInit_block {prog : Program} {s : Name} {fd : FunDecl} {r : BodyResult}
     (available : isUnavailable prog (methodCallee s fd.name) = false)
     (params : ∀ p ∈ fd.params, holdsPointer p.ty = false) (ok : checkInit prog false .flow .ends s fd = .ok r) :
-    checkSignature prog fd = .ok () ∧ fd.result = .noneType ∧ fd.origin = none ∧
+    checkSignature prog fd (isAppliedName s) = .ok () ∧ fd.result = .noneType ∧ fd.origin = none ∧
     ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd .flow) = .ok ((), st) ∧
       (st.live = true → exitOutside fd.body = none → ∃ last, (checkExit prog).run st = .ok ((), last)) := by
   unfold checkInit at ok

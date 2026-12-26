@@ -33,7 +33,7 @@ leaves each whole. The store only grows, and the call gives back a value
 of the function's result type, provided `fin` keeps the cells of `base`. -/
 theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : List Arg}
     {fin : Result → List Arg → EvalM Unit} {raised : List Arg → EvalM Unit} (base : Array Value) (s : Machine)
-    (j : Nat) (gather : isGather fd.name = false ∧ isCopyMaker fd.name = false) (mem : fd ∈ prog.funs)
+    (j : Nat) (gather : isGather fd.name = false ∧ isCopyMaker fd.name = false ∧ isConstantMaker fd.name = false) (mem : fd ∈ prog.funs)
     (calls : SafeCalls prog (j + 1)) (lenAs : as.length = fd.params.length)
     (typedAs : ∀ prm a, (prm, a) ∈ fd.params.zip as → ArgAt prog env s.store prm a)
     (distinct : (argLocs fd.params as).Nodup) (tempDistinct : (tempLocs as).Nodup)
@@ -111,12 +111,12 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
         frame).runs
       ?_ ?_ ?_)
     · rintro qs s ⟨ps, hq, len, pending, -, -⟩ p mem
-      simp only [List.reverse_nil, List.nil_append] at hq
+      simp only [List.reverse_nil, List.map_nil, List.nil_append] at hq
       subst qs
       obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem
       exact (pending prm p hp).loadsTyped (callee.params prm (List.of_mem_zip hp).1)
     · rintro qs s raised ⟨ps, hq, len, pending, locs, e0, tempNodup, tempHigh⟩
-      simp only [List.reverse_nil, List.nil_append] at hq
+      simp only [List.reverse_nil, List.map_nil, List.nil_append] at hq
       subst qs
       have lenAs : (ps.map (pendingValue s.store)).length = fd.params.length := by simp [len]
       have distinct : (argLocs fd.params (ps.map (pendingValue s.store))).Nodup := by

@@ -265,7 +265,7 @@ theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L R : List Na
 /-- A check run with the mark of a standing literal set reads the state when
 it does so from the state with that mark. -/
 theorem standingReads {α : Type} {x : CheckM α} {s : Check.State} {b : Bool} {P : α → Prop}
-    (h : CheckReads x (booked s ⟨s.slotted, s.slotFrom, b⟩) P) : CheckReads (withStanding b x) s P := by
+    (h : CheckReads x (booked s ⟨s.slotted, s.slotFrom, b, s.owed⟩) P) : CheckReads (withStanding b x) s P := by
   intro c a s' ok
   change (x {s with changes := c, standing := b}).bind _ = _ at ok
   cases hx : x {s with changes := c, standing := b} with

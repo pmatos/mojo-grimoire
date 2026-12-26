@@ -30,7 +30,7 @@ inductive Placed : Expr → Prop
 
 variable {prog : Program} [NoCopies prog] {callee : Name} {rest : List Expr} {locate : Place → EvalM Ref} {eval : Expr → EvalM Value}
   {opd : Expr → EvalM Operand} {result copyResult : Expr → EvalM Result} {load : Pending → EvalM Arg}
-  {made : List Pending} {prm : Param} {a : Expr}
+  {made : List (Pending × Expr)} {prm : Param} {a : Expr}
 
 /-- An argument that is no variable given at its last use by a move, and no value that `T(copy=x)` makes. -/
 def Unmoved (a : Expr) : Prop := a.moved? = none ∧ Uncopied a
@@ -38,7 +38,7 @@ def Unmoved (a : Expr) : Prop := a.moved? = none ∧ Uncopied a
 omit [NoCopies prog] in
 theorem prepare_frame (plain : Named callee) (conv : prm.conv ≠ .ref) (still : Unmoved a) :
     prepareCallArg prog env callee rest locate eval opd result copyResult load made prm a =
-      (if made.isEmpty then id else releasing (made.forM (dropPendingArg defer)))
+      (if made.isEmpty then id else releasing (made.forM (deferMade env)))
         (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) := by
   have setter : setterCallee callee = false := by
     simp [setterCallee, Check.pairedCallee_of_none getterFor plain.1]
@@ -171,7 +171,7 @@ theorem operand_still {l : Option Late} (acc : operand q h a = some (h', l)) :
 theorem argStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (O : OperandOk q n) (Rs : ResultOk q n) (Rs' : ∀ k, n = k + 1 → ResultOk q k)
     (scalar : scalarParam prm = true) (conv : prm.conv ≠ .mutable) (plain : Named callee) {l : Option Late}
     (acc : operand q h a = some (h', l)) (g : Good s S) (sc : Scope s.store S.store h env)
-    {rest rest' : List Expr} {made made' : List Pending} {locate : Place → EvalM Ref} {locate' : Nat → Place → EvalM Ref}
+    {rest rest' : List Expr} {made made' : List (Pending × Expr)} {locate : Place → EvalM Ref} {locate' : Nat → Place → EvalM Ref}
     {eval : Expr → EvalM Value} {eval' : Nat → Expr → EvalM Value} {load : Pending → EvalM Arg} {load' : Nat → Pending → EvalM Arg}
     {result copy : Expr → EvalM Result} {result' copy' : Nat → Expr → EvalM Result} (er : ∀ a, result a = evalResult q n env a)
     (ec : ∀ a, copy a = lowerResult q n env a)

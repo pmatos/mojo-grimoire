@@ -22,12 +22,12 @@ theorem expect_readonly (t u : Ty) : ReadOnly (expect t u) := by
   unfold expect
   keep_steps
 
-theorem rejectMissingGetter_readonly (prog : Program) (t : Option Ty) : ReadOnly (rejectMissingGetter prog t) := by
+theorem rejectMissingGetter_readonly (prog : Program) (i : Expr) (t : Option Ty) : ReadOnly (rejectMissingGetter prog i t) := by
   unfold rejectMissingGetter
   keep_steps
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (expect_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectMissingGetter_readonly _ _).observed)
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectMissingGetter_readonly _ _ _).observed)
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply Preserves.resultCopyRetry)
 

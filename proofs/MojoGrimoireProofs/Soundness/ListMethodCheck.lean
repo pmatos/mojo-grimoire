@@ -47,8 +47,8 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
   dsimp only
   have taken := plain.fit u
   generalize callFit (.list u) name = fit at taken ⊢
-  have booking : ({s with slotted := true, slotFrom := s.deferred.size} : Check.State) =
-      booked s ⟨true, s.deferred.size, s.standing⟩ := rfl
+  have booking : ({s with slotted := true, slotFrom := s.deferred.size, owed := false} : Check.State) =
+      booked s ⟨true, s.deferred.size, s.standing, false⟩ := rfl
   have passed (k : Booking) : CheckReads (passPlace prog fit name .mutable (.list u) (.var x)) (booked s k)
       (fun _ => v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) := by
     have bare : holdsPointer (.list u) = false := list ▸ whole.plain v (List.mem_of_find?_eq_some found)
@@ -83,7 +83,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
       exact CheckReads.pure _ facts
   rintro ⟨k, ks⟩ ⟨init, typed⟩
   dsimp only
-  refine markedReads (s := {s with slotFrom := s.deferred.size}) mode.quiet
+  refine markedReads (s := {s with slotFrom := s.deferred.size, owed := false}) mode.quiet
     (fun _ _ _ ok => by cases ok; exact ⟨s.raising, rfl⟩) (P := fun _ => True) (fun b => ?_) fun _ _ => ?_
   · exact CheckReads.bind (recheckLocsReads prog _ (([.var x], k) :: ks)) fun _ _ =>
       scalarRecheckLiterals prog _ args _ places
@@ -96,8 +96,11 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     · exact (actualStill (.inl (fields a mem))).2
   have record : CheckReads (recordCall prog false name (.place (.var x) :: args)
       (.arguments (⟨.mutable, "self", .list u⟩ :: params) false) [.var x])
-      {s with slotFrom := s.deferred.size} (fun _ => True) := by
+      {s with slotFrom := s.deferred.size, owed := false} (fun _ => True) := by
     unfold recordCall
+    apply CheckReads.bind (CheckReads.get _)
+    intro _ _
+    refine CheckReads.unlessBind (CheckReads.rejectOwed _) ?_
     apply CheckReads.bind (settleStill still _ (Nat.le_refl _))
     intro _ _
     apply CheckReads.bind (CheckReads.get _)

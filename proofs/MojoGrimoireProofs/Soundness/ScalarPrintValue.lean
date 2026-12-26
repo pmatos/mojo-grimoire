@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.FilledNames
 import MojoGrimoireProofs.Soundness.ScalarCallValue
 import MojoGrimoireProofs.Soundness.ScalarPrintOrder
 
@@ -64,7 +65,7 @@ overwrite only scalars in cells of the caller's variables. -/
 theorem evalCall_print {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {m : Machine}
     {args : List Expr} {types : List Ty} (discard : Bool) (fuel : Nat)
     (free : structFree prog "print" = true) (builtin : findCallee prog "print" = none)
-    (bare : ∀ f rest, args ≠ .funRef f :: rest) (arity : types.length = args.length)
+    (bare : ∀ f rest, args ≠ .funRef f :: rest) (fills : tempsList args = []) (arity : types.length = args.length)
     (typed : ∀ a t, (a, t) ∈ args.zip types → ScalarRunsAt prog ctx vars env a t)
     (scalar : ∀ t ∈ types, t = .int ∨ t = .bool)
     (calls : ctx.ready fuel) (frame : ScalarFrameAt ctx.parts prog m.store vars env building) :
@@ -79,31 +80,30 @@ theorem evalCall_print {prog : Program} {ctx : EvalContext prog} {vars : List Va
     rw [evalCall]
     simp only [temps, diesFirst_library print_ordinary free builtin, Bool.and_true, List.filter_nil, lateNone, callEnds, turns, print_ordinary.struct, findStruct_free print_ordinary free, builtin]
     apply Executes.nested 1
-    have line : Executes (writingResult "print" (evalOperand prog j env) (loadOperand prog j env) args
-        (dropAll prog j env []) (Interp.finishCall (destroy prog j) (dropAll prog j env) [] [] discard ⟨[], []⟩ [] 0 [])
+    have line : Executes (writingResult env "print" (evalOperand prog j env) (loadOperand prog j env) args
+        (dropAll prog j env []) (Interp.finishCall (destroy prog j) (dropAll prog j env) [] [] discard ⟨[], []⟩ [] 0)
         (loadGetter prog j env)) m (fun r store => r = .value .none ∧ OverwritesAt ctx.fields env m.store store) := by
       unfold writingResult
       have noWrite : Check.writesText "print" = false := by decide +kernel
       have noText : ("print" == "String") = false := by decide
-      rw [printLine_plain bare]
-      simp only [noWrite, noText, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
+      rw [Ended.printLine_plain bare]
+      simp only [endWritten_plain fills, noWrite, noText, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
       refine Executes.bind (RunsAs.executes (post := fun _ store => store = m.store)
         ((turnRuns m).weaken fun _ _ h => by rw [h])) ?_
       rintro _ m₀ same
       rw [← same] at frame ⊢
-      refine (RunsAs.executes (post := fun w store => OverwritesAt ctx.fields env m₀.store store ∧
-        destroyWritten (loadGetter prog j env) w.2 = pure ())
-        ((writtenOrder bare (partsPrint (vars := vars) (ctx.mono calls (Nat.le_succ j)) args types m₀ arity frame
+      refine (RunsAs.executes (post := fun vs store => OverwritesAt ctx.fields env m₀.store store ∧
+        (∀ v ∈ vs, Ended.Writes v.value) ∧ destroyWritten (loadGetter prog j env) (writtenTemps vs) = pure ())
+        ((writtenOrder (partsPrint (vars := vars) (ctx.mono calls (Nat.le_succ j)) args types m₀ arity frame
           fun a t h => ⟨typed a t h, scalar t (List.of_mem_zip h).2⟩) fun _ _ held => held.1).weaken
-          fun _ _ ⟨_, held, _, dies⟩ => ⟨held.2, dies⟩)).bind ?_
-      rintro ⟨written, temps⟩ s ⟨grown, dies⟩
-      refine Executes.bind (RunsAs.executes (post := fun _ store => store = s.store)
-        ((writeTextRuns _ s).weaken fun _ _ ⟨_, _, h, _⟩ => by rw [h])) ?_
+          fun _ _ ⟨_, held, all, _, dies⟩ => ⟨held.2, all, dies⟩)).bind ?_
+      rintro vs s ⟨grown, all, dies⟩
+      refine Executes.bind (RunsAs.executes (post := fun _ store => store = s.store.push Ended.lineLeft)
+        ((lineRuns all _ s).weaken fun _ _ ⟨_, _, _, _, h, _⟩ => by rw [h])) ?_
       rintro _ s1 same
-      dsimp only at dies
       rw [dies]
       refine (ReadOnly.pure () s1).bindExec ((dropEmptyRead prog j env s1).bindExec ?_)
-      exact (finishNone prog j env discard s1).bind fun _ s2 e2 => Executes.pure ⟨rfl, by rw [e2, same]; exact grown⟩
+      exact (finishNone prog j env discard s1).bind fun _ s2 e2 => Executes.pure ⟨rfl, by rw [e2, same]; exact grown.pushed _⟩
     refine line.bind fun r s ⟨eq, grown⟩ => ?_
     subst eq
     refine (dropEmptyRead prog j env s).bindExec (Executes.pure ⟨?_, grown⟩)
@@ -114,13 +114,13 @@ a value, an operand and a result. -/
 theorem ScalarEvaluation.print {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {m : Machine}
     {args : List Expr} {types : List Ty} {fuel : Nat}
     (free : structFree prog "print" = true) (builtin : findCallee prog "print" = none)
-    (bare : ∀ f rest, args ≠ .funRef f :: rest) (arity : types.length = args.length)
+    (bare : ∀ f rest, args ≠ .funRef f :: rest) (fills : tempsList args = []) (arity : types.length = args.length)
     (typed : ∀ a t, (a, t) ∈ args.zip types → ScalarRunsAt prog ctx vars env a t)
     (scalar : ∀ t ∈ types, t = .int ∨ t = .bool)
     (calls : ctx.ready fuel) (frame : ScalarFrameAt ctx.parts prog m.store vars env building) :
     ScalarEvaluationAt ctx.fields prog fuel env m (.call "print" args) .noneType :=
   ScalarEvaluation.ofCall free fun n lt =>
-    (evalCall_print false (n + 1) free builtin bare arity typed scalar (ctx.mono calls (Nat.le_of_lt lt)) frame).weaken
+    (evalCall_print false (n + 1) free builtin bare fills arity typed scalar (ctx.mono calls (Nat.le_of_lt lt)) frame).weaken
       fun _ _ h => by
         obtain ⟨rfl, more⟩ := h
         exact ⟨⟨Value.none, rfl, Or.inl ⟨rfl, rfl⟩⟩, more⟩
