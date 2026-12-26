@@ -262,7 +262,7 @@ copy and `M` can only move.
 
 Steps 1 to 3 of the loop are done: 1,242 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 1,202 of them. The others
+each result. The model has the rule: it agrees on 1,207 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:
 
 - a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #1225);
