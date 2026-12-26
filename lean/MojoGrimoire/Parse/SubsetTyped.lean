@@ -93,7 +93,8 @@ types in scope in the loop's body: `source` is the inferred iterable of the type
 `storage`, whose elements `x` holds as `b` says. -/
 def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
     (source : Expr) (storage : Ty) : Except TypedExclusion TyEnv := do
-  if storage == .unknown && Expr.hasUndeclared sc.prog env source then return env.push x .unknown
+  if storage == .unknown && (Expr.hasUndeclared sc.prog env source || Expr.names CaseFault.untyped.callee source) then
+    return env.push x .unknown
   if let some loop := env.viewTupleLoop? sc.prog x source then
     (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
     return loop.inner

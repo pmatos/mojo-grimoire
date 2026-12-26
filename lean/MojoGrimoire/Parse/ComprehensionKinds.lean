@@ -63,4 +63,9 @@ def compType? (prog : Program) (typed : Expr → Option Ty) (m : Name) : List Ex
     pure (.struct (appliedName "Dict" [Print.tyText (← compKey? prog typed k), Print.tyText (← typed v)]))
   | _ => none
 
+/-- The values `es` that a comprehension gives to its method. None has a type from what
+it goes into, so a member `.c` has none to be of (#1819). -/
+def compValues (es : List Expr) : List Expr :=
+  es.map fun e => if startsExpected e then .call CaseFault.untyped.callee [] else e
+
 end MojoGrimoire.Parse

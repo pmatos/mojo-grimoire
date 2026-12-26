@@ -35,7 +35,14 @@ type, so it may be a key. `True`, a literal as the value and a literal in a
 comprehension whose type is expected are not.
 :::
 
+:::readable MojoGrimoire.Parse.compValues
+*Rule: no type for the values of a comprehension.* A comprehension expects no type of its element, its key or its value, whatever type is expected of the whole:
+`[.a for i in range(3)]` is `caseWithoutType`.
+:::
+
 ```pins
+MojoGrimoire.Parse.compValues 8059979150656855562
+
 MojoGrimoire.Parse.emptyValue 5802110229557791313
 
 MojoGrimoire.Parse.fills 3706464385358164482

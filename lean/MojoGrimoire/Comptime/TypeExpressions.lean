@@ -1,5 +1,4 @@
-import MojoGrimoire.Comptime.TypeOf
-import MojoGrimoire.Parse.TypeExpression
+import MojoGrimoire.Comptime.VariableTypes
 import MojoGrimoire.Check.Resolve
 
 /-!
@@ -18,12 +17,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The expression whose text in parentheses is `x`. -/
-def writtenExpression? (x : Name) : Option Expr := do
-  let toks ← (lex x).toOption
-  let (e, _) ← ((expr (10 * toks.length + 100)).run (textState x toks)).toOption
-  pure e
-
 /-- Rejects the value `v` that stands for an error, with that error, and gives whether
 it stands for one that a statement of its own shows. -/
 def rejectMarked (sc : Scope) (v : Expr) : M Bool := do
@@ -41,7 +34,9 @@ def typeExpression (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
   let some e := writtenExpression? x | outside "an expression in the place of a type that cannot be read"
   let sc := { sc with static := true }
   if e matches .call "$var" _ | .call "$ref" _ then reject sc (.invalidType .unknown)
-  let .call "$if" [c, a, b] := e | r.meaning sc .unknown e
+  let .call "$if" [c, a, b] := e | do
+    if ← needsVariable r sc e then rejectVariable r sc e
+    r.meaning sc .unknown e
   -- The condition comes first, of any type that a condition may have.
   let .value v _ ← r.meaning sc .bool (.call condCall [c, .bool true, .bool false]) | reject sc (.typeMismatch .bool .unknown)
   let _ ← rejectMarked sc v

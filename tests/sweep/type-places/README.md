@@ -75,8 +75,13 @@ this one is about everything else that a program can write in such a place.
    method that the type declares several times `ambiguousCall`, a field `unknownVariable`, and any
    other name `unknownAttribute`. As a type argument, in `List[Int.MAX]`, a method and a
    constant are `typeMismatch`, and the rest is the same. An error in the brackets
-   comes first. The members of a variable follow the rule too (`mb_param`), which the model
-   does not.
+   comes first.
+8. **A variable has no type to give** (`va_*`). An expression with a variable, an
+   earlier parameter or `self` is checked as it would be anywhere else, and an error
+   of its own comes first: `x + "a"` is `typeMismatch`, `x.nosuch`
+   `unknownAttribute`. If it has none, it is `valueAsType`, whatever it would
+   give: `x: Int, y: x + 1`. Of `x[0].k` only `x[0]` is looked at. The exception is a
+   member that the type of `x` has as a type: `x.E` is that type, as in point 7.
 
 ## Probes
 
@@ -84,8 +89,8 @@ this one is about everything else that a program can write in such a place.
 `c_*` have conditions that are not known or no `Bool`, `a_*` compare names,
 number and kind of what the brackets hold, and `e_*` have such brackets in an
 expression, as `br_*` do in calls. `l_*` have types with brackets as parts of expressions, `n_*` as
-values in each kind of statement, `b_*` types without their parameters, and `mb_*` members of
-types in places for a type.
+values in each kind of statement, `b_*` types without their parameters, `mb_*` members of
+types in places for a type, and `va_*` variables there.
 
 A conditional type without its `else` and a loop over `List, 1` are syntax errors, and
 are in `tests/parse/type_places.cases.json`.
@@ -93,12 +98,11 @@ are in `tests/parse/type_places.cases.json`.
 ## Status
 
 The model follows these points (`Parse/TypeExpression.lean`,
-`Comptime/TypeExpressions.lean`, `Check/NamedValues.lean`, `Check/TypeMembers.lean`). `behind.json` lists what it differs on:
-brackets after a variable, a constant or a type parameter of the function
-(`a_var_br`, `a_const_br`, `a_param_br`), a conditional type that is called (`t_expr_if_ctor`), and an unknown
+`Comptime/TypeExpressions.lean`, `Comptime/VariableTypes.lean`, `Check/NamedValues.lean`, `Check/TypeMembers.lean`). `behind.json` lists what it differs on:
+a member of a parameter in brackets or of `*x` (`va_m_*`, `va_tp_nm`), a number with empty or
+two brackets (`va_p_em`, `va_p_two`), `List[x.MAX]` (`va_p_lsm`), a conditional type that is called (`t_expr_if_ctor`), and an unknown
 name in an arm beside other errors (`c_order_4`), methods of generic types
-as values or with their receiver as an argument (`b_*`), members of a parameter in the type of
-the next (`mb_param*`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
+as values or with their receiver as an argument (`b_*`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
 `mb_set_add`, `mb_span_len`), brackets before a member or keyword arguments (`br_40`, `br_55`), a call of
 `Scalar`, `Counter` or a number with empty brackets (`br_68`, `br_81`), and a type that a `for` or an `if` takes
 (`n_list_for`, `n_list_if`).

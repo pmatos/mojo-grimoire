@@ -11,8 +11,9 @@ the members of structs, numbers and the library's types.
 
 1. **`.name` is `T.name`**, where `T` is the type expected at that place, and `.name(…)` is
    `T.name(…)`. Any member can stand there: a constant (`own_*`), a static method, a method with its
-   receiver as an argument (`place_d28`), `__init__` (`place_d40`), a bound of a number (`num_*`), a
-   level of inlining (`level_*`). A constant is the value made at compile time: no initializer
+   receiver as an argument (`place_d28`), `copy` (`as_copy`, `ar_copy`), `__init__` (`place_d40`, `in_init`), a bound of a
+   number (`num_*`), a level of inlining (`level_*`). Its arguments may have names (`dl_named`,
+   `ar_named_kw`), and its parameters stand in brackets as after `T.name` (`dl_params`, `el_params`, `re_params`). A constant is the value made at compile time: no initializer
    runs again (`type_b23`).
 2. **The error is the one that `T.name` has**: `unknownAttribute` for a name that `T` lacks
    (`own_a9`, `type_b3` to `type_b8`), `unknownVariable` for a field (`type_b15`), `missingMethod` for the
@@ -30,12 +31,23 @@ the members of structs, numbers and the library's types.
    of an `Optional[L]` does the same.
 6. **A chain** `.a.next()[4].v` expects the type of its start: what comes after `.a` changes the
    type of the whole, and not what `.a` is a member of (`form_c10` to `form_c14`, `place_d17`, `place_d18`).
-   Parentheses change nothing (`form_c15`, `form_c16`, `place_d44`).
+   Parentheses change nothing (`form_c15`, `form_c16`, `place_d44`). Later calls in the chain may
+   have named arguments too, or call an operator's method, `.MAX.__sub__(1)` (`dl_named_chain`, `in_sub`).
 7. **An overloaded function** takes `.a` for any parameter, so the other arguments choose
    (`call_e4`, `call_e5`, `call_e7`). When they leave two declarations, the call is
    `ambiguousCall`, even if one type alone has the member (`call_e6`, `type_b26`, `type_b27`).
 8. **A function with a type parameter** gets it from the other arguments (`call_e1`, `call_e2`, `call_e3`).
-   With none it is `arityMismatch` (`type_b10`), and `print(.a)` is `typeMismatch` (`type_b11`, `place_d49`).
+   With none it is `arityMismatch` (`type_b10`, `ge_one`, `ge_two`), or `noMatchingInit` when several
+   functions have the name (`ge_ov`, `ge_min`, `ge_max`) or the call makes an `Optional` or a `List` (`st_optional`,
+   `st_list`), and `print(.a)` is `typeMismatch` (`type_b11`, `place_d49`).
+
+### What expects none
+
+A comprehension expects nothing of its element, key or value, whatever the type of the whole: `[.a for i in r]` is
+`caseWithoutType` (`co_*`). So is a list with `.a` in it whose type nothing tells, also as what a loop goes
+through (`li_*`, `lo_*`). A tuple with `.a` in it whose type nothing tells is `noMatchingInit` instead (`un_both`,
+`un_second`). A value of `.name` lies nowhere in memory: `.a^` and `.m()^` are `transferFromElement`
+(`as_transfer`, `dl_transfer`), where `T.m()^` is accepted, and `ref x: T = .a` is `escapingReference` (`rf_const`, `rf_call`).
 
 ### Conditionals
 
@@ -69,5 +81,6 @@ the members of structs, numbers and the library's types.
 
 Probed and modelled on 2026-12-25 (#1819): `MojoGrimoire.Parse.ExpectedMembers`,
 `MojoGrimoire.Parse.CaseValues` and `MojoGrimoire.Comptime.ExpectedConstants`. The programs on which the
-model is behind are in [`behind.json`](behind.json): `min(.a, .b)`, a keyword argument of `.m(n=3)`, `.a`
-in a comprehension or a loop's list, and the errors of a few rare places.
+model is behind are in [`behind.json`](behind.json): a type named like a variable (`dl_shadow`), `x, y = .m(n=1), .a`
+(`un_known_named`), a member that is a type or a method of a number, and the errors of `Int(.MAX)`, `String(.a)`,
+`Optional[L](.a)`, `swap(x, .a)`, `abs(.MIN)` and `min(.a, .b, x)`.

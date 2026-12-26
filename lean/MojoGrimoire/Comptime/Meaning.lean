@@ -340,6 +340,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
         -- A mark of an error (`marked`) is no struct.
         | .struct x => pure (.struct (if x.startsWith "$" then x else withOrigins x (o :: os)))
         | t => pure t
+    checkVariables r sc s
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family ..) => reject sc (.invalidType t)

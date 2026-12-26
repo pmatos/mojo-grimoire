@@ -266,8 +266,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       keep sc q
       pure (.place q)
   | .transfer p =>
-    if let .index q _ := p then
-      if (← r.known sc q) matches some (.pack ..) then return ← erroneous sc (.transferFromElement p)
+    if ← hasNoPlace r sc p then return ← erroneous sc (.transferFromElement p)
     match ← r.known sc p with
     | some .dynamic | some (.held _) | none =>
       let q ← r.place sc p

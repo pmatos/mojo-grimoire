@@ -26,6 +26,11 @@ is known. A method that asks something of the elements, as `append`, `copy` and
 list has a length and can be gone through.
 :::
 
+:::readable MojoGrimoire.Comptime.hasNoPlace
+*Rule: values with no place to leave.* An argument of a pack cannot be transferred by its index,
+and neither can a member of the expected type, `.a^` or `.f()^`: `transferFromElement`.
+:::
+
 :::readable MojoGrimoire.Comptime.seenAs MojoGrimoire.Comptime.lackedBy MojoGrimoire.Comptime.withSeen
 *Rule: what a variable lacks.* What a method of a trait gives as `Self.E` has the
 bounds that this trait knows. A variable without a type that takes it has the same
@@ -70,4 +75,6 @@ MojoGrimoire.Comptime.withSeen 2516553664058957047
 MojoGrimoire.Comptime.refuseDouble 3526116226192317475
 
 MojoGrimoire.Comptime.callMember 12337685114403764304
+
+MojoGrimoire.Comptime.hasNoPlace 3317432151572410791
 ```

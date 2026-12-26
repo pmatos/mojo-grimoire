@@ -1,24 +1,20 @@
 {
   "note": "Probes of tests/sweep/expected-names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "expected-names/call_11": 1819,
     "expected-names/call_21": 1819,
-    "expected-names/form_25": 1819,
-    "expected-names/form_33": 1819,
-    "expected-names/form_34": 1819,
-    "expected-names/form_35": 1819,
+    "expected-names/dl_shadow": 1819,
     "expected-names/form_42": 1819,
-    "expected-names/num_18": 1819,
+    "expected-names/ge_abs": 1819,
+    "expected-names/ge_min_three": 1819,
     "expected-names/num_22": 1819,
     "expected-names/num_23": 1819,
-    "expected-names/op_18": 1819,
     "expected-names/op_21": 1819,
     "expected-names/place_19": 1819,
-    "expected-names/place_25": 1819,
-    "expected-names/place_35": 1819,
-    "expected-names/place_37": 1819,
-    "expected-names/place_38": 1819,
-    "expected-names/type_10": 1819,
-    "expected-names/type_30": 1819
+    "expected-names/st_int": 1819,
+    "expected-names/st_optional_type": 1819,
+    "expected-names/st_string": 1819,
+    "expected-names/st_swap": 1819,
+    "expected-names/type_30": 1819,
+    "expected-names/un_known_named": 1819
   }
 }
