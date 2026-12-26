@@ -220,7 +220,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     if t == .noneType then return (.str "None", some .string)
     let t := (rs.head?.map (env.shownTy prog · t)).getD t
     let rs := if isView t then rs.map fun r => (r.1, some t) else rs
-    if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
+    if representable prog (prog.structs.length + 64) t then
+      return (.call (functionName f [closedText t]) [← argumentFor prog env t (← rs.head?)], some .string)
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
   | "exit", 1 =>
     if number || t == .bool || conformsTo prog t "Intable" then callFor prog env f [t] rs (.struct neverName) else none

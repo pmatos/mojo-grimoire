@@ -22,7 +22,7 @@ array of such values brings the origins of its elements.
 pointer to memory that no variable holds stays as it is.
 :::
 
-:::readable MojoGrimoire.Check.heldSlot MojoGrimoire.Check.isHeldSlot MojoGrimoire.Check.closedTypes MojoGrimoire.Check.holdingTy MojoGrimoire.Check.tupleOf MojoGrimoire.Check.optionalOf
+:::readable MojoGrimoire.Check.heldSlot MojoGrimoire.Check.isHeldSlot MojoGrimoire.Check.closedTypes MojoGrimoire.Check.closedText MojoGrimoire.Check.holdingTy MojoGrimoire.Check.tupleOf MojoGrimoire.Check.optionalOf
 *Rule: the type of a tuple with pointers.* `(Pointer(to=a), 1)` has the type
 `Tuple[Pointer[Int, origin_of(a)], Int]`, and it is used as a value of a struct with an origin
 parameter that is given the origin of `a`:
@@ -86,4 +86,6 @@ MojoGrimoire.Check.tupleTypes? 4732159732248835067
 MojoGrimoire.Check.heldTy? 4059339871497852316
 
 MojoGrimoire.Check.variantTypes? 6001181936901989265
+
+MojoGrimoire.Check.closedText 12494426387581740138
 ```

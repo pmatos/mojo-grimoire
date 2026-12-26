@@ -102,7 +102,7 @@ def looksOnly (t : Ty) (m : Name) : Bool :=
   | .listIter _ (.held ..) => m == heldShown
   | .listIter _ (.view _) => makesHeld m || (sliceOf m).isSome ||
       ["__iter__", "$walked", "$positions", "$element", "__getitem__", "__len__", "__bool__", "unsafe_ptr", "as_imm", "unsafe_get", "__eq__", "__ne__"].contains m
-  | .list _ => m == "append" || m == "insert"
+  | .list _ => m == "append" || m == "insert" || m == viewHeld
   | t => isTupleTy t && m == "__len__" || walksElements t && ["$more", "$show", "$read", "$take"].contains m
 
 /-- The places that a call with the parameters `prms` may change through the

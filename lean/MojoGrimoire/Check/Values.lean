@@ -36,19 +36,17 @@ def printedNames? : Expr → Option CheckError
 `print` can write. `print` reads a place by reference, so it copies
 nothing, and a call that returns a reference gives the value it points
 to, uncopied. What stands in the hole of a t-string (`hole`) is an argument
-of its initializer (#1820), and no name of a type (`typeAsValue`). -/
+of its initializer (#1820). -/
 def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
   match e with
   | .str _ => pure ()
   | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner hole
   | e =>
     if let some err := printedNames? e then throw err else
-    let open_ := unresolvedPrint e && !(hole && e matches .list (.struct "$unresolvedMethod") _)
-    if open_ || unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
+    if unresolvedPrint e || unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
-    if hole then if let .struct s := t then if let some x := typeValue? s then throw (.typeAsValue x)
     unless printable prog t do throw (if hole then .noMatchingInit t else .notPrintable t)
     checkWriters prog t
 

@@ -68,6 +68,10 @@ origin parameters of the struct in the place of its origins (`heldSlot`). -/
 def closedTypes (ts : List Ty) : List Ty :=
   (ts.foldl (fun (k, out) t => (k + (originsIn t).length, out ++ [closedTy heldSlot k t])) (0, ([] : List Ty))).2
 
+/-- The text of the type `t` in the name of a function of the library that is made for it: the origins in it
+are parameters of the function (`heldSlot`). -/
+def closedText (t : Ty) : String := Print.tyText (if holdsPointer t then closedTy heldSlot 0 t else t)
+
 /-- The type of the library's struct that `name` names by the texts of the
 types `ts` which it holds: their origins stand after the name. -/
 def holdingTy (name : List String → Name) (ts : List Ty) : Ty :=

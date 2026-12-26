@@ -120,6 +120,12 @@ step copies an element. A list given to the field becomes a view of its elements
 initializer (`viewMade`).
 :::
 
+:::readable MojoGrimoire.Check.viewsHeldSig MojoGrimoire.Check.viewsShownSig
+*Rule: a list of views in a variable.* The list that `s.split()` gives is an ordinary list
+whose elements have the type of a view with the origin of the text. Reading it as a list of
+views, as `print` and `join` do, copies no element.
+:::
+
 :::readable MojoGrimoire.Check.bytesMethod MojoGrimoire.Check.shownMethod MojoGrimoire.Check.textAtMethod MojoGrimoire.Check.bytesAtMethod MojoGrimoire.Check.readingOnly
 *Definition: pointers and texts for C.* `s.as_c_string_span()` gives a text for a C
 function, which ends at a zero byte. It counts as a change of `s`, so `s` must be
@@ -208,4 +214,8 @@ MojoGrimoire.Check.makesHeld 10136256995770822630
 MojoGrimoire.Check.heldFrom? 5303057362812045002
 
 MojoGrimoire.Check.storagePointers 11168879669073448895
+
+MojoGrimoire.Check.viewsHeldSig 1879226384652055203
+
+MojoGrimoire.Check.viewsShownSig 6591193845445089504
 ```

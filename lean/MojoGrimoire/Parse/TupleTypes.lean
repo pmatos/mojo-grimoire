@@ -32,7 +32,7 @@ program or the prelude declares, `None` among them. The type that a tuple
 stands for need not be declared yet. -/
 def elementTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .noneType => true
-  | .struct s => isAppliedName s || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
+  | .struct s => isAppliedName (heldStruct s) || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
   | .list t | .array t _ => t != .noneType && elementTy prog t
   -- A pointer to what no variable holds says in its text all that it may point to (#2086).
   | t@(.listIter _ (.pointer _ .untracked)) | t@(.listIter _ (.pointer _ .static)) => validTy prog t
@@ -50,7 +50,7 @@ def ordered (prog : Program) : Ty → Bool
 declared yet. -/
 def undeclaredIn (prog : Program) (t : Ty) : Bool :=
   match t with
-  | .struct s => isAppliedName s && !declaresStruct prog s
+  | .struct s => isAppliedName (heldStruct s) && !declaresStruct prog (heldStruct s)
   | _ => false
 
 /-- The generic types that can be those of keys when what they hold can be. -/
@@ -102,6 +102,8 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k)
     else if let (some "BitSet", [n]) := (appliedGeneric? r, ps.types) then
       (typeNumber? n).elim (.fn ps r effect) fun k => .struct (appliedName "BitSet" [toString k])
+    else if let (some "_TString", n :: ts) := (appliedGeneric? r, ps.types) then
+      (typeNumber? n).elim (.fn ps r effect) (templateTy · ts)
     else if let some g := (appliedGeneric? r).filter fun g => libraryTakes g ps.types.length && ps.types.all (elementTy prog) then
       if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(keys || !known && ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
       else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
@@ -221,6 +223,8 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
       pure (tableText depth m g args)
+    else if genericOf? (heldStruct s) == some valueTemplate then
+      some (namedInModule depth "std.format.tstring" "TString" ++ "[{}, {}, {}, {}]")
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
     else if isErrorName prog s then

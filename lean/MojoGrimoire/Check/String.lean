@@ -74,14 +74,14 @@ def textWriterMethod (m : Name) (ts : List Ty) : Option Name := do
   pure (m ++ "$" ++ String.join (codes.map (· ++ "|")))
 
 /-- The operation of the method name `m` of a writer of text, with the
-codes of its arguments (`textWriterMethod`): `join` of one list or array,
+codes of its arguments (`textWriterMethod`): `join` of one list or array, or of a view of one (#1820),
 and `format` of any number of arguments. -/
 def textWriterOp (m : Name) : Option StringOp := do
   let base :: rest := m.splitOn "$" | none
   let [codes] := rest | none
   let ts ← ((codes.splitOn "|").dropLast).mapM textArgOfCode
   match base, ts with
-  | "join", [t@(.list _)] | "join", [t@(.array ..)] => pure (.join t)
+  | "join", [t@(.list _)] | "join", [t@(.array ..)] | "join", [t@(.listIter _ (.view _))] => pure (.join t)
   | "format", ts => pure (.format ts)
   | _, _ => none
 

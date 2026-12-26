@@ -57,11 +57,6 @@ result nothing fixes. So is a member written with a dot alone, `.uint32`, in a
 running program that has no `DType`.
 :::
 
-:::readable MojoGrimoire.Parse.viewCallOutside
-*Excluded calls with views.* `+`, `+=` and `*` on a list of views are outside the subset, and so is a call of a
-generic function whose result has the type of a parameter that takes a view.
-:::
-
 ```pins
 MojoGrimoire.Parse.unmodelledListMembers 12843756024742955082
 
@@ -74,8 +69,6 @@ MojoGrimoire.Parse.outsideNumberMember 13902433124534579941
 MojoGrimoire.Parse.numberCallOutside 12269250948869971670
 
 MojoGrimoire.Parse.vectorMemberOutside 13839327658246671811
-
-MojoGrimoire.Parse.viewCallOutside 3487639937285389406
 
 MojoGrimoire.Parse.unmodelledViewMembers 17043829443440541315
 ```

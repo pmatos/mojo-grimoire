@@ -140,7 +140,7 @@ MojoGrimoire.Parse.BodyScope.readIndexFirst 12398231185100884054
 
 MojoGrimoire.Parse.Place.splits 11925069291733630814
 
-MojoGrimoire.Parse.Expr.splits 14093871573749346315
+MojoGrimoire.Parse.Expr.splits 7436307891361080579
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 ```

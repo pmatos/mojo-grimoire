@@ -100,6 +100,11 @@ The clauses nest in the order of the text. An element, a key or a value `[]` is
 of a conditional and the element of another comprehension expect no type.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.elementTy
+*Rule: a comprehension of views.* When $`e` is a view of a text, or a list of them, the hidden list
+is one of views whose type names the origin that $`e` has.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
@@ -151,6 +156,8 @@ MojoGrimoire.Parse.BodyScope.chooseView 9947567723176753735
 MojoGrimoire.Parse.TyEnv.findsForStatic 5632103682097991013
 
 MojoGrimoire.Parse.BodyScope.find 4698377265774001563
+
+MojoGrimoire.Parse.BodyScope.elementTy 1927013710278237614
 
 MojoGrimoire.Parse.ChosenArm 341117735198545607
 

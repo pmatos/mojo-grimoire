@@ -240,25 +240,36 @@ subset as rejections. The literal members that the model has no
 operation for yet are `MojoGrimoire.Check.unmodelledLiteralMembers`, and a use of
 one is outside the subset, as for String.
 
+## Views of a text
+
+A view of a text, `StringSpan`, refers to the text and holds no copy (#1820). A variable,
+a list, a tuple or a field holds one, and its type then names the origin, as that of a
+[pointer](semantics-pointers.md) does. So one set of rules says when a change ends a view, a list of views and
+a pointer.
+
+- **A list of views is an ordinary list** whose elements are views that name
+  what they show. `append`, `insert`, a comprehension and a loop need no rule of their own. A
+  function that takes such a list has a hidden parameter for the origin.
+- `for w in words` over a list of views gives views of the text. Their origin is that of what the elements show, so a
+  change of the list does not end them. `words[i]` names the element, and an
+  assignment to it ends that view.
+
+Rejected: a list with a type of its own for each kind of view. It needed a copy of each rule of
+lists, and each missing copy was a program that the model rejected.
+
 ## Not yet modelled
 
-The pin's String has many more members, such as `find`, `strip`,
-`rfind` and `split`. The human ruled on
-2026-12-17 (#243) that a call of one is
-[outside the subset](semantics-subset.md#outside-the-subset) until it is
-modelled, as for a list (#911). Named without a call, a method is
-rejected as above, since that needs no type the model lacks. The members, each probed on the pin, are
-`MojoGrimoire.Check.unmodelledStringMembers`. The docs list most of
-them. The private members and constants that the docs leave out, such
-as `_add`, `INLINE_CAPACITY` and `niche_count`, came from the standard
-library's source, which the human ruled on 2026-12-17 may be read. Rejected: keeping them rejected with a
-class as a documented gap. A name that String lacks, such as
-`s.nosuch()`, stays `unknownAttribute`. `s *= 2` gives `missingMethod`,
-since String has no `__imul__`, once it has required a destination that
-may change; a named call, `s.__imul__(2)`, is `unknownAttribute`. A type operand such as `String * 2`
-gives `typeMismatch`, since the type declares `__mul__`. The keyword
-arguments of a member, such as `count(substr="a")`, are outside the
-subset until the model names its parameters (#1740).
+- A view knows the variable whose text it shows, and not where the bytes lie. So a
+  program that changes the bytes below a view, or points into them, waits
+  for the design of the storage of a text (#1903).
+- Text of bytes that are not UTF-8 stops the run as outside the
+  [subset](semantics-subset.md#outside-the-subset).
+- The members that the model lacks are `MojoGrimoire.Check.unmodelledStringMembers`, and
+  a call of one is outside the subset. A name that String lacks, such as
+  `s.nosuch()`, is `unknownAttribute`. `s *= 2` gives `missingMethod`,
+  since String has no `__imul__`, once it has required a destination that
+  may change; a named call, `s.__imul__(2)`, is `unknownAttribute`. A type operand such as `String * 2`
+  gives `typeMismatch`, since the type declares `__mul__`.
 
 The recordings under `tests/conformance/strings` and
 `tests/conformance/rejected/string_*` exercise these operations.

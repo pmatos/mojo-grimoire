@@ -299,7 +299,7 @@ def decls : Nat → Program → P Program
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
         imported := ((["Variant", "Atomic", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
-            foreignTextName :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
+            foreignTextName :: templateTrait :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
           opaqueImports st.imports declared
         cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog

@@ -69,7 +69,7 @@ operand is a list.
 ```pins
 MojoGrimoire.Parse.unwrapIntLiteral 6582148522568994485
 
-MojoGrimoire.Parse.listSubscript 7851949333153215327
+MojoGrimoire.Parse.listSubscript 10460864742774413781
 
 MojoGrimoire.Parse.runtimeIndex 1478008047156207039
 

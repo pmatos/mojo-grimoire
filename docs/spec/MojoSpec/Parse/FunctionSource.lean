@@ -88,12 +88,6 @@ $`m`, and does nothing with them: a program runs with its asserts off. So
 that names no codepoint the program ends at run time.
 :::
 
-:::readable MojoGrimoire.Parse.holdSource
-*Holding values.* The values of the holes of a t-string that a variable holds
-are kept together: none of them dies before the last use of the t-string. A
-function of all these values, which only borrows them and does nothing, gives this use.
-:::
-
 :::readable MojoGrimoire.Parse.exitSource
 *Rule: `exit(code)`.* The program ends at once with the code `Int(code)`. The
 rest of the text is there for its type alone, and never runs.
@@ -167,7 +161,7 @@ MojoGrimoire.Parse.functionSource 4543229998178097814
 
 MojoGrimoire.Parse.functionNames 7938843800144359115
 
-MojoGrimoire.Parse.functionDecl 13973868187571894569
+MojoGrimoire.Parse.functionDecl 1494064317834534668
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 
@@ -178,8 +172,6 @@ MojoGrimoire.Parse.exitSource 1237611985396900545
 MojoGrimoire.Parse.prefetchSource 16832423821685109866
 
 MojoGrimoire.Parse.uncheckedSource 18007074825993123061
-
-MojoGrimoire.Parse.holdSource 2195033726228239033
 
 MojoGrimoire.Parse.blockSource? 12920676881849052684
 

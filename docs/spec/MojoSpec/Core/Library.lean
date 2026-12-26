@@ -24,7 +24,12 @@ that a `__hash__` takes is one, which a program may import as `DefaultHasher`, a
 any writer is another. A third, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
 brackets, as for a type of tuples. The types of t-strings are named so too, with
-numbers in the brackets, which no program can write.
+the number of the t-string and the types of its parts in the brackets, which no program can write.
+:::
+
+:::readable MojoGrimoire.Core.isTemplateTy
+*Definition: the type of a t-string.* A t-string that another value holds has a type of its
+own, `_TString[id, parts]`, which no other t-string has.
 :::
 
 :::readable MojoGrimoire.Core.neverName MojoGrimoire.Core.foreverName
@@ -84,13 +89,14 @@ that imports `Logger` but not `Level`, `source_location` but not
 The type of `...` as a value is hidden in every program.
 :::
 
-:::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
+:::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.originFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
 *Definition: the functions on lists.* The constructors, operators and
 methods of a list that are made of its other methods are functions that a
 text in the language declares too, once for each type of the elements. A
 call of one whose elements lack what it needs has a name of its own, which
 gives the error, and another name when the elements are of a type parameter
-whose bounds do not give it.
+whose bounds do not give it. A sum, a product or a filled list of elements whose type names an
+origin, such as views of a text, is a list of elements with the same origin.
 :::
 
 :::readable MojoGrimoire.Core.toArrayName MojoGrimoire.Core.toArrayLength?
@@ -174,9 +180,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 13809740661713841989
+MojoGrimoire.Core.libraryGenerics 12795151637476996254
 
-MojoGrimoire.Core.isLibraryName 14227664173776802539
+MojoGrimoire.Core.isLibraryName 16004875099715450179
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -186,7 +192,7 @@ MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 5673468444860835362
+MojoGrimoire.Core.libraryHelpers 491059555207106109
 
 MojoGrimoire.Core.mathFunctions 6708662531802972853
 
@@ -278,7 +284,7 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
-MojoGrimoire.Core.libraryTakes 4615425561596435154
+MojoGrimoire.Core.libraryTakes 1705604741073647012
 
 MojoGrimoire.Core.orderings 18274635318381213109
 
@@ -294,4 +300,8 @@ MojoGrimoire.Core.iterationFunctions 6323366109861720721
 MojoGrimoire.Core.hiddenFile? 10387431718742942482
 
 MojoGrimoire.Core.reflectedMethods 12345523177287171409
+
+MojoGrimoire.Core.originFunctions 4194663067281703521
+
+MojoGrimoire.Core.isTemplateTy 18389400728986585131
 ```

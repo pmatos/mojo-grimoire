@@ -56,7 +56,14 @@ position is the separator. A statement that is only such a call keeps no referen
 to the text.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.stringConversion (pin := MojoGrimoire.Parse.TyEnv.printArg)
+:::readable MojoGrimoire.Parse.TyEnv.holeValue MojoGrimoire.Parse.TyEnv.printArgs
+*Rule: holes of a t-string.* What stands in a hole is typed by itself. So a method named without a
+call is one there: `print(t"{s.upper}")` is `unsupportedBoundMethod`, while in `print(s.upper)` it
+leaves the arguments unresolved. The name of several functions in a hole is `ambiguousCall`, and the
+name of a type, as in `t"{Int}"`, is `typeAsValue`.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.stringConversion
 A declaration or local binding can hide a prelude name. When the
 prelude constructor is selected, `String` borrows each writable
 argument. For a String or a quoted literal `s`, the prelude conversions
@@ -95,15 +102,13 @@ MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
 MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
-MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
-
-MojoGrimoire.Parse.TyEnv.printArg 6125716880620360869
+MojoGrimoire.Parse.TyEnv.stringConversion 2339718774648073359
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
 MojoGrimoire.Parse.TyEnv.refResult 14681861349058650260
 
-MojoGrimoire.Parse.textWriterFits 8512877916854697347
+MojoGrimoire.Parse.textWriterFits 2546621417693666559
 
 MojoGrimoire.Parse.textWriterName 16983214593945552698
 
@@ -130,4 +135,8 @@ MojoGrimoire.Parse.splitForm 10232673772560209756
 MojoGrimoire.Parse.unkeptPieces 4896707316742348180
 
 MojoGrimoire.Parse.isSeveralRef 9135251494532574285
+
+MojoGrimoire.Parse.TyEnv.printArgs 14111709236034661093
+
+MojoGrimoire.Parse.TyEnv.holeValue 18037507625838950260
 ```

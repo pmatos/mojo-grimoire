@@ -15,12 +15,16 @@ open MojoSpecSite
 an expression. A text may be empty. T-strings side by side are one.
 :::
 
-:::readable MojoGrimoire.Core.templatePrefix MojoGrimoire.Core.templateName MojoGrimoire.Core.elementTemplate MojoGrimoire.Core.heldTemplate MojoGrimoire.Core.isTemplateName MojoGrimoire.Core.templateParts? MojoGrimoire.Core.isTemplateValue MojoGrimoire.Core.templatePart
+:::readable MojoGrimoire.Core.templateNumber MojoGrimoire.Core.templatePrefix MojoGrimoire.Core.numberedTemplate MojoGrimoire.Core.templateIndex MojoGrimoire.Core.isTemplateName MojoGrimoire.Core.valueTemplate
 *Definition: the type of a t-string.* A t-string is a value of a type `TString`, not
-a `String`. The type says what the holes refer to, so no two t-strings have the same
-one: `t = t"{x}"` is a `typeMismatch` even where $`t` was made by the same text.
-The type of one that a variable holds names its parts, and that of any other says
-only that it is a t-string.
+a `String`. No two t-strings of a program have the same type, so each has a number, in the order of
+the source: `t = t"{x}"` is a `typeMismatch` even where $`t` was made by the same text.
+:::
+
+:::readable MojoGrimoire.Core.templateTrait MojoGrimoire.Core.templateSourceTrait
+*Definition: the name `TString`.* A program that imports it from `std.format.tstring` can write it for
+the type of a parameter, `m: TString`, and of a variable, `var m: TString = t"{x}"`. It stands for the type of
+any t-string, as `Some[TString]` does for a trait `TString` that every t-string has and no other type.
 :::
 
 ```pins
@@ -29,19 +33,19 @@ MojoGrimoire.Core.templateCall 4642270820983402196
 
 MojoGrimoire.Core.isTemplate 16337239957853734263
 
+MojoGrimoire.Core.templateNumber 7285925268324161271
+
 MojoGrimoire.Core.templatePrefix 17080175775422551809
 
-MojoGrimoire.Core.templateName 5911316748883942348
+MojoGrimoire.Core.numberedTemplate 10214324352237394292
 
-MojoGrimoire.Core.elementTemplate 11212300012649060734
-
-MojoGrimoire.Core.heldTemplate 13805732485471435520
+MojoGrimoire.Core.templateIndex 5745103148686583375
 
 MojoGrimoire.Core.isTemplateName 10386436272404024073
 
-MojoGrimoire.Core.templateParts? 12130540771724244875
+MojoGrimoire.Core.valueTemplate 7560760329096803276
 
-MojoGrimoire.Core.isTemplateValue 14385626090380090179
+MojoGrimoire.Core.templateTrait 13796843626638382521
 
-MojoGrimoire.Core.templatePart 11805663909080707465
+MojoGrimoire.Core.templateSourceTrait 13567319913356849311
 ```

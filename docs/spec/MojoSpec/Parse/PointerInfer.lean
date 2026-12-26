@@ -41,9 +41,10 @@ of pointers for a parameter of the type `List[Pointer[T, o]]` takes its origin f
 its elements.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.heldElement
+:::readable MojoGrimoire.Parse.TyEnv.heldElement MojoGrimoire.Parse.TyEnv.heldTexts
 *Rule: a view in a tuple.* The type of a tuple or of an optional value that holds a
-view names the origin of the view, as the type of a pointer names its own.
+view names the origin of the view, as the type of a pointer names its own. So does that of a
+list or an array of views, and of a literal that holds such a list.
 :::
 
 :::readable MojoGrimoire.Parse.offsetPlaceOf MojoGrimoire.Parse.TyEnv.pointerOperation
@@ -76,5 +77,7 @@ MojoGrimoire.Parse.viewMade? 6650192605868917998
 
 MojoGrimoire.Parse.TyEnv.elementOrigins 14574048274866453590
 
-MojoGrimoire.Parse.TyEnv.heldElement 10281756441770590681
+MojoGrimoire.Parse.TyEnv.heldElement 15714397260758994290
+
+MojoGrimoire.Parse.TyEnv.heldTexts 8422358412828177884
 ```

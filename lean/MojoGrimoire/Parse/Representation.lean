@@ -140,7 +140,7 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
   let name ← reprHead prog t
   let head := headPieces prog t name
   let parts (ts : List Ty) := ts.zipIdx.map fun (u, k) =>
-    (s!"R{k}", Ty.struct (functionName reprWriter [Print.tyText u]))
+    (s!"R{k}", Ty.struct (functionName reprWriter [closedText u]))
   let plain := reprBody ["w._repr(x)"]
   match t with
   | .list u | .array u _ => pure (reprRowSource (head ++ ["(", "["]) none ["]", ")"], parts [u])
@@ -191,11 +191,15 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
         ("L", Ty.struct (lacking "Writable")) :: parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
   | _ => pure (plain, [])
 
+/-- The text of `repr`, or of the function that writes what it gives (`reprWriter`), for a value of the
+type `t`, and what its names stand for beside `F` and `T`. -/
+def reprText (prog : Program) (t : Ty) (whole : Bool) : Option (String × List (Name × Ty)) :=
+  if whole then some (reprSource, [("R0", .struct (functionName reprWriter [closedText t]))]) else reprWriterSource prog t
+
 /-- The declaration of `repr`, or of the function that writes what it gives
 (`reprWriter`), named `f`, for a value of the type `t`. -/
 def reprDecl (prog : Program) (f : Name) (t : Ty) (whole : Bool) : Option FunDecl := do
-  let (text, names) ← if whole then some (reprSource, [("R0", Ty.struct (functionName reprWriter [Print.tyText t]))])
-    else reprWriterSource prog t
+  let (text, names) ← reprText prog t whole
   (← libraryText (("F", .struct f) :: ("T", t) :: names) text).funs.head?
 
 /-- Whether every part of a value of the type `t` has a representation here:

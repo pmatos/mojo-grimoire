@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Gathered
 import MojoGrimoire.Parse.Hoist
+import MojoGrimoire.Parse.TemplateHoles
 
 /-!
 What changing a part of a subscript read late does (#1599).
@@ -278,7 +279,8 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .call "List" [e] => env.gathers prog .unknown e || Expr.splits prog env e || env.waits prog (.call "List" [e]) ||
       env.writesPart prog (.call "List" [e]) || env.pointsToValue prog (.call "List" [e])
   | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.writesPart prog (.call f es) ||
-      env.pointsToValue prog (.call f es) || f == tupleCall && seesTurns prog && env.elementsTurn prog es true
+      env.pointsToValue prog (.call f es) || !(env.madeHoles prog (.call f es)).isEmpty ||
+      f == tupleCall && seesTurns prog && env.elementsTurn prog es true
   | .list _ es => Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es ||
       seesTurns prog && env.elementsTurn prog es true
   | .listInit t es => es.any (env.gathers prog t) || Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es

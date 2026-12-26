@@ -133,9 +133,9 @@ def outsideGathered := "a comprehension of views of several texts, or one that n
 
 /-- Walks the comprehension with the clauses `e` by `walk`, and tells one that
 gives views when it is not known what they are taken from. -/
-def TypedScope.gathered (sc : TypedScope) (walk : TyEnv → Expr → Except TypedExclusion Bool)
+def TypedScope.gathered (_ : TypedScope) (walk : TyEnv → Expr → Except TypedExclusion Bool)
     (env : TyEnv) (e : Expr) : Except TypedExclusion Unit := do
-  if (← walk env e) && (env.noViews sc.prog e).isNone then throw (.expression outsideGathered)
+  if ← walk env e then throw (.expression outsideGathered)
 
 /-- Walks the elements `es` that a comprehension gathers, of which those that
 are views need a `fit`, and gives whether there are any. The comprehensions in
@@ -155,7 +155,9 @@ def TypedScope.elementsOutside (sc : TypedScope) (walk : TyEnv → Expr → Exce
 stand for (#1826), and gives whether its elements are views of a text. The
 number bounds how many it walks. -/
 def TypedScope.clausesOutside (sc : TypedScope) : Nat → TyEnv → Expr → Except TypedExclusion Bool
-  | n + 1, env, .call "$each" es => sc.elementsOutside (sc.clausesOutside n) env es fun t => t == textSpan
+  | n + 1, env, .call "$each" es => do
+    let _ ← sc.elementsOutside (sc.clausesOutside n) env es fun _ => true
+    pure false
   | n + 1, env, .call "$member" es | n + 1, env, .call "$pair" es => sc.elementsOutside (sc.clausesOutside n) env es fun _ => false
   | n + 1, env, .call "$when" [c, e] => do
     let (c, inner) ← sc.withoutComps (sc.gathered (sc.clausesOutside n)) env c
@@ -234,8 +236,6 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     if let some es := manyOperands? sc.prog env st then
       foundTyped k (Expr.listTypedOutside sc env es)
       return (k + 1, env)
-    if let .assign (.index l _) _ := st then
-      if env.viewList sc.prog l then throw (k, .expression "an assignment to an element of a list of views")
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
     let st' := (inferSimpleStmt sc.prog sc.result env st).1
     foundTyped k (Stmt.ownTypedOutside sc env st')
@@ -252,8 +252,6 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
       Stmt.blockTypedOutside sc env' k' rest
     let (source, outer) ← sc.headOutside env k written
     let inner ← (sc.iterableOutside outer x b source).mapError (k, ·)
-    if let .list _ es := written then
-      if (inner.lookup x).any MojoGrimoire.Check.isView && env.usesShown es body then throw (k, .expression outsideViewList)
     let k' ← Stmt.blockTypedOutside sc inner (k + 2) body
     Stmt.blockTypedOutside sc env k' rest
   | st :: rest => do
@@ -264,7 +262,6 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
       return ← Stmt.blockTypedOutside sc env' (k + 1) rest
     let (k', env') ← Stmt.typedOutside sc env k st
     if env'.changedText sc.prog st rest then throw (k, .expression outsideShownBytes)
-    if env'.keepsViews st rest then throw (k, .expression outsideViewList)
     Stmt.blockTypedOutside sc env' k' rest
 end
 

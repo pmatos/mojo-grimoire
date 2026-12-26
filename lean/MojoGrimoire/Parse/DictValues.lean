@@ -202,7 +202,7 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
 view or a tuple, or for a text in another. A number holds itself alone. The
 elements must be comparable. One of pointers calls the method of the list or the array. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
-  let [a, b] := elements [] | none
+  let [a, b] := (elements []).map shownViews | none
   -- Nothing gives an empty literal a type.
   if b matches (.list .unknown [], _) then return (.call (CaseFault.type "_").callee [], none)
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then

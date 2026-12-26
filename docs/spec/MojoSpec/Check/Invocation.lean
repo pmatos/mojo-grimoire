@@ -34,7 +34,7 @@ argument is known to represent one, and so must `ord` of a String and its
 `format`, whose template is known only when it runs. A literal's
 `format` does not raise: its template is checked when its function is
 instantiated, and an error there is `violatedConstraint`. So is the use of a
-field that lacks a trait in what the library makes of a struct. The conditions of an operation on
+field that lacks a trait in what the library makes of a struct, and `repr` of a list whose elements cannot be copied. The conditions of an operation on
 vectors are checked then too (`vectorFault`). So
 `"{}{}".format(1)` in a function that `main` reaches is rejected, and in
 one that it never calls is not. Finally apply the changes
@@ -152,7 +152,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.noneValue 16719045069707091507
 
-MojoGrimoire.Check.literalResult 12655428086247412458
+MojoGrimoire.Check.literalResult 15109645833633349767
 
 MojoGrimoire.Check.checkWriters 1423773812322231888
 

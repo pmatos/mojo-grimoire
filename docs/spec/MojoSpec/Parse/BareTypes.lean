@@ -37,7 +37,7 @@ would make a new value.
 :::
 
 ```pins
-MojoGrimoire.Parse.standsFor 9145875761484578392
+MojoGrimoire.Parse.standsFor 14389555924486399598
 
 MojoGrimoire.Parse.bareDecl 10485913577270575109
 
@@ -49,7 +49,7 @@ MojoGrimoire.Parse.misfitRef 11529294950061272340
 
 MojoGrimoire.Parse.openedName 13299767109483281654
 
-MojoGrimoire.Parse.isBareType 3490518504908086510
+MojoGrimoire.Parse.isBareType 12832138516645659586
 
 MojoGrimoire.Parse.joinsFirst 11435420591823237155
 

@@ -20,11 +20,12 @@ parameter can change when the caller's place can. A reference has the places
 that it is bound to. One to what a pointer with an untracked origin leads to has that origin.
 :::
 
-:::readable MojoGrimoire.Check.textSteps
+:::readable MojoGrimoire.Check.textSteps MojoGrimoire.Check.unlooped
 *Rule: pointers into a text.* A variable that is a view of a text stands for the text. The type of
 a pointer to one of its bytes, and that of a view that names its origin, lead to the bytes, a part of the
 text. Any change of the text, an assignment included, ends the use of such a pointer, as a change of
-a list ends that of a pointer to an element.
+a list ends that of a pointer to an element. The name of a loop over a list has the origin of the
+list, not one of an element.
 :::
 
 :::readable MojoGrimoire.Check.pointeesOf MojoGrimoire.Check.pointees
@@ -77,7 +78,7 @@ MojoGrimoire.Check.openedPlaces 6189221311917754958
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 
-MojoGrimoire.Check.scopeOrigins 15289772116497247157
+MojoGrimoire.Check.scopeOrigins 1636090796458253790
 
 MojoGrimoire.Check.scopeOrigins.byCaller 1951474122755903685
 
@@ -101,5 +102,7 @@ MojoGrimoire.Check.readTarget 4558099781249077134
 
 MojoGrimoire.Check.openedSelf 9971354718543624459
 
-MojoGrimoire.Check.textSteps 11808070207605132019
+MojoGrimoire.Check.textSteps 12401333827203518685
+
+MojoGrimoire.Check.unlooped 10256120364033990797
 ```

@@ -114,7 +114,7 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 11897650207794351276
+MojoGrimoire.Parse.TyEnv.fittingCall 7361810599764065257
 
 MojoGrimoire.Parse.TyEnv.functionCall 8522548010353880977
 

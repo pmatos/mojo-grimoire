@@ -84,7 +84,7 @@ expected, but it is a value, which is rejected later (`tupleOfTypes`).
 `(A)` is the type `A`. A comma may follow the argument of `List` too.
 `type_of(e)` is the type of the value of $`e`.
 A type whose values hold views, such as an optional view, is outside the subset,
-except a list of views of a text. The section on the syntax of views gives the
+except a list of views. The section on the syntax of views gives the
 parts of the type of a view.
 $`\mathsf{Pointer}[\mathit{type}, \mathit{origin}]` is the type of a pointer.
 The section on the syntax of pointers gives its other names and origins.
@@ -113,5 +113,5 @@ MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 94515931142278332
+MojoGrimoire.Parse.bareTy 13958107418898663757
 ```

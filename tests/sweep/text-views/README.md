@@ -61,11 +61,29 @@ This rule explains the recorded result of every probe in this folder.
    gives a view with the same origin (`wr_12`, `wr_28`).
    A `var` parameter `Some[Writable]` that nothing destroys is
    `missingExplicitDestruction`, as for every type (`wr_17`).
-10. **A list of views changes as any list does** (`lw_*`, `rp_14`, `rp_15`): `append`, `insert`,
-    `pop`, `reverse`, `clear`, `extend`, `+`, `+=`, `copy` and `l[i] = v`. What
-    comes in must show the same text, else `typeMismatch` (`lw_7`, `lw_8`), and a
-    change of the text ends the list and what was taken out of it (`lw_9`,
-    `lw_10`).
+10. **A list of views is an ordinary list whose element type names the origin** (`lw_*`,
+    `rp_14`, `rp_15`, `held_*`). So every operation of a list works on it, and what each gives
+    has that origin too.
+    - What comes in must show the same text, else `typeMismatch`: for `append`, `insert`,
+      `extend`, `l[i] = v`, `+` and `+=` (`lw_7`, `lw_8`, `held_sum_other`). So must what
+      `index`, `count` and `in` look for: a literal does not fit (`held_index_literal`,
+      `held_in_literal`).
+    - A change of the text ends the list, its copies and what was taken out of it (`lw_9`,
+      `lw_10`, `held_sum_ends`, `held_pop`).
+    - It is copied and moved as any list: `var m = l` is `implicitCopy`
+      (`held_implicit_copy`). Views have no order, so `sort` and `max` are
+      `noMatchingInit` (`held_sort`, `held_max`).
+    - `List[type_of(l[0])]()` makes an empty one. `StringSpan[origin_of(s)]` names another
+      origin than that of the views that `s` gives (`held_reserved`).
+    - Views of the elements of a list `words`: the name of a loop over `words` gives views
+      with the origin `words["bytes"]`, and `words[i]` with
+      `words["element"]["bytes"]`. The two do not mix (`held_words_element`). After
+      `words[0] = "z"` only the second is invalid, and after `words.append(...)` or
+      `words = ...` both are (`held_words*`).
+    - A function names the origin as a parameter: `def f[o: ImmOrigin](l:
+      List[StringSpan[o]])`, or leaves it open with `_` (`held_twice`).
+    - A closure that refers to such a list need not capture the text that the list shows
+      (`held_captured*`).
 11. **`repr`** quotes a view as it does its text. The type's name is
     `StringSpan[{}, {}]` for `StaticString` too, and inside another type
     `std.collections.string.string_span.StringSpan[{}, {}]`; that of a
@@ -85,7 +103,7 @@ programs below.
 
 [behind.json](behind.json) lists the probes on which the model is behind:
 
-- anything that changes or copies a list of views, and a generic function that
-  returns a view, which the model says it does not cover (`lw_*`, `wr_12`, `wr_28`);
-- `Span`s in `repr`, constants that stand for a type of views, unpacking into a nested
-  tuple or from a `ref` to one that holds views.
+- `held_split_split`, a list of views of a text that no variable holds;
+- `Span`s in `repr`, an origin as a constant (`ct_1`), a `ref` to a tuple that holds
+  views (`un_52`), `Codepoint.from_u32` called on a character (`on_14`), and
+  keyword arguments of `append` and `reserve_bytes` (`app_6`, `res_4`).

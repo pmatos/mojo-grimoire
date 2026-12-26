@@ -114,6 +114,7 @@ This rule explains the recorded result of every probe in this folder.
      literal that lists views of two texts joins the origins (`a_l_lit2`).
    - `view in l` works, a `String` or a literal on the left is
      `typeMismatch` (`a_l_in`, `q_1` to `q_4`).
+   - What else it does is rule 10 of [text-views](../text-views/README.md).
    - It is no `List[String]`: `typeMismatch`, also as the annotated type of a
      comprehension (`a_l_ty3`), and a parameter `List[StringSpan]` takes none
      (`a_l_f`). `sort` of it is `noMatchingInit` (`a_l_sort`).
@@ -131,5 +132,5 @@ iterator the same questions when the model got iterators over a text as values.
 It corrected one guess, that `next()` of a backwards iterator goes
 backwards as well. The model
 follows the rule: where it gives an answer, the answer is the recorded one, except on
-the programs that `behind.json` lists, nearly all of which change, copy or
-nest a list of views.
+the programs that `behind.json` lists, nearly all of which make a set or a
+dictionary of views.

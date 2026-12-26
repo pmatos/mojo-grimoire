@@ -56,11 +56,8 @@ def main():
   holds for a member of a quoted literal, such as `"ab".as_string_slice()`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A t-string with a hole that a list, a tuple or an Optional holds, or that `raise`
-  gives inside a `try`; an import of `TString`.
-  Of the views of a text: a change or a copy of a list of them, a list literal of them
-  followed by a use of their text, one in a tuple that is not taken apart at once, in a set or in a
-  dictionary, the result of a generic function that gives one back, one as a value of a
+- A t-string with a hole that `raise` gives inside a `try`.
+  Of the views of a text: one in a set or in a dictionary, one as a value of a
   conditional expression, and one of bytes that are not UTF-8 or that change while it is in use.
   Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).

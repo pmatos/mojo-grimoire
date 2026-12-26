@@ -8,6 +8,7 @@ import MojoGrimoire.Parse.HashTypes
 import MojoGrimoire.Parse.IteratorTypes
 import MojoGrimoire.Parse.OwnerSource
 import MojoGrimoire.Parse.StaticTupleTypes
+import MojoGrimoire.Parse.TemplateTypes
 import MojoGrimoire.Parse.TextTypes
 import MojoGrimoire.Parse.VariantTypes
 import MojoGrimoire.Parse.VectorTypes
@@ -37,7 +38,7 @@ def neverDecl : StructDecl :=
 
 /-- Whether `s` is the name of a type of the library with brackets that hold no type. -/
 def hasNoTypes (s : Name) : Bool :=
-  [hasherName, anyHasherName, writerName, neverName, staticName, codepointName, emptyDictName].contains s || isVectorName s || isTemplateName s
+  [hasherName, anyHasherName, writerName, neverName, staticName, codepointName, emptyDictName].contains s || isVectorName s
 
 /-- The declaration of the type named `s`, the generic type of
 `MojoGrimoire.Core.libraryGenerics` applied to `ts`. An error names the first
@@ -73,7 +74,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
   | some "StaticString", [] => staticDecl
   | some "Codepoint", [] => codepointDecl
-  | some "TString", _ => templateDecl s
+  | some "_TString", _ :: ts => valueTemplateDecl s ts
   | some "Hasher", [t] => hashDecl prog s t
   | some "Never", [] => some neverDecl
   | some "EmptyDictError", [] => fromSource [("EmptyDictError", .struct s)] [] (emptyErrorSource "EmptyDictError()")

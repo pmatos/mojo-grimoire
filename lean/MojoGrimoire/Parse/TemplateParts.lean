@@ -16,21 +16,22 @@ open MojoGrimoire.Core MojoGrimoire.Check
 abbrev WrittenPart := Expr × Bool
 
 /-- The parts that the bound argument `e` writes, if it is a t-string or a
-variable that holds one. The variable is read too, and writes nothing. -/
+variable that holds one, which writes itself and then no text: so it counts as a t-string, which
+`String` writes once. -/
 def TyEnv.templateArg (env : TyEnv) (e : Expr) : Option (List WrittenPart) :=
   let held (m : Name) := do
     let some (.struct s) := env.lookup m | none
-    let parts ← templateParts? s
-    return (parts ++ [m]).map fun x => (Expr.place (.var x), false)
+    guard (isTemplateTy (.struct s))
+    return [(.place (.var m), false), (.str "", false)]
   match e with
   | .call f [.call _ args] =>
-    if !isTemplateValue f then none else
+    if !isTemplateName f then none else
     let (l, parts) := splitLayout args
     some (parts.zipIdx.map fun (p, i) => (p, l.any (·.holes.contains i)))
   | .place (.var m) | .transfer (.var m) => held m
   | _ => none
 
-/-- The parts of a t-string with the arguments `args` (`templateCall`), whose
+/-- The parts of a t-string with the texts and holes `args` (`templateCall`), whose
 own calls are bound. A hole borrows what it names, also when a `^` marks
 it. -/
 def TyEnv.templateParts (env : TyEnv) (args : List Expr) : List WrittenPart :=
@@ -56,10 +57,10 @@ def TyEnv.writtenArgs (env : TyEnv) (l : TextLayout) (values : List Expr) : List
 def TyEnv.writtenText (env : TyEnv) (values : List Expr) : Expr :=
   .call "String" (env.writtenArgs {} values)
 
-/-- The t-string with the arguments `args` as a value. -/
+/-- The t-string with the arguments `args` as a value, of a type with its number. -/
 def TyEnv.templateValue (env : TyEnv) (args : List Expr) : Expr :=
-  let parts := env.templateParts args
-  .call templateName [.call "String" (TextLayout.mark
+  let parts := env.templateParts (args.drop 1)
+  .call (numberedTemplate (templateNumber args)) [.call "String" (TextLayout.mark
     { joined := (List.range parts.length).drop 1, holes := (parts.zipIdx.filter (·.1.2)).map (·.2) } ::
       parts.map (·.1))]
 
@@ -79,12 +80,6 @@ def TyEnv.templateWriter (env : TyEnv) (f : Name) (values : List Expr) : Option 
     guard ((splitLayout args).2.all fun e => e matches .place _ | .str _ | .int _ | .bool _)
     return .call "String" [.str "TString()"]
   | _, _ => none
-
-/-- The elements `es` of a list, with a type of its own for each t-string. -/
-def templateElements (es : List Expr) : List Expr :=
-  es.zipIdx.map fun (e, i) => match e with
-    | .call f args => if f == templateName then .call (elementTemplate i) args else e
-    | e => e
 
 /-- The bound arguments `args` of the method `m` of a text, which writes them:
 `write` takes the parts of a t-string as its arguments, and `format` its text. -/

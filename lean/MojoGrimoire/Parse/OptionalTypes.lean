@@ -21,11 +21,13 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The origin parameters `Self.heldK` that the name of a type of the library's
-tokens `toks` holds (`heldSlot`). -/
+tokens `toks` holds (`heldSlot`), in the order of their numbers: a pointer to what holds
+another names its own origin last. -/
 def heldSlotsIn (toks : List Token) : List Name :=
-  (toks.filterMap fun t => match t.tok with
-    | .ident x => if x.startsWith "held" && (x.drop 4).toString.isNat then some ("Self." ++ x) else none
-    | _ => none).eraseDups
+  let count := toks.foldl (init := 0) fun n t => match t.tok with
+    | .ident x => if x.startsWith "held" then max n (((x.drop 4).toString.toNat?.map (· + 1)).getD 0) else n
+    | _ => n
+  (List.range count).map heldSlot
 
 /-- The origin parameters of the struct of the library named `s`, in the order of their
 numbers. That of a pointer comes before those of what it points to, which the name writes

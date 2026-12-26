@@ -32,7 +32,7 @@ def TyEnv.sideBySide (prog : Program) (h : Name) (env : TyEnv) (k : Nat) : List 
       | e => e
     guard !(t matches .listIter ..)
     let elem ← iterated? prog t
-    guard (isTextSpan elem || elem == .struct codepointName || elem matches .num _ | .bool | .string)
+    guard (isTextSpan elem || isHeldText elem || elem == .struct codepointName || elem matches .num _ | .bool | .string)
     let first := env.valueLoop prog (sharedPart h k) e t
     if rest.isEmpty then return first
     let next ← TyEnv.sideBySide prog h first.outer (k + 1) rest
@@ -55,7 +55,7 @@ def TyEnv.viewTupleLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Exp
   let lists := args.filterMap fun
     | .callValue t a [] => some (a, t)
     | _ => none
-  guard (lists.any fun (_, t) => t == .list textSpan || t matches .array (.listIter (.struct "$text") _) _)
+  guard (lists.any fun (_, t) => t matches .list (.listIter (.struct "$text") (.view _)) | .list (.listIter (.struct "$text") (.held ..)) || t matches .array (.listIter (.struct "$text") _) _)
   -- The names of a plain pattern stand for the views themselves.
   let named (loop : ForLoop) : ForLoop := if h != x then loop else
     { loop with inner := { loop.inner with loopViews := (List.range (lists.length + 1)).map (sharedPart h) ++ loop.inner.loopViews } }
@@ -77,5 +77,10 @@ tuples that hold a view. -/
 def TyEnv.libraryLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
   (env.viewTupleLoop? prog x source).getD (env.forLoop prog x source t b)
+
+/-- What a loop's variable `part` that counts through a text holds: a view whose type names its origin is the
+value itself, and any other is taken out of the list that holds it (#1820). -/
+def TyEnv.countedPart (env : TyEnv) (part : Name) : Expr :=
+  if (env.lookup part).any isHeldText then .place (.var part) else .method (.transferred (.var part)) "$takeFirst" []
 
 end MojoGrimoire.Parse

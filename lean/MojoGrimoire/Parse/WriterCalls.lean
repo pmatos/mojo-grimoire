@@ -33,7 +33,7 @@ def reprWrite (prog : Program) (t : Ty) (e w : Expr) : Option Expr := do
   if t == .noneType then return (writesTo w [.str "None"]).1
   guard (printable prog t)
   let known := representable prog (prog.structs.length + 64) t
-  return .call (if known then functionName reprWriter [Print.tyText t] else unnamedRepr) [borrowedTransfer e, borrowedTransfer w]
+  return .call (if known then functionName reprWriter [closedText t] else unnamedRepr) [borrowedTransfer e, borrowedTransfer w]
 
 /-- The call `x.m(args)` of `write_to` or `write_repr_to` on a value of the type `t` that
 writes nothing, when `t` declares no method of the name: what it is given is no writer, or `t`

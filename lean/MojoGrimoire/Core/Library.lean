@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.IteratorGenerics
 import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.TextTemplate
 
 /-!
 The names of the generic types of the standard library that are declared by
@@ -47,7 +48,8 @@ def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
    (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
-   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1)] ++ iteratorGenerics
+   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1),
+   (valueTemplate, 0)] ++ iteratorGenerics
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -55,11 +57,9 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether the generic type `g` of the library takes `n` types: as many as
 `libraryGenerics` says, and a variant or a `zip` any number (#2059). -/
-def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || (g == "Variant" || g == "_ZipIterator") && n != 0
+def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || (g == "Variant" || g == "_ZipIterator" || g == valueTemplate) && n != 0
 
-/-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
-type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
-numbers, so that no program names one. -/
+/-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "StringDict[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
     s.startsWith "Writer[" || s.startsWith "SomeHasher[" ||
@@ -67,9 +67,14 @@ def isLibraryName (s : Name) : Bool :=
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
     s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
     ["Variant[", "StaticTuple[", "IndexList[", "Counter[", "CountTuple[", "CounterLiteral[",
-      "Deque[", "LinkedList[", "BinaryHeap[", "BitSet[", "DictKeyError[", "EmptyDictError[", "EmptyOptionalError["].any (s.startsWith ·) ||
-    s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "[")) ||
-    s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
+      "Deque[", "LinkedList[", "BinaryHeap[", "BitSet[", "DictKeyError[", "EmptyDictError[", "EmptyOptionalError[",
+      "_TString["].any (s.startsWith ·) ||
+    s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "["))) && s.endsWith "]"
+
+/-- Whether `t` is the type of a t-string that is a value. -/
+def isTemplateTy : Ty → Bool
+  | .struct s => s.startsWith (valueTemplate ++ "[")
+  | _ => false
 
 /-- Whether `t` is a type of shared owners. -/
 def isSharedOwner : Ty → Bool
@@ -299,7 +304,7 @@ def reflectedMethods : List Name :=
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name, and those that the methods of numbers stand for. -/
 def libraryHelpers : List Name :=
-  reflectedMethods ++ [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+  reflectedMethods ++ [reprWriter, "swap_pointees", "unsafe_write_move_from", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
    "sort_merge", "otherType", "flush", "copied", "given", "moved"]
 
 /-- The constructors, operators and methods of a list that a text of the
@@ -309,6 +314,10 @@ def listFunctions : List Name :=
    "listFind", "listEach", "listEachRead", "listEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
    "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "dictOf", "dictOfOwn"]
+
+/-- Those of `listFunctions` that make or extend a list, whose elements keep the origins that their type names. -/
+def originFunctions : List Name :=
+  ["listFilled", "listReserved", "listSum", "listAdd", "listProduct", "listRepeat"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

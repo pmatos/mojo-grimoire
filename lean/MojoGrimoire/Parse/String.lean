@@ -78,15 +78,14 @@ def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false
   (.call (viewedCallee callee views) ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
 
 /-- Whether a value of type `t` can be an argument of the writer of text
-`m`: `format` takes any value that can be written, and `join` a list or
-an array whose elements can be written and copied. A list literal of
+`m`: `format` takes any value that can be written, and `join` a list, an array or a view of one whose elements can be written and copied. A list literal of
 list literals, whose elements have no type yet, fits no `join`
 (`string-literals/join_*`, `format_*`). -/
 def textWriterFits (prog : Program) (m : Name) (e : Expr) (t : Ty) : Bool :=
   if m == "format" then printable prog t else
   match t with
-  | .list u | .array u _ =>
-    printable prog u && copyingOf prog u != .none && !(e matches .list _ (.list .. :: _))
+  | .list u | .array u _ | .listIter u (.view _) =>
+    t != textSpan && printable prog u && copyingOf prog u != .none && !(e matches .list _ (.list .. :: _))
   | _ => false
 
 /-- The method name of `m` on text with the arguments `args` of the
@@ -165,6 +164,24 @@ def textIndex (t : Option Ty) (receiver i : Expr) : Expr × Option Ty :=
   if textTy t then stringCall "__getitem__" receiver [i]
   else (.call (noMatchName (stringCallee "__getitem__")) [receiver, i], none)
 
+/-- The inferred value `r` in a hole of a t-string, which is typed by itself: a method named without a call stays
+one, the name of several functions has no meaning, and the name of a type is no value (#1820). -/
+def TyEnv.holeValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr :=
+  match r with
+  | (e@(.place (.field ..)), _) => e
+  | (_, some (.struct s)) => match typeValue? s with
+    | some x => .list (indexErrorType (.typeAsValue x)) []
+    | none => env.printArg prog r
+  | r => env.printArg prog (unsettledElement r)
+
+/-- The arguments `args` of `print` or `String`, each as `TyEnv.printArg` or `TyEnv.holeValue` gives it. -/
+def TyEnv.printArgs (prog : Program) (env : TyEnv) (args : List (Expr × Option Ty)) : List Expr :=
+  let (l, values) := splitLayout (args.map (·.1))
+  let first := args.length - values.length
+  args.zipIdx.map fun (arg, i) =>
+    let hole := i ≥ first && l.any (·.holes.contains (i - first))
+    borrowedTransfer (if hole then env.holeValue prog arg else env.printArg prog arg)
+
 /-- The prelude String joins writable values. A conversion in the other
 direction is a method of its String operand. Resolve the name first so
 a declaration named `String`, `Int` or `Bool` takes precedence. -/
@@ -173,7 +190,7 @@ def TyEnv.stringConversion (prog : Program) (env : TyEnv) (f : Name)
   guard (f == "String" || f == "Int" || f == "Bool")
   guard (builtinName prog f)
   if f == "String" then
-    return (.call f (args.get.map fun arg => borrowedTransfer (env.printArg prog arg)), some .string)
+    return (.call f (env.printArgs prog args.get), some .string)
   let [(e, t)] := args.get | none
   if f == "Int" && t.any isPointer then
     let p := match e with

@@ -37,10 +37,11 @@ of a view $`a` only reads the elements. A parameter
 taken `mut` or `ref` accepts no converted argument (`keepsPlace`).
 :::
 
-:::readable MojoGrimoire.Parse.heldView MojoGrimoire.Parse.shownView
+:::readable MojoGrimoire.Parse.heldView MojoGrimoire.Parse.shownView MojoGrimoire.Parse.shownViews
 *Rule: views that name their origin.* Where a field or a parameter of the type
 `Span[T, Self.o]` is expected, a view of elements of type $`T` is taken as one
-with that origin. Every read of such a field gives a plain view.
+with that origin. Every read of such a field gives a plain view. The same holds for the elements of a list
+of views, and for the list as a whole.
 :::
 
 :::readable MojoGrimoire.Parse.balanced MojoGrimoire.Parse.float64 (pin := MojoGrimoire.Parse.given)
@@ -100,7 +101,7 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 10560869522325260945
+MojoGrimoire.Parse.given 8632059425310698938
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
@@ -154,7 +155,9 @@ MojoGrimoire.Parse.readingView 14683855632774569090
 
 MojoGrimoire.Parse.laneGiven 4109783016742841306
 
-MojoGrimoire.Parse.heldView 7037350830413873380
+MojoGrimoire.Parse.heldView 11604131663875358933
 
 MojoGrimoire.Parse.shownView 9590438256713581447
+
+MojoGrimoire.Parse.shownViews 8517918238215732497
 ```

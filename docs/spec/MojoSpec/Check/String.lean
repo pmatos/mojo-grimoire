@@ -196,7 +196,7 @@ MojoGrimoire.Check.textMemberOutside 9369398120991860217
 
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
-MojoGrimoire.Check.textWriterOp 7131223555019785736
+MojoGrimoire.Check.textWriterOp 4317736592856445120
 
 MojoGrimoire.Check.textWriterBase 7328643720266627251
 

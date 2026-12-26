@@ -103,6 +103,9 @@ def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Exp
   checkTextPosition f args
   if let some k := lackedTrait? f then instThrow (.violatedConstraint .unknown k)
   checkTextWriters prog f
+  -- What `repr` gives of a list is written by a loop over it, as `print` writes one.
+  if let (some (g, _), prm :: _) := (libraryFunction? f, sig.params) then
+    if g == reprWriter && writesUncopyable prog prm.ty then instThrow (.violatedConstraint prm.ty "Copyable")
   unless stringLiteralCall f do return ← settledSig prog sig none args
   let ts ← args.mapM (operandTy prog)
   if let (some (.format _), some (some (.str text))) := (stringOp f, ts.head?) then

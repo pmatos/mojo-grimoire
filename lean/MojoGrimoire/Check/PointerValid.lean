@@ -20,7 +20,8 @@ open MojoGrimoire.Core
 /-- The shape of the place that the part `p` of an origin names. -/
 def _root_.MojoGrimoire.Core.OriginPart.shape (p : OriginPart) : Shape :=
   (p.root, p.steps.flatMap fun
-    | .field f => [.field f]
+    -- The bytes of the texts in a list are elements that none of its own is (`bytesStep`).
+    | .field f => if f == bytesMethod then [.field f, .listElem] else [.field f]
     | .element | .index | .indexBy _ => [.listElem]
     | .pointee | .origin | .mut _ => [])
 
@@ -64,12 +65,18 @@ def walksValues : Ty → Bool
   | .struct s => s.startsWith "_" && iteratorGenerics.any fun (g, _) => s.startsWith (g ++ "[")
   | _ => false
 
+/-- Whether `t` is the type of a t-string, or of a value that holds one (#1820). -/
+def showsHoles : Ty → Bool
+  | .struct s => (s.splitOn (valueTemplate ++ "[")).length > 1
+  | .list t | .array t _ => showsHoles t
+  | _ => false
+
 /-- Rejects a use of a pointer of type `t` when a place that it may point to
 holds no value: as an uninitialized value when the use `reaches` the target,
-as every use of an iterator does, or the target was an element of a list or
+as every use of an iterator or a t-string does, or the target was an element of a list or
 memory that was given away (`givenAway`), and otherwise as one partly destroyed. -/
 def requireTargets (t : Ty) (reaches : Bool) : CheckM Unit := do
-  let reaches := reaches || walksValues t
+  let reaches := reaches || walksValues t || showsHoles t
   for q in originParts t do
     if q.root == consumedRoot then flowThrow (.uninitializedUse q.place)
     if let some w := (← get).vars.find? (·.name == q.root) then

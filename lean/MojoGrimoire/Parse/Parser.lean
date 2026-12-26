@@ -192,7 +192,9 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     | "List" => do
       if let some s ← writtenParams then return .struct ("List" ++ s)
       if ← acceptSym "]" then return appliedTy "List" []
-      let t ← argument "List" (heldType (ty value argument fuel) true)
+      let t ← argument "List" (insideHolder true (heldType (ty value argument fuel) true))
+      -- The library's own text means a view that names no origin.
+      let t := if (← get).library then plainViews t else t
       if ← acceptSym "," then
         let ts ← typeArgs value argument fuel "]"
         return if ts.isEmpty then .list (typeArgument t) else appliedTy "List" (typeArgument t :: ts)

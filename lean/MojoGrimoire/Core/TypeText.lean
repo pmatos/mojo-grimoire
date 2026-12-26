@@ -41,7 +41,7 @@ def typeText (ofStruct : Nat → Name → Option String) (depth : Nat) : Ty → 
     if depth ≥ 2 then preludeTypePaths.lookup s else none
   | .noneType => if depth ≥ 2 then preludeTypePaths.lookup "NoneType" else none
   | .fn .. => if depth ≥ 2 then some "std.builtin._stubs.__MLIRType[<unprintable>]" else none
-  | .listIter (.struct "$text") (.view _) =>
+  | .listIter (.struct "$text") (.view _) | .listIter (.struct "$text") (.held ..) =>
     some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
   | .listIter t traversal => do
     if depth < 2 then

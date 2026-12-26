@@ -339,17 +339,10 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
     ("Close", .struct (functionName "isclose" ([t, t, .num (.float .float64), .num (.float .float64), .bool].map Print.tyText))) ::
     ("M", if ts.length > 2 then ts.getD 1 t else ts.getLastD .unknown) :: numbers ++ (ts.zipIdx.drop 1).map fun (t, i) => (s!"T{i}", t)
 
-/-- A function that only reads `n` values, which keeps them alive until it runs:
-a t-string holds the values of its holes together (#1820). -/
-def holdSource (n : Nat) : String :=
-  s!"def F({", ".intercalate ((List.range n).map fun i => s!"x{i}: T{i}")}):\n    pass\n"
-
 /-- The declaration of the function named `f`, the function `g` of the
 prelude for arguments of the types `ts`. -/
 def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
-  if g == "hold" then return (← (← libraryText (("F", .struct f) :: ts.zipIdx.map fun (t, i) => (s!"T{i}", t))
-    (holdSource ts.length)).funs.head?)
   if let some (names, source) := vectorSourceOf g ts then
     return (← (← libraryText (("F", .struct f) :: names) source).funs.head?)
   let prog ← libraryText (("F", .struct f) :: ("T", t) :: codepointNames t ++ functionNames ts) (← functionSource g ts)

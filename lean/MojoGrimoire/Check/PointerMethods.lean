@@ -208,6 +208,15 @@ def viewHeldSig (t : Ty) : Signature :=
   ⟨some ⟨.ref, "self", heldViewTy t⟩, [],
     .listIter t (.held (.same ["self"]) (.parts [⟨"self", []⟩])), none, false⟩
 
+/-- The method `viewHeld` of the list of views of a text that a method such as `split`
+gives: the type of its elements names what they show (#1820). -/
+def viewsHeldSig : Signature :=
+  ⟨some ⟨.ref, "self", .list textSpan⟩, [], .list (.listIter (.struct "$text") (.held .reading (.parts [⟨"self", []⟩]))), none, false⟩
+
+/-- The method `heldShown` of the list `t` of views whose types name their origins: the same list as one of
+views that do not (#1820). -/
+def viewsShownSig (t : Ty) : Signature := ⟨some ⟨.read, "self", t⟩, [], .list textSpan, none, false⟩
+
 /-- The kind `k` of a pointer, for one that only reads its target. -/
 def readingOnly : ListTraversal → ListTraversal
   | .pointer _ o => .pointer .reading o

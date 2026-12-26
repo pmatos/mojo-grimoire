@@ -30,7 +30,7 @@ parts of the text in order, as they do for an iterator in a variable. All the pa
 
 MojoGrimoire.Parse.TyEnv.textIterator? 8542497540327570423
 
-MojoGrimoire.Parse.textWalked? 10680421519566587020
+MojoGrimoire.Parse.textWalked? 11290058894052268038
 
 MojoGrimoire.Parse.iterPieces 861620970367143710
 

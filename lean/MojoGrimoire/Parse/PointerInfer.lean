@@ -74,11 +74,28 @@ def TyEnv.givenAs (prog : Program) (env : TyEnv) (exp : Ty) (r : Expr × Option 
   env.settle prog r
 
 /-- The inferred `r` as what a tuple or an optional value holds: a view is one
-whose type names its origin. -/
+whose type names its origin, and so is each view in a list or an array (#1820). -/
 def TyEnv.heldElement (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
   match r.2 with
   | some (.listIter u (.view _)) => env.givenAs prog (.listIter u (.held .inferred .open)) r
+  | some (.list (.listIter u (.view _))) => match r.1 with
+    | .list _ es => env.settle prog (literal u es fun t => (.list t, .list t))
+    | _ => env.givenAs prog (.list (.listIter u (.held .inferred .open))) r
+  | some (.array (.listIter u (.view _)) n) => match r.1 with
+    | .list _ es => env.settle prog (literal u es fun t => (.unknown, .array t n))
+    | _ => r
   | _ => env.settle prog r
+where
+  /-- The literal of the views `es` of elements of type `u`, each as one whose type names its origin. `types`
+  gives the type that the literal is written with and its own, from that of the elements. -/
+  literal (u : Ty) (es : List Expr) (types : Ty → Ty × Ty) : Expr × Option Ty :=
+    let es := es.map fun e => if (exprTyAt prog env.located e).any isView then heldView e else e
+    let (written, t) := types ((elemTyAt prog env.located es).getD (.listIter u (.held .inferred .open)))
+    (.list written es, some t)
+
+/-- The inferred element `r` of a literal: a list of views of texts is one whose type names the origin (#1820). -/
+def TyEnv.heldTexts (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
+  if r.2 == some (.list textSpan) then env.heldElement prog r else r
 
 /-- The pointer to what `e` gives: to the place that it is, or to a hidden
 variable that holds the value. -/

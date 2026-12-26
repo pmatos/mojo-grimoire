@@ -1,26 +1,6 @@
 {
   "note": "Probes of tests/sweep/t-strings/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "t-strings/sc_ts_transfer_beside": 1820,
-    "t-strings/sc_ts_transfer_beside2": 1820,
-    "t-strings/tb_13": 1820,
-    "t-strings/tb_14": 1820,
-    "t-strings/tb_25": 1820,
-    "t-strings/tb_30": 1820,
-    "t-strings/tb_7b": 1820,
-    "t-strings/ts_list": 1820,
-    "t-strings/ts_list_same": 1820,
-    "t-strings/tx_annot2": 1820,
-    "t-strings/tx_generic": 1820,
-    "t-strings/tx_list_diff": 1820,
-    "t-strings/tx_method_bound": 1820,
-    "t-strings/tx_nested_quote": 1820,
-    "t-strings/tx_optional": 1820,
-    "t-strings/tx_param_t": 1820,
-    "t-strings/tx_ret_dangling": 1820,
-    "t-strings/tx_tuple": 1820,
-    "t-strings/ty_6": 1820,
-    "t-strings/ty_9": 1820,
-    "t-strings/ub_9": 1820
+    "t-strings/tb_25": 2052
   }
 }

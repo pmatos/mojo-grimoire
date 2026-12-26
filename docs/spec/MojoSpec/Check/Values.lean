@@ -45,7 +45,7 @@ an undeclared `zz`. Literal elements move when their literal is built,
 after the arguments have been evaluated (`checkPrintMoves`).
 A view that is printed is read where it stands. What stands in the hole of a
 t-string is an argument of its initializer: a value that cannot be written is
-`noMatchingInit` there, and the name of a type `typeAsValue`. A list literal of
+`noMatchingInit` there. A list literal of
 names of types, `print([Int])`, is `typeMismatch`, and `notPrintable` when the
 first of them is a generic type without its parameters.
 :::
@@ -94,7 +94,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 2468258174065998494
+MojoGrimoire.Check.checkPrintArg 14670485557311042592
 
 MojoGrimoire.Check.printable 16998723516152850837
 

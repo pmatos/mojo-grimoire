@@ -4,13 +4,14 @@ import MojoGrimoire.Core.Syntax
 The names that stand for a t-string (#1820).
 
 As parsed, `t"a{x}b"` is a call of a callee that no program can name, with its
+number in the program and then its
 texts and the expressions of its holes as arguments, in the order of the
 source: a text comes first and last, and one stands between two holes.
 
-A t-string has a type of its own, `TString`. A t-string that is written at
-once, or whose text is all that a program can see of it, is a struct that holds
-its text. One that a variable holds refers to its parts, which are hidden
-variables, and the name of its type says which.
+A t-string has a type of its own, `TString`. One that is written at once is the texts
+and values that it writes. As a value, which a variable, another value or an argument
+holds, it is a struct of the library with a field for each part, whose type names
+the number and what the holes refer to.
 -/
 
 namespace MojoGrimoire.Core
@@ -18,40 +19,35 @@ namespace MojoGrimoire.Core
 /-- The callee of a t-string. -/
 def templateCall : Name := "$tstring"
 
+/-- The number of the t-string with the arguments `args` in its program. -/
+def templateNumber : List Expr → Nat
+  | .int k :: _ => k.toNat
+  | _ => 0
+
 /-- Whether `e` is a t-string. -/
 def isTemplate : Expr → Bool
   | .call f _ => f == templateCall
   | _ => false
 
-/-- The start of the names of the types of t-strings, which no program can
-write. -/
+/-- The start of the callees that make t-strings as values, which no program can write. -/
 def templatePrefix : String := "TString["
 
-/-- The name of the type of a t-string that is a value. -/
-def templateName : Name := templatePrefix ++ "]"
+/-- The callee that makes the t-string numbered `k` as a value: no two t-strings have one type. -/
+def numberedTemplate (k : Nat) : Name := s!"{templatePrefix}{k}]"
 
-/-- The name of the type of a t-string that is the element `i` of a list: no two
-t-strings have one type. -/
-def elementTemplate (i : Nat) : Name := s!"{templatePrefix}{i}]"
+/-- The number of the t-string that the callee `s` makes (`numberedTemplate`), or 0. -/
+def templateIndex (s : Name) : Nat := ((s.drop templatePrefix.length).dropEnd 1).toNat?.getD 0
 
-/-- The name of the hidden variable that holds, or refers to, the part `i` of
-the t-string numbered `k`. -/
-def templatePart (k i : Nat) : Name := s!"$part{k}.{i}"
-
-/-- The name of the type of the t-string numbered `k` that has `n` parts. -/
-def heldTemplate (k n : Nat) : Name := s!"{templatePrefix}{k},{n}]"
-
-/-- Whether `s` names the type of a t-string. -/
+/-- Whether `s` is the callee that makes a t-string as a value (`numberedTemplate`). -/
 def isTemplateName (s : Name) : Bool := s.startsWith templatePrefix
 
-/-- The parts of the t-string whose type is named `s`, when a variable holds
-it. -/
-def templateParts? (s : Name) : Option (List Name) := do
-  guard (isTemplateName s)
-  let [k, n] := (((s.drop templatePrefix.length).dropEnd 1).toString.splitOn ",").filterMap (·.toNat?) | none
-  return (List.range n).map (templatePart k)
+/-- The name before the brackets of the types of the t-strings that another value holds. -/
+def valueTemplate : Name := "_TString"
 
-/-- Whether `s` names the type of a t-string that is a value. -/
-def isTemplateValue (s : Name) : Bool := isTemplateName s && (templateParts? s).isNone
+/-- The name that a program can import for the types of all t-strings, which the library has as a trait of theirs. -/
+def templateTrait : Name := "TString"
+
+/-- The text of the declaration of `templateTrait`. -/
+def templateSourceTrait : String := s!"trait {templateTrait}(Movable, Writable):\n    pass\n"
 
 end MojoGrimoire.Core

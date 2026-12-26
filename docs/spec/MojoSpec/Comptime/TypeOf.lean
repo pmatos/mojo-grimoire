@@ -40,11 +40,11 @@ MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
-MojoGrimoire.Comptime.typeOfMeaning 12539027971075850838
+MojoGrimoire.Comptime.typeOfMeaning 11065102975041389772
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 16930709031564667512
+MojoGrimoire.Comptime.errorOf 17441314584397221231
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 ```

@@ -242,6 +242,8 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else
   if let some u := heldFrom? t m then pure (viewHeldSig u) else
+  if t == .list textSpan && m == viewHeld then pure viewsHeldSig else
+  if m == heldShown && (t matches .list (.listIter (.struct "$text") (.held ..))) then pure (viewsShownSig t) else
   if let some sig := if t == .string then textPointer m else elementsPointer t m then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else

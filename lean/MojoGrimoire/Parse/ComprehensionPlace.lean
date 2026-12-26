@@ -22,14 +22,14 @@ structure Filling where
 
 /-- How the expression `e` fills a place where `exp` is expected, if it is a
 comprehension whose type has the method that takes the elements. A type without its
-parameters has none (`bareComprehension`). The parts of a
-text are gathered in another way (`TyEnv.noViews`). -/
+parameters has none (`bareComprehension`), nor has a list of views whose type does not
+name what they show (`TyEnv.heldElement`). -/
 def BodyScope.filling? (sc : BodyScope) (exp : Ty) : Expr → LowerM (Option Filling)
   | .call "$comp" [e] => do
     if isBareType sc.prog exp then return none
     let m := compMethod e
     let some t ← (if exp != .unknown then pure (some exp) else
-        dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.typeOf (← get).env .unknown) m es)) e))
+        dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.elementTy (← get).env m) m es)) e))
       | return none
     if t == .list textSpan || !fills sc.prog t m (if m == "__setitem__" then 2 else 1) then return none
     pure ((emptyValue t).map fun start => ⟨e, t, start⟩)

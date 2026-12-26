@@ -5,7 +5,6 @@ import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.TypeCounts
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.Term
-import MojoGrimoire.Core.TextTemplate
 import MojoGrimoire.Parse.ArgNames
 import MojoGrimoire.Parse.LayoutArguments
 import MojoGrimoire.Check.ConstantOperand
@@ -364,7 +363,7 @@ def primary (fuel : Nat) : P Term :=
         return .expr e
       let _ ← next
       .expr <$> braces n [] []
-    | some (.sym "t\"") => .expr <$> .call templateCall <$> templateParts n ""
+    | some (.sym "t\"") => .expr <$> template (templateParts n "")
     | some (.indent _) => fail "a line at the column of no statement"
     | _ => fail "expected an expression"
 
