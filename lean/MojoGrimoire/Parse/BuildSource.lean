@@ -206,7 +206,7 @@ each question about the build, each small name of the library and each helper
 def withBuildSources (toks : List Token) (prog : Program) : Program :=
   let asked := prog.imported.filter fun x =>
     buildFunctions.contains x || machineFunctions.contains x || smallNames.any (·.1 == x)
-  let helpers := helperSources toks prog ++ if sortsByClosure toks then [closureSortSource] else []
+  let helpers := helperSources toks prog ++ if sortsByClosure toks then [closureSortSource ()] else []
   if asked.isEmpty && helpers.isEmpty && !givesPlaces toks then prog else
   let prog := if asked.contains conventionName then withConventionTexts prog else prog
   match buildLibrary toks asked helpers with
