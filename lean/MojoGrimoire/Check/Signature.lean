@@ -12,14 +12,14 @@ import MojoGrimoire.Core.Closure
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
 declaration, a free function's signature or a method's, before any body
-that uses them is checked further.
+that uses them.
 
 Mojo resolves each free function's signature and each struct's
 declaration by first declaration of each name, and each method's with its
 struct's members once the free functions are checked. A body that calls a
 function or a method, by name, by an operator or by a subscript, makes
 Mojo resolve its signature there, and an error in that signature is
-reported at that use, before the rest of the body (#231). A method's lookup resolves its struct first.
+reported at that use, before the rest of the body. A method's lookup resolves its struct's declaration first.
 -/
 
 namespace MojoGrimoire.Check
@@ -104,8 +104,9 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
   | [] => pure ()
   | o :: os => do
     if untrackedResults.contains o then return ← originNames prog fd byValue os
-    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
+    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd o)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then
+      partsPresent prog fd
       throw (.escapingReference fd.name)
     originNames prog fd byValue os
 
@@ -116,10 +117,11 @@ then the signature (`checkSignature`), then the names of its origin
 holds, and then other register-passable origins (`registerOrigins`), then the
 decorators that the language knows (`decoratorErrors`), its receiver
 (`checkMethodShape`), an operator method's operand count and result
-requirement (`operatorMisfit`), that only an in-place operator is
-static (#2047), and last its other decorators (`unknownDecorators`). So
-`def other(a: Nope)` reports the unknown type before any receiver error (#231). -/
-def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
+requirement (`operatorMisfit`), and last that only an in-place operator is
+static (#2047). So `def other(a: Nope)` reports the
+unknown type before any receiver error, and an origin on a `read` `Int`
+comes before a missing receiver or the wrong number of operands (#231). -/
+def methodHead (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
   checkParamOrder fd
   memberParams prog s fd.name [] fd.params
@@ -132,6 +134,12 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   checkMethodShape s fd static
   if let some err := operatorMisfit fd then throw err
   if static && methodOnlyOperator fd.name then throw (.invalidDecorator "staticmethod")
+
+/-- Checks the method `fd` of the struct `s` as `methodHead` does, and that the
+language knows its decorators, an error after those of its body. -/
+def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
+    Except CheckError Unit := do
+  methodHead prog s fd byValue
   unknownDecorators prog .method (s ++ "." ++ fd.name)
 
 /-- The structs whose declarations the declarations resolve in their order
@@ -168,9 +176,9 @@ method's signature, rejecting register-passable origins unless passed by
 def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
     Except CheckError Unit := do
   let _ ← (resolveRoot prog (prog.structs.length + 1) resolved s).mapError (·.error)
-  methodSignature prog s fd (Thunk.pure true)
+  methodHead prog s fd (Thunk.pure true)
   if let some other := malformedRepeat prog s fd.name then
-    methodSignature prog s other (Thunk.pure true)
+    methodHead prog s other (Thunk.pure true)
 
 /-- What Mojo reports where a body first calls the free function `fd`: what
 it reports at the function's own place before its body, its name, its
@@ -190,6 +198,7 @@ def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :
   refsPresent prog fd.name fd
   originNames prog fd (Thunk.pure true) fd.originNames
   registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames
+  checkSpecialFunction fd
 
 /-- What Mojo reports as it resolves the callee of a call of `f` where a
 body calls it: every overload of a free function (`namedFuns`,
@@ -273,9 +282,9 @@ theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
     methodResolution prog (resolvedInOrder prog) s fd = (do
       let _ ← (resolveRoot prog (prog.structs.length + 1) (resolvedFrom prog (typeOrder prog) []).1
         s).mapError (·.error)
-      methodSignature prog s fd (Thunk.pure true)
+      methodHead prog s fd (Thunk.pure true)
       if let some other := malformedRepeat prog s fd.name then
-        methodSignature prog s other (Thunk.pure true)) := rfl
+        methodHead prog s other (Thunk.pure true)) := rfl
 
 /-- Resolving a free function from the structs resolved in declaration
 order (`resolvedInOrder`) is what it was when it found them again at each
@@ -289,6 +298,7 @@ theorem funResolution_inOrder (prog : Program) (fd : FunDecl) :
       checkSignature prog fd
       refsPresent prog fd.name fd
       originNames prog fd (Thunk.pure true) fd.originNames
-      registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames) := rfl
+      registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames
+      checkSpecialFunction fd) := rfl
 
 end MojoGrimoire.Check

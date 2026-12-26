@@ -30,6 +30,12 @@ inductive ReadError where
   | rejected (r : Check.Rejection)
   deriving BEq
 
+/-- What the syntax error `e` says of the program. A `raise` outside every
+function is found where syntax errors are, and is `raisingCall`: no function
+around it declares `raises`. -/
+def SyntaxError.read (e : SyntaxError) : ReadError :=
+  if e.message == raiseOutside then .rejected ⟨"", .raisingCall⟩ else .syntax e
+
 /-- Whether `thin` is among the effects of a function type that the tokens
 start with: `raises`, `thin` and `abi("…")`, in any order. -/
 def thinFollows : List Token → Bool

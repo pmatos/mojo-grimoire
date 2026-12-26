@@ -26,7 +26,7 @@ def placeTypeText (g : String) (changing : Bool) (elem : String) : String :=
 /-- The name of the type `t`, `depth` types deep in that of another. A number
 is a vector of one lane. A list or an array names the type of its elements, and
 an array inside another type the type of its length too. A pointer and a view
-say whether they may change what they show, where their type tells it.
+say whether they may change what they show, and have no name while that is open (#1225).
 `ofStruct` names the structs. -/
 def typeText (ofStruct : Nat → Name → Option String) (depth : Nat) : Ty → Option String
   | .num t => some t.simdName
@@ -44,7 +44,12 @@ def typeText (ofStruct : Nat → Name → Option String) (depth : Nat) : Ty → 
   | .listIter (.struct "$text") (.view _) =>
     some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
   | .listIter t traversal => do
-    guard (depth ≥ 2)
+    if depth < 2 then
+      let changing ← match traversal with
+        | .view .changing => some "True"
+        | .view .reading => some "False"
+        | _ => none
+      return s!"Span[mut={changing}, {← typeText ofStruct (depth + 1) t}]"
     let (g, changing) ← match traversal with
       | .view .changing | .held .changing _ => some ("std.collections.span.Span", true)
       | .view .reading | .held .reading _ => some ("std.collections.span.Span", false)

@@ -1,0 +1,22 @@
+{"template": "program.template", "cases": [
+{"name": "mb_arg_dt_int8", "statements": ["def main():\n    var x: List[DType.int8] = []\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'DType'"},
+{"name": "mb_arg_listint_append", "statements": ["def main():\n    var x: List[List[Int].append] = []\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'def append(mut self: List[Int], var value: Int, /) thin -> None __accesses(\"__unsafe_nested_origins_read_only\")'"},
+{"name": "mb_arg_listint_pop", "statements": ["def main():\n    var x: List[List[Int].pop] = []\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot convert function to non-function type 'AnyType'"},
+{"name": "mb_arg_listint_T", "statements": ["def main():\n    var x: List[List[Int].T] = []\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "mb_arg_optint_T", "statements": ["def main():\n    var x: List[Optional[Int].T] = []\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "mb_arg_list_T", "statements": ["def main():\n    var x: List[List.T] = []\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"},
+{"name": "mb_var_listint_zz", "statements": ["def main():\n    var x: List[Int].zz = 1\n    print(x)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'List[Int]' value has no attribute 'zz'"},
+{"name": "mb_ret_listint_zz", "statements": ["def f() -> List[Int].zz:\n    return 1\n\ndef main():\n    print(f())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'List[Int]' value has no attribute 'zz'"},
+{"name": "mb_var_listint_append", "statements": ["def main():\n    var x: List[Int].append = 1\n    print(x)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mb_ret_listint_append", "statements": ["def f() -> List[Int].append:\n    return 1\n\ndef main():\n    print(f())"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mb_var_listint_T", "statements": ["def main():\n    var x: List[Int].T = 1\n    print(x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "mb_ret_listint_T", "statements": ["def f() -> List[Int].T:\n    return 1\n\ndef main():\n    print(f())"], "outcome": "finished", "stdout": ["1"]},
+{"name": "mb_var_int_max", "statements": ["def main():\n    var x: Int.MAX = 1\n    print(x)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mb_ret_int_max", "statements": ["def f() -> Int.MAX:\n    return 1\n\ndef main():\n    print(f())"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mb_nested", "statements": ["def main():\n    var x: List[List[String].T].T = \"a\"\n    print(x)"], "outcome": "finished", "stdout": ["a"]},
+{"name": "mb_names_first", "statements": ["def f(x: List[nosuch].zz):\n    pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "mb_param", "statements": ["def f(x: Int, y: x.zz):\n    pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'zz'"},
+{"name": "mb_param_max", "statements": ["def f(x: Int, y: x.MAX):\n    pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mb_twice", "statements": ["def f(x: List[Int].zz.yy):\n    pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'List[Int]' value has no attribute 'zz'"},
+{"name": "mb_max_twice", "statements": ["def f(x: Int.MAX.zz):\n    pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'zz'"}
+]}

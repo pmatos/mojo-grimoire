@@ -106,4 +106,11 @@ def storedField (x : Name) (sd : StructDecl) (f : Name) (t : Ty) : M Ty := do
   modify fun st => { st with literals := ((x, f), t) :: st.literals }
   pure (ordinaryType t)
 
+/-- The type of the field `f` of a struct, where `t` is written and `ty` reads a
+type. The list that has what a case of a `union` holds (`isCaseField`) is not
+written, so what is in it is read as a type that stands for itself. -/
+def readFieldTy (ty : Ty → M Ty) (f : Name) : Ty → M Ty
+  | .list u => if isCaseField f then .list <$> ordinaryType <$> ty u else ty (.list u)
+  | t => ty t
+
 end MojoGrimoire.Comptime

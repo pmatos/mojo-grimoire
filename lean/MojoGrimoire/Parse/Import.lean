@@ -169,8 +169,8 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
   (toks.foldl step (false, false, [])).2.2.reverse
 
 /-- The tokens `toks` of a file that imports `imports`, where a type that is the
-name alone of a generic type of the library, neither imported nor declared,
-has a name that nothing declares, as `ownName` gives one before brackets. -/
+name alone of a generic type of the library, neither imported nor declared, or
+has a member after it, has a name that nothing declares, as `ownName` gives one before brackets. -/
 def withUnknownTypes (imports : List Name) (toks : List Token) : List Token :=
   -- The result of a function stands before a `:`, which binds nothing.
   let results := (toks.zip (.newline :: toks.map (·.tok))).filterMap fun (t, before) =>
@@ -181,7 +181,9 @@ def withUnknownTypes (imports : List Name) (toks : List Token) : List Token :=
   let opens (t : Tok) : Bool := [.sym ":", .sym "->", .sym "[", .sym ","].contains t
   (toks.zip ((.newline :: toks.map (·.tok)).zip ((toks.map (·.tok)).drop 1 ++ [.newline]))).map fun (t, before, after) =>
     match t.tok with
-    | .ident x => if unknown.contains x && opens before && ![.sym "[", .sym "."].contains after then { t with tok := .ident (x ++ " ") } else t
+    | .ident x =>
+      let alone := opens before && ![.sym "[", .sym "."].contains after || before != .sym "." && after == .sym "."
+      if unknown.contains x && alone then { t with tok := .ident (x ++ " ") } else t
     | _ => t
 
 /-- The tokens `toks` of a file, whose calls `Set(…)` make a set where the
@@ -204,11 +206,36 @@ def structNames (imports : List Name) (toks : List Token) : List Name :=
     | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
     | _ => none
 
+/-- The type of the value of the literal `t`, if it is one. -/
+def literalName? : Tok → Option Name
+  | .int _ => some "Int"
+  | .float _ => some "Float64"
+  | .str _ => some "String"
+  | .ident "True" | .ident "False" => some "Bool"
+  | _ => none
+
+/-- The names that the tokens declare as a struct or a function, and as a constant
+whose value is a literal, with the type of its value. -/
+def namesNoTraits : List Token → List (Name × Option Name)
+  | ⟨.ident k, _⟩ :: ⟨.ident x, l⟩ :: ts =>
+    if k == "struct" || k == "def" then (x, none) :: namesNoTraits ts else
+    match k, ts with
+    | "comptime", ⟨.sym "=", _⟩ :: v :: ⟨.newline, _⟩ :: _ =>
+      ((literalName? v.tok).map fun t => (x, some t)).toList ++ namesNoTraits (⟨.ident x, l⟩ :: ts)
+    | _, _ => namesNoTraits (⟨.ident x, l⟩ :: ts)
+  | _ :: ts => namesNoTraits ts
+  | [] => []
+
 /-- What stands for the import of a name that the program `prog` declares
 too, one of the file's `imports`: a second declaration of the name. -/
 def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
+
+/-- The small types of the library that every file has, and that a file takes in
+by naming them. `InlineLevel` has a condition of its own (`withBuildImports`). -/
+def namedTypes : List Name :=
+  ["AddressSpace", "OriginSet", "RawFileDescriptor", "CallingConvention"]
 
 /-- Whether the arguments of an `@inline`, after its `(`, are all texts and names of
 levels. -/
@@ -237,7 +264,7 @@ file, whose tokens are `toks`, import and it does not declare, among those it
 imports. A call of `debug_assert` or `breakpoint` needs no import, and an import
 without a call says nothing of them. Nor does `InlineLevel` need one, which is
 among them where a file does more with it than name a level in a decorator or
-assign to the name. -/
+assign to the name, or the types of `namedTypes`. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
   let prelude := ["debug_assert", "breakpoint"]
@@ -246,7 +273,8 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let given := computesLevel (toks.map (·.tok))
   let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
-  let everywhere := if levels then "InlineLevel" :: everywhere else everywhere
+  let named := namedTypes.filter fun x => (toks.zip (toks.drop 1)).any fun (a, b) => b.tok == .ident x && a.tok != .sym "."
+  let everywhere := (if levels then ["InlineLevel"] else []) ++ named ++ everywhere
   -- What a call of `get_function_name` or `get_linkage_name` stands for uses `reflect_fn`.
   let imports := if (imports.contains "get_function_name" || imports.contains "get_linkage_name") &&
     toks.any (·.tok == .ident "reflect_fn") then "reflect_fn" :: imports else imports

@@ -1,5 +1,7 @@
 import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Check.ViewConversions
+import MojoGrimoire.Core.TextView
 import MojoGrimoire.Check.Registers
 import MojoGrimoire.Check.Traits
 
@@ -54,10 +56,10 @@ a constant, made of literals and operators but `and` and `or`, whether
 it is a literal of a number, whether it has a trait such as `Writer` (`openTrait?`), whether it is a constant that a `var` parameter
 copies, as `Int(3)` is and `2 + 2` is not (`copiedConstant`), which
 types of optional values or of views it becomes one of, which types have
-an `@implicit` initializer that takes it, and whether the parameter that it
+an `@implicit` initializer that takes it, whether the parameter that it
 fills has the type of a parameter in brackets that may be any type
-(`Markers.generic`), or the type of a literal (`Markers.literals`), and whether it is what a
-call gives in memory (`given`). -/
+(`Markers.generic`), or the type of a literal (`Markers.literals`), whether it may change
+what it shows, when it is a view, and whether it is what a call gives in memory (`given`). -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
@@ -69,6 +71,7 @@ structure ResArg where
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
   inMemory : Bool := false
+  changes : Option Bool := none
   asLiteral : Bool := false
   given : Bool := false
 
@@ -139,7 +142,7 @@ no type of its own converts to a type it fits, with one, or to a view of a list
 that it fits, with two; any other
 argument fits its own type for free, and `None` any optional value. A function also fits a target
 of `nameConverts`, at a cost of one only when the target adds `raises`.
-A text fits another as `textConversions?` says, a literal of a number fits any
+A text fits another as `textConversions?` says, a view as `viewConversions?` says, a literal of a number fits any
 number type but `Int`, a `Bool` the boolean
 scalar (#1331), and a value an optional value (`ResArg.wraps`), each at the
 cost of a conversion (`ResArg.conversion`).
@@ -151,7 +154,8 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
     | .listIter t (.view _) => if fits (.list t) then some valueConversion else none
     | t => if fits t then some 1 else none
   | none, some t =>
-    if t == p.ty || (openTrait? p.ty).any a.hasTrait then some 0
+    if let some n := viewConversions? valueConversion a.changes t p.ty then n
+    else if t == p.ty || (openTrait? p.ty).any a.hasTrait then some 0
     else if let some n := textConversions? t p.ty then if p.conv matches .mutable | .out then none else some n
     else if isPointer t && isPointer p.ty then pointerCost t p.ty
     else if nameConverts t p.ty then

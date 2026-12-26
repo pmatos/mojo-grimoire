@@ -198,8 +198,7 @@ with a second parameter that has a default, which is `arityMismatch`, and two
 parameters of one name with defaults. [behind.json](behind.json) lists the
 probes on which the model disagrees, by cause:
 
-- forms that it lacks: a `lambda` as the value (`ty_lambda`) and the type of a literal
-  (`ty_strlit`);
+- a form that it lacks: a `lambda` as the value (`ty_lambda`);
 - `X()` for a bound that promises an initializer, and the initializer that
   `Defaultable` gives (`tr_init`, `ex_defaultable`);
 - a constant that is a `Counter` or a `Deque` (`lc_co_*`, `lc_dq_*`), and one that

@@ -39,8 +39,9 @@ a view of its own. A traversal reads the length once, before its first
 element. Two views of the same number of elements are compared element by
 element with `differ`, up to the first that differs, unless both show the
 same elements, and a search compares
-each with its argument by `equal`. A copy from a view of another length, and
-a swap outside the view, reach memory that the view does not show. -/
+each with its argument by `equal`. A swap raises an error for an index greater than the
+length, unless it is `unsafe_swap_elements`. A copy from a view of another length, and
+any other swap outside the view, reach memory that the view does not show. -/
 def viewMethodRun (equal differ : Side → Side → EvalM Bool) (drop : Value → EvalM Unit)
     (copy : Value → EvalM Value) (origin : Ref) (first length : Nat) (m : Name)
     (sides : List Side) : EvalM Result := do
@@ -71,8 +72,10 @@ def viewMethodRun (equal differ : Side → Side → EvalM Bool) (drop : Value �
   | "reverse", [] => do
     viewStore (fun _ => pure ()) pure origin first (← viewElems origin first length).reverse
     pure (.value .none)
-  | "swap_elements", [a, b] => do
+  | "swap_elements", [a, b] | "unsafe_swap_elements", [a, b] => do
     let (i, j) := (← asInt a, ← asInt b)
+    if m == "swap_elements" && (i > length || j > length) then
+      throw (raiseText s!"index out of bounds (length: {length}, a: {i}, b: {j})")
     unless 0 ≤ i && i < length && 0 ≤ j && j < length do
       throw (.outside "a swap of elements outside a view")
     let (x, y) := (← viewElem origin first length i, ← viewElem origin first length j)
@@ -80,7 +83,7 @@ def viewMethodRun (equal differ : Side → Side → EvalM Bool) (drop : Value �
     writeRef x w
     writeRef y v
     pure (.value .none)
-  | "__iter__", [] | "$moveIterator", [] | "copy", [] | "$reading", [] =>
+  | "__iter__", [] | "$moveIterator", [] | "copy", [] | "$reading", [] | "$walked", [] =>
     pure (.ref (← alloc (.view origin first length)))
   | "$positions", [] => pure (.value (rangeValue .zero ⟨0, length, 1⟩))
   | "$element", [k] => do pure (.ref (← viewElem origin first length (← asInt k)))

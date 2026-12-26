@@ -34,13 +34,14 @@ the location that a call names, at the point of use, as is that of a literal
 or of the result of an operator (#238, #2056). -/
 def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
+  | .expr (.transfer p) => pure (.transferred p)
   | .expr e => callPlace e
 
-/-- The type that `type` reads, where it stands as a value: neither a call nor a
-member follows it, and no parameter of it is left open. Nothing is read
+/-- The type that `type` reads, where it stands as a value or a member of it does:
+no call follows it, and no parameter of it is left open. Nothing is read
 otherwise. -/
 def typeAlone? (type : P Ty) : P (Option Ty) := do
-  match (do let t ← type; pure (t, (← atSym "(") || (← atSym "."))).run (← get) with
+  match (do let t ← type; pure (t, ← atSym "(")).run (← get) with
   | .ok ((t, false), st) =>
     if (Ty.structNames t).contains "_" then return none
     set st
@@ -100,21 +101,6 @@ def collectionValue (g : Name) (t : Option Ty) (args : List Expr) : P Expr := do
   if !known || elements.any (· matches .list ..) || t.isNone && elements.isNone then return other
   let sizes := sizes.map fun (x, e) => (given.lookup x).getD e
   pure (elements.elim (.call (made "$sized") sizes) fun e => .call (made "$holding") (e :: sizes))
-
-/-- Whether, after the name `List`, a field of it is next that the model
-reads: a name that `List` lacks, one that is an error wherever it is read, or a member of `List`
-that an assignment, augmented or not, follows. A method alone is a value that the model
-does not have. -/
-def atListField : P Bool := do
-  match ← peek, ← peek2 with
-  | some (.sym "."), some (.ident a) =>
-    if !Check.listAttributes.contains a || (Check.listOpenMembers ++ Check.listFields).contains a then pure true
-    else
-      let assigned := match ← peek3 with
-        | some (.sym s) => s == "=" || (augOps.lookup s).isSome
-        | _ => false
-      pure (Check.listImmutableMembers.contains a && assigned)
-  | _, _ => pure false
 
 /-- The declaration that brackets after the place `p` name, as `applied`
 reads them (`appliedPlace`). After a member they name a method only when a
@@ -357,6 +343,11 @@ with them. -/
 def takesBrackets (p : Place) (m : Name) : Bool :=
   (takesLanes m || isVariantMethod m || isStaticMethod m || m.startsWith "__init__[" && namesVariant p) && m.endsWith "]"
 
+/-- The construction of the generic type `x` with the arguments `es` and too few types in
+brackets, which fits no initializer. `Dict()` has none of them anyway. -/
+def misfitCall (x : Name) (es : List Expr) : Expr :=
+  .call (if x == "Dict" && es.isEmpty then x else noMatchName x) es
+
 /-- What an expression that starts with the applied type `t` of the generic type
 `x` reads as: the type, where it ends an index of a variant; the type before a
 member of it; or the value that the arguments after it make. `args` and
@@ -373,7 +364,7 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
     | _ => false
   if lacks && (← atSym "(") then
     let es := (← given).map (splitKeyword · |>.2)
-    return .expr (.call (if x == "Dict" && es.isEmpty then x else noMatchName x) es)
+    return .expr (misfitCall x es)
   if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← given)))
   let copies := [some (.ident "copy"), some (.ident "move")].contains (← peek2) && (← peek3) == some (.sym "=")
   if x == "Variant" && (t matches .fn .nil ..) then return .expr (bareVariant (← given))

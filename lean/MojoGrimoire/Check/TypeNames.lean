@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Formal
 import MojoGrimoire.Check.IndexErrors
 import MojoGrimoire.Check.PreludeNames
+import MojoGrimoire.Check.TypeMembers
 import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
@@ -130,9 +131,9 @@ def isTraitTy (prog : Program) : Ty → Bool
   | _ => false
 
 /-- The type, the function or the trait that the type `s` gives parameters,
-such as `T` in `T[0]`, and the error of its brackets when it takes none: one
-parameter too many, and for a trait and for `None` no subscript at all (#1597). No value of the program is
-one that the type of a literal takes, as in `IntLiteral[3]` (#1946). -/
+such as `T` in `T[0]`, and the error of the brackets if it has none: one
+parameter more, and for a trait and for `None` no subscript at all (#1597). No value of
+the program is one that the type of a literal takes, as in `IntLiteral[3]` (#1946). -/
 def needlessBrackets (prog : Program) (s : Name) : Option (Name × CheckError) :=
   match s.splitOn "[" with
   | "None" :: _ :: _ => some ("None", .notAList .noneType)
@@ -143,11 +144,25 @@ def needlessBrackets (prog : Program) (s : Name) : Option (Name × CheckError) :
     | _ => none
   | _ => none
 
-/-- The error of a compile-time value given as a type argument whose
-parameter's type is `AnyType`, as each argument of `List` and the element
-argument of `Array` are (#1596): "'List' parameter 'T' has 'AnyType' type,
-but value has type …". A type value has no type in the core calculus. -/
+/-- The error of a value given as a type argument, whose
+parameter's type is `AnyType` (#1596): "'List' parameter 'T' has 'AnyType'
+type, but value has type …". A type value has no type in the core calculus. -/
 def typeArgumentMismatch : CheckError := .typeMismatch .unknown .unknown
+
+/-- The error of the name `s`, no type itself, where it is `x.k`, a member `k`
+of the type, trait or function `x` (#1596). A method of a struct is a value, a
+field needs an instance, and any other is no attribute of `x`. -/
+def memberTypeError? (prog : Program) (param : Bool) (s : Name) : Option CheckError := do
+  let x :: k :: more := s.splitOn "." | none
+  match nameKind prog x with
+  | .type | .trait | .function | .generic =>
+    let some sd := findStruct prog x | return libraryMemberError param (namedTy x) x (k :: more)
+    if sd.fields.any (·.1 == k) then none else
+    let declared := sd.methods.countP (·.name == k) + sd.methods.countP (·.name == overloadName k 1)
+    if declared == 0 && !(["__init__", "__deinit__"].contains k || k == "copy" && sd.copying != .none) then
+      return .unknownAttribute x k
+    return if param then typeArgumentMismatch else if declared > 1 then .ambiguousCall k else .valueAsType s
+  | _ => none
 
 /-- The error of the name `s` written where a type is expected (#1596): in
 a type place (`param` false), a variable or a literal hiding it
@@ -159,7 +174,8 @@ a type is `typeArgumentMismatch`, while a variable stays `valueAsType`,
 since an argument must be known at compile time before its type is
 asked, and so does a value of the prelude known only when the program
 runs. A name of nothing is `unknownVariable` in either place, but for one that
-gives parameters to what takes none (`needlessBrackets`). -/
+gives parameters to what takes none (`needlessBrackets`), and a member
+of a type has its own errors (`memberTypeError?`). -/
 def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
   match (Ty.struct s).hidden with
   | some x => some (if param && x.startsWith "#" then typeArgumentMismatch else hiddenTypeError x)
@@ -168,10 +184,11 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
     | .type => none
     | .trait => if param then some typeArgumentMismatch else none
     | .generic => some (if param then typeArgumentMismatch else .invalidType (.struct s))
-    | .value | .function => some (if param then typeArgumentMismatch else .valueAsType s)
+    | .value => some (if param then typeArgumentMismatch else .valueAsType s)
+    | .function => some (if param then .typeMismatch (.struct "AnyType") (.struct s) else .valueAsType s)
     | .overloaded => some (if param then typeArgumentMismatch else .ambiguousCall s)
     | .dynamic => some (.valueAsType s)
-    | .unknown => some (((needlessBrackets prog s).map (·.2)).getD (.unknownVariable s))
+    | .unknown => some <| ((needlessBrackets prog s).map (·.2) <|> memberTypeError? prog param s).getD (.unknownVariable s)
 
 /-- The error of `abi(text)` whose text names no conventions: it converts to no
 value of Mojo's `CallingConvention` (#1907), or is `.x` for a member that this
@@ -211,7 +228,9 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
   | .fn _ _ (.abi text) => some (abiError text)
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
-      if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
+      if g.startsWith "." then
+        argumentError prog ps <|> ps.types.head?.map (libraryMemberError param · "" ((g.splitOn ".").drop 1))
+      else if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
       else if g == "Span" || g == "Pointer" then some (.arityMismatch g 2 ps.types.length)
       else match typeSlots? g with
         -- The names of the arguments come before their number.
@@ -244,10 +263,10 @@ def slotError (prog : Program) (g : Name) (least n : Nat) : List TypeSlot → Fn
   | [], .cons .. => some (.arityMismatch g n (n + 1))
   | slot :: slots, .cons _ _ t ps =>
     if ps.types.length > slots.length then some (.arityMismatch g (n + 1 + slots.length) (n + 1 + ps.types.length)) else
-    let own : Option CheckError := match slot with
+    let own := match slot with
       | .type => if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t
       | .number => if (typeNumber? t).isSome then none else if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
-      | .hasher => if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
+      | .hasher => (if t matches .struct _ then annotationErrorIn prog true t else none).getD typeArgumentMismatch
     own <|> slotError prog g least (n + 1) slots ps
 
 /-- Each parameter's type precedes its name. Repetition is local to the

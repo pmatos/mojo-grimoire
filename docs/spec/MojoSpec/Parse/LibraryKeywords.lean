@@ -66,7 +66,14 @@ last. `StringSpan` and `StaticString` take the first two.
 order. `None` as the separator is none, so the text is cut at whitespace.
 :::
 
+:::readable MojoGrimoire.Parse.lacksArguments
+*Rule: methods of numbers without their arguments.* A call `x.m()` of a method that needs an argument
+is `arityMismatch`. A literal has no method `__hash__`, so `(3).__hash__()` is `unknownAttribute`.
+:::
+
 ```pins
+MojoGrimoire.Parse.lacksArguments 14372640814551313464
+
 MojoGrimoire.Parse.leading 10698552636184227038
 
 MojoGrimoire.Parse.bindLibrary 7062904714556896496

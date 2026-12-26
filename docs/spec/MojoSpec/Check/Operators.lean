@@ -47,8 +47,9 @@ what the operations on texts allow.
 `missingMethod`. The name of a type $`T` lacks every method, but when $`T`
 itself has the method, the error is that the name is no value of $`T`:
 `Int + 1` is `typeMismatch`, and `A + 1` is `missingMethod` for a struct `A`
-without `__add__`. The equality of a `String` has several overloads, so none
-of them fits, `noMatchingMethod`.
+without `__add__`. The equality of a `String` or an `Optional` and the power of a number have
+several overloads, so none of them fits, `noMatchingMethod`. The name of a generic type
+without its arguments cannot be compared, `invalidType`.
 :::
 
 :::readable MojoGrimoire.Check.boolLiteralMisfit
@@ -108,6 +109,12 @@ found at instantiation, after every error in the types. Every number type has
 the six comparisons.
 :::
 
+:::readable MojoGrimoire.Check.viewOperandMisfit
+*Rule: a view beside a list.* A view on the right of an operator that the list or the
+array on its left has is `typeMismatch`, as a view converts to neither. `==` and `!=` take the
+two, and compare the list as a view.
+:::
+
 :::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.repeatMisfit MojoGrimoire.Check.malformedRepeat
 *Rule: the operands of an operator method.* Count every parameter except
 an `out` parameter. A wrong count gives `arityMismatch`, even on a method
@@ -160,12 +167,13 @@ computes when it compiles the program, with the same integer arithmetic
 as a run.
 :::
 
-:::readable MojoGrimoire.Check.intLiteral MojoGrimoire.Check.literalNumber MojoGrimoire.Check.literalNumTy? MojoGrimoire.Check.numLiteral MojoGrimoire.Check.leftLiteral MojoGrimoire.Check.plainConstant MojoGrimoire.Check.copiedConstant
+:::readable MojoGrimoire.Check.intLiteral MojoGrimoire.Check.literalNumber MojoGrimoire.Check.literalNumTy? MojoGrimoire.Check.numLiteral MojoGrimoire.Check.overloadsLiteral MojoGrimoire.Check.leftLiteral MojoGrimoire.Check.plainConstant MojoGrimoire.Check.copiedConstant
 *Literals of numbers.* An integer literal, or an expression made only of
 them, the signs, inversion, arithmetic, bitwise operators and shifts, has the type `IntLiteral`, whose operators
 have several overloads too. So has a floating-point literal. On the left of
-any operator but `and`, `or` and `**`, a literal makes a misfit of the right
-operand `noMatchingMethod`. A constant that is made of more than literals of numbers, such as
+any operator but `and`, `or`, `**` and `@`, which no number has, a literal makes a misfit of the right
+operand `noMatchingMethod`. A floating-point literal has no operator on bits itself. It is a `Float64`
+there, with one overload, so `1.5 & "a"` is `typeMismatch`. A constant that is made of more than literals of numbers, such as
 $`\mathsf{True}` or `Int(3)`, is copied for a `var` parameter, unless a float of a type of its own, a
 conversion of a number, or a `Bool` made by name, `Bool(True)`, is part of it.
 :::
@@ -238,9 +246,9 @@ MojoGrimoire.Check.literalNumTy? 9730629463759670394
 
 MojoGrimoire.Check.numLiteral 4924625886789154198
 
-MojoGrimoire.Check.leftLiteral 6773927336195050788
+MojoGrimoire.Check.leftLiteral 15958955585810839735
 
-MojoGrimoire.Check.lackedMethod 17263448923881833223
+MojoGrimoire.Check.lackedMethod 13592733579903570049
 
 MojoGrimoire.Check.literalNumber 6106971553263573336
 
@@ -248,5 +256,9 @@ MojoGrimoire.Check.plainConstant 4735012543910441042
 
 MojoGrimoire.Check.copiedConstant 14008577566422343298
 
+MojoGrimoire.Check.viewOperandMisfit 16987274043016074559
+
 MojoGrimoire.Check.structOperand 8450605481845871654
+
+MojoGrimoire.Check.overloadsLiteral 12726376799799728359
 ```

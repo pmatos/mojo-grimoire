@@ -160,7 +160,7 @@ def declared (r : Reader) : M Program := do
       let names := [("Self", Meaning.type (.struct sd.name))]
       let sc : Scope := { names, within := declScope sd.name, static := true, facts := ← structFacts sd i }
       let fields ← sd.fields.mapM fun (f, t) => do
-        pure (f, ← noting (.fields sd.name) f do storedField sd.name sd f (← r.ty sc t))
+        pure (f, ← noting (.fields sd.name) f do storedField sd.name sd f (← readFieldTy (r.ty sc) f t))
       let outer := (((← get).structs.lookup sd.name).map (·.2)).getD []
       let twice ← repeatedFields ((source.structs[i]?).getD sd) (outer.map (·.1))
       -- The conditions of its head have their errors at the turn of the struct.

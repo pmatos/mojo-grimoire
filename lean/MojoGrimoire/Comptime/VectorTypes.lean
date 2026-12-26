@@ -95,10 +95,19 @@ def knownDType? (e : Expr) : Option NumTy := (knownMember? e).bind (NumTy.ofDTyp
 /-- The value `e` of `DType`, as the member that it is when that is known. -/
 def namedDType (e : Expr) : Expr := (knownMember? e).elim e (dtypeValue ·.1)
 
+/-- The `DType` of the lanes that the place `p` asks a type of numbers or of vectors
+for, as `Int.dtype` does, where nothing of the program has the name of the type. -/
+def numberDType? (sc : Scope) (p : Place) : M (Option Expr) := do
+  let .field (.var x) "dtype" := p | pure none
+  let some v := (NumTy.ofName? x).map (⟨·, 1⟩) <|> VectorTy.ofName? x | pure none
+  if (sc.names.lookup x).isSome || (← sourceStruct? x).isSome then return none
+  pure (some (dtypeValue v.lane.dtypeName))
+
 /-- The value that `e` has when it is a `DType`: a member that it names, a
 constant or a parameter, or the arm of a conditional between two of these that
 its test picks. While the test is not known, the value is not either. -/
 def dtypeOf? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
+  if let .place p := e then if let some e ← numberDType? sc p then return some e
   if let some k := dtypeName? e then return some (← dtypeMember sc k)
   match e with
   | .call "$if" [c, a, b] => do
@@ -118,6 +127,14 @@ def dtypeOf? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
     | some (.value e t) => pure (if t == dtypeTy then some e else none)
     | _ => pure none
   | _ => pure none
+
+/-- Rejects the call of the member `m` of the name `p` of `DType` when it is a constant,
+which nothing calls. -/
+def checkDTypeCall (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Unit := do
+  unless (dtypeCodes.lookup m).isSome do return
+  let some (.type t) ← r.known sc p | return
+  unless t == dtypeTy && (← sourceStruct? "DType").all isLibraryDType do return
+  reject sc (.missingMethod t "__call__")
 
 /-- The number type that the value `e` of `DType` names. One that is not known
 stands for all of them. -/

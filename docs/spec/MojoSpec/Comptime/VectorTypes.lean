@@ -34,6 +34,14 @@ A number of a type that only `DType` names, such as `float8_e3m4`, is outside th
 subset, and so are the members whose names begin with `_uint`.
 :::
 
+:::readable MojoGrimoire.Comptime.numberDType? MojoGrimoire.Comptime.checkDTypeCall
+*Rule: `T.dtype`.* A type of numbers or of vectors names the type of its lanes:
+`Int.dtype` is `DType.int`, and `SIMD[DType.int8, 4].dtype` is `DType.int8`. It is a
+constant, so `Int.dtype^` is `transferFromConstant` and `Int.dtype += 1` is
+`immutablePlace`. A constant of `DType` is no function, so `DType.int8()` is
+`missingMethod`.
+:::
+
 :::readable MojoGrimoire.Comptime.laneOf MojoGrimoire.Comptime.State.dtypeOf
 *Rule: a number type that is a parameter.* In `def f[dt: DType](x: Scalar[dt])`
 the type `Scalar[dt]` is a number type of which nothing else is known. The
@@ -95,7 +103,7 @@ MojoGrimoire.Comptime.dtypeName? 7801140978316195839
 
 MojoGrimoire.Comptime.dtypeMember 18317966755537121516
 
-MojoGrimoire.Comptime.dtypeOf? 14876421101509419388
+MojoGrimoire.Comptime.dtypeOf? 1956526965378144589
 
 MojoGrimoire.Comptime.laneTypeIn 2252048247818658313
 
@@ -109,7 +117,6 @@ MojoGrimoire.Comptime.isStaticType 14962170365166208575
 
 MojoGrimoire.Comptime.lengthIn? 13906570575831337502
 
-
 MojoGrimoire.Comptime.knownDType? 7128142701009461393
 
 MojoGrimoire.Comptime.namedDType 16923236276712620404
@@ -121,10 +128,20 @@ MojoGrimoire.Comptime.State.dtypeOf 3968521827465457933
 MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 
 MojoGrimoire.Comptime.isDTypeMethod 12561002951585016681
+
+MojoGrimoire.Comptime.numberDType? 13622000616956636332
+
+MojoGrimoire.Comptime.checkDTypeCall 1795132549493237993
+
 MojoGrimoire.Comptime.knownMember? 9878615508546385846
+
 MojoGrimoire.Comptime.isShortMember 3638427815091698760
+
 MojoGrimoire.Comptime.anyLengthCallee? 14259407947480505709
+
 MojoGrimoire.Comptime.lengthOperation 6984220039229218751
+
 MojoGrimoire.Comptime.resizing 11521442729553084656
+
 MojoGrimoire.Comptime.resizedName 4081057763406315634
 ```

@@ -141,7 +141,11 @@ getter's result. A *transfer* is a place followed by `^`.
    `ic_rb_fT_u`, i1412, i1559), and passing it `mut` is
    `immutablePlace` (`ic_mu_xT`). The call is still a use of `p`, so
    `p` dies after it when it is not used later (`ic_rd_xT`), also where the
-   call names a place, `f(p^).n`, or its receiver is a reference (`bt_*`).
+   call names a place, `f(p^).n`, or its receiver is a reference (`bt_*`). So does a part
+   read from a transfer in parentheses: `(x^).n`, `(xs^)[0]` and `(xs^)[1:]`
+   read from `x` and `xs`, which stay initialized (`bp_*`). To assign to
+   such a part is `immutablePlace` (`bp_7`), and to move it out,
+   `(h^).t^`, is `partiallyDestroyed` (`bp_6`).
 6. Only a variable, a parameter or a field can be transferred. A
    transfer out of an element of a list, a `ref` binding or a call that
    returns a reference is `transferFromElement`, whatever the
@@ -275,6 +279,7 @@ read again; every value's destructor prints `del N`. A copy is a second
 - `cr_*`: a value copied from the reference that a call returns, to each
   kind of destination. Both found with random programs over
   [Optional](../optional/README.md) (#1332).
+- `bp_*`: parts of a transfer in parentheses.
 
 ## Disagreements with the model
 

@@ -99,7 +99,7 @@ def dtypeSource (named : List Name) : String :=
     let tests := yes.map fun (_, n) => s!"self.{dtypeField} == {n}"
     s!"\n    def {m}(self) -> Bool:\n        return {" or ".intercalate tests}\n"
   let writes := dtypeCodes.map fun (k, n) =>
-    s!"        if self.{dtypeField} == {n}:\n            w.write(\"{k}\")\n"
+    s!"        if self.{dtypeField} == {n}:\n            writer.write(\"{k}\")\n"
   s!"struct DType(Equatable, Hashable, TrivialRegisterPassable, Writable):
     var {dtypeField}: UInt8
 
@@ -109,10 +109,10 @@ def dtypeSource (named : List Name) : String :=
     def __ne__(self, other: DType) -> Bool:
         return self.{dtypeField} != other.{dtypeField}
 
-    def write_to(self, mut w: Some[Writer]):
+    def write_to(self, mut writer: Some[Writer]):
 {String.join writes}
-    def write_repr_to(self, mut w: Some[Writer]):
-        w.write(\"DType.\", self)
+    def write_repr_to(self, mut writer: Some[Writer]):
+        writer.write(\"DType.\", self)
 " ++ String.join (dtypeQuestions.map question) ++ String.join ((widthMethods.filter named.contains).map widthSource) ++
     if named.contains "_from_str" then namedSource else ""
 
@@ -128,12 +128,9 @@ def usesDType (toks : List Token) : Bool :=
     | _, _, [] => false
   go .newline .newline toks
 
-/-- The program `prog` with the struct `s` of the library, whose text is
-`source`, after its own, unless it declares the name. -/
-def _root_.MojoGrimoire.Core.Program.withOwnStruct (prog : Program) (s : Name) (source : String) : Program :=
-  let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++ prog.constants.map (·.name)
-  if own.contains s then prog else
-  match parseRaw source with
+/-- The program `prog` with the structs of `library`, a text of the library, after its own. -/
+def withStructs (library : Except SyntaxError Program) (prog : Program) : Program :=
+  match library with
   | .error _ => prog
   | .ok own =>
     { prog with
@@ -145,6 +142,12 @@ def _root_.MojoGrimoire.Core.Program.withOwnStruct (prog : Program) (s : Name) (
       generics := prog.generics ++ own.generics
       signatures := prog.signatures ++ own.signatures }
 
+/-- The program `prog` with the struct `s` of the library, whose text is
+`source`, after its own, unless it declares the name. -/
+def _root_.MojoGrimoire.Core.Program.withOwnStruct (prog : Program) (s : Name) (source : String) : Program :=
+  let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++ prog.constants.map (·.name)
+  if own.contains s then prog else withStructs (parseRaw source) prog
+
 /-- The program `prog`, parsed from the tokens `toks`, with the struct `DType`
 after its own when it uses one as a value and declares none. -/
 def withDType (toks : List Token) (prog : Program) : Program :=
@@ -152,5 +155,12 @@ def withDType (toks : List Token) (prog : Program) : Program :=
     | .ident x => some x
     | _ => none
   if usesDType toks then prog.withOwnStruct "DType" (dtypeSource named) else prog
+
+/-- The program `prog`, parsed from the tokens `toks`, with the type of `...` after its
+own structs when a `...` is a value (`hasEllipsisValue`). -/
+def withEllipsisType (toks : List Token) (prog : Program) : Program :=
+  if !hasEllipsisValue toks then prog else
+  let named (t : Token) : Token := if t.tok == .ident "Ellipsis" then { t with tok := .ident ellipsisType } else t
+  withStructs (do pure (← parseTokens ((← lex ellipsisSource).map named)).1) prog
 
 end MojoGrimoire.Parse

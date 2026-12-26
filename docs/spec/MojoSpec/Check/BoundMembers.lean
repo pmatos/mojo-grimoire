@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Check.methodsNamed MojoGrimoire.Check.boundMethod?
 *Definition: the methods of a value.* The rule for a method named without a call holds
 for the types of the library, for literals of text, for views, for ranges and for the
-structs of the program, where a method declared several times is overloaded.
+structs of the program, where a method declared several times is overloaded, and `__init__` always is.
 :::
 
 :::readable MojoGrimoire.Check.fixedMember MojoGrimoire.Check.memberTy
@@ -31,7 +31,7 @@ x.clamp += 1   # immutablePlace
 ```pins
 MojoGrimoire.Check.methodsNamed 15544853801873759458
 
-MojoGrimoire.Check.boundMethod? 6434634105716342932
+MojoGrimoire.Check.boundMethod? 16021548157662805288
 
 MojoGrimoire.Check.fixedMember 15424467500742480905
 

@@ -44,7 +44,8 @@ def missingCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
   | "print", ps, .unknownVariable _ => checkWriting prog f ps (ownArgs prog ps) (printArgs prog ps)
   | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
-  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack => rejectAfter (typeArgs prog args) err
+  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack
+  | _, _, .invalidType .. => rejectAfter (typeArgs prog args) err
   | _, _, _ => throw err
 
 /-- The arguments and the result of a call of an ordinary callee: the
@@ -93,24 +94,21 @@ theorem builtinCall_ordinary (prog : Program) {f : Name} (args : List Expr) (err
     (check : List Param → CheckM (List (List Place × Nat)))
     (indices : Below Place Unit args) (typeArg expr : Below Expr Ty args) (ordinary : OrdinaryCallee f) :
     builtinCall prog f args err typing owning printing check indices typeArg expr = (match err with
-      | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. | .badUnpack =>
-        rejectAfter typing err
+      | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. | .badUnpack
+      | .invalidType .. => rejectAfter typing err
       | _ => throw err) := by
   have other := ordinary.standard
   have text := ordinary.text
+  have chain : f ≠ "$chainmisfit" := by simpa [chainMisfit] using ordinary.chain
   simp only [standardCall, List.contains_eq_mem, List.mem_cons, List.not_mem_nil, or_false, decide_eq_false_iff_not,
     not_or] at other
-  unfold builtinCall
-  split
-  all_goals first
-    | (exfalso; simp_all; done)
-    | skip
-  all_goals first
+  have ranges : f ≠ "$rangeMore" ∧ f ≠ "$rangeNext" := by simp_all [rangeMore, rangeNext]
+  -- `split` on this match runs out of time: its tests of the name are decided first.
+  delta builtinCall builtinCall.match_1
+  simp only [other, chain, ranges, dite_false]
+  cases err <;> first
     | rfl
-    | exact absurd ordinary.standard (by decide +kernel)
-    | exact absurd ordinary.standard (by decide +kernel)
-    | (simp only [rejectStringMethod, text]; done)
-    | (simp only [rejectStringMethod, text]; split <;> first | rfl | simp_all)
+    | simp only [rejectStringMethod, text]
 
 /-- A call of an ordinary callee resolves it (`resolveCallee`), types its
 arguments before its first, a place, requires the receiver of an in-place
@@ -168,8 +166,8 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
       | ok sig => rfl
       | error err => cases err <;> first | rfl | exact (bind_pure _).symm | exact bind_pure _
   have missing (err : CheckError) : missingCall prog f args err = (match err with
-      | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. | .badUnpack =>
-        rejectAfter (typeArgs prog args) err
+      | .arityMismatch .. | .unexpectedKeyword .. | .missingMethod .. | .noMatchingInit .. | .ambiguousCall .. | .badUnpack
+      | .invalidType .. => rejectAfter (typeArgs prog args) err
       | _ => throw err) := by
     cases err <;> simp [missingCall, len, print]
   simp only [missing]

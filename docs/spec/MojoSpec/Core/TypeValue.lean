@@ -30,6 +30,20 @@ What a program does with the value is checked by the rules for any other value:
 Only a constant can hold such a value, so `var t = Int` is `typeAsValue`.
 :::
 
+:::readable MojoGrimoire.Core.methodValueOf MojoGrimoire.Core.methodValue? MojoGrimoire.Core.heldMethod?
+*Rule: a method of a type as a value.* `Int.copy` names a method and not a type, so it
+is a value like a function. Its type is its own, and is copied implicitly:
+
+```
+var a = Int.copy
+var b = a          # a copy
+var c = (a, 1)     # a tuple holds it
+```
+
+It is not `Writable`, has no members and no subscript, and no other type converts
+to it.
+:::
+
 :::readable MojoGrimoire.Core.elementPointer
 *Definition: the pointer of a list.* `List[T]._PointerType` is the type
 `Pointer[T, MutUntrackedOrigin]`. A pointer that a program makes of an element,
@@ -70,7 +84,6 @@ the same rule. It has no operation at all.
 :::
 
 ```pins
-
 MojoGrimoire.Core.typeValueName 15499825122578721690
 
 MojoGrimoire.Core.typeValue? 18169193860081960350
@@ -79,9 +92,9 @@ MojoGrimoire.Core.namedTy 12736243278602182729
 
 MojoGrimoire.Core.typeValueOf? 6684595749474480247
 
-MojoGrimoire.Core.isTypeValueTy 17146979905132894827
+MojoGrimoire.Core.isTypeValueTy 3074415598271298816
 
-MojoGrimoire.Core.typeValueDecl 413366062502081552
+MojoGrimoire.Core.typeValueDecl 16178355150949496009
 
 MojoGrimoire.Core.literalValueName 5402411766543592601
 
@@ -99,9 +112,15 @@ MojoGrimoire.Core.openTypeValue? 16516564067559415731
 
 MojoGrimoire.Core.wholeTypeValue? 1693484005017389081
 
-MojoGrimoire.Core.genericMethods 16551704705193537450
+MojoGrimoire.Core.genericMethods 13296612881676556460
 
 MojoGrimoire.Core.libraryMethods 9395222255870994992
+
+MojoGrimoire.Core.methodValueOf 11350938737028919897
+
+MojoGrimoire.Core.methodValue? 8084775366231148580
+
+MojoGrimoire.Core.heldMethod? 5827932860243462811
 
 MojoGrimoire.Core.elementPointer 7573859906177059041
 ```

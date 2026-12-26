@@ -3,16 +3,17 @@ import MojoGrimoire.Comptime.Decided
 import MojoGrimoire.Comptime.Closures
 
 /-!
-A member that is written `.c`, with no type before it, and braces with names, as in
+A pattern that is written `.c`, with no type before it, and braces with names, as in
 `{x=1, y=2}` (#1810).
 
-It takes the type from the one that is expected where it stands. A case of an
-`enum` is found by inference (`MojoGrimoire.Parse.expectedCase`). Any other
+It takes the type from the part of the subject that it stands for. A case of an
+`enum` is found by inference (`MojoGrimoire.Parse.patternMeaning`). Any other
 member of a type is what compile-time code gives, so `.c` stands for `T.c`
 there, once inference has told the type `T`
-(`tests/sweep/match-patterns/README.md`). Braces with a name before one of the
-values that they hold are a call of the expected type with these arguments
-(`tests/sweep/named-braces/README.md`).
+(`tests/sweep/match-patterns/README.md`). In an expression the values of `.c`
+are kept for inference instead (`MojoGrimoire.Comptime.keepExpected`). Braces with a
+name before one of the values that they hold are a call of the expected type with
+these arguments (`tests/sweep/named-braces/README.md`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -26,11 +27,11 @@ def mayBeMember (c : Name) : M Bool := do
   let cases := (← get).source.cases
   pure (!cases.any (·.cases.any (·.1 == c)) && (NumTy.ofDType? c).isNone)
 
-/-- Whether the expression takes its type from where it stands: a member that is
-written `.c`, in an expression or as a pattern, or braces with names, `{x=e}`. -/
+/-- Whether the expression is one whose type this pass finds from where it stands: a
+member that is written `.c` as a pattern, or braces with names, `{x=e}`. -/
 def takesType : Expr → Bool
   | .call "$case" [.list .unknown [], .str _] => true
-  | .call f args => f == namedBraces || (f == caseOfExpected false && (args matches [.str _]))
+  | .call f _ => f == namedBraces
   | _ => false
 
 /-- The expression `e`, which `takesType`, with the number `i`: inference tells the
@@ -43,7 +44,6 @@ def askedAs (i : Nat) : Expr → Expr
 is expected: the member `x.c`, or the call `x(…)`. -/
 def withType (x : Name) : Expr → Expr
   | .call "$case" [_, .str c] => .call "$member" [.place (.field (.var x) c)]
-  | .call _ [.str c] => .place (.field (.var x) c)
   | .call _ args => .call x args
   | e => e
 
@@ -159,11 +159,6 @@ def withMembers (r : Reader) (read : Scope → Stmt → M Read) (sc : Scope) (s 
   if members.any (· matches .call "$braces" _) && told.names.length > sc.names.length then
     withMembers r read told s depth
   else read told s
-
-/-- What the member `c` of the type `t`, which is expected, is. -/
-def expectedMeaning (r : Reader) (sc : Scope) (t : Ty) (c : Name) : M Meaning := do
-  let x ← freshName "expected"
-  r.meaning { sc with names := (x, .type t) :: sc.names } t (.place (.field (.var x) c))
 
 /-- The constant `e`, of which the type `t` is expected, in which a member `.c`
 that is no case is `T.c`, and braces with names are a call of `T`, as in

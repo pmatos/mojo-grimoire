@@ -15,6 +15,8 @@ open MojoSpecSite
 `SIMD[DType.int, 1]`, and every other number likewise. `Bool` and `String` are
 themselves. A list is `List[T]`, with the name of the type of its elements,
 and an array is `Array[T, 2]`. A view of a text is `StringSpan[{}, {}]`.
+A view of elements is `Span[mut=True, T]` when it may change them, and `Span[mut=False, T]`
+when it only reads.
 
 Inside the name of another type, an array gives the type of its length too:
 `List[Array[Bool, 3 : SIMD[DType.int, 1]]]`. Two types deep or more, the name
@@ -27,10 +29,9 @@ they may change what they show,
 :::
 
 ```pins
-
 MojoGrimoire.Core.namedInModule 16652918576840486592
 
-MojoGrimoire.Core.typeText 1797183170018042939
+MojoGrimoire.Core.typeText 4409721379448267460
 
 MojoGrimoire.Core.preludeTypePaths 595509251582040182
 

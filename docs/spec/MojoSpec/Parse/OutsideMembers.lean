@@ -15,12 +15,17 @@ no error: a name that the type lacks is.
 
 :::readable MojoGrimoire.Parse.unmodelledListMembers
 *Definition: unavailable list members.* The members of `List` whose
-types are not specified yet are those listed: methods that take or give
-an optional value, a hasher, a writer, an
-allocation or a closure, and private members that use these types.
+types are not specified yet are those listed: the method that gives the
+list's allocation, and private members that use its type.
 The length field, growth, annotations, the pointers to the storage and its teardown are defined.
 A name that `List` lacks is no such member, and stays an unknown
 attribute.
+:::
+
+:::readable MojoGrimoire.Parse.unmodelledViewMembers
+*Definition: unavailable members of views.* These members of a `Span` are not specified yet: `apply`
+and `count`, which take functions of vectors, `as_ref`, changes of the origin, names of types, niches,
+and the private members.
 :::
 
 :::readable MojoGrimoire.Parse.compileTimeMember
@@ -58,7 +63,7 @@ generic function whose result has the type of a parameter that takes a view.
 :::
 
 ```pins
-MojoGrimoire.Parse.unmodelledListMembers 6618604605677815901
+MojoGrimoire.Parse.unmodelledListMembers 12843756024742955082
 
 MojoGrimoire.Parse.compileTimeMember 6303120237236641317
 
@@ -71,4 +76,6 @@ MojoGrimoire.Parse.numberCallOutside 12269250948869971670
 MojoGrimoire.Parse.vectorMemberOutside 13839327658246671811
 
 MojoGrimoire.Parse.viewCallOutside 3487639937285389406
+
+MojoGrimoire.Parse.unmodelledViewMembers 17043829443440541315
 ```

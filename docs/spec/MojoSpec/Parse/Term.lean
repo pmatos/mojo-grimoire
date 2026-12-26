@@ -29,7 +29,9 @@ place used where an expression is expected is read as a value.
 *Definition: the place a postfix form reads.* A field, an index, a method or a
 transfer reads from a place. Parentheses around a place change nothing:
 `(a)^` is `a^`. After a call, a literal or any other expression in
-parentheses, it reads from the location that the value names.
+parentheses, it reads from the location that the value names. After a transfer in
+parentheses, as in `(a^).n`, it reads from `a` itself, which may not change there and
+stays initialized.
 :::
 
 :::readable MojoGrimoire.Parse.variantValues MojoGrimoire.Parse.bareVariant
@@ -49,12 +51,6 @@ static tuple may be named, `fill=x`. Any other name is `noMatchingInit`.
 and a dictionary by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
 A dictionary, a heap and a `BitSet[n]` take no positional argument. Any other argument is
 `noMatchingInit`. After the name of such a type, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
-:::
-
-:::readable MojoGrimoire.Parse.atListField
-*Definition: a field of `List`.* After the prelude name `List`, a field is next when
-`.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
-is a member of `List` that `=` or an augmented assignment follows.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCallee
@@ -96,12 +92,12 @@ or a `union`, or a type of numbers where a `DType` is expected. A name follows
 the dot.
 :::
 
-:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone?
+:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.misfitCall MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone?
 *Definition: making a value of a generic type of the library.* `Counter(xs)`,
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
 types in brackets. No initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). With brackets, as in
 `Variant[Int, String](x)`, the call makes a value of that type. A type with
-neither a call nor a member after it stands for itself: in `v[List[Int]]` it is the
+no call after it stands for itself: in `v[List[Int]]` it is the
 index of a variant, and in `print(List[Int])` a value.
 :::
 
@@ -140,9 +136,7 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 10269752227837584337
-
-MojoGrimoire.Parse.atListField 1043956177739062074
+MojoGrimoire.Parse.Term.asPlace 1975819394232702577
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
@@ -165,13 +159,15 @@ MojoGrimoire.Parse.memberTypes 5660360192872918802
 MojoGrimoire.Parse.collectionValue 8951300320015419991
 
 MojoGrimoire.Parse.openCollection? 12701675993665274174
-MojoGrimoire.Parse.appliedTerm 7695856080140320345
+MojoGrimoire.Parse.misfitCall 17293650282564878296
+
+MojoGrimoire.Parse.appliedTerm 11880148596211391771
 
 MojoGrimoire.Parse.takesBrackets 5883470705294230954
 
 MojoGrimoire.Parse.originCall? 1365861005613769723
 
-MojoGrimoire.Parse.typeAlone? 4666199727724062224
+MojoGrimoire.Parse.typeAlone? 9652607452095454945
 
 MojoGrimoire.Parse.ownCall? 15156619118631385450
 

@@ -28,6 +28,19 @@ def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
     throw (.notAMethod fd.name)
   else pure ()
 
+/-- Whether a free function named `m` is checked by `checkSpecialFunction`. -/
+def specialFunction (m : Name) : Bool :=
+  m == "__new__" || (operatorArity m).isSome && !methodOnlyOperator m
+
+/-- Rejects a free function with the name of an operator that is not only a
+method's, an in-place one or `__await__`, when it takes another number of
+operands than the operator, or has a result that it may not have, as a method
+of the name is (`operatorMisfit`), and one named `__new__`, which no
+declaration may be (#1596). -/
+def checkSpecialFunction (fd : FunDecl) : Except CheckError Unit := do
+  if fd.name == "__new__" then throw (.invalidSelf fd.name)
+  if specialFunction fd.name then (operatorMisfit fd).forM throw
+
 /-- Rejects a parameter list in which more than one parameter has the
 convention `out`: a function has one result. -/
 def checkOuts (fn : Name) (params : List Param) : Except CheckError Unit :=
@@ -74,9 +87,10 @@ type, whatever its name. A leading `out` is followed by that input. A
 method has at most one `out` parameter. The special `out self` still
 takes the struct's type here and has type `None` in the body
 (`outSelfState`). A later `deinit` parameter also has the struct's type.
-A static method has no receiver. -/
+A static method has no receiver. No struct has a method `__new__` (#1596). -/
 def checkMethodShape (s : Name) (fd : FunDecl) (static : Bool := false) :
     Except CheckError Unit := do
+  if fd.name == "__new__" then throw (.invalidSelf fd.name)
   unless static do
     let some first := fd.params.head? | throw (.invalidSelf fd.name)
     if first.conv == .out then

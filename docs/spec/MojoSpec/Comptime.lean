@@ -20,6 +20,7 @@ import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Match
 import MojoSpec.Comptime.TypeArguments
 import MojoSpec.Comptime.AppliedLibrary
+import MojoSpec.Comptime.StructNeeds
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Unread
 import MojoSpec.Comptime.Inferred
@@ -65,6 +66,7 @@ import MojoSpec.Comptime.Reflection
 import MojoSpec.Comptime.Rebind
 import MojoSpec.Comptime.DefaultValues
 import MojoSpec.Comptime.Request
+import MojoSpec.Comptime.ExpectedConstants
 import MojoSpec.Comptime.Matching
 import MojoSpec.Comptime.PatternValues
 import MojoSpec.Comptime.TypeComparison
@@ -73,6 +75,7 @@ import MojoSpec.Comptime.ExpectedMembers
 import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.ErrorExit
+import MojoSpec.Comptime.Arms
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Block
 import MojoSpec.Comptime.Rounds
@@ -166,6 +169,8 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Core.StaticTuple "The types of static tuples" MojoSpec.Core.StaticTuple (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.StructNeeds "A struct in its own parameters" MojoSpec.Comptime.StructNeeds (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Unread "Values that nothing reads" MojoSpec.Comptime.Unread (level := 1)}
@@ -258,6 +263,8 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.ExpectedConstants "Members that an expected type may name" MojoSpec.Comptime.ExpectedConstants (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Matching "Patterns of compile-time code" MojoSpec.Comptime.Matching (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.PatternValues "What a pattern asks of a constant" MojoSpec.Comptime.PatternValues (level := 1)}
@@ -275,6 +282,8 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.ErrorExit "The generic exit of a with statement" MojoSpec.Comptime.ErrorExit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.LocalConstants "Constants of a block" MojoSpec.Comptime.LocalConstants (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Arms "The branch that a condition chooses" MojoSpec.Comptime.Arms (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
 

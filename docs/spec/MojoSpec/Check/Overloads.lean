@@ -41,6 +41,7 @@ hasTrait \mathsf{hasTrait}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
+changes  \mathsf{changes}
 asLiteral \mathsf{asLiteral}
 given    \mathsf{given}
 ```
@@ -182,7 +183,7 @@ mismatches both by one.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 4402378930981262163
+MojoGrimoire.Check.ResArg 2471963178286541490
 
 MojoGrimoire.Check.Score 2382413087705671332
 
@@ -190,7 +191,7 @@ MojoGrimoire.Check.Candidate 13374383352615281585
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 15133171375768554145
+MojoGrimoire.Check.argConversions 8178682821074990742
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 

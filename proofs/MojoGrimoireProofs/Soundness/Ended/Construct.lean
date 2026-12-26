@@ -132,12 +132,12 @@ theorem fieldsStep {n : Nat} (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) {c 
           have sim := M n (Nat.lt_succ_self n) (t := t) (T := T) false false k₁ kb g sc
           have left : evalOperand q (n + 1) env a = nested 1 (do Pure.pure (.ofResult (← evalResult q n env a))) := by
             cases is with
-            | call => exact (evalOperand_computed (.call (lateGetter_of_none q named)) n env false).1
-            | ends => exact (evalOperand_computed (.call (lateGetter_of_none q named)) n env false).2 _ _ _ rfl
+            | call => exact (evalOperand_computed (.call (lateGetter_of_none q named.1)) n env false).1
+            | ends => exact (evalOperand_computed (.call (lateGetter_of_none q named.1)) n env false).2 _ _ _ rfl
           have right (N : Nat) : evalOperand (stripProgram q) (N + 1) env (stripExpr a) =
               nested 1 (do Pure.pure (.ofResult (← evalResult (stripProgram q) N env (stripExpr a)))) := by
             rw [strip]
-            exact (evalOperand_computed (.call (lateGetter_of_none _ named)) N env false).1
+            exact (evalOperand_computed (.call (lateGetter_of_none _ named.1)) N env false).1
           rw [left]; simp only [right]
           refine Sim.nested 1 1 (sim.bind fun r r' s' S' g ⟨v, e, e', is, fits, m⟩ => ?_)
           subst e e'
@@ -199,7 +199,7 @@ omit [NoCopies q] in
 /-- What the construction of a struct without an initializer does. -/
 theorem evalCall_make {c : Name} {args : List Expr} {sd : StructDecl} (hash : c.startsWith "#" = false)
     (same : sd.name = c) (found : findStruct prog c = some sd) (init : sd.init = none) (moves : ownsInits prog false = false) (pre early post : List Place)
-    (temps : tempsList args = [] ∨ post = []) (n : Nat) :
+    (temps : tempsList args = [] ∨ post = []) (bare : ∀ a ∈ args, Uncopied a) (n : Nat) :
     ∃ hid, NoTemps hid ∧ evalCall prog (n + 1) env (.call c args) pre early post false = nested 1 (do
       let v ← fieldwiseValue prog sd (fieldOperand c (evalOperand prog n env)) (fun _ => loadOperand prog n env) (destroy prog n) args (loadGetter prog n env) []
       dropAll prog n env pre
@@ -228,7 +228,9 @@ theorem evalCall_make {c : Name} {args : List Expr} {sd : StructDecl} (hash : c.
   rw [evalCall]
   simp only [writes, keep, lateDrops, callEnds, struct, turns, constructWith, init, still, same, moved, moves, ite_self, Interp.finishCall, Bool.false_eq_true, ite_false,
     bind_assoc, pure_bind, bind_pure, Bool.false_and]
-  rfl
+  rw [fieldwiseValue_same (operand' := fieldOperand c (evalOperand prog n env))]
+  · intro a mem
+    simp only [fieldOperand, (bare a mem).held, (bare a mem).evaluated, ite_self]
 
 /-- A new struct in both runs. -/
 theorem madeStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m < n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m) (I : ∀ m < n, InitOk q m) : MadeOk q (n + 1) := by
@@ -268,9 +270,9 @@ theorem madeStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m < n, Exp
     have plain' := strip_plainStruct plain
     have : NoCopies (stripProgram q) := inferInstance
     have init' : (stripStruct sd).init = none := by simp [stripStruct, init]
-    obtain ⟨hid, none, e⟩ := evalCall_make (env := env) hash (plain_name plain) (plain_found plain) init moves pre early post (.inl temps) n
+    obtain ⟨hid, none, e⟩ := evalCall_make (env := env) hash (plain_name plain) (plain_found plain) init moves pre early post (.inl temps) (fields_taken k₁).1 n
     obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_make (env := env) (args := stripExprs args) hash (plain_name plain') (plain_found plain') init'
-      (strip_moves moves) [] [] [] (.inr rfl) N
+      (strip_moves moves) [] [] [] (.inr rfl) (fields_taken k₁).2 N
     refine Sim.succ ?_
     rw [e]
     simp only [fun N => (right N).2]

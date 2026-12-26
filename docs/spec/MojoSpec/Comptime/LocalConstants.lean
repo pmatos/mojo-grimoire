@@ -37,6 +37,11 @@ its use leaves open are names of compile time and not values. Printing one is
 `notPrintable`.
 :::
 
+:::readable MojoGrimoire.Comptime.Scope.nestedHere
+*Rule: the name of a nested function is taken.* After `def f()` in a block, `var f = e` in
+the same block is `duplicate`. A block inside it may declare an `f` of its own.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.addFamily 3701073159379501262
@@ -48,6 +53,6 @@ MojoGrimoire.Comptime.familyChecks 15571672169578981470
 MojoGrimoire.Comptime.checkUnpacked 6120616008226480817
 
 MojoGrimoire.Comptime.isNoValue 14164406853008304932
-
 MojoGrimoire.Comptime.askedFunction? 15444581287088995604
+MojoGrimoire.Comptime.Scope.nestedHere 15586998999495501489
 ```

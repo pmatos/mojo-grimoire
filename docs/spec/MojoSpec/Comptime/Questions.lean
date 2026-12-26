@@ -45,11 +45,6 @@ is a condition that is not known.
 to the type of `x`.
 :::
 
-:::readable MojoGrimoire.Comptime.numberDType?
-*Rule: the `DType` of a number type.* `UInt8.dtype` is `DType.uint8`, and `Int.dtype` is
-`DType.int`. `Bool` has no `dtype`.
-:::
-
 :::readable MojoGrimoire.Comptime.layoutMisfit?
 *Rule: questions about nothing.* A number or a text in the brackets of `simd_width_of`
 or `bit_width_of` is `noMatchingInit`, and a name that `DType` does not have
@@ -73,5 +68,4 @@ MojoGrimoire.Comptime.dtypeLayout 6355444816100564403
 
 MojoGrimoire.Comptime.layoutMisfit? 1483580142784942163
 
-MojoGrimoire.Comptime.numberDType? 6464582025577216144
 ```

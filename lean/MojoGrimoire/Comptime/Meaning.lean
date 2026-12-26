@@ -97,7 +97,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   if let some m ← laneMember? t k then return some m
   if m matches .type _ then
     if let some m := libraryMember? (← get) t k then return some m
-    if mayHaveMember t k then outside s!"the compile-time member `{k}`"
+    if mayHaveMember t k && !uncomputedMember t k then outside s!"the compile-time member `{k}`"
   match m with
   | .types x .. => match k, ← packSize? m with
     | "length", some n => pure (some (.value n .int))
@@ -179,7 +179,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
           match ← memberMeaning r sc m k with
           | some m => some <$> asPromised r sc h k m
           | none =>
-            if let .type t := m then if collectionMethod t k then return none
+            if let .type t := m then if collectionMethod t k || uncomputedMember t k then return none
             -- A call that needs a member of its type finds that a
             -- trait asks for one not there.
             if let some (.type (.struct x)) := if h == "Self" then none else sc.names.lookup h then
@@ -197,8 +197,6 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
   | .deref _ e => fieldTypes? r sc e
   | .field q k =>
     if let some x := appliedMember? q k then return ← r.known sc (.var x)
-    if let some t := numberDType? q k then
-      if (← sourceStruct? (Print.tyText t)).isNone && (sc.names.lookup (Print.tyText t)).isNone then return ← laneMember? t k
     -- `reflect[T].Field[name="x"]` is one text after the point.
     if let some (k, args) := bracketed? (.var k) then
       match ← r.known sc q with
@@ -253,13 +251,12 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     if let some e' ← lengthIn? r sc e then
       let .value e' _ ← valueOf r sc .int e' | reject sc (.typeMismatch .int .unknown)
       return .value e' (if t == .unknown then lengthTy else t)
-  if let .call f (.str k :: number) := e then
-    if f == expectedMember && number.all (· matches .int _) then
-      if t == .unknown then reject sc .caseWithoutType
-      if t == dtypeTy then if let some e ← dtypeOf? r sc e then return .value e dtypeTy
-      if let some m ← memberMeaning r sc (.type t) k then return m
-      -- A case of an `enum` is a value, which evaluation gives (#1810).
-      if (casesOf? (← get).out t).isNone then return ← expectedMeaning r sc t k
+  if startsExpected e then
+    if t == .unknown then reject sc .caseWithoutType
+    if t == dtypeTy then if let some e ← dtypeOf? r sc e then return .value e dtypeTy
+    -- A case of an `enum` is a value, which evaluation gives (#1810).
+    if (casesOf? (← get).out t).isNone then
+      return ← r.meaning { sc with names := (expectedMember, .type t) :: sc.names } t (startedBy expectedMember e)
   if t == .unknown || t == dtypeTy then
     if let some e ← dtypeOf? r sc e then return .value e dtypeTy
   -- `None` is a value where one is expected.
@@ -278,6 +275,23 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     if let some ma ← typeOrTraits? r sc a then
       let .value c _ ← r.meaning sc .bool c | reject sc (.typeMismatch .bool .unknown)
       return ← if c == .bool true || c == .call "Bool" [.bool true] then pure ma else r.meaning sc t b
+  | .binary op a b =>
+    if computes op then
+      let source := (← get).source
+      let named : Meaning → Option Ty
+        | .type u => some (.struct (typeValueName (Print.tyText u)))
+        | .traits (k :: _) => some (.struct (typeValueName k))
+        | .value _ u => some u
+        | _ => none
+      let left ← typeOrTraits? r sc a
+      if left.isSome || (← typeOrTraits? r sc b).isSome then
+        rejectUnknown r sc a
+        let m ← r.meaning sc .unknown a
+        rejectUnknown r sc b
+        let n ← r.meaning sc .unknown b
+        if op == .bitAnd then if let (.traits ks, .traits ls) := (m, n) then return .traits (ks ++ ls)
+        if let (some t, some u) := (named m, named n) then
+          if let .error e := listedOperator source (binaryMethod op) t u then reject sc e
   | .place p => match ← r.known sc p with
     | some m@(.value v u) =>
       if t == .unknown && u == .unknown then rejectSeveral library sc v

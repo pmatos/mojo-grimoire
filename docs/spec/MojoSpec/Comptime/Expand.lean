@@ -65,7 +65,7 @@ not say what it means for a body to change a variable that it captures by `var`.
 
 :::readable MojoGrimoire.Comptime.signatureFirst
 *Rule: the signature of a function used as no function.* Where the name of a function stands for
-a type, or is assigned to, the types and the default values of its parameters are
+a type, also in brackets as in `List[f]`, or is assigned to, the types and the default values of its parameters are
 read before that use is rejected, so their errors come first.
 :::
 
@@ -96,7 +96,7 @@ MojoGrimoire.Comptime.lackingWhere 13032108856828738627
 
 MojoGrimoire.Comptime.checkedState 1858728908931381595
 
-MojoGrimoire.Comptime.signatureFirst 10400605434268109316
+MojoGrimoire.Comptime.signatureFirst 10841746882827466532
 
 MojoGrimoire.Comptime.keptIn 2346567072734601565
 ```

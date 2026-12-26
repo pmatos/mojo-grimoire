@@ -17,6 +17,12 @@ trait. The other probes are `member_*`, the bounds of numbers on a variable;
 beside those already known; `struct_flag_*`, the flags of a program's struct;
 and `array_*` and `list_*`, members of these on a value.
 
+Later probes, in `kept_*.cases.json`, follow the value that a member of a type gives:
+`kept_*` a method that a variable, a list, a tuple or an argument holds; `open_*`,
+`op_*`, `list_*`, `k_*` and `listm_*` the members of a generic type, with and without its
+parameters; `num_*` and `len_*` those of a number; `dt_*` those of `DType`; `slen_*`
+`String.__len__`; and `conv_*` the type `CallingConvention`.
+
 ## Rule
 
 1. **Each member is one of six things**: a field, a constant, a type, a
@@ -36,9 +42,15 @@ and `array_*` and `list_*`, members of these on a value.
    `escapingReference`, a member of it is `unknownAttribute` and `^` is
    `transferFromElement`. The call `T.m()` is `arityMismatch`,
    `noMatchingInit` when the method is overloaded, and `missingMethod` on a
-   constant. A field is `unknownVariable`.
+   constant. A field is `unknownVariable`. The value is copied implicitly, a list and a
+   tuple hold it, and called with arguments it works on the first. Its subscript is
+   `arityMismatch` where the method is named, `Int.copy[0]`, and `notAList` for a
+   variable that keeps it. `String.__len__` is `ambiguousStringLength` in every use but
+   an assignment to it.
 5. **A generic type without its parameters** has its methods, but a constant
-   or a type of it is `arityMismatch`.
+   or a type of it is `arityMismatch`, except the flags of `List`. A variable, a list or a
+   tuple cannot keep its methods, which is `arityMismatch` too. With parameters, as in
+   `List[Int].append`, all is as for any other type.
 6. **Traits have no members**: every one is `unknownAttribute`.
 7. **Origins are values too.** `_ =` and `var` accept one, `print` is
    `notPrintable`, a member is `unknownAttribute`, a call `missingMethod`.
@@ -49,8 +61,15 @@ and `array_*` and `list_*`, members of these on a value.
    initializer, the move initializer or the `__deinit__` itself. A struct
    that is not `Copyable` lacks the first.
 
+9. **`T.dtype`** of a type of numbers or vectors is a constant of `DType`.
+   A constant of `DType` is no function (`missingMethod`) and no list (`notAList`).
+10. **`CallingConvention`** is a type. The literals `"C"` and `"mojo"` convert to it, and nothing
+    else does.
+
 ## What the model lacks
 
-`behind.json` lists it: `List.m` on the bare name of the generic type, which
-is read as a syntax error; a method or an origin that a `var` keeps; members of
-the constants of `DType`; and `CallingConvention` as a type (#1597, #1822, #2060, #975).
+`behind.json` lists it: calls that give a method named on a type, or kept, the value to
+work on (#934); `__len__` of a number and `Scalar.length` (#1813); an origin that a `var`
+keeps (#1822); `CallingConvention.c` as a value, and any text that is not one of these literals, which is
+accepted here (#1907); storage without values of an array (#2060); and a few uses of `DType`,
+`String.__len__`, `Optional._value` and the niches of a list (#2052, #1820, #1596, #975).

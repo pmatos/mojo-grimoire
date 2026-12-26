@@ -33,9 +33,9 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       cases y with
       | var x => exact ⟨x, rfl⟩
       | _ => simp [is] at k
-    simp only [is, Option.bind_eq_some_iff] at k
-    obtain ⟨h₁, kd, k⟩ := k
-    obtain ⟨a', e, u, way⟩ := unmade_shape is
+    simp only [is, Option.ite_none_left_eq_some, Option.bind_eq_some_iff] at k
+    obtain ⟨bare, h₁, kd, k⟩ := k
+    obtain ⟨a', e, u, way⟩ := unmade_shape is (Bool.eq_false_iff.mpr bare)
     rcases way with ⟨ty, rfl, rfl⟩ | ⟨rfl, rfl⟩ | rfl
     · simp only [Option.ite_none_right_eq_some, Option.some.injEq] at k
       obtain ⟨dc, rfl⟩ := k

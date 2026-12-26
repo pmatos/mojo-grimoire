@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Core.Program.withOwnStruct MojoGrimoire.Parse.withDType
+:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Parse.withDType
 *Rule: `DType` is a type like others.* A value of `DType` names a number type.
 It is copied implicitly, kept in variables, fields, lists and optional values,
 passed and returned, compared with `==` and `!=`, and used as a key:
@@ -31,6 +31,13 @@ This prints `[float32, int64] True DType.int64`. A program gets a value only fro
 `DType.int8` and its like: `DType()` is `noMatchingInit`. Two values have no
 order, and `Int(d)` is `noMatchingInit`. A program that declares a `DType` of
 its own has that one alone.
+:::
+
+:::readable MojoGrimoire.Parse.withStructs MojoGrimoire.Core.Program.withOwnStruct MojoGrimoire.Parse.withEllipsisType
+*Definition: types of the library in a program.* The declarations of such a type stand after
+those of the program, so an error in the program is found first. `DType` and `SIMDLength`
+are left out of a program that declares the name itself. The type of
+`...` is there when a `...` is a value.
 :::
 
 :::readable MojoGrimoire.Parse.floatAnswer? MojoGrimoire.Parse.dtypeAnswer? MojoGrimoire.Parse.dtypeQuestions
@@ -65,7 +72,7 @@ member that the text $`s` names, as `int8` or `DType.int8`, and none for another
 :::
 
 ```pins
-MojoGrimoire.Parse.dtypeSource 2705950079106234159
+MojoGrimoire.Parse.dtypeSource 14713396254084544584
 
 MojoGrimoire.Parse.usesDType 5093313275562913782
 
@@ -75,11 +82,21 @@ MojoGrimoire.Parse.dtypeAnswer? 13299803546460698421
 
 MojoGrimoire.Parse.dtypeQuestions 14238606839566529253
 
+MojoGrimoire.Parse.withStructs 15119345194607086710
+
+MojoGrimoire.Parse.withEllipsisType 1667408154045621006
+
+MojoGrimoire.Core.Program.withOwnStruct 3075728901308837394
+
 MojoGrimoire.Parse.floatAnswer? 5152496060788947495
+
 MojoGrimoire.Parse.floatWidths 5672324101668526498
+
 MojoGrimoire.Parse.floatWidth? 3324981659046642814
+
 MojoGrimoire.Parse.widthMethods 17187737342861290887
+
 MojoGrimoire.Parse.widthSource 17533882529400417782
+
 MojoGrimoire.Parse.namedSource 12661859828583317394
-MojoGrimoire.Core.Program.withOwnStruct 13650166742592031863
 ```

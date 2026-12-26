@@ -116,7 +116,7 @@ types of its fields gives a whole value of the struct, as a result and
 as an operand. -/
 theorem constructRuns {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {S : Name} {sd : StructDecl}
     {args : List Expr} (found : Check.Declares prog S sd) (cons : constructs prog S = true)
-    (noInit : sd.init = none) (arity : args.length = sd.fields.length)
+    (noInit : sd.init = none) (arity : args.length = sd.fields.length) (bare : ∀ a ∈ args, Uncopied a)
     (runs : ∀ a d, (a, d) ∈ args.zip sd.fields → TypedRunsAt prog ctx vars env a d.2) :
     StructRunsAt prog ctx vars env (.call S args) (.struct S) := by
   have parts := cons
@@ -166,7 +166,7 @@ theorem constructRuns {prog : Program} {ctx : EvalContext prog} {vars : List Var
   intro building k m calls frame
   have calls := ctx.mono calls (Nat.le_succ k)
   exact evalConstruct (F := fun s => ScalarFrameAt ctx.parts prog s vars env building)
-    (Q := fun t o s => FieldOperand prog t o s) (constructs_ordinary cons) frame.structs found noInit arity
+    (Q := fun t o s => FieldOperand prog t o s) (constructs_ordinary cons) frame.structs found noInit arity bare
     (fun _ _ frame ext => frame.overwrite ext (.inr (ctx.accepted calls))) keepQ (each k calls) (load k)
     (fun _ _ _ h => by
       rcases h with ⟨-, op⟩ | ⟨_, -, _, rfl, -⟩

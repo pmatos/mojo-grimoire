@@ -166,7 +166,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       else libraryName r sc m brackets
     if m'.startsWith "$error" then return .call m' []
     callMethod r (if x.isEmpty then none else some x) m
-    let more ← hiddenArgs (heldStruct x ++ "." ++ m')
+    let more ← methodPasses sc x m' args
     if more.isEmpty then keep sc q
     pure (.method q m' (args ++ more))
   if let some e ← memberMade? r sc p m call args then return e
@@ -231,6 +231,7 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
   refuseHeld r sc p m args
   if args.isEmpty then
     if let some e ← askedDType? r sc p m then return e
+  checkDTypeCall r sc p (((bracketed? (.var m)).map (·.1)).getD m)
   let p ← dtypeLayout r sc p m
   match bracketed? (.var m) with
   | some (m', brackets) => do
@@ -266,6 +267,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if (← r.known sc q) matches some (.pack ..) then return ← erroneous sc (.transferFromElement p)
     match ← r.known sc p with
     | some .dynamic | some (.held _) | none =>
+      if (← numberDType? sc p).isSome then return ← erroneous sc (.transferFromConstant p)
       let q ← r.place sc p
       if (← holdHere sc q) == .changing && (← isReferred q) then
         if let some t ← typeOf sc (.place q) then

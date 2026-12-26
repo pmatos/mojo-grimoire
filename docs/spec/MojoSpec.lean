@@ -16,6 +16,7 @@ import MojoSpec.Patterns
 import MojoSpec.Writing
 import MojoSpec.Texts
 import MojoSpec.Validation
+import MojoSpec.Views
 import MojoSpec.Pointers
 import MojoSpec.Elaboration
 import MojoSpec.Destruction
@@ -113,6 +114,8 @@ describes.
 {include 1 MojoSpec.Texts}
 
 {include 1 MojoSpec.Validation}
+
+{include 1 MojoSpec.Views}
 
 {include 1 MojoSpec.Pointers}
 

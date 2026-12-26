@@ -97,12 +97,6 @@ def laneMember? (t : Ty) (k : Name) : M (Option Meaning) := do
   | "length" => pure (some (.value ((← get).sizeValue v.length) lengthTy))
   | _ => pure none
 
-/-- The type of numbers whose `dtype` the member `k` of the place `q` is, as in `UInt8.dtype`. -/
-def numberDType? (q : Place) (k : Name) : Option Ty :=
-  match q with
-  | .var x => if k == "dtype" && (namedTy x).isNum then some (namedTy x) else none
-  | _ => none
-
 /-- The error of the arguments `es` in the brackets of a question about the layout of a
 type (`layoutQuestions`), if one of them is a value or names no member of `DType`. -/
 def layoutMisfit? (es : List Expr) : Option CheckError :=

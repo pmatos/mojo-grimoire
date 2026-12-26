@@ -128,15 +128,11 @@ def misfitOf (t : Ty) (u : Option Ty) : Expr :=
   .call misraisedCall [typeOperand t, typeOperand (u.getD .unknown)]
 
 /-- The augmented assignment to the number `p` that `p.m(a)` is, for the method
-of one, such as `__iadd__`. A power in place takes an `Int` only, which a literal
-converts to (`tests/sweep/named-operators/README.md`). -/
+of one, such as `__iadd__`. A power in place takes an `Int` only, which the
+assignment checks. -/
 def TyEnv.numberUpdate (prog : Program) (env : TyEnv) (p : Place) (m : Name) (a : Expr) : Option Expr := do
   let (f, op) ← augOps.find? fun (_, op) => m == "__i" ++ ((binaryMethod op).drop 2).toString
-  if op == .pow then
-    let (b, u) := inferExpr prog env .int a
-    if let (.num _, _) := (b, u) then return .call f [.place p, (given .int (b, u)).1]
-    if let some (.num _) := u then if u != some .int then return misfitOf .int u
-  let _ ← env.numberMethod prog p (binaryMethod op) [a]
+  let _ ← env.numberMethod prog p (binaryMethod op) [if op == .pow then .int 1 else a]
   pure (.call f [.place p, a])
 
 /-- The arguments `args` of the call `p.m(args)` of a method of a number, or of

@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/associated-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "associated-types/am_it": 1597,
-    "associated-types/am_method": 1597,
     "associated-types/am_ptr_t": 1597,
     "associated-types/am_val_t": 1597,
     "associated-types/at_child_default": 1596,

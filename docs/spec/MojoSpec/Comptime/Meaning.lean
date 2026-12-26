@@ -51,9 +51,9 @@ type needs a member that a trait of this type asks for and the type lacks, it is
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
 may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
-`SIMD[DType.uint8, n]`, `Self.T`. A member written with a dot alone, `.k`, is that
-of the type that is expected, a case of an `enum` included, or
-`unknownAttribute`. A
+`SIMD[DType.uint8, n]`, `Self.T`. An expression that starts with a dot, such as `.k` or
+`.k.f(x)`, starts with a member of the type that is expected (`startedBy`), a case of an `enum`
+included, or is `unknownAttribute`. A
 type that leaves a parameter open is `invalidType`, but for the types of
 arguments, of parameters and of variables with a first value. As the argument of
 another type, or where a type parameter needs a type, it is a `typeMismatch`. An
@@ -74,12 +74,11 @@ MojoGrimoire.Comptime.valueOf 14573588854983813271
 
 MojoGrimoire.Comptime.headOf 18429911045074759612
 
-MojoGrimoire.Comptime.knownStep 2758281227446890410
+MojoGrimoire.Comptime.knownStep 12042414541023139577
 
+MojoGrimoire.Comptime.meaningStep 5469795137946131618
 
-MojoGrimoire.Comptime.memberMeaning 11535352830703639808
-
-MojoGrimoire.Comptime.meaningStep 4249424929687693975
+MojoGrimoire.Comptime.memberMeaning 5826728499830551504
 
 MojoGrimoire.Comptime.tyStep 9993187791646450273
 

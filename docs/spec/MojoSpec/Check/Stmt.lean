@@ -98,6 +98,7 @@ statement.
 `immutablePlace` once the indices in the receiver have been checked.
 An element that is assigned is located after its index is evaluated, so the index may be a call that
 changes the list, as in `a[h(a)] = 5`.
+A loop target that is a part of a value just made, as in `for f().x in xs`, is `immutablePlace`.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).
@@ -111,7 +112,9 @@ A range subscript follows the rule for computed values (`rangeIndexBase`).
   When it is, the own expression of $`e` is typed first (`valueOwn`), as Mojo does: a literal in full, against
   $`t` (`checkInitValue`) when $`t` is declared, a call by reference,
   and anything else as an argument's own expression. Any other conversion
-  to $`t` comes after the duplicate name. When inference left $`t` as $`?`, $`e` is checked first, so
+  to $`t` comes after the duplicate name, and so does the error of a method named
+  without a call, which is one only once a variable keeps it: after `var f = 1`,
+  `var f = s.upper` is `duplicate` and `var f = max` is `ambiguousCall`. When inference left $`t` as $`?`, $`e` is checked first, so
   that its own error, such as an unknown field, is reported, as Mojo does.
   A struct with an origin parameter that neither $`t` nor $`e` gives is
   `noMatchingInit`;
@@ -279,17 +282,17 @@ MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
-MojoGrimoire.Check.checkDeclInput 732175330061814274
+MojoGrimoire.Check.checkDeclInput 13702358936037400596
 
-MojoGrimoire.Check.checkDecl 834664166794321042
+MojoGrimoire.Check.checkDecl 869382394843709955
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 15631689875505114307
+MojoGrimoire.Check.checkAssign 12548930610436239045
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 5886018279207108306
+MojoGrimoire.Check.checkSimple 16341010699646292890
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
