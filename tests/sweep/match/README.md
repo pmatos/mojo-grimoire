@@ -243,9 +243,8 @@ their own lists.
 - A literal that is compared by a program's own `__eq__` with a parameter of a
   literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1917).
 - Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`, `da_orwhole`, #1595),
-  also when one is an unknown decorator (`sa_1`, `sa_2`, `sa_15`, #1819).
-- An `enum` declared in a function or a struct (`en_in_fn`, `en_in_struct`, #1600).
-- A list pattern for a type (`type_list_pattern`, #1596).
+  also when one is an unknown decorator (`sa_1`, `sa_2`, `sa_15`, #1329).
+- A list pattern for a type (`type_list_pattern`, #1329).
 - The order of literals, a likely bug of the compiler (`int_wrap`, #177), and a name of a part
   returned or set as a reference (`rs_ret_ref`, `db_refsetor`, #1822).
 - A field that nothing reads again before it is assigned in a case dies before the

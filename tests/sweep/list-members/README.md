@@ -212,6 +212,6 @@ The programs on which the model is behind are in `behind.json`. By cause:
 - `List` of `map` is rejected with another class (`it_map`), and
   `List(d.keys())` runs in a generic function, where the compiler rejects it
   (`it_generic`, both #1825).
-- A keyword given twice is an error of the syntax that has no class
-  (`ci_dup`, #1600).
 - The private name `_PointerType` of a list's type (`lp_make`, #1597).
+
+A keyword given twice is an error of syntax (`ci_dup` in `tests/parse`).

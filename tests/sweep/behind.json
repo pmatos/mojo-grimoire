@@ -37,7 +37,7 @@
     "operand-order/r_set_conv_nested_back": 1582,
     "operand-order/r_set_conv_ref_mut_int": 1582,
     "operand-order/r_set_conv_store_readonly_ref": 1582,
-    "syntax/in_list_literal": 1600,
+    "syntax/in_list_literal": 1582,
     "transfers/cr_raises": 1594,
     "transfers/dn_ic_take_self": 1594,
     "transfers/dn_mo_take_self": 1594,

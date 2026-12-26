@@ -31,7 +31,6 @@
 {"name": "value_a30", "statements": ["struct A: pass\ndef main():\n    print(A < 1)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'AnyStruct[A]' does not implement the '__lt__' method"},
 {"name": "value_a31", "statements": ["struct A: pass\ndef main():\n    var x = 1\n    x += A"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__iadd__': value passed to 'rhs' cannot be converted from 'AnyStruct[A]' to 'Int'"},
 {"name": "value_a32", "statements": ["struct A: pass\ndef main():\n    var x: A = A"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'A' type as a value to an instance of 'A'; did you mean to instantiate 'A'?"},
-{"name": "value_a33", "statements": ["struct A: pass\ndef main():\n    del A"], "outcome": "rejected", "diagnostic": "unexpected token in expression"},
 {"name": "value_a34", "statements": ["struct A: pass\ndef main():\n    _ = A^"], "outcome": "rejected", "class": "transferFromConstant", "diagnostic": "cannot transfer from a parameter expression; did you want to introduce a local 'var'?"},
 {"name": "value_a35", "statements": ["struct A: pass\ndef main():\n    _ = A.copy()"], "outcome": "rejected", "class": "notCopyable", "diagnostic": "'A' value has no attribute 'copy'"},
 {"name": "value_a36", "statements": ["struct A: pass\ndef main():\n    ref a = A"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'AnyStruct[A]' doesn't have a memory origin in 'ref' binding"},

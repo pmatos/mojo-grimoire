@@ -8,7 +8,7 @@
     "variant/none_type": 1598,
     "variant/ret_ref_interior": 1822,
     "variant/type_attr": 1599,
-    "variant/vb_b12": 1596,
+    "variant/vb_b12": 1329,
     "variant/vi_a03": 1594,
     "variant/vi_b11": 937,
     "variant/vm_r07": 1599,
@@ -17,6 +17,6 @@
     "variant/vm_r16": 1599,
     "variant/vm_r17": 1599,
     "variant/vm_r18": 1599,
-    "variant/vo_01": 1596
+    "variant/vo_01": 1329
   }
 }

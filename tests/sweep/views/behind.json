@@ -8,8 +8,8 @@
     "views/co_9": 1753,
     "views/ct_19": 1753,
     "views/ct_21": 1753,
-    "views/er_uninit_vs_inval": 1596,
+    "views/er_uninit_vs_inval": 1329,
     "views/qd_ret_elem_span_self": 1822,
-    "views/qd_uninit_vs_inval_ref": 1596
+    "views/qd_uninit_vs_inval_ref": 1329
   }
 }

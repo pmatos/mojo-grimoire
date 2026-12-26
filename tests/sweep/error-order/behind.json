@@ -1,8 +1,8 @@
 {
   "note": "Probes of tests/sweep/error-order/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "error-order/getter_a2": 1596,
-    "error-order/getter_a8": 1596,
+    "error-order/getter_a2": 1329,
+    "error-order/getter_a8": 1329,
     "error-order/i1429_04": 937,
     "error-order/i1429_07": 937,
     "error-order/i1429_12": 937,

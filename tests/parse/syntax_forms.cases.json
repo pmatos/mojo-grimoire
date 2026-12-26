@@ -53,5 +53,13 @@
 {"name": "syntax_forms_prose_id_enum", "statements": ["def main():\n    var enum = 1\n    print(enum)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_forms_prose_id_type_of", "statements": ["def main():\n    var type_of = 1\n    print(type_of)"], "line": 2, "diagnostic": "expected '('"},
 {"name": "syntax_forms_prose_id_origin_of", "statements": ["def main():\n    var origin_of = 1\n    print(origin_of)"], "line": 2, "diagnostic": "expected '('"},
-{"name": "syntax_forms_prose_wb_op_assign", "statements": ["def main():\n    var n = 1\n    print(n += 1)"], "line": 3, "diagnostic": "expected ')' in call argument list"}
+{"name": "syntax_forms_prose_wb_op_assign", "statements": ["def main():\n    var n = 1\n    print(n += 1)"], "line": 3, "diagnostic": "expected ')' in call argument list"},
+{"name": "syntax_forms_prose_value_a33", "statements": ["struct A: pass\ndef main():\n    del A"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_forms_prose_value_v25", "statements": ["def f(): pass\ndef main():\n    del f"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_forms_prose_de_struct_inside", "statements": ["def main():\n    struct Q:\n        pass"], "line": 2, "diagnostic": "struct inside a function not supported here"},
+{"name": "syntax_forms_prose_ia_expr", "statements": ["@fieldwise_init\nstruct A(Movable):\n    var n: Int\n    def __iadd__(mut self, o: Int):\n        self.n += o\n\n\ndef main():\n    var a = A(1)\n    print(a += 1)"], "line": 10, "diagnostic": "expected ')' in call argument list"},
+{"name": "syntax_forms_prose_gi_del", "statements": ["@fieldwise_init\nstruct G(Movable):\n    var n: Int\n    def __delitem__(mut self, i: Int): print(\"del\", i)\n\n\ndef main():\n    var g = G(1)\n    del g[1]"], "line": 9, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_forms_prose_en_in_fn", "statements": ["union UI:\n    case one(Int)\n    case two(Int, Int)\n    case nil()\n\n\ndef main():\n    enum K:\n        case a\n    print(\"x\")"], "line": 8, "diagnostic": "enum inside a function not supported here"},
+{"name": "syntax_forms_prose_en_in_struct", "statements": ["struct S:\n    enum K:\n        case a\n\n\ndef main():\n    print(\"x\")"], "line": 2, "diagnostic": "nested enum not supported here"},
+{"name": "syntax_forms_prose_ci_dup", "statements": ["def flag(b: Bool) -> Bool:\n    print(\"flag\", b)\n    return b\n\n\ndef e(n: Int) -> Int:\n    print(\"e\", n)\n    return n\n\n\ndef bumpr(mut n: Int) -> Int:\n    n += 10\n    return n\n\n\ndef main() raises:\n    var xs = List[Int](length=2, fill=1, fill=2)"], "line": 17, "diagnostic": "keyword argument 'fill' was already used; remove the duplicate"}
 ]}

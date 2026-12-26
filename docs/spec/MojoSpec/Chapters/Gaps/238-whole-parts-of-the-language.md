@@ -53,7 +53,7 @@ be unrecognized.
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
 - The errors of a call of a function with parameters in brackets, where only a branch
   of a `comptime if` that is not chosen has the call: a `try` around it does not count them
-  ([#1596](https://github.com/pmatos/mojo-grimoire/issues/1596)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - The text of a library's error whose argument has an origin, such as that of an empty
   `Optional` of pointers
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
