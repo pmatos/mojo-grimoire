@@ -49,7 +49,10 @@ def traitOf (t : Ty) : StructDecl :=
   let methods : List FunDecl := match t with
     | .fn ps r _ =>
       let params := ps.toList.zipIdx.map fun ((x, c, t), i) => (⟨c, traitParam i (typeFormal x), t⟩ : Param)
-      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], raises := .ofFnTy t }]
+      -- A result that is a reference points into the parameters with these names (#934).
+      let places := referenceResult? r
+      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := (places.map (·.2)).getD r, body := [.pass]
+         origin := places.map (·.1), raises := .ofFnTy t }]
     | _ => []
   { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
     methods, conformances := ["Movable", "Deinitable"], trait := true, required := ["__call__"] }
@@ -84,17 +87,21 @@ def readTrait (r : Reader) (sc : Scope) (k : Name) : M Name := do
   pure sd.name
 
 /-- Whether a value of the function type `have_` can be called as `want`
-says. -/
+says. The convention of `*xs` is the same in both (#1917). -/
 def fits (want have_ : Ty) : Bool :=
   match want, have_ with
   | .fn ps r effect, .fn qs r' effect' =>
     let (raised, raised') := (ps.raised, qs.raised)
     let ps := ps.toList
     let qs := qs.toList
-    let conv (want have_ : Conv) : Bool := have_ != .ref &&
-      (want == have_ || (have_ == .read && (want == .mutable || want == .owned)))
-    ps.length == qs.length && r == r' && (effect == effect' && raised == raised' || (effect == .mayRaise && effect' == .plain)) &&
-      (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c'
+    let conv (want have_ : Conv) : Bool :=
+      want == have_ || have_ == .read
+    let result (ps : List (Option Name × Conv × Ty)) (r : Ty) := resultByPosition (ps.map fun (x, _) => bareName (typeFormal x).name) r
+    ps.length == qs.length && resultConverts (result qs r') (result ps r) &&
+      rootsConvert (qs.map (·.2.1)) (ps.map (·.2.1)) (result qs r') (result ps r) &&
+      (effect == effect' && raised == raised' || (effect == .mayRaise && effect' == .plain)) &&
+      (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c' &&
+        (c == c' || (typeFormal x).kind != .variadic)
   | _, _ => false
 
 /-- The parameters of the method `__call__` of the struct `s`, with how a call
@@ -121,7 +128,7 @@ def callTypes (st : State) (t : Ty) : List Ty :=
     | some sd =>
       match st.closures.lookup s, sd.methods.find? (·.name == "__call__") with
       | some _, some fd =>
-        [fd.raises.fnTy (.ofList ((callParams st s).map fun (p, f) => (f.encode, p.conv, p.ty))) fd.result]
+        [fd.raises.fnTy (.ofList ((callParams st s).map fun (p, f) => (f.encode, p.conv, p.ty))) (fd.origin.elim fd.result (referenceResult · fd.result))]
       | _, _ => (boundNames st.out (st.out.structs.length + 1) sd.conformances).filterMap traitType?
   | _ => []
 
@@ -142,14 +149,19 @@ def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?
 
 /-- What a parameter in brackets that the function type `want` bounds stands for when
 it is given `m`: the type of a function takes the names, the markers and the
-default values of `want`, and its errors, which the function may never raise. One that
-a variable has `held` keeps its own. -/
+default values of `want`, but its own name of `**k`, and the errors of `want`, which the function may
+never raise. One that a variable has `held` keeps its own. Its result is a reference only where that of `want` is (#934). -/
 def asBound (want : Ty) (m : Meaning) (held : Bool := false) : Meaning :=
   match m, want with
-  | .type (.fn qs r effect), .fn ps _ effect' =>
-    let named := FnParams.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (_, c, t)) => (x, c, t))
+  | .type (.fn qs r effect), .fn ps r' effect' =>
+    let named := FnParams.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (y, c, t)) =>
+      (if (typeFormal y).kind == .keywords then y else x, c, t))
     let (raised, effect) := if !held && effect' == .mayRaise then (ps.raised, effect') else (qs.raised, effect)
-    .type (.fn (raised.elim named (named.raising ·)) r effect)
+    let result := match referenceResult? r, referenceResult? r' with
+      | some (_, t), some (os, _) => referenceResult os t
+      | some (_, t), none => t
+      | none, _ => r
+    .type (.fn (raised.elim named (named.raising ·)) result effect)
   | _, _ => m
 
 /-- The start of the name under which a scope holds the function type that the

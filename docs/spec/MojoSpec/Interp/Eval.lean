@@ -271,7 +271,7 @@ MojoGrimoire.Interp.destroyOwned 388446568945153323
 
 MojoGrimoire.Interp.placeRef 5183450064320518477
 
-MojoGrimoire.Interp.evalExpr 4037489673087269712
+MojoGrimoire.Interp.evalExpr 17289295616726376048
 
 MojoGrimoire.Interp.evalResult 1215152040187017633
 
@@ -279,7 +279,7 @@ MojoGrimoire.Interp.dropAll 14429407888186397248
 
 MojoGrimoire.Interp.evalOperand 7337900788352792527
 
-MojoGrimoire.Interp.loadOperand 7631740125068184432
+MojoGrimoire.Interp.loadOperand 11019393281648345785
 
 MojoGrimoire.Interp.loadGetter 6738697720365926269
 

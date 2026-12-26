@@ -33,7 +33,7 @@ def anyWriter : StructDecl :=
 /-- The type `Never`: a struct that nothing can make a value of. -/
 def neverDecl : StructDecl :=
   { name := neverName, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none,
-    methods := [], conformances := ["Movable", "Deinitable"] }
+    methods := [], conformances := neverTraits }
 
 /-- Whether `s` is the name of a type of the library with brackets that hold no type. -/
 def hasNoTypes (s : Name) : Bool :=

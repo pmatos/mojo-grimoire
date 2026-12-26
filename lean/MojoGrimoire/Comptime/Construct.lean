@@ -35,7 +35,8 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
   if inits.all (·.2 == {}) then return ← made args
   let names := (← envOf s).names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let written := inits.zipIdx.map fun ((fd, sig), i) =>
-    ({ index := i, key := overloadName (s ++ ".__init__") i, params := (withSelf s fd).params.tail, sig, skipped := 1 } : Rival)
+    ({ index := i, key := overloadName (s ++ ".__init__") i, params := (withSelf s fd).params.tail, sig, skipped := 1
+       implicit := sd.implicitInits.contains i } : Rival)
   let out := (← get).out
   let fields := (((findStruct out x).map (·.fields)).getD []).map (·.2)
   let fieldwise : Rival :=

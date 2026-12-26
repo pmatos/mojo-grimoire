@@ -193,7 +193,7 @@ for, with the types in scope after it, when the pattern takes apart a tuple
 literal that holds a view (`ownParts?`). -/
 def TypedScope.ownPattern (sc : TypedScope) (env : TyEnv) (st : Stmt) (rest : List Stmt) : Option (List Stmt × TyEnv) := do
   guard !(Stmt.names compCall st)
-  let st := bindCalls sc.prog env (env.entering sc.prog st)
+  let st := storesAlone (bindCalls sc.prog env (env.entering sc.prog st))
   match st with
   | .decl h _ (some e) =>
     if isUnpacked h then
@@ -229,7 +229,7 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
   | st => do
     if let some (x, t) := env.namedPart? st then return (k + 1, env.push x t)
     let (st, env) ← Stmt.compsOutside sc env k st
-    let st := bindCalls sc.prog env (env.entering sc.prog st)
+    let st := storesAlone (bindCalls sc.prog env (env.entering sc.prog st))
     if let some es := manyOperands? sc.prog env st then
       foundTyped k (Expr.listTypedOutside sc env es)
       return (k + 1, env)

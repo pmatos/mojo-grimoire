@@ -1,0 +1,7 @@
+from std.utils import Variant, StaticTuple
+from std.collections import Set, Counter, Deque
+
+
+#each
+$body
+#end

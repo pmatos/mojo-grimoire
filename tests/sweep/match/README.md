@@ -249,8 +249,6 @@ are reported in another order (#1595). The others:
   returned as a reference (`rs_ret_ref`, #1822).
 - A member with no type before it as an argument of `print` (`sb_11`, #1595).
   [member-types](../member-types/README.md) has more of them.
-- `Q(4)` where two initializers fit alike and one has `@implicit`: the other one is
-  called (`ra_6`, #1917).
 - A field that nothing reads again before it is assigned in a case dies before the
   case starts, as in the body of an `if` (`rs_reassign_field_other`, #1593). The
   model keeps it up to the assignment, in the body of a `while` too.

@@ -39,14 +39,31 @@ def memberMethods (prog : Program) (op : BinOp) (reflected : Bool) (t : Option T
 
 /-- The type that the operand `e` of `op` is expected to have, beside another of
 the type `t`; `reflected` says that `e` is the left one. It is known only for
-a member with no type of its own, and for values in braces beside a vector. -/
+a member with no type of its own. -/
 def besideMember (prog : Program) (op : BinOp) (reflected : Bool) (t : Thunk (Option Ty)) (e : Expr) : Ty :=
-  if (match e with | .call f _ => f == setCall | _ => false) && (t.get.bind Ty.lanes?).isSome then t.get.getD .unknown else
   if !isUntypedMember e || op == .and || op == .or then .unknown else
   match memberMethods prog op reflected t.get with
   | some (_, _, [c]) => ((otherParam c).map (·.ty)).getD .unknown
   | some _ => .unknown
   | none => if op == .mul && !reflected && textTy t.get then .int else t.get.getD .unknown
+
+/-- The type that the left operand `a` of `op` is expected to have, before a right one
+of the type `t`, or `leaf` as far as it shows without inference: that of a member
+(`besideMember`), and that of braces (`besideBraces`) beside a vector, or in a comparison,
+which the right side may answer. -/
+def leftOperandTy (prog : Program) (op : BinOp) (t : Thunk (Option Ty)) (leaf : Option Ty) (a : Expr) : Ty :=
+  if !inBraces a then besideMember prog op true t a
+  else if (t.get.bind Ty.lanes?).isSome then besideBraces t.get a
+  else if [.eq, .ne, .lt, .le, .gt, .ge].contains op then besideBraces leaf a else .unknown
+
+/-- The right operand `b` of `op`, which `infer` gives where a type is expected,
+beside a left one of the type `t`. A literal in braces that does not
+fit `t` has its own type, which the operator does not take. -/
+def rightOperand (prog : Program) (op : BinOp) (t : Option Ty) (b : Expr) (infer : Ty → Expr × Option Ty) :
+    Expr × Option Ty :=
+  if !inBraces b then infer (besideMember prog op false t b) else
+  let r := infer (besideBraces t b)
+  if r.2.isNone then infer .unknown else r
 
 /-- The operation `op` on `a` and `b`, inferred as `left` and `right`, one of them
 a member with no type of its own, beside a value of a struct of the program: the

@@ -37,5 +37,5 @@ MojoGrimoire.Interp.floatFunction? 12560350088221176001
 
 MojoGrimoire.Interp.binaryExponent 4917397514767568491
 
-MojoGrimoire.Interp.runOnFloats 11875077046626486028
+MojoGrimoire.Interp.runOnFloats 2821506473063783973
 ```

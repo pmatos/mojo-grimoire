@@ -17,7 +17,6 @@ Another hidden variable holds the iterator.
 :::
 
 ```pins
-
 MojoGrimoire.Core.nextName 16100637789658366374
 
 MojoGrimoire.Core.isNextElement 4674571310417695229

@@ -19,7 +19,9 @@ convert to it. This holds for every call that raises too, also in code that
 cannot be reached, and is otherwise a `typeMismatch`, before the error of a type
 that cannot be copied. So is `raise Int`, the name of a type. `raise v^` moves
 the error, and `raise v` of a variable copies it. A bare `raise` in a handler
-raises the handler's variable, as it is then, with its own type.
+raises the handler's variable, as it is then, with its own type. Where nothing can be
+raised, in a function that `raises Never`, `raise f()` with a call that never returns is just that
+call.
 :::
 
 :::readable MojoGrimoire.Parse.Handler MojoGrimoire.Parse.handledTry MojoGrimoire.Parse.chooseHandler
@@ -63,7 +65,7 @@ passes a `finally` that has no handlers beside it.
 :::
 
 ```pins
-MojoGrimoire.Parse.raiseStmts 4422633353989368581
+MojoGrimoire.Parse.raiseStmts 12547759089661582476
 
 MojoGrimoire.Parse.hiddenError 17644026412473531926
 

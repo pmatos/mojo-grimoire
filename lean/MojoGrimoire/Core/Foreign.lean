@@ -87,7 +87,9 @@ def CtConst.isForeign (c : CtConst) : Bool := foreignImport? c.name == some c
 /-- The kinds of what passes between a program and a C function. Two calls of
 one C function agree on the kinds and not on the types: signed and unsigned
 numbers of 32 and of 64 bits are of one kind. A function passes its address.
-`rest` is no value: it says that any others may follow (#2086). -/
+One byte or two of a struct are of another kind than any number. A value of more
+than 16 bytes crosses in memory, which is a kind of its own for each type. `rest`
+is no value: it says that any others may follow (#2086). -/
 inductive ForeignKind where
   | word
   | half
@@ -99,8 +101,11 @@ inductive ForeignKind where
   | float64
   | float32
   | address
+  | oneByte
+  | twoBytes
+  | memory (t : Ty)
   | rest
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- The kinds that a number of the type `t` passes, if the model has them. -/
 def NumTy.foreignKind? : NumTy → Option ForeignKind
@@ -131,31 +136,5 @@ def holdsAddress (s : Name) : Bool :=
   let held := ((s.drop "Optional[".length).takeWhile (· != '[')).toString
   s.startsWith "Optional[" &&
     (["Pointer", "MutPointer", "ImmPointer", "CStringSpan"].contains held || (opaqueNames.lookup held).isSome)
-
-/-- The kinds of the numbers and addresses that a value of the type `t` holds,
-where `fuel` bounds the depth of its fields: none for `None`. An optional
-pointer passes the number of its address, which is 0 for nothing. -/
-def foreignParts (prog : Program) : Nat → Ty → Option (List ForeignKind)
-  | _, .noneType => some []
-  | _, .bool => some [.truth]
-  | _, .num t => t.foreignKind?.map ([·])
-  | _, .fn _ r _ => if (appliedGeneric? r).isSome then none else some [.address]
-  | _, .listIter _ (.pointer ..) => some [.address]
-  | n + 1, .array t k => (foreignParts prog n t).map fun ks => (List.replicate k ks).flatten
-  | n + 1, .struct s => do
-    if (heldPointer? prog s).isSome || holdsAddress s then return [.word]
-    let sd ← prog.structs.find? (·.name == heldStruct s)
-    return (← sd.fields.mapM fun (_, t) => foreignParts prog n t).flatten
-  | _, _ => none
-
-/-- The kinds that a value of the type `t` passes, if the model has them. A
-struct, a tuple or an array passes its bytes, by words: the model has those of
-which each word is one number of the size of a word, two at most, one that
-holds a single number of 32 bits, and as a `result` one of two such numbers. -/
-def foreignKinds (prog : Program) (t : Ty) (result := false) : Option (List ForeignKind) := do
-  let ks ← foreignParts prog (prog.structs.length + 1) t
-  let words := !ks.isEmpty && ks.length ≤ 2 && ks.all fun k => k == .word || k == .float64 || k == .address
-  guard (!(t matches .struct _ | .array ..) || words || ks == [.half] || result && ks == [.half, .half])
-  return ks
 
 end MojoGrimoire.Core

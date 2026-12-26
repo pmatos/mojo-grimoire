@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Moves
 import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Parse.ListConstructors
+import MojoGrimoire.Parse.VariantValues
 
 /-!
 Members of a type called by their names (#1284, #1331, #1459).
@@ -158,6 +159,10 @@ of a built-in type named on the type takes values of that type only, as its rece
 and as the other operand of an operator (`tests/sweep/named-operators/README.md`). -/
 def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
     Option Expr :=
+  let chosen := match p with
+    | .var x => if (env.lookup x).isSome then none else chosenInit? prog env (.struct x) m (args.map (inferExpr prog env .unknown))
+    | _ => none
+  if chosen.isSome then chosen else
   match env.namesType? prog p with
   | some t =>
     if m == "__init__" then env.construction prog t args else

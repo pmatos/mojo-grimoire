@@ -33,7 +33,7 @@ a variable hides a name in it, as `unknownVariable` when it names a struct
 that the program does not declare, and an array of another size. -/
 def literalElem (prog : Program) (fit : Fit) (t : Ty) (n : Nat) : CheckM Ty := do
   let .ok u := elemOf t | throw (typeError prog t)
-  unless declarableTy prog u do throw (typeError prog t)
+  unless declarableTy prog u true do throw (typeError prog t)
   if let .array _ k := t then
     unless k == n do throw (fit.misfit (CheckError.typeMismatch t (.array u n)))
   pure u
