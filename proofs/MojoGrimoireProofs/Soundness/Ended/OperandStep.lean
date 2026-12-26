@@ -106,8 +106,10 @@ theorem evalOperand_computed {prog : Program} {e : Expr} (is : Computed prog e) 
         nested 1 (do Pure.pure (.ofResult (← evalResult prog n env (.withDrops e pre early post)))) := by
   cases is with
   | call late =>
-    refine ⟨?_, fun pre early post _ => ?_⟩ <;>
-      simp only [evalOperand, lateElem, Expr.asTransfer, Expr.movedApart?, Expr.takenReceiver?, Interp.lateCall, late, Bool.false_eq_true, ite_false]
+    refine ⟨by simp only [evalOperand, lateElem, Expr.asTransfer, Expr.movedApart?, Interp.lateCall, late, Bool.false_eq_true, ite_false],
+      fun pre early post same => ?_⟩
+    have same : (Expr.withDrops (.call _ _) pre early post).asTransfer = _ := same
+    simp only [evalOperand, lateElem, same, Expr.movedApart?, Interp.lateCall, late, Bool.false_eq_true, ite_false]
   | method =>
     refine ⟨by simp only [evalOperand, lateElem, Expr.asTransfer, Expr.movedApart?, Interp.lateCall], fun pre early post same => ?_⟩
     have same : (Expr.withDrops (.method (.var _) _ _) pre early post).asTransfer = _ := same

@@ -75,7 +75,7 @@ theorem movedFrom_still (prog : Program) [NoCopies prog] (n : Nat) (ev : Evaluat
 theorem bound_still (prog : Program) [NoCopies prog] (n : Nat) (ev : Evaluators) (env : Env) (x : Name) (e : Expr) (v : Value) :
     bound prog n ev env x e v = pure v := by
   unfold Interp.bound
-  simp only [movedFrom_still, ite_self]
+  simp only [movedFrom_still, moved_still, ite_self]
 
 theorem Flat.shown (h : Flat v) : shownList v = pure v := by cases v <;> simp_all [Flat, shownList]
 

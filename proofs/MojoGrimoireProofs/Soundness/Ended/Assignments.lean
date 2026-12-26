@@ -151,7 +151,7 @@ theorem valueStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} (k : value 
   · exact E n (Nat.le_refl _) true true k g sc
   · rw [ends_strip]
     have outer : explicitBuiltinCopy q env (.withDrops (.withDrops a [] [] []) pre early post) =
-        .withDrops (.withDrops a [] [] []) pre early post := rfl
+        .withDrops (.withDrops a [] [] []) pre early post := by cases a <;> rfl
     match n with
     | 0 => exact Sim.fuel
     | 1 =>

@@ -95,8 +95,8 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
       rcases elem with rfl | rfl <;> exact nofun) fields (NoMutableElement.owned (by
       intro prm mem
       obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
-      rfl)) fun a mem k ref =>
-      checkedScalarExpr (s := booked s k) ⟨mode.phase, mode.quiet⟩ fragment noTemps locals (exprs a mem) (avoid a mem) ref
+      rfl)) (fun a mem k ref =>
+      checkedScalarExpr (s := booked s k) ⟨mode.phase, mode.quiet⟩ fragment noTemps locals (exprs a mem) (avoid a mem) ref) rfl
   apply CheckReads.bind (P := fun _ => True)
   · rcases elem with rfl | rfl <;> exact CheckReads.pure _ trivial
   intro _ _

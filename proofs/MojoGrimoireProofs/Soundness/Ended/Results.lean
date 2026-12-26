@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.Ended.Places
+import MojoGrimoireProofs.Soundness.Ended.SilentMoves
 
 /-!
 The evaluator of results, from the others.
@@ -107,7 +108,7 @@ theorem calls_explicit {a : Expr} {pre early post : List Place} (acc : calls q h
     explicitBuiltinCopy prog env (.withDrops a pre early post) = .withDrops a pre early post := by
   unfold calls at acc
   split at acc
-  · rfl
+  · exact call_ends_same fun _ _ e => by subst e; exact call_unsame acc
   · obtain ⟨-, -, -, -, -, _, _, _, _, -, -, k, -⟩ := method_acc acc
     have vars := drops_vars k
     simp only [explicitBuiltinCopy, Expr.asTransfer]
@@ -216,9 +217,8 @@ theorem resultBody {k : Nat} (E : ∀ m ≤ k, ExprOk q m) (L : LogicOk q k) {e 
       exact (E' st st' acc g sc).asValue
   | twice is =>
     obtain ⟨g', full, acc, ds⟩ := place_twice is acc
+    have outer {pre early post : List Place} := twice_explicit (pre := pre) (early := early) (post := post) acc
     obtain ⟨_, _, _, -, -, -, -, -, same⟩ := place_ends acc
-    have outer : ∀ {p : Place} {a b c pre early post : List Place}, explicitBuiltinCopy q env (.withDrops (.withDrops (.place p) a b c) pre early post) =
-      .withDrops (.withDrops (.place p) a b c) pre early post := rfl
     refine ⟨_, ?_, plain (by rw [acc]; exact ds)⟩
     rcases full with e | e | e | rfl | e
     all_goals try obtain ⟨_, _, rfl⟩ := List.exists_cons_of_ne_nil e
