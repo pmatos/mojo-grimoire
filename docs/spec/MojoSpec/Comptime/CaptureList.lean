@@ -72,7 +72,7 @@ MojoGrimoire.Comptime.isReferred 5640094084296407871
 
 MojoGrimoire.Comptime.holdHere 12037524882428117892
 
-MojoGrimoire.Comptime.capture 4329612933313181003
+MojoGrimoire.Comptime.capture 7639867352819078229
 
 MojoGrimoire.Comptime.capturedBy 16058255036528185637
 

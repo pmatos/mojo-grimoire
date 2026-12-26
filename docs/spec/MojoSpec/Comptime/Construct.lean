@@ -26,6 +26,12 @@ copies `x` when no initializer has a parameter of this name. A literal type has 
 type is constructed as that type is: `List[Int].T(4)` is `Int(4)`.
 :::
 
+:::readable MojoGrimoire.Comptime.neverCopied?
+*Rule: a copy that never runs.* In a branch whose condition is false for all values of the
+parameters, `.copy()` of a list, a tuple or another type of the library is valid
+whatever its elements are.
+:::
+
 :::readable MojoGrimoire.Comptime.callOf
 *Rule: calling a constant.* A constant that holds a type creates a value where
 it is called. An array's type is constructed by its own constructors, which take no
@@ -37,7 +43,7 @@ called as a value of the running program is: a type with no `__call__` is
 the call, so a list is no `notMaterializable` here.
 :::
 
-:::readable MojoGrimoire.Comptime.structScope MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.givenInits MojoGrimoire.Comptime.constructOpen
+:::readable MojoGrimoire.Comptime.structScope MojoGrimoire.Comptime.givenInits MojoGrimoire.Comptime.constructOpen
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
@@ -48,19 +54,19 @@ last, for a construction without arguments, and so are those of `Box(copy=b)` an
 :::
 
 ```pins
-MojoGrimoire.Comptime.initOpen 2639340827914890127
+MojoGrimoire.Comptime.initOpen 7907256820679140002
 
-MojoGrimoire.Comptime.constructed 7580184189868201826
+MojoGrimoire.Comptime.constructed 4049134007654323028
 
-MojoGrimoire.Comptime.callOf 9065998734596557668
-
-MojoGrimoire.Comptime.initParams 10998478855249267369
-
-MojoGrimoire.Comptime.constructOpen 1398778028929779682
+MojoGrimoire.Comptime.callOf 16882478582807992544
 
 MojoGrimoire.Comptime.structScope 4262812064832458511
 
 MojoGrimoire.Comptime.givenInits 7576949656544247563
 
+MojoGrimoire.Comptime.constructOpen 745987514538654455
+
 MojoGrimoire.Comptime.memberMade? 16275778397843832078
+
+MojoGrimoire.Comptime.neverCopied? 12247953498718505621
 ```

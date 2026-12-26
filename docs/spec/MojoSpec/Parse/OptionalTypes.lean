@@ -69,7 +69,7 @@ MojoGrimoire.Parse.holding 3862683576097442548
 
 MojoGrimoire.Parse.holds 17412311238671048270
 
-MojoGrimoire.Parse.wrapped 11075537493478007314
+MojoGrimoire.Parse.wrapped 11137673368220960503
 
 MojoGrimoire.Parse.optionalMembers 1840268588421579042
 
@@ -77,7 +77,7 @@ MojoGrimoire.Parse.optionalEquality 77486347592978869
 
 MojoGrimoire.Parse.optionalWriter 4816744800892868248
 
-MojoGrimoire.Parse.optionalDecl 17362813966795202972
+MojoGrimoire.Parse.optionalDecl 12961173980322357549
 
 MojoGrimoire.Parse.construction 3532579878215618995
 

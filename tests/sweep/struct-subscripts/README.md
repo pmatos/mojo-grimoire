@@ -68,6 +68,7 @@ a setter.
   takes (`I` an `Int`, `F` a `Float64`, `A` a struct that an `Int` converts to), and
   the value. `xo_*` with two numbers have several getters or setters, and the
   others read, change and store such a subscript in each kind of statement.
+- `ob_*`: getters and setters with parameters in brackets (`open_setters.template`).
 - `d_*`: members of the elements of a dictionary, with `Int`, `UInt32` and
   `String` keys (`dictionaries.template`).
 - `i198_*`: the examples of #198, folded into the feature.
@@ -87,15 +88,20 @@ a setter.
 4. **Augmented.** `s[i] op= v` converts the result of the operator, as an
    assignment converts its value.
 
+5. **A setter called by its name**, `s.__setitem__(i, v)`, is a call like any other: it
+   has no getter, and `v` converts once, to the setter's type (`wc_*`).
+6. **Brackets change nothing.** Rules 1 to 3 hold where the getter, the setter or both have
+   parameters in brackets, and for `s.x = v` with `__getattr__` and `__setattr__` (`ob_*`). With
+   a getter that gives an `Int` and `__setitem__[T: Writable](mut self, i: Int, v: T)`, `s[0] = "x"` is
+   `typeMismatch`, and with one that gives a `Float64`, `s[0] = 1` stores `1.0`. Without a getter any
+   store is `missingMethod`, and an index that the getter does not take is the getter's error.
+
 ## Status
 
-The model agrees with 1,617 of the 1,643 probes, and `behind.json` lists
-the other 26. It reads and changes a part of a late subscript as rules 4 and 5
+The model agrees with all but 21 of the 1,685 probes, which `behind.json` lists. It reads and changes a part of a late subscript as rules 4 and 5
 of members-places say, with one index or several, and stores as the rules above
 say. Some wait for `-> ref [self.f]`.
 A few are rare forms of rule 5: a pattern that
 assigns to an element of a list in a late subscript, a `for` whose target is
 a part of one, and a tuple literal inside another. Of the rules above, those of
-#1740 are left: one index with several setters that take it, `op=` whose
-getter and setter have several declarations or other types, and an index that
-is converted again at each read (`xo_conv_*`).
+#1740 one is left: an index that is converted again at each read (`xo_conv_*`, #1599).

@@ -45,6 +45,6 @@ keep it (`lk_`), `written` views written by hand (`sp_`), and `nested` literals 
 
 ## Left
 
-The model agrees with 162 of the 163 probes. A function with a parameter
-`Span[T, _]` as a value, `var h = f`, is `arityMismatch`, which the model
-does not know (`ll_fnval`, #934).
+The model agrees with all 163 probes. That a function with a parameter
+`Span[T, _]` is no value, `var h = f` (`ll_fnval`), is a rule of
+[function values](../function-references/README.md).

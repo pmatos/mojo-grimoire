@@ -1,0 +1,35 @@
+struct Q[E: Copyable & Deinitable & Writable](Copyable):
+    var v: Self.E
+    def __init__(out self, v: Self.E): self.v = v.copy()
+    def f(self, x: Int): print("int")
+    def f(self, x: Self.E): print("gen")
+    def g(self, x: Self.E): print("gen")
+    def g(self, x: Int): print("int")
+    def h(self): self.f(self.v)
+    def h2(self): self.g(self.v)
+    def h3(self, y: Self.E): self.f(y)
+    def h4(self): self.f(1)
+    def h5(self, i: Int): self.g(i)
+    def m(self, a: Self.E, b: Int): print("EI")
+    def m(self, a: Int, b: Self.E): print("IE")
+    def h6(self): self.m(self.v, 1)
+    @staticmethod
+    def s(x: Int): print("sint")
+    @staticmethod
+    def s(x: Self.E): print("sgen")
+    def h7(self): Self.s(self.v)
+struct R[E: Copyable & Deinitable](Copyable):
+    var k: Int
+    def __init__(out self, x: Int): self.k = 1
+    def __init__(out self, x: Self.E): self.k = 2
+struct S[E: Copyable & Deinitable](Copyable):
+    var k: Int
+    def __init__(out self, x: Self.E): self.k = 2
+    def __init__(out self, x: Int): self.k = 1
+def ext[T: Copyable & Deinitable & Writable](q: Q[T], x: T): q.f(x)
+def exr[T: Copyable & Deinitable & Writable](x: T) -> Int: return R[T](x).k
+
+
+#each
+$body
+#end

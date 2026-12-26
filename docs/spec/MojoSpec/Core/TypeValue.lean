@@ -57,6 +57,13 @@ is an origin that takes parameters: it exists only at compile time, so a variabl
 is `notMaterializable`.
 :::
 
+:::readable MojoGrimoire.Core.originValues
+*Rule: an origin as a value.* `ImmAnyOrigin` and the other origins that the prelude names are values too, all of one type. A
+variable, a list or a tuple may hold one, a copy of it is implicit and a transfer leaves it in place. Nothing reads it: it is
+not `Writable`, and it has no attributes, no operators and no call. A variable that holds one is no origin,
+so `Pointer[Int, o]` is `valueAsType` for a variable `o`.
+:::
+
 :::readable MojoGrimoire.Core.openTypeName MojoGrimoire.Core.openTypeValue? MojoGrimoire.Core.wholeTypeValue?
 *Rule: the name of a generic type as a value.* `List[Int]` is the name of a type
 like `Int`. `List` alone is a value too, but of a type that is not
@@ -100,7 +107,7 @@ the same rule. It has no operation at all.
 :::
 
 ```pins
-MojoGrimoire.Core.typeValueName 15499825122578721690
+MojoGrimoire.Core.typeValueName 8428958932151681923
 
 MojoGrimoire.Core.typeValue? 18169193860081960350
 
@@ -112,9 +119,12 @@ MojoGrimoire.Core.isTypeValueTy 3074415598271298816
 
 MojoGrimoire.Core.typeValueDecl 1654357287215828500
 
+
 MojoGrimoire.Core.literalValueName 5402411766543592601
 
 MojoGrimoire.Core.isOriginGenerator 5927850256649036369
+
+MojoGrimoire.Core.originValues 8044570299918312529
 
 MojoGrimoire.Core.missingIter 11640734976606794880
 
@@ -142,7 +152,7 @@ MojoGrimoire.Core.elementPointer 7573859906177059041
 
 MojoGrimoire.Core.originValueName 8177529056560965037
 
-MojoGrimoire.Core.isMemberValue 9467371797226893844
+MojoGrimoire.Core.isMemberValue 6998277689150153741
 
 MojoGrimoire.Core.openFunctionName 9558994944468531609
 

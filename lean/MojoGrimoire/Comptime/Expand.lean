@@ -1,7 +1,9 @@
+import MojoGrimoire.Comptime.EqualForOneType
 import MojoGrimoire.Comptime.TraitClauses
 import MojoGrimoire.Comptime.Hashers
 import MojoGrimoire.Comptime.NamedMethods
 import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Comptime.ClaimedViews
 
 /-!
 The program without compile-time code that a program with it stands for, once
@@ -147,15 +149,10 @@ def checkedState (source : Program) : State :=
   { source := (withOpened (withDefaults source true)).indexed, checking := true
     declaredMethods := source.structs.map fun sd => (sd.name, sd.methods.length) }
 
-/-- The first error of the program `source` that its declarations have, for
-all values of their parameters: one of the types, or else one of what each
-path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
-`uncovered` finds a construct outside the subset. -/
-def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
-  let (prog, st) ← (declared (reader readerFuel)).run (checkedState source)
-  let prog := withConventions computedEffect prog
-  if let some what := uncovered (withStrings prog) then throw (.outside what)
-  let terms := inferRaw (withStrings prog)
+/-- The first error of the declarations `terms`, as inference gives those that the pass made of the
+program `source`, `prog`, when it left the state `st`: one of the types, or else one of what each path does
+with its variables. -/
+def checkMade (source : Program) (st : State) (prog terms : Program) : Except Stop Unit :=
   let checks (st : State) (terms : Program) : Except Rejection Unit := do
     let missing ← declarationTypes st terms
     -- A member that a trait declares again with another type comes last.
@@ -183,26 +180,90 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   -- Only an error can be that of a method that the struct has, but nothing calls.
   let checked := match checked with
     | .error r => match withNamedMethods st prog r with
-      | some prog => match verdict (inferRaw (withStrings prog)) with
+      | some prog => match verdict (inferRaw prog) with
         | .ok () => checked
         | e => e
       | none => checked
     | .ok () => checked
   checked.mapError fun r => closureError st (lackingWhere st (unmarked st r))
+
+/-- The declarations `made` in the view `v`. -/
+def viewedProgram (st : State) (made : Program) (v : ClaimedView) : Program :=
+  withStrings (withConventions computedEffect (v.of st made))
+
+/-- What inference makes of the program `prog`, as `inferRaw` gives it, and before it the same program with the
+types of the library that it needs. -/
+def inferredWith (prog : Program) : Program × Program :=
+  let (needed, terms) := inferWithTuples (startingProgram prog)
+  (needed, withGenericCopies (withNever terms))
+
+/-- The structs of the library that the declarations `made` need, of those of the program `needed`
+(`inferredWith`), and that no claim says anything about: nothing in their names can have another trait or
+method in a view. They are the same in each view, so none has a body here: what these do was checked with
+the whole program. -/
+def settledStructs (st : State) (made needed : Program) : List StructDecl :=
+  let claimed := ((made.structs.filter (·.archetype)).map (·.name) ++ st.widened.map (·.1) ++ st.waiting.map (·.1)).eraseDups
+  let names := (claimed ++ claimed.map escapeHeld).eraseDups
+  let settled := needed.structs.filter fun sd =>
+    !made.structs.any (·.name == sd.name) && !names.any fun x => (sd.name.splitOn x).length > 1
+  ({ read := some fun _ => false : ClaimedView }.of st { needed with structs := settled }).structs
+
+/-- What inference makes of the program `prog` (`inferRaw`) with the structs `settled` as they are, which
+have their markers in the program `whole`. -/
+def inferBeside (settled : List StructDecl) (whole prog : Program) : Program :=
+  if settled.isEmpty then inferRaw prog else
+  let prog := startingProgram prog
+  let structs := prog.structs.map fun sd => (settled.find? (·.name == sd.name)).getD sd
+  let missing := settled.filter fun sd => !prog.structs.any (·.name == sd.name)
+  let notes := whole.markers.filter fun (x, _) => missing.any (·.name == x) && (prog.markers.lookup x).isNone
+  inferProgram { prog with structs := structs ++ missing, markers := prog.markers ++ notes }
+
+/-- The first error of the types of the declarations `made`, which the pass that left the state
+`st` made, in the view `v`. What a claim gives says nothing about what a path does with its variables,
+but for the ends that `refuseClaimed` finds. What `settledStructs` gives is not made again. A type that
+only a body names is not there without the body, so it is taken from `whole`, which has them all, and an
+error counts if the program with every body and nothing from `whole` gives it too. -/
+def viewedTypes (st : State) (made whole : Program) (settled : List StructDecl) (v : ClaimedView) : Except Rejection Unit :=
+  let st := v.state st
+  let found (terms : Program) : Except Rejection Unit := do
+    let _ ← (declarationTypes st terms).mapError fun r => lackingWhere st (unmarked st r)
+  if v.read.isNone && settled.isEmpty then found (inferRaw (viewedProgram st made v)) else
+  let terms := inferBeside settled whole (viewedProgram st made v)
+  let unread : ClaimedView := { read := some fun _ => false }
+  let more := unread.of st { whole with structs := whole.structs.filter fun sd => (findStruct terms sd.name).isNone }
+  let notes := whole.markers.filter fun (x, _) => (terms.markers.lookup x).isNone
+  match found { terms with structs := terms.structs ++ more.structs, markers := terms.markers ++ notes }.indexed with
+  | .error _ => found (inferRaw (viewedProgram st made { v with read := none }))
+  | .ok () => .ok ()
+
+/-- The first error of the program `source` that its declarations have, for
+all values of their parameters (`checkMade`), with all that a claim gives somewhere, and then as
+each part of the program sees the types (`claimedViews`). Otherwise what the pass found, such as
+what is known of its conditions. `uncovered` finds a construct outside the subset. -/
+def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
+  let (made, st) ← (declared (reader readerFuel)).run (checkedState source)
+  let prog := viewedProgram st made {}
+  if let some what := uncovered prog then throw (.outside what)
+  let (needed, whole) := inferredWith prog
+  checkMade source st prog whole
+  let settled := settledStructs st made needed
+  for v in claimedViews st do
+    let _ ← (viewedTypes st made whole settled v).mapError Stop.rejected
   pure st
 
 /-- The first error of the types of the program `source` that its declarations
 have, as `checkDeclared` finds it, but for a missing constant that a trait
 promises, which comes after all of them. -/
 def declaredTypeError (uncovered : Program → Option String) (source : Program) : Option Rejection :=
-  match (declared (reader readerFuel)).run { checkedState (withNamedTraits (withLiteralTexts (numbered (withIteratorTrait source)))) with cut := true } with
+  match (declared (reader readerFuel)).run { checkedState (withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source)))))) with cut := true } with
   | .error _ => none
-  | .ok (prog, st) =>
-    let prog := withConventions computedEffect prog
-    if (uncovered (withStrings prog)).isSome then none else
-    match declarationTypes st (inferRaw (withStrings prog)) with
-    | .error r => some (lackingWhere st (unmarked st r))
-    | .ok _ => none
+  | .ok (made, st) =>
+    if (uncovered (viewedProgram st made {})).isSome then none else
+    let (needed, whole) := inferredWith (viewedProgram st made {})
+    let found (settled : List StructDecl) (v : ClaimedView) : Option Rejection := match viewedTypes st made whole settled v with
+      | .error r => some r
+      | .ok _ => none
+    found [] {} <|> (claimedViews st).findSome? (found (settledStructs st made needed))
 
 /-- Whether `x` is a variable or a parameter of the function `f` of the program `prog` that holds a number. -/
 def holdsNumber (prog : Program) (f x : Name) : Bool :=
@@ -227,7 +288,7 @@ def indexError? (prog : Program) : Option Rejection :=
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := withNamedTraits (withLiteralTexts (numbered (withIteratorTrait source)))
+  let source := withEqualMarks (withNamedTraits (withLiteralTexts (withDefaultLambdas (numbered (withIteratorTrait source)))))
   let found ← checkDeclared uncovered source
   let (prog, st) ← (reached (reader readerFuel) indexError?).run
     { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait

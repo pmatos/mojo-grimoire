@@ -86,10 +86,12 @@ the running program cannot have: the error alone. -/
 def loopError? (source : Expr) : Option Stmt := (markIn? [source]).map .discard
 
 /-- Reads the clause `for` of a comprehension that binds `bound` to each element
-of `source`: what follows, `rest`, stands in the loop that the clause is. No
-comprehension runs at compile time. -/
+of `source`: what follows, `rest`, stands in the loop that the clause is. A struct of the program that takes
+what each round makes has the method for that called (`compMethod`). No comprehension runs at compile time. -/
 def clauseStep (r : Reader) (sc : Scope) (f : Name) (bound source rest : Expr) : M Expr := do
   if sc.static then outside "a comprehension in compile-time code"
+  if let .place q := source then
+    if (← r.known sc q) matches some (.pack ..) then return ← erroneous sc (.missingMethod (.struct (placeRoot q)) "__iter__")
   let source ← r.expr sc source
   if let some e := markIn? [source] then return e
   let (x, parts) := loopTarget ((loopBinding? f).getD .plain) bound

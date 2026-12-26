@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Reflection
 import MojoGrimoire.Comptime.Apply
+import MojoGrimoire.Comptime.MadeFunctions
 
 /-!
 The call `rebind[T](x)`, by which a declaration uses what is known of a
@@ -26,7 +27,7 @@ def rebindCall? (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg
     M (Option Expr) := do
   if let ("materialize", [(none, e)]) := (g, brackets) then
     match ← r.meaning { sc with static := true } .unknown e with
-    | .value e _ => return some e
+    | .value e t => return some (← settledConstant e t)
     | .type t => return some (← erroneous sc (.typeMismatch .unknown t))
     | _ => return none
   if g != "rebind" || (sc.names.lookup g).isSome || !(← candidates g).isEmpty then return none

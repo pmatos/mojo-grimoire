@@ -32,7 +32,7 @@ before anything else of the call: an error in a field of `S` comes first. `S` al
 needs nothing.
 :::
 
-:::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.checkGivenOrigins MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.isWritten MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.checkGivenOrigins MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.isWritten MojoGrimoire.Comptime.checkArgument MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the one that fits it
 best (`chosenRival`), if it takes the arguments: with `f(x: P[3, _])`, a `P[4, 5]` does
@@ -42,8 +42,10 @@ that has no value, and before a claim that does not hold.
 The errors of `f[k](x)` come in this order: a name in the brackets that nothing declares, and what must be computed
 there, as `k + 1`; the errors that `x` has by itself; the number of arguments; and at last a value in the
 brackets that does not fit its parameter, such as a variable, a text for an `Int`, or one value too many. So
-`f[k](nada)` is `unknownVariable`, and `f[k](1)` with a variable `k` is `valueAsType`. An argument that lacks
-only the type that its parameter gives, as `[]` does, has no error by itself.
+`f[k](nada)` is `unknownVariable`, and `f[k](1)` with a variable `k` is `valueAsType`. Without brackets too, the error
+of an argument by itself comes before what is wrong with the call: `f(1 + "a")` is the error of the operator. An argument
+that lacks only the type that its parameter gives, `[]`, `{x=1}`, `None` or the name of a function or a method, has
+no error by itself.
 
 A pointer whose origin is not within the one that the brackets name is `typeMismatch`.
 :::
@@ -52,17 +54,17 @@ A pointer whose origin is not within the one that the brackets name is `typeMism
 *Rule: methods with parameters.* A method may have parameters of its own, after
 those of its struct: `p.m[3](x)`. It may have a condition after `where`, which is
 looked at after the arguments. Among several methods of one name a call runs the
-one that fits it best, the receiver being its first argument, and one whose
+one that fits it best, the receiver being its first argument, which no `*xs` takes, and one whose
 condition does not hold fits nothing. Two that fit equally well are `ambiguousCall`, even
 if one condition says more than the other.
 :::
 
 ```pins
-MojoGrimoire.Comptime.use 9134173902322149662
+MojoGrimoire.Comptime.use 17370157483386227986
 
-MojoGrimoire.Comptime.callOpen 10396665699232403160
+MojoGrimoire.Comptime.callOpen 11326042694652217944
 
-MojoGrimoire.Comptime.methodOpen 9651622781538615385
+MojoGrimoire.Comptime.methodOpen 15203933260435669318
 
 MojoGrimoire.Comptime.bracketChecks 17300495593147591410
 
@@ -71,6 +73,8 @@ MojoGrimoire.Comptime.checkGivenOrigins 11705855355482763430
 MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
+
+MojoGrimoire.Comptime.checkArgument 12559064011431382100
 
 MojoGrimoire.Comptime.isWritten 53582340196804963
 ```

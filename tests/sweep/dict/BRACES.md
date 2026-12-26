@@ -56,7 +56,7 @@ braces too. The number of a rule continues the README's.
 20. **`Set(xs)` of a list literal holds its elements, and of an array variable the array.** `Set("abc")` holds
     one text. `Set(range(4))` and `Set(d.keys())` are `noMatchingInit` (`bu_*`).
 
-21. **Where a type is expected, braces take it from there** (`bg_*`, `bh_*`, `bi_*`).
+21. **Where a type is expected, braces take it from there** (`bg_*`, `bh_*`, `bi_*`, `bk_*`, `bo_*`, `oc_*`).
     - A tuple of as many elements, `{3, 4}` for a `Tuple[Int, Int]`, and `{}` with the default of each,
       which an array takes too (`bh_04`, `bh_08`, `bh_13`). An array has no other braces (`bh_10`).
     - A parameter of any convention: `ref e: S` takes `{1, 2}`, and a `mut` one no literal (`bg_01`, `bg_02`).
@@ -68,18 +68,53 @@ braces too. The number of a rule continues the README's.
     - An argument that does not fit is `typeMismatch` (`bh_01` to `bh_05`), but `noMatchingInit` for an
       `Optional`, which takes any value (`bh_24`). A dictionary for an `Optional` of another type is
       `typeMismatch` (`ob_int`, `bj_01`, `bj_05`).
-      It is `noMatchingInit` too where an `@implicit` initializer takes the dictionary or the set that the braces
-      are by themselves (`bi_01`, `bi_04`, `bi_08`); `{}` is none (`bi_03`, `bi_06`).
+      It is `noMatchingInit` too where the braces hold something and make a value that an `@implicit` initializer
+      takes: the dictionary or the set that they are by themselves (`bi_01`, `bi_04`, `bi_08`), or a struct of the
+      program or a tuple with so many values. One that takes a number, a `String` or any type counts for every
+      `{1, 2}` (`bi_02`, `bi_11`). `{}` is none (`bi_03`, `bi_06`).
     - A dictionary literal for an `Error` by value has its own type, and becomes its text (`bg_18`).
+    - For a type parameter with traits, `f[X: Sized](x: X)`, the braces are their own set or dictionary, if that
+      has the traits. A set has `Sized`, `Boolable`, `Defaultable`, `Iterable`, `IterableOwned`, `Equatable`,
+      `Comparable`, `Hashable`, `KeyElement`, `Copyable` and `Writable`, and is neither `Intable` nor
+      `ImplicitlyCopyable` (`bo_1` to `bo_17`). Two arguments of one `X` must be of one type (`bo_two_mix`).
+      Where `X` is given, as in a method of `B[X: K]`, the initializer that `K` asks for comes first (`bo_init_held`).
+    - Among several functions, braces of values fit equally well a number, a vector, an `Error`, a
+      `String`, a set and a struct with a fitting initializer, so two of these are ambiguous (`oc_ps`, `oc_pf`,
+      `oc_pv`, `oc_pset`, `oc_pst`). A type parameter fits less well than these (`oc_i2`), and
+      an `Optional` and a tuple less well still (`oc_go`, `oc_gt`, `oc_po`, `oc_pt`). Each value must fit the lane: `{a, a}` with a
+      `UInt8` is no `Int`, and `{True, False}` no `Int` or `Bool` (`oc_iu`, `oc_ib`, `oc_bo`). A literal of a number fits
+      any lane, though `{1.5, 2.5}` is then no `Int` (`oc_ifl`, `oc_v2x`). The number of lanes does not count (`oc_v4`).
 
 22. **A set whose element type is open**, as in `def f(s: Set)`, has no operators, none of the methods that take
     another set and no hash, since these copy elements: `s == s`, `s <= s` and `s.issubset(s)` are
     `unprovenConstraint`, `hash(s)` is `typeMismatch` (`bj_06` to `bj_09`, `bj_11`). With the bounds
     `Copyable & KeyElement` they are allowed (`bj_12`, `bj_13`). The model asks for `Deinitable` too (#2051).
 
+23. **Braces make every type of the library as its call does**: `{…}` where `T` is expected is `T(…)` with the
+    same arguments, for `Deque`, `LinkedList`, `Counter`, `BinaryHeap`, `BitSet`, `StaticTuple`, `IndexList`,
+    `OwnedPointer` and `ArcPointer` (`bk_*`; 96 programs written both ways end in the same way).
+    - So `{}` is an empty collection, `{1, 2}` a deque of two elements, `{xs}` for a `Counter` counts the elements of
+      the list `xs`, and `{7}` or `{fill = 7}` fills a static tuple.
+    - What no initializer takes is `noMatchingInit` for a variable, a result or an element, and `typeMismatch`
+      for an argument, as in rule 21. `{1: 2}` makes none of these types (`bk_cntdict`, `bk_deqdict`).
+    - An element that is moved in, `{x^}`, is not copied (`bk_cexp2`, `bl_moves`).
+24. **Beside an operator, braces are the argument of its method** (`bl_*`), so they take the type of the parameter:
+    `c + {1}` is `c.__add__({1})`, where `{1}` is a `C`, or an `Int` if that is what `__add__` takes.
+    - `x + {4}` is a sum of numbers, `s + {1}` adds the text `1`, `xs == {}` compares with an empty list.
+    - On the left they are the argument of the reflected method: `{2} + c` is `c.__radd__({2})`, `{4} - x` is a
+      difference of numbers, and `{1} == c` compares with `c`, as `<` and the others do.
+    - A type without that method, as every collection, leaves the braces on the left their own type, a set or a
+      dictionary: `{1, 2} | s` is a union of sets, and `{4, 5} + d` for a deque `d` is `missingMethod` (`bn_q_add`).
+      `{}` has none there and is `invalidType`.
+    - Braces that do not fit the parameter have their own type, and the operator rejects that with `typeMismatch`.
+    - In `a == {3} == b` the braces are a set for both comparisons (`bl_chain2`), and `3 + {4}` for a literal `3` is the
+      `Float64` 7 (`bl_lit_r`, `bn_lit_f`). The model has neither.
+
 ## Status
 
-The model has these rules. Behind are: `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and
-`{capacity = n}` for a list; the error classes of some wrong calls of `keep_if`; `x.copy()` of a parameter `x: T` where `T`
-is `NoneType`; braces for an `Optional[T]` of a generic function (`bg_12`); and the class of braces that do not fit a struct
-(`bg_03`, `bh_01`, `bh_36`, `bi_03`, `bi_05`, `bi_06`, `bi_09`, `bi_12`, `bi_14`, `bi_18`).
+The model has these rules. Behind are: a vector with fewer values in braces than lanes (`oc_v4`, #1329); the error class of
+`f({1, True})` among several functions (`oc_im`), and that of `p({1})` for a `ref` parameter of a struct with two fields
+(`bg_03`); `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and `{capacity = n}` for a list; the
+error classes of some wrong calls of `keep_if`; `x.copy()` of a parameter `x: T` where `T` is `NoneType`;
+too many values for a static tuple (`bk_st_three_v`); and the class of a call that
+is ambiguous because braces fit two functions (`bk_ovl`).

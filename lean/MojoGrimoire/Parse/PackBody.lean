@@ -231,6 +231,32 @@ def listInitWith (made : List Expr → Expr) (args : List Expr) : Expr :=
   if args.any fun e => (unpacked? e).isSome then
     .call (noMatchName "List") (args.map fun e => (unpacked? e).getD (splitKeyword e).2) else made args
 
+/-- The call of `f` with the arguments `args`, which are rewritten already. -/
+def Pack.called (prog : Program) (b : Pack) (f : Name) (args : List Expr) : Expr :=
+  if args == [.place (.var b.bare)] && (f == "len" || f == "String" || f == "repr") then
+    if f == "len" then .call f [.place (.var b.name)]
+    else if f == "String" then b.shown (.place (.var b.bare))
+    else if !b.decl.writable then .call f [b.elem (.int 0)]
+    else b.text [.call packHeadCall [.list (.array b.param.ty 0) []], .str "("] ")" fun e => .call f [e]
+  else if f == "String" then .call f ((b.unpacked prog f args).map b.shown)
+  else
+    let values := b.unpacked prog f args
+    .call (unpackCallee prog b.ds f args values) values
+
+/-- The clause `for x in xs` of a comprehension, before what follows, `rest`: one over the indices of `xs`,
+where the element at the index stands for `x`. What takes `x^` takes a copy of it. -/
+def Pack.clause (b : Pack) (x : Name) (rest : Expr) : Expr :=
+  let i := packCopy (x ++ "*at") b.size
+  let element := Place.index (.var b.name) (.place (.var i))
+  let there (p : Place) : Place := if (splitPlace p).1 == x then MojoGrimoire.Check.rebase element p else p
+  let rest := Expr.mapIn id (fun
+    | .place p => .place (there p)
+    | .copy p => .copy (there p)
+    | .transfer p => if p == .var x then .place element else .transfer (there p)
+    | .method p m args => .method (there p) m args
+    | e => e) rest
+  .call forHeader [.place (.var i), .call "range" [.call "len" [.place (.var b.name)]], rest]
+
 /-- The expression `e` of the body, whose own expressions are rewritten. -/
 def Pack.expr (prog : Program) (b : Pack) : Expr → Expr
   | .place (.var y) => .place (.var (if b.names.contains y then b.bare else y))
@@ -239,16 +265,10 @@ def Pack.expr (prog : Program) (b : Pack) : Expr → Expr
   | .copy p => .copy (b.place p)
   | .transfer p => .transfer (b.place p)
   | .call "List" args => listInitWith (.call "List") args
-  | .call f args =>
-    if args == [.place (.var b.bare)] && (f == "len" || f == "String" || f == "repr") then
-      if f == "len" then .call f [.place (.var b.name)]
-      else if f == "String" then b.shown (.place (.var b.bare))
-      else if !b.decl.writable then .call f [b.elem (.int 0)]
-      else b.text [.call packHeadCall [.list (.array b.param.ty 0) []], .str "("] ")" fun e => .call f [e]
-    else if f == "String" then .call f ((b.unpacked prog f args).map b.shown)
-    else
-      let values := b.unpacked prog f args
-      .call (unpackCallee prog b.ds f args values) values
+  | .call f [.place (.var x), source, rest] =>
+    if (loopBinding? f).isSome && (source == .place (.var b.bare) || b.source source) then b.clause x rest
+    else b.called prog f [.place (.var x), source, rest]
+  | .call f args => b.called prog f args
   | .method (.var y) m args =>
     let values := b.unpacked prog m args
     let m := unpackCallee prog b.ds m args values
@@ -274,7 +294,8 @@ mutual
 `xs` is one over its indices, whose variable refers to the element, or with
 `for var` is a copy of it. `ref ys = xs`, and `var ys = xs^` for a `var *xs`, give
 it another name; after the second `xs` has no value. In `_ = xs^` and
-`for x in xs^` the transfer of a `var *xs` is a use of `xs`. -/
+`for x in xs^` the transfer of a `var *xs` is a use of `xs`. `xs^.consume_elements(g)` calls `g` for each
+element. -/
 def Pack.block (prog : Program) (b : Pack) (depth : Nat) : List Stmt → List Stmt
   | [] => []
   | .whileLoop c body :: rest =>
@@ -311,6 +332,11 @@ def Pack.block (prog : Program) (b : Pack) (depth : Nat) : List Stmt → List St
       let late := if namedIn x rest then
         [.decl gone .int none, .print [.place (.var gone)]] else []
       .refDecl y (.place (.var x)) :: late ++ Pack.block prog { b with names := y :: b.names } depth rest
+  | s@(.expr (.method (.transferred (.var y)) "consume_elements" [.place (.var g)])) :: rest =>
+    -- The function takes each index with its element, from the first on.
+    if b.source (.transfer (.var y)) then
+      (b.places.zipIdx.map fun (p, i) => .expr (.call g [.int i, .transfer p])) ++ b.block prog depth rest
+    else s :: b.block prog depth rest
   | s :: rest =>
     let s := match s with
       | .discard (.transfer (.var y)) => if !b.names.contains y then s else if b.param.conv != .owned then refusal else

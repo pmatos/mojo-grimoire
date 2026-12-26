@@ -1,7 +1,8 @@
+import MojoGrimoire.Parse.CalledOverloads
 import MojoGrimoire.Parse.ComptimeLine
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Parse.InputSource
+import MojoGrimoire.Parse.LibraryValues
 import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.SubsetTyped
@@ -43,11 +44,6 @@ outside the subset:
   `immutablePlace` (#431). `List[T](…)` of a function type `T`, with
   arguments, is outside too: Mojo gives its elements a type that the
   subset does not have (`outsideFnListInit`, #969);
-- two functions, or two methods of one struct, of one name that the
-  compiler takes as overloads, by the same ruling (#408), where the model
-  does not resolve their calls yet (#417): overloads of `print`, `len` or
-  `range`, of a method that the language calls by an operator, a
-  subscript, a test, a call of a value, a construction or a copy;
 - `List[…]` or `Array[…]` where the program declares a struct of that name,
   which the compiler rejects because the struct takes no type arguments
   (#452). The naming decision is #452's, which leaves the application
@@ -113,11 +109,11 @@ def funValue (prog : Program) (vs : List Name) (x : Name) : Bool :=
   !vs.contains x && (MojoGrimoire.Check.findFun prog x).isSome
 
 /-- Whether the function `x` of the program, used as a value, has a value
-of a function type that the subset covers: it is not overloaded if it
+of a function type that the subset covers, if it
 returns a reference (`isNamedValue`). Which of several
 functions of a name it is follows from the type expected of it. -/
 def thinValue (prog : Program) (x : Name) : Bool :=
-  (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone || fd.params.any (·.conv == .ref) || isNamedValue prog fd
+  (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone || fd.params.any (·.conv == .ref) || isNamedValue { prog with funs := [fd] } fd
 
 mutual
 /-- The first construct outside the subset in the place `p`, where the
@@ -243,21 +239,6 @@ def outSelfOutside (ds : List Declared) : Option Outside :=
       some ⟨d.line, outsideOutSelf⟩
     else none
 
-/-- The first overload of the program `prog` outside the subset, in the
-order of its file: the declaration, after those `seen`, that repeats a
-name of the declarations `all` that are overloads (`overloads`) whose
-calls the model does not resolve (`resolvedName`), reported at the line
-of its `def`. Each name is decided once, at its first repeat. -/
-def overloadOutside (prog : Program) (all : List Declared) :
-    List Declared → List Declared → Option Outside
-  | _, [] => none
-  | seen, d :: rest =>
-    let ds := all.filter d.sameName
-    if seen.countP d.sameName == 1 && overloads prog d ds &&
-        !resolvedName d.owner d.decl.name then
-      some ⟨d.line, outsideOverload d.owner d.decl.name⟩
-    else overloadOutside prog all (d :: seen) rest
-
 /-- The first construct outside the subset of the program `raw`, whose
 functions and methods are `declared`, and `bodies` with the lines of their
 statements, in the order of the file. Within the two walks of the bodies an
@@ -270,11 +251,7 @@ def programOutside (raw : Program) (bodies : List (Declared × List Nat)) (decla
     | some (l, .loopHeader) => Outside.first (some ⟨l, outsideFor⟩) syntaxBody
     | some (l, .expression m) => Outside.first syntaxBody (some ⟨l, m⟩)
     | none => syntaxBody
-  -- The types that the library declares, such as tuples, count as declared.
-  let named := declared.map fun d => { d with decl := FunDecl.withTuples raw d.decl }
-  Outside.first (outSelfOutside declared)
-    (Outside.first (overloadOutside (writtenTuples raw) named [] named)
-      body)
+  Outside.first (outSelfOutside declared) body
 
 /-- The functions and the methods of the program `prog`, as if each were
 declared on the line `line`. -/
@@ -289,7 +266,7 @@ of the library that read what surrounds it (`withInput`), and its functions
 def withLibrary (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat)) :
     Program × List (Declared × List Nat) × List Name :=
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
-  let (whole, bodies) := withInput toks raw bodies
+  let (whole, bodies) := withLibraryValues toks (withInput toks raw bodies)
   let whole := withEllipsisType toks (withSliceKinds toks (withMathTraits toks (withLength toks (withIndexer toks (withHasher toks (withDType toks whole))))))
   (whole, bodies, (names whole).filter (!(names raw).contains ·))
 
@@ -310,7 +287,7 @@ is first replaced by the one without it that runs as it does
 reported where such code first stands. Nested functions are replaced too. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
-  let (raw, bodies, library) := withLibrary toks raw bodies
+  let (raw, bodies, library) := withLibrary toks (withCalledFirst raw) bodies
   let raw ← (withCases (withKeepIf raw)).mapError .rejected
   if let some line := comptimeLine raw declared toks then
     match Comptime.expand (comptimeOutside line library) (withBuildSources toks raw) with

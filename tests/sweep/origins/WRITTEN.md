@@ -43,3 +43,7 @@ These rules go on from those in [README.md](README.md), which says how they were
    pointer of the caller has, so each call is `typeMismatch`, also `g(a, Pointer(to=a[0]))`. The same holds for
    `self`. For `ref l` the pointer must have the origin of the argument, and one that may change it is
    `argumentExclusivity` (`wo_q_ref_mut`), so only `ImmPointer` and `ImmSpan` are of use there.
+24. **An origin as a value** (`ov_*`, `values`). `ImmAnyOrigin` and the other origins that the prelude names are values. A variable, a list,
+   a tuple or an argument holds one, it copies implicitly, and `x^` leaves it in place. Nothing reads it: `print` is `notPrintable`,
+   `==` and a call are `missingMethod`, a member is `unknownAttribute`, and it is no `Int`. A variable `o` that holds
+   one is no origin: `Pointer[Int, o]` is `valueAsType`.

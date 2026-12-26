@@ -146,5 +146,3 @@ its own (`Turn.twice`).
 - Two overloads that differ only in the size of an array, where a constant
   gives the size, are one declaration too many (`duplicate`).
 - A call that gives no value, stored in an `Optional`, is not among the needs.
-- A function of the library that has one declaration, such as `chr`, is no value yet
-  (`library_*`, #934).

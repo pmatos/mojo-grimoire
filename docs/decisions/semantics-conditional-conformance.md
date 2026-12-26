@@ -30,11 +30,32 @@ branch of a `comptime if`, the struct gets the trait
 (`MojoGrimoire.Comptime.grantHeld`). `conforms_to(B[Z], K)` and `c` are one
 claim, so each proves the other.
 
-A struct that got a trait in one body keeps it in the whole pass, as a type
-parameter does. So each use that needs the trait looks at its claim again
-(`MojoGrimoire.Comptime.checkBounds`). One use does not: a value whose type can
-be destroyed only in the other branch of a `comptime if` is not reported
-(`gn_drop_gen_ctif`).
+## What a claim gives ends with it
+
+The pass gives a type all that some claim gives it, in the whole program. A program
+that is wrong only outside the claim would pass. So each block where claims hold
+starts with a mark (`MojoGrimoire.Comptime.markClaims`), and the program is checked
+once more for each set of claims
+(`MojoGrimoire.Comptime.claimedViews`): each type has only what these claims give it,
+and a marked block that needs more is replaced by one that never ends, as code that is not read
+is elsewhere. The first of these checks has no claims but those of
+whole declarations. A program in which no claim gives anything is checked once.
+
+These checks look at types alone, since what a path does with its variables is the same in each.
+Only the first reads every body. The others read the bodies with a block that needs what they
+add, which more than halves the time that they take
+(`MojoGrimoire.Comptime.viewedTypes`).
+
+The bounds of a call are settled while the pass reads it, so
+`MojoGrimoire.Comptime.checkBounds` looks at the claim again there.
+
+In a branch whose condition is false the claims contradict each other, and prove
+all others. So the conditions that are known to be false are recorded too. The types of the
+library have no declaration that could be widened: `MojoGrimoire.Comptime.neverCopied?`
+stands for a copy that never runs.
+
+Rejected: types that change from statement to statement. Each check of types, copies and
+deaths would have to know where in the program it is.
 
 ## What a struct owes its traits
 

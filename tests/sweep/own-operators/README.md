@@ -156,7 +156,7 @@ The model agrees with 397 of the 399 probes and with 2,800 random programs
 that combine overloads, parameters in brackets, conventions and conversions.
 The `ct_*` probes are programs with compile-time code, which resolves such
 operators in another pass. A method whose `where` does not hold fits no
-operands there (`ct_where`). [behind.json](behind.json) lists the others under the
-issues that they wait for: a subscript with an unknown name after an argument of the
-wrong type (`er_sub_order2`, #1596), and `a += 1` as an argument, which the parser
-rejects as a syntax error (`ia_expr`, #1819).
+operands there (`ct_where`). [behind.json](behind.json) lists the others: a
+subscript with an unknown name after an argument of the wrong type
+(`er_sub_order2`, #1329), and `a += 1` as an argument, a syntax error that has no class
+(`ia_expr`, #1600).

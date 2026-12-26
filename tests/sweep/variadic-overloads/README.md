@@ -29,6 +29,21 @@ the call `ambiguousCall`.
    A view with an open origin counts too
    ([text-overloads](../text-overloads/README.md)).
 
+A function that cannot raise also fits a bound or a parameter in brackets whose
+function type says `raises`. How that ranks beside one whose type does not say it
+(`ra_*`):
+
+- Given to a bound, `F: def() raises -> None` with `f: F`, a function or a closure
+  counts one more conversion in part 1, as that of a literal. A literal that converts
+  elsewhere in the call then ties (`ra_c_against`), and two outweigh it (`ra_c_fn_against2`).
+- As a value in brackets, `f: def() raises thin -> None`, it counts nothing in part 1
+  (`ra_v_against`).
+- Between candidates equal in part 1, the one whose type does not say `raises` wins, also
+  over one with fewer parameters in brackets or without a default value (`ra_c_more`, `ra_v_more`).
+
+A number in brackets that converts, `run[3]` for `k: Float64`, counts nothing, so
+`k: Int` and `k: Float64` make `run[3]()` ambiguous (`ra_v_conv`, `ra_v_conv3`).
+
 | Argument | read | `var` | generic | `ref` | `*xs` |
 | --- | --- | --- | --- | --- | --- |
 | a place of a struct type or `String` | 0 | 2 | 0 | 0 | 0 |
@@ -81,6 +96,12 @@ that converts, and `f(a)` beside `f(a, b=1)` is ambiguous
 A body with type parameters is checked once, so a call in it chooses once for all
 types. `f(x)` with `x: T` takes the generic candidate even where `T` is `Int`,
 and a call from outside with an `Int` takes the other one (`gen_b_*`, `gen_mb_*`).
+
+Two declarations of a struct whose parameters have the types `Int` and `E`, a parameter of the struct in
+brackets, stay two when `E` is `Int`. A call from outside, `Q(1).f(2)`, takes the one with `Int`, and one
+in a body where the argument has the type `E` takes the other (`gen_iq_*`, `eo_*`, `ep_*`). `X(3)` for a
+type parameter `X` names the initializer that a trait asks for ([defaults](../defaults/README.md)).
+A method of an instance and a static one of the same name compete by the same rule (`en_*`).
 
 ### Redefinition
 
@@ -145,6 +166,20 @@ that has the traits (`in_i_*`, and `ic_*` in `open_conversions_*`):
    element, a number, the error is `noMatchingInit`, and `typeMismatch` otherwise
    (`ic_ik4`, `ic_ir5`, `ic_jp10`). That holds without brackets too. `{1}` is `S(1)` (`ic_ik10`).
 
+6. The bound may be a function type, `[F: def() -> Int](out self, f: F)`. The name of one function that
+   fits converts, and so does a closure, whatever it captures, as an argument, in a declaration, an
+   assignment, a `return`, a list and an arm of a conditional expression (`fc_im*`, `fc_la*`). A variable that
+   holds a function, the name of several functions, and a function or a closure of another type are
+   `typeMismatch` (`fc_imp4`, `fc_imf1` to `fc_imf3`, `fc_la10`). So is a `lambda` as an argument
+   (`fc_la1`), but elsewhere it converts (`fc_la3`, `fc_la24`).
+
+## An error inside an argument
+
+When no parameter in brackets gets a value, or the number of arguments is wrong, the first argument with
+an error of its own is the error: `f(zz)`, `s.m(1, zz)` and `f(x=zz)` are `unknownVariable` for an unknown `zz`,
+and `f(1 + "a")` is the error of the operator (`ae_*`). `[]`, `{}` and the name of a function have no error of
+their own.
+
 ## The initializer that `Defaultable` gives
 
 In a struct with the trait, `S()` runs the initializer that the trait gives beside ones with
@@ -166,19 +201,5 @@ calls it a bug, these probes change with the pin.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done, and the model follows the rule for functions,
-methods and initializers. [behind.json](behind.json) lists the probes on which it disagrees. They
-need something that it does not have yet:
-
-- a conversion of a function or a closure by an `@implicit` initializer whose parameter in
-  brackets has a function type as its bound, which the model says that it does not cover (no
-  probe);
-- `X()` for a type parameter `X`, which always runs the initializer that `Defaultable` gives, also
-  beside one of the struct with default values (`ex_defaultable` of [defaults](../defaults/README.md));
-- several methods of one name that an operator or a `with` calls, one of them generic
-  (`x_gen_*` of [with](../with/README.md)); the model says that it does not cover
-  them;
-- two methods of a generic struct that have equal types for one type argument
-  (`gen_mb_3`, `gen_mb_4`, `gen_iq_*`): each struct `Qq[Int]` would need the choice
-  that was made for all types;
-- `Some[Trait]` (`kinds_12`, `kinds_44`).
+Steps 1 to 5 of #1917 are done: the model follows the rule for functions, methods and initializers, and agrees
+with every probe of this folder.

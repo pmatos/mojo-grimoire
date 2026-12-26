@@ -53,5 +53,6 @@
 {"name": "syntax_forms_prose_id_enum", "statements": ["def main():\n    var enum = 1\n    print(enum)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_forms_prose_id_type_of", "statements": ["def main():\n    var type_of = 1\n    print(type_of)"], "line": 2, "diagnostic": "expected '('"},
 {"name": "syntax_forms_prose_id_origin_of", "statements": ["def main():\n    var origin_of = 1\n    print(origin_of)"], "line": 2, "diagnostic": "expected '('"},
-{"name": "syntax_forms_prose_wb_op_assign", "statements": ["def main():\n    var n = 1\n    print(n += 1)"], "line": 3, "diagnostic": "expected ')' in call argument list"}
+{"name": "syntax_forms_prose_wb_op_assign", "statements": ["def main():\n    var n = 1\n    print(n += 1)"], "line": 3, "diagnostic": "expected ')' in call argument list"},
+{"name": "syntax_forms_prose_mut_comprehension_target", "statements": ["def f(mut *xs: Int): print([x for mut x in xs])\ndef main() raises:\n    var x = 1\n    f(x)"], "line": 1, "diagnostic": "expected 'in' after target for 'for'"}
 ]}

@@ -76,7 +76,7 @@ MojoGrimoire.Parse.visited? 6844998186458706463
 
 MojoGrimoire.Parse.TyEnv.borrowedDictLoop 567532029483265890
 
-MojoGrimoire.Parse.TyEnv.dictLoop? 17920674516837111589
+MojoGrimoire.Parse.TyEnv.dictLoop? 4372216678443865705
 
 MojoGrimoire.Parse.callRoot? 7986090297152103722
 

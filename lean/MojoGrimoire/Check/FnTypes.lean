@@ -19,15 +19,28 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The type `t` of the parameter `x` of a function, in the type of the function: an origin that the caller
+gives has no name there, `Pointer[T, _]`. -/
+def unnamedOrigin (x : Name) : Ty → Ty :=
+  mapOrigins fun k o =>
+    if o == .parts [⟨openRoot x, []⟩] then (if k == .same [openRoot x] then .inferred else k, .open) else (k, o)
+
 /-- The type of the function `fd` used as a value (#418): its parameters
 but an `out` one, with their names and conventions, how each takes an
 argument and its default value (#1740), its result, which an `out` parameter
 gives when it has one, and its effect. -/
 def funTy (prog : Program) (fd : FunDecl) : Ty :=
   let sig := funSig fd false
-  let key := (decodeInstance fd.name).elim fd.name (·.1)
+  -- A function that stands for a method has the default values of the method.
+  let key := match decodeInstance fd.name with
+    | some (g, args) => if g == "$method" then ".".intercalate args else g
+    | none => fd.name
   let ps := formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) fd.params
-  fd.raises.fnTy (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, p.ty))) sig.result
+  let ps := ps.map fun p => { p with
+    -- The place that a reference comes from names its parameter as the function does.
+    name := if p.name == "$self" && fd.origin.isNone then "self" else p.name
+    default := p.default.map fun e => if (defaultText? e).isNone then keptDefault key p.name else e }
+  fd.raises.fnTy (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, unnamedOrigin p.name p.ty))) sig.result
 
 /-- The type of the function `fd` as a value, with its result as a reference if it is one.
 One with a `ref` parameter is no value of a program that runs, whatever its result (#934). -/
@@ -37,9 +50,10 @@ def functionTy (prog : Program) (fd : FunDecl) : Ty :=
   | t, _ => t
 
 /-- The parameters of a function type as those of a signature: a parameter
-written with no name has the empty name, which no argument names. -/
+written with no name has the empty name, which no argument names. One that takes its argument directly
+keeps the mark (`directMark`). -/
 def fnParamList (ps : FnParams) : List Param :=
-  ps.toList.map fun (x, c, t) => ⟨c, (typeFormal x).name, t⟩
+  ps.toList.map fun (x, c, t) => ⟨c, (typeFormal x).name ++ if x.any (·.endsWith directMark) then directMark else "", t⟩
 
 /-- The signature of a call of a value of the function type with the
 parameters `ps` and the result `r`: it returns a value, never a
@@ -97,6 +111,29 @@ def nameConverts : Ty → Ty → Bool
   | .fn ps r a, .fn qs u b => sameShape r u &&
     (a == b && fnParamsConvert ps qs || a == .plain && b == .mayRaise && fnParamsConvert ps qs.unraised)
   | _, _ => false
+
+/-- Whether the function `fd` has origins in brackets for its `ref` parameters that say whether each argument may be
+changed, `def f[o: ImmOrigin](ref[o] s: S)`. Its type is one of its own, which converts to none that a
+program writes (#934). -/
+def fixedOrigins (prog : Program) (fd : FunDecl) : Bool :=
+  let refs := ((prog.markers.lookup fd.name).getD {}).refs
+  let fixed (p : Param) := ((refs.lookup p.name).filter (!·.isEmpty)).any (·.all (·.canChange?.isSome))
+  fd.params.any fixed && fd.params.all fun p => p.conv != .ref || fixed p
+
+/-- Whether the function `fd` is a value of compile time of the type `t`: its name converts to it, and a reference
+that `t` gives covers the one that `fd` returns (`resultConverts`, #934). -/
+def constantConverts (prog : Program) (fd : FunDecl) (t : Ty) : Bool :=
+  !fixedOrigins prog fd && match funTy prog fd, t, fd.origin with
+  | .fn ps r a, .fn qs u b, some os =>
+    let byPosition (ps : FnParams) := resultByPosition ((fnParamList ps).map (·.name))
+    if (referenceResult? u).isNone then nameConverts (.fn ps r a) t else
+      nameConverts (.fn ps r a) (.fn qs r b) && resultConverts (byPosition ps (referenceResult os r)) (byPosition qs u)
+  | u, _, _ => nameConverts u t
+
+/-- The functions named `f` of the program that are a value of the type `t`, where that type is expected (#934). -/
+def valuesOf (prog : Program) (f : Name) (t : Ty) : List FunDecl :=
+  prog.funs.filter fun fd => baseName fd.name == f &&
+    if takesReference t then constantConverts prog fd t else nameConverts (functionTy prog fd) t
 
 /-- Whether the parameters `ps` and `qs` have the same conventions and
 exactly the same types, in order, whatever their own names, unless only its

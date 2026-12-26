@@ -8,7 +8,8 @@ Tests of a subscript of a struct that declares `__setitem__` but not
 `missingGetter`). Each verdict is the pinned compiler's for the program: "'T'
 has '__setitem__' but no '__getitem__' method", reported once the subscript's
 receiver is typed, before its index, the other operands and the value
-assigned, and before the errors of a later pass.
+assigned, and before the errors of a later pass. So is an attribute of a struct
+that declares `__setattr__` but not `__getattr__` (#2047).
 -/
 
 namespace MojoGrimoireTest.Parse.SetterOnly
@@ -65,5 +66,23 @@ private def noGetter : CheckError := .missingMethod (.struct "T") "__getitem__"
 #guard rejects ["var t = T(1)", "var i = 0", "var j = i^", "print(t[i])"] noGetter
 -- An error of an earlier statement comes first.
 #guard rejects ["var t = T(1)", "var b: Int = T(2)", "print(t[0])"] (.typeMismatch .int (.struct "T"))
+
+/-- A program whose struct `T` has a `__setattr__` but no `__getattr__`, and whose `main` has the body `body`. -/
+private def withAttribute (body : List String) : String :=
+  "\n".intercalate (["@fieldwise_init", "struct T(Copyable):", "    var n: Int",
+    "    def __setattr__(mut self, name: String, v: Int):", "        self.n = v", "def main():"] ++
+    body.map ("    " ++ ·))
+
+private def lacksAttribute (body : List String) : Bool :=
+  match parse (withAttribute body) with
+  | .ok prog => run prog 100000 == .rejected ⟨"main", .missingMethod (.struct "T") "__getattr__"⟩
+  | .error _ => false
+
+#guard lacksAttribute ["var t = T(1)", "t.x = 5"]
+#guard lacksAttribute ["var t = T(1)", "t.x = nope"]
+#guard lacksAttribute ["var t = T(1)", "t.x += 1"]
+#guard lacksAttribute ["var t = T(1)", "print(t.x, nope)"]
+#guard lacksAttribute ["var t = T(1)", "var u = t^", "t.x = 5"]
+#guard lacksAttribute ["var t = T(1)", "print(t.x.y)"]
 
 end MojoGrimoireTest.Parse.SetterOnly

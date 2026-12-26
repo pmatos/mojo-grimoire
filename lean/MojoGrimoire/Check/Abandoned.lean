@@ -50,10 +50,20 @@ def wayOut (s : Stmt) (after : Bool) (ds : List Stmt) : Stmt :=
     (spareDrops (fun p => stored p == after) (ds.filter (dropOf · |>.isSome)) ++
       [.expr (.call "$raise" [.call "Error" [.str ""]])]) []
 
-/-- Whether the block `b` stands for code that is not read
+mutual
+/-- Whether each way through the statement `s` leads to code that is not read. -/
+def leadsUnread : Stmt → Bool
+  | .whileLoop (.bool true) [] => true
+  | .ifElse _ a b => endsUnread a && endsUnread b
+  | _ => false
+
+/-- Whether each way through the block leads to code that is not read
 (`MojoGrimoire.Comptime.stubBody`): what dies in it says nothing about the
 values of the program. -/
-def endsUnread (b : List Stmt) : Bool := b.any (· matches .whileLoop (.bool true) [])
+def endsUnread : List Stmt → Bool
+  | [] => false
+  | s :: rest => leadsUnread s || endsUnread rest
+end
 
 mutual
 /-- The statement `s` with the ways out in its blocks as the checks of the

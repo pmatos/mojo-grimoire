@@ -1,0 +1,12 @@
+{"template": "static.template", "cases": [
+{"name": "st_ctor_const", "statements": ["    print(StringSpan[StaticConstantOrigin](\"ab\"))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'StaticConstantOrigin'"},
+{"name": "st_ctor_string", "statements": ["    var t = String(\"ab\")\n    print(StringSpan[ImmStaticOrigin](t))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "st_comptime", "statements": ["    comptime S = StringSpan[ImmStaticOrigin]\n    var s: S = \"ab\"\n    print(s)"], "outcome": "finished", "stdout": ["ab"]},
+{"name": "st_size", "statements": ["    print(size_of[StringSpan[ImmStaticOrigin]]())"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'size_of'; did you mean to import it from 'std.sys'? Add 'from std.sys import size_of'"},
+{"name": "st_list", "statements": ["    var xs: List[StringSpan[ImmStaticOrigin]] = [\"a\", \"b\"]\n    print(xs[1])"], "outcome": "finished", "stdout": ["b"]},
+{"name": "st_opt", "statements": ["    var o = Optional[StringSpan[ImmStaticOrigin]](None)\n    print(o is None)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "st_tuple", "statements": ["    var t: Tuple[Int, StringSpan[ImmStaticOrigin]] = (1, \"x\")\n    print(t[1])"], "outcome": "finished", "stdout": ["x"]},
+{"name": "st_discard", "statements": ["    _ = StringSpan[ImmStaticOrigin]\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "st_int", "statements": ["    print(StringSpan[ImmStaticOrigin](3))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "st_member", "statements": ["    print(StringSpan[ImmStaticOrigin].from_utf8(\"ab\".as_bytes()))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'StringSpan[ImmStaticOrigin]' value has no attribute 'from_utf8'"}
+]}

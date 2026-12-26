@@ -52,6 +52,13 @@ What a pointer or a view leads to may hold pointers too, and these count. When $
 pointer $`p` to `xs`, `q[]` ends the references to the elements of `xs`.
 :::
 
+:::readable MojoGrimoire.Check.storesValue MojoGrimoire.Check.callLocations
+*Rule: storing a pointer in a dictionary.* `d[k] = p` and `d.setdefault(k, p)` take a pointer to what the values
+of the dictionary `d` point to already. Any other method of `d` that is given one, such as
+`d.get(k, p)` or `d.update(e)`, is `argumentExclusivity` when the pointers may change what they point to.
+Storing `p` is a call that is given it all the same, so it ends the references to the elements of a list that `p` points to.
+:::
+
 :::readable MojoGrimoire.Check.reachedElement
 *Rule: an element that is a pointer.* `ps[i]` is a call that is given the list, the array or the view `ps` of
 pointers.
@@ -138,4 +145,8 @@ MojoGrimoire.Check.makesIterator 5153462712579367801
 MojoGrimoire.Check.reachedByCall 11209973242722405123
 
 MojoGrimoire.Check.fieldShape 5238616207482180165
+
+MojoGrimoire.Check.storesValue 3140278181741637001
+
+MojoGrimoire.Check.callLocations 7898546803483903115
 ```

@@ -16,6 +16,11 @@ method $`x` of the struct of $`p` always comes first. Without one, `__getattr__`
 or `__setattr__` answers, if the struct declares one of them.
 :::
 
+:::readable MojoGrimoire.Parse.declaresSeveral
+*Definition: a method declared several times.* The struct of a place may have several declarations of one
+method.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.typeAttribute?
 *Rule: an attribute of a type.* `S.x`, where the struct `S` has no member $`x`, is what its
 static `__getattr__` gives for the name. A `__getattr__` that is not static would take the
@@ -90,4 +95,6 @@ MojoGrimoire.Parse.TyEnv.getterBuild 10148879682375757538
 MojoGrimoire.Parse.TyEnv.storedIndex 4390008531657815525
 
 MojoGrimoire.Parse.setterValue 10750037315035677007
+
+MojoGrimoire.Parse.declaresSeveral 12426277588317994605
 ```

@@ -114,6 +114,9 @@ README, and this page adds to it.
    whose parts do not fit a `Slice`, has an error with no class yet: "value
    passed to 'i' cannot be converted from slice literal to 'Int'". It is not
    recorded.
+9. **`StringSpan[ImmStaticOrigin]`** is `StaticString`: as a type, as what a call makes, in a list of parameters and for
+   `reflect` and `conforms_to`, under its old name `StringSlice` too (`st_*`). A text is no
+   `StringSpan[ImmUnsafeAnyOrigin]`: `st_any` is `unprovenConstraint`.
 
 ## Not recorded
 
@@ -127,4 +130,4 @@ The pointers and the members named `unsafe_`, but for `unsafe_get`, are left out
 ## Probes
 
 `cv_` conversions, `op_` operators, `mb_` members, `ug_` `unsafe_get`, `mt_ty_` written types, `mt_name_` other names of the element type,
-`sl_` slices of structs and other types, and slices with other bounds.
+`sl_` slices of structs and other types, and slices with other bounds, `st_` the long name of `StaticString`.

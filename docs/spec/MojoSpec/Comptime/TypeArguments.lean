@@ -17,6 +17,13 @@ names a constant or a parameter that is one. The type `IntLiteral` leaves a para
 open, so its name alone is `invalidType`, as those of the other types of literals are.
 :::
 
+:::readable MojoGrimoire.Comptime.boundsOf
+*Definition: bounds of a type parameter.* They are the traits after its `:`. A bound may be a
+constant that names several traits.
+:::
+
 ```pins
 MojoGrimoire.Comptime.typeOrTraits? 12493373624501968371
+
+MojoGrimoire.Comptime.boundsOf 4054138674746791987
 ```

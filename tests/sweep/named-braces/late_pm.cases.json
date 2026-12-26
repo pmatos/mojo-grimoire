@@ -1,0 +1,19 @@
+{"template": "late_pm.template", "cases": [
+{"name": "bm_a", "statements": ["def main() raises:\n    oi({1})"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bm_b", "statements": ["def main() raises:\n    oi({})"], "outcome": "finished", "stdout": ["0"]},
+{"name": "bm_c", "statements": ["def main() raises:\n    var x: Optional[Int] = {1}\n    print(x.value())"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bm_d", "statements": ["def main() raises:\n    var x: Optional[Int] = {}\n    print(x.__bool__())"], "outcome": "finished", "stdout": ["False"]},
+{"name": "bm_e", "statements": ["def main() raises:\n    oi({1, 2})"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bm_f", "statements": ["def main() raises:\n    bg({Optional(3)})"], "outcome": "finished", "stdout": ["3"]},
+{"name": "bm_g", "statements": ["def main() raises:\n    bg({3})"], "outcome": "finished", "stdout": ["3"]},
+{"name": "bm_h", "statements": ["def main() raises:\n    o({Pt(1, 2)})"], "outcome": "finished", "stdout": ["Pt(x=1, y=2)"]},
+{"name": "bm_i", "statements": ["def main() raises:\n    o({})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'o': value passed to 'x' cannot be converted from initializer list or set literal to 'Optional[T]'"},
+{"name": "bm_j", "statements": ["def main() raises:\n    o({1.5})"], "outcome": "finished", "stdout": ["1.5"]},
+{"name": "bm_k", "statements": ["def main() raises:\n    o({\"a\"})"], "outcome": "finished", "stdout": ["a"]},
+{"name": "bm_l", "statements": ["def main() raises:\n    oi({value=1})"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bm_m", "statements": ["def main() raises:\n    var x: Optional[Int] = {value=1}\n    print(x.value())"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bm_n", "statements": ["def main() raises:\n    o({value=1})"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bm_o", "statements": ["def main() raises:\n    oi({\"a\"})"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bm_p", "statements": ["def main() raises:\n    bg({o=3})"], "outcome": "finished", "stdout": ["3"]},
+{"name": "bm_q", "statements": ["def main() raises:\n    oi({None})"], "outcome": "finished", "stdout": ["0"]}
+]}

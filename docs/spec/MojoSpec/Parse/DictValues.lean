@@ -39,15 +39,11 @@ that the expected type names.
 initializer has parameters in brackets, `{e}` is what `e` converts to.
 :::
 
-:::readable MojoGrimoire.Parse.sizedBraces?
-*Rule: a size in braces.* Where a dictionary or a deque is expected, `{capacity = n}` is a
-value with room for $`n` elements.
-:::
-
-:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
+:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
 element takes its type from it, and the literal its hasher. Where a struct of the program is expected,
 or a number, the braces are a call of that type, which may leave out the arguments that have a default value.
+Values that do not fit the parameters of the initializer are `noMatchingInit`.
 Where a tuple is expected, they hold its elements. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
 the type itself. Where no type is expected,
 the elements take one type together, as those of a list literal do, and views the origins of all of them.
@@ -59,8 +55,6 @@ no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
 is expected, and braces with names, such as `{x = 1}`, are a call of the expected type. Where a pointer is expected, `{to = x}` and `{unsafe_from_address = n}` call its type
 with the same arguments, and names that fit no initializer are `noMatchingInit`. `Set(…)` takes the type of its
 elements from its arguments. A range and an iterator are no such argument, so `Set(range(3))` is `noMatchingInit`.
-A constant that is a dictionary is a dictionary
-literal of the constant's type (`dictOfCall`).
 :::
 
 :::readable MojoGrimoire.Parse.containsCall
@@ -97,8 +91,6 @@ MojoGrimoire.Parse.dictLiteral 17588119866589070219
 
 MojoGrimoire.Parse.appliedCreation 4967108019077146262
 
-MojoGrimoire.Parse.bracesValue 5114126037818471107
-
 MojoGrimoire.Parse.tableBuilders 10865218857645076737
 
 MojoGrimoire.Parse.setValue 11590070409377266606
@@ -107,23 +99,21 @@ MojoGrimoire.Parse.setCreation 10766276634088462651
 
 MojoGrimoire.Parse.setOfType? 12611222406642129392
 
+MojoGrimoire.Parse.openCreation? 17840241697684239527
+
+MojoGrimoire.Parse.containsCall 16756711514996207413
+
+MojoGrimoire.Parse.listLiteral 11428585960388642433
+
 MojoGrimoire.Parse.setOf? 8065789072041570328
 
 MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 17229024471427733601
+MojoGrimoire.Parse.setLiteral 10520126287344353263
 
-MojoGrimoire.Parse.openCreation? 17840241697684239527
-
-MojoGrimoire.Parse.containsCall 1251432706554416372
-
-MojoGrimoire.Parse.listLiteral 11428585960388642433
-
-MojoGrimoire.Parse.sizedBraces? 17669241847726559825
-
-MojoGrimoire.Parse.dictOfCall 3400885536291340482
+MojoGrimoire.Parse.bracesValue 10356252374559835135
 
 MojoGrimoire.Parse.untypedSought? 10406929566896249555
 ```

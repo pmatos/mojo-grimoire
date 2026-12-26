@@ -19,6 +19,11 @@ program. -/
 def calledByLanguage (m : Name) : Bool :=
   m.startsWith "__" || writesValue m || m.startsWith "$"
 
+/-- Whether a `with`, a loop, `in`, or what writes or hashes a value calls the method `m`, by the arguments that it
+gives. Other methods that the language calls get the receiver alone, or are chosen as `calledByOperator` says. -/
+def calledByFit (m : Name) : Bool :=
+  writesValue m || ["__enter__", "__exit__", "__iter__", "__next__", "__contains__", "__hash__"].contains m
+
 /-- Whether an operator with two operands, a subscript, an attribute or the call
 of a value calls the method `m`: the pass chooses among several of its
 declarations (`operatorStep`, `partCall`, `calledValue?`). -/

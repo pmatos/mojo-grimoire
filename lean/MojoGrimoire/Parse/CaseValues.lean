@@ -116,12 +116,6 @@ type of its own (`lacksType`), or a literal in braces, which has one only where 
 (#1770). -/
 def takesExpected (e : Expr) : Bool := lacksType e || inBraces e
 
-/-- The type that a literal in braces `e` on one side of an operator is expected to
-have, beside another of the type `t`: `t`, when that is a dictionary, a set or a tuple (#1770), or a vector and `e` holds values (#1813). -/
-def besideBraces (t : Option Ty) (e : Expr) : Ty :=
-  if inBraces e && t.any (fun t => isDictTy t || isSetTy t || e matches .call "$setOf" _ && (isTupleTy t || t.lanes?.isSome)) then t.getD .unknown
-  else .unknown
-
 /-- What the declaration of `a` that stands where a value does means, `var a` or
 `ref a` with the callee `f`: no type is known for the name. -/
 def declaredValue? (f : Name) (args : List Expr) : Option (Expr × Option Ty) :=

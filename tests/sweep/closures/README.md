@@ -150,7 +150,7 @@ to.
      field is `Copyable`, a function that takes it with that bound can copy it
      all the same, and so can a list of it (`cy_*`).
    - It can be put in a list, a tuple, an `Optional`, a struct
-     (`st_*`), and captured, by any convention, by another closure
+     (`st_*`, `oc_*`), and captured, by any convention, by another closure
      (`ne_*`). A closure of references that is copied into another still
      refers to the variables.
    - A field captured by `var` can be named from outside, `f.x`
@@ -257,14 +257,14 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,750 of the 1,755
+Steps 1 to 5 of the loop are done. The model agrees with 1,753 of the 1,758
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
 The other 5 are in the `behind.json` of their folder:
 
 - One uses a form that the model reads as a syntax error, a function type with
-  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #1917).
+  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #1329).
 - One declares a struct inside a function, which the compiler does not support. The
   model reads it as a syntax error (`de_struct_inside`, #1600).
 - 2 differ in the settled rules: a value that is captured at its last use beside a

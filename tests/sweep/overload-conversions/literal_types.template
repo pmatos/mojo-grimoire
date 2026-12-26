@@ -1,0 +1,19 @@
+struct W(Copyable, Writable):
+    var s: String
+    @implicit
+    def __init__(out self, s: StringLiteral):
+        self.s = String(s)
+        print("text", self.s)
+    @implicit
+    def __init__(out self, n: IntLiteral):
+        self.s = String(Int(n) + 1)
+        print("number", self.s)
+    def __eq__(self, o: Self) -> Bool: return self.s == o.s
+    def __add__(self, o: Self) -> Int: return self.s.byte_length() + o.s.byte_length()
+def f(w: W): print(w.s)
+def g(w: W, v: W): print(w.s, v.s)
+
+
+#each
+$body
+#end

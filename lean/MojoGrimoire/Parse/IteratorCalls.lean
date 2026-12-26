@@ -127,6 +127,13 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
   -- A text is walked by its characters in a loop alone.
   if (iteratorFunctions ++ iterationFunctions).contains f && !["repeat", "count"].contains f && rs.any (fun r => textTy r.2) then
     return (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
+  -- What these call reads each element; that of `map` may own it.
+  let calledWith (t : Ty) : List Conv := match t with
+    | .fn ps _ _ => ps.toList.map (·.2.1)
+    | _ => []
+  if ["map", "filter", "take_while", "drop_while"].contains f && (rs[1]?.bind (·.2)).any fun t =>
+      (calledWith t).any fun c => c != .read && !(f == "map" && c == .owned) then
+    return (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
   match f, rs with
   | "enumerate", r :: rest => do
     let start ← match rest with

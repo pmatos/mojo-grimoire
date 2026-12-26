@@ -48,6 +48,22 @@ def readParts (ms : List Stmt) : List Expr :=
     | .discard _ => if declares then none else some (.place (.var "_"))
     | _ => none
 
+/-- The functions of the prelude declared once that have parameters in brackets, without which their names are no
+values. -/
+def bracketFunctions : List Name := ["abs", "divmod", "hash", "print", "swap"]
+
+/-- The error of the name `x` among several targets when it is that of a function: one with parameters in
+brackets has no value without them, which comes first, and nothing assigns to another. An overloaded
+function, and one of the program with none, have theirs elsewhere (#934). -/
+def TyEnv.functionTarget? (env : TyEnv) (prog : Program) (x : Name) : Option CheckError :=
+  let declared := (findFun prog x).isSome || (findStruct prog x).isSome
+  if (env.lookup x).isSome then none
+  else if (prog.generics.lookup x).isSome && (findStruct prog x).isNone && !overloadedFun prog x ||
+    !declared && preludeFunctions.contains x && bracketFunctions.contains x then
+    some (.arityMismatch x 1 0)
+  else if !declared && preludeFunctions.contains x then some (.immutablePlace (.var x))
+  else none
+
 /-- The value that a name which the pattern of a `for` declares is, where the pattern
 is read as a value: one of a type of its own, that has nothing and becomes nothing else. -/
 def loopedValue : Expr := .call (typeValueName "ref") []
@@ -199,6 +215,15 @@ def TyEnv.wrongTarget? (env : TyEnv) (prog : Program) (s : Stmt) (rest : List St
     guard (isUnpacked h && (patternOwner? s).isNone)
     let ms := (patternSplit rest).1
     if let some e := env.wrongCall? prog ms then return wrongTargets [e]
+    let functions := ms.filterMap fun
+      | .assign (.var x) _ => env.functionTarget? prog x
+      | _ => none
+    -- An overloaded function of the prelude has no value that converts, which comes before the others.
+    let overloaded := ms.any fun
+      | .assign (.var x) _ => (env.lookup x).isNone && preludeOverloaded.contains x && builtinName prog x
+      | _ => false
+    if let some e := if overloaded then none else functions.find? (· matches .arityMismatch ..) <|> functions.head? then
+      return [.discard v, .decl "_" (indexErrorType e) none]
     guard (ms.any fun
       | s@(.assign p _) => (patternOwner? s).any isUnpacked && env.findsNone prog p
       | _ => false)

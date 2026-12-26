@@ -256,7 +256,7 @@ MojoGrimoire.Interp.Pending.tempsAll 18343211726505544120
 
 MojoGrimoire.Interp.lastCopy 16541210224732760579
 
-MojoGrimoire.Interp.standing 14142994676410055290
+MojoGrimoire.Interp.standing 14524306334997497065
 
 MojoGrimoire.Interp.Operand.held 4988903688235939211
 ```

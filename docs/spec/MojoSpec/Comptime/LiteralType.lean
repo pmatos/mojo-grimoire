@@ -63,7 +63,7 @@ MojoGrimoire.Comptime.literalTypes 12551289932713636893
 
 MojoGrimoire.Comptime.literalType? 11900912676243620138
 
-MojoGrimoire.Comptime.functionType 13624254227441093685
+MojoGrimoire.Comptime.functionType 13058201262672855892
 
 MojoGrimoire.Comptime.isLiteralType 4385376675311366034
 

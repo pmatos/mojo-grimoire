@@ -242,17 +242,25 @@ def markStatic : P Unit :=
     declared := s.declared.modifyHead ({ · with static := true })
     bodies := s.bodies.modifyHead fun (d, ls) => ({ d with static := true }, ls) }
 
-/-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
-holds, where the method is no `__init__` that one positional argument can
-call: some parameter takes one, `*xs` among them, and any other has a default
-value or takes any number of arguments (#1917). -/
-def checkImplicit (implicit : Bool) (fd : FunDecl) : P Unit := do
-  unless implicit do return
-  unless fd.name == "__init__" do fail "'@implicit' may only be applied to '__init__' methods"
+/-- Whether the method `fd`, just read, whose decorators have `@implicit` when `implicit`
+holds, makes a conversion: it is an `__init__` that one positional argument can
+call. Some parameter takes one, `*xs` among them, and any other has a default
+value or takes any number of arguments (#1917). A method that is none keeps the
+decorator, which does not fit it (`Check.checkFunctionDecorator`). -/
+def convertsBy (implicit : Bool) (fd : FunDecl) : P Bool := do
+  unless implicit do return false
   let st ← get
-  let ps := formals ((st.declared.head?.map (·.markers)).getD {}) st.paramDefaults fd.params
+  let some d := st.declared.head? | return false
+  let ps := formals d.markers st.paramDefaults fd.params
   let required := ps.filter fun p => p.default.isNone && !(p.kind matches .variadic | .keywords)
-  unless ps.any (!·.kind matches .keyword | .keywords) && required.length ≤ 1 && required.all (·.kind != .keyword) do
-    fail "'@implicit' initializers must accept a single positional argument value"
+  if fd.name == "__init__" && ps.any (!·.kind matches .keyword | .keywords) && required.length ≤ 1 &&
+      required.all (·.kind != .keyword) then return true
+  let earlier := (st.declared.tail.filter fun e => e.owner == d.owner && e.decl.name == fd.name).length
+  let key := overloadName (d.owner.elim fd.name (· ++ "." ++ fd.name)) earlier
+  let misfit : Decorator := { name := "implicit" }
+  modify fun s => { s with decorators := match s.decorators.lookup key with
+    | some ds => s.decorators.replace (key, ds) (key, ds ++ [misfit])
+    | none => s.decorators ++ [(key, [misfit])] }
+  return false
 
 end MojoGrimoire.Parse

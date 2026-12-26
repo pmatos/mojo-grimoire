@@ -15,18 +15,19 @@ open MojoSpecSite
 of this chapter.
 :::
 
-:::readable MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.unresolvedRepeat MojoGrimoire.Comptime.usesComptime
+:::readable MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.bracedMark MojoGrimoire.Comptime.bracesForGenerics MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
 type with traits as its bounds, a type with cases and parameters, a type parameter of a method, or of one
-of several functions of a name (`resolvedName`), an argument of an open type or declared
+of several functions of a name, an argument of an open type or declared
 `Some[K]`, a statement of compile time,
 or a default value that is computed (`computedDefault`), when a struct conforms
 to `Iterable`, `IterableOwned` or `Iterator`, or when it imports a question about the
 build or a name of `helperNames`, whose text has such parameters, has a value
 of `DType`, or names a small function or type of the library, a function of `std.bit` or `prefetch`. So does one with a trait that has a default method, an initializer or a
 method whose types hold a part of `Self`, and one where two traits of a type have
-a method of one name, and one where a trait asks for an `__exit__` and a struct has several.
+a method of one name, one where a trait asks for an `__exit__` and a struct has several, and one
+with braces in an argument of a generic function: `f({1, 2})` tells what the type parameter of `f` is.
 Any other program stays as it is.
 :::
 
@@ -63,15 +64,13 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 17761890826927087429
+MojoGrimoire.Comptime.reader 9612377502704790195
 
 MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 14539693018036219432
-
-MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
+MojoGrimoire.Comptime.usesComptime 12528944254768488864
 
 MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
@@ -90,4 +89,8 @@ MojoGrimoire.Comptime.withNamedTraits 17832104890367800888
 MojoGrimoire.Comptime.traitTypes 13708730240723291802
 
 MojoGrimoire.Comptime.drain 5131171903337195131
+
+MojoGrimoire.Comptime.bracedMark 5838510482997211438
+
+MojoGrimoire.Comptime.bracesForGenerics 5307869757768834330
 ```

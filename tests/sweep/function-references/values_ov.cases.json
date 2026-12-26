@@ -1,0 +1,23 @@
+{"template": "values_ov.template", "cases": [
+{"name": "val_ov_a", "statements": ["def main():\n    var g = f"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'f'"},
+{"name": "val_ov_b", "statements": ["def main():\n    var g: def(*Int) thin -> Int = f\n    print(g(1), g())"], "outcome": "finished", "stdout": ["1 0"]},
+{"name": "val_ov_c", "statements": ["def main():\n    print(h(f), hs(f))"], "outcome": "finished", "stdout": ["3 10"]},
+{"name": "val_ov_d", "statements": ["def main():\n    print(k(f))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'f'"},
+{"name": "val_ov_e", "statements": ["def main():\n    print(kp[f]())"], "outcome": "finished", "stdout": ["1"]},
+{"name": "val_ov_g", "statements": ["def main():\n    var g: def(Int) thin -> Int = f\n    print(g(1))"], "outcome": "finished", "stdout": ["100"]},
+{"name": "val_ov_i", "statements": ["def main():\n    var g: def(String, String) thin -> Int = f\n    print(g(\"a\", \"b\"))"], "outcome": "finished", "stdout": ["200"]},
+{"name": "val_ov_j", "statements": ["def main():\n    var l: List[def(*Int) thin -> Int] = [f, f]\n    print(l[1](4, 5))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "val_ov_l", "statements": ["def main():\n    var g: def(*Float64) thin -> Int = f"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "no 'f' candidates have type 'def(*Float64) thin -> Int'"},
+{"name": "val_ov_m", "statements": ["def main():\n    var g: def(*Int) thin -> Int = f\n    g = f\n    print(g())"], "outcome": "finished", "stdout": ["0"]},
+{"name": "val_ov_n", "statements": ["def main():\n    var g = o"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'o'"},
+{"name": "val_ov_p", "statements": ["def main():\n    var s = S(1)\n    print(r(o, s))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "val_ov_q", "statements": ["def main():\n    var h1: def(Int) thin -> Int = o\n    print(h1(4))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "val_ov_s", "statements": ["def main():\n    var g: def(mut s: S) thin -> ref[s.n] Int = o\n    var s = S(1)\n    g(s) += 4\n    print(s.n)"], "outcome": "finished", "stdout": ["5"]},
+{"name": "val_ov_t", "statements": ["def main():\n    var g: def(mut s: S) thin -> Int = o\n    var s = S(1)\n    print(g(s))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "val_ov_u", "statements": ["def main():\n    var g: def(var *a: Int) thin -> Int = f\n    print(g(1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "no 'f' candidates have type 'def(var *a: Int) thin -> Int'"},
+{"name": "val_ov_v", "statements": ["def main():\n    print(f(1), f(1, 2), f(\"a\"), f(\"a\", \"b\"))\n    var g: def(*String) thin -> Int = f\n    print(g(\"a\", \"b\"))"], "outcome": "finished", "stdout": ["100 2 10 200", "10"]},
+{"name": "val_ov_w", "statements": ["def main():\n    var g: def(*Int) raises thin -> Int = f\n    try:\n        print(g(1))\n    except: pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid indirect call: value passed to 'a' cannot be converted from 'VariadicList[Int, False]' to 'Int'"},
+{"name": "val_ov_x", "statements": ["def main():\n    var g: Optional[def(*Int) thin -> Int] = f\n    print(g.value()(1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot convert function to non-function type 'Optional[def(*Int) thin -> Int]'"},
+{"name": "val_ov_y", "statements": ["def main():\n    var c = True\n    var g: def(*Int) thin -> Int = f if c else f\n    print(g(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "val_ov_z", "statements": ["def main():\n    print(hs(g=f))"], "outcome": "finished", "stdout": ["10"]}
+]}

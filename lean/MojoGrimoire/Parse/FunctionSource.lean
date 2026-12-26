@@ -262,6 +262,10 @@ def F(a: MutPointer[T, _], b: MutPointer[T, _]):
 def F(dest: MutPointer[T, _], src: MutPointer[T, _]):
     dest._write(src.unsafe_take_pointee())
 "
+  | "write_copy" => some "
+def F(dest: MutPointer[T, _], ref copy: T):
+    dest._write(copy.copy())
+"
   | "forget_deinit" => some "
 def F(var value: T):
     Pointer[T, MutUntrackedOrigin].unsafe_dangling()._new(1)._write(value^)

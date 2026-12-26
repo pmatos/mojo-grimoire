@@ -67,7 +67,8 @@ The other methods of a pointer to a $`T` that stand for calls (`pointerHelper`) 
 - `p.write(v)` stores $`v`, for a $`T` with trivial destruction, `violatedConstraint`
   otherwise;
 - `p.unsafe_write(copy=x)` stores a copy of $`x`, and `p.unsafe_write(init_with=f)` what
-  `f()` gives;
+  `f()` gives. The call reads $`x` and changes the target of `p`, so it is `argumentExclusivity`
+  when `p` may point to $`x`, and `noMatchingMethod` when $`T` cannot be copied;
 - `p.unsafe_write_move_from(q)` moves the value of $`q` to $`p`, and
   `p.swap_pointees(q)` exchanges the two;
 - `p.unsafe_deinit_pointee_with(f)` gives the value to `f`, with no move.
@@ -128,7 +129,7 @@ MojoGrimoire.Parse.bitsFunction 3060602259539412351
 
 MojoGrimoire.Parse.vectorConversion 1962082086624443845
 
-MojoGrimoire.Parse.pointerHelper 18119539733241650527
+MojoGrimoire.Parse.pointerHelper 2097644918461402570
 MojoGrimoire.Parse.firstLanes 13732286784156534265
 MojoGrimoire.Parse.scalarOf 6198561887716569813
 MojoGrimoire.Parse.vectorOfAny 7734580324832265516

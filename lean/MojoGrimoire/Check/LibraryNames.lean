@@ -3,6 +3,7 @@ import MojoGrimoire.Check.OperatorNames
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Check.MemberNames
+import MojoGrimoire.Check.PointerParameters
 import MojoGrimoire.Check.String
 
 /-!
@@ -263,6 +264,7 @@ def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
   | .array .. => arrayParameters m
   | .listIter (.struct "$text") _ => textParameters false m
   | .listIter _ (.view _) => viewParameters m
+  | .listIter _ (.pointer ..) => pointerParameters m
   | .string | .struct "StaticString[]" => textParameters false m
   | .str _ => textParameters true m
   | .bool => numberParameters true m

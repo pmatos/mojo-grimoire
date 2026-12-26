@@ -1,0 +1,30 @@
+def f(*a: Int) -> Int:
+    return len(a)
+def f(*a: String) -> Int:
+    return 10
+def f(a: Int) -> Int:
+    return 100
+def f(a: String, b: String) -> Int:
+    return 200
+struct S:
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+def o(mut s: S) -> ref[s.n] Int:
+    return s.n
+def o(x: Int) -> Int:
+    return x
+def h(g: def(*Int) thin -> Int) -> Int:
+    return g(1, 2, 3)
+def hs(g: def(*String) thin -> Int) -> Int:
+    return g("a")
+def k[F: def(*Int) -> Int](g: F) -> Int:
+    return g(1)
+def kp[g: def(*Int) thin -> Int]() -> Int:
+    return g(1)
+def r(g: def(mut s: S) thin -> Int, mut s: S) -> Int:
+    return g(s)
+
+
+#each
+$body
+#end

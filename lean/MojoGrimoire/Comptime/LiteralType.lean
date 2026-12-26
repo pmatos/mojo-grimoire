@@ -35,7 +35,9 @@ def literalType? (e : Expr) : Option Ty :=
     | _ => none
 
 /-- The type of the function `g` of the program, whose one value is `g`. -/
-def functionType (g : Name) : Ty := .struct s!"FunctionLiteral[{g}]"
+def functionType (g : Name) : Ty :=
+  -- The function that stands for one of the prelude (`MojoGrimoire.Parse.libraryValue`) has the type of that one.
+  .struct s!"FunctionLiteral[{(g.dropSuffix? "__value").elim g (·.toString)}]"
 
 /-- The type of `None`, which is another one than `NoneType`. -/
 def typeOfNone : Ty := functionType "None"
