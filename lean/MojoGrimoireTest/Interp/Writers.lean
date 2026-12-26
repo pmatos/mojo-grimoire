@@ -92,6 +92,18 @@ private def times (body : List String) : Option Nat := (shown body).map fun ls =
 #guard times ["print(String((H(P(1)), 2)))"] == some 3
 #guard times ["print(repr([H(P(1))]))"] == some 0
 
+-- A `print` holds up to 4096 bytes of its line, and a `write` on an output none.
+private def long : List String :=
+  ["@fieldwise_init", "struct M(Copyable, Writable):", "    var a: Int", "    var b: Int", "",
+    "    def write_to(self, mut w: Some[Writer]):", "        w.write(String(\"a\") * self.a)", "        print(1)",
+    "        w.write(String(\"b\") * self.b)", "        print(2)"]
+private def letters (c : Char) (n : Nat) : String := "".pushn c n
+#guard shown ["print(M(4000, 96))"] long == some ["1", "2", letters 'a' 4000 ++ letters 'b' 96]
+#guard shown ["print(M(4000, 97))"] long == some ["1", letters 'a' 4000 ++ "2", letters 'b' 97]
+#guard shown ["print(M(1, 4097), 3)"] long == some ["1", "a" ++ letters 'b' 4097 ++ "2", " 3"]
+#guard shown ["print(M(4096, 0), end=\"\")"] long == some ["1", "2", letters 'a' 4096]
+#guard shown ["var o = stdout", "o.write(M(1, 2), 3, \"\\n\")"] ("from std.sys import stdout" :: long) == some ["a1", "bb2", "3"]
+
 -- The pieces of what `repr` gives.
 private def reprPieces (e : String) : Option (List String) :=
   shown ["var b = Buf()", s!"var x = {e}", "x.write_repr_to(b)", "print(b.s)"]

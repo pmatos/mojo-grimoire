@@ -71,11 +71,11 @@ the text is written, after the line comes out, the last made first. A literal is
 made after every argument is evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.writtenParts MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.placeResult)
+:::readable MojoGrimoire.Interp.writtenParts MojoGrimoire.Interp.writtenLine MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.placeResult)
 *Definition: four statements.* `print` evaluates its operands in order,
 then reads them in the rounds above, and writes the line of their values
 narrowed to their type, and of its string literals as they are, separated
-by spaces. The String constructor reads the same writable operands
+by spaces, piece by piece (the section on writers). The String constructor reads the same writable operands
 with the same timing and joins their text with no separator. It writes all
 of them to a counter, to find the length of the text, and then writes them again, so a
 `print` inside `write_to` comes out twice. A text of more than 23 bytes
@@ -217,7 +217,7 @@ MojoGrimoire.Interp.placePart 6335671427953712727
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 
-MojoGrimoire.Interp.writtenParts 11759058764930046970
+MojoGrimoire.Interp.writtenParts 4707110223459861739
 
 MojoGrimoire.Interp.destroyerCall 11751669333857090009
 
@@ -230,4 +230,6 @@ MojoGrimoire.Interp.CallTemps 3600644257054640845
 MojoGrimoire.Interp.gathered 2372232875734496005
 
 MojoGrimoire.Interp.diesFirst 7224232172576861726
+
+MojoGrimoire.Interp.writtenLine 11130132797092440200
 ```

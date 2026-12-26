@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.onFile MojoGrimoire.Interp.lookAt MojoGrimoire.Interp.looking MojoGrimoire.Interp.changing
+:::readable MojoGrimoire.Interp.onFile MojoGrimoire.Interp.lookAt MojoGrimoire.Interp.looking
 *Definition: an operation that can fail.* An operation on the surroundings
 gives its result. Its error is raised as an `Error` whose text starts with the
 name of the operation.
@@ -40,13 +40,6 @@ number, but for 3 and 4, which are outside the subset: their meaning depends
 on the system.
 :::
 
-:::readable MojoGrimoire.Interp.writeText
-*Rule: writing.* What is written to the standard output is printed, in order with
-what `print` prints. What is written to the standard error output is kept
-apart, and is lost at compile time. What a program writes to a file that it opened only to read is lost, and
-nothing is raised.
-:::
-
 :::readable MojoGrimoire.Interp.inputLine
 *Rule: reading a line.* A line of standard input is given without its line feed.
 A carriage return stays. The last line needs no line feed. With nothing left to
@@ -70,8 +63,6 @@ MojoGrimoire.Interp.lookAt 3968520105428042407
 
 MojoGrimoire.Interp.looking 3870008994306738558
 
-MojoGrimoire.Interp.changing 7761689500286738548
-
 MojoGrimoire.Interp.makeParents 3438253382668974968
 
 MojoGrimoire.Interp.openFile 12330366256816406531
@@ -83,8 +74,6 @@ MojoGrimoire.Interp.removeParents 10247376716745498350
 MojoGrimoire.Interp.readBytes 15935822166934749630
 
 MojoGrimoire.Interp.seekFrom 13532178605413533755
-
-MojoGrimoire.Interp.writeText 10929985735030661056
 
 MojoGrimoire.Interp.inputLine 6845825747945579981
 
