@@ -93,9 +93,9 @@ MojoGrimoire.Interp.lenOf 7479247561033327200
 
 MojoGrimoire.Interp.rangeLength 1606646322485346938
 
-MojoGrimoire.Interp.writingResult 1880324777323814075
+MojoGrimoire.Interp.writingResult 3250074663283594161
 
-MojoGrimoire.Interp.printStmt 3910050158553427265
+MojoGrimoire.Interp.printStmt 2472303028986328234
 
 MojoGrimoire.Interp.builtinResult 5366439497636474350
 
@@ -111,7 +111,7 @@ MojoGrimoire.Interp.numberValue 3097071564593211194
 
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 
-MojoGrimoire.Interp.printLine 5473847983650079109
+MojoGrimoire.Interp.printLine 15089158739045355140
 
 MojoGrimoire.Interp.currentError 9821998872776261964
 

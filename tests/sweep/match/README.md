@@ -248,9 +248,6 @@ their own lists.
 - A list pattern for a type (`type_list_pattern`, #1596).
 - The order of literals, a likely bug of the compiler (`int_wrap`, #177), and a name of a part
   returned or set as a reference (`rs_ret_ref`, `db_refsetor`, #1822).
-- A field that nothing reads again before it is assigned in a case dies before the
-  case starts, as in the body of an `if` (`rs_reassign_field_other`, #1593). The
-  model keeps it up to the assignment, in the body of a `while` too.
 
 The random programs of the predictors were also run by the model: 12,000
 that match values and 16,000 that call `__eq__`. It printed what the

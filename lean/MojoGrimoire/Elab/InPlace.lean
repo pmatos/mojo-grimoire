@@ -91,10 +91,10 @@ def copiedReferent (ctx : Ctx) (e : Expr) : Option (List Place) := do
 declared `raises`, a callee the program does not declare among them. -/
 def opRaises (prog : Program) (env : TyEnv) : Expr → Bool
   | .call f _ => (findCallee prog f).elim (callRaises prog f) (·.raises)
-  | .method p m _ => match placeTyOf prog env p with
+  | .method p m args => match placeTyOf prog env p with
     | some (.struct s) => (findCallee prog (methodCallee s m)).any (·.raises)
     | some (.listIter _ (.pointer ..)) | some (.listIter _ (.held ..)) => false
-    | _ => methodRaises prog m
+    | _ => methodRaises prog m args
   | .withDrops e .. => opRaises prog env e
   | _ => false
 

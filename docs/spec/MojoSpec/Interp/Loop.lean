@@ -55,7 +55,8 @@ from its locals. The value of a pending `return` dies first, then the
 parameters, the newest first, then what
 the statement made for an operation that never ran, and then the
 locals, the newest first by where they are declared, whatever the order in
-which they were given their values. When the error comes from the callee
+which they were given their values. That holds whatever the destructors of the
+parameters call. When the error comes from the callee
 of the call at the top of the statement, the values that die right after
 that statement die first, as the call's normal end would destroy them, but for
 the value that the statement never stored. A part of a variable that is
@@ -116,7 +117,7 @@ MojoGrimoire.Interp.readCursor 14359296742855638920
 
 MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
-MojoGrimoire.Interp.unwindStep 14384037389091556724
+MojoGrimoire.Interp.unwindStep 113656791508304513
 
 MojoGrimoire.Interp.protectedEnv 13634367684228876818
 

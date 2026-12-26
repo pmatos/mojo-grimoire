@@ -45,13 +45,15 @@ temporary and the temporaries its index holds die first, and then those
 of the arguments before it that are not yet stored back.
 :::
 
-:::readable MojoGrimoire.Interp.operandsReleasing MojoGrimoire.Interp.operandsReleasing.go
+:::readable MojoGrimoire.Interp.deferTemps MojoGrimoire.Interp.deferMade MojoGrimoire.Interp.operandsReleasing MojoGrimoire.Interp.operandsReleasing.go
 *Rule: an element that raises.* The elements of a literal, and the
 arguments of a fieldwise construction, are evaluated in order. When one
 raises, the values made for those before it die once the parameters of
-the function have died, the last made first, the elements of a literal
-already built in their order. In `[mk(4), mk(5)], [mk(6), mk(3)]` where `mk(3)` raises,
-the value of `mk(6)` dies first, then those of `mk(4)` and `mk(5)`.
+the function have died, the last made first. The temporaries that the evaluation of an element
+filled count among them. In `[mk(4), mk(5)], [mk(6), mk(3)]` where `mk(3)` raises,
+the value of `mk(6)` dies first, then those of `mk(5)` and `mk(4)`. In
+`f(mk(1), same(mk(2)), num())` where `num` raises, `mk(2)` dies before `mk(1)`. No literal is
+built yet, so its elements die one by one.
 :::
 
 :::readable MojoGrimoire.Interp.fieldwiseValue
@@ -78,9 +80,9 @@ MojoGrimoire.Interp.dropOperandTemps 1869360696377196246
 
 MojoGrimoire.Interp.defer 10538568941143521284
 
-MojoGrimoire.Interp.operandsReleasing.go 15269864062941140948
+MojoGrimoire.Interp.operandsReleasing.go 13098366362770535497
 
-MojoGrimoire.Interp.operandsReleasing 729799413357057851
+MojoGrimoire.Interp.operandsReleasing 15491036182284008807
 
 MojoGrimoire.Interp.searchTemps 15504678078409695365
 
@@ -93,7 +95,7 @@ MojoGrimoire.Interp.dropPendingArg 959844728522638284
 
 MojoGrimoire.Interp.loadPending 15976027425466305675
 
-MojoGrimoire.Interp.fieldwiseValue 13067183610455053340
+MojoGrimoire.Interp.fieldwiseValue 4515419377200930558
 
 MojoGrimoire.Interp.dropOnRaise 10060379186764213230
 
@@ -106,4 +108,8 @@ MojoGrimoire.Interp.releasingBacks 17025133808872230240
 MojoGrimoire.Interp.writeBacks 11254644653345494047
 
 MojoGrimoire.Interp.leavingAs 8520459017682315356
+
+MojoGrimoire.Interp.deferTemps 1753962617733891058
+
+MojoGrimoire.Interp.deferMade 3690519651471260457
 ```

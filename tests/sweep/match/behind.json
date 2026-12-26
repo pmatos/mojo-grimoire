@@ -4,7 +4,6 @@
     "match/int_wrap": 177,
     "match/li_7": 1917,
     "match/li_user_lit": 1917,
-    "match/rs_reassign_field_other": 1593,
     "match/rs_ret_ref": 1822,
     "match/trace_lit_eq": 1917,
     "match/type_list_pattern": 1596,

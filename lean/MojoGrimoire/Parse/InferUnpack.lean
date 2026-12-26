@@ -236,7 +236,7 @@ def openTuple (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Lis
     let owned := (env.lookup (ownedUnpack h)).isSome
     let (ms, after) := patternSplit (s :: rest)
     let ps := partsOf h ms
-    let (names, env) := env.planPattern prog ms h owned
+    let (names, env) := env.planPattern prog ms h owned after
     if owned && ps.any (· matches .refDecl ..) then (names, env.push (wholeMark h) .noneType) else
     (names ++ if owned then takeApart env h ps after else [], env)
   | _ => ([], env)
