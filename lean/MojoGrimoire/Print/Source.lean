@@ -166,8 +166,8 @@ def namedAlone (g : Name) (s : String) : Bool :=
 
 /-- The texts `decls` of the declarations of the program `prog`, after the
 imports of `helperImports` and of the generic types of the library that they
-use: apply, or call as the callee beside its name. A type that the program
-declares needs none. -/
+use: apply, or call as the callee beside its name. So do the other types of the library
+that a handler names. A type that the program declares needs none. -/
 def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
   let decls := helperImports prog ++ decls
   let text := "\n".intercalate decls.flatten
@@ -184,10 +184,14 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
     ("Variant", typeMissing, "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
     ("IndexList", "$IndexList", "std.utils"), ("Index", asIndexCall, "std.utils"),
     ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),
-    ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter"),
-    ("DictKeyError", "$DictKeyError", "std.collections.dict"), ("EmptyOptionalError", "$EmptyOptionalError", "std.collections.optional")].filter
+    ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter")].filter
     fun (g, f, _) => !prog.structs.any (·.name == g) && (prog.imported.contains g || Parse.appliesIn g text || (namedAlone g text && !unknown g) || calls f || calls (noMatchName g) || g == "Deque" && calls heldDequeCall)
-  used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
+  let catches (g : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
+    | .call "$except" ts => .call (if (operandTypes ts).contains (.struct g) then "" else "$except") ts
+    | e => e) != prog
+  let caught := [("EmptyDictError", "std.collections.dict"), ("IOError", "std.io"), ("Path", "std.pathlib")].filter
+    fun (g, _) => !prog.structs.any (·.name == g) && catches g
+  (used.map fun (g, _, m) => [s!"from {m} import {g}"]) ++ (caught.map fun (g, m) => [s!"from {m} import {g}"]) ++ decls
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/

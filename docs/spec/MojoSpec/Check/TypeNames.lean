@@ -76,7 +76,8 @@ only when the program runs, is `valueAsType` in either place, since an
 argument must be known at compile time before its type is asked. A name
 of nothing is `unknownVariable` in both, and a member of a type has errors of its own (`memberTypeError?`). Brackets after a type or a function that has
 no parameters are `arityMismatch`, whatever they hold, and after `None` or a trait
-`notAList`. For example, with `trait K`,
+`notAList`. `Some[K]` is a type of a parameter only:
+elsewhere it is a type with an open parameter, `invalidType` or `typeMismatch`. For example, with `trait K`,
 `var x: K` is fine and `var xs: List[K] = []` is `typeMismatch`; with a
 function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 `typeMismatch`.
@@ -194,7 +195,7 @@ MojoGrimoire.Check.isTraitTy 13552270037642767101
 
 MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
-MojoGrimoire.Check.nameError 8396129363489182329
+MojoGrimoire.Check.nameError 15319996020777186367
 
 MojoGrimoire.Check.annotationErrorIn 13027134007329221
 

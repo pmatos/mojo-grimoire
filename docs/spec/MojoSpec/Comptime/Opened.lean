@@ -19,7 +19,7 @@ that of a constant, which stands for the type that is its value.
 :::readable MojoGrimoire.Comptime.openLibrary MojoGrimoire.Comptime.countedLibrary MojoGrimoire.Comptime.libraryParams? MojoGrimoire.Comptime.opensLibrary MojoGrimoire.Comptime.libraryTy MojoGrimoire.Comptime.openApplied?
 *Definition: generic types of the library.* `List`, `Optional`, `Set`, `Dict`,
 `Array`, `SIMD`, `Scalar`, `StaticTuple`, `IndexList`, `BitSet`, `Counter`,
-`Deque`, `LinkedList`, `BinaryHeap` and `Atomic` have parameters as a struct of the program
+`Deque`, `LinkedList`, `BinaryHeap`, `DictKeyError`, `EmptyOptionalError` and `Atomic` have parameters as a struct of the program
 does, and may leave them open or give them by name: `Array[_, 2]`, `SIMD[_, 4]`,
 `StaticTuple[size=2, T=_]`. The parameter of `Deque` and `LinkedList` is called
 `ElementType`, that of `Counter` is `V`. `ArcPointer`, `OwnedPointer`, `MaybeUninit` and `Atomic` have the

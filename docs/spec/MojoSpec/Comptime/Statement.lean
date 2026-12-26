@@ -49,11 +49,11 @@ constant and `comptime (e)` that follows is.
 ```pins
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 4056766131881728804
+MojoGrimoire.Comptime.stmtStep 1063006139183559808
 
 MojoGrimoire.Comptime.computeRest 7040466751694481741
 
-MojoGrimoire.Comptime.blockStep 13917439556973839397
+MojoGrimoire.Comptime.blockStep 1867397767212454739
 
 MojoGrimoire.Comptime.nestedStep 14409176456743469353
 

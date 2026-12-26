@@ -44,6 +44,7 @@ import MojoSpec.Parse.Unsettled
 import MojoSpec.Parse.UnsettledArguments
 import MojoSpec.Parse.VariantValues
 import MojoSpec.Parse.Iterators
+import MojoSpec.Parse.IteratorLoops
 import MojoSpec.Parse.IteratorCalls
 import MojoSpec.Parse.ListSource
 import MojoSpec.Parse.ListCalls
@@ -71,6 +72,8 @@ import MojoSpec.Parse.PointerOrigins
 import MojoSpec.Parse.WrittenOrigins
 import MojoSpec.Parse.PointerTemps
 import MojoSpec.Parse.GetterCalls
+import MojoSpec.Parse.MethodReferences
+import MojoSpec.Parse.ReferenceArguments
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.GenericValues
 import MojoSpec.Parse.InferFn
@@ -116,6 +119,7 @@ import MojoSpec.Parse.WriteTargets
 import MojoSpec.Parse.PowerInPlace
 import MojoSpec.Parse.NeverReturns
 import MojoSpec.Parse.StandingLiterals
+import MojoSpec.Parse.BoundErrors
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -177,6 +181,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.IteratorNames "The names of iterators in a loop" MojoSpec.Parse.IteratorNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Iterators "Loops over iterators of iterators" MojoSpec.Parse.Iterators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.IteratorLoops "The loop over an iterator" MojoSpec.Parse.IteratorLoops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IteratorCalls "Calls that make iterators" MojoSpec.Parse.IteratorCalls (level := 1)}
 
@@ -241,6 +247,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.ViewOperators "Comparing views" MojoSpec.Parse.ViewOperators (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.GetterCalls "Which getter and which setter a place calls" MojoSpec.Parse.GetterCalls (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.MethodReferences "A method named without a call" MojoSpec.Parse.MethodReferences (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.ReferenceArguments "Methods as arguments without a call" MojoSpec.Parse.ReferenceArguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
 
@@ -341,3 +349,5 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferOne "Inference of one function" MojoSpec.Parse.InferOne (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BoundErrors "Errors that a bound declares" MojoSpec.Parse.BoundErrors (level := 1)}

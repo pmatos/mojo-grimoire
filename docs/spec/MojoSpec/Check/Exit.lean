@@ -106,7 +106,8 @@ field, with a piece in $`P`, is $`\mathsf{uninitializedAtExit}` too, or a
 use of the variable when it is itself the only piece and nothing of it is
 uninitialized. The `mut` parameters are checked in their order, then the
 constructing ones, the `self` of `__init__` and the `out` results, as
-Mojo reports them. Every variable must then be allowed to end; the
+Mojo reports them. In a handler that no error reaches the `read` and `ref` parameters
+that are not in registers count as the `mut` ones do. Every variable must then be allowed to end; the
 parameters are checked first, since Mojo reports a parameter left
 uninitialized before a variable that may not end.
 The whole check is the flow phase's, a use's stage, but for a variable
@@ -126,21 +127,6 @@ $`M`, $`T` and $`P` are the unions of the branches' sets, and
 a reference is invalidated when either branch invalidates it. A branch
 that cannot run or cannot reach its end does not count. A loop
 joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
-:::
-
-:::readable MojoGrimoire.Check.phantomState MojoGrimoire.Check.phantomOf
-*Rule: joining in a handler that no error reaches.* In such a handler no variable
-has a value where two ways meet, even one that both of them give it, and even if
-one of them leaves the function. Only a borrowed parameter that is passed by value
-keeps its value:
-
-```
-except EB:  # never reached
-    var y = T(1)
-    if y.n > 0:
-        use(y)
-    use(y)  # uninitializedUse
-```
 :::
 
 :::readable MojoGrimoire.Check.initialized_uninitialize MojoGrimoire.Check.initialized_join
@@ -174,7 +160,9 @@ missing return and every other error of the flow phase. The failure of a case
 leaves the case in the same way, for the cases after it. Only possible
 arms count. A return ends the path. A loop with an
 always true test can fall through only at a reachable `break` of its
-own. A `continue` skips the remainder of the current iteration.
+own. A `continue` skips the remainder of the current iteration. In a handler that no
+error reaches a `break` makes the point after its loop one that can be reached, and
+nothing has a value there.
 :::
 
 :::readable MojoGrimoire.Check.Stmt.anyExit MojoGrimoire.Check.blockAnyExit MojoGrimoire.Check.Stmt.ownExits_of_anyExit MojoGrimoire.Check.blockOwnExits_of_anyExit
@@ -192,7 +180,7 @@ MojoGrimoire.Check.cannotEnd 7255664204388623649
 
 MojoGrimoire.Check.checkEnd 12266276760475371996
 
-MojoGrimoire.Check.checkExit 17285994446542056448
+MojoGrimoire.Check.checkExit 11228674680793926469
 
 MojoGrimoire.Check.endScope 12457233446479169229
 
@@ -201,10 +189,6 @@ MojoGrimoire.Check.joinUninit 9985997485344381992
 MojoGrimoire.Check.joinMay 2602750657888549283
 
 MojoGrimoire.Check.joinStates 3544575906815465572
-
-MojoGrimoire.Check.phantomState 4792513748016956389
-
-MojoGrimoire.Check.phantomOf 4593745829240993798
 
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 
@@ -216,7 +200,7 @@ MojoGrimoire.Check.joinEdge 1412887956593120456
 
 MojoGrimoire.Check.joinWithEdge 7073354676569767692
 
-MojoGrimoire.Check.checkLoopExit 18418765326926082934
+MojoGrimoire.Check.checkLoopExit 5673233972899950928
 
 MojoGrimoire.Check.Stmt.ownExits 7313151981300807427
 

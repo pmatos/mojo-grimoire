@@ -84,6 +84,8 @@ import MojoSpec.Comptime.ExpectedMembers
 import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.ErrorExit
+import MojoSpec.Comptime.ErrorMarks
+import MojoSpec.Comptime.Misfits
 import MojoSpec.Comptime.Arms
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Rounds
@@ -305,6 +307,10 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.PartsRead "Fields that a branch reads and sets" MojoSpec.Comptime.PartsRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.ErrorExit "The generic exit of a with statement" MojoSpec.Comptime.ErrorExit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ErrorMarks "Errors that the text of a body can raise" MojoSpec.Comptime.ErrorMarks (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Misfits "Constants of another type" MojoSpec.Comptime.Misfits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.LocalConstants "Constants of a block" MojoSpec.Comptime.LocalConstants (level := 1)}
 

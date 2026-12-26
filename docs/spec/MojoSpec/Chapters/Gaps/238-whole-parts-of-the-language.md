@@ -32,19 +32,16 @@ be unrecognized.
   constructs it rejects.
 - A target of a `for` loop that is no name, such as `xs[0]`
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
-- Some forms of `with`
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): a
-  body with errors of two types that have none in common, under a generic
-  `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
 - A member `.c` with no type before it that is no case of an `enum`, in a default
   value or as an argument of a method, and a struct pattern in an assignment or a
   `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the order of
+  ([#2048](https://github.com/pmatos/mojo-grimoire/issues/2048)): the order of
   the names in a directory that holds more than one, the size of a directory, a file's
-  times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
-  the directory of the run.
+  times and owner, bytes on an output that are not UTF-8, a program that ends because a
+  write failed, and paths that lead out of the directory of the run to anything but
+  `/dev/null` and `/dev/stdin`.
 - Type arguments in a call of a method and a member of `s[i, j]`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
@@ -60,10 +57,12 @@ be unrecognized.
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
-- A type of the library's errors whose argument is left out, as in
-  `raise DictKeyError()`, and the text of such an error whose argument has an origin,
-  such as that of an empty `Optional` of pointers
-  ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
+- The errors of a call of a function with parameters in brackets, where only a branch
+  of a `comptime if` that is not chosen has the call: a `try` around it does not count them
+  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
+- The text of a library's error whose argument has an origin, such as that of an empty
+  `Optional` of pointers
+  ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).

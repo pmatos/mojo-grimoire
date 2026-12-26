@@ -12,10 +12,10 @@ dies as any other temporary of the call does.
 namespace MojoGrimoire.Core
 
 /-- Whether a list of the type `t` is given to a parameter of the type `exp`,
-a view of its elements. -/
+a view of its elements that does not change them. -/
 def viewsList (t exp : Ty) : Bool :=
   match t, exp with
-  | .list u, .listIter v (.view _) => u == v
+  | .list u, .listIter v (.view k) => u == v && k != .changing
   | _, _ => false
 
 /-- Whether the argument `e` is a list literal that the parameter `prm` views,

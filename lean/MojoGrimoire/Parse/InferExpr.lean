@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.MethodReferences
 import MojoGrimoire.Parse.ValueTransfer
 import MojoGrimoire.Parse.Counters
 import MojoGrimoire.Parse.HiddenTypes
@@ -6,8 +7,6 @@ import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.WriterCalls
 import MojoGrimoire.Parse.ExpectedMembers
 import MojoGrimoire.Parse.VectorInits
-import MojoGrimoire.Parse.GetterCalls
-import MojoGrimoire.Parse.TypeCounts
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -129,8 +128,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i) qt)
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f exp
-  | .place p =>
-    let q := inferPlace prog env p; (q.read, q.ty)
+  | .place p => (inferPlace prog env p).value prog env
   | .transfer p =>
     let q := inferPlace prog env p
     env.transferOf prog p q

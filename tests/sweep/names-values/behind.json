@@ -29,7 +29,6 @@
     "names-values/target_a7": 2052,
     "names-values/target_b3": 1599,
     "names-values/target_b6": 934,
-    "names-values/type_gen_with": 1821,
     "names-values/type_list_gen": 2052,
     "names-values/type_simd_two_sub": 1596,
     "names-values/typed_a8": 1599,
@@ -37,7 +36,6 @@
     "names-values/typed_e3": 1596,
     "names-values/value_a33": 1600,
     "names-values/value_v25": 1600,
-    "names-values/value_w10": 1917,
-    "names-values/value_w38": 1918
+    "names-values/value_w10": 1917
   }
 }

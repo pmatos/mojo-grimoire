@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Growth
+import MojoGrimoire.Parse.InstanceRounds
 
 /-!
 Inference inside one function among the declarations of a program.

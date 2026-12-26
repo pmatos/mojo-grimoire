@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Iterators
+import MojoGrimoire.Parse.IteratorLoops
 
 /-!
 Loops whose elements are tuples that hold a view (#1820).

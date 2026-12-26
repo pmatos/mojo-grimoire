@@ -4,12 +4,11 @@ import MojoGrimoire.Check.TypePhase
 /-!
 Which error of a program is the first (#1597).
 
-A program with several errors shows one, the first in the order in which its
+A program shows the first of its errors in the order in which its
 declarations are resolved. A declaration is resolved where something first
 needs it (`Need`), and otherwise at its own turn (`MojoGrimoire.Check.Rounds`).
-This module tells what is resolved of a declaration that something needs. A
-declaration that needs itself is a cycle, reported where it is entered for the
-second time.
+This module tells what is resolved of a declaration that is needed. A
+declaration that needs itself is a cycle, reported where it is entered again.
 -/
 
 namespace MojoGrimoire.Check
@@ -17,14 +16,14 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- When a function of the program that only checks compile-time code has its
-turn. Such code is checked once, by a function of its own that each use calls;
-a use needs what that function checks, beyond its signature.
+turn. Such code is checked once, by a function of its own that each use calls
+and needs, body and all.
 
-One of the file has its turn where it stands among the declarations (`file`).
+One of the file comes where it stands (`file`).
 One of the struct or trait `s` comes after `before` of its members (`member`),
 and a constant of the body at `who` that nothing uses comes after all bodies
 of its kind (`unused`). `repeated` holds a name declared twice in the file, and
-`twice` one that the trait `s`, or one of the struct `s`, declares twice, at
+`twice` one that the trait `s`, or one of the struct `s`, has twice, at
 least once for a constant;
 `promised` what the traits of the struct `s` promise, and `used` has no turn. -/
 inductive Turn where
@@ -37,9 +36,9 @@ inductive Turn where
   | used
   deriving BEq
 
-/-- A declaration whose types and default values may need compile-time code: a
-free function by index; a method of a struct by index; an initializer of a
-struct, the last one 0 and those before it from 1; or the fields of a struct. -/
+/-- A declaration whose types and defaults may need compile-time code: a
+free function by index; a method of a struct by index; an initializer of
+one, the last 0 and those before it from 1; or the fields of a struct. -/
 inductive Site where
   | func (i : Nat)
   | method (s : Name) (j : Nat)
@@ -281,11 +280,13 @@ def resolveUses (prog : Program) (signature : Nat → ResolveM Unit) (who : Name
   for u in us do
     match overloadsOf prog u.name with
     | [] =>
-      if nameKind prog u.name == .unknown && (Ty.struct u.name).hidden.isNone && .struct u.name != builtinErrorType then
-        let some (x, e) := needlessBrackets prog u.name |
-          throw ⟨who, (nameError prog (u.depth ≥ 1 && !u.inFn) u.name).getD (.unknownVariable u.name)⟩
-        resolveTraits prog x
-        throw ⟨who, e⟩
+      if (Ty.struct u.name).hidden.isNone && .struct u.name != builtinErrorType then
+        if nameKind prog u.name == .unknown then
+          let some (x, e) := needlessBrackets prog u.name |
+            throw ⟨who, (nameError prog (u.depth ≥ 1 && !u.inFn) u.name).getD (.unknownVariable u.name)⟩
+          resolveTraits prog x
+          throw ⟨who, e⟩
+        if let some (.unknownVariable x) := nameError prog false u.name then throw ⟨who, .unknownVariable x⟩
       resolveTraits prog u.name
       let least := if u.inFn then some 1 else least
       if least.any (· ≤ u.depth) then resolveContents prog u.name

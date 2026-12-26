@@ -155,7 +155,14 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   expectSym "("
   -- `__new__` has no receiver, so a `self` of it needs a type, as any parameter does.
   let ps ← params expr annotation (if f == "__new__" then none else selfTy) (f == "__init__") fuel true
-  let (ps, tps) := writerParams (← get).imports ps (← get).typeParams
+  -- What prints a value gives it a writer of the library, whose type stays unknown.
+  let toks := (← get).toks
+  let body := if selfTy.isSome && ["write_to", "write_repr_to"].contains f then [] else bodyTokens 0 toks
+  let given := (← get).typeParams
+  let (ps, tps) := writerParams (← get).imports ps given body
+  if tps.length < given.length && body.isEmpty then
+    let inside := (bodyTokens 0 toks).length
+    modify fun s => { s with toks := writersInside (given.map (·.1)) (toks.take inside) ++ toks.drop inside }
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers
   let shared := sharedParams m.refs (ps.filter (·.conv != .out))

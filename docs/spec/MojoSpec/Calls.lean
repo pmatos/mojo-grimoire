@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Parse.Declares
 import MojoSpec.Parse.DefaultValues
 import MojoSpec.Check.Binding
 import MojoSpec.Parse.GenericArgs
@@ -7,6 +8,7 @@ import MojoSpec.Parse.BoundCalls
 import MojoSpec.Core.StaticMethods
 import MojoSpec.Parse.Callees
 import MojoSpec.Parse.CallShapes
+import MojoSpec.Parse.InstanceRounds
 import MojoSpec.Parse.KeywordPacks
 import MojoSpec.Parse.Keywords
 import MojoSpec.Parse.PackBody
@@ -65,6 +67,10 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.Packs "Copies of functions with any number of arguments" MojoSpec.Parse.Packs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.CallShapes "The calls of a program" MojoSpec.Parse.CallShapes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Declares "Variables that a body declares" MojoSpec.Parse.Declares (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.InstanceRounds "The instances of a program" MojoSpec.Parse.InstanceRounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.KeywordPacks "Functions that take arguments by other names" MojoSpec.Parse.KeywordPacks (level := 1)}
 

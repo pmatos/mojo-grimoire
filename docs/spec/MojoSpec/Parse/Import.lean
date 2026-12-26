@@ -46,7 +46,7 @@ for tests and for values held back in `std.testing.suite` and
 `std.benchmark.compiler`, and those that measure a function in
 `std.benchmark.benchmark` and `std.benchmark.bencher`. For files
 and input it may name `IOError` and `IOErrorKind` of `std.io`,
-`Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
+`Path` of `std.pathlib`, `stdout`, `stderr`, `stdin` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
 changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat`
 and `std.tempfile` of the latter section, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. It
@@ -80,7 +80,8 @@ and so is `Deque.x`.
 
 :::readable MojoGrimoire.Parse.structNames
 *Definition: names that a handler takes for a type.* After `except`, a name alone
-is a type when a struct of the program, of the prelude or an imported `Set` has it.
+is a type when a struct of the program or of the prelude has it, or an imported struct
+of the library, also under the new name that `import X as Y` gives.
 :::
 
 :::readable MojoGrimoire.Parse.literalName? MojoGrimoire.Parse.namesNoTraits
@@ -122,6 +123,7 @@ import.
 
 ```pins
 MojoGrimoire.Parse.boundConstants 7285242119556592829
+
 MojoGrimoire.Parse.moduleName 545347457191048276
 
 MojoGrimoire.Parse.importedNames 13380478549322725391
@@ -150,7 +152,7 @@ MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
 MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 
-MojoGrimoire.Parse.structNames 15497095894489452394
+MojoGrimoire.Parse.structNames 18063647105917216252
 
 MojoGrimoire.Parse.namedTypes 1320754956086839094
 

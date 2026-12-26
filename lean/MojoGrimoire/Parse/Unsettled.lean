@@ -21,9 +21,10 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The marked name of several functions that the value `e` is, when nothing has
-chosen one of them (`ambiguousName`). -/
+chosen one of them (`ambiguousName`). A method of a value has errors of its own
+(`methodReference`). -/
 def unsettledName? : Expr → Option Name
-  | .funRef f => if isAmbiguousName f then some f else none
+  | .funRef f => if isAmbiguousName f && (referencedMethod? f).isNone then some f else none
   | _ => none
 
 /-- Whether a method of the struct `s` named `m` takes a function. -/
@@ -68,17 +69,29 @@ def unsettledRight? (prog : Program) (op : BinOp) (left right : Expr × Option T
 
 /-- What the augmented assignment by `op` to a place of the type `t` reads for
 its value `e`, which `infer` infers. The name of several functions there fits no
-number and no `Bool`, and leaves a text with no meaning. Where the type lacks the
-method of the operator, that is the error, which any value shows. -/
+number and no `Bool`, and leaves a text with no meaning. A method named without a
+call (`methodReference`) fits no type, and none of several methods of the operator.
+Where the type lacks the method of the operator, that is the error, which any value
+shows. -/
 def updateValue (prog : Program) (op : BinOp) (t : Option Ty) (e : Expr) (infer : Unit → Expr × Option Ty) : Expr :=
-  match (if e matches .place (.var _) then unsettledName? (infer ()).1 else none), t with
+  let several := if e matches .place (.var _) then unsettledName? (infer ()).1 else none
+  let method := if e matches .place (.field ..) then
+      match (infer ()).1 with
+      | .funRef f => if (referencedMethod? f).isSome then some f else none
+      | _ => none
+    else none
+  match several <|> method, t with
   | some f, some t =>
-    if textTy (some t) then (if op == .add then .call f [] else .int 0) else
+    if textTy (some t) then (if op != .add then .int 0 else if method.isSome then e else .call f []) else
     match t with
     | .num _ => .call chainMisfit []
     | .bool => if [.bitAnd, .bitOr, .bitXor].contains op then .call chainMisfit [] else .int 0
     | .array .. => .int 0
-    | .struct s => if (findStruct prog s).any (·.methods.any fun fd => baseName fd.name == inPlaceMethod op) then e else .int 0
+    | .struct s =>
+      match (findStruct prog s).elim 0 (·.methods.countP fun fd => baseName fd.name == inPlaceMethod op) with
+      | 0 => .int 0
+      | 1 => e
+      | _ => if method.isSome then .call (methodCallee s ("$operator" ++ noMatchName (inPlaceMethod op))) [] else e
     | _ => e
   | _, _ => e
 
@@ -119,9 +132,10 @@ def unsettledSubscript? (prog : Program) (env : TyEnv) (q : Place) (t : Option T
 
 /-- The statement that shows the errors of `e`, one of the arms `a` and `b` of a
 conditional whose arms have no type in common. An arm that names several
-functions has no error of its own when the other has a type. -/
+functions has no error of its own when the other has a type; a method that is not
+called has one. -/
 def discardedArm (infer : Expr → Expr × Option Ty) (a b e : Expr) : Stmt :=
   let arms := [a, b].map infer
-  if arms.any (·.2.isSome) && arms.any (unsettled ·.1) && unsettled (infer e).1 then .pass else .discard e
+  if arms.any (·.2.isSome) && arms.any (unsettled ·.1) && (unsettledName? (infer e).1).isSome then .pass else .discard e
 
 end MojoGrimoire.Parse

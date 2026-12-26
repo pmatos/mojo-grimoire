@@ -223,8 +223,8 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       pure (tableText depth m g args)
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
-    else if isErrorName prog s then
-      errorText prog depth s (appliedArguments prog s) (typeText (structText prog fuel) (depth + 1))
+    else if hasModule prog s then
+      moduleText prog depth s (appliedArguments prog s) (typeText (structText prog fuel) (depth + 1))
     else if s == sliceTyName then some (namedInModule depth "std.builtin.builtin_slice" "Slice")
     else if s == codepointName then
       some (namedInModule depth "std.collections.string.codepoint" "Codepoint")

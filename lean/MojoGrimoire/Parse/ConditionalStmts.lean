@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Raised
 import MojoGrimoire.Parse.ManyUpdates
 import MojoGrimoire.Parse.ComprehensionTypes
 import MojoGrimoire.Parse.ComprehensionPlace
@@ -139,6 +140,13 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
         sc.emit (.decl h .unknown (some e))
         pure [.assign p (← sc.heldValue h)]
       else pure [.assign p e]
+  | .expr (.call "$raise" [.call "$if" [c, a, b]]) =>
+    match (if env.errors.guarded || !(takesErrorType a || takesErrorType b) then none else env.errors.goal) with
+    | some u =>
+      let h ← hiddenName
+      sc.emit (.decl h u (some (← sc.loadLiteral (← sc.lower u (.call condCall [c, a, b])))))
+      pure [.expr (.call raiseCallee [← sc.heldValue h])]
+    | none => pure [.expr (← sc.lower .unknown (.call raiseCallee [.call condCall [c, a, b]]))]
   | .expr (.call f [.place p, e]) =>
     if (augOps.lookup f).isNone then pure [.expr (← sc.lower .unknown (.call f [.place p, e]))] else
     if env.elementOfLate prog p then return [fixedElement] else
