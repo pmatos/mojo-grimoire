@@ -52,7 +52,7 @@ def TyEnv.leafSteps (prog : Program) (env : TyEnv) (used : List (Name × Ty)) (e
   let loop := env.valueLoop prog seen e t
   let (take, got) := match loop.next with
     | [.decl _ _ (some e)] => ([], e)
-    | next => (next, .copy (.var seen))
+    | next => (next, seenElement elem seen)
   { setup := setup ++ loop.setup, more := loop.more, take, got, elem, env := loop.outer, names := used }
 
 /-- The type of the elements of what a loop walks, if it is of a type that the
@@ -61,18 +61,6 @@ def iterated? (prog : Program) (t : Ty) : Option Ty :=
   match t with
   | .list u | .array u _ | .listIter u _ => some u
   | t => (rangeType? t).map (·.elem) <|> (iteratorElement? prog t).map (·.2) <|> collectionElem? prog t
-
-/-- The statement `s` that makes the iterator of a list, where the list is one
-that may change, as it is for `enumerate`: that changes all of it. -/
-def changingIterator : Stmt → Stmt
-  | .refDecl x (.method p "__iter__" []) => .refDecl x (.method p "$iterate" [])
-  | .refDecl x (.method p "__reversed__" []) => .refDecl x (.method p "$reverse" [])
-  | s => s
-
-/-- The steps `s` of the argument `a`, of the type `t`, of a function that takes it as one that may
-change (`changingIterator`). A view does not change, and neither does what an iterator walks. -/
-def Steps.changing (s : Steps) (a : Expr) (t : Ty) : Steps :=
-  if a matches .call .. || isView t then s else { s with setup := s.setup.map changingIterator }
 
 /-- Whether another of the places of `args` overlaps the one at the position `k`: a function that is
 given both only reads them. -/
@@ -302,6 +290,7 @@ def failsFirst : Nat → Expr → Bool
   | 0, _ => false
   | fuel + 1, .call f args =>
     isAmbiguousName f || isNoMatchName f || f.startsWith unmetMark || iteratorFunctions.contains f && args.any (failsFirst fuel)
+  | fuel + 1, .method (.deref _ e) _ _ => failsFirst fuel e
   | _, _ => false
 
 /-- Whether a loop over `source` of the type `t` may bind its names as `b`

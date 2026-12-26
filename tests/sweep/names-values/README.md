@@ -113,7 +113,12 @@ This rule explains the recorded result of every probe of the grid.
      Once the first two agree, a third of another name fits (`merged_list_*`). A variable named like a
      generic function hides it, also before brackets (`merged_b*`).
    - A function of the library that is declared once is a value like one of the
-     program; one that is declared several times is an overloaded name (point 4).
+     program (`chr`, `ascii`, `atol`, `atof` and `input`: `lv_*`), and so is `abs[Int]`; one that is
+     declared several times is an overloaded name (point 4). Given for a type parameter, some of these are
+     accepted (`bin`, `hex`, `oct`, `repr`, `debug_assert`), and others are generic functions there,
+     `arityMismatch` (`lu_*`), which the model does not tell apart.
+   - A name of the prelude is hidden by a declaration, a variable or a parameter of the program like
+     any other name (`lw_*`).
    - Brackets after a method that has no parameters are `arityMismatch`, as they are after
      a function, and empty ones say no more than none: `x.f[]()` is `x.f()` (`mb_*`).
 4. **An overloaded function's name** must be settled first. Where a function
@@ -127,8 +132,14 @@ This rule explains the recorded result of every probe of the grid.
    `t += ko` for a text `ambiguousCall`, and where the type lacks the method of the
    operator that is the error, `missingMethod`. An
    overloaded name of the prelude, `len`, behaves in the same way.
+   - Where a function of the name has parameters in brackets, `1 + g` and `1 + f` are `noMatchingMethod`,
+     whether it is the only one or one of several, since a literal has several methods and none takes it. So
+     are `n ** g` and `t == g` for a text. Where there is one method, as in `n + g`, it is `typeMismatch`.
+     On the left, `g + 1` is `missingMethod` for a single function and `ambiguousCall` for several (`oo_*`).
    Several names set at once, `f, x = 1, 2`, read the values first, and then each fixed
-   name is `immutablePlace` (`target_*`).
+   name is `immutablePlace` (`target_*`). `x, len = 1, 2` is `noMatchingInit`, since the value does not
+   convert to an overloaded function of the library (`lt_*`). What is wrong with a call among the names comes
+   before both: `abs, h(nada) = 1, 2` is `unknownVariable` (`target_c*`).
 5. **A module's name** behaves as a type's, except that a member it lacks
    has a message of its own, with no class, and `[0]` is `notAList`.
 6. **A number type has `dtype`**, a constant of the type `DType` (`dt_*`): `UInt8.dtype` is
@@ -148,8 +159,8 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,595 probes here the model agrees with
-1,549, all 210 of the grid among them. The others wait for another feature, whose
+Steps 1 to 5 of the loop are done. Of the 1,776 probes here the model agrees with
+1,726, all 210 of the grid among them. The others wait for another feature, whose
 issue is beside each in this folder's `behind.json`: a function or method of the
-library used as a value (`library_abs_*`, `library_chr_*`, `constants1_*`), and forms that
-the model does not read yet.
+library used as a value (`lu_*`, `constants1_*`), a member of a library type with its
+parameters (`type_list_gen`, `type_simd_two_sub`), and forms that the model does not read yet.

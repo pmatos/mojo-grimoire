@@ -1,0 +1,6 @@
+def s(*a: Int) -> Int: return len(a)
+
+
+#each
+$body
+#end

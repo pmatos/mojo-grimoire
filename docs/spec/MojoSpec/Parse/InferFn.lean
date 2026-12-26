@@ -18,7 +18,7 @@ calls.
 holds is that variable. The name of a function of the program that no
 variable in scope hides, written with no call, is the function as a
 value, of its function type. When several functions have the name, it is
-the first whose type converts to the function type expected.
+the one whose type converts to the function type expected. Two such are `ambiguousCall`.
 A function that takes any number of arguments, or that returns a reference, is
 a value of the struct that stands for its type. One with a `ref` parameter is so only where that struct is
 expected.
@@ -58,6 +58,15 @@ A call through a name, a field or `print` is the call of a value only when
 the value has a function type or declares `__call__`.
 :::
 
+:::readable MojoGrimoire.Parse.overloadMark MojoGrimoire.Parse.overloadMaker?
+*Rule: one of several functions as a value.* The expected type chooses the function whose type is this one or
+converts to it.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.sameElement
+A variable that is declared with an element that is a function refers to the same function.
+:::
+
 ```pins
 MojoGrimoire.Parse.passedName 1804236771214211553
 
@@ -65,9 +74,15 @@ MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 1019093087441710205
+MojoGrimoire.Parse.nameValue 1131646156414028470
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 
 MojoGrimoire.Parse.writtenTypeValue 6683517379920704078
+
+MojoGrimoire.Parse.overloadMark 16775179580100075255
+
+MojoGrimoire.Parse.overloadMaker? 3777307685789156408
+
+MojoGrimoire.Parse.TyEnv.sameElement 16277128856360077151
 ```

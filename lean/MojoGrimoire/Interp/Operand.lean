@@ -155,8 +155,9 @@ def Operand.ofResult : Result → Operand
 
 /-- The parameter `p` of a function that is called through a value. Like one that stands for `*xs`
 (`standsForPack`), a `var` parameter takes a variable given at its last use by a move into a place that
-the call makes, which runs its move initializer. An argument that `**k` takes has no such place. -/
-def standing (p : Param) : Param := if p.name.contains '=' then p else { p with name := p.name ++ "*" }
+the call makes, which runs its move initializer. An argument that `**k` takes has no such place, nor
+has one of a function that a function type bounds (`directMark`). -/
+def standing (p : Param) : Param := if p.name.contains '=' || p.name.endsWith directMark then p else { p with name := p.name ++ "*" }
 
 /-- When the element `o` of a literal is read once the literal is built:
 the elements in source order, `2`, as `Operand.rank` ranks a plain

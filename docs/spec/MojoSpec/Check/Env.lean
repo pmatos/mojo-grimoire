@@ -216,7 +216,7 @@ MojoGrimoire.Check.methodSig 219069029815172139
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 10801021704046056960
+MojoGrimoire.Check.validTy 5874148252524760505
 
 MojoGrimoire.Check.declarableTy 7892592470409425031
 
@@ -240,5 +240,5 @@ MojoGrimoire.Check.keptByTransfer 11712107525016448614
 
 MojoGrimoire.Check.namesOneOf 9690019290044825619
 
-MojoGrimoire.Check.validResult 2786782645058848685
+MojoGrimoire.Check.validResult 4713880940190519198
 ```

@@ -1,0 +1,15 @@
+{"template": "values_cd.template", "cases": [
+{"name": "val_cd_a", "statements": ["def main():\n    var c = True\n    var g: def(Int) thin -> Int = o if c else o\n    print(g(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "val_cd_b", "statements": ["def main():\n    var c = True\n    var g: def(Int) thin -> Int = o if c else q\n    print(g(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "val_cd_c", "statements": ["def main():\n    var c = True\n    var g = o if c else q\n    print(g(1))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'o'"},
+{"name": "val_cd_d", "statements": ["def main():\n    var c = True\n    var g = q if c else o\n    print(g(1))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'o'"},
+{"name": "val_cd_e", "statements": ["def main():\n    var c = True\n    var g: def(*Int) thin -> Int = p if c else f\n    print(g(1))"], "outcome": "finished", "stdout": ["50"]},
+{"name": "val_cd_f", "statements": ["def main():\n    var c = True\n    print(ho(o if c else q))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'o'"},
+{"name": "val_cd_g", "statements": ["def main():\n    var c = True\n    var g = f if c else p\n    print(g(1))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'f'"},
+{"name": "val_cd_h", "statements": ["def main():\n    var c = True\n    var g: def(String) thin -> Int = o if c else o\n    print(g(\"1\"))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "val_cd_i", "statements": ["def main():\n    var c = True\n    var g: def(Int) thin -> Int = q if c else o\n    g = o if c else q\n    print(g(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "val_cd_j", "statements": ["def main():\n    var c = True\n    var g: def(Float64) thin -> Int = q if c else o"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "no 'o' candidates have type 'def(Float64) thin -> Int'"},
+{"name": "val_cd_k", "statements": ["def main():\n    var c = True\n    print((o if c else q)(1))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'o'"},
+{"name": "val_cd_l", "statements": ["def main():\n    var c = True\n    var l = [o if c else q, q]"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'o'"},
+{"name": "val_cd_m", "statements": ["def main():\n    var c = True\n    var g = o if c else o"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'o'"}
+]}

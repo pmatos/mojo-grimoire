@@ -21,7 +21,7 @@ open MojoGrimoire.Core
 /-- How the arguments of the operation `f` on a text fit its parameters: as
 those of one of several overloads for the operators of a literal, the
 equality of texts, the conversion from bytes, every comparison of a view, and the forms of a method
-that gives a view. -/
+that gives a view. A method of a struct with overloads is one of them too (`calleeFit`). -/
 def textFit (f : Name) : Fit :=
   match stringOp f with
   | some (.text (.decode _)) | some (.text .decodeLossy) => .init .string
@@ -32,7 +32,7 @@ def textFit (f : Name) : Fit :=
     if op.overloaded && literalOperatorCall f || c matches .eq | .ne && !stringLiteralCall f ||
       (viewedArgs f).2.contains 0 then .overload f else .call
   | some op => if literalOperatorCall f && op.overloaded then .overload f else .call
-  | none => .call
+  | none => calleeFit f
 
 /-- Argument locations, arity, exclusivity and result in evaluation
 order. The late getters among the arguments wait for the call

@@ -75,7 +75,8 @@ operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
 (`MojoGrimoire.Check.Compare`). A subscript of a struct that declares
 `__setitem__` but no `__getitem__` gives `missingMethod` of
-`__getitem__` when it is read (`missingGetter`), unless the setter's
+`__getitem__` when it is read (`missingGetter`), and so does an attribute `a.x` of one that declares
+`__setattr__` but no `__getattr__`, unless the setter's
 signature fails to resolve, whose error comes first; Mojo reports it once
 the subscript's receiver is typed, before its index
 (`rejectMissingGetter`). A type written with its parameters takes no more of
@@ -242,9 +243,9 @@ MojoGrimoire.Check.afterMethod 15668284759930542169
 
 MojoGrimoire.Check.lacks 2683290459690854386
 
-MojoGrimoire.Check.missingGetter 12112801326739508876
+MojoGrimoire.Check.missingGetter 11080790689881763140
 
-MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
+MojoGrimoire.Check.rejectMissingGetter 18439731265235307765
 
 MojoGrimoire.Check.unaryMisfit 14443246769438191089
 

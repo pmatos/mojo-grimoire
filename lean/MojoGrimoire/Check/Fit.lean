@@ -109,6 +109,12 @@ def callFit (t : Ty) (m : Name) : Fit :=
   else if m == "__getitem__" && (rangeType? t).isSome || m == "__add__" && isPointer t ||
     m == "unsafe_get" && t matches .listIter _ (.view _) then .index else .call
 
+/-- The fit of a call of the callee `f` when it names a method of a struct (`callFit`). -/
+def calleeFit (f : Name) : Fit :=
+  match calleeMethod f with
+  | some (s, m, _) => if overloaded (.struct s) m then .overload m else .call
+  | none => .call
+
 /-- The misfit of a call of `callee` of fit `fit` with `m` arguments to
 `n` parameters, when they differ. -/
 def arityMisfit (fit : Fit) (callee : Name) (n m : Nat) : Option CheckError :=

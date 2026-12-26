@@ -26,13 +26,6 @@ the standard library by a keyword that the subset does not bind to one of its
 parameters is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.functionValueOutside MojoGrimoire.Parse.turnsOutside
-*Rule: function values.* A function with a default value other than an
-integer or a Boolean literal, used as a value, is outside the subset, and so is a call of a
-function value whose arguments have effects and stand in another order than
-that of the parameters.
-:::
-
 :::readable MojoGrimoire.Parse.foreignOutside
 *Limit: calls of C functions.* A call of a C function is outside the subset
 when it passes or takes a value whose kinds are not specified.
@@ -48,10 +41,6 @@ have effects in another order than that of the parameters.
 MojoGrimoire.Parse.foreignOutside 10413666569313610930
 
 MojoGrimoire.Parse.outsideKeyword 8959849993281521316
-
-MojoGrimoire.Parse.functionValueOutside 839045195643722116
-
-MojoGrimoire.Parse.turnsOutside 16684007284834167248
 
 MojoGrimoire.Parse.indicesOutside 14397153796154368182
 ```

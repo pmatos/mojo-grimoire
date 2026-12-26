@@ -1,0 +1,18 @@
+{"template": "equal_pz.template", "cases": [
+{"name": "en_a", "statements": ["def main() raises:\n    var o = O(1)\n    print(o.f(1), O(1).f(1), o.f(\"a\"))"], "outcome": "finished", "stdout": ["1 1 2"]},
+{"name": "en_b", "statements": ["def main() raises:\n    print(O.f(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "en_c", "statements": ["def main() raises:\n    print(O.f(\"a\"))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'f'"},
+{"name": "en_d", "statements": ["def main() raises:\n    print(O.f(O(1), 1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "en_e", "statements": ["def main() raises:\n    print(O.f(O(1), \"a\"))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "en_f", "statements": ["def main() raises:\n    var o = O(1)\n    print(o.g(1), O(1).g(1), o.g(\"a\"))"], "outcome": "finished", "stdout": ["2 2 1"]},
+{"name": "en_g", "statements": ["def main() raises:\n    print(O.g(1), O.g(\"a\"))"], "outcome": "finished", "stdout": ["1 1"]},
+{"name": "en_h", "statements": ["def main() raises:\n    print(O.g(O(1), 1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "en_i", "statements": ["def main() raises:\n    var o = O(1)\n    print(o.h(1), o.h(\"a\"), O.h(o, 1), O.h(o, \"a\"))"], "outcome": "finished", "stdout": ["1 2 1 2"]},
+{"name": "en_j", "statements": ["def main() raises:\n    var o = O(1)\n    print(o.i(1), o.i(\"a\"), O.i(1), O.i(\"a\"))"], "outcome": "finished", "stdout": ["1 2 1 2"]},
+{"name": "en_k", "statements": ["def main() raises:\n    var o = O(1)\n    print(o.j(1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "en_l", "statements": ["def main() raises:\n    print(O.j(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "en_m", "statements": ["def main() raises:\n    print(O.j(O(1), 1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "en_n", "statements": ["def main() raises:\n    var o = O(1)\n    print(o.k(1), o.k(1, 2), O.k(1), O.k(o, 1, 2))"], "outcome": "finished", "stdout": ["1 2 1 2"]},
+{"name": "en_o", "statements": ["def main() raises:\n    var o = O(1)\n    print(o.l(1), o.l(1.5), o.l(\"a\"))"], "outcome": "finished", "stdout": ["2 1 2"]},
+{"name": "en_p", "statements": ["def main() raises:\n    var o = O(1)\n    print(o.f[Int](1), o.g[Int](1))"], "outcome": "finished", "stdout": ["2 1"]}
+]}

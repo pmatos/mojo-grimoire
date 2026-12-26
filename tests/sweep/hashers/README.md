@@ -154,11 +154,9 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 541 of the 563 probes and [behind.json](behind.json) lists the
-other 22:
+The model agrees with 544 of the 563 probes and [behind.json](behind.json) lists the
+other 19:
 
-- `__hash__` with the type of the hasher in brackets, on a type or as a value (`lh13`,
-  `li10`, `li29`);
 - what else a dictionary has: `deinit_with` (`dg_copy`, #1329), its last parameter by name, `S=`
   (`db_dict_kwS`), and a type of the program that makes hashers (`db_own_builder*`), which wait for #1329;
 - questions about the type of a writer or a hasher that the library gives (`writer_type_copyable`,

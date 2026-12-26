@@ -65,16 +65,11 @@ def computedIndex? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option 
   if exprRunsCall i then some <$> erroneous sc (.notPrintable t) else pure none
 
 /-- The call of the method with parameters in brackets that reads the part `p`
-of a value, or that writes `value` to it, and is written `call`. A setter that
-does not fit leaves the element to the getter, which must be there. -/
+of a value, or that writes `value` to it, and is written `call`. -/
 def partCall (r : Reader) (sc : Scope) (p : OpenPart) (call : Name) (value : Option Expr := none) : M Expr := do
   let m := p.method value.isSome
   let args ← (p.args ++ value.toList).mapM (r.expr sc)
   let m' ← methodOpen r sc p.struct m call (some (.place p.owner)) [] args
-  if !p.named && value.isSome && (m'.startsWith "$error" || isNoMatchName m') then
-    let sd ← instanceDecl? p.struct (((← get).structs.lookup p.struct).elim p.struct (·.1))
-    if !sd.any (·.methods.any (·.name == p.method false)) then
-      return ← erroneous sc (.missingMethod (.struct p.struct) (p.method false))
   if m'.startsWith "$error" then return .call m' []
   callMethod r (some p.struct) m
   keep sc p.owner

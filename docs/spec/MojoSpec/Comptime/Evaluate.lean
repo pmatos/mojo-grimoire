@@ -29,7 +29,7 @@ the chapter on execution. What it prints is lost. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
 the width of the type, that reaches `keep` or `black_box`, or that fails in any other
 way is `failedEvaluation`. A function with a `ref` parameter is no value that such a function could return. As a constant it
-stays the function that the expression names.
+stays the function that the expression names, and the type expected chooses one of several of a name.
 :::
 
 :::readable MojoGrimoire.Comptime.reachedNames MojoGrimoire.Comptime.familyOf MojoGrimoire.Comptime.structLeads MojoGrimoire.Comptime.ledTo MojoGrimoire.Comptime.neededBy
@@ -46,7 +46,7 @@ program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple or an optional
 value. A vector, a static tuple or a variant stands as a call of its type
 (`builtFrom?`). A dictionary and a set are made again from what they hold
-(`libraryParts?`), and an `Error` from its text. A function stands as its name.
+(`wholeValue`), and an `Error` from its text. A function stands as its name.
 A value of a struct of the program stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
 :::
@@ -62,14 +62,15 @@ MojoGrimoire.Comptime.writtenTy 3216943013009342860
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 17662488169284123115
+MojoGrimoire.Comptime.evaluate 13884591113221371594
+
 MojoGrimoire.Comptime.withoutHeld 2109818153147108218
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 13186864469006153561
+MojoGrimoire.Comptime.reify 15672576600278303410
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
@@ -88,8 +89,12 @@ MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
 MojoGrimoire.Comptime.inferWhere 15976246319448015675
 
 MojoGrimoire.Comptime.neverComputed 8262868366368523180
+
 MojoGrimoire.Comptime.Stmt.unflushed 8402889055551549867
+
 MojoGrimoire.Comptime.Stmt.blockUnflushed 17490493985908115271
+
 MojoGrimoire.Comptime.calledFunction? 14340088236750525751
-MojoGrimoire.Comptime.namedConstant 7743704101541406906
+
+MojoGrimoire.Comptime.namedConstant 2445856277393380206
 ```

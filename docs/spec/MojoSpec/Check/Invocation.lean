@@ -166,7 +166,7 @@ MojoGrimoire.Check.finishText 8957734610484268520
 
 MojoGrimoire.Check.checkPointerAccess 7378585474169458465
 
-MojoGrimoire.Check.textFit 3216286500976583278
+MojoGrimoire.Check.textFit 3526733562312815706
 
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
 

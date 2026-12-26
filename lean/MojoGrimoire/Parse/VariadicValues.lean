@@ -2,6 +2,8 @@ import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Check.FnTypes
 import MojoGrimoire.Parse.PackBody
 import MojoGrimoire.Parse.FunctionConversions
+import MojoGrimoire.Parse.NamedMethods
+import MojoGrimoire.Parse.OverloadedValues
 
 /-!
 Functions that take any number of arguments, used as values (#1917).
@@ -52,6 +54,20 @@ def isMadeInstance (f : Name) : Bool :=
   match (f.splitOn "__v").reverse with
   | n :: _ :: _ => n.isNat
   | _ => false
+
+mutual
+/-- The types that the statement `s` writes for its variables. -/
+def Stmt.writtenTypes : Stmt → List Ty
+  | .decl _ t _ => [t]
+  | .ifElse _ x y => Stmt.blockWrittenTypes x ++ Stmt.blockWrittenTypes y
+  | .whileLoop _ body => Stmt.blockWrittenTypes body
+  | _ => []
+
+/-- Those that the statements `body` write (`Stmt.writtenTypes`). -/
+def Stmt.blockWrittenTypes : List Stmt → List Ty
+  | [] => []
+  | s :: rest => Stmt.writtenTypes s ++ Stmt.blockWrittenTypes rest
+end
 
 /-- The types of functions with a `ref` parameter that a function type bounds: each is the type of a
 parameter of an instance, since no other parameter has one (`takesReference`, #934). -/
@@ -109,20 +125,6 @@ def FnParams.calledTypes (stands : Ty → Bool) : FnParams → List Ty
   | .cons _ _ t ps => Ty.calledTypes stands t ++ FnParams.calledTypes stands ps
 end
 
-mutual
-/-- The types that the statement `s` writes for its variables. -/
-def Stmt.writtenTypes : Stmt → List Ty
-  | .decl _ t _ => [t]
-  | .ifElse _ x y => Stmt.blockWrittenTypes x ++ Stmt.blockWrittenTypes y
-  | .whileLoop _ body => Stmt.blockWrittenTypes body
-  | _ => []
-
-/-- Those that the statements `body` write (`Stmt.writtenTypes`). -/
-def Stmt.blockWrittenTypes : List Stmt → List Ty
-  | [] => []
-  | s :: rest => Stmt.writtenTypes s ++ Stmt.blockWrittenTypes rest
-end
-
 /-- The functions of the program and the members of its structs that have a body. -/
 def programBodies (prog : Program) : List FunDecl :=
   prog.funs ++ prog.structs.flatMap fun sd => sd.replacedInits ++ sd.init.toList ++ sd.methods
@@ -133,7 +135,8 @@ def programTypes (prog : Program) : List Ty :=
     prog.structs.flatMap fun sd => sd.fields.map (·.2) ++ Stmt.blockWrittenTypes (sd.deinit.getD [])
 
 /-- The functions of the program that some expression names as a value and that take any number of
-arguments, name a type of such functions or return a reference, or that stand beside one of the latter: neither overloaded nor generic. -/
+arguments, name a type of such functions or return a reference, or that stand beside one of the latter: neither overloaded, but for the copies that
+`withOverloadedValues` makes, nor generic. -/
 def calledValues (prog : Program) : List FunDecl :=
   let refs := referenceTypes prog
   let bounds := boundReferences prog
@@ -141,16 +144,17 @@ def calledValues (prog : Program) : List FunDecl :=
     let t := functionTy prog fd
     let bounded := bounds.any (typeConverts t)
     (fd.origin.isSome || holdsMany t || fd.params.any (fun p => (packOf? p.name).isSome || (keywordsOf? p.name).isSome) ||
-      bounded || refs.any (typeConverts · t)) && isNamedValue prog fd bounded
+      bounded || refs.any (typeConverts · t)) && isNamedValue prog fd bounded &&
+      !fixedOrigins prog fd
   if many.isEmpty then [] else
     let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
       sd.deinit.toList ++ (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (·.body)
-    many.filter fun fd => bodies.any (namedIn fd.name)
+    many.filter fun fd => fd.name.startsWith overloadMark || bodies.any (namedIn fd.name)
 
 /-- The struct that stands for the function type `t`, called `s`. Its values are the functions `fs`, each with its
 number, and those of the types `others` convert to it, as each says. -/
-def calledStruct (s : Name) (t : Ty) (fs : List (Nat × FunDecl)) (others : List (Name × FunctionConversion)) : StructDecl × Markers × List (Name × Expr) :=
-  let self := "$called"
+def calledStruct (s : Name) (t : Ty) (fs : List (Int × FunDecl)) (others : List (Name × FunctionConversion)) : StructDecl × Markers × List (Name × Expr) :=
+  let self := calledSelf
   let which := "which"
   let (ps, r) := match t with
     | .fn ps r _ => (ps.toList, r)
@@ -220,6 +224,7 @@ def namedCalledTypes (ts : List Ty) : List (Name × Ty) :=
 /-- The function `fd`, as inferred in the program that `prog` stands for, with the function types again in the
 places of the structs that stand for them (`withCalledValues`). -/
 def withFunctionTypes (prog : Program) (fd : FunDecl) : FunDecl :=
+  let prog := withOverloadedValues (withNamedMethods prog)
   (namedCalledTypes (calledTypes prog (calledFunctions prog))).reverse.foldl (init := fd) fun fd (s, t) =>
     FunDecl.mapIn (Ty.substStructs [(s, t)]) id fd
 
@@ -227,6 +232,7 @@ def withFunctionTypes (prog : Program) (fd : FunDecl) : FunDecl :=
 (`calledStruct`), in the place of the type, and a function that gives each such function that is used
 as a value (`valueMaker`). -/
 def withCalledValues (prog : Program) : Program :=
+  let prog := withOverloadedValues (withNamedMethods prog)
   let fs := calledFunctions prog
   let written := calledTypes prog fs
   if written.isEmpty then prog else
@@ -234,15 +240,20 @@ def withCalledValues (prog : Program) : Program :=
   let named := namedCalledTypes written
   let numbered : List (Nat × FunDecl × Ty) := fs.zipIdx.map fun ((fd, t), i) => (i, fd, (Ty.calledTypes stands t).getLastD t)
   let decls := named.map fun ((s, t) : Name × Ty) =>
-    let own := numbered.filterMap fun ((i, fd, u) : Nat × FunDecl × Ty) => if calledName? u true == some s || typeConverts u t then some (i, fd) else none
-    let others := named.filterMap fun ((o, u) : Name × Ty) => if o == s then none else (conversion? u t).map fun c => (o, c)
+    let own := numbered.filterMap fun ((i, fd, u) : Nat × FunDecl × Ty) => if calledName? u true == some s || typeConverts u t then some (Int.ofNat i, fd) else none
+    let others := named.filterMap fun ((o, u) : Name × Ty) => if o == s then none else
+      let owned (s : Name) (t : Ty) := holdsMany t && calledName? t true == some s
+      (conversion? u t (owned s t && owned o u)).map fun c => (o, c)
     calledStruct s t own others
   let makers := numbered.filterMap fun (i, fd, t) => (calledName? t true).map fun s =>
     ({ name := valueMaker fd.name, params := [], result := .struct s
        body := [.ret (some (.call s [.int i]))] } : FunDecl)
-  -- Only a parameter of an instance may have a type of functions with a `ref` parameter.
+  -- Only a parameter of an instance, or what stands for the value of one, may have a type of functions with a `ref`
+  -- parameter.
   let prog' := mapFuns prog fun fd =>
-    FunDecl.mapIn (Ty.called fun t => (isMadeInstance fd.name || !takesReference t) && stands t) id fd
+    let fd' := FunDecl.mapIn (Ty.called fun t => !takesReference t && stands t) id fd
+    if !isMadeInstance fd.name then fd' else
+      { fd' with params := fd.params.map fun p => { p with ty := Ty.called stands p.ty }, result := Ty.called stands fd.result }
   let structs := prog'.structs.map fun sd => { sd with fields := sd.fields.map fun (x, t) => (x, Ty.called stands t) }
   let key (sd : StructDecl) := sd.name ++ ".__call__"
   let prog' : Program := { prog' with

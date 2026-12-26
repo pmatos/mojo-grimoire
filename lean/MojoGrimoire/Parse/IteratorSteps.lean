@@ -1,5 +1,7 @@
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.TupleTypes
+import MojoGrimoire.Parse.IteratorNames
+import MojoGrimoire.Check.NoCopy
 
 /-!
 The steps by which a loop takes an element from an iterator, and those of the
@@ -13,6 +15,19 @@ in the way that `Exit` says.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The loop `l` over a value of the type `t` whose name `x` stands for an element that is a function
+(`TyEnv.elements`), or for a tuple with one that an iterator makes, if it does. -/
+def ForLoop.functions (l : ForLoop) (prog : Program) (t : Ty) (x : Name) : ForLoop :=
+  let isFunction (u : Ty) := u matches .fn .. || calledTy u
+  let held (u : Ty) := (iteratorElement? prog t).isSome && ((tupleTypes? prog u).getD []).any isFunction
+  if (l.inner.lookup x).any fun u => isFunction u || held u then
+    { l with inner := { l.inner with elements := x :: l.inner.elements } }
+  else l
+
+/-- The element of the type `t` that the variable `x` refers to, for an iterator that owns what it gives: a copy,
+or the value itself for one that has none, as a function. -/
+def seenElement (t : Ty) (x : Name) : Expr := if noAttributes t then .place (.var x) else .copy (.var x)
 
 /-- The steps by which a loop takes one element from an iterator: `setup`
 before the loop, then in each round `more`, whether the first list below has
@@ -238,5 +253,17 @@ def productOf (first owns : Bool) (makers : List StepMaker) (tuple : Name) : Ste
     take := p.steps.take ++ uses
     setup := if owns then p.kept ++ p.steps.setup else p.steps.setup ++ p.kept
     got := .call tuple (p.parts.map (·.1)), elem := .struct tuple }
+
+/-- The statement `s` that makes the iterator of a list, where the list is one
+that may change, as it is for `enumerate`: that changes all of it. -/
+def changingIterator : Stmt → Stmt
+  | .refDecl x (.method p "__iter__" []) => .refDecl x (.method p "$iterate" [])
+  | .refDecl x (.method p "__reversed__" []) => .refDecl x (.method p "$reverse" [])
+  | s => s
+
+/-- The steps `s` of the argument `a`, of the type `t`, of a function that takes it as one that may
+change (`changingIterator`). A view does not change, and neither does what an iterator walks. -/
+def Steps.changing (s : Steps) (a : Expr) (t : Ty) : Steps :=
+  if a matches .call .. || isView t then s else { s with setup := s.setup.map changingIterator }
 
 end MojoGrimoire.Parse

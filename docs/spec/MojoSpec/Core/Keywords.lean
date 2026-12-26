@@ -26,7 +26,7 @@ name.
 `*`. Every parameter after `*` takes an argument by its name alone. A parameter
 that is a reference may have an origin before its name, `ref [o] a: T`. With them
 stand the facts of a declaration that has parameters in brackets, for the choice
-among overloads: their number, which parameters have the type that one of them
+among overloads: their number, how many of them take a closure only after a conversion, which parameters have the type that one of them
 gives or that of a literal, how many arguments stand for `*a: *Ts`, the type of the values that `**k`
 takes, whether it is an initializer declared `@implicit`, and whether a trait supplied
 it as a default.
@@ -79,7 +79,7 @@ has a name that no program can write.
 :::
 
 ```pins
-MojoGrimoire.Core.Markers 3189725512926874752
+MojoGrimoire.Core.Markers 4854257993591124043
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 

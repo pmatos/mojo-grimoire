@@ -103,7 +103,7 @@ def braced (exp u : Ty) (es : List Expr) (t : Option Ty) : Expr × Option Ty :=
 
 /-- The value `r`, inferred with nothing expected, where the type `exp` of
 optional values that hold a `u` is expected: the empty one for `None`, one
-that holds it for a `u`, and `none` when it becomes neither. A list literal fits
+that holds it for a `u`, or for a function that converts to one, and `none` when it becomes neither. A list literal fits
 no initializer of the type, and a dictionary literal none of one that holds
 dictionaries. What braces hold are the arguments of the initializer (`braced`), but a set stays
 one where it is what the type holds. -/
@@ -115,7 +115,8 @@ def wrapped (exp u : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) :=
   else if let some es := (bracedElems? r.1).filter fun _ => t != some u then some (braced exp u es t)
   else if t == some exp then some (r.1, t)
   else if t == some .noneType || t == some noneTy then some (emptyFrom exp u r.1 (t.getD .noneType), some exp)
-  else if t == some u then some (holding exp u [r.1], some exp)
+  else if t == some u || t.any fun t => fnConverts t u || r.1 matches .funRef _ && nameConverts t u then
+    some (holding exp u [r.1], some exp)
   -- Where the callee has an origin parameter, the value says what it is.
   else if (originParts u).any (isOpenRoot ·.root) && t.any fun t => holdsPointer t && plain t == plain u then
     let exp := optionalOf (t.getD u)
@@ -172,7 +173,9 @@ def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
   { name := s, fields := [(heldField, .list t)], copying := copyingOf prog t, fieldwiseInit := true
     statics := if emptiesAfter s then [emptyAfter .noneType, emptyAfter noneTy] else []
     init := none, deinit := none
-    methods := (optionalMembers s t).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
+    -- No function can take a function with a `ref` parameter, so `deinit_with` has no argument then (#934).
+    methods := (optionalMembers s t).filter (fun fd => (fd.name != "or_else" || !lacksBound prog t "Deinitable") &&
+      (fd.name != "deinit_with" || !(t matches .fn ..) || Check.validTy prog t)) ++ (if equal then optionalEquality s else []) ++
       (if writes then [optionalWriter s] else [])
     conformances := ownTraits prog [t] ++ ["Boolable", "Defaultable", "Iterable", "IterableOwned"] ++
       (if equal then ["Equatable"] else []) ++ ["Writable", "RegisterPassable"].filter (fun k => (k != "Writable" || t != .noneType) && conformsTo prog t k) }

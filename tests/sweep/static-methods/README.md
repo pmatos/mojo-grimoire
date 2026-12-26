@@ -29,7 +29,8 @@ and destroyed, and functions that print when they are called.
    transfers moves once (`s_t_move`).
 4. **Only a call.** `var g = x.f` is an error, as it is for an ordinary method
    (`p_fn_value`, `q_v_attr_noncall`), and another one when the struct declares
-   several methods of the name (`b_two`).
+   several methods of the name (`b_two`), which are then like
+   [several functions](../function-references/README.md) of one name.
 5. **Statements around it.** What finds the receiver stands in the turn of the
    call among the operands, the assignments and the conditions around it
    (`q_w_*`, `s_a_*`), also where the target of an assignment has an index
@@ -76,12 +77,7 @@ without a call.
 
 ## Status
 
-The model follows these rules. `behind.json` lists what it leaves out. Of a method
-named without a call that is the class of the error where it is assigned to, printed,
-subscripted or converted, where a later error comes first, and for `x.__init__`
-(`b_*`). The rest is not about static methods: `Dict` literals that move their values once more (#1770),
-`*args` (#1917), overloads of a generic and a plain function (#1917), a transfer out of a
-call's value (#1599), and an index into a list literal (#1891).
+The model follows these rules and agrees with every probe.
 
 `var b: B; b.b = T(3)`, with a destructor on `B`, is not recorded, for the compiler
 destroys the field that was never made, and the model rejects it (D-0003).

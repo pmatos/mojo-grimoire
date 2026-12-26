@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Names
 import MojoGrimoire.Comptime.PackUses
+import MojoGrimoire.Comptime.PrintedName
 import MojoGrimoire.Parse.PackBody
 
 /-!
@@ -133,6 +134,8 @@ def unwritable (sc : Scope) (qs : List Place) : M (Option Place) := do
   let out := (← get).out
   for q in qs do
     if let some t ← typeOf sc (.place q) then
+      -- The types of the library that `t` names may not be declared yet.
+      let (out, t) := withLibraryTypes out t
       if !printable out t then return some q
   return none
 

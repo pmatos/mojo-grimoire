@@ -1,0 +1,15 @@
+{"template": "literals_pt.template", "cases": [
+{"name": "lit_a", "statements": ["def main() raises:\n    print(f({1: 2}, 1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "lit_b", "statements": ["def main() raises:\n    print(g({1: 2}))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'g'"},
+{"name": "lit_c", "statements": ["def main() raises:\n    print(h({1: 2}))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "lit_d", "statements": ["def main() raises:\n    print(i({1: 2}, 1))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'i', each candidate requires 1 implicit conversion, disambiguate with an explicit cast"},
+{"name": "lit_e", "statements": ["def main() raises:\n    print(j({1: 2}, 1))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lit_f", "statements": ["def main() raises:\n    print(k({1, 2}))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'k'"},
+{"name": "lit_g", "statements": ["def main() raises:\n    print(l({1, 2}))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "lit_h", "statements": ["def main() raises:\n    print(m({1: 2}, 1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "lit_i", "statements": ["def main() raises:\n    print(n({1: 2}, 1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "lit_j", "statements": ["def main() raises:\n    print(o({1: 2}, 1, 1))"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'o', each candidate requires 2 implicit conversions, disambiguate with an explicit cast"},
+{"name": "lit_k", "statements": ["def main() raises:\n    print(p({1: 2}))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "lit_l", "statements": ["def main() raises:\n    var d = {1: 2}\n    print(i(d, 1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "lit_m", "statements": ["def main() raises:\n    var d = {1: 2}\n    print(o(d, 1, 1))"], "outcome": "finished", "stdout": ["1"]}
+]}

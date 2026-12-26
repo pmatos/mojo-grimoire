@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "b_plain_iter1", "statements": ["from std.benchmark import Bench, BenchConfig, Bencher, BenchId\ndef b(mut b: Bencher):\n    def work(): _ = 1 + 1\n    b.iter(work)\ndef main() raises:\n    var m = Bench(BenchConfig(max_iters=1, num_repetitions=1))\n    m.bench_function(b, BenchId(\"x\"))\n    print(\"ok\")"], "outcome": "finished", "stdout": ["Running x", "ok"]}
+]}

@@ -111,7 +111,7 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
     if badParamOrder t || leavesOrigin t then throw ⟨sd.name, .invalidType t⟩
     checkTyNames prog sd t false t
     if let some x := unknownOrigin? prog sd t then throw ⟨sd.name, .unknownVariable x⟩
-    unless validTy prog t || (t == .noneType && isTupleName sd.name) do throw ⟨sd.name, typeError prog t⟩
+    unless validTy prog t (isAppliedName sd.name) || (t == .noneType && isTupleName sd.name) do throw ⟨sd.name, typeError prog t⟩
     if isTraitTy prog t then throw ⟨sd.name, .invalidType t⟩
     if nestedContainer t then
       if let some v := containerStruct t then

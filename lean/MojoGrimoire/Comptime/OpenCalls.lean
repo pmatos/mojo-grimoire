@@ -105,9 +105,9 @@ def callFamily (r : Reader) (sc : Scope) (call : Name) : Nat → Meaning → Lis
       (if isType then some (.noMatchingInit (.struct g)) else none) start
     match ← constantWith r sc c start params with
     | .type t => constructed r sc t call args
-    | .value (.place (.var g)) _ => do
+    | .value (.place (.var g)) t => do
       requestPlain r g
-      pure (.call g (args ++ (← hiddenArgs g)))
+      pure (.call (← plainlyCalled g t) (args ++ (← hiddenArgs g)))
     | .value e (.fn ..) => pure (.callValue .unknown e args)
     | m@(.family ..) => callFamily r sc call n m [] args
     | m => callOf r sc g call m args
@@ -126,7 +126,7 @@ def staticOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (m call : Na
       | .ok given => pure given
       | .error why => reject sc (misfit m fd.params.length args.length why)
     let params ← bindParams r sc s sig [] [] (start := start) fun f =>
-      inferFrom r sc (structScope s) given f >>= inferDefaults r key fd.params [] args
+      inferCall r sc (structScope s) key fd.params args given f (outer := [])
     let x := heldStruct (← reachStruct r sc s params)
     let m' ← methodOpen r sc x m call none brackets args
     if m'.startsWith "$error" then return .call m' []

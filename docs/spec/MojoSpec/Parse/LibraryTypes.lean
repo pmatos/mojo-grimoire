@@ -42,7 +42,7 @@ pointers, it takes their origins from the value, which do not count for the hash
 ```pins
 MojoGrimoire.Parse.anyWriter 7316894492206864405
 
-MojoGrimoire.Parse.libraryDecl 14876064155233004249
+MojoGrimoire.Parse.libraryDecl 18380145943796558121
 
 MojoGrimoire.Parse.libraryParts 14440824897427976877
 

@@ -271,6 +271,4 @@ design is in
 [semantics-typed-errors.md](../../../docs/decisions/semantics-typed-errors.md).
 
 Left: a call where a type stands, as after `raises` (`ty_call`), which is a part of
-[syntax](../syntax/README.md), the choice of an overload for braces that an
-`Error` takes too (`eb_08`, `eb_09`, `eb_10`, `eb_38`, #1917), and the
-class of four rejections (`wt_genc`, `r_typ_cond`, `ec_len`, `er_len`).
+[syntax](../syntax/README.md), and the class of four rejections (`wt_genc`, `r_typ_cond`, `ec_len`, `er_len`).

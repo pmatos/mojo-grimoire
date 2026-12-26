@@ -4,8 +4,8 @@
     "open-types/al_arg_dup_kw": 1329,
     "open-types/ar_self_typed_open": 1329,
     "open-types/co_co_infer": 1329,
-    "open-types/co_de_set_literal": 1917,
-    "open-types/co_li_set_literal": 1917,
+    "open-types/co_de_set_literal": 1329,
+    "open-types/co_li_set_literal": 1329,
     "open-types/co_me_deque": 2051,
     "open-types/co_me_dict": 2051,
     "open-types/co_me_set": 2051,
@@ -26,7 +26,6 @@
     "open-types/es_132": 1329,
     "open-types/es_133": 1329,
     "open-types/io_not_only_bad": 1329,
-    "open-types/oc_set": 1917,
-    "open-types/setter_several_getter": 1329
+    "open-types/oc_set": 1329
   }
 }

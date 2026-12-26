@@ -143,8 +143,10 @@ MojoGrimoire.Check.resolveParams 7858928629437743796
 MojoGrimoire.Check.resolveSignature 4162235841703666346
 
 MojoGrimoire.Check.originNames 9412542553696051543
-MojoGrimoire.Check.methodHead 8123883653538999594
+
 MojoGrimoire.Check.methodSignature 11663167916004323138
+
+MojoGrimoire.Check.methodHead 5273910575366926934
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
@@ -172,7 +174,7 @@ MojoGrimoire.Check.subscriptCallee 5835345224169826306
 
 MojoGrimoire.Check.methodResolution_inOrder 13151916040960571581
 
-MojoGrimoire.Check.funResolution_inOrder 6964776768851114345
+MojoGrimoire.Check.funResolution_inOrder 14485705748490096167
 
 MojoGrimoire.Check.inferredOperatorArity 11698376067999675064
 

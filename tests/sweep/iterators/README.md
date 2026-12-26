@@ -188,7 +188,6 @@ gives the steps of a loop (rules 2 to 4). An iterator as a value has a folder
 of its own, [iterator-values](../iterator-values/README.md). Left, in
 `behind.json`:
 
-- `map(xs, f)`, whose arguments stand in the wrong order (`mp_ref`, #934);
 - `iter(a^)` of an array whose elements are of a type of the program
   (`dl_iterv`, #1592).
 

@@ -272,7 +272,9 @@ lists, and each missing copy was a program that the model rejected.
   `s.nosuch()`, is `unknownAttribute`. `s *= 2` gives `missingMethod`,
   since String has no `__imul__`, once it has required a destination that
   may change; a named call, `s.__imul__(2)`, is `unknownAttribute`. A type operand such as `String * 2`
-  gives `typeMismatch`, since the type declares `__mul__`.
+  gives `typeMismatch`, since the type declares `__mul__`. An
+  argument of a member may be given by its name, as in `count(substr="a")`
+  ([the parameters](semantics-keyword-arguments.md)).
 
 The recordings under `tests/conformance/strings` and
 `tests/conformance/rejected/string_*` exercise these operations.

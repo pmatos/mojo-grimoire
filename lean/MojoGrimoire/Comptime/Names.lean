@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Origins
 import MojoGrimoire.Comptime.Promises
+import MojoGrimoire.Comptime.Slots
 import MojoGrimoire.Comptime.Turns
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.StaticMethods

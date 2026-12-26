@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.OriginFunctions
 import MojoGrimoire.Comptime.Reflection
 
 /-!
@@ -35,6 +36,14 @@ one of its functions with parameters too, so where there is one, the name is of
 several functions, which a type that is expected tells apart. -/
 def functionValue (r : Reader) (g : Name) : M Meaning := do
   requestPlain r g
+  let st ← get
+  let prog := { st.out with markers := st.source.markers }
+  if let some sd := (findFun prog g).bind (originStruct? prog) then
+    unless prog.structs.any (·.name == sd.name) do
+      modify fun st => { st with
+        out := { st.out with
+          structs := st.out.structs ++ [sd]
+          order := if st.checking then st.out.order ++ [.struct st.out.structs.length sd.defaultMembers] else st.out.order } }
   let open_ := (← candidates g).any fun (_, _, sig) => sig != {}
   pure (.value (.place (.var (if open_ then ambiguousName g else g))) .unknown)
 

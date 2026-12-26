@@ -272,25 +272,27 @@ never reaches it: inference makes the call one of the method (#191). -/
 def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM Unit := do
   rejectMisfit (lacks prog "__call__" ((← findVar f).map (·.ty))) typing
 
-/-- The error of a read subscript of a value of type `t` that declares
-`__setitem__` but no `__getitem__`: `missingMethod` of its getter, which
-Mojo reports once it has typed the receiver (#298), after the setter's
+/-- The error of a read subscript, with the index `i`, of a value of type `t` that declares
+`__setitem__` but no `__getitem__`: `missingMethod` of its getter. An attribute
+`a.x` that a method answers is one too, of `__setattr__` and `__getattr__` (#2047).
+Mojo reports it once it has typed the receiver (#298), after the setter's
 resolution, whose error comes first (`structMisfit`, #231). A type with all of
 its parameters, `List[Int]`, takes no more of them (#1597). -/
-def missingGetter (prog : Program) (resolved : List Name) (t : Option Ty) : Option CheckError :=
+def missingGetter (prog : Program) (i : Expr) (resolved : List Name) (t : Option Ty) : Option CheckError :=
+  let (getter, setter) := if (attribute? i).isSome then ("__getattr__", "__setattr__") else ("__getitem__", "__setitem__")
   match t with
   | some t =>
     if let some x := wholeTypeValue? t then some (.arityMismatch x 0 1) else
-    if hasMethod prog t "__setitem__" then
-      (lacks prog "__getitem__" (some t)).map fun err =>
-        (structMisfit prog resolved t "__setitem__").getD err
+    if hasMethod prog t setter then
+      (lacks prog getter (some t)).map fun err =>
+        (structMisfit prog resolved t setter).getD err
     else none
   | none => none
 
-/-- Rejects the error of a read subscript of a value of type `t`
+/-- Rejects the error of a read subscript, with the index `i`, of a value of type `t`
 (`missingGetter`), and nothing when it gives none. -/
-def rejectMissingGetter (prog : Program) (t : Option Ty) : CheckM Unit := do
-  match missingGetter prog (← get).resolved t with
+def rejectMissingGetter (prog : Program) (i : Expr) (t : Option Ty) : CheckM Unit := do
+  match missingGetter prog i (← get).resolved t with
   | some err => throw err
   | none => pure ()
 

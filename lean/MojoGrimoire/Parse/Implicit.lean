@@ -63,7 +63,7 @@ def misfitBraces (prog : Program) (t : Ty) (r : Expr × Option Ty) (alone : Thun
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
 passed in registers, or from a literal, and so no variable of a `StaticString` as a `String` (#1820), but a member or braces with no type before them take that of
 the parameter (`takesExpected`), and never to a view (#1225). One that two initializers would convert
-equally well is not converted (`ambiguousConversion?`). -/
+equally well is not converted (`ambiguousConversion?`), nor is a list literal that fits two (`literalInits`). -/
 def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
@@ -72,7 +72,8 @@ def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (i
   if (prm.conv == .mutable || prm.conv == .ref) && isView exp && !(a matches .str _) then infer .unknown else
   let generic := match exp with | .struct s => isArchetype prog s | _ => false
   let tied (e : Expr) (t : Ty) := match e, t with
-    | .call f _, .struct s => f == ambiguousName (methodCallee s "__init__")
+    | .call f es, .struct s => f == ambiguousName (methodCallee s "__init__") ||
+      f == noMatchName (methodCallee s "__init__") && (es matches [.list .unknown _, .int _])
     | _, _ => false
   let converted (t : Ty) (r : Expr × Option Ty) := (converted? prog t r).filter (!tied ·.1 t)
   if exp == .unknown then
@@ -92,7 +93,7 @@ def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (i
     let r := infer .unknown
     if r.2 == some staticText && env.inMemory prog r then r else infer exp
   else if exp == errorTy prog && prm.conv != .mutable && prm.conv != .ref &&
-      !(isUntypedMember a || a matches .call "$setOf" _) then
+      !(isUntypedMember a || a matches .call "$setOf" _ | .call "$openBraces" _) then
     let r := infer .unknown
     -- The type of a dictionary may still wait for its declaration.
     (converted? prog exp r).getD (if r.2.isSome && !inBraces a then infer exp else r)

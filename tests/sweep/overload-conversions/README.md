@@ -55,6 +55,21 @@ A declaration with `raises` costs one more
 if its result is returned in registers
 ([implicit-overloads](../implicit-overloads/README.md)).
 
+## Two initializers that convert the same value
+
+When two `@implicit` initializers of the struct take the value equally well, the conversion is
+`ambiguousCall` where the value goes to a variable, a result or `S(x)`, and `typeMismatch` for an
+argument (`tb_*`, `te_a*`, `te_f*`). Fewer parameters in brackets win (`te_b*`, `te_c*`), and none win over some
+(`te_d*`). A list literal converts by no initializer: `noMatchingInit` when exactly one would take
+it, and for an argument `typeMismatch` when two or none would (`td_*`).
+
+A literal also converts by an `@implicit` initializer that takes the type of its literals, `s: StringLiteral`
+or `n: IntLiteral`, wherever another value would convert (`lt_*`). It is preferred to one that takes the
+`String` or the `Int`, in any order of the declarations. A variable, a literal of another kind and
+`"a" if c else "b"` do not convert by it. `3 + 4` is a literal.
+
+A `for` over a call that is ambiguous has that error before any of its own (`tb_y19` to `tb_y25`).
+
 ## Probes
 
 `TYPE_CONV_K` calls `f(CONV a: X)`, which prints 1, beside `f(a: X)`, which prints 2
@@ -69,4 +84,4 @@ and to a register-passable one, `some*` and `none` to an `Optional`.
 The model follows the rule; 600 random sets of two to four candidates with one to three
 arguments gave the same choice as the compiler. A `ref` parameter that is a view
 competes for a list literal, and the call has no matching function when it wins
-(`viewlit_ref_2`). It agrees with every probe here.
+(`viewlit_ref_2`). It agrees with every probe here but `tb_y24`, which waits for #1329.

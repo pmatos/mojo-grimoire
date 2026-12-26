@@ -20,7 +20,7 @@ values for one number are left to the call of its type, which the model does
 not have. -/
 def TyEnv.bracedNumber (prog : Program) (env : TyEnv) (f : Name) (exp : Ty)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
-  guard (f == setCall && (exp.isNum || exp matches .bool | .string || exp.lanes?.isSome ||
+  guard ((f == setCall || f == openBracesCall) && (exp.isNum || exp matches .bool | .string || exp.lanes?.isSome ||
     exp == errorTy prog && builtinName prog "Error"))
   let t := typeName exp
   pure ((env.conversion prog t args).getD (.call t (args.get.map (·.1)), some exp))

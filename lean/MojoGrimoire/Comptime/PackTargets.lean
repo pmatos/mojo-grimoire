@@ -43,4 +43,34 @@ def writtenArgs (r : Reader) (sc : Scope) (args : List Expr) : M (List Expr) := 
     -- An argument that gives no text is the error of the whole.
     pure ((← unwritable sc (packPlaces p n)).elim (packText ((packPlaces p n).map .place)) .place)
 
+/-- What the value of the name `f` has for an argument `*a` that `k` arguments come before, if its type takes a
+pack, `def(*a: *Ts)`, whose types are written out (`withoutPacks`). With no types nothing is left of it. -/
+def valueTarget? (sc : Scope) (f : Name) (k : Nat) : M (Option PackTarget) := do
+  unless (sc.names.lookup f) matches some .dynamic do return none
+  let some t ← typeOf sc (.place (.var f)) | return none
+  let t := match t with
+    | .struct s => match sc.names.lookup (calledPrefix ++ s) with
+      | some (.type u) => u
+      | _ => t
+    | _ => t
+  let .fn ps .. := t | return none
+  let ps := ps.unraised.toList
+  let slot := ps.findIdx? fun (x, _, t) => (packTyName? t).isSome || (typeFormal x).name.startsWith (typedSlot 0)
+  pure (match slot, slot.bind (ps[·]?) with
+    | some i, some (_, c, _) => some (⟨c, f, packTy f⟩, i)
+    | _, _ => if ps.length == k then some (⟨.read, f, packTy f⟩, k) else none)
+
+/-- The arguments `args` of the call of the name `f` with those that each `*a` stands for in its place
+(`spreadPacks`). A value whose type takes a pack takes nothing else in its place. -/
+def spreadArgs (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M (List Expr) := do
+  let some k := args.findIdx? (· matches .call "$spread" _) |
+    if let some (_, i) ← valueTarget? sc f (args.length + 1) then
+      if i < args.length then reject sc .badUnpack
+    return args
+  if let some target ← valueTarget? sc f k then return ← spreadPacks r sc (some [some target]) args
+  let g := (bracketed? (.var f)).elim f (·.1)
+  match ← nameTargets g with
+  | none => writtenArgs r sc args
+  | targets => spreadPacks r sc targets args ((← isMade g).map Ty.struct)
+
 end MojoGrimoire.Comptime

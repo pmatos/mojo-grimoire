@@ -17,9 +17,6 @@
     "hashers/hv_p_ctr": 1329,
     "hashers/hv_p_infer": 1329,
     "hashers/hv_p_opt": 1329,
-    "hashers/lh13": 1917,
-    "hashers/li10": 1917,
-    "hashers/li29": 1917,
     "hashers/trait_type_13": 1329,
     "hashers/trait_type_6": 1329,
     "hashers/writer_type_copyable": 1329

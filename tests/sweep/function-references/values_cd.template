@@ -1,0 +1,19 @@
+def f(*a: Int) -> Int:
+    return len(a)
+def f(*a: String) -> Int:
+    return 10
+def p(*a: Int) -> Int:
+    return 50
+def o(a: Int) -> Int:
+    return 1
+def o(a: String) -> Int:
+    return 2
+def q(a: Int) -> Int:
+    return 3
+def ho(g: def(Int) thin -> Int) -> Int:
+    return g(1)
+
+
+#each
+$body
+#end

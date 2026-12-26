@@ -85,4 +85,7 @@ showed the formula. It gave the calls of each of 230 further random settings.
 `run`, `Bench` and their types are texts in the language itself
 (`Parse/BenchmarkSource`), as
 [semantics-testing.md](../../../docs/decisions/semantics-testing.md) says. A
-call takes a tenth of a millisecond there.
+call takes a tenth of a millisecond there. The model agrees with every probe
+of this folder. `Bencher.iter` is declared twice, since `b.iter(g)` cannot
+raise where `g` cannot (`b_calm`)
+([variadic-overloads](../variadic-overloads/README.md)).
