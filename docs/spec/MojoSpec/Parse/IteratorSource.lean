@@ -142,7 +142,7 @@ MojoGrimoire.Parse.nextIterSource 14134335111609295809
 
 MojoGrimoire.Parse.boundsIterSource 13972735565124566247
 
-MojoGrimoire.Parse.takenIterSource 15050614593149472509
+MojoGrimoire.Parse.takenIterSource 12722490608055076507
 
 MojoGrimoire.Parse.listedIterSource 9996102447589911397
 
