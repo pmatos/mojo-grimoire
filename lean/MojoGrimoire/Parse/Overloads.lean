@@ -191,11 +191,12 @@ def renameOverloads (prog : Program) : Program :=
 
 /-- The declarations that a call of `f` chooses among, with the name that a
 failed choice gives: those of a free function, or the initializers of a
-struct. -/
+struct. A name that already says which initializer it is chooses among none. -/
 def callCandidates (prog : Program) (f : Name) : Name × List Candidate :=
   match calleeStruct prog f with
   | none => (f, funCandidates prog f)
   | some sd =>
+    if (overloadIndex f).isSome then (f, []) else
     let cands := initCandidates prog sd
     if cands.length < 2 && !sd.fields.any (·.1 == tagField) then (f, []) else (methodCallee f "__init__", cands)
 

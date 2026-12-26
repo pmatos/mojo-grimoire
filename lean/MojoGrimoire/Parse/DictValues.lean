@@ -307,6 +307,6 @@ def appliedCreation (prog : Program) (t : Ty) (n : Nat) (typed : List Ty → Lis
   if let some u := heldTy? prog t then
     some (optionalCreation t u n fun u => typed (List.replicate n u))
   else if let some us := variantTypes? prog t then some (variantCreation prog t us (typed []))
-  else setOfType? prog t n typed <|> (libraryInit prog t).map fun ps => (.call (typeName t) (passed ps), some t)
+  else setOfType? prog t n typed <|> emptyPlace? t n <|> (libraryInit prog t).map fun ps => (.call (typeName t) (passed ps), some t)
 
 end MojoGrimoire.Parse

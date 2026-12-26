@@ -5,6 +5,7 @@ import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Pack
+import MojoGrimoire.Core.SpreadLanes
 
 /-!
 The arguments in brackets of a declaration with parameters (#1814), as in
@@ -302,7 +303,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) (variant := false) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := ((st.toks.drop 1).take 2).map (·.tok) == [.sym "]", .sym "("]
-    let operation := (variant || x == "repeat" || x == "test_range" || (vectorParameters ++ laneMoves).contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
+    let operation := (variant || x == "repeat" || x == "test_range" || (vectorParameters ++ laneMoves).contains x || isSpreadMove x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
       (["StaticTuple", "Index", "IndexList"].any st.imports.contains) && x == "get") && called st.toks
     let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       -- A type is the index of a variant, but not before the arguments of a call. What `alloc` has in

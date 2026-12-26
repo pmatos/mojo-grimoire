@@ -17,6 +17,7 @@ two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` tha
 the type of variants, takes any number of types but none (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
 take the number of their elements, and the second the type of its numbers too. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
 `DictKeyError[K]` and `EmptyOptionalError[T]` are the types of the errors of a missing value.
+`MaybeUninit[T]` is the type of a place that may hold no $`T`.
 The types of iterators name the types of what they hold, one for `zip` any number.
 The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
@@ -41,10 +42,10 @@ does. An `if` alone in a block after `else:` has a `pass` after it, so it is
 not one.
 :::
 
-:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.thinOwner MojoGrimoire.Core.singleOwner MojoGrimoire.Core.ownsAlone MojoGrimoire.Core.ownsValue MojoGrimoire.Core.ownsMemory MojoGrimoire.Core.importedOwners
+:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.thinOwner MojoGrimoire.Core.singleOwner MojoGrimoire.Core.maybeOwner MojoGrimoire.Core.ownsAlone MojoGrimoire.Core.ownsValue MojoGrimoire.Core.ownsMemory MojoGrimoire.Core.importedOwners
 *Definition: the types of memory.* `ArcPointer[T]`, `OwnedPointer[T]`, `Allocation[T]`,
-`ThinAllocation[T]` and `Layout[T]` are types of the same kind, which a program must import from `std.memory`. So
-is the type of what the owners of one value share, which no program can name.
+`ThinAllocation[T]`, `MaybeUninit[T]` and `Layout[T]` are types of the same kind, which a program must import from
+`std.memory`. So is the type of what the owners of one value share, which no program can name.
 :::
 
 :::readable MojoGrimoire.Core.holdsAllocation MojoGrimoire.Core.givenAway
@@ -162,7 +163,7 @@ MojoGrimoire.Core.allocationOwner 8067863882414091260
 
 MojoGrimoire.Core.layoutOwner 4892513132804461087
 
-MojoGrimoire.Core.importedOwners 6633027757889466876
+MojoGrimoire.Core.importedOwners 16589940434349871117
 
 MojoGrimoire.Core.holdsAllocation 13309916142330368748
 
@@ -174,9 +175,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 13809740661713841989
+MojoGrimoire.Core.libraryGenerics 15673339571822433889
 
-MojoGrimoire.Core.isLibraryName 14227664173776802539
+MojoGrimoire.Core.isLibraryName 16714409696056444918
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -292,6 +293,8 @@ MojoGrimoire.Core.crashReport 6986266872778612960
 MojoGrimoire.Core.iterationFunctions 6323366109861720721
 
 MojoGrimoire.Core.hiddenFile? 10387431718742942482
+
+MojoGrimoire.Core.maybeOwner 13912592389651231588
 
 MojoGrimoire.Core.reflectedMethods 12345523177287171409
 ```

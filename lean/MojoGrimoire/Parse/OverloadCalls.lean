@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.MemoryResults
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.MemberOperands
 import MojoGrimoire.Parse.NamedBraces
+import MojoGrimoire.Parse.SpreadLanes
 
 /-!
 The call of a name with several declarations, once its arguments are inferred:
@@ -168,14 +169,14 @@ def vectorMark : Name := "$vector"
 may be of (`methodCandidates`), or the mark of an operation on vectors
 (`vectorMark`). -/
 def valueCandidates (prog : Program) (t : Ty) (m : Name) : List Candidate :=
-  if (isVectorMethod m && t.vector?.isSome) || ((takesLanes m || helperMethods.contains m) && isPointer t) then [{ name := vectorMark, fd := ⟨m, [], t, [], none, false⟩ }]
+  if (isVectorMethod m && t.vector?.isSome) || ((takesLanes m || isSpreadMove m || helperMethods.contains m) && isPointer t) then [{ name := vectorMark, fd := ⟨m, [], t, [], none, false⟩ }]
   else methodCandidates prog t m
 
 /-- The operation on vectors that the method `m` is on the first of `args`,
 its receiver, with the others (`vectorMethod`). -/
 def vectorMethodCall (prog : Program) (m : Name) : List (Expr × Option Ty) → Option (Expr × Option Ty)
-  | (.place (.deref _ a), t) :: rest => pointerLanes m (a, t) rest <|> pointerHelper prog m (.place (.deref "$refPointer" a), t) rest <|> vectorMethod m (a, t) rest
-  | self :: rest => pointerLanes m self rest <|> pointerHelper prog m self rest <|> vectorMethod m self rest
+  | (.place (.deref _ a), t) :: rest => spreadLanes m (a, t) rest <|> pointerLanes m (a, t) rest <|> pointerHelper prog m (.place (.deref "$refPointer" a), t) rest <|> vectorMethod m (a, t) rest
+  | self :: rest => spreadLanes m self rest <|> pointerLanes m self rest <|> pointerHelper prog m self rest <|> vectorMethod m self rest
   | [] => none
 
 /-- The call of the overloaded name `f` among the declarations `cands`,

@@ -277,7 +277,7 @@ def unlocated (raw : Program) : Program :=
   unshadow (resolveSelf (markHidden (withArchetypes raw)))
 
 /-- The program `prog` as the origins in the signatures of `fds` need it: with the owners that it
-names declared (`writtenTuples`) if one of them names what an owner holds, such as `origin_of(o[])`. -/
+names declared (`writtenTuples`) if one of them names what an owner holds, such as `origin_of(o[])`, or a dictionary. -/
 def withOwners (prog : Program) (fds : List FunDecl) : Program :=
   if fds.any FunDecl.namesPointee then writtenTuples prog else prog
 

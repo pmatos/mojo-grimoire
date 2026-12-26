@@ -47,6 +47,7 @@ def modelled : List (String × List Name) :=
      opaqueNames.map (·.1)),
    ("std.memory.alloc", [allocationOwner, thinOwner, layoutOwner, bareAllocation] ++ allocationFunctions),
    ("std.memory.arc_pointer", [sharedOwner]),
+   ("std.memory.maybe_uninit", [maybeOwner]),
    ("std.memory.memory", blockFunctions),
    ("std.memory.owned_pointer", [singleOwner]),
    ("std.memory.pointer", Check.pointerNames.map (·.1)),

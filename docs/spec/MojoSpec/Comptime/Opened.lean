@@ -67,7 +67,7 @@ MojoGrimoire.Comptime.renamedWords 9584472629053889744
 
 MojoGrimoire.Comptime.renamedTy 6493705099756607928
 
-MojoGrimoire.Comptime.openLibrary 1751171248560806848
+MojoGrimoire.Comptime.openLibrary 348409479000784462
 
 MojoGrimoire.Comptime.libraryParams? 12859477898671929170
 

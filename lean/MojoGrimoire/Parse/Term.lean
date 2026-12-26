@@ -76,7 +76,7 @@ def staticValues (args : List Expr) : P (List Expr) := do
 def collectionNames : List Name := ["Dict", "Deque", "LinkedList", "BinaryHeap", "BitSet"]
 
 /-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
-def memberTypes : List Name := ["Variant", "StaticTuple", "IndexList", "Counter"] ++ collectionNames
+def memberTypes : List Name := ["Variant", "StaticTuple", "IndexList", "Counter", maybeOwner] ++ collectionNames
 
 /-- What the arguments `args` make of the type `t`, an application of the
 generic type `g` of deques, linked lists, heaps or sets of small numbers, or
@@ -306,7 +306,7 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
   expectSym "("
   if [some (.ident "copy"), some (.ident "move")].contains (← peek) && (← peek2) == some (.sym "=") then
     return .list t (← args)
-  return .list t (← if [allocationOwner, thinOwner, singleOwner].any (generic == some ·) then args else values)
+  return .list t (← if [allocationOwner, thinOwner, singleOwner, maybeOwner].any (generic == some ·) then args else values)
 
 /-- The call `Index(…)` with the arguments `es`, of a list of the type `IndexList[ts]`. -/
 def indexList (ts : List Ty) (es : List Expr) : Expr :=
@@ -348,7 +348,7 @@ def namesVariant (p : Place) : Bool :=
 brackets, as in `v.slice[4]()` or `v.isa[Int]()`, or the initializer of the type `p` of variants
 with them. -/
 def takesBrackets (p : Place) (m : Name) : Bool :=
-  (takesLanes m || isVariantMethod m || isStaticMethod m || ["repeat[", "test_range["].any (m.startsWith ·) || m.startsWith "__init__[" && namesVariant p) &&
+  (takesLanes m || isSpreadMove m || isVariantMethod m || isStaticMethod m || ["repeat[", "test_range["].any (m.startsWith ·) || m.startsWith "__init__[" && namesVariant p) &&
     m.endsWith "]"
 
 /-- The construction of the generic type `x` with the arguments `es` and too few types in

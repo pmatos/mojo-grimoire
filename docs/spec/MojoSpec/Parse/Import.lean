@@ -33,7 +33,7 @@ and `Deque` from `deque`. `Variant`,
 for them. It may also name the functions of `std.math`, `std.testing`,
 `std.bit`, `std.itertools`, `std.sys`, `std.os` and `std.time` that the section on types of the
 library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
-`pack_bits`, the owners of memory, `Layout`, `alloc`, `dealloc`, the pointers, such as
+`pack_bits`, the owners of memory, `MaybeUninit`, `Layout`, `alloc`, `dealloc`, the pointers, such as
 `OpaquePointer`, and the functions on memory of `std.memory`, the same and `unsafe_alloc` of
 its inner modules, such as `std.memory.alloc`, `vectorize` of `std.algorithm` and of
 `std.algorithm.functional`, the test suites and `assert_raises` of `std.testing`, the
@@ -143,7 +143,7 @@ MojoGrimoire.Parse.withBuildImports 14026994123438070641
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 16286746474851308987
+MojoGrimoire.Parse.modelled 17948650456295169993
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 

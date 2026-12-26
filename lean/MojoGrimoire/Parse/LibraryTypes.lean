@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.HashTypes
 import MojoGrimoire.Parse.IteratorTypes
+import MojoGrimoire.Parse.MaybeSource
 import MojoGrimoire.Parse.OwnerSource
 import MojoGrimoire.Parse.StaticTupleTypes
 import MojoGrimoire.Parse.TextTypes
@@ -53,6 +54,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "StringDict", [v] => keywordDictDecl prog s v
   | some "ThinAllocation", [t] => thinDecl prog t
   | some "OwnedPointer", [t] => singleOwnerDecl prog s t
+  | some "MaybeUninit", [t] => maybeDecl prog s t
   | some "Set", [t] => setDecl prog s t held
   | some "Contains", [row, t] => containsDecl prog s row t
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n

@@ -130,7 +130,7 @@ MojoGrimoire.Parse.pointerFrom 3698324048007944868
 
 MojoGrimoire.Parse.viewFrom? 8557826663777107850
 
-MojoGrimoire.Parse.appliedCall 18224812896737548835
+MojoGrimoire.Parse.appliedCall 4986268347773909894
 
 MojoGrimoire.Parse.Term 12320195242334126305
 
@@ -154,7 +154,7 @@ MojoGrimoire.Parse.staticValues 6523938117059805805
 
 MojoGrimoire.Parse.collectionNames 11598741782179140922
 
-MojoGrimoire.Parse.memberTypes 5660360192872918802
+MojoGrimoire.Parse.memberTypes 1164153495687596158
 
 MojoGrimoire.Parse.collectionValue 13286511710954979711
 
