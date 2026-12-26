@@ -68,6 +68,16 @@ def constructed (r : Reader) (sc : Scope) (t : Ty) (call : Name) (args : List Ex
   | .struct x => initOpen r sc x call [] args
   | t => pure (construct t args)
 
+/-- The copy of the place `p` where nothing runs, when it is of a type of the library that cannot
+be copied: a new value also of a list of such elements (`Scope.neverHolds`). -/
+def neverCopied? (sc : Scope) (p : Place) : M (Option Expr) := do
+  unless sc.neverHolds do return none
+  let some t ← typeOf sc (.place p) | return none
+  unless unmetByLibrary (← get) t "Copyable" do return none
+  let f ← freshName "never"
+  modify fun st => { st with out := { st.out with funs := st.out.funs ++ [{ name := f, params := [], result := t, body := stubBody }] } }
+  return some (.call f [])
+
 /-- The value that the member `m` of the library type `p` with its arguments makes
 of `args`, when it is a type: `List[Int].T(4)` (#1224). -/
 def memberMade? (r : Reader) (sc : Scope) (p : Place) (m call : Name) (args : List Expr) : M (Option Expr) := do

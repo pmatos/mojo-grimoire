@@ -238,6 +238,12 @@ structure State where
   late : List Rejection := []
   /-- The traits that a claim gives to a struct or to the archetype of a type parameter. -/
   widened : List (Name × Name) := []
+  /-- Those structs and archetypes as they were before. -/
+  before : List (Name × StructDecl) := []
+  /-- The claims that hold in the blocks that are marked (`claimsMark`). -/
+  regions : List (List Claim) := []
+  /-- The claims that hold in the whole of a function or a struct. -/
+  whole : List (List Claim) := []
   /-- For each `if` of the program that the first pass has read, by its number
   (`numbered`), whether its condition is known there, and what it is. -/
   decided : List (Nat × Option Bool) := []
@@ -409,19 +415,5 @@ def Slot.place (prog : Program) (slot : Slot) : Name :=
   | .init _ | .replaced .. => methodCallee owner "__init__"
   | .deinit _ => methodCallee owner "__deinit__"
   | .method s i => methodCallee owner (((prog.structs[s]?).bind (·.methods[i]?)).elim "" (·.name))
-
-/-- The program with the body at `slot` replaced by `body`. -/
-def setBody (prog : Program) (slot : Slot) (body : List Stmt) : Program :=
-  let put (fd : FunDecl) : FunDecl := { fd with body }
-  let struct (s : Nat) (f : StructDecl → StructDecl) : Program :=
-    { prog with structs := prog.structs.modify s f }
-  match slot with
-  | .func i => { prog with funs := prog.funs.modify i put }
-  | .init s => struct s fun sd => { sd with init := sd.init.map put }
-  | .deinit s => struct s fun sd =>
-    { sd with deinit := sd.deinit.map fun _ => body
-              replacedInits := sd.replacedInits.map fun fd => if fd.name == "__init__" then fd else put fd }
-  | .method s i => struct s fun sd => { sd with methods := sd.methods.modify i put }
-  | .replaced s i => struct s fun sd => { sd with replacedInits := sd.replacedInits.modify i put }
 
 end MojoGrimoire.Comptime

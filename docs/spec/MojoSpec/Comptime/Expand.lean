@@ -23,9 +23,10 @@ A program with compile-time code stands for one without it.
 destroyed by a call and that no call destroys is an error of the declaration that holds it.
 :::
 
-:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.computedEffect MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkMade MojoGrimoire.Comptime.viewedProgram MojoGrimoire.Comptime.viewedTypes MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.computedEffect MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
-declaration is valid for all values of its parameters, no computation at compile
+declaration is valid for all values of its parameters, each part of it with the claims that
+hold there (`claimedViews`), no computation at compile
 time fails in reached code, and each claim and each `comptime assert` that is
 reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
@@ -83,9 +84,9 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 17564453803442111833
+MojoGrimoire.Comptime.checkDeclared 16572459217620084213
 
-MojoGrimoire.Comptime.declaredTypeError 2499073652820879055
+MojoGrimoire.Comptime.declaredTypeError 9432008306410600893
 
 MojoGrimoire.Comptime.expand 6947043626713819880
 
@@ -102,4 +103,10 @@ MojoGrimoire.Comptime.checkedState 1858728908931381595
 MojoGrimoire.Comptime.signatureFirst 10841746882827466532
 
 MojoGrimoire.Comptime.keptIn 2346567072734601565
+
+MojoGrimoire.Comptime.checkMade 15777787782348051308
+
+MojoGrimoire.Comptime.viewedProgram 18048904860390030668
+
+MojoGrimoire.Comptime.viewedTypes 11658322234504663501
 ```

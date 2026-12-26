@@ -18,6 +18,20 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- The program with the body at `slot` replaced by `body`. -/
+def setBody (prog : Program) (slot : Slot) (body : List Stmt) : Program :=
+  let put (fd : FunDecl) : FunDecl := { fd with body }
+  let struct (s : Nat) (f : StructDecl → StructDecl) : Program :=
+    { prog with structs := prog.structs.modify s f }
+  match slot with
+  | .func i => { prog with funs := prog.funs.modify i put }
+  | .init s => struct s fun sd => { sd with init := sd.init.map put }
+  | .deinit s => struct s fun sd =>
+    { sd with deinit := sd.deinit.map fun _ => body
+              replacedInits := sd.replacedInits.map fun fd => if fd.name == "__init__" then fd else put fd }
+  | .method s i => struct s fun sd => { sd with methods := sd.methods.modify i put }
+  | .replaced s i => struct s fun sd => { sd with replacedInits := sd.replacedInits.modify i put }
+
 /-- The parts of the pass that read an expression, a place, a type and a
 block of statements, each in its scope, as what stands for it in the
 program, and what an expression or a place is at compile time. Each module of

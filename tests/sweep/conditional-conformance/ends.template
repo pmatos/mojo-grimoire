@@ -1,0 +1,10 @@
+@fieldwise_init
+struct B[X: Movable & Deinitable](Writable where conforms_to(X, Writable), Copyable where conforms_to(X, Copyable), Equatable where conforms_to(X, Equatable)):
+    var a: Self.X
+@fieldwise_init
+struct I[X: Movable & Deinitable](ImplicitlyCopyable where conforms_to(X, ImplicitlyCopyable)):
+    var a: Self.X
+def g[Z: Movable & Deinitable](z: Z, b: B[Z], i: I[Z], l: List[Z]):
+#each
+$body
+#end

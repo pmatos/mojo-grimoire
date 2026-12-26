@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Statement
 import MojoGrimoire.Comptime.RepeatedNames
+import MojoGrimoire.Comptime.ClaimedViews
 
 /-!
 The statements of a program with their compile-time code replaced by plain
@@ -75,7 +76,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
         | .value _ t => if t != .string && t != staticString then reject sc (.typeMismatch .string t)
         | _ => reject sc (.typeMismatch .string .unknown)
     let claim ← conditionClaim c
-    let stop : List Stmt := if claim matches .truth false then [.whileLoop (.bool true) [.pass]] else []
+    let stop : List Stmt := if claim matches .truth false then stubBody else []
     goOn (.ifElse c [.pass] [] :: stop) [claim]
   | .ifElse (.call "$at" [.int n, .call "$ctif" [c]]) a b => do
     let c ← r.expr static c
@@ -214,7 +215,8 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
           | _ => pure []
         pure { out := [error], scope := sc.dynamics bound }
     let extra ← takeExtra
-    pure (before ++ extra ++ places ++ read.out ++ (← declaredBlock r read.scope rest))
+    let mark ← if read.scope.facts == sc.facts then pure [] else markClaims read.scope
+    pure (before ++ extra ++ places ++ read.out ++ mark ++ (← declaredBlock r read.scope rest))
 
 /-- The claims that hold in the types of a signature: `facts`, and those of its
 own `where` in `sig`, the signature of the declaration `key` (`names` are in scope). One with an

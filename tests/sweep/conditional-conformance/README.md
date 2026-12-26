@@ -105,6 +105,13 @@ it conforms to `K` where the condition is proved.
    already. So a `var` parameter must be given away on each way through the body, also in the
    branch where the claim holds (`dd_if_*`, `dd_assert`, `dd_called`, `cd_drop_*`).
    A `where` holds from the start (`dd_where`).
+   **What a claim gives ends with it.** It holds in the method with the `where`, in the
+   branch of the `comptime if`, or from the `comptime assert` to the end of its block. Before,
+   after, in the `else` or `elif` and in other methods, `Z`, `B[Z]` and `List[Z]` have what
+   they had, and each use has the error of point 11 (`ce_*`). After
+   `comptime if not conforms_to(Z, K): return` nothing more is known than before
+   (`ce_not_return`). The same holds for `B[M]` of a type `M` that is known
+   (`nv_after*`, `nv_*_after`, `nv_other_fun`).
 
 ### Using a method with `where`
 
@@ -114,6 +121,17 @@ it conforms to `K` where the condition is proved.
    (`us_bool_noconf`, `us_add`, `ds_subscript`). Under a condition known to be
    false everything is proved, so a call in a branch that cannot be reached
    is no error (`ds_ctif_method`, `ds_dead_branch`).
+   It does not matter which condition is false: `False`, `1 > 2`, `M == Int`, or
+   `conforms_to(M, L)` for a type `M` that lacks `L`, or the `else` of a true one
+   (`nv_false_*`, `nv_order_*`, `nv_type_*`, `nv_other_*`, `nv_*_else`). All that has a
+   condition is there: methods with a `where`, defaults, and the conformances of `B[M]`,
+   `List[M]`, `Optional[M]` and `Tuple[M]` (`nv_struct_*`, `nv_list_*`, `nv_optional_copy`,
+   `nv_tuple_copy`). What has none is not: `M` and a type parameter `Z` get no
+   methods, and `M` meets no more bounds (`nv_m_*`, `nv_bound_m`, `nv_trait_bound_m`,
+   `nv_z_copy`), though `Z` meets any (`nv_z_bound`). An implicit copy of `B[M]` needs a
+   struct that names `ImplicitlyCopyable` (`nv_struct_implicit`). Such a branch does not
+   change the rest of the program (`kc_*`), and a variable that must be destroyed by a call may be left
+   in it when it ends in `comptime assert False` (`as_*`).
 10. **Overloads may differ in `where` alone.** The one whose condition holds
    is called; two that hold are ambiguous, even when one says more than the
    other (`us_over*`, `us_init_overload`).
@@ -144,6 +162,8 @@ Points 1 to 10 were tested on random programs: 290 with random conditions,
 whose acceptance and error the rule predicted in all, and 100 pairs of a
 generic struct and the same structs written out, which behaved alike. 45 of
 the first are `random_*`, 20 of the second `values_*`.
+Points 8 and 9 were tested with the reflection and the questions about the build
+(#1946, #1947) on 260 random programs that combine them; 20 are `mx_*`.
 
 For the model: compile-time code already gives each `B[...]` a copy of the
 struct. The copy lists the traits whose condition is true for it and drops
@@ -159,6 +179,8 @@ which error is first; `im_*`, `ov_*`: which method meets a requirement;
 `ds_*`: defaults and `Self`; `cf_*`, `dc_*`: the constructors that copy, move
 and take nothing; `zc_*`: what a claim gives a type parameter; `ow_*`: a
 requirement and overloads with a `where`; `cd_*`: a default beside other methods;
-`dd_*`: what a claim of `Deinitable` ends. Many names end in `_bad` for a condition that was
+`dd_*`: what a claim of `Deinitable` ends; `ce_*`: where a claim ends; `nv_*`: a
+branch that never runs; `kc_*`: what a condition leaves as it was; `as_*`: a false
+`comptime assert`; `mx_*`: random programs. Many names end in `_bad` for a condition that was
 expected to be false; `Int` has a `__len__`, so for `us_sized_bad`,
 `us_add_bad`, `us_sub_bad` and `us_call_bad` it is true.

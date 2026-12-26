@@ -50,17 +50,6 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
     | none => if isStaticType k && (← sourceStruct? k).all (fun sd => isLibraryDType sd || isLibraryLength sd) then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
   | _ => pure none
 
-/-- The traits that bound the type parameter `p`: a bound may be a constant
-that names several. -/
-def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
-  let parts ← p.bounds.mapM fun k => do
-    match sc.names.lookup k <|> (← constantOf none "" [] k) with
-    | some m => match ← force r sc m with
-      | .traits ks => pure ks
-      | _ => pure [k]
-    | none => pure [k]
-  parts.flatten.mapM (readTrait r sc)
-
 /-- Rejects the type `t` for the parameter `p` when it names what nothing
 declares, or does not meet a bound of `p`. That of an
 argument, for which `inferred` holds, may lack more (`valueLacks`). -/
@@ -72,10 +61,11 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) (inferred : Boo
   let bounds ← boundsOf r sc p
   -- A trait that only a claim gives needs the claim here.
   let given_ (k : Name) : Bool := match t with
-    | .struct a => (st.conforms.find? fun (b, l, _) => a == b && k == l).all fun (_, _, claim, _) =>
+    | .struct a => !st.widened.contains (a, k) || (st.conforms.find? fun (b, l, _) => a == b && k == l).all fun (_, _, claim, _) =>
       proved? sc.facts claim == some true
     | _ => true
-  if let some k := bounds.find? fun k => !(meets st t k && given_ k) || inferred && valueLacks t k then
+  let held := sc.neverHolds && (Ty.structNames t).any (isArchetype st.out)
+  if let some k := bounds.find? fun k => !(meets st t k && given_ k || held) || inferred && valueLacks t k then
     reject sc (lackedTrait k t)
 
 /-- The type that the argument `e` in brackets is, when it names a struct with
