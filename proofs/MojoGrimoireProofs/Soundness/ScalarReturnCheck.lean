@@ -24,8 +24,7 @@ theorem exitReads (prog : Program) (s : Check.State) :
   split
   · apply CheckReads.bindGet
     intro c'
-    apply CheckReads.bindGet
-    intro c''
+    dsimp only
     apply CheckReads.bind (CheckReads.forIn_unit _ _ fun v _ => ?_)
     · intro _ _
       apply CheckReads.bind (CheckReads.forIn_unit _ _ fun v _ => ?_) fun _ _ => CheckReads.pure _ trivial
@@ -34,8 +33,7 @@ theorem exitReads (prog : Program) (s : Check.State) :
         | exact CheckReads.fail _
         | exact CheckReads.pure (post := fun _ => True) _ trivial
         | exact CheckReads.bind (endReads prog _ v) fun _ _ => CheckReads.pure (post := fun _ => True) _ trivial
-    · dsimp only
-      split
+    · split
       · exact CheckReads.fail _
       · split
         · exact CheckReads.fail _
