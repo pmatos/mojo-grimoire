@@ -29,7 +29,8 @@ parameters are written before `*a: *Ts`, and how many arguments stand for it.
 `implicit` says that the declaration stands for an initializer declared `@implicit`
 where a call chooses among some with parameters in brackets.
 `supplied` tells the default of a trait beside a method of the struct for the same
-calls, which does not stand for it (#2056). -/
+calls, which does not stand for it (#2056). `claimed` tells, of a struct, that a claim
+makes it copyable, whatever its fields are (#1945). -/
 structure Markers where
   slash : Option Nat := none
   star : Option Nat := none
@@ -42,6 +43,7 @@ structure Markers where
   keywords : Option Ty := none
   implicit : Bool := false
   supplied : Bool := false
+  claimed : Bool := false
   deriving BEq, Repr
 
 /-- Whether the parameter at the index `i` stands after `*`, so that only

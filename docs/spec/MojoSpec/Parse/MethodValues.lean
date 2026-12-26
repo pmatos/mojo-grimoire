@@ -48,5 +48,5 @@ MojoGrimoire.Parse.withDestructor 11350683208442676520
 
 MojoGrimoire.Parse.withDestructors 4480785776947849403
 
-MojoGrimoire.Parse.methodCaller 3409311150954277293
+MojoGrimoire.Parse.methodCaller 10596656692488425022
 ```

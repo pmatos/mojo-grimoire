@@ -308,13 +308,15 @@ def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.withTuples raw fd
   if FunDecl.namesPointer fd then FunDecl.origins (withOwners (if FunDecl.namesField fd then unlocated raw else raw) [fd]) fd else fd
 
+/-- The program that inference starts from for the program `raw`, as parsed: the one that `lowered` gives, where a
+struct stands for each type of functions that take any number of arguments (`withFunctionStructs`). -/
+def startingProgram (raw : Program) : Program := lowered (withFunctionStructs raw)
+
 /-- The program of the core calculus that the program `raw`, as parsed,
-stands for: inference fills in what the program leaves open, from the
-program that `lowered` gives, where a struct stands for each type of functions that take any
-number of arguments (`withFunctionStructs`). The parser has already
+stands for: inference fills in what the program leaves open, from its `startingProgram`. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
-def inferRaw (raw : Program) : Program := inferProgram (lowered (withFunctionStructs raw))
+def inferRaw (raw : Program) : Program := inferProgram (startingProgram raw)
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

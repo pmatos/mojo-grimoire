@@ -25,13 +25,13 @@ it is no place and no call that returns a reference. A value that no variable
 holds is named `(expression temporary)`.
 :::
 
-:::readable MojoGrimoire.Check.endsUnread MojoGrimoire.Check.spareDrops MojoGrimoire.Check.wayOut MojoGrimoire.Check.openEdges MojoGrimoire.Check.openBlock MojoGrimoire.Check.edgedProgram
+:::readable MojoGrimoire.Check.leadsUnread MojoGrimoire.Check.endsUnread MojoGrimoire.Check.spareDrops MojoGrimoire.Check.wayOut MojoGrimoire.Check.openEdges MojoGrimoire.Check.openBlock MojoGrimoire.Check.edgedProgram
 *Definition: the ways out of a body.* Each statement that may raise has a way
 out of its own, on which every value that a variable still holds dies. The value
 that the statement stores is not there on that way, and what its operands have
 taken is gone. In a `try` that way leads to the handler, and otherwise out of the
 function, where the `out` parameter dies too. Code that is not read, such as the
-branch that a `comptime if` drops, destroys nothing.
+branch that a `comptime if` drops or what follows `comptime assert False`, destroys nothing.
 :::
 
 :::readable MojoGrimoire.Check.takesOver MojoGrimoire.Check.heldAcrossRaise MojoGrimoire.Check.untypedNone MojoGrimoire.Check.abandonedIn MojoGrimoire.Check.abandonedArgs MojoGrimoire.Check.abandonedAt MojoGrimoire.Check.leavesStmt MojoGrimoire.Check.leavesBlock MojoGrimoire.Check.abandonedRest MojoGrimoire.Check.abandonedStmt MojoGrimoire.Check.abandonedBlock
@@ -140,9 +140,11 @@ MojoGrimoire.Check.takenBodies 15331106335324100099
 
 MojoGrimoire.Check.uncheckedEnds 14411587280017418527
 
-MojoGrimoire.Check.endsUnread 15500814003417057658
+MojoGrimoire.Check.endsUnread 17121586900957131649
 
 MojoGrimoire.Check.untypedNone 15096688299087063704
 
 MojoGrimoire.Check.abandonedRest 8165525576599620484
+
+MojoGrimoire.Check.leadsUnread 13205553583202002242
 ```

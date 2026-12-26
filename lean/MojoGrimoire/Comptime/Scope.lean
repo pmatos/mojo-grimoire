@@ -240,6 +240,12 @@ structure State where
   late : List Rejection := []
   /-- The traits that a claim gives to a struct or to the archetype of a type parameter. -/
   widened : List (Name × Name) := []
+  /-- Those structs and archetypes as they were before. -/
+  before : List (Name × StructDecl) := []
+  /-- The claims that hold in the blocks that are marked (`claimsMark`). -/
+  regions : List (List Claim) := []
+  /-- The claims that hold in the whole of a function or a struct. -/
+  whole : List (List Claim) := []
   /-- For each `if` of the program that the first pass has read, by its number
   (`numbered`), whether its condition is known there, and what it is. -/
   decided : List (Nat × Option Bool) := []

@@ -73,7 +73,7 @@ nor an element or a place reached through a `ref` binding. A `var`
 parameter returned this way lives until the `return`.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.unlocated MojoGrimoire.Parse.withOwners MojoGrimoire.Parse.lowered MojoGrimoire.Parse.loweredFun MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.supplied MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
+:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.unlocated MojoGrimoire.Parse.withOwners MojoGrimoire.Parse.lowered MojoGrimoire.Parse.loweredFun MojoGrimoire.Parse.startingProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.supplied MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
 *Definition: parsing a program.* Inference resolves the collection
 names in a signature (`collectionTypes`) and starts each function from its
 parameters, and each destructor from `self`, with the structs that the
@@ -131,7 +131,7 @@ MojoGrimoire.Parse.inferStruct 1130725438402214616
 
 MojoGrimoire.Parse.inferProgram 5555559396037822388
 
-MojoGrimoire.Parse.inferRaw 15206902386285635550
+MojoGrimoire.Parse.inferRaw 8942652000924220805
 
 MojoGrimoire.Parse.lowered 503761073909233859
 
@@ -160,4 +160,6 @@ MojoGrimoire.Parse.loopKept 6584674414241674276
 MojoGrimoire.Parse.FunDecl.isInstance 10834814493717511927
 
 MojoGrimoire.Parse.withOwners 14514427951969561772
+
+MojoGrimoire.Parse.startingProgram 13478706861888689272
 ```

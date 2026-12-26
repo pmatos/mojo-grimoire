@@ -199,12 +199,13 @@ declares its values are: at all for `Copyable`, implicitly for
 compiler cannot synthesize the copy initializer from it (#164). A field
 that can be copied but leads to a cycle of fields that the compiler
 rejects when it is copied is the error at its place too, located at the
-struct on the cycle that the compiler names (`copyCycle`). -/
+struct on the cycle that the compiler names (`copyCycle`). One that only a claim
+makes copyable (`Markers.claimed`) is checked as declared. -/
 def checkCopying (prog : Program) (sd : StructDecl) :
     Except Rejection Unit :=
   for (f, t) in if sd.copyInit.isNone then sd.fields else [] do
     let copies := copyingOf prog (heldBy f t)
-    let ok := sd.copyInit.isSome || match sd.copying with
+    let ok := sd.copyInit.isSome || (prog.markers.lookup sd.name).any (·.claimed) || match sd.copying with
       | .none => true
       | .explicit => copies != Copying.none
       | .implicit => copies == Copying.implicit

@@ -259,6 +259,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .copy p => do
     refuseHeld r sc p "copy" []
     let q ← r.place sc p
+    if let some e ← neverCopied? sc q then return e
     let st ← get
     if st.closures.isEmpty && !st.out.structs.any (isFunctionTrait ·.name) then return .copy q
     match ← typeOf sc (.place q) with

@@ -39,6 +39,7 @@ declarations each call was found to run. A body that is not read yet is one that
 The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`). For each closure it keeps the variables
 that the closure refers to. It knows whether a call is choosing among several declarations.
+It notes what only a claim gives a type, and in which blocks which claims hold.
 :::
 
 :::readable MojoGrimoire.Comptime.Stop MojoGrimoire.Comptime.reject MojoGrimoire.Comptime.outside MojoGrimoire.Comptime.freshName
@@ -103,7 +104,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 852653341581386568
+MojoGrimoire.Comptime.State 9489076318767719701
 
 MojoGrimoire.Comptime.M 10323409292544954956
 

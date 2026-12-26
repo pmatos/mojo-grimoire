@@ -237,6 +237,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     for e in es do
       if (← lackedBy r sc e).contains "Writable" then reject sc (.notPrintable ((← typeOf sc e).getD .unknown))
     es.forM (refuseMade sc)
+    -- Where nothing runs, a list is written whatever its elements are.
+    let es ← if !sc.neverHolds then pure es else es.mapM fun e => do
+      pure (if ((← typeOf sc e).any (unmetByLibrary (← get) · "Writable")) then .str "" else e)
     pure (simple (.print es))
   | .ret e => do
     if let some e := e then

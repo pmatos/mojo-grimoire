@@ -145,9 +145,12 @@ def declared (r : Reader) : M Program := do
     for (o, i) in funs'.zipIdx do
       if plainSignature o.source == plain then
         let facts ← if plain then pure [] else signatureFacts r o.key o.params o.sig
+        noteWhole facts
         putFun i (← stub r o.params { o.source with name := o.name } (.func i) facts)
-  let structFacts (sd : StructDecl) (i : Nat) : M (List Claim) :=
-    signatureFacts r sd.name ((owns[i]?).elim [] (·.1)) ((signature? source sd.name).getD {})
+  let structFacts (sd : StructDecl) (i : Nat) : M (List Claim) := do
+    let facts ← signatureFacts r sd.name ((owns[i]?).elim [] (·.1)) ((signature? source sd.name).getD {})
+    noteWhole facts
+    pure facts
   setFun true
   let methodStubs (sd : StructDecl) (i : Nat) (all : Bool) (facts : List Claim := []) : M (List FunDecl) := do
     let ms := ((structs[i]?).getD []).zipIdx.filter fun (o, _) => all || plainSignature o.source
@@ -287,6 +290,7 @@ def declared (r : Reader) : M Program := do
       order := order ++ (beforeFuns[i]?).getD []
       let some o := funs'[i]? | pure ()
       let facts ← declaredClaims r o.key o.sig o.params [] [] o.source.params
+      noteWhole facts
       declaredBounds r o.source.name o.sig fun x =>
         timesNamed ("\n".intercalate (Print.funLines 0 o.source)) x > 0 || timesNamed source.print o.source.name > 1
       let _ ← refuseSplit [("", o.sig)] o.source

@@ -39,4 +39,15 @@ def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
   | .call "$type" [.list t []] => if (openApplied? t).isSome then pure none else some <$> .type <$> r.ty sc t
   | _ => pure none
 
+/-- The traits that bound the type parameter `p`: a bound may be a constant
+that names several. -/
+def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
+  let parts ← p.bounds.mapM fun k => do
+    match sc.names.lookup k <|> (← constantOf none "" [] k) with
+    | some m => match ← force r sc m with
+      | .traits ks => pure ks
+      | _ => pure [k]
+    | none => pure [k]
+  parts.flatten.mapM (readTrait r sc)
+
 end MojoGrimoire.Comptime

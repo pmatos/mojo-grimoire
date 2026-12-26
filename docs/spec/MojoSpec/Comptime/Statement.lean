@@ -26,7 +26,8 @@ assign to it, also with an operator such as `+=`. A constant that is discarded, 
 for a constant that is no tuple of its length. A variable of a literal type is
 a name for the literal: assigning it any other value is `typeMismatch`. A variable whose
 type is written as that of a function is a name for the function in the same way. A type
-alone does nothing as a statement, and printing one is `notPrintable`. A `def` in a block
+alone does nothing as a statement, and printing one is `notPrintable`. In a branch
+that never runs a list is printed whatever its elements are. A `def` in a block
 declares a plain function or makes a closure, and the error of an unknown decorator on it comes after its body. An `abi("C")` function that captures
 is outside the subset. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
@@ -42,7 +43,7 @@ anything else in it.
 ```pins
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 9908137410419786094
+MojoGrimoire.Comptime.stmtStep 5765510778098988908
 
 MojoGrimoire.Comptime.nestedStep 14409176456743469353
 
