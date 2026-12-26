@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.callerPlaces MojoGrimoire.Parse.callerFunction MojoGrimoire.Parse.callerParameters MojoGrimoire.Parse.PlacedCall MojoGrimoire.Parse.openingColumns
 *Rule: `call_location`.* In a function with the decorator `@inline(.always)` or
 `@inline(.nodebug)`, `call_location()` is the place in the text of the call that
-runs it: its line, and the column of its `(`, both counted from 1. An operator
+runs it: its line, and the column of its `(`, both counted from 1, the column in bytes. An operator
 that calls such a method has the place of the operator. With `inline_count=k`
 it is the place $`k` calls further out, when those are such functions
 too, and with `inline_count=0` its own:
@@ -28,6 +28,11 @@ def place() -> Int:
 def main():
     print(place())  # 8
 ```
+
+Functions that share a name may differ in whether they ask, and `Z(…)` is the call of an
+initializer of `Z`. `call_location` takes no argument in brackets by place: `arityMismatch`.
+An initializer that the language itself may call, to copy, to convert or to make a default
+value, has no such place here.
 
 A call that a constant or a default value makes has the line 0 and the column 0, and so
 has `call_location()` in a default value. In a function that is not always inlined, as in `main`,
@@ -48,7 +53,7 @@ with `@` right before its `def`.
 
 ```pins
 
-MojoGrimoire.Parse.callerPlaces 3304104983975466722
+MojoGrimoire.Parse.callerPlaces 16031831689878351171
 
 MojoGrimoire.Parse.callerFunction 1017375518831148422
 
@@ -56,7 +61,7 @@ MojoGrimoire.Parse.callerParameters 11479998860866353060
 
 MojoGrimoire.Parse.PlacedCall 4311213075121088767
 
-MojoGrimoire.Parse.openingColumns 1097629119890690131
+MojoGrimoire.Parse.openingColumns 1463025980995781246
 
 MojoGrimoire.Parse.standings 14689108066447982148
 

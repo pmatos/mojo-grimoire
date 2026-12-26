@@ -18,10 +18,12 @@ attribute. When no `__setitem__` fits and the struct has no `__getitem__`, the a
 `missingMethod` of the getter.
 :::
 
-:::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
+:::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.chosenOperand MojoGrimoire.Comptime.computedIndex? MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
-a literal, a constant or a parameter. Brackets after a constant of a struct with a
+a literal, a constant, a parameter, or an expression of these, which is evaluated when
+the program is compiled. Where the index calls a function, as in `t[f(1)]`, the type of
+the element is known only if all elements have one type. Brackets after a constant of a struct with a
 `__getitem__` are a subscript of its value. The index of a variant is a type. A type
 that takes no parameters has no brackets: `arityMismatch`. The name of a type or
 a trait where a place is expected stays that name, and `S.m` is the method `m` of the
@@ -40,9 +42,13 @@ MojoGrimoire.Comptime.isVariantType 10844200516059690277
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
-MojoGrimoire.Comptime.indexOf 2110815061670274996
+MojoGrimoire.Comptime.indexOf 1291057129675267487
 
 MojoGrimoire.Comptime.packPart? 14139416083291656177
 
-MojoGrimoire.Comptime.placeStep 15615078491095108257
+MojoGrimoire.Comptime.placeStep 5527536176825194439
+
+MojoGrimoire.Comptime.chosenOperand 6035968546418735630
+
+MojoGrimoire.Comptime.computedIndex? 15108539154315124747
 ```

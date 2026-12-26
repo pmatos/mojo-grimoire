@@ -22,8 +22,13 @@ it. No file of a run is a terminal, so `isatty` is false.
 *Rule: `stat`.* The result has the fields `st_mode`, `st_size` and `st_nlink`: the
 kind and the rights, the number of bytes, and the number of names. The functions
 of `std.stat`, such as `S_ISDIR`, look for one kind in `st_mode`. The size and the
-number of names of a directory are outside the subset, and so is the text of
-the result.
+number of names of a directory are outside the subset.
+
+The user and the group of every file are 0, as is what `getuid()` gives. The three
+times `st_atimespec`, `st_mtimespec` and `st_ctimespec` are the same fixed one, with
+the fields `tv_sec` and `tv_nsec` and the method `as_nanoseconds`. The text of the
+result lists the fields after `os.stat_result(`, and holds a `?` for each number that
+belongs to the disk.
 :::
 
 :::readable MojoGrimoire.Parse.temporaryNames MojoGrimoire.Parse.temporaryDirectorySource MojoGrimoire.Parse.temporarySources
@@ -47,7 +52,7 @@ MojoGrimoire.Parse.linkSources 4654728800821044637
 
 MojoGrimoire.Parse.pathStatusSource 3631125752884923460
 
-MojoGrimoire.Parse.statusSource 8547093327739033006
+MojoGrimoire.Parse.statusSource 120006941068722320
 
 MojoGrimoire.Parse.statusFields 13332955371953724253
 

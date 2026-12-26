@@ -90,7 +90,7 @@ def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
       .expr (inferExpr prog env .unknown (.call "print" args)).1
     else
       let typed := inferList prog env [] args
-      .print (if (env.lookup "print").isSome then typed.map (·.1) else typed.map (fun arg => borrowedTransfer (env.printArg prog arg)))
+      .print (if (env.lookup "print").isSome then typed.map (·.1) else env.printArgs prog typed)
 
 /-- The statement that a change of the place `p` is when it is the name that a
 loop gives to a view (#1820): the name may not change, whatever the value is. -/
@@ -112,6 +112,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .decl x t init =>
     let written := resolveOrigins prog env.located (env.collectionType prog false t)
     let (t, init) := bareDecl prog (inferExpr prog env .unknown) written init
+    let bareList := isBareType prog written
     let bare := t == .struct "Optional" && builtinName prog "Optional"
     let t := match t with
       | .struct s => ((pointerNames.lookup s).filter fun _ => builtinName prog s).elim t
@@ -119,11 +120,13 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | t => t
     let init' := init.map fun raw =>
       let r := boundLiteral t raw (env.iteratorValue prog (inferExpr prog env t raw))
+      let r := if (r.2 matches some (.list (.listIter _ (.view _))) | some (.array (.listIter _ (.view _)) _)) && x != askedVariable then
+        env.heldElement prog r else r
       (raw, if bare then bareOptional (env.heldElement prog r) else r)
     let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
     let made := init'.bind fun (_, e, u) => materialized e u
-    let t' := if t == .unknown then made.getD .unknown else (made.map (fillPointer t)).getD t
+    let t' := if t == .unknown || t == .list textSpan && bareList then made.getD .unknown else (made.map (fillPointer t)).getD t
     match init' with
     | some (raw, e, _) =>
       if (borrowedIterator t' || isView t' && !(e matches .place _)) && x != askedVariable then
@@ -273,7 +276,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         else (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e =>
-    let (e', t) := inferExpr prog env .unknown e
+    let (e', t) := env.unkeptValue prog (inferExpr prog env .unknown e)
     let view := t.any isView
     match e' with
     | .method _ m _ => if view || m == arrayGetName then (.discard e', env) else (.expr e', env)
@@ -284,7 +287,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     | .expr e => (.discard e, env)
     | s => (s, env)
   | .discard e =>
-    let (a, t) := inferExpr prog env .unknown e
+    let (a, t) := env.unkeptValue prog (inferExpr prog env .unknown e)
     (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer (unkeptPieces a)), env)
   | .print args => (inferPrint prog env args, env)
   | .ret value =>

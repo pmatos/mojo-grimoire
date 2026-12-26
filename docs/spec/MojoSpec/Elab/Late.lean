@@ -28,6 +28,11 @@ after it is called; one that returns a reference keeps alive only what
 its reference points into, which the operation uses, as a call that
 returns one does.
 
+:::readable MojoGrimoire.Elab.isWrittenLiteral
+*Definition: a written literal.* `[a, b]` as a list or an array is a literal. `Tuple[…](a, b)`, `Set[…]()` and any other value of a
+type that names origins is made by a call, whatever its elements are.
+:::
+
 :::readable MojoGrimoire.Elab.markLate
 *Definition: an element of an `Int` read late.* The element `q[i]` of an
 `Int` that is an operand read late is marked: it is wrapped with drops that
@@ -100,4 +105,6 @@ MojoGrimoire.Elab.argSlots 4490638367996074495
 MojoGrimoire.Elab.lateArgs 4344673242812914178
 
 MojoGrimoire.Elab.lateArgs_eq 14811178706238861071
+
+MojoGrimoire.Elab.isWrittenLiteral 5997826899794119658
 ```

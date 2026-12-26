@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.SourceDeaths
+import MojoGrimoire.Elab.ThroughReferences
 
 /-!
 Moves at a last use, and the deaths of the sources of copies, among the
@@ -45,18 +45,28 @@ def exprsMeet (p : Place) : List Expr → Bool
   | e :: es => exprMeets p e || exprsMeet p es
 end
 
+/-- Whether an operand that names one of the `ref` variables `refs` is read while the variable or
+field `p` must still be there: any but one that is copied before `p` is given away. -/
+def refsRead (prog : Program) (env : TyEnv) (refs : List Name) (p : Place) : List (Param × Expr) → Bool
+  | [] => false
+  | (prm, a) :: rest =>
+    let copied := owns prm && rest.any fun (_, b) => match b with | .place q => q.samePath p | _ => false
+    !copied && refs.any (exprMentions · a != 0) && !madeBefore prog env a || refsRead prog env refs p rest
+
 /-- Whether an operation with the parameters `prms` reads the variable or
 field `p`, once its operands `args` are evaluated, only to copy it into
-parameters that own it: no other operand is or refers to a part of `p`. -/
+parameters that own it: no other operand is or refers to a part of `p`, nor names a `ref`
+variable that may while it must be there (`refsRead`). -/
 def copiedOnly (prog : Program) (env : TyEnv) (prms : List Param) (args : List Expr) (p : Place) : Bool :=
-  (prms.zip args).all fun (prm, a) => match a with
+  let refs := refsInto env p
+  (refs.isEmpty || !refsRead prog env refs p (prms.zip args)) && (prms.zip args).all fun (prm, a) => match a with
     | .place q => if q.samePath p then owns prm else !placeMeets p q
     | a => !exprMeets p a || madeBefore prog env a
 
 /-- Whether the operand `a` is or refers to a part of the variable that holds
-`p`, other than `p` itself. -/
+`p`, other than `p` itself, or is read through a reference (`readThrough`). -/
 def readsBeside (prog : Program) (env : TyEnv) (p : Place) (a : Expr) : Bool :=
-  !(a matches .place _ && exprMeets p a) && exprMentions (rootOf p) a != 0 && !madeBefore prog env a
+  readThrough prog env a || !(a matches .place _ && exprMeets p a) && exprMentions (rootOf p) a != 0 && !madeBefore prog env a
 
 /-- Whether the variable or field `p`, an argument of an operation that destroys
 `pre` once its operands are read, given to the parameter `prm`, moves:
@@ -70,7 +80,7 @@ def movesTo (prog : Program) (env : TyEnv) (only : Place → Bool) (pre : List P
 
 /-- The argument `a` given to `prm`, a move when it moves there (`movesTo`),
 into a temporary first when `beside` says that an operand read later reads
-another part of the same variable. -/
+another part of the same variable, or reads through a reference. -/
 def moveArg (prog : Program) (env : TyEnv) (only beside : Place → Bool) (pre : List Place) (prm : Param)
     (rest : List Expr) : Expr → Expr
   | .place p =>

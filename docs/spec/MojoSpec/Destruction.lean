@@ -35,6 +35,8 @@ import MojoSpec.Elab.Assign
 import MojoSpec.Elab.ExitOperands
 import MojoSpec.Elab.ExitElaboration
 import MojoSpec.Elab.ElaborateCongr
+import MojoSpec.Elab.LoopWrites
+import MojoSpec.Elab.LoopWritesScope
 import MojoSpec.Elab.MustWrite
 import MojoSpec.Elab.MustMembers
 import MojoSpec.Elab.MustCtx
@@ -50,7 +52,10 @@ import MojoSpec.Elab.EraseCopy
 import MojoSpec.Elab.Elaborate
 import MojoSpec.Elab.UnreadCopies
 import MojoSpec.Elab.SourceDeaths
+import MojoSpec.Elab.ThroughReferences
 import MojoSpec.Elab.OperandMoves
+import MojoSpec.Elab.SilentMoves
+import MojoSpec.Elab.RaisedResults
 import MojoSpec.Elab.LastMoves
 import MojoSpec.Elab.Program
 import MojoSpec.Elab.ElaborateLive
@@ -149,6 +154,10 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.ReadOrder "The order in which fields die" MojoSpec.Elab.ReadOrder (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.LoopWrites "What an endless loop assigns" MojoSpec.Elab.LoopWrites (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LoopWritesScope "What an endless loop assigns, in two scopes" MojoSpec.Elab.LoopWritesScope (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.MustWrite "What each suffix assigns" MojoSpec.Elab.MustWrite (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.MustMembers "Writes across reference bindings" MojoSpec.Elab.MustMembers (level := 1)}
@@ -175,7 +184,13 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.SourceDeaths "The death of what is copied" MojoSpec.Elab.SourceDeaths (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.ThroughReferences "Operands read through a reference" MojoSpec.Elab.ThroughReferences (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.OperandMoves "Moves and deaths among operands" MojoSpec.Elab.OperandMoves (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.SilentMoves "Moves that are not made" MojoSpec.Elab.SilentMoves (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.RaisedResults "Where the result of a call that may raise is built" MojoSpec.Elab.RaisedResults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LastMoves "Moves at a last use" MojoSpec.Elab.LastMoves (level := 1)}
 

@@ -1,6 +1,7 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.ImportForms
+import MojoSpec.Parse.ImportDecorators
 import MojoSpec.Parse.ModuleFiles
 import MojoSpec.Parse.ModuleItems
 import MojoSpec.Parse.LibraryNames
@@ -33,6 +34,8 @@ declaration has a name of its own, and the later chapters say what that program
 means. A program of one file that declares a name again is read in the same way.
 
 {includeReadable "." MojoGrimoire.Parse.ImportForms "The forms of an import" MojoSpec.Parse.ImportForms (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ImportDecorators "Decorators before an import" MojoSpec.Parse.ImportDecorators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleFiles "The files of a program" MojoSpec.Parse.ModuleFiles (level := 1)}
 

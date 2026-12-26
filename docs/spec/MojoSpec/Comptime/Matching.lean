@@ -39,7 +39,7 @@ them looks inside its part. Only the whole subject may have a name after `as`.
 :::readable MojoGrimoire.Comptime.subjectName MojoGrimoire.Comptime.fitsCall MojoGrimoire.Comptime.fitCheck MojoGrimoire.Comptime.matchesAll MojoGrimoire.Comptime.asksNothing MojoGrimoire.Comptime.allAskNothing MojoGrimoire.Comptime.subjectOf
 *Rule: the subject.* The subject is a constant. A pattern that looks inside it
 is an error unless its type is one that the pattern can match, whether or not
-the case is chosen.
+the case is chosen. `Bool.MAX` asks for a case of `Bool`, which has only `True` and `False`.
 :::
 
 :::readable MojoGrimoire.Comptime.constantsOf MojoGrimoire.Comptime.constantDecls MojoGrimoire.Comptime.withConstants MojoGrimoire.Comptime.patternBlocks
@@ -138,7 +138,7 @@ MojoGrimoire.Comptime.namedCall 6063671009204689251
 
 MojoGrimoire.Comptime.askedInside 11390908381783953862
 
-MojoGrimoire.Comptime.looksInside 381804735540861129
+MojoGrimoire.Comptime.looksInside 6760197417078180840
 
 MojoGrimoire.Comptime.fitsCall 8880871310499203622
 

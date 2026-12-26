@@ -56,7 +56,7 @@ MojoGrimoire.Comptime.declareBounded 3004487657360063943
 
 MojoGrimoire.Comptime.askedCall 17629412930191774592
 
-MojoGrimoire.Comptime.promised 8671640643376766222
+MojoGrimoire.Comptime.promised 10592825677468268489
 
 MojoGrimoire.Comptime.askedFamily? 11088991785985159951
 

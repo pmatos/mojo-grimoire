@@ -226,8 +226,6 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 `take(x, xs[1])`, which moves `x` once more (#1594). What it leaves out:
 
 - `(a, b) := …` (`wb_unpack`);
-- `pop` on a list whose type a parameter leaves open, a constraint that nothing
-  proves (`p_mut_clear`).
 
 `print(n += 1)` is an error of syntax, so its program is in `tests/parse/`.
 

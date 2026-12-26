@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.LoopWrites
 import MojoGrimoire.Check.Places
 import MojoGrimoire.Check.Reach
 import MojoGrimoire.Elab.Slots
@@ -210,7 +211,8 @@ slots an assignment defines, those both branches of an `if` define, or its
 first one alone when the condition is `True`, and those
 that either block of a `finally`, or the protected body of a `try`, defines:
 an error before the assignment keeps alive what it needs (`edgeBlock`). A
-loop may run no iteration, so it defines none. -/
+loop may run no iteration, so it defines none, but a `while True` runs its first (`loopWrites`),
+and a `case` that fails leaves it to the next ones (`caseWrites`). -/
 def mustWrite (sl : Slots) : Stmt → List Place
   | .assign p _ => if sl.isSlot p then sl.defines p else []
   | .ifElse c a b =>
@@ -218,7 +220,9 @@ def mustWrite (sl : Slots) : Stmt → List Place
     if c == .call "$try" [] || c == .bool true then yes
     else if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
       union yes (mustWriteBlock sl b [])
+    else if c == casesHead then caseWrites (fun p => if sl.isSlot p then sl.defines p else []) a b
     else yes.filter (mustWriteBlock sl b []).contains
+  | .whileLoop c a => if c == .bool true then loopWrites (fun p => if sl.isSlot p then sl.defines p else []) a else []
   | _ => []
 
 /-- The slots that the block `b` assigns on every path to its end, or in

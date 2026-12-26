@@ -48,11 +48,11 @@ not compared or hashed.
 ```pins
 MojoGrimoire.Parse.textLines 16415654370613544172
 
-MojoGrimoire.Parse.variantSource 4193572114978695083
+MojoGrimoire.Parse.variantSource 2386140706146213431
 
 MojoGrimoire.Parse.equalVariantSource 949070270077386563
 
-MojoGrimoire.Parse.writtenVariantSource 7293806671475240585
+MojoGrimoire.Parse.writtenVariantSource 14631479000730416790
 
 MojoGrimoire.Parse.variantDecl 12620181108033671028
 ```

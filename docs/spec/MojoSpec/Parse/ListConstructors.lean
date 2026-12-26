@@ -57,19 +57,20 @@ $`n` is not known yet is checked with a function that makes such an array
 *Definition: which calls these are.* A call of `List`, with its type written
 or not, is one of these unless the program gives the name `List` to
 something of its own. A call of `List` with no written type on numbers, truth values or texts
-only is `noMatchingInit`: `List("abc")` is no list of characters.
+only is `noMatchingInit`: `List("abc")` is no list of characters. So is a call on
+several values that have no names, whatever they are.
 :::
 
 ```pins
 MojoGrimoire.Parse.defaultArray 14350221753083496373
 
-MojoGrimoire.Parse.TyEnv.newList 16377111856116076397
+MojoGrimoire.Parse.TyEnv.newList 7583141361936689198
 
 MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
 MojoGrimoire.Parse.filledArray 6851674746406621330
 
-MojoGrimoire.Parse.bindNewList 17553280167187391452
+MojoGrimoire.Parse.bindNewList 14680434207882891807
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
 

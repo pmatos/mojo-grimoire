@@ -168,27 +168,40 @@ def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
       turns stage
   else loadFirst Pending.rank load ps turns stage
 
+/-- Leaves the temporaries of `env` that the evaluation of `e` filled to die (`defer`), the last
+filled first, those that are left. -/
+def deferTemps (env : Env) (e : Expr) : EvalM Unit :=
+  (fillOrder (tempsIn e)).reverse.forM fun
+    | .var x => do
+      if let some b := env.lookup x then if b.owned then destroyRef b.ref defer (ifPresent := true)
+    | _ => pure ()
+
+/-- Leaves what the evaluation of the argument `a` made to die (`defer`): what its pending form `p`
+holds, then its temporaries (`deferTemps`). -/
+def deferMade (env : Env) : Pending × Expr → EvalM Unit
+  | (p, a) => do dropPendingArg defer p; deferTemps env a
+
 /-- Evaluates `es` in order with `operand`. If one raises, what those
-before it made dies, the last operand first, the elements of a literal in
-their order (`searchTemps`), after the parameters (`defer`, #1593). -/
-def operandsReleasing (operand : Expr → EvalM Operand) (es : List Expr) : EvalM (List Operand) :=
+before it made dies, the last made first (`searchTemps`), each before the temporaries of its evaluation (`deferTemps`), after the
+parameters (`defer`, #1593). -/
+def operandsReleasing (env : Env) (operand : Expr → EvalM Operand) (es : List Expr) : EvalM (List Operand) :=
   go es []
 where
   /-- The operands of `es`, after those made so far, `made`, the last first. -/
-  go : List Expr → List Operand → EvalM (List Operand)
-    | [], made => pure made.reverse
+  go : List Expr → List (Operand × Expr) → EvalM (List Operand)
+    | [], made => pure (made.reverse.map (·.1))
     | e :: rest, made => do
-      let o ← releasing (made.forM fun o => (searchTemps o).forM defer) (operand e)
-      go rest (o :: made)
+      let o ← releasing (made.forM fun (o, e) => do (searchTemps o).reverse.forM defer; deferTemps env e) (operand e)
+      go rest ((o, e) :: made)
 
 /-- Evaluate the operands of a fieldwise initializer in order and load
 them by field rank, and by their `turns`, in whose order `sd` has its fields
 (`calleeStruct`). `load` reads one for a field of the type given. Narrow the values as they enter the struct. A getter
 whose field takes no copy is called with `call`, as a call's is. -/
-def fieldwiseValue (prog : Program) (sd : StructDecl) (operand : Expr → EvalM Operand)
+def fieldwiseValue (prog : Program) (env : Env) (sd : StructDecl) (operand : Expr → EvalM Operand)
     (load : Ty → Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr)
     (call : GetterCall) (turns : List Nat) : EvalM Value := do
-  let os ← operandsReleasing operand args
+  let os ← operandsReleasing env operand args
   let trivial := (← get).trivial
   let ranked := os.zipWith (fun o (_, t) =>
     (o, fieldRank prog trivial sd.name o t, Check.copiedField prog trivial t, t)) sd.fields

@@ -78,15 +78,16 @@ def System.expandVariables (s : System) (path : String) : Answer String :=
   | some cs => .done (.ofList cs)
   | none => .outside "a `${` with a special character in `expandvars`"
 
-/-- The path `path` with the home directory in the place of a `~` at its start.
-A `~` with a name stays: there are no users. -/
+/-- The path `path` with the home directory in the place of a `~` at its start,
+and one `/` between the two if the directory does not end with one. A `~` with a
+name stays: there are no users. -/
 def System.expandHome (s : System) (path : String) : Answer String :=
   if path != "~" && !path.startsWith "~/" then .done path else
   if path.startsWith "~//" then .outside "a `~` with two `/` after it" else
   match (s.variable? "HOME").filter (!·.isEmpty) with
   | none => .outside "the home directory of a user"
   | some home =>
-    let whole := (home.dropEndWhile (· == '/')).toString ++ (path.drop 1).toString
-    .done (if whole.isEmpty then "/" else whole)
+    if path == "~" then .done home else
+    .done (home ++ (if home.endsWith "/" then "" else "/") ++ (path.drop 2).toString)
 
 end MojoGrimoire.Core

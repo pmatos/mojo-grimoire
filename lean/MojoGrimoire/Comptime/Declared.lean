@@ -63,8 +63,12 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
         let st ← get
         let place := (st.reading.head?.map (·.place st.out)).getD ""
         for (_, m) in ms do setTurn (← checkerOf r sc m) (.unused place)
-      return some { out := [], scope := after }
+      let error ← init.elim (pure none) (askedFunction? r static)
+      return some { out := error.toList.map .discard, scope := after }
     if (← get).own.contains x then return ← goOn [← errorStmt (.duplicate x)]
+    -- No value has the type of all literals, but `3` becomes a `FloatLiteral` (#1946).
+    if let (some e, some l) := (init, literalsIn? (← get).source t) then
+      if (convertedLiteral? l e).isNone then return ← goOn [.discard (← r.expr sc e), ← errorStmt (.typeMismatch t .unknown)]
     pure none
   | .expr (.call "$ctassert" (c :: message)) => do
     let c ← r.expr static c

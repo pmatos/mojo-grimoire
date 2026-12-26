@@ -24,13 +24,14 @@ f(1, "x", True)  # Ts is String, Bool
 ```
 :::
 
-:::readable MojoGrimoire.Comptime.packIndex MojoGrimoire.Comptime.typeAt MojoGrimoire.Comptime.packSize?
+:::readable MojoGrimoire.Comptime.packIndex MojoGrimoire.Comptime.typeAt MojoGrimoire.Comptime.Scope.usesPacks MojoGrimoire.Comptime.Scope.packOf? MojoGrimoire.Comptime.Scope.packedAt? MojoGrimoire.Comptime.packSize?
 *Rule: elements, types and their number.* `a[i]` is a place, and `Ts[i]` its type,
 for an index $`i` that is known at compile time: a constant, or the variable of a
 `comptime for`. An index of the running program is `valueAsType`, and one that no
 argument has is `typeMismatch` in the function that the call runs. `len(a)`,
 `a.__len__()`, `len(Ts)` and `Ts.length` are the number of arguments; the last two
-are known at compile time.
+are known at compile time. For a tuple `x: Tuple[*Ts]`, `x[i]` has the type `Ts[i]`, and
+`x.Ts` are the types of its elements.
 :::
 
 :::readable MojoGrimoire.Comptime.heldBy? MojoGrimoire.Comptime.withPackNames
@@ -94,4 +95,10 @@ MojoGrimoire.Comptime.PackTarget 2711161920606358020
 MojoGrimoire.Comptime.packTarget? 14883660880406530832
 
 MojoGrimoire.Comptime.spreadPacks 6242751161354671693
+
+MojoGrimoire.Comptime.Scope.usesPacks 17285910550678051614
+
+MojoGrimoire.Comptime.Scope.packOf? 2829779343803795059
+
+MojoGrimoire.Comptime.Scope.packedAt? 16466279251371759506
 ```

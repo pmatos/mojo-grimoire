@@ -163,7 +163,7 @@ def bindJoin (e : Expr) : Expr :=
   | e => e
 
 /-- The call `p.joinpath(a, b, …)` as calls that join one text each, or as a
-copy of the path when there is none. `Path.joinpath(p, a, b, …)` is the same call,
+copy of the path when there is none. With `*l` it is one call. `Path.joinpath(p, a, b, …)` is the same call,
 and `Path.parts(p)` is that of `p`, which a text converts to. -/
 def bindJoinPath (e : Expr) : Expr :=
   match e with
@@ -172,6 +172,7 @@ def bindJoinPath (e : Expr) : Expr :=
   | .method (.var "Path") "joinpath" (p :: a :: rest) =>
     rest.foldl (fun path x => .method (.var "Path") "joinpath" [path, x]) (.method (.var "Path") "joinpath" [p, a])
   | .method p "joinpath" [] => .method p "$joinpath" []
+  | .method p "joinpath" [.call "$spread" es] => .method p "$joinEach" [.call "$spread" es]
   | .method p "joinpath" (a :: b :: rest) =>
     (b :: rest).foldl (fun path x => .method (.deref "$refOutput" path) "joinpath" [x]) (.method p "joinpath" [a])
   | e => e

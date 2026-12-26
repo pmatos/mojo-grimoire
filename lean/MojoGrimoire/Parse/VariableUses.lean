@@ -64,11 +64,12 @@ def Place.reads (x : Name) : Place → Bool
   | .deref _ e => Expr.reads x e
 
 /-- Whether evaluating the expression `e` always reads the variable `x`: not
-only in an arm of a conditional, in the right operand of `and` or `or`, or in
-a clause of a comprehension after the first. -/
+only in an arm of a conditional that does not choose between two places, in the
+right operand of `and` or `or`, or in a clause of a comprehension after the first. -/
 def Expr.reads (x : Name) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => Place.reads x p
+  | .call "$if" [c, .place p, .place q] => Expr.reads x c || Place.reads x p || Place.reads x q
   | .call "$if" [c, _, _] | .call "$when" [c, _] => Expr.reads x c
   | .call f [t, a, e] =>
     if (loopBinding? f).isSome then Expr.reads x a else f == x || Expr.listReads x [t, a, e]

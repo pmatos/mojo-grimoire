@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.placeMeets MojoGrimoire.Elab.exprMeets MojoGrimoire.Elab.exprsMeet MojoGrimoire.Elab.copiedOnly MojoGrimoire.Elab.movesTo MojoGrimoire.Elab.moveArg MojoGrimoire.Elab.movedArg MojoGrimoire.Elab.moveArgs MojoGrimoire.Elab.movedArgs
+:::readable MojoGrimoire.Elab.placeMeets MojoGrimoire.Elab.exprMeets MojoGrimoire.Elab.exprsMeet MojoGrimoire.Elab.refsRead MojoGrimoire.Elab.copiedOnly MojoGrimoire.Elab.movesTo MojoGrimoire.Elab.moveArg MojoGrimoire.Elab.movedArg MojoGrimoire.Elab.moveArgs MojoGrimoire.Elab.movedArgs
 *Rule: moves into arguments.* An argument of a call, a method call, a
 call of a function value or a list literal that is a variable or a field,
 not an element or a reference, moves when the parameter that
@@ -21,7 +21,9 @@ with its variable, and is copied. What moves no longer dies
 there: the parameter has its value. When the operation takes the variable
 several times, each destination but the last gets a copy, and the last one
 the value: `f(x, x)` copies `x` once. An operation that also borrows the
-variable, or reads a part of it once its operands are evaluated, copies it.
+variable, or reads a part of it once its operands are evaluated, copies it. So does one with an
+operand that names a `ref` variable that may refer into the variable: after `ref r = x`,
+`f(x, r)` copies `x` twice. In `f(r, x)` the copy of `r` is made by then, and `x` moves.
 :::
 
 :::readable MojoGrimoire.Elab.readsBeside
@@ -31,7 +33,8 @@ field then moves into a temporary first, in the turn that its copy would have,
 and once more into its parameter: `f(h.t, h.n)` moves `h.t` twice, `f(h.t, 3)`
 once, and so does `f(h.u, h.t)` when both parameters are `var`, since the copy
 of `h.u` is made by then. The elements of a list literal move in their turn
-anyway.
+anyway. It moves apart as well beside an operand that is read through a
+reference: with `ref r = y`, `f(x, r)` moves $`x` twice.
 :::
 
 :::readable MojoGrimoire.Elab.takesReceiver
@@ -75,7 +78,7 @@ MojoGrimoire.Elab.stripPlace_movePlace 203318416123900622
 
 MojoGrimoire.Elab.movePlace 8288446884991343275
 
-MojoGrimoire.Elab.copiedOnly 11562719444233830677
+MojoGrimoire.Elab.copiedOnly 106649318475379765
 
 MojoGrimoire.Elab.movesTo 13290505652267389533
 
@@ -129,5 +132,7 @@ MojoGrimoire.Elab.exprMeets 1446073868796227224
 
 MojoGrimoire.Elab.exprsMeet 6453128672087910613
 
-MojoGrimoire.Elab.readsBeside 3554192325049031038
+MojoGrimoire.Elab.readsBeside 7775265891894649510
+
+MojoGrimoire.Elab.refsRead 16081964080034738722
 ```

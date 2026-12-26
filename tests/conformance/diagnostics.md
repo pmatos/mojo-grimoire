@@ -70,6 +70,8 @@ unexpected keyword argument 'uninitialized'` (`unexpectedKeyword`).
   lacks `__call__` (#176). So does `'T' has '__setitem__' but no
   '__getitem__' method`, for both a subscript read and an assignment.
   This error comes before errors in the index or assigned value (#296).
+  So does `'T' does not conform to 'Iterable'; add conformance to use in a 'for' loop`, which the
+  compiler says of a loop when `__iter__` returned a `T` without a `__next__` (#1825).
 - A `Bool`, `None` or a struct with neither subscript method gives
   `notAList` on a read or assignment. Its message is
   `` 'T' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods ``

@@ -114,13 +114,23 @@ def runOnText (f : Name) (args : List Int) : EvalM ForeignResult := do
     if f == "memcpy" then apart a b n.toNat
     moveBytes a b n.toNat
     return given .uint64 a
-  | "memcmp" | "bcmp" => return order (← bytesOf a n) (← bytesOf b n)
+  | "memcmp" | "bcmp" =>
+    if n > 2 ^ 32 then throw (.outside s!"{n} bytes of memory at once")
+    compareMemory a b n.toNat
   | "memset" => do putBytes a (List.replicate n.toNat byte); return given .uint64 a
   | "bzero" => do putBytes a (List.replicate b 0); return []
   | "memmem" => return place (findBytes (← bytesOf n.toNat (args.getD 3 0)) (← bytesOf a b))
   | "memchr" => return place ((← bytesOf a n).findIdx? (· == byte))
   | _ => throw (.outside s!"the C function `{f}`")
 where
+  /-- Compares the `n` bytes from `a` on with those from `b` on. It stops at the first that differ, and
+  so memory may end after them. -/
+  compareMemory (a b : Nat) : Nat → EvalM ForeignResult
+    | 0 => pure (given .int32 0)
+    | n + 1 => do
+      let byteAt (address : Nat) : EvalM UInt8 := do pure (((← readRef (← placeAt byteTy address)).bits?.getD 0).toUInt8)
+      let (x, y) := (← byteAt a, ← byteAt b)
+      if x == y then compareMemory (a + 1) (b + 1) n else pure (given .int32 (compareBytes [x] [y]))
   /-- Copies the `n` bytes from `from_` on to those from `to` on: whole values
   where both hold a row of one type, and else bytes. -/
   moveBytes (to from_ n : Nat) : EvalM Unit := do

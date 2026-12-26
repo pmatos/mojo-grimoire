@@ -37,7 +37,7 @@ MojoGrimoire.Parse.goesOnAfterType 8260850694207305695
 
 MojoGrimoire.Parse.expressionAsType 6010622337313572941
 
-MojoGrimoire.Parse.typeOrExpression 4776519610121003354
+MojoGrimoire.Parse.typeOrExpression 6575421846800350431
 
 MojoGrimoire.Parse.memberOfType 8837598511422581403
 ```

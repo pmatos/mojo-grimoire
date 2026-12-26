@@ -27,7 +27,7 @@ else:
 
 The statement then takes the value out of the variable, as it takes the
 result of a call. A conditional of views has a rule of its own
-(`BodyScope.chooseView`). In the right operand of `and` and `or`, the conditional is
+(`BodyScope.chooseView`). Two lists of views have a type in common only when their views have the same origin. In the right operand of `and` and `or`, the conditional is
 evaluated only when the left operand does not decide the result. When the
 arms have no type in common, an error inside one of the three parts comes
 before their `typeMismatch`. The clauses of a comprehension are evaluated in
@@ -56,7 +56,7 @@ transfer beside a place is a place.
 :::
 
 ```pins
-MojoGrimoire.Parse.BodyScope.lower 1267319530397511463
+MojoGrimoire.Parse.BodyScope.lower 1854047759993967688
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
@@ -64,7 +64,7 @@ MojoGrimoire.Parse.BodyScope.lowerAll 888335058262215722
 
 MojoGrimoire.Parse.BodyScope.lowerPlace 8948223273831149574
 
-MojoGrimoire.Parse.BodyScope.comprehend 4608803185641857310
+MojoGrimoire.Parse.BodyScope.comprehend 7565147224939313298
 
 MojoGrimoire.Parse.BodyScope.lowerChain 2666387629378670970
 

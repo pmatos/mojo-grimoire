@@ -189,6 +189,17 @@ def atomicScope : P (List Ty) := do
   if !named then return [.num (.int .int)]
   return if text == "" then [] else [.struct (scopeStart ++ text.quote)]
 
+/-- Reads the arguments of an `Atomic` after its `[`: the type, read by `type`, and what
+`atomicScope` reads, or other types, read by `more`, which are too many. -/
+def atomicArguments (type : P Ty) (more : P (List Ty)) : P (List Ty) := do
+  let t ← type
+  return t :: (← atomicScope <|> (do expectSym ","; more))
+
+/-- Whether the size among the arguments `ts` of the type `s`, a `StaticTuple`, an `IndexList` or a
+`BitSet`, is no name, which would be that of a constant. -/
+def knownSize (s : Name) (ts : List Ty) : Bool :=
+  (if s == "StaticTuple" then ts.getLast? else ts.head?).all fun t => t.hidden.isSome || !t matches .struct _
+
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do

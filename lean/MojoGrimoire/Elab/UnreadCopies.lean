@@ -43,7 +43,7 @@ def buildsResult (prog : Program) : Expr → Bool
   | .withDrops e .. => buildsResult prog e
   | .call f _ => !callRaises prog f && f != caughtCall
   | .method _ "$takeFirst" _ => false
-  | .method _ m _ => !methodRaises prog m
+  | .method _ m args => !methodRaises prog m args
   | .callValue t@(.fn ..) _ _ => !t.callRaises
   | .copy _ | .listInit _ [_] => true
   | _ => false
@@ -61,7 +61,7 @@ def raisesResult (prog : Program) : Expr → Bool
   | .withDrops e .. => raisesResult prog e
   | .call f _ => callRaises prog f && f != caughtCall
   | .method _ "$takeFirst" _ => false
-  | .method _ m _ => methodRaises prog m
+  | .method _ m args => methodRaises prog m args
   | .callValue (.fn _ _ effect) _ _ => effect == .mayRaise
   | _ => false
 
@@ -128,7 +128,8 @@ copies a value into a variable that dies at once: the copy is not made
 (`unmadeOf`), or when a call builds the value there (`unreadOf`). A bit copy of
 what a returned reference points to is made once the call is done, and a copy of a
 value of a type parameter is made too (`copiedAt`). `y = y`
-copies nothing (`assignsSelf`). -/
+copies nothing (`assignsSelf`), but for a value of a type parameter, which is copied, dies
+and is stored. -/
 def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
   match s with
   | .decl y t (some e) =>
@@ -140,7 +141,9 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
       (shiftedDrop y t rest).map (.decl y t (some e) :: ·)
     else none
   | .assign p e =>
-    if p.isPath && copiesFrom prog env e && !copiedAt prog env p &&
+    if p matches .var _ && prog.copied.any (·.2 == p) && e == .place p then
+      some (.assign p (.withDrops e [] [] [p]) :: rest)
+    else if p.isPath && copiesFrom prog env e && !copiedAt prog env p &&
         !copiesItself prog env (rootOf p) e && !assignsSelf p e && !outlivesCopy p e then
       (withoutDrop p rest).map (.assign p (unmadeOf p e) :: ·)
     else if p.isPath && e.copied?.isSome && !assignsSelf p e then
@@ -209,6 +212,7 @@ theorem stripBlock_unmadeCopy {prog : Program} {env : TyEnv} {s : Stmt} {rest ou
   unfold unmadeCopy at h
   repeat' split at h
   all_goals first
+    | (cases h; simp [stripBlock, stripStmt, stripExpr])
     | exact stripBlock_endsBefore h
     | (obtain ⟨mid, hm, rfl⟩ := Option.map_eq_some_iff.mp h
        first

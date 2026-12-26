@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.Brackets
 
 /-!
 The lines of a program that need compile-time code where no word says so
@@ -34,12 +35,14 @@ def typeSubjectLine (prog : Program) : List Token → Option Nat
   | [] => none
 
 /-- The line of the first member `.c` with no type before it that is not the name
-of a case or of a member of `DType`, is not called and stands in no
-decorator. `before` is the token before the others, or the `@` of the decorator that
+of a case or of a member of `DType` and stands in no decorator. It is not called, or
+with a named argument, or is a method that a type has by itself, as `.copy(x)` and `.__init__(3)` are. `before` is the token before the others, or the `@` of the decorator that
 they are in. -/
 def expectedMemberLine (prog : Program) (before : Tok) : List Token → Option Nat
   | ⟨.sym ".", line⟩ :: ⟨.ident c, l⟩ :: rest =>
-    if beforeMember before && !(rest.head?.any (·.tok == .sym "(")) && (NumTy.ofDType? c).isNone &&
+    let called := rest.head?.any (·.tok == .sym "(")
+    let spelled := c.startsWith "__" || c == "copy" || (closedBrackets 0 rest).any fun (args, _) => args.contains (.sym "=")
+    if beforeMember before && (!called || spelled) && (NumTy.ofDType? c).isNone &&
       !prog.cases.any (·.cases.any (·.1 == c)) then some line
     else expectedMemberLine prog (if before == .sym "@" then before else .sym ".") (⟨.ident c, l⟩ :: rest)
   | t :: rest => expectedMemberLine prog (if before == .sym "@" && t.tok != .newline then before else t.tok) rest

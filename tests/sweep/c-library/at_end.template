@@ -1,0 +1,15 @@
+from std.ffi import c_int, external_call
+from std.sys import exit
+
+
+def bye() abi("C"):
+    print("bye")
+
+
+def two() abi("C"):
+    print("two")
+
+
+#each
+$body
+#end

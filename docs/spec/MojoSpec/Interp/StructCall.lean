@@ -55,7 +55,9 @@ moves into the struct, after the places that die at the construction,
 from the parameter that took it. A `for` over a list it owns moves each
 element out of the list into the loop's variable. A case of a `match` moves each
 part that it takes, but not the whole value, which only gets another name. A
-pattern in `[…]` takes a variable where it is: `[a, b] = xs^` does not move `xs`.
+pattern in `[…]` takes a variable where it is: `[a, b] = xs^` does not move `xs`. No
+move initializer runs either for a variable whose move is not made (`silentOf`), while the
+value of a call that may raise can need one (`movedIn`).
 :::
 
 :::readable MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.endHeld MojoGrimoire.Interp.storeSelf
@@ -70,7 +72,8 @@ store, in these cases:
   `a = f(a)`, in `a = f(a^)`, and for every element of a list, or other
   values die between that operation and the store (`heldAtTop`);
 - that operation is a call that may raise (`raisesAtTop`), so that $`p` is
-  written only when there is a value for it. The call of `__next__` that a loop
+  written only when there is a value for it, unless it is the first value of a variable that
+  lives in one line (`builtIn`). The call of `__next__` that a loop
   makes for its next element is none of these (`isNextElement`).
 
 A call that returns a reference makes no value (`refersAtTop`): the copy of
@@ -143,7 +146,7 @@ The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 ```pins
 MojoGrimoire.Interp.returnedValue 6400059855666482293
 
-MojoGrimoire.Interp.constructWith 2914907503727251776
+MojoGrimoire.Interp.constructWith 2045327504826275857
 
 MojoGrimoire.Interp.runInit 11149306946885941843
 
@@ -163,13 +166,13 @@ MojoGrimoire.Interp.movedFrom 7547423013609794865
 
 MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
-MojoGrimoire.Interp.methodCallWith 1373094118400450711
+MojoGrimoire.Interp.methodCallWith 11452608556529435038
 
 MojoGrimoire.Interp.heldAtTop 13221813929047171075
 
 MojoGrimoire.Interp.heldAtTop.given 6345484114529851653
 
-MojoGrimoire.Interp.storeMoved 9202805288516883804
+MojoGrimoire.Interp.storeMoved 5372841951796976486
 
 MojoGrimoire.Interp.storeSelf 6033724966122723984
 
@@ -179,7 +182,7 @@ MojoGrimoire.Interp.movedElement 13628736097365009839
 
 MojoGrimoire.Interp.literalOf 12492027251311778131
 
-MojoGrimoire.Interp.bound 1035815154708659123
+MojoGrimoire.Interp.bound 3366501384761380678
 
 MojoGrimoire.Interp.endHeld 12911813657951304750
 ```

@@ -2,6 +2,7 @@ import MojoGrimoire.Check.ConstantOperand
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeNames
 
 /-!
@@ -29,14 +30,29 @@ def requireImplicitCopy (prog : Program) (t : Ty) : CheckM Unit := do
   if copyingOf prog t != .implicit then throw (CheckError.implicitCopy t)
   if let some v := copyCycle prog t then throw (CheckError.recursiveStruct v)
 
+/-- Whether `t` is a type that the library declares, or one of its iterators. -/
+def isLibraryTy (t : Ty) : Bool := walksValues t || match t with | .struct s => isAppliedName s | _ => false
+
+/-- Whether the variables `vars` are those of a method of a type of the library: its own body
+asks for nothing that its declaration does not promise. -/
+def inLibraryMethod (vars : List VarState) : Bool := vars.any fun v =>
+  v.name == "self" && isLibraryTy v.ty
+
+/-- Whether the place `p` is a field of a value of a type of the library, which only the library's
+own functions name. -/
+def inLibraryValue (prog : Program) (p : Place) : CheckM Bool := do
+  let .field q _ := p | return false
+  pure (isLibraryTy (← tryCatch (placeTy prog q) fun _ => pure .unknown))
+
 /-- Gives the type `t` of a value that `.copy()` copies explicitly, when it
 can be copied: a list or an array whose element type cannot be copied is
 `violatedConstraint`, and a struct that cannot be copied has no `.copy()`,
 `uncopyable`. -/
-def requireCopyable (prog : Program) (t : Ty) : CheckM Ty :=
+def requireCopyable (prog : Program) (t : Ty) : CheckM Ty := do
+  if lacksEvidence prog t "copy" 0 && !inLibraryMethod (← get).vars then throw (.unprovenConstraint "copy") else
   if copyingOf prog t == .none then
-    (if t matches .list _ | .array .. then throw (CheckError.violatedConstraint t "copy")
-     else throw (if unprovenMethod prog t "copy" then .unprovenConstraint "copy" else uncopyable t))
+    throw (if unprovenMethod prog t "copy" then .unprovenConstraint "copy"
+      else if t matches .list _ | .array .. then .violatedConstraint t "copy" else uncopyable t)
   else pure t
 
 /-- Runs `check`; when it reports an implicit copy, or a rejected cycle

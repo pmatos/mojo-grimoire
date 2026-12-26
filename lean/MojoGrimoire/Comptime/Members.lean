@@ -22,7 +22,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- The type that the name `x` of the prelude names, if it names one. -/
 def preludeType? (x : Name) : Option Ty :=
-  if x == "NoneType" then some .noneType else
+  if x == "NoneType" then some noneTy else
   if x == "Never" || x == neverName then some neverType else
   match namedType x, NumTy.ofPrelude? x with
   | .struct _, some t => some (.num t)
@@ -89,9 +89,9 @@ def traitAndParents (p : Program) (k : Name) : List Name :=
   ks.filter fun x => x == k || x != "Movable" || named
 
 /-- Whether the types of the signature of `fd` hold nothing of compile-time
-code, nor `Self` inside another type, as in `List[Self]`. -/
+code, no expression, nor `Self` inside another type, as in `List[Self]`. -/
 def plainSignature (fd : FunDecl) : Bool :=
-  let plain (t : Ty) := (Ty.structNames t).all fun s => s != "Self" && (nameParts s).isNone
+  let plain (t : Ty) := (Ty.structNames t).all fun s => s != "Self" && !isTypeExpression s && (nameParts s).isNone
   plain fd.result && fd.params.all (plain ·.ty) && (fd.raises matches .none || plain fd.raises.type)
 
 /-- The signature in brackets of the declaration `key` of the program, its

@@ -39,6 +39,8 @@ def TyEnv.unsettledCall? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk
   let (_, f) := givenNames f
   let raises := f == raiseCallee && env.errors.guarded
   let g := (f.takeWhile (· != '[')).toString
+  -- What stands in a hole of a t-string is an argument of the t-string (`TyEnv.printArgs`).
+  guard !(g == "String" && (splitLayout (args.get.map (·.1))).1.isSome)
   guard (raises || (takesAnyFirst ++ takesNoneSecond ++ changesFirst).contains g &&
     (builtinName prog g || prog.imported.contains g))
   let i ← args.get.findIdx? fun r => unsettled r.1 && !isReference r

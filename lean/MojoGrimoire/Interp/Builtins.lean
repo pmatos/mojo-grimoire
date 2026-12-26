@@ -9,6 +9,7 @@ import MojoGrimoire.Interp.InputCalls
 import MojoGrimoire.Interp.TableCalls
 import MojoGrimoire.Interp.SystemCalls
 import MojoGrimoire.Interp.Turn
+import MojoGrimoire.Interp.Written
 
 /-!
 The value that a call of one of the standard library's builtins gives, in
@@ -240,6 +241,7 @@ def builtinResult (prog : Program) (fuel : Nat) (call : GetterCall) (env : Env) 
     finish (← rangeStep env x (f == rangeNext))
   | _, _ =>
     if (libraryFunction? f).any (·.1 == reprWriter) then throw (.outside "a representation of a type without a name")
+    if f.startsWith (someBytes ++ ".") then throw (.outside "a number with bytes that are not defined")
     stuck s!"unknown function {f}"
 
 /-- The descriptor of the output that a `print` writes to: the value of
@@ -251,52 +253,48 @@ def outputNumber (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
   return (v.whole?.map (·.toNat)).getD 1
 
 /-- Writes the line of a `print` with the arguments `args` to the output that
-they name, and gives the temporaries that die after it. The values of a
+they name, and gives what they gave. The values of a
 `write` on an output (`TextLayout.directMark`) go there piece by piece. -/
-def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) : EvalM (List Value) := do
+def printLine (env : Env) (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (call : GetterCall) : EvalM (List Written) := do
   turn
   let (given, output) := splitOutput args
   let d ← outputNumber operand load output
   if writesDirectly args then
-    return (← writtenParts operand load given call (.output d)).2
-  let (written, temps) ← writtenParts operand load given call .buffer
+    return (← writtenParts env operand load given call (.output d)).2
+  let (written, vs) ← writtenParts env operand load given call .buffer
   writeText d (written " " "\n")
-  return temps
+  return vs
 
 /-- The same argument pack supplies a line of output, with spaces, or
 a String value with no separators, or what `w.write(…)` gives the
 writer `w` (`Check.writesText`, #1333). Reading precedes cleanup. -/
-def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (drop : EvalM Unit) (finish : EvalM Value → List Arg → EvalM Unit)
+def writingResult (env : Env) (f : Name) (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (drop : EvalM Unit) (finish : List Pending → EvalM Value → List Arg → EvalM Unit)
     (call : GetterCall) : EvalM Result := do
   if Check.writesText f then
     let w :: rest := args | stuck "a write with no receiver"
     let .loc r ← operand w | stuck "a write to no location"
-    let vs ← writtenArgs operand load rest call
+    let vs ← writtenArgs env operand load rest call
     let vs' : List Value := vs.map Written.value
     if f == Check.stringWriteOpen then openWriter r
     else if f == Check.stringWriteClose then closeWriter r
     else if f == Check.stringWriteRepr then vs'.forM fun v => putPieces call r v.reprPieces
     else if f == Check.stringWritePart then vs'.forM (writePart call r)
     else writeValues call r vs' (f == Check.stringWriteAll || f == Check.stringWrite && vs.length > 1)
-    destroyWritten call (writtenTemps vs)
-    drop
-    finish (pure .none) []
+    endWritten call args 1 vs drop finish .none
     return .value .none
-  let (v, temps) ← if f == "String" then do
-      let (written, temps) ← writtenParts operand load args call (if writesOnce args then .buffer else .text)
-      pure (Value.string (written "" ""), temps)
-    else do pure (Value.none, ← printLine operand load args call)
-  destroyWritten call temps
-  drop
-  finish (pure v) []
+  let (v, vs) ← if f == "String" then do
+      let (written, vs) ← writtenParts env operand load args call (if writesOnce args then .buffer else .text)
+      pure (Value.string (written "" ""), vs)
+    else do pure (Value.none, ← printLine env operand load args call)
+  endWritten call args (if (splitLayout args).1.isSome then 1 else 0) vs drop finish v
   pure (.value v)
 
 /-- A `print` statement writes its arguments' line and keeps the variables. -/
 def printStmt (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (env : Env) (args : List Expr) (call : GetterCall) : EvalM Env := do
-  destroyWritten call (← printLine operand load args call)
+  destroyWritten call (writtenTemps (← printLine env operand load args call))
   pure env
 
 end MojoGrimoire.Interp

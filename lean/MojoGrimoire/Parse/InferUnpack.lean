@@ -236,7 +236,7 @@ def openTuple (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Lis
     let owned := (env.lookup (ownedUnpack h)).isSome
     let (ms, after) := patternSplit (s :: rest)
     let ps := partsOf h ms
-    let (names, env) := env.planPattern prog ms h owned
+    let (names, env) := env.planPattern prog ms h owned after
     if owned && ps.any (· matches .refDecl ..) then (names, env.push (wholeMark h) .noneType) else
     (names ++ if owned then takeApart env h ps after else [], env)
   | _ => ([], env)
@@ -280,7 +280,7 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
       let (e, moved) := takenPart env h k
       let part := sharedPart h k
       if env.counters.contains part then
-        [.decl x .unknown (some (.method (.transferred (.var part)) "$takeFirst" []))]
+        [.decl x .unknown (some (env.countedPart part))]
       -- A name for a view is a view of its own.
       else if !(e matches .place (.var _)) && (inferExpr prog env .unknown e).2.any isView then [.decl x .unknown (some e)]
       else [.refDecl x (match e with
