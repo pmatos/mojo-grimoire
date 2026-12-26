@@ -146,22 +146,6 @@ def formatFunctions : List (Name × List IntKind) :=
   [("printf", [.uint64]), ("sprintf", [.uint64, .uint64]), ("snprintf", [.uint64, .uint64, .uint64]),
    ("dprintf", [.int32, .uint64]), ("sscanf", [.uint64, .uint64])]
 
-/-- Writes `bytes` to the descriptor `d`: the number of bytes, or -1. -/
-def writeDescriptor (d : Int) (bytes : ByteArray) : EvalM Int := do
-  if d < 0 then return ← settle (failing FileError.badDescriptor.number)
-  if d == 1 then
-    emitBytes bytes
-    return bytes.size
-  if d == 2 then
-    putOutputBytes 2 bytes
-    return bytes.size
-  match ← onSystem (fun s => match s.write d.toNat bytes with
-      | .done s => .done ((), s)
-      | .failed e => .failed e
-      | .outside what => .outside what) with
-  | .ok _ => pure bytes.size
-  | .error _ => pure (-1)
-
 /-- Runs the function `f` of `formatFunctions` on `args`, whose numbers for the
 format are `rest`. The call says that `fixed` arguments come before those. -/
 def runFormat (f : Name) (args : List Int) (rest : List Number) (fixed : Option Nat) : EvalM ForeignResult := do
@@ -179,7 +163,7 @@ def runFormat (f : Name) (args : List Int) (rest : List Number) (fixed : Option 
   | "snprintf" =>
     let n := (args.getD 1 0).toNat
     if n != 0 then putText first (text.take (n - 1))
-  | _ => return given .int32 (← writeDescriptor (args.headD 0) ⟨text.toArray⟩)
+  | _ => return given .int32 (← settle (← writeOutput (args.headD 0) ⟨text.toArray⟩))
   pure (given .int32 text.length)
 
 end MojoGrimoire.Interp

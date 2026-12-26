@@ -172,13 +172,14 @@ def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List (Lis
       [constText c.name c.sig c.ty c.value c.bounds]
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes any hasher, that of `DefaultHasher`, and those of the functions and types that it
+its functions or methods takes any hasher, those of `DefaultHasher` and `DefaultHashBuilder`, and those of the functions and types that it
 imports and of the names of `std.ffi` that it declares (#1907). -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
   let foreign := (prog.constants.filter (·.isForeign)).map (·.name)
-  let imports := [("std.hash", prog.imported.filter (· == defaultHasher)), ("std.bit", prog.imported.filter bitFunctions.contains),
+  let imports := [("std.hash", prog.imported.filter [defaultHasher, hashBuilder].contains), ("std.bit", prog.imported.filter bitFunctions.contains),
     ("std.math", prog.imported.filter mathFunctions.contains),
+    ("std.format.tstring", prog.imported.filter (· == templateTrait)),
     ("std.memory", prog.imported.filter (importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++
       stackFunctions ++ opaqueNames.map (·.1)).contains),
     ("std.memory.alloc", prog.imported.filter (· == bareAllocation)),

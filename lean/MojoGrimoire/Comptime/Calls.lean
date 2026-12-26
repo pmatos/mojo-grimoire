@@ -74,6 +74,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | none => f
   let args ← withLambdas (calleesOf called) args
   let args' := args.mapM (r.expr sc)
+  if let some g ← tableMaker? r sc f then return .call g (← args')
   if f != "Self" && baseName f == "Self" then
     -- An initializer that a case of the type calls (#1810).
     if let some (.type (.struct x)) ← r.known sc (.var "Self") then
@@ -252,7 +253,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
-    if ← callsForeign sc ((bracketed? p).elim (placeRoot p) (·.1)) then outside "a C function as a value"
+    let (g, brackets) := (bracketed? p).getD (placeRoot p, [])
+    if ← callsForeign sc g then return ← foreignFunction r sc brackets
     match ← r.known sc p with
     | some m =>
       let e ← use r sc (placeRoot p) m

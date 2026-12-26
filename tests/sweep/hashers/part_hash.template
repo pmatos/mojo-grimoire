@@ -1,0 +1,15 @@
+from std.hash import Hasher, hash, DefaultHasher
+@fieldwise_init
+struct V(Movable, Hashable):
+    var n: Int
+@fieldwise_init
+struct W(Movable):
+    var n: Int
+@fieldwise_init
+struct X(Copyable):
+    var n: Int
+
+
+#each
+$body
+#end

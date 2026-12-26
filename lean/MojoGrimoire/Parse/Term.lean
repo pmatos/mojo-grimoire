@@ -74,7 +74,7 @@ def staticValues (args : List Expr) : P (List Expr) := do
   pure (if names.all (·.isNone) || names == [some "fill"] then values else [.call (noMatchName "StaticTuple") values])
 
 /-- The generic types that `collectionValue` makes. -/
-def collectionNames : List Name := ["Dict", "Deque", "LinkedList", "BinaryHeap", "BitSet"]
+def collectionNames : List Name := ["Dict", "Deque", "LinkedList", "BinaryHeap", "BitSet", hashBuilder]
 
 /-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
 def memberTypes : List Name := ["Optional", "Set", "Variant", "StaticTuple", "IndexList", "Counter", maybeOwner] ++ collectionNames

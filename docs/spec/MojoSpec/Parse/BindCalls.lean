@@ -104,7 +104,7 @@ MojoGrimoire.Parse.bindCalled 4877276976576299761
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 7793122840494582335
+MojoGrimoire.Parse.bindCalls 15127499116379909475
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -120,7 +120,7 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 7023624352658948683
+MojoGrimoire.Parse.bindMade 17518136878457352333
 
 MojoGrimoire.Parse.ownIterable? 9990742250578899376
 
@@ -133,6 +133,5 @@ MojoGrimoire.Parse.calledField 7421387775655761971
 MojoGrimoire.Parse.reversedBraces? 4189059839533715164
 
 MojoGrimoire.Parse.bracketedIterator? 13389440399789872374
-
 MojoGrimoire.Parse.bindPrefetch 15377882233093800185
 ```

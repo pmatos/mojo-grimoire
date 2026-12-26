@@ -1,7 +1,10 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Core.IndexExpr
 import MojoSpec.Check.PointerTypes
 import MojoSpec.Check.PointerConvert
+import MojoSpec.Check.IndexCalls
+import MojoSpec.Check.OriginIndex
 import MojoSpec.Check.WrittenOrigins
 import MojoSpec.Check.HeldCalls
 import MojoSpec.Check.PointerMethods
@@ -31,11 +34,17 @@ The type of a pointer names its origin, the places that it may lead to. This cha
 says how a signature names origins, how a call finds them, which methods a pointer
 has, and until when it is valid.
 
+{includeReadable "." MojoGrimoire.Core.IndexExpr "Indexes in origins" MojoSpec.Core.IndexExpr (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.OriginValues "Expressions in an origin" MojoSpec.Parse.OriginValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerTypes "Origins in a signature" MojoSpec.Check.PointerTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerConvert "Conversion of pointers" MojoSpec.Check.PointerConvert (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.IndexCalls "Calls in the index of an origin" MojoSpec.Check.IndexCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.OriginIndex "The index in an origin" MojoSpec.Check.OriginIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.WrittenOrigins "What is no origin" MojoSpec.Check.WrittenOrigins (level := 1)}
 

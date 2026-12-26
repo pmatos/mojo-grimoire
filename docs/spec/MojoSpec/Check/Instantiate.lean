@@ -111,7 +111,9 @@ flow errors are looked for only in the bodies that the main file reaches
 
 A temporary origin argument in a place's index is named and dies when
 the index is read.
-What the calls of C functions pass is compared last (`checkForeign`).
+What the calls of C functions pass is compared last (`checkForeign`). When two calls disagree, one
+of them may never run: they are compared once more in the bodies with the tests that their
+variables make known (`settledTests`).
 :::
 
 :::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq
@@ -153,7 +155,7 @@ MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
 MojoGrimoire.Check.instantiate 3601190591031165905
 
-MojoGrimoire.Check.checkInstBodies 13762568795785592570
+MojoGrimoire.Check.checkInstBodies 9497110816021269276
 
 MojoGrimoire.Check.checkInst 958236323809724191
 

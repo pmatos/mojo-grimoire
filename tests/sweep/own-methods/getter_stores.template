@@ -1,0 +1,112 @@
+@fieldwise_init
+struct S(ImplicitlyCopyable):
+    var k: Int
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("set", i, v)
+
+
+@fieldwise_init
+struct SG(ImplicitlyCopyable):
+    var k: Int
+
+    def __getitem__(self, i: Int) -> Int:
+        print("read", i)
+        return 7
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("set", i, v)
+
+
+@fieldwise_init
+struct G:
+    var s: S
+    var t: SG
+
+    def __getitem__(self, i: Int) -> S:
+        print("get", i)
+        return self.s
+
+    def __getitem__(self, i: String) -> SG:
+        print("get", i)
+        return self.t
+
+
+@fieldwise_init
+struct GS:
+    var s: S
+
+    def __getitem__(self, i: Int) -> S:
+        print("get", i)
+        return self.s
+
+    def __setitem__(mut self, i: Int, v: S):
+        print("back", i)
+
+
+@fieldwise_init
+struct GR:
+    var s: S
+
+    def __getitem__(mut self, i: Int) -> ref[self.s] S:
+        print("get", i)
+        return self.s
+
+
+struct R:
+    var v: Int
+    var w: Int
+
+    def __init__(out self):
+        self.v = 0
+        self.w = 0
+
+    def __getitem__(mut self, i: Int) -> ref[self.v] Int:
+        print("get", i)
+        return self.v
+
+
+struct V:
+    var v: Int
+
+    def __init__(out self):
+        self.v = 0
+
+    def __getitem__(self, i: Int) -> Int:
+        print("get", i)
+        return self.v
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("set", i, v)
+        self.v = v
+
+
+def f(x: Int) -> Int:
+    print("f", x)
+    return x
+
+
+def mk() -> S:
+    print("mk")
+    return S(1)
+
+
+def g() -> G:
+    return G(S(1), SG(1))
+
+
+struct R2(Copyable):
+    var v: Int
+
+    def __init__(out self):
+        self.v = 0
+
+    def __getitem__(mut self, i: Int) -> ref[self.v] Int:
+        print("get", i)
+        return self.v
+
+
+#each
+def main() raises:
+    $body
+#end

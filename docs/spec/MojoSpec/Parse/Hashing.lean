@@ -25,6 +25,8 @@ literal and the literal of a number do not. `hasher._update_with_simd(x)`
 takes a number or a vector, and `hasher.update(b)` the bytes of the view $`b`, as those of a
 string: `hasher.update(s.as_bytes())` does what `s.__hash__(hasher)` does. When
 the hasher is of a type of the program, these are calls of its own methods.
+`b.hash(x)`, where $`b` makes hashers, is the hash of $`x` by a new one. A part of a value whose type has no hash is a
+`violatedConstraint` when a function that hashes the value runs.
 :::
 
 :::readable MojoGrimoire.Parse.unfitHash?
@@ -55,11 +57,11 @@ MojoGrimoire.Parse.hashNames 15339863948967343654
 
 MojoGrimoire.Parse.hashConversion 1283537407745750427
 
-MojoGrimoire.Parse.hashUpdate 7169299025884453526
+MojoGrimoire.Parse.hashUpdate 6484854000940560525
 
 MojoGrimoire.Parse.placeValue 15498059477092665006
 
-MojoGrimoire.Parse.hashingCall 10872096087192797955
+MojoGrimoire.Parse.hashingCall 17034579318716756591
 
 MojoGrimoire.Parse.withHash 4921534761984565997
 

@@ -59,9 +59,9 @@ MojoGrimoire.Parse.TyEnv.listArgument 10081960020457734987
 
 MojoGrimoire.Parse.innermost 9730581366507969571
 
-MojoGrimoire.Parse.TyEnv.listFunction 9189389649239117289
+MojoGrimoire.Parse.TyEnv.listFunction 5391196593701907336
 
-MojoGrimoire.Parse.TyEnv.listOperation 11518089117560115824
+MojoGrimoire.Parse.TyEnv.listOperation 9028488986719064539
 
 MojoGrimoire.Parse.comparison? 5783590363698943901
 

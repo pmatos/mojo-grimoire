@@ -145,7 +145,7 @@ def Written.value : Written → Value
   | .inl t => .string t
   | .inr (v, _) => v
 
-/-- Render the arguments of `print` or `String` separately (`writtenArgs`): each
+/-- Render the arguments of `String` separately (`writtenArgs`): each
 writes its text, with `call` for the writers of structs (`writtenText`), to a
 writer of the kind `sink`. For a `String` they are all counted first, and written
 through a buffer if the text gets long (`countedLong`), but a t-string alone is
@@ -161,6 +161,16 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
   let parts ← vs.mapM fun v => writtenText call (if long && sink == .text then .buffer else sink) v.value
   let written (sep stop : String) := (layout.getD {}).text sep stop parts
   pure (written, writtenTemps vs)
+
+/-- Writes the arguments of a `print` to the descriptor `d` as a line (`writeLine`), with
+a space between them and a line feed after the last where no argument gives these. Gives
+the values that the arguments made (`writtenTemps`). -/
+def writtenLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (call : GetterCall) (d : Nat) : EvalM (List Value) := do
+  let (layout, args) := splitLayout args
+  let vs ← writtenArgs operand load args call
+  writeLine call d (((layout.getD {}).order (.inl " ") (.inl "\n") vs).map Written.value)
+  pure (writtenTemps vs)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the

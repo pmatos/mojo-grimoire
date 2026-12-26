@@ -18,20 +18,22 @@ inductive TypeSlot where
   | type
   | number
   | hasher
+  | builder
   deriving DecidableEq
 
 /-- The parameters in brackets of the generic type `g` of the library, in order,
 where the model reads each number of arguments. -/
 def typeSlots? : Name → Option (List TypeSlot)
-  | "Dict" | "DictEntry" => some [.type, .type, .hasher]
-  | "Set" | "Counter" => some [.type, .hasher]
+  | "Dict" | "DictEntry" => some [.type, .type, .builder]
+  | "Set" | "Counter" => some [.type, .builder]
+  | "DefaultHashBuilder" => some [.hasher]
   | "Deque" | "LinkedList" | "BinaryHeap" => some [.type]
   | "StaticTuple" => some [.type, .number]
   | "BitSet" | "IndexList" => some [.number]
   | _ => none
 
 /-- How many of the parameters `slots` a type that is written must give. -/
-def neededSlots (slots : List TypeSlot) : Nat := (slots.filter (· != .hasher)).length
+def neededSlots (slots : List TypeSlot) : Nat := (slots.filter (· != .builder)).length
 
 /-- Whether the `n` arguments in brackets of the generic type `g` leave out one that
 it needs. A value of such a type has no initializer. -/

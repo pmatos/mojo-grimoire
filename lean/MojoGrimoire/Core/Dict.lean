@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Held
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.Library
@@ -53,12 +54,19 @@ def isKeywordDictTy : Ty → Bool
 
 /-- Whether `t` is a type of dictionaries. -/
 def isDictTy : Ty → Bool
-  | .struct s => s.startsWith "Dict[" && s.endsWith "]" || isKeywordDictTy (.struct s)
+  | .struct s => s.startsWith "Dict[" && (heldStruct s).endsWith "]" || isKeywordDictTy (.struct s)
+  | _ => false
+
+/-- Whether `t` is the type of what makes the hashers of a table (`hashBuilder`), as a program
+writes it or as the struct that it names. -/
+def isHashBuilder : Ty → Bool
+  | .struct s => genericOf? s == some hashBuilder
+  | .fn _ r _ => appliedGeneric? r == some hashBuilder
   | _ => false
 
 /-- Whether `t` is a type of sets. -/
 def isSetTy : Ty → Bool
-  | .struct s => genericOf? s == some "Set"
+  | .struct s => s.startsWith "Set[" && (heldStruct s).endsWith "]"
   | _ => false
 
 /-- Whether `t` is a type of counters, which are dictionaries to `Int` with
@@ -139,6 +147,11 @@ def copyingSets : List Name :=
 def copyingDeques : List Name :=
   ["peek", "peekleft", "__add__", "__iadd__", "__mul__", "__imul__"]
 
+/-- The methods of `Dict` that may destroy a key or a value. A dictionary has none of them
+when one of these cannot be destroyed (`MojoGrimoire.Parse.unmetEntryMethod?`). -/
+def destroyingDictMethods : List Name :=
+  ["__setitem__", "setdefault", "pop", "clear", "update", "__or__", "__ior__"]
+
 /-- The methods of a list, a deque or a linked list that search it for an element. -/
 def searchMethods : List Name := ["__contains__", "count", "index"]
 
@@ -147,7 +160,7 @@ the method `m` only when what it holds can be copied, or one of places for a val
 (`maybeOwner`) that has it only when the value can be lost or copied by its bytes. -/
 def constrainedLookup (t : Ty) (m : Name) : Bool :=
   match t with
-  | .struct s => s.startsWith "Dict[" && copyingLookups.contains m || s.startsWith "Set[" && copyingSets.contains m
+  | .struct s => s.startsWith "Dict[" && (copyingLookups.contains m || destroyingDictMethods.contains m) || s.startsWith "Set[" && copyingSets.contains m
     || s.startsWith "Deque[" && copyingDeques.contains m || s.startsWith "MaybeUninit[" && (m == "write" || m == "copy")
   | _ => false
 

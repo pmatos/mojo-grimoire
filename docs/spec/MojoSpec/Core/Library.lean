@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.libraryTakes MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName MojoGrimoire.Core.defaultHasher MojoGrimoire.Core.writerName
+:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.libraryTakes MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName MojoGrimoire.Core.defaultHasher MojoGrimoire.Core.hashBuilder MojoGrimoire.Core.writerName
 *Definition: the types of dictionaries, sets, atomic values and hashers.* `Dict[K, V]` is the
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
-two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
+two arguments (`libraryArity`). A dictionary, a set and a counter take one more, the type `DefaultHashBuilder[H]` of what
+makes hashers of the type $`H` (`libraryTakes`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
 the type of variants, takes any number of types (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
 take the number of their elements, and the second the type of its numbers too. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
 `DictKeyError[K]` and `EmptyOptionalError[T]` are the types of the errors of a missing value.
@@ -25,7 +26,7 @@ that a `__hash__` takes is one, which a program may import as `DefaultHasher`, a
 any writer is another. A third, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
 brackets, as for a type of tuples. The types of t-strings are named so too, with
-numbers in the brackets, which no program can write.
+the number of the t-string and the types of its parts in the brackets, which no program can write.
 :::
 
 :::readable MojoGrimoire.Core.neverName MojoGrimoire.Core.foreverName
@@ -64,7 +65,7 @@ types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them. Another turns the `flush` of a `print` into
-an empty text, and one is the `prefetch` that announces a write. The methods of the reflected
+an empty text, and one is the `prefetch` that announces a write. `x in (a, b)` looks for $`x` with a function of this kind. The methods of the reflected
 operators of numbers, such as `__rsub__`, are declared so too. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
@@ -85,13 +86,15 @@ that imports `Logger` but not `Level`, `source_location` but not
 The type of `...` as a value and that of the times which `stat` gives are hidden in every program.
 :::
 
-:::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
+:::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.originFunctions MojoGrimoire.Core.searchFunction MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
 *Definition: the functions on lists.* The constructors, operators and
 methods of a list that are made of its other methods are functions that a
 text in the language declares too, once for each type of the elements. A
 call of one whose elements lack what it needs has a name of its own, which
 gives the error, and another name when the elements are of a type parameter
-whose bounds do not give it.
+whose bounds do not give it. A sum, a product or a filled list of elements whose type names an
+origin, such as views of a text, is a list of elements with the same origin. `x in t`, where
+the tuple `t` holds such elements, looks for the value with a function of the same kind.
 :::
 
 :::readable MojoGrimoire.Core.toArrayName MojoGrimoire.Core.toArrayLength?
@@ -126,10 +129,8 @@ these names runs a method of its own, whose first argument is a pointer or an
 `Atomic`. The program cannot write the name of that method.
 :::
 
-:::readable MojoGrimoire.Core.orderings MojoGrimoire.Core.orderedForm MojoGrimoire.Core.orderedForm?
-*Definition: orderings.* An operation on an atomic value can name one of five
-orderings: `relaxed`, `acquire`, `release`, `acquire_release` and `sequential`,
-which is the default. An operation that names one runs a method of its own,
+:::readable MojoGrimoire.Core.orderedForm MojoGrimoire.Core.orderedForm?
+*Definition: operations with an ordering.* An operation on an atomic value that names an ordering runs a method of its own,
 whose name no program can write. Its first argument is the number of the
 ordering. That of a `compare_exchange` has two, for a value that it exchanges and for one
 that it does not.
@@ -176,9 +177,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 15673339571822433889
+MojoGrimoire.Core.libraryGenerics 17868304205463715940
 
-MojoGrimoire.Core.isLibraryName 16714409696056444918
+MojoGrimoire.Core.isLibraryName 3904780112976194915
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -188,7 +189,7 @@ MojoGrimoire.Core.libraryFunctions 9734851522574458767
 
 MojoGrimoire.Core.libraryFunction? 12458694034851208515
 
-MojoGrimoire.Core.libraryHelpers 17026461915949238402
+MojoGrimoire.Core.libraryHelpers 1772374923271845813
 
 MojoGrimoire.Core.mathFunctions 15063513151380821638
 
@@ -280,14 +281,11 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
-MojoGrimoire.Core.libraryTakes 15742770469502716935
-
-MojoGrimoire.Core.orderings 18274635318381213109
+MojoGrimoire.Core.libraryTakes 2874952753444956559
 
 MojoGrimoire.Core.orderedForm 2970131445786515002
 
 MojoGrimoire.Core.orderedForm? 12348010419780051706
-
 
 MojoGrimoire.Core.crashReport 6986266872778612960
 
@@ -299,5 +297,11 @@ MojoGrimoire.Core.maybeOwner 13912592389651231588
 
 MojoGrimoire.Core.reflectedMethods 12345523177287171409
 
+MojoGrimoire.Core.originFunctions 4194663067281703521
+
+MojoGrimoire.Core.searchFunction 10164430988654751253
+
 MojoGrimoire.Core.writingAdvice 17917598179560530087
+
+MojoGrimoire.Core.hashBuilder 5414527761537629915
 ```

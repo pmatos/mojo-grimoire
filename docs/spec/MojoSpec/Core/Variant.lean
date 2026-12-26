@@ -34,11 +34,6 @@ The parameter in brackets is named `T`, and those of `replace` are `Tin` and `To
 `v.isa[Int]` one of a variant with its type.
 :::
 
-:::readable MojoGrimoire.Core.newNone
-*Definition: a value of `NoneType`.* `NoneType()` gives one. `None` is a literal,
-which a variant does not take for a value of its type `NoneType`.
-:::
-
 :::readable MojoGrimoire.Core.typeMissing
 *Definition: what a variant lacks.* A use of a variant for a type that it
 does not list is a call of a function that fails when it is instantiated.
@@ -57,8 +52,6 @@ MojoGrimoire.Core.variantMethod 13007744307513055479
 MojoGrimoire.Core.isVariantMethod 13106547407659676826
 
 MojoGrimoire.Core.typeMissing 11440674385250300376
-
-MojoGrimoire.Core.newNone 3997706197314550521
 
 MojoGrimoire.Core.variantParameters 3079927911930802465
 

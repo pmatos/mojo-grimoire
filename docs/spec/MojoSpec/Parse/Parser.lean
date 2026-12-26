@@ -20,7 +20,7 @@ The types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.bareTy MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.writtenParams
+:::readable MojoGrimoire.Parse.bareTy MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.writtenParams
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -84,8 +84,8 @@ commas, and one may follow the last. `(A, B)` is read where a type is
 expected, but it is a value, which is rejected later (`tupleOfTypes`).
 `(A)` is the type `A`. A comma may follow the argument of `List` too.
 `type_of(e)` is the type of the value of $`e`.
-A type whose values hold views, such as an optional view, is outside the subset,
-except a list of views of a text. The section on the syntax of views gives the
+A list, a tuple, an optional value, a set and a dictionary may hold views. Another type
+of the library whose values hold them is outside the subset. The section on the syntax of views gives the
 parts of the type of a view.
 $`\mathsf{Pointer}[\mathit{type}, \mathit{origin}]` is the type of a pointer.
 The section on the syntax of pointers gives its other names and origins.
@@ -106,13 +106,11 @@ MojoGrimoire.Parse.fnParams 7414825922005066138
 
 MojoGrimoire.Parse.typeArgs 15958838934295243951
 
-MojoGrimoire.Parse.heldType 16161767461194987439
-
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
 MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 7948879882104026838
+MojoGrimoire.Parse.bareTy 16780227214793159646
 ```

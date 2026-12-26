@@ -187,6 +187,9 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
       subscript of a list, an array or a string, read or written (`ix_gen`,
       `ix_g_*`, `ix_getitem*`). It is no `Int(i)` (`ix_int_conv`).
     - A struct has it by `__mlir_index__` (`ix_user`).
+    - `index[Int]` is a value, a function of an `Int`, and `index` alone is
+      `arityMismatch`, as for a function of the program (`ix_as_fn`, `ixf_*`;
+      [names-values](../names-values/README.md)).
 
 ## Predictions
 

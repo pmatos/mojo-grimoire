@@ -1,0 +1,17 @@
+from std.sys import stdout
+
+
+@fieldwise_init
+struct S(Copyable, Writable):
+    var parts: List[Int]
+
+    def write_to(self, mut w: Some[Writer]):
+        for i in range(len(self.parts)):
+            w.write(String("abcdef"[byte=i:i+1]) * self.parts[i])
+            print("#", i, sep="")
+
+
+#each
+def main():
+    $body
+#end

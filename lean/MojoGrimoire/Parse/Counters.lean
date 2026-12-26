@@ -27,6 +27,13 @@ def iteratedList? (prog : Program) (r : TypedArg) : Option (Expr × Ty) := do
     if isDictTy t || isCounterTy t then listed (← (fieldOf prog u "key").toOption) else listed u
   | _ => none
 
+/-- The type of the keys of the counters of the type `t`, if the program
+declares it. -/
+def counterKey? (prog : Program) (t : Ty) : Option Ty := do
+  guard (isCounterTy t)
+  let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  (← findStruct prog entry).fields.lookup "key"
+
 /-- The counter of the type `t`, of keys of the type `k`, that `n` arguments
 make: a list of keys, or the keys themselves. -/
 def counterOf (prog : Program) (env : TyEnv) (t k : Ty) (n : Nat) (typed : List Ty → List TypedArg) : Expr × Option Ty :=
@@ -47,7 +54,7 @@ def counterOf (prog : Program) (env : TyEnv) (t k : Ty) (n : Nat) (typed : List 
       | e => e matches .place _
     if copyingOf prog k == .explicit && es.any copied then
       made "$ofList" (.call (functionName "listOf" [Print.tyText (.array k n), Print.tyText k]) [.list (.array k n) es])
-    else (.call (methodCallee (appliedName "CounterLiteral" [Print.tyText (.array k n)]) "$of")
+    else (.call (methodCallee (appliedName "CounterLiteral" (Print.tyText (.array k n) :: (tableBuilders prog t).map Print.tyText)) "$of")
       (es.map borrowedTransfer), some t)
   | none =>
     if rs.any (·.2.isNone) then (.list t (rs.map (·.1)), some t)

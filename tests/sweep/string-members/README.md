@@ -81,7 +81,10 @@ The rule that explains every recorded probe:
    `Writable & Copyable` elements, so a String gives `typeMismatch`
    (`join_string_arg_var`). It borrows the list mutably when the list may
    change, so `xs[0].join(xs)` gives `argumentExclusivity` for a variable
-   `xs` (`join_own_element`). The literal receivers are in
+   `xs`, and so do a part of `xs` as the argument and a view of `xs[0]` as the
+   receiver (`join_own_element`, `join_own_first`, `join_part`, `join_strip`).
+   In a function that only reads `xs` the call is valid (`join_fixed`), and so
+   it is for two fields of one value (`join_field`). The literal receivers are in
    `../string-literals/join_*`.
 9. **Formatting.** `t.format(…)` writes its arguments into the template
    `t`, and raises the template's first error from the left: a caller
@@ -116,6 +119,12 @@ The rule that explains every recorded probe:
    the name of the type `Error`, so a variable cannot hold it, and `_InteriorOrigin` is an origin that
    takes parameters, `notMaterializable` in a variable. Both may
    be discarded, and `print` of them is `notPrintable`.
+
+11. **`__len__`.** The programs are in `length_method.cases.json`. A String and a view declare `__len__` only to
+   say that a text has several lengths: naming the method or calling it without an argument is
+   `ambiguousStringLength`, with an argument `arityMismatch`. A literal has no such method (`unknownAttribute`).
+   In `String.__len__(x)` a literal becomes a String, as for each method that a literal lacks
+   (`length_type_literal_lacks`), and anything else that is no String is `typeMismatch`, a view too.
 
 ## Gaps
 

@@ -240,6 +240,7 @@ def builtinResult (prog : Program) (fuel : Nat) (call : GetterCall) (env : Env) 
     finish (← rangeStep env x (f == rangeNext))
   | _, _ =>
     if (libraryFunction? f).any (·.1 == reprWriter) then throw (.outside "a representation of a type without a name")
+    if f.startsWith (someBytes ++ ".") then throw (.outside "a number with bytes that are not defined")
     stuck s!"unknown function {f}"
 
 /-- The descriptor of the output that a `print` writes to: the value of
@@ -260,9 +261,7 @@ def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value
   let d ← outputNumber operand load output
   if writesDirectly args then
     return (← writtenParts operand load given call (.output d)).2
-  let (written, temps) ← writtenParts operand load given call .buffer
-  writeText d (written " " "\n")
-  return temps
+  writtenLine operand load given call d
 
 /-- The same argument pack supplies a line of output, with spaces, or
 a String value with no separators, or what `w.write(…)` gives the

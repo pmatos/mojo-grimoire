@@ -72,11 +72,12 @@ def rangeNames : List (Name × RangeType) :=
       (r.name, r)
 
 /-- The range of the name `s` whose elements have a number type that is a
-parameter. -/
+parameter, or an integer type of C. -/
 def paramRange? (s : Name) : Option RangeType := do
   let [_, key] := s.splitOn "$" | none
-  let some (.param i) := IntKind.ofName? key | none
-  [RangeForm.zero, .sequential, .strided].map (RangeType.mk · (.num (.int (.param i)))) |>.find? (·.name == s)
+  let k ← IntKind.ofName? key
+  guard k.unwritten
+  [RangeForm.zero, .sequential, .strided].map (RangeType.mk · (.num (.int k))) |>.find? (·.name == s)
 
 /-- Recognize only the names introduced for these structs. -/
 def rangeType? : Ty → Option RangeType
