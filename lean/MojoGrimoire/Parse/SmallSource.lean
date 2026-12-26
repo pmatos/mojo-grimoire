@@ -150,6 +150,9 @@ struct CallingConvention(TrivialRegisterPassable, Equatable):
     @implicit
     def __init__(out self, value: String):
         self._value = True
+
+    def __init__(out self, *, mojo: Bool):
+        self._value = mojo
 "
   | "get_defined_string" => "
 def get_defined_string[name: StaticString]() -> StaticString:

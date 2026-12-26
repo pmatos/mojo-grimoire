@@ -22,7 +22,9 @@ about the build describes, so `optimization_level` is 3,
 hold one, for a decorator `@inline(e)`.
 An `AddressSpace` holds a number, which `value()` gives as a `SIMDLength`, and prints as its name,
 such as `AddressSpace.shared`, or as `AddressSpace(7)`. A
-`CallingConvention` is made of a text, also implicitly, a `RawFileDescriptor` of an `Int`. An
+`CallingConvention` is the type of what a function says in `abi("C")`. It is made of a text, also
+implicitly: with `var x: CallingConvention`, the value `"C"` converts and `1` is `typeMismatch`, and
+`CallingConvention()` is `noMatchingInit`. A `RawFileDescriptor` is made of an `Int`. An
 `OriginSet` has no value that a program can write.
 `abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the
 program. What the machine then reports has no meaning here.

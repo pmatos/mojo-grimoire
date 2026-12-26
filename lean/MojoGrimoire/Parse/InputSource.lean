@@ -195,25 +195,6 @@ struct StopIteration(TrivialRegisterPassable, Writable):
         writer.write(\"StopIteration()\")
 "
 
-/-- The type of what says how a function is called, which a text gives (#1597). The
-second initializer stands for those that no program calls, so that a value of another
-type fits none of several. -/
-def conventionSource : String := "
-struct CallingConvention(TrivialRegisterPassable):
-    @implicit
-    def __init__(out self, text: String):
-        pass
-
-    def __init__(out self, *, mojo: Bool):
-        pass
-"
-
-/-- Whether the tokens `toks` name the type `CallingConvention`, and not only a
-member of it. -/
-def namesConvention (toks : List Token) : Bool :=
-  let ks := toks.map (·.tok)
-  (ks.zip (ks.drop 1)).any fun (k, next) => k == .ident "CallingConvention" && next != .sym "."
-
 /-- What opens a file. -/
 def openSource : String := "
 def open(path: Path, mode: String) raises IOError -> FileHandle:
@@ -321,7 +302,6 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let stops := toks.any (fun t => [.ident stopName, .ident "next", .ident "__next__"].contains t.tok) && !taken stopName
   let files := opens || path || handle || !system.isEmpty
   let sources := (if stops then [stopSource] else []) ++
-    (if namesConvention toks && !taken "CallingConvention" then [conventionSource] else []) ++
     (if imports.contains "EmptyDictError" && !taken "EmptyDictError" then [emptyErrorSource "EmptyDictError()"] else []) ++
     (if files then
       [handleSource] ++ (if status then [statusSource, pathSource ++ pathStatusSource] else [pathSource]) else []) ++ (if opens then [withTextForm openSource] else []) ++

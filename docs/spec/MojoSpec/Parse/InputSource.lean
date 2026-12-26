@@ -35,13 +35,6 @@ struct with no fields, passed in registers, that is written as its name. It is k
 everywhere, and a program may declare the name itself.
 :::
 
-:::readable MojoGrimoire.Parse.conventionSource MojoGrimoire.Parse.namesConvention
-*Definition: `CallingConvention`.* The type of what a function says in `abi("C")`. The
-literals `"C"` and `"mojo"` convert to it. A number does not: with
-`var x: CallingConvention`, the value `1` is `typeMismatch`. `CallingConvention()` is
-`noMatchingInit`.
-:::
-
 :::readable MojoGrimoire.Parse.pathSource
 *Rule: `Path`.* A path is its text, and a `String`, a view of one or a literal
 converts to one. Paths compare, order and hash as their texts do, and an empty one is
@@ -126,8 +119,4 @@ MojoGrimoire.Parse.unmodelledFileMember 11822244789277440007
 MojoGrimoire.Parse.mapConstants 7701408871155203000
 
 MojoGrimoire.Parse.stopSource 1630476891791643320
-
-MojoGrimoire.Parse.conventionSource 479207159894542928
-
-MojoGrimoire.Parse.namesConvention 10338487754003483647
 ```

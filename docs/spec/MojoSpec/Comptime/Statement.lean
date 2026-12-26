@@ -10,14 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.truth MojoGrimoire.Comptime.Arm MojoGrimoire.Comptime.armsOf MojoGrimoire.Comptime.chooseArm
-*Rule: `comptime if`.* The branch whose condition holds is the one that runs,
-and the others leave no code. Errors that only values tell are not errors of a
-branch that is not chosen. A condition that is no `Bool` holds when `Bool(c)` is
-`True`, so a text, a list or an optional value may stand there, and so may a value of
-a struct with `__bool__`.
-:::
-
 :::readable MojoGrimoire.Comptime.neverTaken
 *Definition: a path beside the one that runs.* The other branches stand as one
 branch with a condition that is false and not known to be. It uses the values
@@ -54,14 +46,6 @@ constant and `comptime (e)` that follows is.
 :::
 
 ```pins
-MojoGrimoire.Comptime.truth 7639484045762745347
-
-MojoGrimoire.Comptime.Arm 6307352101634534089
-
-MojoGrimoire.Comptime.armsOf 12495596135554359949
-
-MojoGrimoire.Comptime.chooseArm 5823231087280549358
-
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
 MojoGrimoire.Comptime.stmtStep 7444675253166046647
