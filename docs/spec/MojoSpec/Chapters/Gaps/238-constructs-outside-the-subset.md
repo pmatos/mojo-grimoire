@@ -10,9 +10,8 @@ def main():
     var n = "a b".as_string_slice()   # a member of a literal not yet defined
 ```
 
-- Of an iterator that a variable holds: one as an argument of a function whose
-  parameter is an `Iterator` or an `Iterable`
-  ([#2057](https://github.com/pmatos/mojo-grimoire/issues/2057)).
+- The type of the iterator that an `Iterable` of generic code makes, `I.IteratorType[o]`
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)).
@@ -67,9 +66,7 @@ def main():
 - The private fields `s._ptr_or_data`, `s._len_or_data` and `s._capacity_or_data` of a `String`, which
   depend on where its bytes lie ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)); one of the numbers of
   `String` named on a value that no variable holds, such as `f().INLINE_CAPACITY`
-  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)). As a number in a type, as in
-  `Array[Int, String.REF_COUNT_SIZE]`, it is rejected here, though valid
-  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
+  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).
 - Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
   with a byte past ASCII, however the fill is written. It would pad with
   that byte alone, giving text that is not UTF-8. When no padding is

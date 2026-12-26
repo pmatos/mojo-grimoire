@@ -27,7 +27,8 @@ places a boolean scalar becomes a $`\mathsf{Bool}`. A value that can be written 
 *Rule: braces that do not fit a parameter.* An argument in braces that makes no value of the type of
 its parameter is a `typeMismatch`, where the same braces for a variable are `noMatchingInit`. It is `noMatchingInit`
 too when an `@implicit` initializer of that type takes the set or the dictionary that the braces are by themselves. An
-`Optional` and an `Error` can be made of any value, so there it is `noMatchingInit` for an argument too.
+`Optional` and an `Error` can be made of any value, so there it is `noMatchingInit` for an argument too,
+but a dictionary for an `Optional` that holds another type, `{1: 2}` for an `Optional[Int]`, is a `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.inferPassed
@@ -63,7 +64,7 @@ is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins
-MojoGrimoire.Parse.misfitBraces 15466431483557452975
+MojoGrimoire.Parse.misfitBraces 809650867358633182
 
 MojoGrimoire.Parse.inferConverted 6227356258672163071
 

@@ -1,9 +1,8 @@
 {
   "note": "Probes of tests/sweep/comptime-params/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comptime-params/error_method_param_none": 1814,
-    "comptime-params/error_param_dyn_unknown_arg": 1814,
-    "comptime-params/par_part_uncalled": 1814,
-    "comptime-params/type_tuple_idx_ctfor_het": 1814
+    "comptime-params/error_param_dyn_unknown_arg": 1597,
+    "comptime-params/par_part_uncalled": 2051,
+    "comptime-params/type_tuple_idx_ctfor_het": 1596
   }
 }

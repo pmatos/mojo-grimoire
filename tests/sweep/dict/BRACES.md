@@ -26,8 +26,9 @@ braces too. The number of a rule continues the README's.
     - Both arguments are needed, by position or as `keys=` and `value=` (`ff_f02`, `ff_f14`,
       `bn_aa1`, `fi_i25`).
     - `xs` is a list, an array, a set, a dictionary, a range, an optional value or an iterator; a
-      tuple, a text and `enumerate(l)` are not (`ff_f04` to `ff_f07`, `fi_i11`, `fi_i16`, `ff_f21`,
-      `fi_i14`, `fi_i20`).
+      tuple and a text are not (`ff_f04` to `ff_f07`, `fi_i11`, `fi_i16`, `ff_f21`, `fi_i14`).
+      `enumerate(l)` and `d.items()` fit a `K` that is their element's type only (`fi_i20`, `fk_9`,
+      `fk_12`). An iterator in a variable is copied: it goes on where it was (`fk_3`).
     - An element must have the type `K` itself (`fi_i21`); `v` converts to `V` (`ff_f16`, `fi_i23`).
       `K` and `V` can be copied, or no call fits (`ff_f11`). Without the types in brackets the elements
       and `v` give them, whatever type is expected (`ff_f22`, `ff_f27`, `ff_f28`).
@@ -65,15 +66,20 @@ braces too. The number of a rule continues the README's.
       has a type without initializers (`bg_28` to `bg_30`).
     - An argument with a default value may be left out, `{1}` for `S(a: Int, b: Int = 3)` (`bh_35`, `bh_37`).
     - An argument that does not fit is `typeMismatch` (`bh_01` to `bh_05`), but `noMatchingInit` for an
-      `Optional`, which takes any value (`bh_24`).
+      `Optional`, which takes any value (`bh_24`). A dictionary for an `Optional` of another type is
+      `typeMismatch` (`ob_int`, `bj_01`, `bj_05`).
       It is `noMatchingInit` too where an `@implicit` initializer takes the dictionary or the set that the braces
       are by themselves (`bi_01`, `bi_04`, `bi_08`); `{}` is none (`bi_03`, `bi_06`).
     - A dictionary literal for an `Error` by value has its own type, and becomes its text (`bg_18`).
 
+22. **A set whose element type is open**, as in `def f(s: Set)`, has no operators, none of the methods that take
+    another set and no hash, since these copy elements: `s == s`, `s <= s` and `s.issubset(s)` are
+    `unprovenConstraint`, `hash(s)` is `typeMismatch` (`bj_06` to `bj_09`, `bj_11`). With the bounds
+    `Copyable & KeyElement` they are allowed (`bj_12`, `bj_13`). The model asks for `Deinitable` too (#2051).
+
 ## Status
 
-The model has these rules. Behind are: `fromkeys` from an iterator that a function makes, from an optional value and
-with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and `{capacity = n}` for a list; the error classes
-of some wrong calls of `keep_if`; `x.copy()` of a parameter `x: T` where `T` is `NoneType`; braces for an
-`Optional[T]` of a generic function (`bg_12`); and the class of braces that do not fit a struct
+The model has these rules. Behind are: `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and
+`{capacity = n}` for a list; the error classes of some wrong calls of `keep_if`; `x.copy()` of a parameter `x: T` where `T`
+is `NoneType`; braces for an `Optional[T]` of a generic function (`bg_12`); and the class of braces that do not fit a struct
 (`bg_03`, `bh_01`, `bh_36`, `bi_03`, `bi_05`, `bi_06`, `bi_09`, `bi_12`, `bi_14`, `bi_18`).

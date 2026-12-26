@@ -1,0 +1,8 @@
+{"template": "whole.template", "cases": [
+{"name": "oc_held", "statements": ["def f(x: Optional):\n    print(Bool(x))\ndef main():\n    var s = \"a\"\n    f({s})"], "outcome": "finished", "stdout": ["True"]},
+{"name": "oc_names", "statements": ["def f(x: Optional):\n    print(reflect[x.T].name(), Bool(x))\ndef main():\n    f({1})\n    f({\"a\"})"], "outcome": "finished", "stdout": ["SIMD[DType.int, 1] True", "String True"]},
+{"name": "oc_set", "statements": ["def main():\n    var o: Optional = {{1, 2}}\n    print(reflect[o.T].base_name())"], "outcome": "finished", "stdout": ["Set"]},
+{"name": "oc_struct", "statements": ["@fieldwise_init\nstruct P(Copyable):\n    var n: Int\n\ndef f[T: Copyable & Deinitable](x: Optional[T]):\n    print(reflect[T].base_name(), Bool(x))\n\ndef main():\n    f({P(3)})"], "outcome": "finished", "stdout": ["P True"]},
+{"name": "oc_typed", "statements": ["def f[T: Copyable & Deinitable](x: Optional[T]):\n    print(reflect[T].name())\ndef main():\n    f({1})"], "outcome": "finished", "stdout": ["SIMD[DType.int, 1]"]},
+{"name": "oc_var", "statements": ["def main():\n    var o: Optional = {1}\n    print(reflect[o.T].name(), o.value())"], "outcome": "finished", "stdout": ["SIMD[DType.int, 1] 1"]}
+]}

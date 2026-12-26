@@ -120,6 +120,9 @@ methods that these give it. A condition that is not known is recorded with the
 claim that it makes. -/
 def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name × Meaning)) : M StructDecl := do
   let source := (← get).source
+  if (← get).checking && !sd.conformances.isEmpty then
+    let twice ← ambiguousDefaults sd
+    modify fun st => { st with missing := twice.map (fun m => (x, m, .ambiguousCall m)) ++ st.missing }
   let conditions := conditionsOf source sd
   let withWhere := (List.range sd.methods.length).filterMap fun k => (whereOf source sd k).map (k, ·)
   if conditions.isEmpty && withWhere.isEmpty then return sd
@@ -150,11 +153,12 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
       modify fun st => { st with keptMethods := ((x, k), name) :: st.keptMethods }
       if (← get).checking then noteAsked x (.fields x, wherePart name) (← askedAbout r sc c)
   let done := withTraits { sd with conformances := sd.conformances ++ lacks } has
-  if (← get).checking then return done
-  -- What the traits give, in place of what is not there.
+  let checking := (← get).checking
+  -- What the traits give, in place of what is not there or beside a method of its name.
   let present := (sd.methods.zipIdx.filter fun (_, k) => !dropped.contains k).map (·.1)
   let ts := conformedTraits source done
-  let taken := givenDefaults source done present ts
+  let taken := (givenDefaults source done present ts).filter fun fd => !checking || present.any (·.name == fd.name)
+  if checking && taken.isEmpty then return done
   let statics := (taken.filter fun fd => ts.any (·.statics.contains fd.name)).map (sd.nextName ·.name)
   let done := { done with methods := sd.methods ++ taken, statics := sd.statics ++ statics }
   modify fun st => { st with decls := (x, done) :: st.decls }

@@ -37,10 +37,7 @@ first three left open.
 
 ## Left
 
-The model agrees with 71 of the 84 probes. `behind.json` lists the others, by cause:
-
-- `X(copy=a)` as a statement of its own copies in a generic function
-  (`gd_stmt*`, `ge_un`), and `a = a` copies `a` (`gd_self_asg`).
-- An `Optional` moves once less, and so does `self` into a variable of
-  a method that owns it, in functions without type parameters too (`gc_opt`, `gd_opt_conc`,
-  `g2_opt*`, `g2_twin*`, `gd_self_type`).
+The model agrees with 81 of the 84 probes. `behind.json` lists the others: `X(copy=a)`
+as a statement of its own copies in a generic function (`gd_stmt*`, `ge_un`). When a value
+that moves at its last use runs no move initializer is in
+[silent-moves](../silent-moves/README.md) (`gc_opt`, `g2_twin*`, `gd_self_type`).

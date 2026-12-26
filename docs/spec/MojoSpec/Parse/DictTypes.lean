@@ -36,7 +36,8 @@ section above gives to every set, but `add` and `clear` only when its elements
 are `Deinitable`, and those that take another set only when they can be
 copied too. Such a set can be copied, compared and hashed,
 and one whose elements can be written is written. It is never copied
-implicitly. A set literal of $`n` elements calls a function that takes them.
+implicitly. Elements of an open type, as in `def f(s: Set)`, are not known to be copied: this set has no
+operators and no hash. A set literal of $`n` elements calls a function that takes them.
 :::
 
 :::readable MojoGrimoire.Parse.heldCountName MojoGrimoire.Parse.counterParts MojoGrimoire.Parse.countedDecl MojoGrimoire.Parse.counterDecl MojoGrimoire.Parse.counterLiteralDecl
@@ -61,7 +62,7 @@ MojoGrimoire.Parse.dictParts 4328249073108693294
 
 MojoGrimoire.Parse.dictDecl 16365235755641982346
 
-MojoGrimoire.Parse.setDecl 2363173468613333693
+MojoGrimoire.Parse.setDecl 7158239825584663105
 
 MojoGrimoire.Parse.setLiteralDecl 10361706525462959135
 

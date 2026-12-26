@@ -88,9 +88,7 @@ MojoGrimoire.Parse.vectorMark 9525331593954097670
 MojoGrimoire.Parse.valueCandidates 3388241808811070640
 
 MojoGrimoire.Parse.vectorMethodCall 14925415610310487544
-
 MojoGrimoire.Parse.TyEnv.typedArg 10026066403040024825
-
 MojoGrimoire.Parse.TyEnv.knownBraces 2123403969386225557
 
 MojoGrimoire.Parse.calledForReference 6887555438988961683

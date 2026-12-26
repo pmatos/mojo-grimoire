@@ -2,6 +2,7 @@ import Std.Data.HashMap
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Parse.ModuleFiles
 import MojoGrimoire.Parse.ModuleItems
+import MojoGrimoire.Parse.LibraryFiles
 import MojoGrimoire.Parse.LibraryNames
 
 /-!
@@ -48,7 +49,7 @@ inductive Entity where
 
 /-- What is wrong with a program of several files: an error of a class of
 its own, `invalidImport`, a name declared twice, a name that needs itself, a
-module called, a `raise` outside every function, a syntax error, or a construct
+module called, a `raise` outside every function, a decorator that an import cannot have, a syntax error, or a construct
 that the model lacks. -/
 inductive LinkErrorKind where
   | invalidImport
@@ -56,6 +57,7 @@ inductive LinkErrorKind where
   | recursive
   | moduleCall
   | raisingCall
+  | invalidDecorator
   | syntax
   | outside
   deriving DecidableEq, Repr
@@ -123,12 +125,18 @@ def libraryEntity (path : List Name) (n : Name) : Option Entity :=
   else if path == ["std", "os"] && n == "path" then some (.module (path ++ [n]) [])
   else some (.unread n)
 
+/-- Whether the tables of the names of the library may lack the name `n`: a private one, or one
+for Python or another device. -/
+def mayBeUnlisted (n : Name) : Bool :=
+  n.startsWith "_" || ["py", "gpu", "device", "mlir"].any fun w => (n.toLower.splitOn w).length > 1
+
 /-- Fails for the name `n`, which the module of the library at `path` is not
 known to have, used in `message`: with an error of the program when the names of
-the module are listed (`packageNames`), and otherwise outside the subset. -/
+the module are listed (`packageNames`, `libraryFiles`), and otherwise outside the subset. -/
 def lacksName {α : Type} (file : List Name) (line : Nat) (path : List Name) (n : Name) (message : String) :
     Link α :=
-  if (libraryHas path n).isSome then linkFail file line message
+  if (libraryHas path n).isSome || (packageRow libraryFiles path).isSome && !mayBeUnlisted n then
+    linkFail file line message
   else linkFail file line s!"the name `{n}` of `{showPath path}`" .outside
 
 /-- What a name declared earlier in a file was declared by. -/
@@ -222,7 +230,8 @@ def checkItems (fuel : Nat) (r : ReadModule) (text : FileItems) : Link Unit :=
   | fuel + 1 => do
     let file := r.found.file
     let broken (e : SyntaxError) : Link Unit := linkFail file e.line e.message
-      (if e.message == raiseOutside then .raisingCall else .syntax)
+      (if e.message == raiseOutside then .raisingCall else if e.message == notRecursive then .invalidDecorator else .syntax)
+    if let some e := text.error then if e.message == notRecursive then broken e
     let mut seen : Std.HashMap Name Binder := {}
     for i in r.items do
       if let some e := text.error then if e.line ≤ i.line then broken e

@@ -94,6 +94,12 @@ def caseDeclText (prog : Program) (sd : StructDecl) (k : Nat) (fd : FunDecl) : S
     | e => given e
   "case " ++ fd.name ++ (if parens then "(" ++ ", ".intercalate values ++ ")" else "")
 
+/-- The method `fd` of the trait `k` with no type for its `self`, which the name of the
+trait does not give. -/
+def selfUntyped (k : Name) (fd : FunDecl) : FunDecl :=
+  { fd with params := fd.params.map fun p =>
+      if p.name == "self" && p.ty == .struct k then { p with ty := .unknown } else p }
+
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor
 prints each declaration it makes, `__deinit__` or `__del__`, or else
@@ -130,8 +136,9 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       (if sd.staticAt i && !(casesOf prog sd.name).any (·.1 == fd.name) then line 1 "@staticmethod" else []) ++
       decoratedLines prog 1 (sd.name ++ "." ++ fd.name) earlier
         -- A default method may have the name of a requirement, whose body is empty.
-        (if sd.trait && sd.requires fd then
-          (funLines 1 fd sig ds).take 1 ++ line 2 "..."
+        (if sd.trait then
+          let ls := funLines 1 (selfUntyped sd.name fd) sig ds
+          if sd.requires fd then ls.take 1 ++ line 2 "..." else ls
         else funLines 1 fd sig ds)
     | none => []
 

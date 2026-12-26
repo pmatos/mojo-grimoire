@@ -165,6 +165,10 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      (`so_items_unpack`, `typeMismatch`), and none of these has a `len`
      or can be printed (`so_iter_*`). `reversed` takes `d`, `d.values()`
      and `d.items()`, but not `d.keys()` (`loop_index_keys_rev`).
+   - In generic code, where nothing says that the values can be copied, a loop may still visit
+     `d`, `d.keys()` and `d.items()`, or a deque or a linked list of them: only a run with a type
+     that has no copies fails. `d.values()` says at once that it needs them
+     (`unprovenConstraint`), and `reversed(d)` is no match, for a deque too (`gl_*`).
    - The loop finds its dictionary once, before the first round. So a
      call or an index in `xs[f()].values()` runs once, and the loop stays
      on that dictionary when `i` changes in `for k in xs[i]`

@@ -69,6 +69,13 @@ private def documented : List String :=
 #guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
     ("a", "struct P:" :: documented ++ ["    \"\"\"Again.\"\"\""])] == .syntaxError "a.mojo" 6
 
+-- A decorator before an import: `x as x` gives no new name, and a wrong argument of `@stable`
+-- comes before every other error (`im_renamed_same`, `im_missing_then_norec`).
+#guard runFiles [("main", ["@stable(recursive=True)", "from a import f as f"] ++ main ["print(f())"]), ("a", f 1)] ==
+  .prints ["1"]
+#guard runFiles [("main", ["from nosuch import g", "@stable(recursive=False)", "from a import f"] ++ main ["print(f())"]),
+    ("a", f 1)] == .linkError .invalidDecorator "main.mojo" 2
+
 -- `import`, `import … as` and `import *` (`imp`, `imp_as`, `star`).
 #guard runFiles [("main", ["import a", "import p.m", "import p.m as x", "from b import *"] ++
       main ["print(a.f(), p.m.f(), x.f(), f())"]),
@@ -111,7 +118,7 @@ private def documented : List String :=
   .prints ["4 0"]
 
 -- A name that a star import brings from the library and the model lacks is not unknown.
-#guard runFiles [("main", ["from std.os import *"] ++ main ["print(getuid())"])] == .linkError .outside "main.mojo" 3
+#guard runFiles [("main", ["from std.os import *"] ++ main ["print(Pipe)"])] == .linkError .outside "main.mojo" 3
 
 -- What a name imported by the main file says of itself is checked at the
 -- import, before the bodies that follow it, and its body after them

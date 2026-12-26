@@ -56,16 +56,11 @@ of another block, a constant, an `import`, a `from`, an `assert`, or none of
 these. A header is followed by a block after its `:`.
 :::
 
-:::readable MojoGrimoire.Parse.Bracket MojoGrimoire.Parse.OpenBlock MojoGrimoire.Parse.Layout
+:::readable MojoGrimoire.Parse.Bracket MojoGrimoire.Parse.Layout
 *Definition: the state of the layout.* The layout knows the blocks that are
-open, with the column of each and of its header, and the open brackets. A
+open and the open brackets. A
 bracket after an expression that is complete holds the arguments of a call, an
 index or a signature. Any other `(` opens a group, and any other `[` a list.
-
-A block can have a *limit*, the column of the innermost `if`, `elif`, `else`,
-`try`, `except`, function or type around it. A line that goes on with a
-statement in the block stands to the right of the limit, even where an operand
-is missing. Neither `while` nor `for` sets a limit.
 :::
 
 :::readable MojoGrimoire.Parse.Layout.names MojoGrimoire.Parse.Layout.opensSignature
@@ -123,21 +118,20 @@ something is missing there. After `struct`, `trait` and the `var` of a field, a
 keyword on the next line is no misplaced name: the name is missing.
 :::
 
-:::readable MojoGrimoire.Parse.docstringLine MojoGrimoire.Parse.closeBlocks MojoGrimoire.Parse.Layout.newLine
+:::readable MojoGrimoire.Parse.docstringLine MojoGrimoire.Parse.Layout.newLine
 *Rule: blocks.* A line that starts a statement right after a header opens the
 block of the header when it is deeper, and its column becomes that of the
 block. When a function or a type starts with a docstring on a line of its own,
 the line after the docstring sets the column instead.
 
-Any other statement belongs to the block with its column. Every block with a
-greater column ends before it. A column that belongs to no open block is a
-syntax error on that line. The docstring of a field, a case or a constant may stand
+Any other statement ends the blocks that it is not in (`closeBlocks`), once a `case` that
+stands less deep has moved the column of its cases (`caseColumn`). The docstring of a field, a case or a constant may stand
 at another column of the same block.
 :::
 
 :::readable MojoGrimoire.Parse.Layout.step
 *Definition: reading a token.* The first token of a statement sets its kind and
-its limit. A `:` outside brackets ends a header, and the statements that follow
+its limit, and `match` says that its block holds cases. A `:` outside brackets ends a header, and the statements that follow
 on its line form the whole block. A `;` outside brackets starts another
 statement on the line. Within the brackets of a comprehension, any line goes on
 from its first `for`.
@@ -169,9 +163,7 @@ MojoGrimoire.Parse.headOf 1705349556041236321
 
 MojoGrimoire.Parse.Bracket 17301108245425959616
 
-MojoGrimoire.Parse.OpenBlock 9609113542345418393
-
-MojoGrimoire.Parse.Layout 3880564593295791258
+MojoGrimoire.Parse.Layout 7884589032161383883
 
 MojoGrimoire.Parse.Layout.names 3017298721977741543
 
@@ -189,15 +181,13 @@ MojoGrimoire.Parse.Layout.breakLine 13215867447493901839
 
 MojoGrimoire.Parse.docstringLine 6710740923276931703
 
-MojoGrimoire.Parse.closeBlocks 5085196706209022852
+MojoGrimoire.Parse.Layout.newLine 12855831293226552193
 
-MojoGrimoire.Parse.Layout.newLine 4751927749693369342
-
-MojoGrimoire.Parse.Layout.step 12668164860968924856
+MojoGrimoire.Parse.Layout.step 7198588828213271619
 
 MojoGrimoire.Parse.Layout.close 15524577071971141406
 
-MojoGrimoire.Parse.layoutLines 1574522906834745032
+MojoGrimoire.Parse.layoutLines 17302738518733323328
 
 MojoGrimoire.Parse.layout 18164303547620604763
 

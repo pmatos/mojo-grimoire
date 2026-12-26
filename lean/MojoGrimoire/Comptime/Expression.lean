@@ -145,7 +145,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
       | .error why => reject sc (misfit g fd.params.length args.length why)
     let own : Scope := { names := (← envOf g).names, within := declScope g }
     let params ← bindParams r sc g sig [] brackets (start := start) (ps := fd.params) fun f =>
-      inferFrom r sc own given f >>= inferDefaults r (key i) fd.params [] args
+      inferFrom r sc own (telling given) f >>= inferDefaults r (key i) fd.params [] args
     fitsOpened r sc fd.params (params ++ own.names) given
     pure params
   let run (i : Nat) (params : List (Name × Meaning)) : M Expr := do
@@ -166,7 +166,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
       let some (i, fd) := of c | reject sc (.unknownVariable g)
       bound i fd c.sig
     match ← chosenRival r sc g call (rivals.map (·.1)) [] args bind with
-    | .error f => return .call f args
+    | .error f => return misfitCall f args
     | .ok c =>
       let some (i, _) := of c | reject sc (.unknownVariable g)
       return ← caught (do run i (← bind c)) (erroneous sc)
@@ -212,7 +212,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
     let params ← bindParams r sc m sig names brackets (ps := ps) fun f =>
-      inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r (key i) ps names args
+      inferFrom r sc { names, within := declScope s } (telling given) f >>= inferDefaults r (key i) ps names args
     fitsOpened r sc fd.params (params ++ names) given
     pure params
   let [(i, fd, sig)] := all | do

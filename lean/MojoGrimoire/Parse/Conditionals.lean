@@ -28,7 +28,7 @@ assigned to, which is made elsewhere and then moved in.
 The condition and the arm run in the first step of the order of operands. So what the statement evaluates before them, the
 calls and the indices of the operands on their left, runs before the `if`,
 each in a hidden variable (`hoist`), while the places on their
-left are read once the operation runs. One in
+left are read when it runs. One in
 the right operand of `and` or `or` runs only when the left one lets it, and
 one in a loop's condition before each round.
 
@@ -157,7 +157,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         sc.emit (.expr (.call (stringCallee GatherOp.put.method) (.place (.var h) :: es))); pure none) e
       return .call (stringCallee GatherOp.made.method) [.place (.var h)]
     sc.emit (.decl h t (emptyValue t))
-    let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m es)); pure none) e
+    let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m (compValues es))); pure none) e
     after.forM sc.emit
     sc.heldValue h
   | .call "List" [e] => do

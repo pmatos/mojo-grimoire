@@ -10,7 +10,7 @@ Members of a type called by their names (#1284, #1331, #1459).
 only says which type is meant, and is not even used. `P.__init__(a)` is the same.
 A method of a built-in type named on the type, `Int.__add__(a, b)`, is that method
 of its first argument, `a.__add__(b)`, and the methods of the operators of a number
-are the operators.
+are the operators. So is a method of a generic type, `Optional.value(a)`.
 -/
 
 namespace MojoGrimoire.Parse
@@ -95,11 +95,11 @@ def TyEnv.numberMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (ar
   guard (args.all fun a => (splitKeyword a).1.isNone)
   let x := receiverValue p
   let t ← (inferExpr prog env .unknown x).2
-  guard (t matches .int | .num _ | .bool)
+  guard (t matches .int | .num _ | .bool || m == "__mlir_index__" && t.vector?.isSome)
   if m == "__mlir_index__" then
     guard (args.isEmpty && t != .bool && (findStruct prog machineIndexName).isSome)
-    -- A number that is no integer is no index, of a list either.
-    return .call machineIndexName [if t matches .num (.float _) then
+    -- A number that is no integer is no index, of a list either, and so is no vector.
+    return .call machineIndexName [if t matches .num (.float _) | .struct _ then
       .place (.index (.deref "$ref" (.list (.list .int) [.int 0])) x) else .call "Int" [x]]
   if let some f := namedFunction? m then
     -- A literal has a type of its own, which has few of these methods.
@@ -148,6 +148,46 @@ def TyEnv.numberArgs (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args
   | some (g, vs, []) => if g == m then vs else args
   | _ => args
 
+/-- Whether the name `x` is that of a generic type of the library, `List` or `Optional[Int]`, that the
+file knows. -/
+def namesGeneric (prog : Program) (x : Name) : Bool :=
+  let g := genericHead x
+  (openTypes.contains g || g == "Tuple" || (libraryArity g).isSome && (!importedGenerics.contains g || prog.imported.contains g)) &&
+    (findStruct prog g).isNone
+
+/-- What the call `x.m(r, …)` of a method of the generic type `x` of the library is, with the arguments
+after `r` in `rest`: the method `m` of `r`, when the type of `r` is `x`, or `x` with some arguments when
+it has none. A list literal is a `List` there. An array is none, and any other `r` is a `typeMismatch`,
+or fits none of several methods `m`. -/
+def TyEnv.genericMethod (prog : Program) (env : TyEnv) (x m : Name) (r : Expr) (rest : List Expr) : Option Expr := do
+  let u ← (inferExpr prog env .unknown r).2
+  let (r, u) : Expr × Ty := match r, u with
+    | .list .., .array t _ => if genericHead x == "List" then ((inferExpr prog env (.list t) r).1, .list t) else (r, u)
+    | _, _ => (r, u)
+  let text := Print.tyText u
+  if x == text || x == genericHead text then
+    return bindMethod prog env (match r with | .place q => q | r => .deref "$ref" r) m rest
+  let kind ← typeKind? prog x m
+  guard kind.isMethod
+  pure (if kind == .overloaded then .call (noMatchName m) (r :: rest.map (splitKeyword · |>.2)) else misfitOf (.struct "AnyType") (some u))
+
+/-- What the call `p.m(args)` of a member that is no method is, for a list, an array or a view at
+`p`: a value of the type that `T` stands for, and an error where the member is a constant. -/
+def TyEnv.typeMemberCall (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
+    Option Expr := do
+  guard p.isPath
+  let t ← env.placeTy prog p
+  let u ← match t with
+    | .list u | .array u _ | .listIter u (.view _) => some u
+    | _ => none
+  guard !isTextSpan t
+  match ← memberKind? prog t m with
+  | .type =>
+    guard (m == "T")
+    env.construction prog u args
+  | .constant => some (.callValue .unknown (.bool true) args)
+  | _ => none
+
 /-- The call `T.from_bytes(bs)` for the type `t` of numbers, named `m` with its
 brackets, on the bound arguments `args`: an operation on an array of bytes, as
 long as the type of `bs` or the literal is. -/
@@ -162,6 +202,19 @@ def bytesRead? (t : Ty) (m : Name) (infer : Ty → Expr → Option Ty) (args : L
       | some (.array _ n) => some n
       | _ => v.bytes?
   pure (.call { fn := "from_bytes", args := [← greatestFirst? given, n], self := v : VectorCall }.name [e])
+
+/-- Whether the method `m` of the built-in type `t` takes no call with `n` arguments after its
+receiver, whatever their types. -/
+def refusesCount (prog : Program) (t : Ty) (m : Name) (n : Nat) : Bool :=
+  if t.isNum && (namedOperator? t m).isSome then n != 1 else
+  if t.isNum && [UnOp.neg, .pos, .invert].any (unaryMethod · == m) then n != 0 else
+  let forms := libraryMethod t m
+  if !forms.isEmpty then forms.all fun ps => !ps.any (·.takesMany) && (ps.filter (·.kind != .keyword)).length < n else
+  if t == .string && (textWriterBase m).isNone then (StringOp.ofMethod m).any (·.signature.params.length ≤ n) else
+  match methodSig prog t m n with
+  | .ok sig => sig.params.length < n
+  | .error (.arityMismatch ..) => true
+  | .error _ => false
 
 /-- What the call `p.m(args)` of a member by its name is instead: a new value for
 `__init__`, the method of the first argument when `p` names a built-in type, a copy
@@ -183,7 +236,9 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
       let literal := writtenNumber r
       let (r', u) := inferExpr prog env (if literal then t else .unknown) r
       if u != some t && !(t == .string && textTy u) then
-        guard (!(t matches .struct _) && u.isSome && (memberKind? prog t m).any (·.isMethod))
+        let known := !(t matches .struct _) || m == "copy" && (findStruct prog (typeName t)).any isLibraryDType
+        guard (known && u.isSome && (memberKind? prog t m).any (·.isMethod))
+        if refusesCount prog t m rest.length then return .call (misboundCallee .extra) args
         return misfitOf t u
       let q := match r with | .place q => q | r => .deref "$ref" (if literal then r' else r)
       if m == "copy" && rest.isEmpty then
@@ -197,9 +252,16 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
         pure ((env.numberMethod prog q m rest).getD (bindMethod prog env q m rest))
     | [] => none
   | none =>
+    let generic := match p, args with
+      | .var x, r :: rest =>
+        if m != "__init__" && (env.lookup x).isNone && namesGeneric prog x && (splitKeyword r).1.isNone then
+          env.genericMethod prog x m r rest
+        else none
+      | _, _ => none
+    if generic.isSome then generic else
     if m == "__init__" then do
       guard p.isPath
       env.construction prog (← (inferPlace prog env p).ty) args
-    else env.numberMethod prog p m args
+    else env.typeMemberCall prog p m args <|> env.numberMethod prog p m args
 
 end MojoGrimoire.Parse

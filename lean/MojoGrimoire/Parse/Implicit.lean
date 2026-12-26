@@ -44,10 +44,14 @@ def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty
 /-- The argument `r` that inference made of a literal in braces, where it makes no value of the type
 `t` of the parameter: that is a mismatch of types (#1770). Where an initializer would convert the set
 or the dictionary `alone` that the braces are by themselves, it is the error of that
-initializer. An optional value and an `Error` have initializers that take any value. -/
+initializer. An `Error` has initializers that take any value, and so has an optional value but for
+a dictionary, which it must hold. -/
 def misfitBraces (prog : Program) (t : Ty) (r : Expr × Option Ty) (alone : Thunk (Expr × Option Ty)) : Expr × Option Ty :=
-  if (heldTy? prog t).isSome || t == errorTy prog then r else
-  match r.1 with
+  if t == errorTy prog then r else
+  if let some u := heldTy? prog t then
+    let open_ := match u with | .struct s => isArchetype prog s | _ => false
+    if !open_ && alone.get.2.any (fun v => isDictTy v && v != u) then (.call chainMisfit [], none) else r
+  else match r.1 with
   | .call f es =>
     if [setCall, dictCall, noMatchName (typeName t)].contains f && (converted? prog t alone.get).isNone then
       -- A type that is not declared yet has no traits here: naming it declares it for the next round.

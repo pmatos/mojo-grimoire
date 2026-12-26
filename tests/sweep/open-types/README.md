@@ -126,6 +126,20 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     `ar_list_elem_*`, `ar_opt_nested_bare`, `ar_tuple`, `ar_own_nested_bare`).
     `var a = [P[3, 4](1)]` is an `Array`, so it fits no `List[P[3, _]]`
     (`ar_nested_under*`).
+    **`*ns` and `*Ts`.** A struct `S[*ns: Int]` is open as `S` and `S[...]`, and
+    `x.ns` holds what the argument gives, in any number (`sv_bare_first`,
+    `sv_dots`, `sv_empty`, `sv_loop`, `sv_two`, `sv_types`), also after other
+    parameters (`sv_mixed*`). `def f[*ns: Int](x: S[*ns])` infers all of them and
+    `x: S[a, 2]` one by one (`sv_named*`, `sv_ns`, `sv_types_named`).
+    `Tuple[*Ts]` is a tuple of the types `*Ts`, and `Tuple` or `Tuple[...]` that of
+    any types, `x.Ts` (`tp_brackets*`, `tp_empty`, `tp_x_ts`, `tp_two`, `tp_not`).
+    `x[i]` has the type `Ts[i]`, of which only the bound is known, `Movable` for
+    a bare `Tuple` (`tp_index*`, `tp_loop`, `tp_print*`, `tp_copy`). `*Ts` must be all
+    of the tuple, `badUnpack` otherwise, and `Tuple[Int, _]` is `arityMismatch`
+    (`tp_mixed`, `sv_tuple_two`). `len(x)` is no value of compile time, `len(Ts)`
+    is (`sv_tuple_T`, `tp_ts_len`). A tuple dies only if all its types are known
+    to, so a struct with a field `Tuple[*Ts]` needs `Ts: Deinitable`
+    (`tp_struct*`).
 14. **The type of a parameter**: `f[v: P[3, _]]()` (`pp_*`).
 15. **The type of a variable that has a first value** (`va_*`, `al_var_ann*`).
     The value gives what is open, by its type or by a conversion that
@@ -176,10 +190,25 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     `List`, an `Array`, a `Deque` or a `LinkedList`, that of a dictionary to a
     `Dict`, and `{1}` to a `Set`, a `Counter`, a `Deque` or a `LinkedList`
     (`co_ov_literal_*`, `co_*_set_literal`, `co_se_list_literal`).
+    None converts to an `Optional` of its own type: `noMatchingInit` (`ob_*`,
+    `co_op_dict_literal`). There braces hold the arguments of the initializer:
+    `{}` is `None`, `{3}` holds `3`, and `{1, 2}` fits none (`ob_e_*`, `ob_s_*`).
+    Where the `Optional` leaves open what it holds, the value in the braces says it (`oc_*`).
+    A dictionary literal for any other `Optional[T]` is `typeMismatch` as an
+    argument. A comprehension converts.
 22. **The body knows only the bounds** of the library's own parameter. They are
     weak: with `d: Deque`, a value of the type `d.ElementType` has no `copy`, and
     a `List` of such values, or of a `Dict`'s `d.K`, must be destroyed
     explicitly (`co_de_member`, `co_me_deque`, `co_me_dict`, `co_me_set`).
+    A method of a collection that needs more of its elements than that is
+    `unprovenConstraint`, with an open parameter (`eo_*`) as with a `T` whose
+    bounds are too weak (`eb_*`): `pop`, `reverse`, `reserve` and `swap_elements`
+    of a list need `Movable`; `clear`, `shrink` and a variant's `set` need
+    `Deinitable`; `copy`, and `values` and `get` of a `Dict`, need `Copyable`.
+    `len`, a loop and `append` need nothing. `==`, `in`, `count` and `index` need
+    `Equatable` (`es_*`): they are unproven for a `T`, and `violatedConstraint` for a type
+    that lacks it. A value of another type is a `typeMismatch` before that:
+    `1 in xs` with `xs: List[T]`.
 
 ### With `reflect`, `type_of` and `where`
 
@@ -245,14 +274,13 @@ The probes in [behind.json](behind.json) need:
 
 - the class of the error when none of several setters fits
   (`setter_several_getter`, #1596);
-- a struct with a variadic parameter as the type of an argument
-  (`ar_star_params*`);
-- an open `Tuple` (`ar_tuple_bare`, `va_tuple_dots`);
-- the weak bounds of rule 22, where the model lets an element be copied and destroyed;
+- the weak bounds of rule 22 where a parameter itself, `var d: Deque`, must be
+  destroyed (#2051), in a loop over a bare `Optional` (#1825), and in a few calls of a `Dict`,
+  a `Deque` or a `Variant`;
 - a bound of the program that does not imply the library's own (`co_co_infer`);
-- `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`), and the
-  error for a dictionary as an `Optional` (`co_op_dict_literal`);
-- another class of the error (`ar_list_elem`, `ar_self_typed_open`,
+- `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`, #1917), and an unknown
+  name in a dictionary where an `Optional` is expected (`ob_bad`, #1596);
+- another class of the error (`ar_self_typed_open`,
   `io_not_only_bad`), or a class at all where the model finds
   an error of syntax (`al_arg_dup_kw`, `co_ov_list_kw` and the section above).
 
@@ -260,9 +288,10 @@ The probes in [behind.json](behind.json) need:
 
 `al_*`: names for open types and functions; `pa_*`: constants with
 parameters; `ar_*`: types of arguments; `pp_*`: of parameters; `va_*`:
-variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
+variables and calls; `sv_*`: `*ns` and `*Ts` of a struct; `tp_*`: `Tuple[*Ts]`;
+`fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
 `ne_*`: functions inside functions, and constants of a block; `cd_*`: number
 types that a condition chooses; `co_*`: generic
-types of the library; `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
+types of the library; `eo_*`, `eb_*` and `es_*`: what their methods ask of the elements (rule 22); `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
 `where`; `op_*`, `call_*`, `setter_*`, `unfit_*`, `missing_*`: methods that the
 language calls; `bc_*`: bare types of the library called with nothing.

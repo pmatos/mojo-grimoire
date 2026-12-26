@@ -70,7 +70,9 @@ a requirement, is in [traits](../traits/README.md) (#1333).
    `tw_self_written`). So it stands beside methods with other
    arguments (`df_overloads`, `df_overload_hides`, `rf_default_other_args`),
    and two of which only the result differs make a call ambiguous
-   (`rf_default_other_sig`).
+   (`rf_default_other_sig`, `rd_two_own`). So do two defaults that differ only there:
+   no error at the struct, `ambiguousCall` for `a.f()` whatever is expected of it, and a
+   call through a bound finds its trait's (`rd_two*`).
 
 ### The body of a default
 
@@ -110,6 +112,16 @@ a requirement, is in [traits](../traits/README.md) (#1333).
     4. a `comptime` member declared again with another type (`redef`);
     5. what the paths do with the variables (`flow`).
 
+### Signatures
+
+A method of a trait can have no `where`, whatever it asks, also with a body
+(`rf_trait_method_where`, `tm_where_*`). And no function returns a reference into an argument
+whose type is a type parameter, or `Self` in a trait: `-> ref[x] T` for a `x: T`
+or a `mut` one is `escapingReference`, since a register-passable type
+would have no memory there. With `ref x` it is fine, and so is a parameter of a type that
+lives in memory (`df_ref_result_same`, `tm_ref_*`). Both errors come after those of
+all bodies, and stand where nothing calls the function.
+
 ## Errors with no class
 
 "nested trait not supported here", "trait declarations do not support
@@ -117,7 +129,7 @@ parameters", "'where' clauses on trait methods are not supported" and "trait
 method with a return type must not use 'pass'" are about forms that the
 language does not have, as is every message that `at_associatedtype`,
 `at_two_comma` and `at_no_value_no_type` show. All of these but
-`rf_trait_method_where`, which the model accepts, are in
+the `where`, whose error comes after those of the bodies, are in
 `tests/parse/comptime.cases.json`, with the line of the error.
 
 Two messages got a class here: `traitConformance` for "trait method
@@ -128,6 +140,7 @@ the struct lacks a method of its own, and `typeMismatch` for "cannot bind type
 ## Probes
 
 `rf_*`: inheriting and combining. `df_*`: default bodies. `er_*`: pairs of
-errors. `tw_*`: one method in two traits. `ls_*`: `List[Self]` in a method of a
+errors. `tw_*`: one method in two traits. `rd_*`: two defaults with other results. `ls_*`: `List[Self]` in a method of a
 trait. `ld_*`: a trait of the program beside or above one of the library.
+`tm_*`: signatures that a trait or a generic function cannot have.
 `tx_*`, `ty_*`: where two defaults of one method are an error.

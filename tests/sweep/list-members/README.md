@@ -209,7 +209,7 @@ The programs on which the model is behind are in `behind.json`. By cause:
 - A `for` over an array literal, or over `a^`, moves the array whole into the
   iterator, and all its elements once more when the iterator dies, those that
   the loop has taken too (`lx_forlit`, `lx_for_*`, #1594).
-- `List` of `map` stops the model, which should reject it (`it_map`, #1825), and
+- `List` of `map` stops the model, which should reject it (`it_map`), and
   `it_generic` is rejected with another class.
 - The others need a feature of their own: `in`, `write_to`, a dictionary or a
   function that prints as a value.

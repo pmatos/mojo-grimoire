@@ -1,11 +1,17 @@
 {
   "note": "Probes of tests/sweep/tuples/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "tuples/b_call": 1814,
-    "tuples/b_cond_index": 1814,
-    "tuples/tm_ix1": 1814,
-    "tuples/tm_ix11": 1814,
-    "tuples/tm_ix7": 1814,
-    "tuples/tm_ix8": 1814
+    "tuples/ti_04": 1596,
+    "tuples/ti_05": 1596,
+    "tuples/ti_07": 1599,
+    "tuples/ti_08": 1599,
+    "tuples/ti_10": 1599,
+    "tuples/ti_20": 1599,
+    "tuples/ti_21": 1599,
+    "tuples/ti_22": 1596,
+    "tuples/ti_26": 1599,
+    "tuples/ti_43": 1599,
+    "tuples/ti_44": 1599,
+    "tuples/ti_45": 1599
   }
 }

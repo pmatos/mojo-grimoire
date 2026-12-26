@@ -51,9 +51,7 @@ theorem ListMutation.value {prog : Program} {strict : Prop} {vars : List VarStat
   | succ n =>
     have eval := typed.eval live frame (calls.mono (Nat.le_succ n)) false
     have result : Executes (do
-        match ← evalResult prog n env e false with
-        | .ref r => copied prog n (evaluators prog n env) (← readRef r)
-        | .value v => pure v) m
+        (← evalResult prog n env e false).taken (copied prog n (evaluators prog n env))) m
         (fun w store => ValueOf t w ∧ ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
       apply eval.bind
       rintro r store ⟨⟨w, rfl, value⟩, after, localEffect⟩
@@ -69,8 +67,8 @@ theorem ListMutation.exec {prog : Program} {strict : Prop} {vars : List VarState
   have method : ∃ x name args, e = .method (.var x) name args := by
     cases typed <;> exact ⟨_, _, _, rfl⟩
   obtain ⟨x, name, args, rfl⟩ := method
-  exact execExprStmt (t := .noneType) (fun _ h => by cases h) (fun _ h => by cases h)
-    fun n hn => typed.eval live frame (calls.mono (Nat.le_of_lt hn)) true
+  exact execExprStmt (fun _ h => by cases h) (fun _ h => by cases h)
+    fun n hn => typed.eval live frame (calls.mono (Nat.le_of_lt hn)) true |>.weaken fun _ _ h => ⟨⟨_, h.1⟩, h.2⟩
 
 /-- A statement that changes a list local keeps the caller's scope and
 has the usual frame preservation and confinement. -/

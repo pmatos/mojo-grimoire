@@ -22,7 +22,8 @@ list. An element that is a subscript read late is then read in its turn.
 Everywhere else, and where an element does not fit its place, each
 element keeps the type that it has on its own, and these types make the
 type of the tuple: `(1, "a")` is a `Tuple[Int, String]`. An element with no
-type leaves the literal without one. No tuple holds the name of several
+type leaves the literal without one. A member `.a` has no type here, and the literal then fits no
+initializer, `noMatchingInit`. No tuple holds the name of several
 functions: it fits no initializer.
 :::
 
@@ -80,7 +81,7 @@ have one type.
 ```pins
 MojoGrimoire.Parse.bracedElements? 4739302430371764603
 
-MojoGrimoire.Parse.tupleLiteral 13225107331360237108
+MojoGrimoire.Parse.tupleLiteral 9459056360100678204
 
 MojoGrimoire.Parse.fitsElement 15196590554618663583
 
