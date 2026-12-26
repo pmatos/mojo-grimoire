@@ -227,7 +227,7 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
     if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
     let (p, args) := (memberBase prog env (bindPlace prog env p), bindList prog env args)
-    if f == attributeCall || f == boundIndicesCall then .index p (.call f args) else
+    if f == attributeCall || isBoundIndices f then .index p (.call f args) else
     if f == indicesCall then bindIndices prog env p args else
       let i := bindCall prog env f args
       if bindsIndex prog then bindIndices prog env p [i] else .index p i

@@ -1,0 +1,540 @@
+{
+  "template": "whole.template",
+  "cases": [
+    {
+      "name": "list_capacity_sub",
+      "statements": [
+        "def main():\n    List.capacity[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_capacity_field",
+      "statements": [
+        "def main():\n    List.capacity.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def capacity[T: AnyType, //](self: List[T]) thin -> Int' has no attributes"
+    },
+    {
+      "name": "list_capacity_stmt",
+      "statements": [
+        "def main():\n    List.capacity"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "list_classify_niche_print",
+      "statements": [
+        "def main():\n    print(List.classify_niche)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def[T: AnyType, //](memory: ImmPointer[MaybeUninit[List[T]], *?]) thin -> NicheIndex' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "list_classify_niche_discard",
+      "statements": [
+        "def main():\n    _ = List.classify_niche"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "list_classify_niche_var",
+      "statements": [
+        "def main():\n    var a = List.classify_niche\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "list_classify_niche_called",
+      "statements": [
+        "def main():\n    List.classify_niche()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid call to 'classify_niche': missing required argument: 'memory'"
+    },
+    {
+      "name": "list_classify_niche_called1",
+      "statements": [
+        "def main():\n    print(List.classify_niche(1))"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'classify_niche': value passed to 'memory' cannot be converted from 'IntLiteral[1]' to 'ImmPointer[MaybeUninit[List[T]], memory.origin]'"
+    },
+    {
+      "name": "list_classify_niche_assign",
+      "statements": [
+        "def main():\n    List.classify_niche = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_classify_niche_trans",
+      "statements": [
+        "def main():\n    var a = List.classify_niche^"
+      ],
+      "outcome": "rejected",
+      "class": "transferFromElement",
+      "diagnostic": "expression does not live in a memory location, so it need not be transferred"
+    },
+    {
+      "name": "list_classify_niche_ref",
+      "statements": [
+        "def main():\n    ref r = List.classify_niche"
+      ],
+      "outcome": "rejected",
+      "class": "escapingReference",
+      "diagnostic": "value of type 'def[T: AnyType, //](memory: ImmPointer[MaybeUninit[List[T]], *?]) thin -> NicheIndex' doesn't have a memory origin in 'ref' binding"
+    },
+    {
+      "name": "list_classify_niche_sub",
+      "statements": [
+        "def main():\n    List.classify_niche[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_classify_niche_field",
+      "statements": [
+        "def main():\n    List.classify_niche.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def classify_niche[T: AnyType, //](memory: ImmPointer[MaybeUninit[List[T]], *?]) thin -> NicheIndex' has no attributes"
+    },
+    {
+      "name": "list_classify_niche_stmt",
+      "statements": [
+        "def main():\n    List.classify_niche"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_print",
+      "statements": [
+        "def main():\n    print(List.__unsafe_is_trivially_copyable)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "False"
+      ]
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_discard",
+      "statements": [
+        "def main():\n    _ = List.__unsafe_is_trivially_copyable"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_var",
+      "statements": [
+        "def main():\n    var a = List.__unsafe_is_trivially_copyable\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_called",
+      "statements": [
+        "def main():\n    List.__unsafe_is_trivially_copyable()"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'Bool' does not implement the '__call__' method"
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_called1",
+      "statements": [
+        "def main():\n    print(List.__unsafe_is_trivially_copyable(1))"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'Bool' does not implement the '__call__' method"
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_assign",
+      "statements": [
+        "def main():\n    List.__unsafe_is_trivially_copyable = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_trans",
+      "statements": [
+        "def main():\n    var a = List.__unsafe_is_trivially_copyable^"
+      ],
+      "outcome": "rejected",
+      "class": "transferFromConstant",
+      "diagnostic": "cannot transfer from a parameter expression; did you want to introduce a local 'var'?"
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_ref",
+      "statements": [
+        "def main():\n    ref r = List.__unsafe_is_trivially_copyable"
+      ],
+      "outcome": "rejected",
+      "class": "escapingReference",
+      "diagnostic": "value of type 'Bool' doesn't have a memory origin in 'ref' binding"
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_sub",
+      "statements": [
+        "def main():\n    List.__unsafe_is_trivially_copyable[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "notAList",
+      "diagnostic": "'Bool' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods"
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_field",
+      "statements": [
+        "def main():\n    List.__unsafe_is_trivially_copyable.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Bool' value has no attribute 'q'"
+    },
+    {
+      "name": "list_unsafe_is_trivially_copyable_stmt",
+      "statements": [
+        "def main():\n    List.__unsafe_is_trivially_copyable"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "listm_called_list",
+      "statements": [
+        "def main():\n    var xs = [1, 2]\n    print(List.__len__(xs))"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to '__len__': value passed to 'self' cannot be converted from 'Array[Int, Int(2)]' to 'List[T]', it depends on an unresolved parameter 'T'"
+    },
+    {
+      "name": "listm_called_append",
+      "statements": [
+        "def main():\n    var xs = [1, 2]\n    List.append(xs, 3)\n    print(xs)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'append': l-value of type 'Array[Int, Int(2)]' cannot be converted to reference of type 'List[T]', it depends on an unresolved parameter 'T'"
+    },
+    {
+      "name": "listm_called_copy",
+      "statements": [
+        "def main():\n    var xs = [1]\n    print(List.copy(xs))"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'copy': value passed to 'self' cannot be converted from 'Array[Int, Int(1)]' to 'List[T]', it depends on an unresolved parameter 'T'"
+    },
+    {
+      "name": "listm_called_typed",
+      "statements": [
+        "def main():\n    var xs = [1, 2]\n    print(List[Int].__len__(xs))"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to '__len__': value passed to 'self' cannot be converted from 'Array[Int, Int(2)]' to 'List[Int]'"
+    },
+    {
+      "name": "listm_called_typed_append",
+      "statements": [
+        "def main():\n    var xs = [1, 2]\n    List[Int].append(xs, 3)\n    print(xs)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'append': l-value of type 'Array[Int, Int(2)]' cannot be converted to reference of type 'List[Int]'"
+    },
+    {
+      "name": "listm_typed_var",
+      "statements": [
+        "def main():\n    var a = List[Int].append\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "listm_typed_discard",
+      "statements": [
+        "def main():\n    _ = List[Int].append"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "listm_typed_print",
+      "statements": [
+        "def main():\n    print(List[Int].copy)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def(self: List[Int]) thin -> List[Int]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "listm_typed_T",
+      "statements": [
+        "def main():\n    print(List[Int].T)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'AnyType' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "listm_typed_nope",
+      "statements": [
+        "def main():\n    _ = List[Int].nope"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[Int]' value has no attribute 'nope'"
+    },
+    {
+      "name": "listm_typed_called",
+      "statements": [
+        "def main():\n    List[Int].copy()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid call to 'copy': missing required argument: 'self'"
+    },
+    {
+      "name": "listm_typed_pop",
+      "statements": [
+        "def main():\n    _ = List[Int].pop"
+      ],
+      "outcome": "rejected",
+      "class": "ambiguousCall",
+      "diagnostic": "cannot form a reference to overloaded declaration of 'pop'"
+    },
+    {
+      "name": "listm_typed_ref",
+      "statements": [
+        "def main():\n    ref r = List[Int].copy"
+      ],
+      "outcome": "rejected",
+      "class": "escapingReference",
+      "diagnostic": "value of type 'def(self: List[Int]) thin -> List[Int]' doesn't have a memory origin in 'ref' binding"
+    },
+    {
+      "name": "listm_typed_len",
+      "statements": [
+        "def main():\n    _ = List[Int]._len"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_len' without an instance of 'List[Int]'"
+    },
+    {
+      "name": "listm_shadow",
+      "statements": [
+        "def main():\n    var List = 1\n    print(List.append)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Int' value has no attribute 'append'"
+    },
+    {
+      "name": "listm_newline",
+      "statements": [
+        "def main():\n    _ = List.append\n    _ = List.copy\n    print(2)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "2"
+      ]
+    },
+    {
+      "name": "num_int_dtype_discard",
+      "statements": [
+        "def main():\n    _ = Int.dtype"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "num_int_dtype_again",
+      "statements": [
+        "def main():\n    var a = Int.dtype\n    var b = a\n    print(b)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "int"
+      ]
+    },
+    {
+      "name": "num_int_dtype_twice",
+      "statements": [
+        "def main():\n    var a = Int.dtype\n    a = DType.int8\n    print(a)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "int8"
+      ]
+    },
+    {
+      "name": "num_int_dtype_other",
+      "statements": [
+        "def main():\n    var a = Int.dtype\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'DType'"
+    },
+    {
+      "name": "num_int_dtype_called",
+      "statements": [
+        "def main():\n    Int.dtype()"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'DType' does not implement the '__call__' method"
+    },
+    {
+      "name": "num_int_dtype_sub",
+      "statements": [
+        "def main():\n    Int.dtype[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "notAList",
+      "diagnostic": "'DType' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods"
+    },
+    {
+      "name": "num_int_dtype_field",
+      "statements": [
+        "def main():\n    print(Int.dtype.q)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'DType' value has no attribute 'q'"
+    },
+    {
+      "name": "num_int_dtype_trans",
+      "statements": [
+        "def main():\n    var a = Int.dtype^\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "transferFromConstant",
+      "diagnostic": "cannot transfer from a parameter expression; did you want to introduce a local 'var'?"
+    },
+    {
+      "name": "num_int_dtype_if",
+      "statements": [
+        "def main():\n    if Int.dtype:\n        print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'DType' does not implement the '__bool__' method"
+    },
+    {
+      "name": "num_int_dtype_eq",
+      "statements": [
+        "def main():\n    print(Int.dtype == DType.int)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "True"
+      ]
+    },
+    {
+      "name": "num_int_dtype_pr",
+      "statements": [
+        "def main():\n    print(Int.dtype)\n    print(Int.dtype.is_signed())"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "int",
+        "True"
+      ]
+    },
+    {
+      "name": "num_bool_dtype_discard",
+      "statements": [
+        "def main():\n    _ = Bool.dtype"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Bool' value has no attribute 'dtype'"
+    },
+    {
+      "name": "num_bool_dtype_again",
+      "statements": [
+        "def main():\n    var a = Bool.dtype\n    var b = a\n    print(b)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Bool' value has no attribute 'dtype'"
+    },
+    {
+      "name": "num_bool_dtype_twice",
+      "statements": [
+        "def main():\n    var a = Bool.dtype\n    a = DType.int8\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Bool' value has no attribute 'dtype'"
+    },
+    {
+      "name": "num_bool_dtype_other",
+      "statements": [
+        "def main():\n    var a = Bool.dtype\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Bool' value has no attribute 'dtype'"
+    },
+    {
+      "name": "num_bool_dtype_called",
+      "statements": [
+        "def main():\n    Bool.dtype()"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Bool' value has no attribute 'dtype'"
+    },
+    {
+      "name": "num_bool_dtype_sub",
+      "statements": [
+        "def main():\n    Bool.dtype[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Bool' value has no attribute 'dtype'"
+    },
+    {
+      "name": "num_bool_dtype_field",
+      "statements": [
+        "def main():\n    print(Bool.dtype.q)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Bool' value has no attribute 'dtype'"
+    },
+    {
+      "name": "num_bool_dtype_trans",
+      "statements": [
+        "def main():\n    var a = Bool.dtype^\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'Bool' value has no attribute 'dtype'"
+    }
+  ]
+}

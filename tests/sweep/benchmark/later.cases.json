@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "bl_iter_raises", "statements": ["from std.benchmark import Bencher\n\n\ndef g():\n    print(\"g\")\n\n\ndef h() raises:\n    print(\"h\")\n\n\ndef calm(mut b: Bencher):\n    b.iter(g)\n\n\ndef main() raises:\n    var b = Bencher(2)\n    calm(b)\n    b.iter(h)\n    var k = 2\n    def c() {mut k}:\n        k += 1\n    b.iter(c)\n    print(k)"], "outcome": "finished", "stdout": ["g", "g", "h", "h", "4"]},
+{"name": "bl_iter_error", "statements": ["from std.benchmark import Bencher\n\n\ndef h() raises:\n    print(\"h\")\n\n\ndef calm(mut b: Bencher):\n    b.iter(h)\n\n\ndef main() raises:\n    var b = Bencher(2)\n    calm(b)"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"}
+]}

@@ -92,7 +92,6 @@ that no variable holds is never copied.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.listIterSource 4517525261061302585
 
 MojoGrimoire.Parse.copiedIterElement 308756227382776095

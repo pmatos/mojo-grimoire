@@ -26,7 +26,7 @@ only a comment does not count. A comment runs from `#` to the end of the
 line. A backslash at the end of a line joins the next line to it, and so
 does a string that is open there.
 
-:::readable MojoGrimoire.Parse.Tok MojoGrimoire.Parse.Token MojoGrimoire.Parse.SyntaxError
+:::readable MojoGrimoire.Parse.Tok MojoGrimoire.Parse.Token MojoGrimoire.Parse.SyntaxError MojoGrimoire.Parse.raiseOutside
 *Definition: tokens and syntax errors.*
 
 $$`\begin{array}{lcl}
@@ -45,7 +45,8 @@ floating-point literal, a string literal, a symbol, the end of a line, the
 start of a line or of a block, or the end of a block. In
 $`\mathsf{indent}~c`, $`c` is a column. Each token
 carries the line it starts on, counted from 1. A syntax error, in the
-tokens or in the grammar, gives a line and a message.
+tokens or in the grammar, gives a line and a message. A `raise` that no function holds is found with the syntax
+errors, and has a message of its own.
 :::
 
 :::readable MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords
@@ -250,4 +251,6 @@ MojoGrimoire.Parse.prefixedString 16530893602354109549
 MojoGrimoire.Parse.templateOpen 18011681577832867480
 
 MojoGrimoire.Parse.templateClose 8035894152466978767
+
+MojoGrimoire.Parse.raiseOutside 8951016189763771721
 ```

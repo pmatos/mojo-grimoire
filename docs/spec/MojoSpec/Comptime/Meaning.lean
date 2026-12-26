@@ -18,7 +18,7 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. A parameter of the struct around is `Self.x` and never `x`,
@@ -32,6 +32,7 @@ be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
 A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
+A method after a type, `S.m`, is a function (`methodConstant?`).
 The `length` of an array type is its size, and so is that of an array, `a.length`,
 also where `a` itself has no value at compile time. In the running program, an array
 that a call or a subscript finds is found first, and its length is read then.
@@ -50,9 +51,9 @@ type needs a member that a trait of this type asks for and the type lacks, it is
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
 may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
-`SIMD[DType.uint8, n]`, `Self.T`. A member written with a dot alone, `.k`, is that
-of the type that is expected, a case of an `enum` included, or
-`unknownAttribute`. A
+`SIMD[DType.uint8, n]`, `Self.T`. An expression that starts with a dot, such as `.k` or
+`.k.f(x)`, starts with a member of the type that is expected (`startedBy`), a case of an `enum`
+included, or is `unknownAttribute`. A
 type that leaves a parameter open is `invalidType`, but for the types of
 arguments, of parameters and of variables with a first value. As the argument of
 another type, or where a type parameter needs a type, it is a `typeMismatch`. An
@@ -71,17 +72,15 @@ parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the typ
 ```pins
 MojoGrimoire.Comptime.valueOf 14573588854983813271
 
-MojoGrimoire.Comptime.headOf 9880729765208442579
+MojoGrimoire.Comptime.headOf 18429911045074759612
 
-MojoGrimoire.Comptime.knownStep 4397925501434171161
+MojoGrimoire.Comptime.knownStep 12587263023040756637
 
-MojoGrimoire.Comptime.memberMeaning 2625659180270717649
+MojoGrimoire.Comptime.meaningStep 6284296618447653352
 
-MojoGrimoire.Comptime.meaningStep 10002286892654383525
+MojoGrimoire.Comptime.memberMeaning 5826728499830551504
 
 MojoGrimoire.Comptime.tyStep 9022466254284191575
-
-MojoGrimoire.Comptime.memberKey 13573109357443811778
 
 MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

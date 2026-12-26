@@ -1,8 +1,8 @@
-import MojoGrimoire.Interp.Operand
+import MojoGrimoire.Interp.ForeignValues
 import MojoGrimoire.Interp.ForeignFiles
 import MojoGrimoire.Interp.ForeignMath
 import MojoGrimoire.Interp.ForeignSort
-import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Interp.Marks
 import MojoGrimoire.Core.SystemCall
 
 /-!
@@ -22,53 +22,11 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The numbers that the value `v` of the type `t` passes to a C function, where
-`fuel` bounds the depth of its parts: those of its fields for a struct, those of
-its elements for an array, the address for a pointer, and nothing for `None`. -/
-def foreignNumbers (prog : Program) : Nat → Ty → Value → EvalM (List Number)
-  | _, .listIter t (.pointer ..), v => do
-    let t := if t == foreignText then byteTy else t
-    pure [.int (.ofInt .uint64 (← pointerAddress t v))]
-  | _, _, .none => pure []
-  | _, _, .bool b => pure [.bool b]
-  | n + 1, .struct s, .struct _ fs => do
-    if let some t := heldPointer? prog s then
-      let some (.list vs _) := fs.lookup heldField | stuck "an optional value with no field"
-      return ← if vs.isEmpty then pure [.int (.ofInt .uint64 0)] else foreignNumbers prog n t (vs.elem 0)
-    let some sd := prog.structs.find? (·.name == heldStruct s) | stuck s!"unknown struct {s}"
-    pure (← (sd.fields.zip fs).mapM fun ((_, t), (_, v)) => foreignNumbers prog n t v).flatten
-  | n + 1, .array t _, .list vs _ => do pure (← vs.toList.mapM (foreignNumbers prog n t)).flatten
-  | _, _, v => match v.number? with
-    | some x => pure [x]
-    | none => throw (.outside "an argument of a C function that is no number and no address")
-
 /-- The number `x` as a C function takes it that declares an integer of the
 kind `k`, unless `x` is narrower. -/
 def foreignInt (k : IntKind) : Number → Option Int
   | .int x => if k.width ≤ x.kind.width then some (ScalarInt.ofInt k x.toInt).toInt else none
   | _ => none
-
-/-- The value of the type `t` that a program takes of the results `rs` of a C
-function, and what it leaves of them. `fuel` bounds the depth of the fields of
-a struct. -/
-def foreignResult (prog : Program) : Nat → Ty → ForeignResult → Option (Value × ForeignResult)
-  | _, .noneType, rs => some (.none, rs)
-  | _, .bool, .int n :: rs => some (.bool (n.toInt % 2 != 0), rs)
-  | _, .num (.int j), .int n :: rs =>
-    if j.width ≤ n.kind.width then some (integerValue j (ScalarInt.ofInt j n.toInt).toInt, rs) else none
-  | _, .num (.float f), .float x :: rs => if x.format == f then some (.ofNumber (.float x), rs) else none
-  | _, .listIter _ (.pointer ..), .int n :: rs =>
-    if n.kind.width == 64 then some (.pointer (.address (n.toInt % 2 ^ 64).toNat), rs) else none
-  | fuel + 1, .struct s, rs => do
-    if let some t := heldPointer? prog s then
-      let (v, left) ← foreignResult prog fuel t rs
-      return (.struct s [(heldField, .packed (if v matches .pointer (.address 0) then [] else [v]))], left)
-    let sd ← prog.structs.find? (·.name == heldStruct s)
-    let (fs, rs) ← sd.fields.foldlM (init := (([] : List (Name × Value)), rs)) fun (fs, rs) (f, t) => do
-      let (v, rs) ← foreignResult prog fuel t rs
-      pure (fs ++ [(f, v)], rs)
-    pure (.struct s fs, rs)
-  | _, _, _ => none
 
 /-- The magnitude of the integer `n` of the kind `k`. The lowest one has none,
 and gives itself. -/
@@ -96,15 +54,17 @@ def runSystemCall (registers : List String) (args : List Number) : EvalM Foreign
 `UInt64`. -/
 def foreignTables : List (List (Name × List IntKind) × (Name → List Int → EvalM ForeignResult)) :=
   [(memoryFunctions, runOnMemory), (heapFunctions, runOnHeap), (textFunctions, runOnText),
-   (numberFunctions, readNumber), (fileFunctions, runOnFiles), (libraryFunctions, runInLibrary)]
+   (numberFunctions, readNumber), (fileFunctions, runOnFiles), (libraryFunctions, runInLibrary),
+   (markInstructions, runOnMarks)]
 
 /-- Runs the C function `f` with the numbers `args`, and gives its results.
-Numbers past those that `f` takes are ignored. `fixed` is how many arguments
+Numbers past those that `f` takes are ignored, and floating-point ones have registers of their own. `fixed` is how many arguments
 the call says are not among those of which `f` takes any number. -/
 def runForeign (f : Name) (args : List Number) (fixed : Option Nat := none) : EvalM ForeignResult := do
+  let (floats, words) := args.partition (· matches .float _)
   let take (ks : List IntKind) : EvalM (List Int) := do
-    if args.length < ks.length then throw (.outside s!"too few arguments of the C function `{f}`")
-    let some ns := (ks.zip args).mapM fun (k, x) => foreignInt k x
+    if words.length < ks.length then throw (.outside s!"too few arguments of the C function `{f}`")
+    let some ns := (ks.zip words).mapM fun (k, x) => foreignInt k x
       | throw (.outside s!"an argument of the C function `{f}` that is not what C declares")
     pure ns
   if let some registers := callRegisters? f then return ← runSystemCall registers args
@@ -116,7 +76,8 @@ def runForeign (f : Name) (args : List Number) (fixed : Option Nat := none) : Ev
   | "div" =>
     let [a, b] ← take [.int32, .int32] | return []
     if b == 0 || (b == -1 && a == IntKind.int32.bounds.lower) then throw (.outside "a division by 0 or out of range in C")
-    return given .int32 (a.tdiv b) ++ given .int32 (a.tmod b)
+    -- The two results share a register.
+    return given .uint64 (a.tdiv b % 2 ^ 32 + a.tmod b % 2 ^ 32 * 2 ^ 32)
   | "ldiv" | "lldiv" =>
     let [a, b] ← take [.int64, .int64] | return []
     if b == 0 || (b == -1 && a == IntKind.int64.bounds.lower) then throw (.outside "a division by 0 or out of range in C")
@@ -140,15 +101,13 @@ def runForeign (f : Name) (args : List Number) (fixed : Option Nat := none) : Ev
       let c := (← take [.int32]).headD 0
       if c < -1 || c > 255 then throw (.outside "a character that is no byte, given to a C function")
       return given .int32 (if c ≥ 0 && test c.toNat then passed else 0)
-    if let some ks := formatFunctions.lookup f then return ← runFormat f (← take ks) (args.drop ks.length) fixed
-    if let some (g, fmt) := floatFunction? f then return ← runOnFloats g fmt args
+    if let some ks := formatFunctions.lookup f then
+      if (args.take ks.length).any (· matches .float _) then throw (.outside s!"such a call of `{f}`")
+      return ← runFormat f (← take ks) (args.drop ks.length) fixed
+    if let some (g, fmt) := floatFunction? f then return ← runOnFloats g fmt floats words
     let found := foreignTables.findSome? fun (table, run) => (table.lookup f).map (·, run)
     let some (ks, run) := found | throw (.outside s!"the C function `{f}`")
     run f (← take ks)
-
-/-- The levels of structs in structs that a value has which a C function takes
-or gives. -/
-def foreignDepth : Nat := 100
 
 /-- `pthread_create(tid, attributes, f, x)`, where `f` is the function `fd` of the
 program: makes a thread that runs `f(x)`, which takes its first turn at once,
@@ -160,7 +119,7 @@ def startThread (prog : Program) (tid : Nat) (fd : FunDecl) (x : Int) :
   if fd.raises || ps.length > 1 then outside
   let old := (← get).store.size
   let args ← ps.mapM fun p => do
-    let some (v, _) := foreignResult prog foreignDepth p.ty (given .uint64 x) | outside
+    let some v := foreignResult prog p.ty (given .uint64 x) | outside
     alloc v
   let number ← hide unended
   writeWords tid [number]
@@ -177,7 +136,7 @@ def startThread (prog : Program) (tid : Nat) (fd : FunDecl) (x : Int) :
 calls its function, and keeps what that gives for `pthread_join`. -/
 def runThread (prog : Program) (call : FunDecl → List Arg → EvalM Result) (t : NewThread) : EvalM Result := do
   let .value v ← call t.fd (t.args.map .temp) | throw (.outside s!"a thread that runs `{baseName t.fd.name}`")
-  writeRef ⟨t.result, []⟩ (← match ← foreignNumbers prog foreignDepth t.fd.result v with
+  writeRef ⟨t.result, []⟩ (← match ← foreignNumbers prog ((foreignKinds prog t.fd.result).getD []) t.fd.result v with
     | [.int n] => pure (if n.kind.width == 64 then .intLit n.toInt else .none)
     | _ => pure .none)
   pure (.value .none)
@@ -198,7 +157,7 @@ def orderElements (prog : Program) (call : FunDecl → List Arg → EvalM Result
   if fd.raises || fd.result != .num (.int .int32) then outside
   let compare (a b : Nat) : EvalM Int := do
     let args ← [(p, a), (q, b)].mapM fun (p, x) => do
-      let some (v, _) := foreignResult prog foreignDepth p.ty (given .uint64 x) | outside
+      let some v := foreignResult prog p.ty (given .uint64 x) | outside
       pure (.temp (← alloc v))
     let .value v ← call fd args | outside
     let .num (.int n) := v | outside
@@ -220,16 +179,20 @@ result of the type `t`, where `call` calls a function of the program, and
 def callForeign (prog : Program) (call : FunDecl → List Arg → EvalM Result) (f : Name) (fixed : Option Nat) (t : Ty)
     (ts : List Ty) (args : List Value) : EvalM Value := do
   if (← get).system.isNone then stuck "a call of a C function at compile time"
-  let numbers (ts : List Ty) (vs : List Value) : EvalM (List Number) := do
-    pure (← (ts.zip vs).mapM fun (t, v) => foreignNumbers prog foreignDepth t v).flatten
   let outside {α : Type} : EvalM α := throw (.outside s!"such a call of `{f}`")
+  let some kinds := (foreignKinds prog t).bind (argumentKinds prog · ts) | outside
+  -- What crosses in memory lies among the numbers for a format that no longer fit in registers.
+  if (formatFunctions.lookup f).isSome && kinds.any (·.any (·.inMemory)) then outside
+  let numbers (args : List (List ForeignKind × Ty × Value)) : EvalM (List Number) := do
+    pure (← args.mapM fun (kinds, t, v) => foreignNumbers prog kinds t v).flatten
+  let all := kinds.zip (ts.zip args)
   -- The function of the program among the arguments, and the other ones, all words.
   let given? := args.findIdx? (· matches .fn _)
   let withFunction : EvalM (FunDecl × List Nat) := do
     let some i := given? | outside
     let some (.fn g) := args[i]? | outside
     let some fd := findCallee prog g | outside
-    let some ns := (← numbers (ts.eraseIdx i) (args.eraseIdx i)).mapM (foreignInt .uint64) | outside
+    let some ns := (← numbers (all.eraseIdx i)).mapM (foreignInt .uint64) | outside
     pure (fd, ns.map Int.toNat)
   let rs ← match f, given? with
     | "pthread_create", some 2 => do
@@ -241,8 +204,8 @@ def callForeign (prog : Program) (call : FunDecl → List Arg → EvalM Result) 
     | "bsearch", some 4 => do
       let (fd, [key, address, count, size]) ← withFunction | outside
       orderElements prog call (some key) address count size fd
-    | _, _ => runForeign f (← numbers ts args) fixed
-  let some (v, _) := foreignResult prog foreignDepth t rs
+    | _, _ => runForeign f (← numbers all) fixed
+  let some v := foreignResult prog t rs
     | throw (.outside s!"a result of the C function `{f}` that is not what C declares")
   pure v
 

@@ -1,0 +1,13 @@
+{"template": "late_ref.template", "cases": [
+{"name": "lr_1", "statements": ["def main() raises:\n    var s = S()\n    one(s[1])"], "outcome": "finished", "stdout": ["new 1", "get 1", "copy 1", "del 1", "101", "del 101"]},
+{"name": "lr_2", "statements": ["def main() raises:\n    var s = S()\n    two(s[1], 4)"], "outcome": "finished", "stdout": ["new 1", "get 1", "copy 1", "del 1", "101 4", "del 101"]},
+{"name": "lr_3", "statements": ["def main() raises:\n    var s = S()\n    two(s[1], e(4))"], "outcome": "finished", "stdout": ["new 1", "e 4", "get 1", "copy 1", "del 1", "101 4", "del 101"]},
+{"name": "lr_4", "statements": ["def main() raises:\n    var s = S()\n    two(s[1], h(s))"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 9", "get 1", "copy 9", "del 9", "109 3", "del 109"]},
+{"name": "lr_5", "statements": ["def main() raises:\n    var s = S()\n    two(s[1], h(s))\n    print(s.t.n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 9", "get 1", "copy 9", "109 3", "del 109", "9", "del 9"]},
+{"name": "lr_6", "statements": ["def main() raises:\n    var d = {1: T(1)}\n    one(d[1])"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "del 1", "copy 201", "del 201", "301", "del 301"]},
+{"name": "lr_7", "statements": ["def main() raises:\n    var d = {1: T(1)}\n    var x = d[1]\n    print(x.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "del 1", "copy 201", "del 201", "301", "del 301"]},
+{"name": "lr_8", "statements": ["def main() raises:\n    var d = {1: T(1)}\n    two(d[1], 3)\n    print(len(d))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "del 1", "copy 201", "301 3", "del 301", "del 201", "1"]},
+{"name": "lr_9", "statements": ["def main() raises:\n    var l = [T(1)]\n    var d = {1: T(1)}\n    l[0] = d[1]\n    print(len(l))"], "outcome": "finished", "stdout": ["new 1", "new 1", "copy 1", "copy 101", "del 101", "del 1", "del 1", "copy 201", "del 201", "del 301", "1"]},
+{"name": "lr_10", "statements": ["def main() raises:\n    var s = S()\n    two(s[1], 4)\n    print(s.t.n)"], "outcome": "finished", "stdout": ["new 1", "get 1", "copy 1", "101 4", "del 101", "1", "del 1"]},
+{"name": "lr_11", "statements": ["def main() raises:\n    var d = {1: T(1)}\n    var l: List[T] = []\n    l.append(d[1])\n    print(len(l), len(d))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "del 1", "copy 201", "del 301", "del 201", "1 1"]}
+]}

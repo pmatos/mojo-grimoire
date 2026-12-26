@@ -74,7 +74,7 @@ lacks it.
 :::readable MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy MojoGrimoire.Check.typeNameTy.preludeTy
 *Definition: a type argument.* A type argument is a function type
 (`functionKey`) or a type's name: a number
-type's, `Bool`, `String`, `StaticString`, `Error`, `NoneType`, or a struct's or
+type's, `Bool`, `String`, `StaticString`, `Error`, `NoneType`, `Never`, or a struct's or
 an archetype's; or it is `List[A]`, `Array[A, n]`, `Span[A]`, `Optional[A]`,
 `Dict[B, A]` or `Tuple[A, B]` of type arguments $`A` and $`B`, or `StringSpan[_]`.
 A view as an argument keeps no permission to change its elements. A literal, `None` or a trait
@@ -122,7 +122,8 @@ or an optional value, the target of a pointer, one of the elements of a tuple, o
 result of a function type, at any depth. The value `None` binds it to `NoneType`, but
 meets no bound `Writable` or `Defaultable`, which `NoneType` in brackets does. A list, an array or a view given
 for a view binds the type of its elements, and a value given for an optional
-value binds what it holds. An integer literal is an `Int`. A function binds its
+value binds what it holds. An integer literal is an `Int`, and a quoted one a `String` where
+the type holds it, as `Optional[T]` does. A function binds its
 function type.
 
 When every type parameter is bound to a type that meets its bounds, the call
@@ -141,9 +142,9 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsTo 10569142418734614987
+MojoGrimoire.Check.conformsTo 11212595296166494571
 
-MojoGrimoire.Check.conformsTo.meets 14197257125584292306
+MojoGrimoire.Check.conformsTo.meets 17978017615783071308
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
@@ -157,7 +158,7 @@ MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 4024731155064711247
 
-MojoGrimoire.Check.genericCall 7335872007983305857
+MojoGrimoire.Check.genericCall 15902219346775548841
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -185,7 +186,7 @@ MojoGrimoire.Check.ownTraits 3147627028983206089
 
 MojoGrimoire.Check.typeTextTy 3982664231271805056
 
-MojoGrimoire.Check.typeNameTy 10883491858235112322
+MojoGrimoire.Check.typeNameTy 15986738342623107956
 
-MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
+MojoGrimoire.Check.typeNameTy.preludeTy 13393248491383759235
 ```

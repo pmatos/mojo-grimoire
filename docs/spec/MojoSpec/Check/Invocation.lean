@@ -69,7 +69,7 @@ first of the two for its elements (`checkTextWriters`). `print` calls six C func
 
 :::readable MojoGrimoire.Check.checkWriter (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.checkExclusive)
 *Rule: writing to a writer.* A write takes its writer `mut`, so the writer is a
-place that may change, else `immutablePlace`, and no value that is written may be
+place that has a value, else `uninitializedUse`, and may change, else `immutablePlace`, and no value that is written may be
 a part of it, else `argumentExclusivity`: `s.write(s)` and `b.write(b.n)` are
 rejected. In `b.n.write_to(b)` the value is the receiver, and a number is
 passed by value there. An argument that cannot be written is `notPrintable`.
@@ -109,7 +109,8 @@ read or assigned.
 :::readable MojoGrimoire.Check.checkLayout MojoGrimoire.Check.finishText
 *Rule: the types of `sep` and `end`.* `print` takes a String or a string literal
 for each, and `String` a string literal alone, so no form of `String` matches a
-String there. `sep` is checked before `end`, and both after the values.
+String there. `sep` is checked before `end`, and both after the values, which may not
+be views and places that change one another (`checkViewAccess`).
 :::
 
 :::readable MojoGrimoire.Check.shownPointer MojoGrimoire.Check.checkPointerAccess
@@ -121,7 +122,7 @@ the argument.
 :::
 
 ```pins
-MojoGrimoire.Check.checkWriter 346814307843533385
+MojoGrimoire.Check.checkWriter 7619618266765434994
 
 MojoGrimoire.Check.requireMutableArg 81686143620044043
 
@@ -145,7 +146,7 @@ MojoGrimoire.Check.sliceMisfit 892760068177364060
 
 MojoGrimoire.Check.stringIndexError 11125678028002649899
 
-MojoGrimoire.Check.rejectStringMethod 14896338565947489308
+MojoGrimoire.Check.rejectStringMethod 6942712411662645290
 
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
@@ -159,7 +160,7 @@ MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
 MojoGrimoire.Check.checkLayout 15620758898923091229
 
-MojoGrimoire.Check.finishText 7849457062833292631
+MojoGrimoire.Check.finishText 8957734610484268520
 
 MojoGrimoire.Check.checkPointerAccess 7378585474169458465
 

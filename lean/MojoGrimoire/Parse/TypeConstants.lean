@@ -1,7 +1,9 @@
 import MojoGrimoire.Check.NamedValues
+import MojoGrimoire.Core.TextConstants
 import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Core.Moves
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.TupleTypes
 
 /-!
 What a type alone gives, named on the type or on a value of it (#982, #1036):
@@ -12,7 +14,8 @@ list or an array names. The value is not read, only its type is.
 A copy of a value is trivial when it copies the bytes alone: that of a number or
 a `Bool`, and of an array or a struct all of whose parts have one, unless the
 struct declares a copy initializer. A move is trivial likewise, also that of a
-`String` or a list, and a destruction, unless the struct declares `__deinit__`.
+`String` or a list, and a destruction, unless the struct declares `__deinit__`. A literal of a
+text and a view have all three.
 -/
 
 namespace MojoGrimoire.Parse
@@ -27,7 +30,7 @@ def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
   | n + 1, t =>
     let moves := m == "__unsafe_is_trivially_movable"
     match t with
-    | .num _ | .bool => some true
+    | .num _ | .bool | .str _ | .listIter _ (.view _) | .struct "StaticString[]" => some true
     | .string | .list _ => some moves
     | .array u _ => triviallyFlag prog m n u
     | .struct s => match findStruct prog s with
@@ -37,8 +40,16 @@ def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
           else if m == "__unsafe_is_trivially_copyable" then sd.copyInit.isSome else sd.deinit.isSome
         if own then some false else (← sd.fields.mapM fun (_, u) => triviallyFlag prog m n u).all id
       | none =>
-        if s == "Error" then some moves
+        if s == "Error" || s == "List" then some moves
         else if ["DType", "Codepoint", "NoneType", "Slice"].contains s then some true else none
+    | .fn us g _ => do
+      let g ← appliedGeneric? g
+      if ["Dict", "Set", "Deque"].contains g then return moves
+      guard (["Optional", "Tuple", "Variant"].contains g)
+      -- What holds a value of a struct asks for more than the struct does.
+      (← us.toList.mapM fun (_, _, u) => do
+        guard !(u matches .struct _)
+        triviallyFlag prog m n u).all id
     | _ => none
 
 /-- What the member `m` of the type `t` is where the type alone gives it. -/
@@ -50,18 +61,30 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .bool, "MAX" | .bool, "max" => some (.bool true, some .bool)
     | .array u _, "T" | .array u _, "type" | .list u, "T" => named (Print.tyText u)
     | .array .., "device_type" => named (Print.tyText t)
+    | .list u, "_PointerType" => named (Print.tyText (elementPointer u))
     | .array .., "IteratorType" | .array .., "IteratorOwnedType"
-    | .list _, "IteratorType" | .list _, "IteratorOwnedType" => named (Print.tyText t ++ "." ++ m)
+    | .list _, "IteratorType" | .list _, "IteratorOwnedType" | .list _, "_InteriorOrigin" => named (Print.tyText t ++ "." ++ m)
+    | .listIter u (.view _), _ =>
+      if isTextSpan t then none else if m == "T" then named (Print.tyText u)
+      else if viewMembers.types.contains m then named (Print.tyText t ++ "." ++ m) else none
+    | .string, "ConversionToPythonErrorType" | .str _, "ConversionToPythonErrorType" => named "Error"
+    | .string, "_InteriorOrigin" => named "String._InteriorOrigin"
+    | .string, m => (textNumber? m).map fun n => (.int n, some .int)
+    | .str _, "_From" => named "StringLiteral[_get_kgen_string[_]()]"
+    | .str _, "value" => named literalValueName
     | _, _ => none
 
-/-- `typeConstant?` for the place `p`, a member of a variable, a field of one, or
+/-- `typeConstant?` for the place `p`, a member of a variable, a field of one, a literal of a text, or
 the name of a type that no variable hides. -/
 def TyEnv.typeConstant (prog : Program) (env : TyEnv) : Place → Option (Expr × Option Ty)
   | .field (.var x) m => do
     let t ← match env.lookup x with
       | some t => some t
-      | none => if (findStruct prog x).isSome || preludeTypes.contains x && builtinName prog x then some (namedTy x) else none
+      | none =>
+        if (findStruct prog x).isSome || (preludeTypes.contains x || x == "List") && builtinName prog x then some (Core.namedTy x)
+        else if openTypes.contains (genericHead x) then (appliedArguments prog (tupleName [x])).bind (·.head?) else none
     typeConstant? prog t m
+  | .field (.deref _ (.str s)) m => typeConstant? prog (.str s) m
   | .field q m => do
     guard q.isPath
     typeConstant? prog (← env.placeTy prog q) m
@@ -71,9 +94,9 @@ def TyEnv.typeConstant (prog : Program) (env : TyEnv) : Place → Option (Expr �
 no variable hides its name. -/
 def TyEnv.namedKind (prog : Program) (env : TyEnv) : Place → Option MemberKind
   | .field (.var x) m => do
-    guard ((env.lookup x).isNone && (builtinName prog x || (findStruct prog x).any isLibraryDType))
+    guard ((env.lookup x).isNone && (builtinName prog (genericHead x) || (findStruct prog x).any isLibraryDType))
     let kind ← typeKind? prog x m
-    guard (kind != .field && !(openTypes.contains x && !kind.isMethod))
+    guard (kind != .field && !lacksParameters x kind)
     pure kind
   | _ => none
 
@@ -85,7 +108,9 @@ def TyEnv.typeMemberValue (prog : Program) (env : TyEnv) (p : Place) : Option (E
   match ← env.namedKind prog p with
   | .overloaded => some (.funRef (ambiguousName m), none)
   | .constrained | .constant | .field => none
-  | .method => if x == "String" && m == "__len__" then none else some (named (x ++ "." ++ m))
+  | .method =>
+    if x == "String" && m == "__len__" then none
+    else some (named (methodValueOf x m))
   | .type => some (named (x ++ "." ++ m))
 where
   /-- The value of the type of the name `x` (`typeValueName`). -/
@@ -95,17 +120,20 @@ where
 assignment nor a transfer reads its value. -/
 def TyEnv.namesMember (prog : Program) (env : TyEnv) (p : Place) : Bool := (env.namedKind prog p).isSome
 
-/-- What the value `e` is outside the subset, where it is an origin or one that
-`TyEnv.typeMemberValue` gives, and the program keeps it. -/
-def memberValueOutside (prog : Program) : Expr → Option String
+/-- What the value `e` is outside the subset, where it is an origin and the
+program keeps it. -/
+def memberValueOutside : Expr → Option String
   | .call f [] => do
     let x ← typeValue? f
-    if isOriginName x then return s!"the origin `{x}` as a value"
-    let parts := x.splitOn "."
-    let kind ← typeKind? prog (".".intercalate parts.dropLast) (← parts.getLast?)
-    guard (parts.length > 1 && kind != .type)
-    some s!"the member `{parts.getLastD ""}` of the type `{".".intercalate parts.dropLast}`"
+    guard (isOriginName x && !isOriginGenerator (.struct f))
+    some s!"the origin `{x}` as a value"
   | _ => none
+
+/-- What the call `f(args)` is outside the subset, where the variable `f` keeps a method
+of a type of the library: the model has no result for it. -/
+def TyEnv.keptCallOutside (env : TyEnv) (f : Name) (args : List Expr) : Option String := do
+  guard !args.isEmpty
+  some s!"a call of `{← heldMethod? (← env.lookup f)}` through a variable"
 
 /-- What the use of the member `m` of the name `p` of a type is, when the model
 does not have the value: a call that has a value to work on, and what only some
@@ -113,9 +141,11 @@ instances of the type have. A call is one with `args` arguments. -/
 def TyEnv.typeMemberOutside (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Option Nat) : Option String := do
   let .var x := p | none
   let flag := (env.lookup x).isNone && (findStruct prog x).any fun sd => triviallyFlags.contains m && (implicitMembers sd).contains m
+  guard !(x == "String" && m == "__len__")
   let kind ← if flag then some MemberKind.constant else env.namedKind prog (.field p m)
   if let some n := args then
-    guard (kind.isMethod && (n != 0 || ["__init__", "__len__", "get_type_name", "niche_count"].contains m))
+    guard (kind.isMethod && !(x == "List" && kind == .overloaded) &&
+      (n != 0 || x != "List" && ["__init__", "__len__", "get_type_name", "niche_count"].contains m))
   some s!"the member `{m}` of the type `{x}`"
 
 end MojoGrimoire.Parse

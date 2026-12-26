@@ -59,7 +59,7 @@ order, and then those that hold under a condition, `conditions`; or, for a
 struct that records none, the one its copying and
 `TrivialRegisterPassable` give. -/
 def conformanceText (sd : StructDecl) (conditions : List (Name × Expr) := []) : String :=
-  let names := sd.conformances ++ conditions.map fun (k, c) => k ++ " where " ++ exprText 0 c
+  let names := sd.conformances.map spelledText ++ conditions.map fun (k, c) => k ++ " where " ++ exprText 0 c
   if !names.isEmpty then "(" ++ ", ".intercalate names ++ ")"
   else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
@@ -142,7 +142,7 @@ def buildImports (prog : Program) : List (List String) :=
   let small := smallNames.filter fun (x, _) => prog.imported.contains x && !["debug_assert", "breakpoint"].contains x
   ((used.map questionModule).eraseDups.map fun m =>
     [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
-    (if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []) ++
+    (["Reflected", "reflect_fn"].filter prog.imported.contains).map (["from std.reflection import " ++ ·]) ++
     small.map fun (x, m) => [s!"from {m} import {x}"]
 
 /-- The imports of the names that `prog` imports of `std.itertools`, of test
@@ -176,10 +176,11 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
   -- A function that names the type where a variable stands does not import it.
   let unknown (g : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
     | .place (.var x) => .place (.var (if x == g then "" else x))
+    | .method (.var x) m args => .method (.var (if x == g then "" else x)) m args
     | e => e) != prog
   let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict"),
     ("StringDict", "$StringDict", "std.collections"),
-    ("Variant", "$Variant", "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
+    ("Variant", typeMissing, "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
     ("IndexList", "$IndexList", "std.utils"),
     ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),
     ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter"),
@@ -197,7 +198,7 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
     [(if sd.trait then "trait " else match prog.cases.find? (·.name == sd.name) with
         | some t => if t.union then "union " else "enum "
         | none => "struct ") ++ sd.name ++ bracketsText sig ++
-      (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+      (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate (sd.conformances.map spelledText) ++ ")"
         else if sd.trait then "" else conformanceText sd sig.conditions) ++ claimsText sig ++ ":"]
   let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatten.flatMap (line 1)
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length

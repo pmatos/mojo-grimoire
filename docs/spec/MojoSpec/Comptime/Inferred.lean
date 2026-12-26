@@ -19,7 +19,7 @@ comes before `None` that lacks a trait.
 A function given by its name has a type of its own, which has the traits that describe
 its calls. So two different functions are `typeMismatch` for two parameters of one
 type `G: def(Int) -> Int`, and so is a variable that holds a function: its type is a
-function type, which many functions share.
+function type, which many functions share (`boundConversionError?`).
 :::
 
 :::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
@@ -33,7 +33,8 @@ a `SIMD[_, 2]`, a `Deque` or a `LinkedList`, `[4]` to a `Scalar`, and any value 
 brackets nor the arguments of the call fix takes what the type of a default
 value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
 `f()` has `X` equal to `Int`, and `f("a")` has `String`. A default value that
-names the parameter, such as `X()`, tells nothing of it.
+names the parameter, such as `X()`, tells nothing of it. For `a: IntLiteral = 5` it is
+the literal itself.
 :::
 
 :::readable MojoGrimoire.Comptime.severalNamed?
@@ -44,11 +45,11 @@ function of the program, of which none was chosen for an open type.
 ```pins
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
-MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
+MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
-MojoGrimoire.Comptime.inferFrom 6491278407333562256
+MojoGrimoire.Comptime.inferFrom 15676581887402992299
 
-MojoGrimoire.Comptime.inferDefaults 8297682441976373095
+MojoGrimoire.Comptime.inferDefaults 6534868791822217242
 
 MojoGrimoire.Comptime.severalNamed? 12344983346642222447
 

@@ -75,6 +75,7 @@ reads its elements. -/
 def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
+  if f == "List" && args.get.length > 1 then return (.call (noMatchName f) (args.get.map (borrowedTransfer ·.1)), none)
   let [(e, some t)] := args.get | none
   guard (f == "List" || !isTextSpan t)
   if f == "List" && t == .struct packTypeName then return (.call (noMatchName f) [e], none)
@@ -98,8 +99,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
 variable could hold is walked for it (#1825). -/
 def TyEnv.listMade (prog : Program) (env : TyEnv) (u : Ty) (rs : List (Expr × Option Ty)) : Expr × Option Ty :=
   let walked : Option (Expr × Option Ty) := do
-    let [(_, some t)] := rs | none
-    guard (isIteratorTy t)
+    let [_] := rs | none
     env.iterValue? prog (appliedName "List" [Print.tyText u]) rs
   walked.getD
     (.listInit u (env.listSource prog (some u) (rs.map fun r => listed prog (iterPieces true r))), some (.list u))
@@ -197,8 +197,8 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
       some (.unary .truth (if (Expr.folding e).test.isSome then .unary (.cast .bool) e else borrowedTransfer e), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
-      else structConversion prog "Boolable" "__bool__" e u <|> u.map fun t =>
-        (.call (noMatchName (if t matches .struct _ then methodCallee "Bool" "__init__" else f)) [e], none)
+      else structConversion prog "Boolable" "__bool__" e u <|> some
+        (.call (noMatchName (if u matches some (.struct _) then methodCallee "Bool" "__init__" else f)) [e], none)
     | args => some (.call (noMatchName f) (args.map (·.1)), none)
 
 /-- The conversion that the call of `f` is (`TyEnv.valueConversion`), where a

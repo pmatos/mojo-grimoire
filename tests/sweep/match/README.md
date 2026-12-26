@@ -231,26 +231,19 @@ Steps 1 to 4 of the loop are done. The rule explains each result of the four
 folders, about 1,900 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
 and agrees with all but those in the folders' `behind.json`. Each of these waits for
-another feature, whose issue the list names. The largest group gets another class because two errors
-are reported in another order (#1595). The others:
+another feature, whose issue the list names. [list-targets](../list-targets/README.md),
+[generic-cases](../generic-cases/README.md) and
+[comptime-match](../comptime-match/README.md) have more programs, and
+their own lists.
 
-- Forms that other features bring: an `enum` as the key of a dictionary
-  (`en_dict_key`), the type `NoneType` written out (`x_none*`, `y_bnone`), and a set where an
-  optional one is expected, which the model accepts (`mix_set_opt`). [list-targets](../list-targets/README.md),
-  [generic-cases](../generic-cases/README.md) and
-  [comptime-match](../comptime-match/README.md) have more programs, and
-  their own lists.
 - A literal that is compared by a program's own `__eq__` with a parameter of a
   literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1814).
-- Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`, #1595).
-- A type with parameters compared with a value, `List[Int] == 3` (`type_list`, #1597), and
-  a list pattern for a type (`type_list_pattern`, #1596).
+- Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`, `da_orwhole`, #1595),
+  also when one is an unknown decorator (`sa_1`, `sa_2`, `sa_15`, #1819).
+- An `enum` declared in a function or a struct (`en_in_fn`, `en_in_struct`, #1600).
+- A list pattern for a type (`type_list_pattern`, #1596).
 - The order of literals, a likely bug of the compiler (`int_wrap`, #177), and a name of a part
-  returned as a reference (`rs_ret_ref`, #1822).
-- A member with no type before it as an argument of `print` (`sb_11`, #1595).
-  [member-types](../member-types/README.md) has more of them.
-- `Q(4)` where two initializers fit alike and one has `@implicit`: the other one is
-  called (`ra_6`, #1917).
+  returned or set as a reference (`rs_ret_ref`, `db_refsetor`, #1822).
 - A field that nothing reads again before it is assigned in a case dies before the
   case starts, as in the body of an `if` (`rs_reassign_field_other`, #1593). The
   model keeps it up to the assignment, in the body of a `while` too.

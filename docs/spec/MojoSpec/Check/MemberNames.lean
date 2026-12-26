@@ -25,9 +25,9 @@ field.
 same members, whatever its width.
 :::
 
-:::readable MojoGrimoire.Check.listMembers MojoGrimoire.Check.arrayMembers MojoGrimoire.Check.optionalMembers MojoGrimoire.Check.tupleMembers
-*Table: the members of collections.* These are those of `List`, `Array`, `Optional`
-and `Tuple`. An array has the method `unsafe_assume_init` only when its elements are
+:::readable MojoGrimoire.Check.listMembers MojoGrimoire.Check.arrayMembers MojoGrimoire.Check.viewMembers MojoGrimoire.Check.optionalMembers MojoGrimoire.Check.tupleMembers
+*Table: the members of collections.* These are those of `List`, `Array`, `Span`,
+`Optional` and `Tuple`. An array has the method `unsafe_assume_init` only when its elements are
 uninitialized.
 :::
 
@@ -49,7 +49,7 @@ MojoGrimoire.Check.boolMembers 4015881050488000234
 
 MojoGrimoire.Check.dtypeMembers 14256399043281187377
 
-MojoGrimoire.Check.listMembers 7070058685797056601
+MojoGrimoire.Check.listMembers 7248347066074069979
 
 MojoGrimoire.Check.arrayMembers 8296164176569468871
 
@@ -66,4 +66,6 @@ MojoGrimoire.Check.stopIterationMembers 16490047089821028971
 MojoGrimoire.Check.sliceMembers 7055266944177773015
 
 MojoGrimoire.Check.fileMembers 7653497803887929339
+
+MojoGrimoire.Check.viewMembers 5125034575208477757
 ```

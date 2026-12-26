@@ -14,8 +14,12 @@ import MojoSpec.Parse.TemplateParts
 import MojoSpec.Parse.Templates
 import MojoSpec.Core.TextTemplate
 import MojoSpec.Core.TextSplit
+import MojoSpec.Core.TextConstants
 import MojoSpec.Core.TextSearch
 import MojoSpec.Core.StringFormat
+import MojoSpec.Core.TextNumbers
+import MojoSpec.Core.TextPieces
+import MojoSpec.Core.TextBytes
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -35,6 +39,12 @@ gives the operations and methods of texts and characters: which arguments each
 one takes, and the type of its result.
 
 {includeReadable "." MojoGrimoire.Check.TextOps "Operations that read a text" MojoSpec.Check.TextOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextNumbers "Numbers read from text" MojoSpec.Core.TextNumbers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextPieces "The pieces of a number" MojoSpec.Core.TextPieces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextBytes "Text read from bytes" MojoSpec.Core.TextBytes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TextViewOps "Operations that give a view of a text" MojoSpec.Check.TextViewOps (level := 1)}
 
@@ -61,6 +71,8 @@ one takes, and the type of its result.
 {includeReadable "." MojoGrimoire.Core.TextTemplate "T-strings" MojoSpec.Core.TextTemplate (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextSplit "Cutting a text" MojoSpec.Core.TextSplit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextConstants "The numbers of a text" MojoSpec.Core.TextConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextSearch "What a text holds" MojoSpec.Core.TextSearch (level := 1)}
 

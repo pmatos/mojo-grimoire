@@ -56,7 +56,8 @@ returns a reference in turn, its own, and for a temporary, its hidden
 variable (`MojoGrimoire.Elab.tempBlock`). A value that holds pointers points
 into the slots of every place that its type names. A signature with no
 origin, such as a struct's construction, points into nothing. The
-reference has the type of the place, or the result type of the call.
+reference has the type of the place, or the result type of the call, in which the origin of
+a pointer names what the call was given.
 The slots of $`p` are used directly for a transfer $`p\,\hat{}`
 passed to an origin parameter of convention `var`. When the argument
 or receiver is copied into a `var` parameter, the result points into the
@@ -156,7 +157,7 @@ the result keeps the slots it can denote alive.
 ```pins
 MojoGrimoire.Elab.TyEnv 16700108291627664362
 
-MojoGrimoire.Elab.placeTyOf 14439725423685650677
+MojoGrimoire.Elab.placeTyOf 6661332522192461651
 
 MojoGrimoire.Elab.refCallee 2838935187779579922
 
@@ -164,8 +165,7 @@ MojoGrimoire.Elab.locSlots 2526679048345749231
 
 MojoGrimoire.Elab.originArgs 4830623306323580066
 
-
-MojoGrimoire.Elab.refSlots 143747369646507564
+MojoGrimoire.Elab.refSlots 10997034448375003080
 
 MojoGrimoire.Elab.expandPlace 490745897993903942
 
@@ -174,7 +174,6 @@ MojoGrimoire.Elab.isListPlace 1897012950780344559
 MojoGrimoire.Elab.refPlaces 369461813297401958
 
 MojoGrimoire.Elab.originPlaces 4679671760521273499
-
 
 MojoGrimoire.Elab.rootOf 16585357466107719056
 

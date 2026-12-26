@@ -1,0 +1,17 @@
+{"template": "ref_keys_k4.template", "cases": [
+{"name": "rk4a1", "statements": ["def main():\n    var s = S(); print(s[round(1)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk4a2", "statements": ["def main():\n    var s = S(); print(s[pow(2, 3)])"], "outcome": "finished", "stdout": ["8"]},
+{"name": "rk4a3", "statements": ["def main():\n    var s = S(); print(s[gcd(4, 6)])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "rk4a4", "statements": ["def main():\n    var s = S(); print(s[ceildiv(4, 3)])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "rk4a5", "statements": ["def main():\n    var s = S(); print(s[clamp(4, 6, 8)])"], "outcome": "finished", "stdout": ["6"]},
+{"name": "rk4a6", "statements": ["def main():\n    var s = S(); print(s[factorial(3)])"], "outcome": "finished", "stdout": ["6"]},
+{"name": "rk4a7", "statements": ["def main():\n    var s = S(); print(s[ord(\"a\")])"], "outcome": "finished", "stdout": ["97"]},
+{"name": "rk4a8", "statements": ["def main():\n    var s = S(); var b = Box(4); print(s[b.get()])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk4a9", "statements": ["def main():\n    var s = S(); var b = Box(4); print(s[b.num()])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "rk4b1", "statements": ["def main():\n    var s = S(); print(s[floor(3)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk4b2", "statements": ["def main():\n    var s = S(); var l: List[Int] = [1, 2]; print(s[l.pop()])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk4b3", "statements": ["def main():\n    var s = S(); var t = (1, 2); print(s[t[0]])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk4b4", "statements": ["def main():\n    var s = S(); var x = 3; print(s[x^])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk4b5", "statements": ["def main():\n    var s = S(); var x = 3; print(s[+x])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "rk4b6", "statements": ["def main():\n    var s = S(); print(s[max(1, 2, 3)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"}
+]}

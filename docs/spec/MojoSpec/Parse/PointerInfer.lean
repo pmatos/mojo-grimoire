@@ -66,8 +66,7 @@ MojoGrimoire.Parse.typedArguments 11258981635225136121
 
 MojoGrimoire.Parse.TyEnv.settle 18363175695626481504
 
-
-MojoGrimoire.Parse.TyEnv.givenAs 9419436181716972512
+MojoGrimoire.Parse.TyEnv.givenAs 17200128707390930247
 
 MojoGrimoire.Parse.offsetPlaceOf 1355005870397756579
 

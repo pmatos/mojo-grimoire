@@ -34,6 +34,7 @@ def BodyScope.updateMany (sc : BodyScope) (f : Name) (q : Place) (args : List Ex
   let h ← hiddenName
   sc.emit (.decl h .unknown (some (bindMethod sc.prog (← get).env q "__getitem__" args)))
   sc.emit (.expr (.call f [.place (.var h), e]))
-  sc.emit (storeIndices sc.prog (← get).env q args (← sc.heldValue h))
+  -- The value has the type that the getter gives, so only the setter converts it.
+  sc.emit (storesAlone (storeIndices sc.prog (← get).env q args (← sc.heldValue h)))
 
 end MojoGrimoire.Parse

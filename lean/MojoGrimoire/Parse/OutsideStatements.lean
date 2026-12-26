@@ -50,12 +50,12 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
   | .assign p e =>
     writeOutside p <|> env.pointerAssignOutside p e <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|>
       if p matches .var _ && (env.placeTy sc.prog p).isNone then used e else Expr.typedOutside sc env e
-  | .print args => Expr.listTypedOutside sc env (args.filter fun e => (memberValueOutside sc.prog e).isNone)
+  | .print args => Expr.listTypedOutside sc env (args.filter fun e => (memberValueOutside e).isNone)
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none
 where
   /-- What is outside the subset in `e`, which the statement does not keep. -/
   used (e : Expr) : Option String :=
-    if (memberValueOutside sc.prog e).isSome then none else Expr.typedOutside sc env e
+    if (memberValueOutside e).isSome then none else Expr.typedOutside sc env e
 
 end MojoGrimoire.Parse

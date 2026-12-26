@@ -5,12 +5,9 @@
     "match/li_7": 1814,
     "match/li_user_lit": 1814,
     "match/ln_shallower_case": 1600,
-    "match/mix_set_opt": 1770,
-    "match/ra_6": 1917,
     "match/rs_reassign_field_other": 1593,
     "match/rs_ret_ref": 1822,
     "match/trace_lit_eq": 1814,
-    "match/type_list": 1597,
     "match/type_list_pattern": 1596,
     "match/z_two_err_guard_pat": 1595,
     "match/z_two_err_or": 1595

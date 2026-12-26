@@ -133,4 +133,55 @@ def main():
     print(f(s, s))
 " ["2"]
 
+-- A parameter of the type of a literal stands for the literal of the call.
+#guard prints "def f(a: IntLiteral) -> Int:
+    var x: Int8 = a
+    return Int(x) + a
+def g(a: IntLiteral) -> Int: return 1
+def g(a: Int) -> Int: return 2
+def h(a: StringLiteral = \"ab\") -> String: return a + \"c\"
+def main():
+    var n = 3
+    print(f(300), g(3), g(n), h(), h(\"x\"))
+" ["344 1 2 abc xc"]
+#guard fails "def f(a: IntLiteral): print(a)\ndef main():\n    var n = 3\n    f(n)\n" "typeMismatch"
+#guard fails "def f(a: IntLiteral):\n    comptime k = a\n    print(k)\ndef main():\n    f(3)\n" "valueAsType"
+
+-- What `reflect_fn` says of a function, one that a parameter holds too.
+#guard prints "from std.reflection import get_function_name, get_linkage_name
+struct S:
+    @staticmethod
+    def m(var a: String, *, b: Bool): pass
+def e(n: Int) -> Int: return n
+def f[g: def(Int) thin -> Int](): print(get_function_name[g]())
+def main():
+    f[e]()
+    print(get_function_name[S.m](), get_linkage_name[S.m]())
+" ["e", "m main::S::m(::String$,b:::Bool)"]
+
+-- The place of the call that runs an inlined function.
+#guard prints "from std.reflection import call_location
+@inline(.always)
+def g() -> Int:
+    var p = call_location()
+    return p.line() * 100 + p.column()
+def main():
+    print(g())
+" ["1412"]
+
+-- A member of a library type with its arguments, and the pointer of a list (#1224).
+#guard prints "def f(x: List[Int].T) -> List[String].T: return String(x)
+def main():
+    var a: Array[Optional[Int].T, Array[Int, 2].length] = [1, 2]
+    print(a, f(3), List[Int].T(4) + 1, List[Int].__unsafe_is_trivially_movable)
+" ["[1, 2] 3 5 True"]
+#guard prints "def main():
+    var xs: List[Int] = [1, 2]
+    _ = xs._InteriorOrigin
+    _ = xs._PointerType
+    print(List[Int]._PointerType == Pointer[Int, MutUntrackedOrigin])
+" ["True"]
+#guard fails "def main():\n    var xs: List[Int] = [1]\n    var p: List[Int]._PointerType = xs.unsafe_ptr()\n" "typeMismatch"
+#guard fails "def main():\n    _ = List[Int].Foo\n" "unknownAttribute"
+
 end MojoGrimoireTest.Comptime.TypeOf

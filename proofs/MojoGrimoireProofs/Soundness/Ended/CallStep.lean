@@ -175,13 +175,14 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       have m' := m.trans (f₁.trans f₂).moves
       refine Sim.bind (Q := RessQ h h₅ env s S) ((F fine (given.grown f₂.grown .refl) all nodup (f₂.good g₁ rfl rfl) f₂.scope
         fun w s'' S'' f g m'' => ?_)) fun r r' s'' S'' g ⟨w, e, e', f, m''⟩ => ?_
-      · refine (finishSim start.size sc g (m'.trans m'') k₅ f d D no (fun N => (right N).1)
+      · refine (finishSim start.size sc g (m'.trans m'') k₅ f (d && !fd.raises.any) (D && !(stripFun fd).raises.any) no (fun N => (right N).1)
           (given.grown (f₂.grown.trans m''.grown) m''.grown') (ys.imp fun _ _ _ y => y.goes) (Ys.imp fun _ _ _ y => y.goes)).weaken
           fun _ _ s₁ S₁ _ m₁ => ?_
         exact ⟨w.narrow, rfl, rfl, f.narrow, m₁⟩
       · subst e e'
         refine Sim.bindLeft (ownDropAll m''.scope k₆ n) fun _ st f₃ => ?_
         refine Sim.bindRight detDropNone ?_
-        exact .pure (f₃.good g rfl rfl) ⟨_, _, w, by cases d <;> rfl, by cases D <;> rfl, .dropped f, .dropped f, f, m''.trans f₃.moves⟩
+        exact .pure (f₃.good g rfl rfl) ⟨_, _, w, by cases d <;> cases fd.raises.any <;> rfl, by cases D <;> cases (stripFun fd).raises.any <;> rfl,
+          .kept (b := !fd.raises.any) f, .kept (b := !(stripFun fd).raises.any) f, f, m''.trans f₃.moves⟩
 
 end MojoGrimoire.Soundness.Ended

@@ -159,10 +159,10 @@ def listMembers : Members where
   overloaded :=
     ["__init__", "pop", "resize"]
   constants :=
-    ["__unsafe_is_trivially_copyable", "__unsafe_is_trivially_deinitable", "__unsafe_is_trivially_movable"]
+    ["__unsafe_is_trivially_copyable", "__unsafe_is_trivially_deinitable", "__unsafe_is_trivially_movable",
+     "_InteriorOrigin", "_kgen_niched_field_name"]
   types :=
-    ["IteratorOwnedType", "IteratorType", "T", "_InteriorOrigin", "_NichedField", "_PointerType",
-     "_kgen_niched_field_name"]
+    ["IteratorOwnedType", "IteratorType", "T", "_NichedField", "_PointerType"]
   fields :=
     ["_len", "_storage"]
 
@@ -186,6 +186,27 @@ def arrayMembers : Members where
      "type"]
   fields :=
     ["_array"]
+
+/-- The members of a view of the elements of a list or an array. -/
+def viewMembers : Members where
+  methods :=
+    ["__bool__", "__contains__", "__deinit__", "__eq__", "__hash__", "__iter__", "__len__", "__merge_with__",
+     "__ne__", "__reversed__", "_is_convertible_to_device_type", "_is_implicitly_encodable_to",
+     "_to_device_type", "_unchecked_get", "_write_self_to", "apply", "as_imm", "as_ref", "binary_search_by",
+     "classify_niche", "copy", "copy_from", "count", "fill", "get_type_name", "niche_count", "reverse",
+     "swap_elements", "unsafe_get", "unsafe_origin_cast", "unsafe_ptr", "unsafe_subspan",
+     "unsafe_swap_elements", "write_niche", "write_repr_to", "write_to"]
+  overloaded :=
+    ["__getitem__", "__init__"]
+  constrained :=
+    ["unsafe_assume_init"]
+  constants :=
+    ["__unsafe_is_trivially_copyable", "__unsafe_is_trivially_deinitable", "__unsafe_is_trivially_movable",
+     "mut"]
+  types :=
+    ["Immutable", "IteratorOwnedType", "IteratorType", "T", "_PointerType", "device_type", "origin"]
+  fields :=
+    ["_data", "_len"]
 
 /-- The members of an optional value. -/
 def optionalMembers : Members where

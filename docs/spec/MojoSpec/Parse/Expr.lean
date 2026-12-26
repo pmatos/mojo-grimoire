@@ -106,8 +106,8 @@ adds nothing. The name after `.` may be a keyword (`memberName`). `Scalar[DType.
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
 which is no longer part of Mojo, cannot start a primary expression
-(`fnRemoved`). The prelude name `List` starts a primary expression only before `[`
-or before a field (`atListField`).
+(`fnRemoved`). The prelude name `List` is a name like any other, and with its
+parameters, `List[Int]`, it is the name of a type whose members may follow.
 A `[` after a place opens an index, or a slice when a `:` follows the
 first expression or stands where it would (`sliceBound` reads each part
 that is written). A slice is the call that `sliceCall` makes, which is no
@@ -119,7 +119,8 @@ expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary,
-and around other expressions a set. A comma may follow the last element or pair.
+and around other expressions a set, or the arguments of an initializer, which may have names,
+`{x=e}`. A comma may follow the last element or pair.
 A dot at the start of an operand, `.c`, names a case, or another member, of the
 type that is expected there.
 `Span(e)` makes a view of the list, the array or the view $`e`.
@@ -159,9 +160,9 @@ MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 3608747761058185037
+MojoGrimoire.Parse.trailers 10672937183065733070
 
-MojoGrimoire.Parse.primary 141545443527331607
+MojoGrimoire.Parse.primary 18282802513027740672
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.literalTypes MojoGrimoire.Comptime.literalType? MojoGrimoire.Comptime.functionType MojoGrimoire.Comptime.isLiteralType MojoGrimoire.Comptime.literalOf? MojoGrimoire.Comptime.isValueOf
+:::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.literalTypes MojoGrimoire.Comptime.literalType? MojoGrimoire.Comptime.functionType MojoGrimoire.Comptime.isFunctionType MojoGrimoire.Comptime.isLiteralType MojoGrimoire.Comptime.literalOf? MojoGrimoire.Comptime.isValueOf
 *Definition: the type of a literal.* `type_of(3)` is `IntLiteral[3]`, a type
 whose one value is `3`; `1 + 2` has it too. `2.5` and `"a"` have such types as
 well. The type of a function of the program has that function as its one value:
@@ -33,8 +33,13 @@ a struct that is made from the values of its fields.
 parameter is one of its own, of which only its traits are known.
 :::
 
-```pins
+:::readable MojoGrimoire.Comptime.readFieldTy
+*Rule: a value in the place of what a case holds.* A case of a `union` holds a value
+of a type that stands for itself, not in brackets. So with `comptime n = 3`, the case
+`case a(n)` is `valueAsType`.
+:::
 
+```pins
 MojoGrimoire.Comptime.literalText? 6004532326584160982
 
 MojoGrimoire.Comptime.literalTypes 12551289932713636893
@@ -60,4 +65,8 @@ MojoGrimoire.Comptime.asksForType 4684370237881404331
 MojoGrimoire.Comptime.storedField 15311514150774905544
 
 MojoGrimoire.Comptime.madeLiteral 766526189803315223
+
+MojoGrimoire.Comptime.readFieldTy 15471073012157841972
+
+MojoGrimoire.Comptime.isFunctionType 8685806874943101515
 ```

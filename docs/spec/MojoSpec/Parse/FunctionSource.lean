@@ -105,6 +105,11 @@ the pointer $`p`, so the target lives until then, and it does not read what is
 behind $`p`.
 :::
 
+:::readable MojoGrimoire.Parse.dictOfSource
+*Rule: `Dict.fromkeys(xs, v)`.* It copies each element of a place $`xs`, and moves each
+out of another value. It stores the key with a copy of $`v`.
+:::
+
 :::readable MojoGrimoire.Parse.blockSource? MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
 *Definition: the declarations of a function.* A program declares each of
 these functions once for each list of types that it calls it with, and the
@@ -122,6 +127,8 @@ types of the arguments choose the text. The functions on memory have these:
 :::
 
 ```pins
+MojoGrimoire.Parse.dictOfSource 9265425716217936737
+
 MojoGrimoire.Parse.structMethodSource 10346399228744555661
 
 MojoGrimoire.Parse.chosenSource 9553497476654679987
@@ -156,9 +163,9 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 15010248970022939051
+MojoGrimoire.Parse.functionSource 4543229998178097814
 
-MojoGrimoire.Parse.functionNames 12918740780902136247
+MojoGrimoire.Parse.functionNames 7938843800144359115
 
 MojoGrimoire.Parse.functionDecl 13973868187571894569
 

@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Env
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Core.ReferenceResult
 
 /-!
 The types of functions used as values (#418). A function of the program
@@ -27,6 +28,13 @@ def funTy (prog : Program) (fd : FunDecl) : Ty :=
   let key := (decodeInstance fd.name).elim fd.name (·.1)
   let ps := formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) fd.params
   fd.raises.fnTy (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, p.ty))) sig.result
+
+/-- The type of the function `fd` as a value, with its result as a reference if it is one.
+One with a `ref` parameter is no value of a program that runs, whatever its result (#934). -/
+def functionTy (prog : Program) (fd : FunDecl) : Ty :=
+  match funTy prog fd, fd.origin with
+  | t@(.fn ps r effect), some os => if takesReference t then t else .fn ps (referenceResult os r) effect
+  | t, _ => t
 
 /-- The parameters of a function type as those of a signature: a parameter
 written with no name has the empty name, which no argument names. -/
@@ -109,7 +117,7 @@ def fnConverts : Ty → Ty → Bool
 
 /-- Whether `actual` and `expected` are views of elements of one type,
 whatever each may do to them (#1225). What the view was taken from decides
-whether it can be passed as one that changes them. -/
+whether it can be passed as one that changes them (`viewMisfit`). -/
 def viewConverts : Ty → Ty → Bool
   | .listIter t (.view _), .listIter u (.view _) => t == u
   | _, _ => false

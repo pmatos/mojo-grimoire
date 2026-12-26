@@ -66,7 +66,10 @@ reference, are `MojoGrimoire.Check.Compare`'s.
 the method $`m` gives `missingMethod` of that type and $`m` (`lackedMethod`). Every type of
 tuples has the comparisons, but they require that each element has them, and
 give `violatedConstraint` otherwise, as a method of a dictionary does that
-needs copies of pairs that have none (`constrainedLookup`). A unary
+needs copies of pairs that have none (`constrainedLookup`), and `unprovenConstraint` when
+only a type parameter is in the way (`constraintError`). A variable that keeps a
+method of a type, called with no arguments, lacks the value to work on, which is
+`arityMismatch`. A unary
 operator's misfit is that its operand's type lacks the
 operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
@@ -152,7 +155,9 @@ receiver waits for the arguments' own expressions and its implicit copy
 for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
 checked last (`callOrder`). The places that the pointers in a list, an array or a struct lead to count as
-such locations when it is the receiver, unless the method only stores or looks at a pointer (`looksOnly`); a generic index, which the `unsafe_get` of an
+such locations when it is the receiver, unless the method only stores or looks at a pointer (`looksOnly`). A method that changes the elements of a view needs one that
+may change them: `fill` is `violatedConstraint` where it is known that they may not, and
+`unprovenConstraint` where only the caller knows. A generic index, which the `unsafe_get` of an
 array takes, is a location passed immutably (`methodArgLocs`). The receiver and the arguments are
 checked with the fit
 `overload m` when the method has several overloads, `pop` of a list or a
@@ -235,7 +240,7 @@ a place that may not change, and is `immutablePlace`.
 ```pins
 MojoGrimoire.Check.afterMethod 15668284759930542169
 
-MojoGrimoire.Check.lacks 9012265919347386733
+MojoGrimoire.Check.lacks 2683290459690854386
 
 MojoGrimoire.Check.missingGetter 12112801326739508876
 
@@ -257,7 +262,7 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 8096113162229211106
 
-MojoGrimoire.Check.methodCall 18290902105938877594
+MojoGrimoire.Check.methodCall 16052011378802325410
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

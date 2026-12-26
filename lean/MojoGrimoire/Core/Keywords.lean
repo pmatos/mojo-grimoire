@@ -22,9 +22,11 @@ with one, `ref [o] x: T`: the places that its argument is one of (#1822). For
 the choice among overloads, `brackets` is the number of parameters that the
 declaration has in brackets, one that takes any number of values counting as
 two, and `generic` names the parameters whose type is one of those and may be
-any type (#1917). `pack` tells how many
+any type (#1917), and `literals` those whose type is one of a literal (#1946). `pack` tells how many
 parameters are written before `*a: *Ts`, and how many arguments stand for it.
 `keywords` is the type of the values that the last parameter, `var **k: X`, takes.
+`implicit` says that the declaration stands for an initializer declared `@implicit`
+where a call chooses among some with parameters in brackets.
 `supplied` tells the default of a trait beside a method of the struct for the same
 calls, which does not stand for it (#2056). -/
 structure Markers where
@@ -33,8 +35,10 @@ structure Markers where
   refs : List (Name × List OriginPart) := []
   brackets : Nat := 0
   generic : List Name := []
+  literals : List Name := []
   pack : Option (Nat × Nat) := none
   keywords : Option Ty := none
+  implicit : Bool := false
   supplied : Bool := false
   deriving BEq, Repr
 
@@ -103,17 +107,28 @@ def indices? : Expr → Option (List Expr)
 one for each parameter of the getter, in its order. -/
 def boundIndicesCall : Name := "$bound"
 
+/-- Whether the callee `f` stands for the indices of a subscript once they are
+bound, to whatever declarations (`indicesFor`). -/
+def isBoundIndices (f : Name) : Bool := f == boundIndicesCall || f.startsWith (boundIndicesCall ++ " ")
+
+/-- Whether `i` holds the indices of a subscript once they are bound. -/
+def severalIndices (i : Expr) : Bool := if let .call f _ := i then isBoundIndices f else false
+
 /-- Why the arguments of a call do not fill the parameters of its callee:
 the parameter `x`, which has no default value, is not filled; a positional
 argument has no parameter; the keyword `x` fills none; or `*e` is given to a
 callee that does not take any number of arguments in its place, or `*e` gives no elements
-that the parameter takes (#1917). -/
+that the parameter takes; or a function converts to a type that only a function's name converts to, and a
+place holds it (`held`), or to one to which the conversion is wrong (`broken`), since it changes a value that
+cannot change where `changes` says so (#1917). -/
 inductive Misbinding where
   | missing (x : Name)
   | extra
   | unexpected (x : Name)
   | unpack
   | elements
+  | held
+  | broken (changes : Bool)
   deriving BEq, Repr
 
 /-- The callee of a call whose arguments do not bind, by the reason. -/
@@ -123,6 +138,8 @@ def misboundCallee : Misbinding → Name
   | .unexpected x => "$unexpected " ++ x
   | .unpack => "$misused"
   | .elements => "$elements"
+  | .held => "$held function"
+  | .broken changes => if changes then "$wrong change" else "$wrong conversion"
 
 /-- The reason that the callee `f` stands for, if it is one of a call whose
 arguments do not bind (`misboundCallee`). -/
@@ -133,7 +150,7 @@ def misbinding? (f : Name) : Option Misbinding :=
   else if f == "$misused" then some .unpack
   else if f == "$elements" then some .elements
   else if f.startsWith "$unexpected " then some (.unexpected (f.drop 12).toString)
-  else none
+  else [.held, .broken true, .broken false].find? (misboundCallee · == f)
 
 /-- The method `m` in an instance of a generic function: `views` gives, for
 each type argument, the declaration that stands for its type parameter,

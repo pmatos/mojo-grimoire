@@ -19,13 +19,15 @@ has, and `var x` makes a copy when the `def` runs, or takes the value with
 variables that the body uses and the list does not name.
 :::
 
-:::readable MojoGrimoire.Core.NestedHead MojoGrimoire.Core.NestedHead.places
+:::readable MojoGrimoire.Core.NestedHead
 *Definition: heads.* The head of a `def` in a block has all the parts of a
 free function's head, the type of its errors included, and may have a capture list
 before its result. Without
 one, or with the empty one `{}`, it declares a function that captures nothing.
 With any other one it makes a value. A `lambda` has the same parts but for the
 name, the decorators, the parameters in brackets and the claim, and may leave out the types.
+The origin of a result `ref[s.n] Int` names parameters or parts of them, as in a free
+function, or variables of the function around it.
 :::
 
 :::readable MojoGrimoire.Core.nestedCall MojoGrimoire.Core.closureStart MojoGrimoire.Core.isClosureName MojoGrimoire.Core.lambdaCall MojoGrimoire.Core.lambdaSet MojoGrimoire.Core.convOrder MojoGrimoire.Core.kindOrder MojoGrimoire.Core.paramExpr MojoGrimoire.Core.bracketExpr MojoGrimoire.Core.raisingExpr MojoGrimoire.Core.decoratorArgExpr MojoGrimoire.Core.decoratorExpr MojoGrimoire.Core.NestedHead.toExprs MojoGrimoire.Core.nestedStmt MojoGrimoire.Core.lambdaExpr
@@ -49,7 +51,7 @@ block has a head as well, which its value holds.
 ```pins
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 2822229517523177182
+MojoGrimoire.Core.NestedHead 5080370500440331621
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 
@@ -65,9 +67,9 @@ MojoGrimoire.Core.paramExpr 2961664703795839074
 
 MojoGrimoire.Core.bracketExpr 5271417022638628358
 
-MojoGrimoire.Core.NestedHead.toExprs 116745132080964377
+MojoGrimoire.Core.NestedHead.toExprs 10594408287016448529
 
-MojoGrimoire.Core.nestedStmt 5625307629905021984
+MojoGrimoire.Core.nestedStmt 2654429568113534154
 
 MojoGrimoire.Core.lambdaExpr 18307993223201361221
 
@@ -79,13 +81,11 @@ MojoGrimoire.Core.exprBracket? 13618656666838191655
 
 MojoGrimoire.Core.exprCapture? 13271738698684859939
 
-MojoGrimoire.Core.NestedHead.ofExprs? 6218410703367296266
+MojoGrimoire.Core.NestedHead.ofExprs? 13632563081296829734
 
 MojoGrimoire.Core.Stmt.nested? 3955561249131529491
 
 MojoGrimoire.Core.Expr.lambda? 11655918608500524382
-
-MojoGrimoire.Core.NestedHead.places 9753618464128699422
 
 MojoGrimoire.Core.closureStart 15592385544177219212
 

@@ -50,8 +50,10 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 and `prefix` by keyword only. `exit` takes nothing, or `code`.
 `unsafe_memcpy` and `unsafe_memmove` take `dest`, `src` and `count` by keyword only,
 and the other functions on memory take their arguments by position too. The methods of a list, an array, a view and a
-String have the names that the definitions list. The library states a list's
-`append` and `insert` with names, yet they take none by keyword.
+String have the names that the definitions list, and `write_to` and `write_repr_to` take `writer`, `__hash__` takes
+`hasher`. The library states a list's
+`append` and `insert` with names, yet they take none by keyword. `Dict(…)` without types takes
+`copy` or `move` only.
 :::
 
 :::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.systemParameters MojoGrimoire.Check.keywordOnly
@@ -107,15 +109,15 @@ MojoGrimoire.Check.arrayParameters 9545587920596269893
 
 MojoGrimoire.Check.textParameters 6220142280776134619
 
-MojoGrimoire.Check.libraryMethod 7012642515995914177
+MojoGrimoire.Check.libraryMethod 14348697610165744783
 
-MojoGrimoire.Check.lacksMember 14378504982919319807
+MojoGrimoire.Check.lacksMember 15543583105283038392
 
 MojoGrimoire.Check.uninitLength 14685635168910470201
 
 MojoGrimoire.Check.libraryGetter 8160876373639193374
 
-MojoGrimoire.Check.viewParameters 1139639322223702919
+MojoGrimoire.Check.viewParameters 11991657565134504962
 
 MojoGrimoire.Check.mathParameters 8828152430808772598
 
@@ -137,7 +139,7 @@ MojoGrimoire.Check.listOnly 18238503291913635311
 
 MojoGrimoire.Check.requiredNames 15396166862337630517
 
-MojoGrimoire.Check.namesArguments 14283987850627725048
+MojoGrimoire.Check.namesArguments 9007493829060242260
 
 MojoGrimoire.Check.iterationParameters 11561592054670394556
 ```

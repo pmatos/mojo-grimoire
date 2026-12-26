@@ -27,7 +27,6 @@ gives. The index never runs, but its names and its types count:
 :::
 
 ```pins
-
 MojoGrimoire.Check.namesNoPlace 15903649225318924030
 
 MojoGrimoire.Check.noOriginError 11399725429777234026

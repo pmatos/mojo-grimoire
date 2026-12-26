@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.CollectionMembers
 import MojoGrimoire.Check.MemberNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.TypeNames
@@ -43,6 +44,7 @@ def namedMembers? (prog : Program) (s : Name) : Option Members :=
   if isTupleName s then some tupleMembers
   else if isOptionalName s then some optionalMembers
   else if s == codepointName then some codepointMembers
+  else if isAppliedName s then (genericOf? s).bind collectionMembers?
   else if (findStruct prog s).any (!isLibraryDType ·) then none
   else match s with
     | "DType" => some dtypeMembers
@@ -54,6 +56,7 @@ def namedMembers? (prog : Program) (s : Name) : Option Members :=
     | "SIMD" | "Scalar" => some numberMembers
     | "Optional" => some optionalMembers
     | "Array" => some arrayMembers
+    | "List" => some listMembers
     | _ => none
 
 /-- What the member `m` of the type `t` of the library is, if the type has it. -/
@@ -65,6 +68,8 @@ def memberKind? (prog : Program) (t : Ty) (m : Name) : Option MemberKind :=
   | .string => stringKind? m
   | .list _ => listMembers.kind? m
   | .array .. => arrayMembers.kind? m
+  | .listIter u (.view _) | .listIter u (.held ..) =>
+    if u == .struct "$text" then none else viewMembers.kind? m
   | .struct s => (namedMembers? prog s).bind (·.kind? m)
   | _ => none
 
@@ -89,12 +94,28 @@ def MemberKind.unbound? (k : MemberKind) (t : Ty) (m : Name) : Option CheckError
 
 /-- The generic types of the prelude whose members are known here, without their
 parameters. -/
-def openTypes : List Name := ["Array", "Optional", "SIMD", "Scalar"]
+def openTypes : List Name := ["Array", "List", "Optional", "SIMD", "Scalar"]
+
+/-- The generic type that the name `x` of a type names, `List` in `List[Int]`. -/
+def genericHead (x : Name) : Name := (x.takeWhile (· != '[')).toString
+
+/-- Whether the member of the kind `k` of the type that `x` names lacks the
+parameters of that type: of a list, the constants need none. -/
+def lacksParameters (x : Name) (k : MemberKind) : Bool :=
+  openTypes.contains x && !k.isMethod && !(x == "List" && k == .constant)
+
+/-- The error of keeping a value of the type `t`, where `t` is that of a method named on
+a generic type without its parameters, `Optional.copy`: the method lacks them too. -/
+def openMember? (t : Ty) : Option CheckError := do
+  let [x, _] := (← heldMethod? t).splitOn "." | none
+  guard (openTypes.contains x)
+  some (.arityMismatch x 1 0)
 
 /-- What the member `m` of the type that the name `x` of the prelude names is, if
 the type has it. -/
 def typeKind? (prog : Program) (x m : Name) : Option MemberKind :=
-  if preludeTypes.contains x || openTypes.contains x then memberKind? prog (namedTy x) m else none
+  if preludeTypes.contains x || openTypes.contains x then memberKind? prog (namedTy x) m
+  else if openTypes.contains (genericHead x) then memberKind? prog (.struct (genericHead x)) m else none
 
 /-- The error of the member `m` of the name `x` of a type or a trait of the prelude,
 where an assignment names it: every other use of a member that there is, is
@@ -103,9 +124,9 @@ has no members. -/
 def typeMemberError? (prog : Program) (x m : Name) : Option CheckError :=
   match typeKind? prog x m with
   | some .field => some (.unknownVariable x)
-  | some k => some (if openTypes.contains x && !k.isMethod then .arityMismatch x 1 0
+  | some k => some (if lacksParameters x k then .arityMismatch x 1 0
       else .immutablePlace (.field (.var x) m))
-  | none => if isOriginName x || (preludeTypes ++ openTypes ++ preludeTraits).contains x then some (.unknownAttribute x m) else none
+  | none => if isOriginName x || (preludeTypes ++ openTypes ++ preludeTraits).contains x || openTypes.contains (genericHead x) then some (.unknownAttribute x m) else none
 
 /-- The error of the call `x.m()` of a member named on a type of the prelude: a
 method has no value to work on, and what the type alone gives is no function. -/

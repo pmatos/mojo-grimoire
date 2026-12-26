@@ -3,22 +3,21 @@ import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.MethodValues
 import MojoGrimoire.Parse.SystemSource
 import MojoGrimoire.Parse.TraitDefaults
+import MojoGrimoire.Parse.TypeCounts
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Parse.VectorTypes
 
 /-!
-The archetypes and instances of generic functions (#1333).
+Archetypes and instances of generic functions (#1333).
 
 Each type parameter of a generic function stands, in the function's
 declaration, for its archetype (`MojoGrimoire.Check.archetypeName`): a
-declaration with no fields, which conforms to the parameter's bounds
-and has every method they require, inherit or default, as a requirement, `Self` standing for the archetype. The
-operators that `Equatable` and `Comparable` promise are methods of it
-too. Its values copy as they say: implicitly under
-`ImplicitlyCopyable`, by `.copy()` under `Copyable`, and not at all
-otherwise. The archetypes stand just before their function, so that the
-bounds are checked there, and the function is checked once with them.
+declaration with no fields, which has the parameter's bounds
+and has every method they require, inherit or default, as a requirement, with the
+operators that `Equatable` and `Comparable` promise. Its values copy implicitly under
+`ImplicitlyCopyable`, by `.copy()` under `Copyable`, or not at all. They stand just before their function, whose bounds are
+checked there.
 
 An instance of a generic function, named by its type arguments
 (`MojoGrimoire.Core.instanceName`), is the function's declaration with
@@ -118,19 +117,20 @@ def explicitCall (prog : Program) (hides : Name → Bool) (e : Expr) : Expr :=
     let tps := ((prog.generics.lookup f).getD []).map (·.1)
     let as := bindTypeArgs tps as
     let writes := tps.isEmpty && (findFun prog f).any takesWriter
-    if writes || !as.isEmpty && as.all (· == "_") then f else instanceName f as
+    if writes || as.all (· == "_") && (tps.isEmpty || !as.isEmpty) then f else instanceName f as
   let plainOnly (f : Name) : Bool := (prog.generics.lookup f).isNone && prog.funs.countP (·.name == f) > 1
   match e with
   | .callValue _ (.place (.index (.var f) a)) args =>
     if (findFun prog f).isNone || plainOnly f || hides f then e else
       .call (callee f (((indices? a).getD [a]).map typeArgText)) args
   | .call f args => match decodeInstance f with
-    | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else e
+    | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else
+      if as.any (· != "") then e else emptyBracketsCall prog f g args
     | none => e
   | e => e
 
 /-- The function `fd` of the program `prog`, with its calls that write type
-arguments read as such (`explicitCall`). -/
+arguments read (`explicitCall`). -/
 def FunDecl.explicitCalls (prog : Program) (fd : FunDecl) : FunDecl :=
   FunDecl.mapIn id (explicitCall prog fun x => fd.params.any (·.name == x) || blockDeclares x fd.body) fd
 
@@ -154,8 +154,8 @@ def construct (t : Ty) (args : List Expr) : Expr :=
 /-- The names of the types and calls in a declaration with the type
 names `σ` replaced: the type arguments of
 an instance's name, the type that a static call `T.m(…)` names, and the types
-that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). The
-construction of a type is the call that `made` gives for its name. -/
+that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). A type
+is made by the call that `made` gives for its name. -/
 def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr → Expr) := fun _ => none) :
     Expr → Expr
   | .call f args =>
@@ -165,7 +165,7 @@ def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr �
     | none, none => .call f args
   | .method p m args =>
     let p := match p with
-      | .var t => .var ((σ.lookup t).getD t)
+      | .var t => .var ((σ.lookup t).getD (if t.contains '[' then renameTypes σ [] t.toList else t))
       | p => p
     let g := (m.takeWhile (· != '[')).toString
     .method p (if isVariantMethod m && m != g then g ++ renameTypes σ [] (m.drop g.length).toString.toList else m) args
@@ -263,7 +263,7 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
 type argument read as such (`FunDecl.explicitCalls`) and the archetypes of its
 generic functions (`withArchetypesOf`). -/
 def withArchetypes (prog : Program) : Program :=
-  if prog.generics.isEmpty && !prog.funs.any takesWriter then prog else
+  if prog.generics.isEmpty && !prog.funs.any takesWriter && !callsEmptyBrackets prog then prog else
   let prog := mapFuns prog (FunDecl.explicitCalls prog)
   prog.generics.foldl (fun p (g, tps) => withArchetypesOf p g tps) prog
 

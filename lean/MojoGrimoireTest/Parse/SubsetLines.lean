@@ -37,15 +37,16 @@ private def runLines (ls : List String) : Option Outcome :=
 /-- A member of a String that the model lacks. -/
 private def reserveMember : String := outsideStringMember "resize"
 
-/-- The function `f`, which has a `ref` parameter, used as a value, which the
+/-- The overloaded function `f`, which returns a reference, used as a value, which the
 walk without types finds. -/
 private def fValue : String := outsideFunValue "f"
 
-/-- A struct and a function, on lines 1 to 5, then `main`, on line 6,
+/-- A struct and two functions, on lines 1 to 5, then `main`, on line 6,
 whose body is `body`, from line 7. -/
 private def inMain (body : List String) : List String :=
   ["@fieldwise_init", "struct P(Copyable):", "    var x: Int",
-   "def f(ref x: Int) -> Int:", "    return x",
+   "def f(mut x: List[Int]) -> ref[x] List[Int]: return x",
+   "def f(mut x: String) -> ref[x] String: return x",
    "def main():"] ++ body.map ("    " ++ ·)
 
 -- The line is where the statement that holds the construct starts: in an
@@ -91,7 +92,9 @@ private def inMain (body : List String) : List String :=
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(String(1).resize(2))",
   "    def __init__(out self):", "        self.n = len(range(1))"] 6 reserveMember
-#guard outside ["def f(ref x: Int) -> Int:", "    return 1", "struct S(Movable):", "    var n: Int",
+#guard outside ["def f(mut x: List[Int]) -> ref[x] List[Int]: return x",
+   "def f(mut x: String) -> ref[x] String: return x",
+  "struct S(Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(f)",
   "    def __init__(out self):", "        self.n = String(1).resize(2)", "def main():", "    pass"]
   6 fValue

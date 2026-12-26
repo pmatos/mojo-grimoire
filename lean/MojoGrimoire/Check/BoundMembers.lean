@@ -18,7 +18,7 @@ def methodsNamed (prog : Program) (t : Ty) (f : Name) : Nat :=
 
 /-- The error of the method `f` of a value of type `t` named without a call, if
 it is one: `unsupportedBoundMethod`, or `ambiguousCall` when it is overloaded
-(#935, #238, #1819), but a String's length needs a unit. -/
+(#935, #238, #1819), as `__init__` always is, but a String's length needs a unit. -/
 def boundMethod? (prog : Program) (t : Ty) (f : Name) : Option CheckError :=
   match memberKind? prog t f with
   | some k => k.unbound? t f
@@ -27,7 +27,7 @@ def boundMethod? (prog : Program) (t : Ty) (f : Name) : Option CheckError :=
     else if isView t && (methodSig prog t f 0).isOk || boundRangeMethod f && (rangeType? t).isSome then
       some (.unsupportedBoundMethod f)
     else match methodsNamed prog t f with
-      | 0 => none
+      | 0 => if f == "__init__" && (match t with | .struct s => (findStruct prog s).isSome | _ => false) then some (.ambiguousCall f) else none
       | 1 => some (.unsupportedBoundMethod f)
       | _ => some (.ambiguousCall f)
 

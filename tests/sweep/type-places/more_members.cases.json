@@ -1,0 +1,5 @@
+{"template": "program.template", "cases": [
+{"name": "mb_dict_get", "statements": ["def f(x: Dict[Int, Int].get):\n    pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'get'"},
+{"name": "mb_span_len", "statements": ["def f(x: Span[Int, _].__len__):\n    pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mb_set_add", "statements": ["from std.collections import Set\n\ndef f(x: Set[Int].add):\n    pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"}
+]}

@@ -78,10 +78,11 @@ def checkFieldMoves (prog : Program) (sd : StructDecl) : Except CheckError Unit 
 /-- A parameter whose origin cannot be returned once every name resolves
 (#225, #888). A `read` parameter passed by value fails earlier, at its
 name. A struct that declares `RegisterPassable` has the same restriction
-on origins without the copy rules of `TrivialRegisterPassable`. -/
+on origins without the copy rules of `TrivialRegisterPassable`, and so has a
+type parameter, which such a struct may stand for (#934). -/
 def registerOrigin (prog : Program) (p : Param) : Bool :=
   let explicit := match p.ty with
-    | .struct s => (findStruct prog s).any (·.conformances.contains "RegisterPassable")
+    | .struct s => (findStruct prog s).any fun sd => sd.archetype || sd.trait || sd.conformances.contains "RegisterPassable"
     | _ => false
   match p.conv with
   | .read => explicit
@@ -167,5 +168,12 @@ def derivedEqualities (prog : Program) :
       unless sd.fields.all (fun (_, t) => equatable prog t) do
         throw (.traitConformance sd.name "Equatable")
       pure (sd.fields.reverse.flatMap fun (_, t) => equalityEvents prog "__ne__" t))
+
+/-- Whether the method `d`, a default of a trait, is what each call of the
+method `fd` of the struct runs, since the two differ only in that `fd` raises. One
+whose parameters have other names takes a call that gives them (`ownMismatch`). -/
+def displaces (d fd : FunDecl) : Bool :=
+  fd.raises && !d.raises && d.result == fd.result &&
+    d.params.map (fun p => (p.name, p.conv, p.ty)) == fd.params.map fun p => (p.name, p.conv, p.ty)
 
 end MojoGrimoire.Check

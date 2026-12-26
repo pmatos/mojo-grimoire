@@ -70,7 +70,6 @@ of `p` are in scope in the statements after the `guard`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.MatchCase 15259623068495634087
 
 MojoGrimoire.Parse.Subject 11003284025215594299

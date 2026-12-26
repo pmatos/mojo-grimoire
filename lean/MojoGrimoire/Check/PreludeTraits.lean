@@ -54,6 +54,10 @@ def staticStringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
    "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
 
+/-- The traits of `Never`: those that a type has whose values need nothing. -/
+def neverTraits : List Name :=
+  ["AnyType", "Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable", "TrivialRegisterPassable"]
+
 /-- The error of the type `t` where one with the trait `k` is asked for. The name
 of a generic type alone gives a parameter no type at all (`typeAsValue`). -/
 def lackedTrait (k : Name) (t : Ty) : CheckError :=

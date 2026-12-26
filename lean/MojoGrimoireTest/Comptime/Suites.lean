@@ -67,12 +67,13 @@ def main():
         print(e)
 " ["test function 'test_b' has nonconforming signature"]
 
+-- A test that finds the tests is itself among them, which has no end.
 #guard fails "from std.testing import TestSuite
 def test_a() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
 def main() raises:
     test_a()
-" "outside the subset: `discover_tests` of every function outside `main`"
+" "violatedConstraint"
 
 -- An error without the text goes on, and a block without an error raises one.
 #guard prints "from std.testing import assert_raises

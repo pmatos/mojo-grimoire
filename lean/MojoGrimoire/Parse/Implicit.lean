@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.Initializers
+import MojoGrimoire.Parse.MemoryResults
 import MojoGrimoire.Parse.OptionalValues
 
 /-!
@@ -16,7 +17,7 @@ nor a `Bool`: one conversion never follows another. A construction that is
 written, as `S(1)`, converts its argument in the same way.
 
 A `ref` parameter takes a converted value only when the value it is made from
-is passed in registers and is no place. A `mut` parameter takes none.
+is passed in registers and is no place (`TyEnv.inMemory`). A `mut` parameter takes none.
 -/
 
 namespace MojoGrimoire.Parse
@@ -26,28 +27,42 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The expression that `infer` gives for each type expected, where the type
 `exp` is: a type of optional values wraps it (`inferWrapped`), an
 initializer may convert it (`converted?`), and a boolean scalar becomes a
-`Bool` (#1813). -/
-def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
-  let r := inferWrapped prog exp infer
+`Bool` (#1813). A literal in `braces` is not wrapped. -/
+def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) (braces := false) :
+    Expr × Option Ty :=
+  let r := inferWrapped prog exp infer braces
+  -- A literal of a list calls an initializer that no variant has (#2059).
+  if (variantTypes? prog exp).isSome && r.1 matches .list .unknown _ then (.call (noMatchName (typeName exp)) [], some exp) else
   if exp == .bool && r.2 == some (.num .bool) then (.unary .truth (borrowedTransfer r.1), some .bool)
   else (converted? prog exp r).getD r
 
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
 passed in registers, or from a literal, but a member or braces with no type before them take that of
-the parameter. -/
-def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
+the parameter, and never to a view (#1225). One that two initializers would convert
+equally well is not converted (`ambiguousConversion?`). -/
+def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
+  if (prm.conv == .mutable || prm.conv == .ref) && isHeldView exp && a matches .place _ then infer .unknown else
+  if (prm.conv == .mutable || prm.conv == .ref) && isView exp && !(a matches .str _) then infer .unknown else
+  let tied (e : Expr) (t : Ty) := match e, t with
+    | .call f _, .struct s => f == ambiguousName (methodCallee s "__init__")
+    | _, _ => false
+  let converted (t : Ty) (r : Expr × Option Ty) := (converted? prog t r).filter (!tied ·.1 t)
   if exp == .unknown then
     let r := infer exp
-    (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted? prog prm.ty r).getD r
+    if (prm.conv == .mutable || prm.conv == .ref) && env.inMemory prog r then r else
+    (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted prm.ty r).getD r
   else if (prm.conv == .mutable || prm.conv == .ref) && !isUntypedMember a && exp matches .struct _ then
     let r := infer .unknown
-    if r.1 matches .place _ || !r.2.any (fun t => byValueIn prog t || t matches .str _ | .noneType) then r
+    if env.inMemory prog r || !r.2.any (fun t => byValueIn prog t || t matches .str _ | .noneType) then r
     else if let some u := heldTy? prog exp then (wrapped exp u r).getD r
-    else (converted? prog exp r).getD r
-  else infer exp
+    -- A literal of a text becomes a view of it.
+    else (converted exp r).getD (if r.2 matches some (.str _) then infer exp else r)
+  else
+    let r := infer exp
+    if tied r.1 exp then infer .unknown else r
 
 /-- The inferred operand `r` passed to the parameter `prm` of a method that an
 operator calls: an optional value that holds it, a conversion that the

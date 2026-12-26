@@ -56,13 +56,13 @@ MojoGrimoire.Parse.boundIn 9488832972277617623
 
 MojoGrimoire.Parse.loopKeyword 8685138237801835804
 
-MojoGrimoire.Parse.loopTarget 14036985873831146177
+MojoGrimoire.Parse.loopTarget 10768381486720465915
 
 MojoGrimoire.Parse.targetPlace 6676427353584687570
 
 MojoGrimoire.Parse.ownBinding 12622066531170457196
 
-MojoGrimoire.Parse.storeTarget 13548497694716843041
+MojoGrimoire.Parse.storeTarget 7390400722632021347
 
 MojoGrimoire.Parse.isField 9090406361014153256
 

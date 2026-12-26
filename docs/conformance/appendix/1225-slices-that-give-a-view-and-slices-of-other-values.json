@@ -1,8 +1,8 @@
 {
-  "program": 145952067695075,
+  "program": 185542768510365,
   "outcome": "finished",
   "stdout": [
-    "[2, 3]"
+    "2"
   ],
   "class": null,
   "diagnostic": null

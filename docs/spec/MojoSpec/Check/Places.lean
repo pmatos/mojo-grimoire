@@ -205,7 +205,7 @@ MojoGrimoire.Check.typedPrefix 10143429120434420934
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
-MojoGrimoire.Check.checkAssign 15631689875505114307
+MojoGrimoire.Check.checkAssign 12548930610436239045
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
@@ -241,7 +241,7 @@ MojoGrimoire.Check.wholeOrigin.go 10008751913471653495
 
 MojoGrimoire.Check.checkTupleIndex 9189077624081422990
 
-MojoGrimoire.Check.lackedOf? 9952775628385531230
+MojoGrimoire.Check.lackedOf? 15208005671800438957
 
 MojoGrimoire.Check.rejectNamed 9859711202197708332
 

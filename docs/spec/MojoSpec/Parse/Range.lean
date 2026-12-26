@@ -80,12 +80,12 @@ error. A name the range lacks gives `unknownAttribute`.
 MojoGrimoire.Parse.foundOnce 3170126890652523442
 
 MojoGrimoire.Parse.lengthPlace 8503673408324556043
+
 MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
-
+MojoGrimoire.Parse.TyEnv.rangeRead 16806346244926456857
 
 MojoGrimoire.Parse.TyEnv.rangeCallOutside 14245293175921485503
 
@@ -120,5 +120,4 @@ MojoGrimoire.Parse.TyEnv.memberPlace 13658220388536139834
 MojoGrimoire.Parse.dequeEntries 9994622563342470797
 
 MojoGrimoire.Parse.InferredPlace.shown 16964504970327172743
-
 ```
