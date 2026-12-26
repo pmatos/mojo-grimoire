@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.outputTy? MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfValue? MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod?
+:::readable MojoGrimoire.Comptime.outputTy? MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfValue? MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod? MojoGrimoire.Comptime.namedFunction?
 *Rule: `type_of(e)`.* It is the type that `e` has where it stands. `e` does not
 run, so it prints nothing and changes nothing, and it is not a use: a variable
 in it needs no value, and may have been moved away. In a signature, `e` may name
@@ -18,7 +18,9 @@ the parameters before it. The type of a type, `type_of(Int)`, is one that no
 value of the program has. `type_of(stdout)` is the type of the outputs and of the input
 of the program. `type_of` takes one expression, or it is
 `arityMismatch`, and a method that is not called is `unsupportedBoundMethod`. The type of a module is
-none for a variable or a parameter: `valueAsType`.
+none for a variable or a parameter: `valueAsType`. The type of a function is
+known from its name alone, also when the function has parameters in brackets, and the
+name of several functions of the library is `ambiguousCall`.
 :::
 
 :::readable MojoGrimoire.Comptime.unreadGetter MojoGrimoire.Comptime.errorOf
@@ -37,13 +39,15 @@ types of the fields of $`T`.
 :::
 
 ```pins
+MojoGrimoire.Comptime.namedFunction? 16409203121283448968
+
 MojoGrimoire.Comptime.placeTy 9757456465056725437
 
 MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
-MojoGrimoire.Comptime.typeOfValue? 13312071550753110207
+MojoGrimoire.Comptime.typeOfValue? 806203340558565929
 
 MojoGrimoire.Comptime.typeOfMeaning 2525163941168463061
 

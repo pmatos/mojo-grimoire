@@ -108,9 +108,19 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       refuseFixed r sc t e
       refuseOther r sc t e
     let written := t
+    -- A variable of the type of a function is another name of it.
+    if let some (.place (.var g)) := init then
+      if (Ty.structNames t).any isTypeOf && (sc.names.lookup g).isNone then
+        let u ← r.ty { sc with static := true } t
+        if u == functionType g && u != typeOfNone then
+          return { out := [], scope := { sc with names := (x, .value (.place (.var g)) u) :: sc.names } }
     let (t, init) ← match init with
       | none => do pure (← r.ty { sc with static := true } t, none)
       | some e => (fun (t, e) => (t, some e)) <$> openVariable r sc t e
+    let isNone := t == typeOfNone || t == .unknown && init_.any (hasTypeOfNone sc)
+    -- Only `None` and what holds it are of this type.
+    if t == typeOfNone then unless init_.all (hasTypeOfNone sc) do reject sc (.typeMismatch t .noneType)
+    let t := heldType t
     if isLiteralType t then
       let some e := init | outside "a variable of the type of a literal with no value"
       unless isValueOf e t do reject sc (.typeMismatch t .unknown)
@@ -120,7 +130,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let texts := if isText then x :: sc.texts else sc.texts.filter (· != x)
     pure { read with
       out := if sc.nestedHere x then .decl x .int none :: read.out else read.out
-      scope := ← withSeen r { read.scope.dynamics [x] with texts } x written init_ init }
+      scope := (← withSeen r { read.scope.dynamics [x] with texts } x written init_ init).withNone x isNone }
   | .refDecl x e =>
     if let .place p := e then
       match ← r.known sc p with

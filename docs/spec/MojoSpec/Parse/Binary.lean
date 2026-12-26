@@ -92,6 +92,13 @@ of a text or a `StaticString`, the operator is the one of texts and the other op
 text. A sum is a new `String`.
 :::
 
+:::readable MojoGrimoire.Parse.placedOperator
+*Definition: an operator that is told its place.* Where a method asks for the place of its
+call, that place stands beside the left operand, or beside the right one when the left is a literal.
+The operator calls the copy of the method that takes the place, whichever operand has the
+method, with the two operands in their order.
+:::
+
 :::readable MojoGrimoire.Parse.unaryCall
 *Definition: unary operators.* `-x`, `+x` and `~x` on a struct that declares
 the method of the operator are calls of that method. `not x` inverts what
@@ -100,7 +107,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 1755946418374201995
+MojoGrimoire.Parse.TyEnv.binary 13047006468194857040
 
 MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
@@ -115,6 +122,8 @@ MojoGrimoire.Parse.converts 9795549199572113253
 MojoGrimoire.Parse.TyEnv.compared 9335837640776738797
 
 MojoGrimoire.Parse.borrowedOperand 14513279245883313952
+
+MojoGrimoire.Parse.placedOperator 1798370829057186969
 
 MojoGrimoire.Parse.unaryCall 11852180798359755696
 

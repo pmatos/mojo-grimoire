@@ -5,8 +5,8 @@ a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
 - A parameter of the type of one literal, `b: type_of(3)`, and `call_location()` where
-  no call of a function by its name stands, as in an operator or a conversion
-  ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
+  no call of a function by its name stands, as in a sign, a subscript or a conversion;
+  an operator with two operands has a place ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
   number of lanes ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
 - Of `Dict` the method `take_items()` anywhere but in the header of a loop

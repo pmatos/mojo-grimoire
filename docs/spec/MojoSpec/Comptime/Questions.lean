@@ -18,7 +18,7 @@ parameter the first is known only when its bounds give the trait, and the
 second only when both sides are the same. Otherwise the answer is a condition
 that a claim or a `comptime if` may decide. For a struct with a condition the
 first is the condition, and for a type that holds values it is that of their types
-(`traitParts`).
+(`traitParts`). The type of one function, and that of `None`, have no trait.
 :::
 
 :::readable MojoGrimoire.Comptime.conformsTrivially MojoGrimoire.Comptime.triviallyTraits
@@ -61,7 +61,7 @@ or `bit_width_of` is `noMatchingInit`, and a name that `DType` does not have
 :::
 
 ```pins
-MojoGrimoire.Comptime.conforms 5728394775148940876
+MojoGrimoire.Comptime.conforms 1037628106852850784
 
 MojoGrimoire.Comptime.sameType 1662973508812676886
 

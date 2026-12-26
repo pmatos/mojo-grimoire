@@ -86,11 +86,27 @@ def outputTy? (x : Name) : M (Option Ty) := do
   let t := Ty.struct (appliedName "BorrowedFileDescriptor" [])
   pure (((findFun (← get).source ("$" ++ x)).map (·.result)).filter (· == t))
 
+/-- The type of the function that the name `g` alone stands for in the scope `sc`: one of
+the program, or of the library that is declared once. One that is declared several
+times has no type. -/
+def namedFunction? (sc : Scope) (g : Name) : M (Option Ty) := do
+  if (sc.names.lookup g).isSome then return none
+  let p := (← get).source
+  match p.funs.filter (·.name == g) with
+  | [_] => pure (some (functionType g))
+  | _ :: _ => pure none
+  | [] => match libraryHandle? p g [] with
+    | some (.ok _) => pure (some (functionType g))
+    | some (.error why) => reject sc why
+    | none => pure none
+
 /-- The type that the expression `e` has where the scope `sc` ends, if it is known.
 An error of `e` is one there. -/
 def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
   let sc := { sc with static := false }
-  if e == .place (.var "None") then return some .noneType
+  if let .place (.var g) := e then
+    if hasTypeOfNone sc e then return some typeOfNone
+    if let some t ← namedFunction? sc g then return some t
   match ← typeOrTraits? r sc e with
   | some (.type t) => return some (← unknownType s!"AnyStruct[{Print.tyText t}]")
   | some (.traits ks) => return some (← unknownType s!"AnyTrait[{" & ".intercalate ks}]")
