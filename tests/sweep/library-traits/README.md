@@ -98,8 +98,7 @@ and the like do what the same text does with the type written out.
 ## Status
 
 The model agrees on all of these but the probes in
-[behind.json](behind.json): a method of a number called by its name
-(`bm_int`; #1331), the type `NoneType`
+[behind.json](behind.json): the type `NoneType`
 for the literal `None` (`bd_none`), `RegisterPassable` of texts (`by_register_static`), and `T()` in a
 generic body where the derived initializer stands beside one with default
 values (`br_default_values`, `di_defaults_generic`).

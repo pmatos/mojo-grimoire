@@ -8,7 +8,7 @@ be unrecognized.
   no call of a function by its name stands, as in an operator or an initializer
   ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
-  number of lanes ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+  number of lanes ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - A constant with parameters inside a function, and a bare `Tuple` as the type
   of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - Of `Dict` the methods `keys()`, `values()`, `items()` and
