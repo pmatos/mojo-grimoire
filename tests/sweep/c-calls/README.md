@@ -167,8 +167,17 @@ of `read` arguments, as `print` has, copies, deaths
      and `mojo`: `abi(.c)` and `abi(CallingConvention.c)` equal `abi("C")`
      (`dot_c`, `dot_full`). Another member is `unknownAttribute`
      (`dot_upper`, `dot_unknown`), and `abi(3)` is `typeMismatch` (`dot_int`).
-     A constant or a conditional works (`dot_const2`, `dot_later`,
-     `dot_ifelse`), a parameter in brackets does not.
+     Any value that is known when the program is compiled works: a constant,
+     also a member of the struct, and a conditional (`dot_const2`, `dot_later`,
+     `dot_ifelse`, `conv_member`, `conv_bothif`). A parameter in brackets does
+     not, nor does the result of a function.
+   - `CallingConvention` compares and copies, but does not print
+     (`conv_eqtrait`, `conv_lst`, `conv_print`). A literal with one of the four
+     texts converts to it, and `CallingConvention("C")` makes one
+     (`conv_text_ok`, `conv_call`). Another literal is `typeMismatch`, and no
+     other value makes one (`conv_text_bad`, `conv_call_int`, `conv_string`).
+   - A function inside another, and a `lambda`, may be `abi("C")` too, and then
+     captures nothing (`conv_nested_*`, `conv_n4`, `conv_n9`).
    - `abi` is no keyword elsewhere (`abi_local`, `abi_name_var`).
    - A function passed to C may lack `abi("C")` when its arguments and
      result are words (`bsearch_mojo`).
@@ -177,6 +186,12 @@ of `read` arguments, as `print` has, copies, deaths
 
 - A C function that does not exist. The program fails to link, with no error
   of the compiler's own.
+- Errors of `abi` that the compiler reports with no class: a computed `abi`
+  that is `"C"` beside `raises`, one that names a parameter in brackets or
+  calls a function, and an `abi("C")` function that captures a variable.
+- A computed `abi` in the type of a function, `def(Int) thin abi(K) -> Int`,
+  or of a function inside another. Both work, and are outside the model's
+  subset.
 - A result or an argument that is wider than what C gives or takes (point 5).
 - `external_call` in a value computed at compile time: the probes are with
   [compile-time code](../comptime/README.md) (`run_c_*`).

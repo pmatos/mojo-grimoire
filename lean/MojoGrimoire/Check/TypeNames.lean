@@ -7,6 +7,7 @@ import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Core.ReferenceResult
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 Name resolution in type annotations. Resolve struct names against the
@@ -221,7 +222,7 @@ The element type of a list, an array or a tuple is a type argument
 function type (#1907). The tuple of types `(A, B)` is a value where a type is expected,
 and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
-  | .struct s => nameError prog param s
+  | .struct s => if isAtomicScope (.struct s) then none else nameError prog param s
   | .listIter (.struct "$text") _ => none
   | .list .unknown | .array .unknown _ => some typeArgumentMismatch
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u
@@ -239,7 +240,8 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
           unknown <|> slotError prog g (neededSlots slots) 0 slots ps
         | none =>
         let known := if g == "Array" then some 2 else if g == "List" || g == "Optional" then some 1 else libraryArity g
-        match known.filter (· != ps.types.length), argumentError prog ps with
+        match known.filter (· != (ps.types.filter (!isAtomicScope ·)).length), argumentError prog ps with
+        -- The names of the arguments come before their number, and that before their kinds.
         | some _, some e@(.unknownVariable _) => some e
         | some n, _ => some (.arityMismatch g n ps.types.length)
         | none, e => e

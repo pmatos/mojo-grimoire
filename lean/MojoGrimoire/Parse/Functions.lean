@@ -217,9 +217,10 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
   | "exit", 1 =>
     if number || t == .bool || conformsTo prog t "Intable" then callFor prog env f [t] rs (.struct neverName) else none
-  | "prefetch", 1 => match t with
+  | "prefetch", 1 | "prefetch", 2 => match t with
     | .listIter (.num u) (.pointer ..) =>
-      some (.call (functionName f [Print.tyText (.num u)]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+      some (.call (functionName (if rs.length == 1 then f else writingAdvice) [Print.tyText (.num u)])
+        ((rs.take 1).map (borrowedTransfer ·.1)), some .noneType)
     | _ => none
   | "forget_deinit", 1 => rs.head?.map fun r => (.call (functionName f [Print.tyText t]) [r.1], some .noneType)
   | "sort", 2 | "sort", 3 => env.sortCall prog t rs

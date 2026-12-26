@@ -42,7 +42,8 @@ expects does not count.
 - `repr` takes a value that `print` can write. Of a view it also tells whether
   the view may change its elements (`TyEnv.shownTy`).
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
-- `prefetch` takes a pointer to a number.
+- `prefetch` takes a pointer to a number, one that can change it when the options say
+  that the program will write.
 - `sort` takes a list or an array in a place that can change, or a view that
   can change its elements. The elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two

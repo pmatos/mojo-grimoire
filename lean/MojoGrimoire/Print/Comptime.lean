@@ -134,7 +134,8 @@ def decoratorArgText : DecoratorArg → String
   | .text s => stringText s
   | .number n => toString n
   | .level x => "." ++ x
-  | .value e => exprText 0 e
+  -- In parentheses `.x` is a value, by itself it is the name of a level.
+  | .value e => if e matches .call "$expected" _ then "(" ++ exprText 0 e ++ ")" else exprText 0 e
   | .keyText k s => k ++ "=" ++ stringText s
   | .keyBool k b => k ++ "=" ++ (if b then "True" else "False")
   | .keyName k x => k ++ "=" ++ x
@@ -185,7 +186,7 @@ def importLines (prog : Program) : List String :=
     ("std.sys", prog.imported.filter (layoutFunctions ++ exitFunctions ++ adviceFunctions).contains),
     ("std.testing", prog.imported.filter assertFunctions.contains),
     ("std.time", prog.imported.filter clockFunctions.contains), ("std.ffi", foreign ++ prog.imported.filter (foreignTextName :: errorNames).contains),
-    ("std.atomic", prog.imported.filter ["Atomic", "Ordering", "fence"].contains)]
+    ("std.atomic", prog.imported.filter ["Atomic", "fence"].contains)]
   (if funs.any (·.params.any (·.ty == .struct anyHasherName)) then ["from std.hash import Hasher"] else []) ++
     imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 

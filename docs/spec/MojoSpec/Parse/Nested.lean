@@ -24,14 +24,15 @@ where the function stands, whatever its other entries are.
 
 :::readable MojoGrimoire.Parse.withOwnParams MojoGrimoire.Parse.nestedRaising MojoGrimoire.Parse.nestedRest MojoGrimoire.Parse.nestedHead
 *Definition: a `def` in a block.*
-$$`\mathit{nested} ::= \mathit{decorator}^*~\mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~(\mathsf{raises}~\mathit{type}^?)^?~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
+$$`\mathit{nested} ::= \mathit{decorator}^*~\mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathit{effects}~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
 Its parameters are in scope in its result and its body, `*xs` as `xs`, and its name
-in the statements after it.
+in the statements after it. Its effects are `raises` and `abi(s)`, as those of any
+function.
 :::
 
 :::readable MojoGrimoire.Parse.bareParams MojoGrimoire.Parse.lambdaRest
 *Definition: `lambda`.*
-$$`\mathit{lambda} ::= \mathsf{lambda}~(\,(\mathit{param}^*) \mid (x~,)^*~x^?\,)~(\mathsf{raises}~\mathit{type}^?)^?~\mathit{captures}^?~(\to \mathit{result})^?~:~(e \mid p = e)`
+$$`\mathit{lambda} ::= \mathsf{lambda}~(\,(\mathit{param}^*) \mid (x~,)^*~x^?\,)~\mathit{effects}~\mathit{captures}^?~(\to \mathit{result})^?~:~(e \mid p = e)`
 It extends as far to the right as it can. For example,
 `lambda (a: Int) {imm x} -> Int: a + x` is a function of `a` that reads `x`. Its
 body knows a parameter `*xs` as `xs`.
@@ -56,5 +57,5 @@ MojoGrimoire.Parse.restOfCaptures 4438121139780347839
 
 MojoGrimoire.Parse.notCaptures 320492584103611882
 
-MojoGrimoire.Parse.nestedRaising 17308236036193438526
+MojoGrimoire.Parse.nestedRaising 13011368104971551721
 ```

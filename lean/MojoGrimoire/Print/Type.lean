@@ -78,12 +78,14 @@ def originText (kind : PointerKind) : PointerOrigin → String
     else s!"origin_of({originPartText ⟨x, steps⟩})"
   | .parts ps => s!"origin_of({", ".intercalate (ps.map originPartText)})"
 
-/-- An effect as Mojo writes it, after a space. -/
+/-- An effect as Mojo writes it, after a space. What stands after `$` in the text of an `abi` is
+written as it is. -/
 def effectText : Effect → String
   | .plain => ""
   | .mayRaise => " raises"
   | .abiC => " abi(\"C\")"
-  | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
+  | .abi text => if text.startsWith "$" then (text.drop 1).toString else
+      " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
 
 /-- The type of a value of the struct `s` with the origins `os`, each as Mojo
 writes it: the origins stand before the other arguments of `s`, as in the

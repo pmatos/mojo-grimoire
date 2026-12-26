@@ -35,6 +35,7 @@ one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. 
 tuples, whose elements `staticElement` allows. `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
 `BitSet[n]` name types of the other collections, and a type of iterators the types of what it holds. The elements of a heap must be `ordered`. A $`K` that cannot be the type
 of a key (`keyTy`) is a `typeMismatch` wherever the type is written.
+The type of an `Atomic` may name its scope after the type of its value.
 Once the type before it has its name, `Atomic[T].m(…)` is a call of a method of that type.
 :::
 

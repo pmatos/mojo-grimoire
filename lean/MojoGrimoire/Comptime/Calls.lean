@@ -1,4 +1,6 @@
 import MojoGrimoire.Comptime.ByteOrder
+import MojoGrimoire.Comptime.ValueBrackets
+import MojoGrimoire.Comptime.OrderingValues
 import MojoGrimoire.Comptime.Clauses
 import MojoGrimoire.Comptime.Rebind
 import MojoGrimoire.Comptime.Lambdas
@@ -101,6 +103,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if ← callsGlobal sc g then return ← globalCall r sc brackets args
     if let some e ← rebindCall? r sc g brackets args then return e
     if let some e ← libraryCall? r sc f g brackets args then return e
+    if let some e ← bracketCall? r sc g brackets args then return e
     let g := sc.real g
     match sc.names.lookup g with
     | some .dynamic => if ← isOpenClosure sc (.var g) then return ← callValueAt r sc (.var g) brackets args
@@ -287,6 +290,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       pure (.copy q)
     | none => pure (.copy q)
   | .call "$lambda" es => lambdaStep r sc es
+  | .call "$ordering" [e] => orderingStep r sc e
   | .call f args =>
     if let [.place p, x] := args then if let some e ← inPlaceStep r sc f (Print.exprText 0 e) p x then return e
     callStep r sc f (← ownIndices r sc f args)
@@ -342,6 +346,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
           if ← callsForeign sc g then return ← foreignCall r sc brackets args
           if ← callsGlobal sc g then return ← globalCall r sc brackets args
           if let some e ← rebindCall? r sc g brackets args then return e
+          if let some e ← bracketCall? r sc g brackets args then return e
       if let some (m, brackets) ← openCallee r sc p then
         let args ← args.mapM (r.expr sc)
         return ← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure

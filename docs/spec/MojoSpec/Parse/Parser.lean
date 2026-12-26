@@ -65,8 +65,9 @@ declaration, and so are a parameter with the convention `out` or
 effects stand in any order. `abi(s)` holds a text, `"C"` or `"c"` for the
 conventions of C, `"Mojo"` or `"mojo"` for those of a function that has no
 `abi`. The conventions of C exclude `raises`, a syntax error. Any other text
-is rejected later (`abiError`). A text that is not a literal is outside the
-subset.
+is rejected later (`abiError`). The `abi(e)` of a function may hold any other
+value that is known when the program is compiled (`namedConvention`), and that of a
+function type may not in the subset.
 
 The size $`n` of an array is an integer literal, or a value known at compile
 time. A name with arguments in brackets is the type that a declaration with
@@ -91,9 +92,9 @@ The section on the syntax of pointers gives its other names and origins.
 :::
 
 ```pins
-MojoGrimoire.Parse.abiEffect 12570528749496438159
+MojoGrimoire.Parse.abiEffect 2234155583639611677
 
-MojoGrimoire.Parse.effects 17824087933242100734
+MojoGrimoire.Parse.effects 6701622690528043456
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 

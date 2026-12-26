@@ -283,7 +283,7 @@ def dictOfSource (own : Bool) : String :=
 def functionSource (g : Name) (ts : List Ty) : Option String :=
   match g, ts with
   | "exit", _ => some exitSource
-  | "prefetch", _ => some prefetchSource
+  | "prefetch", _ | "prefetch_write", _ => some prefetchSource
   | "min", [.num _, .num _] | "max", [.num _, .num _] => some (chosenSource (g == "max"))
   | "min", [.bool, .bool] | "max", [.bool, .bool] => some (chosenBoolSource (g == "max"))
   | "min", _ | "max", _ => some (scanSource (g == "max") ts.length)

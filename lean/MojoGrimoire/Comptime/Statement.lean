@@ -48,6 +48,7 @@ def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M
   | list => closed h fault list
 where
   closed (h : NestedHead) (fault : List Stmt) (list : List Capture) : M Read := do
+    if h.raises == .abiC && !list.isEmpty then outside "an `abi(\"C\")` function that captures variables"
     let done ← makeClosure r sc h list body
     pure { done with out := done.out ++ fault }
 

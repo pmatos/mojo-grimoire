@@ -32,7 +32,8 @@ struct Cell:
 
 /-- The operations of an `Atomic` of numbers. `max` and `min` lose a NaN, and
 of two equal numbers take the argument. `SAME` compares two numbers by their
-bits, and `Other` is the type that no program can name. -/
+bits, and `Other` is the type that no program can name. Which ordering a
+`compare_exchange` has shows only when it ends. -/
 def atomicNumberSource : String := "
 struct Cell:
     def load(self) -> T:
@@ -101,13 +102,13 @@ struct Cell:
         self._held = rhs
 
     def compare_exchange(mut self, mut expected: T, desired: T) -> Bool:
-        Enter(ORDER, 1, self._held)
+        Enter(0, 1, self._held)
         var held = self._held
         if SAME:
             self._held = desired
             Leave(ORDER, 2, self._held)
             return True
-        Leave(ORDER, 0, self._held)
+        Leave(FAILURE, 0, self._held)
         expected = held
         return False
 
@@ -181,13 +182,13 @@ struct Cell:
 
     @staticmethod
     def _compare_exchange(ptr: MutPointer[T, _], mut expected: T, desired: T) -> Bool:
-        Enter(ORDER, 1, ptr[])
+        Enter(0, 1, ptr[])
         var held = ptr[]
         if SAME:
             ptr[] = desired
             Leave(ORDER, 2, ptr[])
             return True
-        Leave(ORDER, 0, ptr[])
+        Leave(FAILURE, 0, ptr[])
         expected = held
         return False
 
@@ -213,45 +214,40 @@ def sameBits (float : Bool) : String :=
 take one, which no program can write. -/
 def orderVariable : Name := "$order"
 
-/-- The operation `fd`, whose text names its ordering `ORDER`, as the form that
-takes the number of its ordering (#2069). -/
-def withOrdering (fd : FunDecl) : Option FunDecl :=
-  match fd.params, fd.body with
-  | self :: ps, .expr (.call _ (.place (.var "ORDER") :: _)) :: _ =>
-    if !atomicOperations.contains fd.name then none else
-      let named (e : Expr) := if e == .place (.var "ORDER") then .place (.var orderVariable) else e
-      some (FunDecl.mapIn id named { fd with
-        name := orderedForm fd.name, params := self :: ⟨.read, orderVariable, .int⟩ :: ps })
-  | _, _ => none
+/-- The variable that holds the ordering of a `compare_exchange` that exchanges nothing. -/
+def failureVariable : Name := "$failure"
 
-/-- The operation `fd` of `atomicPointedSource`, whose text names its ordering
-`ORDER`, as the form that takes the number of its ordering first. On an `Atomic`
-it calls the operation of that with the same ordering. -/
-def withPointedOrdering (fd : FunDecl) : FunDecl :=
-  let order : Expr := .place (.var orderVariable)
+/-- The operations `sd` of an `Atomic`, whose text names their ordering `ORDER`, and that of a
+comparison that fails `FAILURE`, as the forms that take the numbers of their orderings before
+their other arguments (#2069). One that calls the operation of a cell calls it with the same
+orderings. -/
+def withOrderings (sd : StructDecl) : StructDecl :=
+  let orders (m : Name) : List Name := orderVariable :: if m.endsWith "compare_exchange" then [failureVariable] else []
   let named (e : Expr) : Expr := match e with
-    | .place (.var "ORDER") => order
-    | .method (.var "cell") m args => .method (.var "cell") (orderedForm m) (order :: args)
+    | .place (.var "ORDER") => .place (.var orderVariable)
+    | .place (.var "FAILURE") => .place (.var failureVariable)
+    | .method (.var "cell") m args => .method (.var "cell") (orderedForm m) ((orders m).map (.place <| .var ·) ++ args)
     | e => e
-  FunDecl.mapIn id named { fd with
-    name := orderedForm fd.name, params := ⟨.read, orderVariable, .int⟩ :: fd.params }
+  let operation (x : Name) : Bool := atomicOperations.any fun m => x == m || x == pointedForm m
+  let form (fd : FunDecl) : FunDecl :=
+    -- A method takes `self` first, a static form does not.
+    let (self, ps) := fd.params.partition (·.name == "self")
+    FunDecl.mapIn id named { fd with name := orderedForm fd.name, params := self ++ (orders fd.name).map (⟨.read, ·, .int⟩) ++ ps }
+  { sd with methods := (sd.methods.filter (operation ·.name)).map form, statics := sd.statics.map orderedForm }
 
 /-- The struct, named `s`, of the atomic values of the type `t`. -/
 def atomicDecl (s : Name) (t : Ty) : Option StructDecl := do
   let number := match t with
     | .num k => k
     | _ => .int .int
-  let read (order : String) := fromSource [("T", t), ("Cell", .struct s), ("Other", .struct hasherName),
+  let read (order failure : String) := fromSource [("T", t), ("Cell", .struct s), ("Other", .struct hasherName),
     ("Enter", .struct (numberCallee "enter" number)), ("Leave", .struct (numberCallee "leave" number))]
-    [("SAME", sameBits (t matches .num (.float _))), ("ORDER", order)]
-  let sd ← read "4" atomicSource
-  let numbers := t matches .num (.int _) | .num (.float _)
-  let parts := (if numbers then [atomicNumberSource, atomicPointedSource] else [atomicOtherSource]).filterMap (read "4")
-  let ordered := ((read "ORDER" atomicNumberSource).map (·.methods.filterMap withOrdering)).getD []
-  let pointed := (read "ORDER" atomicPointedSource).map fun part => { part with
-    methods := part.methods.map withPointedOrdering, statics := part.statics.map orderedForm }
-  let sd ← joined ({ sd with methods := [], statics := [] } :: parts ++ if numbers then pointed.toList else [])
-  let methods := (sd.methods ++ if numbers then ordered else []).map (FunDecl.origins { structs := [], funs := [] })
+    [("SAME", sameBits (t matches .num (.float _))), ("ORDER", order), ("FAILURE", failure)]
+  let sd ← read "4" "4" atomicSource
+  let sources := if t matches .num (.int _) | .num (.float _) then [atomicNumberSource, atomicPointedSource] else [atomicOtherSource]
+  let ordered := (sources.filterMap (read "ORDER" "FAILURE")).map withOrderings
+  let sd ← joined ({ sd with methods := [], statics := [] } :: sources.filterMap (read "4" "4") ++ ordered)
+  let methods := sd.methods.map (FunDecl.origins { structs := [], funs := [] })
   pure { sd with copying := .none, methods, conformances := ["Movable", "Deinitable"] }
 
 end MojoGrimoire.Parse

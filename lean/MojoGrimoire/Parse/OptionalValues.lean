@@ -75,6 +75,19 @@ def atomicConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Op
   let s := appliedName f [Print.tyText (← materialized e t)]
   pure (.call s [e], some (.struct s))
 
+/-- The operation `m` of the type `Atomic`, whose name `x` stands without its arguments in a
+program that imports it: the type is that of the `Atomic`, or the one of the number, that the
+first of `args`, a pointer, gives (#1906). -/
+def atomicOperation (prog : Program) (x m : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Name × Name) := do
+  let base := (orderedForm? m).getD m
+  guard (x == "Atomic" && prog.imported.contains x && atomicOperations.contains base)
+  let t ← args.get.findSome? fun (e, t) => if e matches .int _ then none else some t
+  let s ← match ← t with
+    | .struct s => if genericOf? s == some x then some s else none
+    | t => (pointerTy? t).map fun (u, _) => appliedName x [Print.tyText u]
+  pure (s, if base == m then pointedForm m else orderedForm (pointedForm base))
+
 /-- The test whether the optional value `r` is empty, or full when `full`
 holds: what `__bool__` gives, or its opposite. -/
 def emptyTest (prog : Program) (full : Bool) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do

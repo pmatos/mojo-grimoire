@@ -120,17 +120,20 @@ def madeOrigins (own : List (Name × PointerKind)) : Ty → Ty
   | t => t
 
 /-- Reads the effects of a function, `raises` with the type of the errors, when it
-is written, and `abi("…")` (`effects`). -/
-def raising (fuel : Nat) : P Raising := do
-  let (_, effect, error) ← effects false do
+is written, and `abi("…")` (`effects`), whose decorator stands for a value that is
+computed (`abiDecorator`). It says too whether `raises` is written. -/
+def raising (fuel : Nat) : P (Raising × List Decorator) := do
+  let (_, effect, error, abi) ← effects false (value := some (expr fuel)) do
     match ← peek with
     | some (.sym "->") | some (.sym ":") | some (.sym "{") | some (.ident "where") | some (.ident "raises") | some .newline | none =>
       pure none
     | some (.ident "abi") => if (← peek2) == some (.sym "(") then pure none else some <$> annotation fuel
     | _ => some <$> annotation fuel
-  pure (match effect, error with
+  let raises : Raising := match effect, error with
     | .mayRaise, some t => .error t
-    | effect, _ => .ofEffect effect)
+    | effect, _ => .ofEffect effect
+  let mark := if raises.written then [DecoratorArg.level "raises"] else []
+  pure (raises, abi.toList.map fun e => { name := abiDecorator, args := some (.value e :: mark) })
 
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
@@ -170,7 +173,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     | some _, "__deinit__" | some _, "__del__" => receiverFirst .deinit m ps
     | _, _ => (ps, m, id)
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
-  let raises ← raising fuel
+  let (raises, convention) ← raising fuel
+  let ds := ds ++ convention
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then

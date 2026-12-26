@@ -101,6 +101,48 @@ struct InlineLevel(TrivialRegisterPassable, Equatable):
     comptime nodebug = Self(2)
     comptime never = Self(3)
 "
+  | "CallingConvention" => "
+@fieldwise_init
+struct CallingConvention(TrivialRegisterPassable, Equatable):
+    var _value: Int
+    var _unused: Int
+    comptime mojo = Self(0, 0)
+    comptime c = Self(1, 0)
+"
+  | "PrefetchOptions" => "
+@fieldwise_init
+struct PrefetchOptions(TrivialRegisterPassable):
+    var _writes: Int
+    var _near: Int
+    var _data: Int
+
+    def __init__(out self):
+        self = Self(0, 3, 1)
+" ++ String.join ([("for_read", "0, self._near, self._data"), ("for_write", "1, self._near, self._data"),
+      ("no_locality", "self._writes, 0, self._data"), ("low_locality", "self._writes, 1, self._data"),
+      ("medium_locality", "self._writes, 2, self._data"), ("high_locality", "self._writes, 3, self._data"),
+      ("to_data_cache", "self._writes, self._near, 1"), ("to_instruction_cache", "self._writes, self._near, 0")].map
+    fun (m, fields) => s!"
+    def {m}(self) -> Self:
+        return Self({fields})
+")
+  | "time_function" => String.join <| ["", " raises"].map fun raises => s!"
+def time_function[F: def(){raises} -> None](func: F){raises} -> Int:
+    var start = perf_counter_ns()
+    func()
+    return Int(perf_counter_ns() - start)
+"
+  | "Ordering" => "
+@fieldwise_init
+struct Ordering(TrivialRegisterPassable, Equatable, Hashable, Writable):
+    var _number: Int
+    var _unused: Int
+" ++ String.join (orderings.map fun (x, k) => s!"    comptime {x} = Self({k}, 0)\n") ++ "
+    def write_to(self, mut writer: Some[Writer]):
+" ++ String.join (orderings.map fun (x, k) => s!"        if self._number == {k}:\n            writer.write(\"{x}\")\n") ++ "
+    def write_repr_to(self, mut writer: Some[Writer]):
+        writer.write(\"Ordering.\", self)
+"
   | "AddressSpace" => "
 struct AddressSpace(TrivialRegisterPassable, Equatable, Intable, Writable):
     var _value: SIMDLength
@@ -153,17 +195,6 @@ struct RawFileDescriptor(TrivialRegisterPassable):
 
     def __init__(out self, value: Int = 0):
         self._value = value
-"
-  | "CallingConvention" => "
-struct CallingConvention(TrivialRegisterPassable, Equatable):
-    var _value: Bool
-
-    @implicit
-    def __init__(out self, value: String):
-        self._value = True
-
-    def __init__(out self, *, mojo: Bool):
-        self._value = mojo
 "
   | "get_defined_string" => "
 def get_defined_string[name: StaticString]() -> StaticString:

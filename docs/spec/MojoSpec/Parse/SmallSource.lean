@@ -22,10 +22,16 @@ about the build describes, so `optimization_level` is 3,
 hold one, for a decorator `@inline(e)`.
 An `AddressSpace` holds a number, which `value()` gives as a `SIMDLength`, and prints as its name,
 such as `AddressSpace.shared`, or as `AddressSpace(7)`. A
-`CallingConvention` is the type of what a function says in `abi("C")`. It is made of a text, also
-implicitly: with `var x: CallingConvention`, the value `"C"` converts and `1` is `typeMismatch`, and
-`CallingConvention()` is `noMatchingInit`. A `RawFileDescriptor` is made of an `Int`. An
+`CallingConvention` is the type of what a function says in `abi("C")`. It has two members, `c` and
+`mojo`. Of the arguments that a program can write, only a text that names one of them makes one, also
+implicitly (`withConventionTexts`): with `var x: CallingConvention`, the value `"C"` converts and `1` is
+`typeMismatch`, and `CallingConvention()` is `noMatchingInit`. A `RawFileDescriptor` is made of an `Int`. An
 `OriginSet` has no value that a program can write.
+`Ordering` has the five orderings of atomic operations as members. Two of them can be compared,
+hashed and printed, `print(Ordering.acquire)` as `acquire`. `PrefetchOptions()` says that a
+program will read the memory soon, and its methods, such as `for_write()`, give other options.
+`time_function(f)` calls $`f`, a function with no parameters and no result, and gives the
+nanoseconds that it took.
 `abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the
 program. What the machine then reports has no meaning here.
 :::

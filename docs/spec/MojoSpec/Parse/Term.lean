@@ -80,7 +80,8 @@ pointer $`p`.
 *Definition: what follows an applied type.* After `T[…]` stand the arguments
 that make a value of the type, in parentheses, or another value by the keyword
 `copy` or `move`. After `Atomic[T]` a name may
-stand first, `.m(…)`, which calls that operation, or `.m[ordering=…](…)`. The arguments of `Layout[T]`
+stand first, `.m(…)` or `.m[…](…)` with an ordering, which calls that operation. The only name
+that its argument may have is `value`. The arguments of `Layout[T]`
 may have names, and `Layout[T].single()` is the layout of one value. So may those of an
 owner of memory.
 :::
@@ -160,7 +161,7 @@ MojoGrimoire.Parse.collectionValue 13286511710954979711
 
 MojoGrimoire.Parse.openCollection? 14411038833496894679
 
-MojoGrimoire.Parse.appliedTerm 11880148596211391771
+MojoGrimoire.Parse.appliedTerm 5886629199364813411
 
 MojoGrimoire.Parse.misfitCall 17293650282564878296
 

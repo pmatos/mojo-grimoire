@@ -46,6 +46,8 @@ def settled (f : Name) (xs : List Name) (rs : List (Expr × Option Ty)) : Option
     | _ => front)
   -- Without its name, the number of copies is one argument too many.
   | "repeat" => some (if named.isEmpty then front ++ [(.bool false, some .bool), (.bool false, some .bool)] else rs)
+  -- Whether it is for writing is no argument in parentheses.
+  | "prefetch" => some (if named.isEmpty && rs.length == 2 then rs ++ rs else rs)
   | "exit" => some (if rs.isEmpty then [(.int 0, some .int)] else rs)
   | "sort" => some (front ++ [value "stable" (.bool false, some .bool)])
   | _ => some front

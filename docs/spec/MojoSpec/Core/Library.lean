@@ -56,7 +56,7 @@ one. Neither is `Deinitable`: a program must end it with `dealloc`
 or `unsafe_leak`.
 :::
 
-:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.reflectedMethods MojoGrimoire.Core.libraryFunction?
+:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.writingAdvice MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.reflectedMethods MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `swap`, `deinit`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
 and `chr` are functions that a text in the language declares, once for each list of
@@ -64,8 +64,8 @@ types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them. Another turns the `flush` of a `print` into
-an empty text. The methods of the reflected operators of
-numbers, such as `__rsub__`, are declared so too. The statement `assert c, m` is a
+an empty text, and one is the `prefetch` that announces a write. The methods of the reflected
+operators of numbers, such as `__rsub__`, are declared so too. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
@@ -131,7 +131,8 @@ these names runs a method of its own, whose first argument is a pointer or an
 orderings: `relaxed`, `acquire`, `release`, `acquire_release` and `sequential`,
 which is the default. An operation that names one runs a method of its own,
 whose name no program can write. Its first argument is the number of the
-ordering.
+ordering. That of a `compare_exchange` has two, for a value that it exchanges and for one
+that it does not.
 :::
 
 :::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.layoutQuestions MojoGrimoire.Core.registerBytes MojoGrimoire.Core.questionModule MojoGrimoire.Core.machineFunctions
@@ -187,7 +188,7 @@ MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
 MojoGrimoire.Core.libraryFunction? 12458694034851208515
 
-MojoGrimoire.Core.libraryHelpers 5673468444860835362
+MojoGrimoire.Core.libraryHelpers 17026461915949238402
 
 MojoGrimoire.Core.mathFunctions 15063513151380821638
 
@@ -297,4 +298,6 @@ MojoGrimoire.Core.hiddenFile? 10387431718742942482
 MojoGrimoire.Core.maybeOwner 13912592389651231588
 
 MojoGrimoire.Core.reflectedMethods 12345523177287171409
+
+MojoGrimoire.Core.writingAdvice 17917598179560530087
 ```

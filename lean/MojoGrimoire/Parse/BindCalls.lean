@@ -90,6 +90,13 @@ def turnCall (prog : Program) (env : TyEnv) (f : Name) : Option (Name × Expr) :
     let [(some "shift", k)] ← bracketsOf g f | none
     turnFunction prog env g k
 
+/-- The call of `prefetch` for writing, `prefetch[params=True](args)`, whose own calls are
+bound: the last argument says that the pointer has to allow it. -/
+def bindPrefetch (prog : Program) (env : TyEnv) (args : List Expr) : Expr :=
+  match bindCall prog env "prefetch" args with
+  | .call "prefetch" vs => .call (givenCallee ["params"] "prefetch") (vs ++ [.bool true])
+  | e => e
+
 /-- The call of the function `f` that turns bits by the count `k` on the
 arguments `args`, whose own calls are bound. -/
 def bindTurn (prog : Program) (env : TyEnv) (f : Name) (k : Expr) (args : List Expr) : Expr :=
@@ -204,6 +211,7 @@ def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
     | none =>
+    if f == "prefetch[params=True]" then bindPrefetch prog env args else
     let g := (f.takeWhile (· != '[')).toString
     if let some written := (if g != f && hasBrackets prog env g then bracketsOf g f else none) then
       bindBrackets prog env g written args else

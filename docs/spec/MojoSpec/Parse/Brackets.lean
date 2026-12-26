@@ -45,6 +45,14 @@ Where the text of a name is read again, what it applies tells which of these
 names its file imports.
 :::
 
+:::readable MojoGrimoire.Parse.atomicScope
+*Definition: the brackets of an `Atomic`.*
+
+$$`\mathsf{Atomic}~[\mathit{type}~(, \mathsf{scope} = \mathit{string})^?]`
+
+A second argument without that name fits no parameter, which is `arityMismatch`.
+:::
+
 :::readable MojoGrimoire.Parse.spelledGenerics MojoGrimoire.Parse.spelledOut MojoGrimoire.Parse.sizedArguments
 *Rule: library types with named arguments.* The arguments of a generic type of the
 library may follow the names of its parameters, and `...` leaves the others open:
@@ -137,4 +145,6 @@ MojoGrimoire.Parse.spelledGenerics 5717085764547358798
 MojoGrimoire.Parse.spelledOut 2426861626165185533
 
 MojoGrimoire.Parse.byteMethods 5164270345528854437
+
+MojoGrimoire.Parse.atomicScope 7339622389907872859
 ```

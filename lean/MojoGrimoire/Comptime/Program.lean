@@ -148,6 +148,8 @@ def usesComptime (p : Program) : Bool :=
   if p.imported.any helperNames.contains then true else
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).contains then true else
+  -- These functions have values in brackets (`bracketCall?`, #1906).
+  if p.imported.any (bitFunctions ++ adviceFunctions).contains then true else
   if p.structs.any isLibraryDType then true else
   if p.cases.any fun t => (signature? p t.name).isSome then true else
   let twice (sd : StructDecl) := !((conformedTraits p sd).flatMap fun tr => (tr.methods.map (·.name)).eraseDups).Nodup

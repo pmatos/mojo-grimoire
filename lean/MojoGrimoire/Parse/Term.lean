@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
@@ -283,8 +284,8 @@ that make a value of it, which `values` reads, or, after an `Atomic[T]`, the
 call of an operation, `.m(…)`, whose arguments `args` reads (#1906). A `Layout`
 takes named arguments, and `.single()` makes one of a single place (#1822). The
 arguments of an owner may have names too. Any type is made from another value
-of it by the names `copy` and `move`. -/
-def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
+of it by the names `copy` and `move`. `value` reads an ordering in brackets. -/
+def appliedCall (t : Ty) (values args : P (List Expr)) (value : P Expr) : P Expr := do
   let generic := match t with
     | .fn _ r _ => appliedGeneric? r
     | _ => none
@@ -298,14 +299,17 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
   if generic == some "Atomic" && (← acceptSym ".") then
     let m ← memberName
     if ← orderingNext m then
-      let k ← orderingArgument m
+      let ks ← orderingArguments m value
       expectSym "("
-      return .list t [.call (staticMark ++ orderedForm (pointedForm m)) (.int k :: (← args))]
+      return .list t [.call (staticMark ++ orderedForm (pointedForm m)) (ks ++ (← args))]
     expectSym "("
     return .list t [.call (staticMark ++ pointedForm m) (← args)]
   expectSym "("
   if [some (.ident "copy"), some (.ident "move")].contains (← peek) && (← peek2) == some (.sym "=") then
     return .list t (← args)
+  if generic == some "Atomic" then
+    let (names, given) := ((← args).map splitKeyword).unzip
+    return if names.all (·.all (· == "value")) then .list t given else .call (noMatchName "Atomic") given
   return .list t (← if [allocationOwner, thinOwner, singleOwner, maybeOwner].any (generic == some ·) then args else values)
 
 /-- The call `Index(…)` with the arguments `es`, of a list of the type `IndexList[ts]`. -/
@@ -359,8 +363,8 @@ def misfitCall (x : Name) (es : List Expr) : Expr :=
 /-- What an expression that starts with the applied type `t` of the generic type
 `x` reads as: the type, where it ends an index of a variant; the type before a
 member of it; or the value that the arguments after it make. `args` and
-`values` are as for `appliedCall`. -/
-def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
+`values`, and `value`, are as for `appliedCall`. -/
+def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Expr) : P Term := do
   if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
   -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
   unless (← atSym "(") || (← atSym ".") do return .expr (typeValue t)
@@ -378,7 +382,7 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
   if x == "Variant" && (t matches .fn .nil ..) then return .expr (bareVariant (← given))
   if x == "Variant" && !copies then return .expr (.list t (← variantValues (← given)))
   if collectionNames.contains x && !copies then return .expr (← collectionValue x t (← given))
-  .expr <$> appliedCall t values args
+  .expr <$> appliedCall t values args value
 
 /-- Reads `.c` or `.c(…)`, a case or another member of the type that is
 expected where it stands (#1810, #1813). `args` reads the arguments. -/

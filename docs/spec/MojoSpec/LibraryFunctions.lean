@@ -11,6 +11,7 @@ import MojoSpec.Parse.VectorSource
 import MojoSpec.Parse.AssertSource
 import MojoSpec.Parse.TestingSource
 import MojoSpec.Core.HelperNames
+import MojoSpec.Core.AtomicRules
 import MojoSpec.Parse.BenchmarkSource
 import MojoSpec.Parse.SuiteTokens
 import MojoSpec.Parse.BitSource
@@ -66,6 +67,8 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.SuiteTokens "The functions of a test suite" MojoSpec.Parse.SuiteTokens (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BitSource "The functions of std.bit" MojoSpec.Parse.BitSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.AtomicRules "Orderings and scopes of atomic values" MojoSpec.Core.AtomicRules (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
 

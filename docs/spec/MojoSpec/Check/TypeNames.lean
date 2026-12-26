@@ -118,7 +118,8 @@ once each of the others is a type or a number as its parameter asks, which is
 `typeArgumentMismatch` otherwise.
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
-arguments is `arityMismatch`.
+arguments is `arityMismatch`. The scope of an `Atomic` is no name of a type and is not
+counted.
 In a function type whose result is a reference, `def(mut s: S) thin -> ref[s.n] Int`, each place starts from a
 parameter with a name, and any other name is `unknownVariable`. A field that the struct lacks is
 `unknownAttribute`. Both come after the errors of the parameters.
@@ -195,7 +196,7 @@ MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
 MojoGrimoire.Check.nameError 8396129363489182329
 
-MojoGrimoire.Check.annotationErrorIn 4733787457859859781
+MojoGrimoire.Check.annotationErrorIn 13027134007329221
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 

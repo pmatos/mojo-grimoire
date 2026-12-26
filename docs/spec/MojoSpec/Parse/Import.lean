@@ -100,7 +100,7 @@ or a field declares the constant as one of its own, which the other name hides.
 imports of `std.sys`, `Reflected` and `reflect_fn`, and those of small functions of the library,
 of test suites, of measurements and of the functions that hold a value back,
 and has a declaration of each. A call of
-`debug_assert` or `breakpoint` needs no import, nor does the type `InlineLevel`, and an import
+`debug_assert` or `breakpoint` needs no import, nor do the types `InlineLevel` and `CallingConvention`, and an import
 of one of the two functions without a call has no effect.
 :::
 
@@ -140,7 +140,7 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 14026994123438070641
+MojoGrimoire.Parse.withBuildImports 17276118153203530300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
@@ -152,7 +152,7 @@ MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 
 MojoGrimoire.Parse.structNames 15497095894489452394
 
-MojoGrimoire.Parse.namedTypes 12801999076296989128
+MojoGrimoire.Parse.namedTypes 1320754956086839094
 
 MojoGrimoire.Parse.computesLevel 4120895798242228585
 

@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.SystemCalls
 import MojoGrimoire.Parse.AssertPlaces
+import MojoGrimoire.Core.Conventions
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.CaseTypes
 import MojoGrimoire.Parse.Generics
@@ -189,6 +190,16 @@ def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String)
     randomSource small
   pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
 
+/-- The program `prog` where the construction of a `CallingConvention` from a text that names
+one is its value (`conventionValue?`). -/
+def withConventionTexts (prog : Program) : Program :=
+  let value : Expr → Expr
+    | .call f args => match args with
+      | [.str text] => if f == conventionName then (conventionValue? text).getD (.call f args) else .call f args
+      | args => .call f args
+    | e => e
+  mapConstants (mapFuns prog (FunDecl.mapIn id value)) value
+
 /-- The program `prog`, parsed from the tokens `toks`, with the declaration of
 each question about the build, each small name of the library and each helper
 (`helperSources`) that it imports (`Program.imported`), after its own. -/
@@ -197,6 +208,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
     buildFunctions.contains x || machineFunctions.contains x || smallNames.any (·.1 == x)
   let helpers := helperSources toks prog ++ if sortsByClosure toks then [closureSortSource] else []
   if asked.isEmpty && helpers.isEmpty && !givesPlaces toks then prog else
+  let prog := if asked.contains conventionName then withConventionTexts prog else prog
   match buildLibrary toks asked helpers with
   | .error _ => prog
   | .ok own =>

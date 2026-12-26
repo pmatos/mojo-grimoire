@@ -99,6 +99,8 @@ import MojoSpec.Comptime.Requirements
 import MojoSpec.Comptime.FunctionNames
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
+import MojoSpec.Comptime.ValueBrackets
+import MojoSpec.Comptime.OrderingValues
 import MojoSpec.Parse.CallPlaces
 import MojoSpec.Parse.Places
 import MojoSpec.Parse.AssertPlaces
@@ -352,6 +354,10 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Parse.AssertPlaces "The places of asserts" MojoSpec.Parse.AssertPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Globals "Constants that are places" MojoSpec.Comptime.Globals (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ValueBrackets "Values in the brackets of library functions" MojoSpec.Comptime.ValueBrackets (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.OrderingValues "Orderings that are computed" MojoSpec.Comptime.OrderingValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Instructions "Bodies that depend on types" MojoSpec.Comptime.Instructions (level := 1)}
 

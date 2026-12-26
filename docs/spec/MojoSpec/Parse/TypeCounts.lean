@@ -47,13 +47,13 @@ not even an empty list of them: `Int[](1)` is `arityMismatch`, as `Int[0](1)` is
 ```pins
 MojoGrimoire.Parse.dropEmptyBrackets 12529239736556758765
 
-MojoGrimoire.Parse.typeCounts? 7274231991627632586
+MojoGrimoire.Parse.typeCounts? 7951600429152990271
 
-MojoGrimoire.Parse.countedTerm 6656867838431565011
+MojoGrimoire.Parse.countedTerm 7967656693619925366
 
-MojoGrimoire.Parse.countedArray? 3747658631282014585
+MojoGrimoire.Parse.countedArray? 3253208197688270053
 
-MojoGrimoire.Parse.listTerm 12547780737828181205
+MojoGrimoire.Parse.listTerm 5718661281988098090
 
 MojoGrimoire.Parse.unboundCallee 10619649295459565892
 

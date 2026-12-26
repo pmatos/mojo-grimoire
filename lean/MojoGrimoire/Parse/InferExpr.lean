@@ -95,7 +95,7 @@ def inferBase (prog : Program) (env : TyEnv) (p : Place) : InferredPlace :=
   else (inferPlace prog env p).shown
   termination_by (1 + sizeOf p, 2)
 
-/-- Whether a getter of a struct reads the place `p`. -/
+/-- Whether a getter of a struct reads `p`. -/
 def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i =>
     have := sizeOf_expr_pos i
@@ -218,11 +218,12 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
     | .var x, none =>
+      let (x, m) := (atomicOperation prog x m typed).getD (x, m)
       match (findStruct prog x).filter fun _ => (sliceOf m).isNone with
       | some sd =>
         env.namedMethodCall prog sd x m typed args.length
           (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (inferArgs prog env · args)
-      | none => (.method p' m (inferArgs prog env [] args), none)
+      | none => (.method (if p' == .var "Atomic" then .var x else p') m (inferArgs prog env [] args), none)
     | _, _ =>
       let pad := match pt with
         | some (.struct s) => defaultArgs prog (methodCallee s m) (args.length + 1)

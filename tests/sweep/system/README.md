@@ -38,7 +38,11 @@ start with `GRIMOIRE_`, and times are only compared.
      least that long, and at once for 0 or less (`ti_sleep`). Another number
      type is `noMatchingInit` (`ti_sleepu`, `ti_sleepstr`).
    - `time_function(f)` calls `f` once and gives the time in nanoseconds
-     (`ti_tf`), or raises what `f` raises (`ti_tfraise`).
+     (`ti_tf`), or raises what `f` raises (`ti_tfraise`). The time is an `Int`
+     (`tf_type`, `tf_type2`). It takes a function without parameters and
+     without a result, also a closure or a `lambda` (`tf_b`, `tf_lam`); anything
+     else, and a variable that holds a function, is `noMatchingInit`
+     (`tf_args`, `tf_res`, `tf_int`, `tf_val`).
 3. **`prefetch(p)`** (`std.sys`, also `std.sys.intrinsics`) takes a pointer to
    a number and does nothing that a program can see (`pf_plain`). The address
    may be anywhere: past the end of a list, in no memory, or not aligned
@@ -51,8 +55,14 @@ start with `GRIMOIRE_`, and times are only compared.
      no pointer are `typeMismatch` (`pf_struct`, `pf_string`, `pf_bool`,
      `pf_int`, `pf_list_2`).
    - The options are a parameter, `PrefetchOptions().for_write()` and the like
-     (`pf_opts`). With `for_write()` a read-only pointer is
-     `violatedConstraint` (`pf_writeimm`).
+     (`pf_opts`), known at compile time (`pfo_const`, `pfo_var`), which may
+     have the keyword `params`. With `for_write()` a read-only pointer is
+     `violatedConstraint`, once the function is instantiated (`pf_writeimm`,
+     `pfo_writeimm_g`, `pfo_writeimm_unused`). Another type is `typeMismatch`,
+     two values `arityMismatch` and another keyword `unexpectedKeyword`
+     (`pfo_int`, `pfo_two`, `pfo_kwbad`).
+   - `PrefetchOptions()` is a value that copies, with no `==` and no `print`
+     (`pfo_print2`, `pfo_eq`, `pfo_print`).
 
 ## In the model
 
@@ -63,10 +73,13 @@ length of each `sleep`. Both are choices of the model and not part of the
 rule, which allows any others.
 
 `prefetch` is a function that takes a pointer to a number and has an empty
-body. Its options are not in the model.
+body. The model keeps its options only to check the pointer.
 
 ## Not recorded
 
+- The fields of `PrefetchOptions`, whose types the module does not name, and a
+  closure that captures variables, given to `time_function`: the model finds
+  two forms that fit alike, a gap of closures (#937).
 - `getenv` or a clock at compile time, "function instantiation failed", with
   no class.
 - A name or a value with a zero byte in it is cut there.

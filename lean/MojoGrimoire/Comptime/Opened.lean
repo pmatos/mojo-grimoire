@@ -87,7 +87,7 @@ def openLibrary : List (Name × List (Name × List Name)) :=
     ("StaticTuple", [("T", ["ImplicitlyCopyable", "RegisterPassable", "Deinitable"]), ("size", ["Int"])]), ("IndexList", [("size", ["Int"])]),
     ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Copyable", "Deinitable"])]),
     ("LinkedList", [("ElementType", ["Copyable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
-    (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])]),
+    ("Atomic", [("T", ["Copyable", "Deinitable"])]), (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])]),
     (maybeOwner, [("T", [])])]
 
 /-- The generic types of the library with a number among their parameters:
@@ -100,9 +100,9 @@ leaves that open too, but `Dict[_, _]` does not. -/
 def defaultedLibrary : List Name := ["Set", "Dict", "Counter", "IndexList"]
 
 /-- The parameters of the generic type `g` of the library, if the program `p`
-declares nothing of its name, and imports it when it is an owner of memory. -/
+declares nothing of its name, and imports it when it is an owner of memory or an `Atomic`. -/
 def libraryParams? (p : Program) (g : Name) : Option (List CtParam) := do
-  guard (!importedOwners.contains g || p.imported.contains g)
+  guard (!(g == "Atomic" || importedOwners.contains g) || p.imported.contains g)
   guard !(p.structs.any (·.name == g) || p.constants.any fun c => c.owner.isNone && c.name == g)
   pure ((← openLibrary.lookup g).map fun (x, bounds) => { name := x, bounds })
 

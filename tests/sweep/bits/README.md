@@ -52,7 +52,15 @@ with a negative number (point 3).
 4. **`k` is a parameter**, a constant: a variable is `valueAsType`
    (`rot_var`), none is `arityMismatch` (`rot_noparam`), and a string is
    `typeMismatch` (`rotstr`). For these two functions a float is
-   `violatedConstraint` too (`rot_float`).
+   `violatedConstraint` too (`rot_float`). `k` can be any expression that is
+   known at compile time, a parameter of the function or a call included, and
+   can have the keyword `shift` (`rotct`, `br_const` to `br_kw`, `br_call`).
+   Two of them are `arityMismatch` (`rot2`), and a `Bool` or a type is
+   `typeMismatch` (`br_boolv`, `br_ty`).
+   - The others take in brackets only the type of `val`, by the keywords
+     `dtype` and `width` (`br_clz_kwv`, `br_clz_kww`). An integer literal does
+     not convert to it, `typeMismatch` (`paramkw`). Anything without a keyword
+     is `arityMismatch` (`param`, `param2`, `br_clz_dt`, `br_vec`).
 5. **The call** follows the settled rules: its argument is evaluated once and
    in turn (`order`, `nest`, `index`, `boom`), and its result needs no use
    (`stmt`, `stmt2`).

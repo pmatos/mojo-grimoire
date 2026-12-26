@@ -252,6 +252,9 @@ def exitFunctions : List Name := ["exit"]
 /-- The functions of `std.sys` that only advise the machine (#1906). -/
 def adviceFunctions : List Name := ["prefetch"]
 
+/-- The `prefetch` that says that the program will write, whose pointer has to allow it. -/
+def writingAdvice : Name := "prefetch_write"
+
 /-- The operations of an `Atomic`, by their names (#1906). -/
 def atomicOperations : List Name := ["load", "store", "fetch_add", "fetch_sub", "max", "min", "compare_exchange"]
 
@@ -304,7 +307,7 @@ def reflectedMethods : List Name :=
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name, and those that the methods of numbers stand for. -/
 def libraryHelpers : List Name :=
-  reflectedMethods ++ [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+  reflectedMethods ++ [reprWriter, writingAdvice, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
    "sort_merge", "otherType", "flush", "copied", "given", "moved"]
 
 /-- The constructors, operators and methods of a list that a text of the
