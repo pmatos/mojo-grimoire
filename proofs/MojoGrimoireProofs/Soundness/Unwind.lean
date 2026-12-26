@@ -64,7 +64,7 @@ theorem Executes.unwindStep {env : Env} {release : Env → EvalM Unit} {destroy 
   | ok a => exact prior
   | error sig =>
     cases sig with
-    | raised e => exact prior.1.elim
+    | raised _ | restarted => exact prior.1.elim
     | returned r =>
       obtain ⟨⟨empty, held⟩, kept⟩ := prior
       let u : Machine := {t with depth := depth, raisedAt := none}

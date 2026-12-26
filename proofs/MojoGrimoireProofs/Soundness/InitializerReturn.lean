@@ -65,7 +65,7 @@ theorem ValidInitializer.replace {tail : List Stmt} {again : Bool} (setting : In
   intro s last v frame linked block
   obtain ⟨mid, step, rest⟩ := checkBlock_step (errorEdges_quiet frame.quiet).1 (errorEdges_quiet frame.quiet).2.2.2 (by simp [Stmt.refCalls, refs]) block
   obtain ⟨t, assign, leave⟩ := checkedValueReturn signature result origin step
-  obtain ⟨-, ⟨-, value⟩, updated, c, u, ended⟩ := assignedDirect (p := .var "self") (steps := []) (u := v.ty)
+  obtain ⟨-, ⟨-, value⟩, -, updated, c, u, ended⟩ := assignedDirect (p := .var "self") (steps := []) (u := v.ty)
     (frame.reset _).found (by simp [frame.out]) (by simp [frame.out]) (by rw [frame.typed]; rfl) rfl rfl
     (frame.reset _).origins mode noList wrong (fun _ h => h.1) (checked ((frame.reset _).booked _)) assign
   have filled : ReceiverFrame name ps t (receiverAssigned prog v []) :=

@@ -77,7 +77,7 @@ theorem writeRun {m : Machine} {r : Ref} {v v' w : Value} (slot : m.store[r.loc]
   simp only [show m.book.readOnly = [] from writable.1, List.contains_nil, Bool.false_eq_true, ite_false]
   rw [runStepBind, runStepGet]
   simp only [slot, Value.put_set set]
-  exact noteAccess_after (by exact congrArg Threads.races writable.2)
+  exact noteAccess_after writable.alone
 
 /-- A part that cannot be replaced along a path of fields is none that the
 interpreter replaces. -/
