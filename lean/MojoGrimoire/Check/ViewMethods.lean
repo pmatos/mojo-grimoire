@@ -38,7 +38,7 @@ def viewMethodName (m : Name) : Name :=
 
 /-- Whether the method `m` of a view changes the elements that it shows. -/
 def changesView (m : Name) : Bool :=
-  ["fill", "reverse", "copy_from", "swap_elements"].contains (viewMethodName m)
+  ["fill", "reverse", "copy_from", "swap_elements", "unsafe_swap_elements"].contains (viewMethodName m)
 
 /-- Whether the method `m` of a view compares elements. -/
 def searchesView (m : Name) : Bool :=
@@ -71,8 +71,8 @@ def viewMethod (t : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
   match k, m with
   | .view _, "__iter__" | .view _, "$moveIterator" | .view _, "copy" =>
     some ⟨some { read with conv := .ref }, [], self, some ["self"], false⟩
-  | .view _, "$reading" =>
-    some ⟨some read, [], .listIter t (.view .reading), some ["self"], false⟩
+  | .view _, "$reading" | .view _, "$walked" =>
+    some ⟨some { read with name := fixedParam }, [], .listIter t (.view .reading), some [fixedParam], false⟩
   | .view _, "__len__" => some ⟨some read, [], .int, none, false⟩
   | .view _, "__bool__" => some ⟨some read, [], .bool, none, false⟩
   | .view _, "__contains__" => some ⟨some read, [⟨.read, "value", t⟩], .bool, none, false⟩
@@ -86,8 +86,13 @@ def viewMethod (t : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
     some ⟨some read, [⟨.read, "other", .listIter t (.view .inferred)⟩], .noneType, none, false⟩
   | .view _, "copy_from$list" =>
     some ⟨some read, [⟨.read, "other", .list t⟩], .noneType, none, false⟩
-  | .view _, "swap_elements" =>
+  | .view _, "swap_elements" | .view _, "unsafe_swap_elements" =>
     some ⟨some read, [⟨.read, "a", .int⟩, ⟨.read, "b", .int⟩], .noneType, none, false⟩
+  -- Those that inference rewrites, as they are when their arguments do not fit (`TyEnv.viewMethodCall`).
+  | .view _, "__reversed__" => some ⟨some read, [], .listIter t .backward, none, false⟩
+  | .view _, "as_imm" => some ⟨some read, [], .listIter t (.view .reading), none, false⟩
+  | .view _, "unsafe_subspan" => some ⟨some read, [⟨.read, "offset", .int⟩, ⟨.read, "length", .int⟩], self, none, false⟩
+  | .view _, "binary_search_by" => some ⟨some read, [⟨.read, "func", .unknown⟩], .struct (optionalName "Int"), none, false⟩
   | .view _, "$move_at" => some ⟨some read, [⟨.read, "i", .int⟩], .noneType, none, false⟩
   | .view _, "$swap_at" => some ⟨some read, [⟨.read, "i", .int⟩, ⟨.read, "j", .int⟩], .noneType, none, false⟩
   | .view _, "__getitem__" | .view _, "unsafe_get" => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩

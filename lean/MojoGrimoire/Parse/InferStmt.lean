@@ -141,13 +141,23 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     -- A subscript of a struct binds what the getter gives, as a call of it
     -- does: the reference that it returns, or a value (#1594, #1599, #2047).
     -- A hidden name keeps the place, whose getter is called later.
-    let e := match e with
+    let e : Expr := match e with
       | .place (.index q i) =>
         if getsReference prog env q i || getterSubscript prog env (.index q i) && !x.startsWith "$" then
           .method q (getterOf i) (indexValues i)
         else e
       | e => e
-    let (e', t) := inferTarget prog env .unknown e
+    -- A view that a place holds stays that place, which the reference may assign.
+    let bound : Expr × Option Ty := match e with
+      | .place p =>
+        let q := inferPlace prog env p
+        if q.ty.any isHeldView then (q.read, q.ty) else inferTarget prog env .unknown e
+      | .method _ "$seen" _ => inferTarget prog env .unknown e
+      | e => match inferTarget prog env .unknown e with
+        | r@(.method (.deref _ c) m [], _) =>
+          if m == heldShown && env.refResult prog c then (c, (exprTyAt prog env.located c).orElse fun _ => r.2) else r
+        | r => r
+    let (e', t) := bound
     -- A literal binds a String temporary, and its explicit copy a
     -- literal one, as a variable does (`materialized`, #238).
     let literal := t matches some (.str _)
@@ -184,7 +194,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let e' := if t.any isView && !(e' matches .place _) && !x.startsWith "$" then .place (.deref ("$refView" ++ x) e') else e'
     (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
   | .assign (.index q i) e =>
-    if env.namesMember prog q && (inferPlace prog env q).ty.all isTypeValueTy then (.assign (.index q i) (inferExpr prog env .unknown e).1, env) else
+    if env.namesMember prog q && (inferPlace prog env q).ty.all (fun t => (typeValueOf? t).isSome) then (.assign (.index q i) (inferExpr prog env .unknown e).1, env) else
     let ⟨q', qt, _⟩ := (inferPlace prog env q).shown
     let given := ((indices? i).getD (indexValues i)) ++ [e]
     let several := if (declaredMethod prog qt (getterOf i)).isNone then none else
@@ -224,7 +234,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let (a, rhs) := boundLiteral (t.getD .unknown) e (env.iteratorValue prog (inferExpr prog env (t.getD .unknown) e))
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
       else standing prog (t.getD .unknown) e a
-    (.assign p' value, env)
+    (.assign p' (if t.any isView then convertedView e value else value), env)
   | .expr (.call f [.place p, e]) =>
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
@@ -235,7 +245,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
       let value (u : Ty) := let r := inferExpr prog env u e; (t.bind (lengthAs? prog · r)).getD r
       let vectors := if (lanesOf (.place p', t)).isNone then none else
-        let (a, b) := balanced op (.place p', t) (rightOperand prog op t e value)
+        let (a, b) := if op == .pow then ((.place p', t), powerInPlace prog env e)
+          else balanced op (.place p', t) (rightOperand prog op t e value)
         vectorOperator op a b
       if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then
@@ -252,6 +263,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | some (.struct s) =>
         (.expr (inPlaceCall prog env s op (.place p') e), env)
       | _ =>
+        if op == .pow && t.any (·.isNum) then
+          (.assign p' (.binary op (.place p') (powerInPlace prog env e).1), env) else
         let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else besideMember prog op false t e
         let (_, rhs) := balanced op (.place p', t) (value u)
         -- `**=` has one method, unlike `**`, so an exponent that is no number misfits it.
@@ -260,9 +273,11 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         else (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e =>
-    let (e', _) := inferExpr prog env .unknown e
+    let (e', t) := inferExpr prog env .unknown e
+    let view := t.any isView
     match e' with
-    | .method _ m _ => if m == arrayGetName then (.discard e', env) else (.expr e', env)
+    | .method _ m _ => if view || m == arrayGetName then (.discard e', env) else (.expr e', env)
+    | .call .. => (if view then .discard e' else .expr (writtenSetter prog env (unkeptPieces e')), env)
     | _ => (.expr (writtenSetter prog env (unkeptPieces e')), env)
   | .discard (.call "print" args) =>
     match inferPrint prog env args with

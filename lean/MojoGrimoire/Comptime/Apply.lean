@@ -145,6 +145,7 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
       | .type _ => .arityMismatch "" 0 args.length
       | _ => .valueAsType "")
   if g == reflectWord then return ← reflected r sc args
+  if g == reflectFunctionWord then return ← reflectedFunction r sc args
   if let some (a, k, c) ← askedFamily? g then return ← askedMember r sc a k c args
   let start : Start := (given, closed)
   let p := (← get).source

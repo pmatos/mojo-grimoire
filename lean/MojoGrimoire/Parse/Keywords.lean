@@ -126,7 +126,7 @@ def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Opti
       (c.cand.fd.params.find? (·.conv != .out)).map (·, r)
     let given := binding.map fun (c, filled) => (c.cand, { xs := c.size, keywords := c.keywords }, c.brackets, self c ++
       (c.params.zip filled).filterMap fun ((prm, f), i) => match i with
-        | some i => (known.get[i]?).map fun a => (prm, { a with inMemory := c.generic.contains f.name })
+        | some i => (known.get[i]?).map fun a => (prm, c.argFor f.name a)
         | none => some (prm, defaultArg prm))
     match pickBound prog given receiver.isSome with
     | .one c => match binding.find? (·.1.cand.name == c.name) with
@@ -252,8 +252,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     | some t =>
       if isPointer t && m == "unsafe_write" && (names == [some "copy"] || names == [some "init_with"]) then
         .method p (if names == [some "copy"] then "$writeCopy" else "$writeMade") values else
-      -- See `hashingCall`.
-      let short := args.isEmpty && m != "__hash__" && (t matches .int | .num _ | .bool) && !(libraryMethod t m).isEmpty
+      let short := args.isEmpty && lacksArguments p t m
       if plain && !short then (if textTy t then env.writerCall p t m args else .method p m args) else
       if lacksMember t m then .method p m values else
         let bound := if m == "split" && (textTy t || viewsText t) then (bindSplit names values).map fun (g, vs) => (g, vs, [])

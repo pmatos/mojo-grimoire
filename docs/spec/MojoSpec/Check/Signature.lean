@@ -49,7 +49,7 @@ A result that is a view must name an origin, or it is `invalidType`. Last come
 the function's decorators that Mojo knows (`decoratorErrors`).
 :::
 
-:::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
+:::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodHead MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: a method's signature.* A method's signature is resolved in this
 order. First check parameter order in the function types of the entire
 signature. For each parameter check the type, the `deinit` restriction
@@ -58,16 +58,18 @@ origin, each a parameter, where a `read` parameter of a type
 used by value is rejected when that check is asked for. Next come the
 remaining register-passable origins, then the decorators that Mojo knows
 (`decoratorErrors`), which are those of a function for the call of a closure, then the receiver, then an operator
-method's operand count and any result requirement, and finally the other
-decorators (`unknownDecorators`). The method of an operator is not static, or it is
-`invalidDecorator` after its operand count is checked. Only the methods of `op=`, such as
-`__iadd__`, may be static, as may `__getitem__`, `__len__` and the like.
+method's operand count and any result requirement. The method of an operator is not static, or it is
+`invalidDecorator` after its operand count is checked (`methodHead`). Only the methods of `op=`, such as
+`__iadd__`, may be static, as may `__getitem__`, `__len__` and the like. The other
+decorators (`unknownDecorators`) have their turn after the body, or right here
+for a method without one.
 A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
 checks the result. In `def other(a: Nope)`, the unknown type takes
 precedence over any receiver error. Likewise, an origin
 on a `read` $`\mathsf{Int}` comes before a missing receiver or a wrong
 number of operands. The remaining origin conventions are checked
-with the body, after the receiver.
+with the body, after the receiver. No struct has a method `__new__`: once the types of its
+parameters are found, it is `invalidSelf`.
 :::
 
 :::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.resolvedInOrder
@@ -140,17 +142,17 @@ MojoGrimoire.Check.resolveParams 7858928629437743796
 
 MojoGrimoire.Check.resolveSignature 16160878578804688493
 
-MojoGrimoire.Check.originNames 17064983855293281681
-
-MojoGrimoire.Check.methodSignature 1676416462989243234
+MojoGrimoire.Check.originNames 9412542553696051543
+MojoGrimoire.Check.methodHead 8123883653538999594
+MojoGrimoire.Check.methodSignature 11663167916004323138
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
-MojoGrimoire.Check.methodResolution 8386552603133521402
+MojoGrimoire.Check.methodResolution 6775674564069897138
 
-MojoGrimoire.Check.funResolution 13271468830473597170
+MojoGrimoire.Check.funResolution 18229263040434537114
 
 MojoGrimoire.Check.calleeResolution 6553936047178799157
 
@@ -168,9 +170,9 @@ MojoGrimoire.Check.resolvedInOrder 1540137869547856007
 
 MojoGrimoire.Check.subscriptCallee 5835345224169826306
 
-MojoGrimoire.Check.methodResolution_inOrder 11045288443499650549
+MojoGrimoire.Check.methodResolution_inOrder 13151916040960571581
 
-MojoGrimoire.Check.funResolution_inOrder 15749119926800587529
+MojoGrimoire.Check.funResolution_inOrder 12149279117439117175
 
 MojoGrimoire.Check.inferredOperatorArity 11698376067999675064
 

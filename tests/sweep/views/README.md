@@ -73,11 +73,19 @@ The probes named `cv_*`, `op_*`, `mb_*`, `sl_*` and `mt_ty_*` are in `view-types
    cannot be assigned: `immutablePlace` (`store`, `store_span`), nor bound
    with `ref`: `escapingReference` (`ref_bind`), as for any
    register-passable value.
-   - `a = e` makes `a` view something else, and writes no element. `e` must
-     have the type of `a`, so the same origin, else `typeMismatch`
-     (`rebind*`, `cv_assign_field`, `er_rebind_origin_branch`). A view that
-     can change its elements also fits a variable whose view cannot, not
-     the other way round (`qi_mut_to_imm_assign`, `qi_imm_to_mut_assign`).
+   - `a = e` makes `a` view something else, and writes no element. The type
+     of `e` must fit that of `a`, else `typeMismatch` (`rebind*`,
+     `cv_assign_field`, `er_rebind_origin_branch`): it may name fewer places
+     than `a`, where `a` may show one of several lists (`wq_1`, `w_2`, `wr_3`),
+     never others (`wq_2`, `wq_5`). A function's result counts by the origin
+     that the function declares (`wr_1`, `wr_5`, `ws_7`).
+   - A list, or a view that can change its elements where `a` cannot, is
+     converted first. It must name exactly the places of `a`
+     (`qi_mut_to_imm_assign`, `wu_5`, `wy_4`), else `unprovenConstraint`
+     (`wq_9`, `wu_3`, `wy_5`), as for any view given to an `a` that only
+     reads (`wx_7`). A view that only reads, or a list that nobody may
+     change, fits no `a` that can change its elements: `typeMismatch`
+     (`qi_imm_to_mut_assign`, `wx_1`, `wy_10`).
    - A view made from a view does not depend on the variable it came from
      (`cv_span_of_span`), nor does one that a conditional expression of two
      variables gives (`tn_vars*`).
@@ -86,6 +94,13 @@ The probes named `cv_*`, `op_*`, `mb_*`, `sl_*` and `mt_ty_*` are in `view-types
      `tn_bounds*`). A list is an arm beside a view of the same list, as the
      view of all of it (`mx_ternary_list_view`, `tn_same_list_last`), but
      beside a view of another list it is `typeMismatch` (`tn_other_list*`).
+   - An arm may be such an expression itself, on either side and as deep as
+     one likes: the view has the origins of all the arms, and only the
+     conditions and bounds on the way to the chosen arm run (`tn_nested`,
+     `ct_3`, `ct_10`, `ct_13`, `ct_20`, `co_3`, `co_4`). A list is an arm there as
+     long as the view that it stands beside is one of the same list (`ct_5`, `ct_7`),
+     else `typeMismatch` (`ct_6`, `ct_8`). When one arm only reads its elements,
+     the whole view does (`ct_15`, `co_7`).
 6. **Lifetime.** A use of a view is a use of everything in its origin. The
    list, or the temporary that holds it, lives until the last use of the
    last view, or of a copy of it, a reference to one of its elements, or a
@@ -96,6 +111,13 @@ The probes named `cv_*`, `op_*`, `mb_*`, `sl_*` and `mt_ty_*` are in `view-types
    last use reads a number, such as `len(a)`, or copies an element, the list
    dies before the call that takes it (`lf_len`, `pass_va`); when it lends
    an element, after (`pass_rd`).
+   - A place in parentheses with `^`, such as `(xs^)[1:]` or `(x^).n`, is only
+     read, and by reference: nothing moves, a view of it cannot change its
+     elements, and `xs` lives on by its own uses (`mx_xfer_recv`, `tr_*`,
+     `tf_*`; [transfers](../transfers/README.md)). Without the parentheses,
+     `xs^[0:]` is a syntax error (below).
+   - A view on a line of its own is made, with its bounds checked, and
+     dropped: a temporary under it dies there (`lf_temp_stmt`, `dr_*`).
 7. **Invalidation.** A change of the list *itself* makes every view of its
    elements invalid; a later use is `invalidatedReference`.
    - Such a change is an assignment to the list, or to a value that holds
@@ -173,8 +195,8 @@ Some rejections have no error class yet, so their programs are listed here:
 |---|---|
 | a view returned, or assigned, where only one of another origin that cannot change its elements fits | invalid call to '\_\_init\_\_': lacking evidence to prove correctness |
 | `var a: Span[Int, origin_of(xs)] = xs` | the same: a list's elements are not `xs` itself |
-| `s.fill(3)`, where `s: Span[Int, _]` is a parameter | invalid call to 'fill': lacking evidence to prove correctness |
 | `xs^[0:]`; `(xs^)[0:]` is accepted (`mx_xfer_recv`) | expected ']' in list expression |
+| `s.fill(3)`, where `s: Span[Int, _]` is a parameter | invalid call to 'fill': lacking evidence to prove correctness |
 
 A view taken through a function that returns part of its argument, with the
 whole argument as its origin, goes wrong as a `ref` does: the compiler
@@ -225,32 +247,31 @@ copy and `M` can only move.
   `literals.template` and `literals_order.template` declare.
 - `or_`: order and raising; `er_`: two errors, and strided slices as values;
   `mx_`: mixes; `r_N`: random functions.
+- `tr_`, `tf_`: transferred places that are sliced, indexed or passed; `dr_`: views on a
+  line of their own; `sw_`: `swap_elements`, `reverse` and `copy_from` on
+  elements that show their moves.
 - `vv_`: views and pointers into a value that no variable holds, as in `K().v()`. The value lives until the last
   use of the view, which can only read it.
-- `tn_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
+- `wq_`, `w_`, `wr_`, `ws_`, `wu_`, `wx_`, `wy_`: views and lists assigned to a variable that holds a view.
+- `tn_`, `ct_`, `cu_`, `cn_`, `co_`, `cq_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
   `sort`; `lit_`: slices of literals.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 968 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 1,212 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 942 of them. The other 26
-are in the two folders' `behind.json` under #1225. They wait for:
+each result. The model has the rule: it agrees on 1,177 of them. The others
+are in the two folders' `behind.json`, each under the issue it waits for:
 
-- a list sliced by a value of the type `ContiguousSlice` (`sl_cslice_value*`), and
-  `sl_fnname` and `sl_range`;
-- structs with parameters for an origin, `import`, and `Span()`;
-- conditional expressions in an arm of another that gives a view
-  (`tn_nested`), or looped over when they have no type (`tn_life_loop`), and a
-  view declared with no initial value;
-- slices of transferred lists, such as `(xs^)[0:]`, and a slice as a statement
-  of its own;
-- a parameter written `ref s: Span[Int, _]`, which takes only a view
-  (`li_ref`, `li_ref_list`): the model converts a list for it;
-- a literal passed as a view, an element of which a later argument changes
-  or moves (`li_late*`);
-- a list or a tuple of views;
-- a new value for the element of a `for ref` loop, by an assignment, `+=`, a
-  `mut` parameter or a method, which ends every other reference into the list
-  (`fr_*`, found by generated programs);
-- `reversed` as a value, `enumerate`, `max` and `repr`.
+- a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #1225);
+- conditional expressions with a slice of a slice as an arm, with a view beside a
+  whole list in an operand, or whose condition is a conditional expression
+  itself (`ct_19`, `ct_21`, `cn_7`, `co_9`, #1753);
+- `repr` of a view parameter with an open origin (`rp_5`, #1820);
+- which of two errors of one call comes first (`er_uninit_vs_inval`,
+  `qd_uninit_vs_inval_ref`, #1596);
+- an arm whose type names a whole variable as its origin (`cn_3`, `co_5`, `co_6`),
+  the type `ImmutAnyOrigin` for a view, `Span[T, o]()` and `ref [s]` of a view
+  parameter (`wo_*`, `cv_ctor_empty`, `qd_ret_elem_span_self`, #1822);
+- slices of a `range` (`sl_range`, `sl_rg_*`, #1599);
+- a slice given to a value parameter (`sl_fn_6`, #1814).

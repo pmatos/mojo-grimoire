@@ -108,7 +108,7 @@ private def ints : String := "var a = [1, 2, 3]"
 
 -- The members whose types the model lacks are outside the subset, on an
 -- array only; a struct's member of that name is checked as usual.
-#guard outsideAt [ints, "print(a.__len__())", "a.write_to(a)"] 4 "write_to"
+#guard outsideAt [ints, "print(a.__len__())", "a._to_device_type()"] 4 "_to_device_type"
 #guard outsideAt [ints, "var b = [a.copy()]", "if True:", "    _ = b[0].__iter__()"] 5 "__iter__"
 #guard outsideAt [ints, "print(a._array)"] 3 "_array"
 #guard outsideAt ["var xs: List[Array[Int, 1]] = [[1]]", "print(xs[0].get_type_name())"] 3 "get_type_name"
@@ -118,14 +118,17 @@ private def ints : String := "var a = [1, 2, 3]"
 -- A parameter and a field through `self` have their declared types.
 #guard match readLines ["def f(a: Array[Int, 2]):", "    _ = a.__iter__()",
     "struct H(Movable):", "    var a: Array[Int, 2]", "    def __init__(out self):",
-    "        self.a = [1, 2]", "    def go(self):", "        print(self.a.__hash__())"] with
+    "        self.a = [1, 2]", "    def go(self):", "        print(self.a._to_device_type())"] with
   | .error (.outside o) => o == ⟨2, "the member `__iter__` of an array"⟩
   | _ => false
 #guard match readLines ["struct H(Movable):", "    var a: Array[Int, 2]",
     "    def __init__(out self):", "        self.a = [1, 2]", "    def go(self):",
-    "        print(self.a.write_to())"] with
-  | .error (.outside o) => o == ⟨6, "the member `write_to` of an array"⟩
+    "        print(self.a._to_device_type())"] with
+  | .error (.outside o) => o == ⟨6, "the member `_to_device_type` of an array"⟩
   | _ => false
+-- The hash and the text of an array are written to a value of their own kind.
+#guard rejects [ints, "print(a.__hash__())"] (· matches .arityMismatch ..)
+#guard rejects [ints, "a.write_to(a)"] (· matches .typeMismatch ..)
 -- The element type of `__contains__` must conform to Equatable.
 #guard runLines ["def nothing():", "    pass", "def main():", "    var a = [nothing()]",
   "    print(a.__contains__(nothing()))"] |>.any

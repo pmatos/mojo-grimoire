@@ -141,6 +141,71 @@ def F(var this: List[T], deinit_func: def({if owned then "var " else ""}T) thin 
         deinit_func(this._takeFirst())
 "
 
+/-- The variables that a closure refers to, from the types `ts` that `listEachClosure` has for them:
+for each `Bool` if the closure may change it and `None` otherwise, a type with the name of the
+closure's parameter, and the type of the variable. -/
+def heldVars : List Ty → List (Bool × Name × Ty)
+  | changed :: .struct x :: t :: ts => (changed == .bool, x, t) :: heldVars ts
+  | _ => []
+
+/-- The parameters and the arguments, each after a comma, by which a function passes on the
+variables `held` that a closure refers to (`heldVars`). -/
+def heldTexts (held : List (Bool × Name × Ty)) : String × String :=
+  (String.join (held.zipIdx.map fun ((changed, x, _), i) => s!", {if changed then "mut " else ""}{x}: Held{i}"),
+    String.join (held.map fun (_, x, _) => s!", {x}={x}"))
+
+/-- `xs^.deinit_with(f)` with a closure `f` of the type `M` (`eachSource`), whose call also
+takes the variables `held` that it refers to, by name (`heldVars`). -/
+def eachClosureSource (held : List (Bool × Name × Ty)) : String :=
+  let (params, args) := heldTexts held
+  s!"
+def F(var this: List[T], deinit_func: M{params}):
+    while len(this) > 0:
+        deinit_func.__call__(this._takeFirst(){args})
+"
+
+/-- `s.binary_search_by(f)` of a view (#1225), with the closure `f` whose variables are `held`, or else
+a function: each round leaves out the half that `f` says is before or after what is searched, until
+one element is left, which `f` is asked about at the end. -/
+def searchSource (held : Option (List (Bool × Name × Ty))) : String :=
+  let (func, params, args) := match held with
+    | some held => let (params, args) := heldTexts held; ("M", params, args)
+    | none => ("def(T) thin -> Int", "", "")
+  let call := if held.isSome then "func.__call__" else "func"
+  s!"
+def F(this: Span[T, _], func: {func}{params}) -> Optional[Int]:
+    if len(this) == 0:
+        return None
+    var first = 0
+    var count = len(this)
+    while count > 1:
+        var half = count // 2
+        if {call}(this[first + half - 1]{args}) < 0:
+            first += half
+        count -= half
+    if {call}(this[first]{args}) == 0:
+        return first
+    return None
+"
+
+/-- `List(xs)` of an optional value, when `gives` holds, or of a dictionary or a set
+(#1891): one iterator says how many elements there are, and a loop over another one
+gives them. The loop makes a copy of an element that the iterator only refers to,
+and each is moved twice more on its way into the list, whose type has `M`. -/
+def walkedSource (gives : Bool) : String :=
+  let (hint, one, first) := if gives then ("_iter(this)._least()", "var each", "")
+    else ("len(this)", "held", "        var each = held.copy()\n")
+  s!"
+def F(this: T) -> List[M]:
+    var made = List[M]()
+    made.reserve({hint})
+    for {one} in this:
+{first}        var taken = each^
+        var kept = taken^
+        made.append(kept^)
+    return made^
+"
+
 /-- `a^.deinit_with(f)` of an array of `n` elements (`eachSource`). -/
 def eachArraySource (owned : Bool) (n : Nat) : String := s!"
 def F(var this: T, deinit_func: def({if owned then "var " else ""}Element) thin -> None):
@@ -243,6 +308,7 @@ def listSource (g : Name) (n : Nat) : Option String :=
   | "arrayBeforeReflected" => some (beforeArraySource true)
   | "listEach" => some (eachSource true)
   | "listEachRead" => some (eachSource false)
+  | "viewSearch" => some (searchSource none)
   | _ => none
 
 end MojoGrimoire.Parse

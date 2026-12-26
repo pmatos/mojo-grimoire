@@ -6,7 +6,8 @@ itself (#1947).
 
 An intrinsic sees only the bits of its arguments: how wide the lanes are and
 how many, but not whether they have a sign. So the text of each works on lanes
-of `UInt8` to `UInt256`, and makes the lanes of the result from them. One that
+of `UInt8` to `UInt256`, and makes the lanes of the result from them. Those on
+floating-point numbers are functions of `std.math` or built from them. One that
 is not here is outside the subset (`tests/sweep/instructions/README.md`).
 -/
 
@@ -33,7 +34,7 @@ none. -/
 def intrinsicBase (name : String) : String :=
   let isType (s : String) : Bool :=
     let s := if s.startsWith "v" then ((s.drop 1).dropWhile Char.isDigit).toString else s
-    s.startsWith "i" && s.length > 1 && (s.drop 1).all Char.isDigit
+    (s.startsWith "i" || s.startsWith "f") && s.length > 1 && (s.drop 1).all Char.isDigit
   let parts := (name.splitOn ".").drop 1
   if parts.head? == some "x86" then ".".intercalate parts
   else ".".intercalate (parts.filter fun s => !isType s)
@@ -69,6 +70,37 @@ def laneSource (base : String) (w : Nat) : Option (Nat × Bool × List String) :
   | "smax" => some (2, false, ["var r = x", s!"if {signed "x"} < {signed "y"}:", "    r = y"])
   | "smin" => some (2, false, ["var r = x", s!"if {signed "y"} < {signed "x"}:", "    r = y"])
   | _ => none
+
+/-- The lines that set `r` to what the intrinsic `base` gives for one lane, from
+the floating-point lanes `x`, `y` and `z` of its arguments, with the number of
+these. `minnum` and `maxnum` pass over a NaN, which `minimum` and `maximum`
+give; these two take `-0.0` for less than `0.0`. -/
+def floatLaneSource (base : String) : Option (Nat × List String) :=
+  let whole (f : String) := some (1, [s!"var r = {f}(x)"])
+  -- The other argument where the first is a NaN or `test` holds.
+  let pick (test : String) := some (2, ["var r = x", s!"if x != x or {test}:", "    r = y"])
+  let ordered (test zero : String) := some (2, ["var r = x", "if x != x or y != y:", "    r = x + y",
+    s!"elif {test} or (x == 0 and y == 0 and copysign(x - x + 1, {zero}) < 0):", "    r = y"])
+  match base with
+  | "floor" | "ceil" | "trunc" | "sqrt" => whole base
+  | "fabs" => whole "abs"
+  | "roundeven" | "rint" | "nearbyint" => whole "round"
+  | "round" => some (1, ["var r = trunc(x)", "if abs(x - r) >= 0.5:", "    r += copysign(r - r + 1, x)"])
+  | "copysign" => some (2, ["var r = copysign(x, y)"])
+  | "fma" | "fmuladd" => some (3, ["var r = x.fma(y, z)"])
+  | "minnum" => pick "y < x"
+  | "maxnum" => pick "y > x"
+  | "minimum" => ordered "y < x" "y"
+  | "maximum" => ordered "y > x" "x"
+  | _ => none
+
+/-- The functions of the library that the lines of `floatLaneSource` call. -/
+def laneFunctions : List Name := ["floor", "ceil", "trunc", "sqrt", "copysign"]
+
+/-- The names `xs` that a program imports, with those that its instructions need
+(`laneFunctions`). -/
+def importedByLanes (xs : List Name) : List Name :=
+  xs ++ if xs.contains "llvm_intrinsic" then laneFunctions.filter (!xs.contains ·) else []
 
 /-- The lines that set `r` to the result of the arithmetic `base` on the
 unsigned numbers `x` and `y` of `w` bits, and `lost` to whether it does not
@@ -153,15 +185,29 @@ def intrinsicSource (name : String) (args : List VectorTy) (res : IntrinsicResul
   if base == "expect" then
     guard (args == [first, first] && res == .one first)
     return ["return a0"]
+  let names := ["x", "y", "z"]
+  if first.lane matches .float _ then
+    let (n, lines) ← floatLaneSource base
+    guard (args == List.replicate n first && res == .one first)
+    return eachLane first.length (fun at_ => (names.take n).zipIdx.map fun (x, k) => s!"var {x} = a{k}{at_}") lines "r"
+  if first == ⟨.bool, 1⟩ && args.all (· == first) && res == .one first then
+    -- A number of one bit.
+    return ← match base, args.length with
+      | "ctpop", 1 | "bitreverse", 1 => some ["return a0"]
+      | "umax", 2 => some ["return a0 or a1"]
+      | "umin", 2 => some ["return a0 and a1"]
+      | _, _ => none
   let w ← laneWidth? first
   let same (v : VectorTy) : Bool := laneWidth? v == some w && v.length == first.length
-  let names := ["x", "y", "z"]
   let lanes (n : Nat) (at_ : String) : List String :=
     (names.take n).zipIdx.map fun (x, k) => s!"var {x} = UInt{w}(a{k}{at_})"
   if let some lines := overflowSource base w then
     let .pack r lost := res | none
-    guard (args.length == 2 && args.all same && same r && lost == ⟨.bool, 1⟩ && r.length == 1)
-    return lanes 2 "" ++ lines ++ [packSource s!"{r.lane.name}(r)" "lost"]
+    guard (args.length == 2 && args.all same && same r && lost == ⟨.bool, r.length⟩)
+    if r.length == 1 then return lanes 2 "" ++ lines ++ [packSource s!"{r.lane.name}(r)" "lost"]
+    return ["var all = a0", s!"var each = SIMD[DType.bool, {r.length}](fill=False)", s!"for i in range({r.length}):"] ++
+      (lanes 2 "[i]" ++ lines ++ [s!"all[i] = {first.lane.name}(r)", "each[i] = lost"]).map ("    " ++ ·) ++
+      [packSource (if r == first then "all" else s!"all.cast[DType.{r.lane.name.toLower}]()") "each"]
   if let some (m, signed) := reduction? base then
     guard (args.length == 1 && first.length != 1 && res matches .one ⟨_, 1⟩)
     let .one r := res | none
@@ -171,8 +217,14 @@ def intrinsicSource (name : String) (args : List VectorTy) (res : IntrinsicResul
   let .one r := res | none
   guard (same r && (args.take n).all same && args.length == n + (if flag then 1 else 0))
   guard (!flag || args.getLast? == some ⟨.bool, 1⟩)
-  if first.length == 1 then return lanes n "" ++ lines ++ ["return ResultType(r)"]
-  pure (["var all = ResultType(0)", s!"for i in range({first.length}):"] ++
-    (lanes n "[i]" ++ lines ++ [s!"all[i] = {r.lane.name}(r)"]).map ("    " ++ ·) ++ ["return all"])
+  pure (eachLane first.length (lanes n) lines s!"{r.lane.name}(r)")
+where
+  /-- The lines that give what `lines` do for each of `n` lanes: `lanes` sets
+  their names, from the text of the index of a lane, and `made` is the lane
+  of the result. -/
+  eachLane (n : Nat) (lanes : String → List String) (lines : List String) (made : String) : List String :=
+    if n == 1 then lanes "" ++ lines ++ ["return ResultType(r)"] else
+    ["var all = ResultType(0)", s!"for i in range({n}):"] ++
+      (lanes "[i]" ++ lines ++ [s!"all[i] = {made}"]).map ("    " ++ ·) ++ ["return all"]
 
 end MojoGrimoire.Parse

@@ -28,6 +28,15 @@ def dtypeCode : NumTy → Nat
   | .special .e8m0fnu => 73
   | .special .e2m1fn => 64
 
+/-- The types of numbers that `DType` names although the compiler cannot make a
+number of them, each with the number that `DType` keeps for it. All three are
+floating-point types of one byte. -/
+def namedOnlyDTypes : List (Name × Nat) := [("float6_e2m3fn", 65), ("float6_e3m2fn", 66), ("float8_e3m4", 74)]
+
+/-- The members of `DType` that are values, each with the number that it keeps
+(`dtypeCode`). -/
+def dtypeCodes : List (Name × Nat) := NumTy.all.map (fun t => (t.dtypeName, dtypeCode t)) ++ namedOnlyDTypes
+
 /-- The value of the field of `DType` that names the type (`dtypeCode`). -/
 def dtypeCodeValue (t : NumTy) : Number := .ofInt (.int .uint8) (dtypeCode t)
 

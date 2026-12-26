@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.OwnedOrigin
-import MojoGrimoire.Check.PassedLoc
+import MojoGrimoire.Check.OpenViews
 
 /-!
 Located operands: the expressions that name a location, which an argument
@@ -75,7 +75,7 @@ def passedMutable (p : Place) : CheckM Bool := do
 `os`: an origin that may not be changed, `[o: ImmOrigin]`, gives none that may
 (#1822). -/
 def passOnAs (os : List OriginPart) (prm : Param) (m : Bool) : Bool :=
-  prm.passOn m && !os.any fun o => o.root == prm.name && o.canChange? == some false
+  (prm.passOn m || m && prm.passesOn) && !os.any fun o => o.root == prm.name && o.canChange? == some false
 
 /-- What `passOnAs` gives for the receiver `prm` of a method whose result has the
 origin `os`: what several owners share may always be changed. -/
@@ -327,13 +327,20 @@ def refShapes (prog : Program) (e : Expr) : CheckM (List Shape) := do
     shapes := shapes ++ (← placeShapesOr prog p)
   pure shapes
 
+/-- What the view in the place `p`, passed as an argument, shows, and whether it may
+change it, when its type names its origin (`isHeldView`). -/
+def heldLoc (prog : Program) (p : Place) : CheckM (Option (List Place × Bool)) := do
+  if (exprTyAt prog (scopeOrigins prog (← get).vars) (.place p)).any isHeldView then
+    locOf prog (.method p heldShown [])
+  else pure none
+
 /-- The arguments among `args` that are passed as locations: every located
 operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
 `Bool` passed `read`, which is copied. A call that returns a reference is
 reported by its first origin. A transfer `q^` is passed as the location
 `q`, mutably when the parameter is `var`, which the compiler takes it from
 (#572). An element of an `Int` passed `mut` or `ref`, marked or not, is a
-temporary (#222, #1582). A view counts by what it can change (`viewConv`). -/
+temporary (#222, #1582). A view counts by what it can change (`PassedLoc.asView`). -/
 def locationArgs (prog : Program) : List Param → List Expr → CheckM (List PassedLoc)
   | prm :: prms, a :: args => do
     let rest := (← pointerLocs prog prm a) ++ (← locationArgs prog prms args)
@@ -343,13 +350,14 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
     if passedByValue prog prm && !isView prm.ty then return rest
     if let .place p := a then
       if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
-      let changes ← if isView prm.ty then do pure ((← locOf prog a).any (·.2)) else pure false
-      return { ← passedPlace prog (viewConv prm changes) p with misfit := viewMisfit prm changes } :: rest
+      let found ← if isView prm.ty then (do pure ((← heldLoc prog p) <|> (← locOf prog a))) else pure none
+      return (← passedPlace prog prm.conv p).asView prm (← get).vars found :: rest
     if let .withDrops (.place p) _ _ _ := a then
       if ← intElemBool prog p then return rest
-    let some (o :: os, changes) ← locOf prog a | return rest
+    let found ← locOf prog a
+    let some (o :: os, _) := found | return rest
     let shapes ← (o :: os).mapM (placeShape prog)
-    pure ({ conv := viewConv prm changes, place := o, places := o :: os, shapes, misfit := viewMisfit prm changes } :: rest)
+    pure (PassedLoc.asView { conv := prm.conv, place := o, places := o :: os, shapes } prm (← get).vars found :: rest)
   | _, _ => pure []
 
 end MojoGrimoire.Check

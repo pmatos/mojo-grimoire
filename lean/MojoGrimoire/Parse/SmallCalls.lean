@@ -2,8 +2,8 @@ import MojoGrimoire.Parse.Import
 
 /-!
 The calls of small functions of the library that become other expressions
-before a program is parsed (#2079): `platform_map`, `get_function_name` and
-the limits of `std.utils.numerics`.
+before a program is parsed (#2079): `platform_map`, `get_function_name`,
+`get_linkage_name` and the limits of `std.utils.numerics`.
 
 Each takes its arguments in brackets, so all that it says is known without
 the types of the program, and an expression that the language has already says
@@ -42,9 +42,23 @@ def namedPart (x : Name) (ps : List (List Token)) : Option (List Token) :=
     | ⟨.ident y, _⟩ :: ⟨.sym "=", _⟩ :: value => if y == x then some value else none
     | _ => none
 
+/-- Whether the parts `ps` fit the brackets of `platform_map`: the values for
+`linux` and `macos` by name, and what the program wants to do as a text in front or as
+`operation`, each once. -/
+def platformParts (ps : List (List Token)) : Bool :=
+  let named := ps.filterMap fun
+    | ⟨.ident x, _⟩ :: ⟨.sym "=", _⟩ :: _ => some x
+    | _ => none
+  let front := ps.length - named.length
+  front ≤ 1 && named.eraseDups.length == named.length && named.all ["linux", "macos", "operation"].contains &&
+    !(front == 1 && (named.contains "operation" || (ps.head?.bind (·.head?)).any fun t => match t.tok with
+      | .ident _ | .str _ => false
+      | _ => true))
+
 /-- What `platform_map[…]()` stands for: the value for Linux. That for macOS has
 to be of the same type. -/
 def platformValue (line : Nat) (ps : List (List Token)) : Option (List Token) := do
+  guard (platformParts ps)
   let at_ (ts : List Tok) : List Token := ts.map (⟨·, line⟩)
   let linux ← namedPart "linux" ps
   let value := match namedPart "macos" ps with
@@ -61,6 +75,15 @@ def functionNameValue (toks : List Token) (line : Nat) (ps : List (List Token)) 
   let declared := (toks.zip (toks.drop 1)).countP fun (a, b) => a.tok == .ident "def" && b.tok == .ident f
   guard (declared == 1 && path.all fun t => t.tok == .sym "." || t.tok matches .ident _)
   pure [⟨.str f, line⟩]
+
+/-- What `get_function_name[f]()` and `get_linkage_name[f]()` stand for, the calls
+named `f` with `inside` in brackets, where the tokens do not say it: a question of the handle of the
+function (`MojoGrimoire.Comptime.askFunction`). -/
+def handleQuestion (f : Name) (line : Nat) (inside : List (List Token)) : List Token :=
+  let at_ (ts : List Tok) : List Token := ts.map (⟨·, line⟩)
+  let question := if f == "get_linkage_name" then "linkage_name" else "display_name"
+  at_ [.ident "reflect_fn", .sym "["] ++ (inside.intersperse (at_ [.sym ","])).flatten ++
+    at_ [.sym "]", .sym ".", .ident question, .sym "(", .sym ")"]
 
 /-- What the call `f[…]()` of a function of `std.utils.numerics` stands for: a
 member of the type of the numbers with the constant `DType` in its brackets.
@@ -112,13 +135,14 @@ place, where the file imports the function, one of `imports`, and binds the
 name nowhere else. A call that the model cannot read is outside the subset. -/
 def smallCalls (imports : List Name) (toks : List Token) : Except SyntaxError (List Token) :=
   let toks := if imports.contains "abort" && !bindsName "abort" toks then abortTexts toks else toks
-  let known := ("platform_map" :: "get_function_name" :: limitFunctions).filter fun x =>
+  let known := ("platform_map" :: "get_function_name" :: "get_linkage_name" :: limitFunctions).filter fun x =>
     imports.contains x && !bindsName x toks
   if known.isEmpty then pure toks else
   let value (f : Name) (line : Nat) (ps : List (List Token)) : Except SyntaxError (Option (List Token)) :=
     let outside : SyntaxError := ⟨line, s!"outside the subset: a call of `{f}` whose brackets hold more than a constant"⟩
     if f == "platform_map" then pure (platformValue line ps)
-    else if f == "get_function_name" then (functionNameValue toks line ps).elim (throw outside) (pure ∘ some)
+    else if f == "get_function_name" then pure (some ((functionNameValue toks line ps).getD (handleQuestion f line ps)))
+    else if f == "get_linkage_name" then pure (some (handleQuestion f line ps))
     -- What `limitValue` gives for a type without the value.
     else if ps.map (·.map (·.tok)) == [[.ident "False"]] then pure none
     else (limitValue f line ps).elim (throw outside) (pure ∘ some)

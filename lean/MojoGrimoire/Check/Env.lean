@@ -12,6 +12,7 @@ import MojoGrimoire.Check.LateGetters
 import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
+import MojoGrimoire.Check.Exponent
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.InputCalls
 import MojoGrimoire.Check.TableCalls
@@ -105,7 +106,7 @@ that the program lacks is its `instanceError`, and any other undeclared
 function `unknownVariable` (#126). The built-in `len`, `print`,
 `range`, `iter`, `next` and `String` have no declared signature either, and
 `checkExprAs` handles them separately. The in-place operators of numbers
-have their own signature (`numInPlaceSig`), and so has the value of an
+have their own signature (`numInPlaceSig`, `exponentSig`), and so has the value of an
 element that is `None` (`noneCall`). An operand of `is` that
 is not `None` fits no parameter of the operator (`isCall`), and a type with
 no such operator lacks its method. A chain whose comparisons give no common
@@ -122,7 +123,7 @@ method's name (#417, #761). Numbers of a kind that a function of `std.math`
 does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
-  if let some sig := numInPlaceSig f then pure sig else
+  if let some sig := numInPlaceSig f <|> exponentSig f then pure sig else
   if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f then pure sig else
   if f == setCall then throw (.noMatchingInit .unknown) else
   if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
@@ -145,6 +146,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       pure ⟨none, fd.params.tail, if holdsPointer own then own else .struct sd.name, none, false⟩
     | none =>
       if sd.fields.any fun (_, t) => (openTypeValue? t).isSome then throw (.typeAsValue sd.name)
+      else if let some e := sd.fields.findSome? (openMember? ·.2) then throw e
       else if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
       else if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, ownType prog sd.name, none, false⟩
@@ -173,7 +175,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
     | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f <|> importedMisfit? prog f).getD
-        (if isOriginName f then .missingMethod (.struct f) "__call__" else .unknownVariable f))
+        (if isOriginName f then .missingMethod (.struct f) "__call__"
+          else if preludeTraits.contains f then .noMatchingInit (.struct f) else .unknownVariable f))
 
 /-- The result known from a callee's declaration, including the built-in
 `len` or `String` when nothing hides it. The form of a range depends on its bounds
@@ -238,7 +241,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else
-  if let (.listIter u (.view _), "$hold") := (t, m) then pure (viewHeldSig u) else
+  if let some u := heldFrom? t m then pure (viewHeldSig u) else
   if let some sig := if t == .string then textPointer m else elementsPointer t m then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else

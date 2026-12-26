@@ -34,14 +34,16 @@ def main():
   gives a type that its compiler makes for them
   ([#969](https://github.com/pmatos/mojo-grimoire/issues/969)).
 - Some members that the type of a number alone gives, such as
-  `x.device_type` or `x.is_tuple`, a method named on a type that a variable
-  or an argument keeps, as in `var f = Int.copy`, and `List` without the type
-  of its elements before a member, as in `List.append`
-  ([#1597](https://github.com/pmatos/mojo-grimoire/issues/1597)). An origin that a variable
+  `x.device_type` or `x.is_tuple`
+  ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)), and a call of a method
+  named on a generic type with the value that it works on, as in
+  `List[Int].append(xs, 3)`, or of any method through a variable that keeps it, as in
+  `f(1)` after `var f = Int.copy`
+  ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)). An origin that a variable
   keeps, as in `var o = MutAnyOrigin`, is outside too
   ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
 - A member of an array that takes or gives a type the specification does
-  not define yet, such as `write_to`, `__iter__`, `__hash__`
+  not define yet, such as `__iter__`, `repeat`
   or `get_type_name`, and the private members of an array,
   such as `_array`
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
@@ -81,10 +83,9 @@ def main():
   `__bool__` or `copy`
   ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)).
 - A use of a member of `List` whose types the specification does not
-  define yet, such as `xs.try_index(2)`,
-  `xs.write_to(w)`, or a private member such as
+  define yet: `xs.unsafe_take_allocation()`, or a private member such as
   `xs._storage`
-  ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). So is a keyword
+  ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)). So is a keyword
   argument whose parameter the specification does not name, or one with an
   effect out of the order of the parameters
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).

@@ -10,7 +10,6 @@ import MojoSpec.Parse.OptionalTypes
 import MojoSpec.Parse.IndexOperand
 import MojoSpec.Parse.HiddenTypes
 import MojoSpec.Parse.Shadows
-import MojoSpec.Parse.PreludeFields
 import MojoSpec.Parse.Compared
 import MojoSpec.Parse.Numbers
 import MojoSpec.Parse.NumberOfList
@@ -78,6 +77,7 @@ import MojoSpec.Parse.LoopElse
 import MojoSpec.Parse.LoopRounds
 import MojoSpec.Parse.RunsCall
 import MojoSpec.Parse.BareTypes
+import MojoSpec.Parse.TypeCounts
 import MojoSpec.Parse.InferStmt
 import MojoSpec.Parse.KeptTargets
 import MojoSpec.Parse.NestedPatterns
@@ -96,17 +96,20 @@ import MojoSpec.Parse.Hoist
 import MojoSpec.Parse.WriteBack
 import MojoSpec.Parse.Assigned
 import MojoSpec.Parse.TargetNames
+import MojoSpec.Parse.ViewCalls
 import MojoSpec.Parse.ViewConditional
 import MojoSpec.Parse.Lowering
 import MojoSpec.Parse.ComprehensionKinds
 import MojoSpec.Parse.Conditionals
 import MojoSpec.Parse.ComprehensionTypes
+import MojoSpec.Parse.ComprehensionPlace
 import MojoSpec.Parse.ConditionalStmts
 import MojoSpec.Parse.InferRounds
 import MojoSpec.Parse.With
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.InferOne
 import MojoSpec.Parse.WriteTargets
+import MojoSpec.Parse.PowerInPlace
 import MojoSpec.Parse.NeverReturns
 import MojoSpec.Parse.StandingLiterals
 
@@ -137,7 +140,6 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.OptionalTypes "The members of optional values" MojoSpec.Parse.OptionalTypes (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.IndexOperand "Scalar index operands" MojoSpec.Parse.IndexOperand (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 1)}
-{includeReadable "." MojoGrimoire.Parse.PreludeFields "Fields of the type List" MojoSpec.Parse.PreludeFields (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Shadows "Declarations that shadow a variable" MojoSpec.Parse.Shadows (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Numbers "The types of integer literals" MojoSpec.Parse.Numbers (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.NumberOfList "Numbers from list literals" MojoSpec.Parse.NumberOfList (level := 1)}
@@ -182,6 +184,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.ListSource "Lists written in the language" MojoSpec.Parse.ListSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ListCalls "The operators of a list" MojoSpec.Parse.ListCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ViewCalls "The methods of a view that other operations give" MojoSpec.Parse.ViewCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ListConstructors "The constructors of a list by keyword" MojoSpec.Parse.ListConstructors (level := 1)}
 
@@ -233,6 +237,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.PowerInPlace "The exponent as it is typed" MojoSpec.Parse.PowerInPlace (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.StandingLiterals "Literals that give a value" MojoSpec.Parse.StandingLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BorrowedArgs "Transfers that a call borrows" MojoSpec.Parse.BorrowedArgs (level := 1)}
@@ -252,6 +258,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.LoopRounds "How long a loop needs its iterator" MojoSpec.Parse.LoopRounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BareTypes "Types written without parameters" MojoSpec.Parse.BareTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TypeCounts "How many arguments a type has in brackets" MojoSpec.Parse.TypeCounts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Gathered "A list of what an iterable gives" MojoSpec.Parse.Gathered (level := 1)}
 
@@ -300,6 +308,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Conditionals "The value of a conditional expression" MojoSpec.Parse.Conditionals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ComprehensionTypes "The type of a comprehension" MojoSpec.Parse.ComprehensionTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ComprehensionPlace "A comprehension given to a place" MojoSpec.Parse.ComprehensionPlace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ConditionalStmts "Statements with conditional expressions" MojoSpec.Parse.ConditionalStmts (level := 1)}
 

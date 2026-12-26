@@ -1,0 +1,12 @@
+{"template": "whole.template", "cases": [
+{"name": "level_1", "statements": ["def main() raises:\n        print(InlineLevel.always == InlineLevel.never)"], "outcome": "finished", "stdout": ["False"]},
+{"name": "level_2", "statements": ["def main() raises:\n        print(InlineLevel.automatic == .automatic)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "level_3", "statements": ["def main() raises:\n        var x = InlineLevel.always\n        print(x == InlineLevel.always)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "level_4", "statements": ["def main() raises:\n        var x: InlineLevel = .always\n        print(x == InlineLevel.always)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "level_5", "statements": ["def main() raises:\n        var x = InlineLevel.always\n        x = .never"], "outcome": "finished"},
+{"name": "level_6", "statements": ["def f(l: InlineLevel) -> Int:\n    return 1\ndef main():\n    print(f(.never))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "level_7", "statements": ["comptime L = InlineLevel.always\ndef main():\n    print(L == InlineLevel.always)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "level_8", "statements": ["def main() raises:\n        var x: List[InlineLevel] = [.always, .never]\n        print(len(x))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "level_9", "statements": ["def main() raises:\n        print(InlineLevel.always)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'InlineLevel' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "level_10", "statements": ["def main() raises:\n        var x: List[InlineLevel] = [InlineLevel.always]\n        print(len(x))"], "outcome": "finished", "stdout": ["1"]}
+]}

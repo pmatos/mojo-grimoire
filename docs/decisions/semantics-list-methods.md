@@ -279,7 +279,7 @@ arrives. The members are `try_index` (an
 `unsafe_take_allocation`, `deinit_with` (a closure), and the private
 methods, fields and parameters that Mojo does not hide: `_storage`,
 `_dangling_storage`,
-`_dealloc_storage`, `_write_self_to`, `_PointerType` and `_InteriorOrigin`
+`_dealloc_storage` and `_write_self_to`
 (`MojoGrimoire.Parse.unmodelledListMembers`), each probed on the pin.
 `__hash__` was one of them until #1215; its rule is in
 [hashers](../../tests/sweep/hashers/README.md). A
@@ -295,6 +295,8 @@ The public compile-time members `T`, `IteratorType`, `IteratorOwnedType`,
 `__unsafe_is_trivially_copyable`, `__unsafe_is_trivially_movable` and `__unsafe_is_trivially_deinitable`
 are also [outside the subset](semantics-subset.md#outside-the-subset)
 (#977). All six exist even when the elements cannot be copied.
+
+The private types of a list are on [semantics-reflection.md](semantics-reflection.md#members-of-library-types).
 
 ## Not yet modelled
 

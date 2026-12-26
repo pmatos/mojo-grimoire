@@ -17,7 +17,10 @@ def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
     | some m@(.type _) | some m@(.traits _) => pure (some m)
     | some _ => pure none
     | none => match p with
-      | .var x => pure <| (preludeType? x).map .type <|>
+      | .var x =>
+        -- `IntLiteral` leaves its parameter open.
+        if namesLiterals (← get).source x then reject sc (.invalidType (.struct x))
+        pure <| (preludeType? x).map .type <|>
           if preludeTraits.contains x then some (.traits [x])
           else if x == defaultHasher && imported.contains x then some (.type (.struct hasherName)) else none
       | .index (.var "List") (.list t []) => if t == .struct "_" then pure none else some <$> .type <$> r.ty sc t

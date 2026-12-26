@@ -94,6 +94,29 @@ move. When `f` borrows it, it is destroyed after the call, so its type must be
 `Deinitable`. An array has the same method.
 :::
 
+:::readable MojoGrimoire.Parse.heldVars MojoGrimoire.Parse.heldTexts MojoGrimoire.Parse.eachClosureSource
+*Rule: `deinit_with` of a closure.* The closure is borrowed for the whole call. Each
+call of it also gets the variables that it refers to, by their names, and those that it
+captures `mut` may change.
+:::
+
+:::readable MojoGrimoire.Parse.walkedSource
+*Rule: a list of a dictionary, a set or an optional value.* `List(xs)` borrows `xs`. A loop over
+it copies each key or element, and each copy moves three times on its way into the list. An `Optional`
+gives its value to two iterators in turn, each with a copy that moves twice: the first only says how
+many elements there are. The value that the second gives moves five times.
+:::
+
+:::readable MojoGrimoire.Parse.searchSource
+*Rule: `binary_search_by`.* `s.binary_search_by(f)` of a view gives the index of an element for
+which $`f` gives 0, or no value. The answers of $`f` have to be negative for the elements before it
+and positive for those after it. Which elements $`f` is asked about depends only on their number and on which
+answers are negative: the search never stops early, and an answer of 0 counts as one that is not
+negative. Of $`n > 1` elements it asks about the one at $`\lfloor n/2 \rfloor - 1`, and then goes on
+with $`n - \lfloor n/2 \rfloor` elements, the last ones after a negative answer and the first ones
+otherwise. The one that is left is asked about again. An empty view asks nothing.
+:::
+
 :::readable MojoGrimoire.Parse.listSource
 *Definition: the texts by name.* Each of these functions on lists has one
 declaration for each type of the elements. That of `try_index` also depends
@@ -101,7 +124,9 @@ on how many bounds the call gives.
 :::
 
 ```pins
-MojoGrimoire.Parse.listSource 10602787084513456432
+MojoGrimoire.Parse.walkedSource 7989203684630108167
+
+MojoGrimoire.Parse.listSource 11528086006108532848
 
 MojoGrimoire.Parse.filledSource 4462184482140493363
 
@@ -137,8 +162,13 @@ MojoGrimoire.Parse.eachArraySource 9144066122352534297
 
 MojoGrimoire.Parse.builtArraySource 10873192532494741048
 
+MojoGrimoire.Parse.heldVars 1174241702216901015
+
+MojoGrimoire.Parse.eachClosureSource 14774195890368115093
+
 MojoGrimoire.Parse.unsetSource 6981642513178034411
 MojoGrimoire.Parse.listOfSource 11192425758779111139
+
 MojoGrimoire.Parse.castIndexSource 4877783608328959615
 
 MojoGrimoire.Parse.tupleReversedSource 15544469263026687162
@@ -148,4 +178,8 @@ MojoGrimoire.Parse.tupleJoinedSource 17812268580658831543
 MojoGrimoire.Parse.optionalMappedSource 8891056527846438788
 
 MojoGrimoire.Parse.optionalKeptSource 9106943377081316784
+
+MojoGrimoire.Parse.heldTexts 5003550842723286581
+
+MojoGrimoire.Parse.searchSource 2516480465086764947
 ```

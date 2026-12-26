@@ -25,6 +25,10 @@ the hasher gives at the end.
    to `up_6`). Any other value is `typeMismatch` (`hb_update_field`, `up_3`,
    `up_9`, `up_12` to `up_14`). An integer literal has no `__hash__` (`hh_own`,
    `dh_7`).
+   The one parameter of the `__hash__` of a library's type is `hasher`. No
+   argument is `arityMismatch`, a place that is no hasher `typeMismatch`, and
+   a list of values that have no hash `violatedConstraint` (`hn_*`). `hash` of such a
+   list is `typeMismatch` (`hn_l20`).
 3. **Without an own `__hash__` the fields are fed in order** (`hc_seq`,
    `ho_struct`, `kg_nested`). A struct without fields feeds nothing
    (`hc_empty_struct`). A field that cannot be hashed is an error only
@@ -127,11 +131,10 @@ the hasher gives at the end.
 The model agrees with 334 of the 354 probes and [behind.json](behind.json) lists the
 other 20:
 
-- `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`, `hh_dict_h`,
+- `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`,
   `ho_dict*`);
 - vectors given to a hasher of the program (`oh_vector*`), and `__hash__` with the type of
-  the hasher in brackets, on a type or as a value (`lh13`, `li10`, `li29`, `lh32`,
-  `lh33`);
+  the hasher in brackets, on a type or as a value (`lh13`, `li10`, `li29`, `lh33`);
 - the class or the order of errors: a method that destroys entries as an operator
   or after another error (`dg_or`, `dg_ior`, `dg_setitem`, `dg_copy`, `b1_g`, `b2_conc`),
   a dictionary with values that cannot be copied (`o3_dict_nocopy`), and

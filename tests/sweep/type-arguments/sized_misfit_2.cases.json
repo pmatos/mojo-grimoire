@@ -8,5 +8,14 @@
 {"name": "sz_v1", "statements": ["def f(d: Variant[3]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Variant' parameter 'Ts' has 'AnyType' type, but value has type 'IntLiteral[3]'"},
 {"name": "sz_v2", "statements": ["def f(d: Variant[Int, 3]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Variant' parameter 'Ts' has 'AnyType' type, but value has type 'IntLiteral[3]'"},
 {"name": "sz_v3", "statements": ["def f(d: Variant[]): print(2)\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
-{"name": "sz_v4", "statements": ["def main():\n    var v = Variant[]()\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+{"name": "sz_v4", "statements": ["def main():\n    var v = Variant[]()\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "sz_c1", "statements": ["def f(d: BitSet[2, DType.int32]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sz_c2", "statements": ["def f(d: BitSet[Zork, 2]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Zork'"},
+{"name": "sz_c3", "statements": ["def f(d: IndexList[DType.int32]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'IndexList' parameter 'size' has 'Int' type, but value has type 'DType'"},
+{"name": "sz_c4", "statements": ["def f(d: StaticTuple[DType.int32, 2]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'StaticTuple' parameter 'T' has 'RegisterPassable & ImplicitlyCopyable & Deinitable' type, but value has type 'DType'"},
+{"name": "sz_c5", "statements": ["def f(d: List[DType.int32]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'DType'"},
+{"name": "sz_c6", "statements": ["def f(d: Dict[Int, DType.int32]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Dict' parameter 'V' has 'Movable' type, but value has type 'DType'"},
+{"name": "sz_c7", "statements": ["def f(d: StaticTuple[Int, 2, DType.int32]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sz_c8", "statements": ["def f(d: IndexList[DType.int32, 2]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sz_c9", "statements": ["def f(d: IndexList[Zork, DType.int32]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Zork'"}
 ]}

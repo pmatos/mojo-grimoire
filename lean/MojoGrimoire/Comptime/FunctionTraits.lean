@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Hidden
 import MojoGrimoire.Comptime.PrintedName
+import MojoGrimoire.Comptime.LiteralParams
 
 /-!
 Function types as traits (#937): `def(Int) -> Int` bounds a type parameter by
@@ -181,7 +182,7 @@ def calledNames (sig : CtSig) (params : List (Name × Meaning)) : List (Name × 
 the method around it. -/
 def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Meaning) :=
   let closure := fd.name.startsWith "__call__" && (names.lookup "self").isSome
-  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (bareName p.name, .dynamic)) ++ names
+  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (bareName p.name, (literalNamed? p names).getD .dynamic)) ++ names
 
 /-- Whether a function type bounds the type of some value in the scope `sc`. -/
 def Scope.callsByBound (sc : Scope) : Bool := sc.names.any (·.1.startsWith calledPrefix)

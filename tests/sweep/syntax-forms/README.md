@@ -28,8 +28,11 @@ unknown ones in [decorator-arguments](../decorator-arguments/README.md).
 6. **A docstring after a constant** is one string on its line, or alone on the line below
    it, also a deeper one (`ds_*`). After a constant that is a string, a string is a part of it.
 7. **`;` at file scope** separates imports, constants and `pass` (`fi_*_semi*`).
-8. **`raise` at file scope** is read, and is `raisingCall` before the error of any body
-   (`fi_raise_*`); in a struct it comes in turn (`fi_struct_raise_*`).
+8. **`raise` outside every function** is `raisingCall`. It has the place of a syntax error: at file
+   scope it comes before the error of any body, also a syntax error above it (`fi_raise_*`,
+   `raise_2`), and in a struct or a trait in turn (`fi_struct_raise_*`, `raise_5` to `raise_7`,
+   `raise_17`). Its expression is read and not looked at, and what follows the expression is not read (`raise_4`,
+   `raise_12`). An error of syntax in the expression comes first (`tests/parse/raise_outside.cases.json`).
 9. **`async def`** is checked as any function (`fi_async_bad`). A call gives a coroutine
    (`fi_async_call`), and `main` cannot be one (`fi_async_main`).
 
@@ -56,7 +59,8 @@ unknown ones in [decorator-arguments](../decorator-arguments/README.md).
 15. **Several indices may be slices**, `m[0:1, 2]`. No type of the library takes one:
     `noMatchingMethod` (`sl_*`).
 16. **`...` is a value** of a type of its own, which nothing prints, converts or compares
-    (`el_*`).
+    (`el_*`). It is copied, held in lists and tuples and passed to generic functions (`dots_*`). A statement
+    `...` does nothing, and in the brackets of a type `...` leaves parameters open.
 17. **A function named alone** does nothing. An overloaded one is `ambiguousCall`.
 
 ### Expressions as decorators
@@ -86,7 +90,7 @@ them comes first. The programs whose errors have a place in the text are in
 ## Status
 
 The model follows these points (`Parse/PlainLines.lean`, `Parse/ChainValues.lean`,
-`Parse/UndeclaredNames.lean`, `Parse/Assignment.lean`, `Check/Decorators.lean`).
-`behind.json` lists what it leaves out: `...` as a value (point 16), `raise` at file scope
-(point 8), the call of an `async` function (point 9), and in decorators the types of the
-arguments of `@f(…)` and the place of `@a.b` after the signature.
+`Parse/UndeclaredNames.lean`, `Parse/EllipsisValues.lean`, `Parse/FileScope.lean`, `Parse/Assignment.lean`, `Check/Decorators.lean`).
+`behind.json` lists what it leaves out: `...` as the only index of a list and in a
+`List` without its type (`dots_21`, `dots_34`, `dots_55`), the call of an `async` function (point 9), and in decorators the number of the
+arguments of a call in `@align(…)` and the place of `@a.b` after the signature.

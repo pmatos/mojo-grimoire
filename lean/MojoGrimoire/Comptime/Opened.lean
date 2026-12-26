@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.AddedInits
+import MojoGrimoire.Comptime.LiteralParams
 import MojoGrimoire.Core.StaticTuple
 
 /-!
@@ -154,6 +155,10 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
         (.fn (.ofList (parts.map (·.1))) r e, parts.flatMap (·.2))
     | .struct s =>
       let (s, os) := heldParts s
+      if top && namesLiterals p s then
+        let x := literalSlot pre
+        (literalApplied s x, [{ kind := .inferred, name := x, bounds := [s] }])
+      else
       -- The origins that the type names stay in it.
       let kept : Ty × List CtParam → Ty × List CtParam
         | (.struct x, qs) => (.struct (if os.isEmpty then x else heldName x os), qs)
@@ -197,8 +202,11 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
             let new (x : Name) : Name :=
               if open_.any (·.name == x) then name x else if all.any (·.name == x) then s ++ "." ++ x else x
             let ps := open_.map fun q =>
-              { q with name := name q.name, kind := .inferred, default := none, bounds := q.bounds.map (renamedWords new), ty := renamedTy new q.ty }
-            (.struct (s ++ "[" ++ ", ".intercalate (open_.map fun q => q.name ++ "=" ++ name q.name) ++ "]"), ps)
+              { q with name := name q.name, kind := if q.kind == .variadic then .variadic else .inferred, default := none, bounds := q.bounds.map (renamedWords new), ty := renamedTy new q.ty }
+            -- One that takes any number of values has no name in brackets.
+            let (many, one) := open_.partition (·.kind == .variadic)
+            let texts := many.map (fun q => "*" ++ name q.name) ++ one.map fun q => q.name ++ "=" ++ name q.name
+            (.struct (s ++ "[" ++ ", ".intercalate texts ++ "]"), ps)
           else match lists with
             | [args] =>
               let parts := args.zipIdx.map fun ((x, e), i) =>

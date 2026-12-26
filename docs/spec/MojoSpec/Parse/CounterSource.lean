@@ -58,5 +58,5 @@ MojoGrimoire.Parse.counterSource 15514164913774874930
 
 MojoGrimoire.Parse.counterLiteralSource 17437040209712016657
 
-MojoGrimoire.Parse.writtenCounterSource 10101375359371956836
+MojoGrimoire.Parse.writtenCounterSource 7626176219770383112
 ```

@@ -69,7 +69,7 @@ whose type names its origin is read as a view (`shownView`), and one of a type
 that names it is made where such a type is expected. -/
 def TyEnv.givenAs (prog : Program) (env : TyEnv) (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   let r := match r.1 with
-    | .method _ "$hold" _ => r
+    | .method _ m _ => if makesHeld m then r else MojoGrimoire.Parse.given exp (shownView r)
     | _ => MojoGrimoire.Parse.given exp (shownView r)
   env.settle prog r
 

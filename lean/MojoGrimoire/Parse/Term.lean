@@ -34,13 +34,14 @@ the location that a call names, at the point of use, as is that of a literal
 or of the result of an operator (#238, #2056). -/
 def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
+  | .expr (.transfer p) => pure (.transferred p)
   | .expr e => callPlace e
 
-/-- The type that `type` reads, where it stands as a value: neither a call nor a
-member follows it, and no parameter of it is left open. Nothing is read
+/-- The type that `type` reads, where it stands as a value or a member of it does:
+no call follows it, and no parameter of it is left open. Nothing is read
 otherwise. -/
 def typeAlone? (type : P Ty) : P (Option Ty) := do
-  match (do let t ← type; pure (t, (← atSym "(") || (← atSym "."))).run (← get) with
+  match (do let t ← type; pure (t, ← atSym "(")).run (← get) with
   | .ok ((t, false), st) =>
     if (Ty.structNames t).contains "_" then return none
     set st
@@ -104,21 +105,6 @@ def collectionValue (g : Name) (t : Option Ty) (args : List Expr) : P Expr := do
   let sizes := sizes.map fun (x, e) => (given.lookup x).getD e
   pure (elements.elim (.call (made "$sized") sizes) fun e => .call (made "$holding") (e :: sizes))
 
-/-- Whether, after the name `List`, a field of it is next that the model
-reads: a name that `List` lacks, one that is an error wherever it is read, or a member of `List`
-that an assignment, augmented or not, follows. A method alone is a value that the model
-does not have. -/
-def atListField : P Bool := do
-  match ← peek, ← peek2 with
-  | some (.sym "."), some (.ident a) =>
-    if !Check.listAttributes.contains a || (Check.listOpenMembers ++ Check.listFields).contains a then pure true
-    else
-      let assigned := match ← peek3 with
-        | some (.sym s) => s == "=" || (augOps.lookup s).isSome
-        | _ => false
-      pure (Check.listImmutableMembers.contains a && assigned)
-  | _, _ => pure false
-
 /-- The declaration that brackets after the place `p` name, as `applied`
 reads them (`appliedPlace`). After a member they name a method only when a
 call follows: in `m.cells[i, j]` they hold indices (#1740). -/
@@ -154,13 +140,15 @@ def noArguments : P Unit := do
   expectSym ")"
 
 /-- Reads what follows the pointer type `t` in an expression: `.unsafe_dangling()`,
-or the arguments that make a pointer, which `args` reads. -/
+or the arguments that make a pointer, which `args` reads, or nothing, where it is
+the type. -/
 def pointerFrom (t : Ty) (args : P (List Expr)) : P Expr := do
   if (← atSym ".") && (← peek2) == some (.ident Check.danglingName) then
     let _ ← next
     let _ ← next
     noArguments
     return Check.danglingPointer t
+  if ← endsType then return typeValue t
   expectSym "("
   return .list t (← args)
 
@@ -174,14 +162,15 @@ def memoryArguments (args : List Expr) : List Expr :=
     [(some "alignment", a), (some "count", n)] => [n, a]
   | es => if es.isEmpty || es.length > 2 then es.map (·.2) else es.map (·.2) ++ [.int 1, .int 1]
 
-/-- Reads the type of the values of `unsafe_stack_allocation[n, T]`: `type`, or
-the `DType` of numbers. -/
+/-- Reads the type in the brackets of `size_of[T]`, `align_of[T]` or
+`unsafe_stack_allocation[n, T]`: `type`, or the `DType` of numbers. One that has no numbers
+keeps its name. -/
 def stackedType (type : P Ty) : P Ty := do
   if (← peek) == some (.ident "DType") && (← peek2) == some (.sym ".") then
     let _ ← next
     let _ ← next
-    let some t := NumTy.ofDType? (← memberName) | fail "outside the subset: memory for values of this type"
-    return .num t
+    let k ← memberName
+    return (NumTy.ofDType? k).elim (.struct ("DType." ++ k)) .num
   type
 
 /-- Reads the call of a function with arguments in brackets, whose method is `m`
@@ -213,7 +202,7 @@ def typedQuestion (m : Name) (type : P Ty) (value : P Expr) (args : P (List Expr
     noArguments
     ask t (n :: alignment)
   else
-    let t ← type
+    let t ← if Check.layoutMethods.any (·.2 == m) then stackedType type else type
     expectSym "]"
     if m == Check.newMethod then
       expectSym "("
@@ -362,6 +351,11 @@ def takesBrackets (p : Place) (m : Name) : Bool :=
   (takesLanes m || isVariantMethod m || isStaticMethod m || ["repeat[", "test_range["].any (m.startsWith ·) || m.startsWith "__init__[" && namesVariant p) &&
     m.endsWith "]"
 
+/-- The construction of the generic type `x` with the arguments `es` and too few types in
+brackets, which fits no initializer. `Dict()` has none of them anyway. -/
+def misfitCall (x : Name) (es : List Expr) : Expr :=
+  .call (if x == "Dict" && es.isEmpty then x else noMatchName x) es
+
 /-- What an expression that starts with the applied type `t` of the generic type
 `x` reads as: the type, where it ends an index of a variant; the type before a
 member of it; or the value that the arguments after it make. `args` and
@@ -378,7 +372,7 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
     | _ => false
   if lacks && (← atSym "(") then
     let es := (← given).map (splitKeyword · |>.2)
-    return .expr (.call (if x == "Dict" && es.isEmpty then x else noMatchName x) es)
+    return .expr (misfitCall x es)
   if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← given)))
   let copies := [some (.ident "copy"), some (.ident "move")].contains (← peek2) && (← peek3) == some (.sym "=")
   if x == "Variant" && (t matches .fn .nil ..) then return .expr (bareVariant (← given))

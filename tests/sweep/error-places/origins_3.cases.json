@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "pr_method", "statements": ["struct S:\n    var x: Int\n\n    def f(self, ref[b] xs: List[Int]):\n        print(1)\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'b'"},
+{"name": "pr_method_field", "statements": ["struct S:\n    var x: Int\n\n    def f(self, ref[x] xs: List[Int]):\n        print(1)\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "cannot access instance field 'x' directly; did you mean 'self.'?"},
+{"name": "pr_method_type", "statements": ["struct S:\n    var x: Int\n\n    def f(self, ref[S] xs: List[Int]):\n        print(1)\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'AnyStruct[S]' doesn't have a memory origin in origin specifier"},
+{"name": "pr_called", "statements": ["def sr(ref[b] xs: List[Int]):\n    print(1)\n\ndef main():\n    var a = [1]\n    sr(a)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'b'"},
+{"name": "pr_dup", "statements": ["def sr(ref[b] xs: List[Int], xs: Int):\n    print(1)\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'b'"}
+]}

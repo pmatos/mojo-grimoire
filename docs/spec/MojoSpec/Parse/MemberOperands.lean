@@ -10,11 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.isUntypedFault
-*Definition: members with no type.* `.c` and `.c(…)`, with no type before the point,
-are an error where none is expected of them either: `caseWithoutType`.
-:::
-
 :::readable MojoGrimoire.Parse.memberMethods MojoGrimoire.Parse.besideMember MojoGrimoire.Parse.memberOperation
 *Rule: a member beside an operator.* `q + .c` is the call `q.__add__(.c)`, so the
 type expected of `.c` is that of the method's parameter:
@@ -34,7 +29,7 @@ method: `.c + q` is `q.__radd__(.c)`, and `.c < q` is `q.__gt__(.c)`. When there
 such method, or more than one, the member has no type.
 
 Beside a value of any other type, `.c` has the type of that value, but after `s *`
-for a text `s` it is an `Int`. `and` and `or` expect no type of either side.
+for a text `s` it is an `Int`, and in `.c + s` it has no type. `and` and `or` expect no type of either side.
 :::
 
 :::readable MojoGrimoire.Parse.leftOperandTy MojoGrimoire.Parse.rightOperand
@@ -46,21 +41,18 @@ vector on the right, and in a comparison also that of a dictionary or a set.
 
 :::readable MojoGrimoire.Parse.sameTypeMembers
 *Rule: `min` and `max`.* All arguments have one type, so a member has the
-type of the others: `max(1, .MAX)` is `Int.MAX`.
+type of the others: `max(1, .MAX)` is `Int.MAX`. So has one that starts with a member, `.a.b(x)`,
+here and beside an operator.
 :::
 
 ```pins
-MojoGrimoire.Parse.isUntypedFault 12310616609156998809
-
 MojoGrimoire.Parse.memberMethods 1715834082243495893
 
-MojoGrimoire.Parse.besideMember 18349789480155889787
+MojoGrimoire.Parse.besideMember 14536120801998515095
 
-MojoGrimoire.Parse.memberOperation 10719237593564615544
+MojoGrimoire.Parse.memberOperation 14862905916873668921
 
-MojoGrimoire.Parse.sameTypeMembers 14941934374093408330
-
+MojoGrimoire.Parse.sameTypeMembers 6833012504608025786
 MojoGrimoire.Parse.leftOperandTy 11442997185196316687
-
 MojoGrimoire.Parse.rightOperand 11664872843814803329
 ```
