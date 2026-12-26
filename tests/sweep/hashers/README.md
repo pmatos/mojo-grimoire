@@ -128,13 +128,13 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 334 of the 354 probes and [behind.json](behind.json) lists the
-other 20:
+The model agrees with 362 of the 378 probes and [behind.json](behind.json) lists the
+other 16:
 
 - `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`,
   `ho_dict*`);
-- vectors given to a hasher of the program (`oh_vector*`), and `__hash__` with the type of
-  the hasher in brackets, on a type or as a value (`lh13`, `li10`, `li29`, `lh33`);
+- `__hash__` with the type of the hasher in brackets, on a type or as a value (`lh13`,
+  `li10`, `li29`, `lh33`);
 - the class or the order of errors: a method that destroys entries as an operator
   or after another error (`dg_or`, `dg_ior`, `dg_setitem`, `dg_copy`, `b1_g`, `b2_conc`),
   a dictionary with values that cannot be copied (`o3_dict_nocopy`), and
