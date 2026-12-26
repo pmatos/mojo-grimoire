@@ -39,6 +39,8 @@ also as a field, a result or an argument that is passed on. A function whose
 *Rule: the error of a use whose condition fails.* A method, an operator or a
 subscript that a type lacks only because a condition does not hold is
 `violatedConstraint`, or `unprovenConstraint` where the condition is not known.
+A method that a trait with a condition would give counts among those of its name: a call that
+fits none of them is `noMatchingMethod`.
 So is printing a struct with parameters that is `Writable` and has a field that
 is not. An initializer, one that copies or moves included, whose condition is
 false is no initializer of the struct, and the call is `noMatchingInit`. Where a
@@ -81,11 +83,11 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 12370923990834654441
+MojoGrimoire.Comptime.checkDeclared 6630824873857026205
 
-MojoGrimoire.Comptime.declaredTypeError 190466038025288092
+MojoGrimoire.Comptime.declaredTypeError 2499073652820879055
 
-MojoGrimoire.Comptime.expand 18114651745529611083
+MojoGrimoire.Comptime.expand 6947043626713819880
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -93,7 +95,7 @@ MojoGrimoire.Comptime.declarationTypes 8736445164655088168
 
 MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 
-MojoGrimoire.Comptime.lackingWhere 14512158481159694954
+MojoGrimoire.Comptime.lackingWhere 13032108856828738627
 
 MojoGrimoire.Comptime.checkedState 1858728908931381595
 

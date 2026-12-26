@@ -107,6 +107,12 @@ code that uses it is ordinary compile-time code
     keyword gives its name and a `:` in front. The result and an `out` parameter
     are not told. `reflect_fn[f]` has both, as `display_name()` and
     `linkage_name()` (`np_handles`). All need an import.
+    A function of the library answers alike when the library declares it once or
+    all its declarations have brackets, and is `ambiguousCall` otherwise
+    (`ln_*`, `ff_name_lib`). So does a method of a type of the library, named after the
+    type or after a generic type without its parameters (`lm_*`): `Int.__add__`,
+    `List.append`. A name that the type lacks is `unknownAttribute`. Brackets on the name are checked first: too many are
+    `arityMismatch`. A type is no function (`ln_16`).
 
 ### Places in the text
 
@@ -118,9 +124,19 @@ code that uses it is ordinary compile-time code
     in, when that function is `@inline(.always)` or `@inline(.nodebug)`;
     with `inline_count=2` for the call one further out, with 0 for itself
     (`cl_*`). It is the place where the call opens its `(`, or, for an operator,
-    where the operator stands (`cp_col_*`, `cp_in_op`). A call in the value of a constant or
+    where the operator stands (`cp_col_*`, `cp_in_op`, `op_*`): the sign of `-z`, the
+    `+=` of `z += 1`, the `in` of `3 in z`, the `[` of `z[1]`. All comparisons of a
+    chain have the place of the first operator. A method that a statement calls, such
+    as `__bool__` for `if z:` or `__enter__` for `with S(1):`, has the place of the
+    expression there, for a call that of its `(`. A call in the value of a constant or
     in a default value has the place 0, 0 (`cp_const_call`, `cp_default_arg`).
     A call through a variable that holds the function has the variable's place (`cp_as_value`).
+    Functions that share the name of one that asks answer as they do without it, and an
+    initializer may ask as well: `Z()` has the place of its `(` (`cp_over`,
+    `cp_in_ctor`, `cq_over_*`, `cq_ctor_*`). An argument in brackets by place is
+    `arityMismatch`, and one with another name `unexpectedKeyword`
+    (`cp_pos_count`, `cq_pos_*`, `cq_kw_other`). The path of a file depends
+    on the machine, so the model gives `?` for it (`cq_name_*`).
 
 Points 2 to 7 were tested on 120 random structs, whose fields and values a
 generic function printed as predicted in all; 15 are `random_*`.
@@ -130,7 +146,7 @@ generic function printed as predicted in all; 15 are `random_*`.
 - `call_location()` in a function that is not always inlined, in `main` or
   with a count larger than the calls around it: the answer differs between
   `-O0` and `-O3`, so no program may rely on it. One that never reads the answer may
-  ask (`cu_*`). In a default value the call has the place 0, 0 (`cu_default_named`).
+  ask (`cu_*`, `op_not_inlined`). In a default value the call has the place 0, 0 (`cu_default_named`).
 - The names of types that hold an origin, a hasher or an allocator are
   recorded where they came up (`nm_ptr`, `nm_span`, `nm_coll`), and not
   explained. They show how the library is built.
@@ -151,7 +167,7 @@ These are recorded without a class, until the model step gives them one.
 ## Probes
 
 `nm_*`, `qb_*`: names; `ct_*`, `fn_*`, `ft_*`, `fd_*`, `of_*`: fields;
-`fr_*`: `field_ref`; `ff_*`: functions; `sl_*`, `cl_*`, `cp_*`: places in the text;
-`np_*`: names of more types and functions;
+`fr_*`: `field_ref`; `ff_*`: functions; `sl_*`, `cl_*`, `cp_*`, `cq_*`: places in the text;
+`np_*`, `lm_*`: names of more types and functions; `op_*`: places of operators;
 `mx_*`: several together, as real programs use them; `a_*`: a first look.
 The file's name in a recorded answer is the probe's.

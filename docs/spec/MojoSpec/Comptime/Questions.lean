@@ -17,7 +17,15 @@ parameter the first is known only when its bounds give the trait, and the
 second only when both sides are the same. Otherwise the answer is a condition
 that a claim or a `comptime if` may decide. For a struct with a condition the
 first is the condition, and for a type that holds values it is that of their types
-(`traitParts`).
+(`traitParts`). The type of one function, and that of `None`, have no trait.
+:::
+
+:::readable MojoGrimoire.Comptime.conformsTrivially MojoGrimoire.Comptime.triviallyTraits
+*Rule: trivial types.* `is_trivially_copyable[T]` holds when the type $`T` is `Copyable` and
+a copy of its value copies the bits, in every part of it
+(`MojoGrimoire.Parse.triviallyFlag`). `is_trivially_movable[T]` and `is_trivially_deinitable[T]` say the
+same of `Movable` and a move, and of `Deinitable` and the end of a value. For a type parameter the
+answer is a condition that is not known.
 :::
 
 :::readable MojoGrimoire.Comptime.sameDType?
@@ -52,7 +60,7 @@ or `bit_width_of` is `noMatchingInit`, and a name that `DType` does not have
 :::
 
 ```pins
-MojoGrimoire.Comptime.conforms 9873553976508323624
+MojoGrimoire.Comptime.conforms 1037628106852850784
 
 MojoGrimoire.Comptime.sameType 1707496714607045528
 
@@ -67,4 +75,8 @@ MojoGrimoire.Comptime.laneMember? 12503673959923911647
 MojoGrimoire.Comptime.dtypeLayout 6355444816100564403
 
 MojoGrimoire.Comptime.layoutMisfit? 1483580142784942163
+
+MojoGrimoire.Comptime.conformsTrivially 1183471719958812336
+
+MojoGrimoire.Comptime.triviallyTraits 10366482418750780333
 ```

@@ -48,15 +48,17 @@ def smallNames : List (Name × String) :=
    ("InlineLevel", "std.builtin.inline_level"), ("CallingConvention", "std.builtin.calling_convention"),
    ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"), ("RawFileDescriptor", "std.io"),
    ("Ordering", "std.atomic"), ("PrefetchOptions", "std.sys.intrinsics"), ("time_function", "std.time"),
-   ("platform_map", "std.sys.info"),
-   ("get_defined_string", "std.sys"), ("get_defined_dtype", "std.sys"), ("optimization_level", "std.sys.compile"),
-   ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
+   ("platform_map", "std.sys.info"), ("StackTrace", "std.builtin.error"),
+   ("get_defined_string", "std.sys"), ("get_defined_dtype", "std.sys"),
+   ("num_logical_cores", "std.sys"), ("num_physical_cores", "std.sys"), ("num_performance_cores", "std.sys"),
+   ("optimization_level", "std.sys.compile"), ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
    ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),
+   ("is_trivially_copyable", "std.traits"), ("is_trivially_movable", "std.traits"), ("is_trivially_deinitable", "std.traits"),
    ("get_function_name", "std.reflection"), ("get_linkage_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
    ("Level", "std.logger"), ("Logger", "std.logger"),
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan", "get_accum_type", "FPUtils"].map
       (·, "std.utils.numerics") ++
-    [("Endian", "std.sys"), ("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
+    [("Endian", "std.sys"), ("abort", "std.os"), ("getuid", "std.os"), ("PathLike", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
 
 end MojoGrimoire.Core

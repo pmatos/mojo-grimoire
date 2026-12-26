@@ -24,10 +24,18 @@ that owns it. So is, in generic code, a variable whose type is a type parameter
 instead.
 :::
 
+:::readable MojoGrimoire.Check.quietStructs
+*Definition: copies that cannot be told from moves.* A struct with no destructor and no copy or
+move initializer of its own, all of whose fields are such values or need no destruction, is
+copied and moved alike.
+:::
+
 ```pins
 MojoGrimoire.Check.bitCopyType 5189464114928047619
 
 MojoGrimoire.Check.bitCopyStructs 12887741951086245370
 
 MojoGrimoire.Check.bitCopied 17208664444227872007
+
+MojoGrimoire.Check.quietStructs 14262114725703016040
 ```

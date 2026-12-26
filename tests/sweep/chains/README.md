@@ -132,13 +132,8 @@ and `ct_*` those of compile-time code.
 ## Status
 
 The model follows the rule, and gives the predicted lines for 2,000 of 2,000
-more random chains. `behind.json` lists the probes on which it is behind, for
-what it lacks elsewhere:
-
-- `__getattr__` (`f_attr_get`, `q_attr_getset`);
-- a comparison that takes `self` as `var` moves a variable into it when its right
-  operand is an element or a `ref`, also outside a chain (`b_elem`, `b_ref`,
-  `w_elem`, `w_ref`).
+more random chains. `behind.json` lists the probe on which it is behind, for
+what it lacks elsewhere: the setter beside a `__getattr__` (`q_attr_getset`).
 
 Three syntax errors of a later `not in` are in `tests/parse/small_forms.cases.json`,
 with the line that the compiler reports.

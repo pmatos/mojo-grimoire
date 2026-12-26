@@ -61,8 +61,9 @@ that a trait fixes, or holds one: a literal of a number does not convert to it,
 and to make a list or an `Optional` of values needs what is not known. -/
 def refuseFixed (r : Reader) (sc : Scope) : Ty → Expr → M Unit
   | .list (.list t), .list _ es => es.forM (refuseFixed r sc (.list t))
-  | .list t, .list _ [] => do
-    if (← fixedMember? r sc t).isSome then reject sc (.unprovenConstraint "__init__")
+  | .list t, .list u [] => do
+    -- `List[T.E]()` is no literal.
+    if u != .list t && (← fixedMember? r sc t).isSome then reject sc (.unprovenConstraint "__init__")
   | .list t, .list _ es => es.forM (element t)
   | .array t _, .list _ es => es.forM (element t)
   | .fn ps g _, e => do
@@ -84,6 +85,7 @@ where
     -- What is known at compile time is no value of the running program here.
     let known ← match e with
       | .bool _ => pure true
+      | .call "Int" [a] => pure (Print.tyText u == "Int" && (literalType? a).isSome)
       | .place p => pure ((← r.known sc p) matches some (.value ..))
       | _ => pure false
     if known then reject sc (.typeAsValue "")
@@ -148,6 +150,13 @@ def refuseDouble (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Unit := do
   let some sd ← sourceStruct? ((st.structs.lookup x).elim x (·.1)) | return
   if sd.trait then return
   if let some e := (← doubleDefaults sd).lookup m then reject sc e
+
+/-- Whether nothing can be transferred out of the place `p`: an element of a pack, or what
+starts with a member `.c` of the type that is expected (#1819), where no value lies in memory. -/
+def hasNoPlace (r : Reader) (sc : Scope) (p : Place) : M Bool := do
+  if placeStartsExpected p then return true
+  let .index q _ := p | return false
+  return (← r.known sc q) matches some (.pack ..)
 
 /-- Rejects a call of the method `m` with the arguments `args` of a variable at
 `p` whose type holds a member that a trait fixes: what the method asks of the

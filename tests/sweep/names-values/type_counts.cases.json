@@ -1,0 +1,13 @@
+{"template": "whole.template", "cases": [
+{"name": "tc_many", "statements": ["def main():\n    _ = String.upper(1, 2)\n"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'upper': unexpected argument"},
+{"name": "tc_many_ok", "statements": ["def main():\n    _ = String.upper(\"a\", 2)\n"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'upper': unexpected argument"},
+{"name": "tc_one", "statements": ["def main():\n    _ = String.upper(1)\n"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'upper': value passed to 'self' cannot be converted from 'IntLiteral[1]' to 'String'"},
+{"name": "tc_none", "statements": ["def main():\n    _ = String.upper()\n"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'upper': missing required argument: 'self'"},
+{"name": "tc_number_many", "statements": ["def main():\n    _ = Int.__add__(\"a\", 2, 3)\n"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__add__': unexpected argument"},
+{"name": "tc_number_few", "statements": ["def main():\n    _ = Int.__add__(\"a\")\n"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__add__': missing required argument: 'rhs'"},
+{"name": "tc_number_type", "statements": ["def main():\n    _ = Int.__add__(\"a\", 2)\n"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__add__': value passed to 'self' cannot be converted from 'StringLiteral[\"a\"]' to 'Int'"},
+{"name": "tc_find_many", "statements": ["def main():\n    _ = String.find(1, \"a\", 2, 3)\n"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'find': unexpected argument"},
+{"name": "tc_find_type", "statements": ["def main():\n    _ = String.find(1, \"a\", 2)\n"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'find': value passed to 'self' cannot be converted from 'IntLiteral[1]' to 'String'"},
+{"name": "tc_value_many", "statements": ["def main():\n    _ = \"a\".find(1, 2, 3)\n"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'find': unexpected argument"},
+{"name": "tc_neg_many", "statements": ["def main():\n    _ = Float64.__neg__(\"a\", 1)\n"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__neg__': unexpected argument"}
+]}

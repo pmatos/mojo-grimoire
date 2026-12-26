@@ -19,7 +19,9 @@ its origins.
 *Rule: calling an open declaration.* A call infers what the brackets of its callee
 leave open: `V[_, 2](3)`, or `g(x)` with `comptime g = f[3, _]`. The arguments come
 before the default values. A constant with parameters is what it stands for, and
-the arguments of the struct that it names tell its own parameters. What stays open is
+the arguments of the struct that it names tell its own parameters. A constant of any other
+kind is no value until the brackets give its parameters: with `comptime c[n: Int]: Bool = n > 1`,
+both `c(3)` and `c[3]()` are a `missingMethod`, since neither has a `__call__`. What stays open is
 `noMatchingInit` for a type. `Deque(1, 2)` and `Counter("a")` take the type of their
 elements from the first argument.
 :::
@@ -31,7 +33,7 @@ MojoGrimoire.Comptime.openCallee 7972768601262378897
 
 MojoGrimoire.Comptime.inferThrough 5588332463026169502
 
-MojoGrimoire.Comptime.callFamily 8553673571320725443
+MojoGrimoire.Comptime.callFamily 16733431822223775973
 
 MojoGrimoire.Comptime.receiverMeaning 11666259682274414262
 ```

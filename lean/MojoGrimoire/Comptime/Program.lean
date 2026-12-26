@@ -1,4 +1,6 @@
 import MojoGrimoire.Core.HelperNames
+import MojoGrimoire.Comptime.Block
+import MojoGrimoire.Comptime.IteratorTrait
 import MojoGrimoire.Comptime.Declared
 import MojoGrimoire.Comptime.ExpectedConstants
 import MojoGrimoire.Comptime.Made
@@ -22,7 +24,7 @@ def reader : Nat → Reader
     { expr := fun _ _ => deep, place := fun _ _ => deep, ty := fun _ _ => deep
       meaning := fun _ _ _ => deep, known := fun _ _ => deep, block := fun _ _ => deep }
   | n + 1 =>
-    { expr := fun sc e => caught (do keepExpected (reader n) sc e; madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e))) fun e => return .call (← marked e) []
+    { expr := fun sc e => caught (do keepExpected (reader n) sc e; readValue sc (← madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e)))) fun e => return .call (← marked e) []
       place := fun sc p => placeStep (reader n) sc p
       ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
       wrong := errorOf
@@ -69,6 +71,8 @@ def reached (r : Reader) : M Program := do
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
       modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases } }
   requestPlain r "main"
+  -- Inference writes the call that `e.get_stack_trace()` stands for.
+  if source.funs.any (·.name == "$stackTrace") then requestPlain r "$stackTrace"
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w
@@ -137,7 +141,7 @@ is no plain type parameter bounded by traits, a type with cases and
 parameters, an argument whose type leaves
 parameters open, a method with type parameters, a function with type
 parameters among several of its name (`resolvedName`), or a default value that
-must be computed, or a struct that conforms to one of `iterationTraits`. So
+must be computed, a type parameter bounded by `Iterator`, or a struct that conforms to one of `iterationTraits`. So
 does one with a trait with an initializer, with a default method, whose body is
 checked for any type that has the trait, or with a method of a type such as
 `List[Self]`, and one with a declaration or a type parameter two of whose traits
@@ -156,7 +160,7 @@ def usesComptime (p : Program) : Bool :=
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   let exits (sd : StructDecl) := sd.methods.countP (·.name == "__exit__")
   p.structs.any (fun sd => sd.trait && exits sd > 0) && p.structs.any (fun sd => !sd.trait && exits sd > 1) ||
-  !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
+  !p.constants.isEmpty || boundsIterator p || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
     p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
     p.defaults.any (computedDefault p) || p.structs.any twice ||
     (p.structs.any fun sd => sd.trait && sd.methods.any fun fd =>
