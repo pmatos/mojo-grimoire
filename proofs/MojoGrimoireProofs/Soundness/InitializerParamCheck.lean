@@ -28,7 +28,7 @@ theorem checkedParamAssignment {prog : Program} {fd : FunDecl} {s mid : Check.St
     rw [eq] at noView
     cases noView
   have access := paramState_mutable mutableParam views
-  obtain ⟨-, post, update, -⟩ := assignedDirect (p := .var p.name) (steps := []) (u := (paramState p).ty) found
+  obtain ⟨-, post, -, update, -⟩ := assignedDirect (p := .var p.name) (steps := []) (u := (paramState p).ty) found
     (by simp [access]) (by simp [access]) (by rw [paramState_ty]; exact noView) rfl rfl origins
     mode noList wrong fixed checks step
   have same : receiverAssigned prog (paramState p) [] = paramState p := by

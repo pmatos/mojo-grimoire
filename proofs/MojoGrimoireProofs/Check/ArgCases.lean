@@ -156,11 +156,12 @@ theorem locationArgs_cons_nil (prog : Program) (prm : Param) (prms : List Param)
     locationArgs prog (prm :: prms) [] = pure [] := by
   first | (rw [locationArgs.eq_def]; done) | (rw [locationArgs.eq_def]; rfl) | (unfold locationArgs; rfl) | (rw [locationArgs.eq_def] <;> (intros; contradiction))
 
-/-- A location passed to a parameter that takes no view is no view. -/
-theorem asView_plain {prm : Param} (noView : isView prm.ty = false) (l : PassedLoc) (vars : List VarState)
+/-- A location passed to a parameter that takes no view, nor the texts that `join` joins, is no view. -/
+theorem asView_plain {prm : Param} (noView : isView prm.ty = false) (own : (prm.name == joinedParam) = false) (l : PassedLoc) (vars : List VarState)
     (found : Option (List Place × Bool)) : l.asView prm vars found = { l with conv := prm.conv, misfit := none } := by
   have conv (changes : Bool) : viewConv prm changes = prm.conv := by
     unfold viewConv
+    rw [own, Bool.and_false, ite_eq_right Bool.false_ne_true]
     split
     · next h => rw [h] at noView; cases noView
     · rfl
@@ -194,7 +195,7 @@ theorem passedPlace_asView (prog : Program) (prm : Param) (p : Place)
 as the places it may be, and any other argument where it is located. A
 transfer is the place it transfers, mutably when its parameter is `var`. -/
 theorem locationArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a : Expr) (args : List Expr)
-    (noView : isView prm.ty = false) (plain : holdsPointer prm.ty = false) :
+    (noView : isView prm.ty = false) (own : (prm.name == joinedParam) = false) (plain : holdsPointer prm.ty = false) :
     locationArgs prog (prm :: prms) (a :: args) = (do
       let rest ← locationArgs prog prms args
       if let .transfer p := a then
@@ -210,10 +211,51 @@ theorem locationArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a 
       let shapes ← (o :: os).mapM (placeShape prog)
       pure ({ conv := prm.conv, place := o, places := o :: os, shapes } :: rest)) := by
   rw [locationArgs]
-  simp only [pointerLocs_plain prog plain, pure_bind, List.nil_append, noView, Bool.not_false, Bool.and_true,
-    Bool.false_eq_true, ite_false, asView_plain noView, passedPlace_asView,
+  simp only [pointerLocs_plain prog plain, pure_bind, List.nil_append, takesView, noView, own, Bool.or_false, Bool.not_false, Bool.and_true,
+    Bool.false_eq_true, ite_false, asView_plain noView own, passedPlace_asView,
     get_skip]
   rfl
+
+/-- The texts that `join` joins are passed as a view of the list that holds them, whatever the convention. -/
+theorem locationArgs_joined (prog : Program) (prm : Param) (prms : List Param) (a : Expr) (args : List Expr)
+    (own : prm.name = joinedParam) (plain : holdsPointer prm.ty = false) :
+    locationArgs prog (prm :: prms) (a :: args) = (do
+      let rest ← locationArgs prog prms args
+      if let .transfer p := a then
+        let c := if prm.conv == .owned then .mutable else prm.conv
+        return (← passedPlace prog c p) :: rest
+      if let .place p := a then
+        if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
+        let found ← (do pure ((← heldLoc prog p) <|> (← locOf prog a)))
+        return (← passedPlace prog prm.conv p).asView prm (← get).vars found :: rest
+      if let .withDrops (.place p) _ _ _ := a then
+        if ← intElemBool prog p then return rest
+      let found ← locOf prog a
+      let some (o :: os, _) := found | return rest
+      let shapes ← (o :: os).mapM (placeShape prog)
+      pure (PassedLoc.asView { conv := prm.conv, place := o, places := o :: os, shapes } prm (← get).vars found :: rest)) := by
+  rw [locationArgs]
+  simp only [pointerLocs_plain prog plain, pure_bind, List.nil_append, takesView, own, beq_self_eq_true, Bool.or_true, Bool.not_true,
+    Bool.and_false, Bool.false_eq_true, ite_false, ite_true]
+  rfl
+
+/-- A location passed `mut` to a parameter that takes no view stays one passed `mut`. -/
+theorem asView_mutable {prm : Param} (noView : isView prm.ty = false) (isMut : prm.conv = .mutable) (l : PassedLoc)
+    (vars : List VarState) (found : Option (List Place × Bool)) :
+    l.asView prm vars found = { l with conv := .mutable, misfit := none } := by
+  have conv (changes : Bool) : viewConv prm changes = .mutable := by
+    unfold viewConv
+    split
+    · rfl
+    split
+    · next h => rw [h] at noView; cases noView
+    · exact isMut
+  have fits (changes : Bool) : viewMisfit prm changes = none := by
+    unfold viewMisfit
+    split
+    · next h => rw [h] at noView; cases noView
+    · rfl
+  simp only [PassedLoc.asView, conv, fits]
 
 /-- A call with no parameters takes no argument. -/
 theorem consumedArgs_nil (prms : List Param) : consumedArgs prms [] = [] := by

@@ -73,7 +73,17 @@ theorem literalResult_ordinary (prog : Program) {f : Name} (sig : Signature) (ar
     (ordinary : OrdinaryCallee f) : literalResult prog f sig args = (do
       checkOptions prog f args
       settledSig prog sig none args) := by
-  simp [literalResult, checkTextPosition, checkTextWriters, ordinary.string, ordinary.notLiteral, ordinary.lacks]
+  have written : ∀ g t, libraryFunction? f = some (g, t) → (g == reprWriter) = false := by
+    intro g t e
+    simpa [e] using ordinary.writer
+  unfold literalResult
+  simp only [checkTextPosition, checkTextWriters, ordinary.string, ordinary.notLiteral, ordinary.lacks]
+  cases e : libraryFunction? f with
+  | none => simp
+  | some p =>
+    cases sig.params with
+    | nil => simp
+    | cons => simp [written p.1 p.2 e]
 
 /-- A signature without pointers is the same for all arguments. -/
 theorem settledSig_plain (prog : Program) {sig : Signature} (self : Option Place) (args : List Expr)

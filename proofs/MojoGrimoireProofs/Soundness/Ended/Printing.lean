@@ -248,14 +248,14 @@ theorem Sim.turn (g : Good s S) {R : RetPost} :
 
 /-- Both runs write the same text to outputs that hold the same. -/
 theorem Sim.writeText {text : String} (g : Good s S) {Q : Post Unit Unit} {R : RetPost}
-    (next : ∀ output system, Q () () { s with output, system } { S with output, system }) :
+    (next : ∀ output system (left : NothingLeft system), Q () () { s with output, system, noneLeft := left } { S with output, system, noneLeft := left }) :
     Sim t T (Interp.writeText 1 text) (fun _ => Interp.writeText 1 text) s S Q R := by
   intro d
   refine ⟨0, ?_⟩
-  rcases writeText_ends text s.output s.system with ⟨output, system, _, ends⟩ | ⟨_, _, ends⟩
+  rcases writeText_ends text s.output s.system with ⟨output, system, _, still, ends⟩ | ⟨_, _, ends⟩
   · rw [ends (s.at t d) rfl rfl]
-    exact .ok (s := { s with output, system }) (S := { S with output, system }) ⟨rfl, rfl, g.size, g.left, g.right⟩
-      (next output system) fun _ D _ _ => ends (S.at T D) g.output.symm g.system.symm
+    exact .ok (s := { s with output, system, noneLeft := still s.noneLeft }) (S := { S with output, system, noneLeft := still s.noneLeft }) ⟨rfl, rfl, g.size, g.left, g.right⟩
+      (next output system (still s.noneLeft)) fun _ D _ _ => ends (S.at T D) g.output.symm g.system.symm
   · rw [ends (s.at t d) rfl rfl]
     exact .hard trivial fun _ D _ _ => ⟨_, ends (S.at T D) g.output.symm g.system.symm, g.output, g.system⟩
 

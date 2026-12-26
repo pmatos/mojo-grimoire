@@ -31,7 +31,7 @@ theorem throughPart_local {vars : List VarState} {p : Place} {v : VarState}
 parameter contributes exactly one location with the same shape. -/
 theorem locationArgs_direct {prog : Program} {s : State} {prm : Param} {p : Place} {path : Shape}
     (borrow : passedByValue prog prm = false)
-    (view : isView prm.ty = false) (plain : holdsPointer prm.ty = false)
+    (view : isView prm.ty = false) (own : (prm.name == joinedParam) = false) (plain : holdsPointer prm.ty = false)
     (direct : resolvePlace s.vars p = [p]) (through : throughPart s.vars p = false)
     (int : (intElemBool prog p).run s = .ok (false, s))
     (shape : (placeShape prog p).run s = .ok (some path, s)) :
@@ -42,7 +42,7 @@ theorem locationArgs_direct {prog : Program} {s : State} {prm : Param} {p : Plac
     rw [passedPlace_eq _ _ _ through, direct]
     simp only [List.mapM_cons, List.mapM_nil, bind_assoc, bind_value shape, pure_bind]
     rfl
-  rw [locationArgs_cons _ _ _ _ _ view plain, locationArgs_nil, pure_bind]
+  rw [locationArgs_cons _ _ _ _ _ view own plain, locationArgs_nil, pure_bind]
   simp only [borrow, Bool.false_eq_true, ite_false,
     bind_value int, Bool.and_false, bind_value placed]
   rfl
@@ -50,12 +50,12 @@ theorem locationArgs_direct {prog : Program} {s : State} {prm : Param} {p : Plac
 /-- Locating the arguments of a call adds each argument's locations
 before those of the remaining arguments. -/
 theorem locationArgs_prepend (prog : Program) (prm : Param) (ps : List Param) (a : Expr) (args : List Expr)
-    (view : isView prm.ty = false) (plain : holdsPointer prm.ty = false) :
+    (view : isView prm.ty = false) (own : (prm.name == joinedParam) = false) (plain : holdsPointer prm.ty = false) :
     locationArgs prog (prm :: ps) (a :: args) = (do
       let rest ← locationArgs prog ps args
       let first ← locationArgs prog [prm] [a]
       pure (first ++ rest)) := by
-  rw [locationArgs_cons _ _ _ _ _ view plain, locationArgs_cons _ _ _ _ _ view plain, locationArgs_nil, pure_bind]
+  rw [locationArgs_cons _ _ _ _ _ view own plain, locationArgs_cons _ _ _ _ _ view own plain, locationArgs_nil, pure_bind]
   congr 1
   funext rest
   split

@@ -25,6 +25,7 @@ structure St where
   system : Option System
   book : AddressBook
   quiet : Unaddressed book
+  noneLeft : NothingLeft system
 
 /-- The machine with the depth `d` left and nothing to unwind. -/
 def St.at (s : St) (t : Thunk (List Name)) (d : Nat) : Machine := ⟨s.store, s.output, d, t, none, [], s.system, s.book, {}⟩

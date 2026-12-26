@@ -44,7 +44,7 @@ theorem locationArgs_fields {prog : Program} {s : Check.State} {prm : Param}
     (path : fieldSteps p = some (v.name, steps))
     (found : s.vars.find? (·.name == v.name) = some v) (access : ScalarAccess v.access)
     (borrow : passedByValue prog prm = false)
-    (view : isView prm.ty = false) (noPtr : holdsPointer prm.ty = false) :
+    (view : isView prm.ty = false) (own : (prm.name == joinedParam) = false) (noPtr : holdsPointer prm.ty = false) :
     (locationArgs prog [prm] [.place p]).run s =
       .ok ([{ conv := prm.conv, place := p, places := [p],
               shapes := [some (v.name, (splitPlace p).2.map ShapeStep.field)] }], s) := by
@@ -56,7 +56,7 @@ theorem locationArgs_fields {prog : Program} {s : Check.State} {prm : Param}
   have shape : placeShape prog p = pure (some (v.name, (splitPlace p).2.map ShapeStep.field)) := by
     rw [placeShape_eq, (shapeOf_fields prog path).1, pure_bind]
     rfl
-  exact locationArgs_direct borrow view noPtr direct through (by rw [int]; rfl) (by rw [shape]; rfl)
+  exact locationArgs_direct borrow view own noPtr direct through (by rw [int]; rfl) (by rw [shape]; rfl)
 
 /-- A prefix of field steps remains a prefix of the corresponding shapes. -/
 theorem fieldShapePrefix {xs ys : Path} (pre : xs.map Step.field <+: ys.map Step.field) :
