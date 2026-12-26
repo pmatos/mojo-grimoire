@@ -97,10 +97,13 @@ whose type has no subscript (`unsubscriptablePreludeNames`), as the
 compiler reports "'T' is not subscriptable" before the indices; otherwise,
 after each index expression's own error, `immutablePlace`. A subscript of a
 subscript of a function reads the inner one first, which has the error of
-any subscript of a function (`lackedError?`). -/
+any subscript of a function (`lackedError?`). A member named on a type of the library
+has the error of `lackedTarget?`. -/
 def rejectSubscriptTarget (prog : Program) (p : Place) : CheckM Unit := do
   match p with
+  | .field (.var x) m => rejectNamed (some (x, lackedTarget? prog x m false))
   | .index q _ => do
+    if let .field (.var x) m := q then rejectNamed (some (x, lackedTarget? prog x m true))
     let function := match q with
       | .var x => (findFun prog x).isSome
       | _ => false

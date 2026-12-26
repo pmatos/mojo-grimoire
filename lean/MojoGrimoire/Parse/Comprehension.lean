@@ -37,18 +37,19 @@ def storedNowhere (e : Expr) : Expr :=
   .list (Check.indexErrorType (.immutablePlace (.var "_"))) [e]
 
 /-- Reads the clauses of a comprehension, whose targets `target` reads where they are no
-names, and whose iterables and conditions `operand` reads: what they make of the element, and the names that they
+names, but places such as `a[0]`, and whose iterables and conditions `operand` reads: what they make of the element, and the names that they
 bind. A clause sees the names of those before it. -/
 def compClauses (target operand : P Expr) : Nat → P ((Expr → Expr) × List Name)
   | 0 => fail "a comprehension too long"
   | n + 1 => do
     if ← acceptKw "for" then
       let b ← loopKeyword
-      let stores : P Expr := do
+      let stores (kept : Bool) : P Expr := do
         let e ← target
-        if e matches .place _ then fail "outside the subset: a comprehension that stores into a place"
-        return .call placelessCall [e]
-      let bound ← namePattern stores stores stores (fun _ => false) n
+        unless e matches .place _ do return .call placelessCall [e]
+        if kept then return .place (← targetPlace true e)
+        fail "outside the subset: a list pattern of a comprehension that stores into a place"
+      let bound ← namePattern (stores true) (stores true) (stores false) (fun _ => false) n
       expectKw "in"
       let source ← operand
       let wrong? := placelessTarget? bound
@@ -84,8 +85,7 @@ def compEnd (element : P Expr) (braced : Bool) : P Expr := do
 
 /-- Reads the comprehension that starts at the `[` or the `{` ahead, if one
 does: its element as `element` reads it, its targets that are no names as `target`
-does, its iterables and conditions as
-`operand` does. -/
+does, places such as `a[0]` among them, and its iterables and conditions as `operand` does. -/
 def comprehension? (element target operand : P Expr) (fuel : Nat) : P (Option Expr) := do
   unless startsComprehension 0 ((← get).toks.drop 1) do return none
   let braced := (← next) == .sym "{"

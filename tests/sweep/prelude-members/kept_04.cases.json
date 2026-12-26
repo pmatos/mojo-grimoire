@@ -1,0 +1,543 @@
+{
+  "template": "whole.template",
+  "cases": [
+    {
+      "name": "list_storage_called",
+      "statements": [
+        "def main():\n    List._storage()"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_called1",
+      "statements": [
+        "def main():\n    print(List._storage(1))"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_assign",
+      "statements": [
+        "def main():\n    List._storage = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_trans",
+      "statements": [
+        "def main():\n    var a = List._storage^"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_ref",
+      "statements": [
+        "def main():\n    ref r = List._storage"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_sub",
+      "statements": [
+        "def main():\n    List._storage[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_field",
+      "statements": [
+        "def main():\n    List._storage.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "list_storage_stmt",
+      "statements": [
+        "def main():\n    List._storage"
+      ],
+      "outcome": "rejected",
+      "class": "unknownVariable",
+      "diagnostic": "cannot access instance field '_storage' without an instance of 'List[_]'"
+    },
+    {
+      "name": "k_list_T_print",
+      "statements": [
+        "def main():\n    print(List.T)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "k_list_T_discard",
+      "statements": [
+        "def main():\n    _ = List.T"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "k_list_T_var",
+      "statements": [
+        "def main():\n    var a = List.T\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "k_list_T_called",
+      "statements": [
+        "def main():\n    List.T()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "list_T_called1",
+      "statements": [
+        "def main():\n    print(List.T(1))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "list_T_assign",
+      "statements": [
+        "def main():\n    List.T = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "list_T_trans",
+      "statements": [
+        "def main():\n    var a = List.T^"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "k_list_T_ref",
+      "statements": [
+        "def main():\n    ref r = List.T"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "k_list_T_sub",
+      "statements": [
+        "def main():\n    List.T[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "k_list_T_field",
+      "statements": [
+        "def main():\n    List.T.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "list_T_stmt",
+      "statements": [
+        "def main():\n    List.T"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "'T' refers to an unbound parameter in 'List[_]'"
+    },
+    {
+      "name": "list_IteratorType_print",
+      "statements": [
+        "def main():\n    print(List.IteratorType)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_discard",
+      "statements": [
+        "def main():\n    _ = List.IteratorType"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_var",
+      "statements": [
+        "def main():\n    var a = List.IteratorType\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_called",
+      "statements": [
+        "def main():\n    List.IteratorType()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_called1",
+      "statements": [
+        "def main():\n    print(List.IteratorType(1))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_assign",
+      "statements": [
+        "def main():\n    List.IteratorType = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_trans",
+      "statements": [
+        "def main():\n    var a = List.IteratorType^"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_ref",
+      "statements": [
+        "def main():\n    ref r = List.IteratorType"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_sub",
+      "statements": [
+        "def main():\n    List.IteratorType[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_field",
+      "statements": [
+        "def main():\n    List.IteratorType.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_IteratorType_stmt",
+      "statements": [
+        "def main():\n    List.IteratorType"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member 'IteratorType' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_print",
+      "statements": [
+        "def main():\n    print(List._NichedField)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_discard",
+      "statements": [
+        "def main():\n    _ = List._NichedField"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_var",
+      "statements": [
+        "def main():\n    var a = List._NichedField\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_called",
+      "statements": [
+        "def main():\n    List._NichedField()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_called1",
+      "statements": [
+        "def main():\n    print(List._NichedField(1))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_assign",
+      "statements": [
+        "def main():\n    List._NichedField = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_trans",
+      "statements": [
+        "def main():\n    var a = List._NichedField^"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_ref",
+      "statements": [
+        "def main():\n    ref r = List._NichedField"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_sub",
+      "statements": [
+        "def main():\n    List._NichedField[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_field",
+      "statements": [
+        "def main():\n    List._NichedField.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_NichedField_stmt",
+      "statements": [
+        "def main():\n    List._NichedField"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot access comptime member '_NichedField' with unbound parameter 'List.T'"
+    },
+    {
+      "name": "list_nope_print",
+      "statements": [
+        "def main():\n    print(List.nope)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_discard",
+      "statements": [
+        "def main():\n    _ = List.nope"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_var",
+      "statements": [
+        "def main():\n    var a = List.nope\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_called",
+      "statements": [
+        "def main():\n    List.nope()"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_called1",
+      "statements": [
+        "def main():\n    print(List.nope(1))"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_assign",
+      "statements": [
+        "def main():\n    List.nope = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_trans",
+      "statements": [
+        "def main():\n    var a = List.nope^"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_ref",
+      "statements": [
+        "def main():\n    ref r = List.nope"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_sub",
+      "statements": [
+        "def main():\n    List.nope[0] = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_field",
+      "statements": [
+        "def main():\n    List.nope.q = 1"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_nope_stmt",
+      "statements": [
+        "def main():\n    List.nope"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'List[_]' value has no attribute 'nope'"
+    },
+    {
+      "name": "list_capacity_print",
+      "statements": [
+        "def main():\n    print(List.capacity)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def[T: AnyType, //](self: List[T]) thin -> Int' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "list_capacity_discard",
+      "statements": [
+        "def main():\n    _ = List.capacity"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "list_capacity_var",
+      "statements": [
+        "def main():\n    var a = List.capacity\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "list_capacity_called",
+      "statements": [
+        "def main():\n    List.capacity()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid call to 'capacity': missing required argument: 'self'"
+    },
+    {
+      "name": "list_capacity_called1",
+      "statements": [
+        "def main():\n    print(List.capacity(1))"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'capacity': value passed to 'self' cannot be converted from 'IntLiteral[1]' to 'List[T]', it depends on an unresolved parameter 'T'"
+    },
+    {
+      "name": "list_capacity_assign",
+      "statements": [
+        "def main():\n    List.capacity = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "list_capacity_trans",
+      "statements": [
+        "def main():\n    var a = List.capacity^"
+      ],
+      "outcome": "rejected",
+      "class": "transferFromElement",
+      "diagnostic": "expression does not live in a memory location, so it need not be transferred"
+    },
+    {
+      "name": "list_capacity_ref",
+      "statements": [
+        "def main():\n    ref r = List.capacity"
+      ],
+      "outcome": "rejected",
+      "class": "escapingReference",
+      "diagnostic": "value of type 'def[T: AnyType, //](self: List[T]) thin -> Int' doesn't have a memory origin in 'ref' binding"
+    }
+  ]
+}

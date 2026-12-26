@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.ListCalls
+import MojoGrimoire.Parse.ViewCalls
 
 /-!
 Calls of a list's or an array's methods that inference rewrites: a call of
@@ -50,7 +51,7 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
     (pt : Option Ty) (p : Place) (m : Name) (res : Option Ty) (raw : List Expr)
     (args : Thunk (List Expr)) : Expr × Option Ty :=
   if let some r := hashingCall prog (placeValue p, pt) m (env.retype prog) typed then r else
-  if let some r := env.listMethodCall prog pt p m typed then r else
+  if let some r := env.listMethodCall prog pt p m typed <|> env.viewMethodCall prog pt p m typed then r else
   let call := fun (as : List Expr) => (Expr.method p m as, res)
   match pt, m, concatLength m with
   | some (.list _), "__getitem__", _ | some (.array ..), "__getitem__", _

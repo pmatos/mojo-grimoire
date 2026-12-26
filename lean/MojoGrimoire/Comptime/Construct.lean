@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.AppliedLibrary
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Expression
 import MojoGrimoire.Comptime.LiteralType
@@ -66,6 +67,13 @@ def constructed (r : Reader) (sc : Scope) (t : Ty) (call : Name) (args : List Ex
   match t with
   | .struct x => initOpen r sc x call [] args
   | t => pure (construct t args)
+
+/-- The value that the member `m` of the library type `p` with its arguments makes
+of `args`, when it is a type: `List[Int].T(4)` (#1224). -/
+def memberMade? (r : Reader) (sc : Scope) (p : Place) (m call : Name) (args : List Expr) : M (Option Expr) := do
+  let some x := appliedMember? p m | return none
+  let some (.type t) ← r.known sc (.var x) | return none
+  constructed r sc t call args
 
 /-- The scope of the declarations in the struct `s`, whose parameters have no
 values. -/

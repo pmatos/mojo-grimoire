@@ -28,8 +28,10 @@ struct S(Copyable):
 
 :::readable MojoGrimoire.Parse.typeConstant? MojoGrimoire.Parse.TyEnv.typeConstant
 *Definition: what a type alone gives.* Besides the flags, `Bool` gives its two bounds,
-and a list and an array the type `T` of their elements and the types of their
-iterators. A `String` gives its numbers, such as `String.INLINE_CAPACITY`, and it and a literal the
+and a list, an array and a view the type `T` of their elements and the types of their
+iterators. A list also gives the type of its pointer (`elementPointer`), and
+`_InteriorOrigin`, which makes the origin of its elements from that of the list: a value
+that a program may only discard. A `String` gives its numbers, such as `String.INLINE_CAPACITY`, and it and a literal the
 type `Error` as `ConversionToPythonErrorType`. All of these may be named on a value too, which is not read: `x.MAX` is the
 same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::
@@ -37,32 +39,34 @@ same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::readable MojoGrimoire.Parse.TyEnv.namedKind MojoGrimoire.Parse.TyEnv.typeMemberValue MojoGrimoire.Parse.TyEnv.typeMemberValue.named MojoGrimoire.Parse.TyEnv.namesMember
 *Rule: a member of a type as a value.* A method or a type named on a type of the
 library, such as `Int.clamp` or `Int.device_type`, is a value of a type of its own. It
-may be discarded, but it cannot be printed and has no members. An overloaded method is
-`ambiguousCall`.
+may be discarded, but it cannot be printed and has no members. A variable keeps a method,
+but no type. An overloaded method is `ambiguousCall`.
 :::
 
-:::readable MojoGrimoire.Parse.memberValueOutside MojoGrimoire.Parse.TyEnv.typeMemberOutside
-*Excluded members of types.* A method of a type, or an origin, that a variable or an
-argument keeps is outside the subset. So are a call of a method through its type,
-such as `Int.clamp(5, 1, 3)`, and a constant that has no value here.
+:::readable MojoGrimoire.Parse.memberValueOutside MojoGrimoire.Parse.TyEnv.keptCallOutside MojoGrimoire.Parse.TyEnv.typeMemberOutside
+*Excluded members of types.* An origin that a variable or an argument keeps is outside
+the subset. So are a call of a method through a generic type, such as `List[Int].append(xs, 3)`, or
+through a variable that keeps the method, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 15053206534788201553
+MojoGrimoire.Parse.triviallyFlag 8641691721118235610
 
-MojoGrimoire.Parse.typeConstant? 9000407877886812608
+MojoGrimoire.Parse.typeConstant? 7950804453687425603
 
-MojoGrimoire.Parse.TyEnv.typeConstant 165583800883286575
+MojoGrimoire.Parse.TyEnv.typeConstant 11650313787905321333
 
-MojoGrimoire.Parse.TyEnv.namedKind 3983910721515608392
+MojoGrimoire.Parse.TyEnv.namedKind 1121914904322009206
 
-MojoGrimoire.Parse.TyEnv.typeMemberValue 5888155994682608908
+MojoGrimoire.Parse.TyEnv.typeMemberValue 16439361553940530548
 
 MojoGrimoire.Parse.TyEnv.typeMemberValue.named 17406660255974056921
 
 MojoGrimoire.Parse.TyEnv.namesMember 5774541888152758969
 
-MojoGrimoire.Parse.memberValueOutside 15016034920376985006
+MojoGrimoire.Parse.memberValueOutside 7259134371321901503
 
-MojoGrimoire.Parse.TyEnv.typeMemberOutside 17469970785048325806
+MojoGrimoire.Parse.TyEnv.typeMemberOutside 12001396686558794883
+
+MojoGrimoire.Parse.TyEnv.keptCallOutside 11169180800883593629
 ```

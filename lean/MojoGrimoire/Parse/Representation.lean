@@ -144,6 +144,9 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
   let plain := reprBody ["w._repr(x)"]
   match t with
   | .list u | .array u _ => pure (reprRowSource (head ++ ["(", "["]) none ["]", ")"], parts [u])
+  | .listIter u (.view .changing) | .listIter u (.view .reading) =>
+    if u == .struct "$text" then pure (reprBody ["w._repr(String(x))"], [])
+    else pure (reprRowSource (head ++ ["(", "["]) none ["]", ")"], parts [u])
   | .listIter (.struct "$text") (.view _) => pure (reprBody ["w._repr(String(x))"], [])
   | .struct s =>
     if let some v := VectorTy.ofName? s then
@@ -201,7 +204,8 @@ a field that cannot be written. -/
 def representable (prog : Program) : Nat → Ty → Bool
   | 0, _ => false
   | fuel + 1, t => (reprHead prog t).isSome && match t with
-    | .list u | .array u _ => representable prog fuel u
+    | .listIter (.struct "$text") _ => true
+    | .list u | .array u _ | .listIter u (.view .changing) | .listIter u (.view .reading) => representable prog fuel u
     | .struct s =>
       if t == errorTy prog || isVectorName s then true
       else if isAppliedName s then ((appliedArguments prog s).getD []).all fun u => (typeNumber? u).isSome || representable prog fuel u

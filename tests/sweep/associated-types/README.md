@@ -132,6 +132,17 @@ and nothing else.
     is no type, though `type_of(x).E` is (`at_param_value_name`,
     `at_type_of`), and `K.E` on a trait never is (`at_trait_name`).
 
+### Members of a library type with its arguments
+
+A generic type of the library names its parameters as members too: `List[Int].T`,
+`Dict[String, Int].V` and `Array[Int, 3].length` are `Int`, `Int` and `3`, wherever
+a type or a value may stand, one after another (`am_two`) and before a call
+(`am_call`). The parameter must have a value (`am_open`), and any other name is
+`unknownAttribute` (`am_unknown*`). Two such types are compared with `==` and `!=`
+(`am_teq_*`). The flags for a trivial copy, move and destruction of an `Optional`, a
+tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` and a
+`Deque` have a trivial move alone (`am_all_flags`, `am_tup_flag`).
+
 ### One name in several traits
 
 11. **Asked for twice.** When a parameter conforms to several traits that ask
@@ -197,6 +208,7 @@ The nearest programs that work are recorded (`wb_*`).
   the fields of a struct and in results. `it_*`: the library's `Iterator`,
   whose `Element` is such a member. `fn_*`: a member that is a function.
 - `kn_*`: a member that the trait fixes, `comptime E = Int`, in generic code.
+- `am_*`: members of a library type with its arguments.
 - `us_*`: defaults that meet another trait's requirement or not.
 - `cl_*`: two types for one member. `tv_*`, `tm_*`: when two defaults are
   reported. `wb_*`: two bounds for one member.

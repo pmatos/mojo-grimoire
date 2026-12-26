@@ -39,11 +39,13 @@ def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
 passed in registers, or from a literal, but a member or braces with no type before them take that of
-the parameter. One that two initializers would convert
+the parameter, and never to a view (#1225). One that two initializers would convert
 equally well is not converted (`ambiguousConversion?`). -/
 def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
+  if (prm.conv == .mutable || prm.conv == .ref) && isHeldView exp && a matches .place _ then infer .unknown else
+  if (prm.conv == .mutable || prm.conv == .ref) && isView exp && !(a matches .str _) then infer .unknown else
   let tied (e : Expr) (t : Ty) := match e, t with
     | .call f _, .struct s => f == ambiguousName (methodCallee s "__init__")
     | _, _ => false

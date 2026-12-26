@@ -144,7 +144,7 @@ These are not recorded, since their result is not defined or not repeatable.
 `size` holds the sizes and alignments (`sz_*`), `part` the places of parts
 (`of_*`), `stay` the addresses that stay or change (`st_*`), `callee` those a
 callee sees (`ca_*`), and `bytes` the reads and writes at another type
-(`by_*`). `align` holds structs with `@align` (`al_*`), and `lanes` the loads
+(`by_*`). `align` holds structs with `@align` (`al_*`), `vector_align` vectors (`al_vectors`), and `lanes` the loads
 and stores of vectors (`ln_*`). `change` has functions and methods that change
 a part of memory read at another type, passed as an argument (`ch_*`).
 `names` has variables that are called as a parameter of a library method is

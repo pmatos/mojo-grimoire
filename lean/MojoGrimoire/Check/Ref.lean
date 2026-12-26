@@ -92,6 +92,11 @@ def bindReference (prog : Program) (x : Name) (e : Expr) (t : Ty) (origins : Lis
       let steps ← shownSteps prog false x e
       pure (shapes.map fun (y, s) => (y, s ++ steps ++ [.part x]))
     else pure shapes
+  -- A reference to a parameter that may not be given another view may not either.
+  let fixed ← match e with
+    | .place (.var y) => do pure (isView t && !((← findVar y).any (·.assignableView)))
+    | _ => pure false
+  let shapes := if fixed then shapes ++ [(x, [.part refPart])] else shapes
   let tmp ← tempOrigin prog true e
   let dead ← consumedTemp prog e
   modify fun s => { s with vars := bindOrigins x t origins shapes m tmp dead s.vars }
@@ -117,12 +122,16 @@ def locatePlace (prog : Program) (p : Place) : CheckM Ty := do
 /-- Whether the place `p` has no memory origin, given the variables in
 scope: the variable it starts from is a parameter of a type that Mojo uses
 by value (`byValueIn`), such as an `Int` or a `TrivialRegisterPassable`
-struct, passed `read`, so that the variable is a copy, and a method's
+struct, or a view (#1225), passed `read`, so that the variable is a copy, and a method's
 `read self` of such a type is one too. A field of such a variable, at any
 depth, is no place in memory either (#569). -/
 def noMemoryOrigin (prog : Program) (vars : List VarState) (p : Place) : Bool :=
   (vars.find? (·.name == (splitPlace p).1)).any fun v =>
-    v.access == .readOnly && byValueIn prog v.ty
+    let view := isView v.ty && p matches .var _
+    match v.access with
+    | .readOnly => byValueIn prog v.ty || view
+    | .alias _ shapes _ _ => view && shapes == [(v.name, [])]
+    | _ => false
 
 /-- Whether a reference bound directly to `p` has the access that
 `allowed` tests, including the counter case (`mutableBinding`). -/

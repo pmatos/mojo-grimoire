@@ -40,18 +40,35 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
 /-- The error of a use of the method `m`, which a value of the type `t` lacks:
 `missingMethod`. The name of a type that has `m` is no value of that type, which
 is a mismatch of the method's `self`, unless `m` has several overloads, as the
-equality of a `String` has: then none fits (#1597). A generic type without its
-parameters cannot be compared. -/
+equality of a `String` or an `Optional` and the power of a number have: then none fits (#1597). A
+generic type without its parameters cannot be compared. -/
 def lackedMethod (prog : Program) (t : Ty) (m : Name) : CheckError :=
   if (openTypeValue? t).isSome then
     if ["__eq__", "__ne__"].contains m then .invalidType t else .missingMethod t m
-  else match typeValueOf? t with
-  | some (.struct x) => if hasMethod prog (.struct x) m || (libraryMethods x).contains m then .typeMismatch (.struct x) t
-    else .missingMethod t m
+  else
+  let written := match typeValueOf? t with | some (.struct s) => s | _ => ""
+  let named : Option Ty := (typeValueOf? t).map fun
+    | .struct s => if s.startsWith "List[" then .list .unknown else if s.startsWith "Array[" then .array .unknown 0 else .struct s
+    | u => u
+  if written.startsWith "Optional[" && ["__eq__", "__ne__"].contains m then .noMatchingMethod m else
+  match named with
   | some .string => if ["__eq__", "__ne__"].contains m then .noMatchingMethod m
     else if hasMethod prog .string m then .typeMismatch .string t else .missingMethod t m
-  | some u => if hasMethod prog u m then .typeMismatch u t else .missingMethod t m
+  | some u =>
+    if !hasMethod prog u m && !(libraryMethods written).contains m then .missingMethod t m
+    else if u.isNum && m == "__pow__" then .noMatchingMethod m else .typeMismatch u t
   | none => .missingMethod t m
+
+/-- The misfit of a view of type `tb` on the right of the operator `op`, whose left
+operand, a list or an array of type `ta`, has the operator's method: the view becomes
+no list and no array (#1225). -/
+def viewOperandMisfit (op : BinOp) (ta tb : Option Ty) : Option CheckError :=
+  match ta, tb with
+  | some a, some b =>
+    if (a matches .list _ | .array ..) && b matches .listIter _ (.view _) && op != .and && op != .or then
+      some (.typeMismatch a b)
+    else none
+  | _, _ => none
 
 /-- Whether a value of the type `t` is tested by the `__bool__` that the
 model gives it, beside a `Bool`: a number, a `String`, a list (#187) or a
@@ -216,10 +233,17 @@ none that `plainConstant` leaves out (#1819). -/
 def copiedConstant (e : Expr) : Bool :=
   !literalNumber e && plainConstant e
 
+/-- Whether a literal of the type `t` has the operator `op` itself, with several
+overloads: every operator of numbers but `**` and `@`. A decimal literal has no
+operator on bits, so there it is a value of its type, which has one method (#1596). -/
+def overloadsLiteral (op : BinOp) (t : Ty) : Bool :=
+  ![.and, .or, .pow, .matMul].contains op &&
+    !(t matches .num (.float ..) && [.bitAnd, .bitOr, .bitXor, .shiftLeft, .shiftRight].contains op)
+
 /-- The type of the literal `a` on the left of an operator that has several
-overloads there: every operator of numbers but `**`. -/
+overloads there (`overloadsLiteral`). -/
 def leftLiteral (op : BinOp) (a : Expr) : Option Ty :=
-  (literalNumTy? a).filter fun _ => op != .and && op != .or && op != .pow
+  (literalNumTy? a).filter (overloadsLiteral op)
 
 /-- The number of operands, `self` among them, that the operator method
 `m` takes, for the operator methods that inference calls (#191): two for

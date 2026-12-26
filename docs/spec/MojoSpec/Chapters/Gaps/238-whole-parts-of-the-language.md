@@ -4,8 +4,9 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- Of `DType` the static methods, such as `mantissa_width`
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+- A parameter of the type of one literal, `b: type_of(3)`, and `call_location()` where
+  no call of a function by its name stands, as in an operator or an initializer
+  ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
   number of lanes ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - A constant with parameters inside a function, and a bare `Tuple` as the type

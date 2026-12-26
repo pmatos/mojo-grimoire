@@ -76,7 +76,7 @@ mutual
 /-- The statement `s` with its last copies turned into moves. -/
 def moveStmt (prog : Program) (env : TyEnv) : Stmt → Stmt
   | .decl x t init => .decl x t (init.map (moveExpr prog env))
-  | .refDecl x e => .refDecl x e
+  | .refDecl x e => .refDecl x (moveExpr prog env e)
   | .assign p e => .assign p (moveExpr prog env e)
   | .expr e => .expr (moveExpr prog env e)
   | .discard e => .discard (moveExpr prog env e)
@@ -129,7 +129,7 @@ theorem stripStmt_moveStmt (prog : Program) (env : TyEnv) (s : Stmt) :
   match s with
   | .decl x t init =>
     cases init <;> simp [moveStmt, stripStmt, stripExpr_moveExpr]
-  | .refDecl x e => rfl
+  | .refDecl x e => simp [moveStmt, stripStmt, stripExpr_moveExpr]
   | .assign p e => simp [moveStmt, stripStmt, stripExpr_moveExpr]
   | .expr e => simp [moveStmt, stripStmt, stripExpr_moveExpr]
   | .discard e => simp [moveStmt, stripStmt, stripExpr_moveExpr]

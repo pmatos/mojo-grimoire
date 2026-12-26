@@ -1,0 +1,23 @@
+def rd(s: Span[Int, _]):
+    print("rd", s)
+def rf(ref s: Span[Int, _]):
+    print("rf", s)
+def mu(mut s: Span[Int, _]):
+    print("mu", s)
+def rl(s: List[Int]):
+    print("rl", s)
+def rlr(ref s: List[Int]):
+    print("rlr", s)
+def rfl(ref s: Span[Float64, _]):
+    print("rfl", s)
+def rs(ref s: Span[String, _]):
+    print("rs", s)
+def rls(ref s: Span[List[Int], _]):
+    print(len(s))
+def rds(s: Span[List[Int], _]):
+    print(len(s))
+def ml(mut s: List[Int]):
+    s.append(1)
+#each
+$body
+#end

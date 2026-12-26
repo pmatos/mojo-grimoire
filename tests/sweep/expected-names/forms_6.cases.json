@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "place_50", "statements": ["@fieldwise_init\nstruct L(TrivialRegisterPassable, Equatable, Writable):\n    var v: Int\n    comptime a = Self(0)\n    comptime b = Self(1)\n    @staticmethod\n    def m(n: Int = 7) -> L: return L(n)\n    @staticmethod\n    def i() -> Int: return 5\n    def next(self) -> L: return L(self.v + 1)\n    def num(self) -> Int: return self.v\n    def __getitem__(self, i: Int) -> L: return L(self.v + i)\n    def __add__(self, o: L) -> L: return L(self.v + o.v)\ndef g(l: L) -> Int: return l.v\ndef t() -> Bool: return True\ndef main():\n    var x: L = -L.a if t() else .a"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'L' does not implement the '__neg__' method"}
+]}

@@ -27,6 +27,21 @@ with M():
 `with` is `noMatchingMethod`, after the errors of its body.
 :::
 
+:::readable MojoGrimoire.Comptime.withHeld
+*Rule: a manager that holds a function.* When a function in the manager refers to
+variables of the block, `__enter__` and `__exit__` take these variables as any method
+does (`valueArgs`). So
+
+```
+def main():
+    var least = 3
+    with Check(lambda (n: Int) {imm} -> Bool: n > least):
+        print("body")
+```
+
+uses `least` at the end of the `with`, where `__exit__` runs.
+:::
+
 :::readable MojoGrimoire.Comptime.boundTakesError
 *Rule: a manager of a type parameter.* In a function that takes the manager as a value of
 a type parameter, only the `__exit__` methods that the bounds of the parameter
@@ -40,13 +55,15 @@ statement, such as a handler, are looked up inside of that statement.
 :::
 
 ```pins
+MojoGrimoire.Comptime.withHeld 10172708006806413079
+
 MojoGrimoire.Comptime.ErrorExit 11747522450862004040
 
 MojoGrimoire.Comptime.errorExitOf 5124694093226586710
 
 MojoGrimoire.Comptime.toldExit 241711049676429888
 
-MojoGrimoire.Comptime.withErrorExit 3399826669209652701
+MojoGrimoire.Comptime.withErrorExit 7830460527674801612
 
 MojoGrimoire.Comptime.boundTakesError 3224805747861915424
 

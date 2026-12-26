@@ -1,11 +1,11 @@
 {
   "note": "Probes of tests/sweep/small-forms/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "small-forms/dc_o_method_dup": 1819,
-    "small-forms/dc_q_fun_conv_known": 1819,
+    "small-forms/dc_o_method_dup": 1595,
+    "small-forms/dc_q_fun_conv_known": 1595,
     "small-forms/nest_c_builtin": 1819,
     "small-forms/nest_n_use_self": 1819,
-    "small-forms/p_mut_clear": 1819,
+    "small-forms/p_mut_clear": 1945,
     "small-forms/wb_op_assign": 1819,
     "small-forms/wb_unpack": 1819
   }

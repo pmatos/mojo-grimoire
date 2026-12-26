@@ -29,13 +29,14 @@ def main():
 This prints `4 True 1`. It has a unary `-`, and of the augmented operators `*=`
 and `>>=`. It has no text: `print(n)` is `notPrintable`. It is no key of a
 dictionary, and a condition cannot be one. `SIMDLength()` is `noMatchingInit`.
+The value of an `AddressSpace` is one too, so a program that names that type has both.
 It is an `Indexer`, so it is an index, and `index(n)` gives it as an `Int`.
 :::
 
 ```pins
 MojoGrimoire.Parse.lengthSource 5282283480259312048
 
-MojoGrimoire.Parse.usesLength 3953983380837612525
+MojoGrimoire.Parse.usesLength 15303892947944879672
 
 MojoGrimoire.Parse.withLength 8751128765324725970
 ```
