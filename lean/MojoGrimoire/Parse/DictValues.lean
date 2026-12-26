@@ -19,10 +19,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- What makes the hashers of the table type `t`, if that names it (#2056). -/
-def tableBuilders (prog : Program) (t : Ty) : List Ty :=
-  ((appliedArguments prog (typeName t)).getD []).filter isHashBuilder
-
 /-- Whether the values that `elements` gives fit the types `ts` in order: each
 has that type, or becomes a value of it as an argument does. A tuple must have
 it by itself: its elements do not convert. An array has as many elements as the

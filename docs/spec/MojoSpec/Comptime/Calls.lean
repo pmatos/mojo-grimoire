@@ -10,10 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
-*Rule: calling a method.* In a call of a static method on a struct
-without brackets, `Box.make(4)`, the parameters of the struct come from the
-arguments. One that is named with its origins, `V[origin_of(a)].make(p)`, has these. A member of a type that is itself a type constructs a value when it
+:::readable MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
+*Rule: calling a method.* A member of a type that is itself a type constructs a value when it
 is called, as in `Self.T()`. A function or a method that takes no parameters in
 brackets has no brackets: `arityMismatch`, or `unexpectedKeyword` when they name
 one. The index in `t.get[i]()` of a static tuple is a
@@ -41,8 +39,6 @@ others choose the instance. The origins stay in the type of the value.
 :::
 
 ```pins
-MojoGrimoire.Comptime.staticOpen 7273013424426321348
-
 MojoGrimoire.Comptime.methodCall 8941259842068514253
 
 MojoGrimoire.Comptime.methodStep 17018598399914357956

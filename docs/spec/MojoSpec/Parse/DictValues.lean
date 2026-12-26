@@ -43,7 +43,7 @@ initializer has parameters in brackets, `{e}` is what `e` converts to.
 value with room for $`n` elements.
 :::
 
-:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.tableBuilders MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
+:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
 element takes its type from it, and the literal its hasher. Where a struct of the program is expected,
 or a number, the braces are a call of that type, which may leave out the arguments that have a default value.
@@ -125,6 +125,4 @@ MojoGrimoire.Parse.sizedBraces? 17669241847726559825
 MojoGrimoire.Parse.dictOfCall 3400885536291340482
 
 MojoGrimoire.Parse.untypedSought? 10406929566896249555
-
-MojoGrimoire.Parse.tableBuilders 10865218857645076737
 ```

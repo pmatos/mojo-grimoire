@@ -194,4 +194,8 @@ def counterKey? (prog : Program) (t : Ty) : Option Ty := do
   let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
   (← findStruct prog entry).fields.lookup "key"
 
+/-- What makes the hashers of the table type `t`, if that names it (#2056). -/
+def tableBuilders (prog : Program) (t : Ty) : List Ty :=
+  ((appliedArguments prog (typeName t)).getD []).filter isHashBuilder
+
 end MojoGrimoire.Parse

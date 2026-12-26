@@ -48,10 +48,10 @@ dictionary's has. The keys must be copied. `CountTuple[K]`, a key with its count
 it. A counter of $`n` keys given one by one calls a function that takes them.
 :::
 
-:::readable MojoGrimoire.Parse.hashedBy
+:::readable MojoGrimoire.Parse.hashedBy MojoGrimoire.Parse.tableBuilders
 *Definition: a table that names its hasher.* A `Dict`, a `Set` or a `Counter` with
 `DefaultHashBuilder[H]` is the table without it, where each hash of a key, and of an entry, is one that
-$`H` gives. Keys that are views or hold them have the same hash whatever their origins are.
+$`H` gives. A literal of a table where such a type is expected names the same hasher. Keys that are views or hold them have the same hash whatever their origins are.
 :::
 
 :::readable MojoGrimoire.Parse.containsDecl
@@ -102,4 +102,6 @@ MojoGrimoire.Parse.dictTypes? 5267796603879030462
 MojoGrimoire.Parse.counterKey? 769670091716018275
 
 MojoGrimoire.Parse.hashedBy 8710691154394582448
+
+MojoGrimoire.Parse.tableBuilders 10865218857645076737
 ```

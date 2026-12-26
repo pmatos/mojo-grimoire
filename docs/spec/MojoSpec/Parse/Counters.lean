@@ -31,6 +31,4 @@ MojoGrimoire.Parse.counterCall? 5153340807114654847
 MojoGrimoire.Parse.libraryCreation? 171669023971947258
 
 MojoGrimoire.Parse.iteratedList? 15379504905014166300
-
-MojoGrimoire.Parse.counterKey? 769670091716018275
 ```
