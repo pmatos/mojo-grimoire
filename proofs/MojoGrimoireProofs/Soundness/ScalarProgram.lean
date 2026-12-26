@@ -179,9 +179,9 @@ theorem OpFunctions.result {prog : Program} (fragment : OpFunctions prog) {fd : 
   (opFun_parts (fragment.2.1 fd mem)).2.2.2.1
 
 /-- The function that an ordinary call runs has the name that the call gives, so
-it gathers no arguments. -/
+it gathers no arguments and is not what `T(copy=x)` stands for. -/
 theorem ScalarCallee.gather {prog : Program} {f : Name} {fd : FunDecl} (callee : ScalarCallee prog f fd) :
-    isGather fd.name = false := by
+    isGather fd.name = false ∧ isCopyMaker fd.name = false := by
   have found := callee.found
   unfold findCallee at found
   rw [callee.ordinary.noMethod] at found
@@ -192,7 +192,7 @@ theorem ScalarCallee.gather {prog : Program} {f : Name} {fd : FunDecl} (callee :
       Option.or_none] at function
     have named : fd.name = f := by simpa using List.find?_some function
     rw [named]
-    exact callee.ordinary.gather
+    exact ⟨callee.ordinary.gather, callee.ordinary.maker⟩
   · contradiction
   · cases found
 

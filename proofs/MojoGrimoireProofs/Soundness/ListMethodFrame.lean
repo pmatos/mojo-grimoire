@@ -1,6 +1,7 @@
 import MojoGrimoireProofs.Soundness.ListArgs
 import MojoGrimoireProofs.Soundness.ListStore
 import MojoGrimoireProofs.Soundness.ScalarCallValue
+import MojoGrimoireProofs.Soundness.Uncopied
 
 /-! A list method, which is no operator method, resolves its receiver, a list variable that is no
 reference, and evaluates any scalar operand before updating the selected list cell. -/
@@ -19,7 +20,7 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
     (lookup : env.lookup x = some b) (root : b.ref = ⟨loc, []⟩) (ty : b.ty = .list u)
     (text : isView (.list u) = false)
     (slot : m.store[loc]? = some (.list es cap))
-    (plain : name = "append" ∨ name = "pop") (fuel : Nat) (discard : Bool)
+    (plain : name = "append" ∨ name = "pop") (bare : ∀ a ∈ args, Uncopied a) (fuel : Nat) (discard : Bool)
     (arg : ∀ n < fuel, ListArgs prog n env m Arg args)
     (shape : ∀ vs, Arg vs → name = "append" ∧ (∃ v, vs = [v]) ∨ name = "pop" ∧ (vs = [] ∨ ∃ v, vs = [v]))
     (kept : ∀ s : Machine, Overwrites env m.store s.store → s.store[loc]? = some (.list es cap))
@@ -71,7 +72,7 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
           simp only [ownsInits, declaresInit, Bool.false_eq_true, ite_false, List.any_eq_false]
           intro sd mem
           simp [(structs.noInits sd mem).2]
-        rw [placed, noMoves]
+        rw [placed, noMoves, uncopied_args bare]
         exact listCall_plain (t := .list u) text plain
           (listArgs_plain (loadGetter prog k env) (destroy prog k) _ (k + 1) plain (arg k (by omega)))
           (fun s => dropEmptyRead prog (k + 1) env s)
@@ -97,7 +98,7 @@ theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : L
     {x name : Name} {strict : Prop} {u t : Ty} {args : List Expr} {Arg : List Value → Prop}
     (frame : ScalarFrame prog m.store vars env)
     (receiver : ListReceiver strict vars x u) (live : strict)
-    (plain : name = "append" ∨ name = "pop") (fuel : Nat) (discard : Bool)
+    (plain : name = "append" ∨ name = "pop") (bare : ∀ a ∈ args, Uncopied a) (fuel : Nat) (discard : Bool)
     (arg : (u = .int ∨ u = .bool) → ∀ n < fuel, ListArgs prog n env m Arg args)
     (shape : ∀ vs, Arg vs → name = "append" ∧ (∃ v, vs = [v]) ∨ name = "pop" ∧ (vs = [] ∨ ∃ v, vs = [v]))
     (method : ∀ loc es cap vs s, s.store[loc]? = some (.list es cap) → es.Counted →
@@ -119,7 +120,7 @@ theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : L
     obtain ⟨_, lookup⟩ := lookup
     have named := frame.seenNamed found (nameEq ▸ lookup)
     have nameLookup : env.lookup x = some (varBinding loc v _) := nameEq ▸ lookup
-    refine evalListMethod frame.structs nameLookup rfl list (by rcases elem with rfl | rfl <;> rfl) slot plain fuel discard (arg elem) shape
+    refine evalListMethod frame.structs nameLookup rfl list (by rcases elem with rfl | rfl <;> rfl) slot plain bare fuel discard (arg elem) shape
       (fun s grown => grown.list slot) ?_
     intro vs s given grown
     apply (method loc es cap vs s (grown.list slot) counted typed given).weaken
@@ -147,7 +148,7 @@ theorem evalAppendFrame {prog : Program} {env : Env} {m : Machine} {vars : List 
     Executes (evalCall prog fuel env (.method (.var x) "append" [e]) [] [] [] discard) m
       (fun r store => Returns .noneType r ∧ ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
   have run := evalListMethodFrame (name := "append") (t := .noneType) frame receiver live
-    (.inl rfl) fuel discard
+    (.inl rfl) (List.forall_mem_singleton.mpr (ScalarTypedAs.uncopied typed)) fuel discard
     (fun elem n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed elem)
     (fun _ given => .inl ⟨rfl, given.imp fun _ h => h.1⟩)
   refine (run ?_).weaken (by simp only [ite_self]; exact fun _ _ facts => facts)
@@ -170,7 +171,7 @@ theorem evalPopLastFrame {prog : Program} {env : Env} {m : Machine} {vars : List
     Executes (evalCall prog fuel env (.method (.var x) "pop" []) [] [] [] discard) m
       (fun r store => Returns (if discard then .noneType else u) r ∧
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  refine evalListMethodFrame (Arg := (· = [])) frame receiver live (.inr rfl) fuel
+  refine evalListMethodFrame (Arg := (· = [])) frame receiver live (.inr rfl) (by simp) fuel
     discard (fun _ _ _ => .inl ⟨rfl, rfl⟩) (fun _ given => .inr ⟨rfl, .inl given⟩) ?_
   intro loc es cap vs s slot counted contents given
   subst vs
@@ -189,7 +190,8 @@ theorem evalPopIndexFrame {prog : Program} {env : Env} {m : Machine} {vars : Lis
     Executes (evalCall prog fuel env (.method (.var x) "pop" [i]) [] [] [] discard) m
       (fun r store => Returns (if discard then .noneType else u) r ∧
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  refine evalListMethodFrame frame receiver live (.inr rfl) fuel discard
+  refine evalListMethodFrame frame receiver live (.inr rfl)
+    (List.forall_mem_singleton.mpr (ScalarTypedAs.uncopied typed)) fuel discard
     (fun _ n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed (.inl rfl))
     (fun _ given => .inr ⟨rfl, .inr (given.imp fun _ h => h.1)⟩) ?_
   intro loc es cap vs s slot counted contents given
