@@ -108,11 +108,11 @@ theorem joinStates_names {a b : State} (aligned : a.vars.map VarState.name = b.v
     (joinStates a b).vars.map VarState.name = a.vars.map VarState.name := by
   unfold joinStates
   split
-  · show (a.vars.map phantomState).map VarState.name = _
+  · show (a.vars.map (phantomState a.kept)).map VarState.name = _
     rw [List.map_map]
     refine List.map_congr_left fun v _ => ?_
     simp only [Function.comp_apply, phantomState]
-    split <;> rfl
+    split <;> split <;> rfl
   split
   · exact aligned.symm
   split
