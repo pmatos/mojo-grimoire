@@ -111,8 +111,8 @@ hold a pointer, a view, or a struct with an origin parameter.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 11. It agrees on 1,330 of the 1,361
-probes. The other 31 are in `behind.json` under #1822:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 11. It agrees on 1,334 of the 1,361
+probes. The other 27 are in `behind.json` under #1822:
 
 - the hash of a struct with an origin parameter (`hv_field`);
 - a loop over an optional value (`n4_o_it`), `None`
