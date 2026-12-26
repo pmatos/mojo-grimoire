@@ -92,6 +92,7 @@ def rejectValue (r : Reader) (sc : Scope) (x : Name) : M Unit := do
 /-- The type `t` where it is an argument in brackets itself: one with open
 parameters is none there. -/
 def elementTy (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
+  if t == .struct hasherName then return t
   if let .struct s := t then
     unless s.startsWith "$" do rejectValue r sc s
     if s == "_" || (libraryParams? (← get).source (openedName s)).isSome || !s.startsWith "$" && ((← r.known sc (.var s)) matches some (.family ..)) then

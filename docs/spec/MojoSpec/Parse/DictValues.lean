@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
 *Rule: the type of a dictionary literal.* Where a type of dictionaries is
-expected, each key and each value takes its type from it. Where none is
+expected, each key and each value takes its type from it, and the literal its hasher. Where none is
 expected, or a type parameter is, the first pair alone gives the types, each as a variable declared
 with that value has. A tuple among them keeps the type it has by itself: `(1, 2)`
 is no `Tuple[Float64, Int]`. A list literal has as many elements as an array type says. A key or a value that does not fit, a type that

@@ -10,14 +10,15 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isSetTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.visitedPair MojoGrimoire.Core.tableField
+:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isSetTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.visitedPair MojoGrimoire.Core.tableField MojoGrimoire.Core.isHashBuilder
 *Definition: a type of dictionaries.* `Dict[K, V]`, `StringDict[V]` and `Set[T]` are types like that of a
 struct, named by their text as a type of tuples is. A dictionary holds two
 lists that no program can name: its pairs, in the order of the slots of its
 hash table, and the table. A reference that a method of the dictionary
 returns points into one of the pairs. A set holds its elements in the same way. A loop reaches the pairs
 through a hidden reference. The pair whose key or value it visits has a hidden name too, so that a pointer to the loop's
-variable has an origin.
+variable has an origin. Each of the types may name what makes the hashers of its keys, `DefaultHashBuilder[H]`,
+as its last argument.
 :::
 
 :::readable MojoGrimoire.Core.dictCall MojoGrimoire.Core.setCall MojoGrimoire.Core.bracesCall MojoGrimoire.Core.setTypeCall MojoGrimoire.Core.literalMethod
@@ -48,13 +49,16 @@ another, which stands for `not (a in b)`.
 have the values 64, 64, no limit, `True` and 0.
 :::
 
-:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.copyingDeques MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod
+:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.copyingDeques MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod MojoGrimoire.Core.destroyingDictMethods
 *Rule: methods that need copies.* `find`, `update`, `|`, `|=`, `==` and `!=`
 copy or compare the pairs of a dictionary. One whose keys or values cannot
 be copied does not have them, and calling one is a `violatedConstraint`, as is
 a comparison of tuples, or `==` and `!=` of variants or of shared owners, whose
 values lack it. The same holds for every method of a set that takes another set,
 even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
+A method that may destroy a pair, such as `pop`, `update` or `|=`, needs keys and values that are `Deinitable`,
+and so does `d[k] = v`. Without that the call is a `violatedConstraint`, and an `unprovenConstraint` when a type parameter lacks
+the bound.
 :::
 
 ```pins

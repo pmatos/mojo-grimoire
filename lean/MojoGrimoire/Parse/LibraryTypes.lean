@@ -46,6 +46,13 @@ of these `held`. -/
 def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Option StructDecl :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictDecl prog s k v held
+  | some "Dict", [k, v, b] => dictDecl prog s k v held >>= hashedBy k b (hashable prog v)
+  | some "Set", [k, b] => setDecl prog s k held >>= hashedBy k b false
+  | some "Counter", [k, b] => counterDecl prog s k held >>= hashedBy k b false
+  | some "SetLiteral", [.array t n, b] => setLiteralDecl s t n [b]
+  | some "CounterLiteral", [.array k n, b] => counterLiteralDecl s k n [b]
+  | some "Hasher", [t, own] => ownHashDecl s t own
+  | some "DefaultHashBuilder", [own] => hashBuilderDecl s own
   | some "DictEntry", [k, v] => entryDecl prog s k v
   | some "ArcPointer", [t] => sharedOwnerDecl prog s t
   | some "ArcCell", [t] => sharedCellDecl prog s t
@@ -95,6 +102,13 @@ its arguments. -/
 def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
+  | some "Dict", [k, v, b] => ((hasherOf? b).map (ownHashName k)).toList ++ dictParts k v
+  | some "Set", [k, b] => ((hasherOf? b).map (ownHashName k)).toList ++ [hasherName, optionalName (Print.tyText k)]
+  | some "Counter", [k, b] => ((hasherOf? b).map (ownHashName k)).toList ++ counterParts k
+  | some "SetLiteral", [.array t _, b] => [appliedName "Set" [Print.tyText t, Print.tyText b]]
+  | some "CounterLiteral", [.array k _, b] => [appliedName "Counter" [Print.tyText k, Print.tyText b]]
+  | some "Hasher", [_, own] => [typeName (namedHasher own)]
+  | some "DefaultHashBuilder", [own] => [typeName (namedHasher own)]
   | some "Optional", [t] => [appliedName "EmptyOptionalError" [Print.tyText t]]
   | some "ArcPointer", [t] => [anyHasherName, appliedName sharedCell [Print.tyText t]]
   | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName

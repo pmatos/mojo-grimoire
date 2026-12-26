@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.hasherTraitSource MojoGrimoire.Parse.declaresHasher
+:::readable MojoGrimoire.Parse.hasherTraitSource MojoGrimoire.Parse.declaresHasher MojoGrimoire.Parse.namesHasher
 *Rule: `Hasher`.* A type is a `Hasher` if it has three methods: `_update_with_simd`,
 which takes a number of any type and any length, `update`, which takes a view of bytes,
 and `finish`, which reads the hasher and gives a `UInt64`. A struct that names `Hasher`
-and lacks one of them, or has one that does not fit, is a `traitConformance` error.
+and lacks one of them, or has one that does not fit, is a `traitConformance` error. A file that
+imports `Hasher` can use it as any trait of the prelude, for example in `conforms_to(T, Hasher)`.
 :::
 
 :::readable MojoGrimoire.Parse.hashWithSource MojoGrimoire.Parse.hashWithName MojoGrimoire.Parse.hashWithCall MojoGrimoire.Parse.withHasher

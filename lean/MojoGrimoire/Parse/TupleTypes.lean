@@ -64,7 +64,7 @@ it holds can be, whether or not its struct is declared yet. -/
 def Ty.writtenKey (prog : Program) : Ty → Bool
   | .fn ps r _ =>
     keyGenerics.contains ((appliedGeneric? r).getD "") && FnParams.writtenKeys prog ps &&
-      (appliedGeneric? r != some "Set" || ps.types.all (copyingOf prog · != .none))
+      (appliedGeneric? r != some "Set" || ps.types.all fun t => isHashBuilder t || copyingOf prog t != .none)
   | .list t | .array t _ => Ty.writtenKey prog t
   | .struct s => s == "StaticString" && builtinName prog s || s == staticName || keyTy prog (.struct s)
   | t => keyTy prog t
@@ -72,8 +72,16 @@ def Ty.writtenKey (prog : Program) : Ty → Bool
 /-- Whether each of the types of `ps` is one of keys (`Ty.writtenKey`). -/
 def FnParams.writtenKeys (prog : Program) : FnParams → Bool
   | .nil => true
-  | .cons _ _ t ps => Ty.writtenKey prog t && FnParams.writtenKeys prog ps
+  | .cons _ _ t ps => (Ty.writtenKey prog t || isHashBuilder t) && FnParams.writtenKeys prog ps
 end
+
+/-- The arguments `ps` of the generic type `g` without the last one, when that makes the
+hashers that a table has when none are given. -/
+def leftBuilder (g : Option Name) (ps : FnParams) : FnParams :=
+  match ps with
+  | .cons _ _ (.struct s) .nil => if hasherOf? (.struct s) == some (.struct hasherName) && g.any ["Dict", "Set", "Counter"].contains then .nil else ps
+  | .cons x c t rest => .cons x c t (leftBuilder g rest)
+  | .nil => .nil
 
 mutual
 /-- The type `t` with each tuple type written in it as the struct that it
@@ -90,7 +98,7 @@ def Ty.withTuples (prog : Program) : Ty → Ty
     let keys := ps.types.head?.any (Ty.writtenKey prog)
     -- What such a type holds decides, though its struct may come later.
     let known := ps.types.head?.any fun | .fn _ r _ => keyGenerics.contains ((appliedGeneric? r).getD "") | _ => false
-    let ps := FnParams.withTuples prog ps
+    let ps := leftBuilder (appliedGeneric? r) (FnParams.withTuples prog ps)
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
       tupleOf ps.types
     else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
@@ -104,7 +112,10 @@ def Ty.withTuples (prog : Program) : Ty → Ty
     else if let (some "BitSet", [n]) := (appliedGeneric? r, ps.types) then
       (typeNumber? n).elim (.fn ps r effect) fun k => .struct (appliedName "BitSet" [toString k])
     else if let some g := (appliedGeneric? r).filter fun g => let ts := ps.types.filter (!isAtomicScope ·); libraryTakes g ts.length && ts.all (elementTy prog) then
-      if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(keys || !known && ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
+      let builders := if (typeSlots? g).any (·.contains .builder) then ps.types.drop ((libraryArity g).getD 1) else []
+      if !builders.all isHashBuilder || g == hashBuilder && !ps.types.all (makesHasher prog) then
+        hiddenTy "$indexType"
+      else if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(keys || !known && ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
       else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
         hiddenTy "$indexType"
       else if g.startsWith "_" then iteratorOf g ps.types
@@ -161,16 +172,21 @@ def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
 
 /-- The function that hashes the keys of a dictionary or the elements of a set,
 as the name of their type inside another gives it. -/
-def hashBuilderText : String :=
-  "DefaultHashBuilder[std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]]"
+def hashBuilderText (hasher : String := "std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]") : String :=
+  hashBuilder ++ "[" ++ hasher ++ "]"
+
+/-- The name of what makes the hashers of a table whose type has the arguments `args`,
+where `text` names a type in another. -/
+def builderText (args : List Ty) (text : Ty → Option String) : String :=
+  (((args.findSome? hasherOf?).filter (· != .struct hasherName)).bind text).elim (hashBuilderText) fun h => hashBuilderText h
 
 /-- The name of the dictionaries or the sets `g`, declared in the module `m`,
-of the types named `args`, `depth` types deep. Inside another type it says
+of the types named `args`, whose hashers `builder` names, `depth` types deep. Inside another type it says
 where it is declared, from two types deep on, and how it hashes. The
 name of a set always says the latter. -/
-def tableText (depth : Nat) (m g : String) (args : List String) : String :=
-  let hash := if depth ≥ 1 then ["std.hash.hasher." ++ hashBuilderText]
-    else if g == "Set" then ["Hasher=" ++ hashBuilderText] else []
+def tableText (depth : Nat) (m g : String) (args : List String) (builder : String) : String :=
+  let hash := if depth ≥ 1 then ["std.hash.hasher." ++ builder]
+    else if g == "Set" then ["Hasher=" ++ builder] else []
   s!"{namedInModule depth m g}[{", ".intercalate (args ++ hash)}]"
 
 /-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
@@ -196,7 +212,7 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       guard (depth == 0)
       pure s!"{(genericOf? s).getD ""}[{← typeText (structText prog fuel) 1 k}]"
     else if isCounterTy (.struct s) then do
-      let [k] ← appliedArguments prog s | none
+      let k :: _ ← appliedArguments prog s | none
       guard (depth == 0)
       pure s!"Counter[{← typeText (structText prog fuel) 1 k}]"
     else if isIndexListName s then do
@@ -218,9 +234,12 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       pure s!"{namedInModule depth "std.collections.dict" "StringDict"}[{", ".intercalate args}]"
     else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
-      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      let ts ← appliedArguments prog s
+      let args ← (ts.filter (!isHashBuilder ·)).mapM (typeText (structText prog fuel) (depth + 1))
       let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
-      pure (tableText depth m g args)
+      pure (tableText depth m g args (builderText ts (typeText (structText prog fuel) 2)))
+    else if isHashBuilder (.struct s) then
+      some (namedInModule depth "std.hash.hasher" (builderText [.struct s] (typeText (structText prog fuel) 2)))
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
     else if hasModule prog s then

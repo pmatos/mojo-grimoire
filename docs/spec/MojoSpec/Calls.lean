@@ -15,6 +15,7 @@ import MojoSpec.Parse.PackBody
 import MojoSpec.Parse.PackSyntax
 import MojoSpec.Parse.Packs
 import MojoSpec.Parse.StoredFirst
+import MojoSpec.Parse.StoreTargets
 import MojoSpec.Parse.Subscripts
 import MojoSpec.Core.ReferenceResult
 import MojoSpec.Parse.FunctionConversions
@@ -83,6 +84,8 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.VariadicValues "Function values that take any number of arguments or return references" MojoSpec.Parse.VariadicValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StoredFirst "The value of an assignment to a subscript" MojoSpec.Parse.StoredFirst (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.StoreTargets "Values that no subscript is stored into" MojoSpec.Parse.StoreTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Subscripts "Subscripts with several indices or a keyword" MojoSpec.Parse.Subscripts (level := 1)}
 

@@ -47,7 +47,7 @@ def counterOf (prog : Program) (env : TyEnv) (t k : Ty) (n : Nat) (typed : List 
       | e => e matches .place _
     if copyingOf prog k == .explicit && es.any copied then
       made "$ofList" (.call (functionName "listOf" [Print.tyText (.array k n), Print.tyText k]) [.list (.array k n) es])
-    else (.call (methodCallee (appliedName "CounterLiteral" [Print.tyText (.array k n)]) "$of")
+    else (.call (methodCallee (appliedName "CounterLiteral" (Print.tyText (.array k n) :: builderTexts prog t)) "$of")
       (es.map borrowedTransfer), some t)
   | none =>
     if rs.any (·.2.isNone) then (.list t (rs.map (·.1)), some t)

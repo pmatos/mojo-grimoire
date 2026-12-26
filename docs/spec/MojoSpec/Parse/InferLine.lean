@@ -46,12 +46,14 @@ inner block shadows it. A returned view with an origin parameter in its type
 is the view itself, and a function may return a reference to it, `ref [x] T`.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.inferLine
+:::readable MojoGrimoire.Parse.BodyScope.inferLine MojoGrimoire.Parse.BodyScope.inferAlone
 *Definition: a statement without a block.* A statement that takes a tuple
 apart and one that writes stand for several statements, each in the scope of
 those before it. A place alone stands for what runs to name it, as the
 section on statements that only name a place says. One that gives a variable
-`f(e^*)^` stands for the lines of the section on transfers of whole values. Any other stands for itself.
+`f(e^*)^` stands for the lines of the section on transfers of whole values. In a chain, the
+places of the targets are found around the indices and before the value, as the section on
+its places says. Any other statement stands for itself.
 :::
 
 ```pins

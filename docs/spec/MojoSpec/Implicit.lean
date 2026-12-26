@@ -91,6 +91,7 @@ import MojoSpec.Parse.NestedPatterns
 import MojoSpec.Parse.VariableUses
 import MojoSpec.Parse.StoredTarget
 import MojoSpec.Parse.InferUnpack
+import MojoSpec.Parse.ChainPlaces
 import MojoSpec.Parse.ChainValues
 import MojoSpec.Parse.WrongTargets
 import MojoSpec.Parse.InferLine
@@ -303,6 +304,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.CopyCalls "Copies and moves by keyword" MojoSpec.Parse.CopyCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ChainValues "The values in a chain of assignments" MojoSpec.Parse.ChainValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ChainPlaces "The places in a chain of assignments" MojoSpec.Parse.ChainPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 

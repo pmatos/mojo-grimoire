@@ -22,7 +22,7 @@ is written, compared for equality, ordered and hashed when all of its elements
 are. It has a default value, and is passed in registers, when all of them have one or are so.
 :::
 
-:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
+:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments MojoGrimoire.Parse.leftBuilder
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
@@ -62,9 +62,9 @@ starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
 of the file `main.mojo`.
 :::
 
-:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText
+:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText MojoGrimoire.Parse.builderText
 *Rule: the names of dictionaries and sets.* A dictionary is `Dict[K, V]` and a set
-`Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
+`Set[T, Hasher=H]`, where `H` is the name of what makes the hashers of the keys, with the name of their type.
 Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
 `H` also says the module that declares it. Two types deep or more, so do `Dict` and
 `Set` themselves. The dictionary of a `**k` is `StringDict[V]`, with its module at that depth.

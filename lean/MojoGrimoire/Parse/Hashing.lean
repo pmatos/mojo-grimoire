@@ -107,12 +107,22 @@ def unfitHash? (prog : Program) (p : Expr × Option Ty) (args : List (Expr × Op
   | _ => pure (.call (misboundCallee .extra) (args.map (·.1)))
 
 /-- The method call `p.m(args)` on the receiver `p` when it takes a value
-into a hasher. -/
+into a hasher, or gives the hash of one by a hasher that `p` makes. -/
 def hashingCall (prog : Program) (p : Expr × Option Ty) (m : Name) (retype : Ty → Expr → Expr × Option Ty)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
-  if m == "$update" && isHasher prog p.2 then
+  if m == "hash" && p.2.any isHashBuilder then do
+    let own ← p.2.bind hasherOf?
+    let [r] := args.get | pure (.call "hash" (args.get.map (·.1)), some (.num (.int .uint64)))
+    let t ← materialized r.1 r.2
+    if !hashable prog t then pure (.call "hash" [r.1], some (.num (.int .uint64))) else
+    pure (.call (methodCallee (ownHashName (hashedTy t) own) "$of") [borrowedTransfer r.1], some (.num (.int .uint64)))
+  else if m == "$update" && isHasher prog p.2 then
     let [r] := args.get | none
-    hashUpdate prog p.1 r
+    hashUpdate prog p.1 r <|> do
+      -- A part of a derived hash, once its declared type shows that it has none.
+      let t ← materialized r.1 r.2
+      guard (declaredParts prog 4 t && !hashable prog t)
+      pure (.call (lacking "Hashable") [], some .noneType)
   else if p.2 == some (.struct hasherName) && m != "finish" || p.2 == some (.struct anyHasherName) then
     hasherCall p.1 m retype args.get
   else if p.1 matches .str _ | .int _ | .num (.literal _) then none else do

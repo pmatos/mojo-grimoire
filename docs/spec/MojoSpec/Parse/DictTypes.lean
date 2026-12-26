@@ -15,11 +15,11 @@ open MojoSpecSite
 equality.
 :::
 
-:::readable MojoGrimoire.Parse.destroyingDictMethods MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
+:::readable MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. What may destroy a key or
-a value, such as `clear`, `pop` or `d[k] = v`, it has only when both are `Deinitable`. It is never copied
+a value, such as `clear`, `pop` or `d[k] = v`, it has only when both are `Deinitable`. It conforms to `Hashable` when its values do. It is never copied
 implicitly. The types of its pairs, of what its methods give and of the errors that they
 raise are declared with it. A subscript in the origin of a method's result is one of its list of pairs. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
 `Iterable`.

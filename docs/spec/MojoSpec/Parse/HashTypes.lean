@@ -42,7 +42,35 @@ its elements, so their order does not count.
 A dictionary gives one number too, the exclusive or of a number for each entry. An entry
 gives its key and then its value to a hasher of its own. If $`h` is the hash of that, the number is
 `((h ^ (h << 16)) ^ 89869747) * 3644798167`, as a `UInt64`. So `{1: 2, 3: 4}` and
-`{3: 4, 1: 2}` have one hash, and `{1: 2}` and `{2: 1}` have two.
+`{3: 4, 1: 2}` have one hash, and `{1: 2}` and `{2: 1}` have two. The hash goes through the entries as a
+loop over `items()` does, so a call that needs it is a `violatedConstraint` for a dictionary
+whose values cannot be copied, although that conforms to `Hashable`.
+:::
+
+:::readable MojoGrimoire.Parse.hashBuilderSource MojoGrimoire.Parse.hashBuilderDecl MojoGrimoire.Parse.namedHasher MojoGrimoire.Parse.hasherOf?
+*Definition: what makes hashers.* `DefaultHashBuilder[H]` is a type whose value `b` gives a new
+hasher `H()` with `b.build_hasher()`. Its value is made from no arguments and can be
+copied. $`H` must be `Defaultable`, `Hasher` and `Deinitable`. `Dict`, `Set` and `Counter` have such a type
+as their last parameter, and `DefaultHashBuilder[DefaultHasher]` where a program gives none. So
+`Dict[Int, Int]` and `Dict[Int, Int, DefaultHashBuilder[DefaultHasher]]` are one type. Two tables with
+different hashers have two types, and neither converts to the other.
+:::
+
+:::readable MojoGrimoire.Parse.ownHashSource MojoGrimoire.Parse.ownHashDecl MojoGrimoire.Parse.ownHashName MojoGrimoire.Parse.ownTableSource MojoGrimoire.Parse.hashedBy
+*Rule: tables with a hasher of the program.* A `Dict`, a `Set` or a `Counter` with
+`DefaultHashBuilder[H]` hashes a key as `b.hash(key)` does. That makes a hasher `H()`, takes the key into it, calls
+`finish` and destroys the hasher. This happens at the same operations as with the library's
+hasher, once for each. So a program sees when a table hashes a key if the methods of $`H`
+print. A copy, a comparison of the tables' types, `popitem` and the `pop` of a set
+hash nothing. The place of an entry follows from its hash, but the order of a table is the
+order in which its keys came.
+:::
+
+:::readable MojoGrimoire.Parse.ownPairSource MojoGrimoire.Parse.elementText
+*Rule: the hash of a table with a hasher of the program.* In the hash of a dictionary, each
+entry gives its key and its value to a new hasher of the dictionary's own type, and the
+numbers are combined as those of any dictionary are. The hash of a set hashes its elements with
+the library's hasher, whatever its own is.
 :::
 
 ```pins

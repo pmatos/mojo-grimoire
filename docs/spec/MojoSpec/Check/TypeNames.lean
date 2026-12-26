@@ -99,7 +99,7 @@ is `typeMismatch`. A convention may also be named as a member, `abi(.c)`, and on
 that `CallingConvention` does not have is `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError MojoGrimoire.Check.slotError MojoGrimoire.Check.placesError MojoGrimoire.Check.stepsError
+:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError MojoGrimoire.Check.makesHasher MojoGrimoire.Check.slotError MojoGrimoire.Check.placesError MojoGrimoire.Check.stepsError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays, whose element types are type
 arguments. Each function type introduces its own
@@ -116,7 +116,7 @@ A generic type takes as many arguments as it has parameters: `List[]`, `List[A, 
 before they are counted, and their kinds after that. For a type of the library whose last
 parameters have values of their own (`typeSlots?`) only one argument too many is counted first, and one too few
 once each of the others is a type or a number as its parameter asks, which is
-`typeArgumentMismatch` otherwise.
+`typeArgumentMismatch` otherwise. The hasher of a `DefaultHashBuilder` must be `Defaultable` and a `Hasher`, or else it is a `typeMismatch`.
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
 arguments is `arityMismatch`. The scope of an `Atomic` is no name of a type and is not

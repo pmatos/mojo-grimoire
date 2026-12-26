@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Parse.SliceChoice
 import MojoGrimoire.Parse.StoredFirst
+import MojoGrimoire.Parse.StoreTargets
 
 /-!
 The binding of the indices of a subscript to the parameters of the getter
@@ -256,6 +257,8 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
     | some (.struct s) => slicesFor prog env s args "__setitem__" e
     | _ => args
   let (names, values) := (args.map splitKeyword).unzip
+  if onlyStores prog env q then .expr (.place (.index q (values.headD e))) else
+  if storesInValue prog env q then .expr (bindMethod prog env q "__setitem__" (args ++ [e])) else
   match (inferBase prog env q).ty with
   | some t =>
     if !(libraryGetter t).isEmpty then match libraryIndex t args with
@@ -263,7 +266,7 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
       | _ => .assign (bindIndices prog env q args) e
     else match t with
     | .struct s =>
-      if let some f := unmetEntryMethod? prog t "__setitem__" then .expr (.call f (args ++ [e])) else
+      if let some f := unmetEntryMethod? prog t "__setitem__" then .expr (.call f ((args ++ [e]).map borrowedTransfer)) else
       let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
       if gets.isEmpty then .assign (if values.isEmpty then .index q e else bindIndices prog env q args) e else
       match misfit? gets sets names values e, sets, values with

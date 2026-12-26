@@ -76,7 +76,7 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
   let expected := fun (k, v) => List.replicate n k ++ List.replicate n v
   match types.filter fun ts => keyTy prog ts.1 && copyingOf prog ts.1 != .none && copyingOf prog ts.2 != .none && env.fitAll prog (expected ts) elements with
   | some (k, v) =>
-    let t := Ty.struct (appliedName "Dict" [Print.tyText k, Print.tyText v])
+    let t := if (dictTypes? prog exp) == some (k, v) then exp else Ty.struct (appliedName "Dict" [Print.tyText k, Print.tyText v])
     let es := (elements (expected (k, v))).map (·.1)
     (.call (methodCallee (typeName t) literalMethod) [.list (.list k) (es.take n), .list (.list v) (es.drop n)],
       some t)
@@ -96,12 +96,16 @@ def setType? (prog : Program) (t : Ty) : Option Ty := do
   let .list u ← (findStruct prog s).bind (·.fields.lookup entriesField) | none
   pure u
 
+/-- The text of what makes the hashers of the set or the counter type `t`, if that names it (#2056). -/
+def builderTexts (prog : Program) (t : Ty) : List String :=
+  (((appliedArguments prog (typeName t)).getD []).filter isHashBuilder).map Print.tyText
+
 /-- The set of the type `t` that holds the elements `es` of the type `u`,
 which must be copied. -/
 def setValue (prog : Program) (t : Ty) (u : Ty) (es : List (Expr × Option Ty)) : Expr × Option Ty :=
   if es.isEmpty then (.call (typeName t) [], some t) else
   if copyingOf prog u == .none then (.call setCall (es.map Prod.fst), none) else
-  (.call (methodCallee (appliedName "SetLiteral" [Print.tyText (.array u es.length)]) "$of")
+  (.call (methodCallee (appliedName "SetLiteral" (Print.tyText (.array u es.length) :: builderTexts prog t)) "$of")
     (es.map (borrowedTransfer ·.1)), some t)
 
 /-- Whether `e` is a literal of a list or an array. -/

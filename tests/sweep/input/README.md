@@ -206,7 +206,7 @@ input and use arguments, and predicted their output. It was right on
 1. The text methods that nearly every such program calls next, such as
    `split`, are a feature of their own.
 2. **What the model lacks:** a `write_to` that asks for the type of its writer (`fw_mt2`,
-   #2056), and what the compiler does with a line of input that is not UTF-8
+   #1946), and what the compiler does with a line of input that is not UTF-8
    (`in_badutf8`), which is a likely error of the compiler (#177). A program that aborts
    because a write failed is outside the subset. A list of more than one name in a directory
    and the size of a directory are too, since the file system decides them.

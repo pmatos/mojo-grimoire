@@ -38,6 +38,7 @@ The values in brackets of a function of `std.bit`, of `prefetch` and of an opera
 `conforms_to(T, S)` for a struct `S` is `traitConformance`.
 In `V[Int, _](x)`, the call of a struct that takes an origin beside other parameters, only the
 others choose the instance. The origins stay in the type of the value.
+In a call that gives a size by keyword, such as `Dict[Key, Int](capacity=3)`, the type is read as anywhere else.
 :::
 
 ```pins

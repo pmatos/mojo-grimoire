@@ -22,7 +22,7 @@ that of a constant, which stands for the type that is its value.
 `Deque`, `LinkedList`, `BinaryHeap`, `DictKeyError`, `EmptyOptionalError` and `Atomic` have parameters as a struct of the program
 does, and may leave them open or give them by name: `Array[_, 2]`, `SIMD[_, 4]`,
 `StaticTuple[size=2, T=_]`. The parameter of `Deque` and `LinkedList` is called
-`ElementType`, that of `Counter` is `V`. `ArcPointer`, `OwnedPointer`, `MaybeUninit` and `Atomic` have the
+`ElementType`, that of `Counter` is `V`, and that of `DefaultHashBuilder` is `H`. `ArcPointer`, `OwnedPointer`, `MaybeUninit` and `Atomic` have the
 parameter `T`, in a file that
 imports them. A struct or a constant of the program that has such a name hides the type.
 :::

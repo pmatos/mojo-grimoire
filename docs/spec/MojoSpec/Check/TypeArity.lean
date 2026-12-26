@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: the parameters of a type of the library.* `Dict` takes two types, `Set`,
 `Counter`, `Deque`, `LinkedList` and `BinaryHeap` one, `StaticTuple` a type and a number, and `BitSet`
 and `IndexList` a number. A dictionary, a set and a counter take one more, which may be left out:
-what hashes the keys.
+what makes the hashers of the keys. That is a `DefaultHashBuilder`, whose own argument is the type of a hasher.
 :::
 
 :::readable MojoGrimoire.Check.lacksArguments

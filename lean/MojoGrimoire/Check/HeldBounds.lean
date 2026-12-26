@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Core.Dict
 
@@ -34,14 +35,16 @@ def declaredParts (prog : Program) : Nat → Ty → Bool
   | _, _ => true
 
 /-- Whether the struct type `u` lacks what the method `m` of a type that holds
-its values needs of them: equality, for a comparison, and copies, for every
-method but the comparison of a type that is no table. -/
+its values needs of them: equality, for a comparison, copies, for every
+method but the comparison of a type that is no table, and that they can be
+destroyed, for one that may destroy them. -/
 def lacksForMethod (prog : Program) (table : Bool) (m : Name) (u : Ty) : Bool :=
   let compares := m == "__eq__" || m == "__ne__"
   match u with
   | .struct s => (findStruct prog s).any fun sd =>
     compares && !["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains ||
-      (table || !compares) && sd.copying == .none
+      (table || !compares) && sd.copying == .none ||
+      table && destroyingDictMethods.contains m && lacksBound prog u "Deinitable"
   | _ => false
 
 /-- Whether only type parameters keep the library's type `t` from having the

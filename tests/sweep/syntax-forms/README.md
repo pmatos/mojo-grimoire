@@ -40,7 +40,8 @@ unknown ones in [decorator-arguments](../decorator-arguments/README.md).
 
 10. **The value of a target in a chain**, `a = P = e`:
     - an element: the element, or `None` where a `__setitem__` stores it (`cv_elem_*`,
-      `cv_elem_dict`);
+      `cv_elem_dict`). A getter that returns a reference runs once, before `e`
+      (`cv_elem_getitem_ref`);
     - `_`: the value `e` itself, moved, and converted first for `_: T` (`cv_disc*`);
     - a tuple of targets: a value that no use may read, `uninitializedUse` (`cv_tuple*`);
     - `ref r` cannot take the value of another target: `escapingReference`.
@@ -89,7 +90,7 @@ them comes first. The programs whose errors have a place in the text are in
 
 ## Status
 
-The model follows these points (`Parse/PlainLines.lean`, `Parse/ChainValues.lean`,
+The model follows these points (`Parse/PlainLines.lean`, `Parse/ChainValues.lean`, `Parse/ChainPlaces.lean`,
 `Parse/UndeclaredNames.lean`, `Parse/EllipsisValues.lean`, `Parse/FileScope.lean`, `Parse/Assignment.lean`, `Check/Decorators.lean`).
 `behind.json` lists what it leaves out: `...` as the only index of a list and in a
 `List` without its type (`dots_21`, `dots_34`, `dots_55`), the call of an `async` function (point 9), and in decorators the number of the

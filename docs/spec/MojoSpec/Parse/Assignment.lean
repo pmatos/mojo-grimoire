@@ -50,7 +50,7 @@ takes apart the value. A tuple has no operator such as `+=`, and a list of targe
 is a new value there, which cannot change: `immutablePlace`.
 :::
 
-:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.ChainLink.takesElements MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.keepsIndex MojoGrimoire.Parse.hoistIndices MojoGrimoire.Parse.chainIndices
+:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.ChainLink.takesElements MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.ChainLink.hasElement MojoGrimoire.Parse.keepsIndex MojoGrimoire.Parse.hoistIndices MojoGrimoire.Parse.chainIndices
 *Rule: chains.* `a = b = e` is read from the right. It stores $`e` into $`b`,
 and then the value of $`b` into $`a`, as the statements `b = e` and `a = b`
 do. So `var a = b = 3` declares $`a` alone, and a value that cannot be copied
@@ -64,7 +64,8 @@ it is converted to the type after `_:`. A tuple of targets has a value that noth
 `uninitializedUse`.
 
 The indices in the targets are evaluated first, those of the first target before those of the
-second, and $`e` after them all.
+second, and $`e` after them all. A target that a getter gives is found right after its own
+indices, as the section on the places in a chain says.
 
 The value of a list pattern is what it took apart, so in `a = [b, c] = e` the variable
 $`a` takes the whole sequence.

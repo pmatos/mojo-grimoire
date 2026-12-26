@@ -20,7 +20,7 @@ $$`\begin{array}{lcl}
 \end{array}`
 
 An import stands among the declarations of a file. It may name `Atomic`, `Ordering`
-and `fence` of the module `std.atomic`, `Hasher`, `DefaultHasher`,
+and `fence` of the module `std.atomic`, `Hasher`, `DefaultHasher`, `DefaultHashBuilder`,
 `Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
 `std.collections`, and `DictEntry`, `DictKeyError` and `EmptyDictError` of `std.collections.dict`, and
 `EmptyOptionalError` of `std.collections.optional`. `BinaryHeap`, `BitSet`, `Counter`,
