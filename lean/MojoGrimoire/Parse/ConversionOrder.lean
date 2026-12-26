@@ -81,6 +81,11 @@ def TyEnv.madeArg (prog : Program) (env : TyEnv) (t : Option Ty) (raw arg : Expr
   env.convertsArg prog raw arg || raw matches .call "$dict" _ | .call "$setOf" _ || (t.any fun t => (heldTy? prog t).isSome &&
     arg matches .call _ (_ :: _) && (inferExpr prog env .unknown raw).2 != some t)
 
+/-- The type of the hidden variable that takes the argument `a` of a parameter of the type `t`: none for a
+dictionary literal that becomes the text of an `Error`, which has a type of its own (#1770). -/
+def turnTy (prog : Program) (t : Ty) (a : Expr) : Ty :=
+  if a matches .call "$dict" _ && t == errorTy prog then .unknown else t
+
 /-- The step of each of the elements of the list literal `raw`, which inference
 made `arg`, of the type `t`. -/
 def TyEnv.listSteps (prog : Program) (env : TyEnv) (t : Option Ty) : Expr → Expr → List OperandStep

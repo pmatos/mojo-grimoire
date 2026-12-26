@@ -45,7 +45,8 @@ value with room for $`n` elements.
 :::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
 element takes its type from it. Where a struct of the program is expected,
-or a number, the braces are a call of that type. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
+or a number, the braces are a call of that type, which may leave out the arguments that have a default value.
+Where a tuple is expected, they hold its elements. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
 the type itself. Where no type is expected,
 the elements take one type together, as those of a list literal do.
 Literals of integers and of other numbers do not, and neither do tuples of
@@ -106,7 +107,7 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 4086546790209382443
+MojoGrimoire.Parse.setLiteral 3893086933304772866
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
