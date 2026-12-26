@@ -50,11 +50,11 @@ through a variable that keeps the method, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 918107123172874189
+MojoGrimoire.Parse.triviallyFlag 8641691721118235610
 
-MojoGrimoire.Parse.typeConstant? 274221035411126545
+MojoGrimoire.Parse.typeConstant? 7950804453687425603
 
-MojoGrimoire.Parse.TyEnv.typeConstant 4365363989987473424
+MojoGrimoire.Parse.TyEnv.typeConstant 11650313787905321333
 
 MojoGrimoire.Parse.TyEnv.namedKind 1121914904322009206
 
@@ -64,7 +64,7 @@ MojoGrimoire.Parse.TyEnv.typeMemberValue.named 17406660255974056921
 
 MojoGrimoire.Parse.TyEnv.namesMember 5774541888152758969
 
-MojoGrimoire.Parse.memberValueOutside 3082782627813064954
+MojoGrimoire.Parse.memberValueOutside 7259134371321901503
 
 MojoGrimoire.Parse.TyEnv.typeMemberOutside 12001396686558794883
 

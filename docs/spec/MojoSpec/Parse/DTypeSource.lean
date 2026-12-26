@@ -72,7 +72,7 @@ member that the text $`s` names, as `int8` or `DType.int8`, and none for another
 :::
 
 ```pins
-MojoGrimoire.Parse.dtypeSource 8508234652617805538
+MojoGrimoire.Parse.dtypeSource 14713396254084544584
 
 MojoGrimoire.Parse.usesDType 7717183010958710956
 

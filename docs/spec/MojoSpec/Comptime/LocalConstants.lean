@@ -47,5 +47,5 @@ MojoGrimoire.Comptime.checkUnpacked 6120616008226480817
 
 MojoGrimoire.Comptime.isNoValue 14164406853008304932
 
-MojoGrimoire.Comptime.Scope.nestedHere 1000001
+MojoGrimoire.Comptime.Scope.nestedHere 15586998999495501489
 ```

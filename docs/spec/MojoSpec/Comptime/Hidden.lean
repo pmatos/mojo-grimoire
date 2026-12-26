@@ -52,7 +52,7 @@ MojoGrimoire.Comptime.hiddenArgs 2376698776486335595
 
 MojoGrimoire.Comptime.methodPasses 17237582494952463997
 
-MojoGrimoire.Comptime.valueArgs 4341474170662031934
+MojoGrimoire.Comptime.valueArgs 11813955119151315938
 
 MojoGrimoire.Comptime.keep 1343308606905934496
 

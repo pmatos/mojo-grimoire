@@ -48,7 +48,7 @@ constant and `comptime (e)` that follows is.
 ```pins
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 7444675253166046647
+MojoGrimoire.Comptime.stmtStep 4056766131881728804
 
 MojoGrimoire.Comptime.computeRest 7040466751694481741
 

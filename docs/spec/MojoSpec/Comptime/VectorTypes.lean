@@ -103,7 +103,7 @@ MojoGrimoire.Comptime.dtypeName? 7801140978316195839
 
 MojoGrimoire.Comptime.dtypeMember 18317966755537121516
 
-MojoGrimoire.Comptime.dtypeOf? 13827478046658605382
+MojoGrimoire.Comptime.dtypeOf? 1956526965378144589
 
 MojoGrimoire.Comptime.laneTypeIn 2252048247818658313
 
@@ -127,11 +127,11 @@ MojoGrimoire.Comptime.State.dtypeOf 3968521827465457933
 
 MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 
-MojoGrimoire.Comptime.isDTypeMethod 6249985068239584011
+MojoGrimoire.Comptime.isDTypeMethod 12561002951585016681
 
 MojoGrimoire.Comptime.numberDType? 13622000616956636332
 
-MojoGrimoire.Comptime.checkDTypeCall 7413524293008661061
+MojoGrimoire.Comptime.checkDTypeCall 1795132549493237993
 
 MojoGrimoire.Comptime.knownMember? 9878615508546385846
 

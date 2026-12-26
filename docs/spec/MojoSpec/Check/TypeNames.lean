@@ -203,7 +203,7 @@ MojoGrimoire.Check.calleeStruct 13830329785833644662
 
 MojoGrimoire.Check.archetypeName 15880518158240584641
 
-MojoGrimoire.Check.needlessBrackets 8103666270221250231
+MojoGrimoire.Check.needlessBrackets 9725511738918276564
 
 MojoGrimoire.Check.memberTypeError? 5728599356088448086
 

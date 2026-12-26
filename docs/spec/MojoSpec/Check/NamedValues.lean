@@ -82,7 +82,7 @@ MojoGrimoire.Check.missingIterError 3729910453523538431
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 15205396830951357941
+MojoGrimoire.Check.lackedError? 1630840108883742555
 
 MojoGrimoire.Check.lackedPart? 7136040802815351213
 

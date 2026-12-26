@@ -110,7 +110,7 @@ MojoGrimoire.Parse.callsName 12615211201118067544
 
 MojoGrimoire.Parse.withDeclarations 13068916490100386024
 
-MojoGrimoire.Parse.inputLibrary 2021499806099382709
+MojoGrimoire.Parse.inputLibrary 800071571856473890
 
 MojoGrimoire.Parse.withInput 3293039553002234616
 
@@ -118,5 +118,5 @@ MojoGrimoire.Parse.unmodelledFileMember 11822244789277440007
 
 MojoGrimoire.Parse.mapConstants 7701408871155203000
 
-MojoGrimoire.Parse.stopSource 1630476891791643320
+MojoGrimoire.Parse.stopSource 6013400071341761769
 ```
