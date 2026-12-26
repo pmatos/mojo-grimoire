@@ -66,7 +66,7 @@ theorem prepare_lent (conv : prm.conv = .read) (reg : passedByValue prog prm = f
     (prepareArg prog env locate opd result copyResult prm (.place p) >>= intElemArg prog env prm (.place p)) =
       (do Pure.pure (.arg (.place (← locate p)))) := by
   have ref : (Conv.read == .ref) = false := rfl
-  simp only [prepareArg, conv, Expr.asTransfer, reg, Bool.false_eq_true, ite_false, bind_assoc, pure_bind, intElemArg, ref, Bool.and_false]
+  simp only [prepareArg, Param.viewsLiteral, conv, Expr.asTransfer, reg, Bool.false_eq_true, ite_false, bind_assoc, pure_bind, intElemArg, ref, Bool.and_false]
 
 /-- The cell made for a new struct as an argument. -/
 def newArg : Result → EvalM Pending
@@ -78,7 +78,7 @@ theorem prepare_made (conv : prm.conv = .read) (reg : passedByValue prog prm = f
     (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) = (do newArg (← result a)) := by
   have late := lateGetter_of_none prog named.1
   cases is <;>
-  · simp only [prepareArg, conv, Expr.asTransfer, Expr.takenReceiver?, lateTemp, lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem,
+  · simp only [prepareArg, Param.viewsLiteral, conv, Expr.asTransfer, Expr.takenReceiver?, lateTemp, lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem,
       late, reg, Bool.false_eq_true, ite_false, Option.isSome_none, Bool.or_self, bind_assoc]
     congr 1; funext r
     cases r <;> simp [newArg, intElemArg]

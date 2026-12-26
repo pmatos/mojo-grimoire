@@ -101,7 +101,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
     exact CheckReads.pure _ fun _ _ _ => by cases args <;> exact .slnil
   | _ :: _, [], _, _ => by rw [Check.locationArgs_cons_nil]; exact CheckReads.pure _ (fun _ _ _ => .slnil)
   | prm :: prms, a :: rest, params, fields => by
-    rw [Check.locationArgs_cons _ _ _ _ _ (params prm (.head _)).2.2.2]
+    rw [Check.locationArgs_cons _ _ _ _ _ (params prm (.head _)).2.2.1 (params prm (.head _)).2.2.2]
     apply CheckReads.bind (scalarLocationArgs fragment prms rest
       (fun q mem => params q (.tail _ mem)) (fun b mem => fields b (.tail _ mem)))
     intro locs hlocs
@@ -114,13 +114,12 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
     · obtain ⟨p, rfl⟩ := place
       dsimp only
       by_cases byValue : passedByValue prog prm = true
-      · simp only [byValue, noView, Bool.not_false, Bool.and_self, ite_true]
+      · simp only [byValue, ite_true]
         have conv : prm.conv ≠ .mutable := fun isMut => by simp [Check.passedByValue_mutable prog isMut] at byValue
         exact CheckReads.pure _ fun h sh wh => by
           rw [notMut conv]
           exact hlocs h.tail sh wh
-      · simp only [byValue, noView, Bool.false_and, Bool.false_eq_true, ite_false, pure_bind,
-          Check.RefFacts.viewConv_plain noView, Check.RefFacts.viewMisfit_plain noView]
+      · simp only [byValue, Bool.false_eq_true, ite_false]
         by_cases isMut : prm.conv = .mutable
         · by_cases isVar : ∃ x, p = .var x
           · obtain ⟨x, rfl⟩ := isVar

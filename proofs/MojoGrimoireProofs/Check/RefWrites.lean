@@ -99,7 +99,7 @@ def assignValue (prog : Program) (x : Name) (e : Expr) : CheckM Unit :=
           expect (← placeTy prog (.var x)) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
         throw err
       let wanted ← placeTy prog (.var x)
-      unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
+      unless wanted == t || converts t wanted do throw (misfitOf e wanted t)
       convertPointer prog wanted e
 
 /-- An accepted assignment `r = e`, where `r` is bound with `ref` to the

@@ -21,7 +21,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     {args : List Expr} {params : List Param} {generic ref : Bool} {P : List (Name × Ty)}
     {Q : List (List Place × Nat) → Prop} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (whole : Check.RefFacts.VarOrigins s.vars) (found : s.vars.find? (·.name == x) = some v)
-    (list : v.ty = .list u) (access : ScalarAccess v.access) (parameter : ∀ prm ∈ params, ArgParam prog prm)
+    (list : v.ty = .list u) (noView : isView (.list u) = false) (access : ScalarAccess v.access) (parameter : ∀ prm ∈ params, ArgParam prog prm)
     (fields : ∀ e ∈ args, opArg prog P e = true)
     (changed : changedArgs prog (⟨.mutable, "self", .list u⟩ :: params) (.place (.var x) :: args) = pure [.var x])
     (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
@@ -50,15 +50,17 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
       booked s ⟨true, s.deferred.size, s.standing⟩ := rfl
   have passed (k : Booking) : CheckReads (passPlace prog fit name .mutable (.list u) (.var x)) (booked s k)
       (fun _ => v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) := by
-    rw [Check.passPlace_mutable]
+    have bare : holdsPointer (.list u) = false := list ▸ whole.plain v (List.mem_of_find?_eq_some found)
+    rw [Check.passPlace_mutable _ _ _ noView bare]
     have read := listVarReads (s := booked s k) (prog := prog) ⟨mode.phase, mode.quiet⟩ found access
     rw [scalarCheckVariableRead] at read
-    apply passedReads fun t s r h => failsNext (fun _ => Check.expectBound_pointer (target := .list u) h (list ▸ whole.plain v
-      (List.mem_of_find?_eq_some found)) nofun) s r
+    apply passedReads fun t s r h => failsNext (fun _ => Check.expectBound_pointer (target := .list u) h bare nofun) s r
     apply CheckReads.bind read
     rintro _ ⟨rfl, init⟩
     apply CheckReads.bind (P := fun _ => v.access.canChange = true)
-      ((requireMutableReads (.var x) fit (booked s k)).weaken fun _ change => change v found)
+      (ScalarCheck.requirePassedMutReads name (.inl (list ▸ noView))
+        (ScalarCheck.requireMutableArg_direct prog fit (p := .var x) nofun nofun ▸
+          (requireMutableReads (.var x) fit (booked s k)).weaken fun _ change => change v found))
     intro _ change
     exact (CheckReads.ofReadOnly (Check.RefFacts.expectBound_readonly prog fit _ _) _).weaken fun _ _ => ⟨canChange_readOnly change, init⟩
   apply CheckReads.operation (P := fun pair => (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ Q pair.2)
@@ -118,7 +120,7 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
     {args : List Expr} {params : List Param} {generic ref : Bool} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (found : s.vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
-    (list : v.ty = .list u)
+    (list : v.ty = .list u) (noView : isView (.list u) = false)
     (known : methodSig prog (.list u) name args.length =
       .ok ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩)
     (result : holdsPointer r = false)
@@ -148,7 +150,7 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
     params.length args.length params args (fun prm mem => (parameter prm mem).1)
     (fun prm mem => (parameter prm mem).2) fields noMutable fun a mem k' ref => typed a mem k' ref
   have facts := methodCall_listReads (v := v) (r := r) (generic := generic) (ref := ref)
-    mode fragment locals.varOrigins found list access (fun prm mem => (parameter prm mem).1) fields changed (ownArgs prog args) check checked plain ordinary.noMethod c t s' ok
+    mode fragment locals.varOrigins found list noView access (fun prm mem => (parameter prm mem).1) fields changed (ownArgs prog args) check checked plain ordinary.noMethod c t s' ok
   obtain ⟨state, type, init, _, length, argument⟩ := facts
   exact ⟨state, type, init, length, fun a prm mem => (argument a prm mem).1⟩
 
@@ -181,7 +183,7 @@ theorem checkedListMethodLocal {prog : Program} {s : Check.State} {x name : Name
     have nameV : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨access, u, list, scalar⟩ :=
       locals.list (List.mem_of_find?_eq_some found) (nameV ▸ inL) (by rwa [nameV])
-    refine (checkedListRootMethod mode fragment locals found access list (known u) (plainResult u scalar)
+    refine (checkedListRootMethod mode fragment locals found access list (by rcases scalar with rfl | rfl <;> rfl) (known u) (plainResult u scalar)
       (parameter u scalar) (convention u)
       (fun e mem => opArg_of_expr (fields e mem).1) (fun e mem k ref => ?_) ordinary plain).weaken ?_
     · exact checkedScalarExpr (s := booked s k) ⟨mode.phase, mode.quiet⟩ fragment noTemps locals (fields e mem).1 (fields e mem).2 ref
