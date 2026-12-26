@@ -15,7 +15,7 @@ open MojoSpecSite
 of this chapter.
 :::
 
-:::readable MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.bracesForGenerics MojoGrimoire.Comptime.usesComptime
+:::readable MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.bracedMark MojoGrimoire.Comptime.bracesForGenerics MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
 type with traits as its bounds, a type with cases and parameters, a type parameter of a method, or of one
@@ -89,6 +89,8 @@ MojoGrimoire.Comptime.withNamedTraits 17832104890367800888
 MojoGrimoire.Comptime.traitTypes 13708730240723291802
 
 MojoGrimoire.Comptime.drain 5131171903337195131
+
+MojoGrimoire.Comptime.bracedMark 1234567
 
 MojoGrimoire.Comptime.bracesForGenerics 13152911922618567287
 ```

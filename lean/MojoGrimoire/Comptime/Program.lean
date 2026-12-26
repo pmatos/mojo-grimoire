@@ -144,11 +144,20 @@ def iterationTraits : List (Name × Name × Name) :=
   [("Iterable", "IteratorType", "__iter__"), ("IterableOwned", "IteratorOwnedType", "__iter__"),
    ("Iterator", "Element", "__next__")]
 
-/-- Whether a function or a method of the program `p` calls a generic function and has braces, `{e}` or `{k: v}`. Those that
-are an argument for a type parameter tell what it is (#1917). -/
+/-- What `bracesForGenerics` puts for a call that has braces for a generic function. -/
+def bracedMark : Name := "$bracedArgument"
+
+/-- Whether a function or a method of the program `p` calls a generic function with braces, `{e}` or `{k: v}`, in an
+argument. Those that are for a type parameter tell what it is (#1917). -/
 def bracesForGenerics (p : Program) : Bool :=
-  let has (fd : FunDecl) := let names := Stmt.blockCallNames fd.body
-    names.any (fun f => f == setCall || f == dictCall) && names.any fun f => (p.generics.lookup f).isSome
+  let braced (names : List Name) := names.any fun f => f == setCall || f == dictCall
+  let generic (f : Name) := (p.generics.lookup f).isSome
+  let marked (e : Expr) := match e with
+    | .call f args => if generic f && braced (Expr.listCallNames args) then .call bracedMark [] else e
+    | _ => e
+  let has (fd : FunDecl) :=
+    let names := Stmt.blockCallNames fd.body
+    braced names && names.any generic && (Stmt.blockCallNames (Stmt.blockMapIn id marked fd.body)).contains bracedMark
   !p.generics.isEmpty && (p.funs.any has || p.structs.any fun sd => (sd.init.toList ++ sd.replacedInits ++ sd.methods).any has)
 
 /-- Whether the program declares a constant, a parameter in brackets that
