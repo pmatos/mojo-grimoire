@@ -42,21 +42,37 @@ theorem pointerConverts_none {t target : Ty} (none : pointerTy? t = none ∨ poi
   · rfl
 
 /-- No value of such a type converts. -/
-theorem fixedTy_converts {t target : Ty} (fixed : fixedTy t = true) (fit : Fit) :
-    converts t target = false ∧ nameConverts t target = false ∧ numberIndex fit target t = false := by
+theorem fixedTy_converts {t target : Ty} (fixed : fixedTy t = true) :
+    converts t target = false ∧ nameConverts t target = false := by
   have pointer : pointerConverts t target = false := pointerConverts_none (.inl (by
       unfold fixedTy at fixed; split at fixed <;> first | rfl | contradiction))
     (by rintro s rfl; simpa [fixedTy, holdsPointer] using fixed)
   unfold fixedTy at fixed
   split at fixed
   case h_5 S =>
-    cases target <;> simp [converts, fnConverts, viewConverts, pointer, nameConverts, numberIndex, Ty.isNum]
+    cases target <;> simp [converts, fnConverts, viewConverts, pointer, nameConverts]
   all_goals first
     | contradiction
-    | simp [converts, fnConverts, viewConverts, pointer, nameConverts, numberIndex, Ty.isNum]
+    | simp [converts, fnConverts, viewConverts, pointer, nameConverts]
 
 theorem fixedTy_value {t : Ty} (value : ValueTy t) : fixedTy t = true := by
   rcases value with rfl | rfl | rfl <;> rfl
+
+/-- Whether a value of the type `t` converts to no other type and is no vector
+that a call of fit `fit` takes for an index. -/
+def fixedIn (fit : Fit) (t : Ty) : Bool := fixedTy t && !numberIndex fit .int t
+
+/-- A call that takes no vector for an index takes none of any type. -/
+theorem fixedIn_call {fit : Fit} {t : Ty} (call : indexFit fit = false) (fixed : fixedTy t = true) :
+    fixedIn fit t = true := by
+  have none : numberIndex fit .int t = false := by
+    show (_ && indexFit fit) = false
+    rw [call, Bool.and_false]
+  simp only [fixedIn, fixed, none, Bool.not_false, Bool.and_self]
+
+/-- A number, a `Bool` and `None` are no vectors that stand for an index. -/
+theorem fixedIn_value {fit : Fit} {t : Ty} (value : ValueTy t) : fixedIn fit t = true := by
+  rcases value with rfl | rfl | rfl <;> simp [fixedIn, fixedTy, numberIndex, Ty.vector?]
 
 /-- Expressions of the fragment have types that convert to no other. -/
 theorem typed_fixed {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t : Ty}
@@ -68,6 +84,13 @@ theorem typed_fixed {prog : Program} {strict : Prop} {vars : List VarState} {e :
   | len | lenList | print => rfl
   | int | bool | var | refVar | elem | unary | binary | short | field =>
     exact fixedTy_value (value (fun _ _ eq => by cases eq))
+
+/-- The same in a call of fit `fit`, for a call that takes no vector for an index
+or an expression that constructs no struct. -/
+theorem typed_fixedIn {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t : Ty} {fit : Fit}
+    (taken : indexFit fit = false ∨ NotConstruct prog e) (typed : ScalarTypedAs prog strict vars e t) :
+    fixedIn fit t = true :=
+  taken.elim (fun call => fixedIn_call call (typed_fixed typed)) fun plain => fixedIn_value (typed.valueTy plain)
 
 /-- A condition or an operand that must be a `Bool` is one: no other type
 converts to it. -/
@@ -94,7 +117,7 @@ theorem expectBool {s : Check.State} (t : Ty) : CheckReads (expect .bool t) s (f
 place exactly when the types agree. -/
 theorem expectAssigned {s : Check.State} (target t : Ty) (fixed : fixedTy t = true) :
     CheckReads (expect target t) s (fun _ => t = target) := by
-  obtain ⟨none, -, -⟩ := fixedTy_converts (target := target) fixed .call
+  obtain ⟨none, -⟩ := fixedTy_converts (target := target) fixed
   unfold expect
   simp only [none, Bool.or_false]
   by_cases h : target = t
@@ -109,7 +132,7 @@ own when the type is a pointer. -/
 theorem fitsAssigned {s : Check.State} (target t : Ty) (fixed : fixedTy t = true) :
     CheckReads (unless target == t || converts t target do throw (misfitPointer target t) : CheckM Unit) s
       (fun _ => t = target) := by
-  obtain ⟨none, -, -⟩ := fixedTy_converts (target := target) fixed .call
+  obtain ⟨none, -⟩ := fixedTy_converts (target := target) fixed
   simp only [none, Bool.or_false]
   by_cases h : target = t
   · subst h
@@ -119,9 +142,14 @@ theorem fitsAssigned {s : Check.State} (target t : Ty) (fixed : fixedTy t = true
     exact CheckReads.fail _
 
 /-- An argument whose type converts to no other has its parameter's type. -/
-theorem expectSame {s : Check.State} (fit : Fit) (target t : Ty) (fixed : fixedTy t = true) :
+theorem expectSame {s : Check.State} (fit : Fit) (target t : Ty) (fixed : fixedIn fit t = true) :
     CheckReads (expectArg fit target t) s (fun _ => t = target) := by
-  obtain ⟨none, named, index⟩ := fixedTy_converts (target := target) fixed fit
+  simp only [fixedIn, Bool.and_eq_true, Bool.not_eq_true'] at fixed
+  obtain ⟨none, named⟩ := fixedTy_converts (target := target) fixed.1
+  have index : numberIndex fit target t = false := by
+    by_cases int : target = .int
+    · exact int ▸ fixed.2
+    · simp [numberIndex, int]
   unfold expectArg
   simp only [index, none, named, Bool.or_false, Bool.false_eq_true, ite_false]
   by_cases h : target = t
@@ -185,7 +213,7 @@ an implicit copy, reads the state and gives what its first check gives
 of `t`: the retry never succeeds. -/
 theorem resultCopyRetry {s : Check.State} {e : Expr} {Q : Ty → Prop} (fit : Fit) (t : Ty)
     (check : Bool → CheckM Ty) (retry : CheckM Bool)
-    (fixed : ∀ u, Q u → fixedTy u = true) (first : CheckReads (check false) s Q) :
+    (fixed : ∀ u, Q u → fixedIn fit u = true) (first : CheckReads (check false) s Q) :
     CheckReads (resultCopyLast e fit t check retry) s (fun _ => Q t) := by
   unfold resultCopyLast
   apply CheckReads.bind (P := Q)

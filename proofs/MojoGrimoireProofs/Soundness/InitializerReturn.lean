@@ -125,8 +125,12 @@ theorem copyVarReads {w : VarState} (found : s.vars.find? (·.name == x) = some 
   rintro _ ⟨rfl, ready⟩
   apply CheckReads.bind (P := fun u => u = w.ty ∧ (Strict s → initialized w.uninit [] = true))
   · unfold requireCopyable
+    apply CheckReads.bind (CheckReads.get _)
+    intro _ _
     split
-    · split <;> exact CheckReads.fail _
+    · exact CheckReads.fail _
+    split
+    · exact CheckReads.fail _
     · exact CheckReads.pure _ ⟨rfl, ready⟩
   rintro _ ⟨rfl, ready⟩
   rw [Check.reachWhen_plain prog nowhere]

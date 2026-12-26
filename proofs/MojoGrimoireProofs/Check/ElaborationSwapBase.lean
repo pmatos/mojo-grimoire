@@ -42,8 +42,55 @@ theorem unprovenMethod_eq (p : Program) (t : Ty) (m : Name) :
     cases findStruct p s <;> rfl
   simp only [unprovenMethod, heldTypes_eq, lacks, archetype]
 
+theorem boundNames_eq (p : Program) : ∀ n ks, boundNames (elabProgram p) n ks = boundNames p n ks
+  | 0, _ => by unfold boundNames; rfl
+  | n + 1, ks => by
+    simp only [boundNames, findStruct_eq]
+    congr 2
+    funext k
+    cases findStruct p k with
+    | none => rfl
+    | some sd => simp only [Option.map_some, elabStruct, boundNames_eq p n]
+
+/-- Elaboration keeps the traits that a struct names, and so what they give it. -/
+theorem givesBound_eq (p : Program) (sd : StructDecl) (k : Name) :
+    givesBound (elabProgram p) (elabStruct p sd) k = givesBound p sd k := by
+  have length : (elabProgram p).structs.length = p.structs.length := List.length_map _
+  simp only [givesBound, length, boundNames_eq]
+  rfl
+
+theorem conformsTo_struct (p : Program) (s k : Name) :
+    conformsTo (elabProgram p) (.struct s) k = conformsTo p (.struct s) k := by
+  have error : errorTy (elabProgram p) = errorTy p := by
+    simp only [errorTy, findStruct_eq, Option.isSome_map]
+  have meets (k : Name) : conformsTo.meets (elabProgram p) (.struct s) k = conformsTo.meets p (.struct s) k := by
+    simp only [conformsTo.meets, findStruct_eq, error]
+    cases findStruct p s with
+    | none => rfl
+    | some sd =>
+      simp only [Option.map_some, givesBound_eq]
+      rfl
+  simp only [conformsTo, meets, funext meets]
+
+theorem lacksEvidence_eq (p : Program) (t : Ty) (m : Name) (n : Nat) :
+    lacksEvidence (elabProgram p) t m n = lacksEvidence p t m n := by
+  simp only [lacksEvidence, heldTypes_eq]
+  congr 1
+  funext k
+  congr 1
+  funext u
+  cases u with
+  | struct a =>
+    simp only [lacksBound, findStruct_eq, conformsTo_struct]
+    cases findStruct p a with
+    | none => rfl
+    | some sd =>
+      simp only [Option.map_some, givesBound_eq]
+      rfl
+  | _ => rfl
+
 theorem requireCopyable_eq (p : Program) (t : Ty) :
     requireCopyable (elabProgram p) t = requireCopyable p t := by
-  simp only [requireCopyable, copyingOf_eq, unprovenMethod_eq]
+  simp only [requireCopyable, copyingOf_eq, unprovenMethod_eq, lacksEvidence_eq]
 
 end MojoGrimoire.Check.SwapPreservation

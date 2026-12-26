@@ -77,11 +77,6 @@ theorem typeFirstReads (prog : Program) (f : Name) (recv : CheckM Unit)
     · exact setBack _ _ _
     · exact restore
 
-/-- Whether the values in brackets of a callee fit it is read from the state. -/
-theorem checkOptionsReads (prog : Program) (f : Name) (args : List Expr) (s : Check.State) :
-    CheckReads (checkOptions prog f args) s (fun _ => True) :=
-  CheckReads.ofReadOnly (checkOptions_readonly prog f args) s
-
 /-- Resolving the callee of a call reads the state. -/
 theorem resolveCalleeReads (prog : Program) (f : Name) (recv : CheckM Unit) (s : Check.State) :
     CheckReads (resolveCallee prog f recv) s (fun _ => True) := by
@@ -207,7 +202,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
       CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a))
     (indexed : ∀ a ∈ args, opArg prog P a = true → ∀ q i, a = .place (.index q i) → ∀ k,
       ScalarCheck.PlainPlace prog (booked s k) (.index q i))
-    (fit : Fit) (typing : CheckM Unit) (misfit : Option CheckError) (asRef late : Bool) :
+    (fit : Fit) (taken : indexFit fit = false) (typing : CheckM Unit) (misfit : Option CheckError) (asRef late : Bool) :
     CheckReads (do
       let locs ← locationArgs prog (funSig fd false).params args
       Check.callOrder typing misfit locs
@@ -221,7 +216,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
   have sameOrigin := origin.trans c.origin
   refine (sigCallReads mode fragment (c.ordinary) _ (by rw [sameParams]; exact locals) sameOrigin
     (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct)
-    (by rw [sameParams]; simpa [borrowParams, findStruct_free c.ordinary c.free, c.found] using fields) fit typing misfit asRef late
+    (by rw [sameParams]; simpa [borrowParams, findStruct_free c.ordinary c.free, c.found] using fields) fit taken typing misfit asRef late
     (by rw [sameParams]; exact opNoElemMut_for uses c.found) checks indexed).weaken ?_
   rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
   rw [sameParams] at arity typed places exclusive changeable
@@ -300,7 +295,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         rw [c.settled fragment, pure_bind]
         exact checkedNamedCall mode fragment locals.calls c unbound fields uses.1
           (fun a mem arg => argChecks a mem arg (uses.2 a mem))
-          (fun a mem arg => indexed a mem arg (uses.2 a mem)) _ _ _ asRef false
+          (fun a mem arg => indexed a mem arg (uses.2 a mem)) _ (callFit_noIndex _ _) _ _ asRef false
       · have uses := callUses (fun named => absurd named (constructs_len cons))
         have checks := fun a mem arg => argChecks a mem arg (uses.2 a mem)
         have places := fun a mem arg => indexed a mem arg (uses.2 a mem)
@@ -317,7 +312,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
               obtain ⟨d, field, rfl⟩ := List.mem_map.mp mem
               exact ArgParam.owned rfl (noViews d field))
             (opActuals_of_args (by simpa [borrowParams, found.found, noInit, opActuals_nil] using fields) _)
-            _ _ _ asRef false (NoMutableElement.owned (by
+            _ (callFit_noIndex _ _) _ _ asRef false (NoMutableElement.owned (by
               intro prm mem
               obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
               rfl)) checks places).weaken ?_
@@ -333,7 +328,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
           simp only [opArg, cons, ite_true, params, Bool.and_eq_true] at h
           refine (sigCallReads mode fragment ordinary _ locals.calls rfl
             (fun prm mem => (each prm mem).elim ArgParam.scalar ArgParam.struct)
-            fields _ _ _ asRef false (noElementMut_for h.2) checks places).weaken ?_
+            fields _ (callFit_noIndex _ _) _ _ asRef false (noElementMut_for h.2) checks places).weaken ?_
           rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
           exact .initializer found cons init eligible unbound arity typed places exclusive changeable
     · next err hsig => exact missing err hsig unbound

@@ -82,7 +82,7 @@ theorem checkedListMutationInit {prog : Program} {s : Check.State} {x name : Nam
   exact ScalarCheck.standingReads (CheckReads.typedFirst _
     (CheckReads.catchAll (CheckReads.copyLast (ScalarCheck.resultCopyRetry .call target
       (fun r => if r = true then checkExprAs prog true (.method (.var x) name args)
-        else checkExprAs prog asRef (.method (.var x) name args)) _ (fun _ => ListMutation.fixed) checked))
+        else checkExprAs prog asRef (.method (.var x) name args)) _ (fun _ typed => ScalarCheck.fixedIn_call rfl typed.fixed) checked))
       fun err => by split <;> exact CheckReads.fail _))
 
 /-- The runtime value of a pop used to initialize a scalar can populate

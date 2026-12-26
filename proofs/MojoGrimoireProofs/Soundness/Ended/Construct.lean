@@ -133,7 +133,7 @@ theorem fieldsStep {n : Nat} (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) {c 
           have left : evalOperand q (n + 1) env a = nested 1 (do Pure.pure (.ofResult (← evalResult q n env a))) := by
             cases is with
             | call => exact (evalOperand_computed (.call (lateGetter_of_none q named.1)) n env false).1
-            | ends => exact (evalOperand_computed (.call (lateGetter_of_none q named.1)) n env false).2 _ _ _ rfl
+            | ends => exact (evalOperand_computed (.call (lateGetter_of_none q named.1)) n env false).2 _ _ _ (made_same k₁)
           have right (N : Nat) : evalOperand (stripProgram q) (N + 1) env (stripExpr a) =
               nested 1 (do Pure.pure (.ofResult (← evalResult (stripProgram q) N env (stripExpr a)))) := by
             rw [strip]
@@ -292,6 +292,7 @@ theorem madeStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m < n, Exp
   have direct (prog : Program) (n : Nat) (args : List Expr) (st : Bool) : evalResult prog (n + 1) env (.call c args) false st =
       nested 1 (evalCall prog n env (.call c args) [] [] [] false) := by simp only [evalResult, explicitBuiltinCopy, Expr.asTransfer]
   simp only [direct]
+  have still := made_same acc
   rw [made.eq_def] at acc
   cases is with
   | call =>
@@ -302,7 +303,7 @@ theorem madeStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m < n, Exp
     simp only [beq_self_eq_true, ite_true] at acc
     have left : evalResult q (n + 1) env (.withDrops (.call c args) pre early post) false st =
         nested 1 (evalCall q n env (.call c args) pre early post false) := by
-      have same : explicitBuiltinCopy q env (.withDrops (.call c args) pre early post) = .withDrops (.call c args) pre early post := rfl
+      have same : explicitBuiltinCopy q env (.withDrops (.call c args) pre early post) = .withDrops (.call c args) pre early post := still
       have same' : explicitBuiltinCopy q env (.call c args) = .call c args := rfl
       simp only [evalResult, same, same']
     rw [left]
