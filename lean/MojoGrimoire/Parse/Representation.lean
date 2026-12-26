@@ -123,15 +123,17 @@ def headPieces (prog : Program) (t : Ty) (name : String) : List String :=
   | .array u n => sized "Array" u n
   | .struct s =>
     let args := (appliedArguments prog s).getD []
+    let held := args.filter (!isHashBuilder ·)
     match genericOf? s, args.map fun u => (u, typeNumber? u) with
     | some "StaticTuple", [(u, _), (_, some n)] => sized "StaticTuple" u n
     | some "IndexList", (_, some n) :: _ =>
       applied "IndexList" ["", toString n, ", ", ((indexType? s).elim (.int .int64) (·.2)).dtypeName]
     | some "BitSet", [(_, some n)] => applied "BitSet" ["", toString n]
-    | some "Set", [(u, _)] => applied "Set" ("" :: named u ++ ["", ", ", "Hasher", "=", "", hashBuilderText, ""])
+    | some "Set", (u, _) :: _ =>
+      applied "Set" ("" :: named u ++ ["", ", ", "Hasher", "=", "", builderText args (typeText (structText prog 64) 2), ""])
     | some g, _ =>
       let known := ["Optional", "Tuple", "Dict", "StringDict", "Deque", "LinkedList", "Counter", "Variant", sharedOwner, singleOwner]
-      if known.contains g then types g args else [name]
+      if known.contains g then types g held else [name]
     | none, _ => [name]
   | _ => [name]
 
@@ -159,7 +161,7 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
     else if let some ts := variantTypes? prog t then pure (reprVariantSource head ts.length, parts ts)
     else if isSequenceTy t then
       pure (reprRowSource (head ++ ["(", "["]) none ["]", ")"] "._entries", parts (← appliedArguments prog s))
-    else if isCounterTy t then pure (reprCounterSource head, parts (← appliedArguments prog s))
+    else if isCounterTy t then pure (reprCounterSource head, parts ((← appliedArguments prog s).take 1))
     else if isIndexListName s || isBitSetTy t then
       pure (reprBody (writeTexts (head ++ ["("]) ++ ["w._writeOne(x)"] ++ writeTexts [")"]), [])
     else if isStaticTupleName s then
@@ -170,9 +172,9 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
     else if isDictTy t then
       let args ← appliedArguments prog s
       pure (reprTableSource head ["R0(x._entries[j].key, w)", "w._writeOne(\": \")", "R1(x._entries[j].value, w)"],
-        parts (if isKeywordDictTy t then .string :: args else args))
+        parts (if isKeywordDictTy t then .string :: args else args.take 2))
     else if isSetTy t then
-      pure (reprTableSource head ["w._writeOpen()", "R0(x._entries[j], w)", "w._writeClose()"], parts (← appliedArguments prog s))
+      pure (reprTableSource head ["w._writeOpen()", "R0(x._entries[j], w)", "w._writeClose()"], parts ((← appliedArguments prog s).take 1))
     else if ownsValue s then
       pure (reprPartsSource (head ++ ["("]) [([], some "[]")] [")"], parts (← appliedArguments prog s))
     else if isTupleName s then

@@ -32,6 +32,7 @@ def markedDecl (prog : Program) (s : Name) (types : List (Name × Ty)) (sd : Str
       | none, _ => match (calleeMethod f).bind fun (u, m, _) => (σ.lookup u).map (·, m) with
         | some (t, m) => .call (methodCallee (typeName t) m) es
         | none => .call f es
+    | .method (.var x) m es => .method (.var ((σ.lookup x).elim x typeName)) m es
     | e => e
   let mapped := FunDecl.mapIn (Ty.substStructs σ) made
   let sd := { sd with

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.AtomicRules
 import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Print.Nested
 import MojoGrimoire.Print.Number

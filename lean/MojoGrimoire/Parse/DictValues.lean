@@ -19,6 +19,10 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- What makes the hashers of the table type `t`, if that names it (#2056). -/
+def tableBuilders (prog : Program) (t : Ty) : List Ty :=
+  ((appliedArguments prog (typeName t)).getD []).filter isHashBuilder
+
 /-- Whether the values that `elements` gives fit the types `ts` in order: each
 has that type, or becomes a value of it as an argument does. A tuple must have
 it by itself: its elements do not convert. An array has as many elements as the
@@ -65,7 +69,7 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
   let expected := fun (k, v) => List.replicate n k ++ List.replicate n v
   match types.filter fun ts => keyTy prog ts.1 && copyingOf prog ts.1 != .none && copyingOf prog ts.2 != .none && env.fitAll prog (expected ts) elements with
   | some (k, v) =>
-    let t := holdingTy (appliedName "Dict") [k, v]
+    let t := holdingTy (appliedName "Dict") ([k, v] ++ tableBuilders prog exp)
     let es := (elements (expected (k, v))).map (·.1)
     (.call (methodCallee (typeName t) literalMethod) [.list (.list k) (es.take n), .list (.list v) (es.drop n)],
       some t)
@@ -90,7 +94,7 @@ which must be copied. -/
 def setValue (prog : Program) (t : Ty) (u : Ty) (es : List (Expr × Option Ty)) : Expr × Option Ty :=
   if es.isEmpty then (construction t [], some t) else
   if copyingOf prog u == .none then (.call setCall (es.map Prod.fst), none) else
-  (.call (methodCallee (typeName (holdingTy (appliedName "SetLiteral") [.array u es.length])) "$of")
+  (.call (methodCallee (typeName (holdingTy (appliedName "SetLiteral") (.array u es.length :: tableBuilders prog t))) "$of")
     (es.map (borrowedTransfer ·.1)), some t)
 
 /-- Whether `e` is a literal of a list or an array. -/

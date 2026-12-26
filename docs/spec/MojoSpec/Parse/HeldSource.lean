@@ -19,7 +19,7 @@ are those of the same type with any other elements.
 ```pins
 MojoGrimoire.Parse.sourceMark 17264876461664121141
 
-MojoGrimoire.Parse.markedDecl 17820942127620590895
+MojoGrimoire.Parse.markedDecl 17092349147317284253
 
 MojoGrimoire.Parse.holdingSource 4812028791203974465
 ```

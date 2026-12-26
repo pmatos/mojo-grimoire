@@ -74,6 +74,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | none => f
   let args ← withLambdas (calleesOf called) args
   let args' := args.mapM (r.expr sc)
+  if let some g ← tableMaker? r sc f then return .call g (← args')
   if f != "Self" && baseName f == "Self" then
     -- An initializer that a case of the type calls (#1810).
     if let some (.type (.struct x)) ← r.known sc (.var "Self") then

@@ -12,13 +12,14 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
 *Rule: the type of a dictionary literal.* Where a type of dictionaries is
-expected, each key and each value takes its type from it. Where none is
+expected, each key and each value takes its type from it, and the literal its hasher. Where none is
 expected, or a type parameter is, the first pair alone gives the types, each as a variable declared
 with that value has. A tuple among them keeps the type it has by itself: `(1, 2)`
 is no `Tuple[Float64, Int]`. A list literal has as many elements as an array type says. A key or a value that does not fit, a type that
 cannot be that of a key, and one that cannot be copied leave the literal
 without a type, which is `noMatchingInit`. Where a struct is expected that has no
-initializer, the literal is the call of it with an argument missing, `arityMismatch`.
+initializer, the literal is the call of it with an argument missing, `arityMismatch`. The literal is a
+`Dict`, which does not convert to a `StringDict`: `typeMismatch`.
 
 Where no type is expected, views among the keys all have the type that names what any of them shows, and so do
 those among the values. So `{a.strip(): 1, b.strip(): 2}` holds views of `a` and of `b`, and ends when
@@ -42,9 +43,9 @@ initializer has parameters in brackets, `{e}` is what `e` converts to.
 value with room for $`n` elements.
 :::
 
-:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
+:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.tableBuilders MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
-element takes its type from it. Where a struct of the program is expected,
+element takes its type from it, and the literal its hasher. Where a struct of the program is expected,
 or a number, the braces are a call of that type, which may leave out the arguments that have a default value.
 Where a tuple is expected, they hold its elements. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
 the type itself. Where no type is expected,
@@ -91,7 +92,7 @@ the type of `.c` stays open, `arityMismatch`. Braces with names are no number an
 ```pins
 MojoGrimoire.Parse.TyEnv.fitAll 17346400832545409781
 
-MojoGrimoire.Parse.dictLiteral 8193873010636638267
+MojoGrimoire.Parse.dictLiteral 17588119866589070219
 
 MojoGrimoire.Parse.appliedCreation 4967108019077146262
 
@@ -99,7 +100,7 @@ MojoGrimoire.Parse.bracesValue 9384657274258375653
 
 MojoGrimoire.Parse.setType? 7636120669998823260
 
-MojoGrimoire.Parse.setValue 15615408949294594397
+MojoGrimoire.Parse.setValue 11590070409377266606
 
 MojoGrimoire.Parse.setCreation 10766276634088462651
 
@@ -124,4 +125,6 @@ MojoGrimoire.Parse.sizedBraces? 17669241847726559825
 MojoGrimoire.Parse.dictOfCall 3400885536291340482
 
 MojoGrimoire.Parse.untypedSought? 10406929566896249555
+
+MojoGrimoire.Parse.tableBuilders 10865218857645076737
 ```

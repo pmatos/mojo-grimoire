@@ -22,7 +22,7 @@ that of a constant, which stands for the type that is its value.
 `Deque`, `LinkedList`, `BinaryHeap`, `DictKeyError`, `EmptyOptionalError` and `Atomic` have parameters as a struct of the program
 does, and may leave them open or give them by name: `Array[_, 2]`, `SIMD[_, 4]`,
 `StaticTuple[size=2, T=_]`. The parameter of `Deque` and `LinkedList` is called
-`ElementType`, that of `Counter` is `V`. `ArcPointer`, `OwnedPointer`, `MaybeUninit` and `Atomic` have the
+`ElementType`, that of `Counter` is `V`, and that of `DefaultHashBuilder` is `H`. `ArcPointer`, `OwnedPointer`, `MaybeUninit` and `Atomic` have the
 parameter `T`, in a file that
 imports them. The elements of an open `List` or `Array` may have any type, `AnyType`. A struct or a constant of the program that has such a name hides the type.
 :::
@@ -69,7 +69,7 @@ MojoGrimoire.Comptime.renamedWords 9584472629053889744
 
 MojoGrimoire.Comptime.renamedTy 6493705099756607928
 
-MojoGrimoire.Comptime.openLibrary 5583660897866431640
+MojoGrimoire.Comptime.openLibrary 6644346242539822110
 
 MojoGrimoire.Comptime.libraryParams? 1704406855076468019
 

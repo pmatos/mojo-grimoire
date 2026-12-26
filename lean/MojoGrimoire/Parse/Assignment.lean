@@ -46,6 +46,12 @@ structure ChainLink where
   ty : Ty := .unknown
   op : Option BinOp := none
 
+/-- Whether the target of the link is a place with an element in it. -/
+def ChainLink.hasElement (l : ChainLink) : Bool :=
+  match l.target with
+  | .value (.place p) => Parse.hasElement p
+  | _ => false
+
 /-- Whether the value `e` of an index can be kept in a variable: it is no form
 that only a subscript reads, such as a slice or several indices. -/
 def keepsIndex : Expr → Bool
@@ -53,16 +59,18 @@ def keepsIndex : Expr → Bool
   | _ => true
 
 /-- The place `p` with each index that is no literal in a hidden variable, and
-the statements that declare these, after `k` others. -/
-def hoistIndices (k : Nat) : Place → P (Place × List Stmt)
+the statements that declare these. Each has a name of its own in the function,
+since one block can hold several chains. -/
+def hoistIndices : Place → P (Place × List Stmt)
   | .var x => pure (.var x, [])
-  | .field p f => do let (p, ss) ← hoistIndices k p; pure (.field p f, ss)
-  | .transferred p => do let (p, ss) ← hoistIndices k p; pure (.transferred p, ss)
+  | .field p f => do let (p, ss) ← hoistIndices p; pure (.field p f, ss)
+  | .transferred p => do let (p, ss) ← hoistIndices p; pure (.transferred p, ss)
   | .index p i => do
-    let (p, ss) ← hoistIndices k p
+    let (p, ss) ← hoistIndices p
     if i matches .int _ | .str _ then return (.index p i, ss)
     unless keepsIndex i do fail "outside the subset: a computed index in a chain"
-    let x := s!"$index{k + ss.length}"
+    let x := s!"$index{(← get).nextRef}"
+    modify fun s => { s with nextRef := s.nextRef + 1 }
     pure (.index p (.place (.var x)), ss ++ [.decl x .unknown (some i)])
   | .deref x e =>
     if e matches .call "$operator" _ then pure (.deref x e, []) else fail "outside the subset: a computed index in a chain"
@@ -148,7 +156,7 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
 and the value that the target has for the one before it in the chain, `outer`,
 none when that is one nothing can use. A `ref` binds only what is itself bound
 to a place. -/
-def linkValue (l : ChainLink) (v : Expr) (outer : Target) : P (List Stmt × Option Expr) := do
+def linkValue (stored : Bool) (l : ChainLink) (v : Expr) (outer : Target) : P (List Stmt × Option Expr) := do
   let bindsRef := outer matches .names .ref _
   let kept : Expr := .transfer (.var typedName)
   match l.target, l.op with
@@ -161,7 +169,7 @@ def linkValue (l : ChainLink) (v : Expr) (outer : Target) : P (List Stmt × Opti
   | .value (.place p), none =>
     if !bindsRef && hasElement p && !(outer matches .value (.place _) | .names .var (.place _)) then
       fail "outside the subset: the value of an element in a chain"
-    let value := if hasElement p then Expr.call storedCall [.place p] else .place p
+    let value := if stored then Expr.call storedCall [.place p] else .place p
     pure (← storeInto l v, some (if bindsRef then .int 0 else value))
   | _, none => pure (← storeInto l v, none)
 
@@ -171,19 +179,20 @@ def ChainLink.takesElements (l : ChainLink) : Bool :=
 
 /-- The statements that the chain of the targets `ls`, the last first,
 stands for, with the value `v` for its last. The value of a list pattern is what
-it takes apart. -/
-def chainStmts : List ChainLink → Expr → P (List Stmt)
+it takes apart. In a chain that has an element among its targets, `stored`, the value
+of each place says that a chain gives it. -/
+def chainStmts (stored : Bool) : List ChainLink → Expr → P (List Stmt)
   | [], _ => pure []
   | [l], v => storeInto l v
   | l :: k :: ls, v => do
     if l.takesElements then
       let ss ← storeInto l chainedValue
       return (if v == chainedValue then [] else [.decl chainedName .unknown (some v)]) ++ ss ++
-        (← chainStmts (k :: ls) chainedValue)
-    let (ss, value) ← linkValue l v k.target
+        (← chainStmts stored (k :: ls) chainedValue)
+    let (ss, value) ← linkValue stored l v k.target
     match value with
-    | some v => pure (ss ++ (← chainStmts (k :: ls) v))
-    | none => pure (ss ++ [.decl typedName .int none, .discard (.place (.var typedName))] ++ (← chainStmts (k :: ls) v))
+    | some v => pure (ss ++ (← chainStmts stored (k :: ls) v))
+    | none => pure (ss ++ [.decl typedName .int none, .discard (.place (.var typedName))] ++ (← chainStmts stored (k :: ls) v))
 
 /-- The targets `ls` of a chain, the last first, with their indices in
 variables, and the statements that declare these in the order of the text. A
@@ -192,7 +201,7 @@ def chainIndices (ls : List ChainLink) : P (List ChainLink × List Stmt) := do
   if ls.length < 2 then return (ls, [])
   ls.reverse.foldlM (init := ([], [])) fun (done, ss) l => do
     let .value (.place p) := l.target | return (l :: done, ss)
-    let (p, more) ← hoistIndices ss.length p
+    let (p, more) ← hoistIndices p
     return ({ l with target := .value (.place p) } :: done, ss ++ more)
 
 /-- Whether the pattern `bound` binds the name `Self`. -/
@@ -329,6 +338,6 @@ def assignment : Nat → List ChainLink → P (List Stmt)
     let .value v := l.target | fail "expected `=` after a pattern"
     unless l.ty == .unknown do fail "expected `=` after a type"
     let (ls, ss) ← chainIndices ls
-    pure (ss ++ (← chainStmts ls v))
+    pure (ss ++ (← chainStmts (ls.any (·.hasElement)) ls v))
 
 end MojoGrimoire.Parse

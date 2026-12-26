@@ -30,11 +30,11 @@ that their evaluation filled. In `print(mk(1), same(mk(2)), num())`, where
 before a handler runs.
 :::
 
-:::readable MojoGrimoire.Interp.writtenParts
+:::readable MojoGrimoire.Interp.writtenParts MojoGrimoire.Interp.writtenLine
 *Definition: the text of a write.* `print` evaluates its operands in order,
 then reads them, and writes the line of their values
 narrowed to their type, and of its string literals as they are, separated
-by spaces. The String constructor reads the same writable operands
+by spaces, piece by piece (the section on writers). The String constructor reads the same writable operands
 with the same timing and joins their text with no separator. It writes all
 of them to a counter, to find the length of the text, and then writes them again, so a
 `print` inside `write_to` comes out twice. A text of more than 23 bytes
@@ -60,6 +60,8 @@ MojoGrimoire.Interp.writtenTemps 17880175170658154806
 MojoGrimoire.Interp.Written.value 12968925437488313329
 
 MojoGrimoire.Interp.writtenParts 9411293297850018739
+
+MojoGrimoire.Interp.writtenLine 1234567
 
 MojoGrimoire.Interp.endWritten 7205836696309732677
 ```

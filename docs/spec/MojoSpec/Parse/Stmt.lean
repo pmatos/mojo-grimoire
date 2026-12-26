@@ -131,7 +131,6 @@ whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.members 6927626808428259394
 
 MojoGrimoire.Parse.structDecl 11720811784407418040
@@ -146,7 +145,7 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 1718885969809196420
 
-MojoGrimoire.Parse.decls 17536985474440303846
+MojoGrimoire.Parse.decls 12647250792182697583
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 

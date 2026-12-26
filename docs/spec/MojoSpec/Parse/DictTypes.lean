@@ -15,11 +15,11 @@ open MojoSpecSite
 equality.
 :::
 
-:::readable MojoGrimoire.Parse.destroyingDictMethods MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
+:::readable MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. What may destroy a key or
-a value, such as `clear`, `pop` or `d[k] = v`, it has only when both are `Deinitable`. It is never copied
+a value, such as `clear`, `pop` or `d[k] = v`, it has only when both are `Deinitable`. It conforms to `Hashable` when its values do. It is never copied
 implicitly. The types of its pairs, of what its methods give and of the errors that they
 raise are declared with it, and name the origins that $`K` and $`V` do. A subscript in the origin of a method's result is one of its list of pairs. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
 `Iterable`.
@@ -37,7 +37,8 @@ are `Deinitable`, and those that take another set only when they can be
 copied too. Such a set can be copied, compared and hashed,
 and one whose elements can be written is written. It is never copied
 implicitly. Elements of an open type, as in `def f(s: Set)`, are not known to be copied: this set has no
-operators and no hash. A set literal of $`n` elements calls a function that takes them.
+operators and no hash. A set literal of $`n` elements calls a function that takes them, and has the hasher that the
+expected type names.
 :::
 
 :::readable MojoGrimoire.Parse.heldCountName MojoGrimoire.Parse.counterParts MojoGrimoire.Parse.countedDecl MojoGrimoire.Parse.counterDecl MojoGrimoire.Parse.counterLiteralDecl
@@ -45,6 +46,12 @@ operators and no hash. A set literal of $`n` elements calls a function that take
 its own of the same name. The error of a missing key is an `Error` with the text that a
 dictionary's has. The keys must be copied. `CountTuple[K]`, a key with its count, is declared with
 it. A counter of $`n` keys given one by one calls a function that takes them.
+:::
+
+:::readable MojoGrimoire.Parse.hashedBy
+*Definition: a table that names its hasher.* A `Dict`, a `Set` or a `Counter` with
+`DefaultHashBuilder[H]` is the table without it, where each hash of a key, and of an entry, is one that
+$`H` gives. Keys that are views or hold them have the same hash whatever their origins are.
 :::
 
 :::readable MojoGrimoire.Parse.containsDecl
@@ -66,11 +73,11 @@ MojoGrimoire.Parse.entryDecl 16188681207847670983
 
 MojoGrimoire.Parse.dictParts 15419832536421014390
 
-MojoGrimoire.Parse.dictDecl 15443098722755297776
+MojoGrimoire.Parse.dictDecl 2756297404247966486
 
 MojoGrimoire.Parse.setDecl 7852462641203826787
 
-MojoGrimoire.Parse.setLiteralDecl 10644740065122485119
+MojoGrimoire.Parse.setLiteralDecl 12641107372294091118
 
 MojoGrimoire.Parse.containsDecl 9879979626699197948
 
@@ -82,17 +89,17 @@ MojoGrimoire.Parse.countedDecl 7864122418494775641
 
 MojoGrimoire.Parse.counterDecl 4625636579927391500
 
-MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
+MojoGrimoire.Parse.counterLiteralDecl 2777110831978280120
 
 MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
 
 MojoGrimoire.Parse.keywordDictDecl 14043271502849229713
-
-MojoGrimoire.Parse.destroyingDictMethods 5608623613117842019
 
 MojoGrimoire.Core.FunDecl.inLists 5534236292643008309
 
 MojoGrimoire.Parse.dictTypes? 5267796603879030462
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
+
+MojoGrimoire.Parse.hashedBy 8710691154394582448
 ```

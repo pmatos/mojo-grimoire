@@ -40,7 +40,7 @@ that has more is an error before the arguments of the call are looked at. -/
 def countedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Expr) : P Term := do
   if let some (given, taken) := typeCounts? x t then
     let short := given < taken && (x != "Tuple" || (← peek2) != some (.sym ")"))
-    if short || given > taken && !["Tuple", "Variant"].contains x then
+    if short || given > taken && !["Tuple", "Variant"].contains x && !libraryTakes x given then
       if ← acceptSym "(" then
         let es ← args
         return .expr (if short then misfitCall x (es.map (splitKeyword · |>.2)) else .list t [])

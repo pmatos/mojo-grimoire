@@ -43,11 +43,6 @@ def dictParts (k v : Ty) : List Name :=
   [hasherName, named entry, named (optionalOf v), named (optionalOf entry),
    named (holdingTy (appliedName "DictKeyError") [k]), emptyDictName]
 
-/-- The methods of `Dict` that may destroy a key or a value. A dictionary has none of them
-when one of these cannot be destroyed (`unmetEntryMethod?`). -/
-def destroyingDictMethods : List Name :=
-  ["__setitem__", "setdefault", "pop", "clear", "update", "__or__", "__ior__"]
-
 /-- The method `fd` of a dictionary, in the origin of whose result each subscript is one of a list. -/
 def _root_.MojoGrimoire.Core.FunDecl.inLists (fd : FunDecl) : FunDecl :=
   let step (s : OriginStep) : OriginStep := if s matches .index | .indexBy _ then .element else s
@@ -79,7 +74,7 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Boo
     statics := if dies then sd.statics else sd.statics.filter (· != "$literal")
     conformances := ownTraits prog [k, v] ++ ["Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) ++
-      (if copies && hashable prog v then ["Hashable"] else []) }
+      (if hashable prog v then ["Hashable"] else []) }
 
 /-- The name of the type of a key of the type `k` or its count. -/
 def heldCountName (k : Ty) : Name := appliedName "Variant" [Print.tyText k, "Int"]
@@ -110,10 +105,10 @@ def counterDecl (prog : Program) (s : Name) (k : Ty) (held : String) : Option St
     conformances := dict.conformances.filter (· != "Hashable") }
 
 /-- The struct, named `s`, whose static method makes the counter of `n` keys
-of the type `k`, which it copies. -/
-def counterLiteralDecl (s : Name) (k : Ty) (n : Nat) : Option StructDecl :=
+of the type `k`, which it copies, with the hasher of `builder`. -/
+def counterLiteralDecl (s : Name) (k : Ty) (n : Nat) (builder : List Ty := []) : Option StructDecl :=
   let names := (List.range n).map fun i => s!"e{i}"
-  fromSource [("K", k), ("Pairs", .struct (appliedName "Counter" [Print.tyText k])), ("Literal", .struct s)]
+  fromSource [("K", k), ("Pairs", .struct (appliedName "Counter" (Print.tyText k :: builder.map Print.tyText))), ("Literal", .struct s)]
     [("PARAMETERS", ", ".intercalate (names.map (· ++ ": K"))),
      ("BODY", String.join (names.map fun x => s!"        result._raise({x}, 1)\n"))] counterLiteralSource
 
@@ -152,6 +147,15 @@ def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option Struct
     conformances := ownTraits prog [t] ++ ["Sized", "Boolable", "Defaultable"] ++
       (if copies then ["Equatable", "Hashable"] else []) ++ if writes then ["Writable"] else [] }
 
+/-- The table `sd`, whose keys have the type `k`, with the hash that `builder` gives them, and
+with that of its `pairs` if they have one. -/
+def hashedBy (prog : Program) (k builder : Ty) (pairs : Bool) (sd : StructDecl) : Option StructDecl := do
+  let hasher ← hasherOf? builder
+  let σ := [("K", k), ("Table", holderTy sd.name), ("Own", hasher), ("HashOf", .struct (ownHashName (hashedTy k) hasher))]
+  let own ← holdingSource prog sd.name σ [] ownTableSource
+  let pair := if pairs then ((holdingSource prog sd.name σ [] ownPairSource).map (·.methods)).getD [] else []
+  pure { sd with methods := sd.methods.filter (·.name != "$hash") ++ own.methods ++ pair }
+
 /-- The struct, named `s`, whose static method looks for a value of the type
 `t` in the elements of a `row`: those of a list or an array, or those of a
 tuple that have that type, whatever a view shows. -/
@@ -165,10 +169,10 @@ def containsDecl (prog : Program) (s : Name) (row t : Ty) : Option StructDecl :=
   holdingSource prog s [("K", t), ("Row", row), ("Lookup", holderTy s)] [("BODY", body)] containsSource
 
 /-- The struct, named `s`, whose static method makes the set of `n` elements
-of the type `t`, which it copies. -/
-def setLiteralDecl (prog : Program) (s : Name) (t : Ty) (n : Nat) : Option StructDecl :=
+of the type `t`, which it copies, with the hasher of `builder`. -/
+def setLiteralDecl (prog : Program) (s : Name) (t : Ty) (n : Nat) (builder : List Ty := []) : Option StructDecl :=
   let names := (List.range n).map fun k => s!"e{k}"
-  holdingSource prog s [("K", t), ("Elements", holdingTy (appliedName "Set") [t]), ("Literal", holderTy s)]
+  holdingSource prog s [("K", t), ("Elements", holdingTy (appliedName "Set") (t :: builder)), ("Literal", holderTy s)]
     [("PARAMETERS", ", ".intercalate (names.map (· ++ ": K"))),
      ("BODY", String.join (names.map fun x => s!"        result.add({x}.copy())\n"))] setLiteralSource
 

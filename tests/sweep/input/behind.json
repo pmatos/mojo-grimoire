@@ -2,7 +2,7 @@
   "note": "Probes of tests/sweep/input/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "input/ar_add_to_element": 1821,
-    "input/fw_mt2": 2056,
+    "input/fw_mt2": 1946,
     "input/in_badutf8": 177
   }
 }

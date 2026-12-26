@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.AtomicRules
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Lexer
