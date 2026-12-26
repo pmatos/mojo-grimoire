@@ -48,7 +48,8 @@ assignment whose value is a variable or a field that dies right after it moves
 that value, also when the old value of the target dies first, when it can move
 and the assignment's target shares no part with it. So in
 `var k = h.t`, `h.t = h.u`, `h.u = k`, one after the other, nothing is copied.
-A copy that nothing reads is not made. Every statement of a block moves as these rules say,
+A copy that nothing reads is not made. A variable that a `ref` or a kept view
+needs in a literal, as in `var v = Span([x])`, moves into the literal too. Every statement of a block moves as these rules say,
 each with the types of the variables declared before it.
 :::
 
@@ -81,7 +82,7 @@ MojoGrimoire.Elab.bindsAfter 8426316130643297200
 
 MojoGrimoire.Elab.fuseMove 497316486841237083
 
-MojoGrimoire.Elab.moveStmt 3964818248437958573
+MojoGrimoire.Elab.moveStmt 10044569113744257331
 
 MojoGrimoire.Elab.moveBlock 15159014484337759841
 

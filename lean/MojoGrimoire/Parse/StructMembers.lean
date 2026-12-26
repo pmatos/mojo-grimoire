@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.CaseMember
+import MojoGrimoire.Parse.ListedParts
 
 /-!
 The parsing of the parts of a struct that `MojoGrimoire.Parse.Stmt` puts
@@ -53,6 +54,44 @@ def traitEntry (n : Nat) (ns : List Name) (cs : List (Name × Expr)) : P (List N
       | [] => (ns, cs)
   pure (names ++ ns, cs)
 
+/-- An entry of a struct's list of traits that is no combination of names (#1596): a
+type with arguments, or a value, kept as `MojoGrimoire.Core.spelledName` says. A
+type is read first: brackets, but no call. A tuple is an error whatever it
+holds, so it keeps no names. -/
+def writtenEntry (n : Nat) : P Name := do
+  let opted ← acceptKw "not"
+  let start := (← get).toks
+  let read (st : PState) : List Tok := (start.take (start.length - st.toks.length)).map (·.tok)
+  let entry (mark : String) (st : PState) (names : List Name) : Name :=
+    (if opted then "not " else "") ++ spelledName mark names (writtenText (read st))
+  let ended (st : PState) : Bool := st.toks.head?.any fun t => t.tok == .sym "," || t.tok == .sym ")"
+  if let .ok (_, st) := (annotation n).run (← get) then
+    let ts := read st
+    let calls := (ts.zip (ts.drop 1)).any fun (a, b) => b == .sym "(" && endsValue a
+    if ended st && ts.contains (.sym "[") && !calls then
+      set st
+      return entry listedTypeMark st (writtenWords ts)
+  let e ← expr n
+  unless ended (← get) do fail "expected `)`"
+  let st ← get
+  return entry valueMark st (if e matches .call "$tuple" _ then [] else writtenWords (read st))
+
+/-- An entry with an operator that does not only join traits (#1596), if one stands here: its parts, each
+operand before its operator (`listedParts`), the names it uses and its text. -/
+def operatorEntry? (n : Nat) : P (Option Name) := do
+  let opted ← acceptKw "not"
+  let st ← get
+  -- A second `not` is an error of the entry, not an operator.
+  if opted && st.toks.head?.any (·.tok == .ident "not") then return none
+  let .ok (e, after) := (expr n).run st | return none
+  unless after.toks.head?.any fun t => t.tok == .sym "," || t.tok == .sym ")" do return none
+  let some parts := listedParts st.noTraits e | return none
+  unless ← joinsNoTraits parts do return none
+  set after
+  let read := (st.toks.take (st.toks.length - after.toks.length)).map (·.tok)
+  let names := (writtenWords read).filter fun x => !parts.contains (.name x) && !st.noTraits.any (·.1 == x)
+  return some ((if opted then "not " else "") ++ operatorEntry names (parts.map (·.spelled)) (writtenText read))
+
 /-- The conformances of a struct after its opening parenthesis, and those that
 it has only under a condition, each with it. The outer
 list may be empty or have a trailing comma. A comma separates compositions,
@@ -61,10 +100,24 @@ def conformances : Nat → List Name → List (Name × Expr) → P (List Name ×
   | 0, _, _ => fail "too many conformances"
   | n + 1, ns, cs => do
     if ← acceptSym ")" then return (ns.reverse, cs)
-    let (ns, cs) ← traitEntry n ns cs
+    let (ns, cs) ← if let .ok (some entry, st) := (operatorEntry? n).run (← get) then do set st; pure (entry :: ns, cs) else
+      match (traitEntry n ns cs).run (← get) with
+      | .ok (entry, st) =>
+        if st.toks.head?.any fun t => t.tok == .sym "," || t.tok == .sym ")" then do set st; pure entry
+        else try pure ((← writtenEntry n) :: ns, cs) catch _ => do set st; pure entry
+      | .error err => try pure ((← writtenEntry n) :: ns, cs) catch _ => throw err
     if ← acceptSym "," then conformances n ns cs else
       expectSym ")"
       pure (ns.reverse, cs)
+
+/-- `conformances` of a struct with the parameters `params`, whose names are no traits:
+each stands for a type of its own, which has no operator. -/
+def structConformances (fuel : Nat) (params : List Name) : P (List Name × List (Name × Expr)) := do
+  let others := (← get).noTraits
+  modify fun st => { st with noTraits := params.map (fun x => (x, some x)) ++ others }
+  let r ← conformances fuel [] []
+  modify fun st => { st with noTraits := others }
+  pure r
 
 /-- The state `st` with the destructor of the struct `s` just recorded
 given `self` alone as its parameter: the later passes check its body with

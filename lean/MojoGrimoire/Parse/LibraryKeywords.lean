@@ -145,4 +145,10 @@ def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
     | none => given
   pure (f, TextLayout.mark { sep := place "sep", stop := place "end", joined := if last == 0 || flush.isNone then [] else [last] } :: given.map (·.2))
 
+/-- Whether the call `p.m()` on a number `p` of type `t` lacks the arguments that the
+method `m` takes, if the model names its parameters. A literal has no `__hash__`. -/
+def lacksArguments (p : Place) (t : Ty) (m : Name) : Bool :=
+  (t matches .int | .num _ | .bool) && !(libraryMethod t m).isEmpty &&
+    !(m == "__hash__" && p matches .deref _ (.int _) | .deref _ (.num (.literal _)))
+
 end MojoGrimoire.Parse

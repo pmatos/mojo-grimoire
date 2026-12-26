@@ -298,7 +298,7 @@ struct Bencher_:
         self.num_iters = num_iters
         self.elapsed = 0
 
-    def iter[F: def() raises -> None](mut self, f: F) raises:
+    def iter[E: AnyType, //, F: def() raises E -> None](mut self, f: F) raises E:
         var start = perf_counter_ns()
         for _ in range(self.num_iters):
             f()
@@ -319,44 +319,13 @@ struct Bencher_:
             self.elapsed += Int(perf_counter_ns() - start)
 "#
 
-/-- `Bench`: `bench_function` measures a function as `run` does, and
-`dump_report` prints a table of the measurements. -/
-def benchSource : String := r#"
-def _has(xs: List[Int], x: Int) -> Bool:
-    for y in xs:
-        if y == x:
-            return True
-    return False
-
-def _padded(s: String, n: Int) -> String:
-    return s + " " * (n - s.byte_length())
-
-struct Bench_(Writable):
-    var config: BenchConfig_
-    var mode: Mode_
-    var info_vec: List[BenchmarkInfo_]
-
-    def __init__(out self, config: Optional[BenchConfig_] = None, mode: Mode_ = Mode_.benchmark):
-        self.config = config.value().copy() if config else BenchConfig_()
-        self.mode = mode
-        self.info_vec = []
-
+/-- The method `bench_function` of `Bench` for a function of the type `bound`, whose calls
+of one batch `call` makes with the `Bencher` `b`, and the method `measure` that measures
+it. `fixed` gives the number of iterations that a call may fix, or `None` where the
+library passes over it. -/
+def measureSource (measure bound call fixed : String) : String := r#"
     def bench_function[
-        F: def() raises -> None
-    ](
-        mut self,
-        func: F,
-        bench_id: BenchId_,
-        measures: List[ThroughputMeasure_] = [],
-        fixed_iterations: Optional[Int] = None,
-    ) raises:
-        def one(mut b: Bencher_) raises {imm func}:
-            b.iter(func)
-
-        self.bench_function(one, bench_id, measures)
-
-    def bench_function[
-        F: def(mut Bencher_) raises -> None
+        F: "# ++ bound ++ r#"
     ](
         mut self,
         func: F,
@@ -366,23 +335,13 @@ struct Bench_(Writable):
     ) raises:
         if self.mode == Mode_.test:
             var b = Bencher_(1)
-            func(b)
+            "# ++ call ++ r#"
             return
         for _ in range(self.config.num_repetitions):
-            self._measure(func, bench_id, measures, fixed_iterations)
+            self."# ++ measure ++ r#"(func, bench_id, measures, "# ++ fixed ++ r#")
 
-    def bench_with_input[
-        T: AnyType, F: def(mut Bencher_, T) raises -> None
-    ](
-        mut self, func: F, bench_id: BenchId_, input: T, measures: List[ThroughputMeasure_] = []
-    ) raises:
-        def one(mut b: Bencher_) raises {imm func, imm input}:
-            func(b, input)
-
-        self.bench_function(one, bench_id, measures)
-
-    def _measure[
-        F: def(mut Bencher_) raises -> None
+    def "# ++ measure ++ r#"[
+        F: "# ++ bound ++ r#"
     ](
         mut self,
         func: F,
@@ -407,13 +366,13 @@ struct Bench_(Writable):
         var r = Report_()
         if fixed_iterations:
             var b = Bencher_(fixed_iterations.value())
-            func(b)
+            "# ++ call ++ r#"
             r.runs.append(Batch_(b.elapsed, b.num_iters, True))
         else:
             var spent = 0
             if l.warmup != 0:
                 var b = Bencher_(l.warmup)
-                func(b)
+                "# ++ call ++ r#"
                 spent = b.elapsed
             _check(l)
             r.warmup_duration = spent
@@ -425,7 +384,7 @@ struct Bench_(Writable):
                 if _over(l, counted, total, n):
                     break
                 var b = Bencher_(n)
-                func(b)
+                "# ++ call ++ r#"
                 spent = b.elapsed
                 r.runs.append(Batch_(spent, n, False))
                 before = n
@@ -433,6 +392,40 @@ struct Bench_(Writable):
                 total += spent
             _mark(l, r.runs)
         self.info_vec.append(BenchmarkInfo_(name, r^, measures.copy()))
+"#
+
+/-- `Bench`: `bench_function` measures a function as `run` does, and
+`dump_report` prints a table of the measurements. -/
+def benchSource : String := r#"
+def _has(xs: List[Int], x: Int) -> Bool:
+    for y in xs:
+        if y == x:
+            return True
+    return False
+
+def _padded(s: String, n: Int) -> String:
+    return s + " " * (n - s.byte_length())
+
+struct Bench_(Writable):
+    var config: BenchConfig_
+    var mode: Mode_
+    var info_vec: List[BenchmarkInfo_]
+
+    def __init__(out self, config: Optional[BenchConfig_] = None, mode: Mode_ = Mode_.benchmark):
+        self.config = config.value().copy() if config else BenchConfig_()
+        self.mode = mode
+        self.info_vec = []
+
+"# ++ measureSource "_measure_plain" "def() raises -> None" "b.iter(func)" "None" ++
+  measureSource "_measure" "def(mut Bencher_) raises -> None" "func(b)" "fixed_iterations" ++ r#"    def bench_with_input[
+        T: AnyType, F: def(mut Bencher_, T) raises -> None
+    ](
+        mut self, func: F, bench_id: BenchId_, input: T, measures: List[ThroughputMeasure_] = []
+    ) raises:
+        def one(mut b: Bencher_) raises {imm func, imm input}:
+            func(b, input)
+
+        self.bench_function(one, bench_id, measures)
 
     def _cells(self) -> List[List[String]]:
         var rows: List[List[String]] = []

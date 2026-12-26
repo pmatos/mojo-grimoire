@@ -77,6 +77,16 @@ def hiddenArgs (key : Name) : M (List Expr) := do
   modify fun st => { st with kept := st.kept.filter fun (c, _) => !hs.any (·.closure == c) }
   pure args
 
+/-- The arguments that a call `p.m(args)` of the method `m` of a value of the struct `x` passes beside the
+written ones. `deinit_with` of a list and `binary_search_by` of a view, which are of no struct, pass
+those of the closure on. -/
+def methodPasses (sc : Scope) (x m : Name) (args : List Expr) : M (List Expr) := do
+  match x, m, args with
+  | "", "deinit_with", [f@(.place _)] | "", "binary_search_by", [f@(.place _)] => match ← typeOf sc f with
+    | some (.struct s) => pure ((← hiddenArgs (s ++ ".__call__")).map (splitKeyword · |>.2))
+    | _ => pure []
+  | _, _, _ => hiddenArgs (heldStruct x ++ "." ++ m)
+
 /-- Records that the current statement uses a value of the type of `p`, and so
 the variables that the closures in it refer to. -/
 def keep (sc : Scope) (p : Place) : M Unit := do
@@ -105,12 +115,16 @@ def usesAt (sc : Scope) (places : List Place) : List Stmt :=
     else sc.within.params.length + 1 + sc.names.findIdx (·.1 == x)
   (places.eraseDups.mergeSort fun p q => rank p ≤ rank q).map fun p => .discard (.place p)
 
-/-- The arguments that a call of the value at the place `p` passes beside the
-written ones. -/
-def valueArgs (sc : Scope) (p : Place) : M (List Expr) := do
-  if (← get).refs.isEmpty then return []
+/-- The arguments that a call of the method `m` of the value at the place `p` passes
+beside the written ones. A call of the value itself is one of `__call__`. Each of
+several such methods takes the same for the closures in its receiver. -/
+def valueArgs (sc : Scope) (p : Place) (m : Name := "__call__") : M (List Expr) := do
+  let st ← get
+  if st.refs.isEmpty then return []
   match ← typeOf sc (.place p) with
-  | some (.struct s) => hiddenArgs (s ++ ".__call__")
+  | some (.struct s) =>
+    let key := heldStruct s ++ "." ++ m
+    hiddenArgs (if (st.passes.lookup key).isSome then key else ((st.passes.map (·.1)).find? (baseName · == key)).getD key)
   | _ => pure []
 
 end MojoGrimoire.Comptime

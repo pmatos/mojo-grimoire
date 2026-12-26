@@ -62,6 +62,7 @@ private def g : List String := ["def g(i: Int) -> Int:", "    print(\"g\", i)", 
 
 -- A target of `for` that is no place, after the names in it.
 #guard rejects ["var y = 1", "for y + 1 in range(2):", "    print(nosuch)"] "immutablePlace"
+#guard rejects ["for (g(1)) in range(2):", "    pass"] "immutablePlace" g
 #guard rejects ["for nosuch + 1 in range(2):", "    print(1)"] "unknownVariable"
 
 -- `var` between two operands, after their names.
@@ -86,10 +87,35 @@ private def decorated (d : String) : List String :=
 #guard rejects ["print(1)"] "unknownVariable" (decorated "@(nosuch + 1)")
 #guard rejects ["print(1)"] "invalidDecorator" (decorated "@(0.5)")
 #guard rejects ["print(1)"] "invalidDecorator" (decorated "@C")
+#guard rejects ["print(1)"] "missingMethod" (decorated "@\"a\"()")
+#guard rejects ["print(1)"] "noMatchingInit" (decorated "@Q()")
+#guard rejects ["print(1)"] "typeMismatch" (g ++ decorated "@g(\"a\")")
 
 -- The decorators before `pass`, a docstring after a constant and a `;` at file scope
 -- change nothing.
 #guard prints ["print(C)"] ["3"] ["@nosuch", "pass", "comptime C = 3", "\"\"\"A text.\"\"\""]
 #guard prints ["print(C)"] ["3"] ["comptime C = 3; pass"]
+
+-- `...` is a value of its own type, but a statement at the start of a line.
+#guard prints ["var x = ...", "var y = [x, ...]", "...", "print(len(y))"] ["2"]
+#guard rejects ["print(...)"] "notPrintable"
+#guard rejects ["_ = ... == ..."] "missingMethod"
+#guard rejects ["var n: Int = ..."] "typeMismatch"
+#guard rejects ["var x = ...", "x.f()"] "unknownAttribute"
+
+/-- Whether the text of the lines `ls` has a `raise` outside every function as its first error. -/
+private def raisesOutside (ls : List String) : Bool :=
+  match readProgram ("\n".intercalate (ls ++ ["", "def main():", "    print(1)", ""])) with
+  | .error (.rejected r) => r.error == .raisingCall
+  | _ => false
+
+-- It comes before the errors of all bodies at file scope, and in turn in a type.
+#guard raisesOutside ["raise"]
+#guard raisesOutside ["def f():", "    var x = = 1", "raise nosuch"]
+#guard raisesOutside ["struct S:", "    raise 1 1"]
+#guard raisesOutside ["struct S:", "    var x: nosuch", "    raise"]
+#guard !raisesOutside ["def f(x: nosuch):", "    pass", "struct S:", "    raise"]
+#guard !raisesOutside ["raise 1 +"]
+#guard !raisesOutside ["@inline", "raise"]
 
 end MojoGrimoireTest.Parse.SyntaxForms

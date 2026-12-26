@@ -1,0 +1,35 @@
+{
+  "issue": 1826,
+  "title": "a list comprehension assigned to the variable that it walks gives an empty list",
+  "ruled": "2026-12-25",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var xs: List[Int] = [1, 2, 3]\n    xs = [x + 1 for x in xs]\n    print(xs)\n",
+  "compiler": "prints `[]`, at the default level and with -O0, and warns that the first value of `xs` is never used",
+  "fixed": "proposed, not ruled: prints `[2, 3, 4]`",
+  "model": "prints `[]`, as the compiler does: a comprehension given to a place empties it and then fills it. The probes `uq_ctr*` of tests/sweep/comprehension-places/ record it; a ruling would change them and the rule there",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `xs = [x + 1 for x in xs]` gives an empty list: the variable is emptied before the comprehension reads it\n\n### Bug description\n\nA list comprehension that is assigned to a variable, and that walks the same variable, always gives an empty list. There is no error. The only hint is a warning that says the first value of `xs` is never used.\n\nThe assignment seems to build the list in place: `xs` first becomes an empty list, which destroys the old elements, and only then does `for x in xs` start. So the loop walks the new, empty list.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var xs: List[Int] = [1, 2, 3]\n    xs = [x + 1 for x in xs]\n    print(xs)\n```\n\nRun `mojo build repro.mojo -o repro && ./repro`.\n\n### Expected behavior\n\nThe right side is evaluated before the assignment, as for any other expression, and the program prints `[2, 3, 4]`. The same line gives `[2, 3, 4]` in Python.\n\n### Actual behavior\n\nIt prints `[]`, at the default level and with `-O0`, after this warning:\n\n```\nrepro.mojo:2:25: warning: assignment to 'xs' was never used; assign to '_' instead?\n```\n\n### Further observations\n\n- A filter does the same: `xs = [x for x in xs if x > 1]` gives `[]`.\n- So do a set (`s = {x + 1 for x in s}`), a dictionary, a field (`h.xs = [… for x in h.xs]`), and `xs = [x + 1 for x in xs.copy()]`.\n- With `xs^` in the comprehension, the program is rejected, because `xs` has no value there.\n- It works when the list is made apart: `var ys = [x + 1 for x in xs]` and then `xs = ys^`, or `xs = [x + 1 for x in xs] + [7]`.\n- If the element expression raises, `xs` keeps the elements made so far, and its old value is lost.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/6826",
+      "https://github.com/modular/modular/issues/4860",
+      "https://github.com/modular/modular/issues/4865"
+    ],
+    "notes": "2026-12-25: the draft is proposed, not yet reviewed by the human, who files it or decides not to. A search of the issues for \"list comprehension\" found 13, none of which reports this. The closest, modular/modular#6826, modular/modular#4860 and modular/modular#4865, are about crashes with comprehensions."
+  },
+  "notes": [
+    "2026-12-25: found by the probes of comprehensions given to a place (#1826). It was run on the pin only, at the default level and with -O0, not on a newer nightly."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled. The alternative reading is that building in place is intended, and then the compiler should reject the read of `xs`"
+  }
+}

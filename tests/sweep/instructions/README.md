@@ -64,6 +64,10 @@ ordinary code can say what it gives.
 | `umax`, `umin`, `smax`, `smin`, `abs(x, u)` | as named; `abs` of the least number is itself |
 | `{u,s}{add,sub,mul}.with.overflow` | the wrapped result, and whether it is not exact |
 | `vector.reduce.{add,mul,and,or,umax,umin,smax,smin}` | one lane |
+| `floor`, `ceil`, `trunc`, `sqrt`, `fabs`, `copysign(x, y)`, `fma(x, y, z)`, `fmuladd(x, y, z)` | on floating-point lanes, as named; both of the last round once |
+| `roundeven`, `rint`, `nearbyint`, `round` | the nearest whole number; of two, the even one, but for `round` the one further from zero |
+| `minnum(x, y)`, `maxnum(x, y)` | as named; the other argument for a NaN |
+| `minimum(x, y)`, `maximum(x, y)` | as named; NaN if either is one, and `-0.0` is less than `0.0` |
 | `expect(x, y)`, `donothing()` | `x`; nothing |
 | `x86.addcarry.{32,64}(c, x, y)` | the carry and the low word of `x + y + 1`, or of `x + y` if `c` is 0 |
 | `x86.subborrow.{32,64}(c, x, y)` | the borrow and the low word of `x - y - 1`, or of `x - y` if `c` is 0 |
@@ -77,11 +81,13 @@ ordinary code can say what it gives.
 The programs `all1_8`, `all2_8`, `all3_8` and `overflow_8` run the general ones on
 the edge values of 8 bits. The same programs for 16, 32 and 64 bits were
 compared once on 2026-12-24 and agree; their output is too long to keep.
+`fl_lanes` runs those on floating-point numbers on their edge values, and the general
+ones on a `Bool`, which is a number of one bit. `ovf_lanes` has the overflow
+results of vectors, one lane for each.
 
 ## Left out
 
-- Instructions on floating-point numbers (`g_float`, `fl`, `a_flit`), on
-  vectors with an overflow result (`ovf_vec`) and on a `Bool` (`a_bool`).
+- Instructions on floating-point numbers other than those of the table.
 - What a plain x86-64 processor lacks, such as `llvm.x86.ssse3.pshuf.b.128`.
   Programs ask for the feature first
   ([build-questions](../build-questions/README.md), point 9).
@@ -91,6 +97,6 @@ The model stops at each of these as outside the subset, where it is reached.
 
 ## Probes
 
-`all*`, `lanes`, `reductions`: many values; `g_*`: general ones; `pack_*`: the
+`all*`, `lanes`, `reductions`, `*_lanes`: many values; `g_*`: general ones; `pack_*`: the
 type of two results; `a_*`: types of arguments; `use_*`: how a real program
 uses them, with a portable branch beside.

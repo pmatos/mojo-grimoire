@@ -1,0 +1,15 @@
+{"template": "whole.template", "cases": [
+{"name": "in_place_order_3", "statements": ["def f(x: Int):\n    x **= 2\ndef main():\n    f(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "in_place_order_4", "statements": ["def main():\n    var x: Int\n    x **= \"a\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__ipow__': value passed to 'rhs' cannot be converted from 'StringLiteral[\"a\"]' to 'Int'"},
+{"name": "in_place_order_5", "statements": ["def main():\n    var x: Int\n    x **= 1.5"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "in_place_order_6", "statements": ["@fieldwise_init\nstruct S:\n    var x: Int\ndef main():\n    var x = 2\n    var s = S(1)\n    var t = s^\n    x **= s"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__ipow__': value passed to 'rhs' cannot be converted from 'S' to 'Int'"},
+{"name": "in_place_order_7", "statements": ["@fieldwise_init\nstruct S:\n    var x: Int\ndef main():\n    var s = S(1)\n    var t = s^\n    s.x **= 1.5"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 's'"},
+{"name": "in_place_order_8", "statements": ["def g() raises -> Float64:\n    return 1.5\ndef main():\n    var x = 2\n    x **= g()"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "in_place_order_9", "statements": ["def main():\n    var x = 2\n    x **= 1.5\n    x = \"a\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"a\"]' value to 'Int'"},
+{"name": "in_place_order_a", "statements": ["def main():\n    var x = 2\n    var x2 = 1.5\n    x **= x2\n    x = \"a\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__ipow__': value passed to 'rhs' cannot be converted from 'Float64' to 'Int'"},
+{"name": "in_place_order_b", "statements": ["def f():\n    var x = 2\n    x **= 1.5\ndef main():\n    pass"], "outcome": "finished"},
+{"name": "in_place_order_c", "statements": ["def main():\n    var x = 2\n    x = x ** \"a\""], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__pow__'"},
+{"name": "in_place_order_d", "statements": ["def main():\n    var x = 2\n    x = x ** True"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__pow__'"},
+{"name": "in_place_order_e", "statements": ["def f(x: Int):\n    x += \"a\"\ndef main():\n    f(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "in_place_order_f", "statements": ["def f(x: Int):\n    x += 1.5\ndef main():\n    f(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"}
+]}

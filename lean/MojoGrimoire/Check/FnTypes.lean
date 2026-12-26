@@ -117,7 +117,7 @@ def fnConverts : Ty → Ty → Bool
 
 /-- Whether `actual` and `expected` are views of elements of one type,
 whatever each may do to them (#1225). What the view was taken from decides
-whether it can be passed as one that changes them. -/
+whether it can be passed as one that changes them (`viewMisfit`). -/
 def viewConverts : Ty → Ty → Bool
   | .listIter t (.view _), .listIter u (.view _) => t == u
   | _, _ => false

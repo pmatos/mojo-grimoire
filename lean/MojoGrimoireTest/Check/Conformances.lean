@@ -156,9 +156,10 @@ private def readsTraits (text : String) (names : List Name) (copying : Copying)
   ["TrivialRegisterPassable", "Movable"] .implicit true
 #guard rejection (structOf ["Movable & Nope"]) == some ("S", .unknownVariable "Nope")
 
--- Only the outer list admits commas and an empty pair of parentheses.
-#guard [",", "Movable,,", "Movable &", "& Movable", "Movable & ()", "()",
-  "(Movable,)", "(Movable, Copyable)"].all fun cs => !(parseRaw (structOf [cs])).isOk
+-- Only the outer list admits commas; a tuple is a value, whatever it holds.
+#guard [",", "Movable,,", "Movable &", "& Movable"].all fun cs => !(parseRaw (structOf [cs])).isOk
+#guard ["()", "(Movable,)", "(Movable, Copyable)", "(Movable, Nope)"].all fun cs =>
+  rejection (structOf [cs]) matches some ("S", .valueAsType _)
 #guard (parseRaw "def main():\n    print(1 & 2)\n").isOk
 
 end MojoGrimoireTest.Check.Conformances

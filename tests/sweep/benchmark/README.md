@@ -61,7 +61,7 @@ showed the formula. It gave the calls of each of 230 further random settings.
    warm-up (`b_fixed`, `b_reps2`), but a function that takes no `Bencher` is
    measured as if `fixed_iterations` were not given (`b_plain_fixed`,
    `b_forms`). `b.iter(g)` can raise only when `g` can (`b_calm`,
-   `b_calm_raise`). With `Mode.test`, `f` is called for one call
+   `b_calm_raise`, `bl_iter_raises`, `bl_iter_error`). With `Mode.test`, `f` is called for one call
    and nothing is kept or printed (`b_mode`).
    The function is read, not copied: what it captured dies after its last use
    (`b_order`).
@@ -85,11 +85,4 @@ showed the formula. It gave the calls of each of 230 further random settings.
 `run`, `Bench` and their types are texts in the language itself
 (`Parse/BenchmarkSource`), as
 [semantics-testing.md](../../../docs/decisions/semantics-testing.md) says. A
-call takes a tenth of a millisecond there. `behind.json` lists the probes on
-which the model is behind:
-
-- a closure that owns what it captured, given to `bench_function` without a
-  `Bencher` (`b_order`);
-- `b.iter(g)` where nothing may raise (`b_calm`): the text always lets it raise,
-  since the choice between two bounds that differ in `raises` is not modelled
-  yet (#1917).
+call takes a tenth of a millisecond there.

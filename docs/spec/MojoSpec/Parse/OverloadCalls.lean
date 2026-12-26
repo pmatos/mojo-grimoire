@@ -34,7 +34,8 @@ is ambiguous. A list literal with no type of its own has one when each of its
 elements, at any depth, but such a literal, has a type
 (`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` take part, and
 `[1, nope]` does not. A member with no type before it, `.c`, takes part too and fits
-each parameter equally well: `f(1, .MAX)` is decided by `1`. When an argument has no type, as one with an
+each parameter equally well, even if the type of one alone has a member $`c`:
+`f(1, .MAX)` is decided by `1`. When an argument has no type, as one with an
 error has, the call names the first declaration, and the argument's
 error comes first. An
 argument is inferred once: for the declaration chosen, a list literal
@@ -72,9 +73,9 @@ MojoGrimoire.Parse.TyEnv.refResult 14681861349058650260
 
 MojoGrimoire.Parse.TyEnv.resArg 9434667934184102485
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 7431757577821235845
+MojoGrimoire.Parse.TyEnv.reusedArgs 11531962138413156666
 
-MojoGrimoire.Parse.TyEnv.overloadCall 18409118113684242613
+MojoGrimoire.Parse.TyEnv.overloadCall 10419043213203938637
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
 
@@ -88,7 +89,7 @@ MojoGrimoire.Parse.valueCandidates 6890989770498379648
 
 MojoGrimoire.Parse.vectorMethodCall 6456352363854097675
 
-MojoGrimoire.Parse.TyEnv.typedArg 9620786662318438095
+MojoGrimoire.Parse.TyEnv.typedArg 10026066403040024825
 
 MojoGrimoire.Parse.TyEnv.knownBraces 2123403969386225557
 

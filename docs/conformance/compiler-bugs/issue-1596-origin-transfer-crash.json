@@ -1,0 +1,32 @@
+{
+  "issue": 1596,
+  "title": "a moved name in the origin of a reference, ref[xs^], crashes the compiler",
+  "ruled": "2026-12-25",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def sr(xs: List[Int]) -> ref[xs^] Int:\n    return xs[0]\n\n\ndef main():\n    print(1)\n",
+  "compiler": "segfaults with a stack dump that says `Crash resolving decl signature`, at the default level and at -O0",
+  "fixed": "rejects the origin with an error: a value that `^` moves has no place in memory that could outlive the function",
+  "model": "rejects the origin (`escapingReference`), as for the other expressions that are no place; the probes leave the case out (tests/sweep/error-places/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler crashes on a moved name in an origin: `ref[xs^]`\n\n### Bug description\n\nA function names a moved parameter, `xs^`, in the origin of the reference that it returns. The program is wrong, but `mojo build` crashes with a segmentation fault where it should report an error.\n\n### Steps to reproduce\n\n```mojo\ndef sr(xs: List[Int]) -> ref[xs^] Int:\n    return xs[0]\n\n\ndef main():\n    print(1)\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nAn error, as for the other expressions that are no place: `ref[xs[0] + 1]` gives \"value of type 'Int' doesn't have a memory origin in origin specifier\".\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump that says `Crash resolving decl signature` at the declaration of `sr`; also with `-O0`. The function need not be called.\n\n- `ref[origin_of(xs^)]` crashes too, and so does `ref[f(xs^)]` for a function `f` that takes a list.\n- So does a parameter of the type `Pointer[Int, origin_of(xs^)]`, after a parameter `var xs: List[Int]`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-25: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Modular's issues are not searched yet."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry. Found by the probes of #1596.",
+    "2026-12-25: the variants in the draft were run on the pin, the first also at -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "none needed for the semantics"
+  }
+}

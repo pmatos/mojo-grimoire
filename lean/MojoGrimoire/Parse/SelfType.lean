@@ -9,7 +9,8 @@ Inside a struct's methods, its initializers and its destructor, the type
 the variables declared and of the literals `List[Self]()` and
 `List[Self](…)`, and `Self(…)` constructs the struct. So does a call of a
 method through the struct's name: `Self.m(…)` names the receiver `Self`
-and calls the method `m` of the struct (#387). The parser reads
+and calls the method `m` of the struct (#387). Written as a value, `Self` is
+the struct's name too (#1596). The parser reads
 `Self` as the name of a struct, and this pass replaces it, before
 inference. The ruling on #191 brings `Self` as a parameter type into the
 model, which every operator method that takes another value of its struct
@@ -22,10 +23,11 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 mutual
-/-- The type `t` with `Self` replaced by the struct `s`. -/
+/-- The type `t` with `Self` replaced by the struct `s`, also in the name of a
+member written as a type, `Self.k`. -/
 def Ty.withSelf (s : Name) : Ty → Ty
   | .struct "Self" => .struct s
-  | .struct n => .struct (indexWithSelf s n)
+  | .struct n => .struct (if n.startsWith "Self." then s ++ (n.drop 4).toString else indexWithSelf s n)
   | .list t => .list (Ty.withSelf s t)
   | .array t n => .array (Ty.withSelf s t) n
   | .fn ps r effect => .fn (FnParams.withSelf s ps) (Ty.withSelf s r) effect
@@ -38,9 +40,10 @@ def FnParams.withSelf (s : Name) : FnParams → FnParams
 end
 
 mutual
-/-- The place `p` with `Self` replaced by `s` in its indices. -/
+/-- The place `p` with `Self` replaced by `s`, at its root, where it is the
+type as a value, and in its indices. -/
 def Place.withSelf (s : Name) : Place → Place
-  | .var x => .var x
+  | .var x => .var (if x == "Self" then s else x)
   | .field p f => .field (Place.withSelf s p) f
   | .index p i => .index (Place.withSelf s p) (Expr.withSelf s i)
   | .transferred p => .transferred (Place.withSelf s p)
@@ -52,7 +55,6 @@ def Expr.withSelf (s : Name) : Expr → Expr
   | .transfer p => .transfer (Place.withSelf s p)
   | .copy p => .copy (Place.withSelf s p)
   | .call f args => .call (if f == "Self" then s else f) (Expr.listWithSelf s args)
-  | .method (.var "Self") m args => .method (.var s) m (Expr.listWithSelf s args)
   | .method p m args => .method (Place.withSelf s p) m (Expr.listWithSelf s args)
   | .unary op a => .unary op (Expr.withSelf s a)
   | .binary op a b => .binary op (Expr.withSelf s a) (Expr.withSelf s b)

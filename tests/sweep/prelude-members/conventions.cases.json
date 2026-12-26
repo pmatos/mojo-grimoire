@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "conv_other_text", "statements": ["def main():\n    var x: CallingConvention = \"X\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"X\"]' value to 'CallingConvention'"},
+{"name": "conv_other_called", "statements": ["def main():\n    var x = CallingConvention(\"X\")"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "conv_text_kept", "statements": ["def main():\n    var s = String(\"C\")\n    var x: CallingConvention = s"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'String' value to 'CallingConvention'"},
+{"name": "conv_member_c", "statements": ["def main():\n    var x: CallingConvention = CallingConvention.c\n    var y: CallingConvention = .mojo\n    print(1)"], "outcome": "finished", "stdout": ["1"]}
+]}

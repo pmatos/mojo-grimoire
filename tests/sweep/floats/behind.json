@@ -5,10 +5,10 @@
     "floats/a_pow_Float8_e4m3fnuz": 1329,
     "floats/a_pow_Float8_e5m2": 1329,
     "floats/a_pow_Float8_e5m2fnuz": 1329,
-    "floats/n_use_Float4_e2m1fn": 1329,
-    "floats/p_large_literal_pow_Float8_e4m3fn": 1329,
     "floats/mf_5": 1329,
     "floats/mf_6": 1329,
-    "floats/mf_7": 1329
+    "floats/mf_7": 1329,
+    "floats/n_use_Float4_e2m1fn": 1329,
+    "floats/p_large_literal_pow_Float8_e4m3fn": 1329
   }
 }

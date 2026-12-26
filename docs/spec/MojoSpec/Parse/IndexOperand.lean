@@ -105,13 +105,13 @@ MojoGrimoire.Check.rightParam 17570368184070072286
 
 MojoGrimoire.Check.Fit.misfit 10491800967813019388
 
-MojoGrimoire.Check.funSig 1549491303206443590
+MojoGrimoire.Check.funSig 11591130746016848215
 
 MojoGrimoire.Parse.TyEnv.indexArgument 11443001129473708666
 
 MojoGrimoire.Parse.TyEnv.indexMethod 16904374757871437012
 
-MojoGrimoire.Check.methodResolution 8386552603133521402
+MojoGrimoire.Check.methodResolution 6775674564069897138
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 

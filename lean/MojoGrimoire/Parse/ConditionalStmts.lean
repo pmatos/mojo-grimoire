@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.ManyUpdates
 import MojoGrimoire.Parse.ComprehensionTypes
+import MojoGrimoire.Parse.ComprehensionPlace
 
 /-!
 The statements that hold conditional expressions (#1753).
@@ -39,6 +40,19 @@ writes (`lateElement`), with several indices or with one that a getter gives. -/
 def TyEnv.storesNumber (prog : Program) (env : TyEnv) (p : Place) : Bool :=
   ((if let .index _ i := p then severalIndices i else false) || env.lateIndex prog p) && lateElement prog env p
 
+/-- The type of the variable that a declaration with the type `t` and a value makes, where
+`t` is a view of what a variable in scope holds: the value has the type `t`, and
+the variable is a view as any other. -/
+def declaredView? (env : TyEnv) : Ty → Option Ty
+  | .listIter t (.held k (.parts ps)) =>
+    if !ps.isEmpty && ps.all fun p => (env.lookup p.root).isSome then
+      some (.listIter t (.view (match k with
+        | .changing => .changing
+        | .reading => .reading
+        | _ => .inferred)))
+    else none
+  | _ => none
+
 /-- The simple statement `s` once the values of the conditionals in it are
 made, if any is left to do. -/
 def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
@@ -47,13 +61,29 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
   match s with
   | .decl x t (some e) =>
     let exp := env.collectionType prog false t
+    if x != "_" && !isUnpacked x && (env.lookup x).isNone && !Expr.names x e then
+      if let some f ← sc.filling? exp e then
+        sc.emit (.decl x f.ty (some f.start))
+        sc.fill (.var x) f
+        return []
     match (if x == "_" || isUnpacked x then none else sc.madeInPlace? env exp e) with
     | some (u, c, a, b) =>
       sc.emit (.decl x u none)
       sc.choose (fun e => sc.emit (.assign (.var x) e)) none u c a b
       pure []
-    | none => pure [.decl x t (some (← sc.loadLiteral (← sc.lower exp e)))]
+    | none =>
+      let e ← sc.loadLiteral (← sc.lower exp e)
+      let some view := (if x == "_" then none else declaredView? env t) | pure [.decl x t (some e)]
+      let h ← hiddenName
+      sc.emit (.decl h t (some e))
+      pure [.decl x view (some (.place (.var h)))]
   | .refDecl x e =>
+    if !isUnpacked x && (env.lookup x).isNone && !Expr.names x e then
+      if let some f ← sc.filling? .unknown e then
+        sc.emit (.decl x f.ty (some f.start))
+        modify fun st => { st with env := { st.env with localRefs := x :: st.env.localRefs } }
+        sc.fill (.var x) f
+        return []
     match sc.madeInPlace? env .unknown e with
     | some (u, c, a, b) =>
       if registerValue prog u then
@@ -82,6 +112,12 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.emit (.decl h t (some (← sc.lower t e)))
       return [.assign (.index q i) (← sc.heldValue h)]
     let exp := env.takenTy prog p
+    -- A setter takes the finished value.
+    if let some f ← (if setsSubscript prog env p then pure none else sc.filling? exp e) then
+      let p ← sc.hoistPlace (← sc.lowerPlace p)
+      sc.emit (.assign p f.start)
+      sc.fill p f
+      return []
     match (if storesDirectly prog env p then sc.madeInPlace? env exp e else none) with
     | some (u, c, a, b) =>
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
@@ -153,7 +189,8 @@ def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
       env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome &&
         (env.elementOfLate prog p || env.locatedLast prog p || env.storesNumber prog p || (manyParts? prog env p).isSome)
   | .expr (.call "$stores" _) => true
-  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
+  | .decl _ t (some e) => (declaredView? env t).isSome || Expr.splits prog env e || env.mixedLiteral prog e
+  | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     Expr.splits prog env e || env.mixedLiteral prog e
   | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||
       Expr.names condCall e || (storedAs? prog env p e).isSome || env.elementOfLate prog p || env.locatedLast prog p ||

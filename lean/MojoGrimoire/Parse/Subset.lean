@@ -20,7 +20,7 @@ import MojoGrimoire.Parse.CaseErrors
 import MojoGrimoire.Parse.KeepIf
 
 /-!
-The constructs outside the subset that the model covers (#180).
+The constructs outside the subset of the model (#180).
 
 A program outside the subset ends with exit 3, never with a checker error
 class: a class claims that Mojo rejects the program, and the compiler may
@@ -51,10 +51,10 @@ outside the subset:
 - `List[…]` or `Array[…]` where the program declares a struct of that name,
   which the compiler rejects because the struct takes no type arguments
   (#452). The naming decision is #452's, which leaves the application
-  unmodelled until its own issue reads it, and the compiler's message
+  unmodelled as it is, and the compiler's message
   "'List' has no free parameters" has no class in the model;
 - a compile-time member of a value, until compile-time parameters are
-  modelled, by the ruling of 2026-12-11 on #977.
+  modelled, by the ruling on #977.
 - a member of `List` or of an array whose types the model lacks
   (#911, #912), found by `MojoGrimoire.Parse.typedOutsideSubset`.
 
@@ -290,7 +290,7 @@ def withLibrary (toks : List Token) (raw : Program) (bodies : List (Declared × 
     Program × List (Declared × List Nat) × List Name :=
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let (whole, bodies) := withInput toks raw bodies
-  let whole := withSliceKinds toks (withMathTraits toks (withLength toks (withIndexer toks (withHasher toks (withDType toks whole)))))
+  let whole := withEllipsisType toks (withSliceKinds toks (withMathTraits toks (withLength toks (withIndexer toks (withHasher toks (withDType toks whole))))))
   (whole, bodies, (names whole).filter (!(names raw).contains ·))
 
 /-- The construct outside the subset of the program `p`, which stands for one

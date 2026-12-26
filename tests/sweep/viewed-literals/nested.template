@@ -1,0 +1,10 @@
+def fl(s: Span[List[Int], _], n: Int): print("fl", len(s), len(s[0]), n)
+def ov(s: Span[List[Int], _]): print("ov", len(s), len(s[0]))
+def fa(s: Span[List[Float64], _]): print("fa", len(s), len(s[0]))
+def fs(s: Span[List[String], _]): print("fs", len(s), len(s[0]))
+def f3(s: Span[List[List[Int]], _]): print("f3", len(s), len(s[0]))
+def ar(s: Span[Array[Int, 2], _]): print("ar", len(s), len(s[0]))
+def ty(s: List[Int]): print("l", len(s))
+#each
+$body
+#end

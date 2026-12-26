@@ -3,7 +3,7 @@ import MojoGrimoire.Comptime.Apply
 
 /-!
 The call `rebind[T](x)`, by which a declaration uses what is known of a
-parameter.
+parameter, and `materialize[e]()`, which gives a constant to the running program.
 -/
 
 namespace MojoGrimoire.Comptime
@@ -21,9 +21,14 @@ def reboundNumber (sc : Scope) (t u : Ty) (x : Expr) : M Expr := do
   addExtra (.discard x)
   symbolFor (.other s!"rebind[{Print.tyText t}]({(norm st.table false x).key})") t
 
-/-- The call `rebind[t](e)`, if the call of `g` is one. -/
+/-- The call `rebind[t](e)`, or `materialize[e]()`, if the call of `g` is one. -/
 def rebindCall? (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
     M (Option Expr) := do
+  if let ("materialize", [(none, e)]) := (g, brackets) then
+    match ← r.meaning { sc with static := true } .unknown e with
+    | .value e _ => return some e
+    | .type t => return some (← erroneous sc (.typeMismatch .unknown t))
+    | _ => return none
   if g != "rebind" || (sc.names.lookup g).isSome || !(← candidates g).isEmpty then return none
   let ([(none, t)], [e]) := (brackets, args) | reject sc (.arityMismatch g 1 args.length)
   let .type t ← r.meaning sc .unknown t | notType sc t

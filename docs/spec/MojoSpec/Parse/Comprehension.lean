@@ -24,7 +24,8 @@ $$`\begin{array}{lcl}
 The first clause is a `for`. An iterable and a condition $`o` are expressions
 other than a conditional, so an `if` after one begins the next clause. The
 names that a `for` binds are known in the clauses after it and in the element, the
-key and the value $`e`, but not in its own iterable.
+key and the value $`e`, but not in its own iterable. A part of a pattern may be a
+place that exists already, as in `[1 for a[0] in xs]`, which each round assigns to.
 :::
 
 :::readable MojoGrimoire.Parse.placelessCall MojoGrimoire.Parse.placelessTarget? MojoGrimoire.Parse.placelessPart? MojoGrimoire.Parse.storedNowhere
@@ -34,7 +35,7 @@ the program is rejected with `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Parse.compClauses 14335422479163128708
+MojoGrimoire.Parse.compClauses 2571284415612181801
 
 MojoGrimoire.Parse.startsComprehension 5976343924884523302
 

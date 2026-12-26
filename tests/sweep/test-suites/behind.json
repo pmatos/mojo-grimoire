@@ -1,18 +1,6 @@
 {
   "note": "Probes of tests/sweep/test-suites/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "test-suites/ar_error": 2053,
-    "test-suites/ar_type": 2053,
-    "test-suites/ts_clinone": 2053,
-    "test-suites/ts_helperdisc": 2053,
-    "test-suites/ts_implicit_destroy": 2053,
-    "test-suites/ts_location": 2053,
-    "test-suites/ts_mainlen": 2053,
-    "test-suites/ts_notcalled": 2053,
-    "test-suites/ts_notcalled2": 2053,
-    "test-suites/ts_raisebefore": 2053,
-    "test-suites/ts_rep_simple": 2053,
-    "test-suites/ts_testdisc": 2053,
-    "test-suites/ts_typed": 2053
+    "test-suites/ts_location": 2053
   }
 }
