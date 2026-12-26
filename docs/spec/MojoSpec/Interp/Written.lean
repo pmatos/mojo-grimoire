@@ -61,7 +61,7 @@ MojoGrimoire.Interp.Written.value 12968925437488313329
 
 MojoGrimoire.Interp.writtenParts 9411293297850018739
 
-MojoGrimoire.Interp.writtenLine 1234567
+MojoGrimoire.Interp.writtenLine 7111379445215930387
 
 MojoGrimoire.Interp.endWritten 7205836696309732677
 ```

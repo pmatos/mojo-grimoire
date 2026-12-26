@@ -113,7 +113,7 @@ MojoGrimoire.Interp.numberValue 3097071564593211194
 
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 
-MojoGrimoire.Interp.printLine 15089158739045355140
+MojoGrimoire.Interp.printLine 7289505686592760274
 
 MojoGrimoire.Interp.currentError 9821998872776261964
 
