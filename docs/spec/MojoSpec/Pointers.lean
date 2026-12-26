@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Core.IndexExpr
 import MojoSpec.Check.PointerTypes
 import MojoSpec.Check.PointerConvert
 import MojoSpec.Check.IndexCalls
@@ -32,6 +33,8 @@ chapter (#525).
 The type of a pointer names its origin, the places that it may lead to. This chapter
 says how a signature names origins, how a call finds them, which methods a pointer
 has, and until when it is valid.
+
+{includeReadable "." MojoGrimoire.Core.IndexExpr "Indexes in origins" MojoSpec.Core.IndexExpr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OriginValues "Expressions in an origin" MojoSpec.Parse.OriginValues (level := 1)}
 

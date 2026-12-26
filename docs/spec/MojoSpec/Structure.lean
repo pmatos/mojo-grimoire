@@ -7,7 +7,6 @@ import MojoSpec.Parse.EllipsisValues
 import MojoSpec.Parse.Decimal
 import MojoSpec.Core.Names
 import MojoSpec.Core.Types
-import MojoSpec.Core.IndexExpr
 import MojoSpec.Core.Origin
 import MojoSpec.Core.Held
 import MojoSpec.Core.Turns
@@ -160,8 +159,6 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Names "Names" MojoSpec.Core.Names (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Types "Types, conventions and operators" MojoSpec.Core.Types (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.IndexExpr "Indexes in origins" MojoSpec.Core.IndexExpr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Origin "Origins" MojoSpec.Core.Origin (level := 1)}
 
