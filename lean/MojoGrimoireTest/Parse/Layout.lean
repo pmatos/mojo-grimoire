@@ -52,6 +52,20 @@ private def main1 : List String := ["def main():", "    print(1)"]
 -- A column between those of two blocks belongs to neither.
 #guard errorLine ["def main():", "    if True:", "        print(1)", "      print(2)"] == some 4
 
+-- Each case of a `match` may stand less deep than the one before it, down to the `match`, and
+-- none deeper. No other statement may.
+private def cases (n a b c : Nat) : List String :=
+  let line (d : Nat) (s : String) := "".pushn ' ' d ++ s
+  ["def main():", s!"    match {n}:", line a "case 1:", line (a + 1) "print(1)", line b "case 2:",
+    line (b + 1) "print(2)", line c "case _:", line (c + 1) "print(3)", "    print(4)"]
+#guard printed (cases 1 12 8 4) == some (.finished ["1", "4"])
+#guard printed (cases 2 12 8 4) == some (.finished ["2", "4"])
+#guard printed (cases 3 12 8 4) == some (.finished ["3", "4"])
+#guard errorLine (cases 1 8 12 8) == some 5
+#guard errorLine (cases 1 8 6 8) == some 7
+#guard errorLine (cases 1 8 8 3) == some 7
+#guard errorLine ["def main():", "    if True:", "            print(1)", "        print(2)"] == some 4
+
 -- A name on the line after its `def` is misplaced. After `struct`, `trait` and
 -- `var` a keyword there is no name, so the name is missing before it.
 #guard errorLine (["def", "f():", "    pass"] ++ main1) == some 2

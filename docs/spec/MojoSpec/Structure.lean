@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Layout
+import MojoSpec.Parse.OpenBlocks
 import MojoSpec.Parse.PlainLines
 import MojoSpec.Parse.EllipsisValues
 import MojoSpec.Parse.Decimal
@@ -148,6 +149,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Lexer "Lexical structure" MojoSpec.Parse.Lexer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Layout "Lines, statements and blocks" MojoSpec.Parse.Layout (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OpenBlocks "Open blocks" MojoSpec.Parse.OpenBlocks (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PlainLines "Lines that mean nothing" MojoSpec.Parse.PlainLines (level := 1)}
 

@@ -68,7 +68,8 @@ words and the order of errors.
    line may be indented (`in_first_line`). A block with no statement is an
    error only if some token follows it in the file: at the end of the file,
    `def f():`, `if c:`, `else:` and the like may have no body
-   (`em_def_eof`, `em_if_eof`, `br_empty_body`).
+   (`em_def_eof`, `em_if_eof`, `br_empty_body`). Only the cases of a `match`
+   may stand less and less deep ([the rule](../match/README.md)).
 
 4. **One-line bodies.** A body on the header's line is a list of simple
    statements joined by `;`; `if`, `for`, `while`, `try` and declarations
@@ -328,8 +329,8 @@ Steps 1 to 3 of the loop are done, with 1360 probes here and 563 in
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 43 of the probes here, listed in `behind.json`, and
-reports another line for 15 of those in `tests/parse/`, marked `excused`.
+The model disagrees with 42 of the probes here, listed in `behind.json`, and
+reports another line for 13 of those in `tests/parse/`, marked `excused`.
 The model never copies point 4's dropped text (`sl_*`, `mb_*`, `ma_*_1line_deeper`), which
 D-0024 rules a compiler bug. Others need features that are modelled elsewhere.
 

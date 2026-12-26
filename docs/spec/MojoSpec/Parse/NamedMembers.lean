@@ -43,6 +43,15 @@ a fraction, but not the other functions.
 not have is an error.
 :::
 
+:::readable MojoGrimoire.Parse.namesGeneric MojoGrimoire.Parse.TyEnv.genericMethod
+*Rule: a method called through a generic type.* The name of a generic type $`T` of the library, with
+its arguments or without, is that of the type where the program declares no struct of that name and
+has imported it if it must. The call `T.m(x, e^*)` is then `x.m(e^*)` when the type of $`x` is
+$`T`, or is $`T` with some arguments where the name has none. A list literal has the type `List` in
+`List.m([1, 2])`, while an array is no `List`. An $`x` of another type is a `typeMismatch` where
+$`T` has one method $`m`, and fits none of them, `noMatchingInit`, where it has several.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.namedMember
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
@@ -75,7 +84,11 @@ MojoGrimoire.Parse.TyEnv.numberMethod 6372419538563934269
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 1773805351727717355
+MojoGrimoire.Parse.TyEnv.namedMember 14522747857682679562
+
+MojoGrimoire.Parse.namesGeneric 12731460062443603710
+
+MojoGrimoire.Parse.TyEnv.genericMethod 11483717616764207370
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 
