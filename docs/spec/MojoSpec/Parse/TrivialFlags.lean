@@ -27,5 +27,5 @@ struct S(Copyable):
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 17408905906059804116
+MojoGrimoire.Parse.triviallyFlag 6085145050728083915
 ```

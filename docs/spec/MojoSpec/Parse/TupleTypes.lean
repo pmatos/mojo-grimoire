@@ -101,7 +101,7 @@ MojoGrimoire.Parse.FunDecl.withTuples 8352642326874072036
 
 MojoGrimoire.Parse.namesTuples 9217875235653978446
 
-MojoGrimoire.Parse.appliedArguments 8062449044379941974
+MojoGrimoire.Parse.appliedArguments 16023465239356720307
 
 MojoGrimoire.Parse.Ty.namedNone 4059153924465215556
 
@@ -115,7 +115,7 @@ MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 13219852589659048831
+MojoGrimoire.Parse.structText 14406266207104328097
 
 MojoGrimoire.Parse.tableText 11849677309812516536
 

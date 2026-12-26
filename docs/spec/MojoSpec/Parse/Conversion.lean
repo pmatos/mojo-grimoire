@@ -115,7 +115,7 @@ MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 6873866025772149690
 
-MojoGrimoire.Parse.TyEnv.valueConversion 13958740065790543589
+MojoGrimoire.Parse.TyEnv.valueConversion 1020609071656059711
 
 MojoGrimoire.Parse.TyEnv.listMade 7762721651120591647
 

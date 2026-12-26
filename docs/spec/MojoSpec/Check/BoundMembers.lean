@@ -36,7 +36,7 @@ MojoGrimoire.Check.methodsNamed 8263221754831423268
 
 MojoGrimoire.Check.givenMethod 12687740226825311937
 
-MojoGrimoire.Check.boundMethod? 15378700241180221820
+MojoGrimoire.Check.boundMethod? 18323112612632419635
 
 MojoGrimoire.Check.fixedMember 15424467500742480905
 
