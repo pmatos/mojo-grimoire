@@ -17,10 +17,19 @@ no parameters in brackets, `f[3](x)` is `noMatchingInit`, and for methods
 error is `arityMismatch`, or `unexpectedKeyword` when the brackets name a parameter.
 :::
 
-:::readable MojoGrimoire.Comptime.standsForValues MojoGrimoire.Comptime.lackedByValues MojoGrimoire.Comptime.operatorOnValues
+:::readable MojoGrimoire.Comptime.standsForValues MojoGrimoire.Comptime.lackedByValues
 *Rule: the values of `*ns: X`.* A parameter `*ns: X` in brackets has a length, elements,
 a loop and a text. It has no `in` and no `==`, which are `missingMethod`, and
 initializes no `List`, which is `noMatchingInit`.
+:::
+
+:::readable MojoGrimoire.Comptime.openFunctions MojoGrimoire.Comptime.refusedOperator
+*Rule: an operator with the name of a function.* A function with parameters in brackets has no
+type before they are given, so its name is an operand of no operator. On the left, a single
+function `g` has no operators: `g + 1` is `missingMethod`, and `g and True` lacks `__bool__`. On the right, the
+error is that of the left side's method: `noMatchingMethod` when it has several, as for a
+literal, for `**`, for the equality of a `String` and for a struct that declares several, and
+`typeMismatch` when it has one. The name may stand for several functions there.
 :::
 
 :::readable MojoGrimoire.Comptime.needsDictionary
@@ -47,5 +56,7 @@ MojoGrimoire.Comptime.lackedByValues 1276744575171773606
 
 MojoGrimoire.Comptime.needsDictionary 12555000467972270183
 
-MojoGrimoire.Comptime.operatorOnValues 6311553179255890778
+MojoGrimoire.Comptime.openFunctions 8991774105580301327
+
+MojoGrimoire.Comptime.refusedOperator 14561477142878728269
 ```

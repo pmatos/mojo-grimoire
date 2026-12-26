@@ -1,0 +1,8 @@
+{"template": "late_ph.template", "cases": [
+{"name": "bh_q", "statements": ["def main() raises:\n    f2({q=1})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f2': value passed to 'a' cannot be converted from initializer list or set literal to 'U'"},
+{"name": "bh_r", "statements": ["def main() raises:\n    f2({n=\"a\"})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f2': value passed to 'a' cannot be converted from initializer list or set literal to 'U'"},
+{"name": "bh_s", "statements": ["def main() raises:\n    var x: U = {q=1}"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bh_t", "statements": ["def main() raises:\n    f2({1})"], "outcome": "finished", "stdout": ["f2"]},
+{"name": "bh_u", "statements": ["def main() raises:\n    f2({n=1,q=2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f2': value passed to 'a' cannot be converted from initializer list or set literal to 'U'"},
+{"name": "bh_v", "statements": ["def main() raises:\n    var x: U = {n=\"a\"}"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

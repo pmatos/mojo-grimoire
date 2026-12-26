@@ -61,10 +61,12 @@ private def rejection (body : List String) : Option CheckError :=
     | .ok () => none
   | .error _ => none
 
-/-- Whether a decorator in the declarations `ds` stands where it may not. -/
-private def misplaced (ds : List String) : Bool :=
+/-- Whether `@implicit` stands where it may not in the declarations `ds`. -/
+private def misapplied (ds : List String) : Bool :=
   match parse (source ds ["pass"]) with
-  | .ok prog => (checkProgram prog matches .error ⟨_, .invalidDecorator ..⟩)
+  | .ok prog => match checkProgram prog with
+    | .error r => (r.error matches .invalidDecorator ..)
+    | .ok _ => false
   | .error _ => false
 
 -- A variable with a type, an assignment, a `return`, an argument and an
@@ -123,13 +125,13 @@ private def misplaced (ds : List String) : Bool :=
 
 -- The decorator stands before an `__init__` that takes one positional
 -- argument.
-#guard misplaced ["struct S:", "    @implicit", "    def m(self):", "        pass"]
-#guard misplaced ["struct S:", "    @implicit", "    def __init__(out self):", "        pass"]
-#guard misplaced ["struct S:", "    @implicit", "    def __init__(out self, a: Int, b: Int):", "        pass"]
-#guard !misplaced ["struct S:", "    @implicit", "    def __init__(out self, a: Int, b: Int = 2):", "        pass"]
-#guard misplaced ["struct S:", "    @implicit", "    def __init__(out self, a: Int, *, b: Int):", "        pass"]
-#guard misplaced ["struct S:", "    @implicit", "    def __init__(out self, var **k: Int):", "        pass"]
-#guard !misplaced ["struct S:", "    @implicit", "    def __init__(out self, *a: Int):", "        pass"]
+#guard misapplied ["struct S:", "    @implicit", "    def m(self):", "        pass"]
+#guard misapplied ["struct S:", "    @implicit", "    def __init__(out self):", "        pass"]
+#guard misapplied ["struct S:", "    @implicit", "    def __init__(out self, a: Int, b: Int):", "        pass"]
+#guard !misapplied ["struct S:", "    @implicit", "    def __init__(out self, a: Int, b: Int = 2):", "        pass"]
+#guard misapplied ["struct S:", "    @implicit", "    def __init__(out self, a: Int, *, b: Int):", "        pass"]
+#guard misapplied ["struct S:", "    @implicit", "    def __init__(out self, var **k: Int):", "        pass"]
+#guard !misapplied ["struct S:", "    @implicit", "    def __init__(out self, *a: Int):", "        pass"]
 
 /-- What the program runs whose struct `Q` has an initializer with the line `a` before it and
 the parameters `ps`, and one with the line `b` and the parameters `qs`. -/

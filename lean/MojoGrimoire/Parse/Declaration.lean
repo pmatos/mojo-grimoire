@@ -73,9 +73,10 @@ the compiler here, the name keeps the checker's error, never exit 3. -/
 def Declared.valid (prog : Program) (d : Declared) : Bool :=
   let ps := d.decl.params
   let r := d.decl.result
+  let held := d.owner.any isAppliedName
   decide (ps.map (·.name)).Nodup &&
-    ps.all (fun p => MojoGrimoire.Check.validParam prog { p with ty := d.ty p.ty }) &&
-    (r == .noneType || MojoGrimoire.Check.validTy prog (d.ty r)) &&
+    ps.all (fun p => MojoGrimoire.Check.validParam prog { p with ty := d.ty p.ty } held) &&
+    (r == .noneType || MojoGrimoire.Check.validTy prog (d.ty r) held) &&
     ps.countP (·.conv == .out) ≤ 1 &&
     (r == .noneType || !ps.any (·.conv == .out)) &&
     ps.all (fun p => p.conv != .deinit || d.owner.any (d.ty p.ty == .struct ·)) &&

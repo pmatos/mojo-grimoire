@@ -1,0 +1,20 @@
+{"template": "brace_operand_own.template", "cases": [
+{"name": "bl_dict_or", "statements": ["def main() raises:\n    var d: Dict[Int, Int] = {1: 2}\n    print(len(d | {3: 4}), len(d | {}))\n    d |= {5: 6}\n    print(len(d))"], "outcome": "finished", "stdout": ["2 1", "2"]},
+{"name": "bl_eq_dict", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable, Equatable):\n    var n: Int\n\n\ndef main() raises:\n    var c = C(1)\n    print(c == {1: 2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__eq__': value passed to 'other' cannot be converted from dictionary literal to 'C'"},
+{"name": "bl_eq_e", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable, Equatable):\n    var n: Int\n\n\ndef main() raises:\n    var c = C(1)\n    print(c == {})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__eq__': value passed to 'other' cannot be converted from initializer list or set literal to 'C'"},
+{"name": "bl_eq_l", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable, Equatable):\n    var n: Int\n\n\ndef main() raises:\n    var c = C(1)\n    print({1} == c, {2} != c)"], "outcome": "finished", "stdout": ["True True"]},
+{"name": "bl_eq_two", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable, Equatable):\n    var n: Int\n\n\ndef main() raises:\n    var c = C(1)\n    print(c == {1, 2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__eq__': value passed to 'other' cannot be converted from initializer list or set literal to 'C'"},
+{"name": "bl_f_r", "statements": ["def main() raises:\n    var x: Float64 = 1.5\n    print(x + {1}, x / {2.0}, x < {})"], "outcome": "finished", "stdout": ["2.5 0.75 False"]},
+{"name": "bl_iadd", "statements": ["def main() raises:\n    var x = 3\n    x += {4}\n    x -= {}\n    print(x)"], "outcome": "finished", "stdout": ["7"]},
+{"name": "bl_iadd_s", "statements": ["def main() raises:\n    var s: String = \"a\"\n    s += {\"b\"}\n    print(s)"], "outcome": "finished", "stdout": ["ab"]},
+{"name": "bl_int_f", "statements": ["def main() raises:\n    var x = 3\n    print(x + {1.5})"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "bl_int_l", "statements": ["def main() raises:\n    var x = 3\n    print({3} == x, {4} < x)"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "bl_int_la", "statements": ["def main() raises:\n    var x = 3\n    print({4} + x)"], "outcome": "finished", "stdout": ["7"]},
+{"name": "bl_int_r", "statements": ["def main() raises:\n    var x = 3\n    print(x - {1}, x * {2}, x // {2}, x ** {2}, x << {1}, x == {})"], "outcome": "finished", "stdout": ["2 6 1 9 6 False"]},
+{"name": "bl_int_rs", "statements": ["def main() raises:\n    var x = 3\n    print(x + {\"a\"})"], "outcome": "failed", "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"},
+{"name": "bl_int_rs2", "statements": ["def main() raises:\n    var x = 3\n    print(x == {1, 2})"], "outcome": "finished", "stdout": ["False"]},
+{"name": "bl_list_a", "statements": ["def main() raises:\n    var xs: List[Int] = [1]\n    print(len(xs + {}))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bl_list_ia", "statements": ["def main() raises:\n    var xs: List[Int] = [1]\n    xs += {}\n    print(len(xs))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bl_list_ia1", "statements": ["def main() raises:\n    var xs: List[Int] = [1]\n    xs += {2}\n    print(len(xs))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__iadd__': value passed to 'other' cannot be converted from initializer list or set literal to 'List[Int]'"},
+{"name": "bl_list_l", "statements": ["def main() raises:\n    var xs: List[Int] = [1]\n    print({} == xs)"], "outcome": "finished", "stdout": ["False"]}
+]}

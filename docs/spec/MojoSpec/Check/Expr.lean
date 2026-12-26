@@ -316,11 +316,11 @@ MojoGrimoire.Check.checkArg 9663187695213226763
 
 MojoGrimoire.Check.checkIndices 5897444827527414124
 
-MojoGrimoire.Check.indicesOf 3982785909492594487
+MojoGrimoire.Check.indicesOf 12998948659311569684
 
 MojoGrimoire.Check.checkIndex 1893929718014938976
 
-MojoGrimoire.Check.typePlace 8794642483787055331
+MojoGrimoire.Check.typePlace 3743329997347851291
 
 MojoGrimoire.Check.checkConstantIndex 12079480273064853266
 

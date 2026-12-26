@@ -30,8 +30,8 @@ def placeShape (prog : Program) (p : Place) : CheckM (Option Shape) :=
 /-- A location passed to a call: the convention it is passed by, the place
 reported when it is aliased, the places it may be with their shapes
 (`placeShape`), the error of a view that cannot be passed, the name of its
-parameter, and whether it is one of what a closure refers to, which only a call
-of that closure tells (`PassedLoc.passedTo`). -/
+parameter, whether a pointer in the argument leads to it (`pointerLocs`), and whether it is one of what a
+closure refers to, which only a call of that closure tells (`PassedLoc.passedTo`). -/
 structure PassedLoc where
   conv : Conv
   place : Place
@@ -39,11 +39,13 @@ structure PassedLoc where
   shapes : List (Option Shape) := []
   misfit : Option CheckError := none
   param : Name := ""
+  pointed : Bool := false
   captured : Bool := false
 
-/-- The location `l` as the call of `f` passes it: one of what a closure refers to only where `f` is a closure. -/
+/-- The location `l` as the call of `f` passes it: one of what a closure refers to only where `f` is a method of the
+struct that a closure became. -/
 def PassedLoc.passedTo (f : Name) (l : PassedLoc) : PassedLoc :=
-  { l with captured := isClosureName f && isCapturedName l.param }
+  { l with captured := (calleeMethod f).any (isClosureName ·.1) && isCapturedName l.param }
 
 /-- The places of the location `l`, each with its shape when it is known. -/
 def PassedLoc.located (l : PassedLoc) : List (Place × Option Shape) :=
@@ -86,7 +88,7 @@ def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedL
     if o.places.all (isHeldSlot ·.root) then return none
     let places := p :: ps
     return some { conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog)
-                  param := prm.name }
+                  param := prm.name, pointed := true }
 
 /-- The places that the pointers in the value of the operand `e` may point to,
 a call, which must stay valid until its operation starts (#1822). -/

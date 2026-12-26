@@ -233,7 +233,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
 MojoGrimoire.Check.passPlace 16574815206412652420
 
-MojoGrimoire.Check.typeFirst 18035423702403223181
+MojoGrimoire.Check.typeFirst 8003388266975172868
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 

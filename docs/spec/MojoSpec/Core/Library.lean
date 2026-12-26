@@ -104,7 +104,7 @@ array, with no move. The method that does so has a name that no program can
 write.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.allocationFunctions MojoGrimoire.Core.iterationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions MojoGrimoire.Core.layoutFunctions
+:::readable MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.allocationFunctions MojoGrimoire.Core.iterationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions MojoGrimoire.Core.layoutFunctions
 *Definition: the functions that a program must import.* These functions of
 the modules `std.math`, `std.testing`, `std.bit` and `std.sys`, and `alloc` and
 `dealloc` of `std.memory`, are declared by a text in the same way. Those of
@@ -177,9 +177,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 12405192017853322914
+MojoGrimoire.Core.libraryGenerics 14387426736705503300
 
-MojoGrimoire.Core.isLibraryName 851853101284227458
+MojoGrimoire.Core.isLibraryName 15427637353460120028
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -189,9 +189,8 @@ MojoGrimoire.Core.libraryFunctions 9734851522574458767
 
 MojoGrimoire.Core.libraryFunction? 12458694034851208515
 
-MojoGrimoire.Core.libraryHelpers 1772374923271845813
+MojoGrimoire.Core.libraryHelpers 12722233593791533847
 
-MojoGrimoire.Core.mathFunctions 15063513151380821638
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 

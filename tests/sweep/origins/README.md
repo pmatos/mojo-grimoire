@@ -229,7 +229,7 @@ or a reference may point into, and is a part of its type:
    that only reads, and that of a `ref` parameter, are `typeMismatch` where the type is written (`mb_a`, `mb_f`,
    `mb_k`). Where the origin is found from the arguments, the call is `noMatchingInit` (`mb_b`, `mb_h`).
 
-Rules 18 to 23 are in [WRITTEN.md](WRITTEN.md): what a program may write as an origin, and calls that depend on one.
+Rules 18 to 24 are in [WRITTEN.md](WRITTEN.md): what a program may write as an origin, and calls that depend on one.
 
 ## Not recorded
 

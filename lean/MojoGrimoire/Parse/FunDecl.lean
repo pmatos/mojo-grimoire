@@ -242,32 +242,25 @@ def markStatic : P Unit :=
     declared := s.declared.modifyHead ({ · with static := true })
     bodies := s.bodies.modifyHead fun (d, ls) => ({ d with static := true }, ls) }
 
-/-- Records `@implicit` as a decorator of the method just read, which cannot have it: an error
-of its declaration, `invalidDecorator`. -/
-def misplaceImplicit : P Unit := modify fun s => match s.declared with
-  | [] => s
-  | d :: ds =>
-    let same := ds.countP fun e => e.owner == d.owner && e.decl.name == d.decl.name
-    let key := overloadName (d.owner.elim d.decl.name (· ++ "." ++ d.decl.name)) same
-    let given := (s.decorators.lookup key).getD []
-    { s with decorators := s.decorators.filter (·.1 != key) ++ [(key, given ++ [{ name := "implicit" }])] }
-
-/-- Whether the method `fd`, just read, can have `@implicit`: it is an `__init__` that one
-positional argument can call. Some parameter takes one, `*xs` among them, and any other has a
-default value or takes any number of arguments (#1917). -/
-def takesImplicit (fd : FunDecl) : P Bool := do
-  unless fd.name == "__init__" do return false
+/-- Whether the method `fd`, just read, whose decorators have `@implicit` when `implicit`
+holds, makes a conversion: it is an `__init__` that one positional argument can
+call. Some parameter takes one, `*xs` among them, and any other has a default
+value or takes any number of arguments (#1917). A method that is none keeps the
+decorator, which does not fit it (`Check.checkFunctionDecorator`). -/
+def convertsBy (implicit : Bool) (fd : FunDecl) : P Bool := do
+  unless implicit do return false
   let st ← get
-  let ps := formals ((st.declared.head?.map (·.markers)).getD {}) st.paramDefaults fd.params
+  let some d := st.declared.head? | return false
+  let ps := formals d.markers st.paramDefaults fd.params
   let required := ps.filter fun p => p.default.isNone && !(p.kind matches .variadic | .keywords)
-  pure (ps.any (!·.kind matches .keyword | .keywords) && required.length ≤ 1 && required.all (·.kind != .keyword))
-
-/-- Whether the method `fd`, just read, is a conversion: it has `@implicit`, as `implicit` says,
-and can have it (`takesImplicit`). Rejects `@implicit` on any other method. -/
-def checkImplicit (implicit : Bool) (fd : FunDecl) : P Bool := do
-  if !implicit then return false
-  if ← takesImplicit fd then return true
-  misplaceImplicit
+  if fd.name == "__init__" && ps.any (!·.kind matches .keyword | .keywords) && required.length ≤ 1 &&
+      required.all (·.kind != .keyword) then return true
+  let earlier := (st.declared.tail.filter fun e => e.owner == d.owner && e.decl.name == fd.name).length
+  let key := overloadName (d.owner.elim fd.name (· ++ "." ++ fd.name)) earlier
+  let misfit : Decorator := { name := "implicit" }
+  modify fun s => { s with decorators := match s.decorators.lookup key with
+    | some ds => s.decorators.replace (key, ds) (key, ds ++ [misfit])
+    | none => s.decorators ++ [(key, [misfit])] }
   return false
 
 end MojoGrimoire.Parse

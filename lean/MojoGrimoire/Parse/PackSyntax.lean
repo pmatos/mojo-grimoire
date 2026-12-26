@@ -5,7 +5,7 @@ import MojoGrimoire.Parse.Words
 What stands before the type of a parameter in a function type: its convention, and
 the `*` or `**` of one that takes any number of arguments, `def(*Int, var **k: Int) thin` (#1917).
 
-One with no name, `*Int`, must be the first parameter of the list, and those after it need names.
+In a generic function one may have a type for each argument, `def(*a: *Ts) thin`. One with no name, `*Int`, must be the first parameter of the list, and those after it need names.
 -/
 
 namespace MojoGrimoire.Parse
@@ -59,5 +59,13 @@ def fnPack : P (Option ParamKind) := do
   if ← acceptSym "*" then return some .variadic
   if ← acceptSym "**" then return some .keywords
   return none
+
+/-- Reads the type of a parameter of a function type, as `type` does. The one of a parameter that takes any
+number of arguments, `pack`, may be `*Ts`, a type for each of them (`packTy`). -/
+def fnParamTy (pack : Option ParamKind) (type : P Ty) : P Ty := do
+  unless ← acceptSym "*" do return ← type
+  unless pack == some .variadic do fail "variadic unpacking with '*' requires a variadic argument"
+  let .struct s ← type | fail "expected the name of types after `*`"
+  pure (packTy s)
 
 end MojoGrimoire.Parse

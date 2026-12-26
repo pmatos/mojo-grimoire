@@ -36,6 +36,12 @@ A target that finds its place late takes the value into a variable first. So
 `var f(x) = g()` calls `g`, then `f`, and then stores.
 :::
 
+:::readable MojoGrimoire.Parse.bracketFunctions MojoGrimoire.Parse.TyEnv.functionTarget?
+*Rule: a function among several targets.* `x, chr = 1, 2` cannot store into `chr`, which is `immutablePlace`. For a function of
+the prelude with parameters in brackets, such as `print`, the error is that it has no value without them.
+What is wrong with a call among the targets comes first: `abs, h(nada) = 1, 2` is `unknownVariable`.
+:::
+
 :::readable MojoGrimoire.Parse.loopedValue MojoGrimoire.Parse.placeInLoop MojoGrimoire.Parse.partValue MojoGrimoire.Parse.partName? MojoGrimoire.Parse.declaredNames MojoGrimoire.Parse.TyEnv.readsPart MojoGrimoire.Parse.TyEnv.isLoopValue MojoGrimoire.Parse.TyEnv.loopReads MojoGrimoire.Parse.TyEnv.loopValue
 *Rule: a tuple in a `for` that is one value.* When a part of the pattern finds no place, or is an
 expression that reads a name which the pattern declares, the whole tuple is one value. Its parts are
@@ -58,14 +64,17 @@ is one value fails as a value instead.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.targetValue 17267647147465615372
 
 MojoGrimoire.Parse.wrongTargets 8255532836068942690
 
 MojoGrimoire.Parse.readParts 17589469283041505247
 
-MojoGrimoire.Parse.TyEnv.wrongTarget? 16918317285987389086
+MojoGrimoire.Parse.TyEnv.wrongTarget? 10916324364389826209
+
+MojoGrimoire.Parse.bracketFunctions 6590602200634038518
+
+MojoGrimoire.Parse.TyEnv.functionTarget? 5563339699112181880
 
 MojoGrimoire.Parse.placeless 9622789332820863091
 

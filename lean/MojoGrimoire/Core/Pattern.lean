@@ -136,9 +136,10 @@ field `name` that the type `ty` lacks (`member`), it takes the value or the
 type `name` for the type of a pattern (`value`, `type`), no type says of
 which one it is a case (`untyped`), it binds a reference to a new value
 (`unreferable`), it uses a new value that is gone (`unset`), it is a list
-pattern for the type `ty`, which has a length but no subscript (`unindexed`),
-it takes several elements of a sequence that has no slices (`unsliced`), or it leaves a parameter
-of the function `name` open (`unbound`). -/
+pattern for the type `ty`, which has a length but no subscript (`unindexed`), it
+takes several elements of a sequence that has no slices (`unsliced`), it is braces
+that no initializer of the type `ty` takes (`unfit`), or it leaves a parameter of the
+function `name` open (`unbound`). -/
 inductive CaseFault where
   | pattern (what : String)
   | member (ty name : Name)
@@ -149,6 +150,7 @@ inductive CaseFault where
   | unset
   | unindexed (ty : Name)
   | unsliced
+  | unfit (ty : Name)
   | unbound (name : Name)
   deriving DecidableEq, Repr, Inhabited
 
@@ -164,6 +166,7 @@ def CaseFault.callee : CaseFault → Name
   | .unset => "$reject/unset"
   | .unindexed t => "$reject/unindexed/" ++ t
   | .unsliced => "$reject/unsliced"
+  | .unfit t => "$reject/unfit/" ++ t
   | .unbound f => "$reject/unbound/" ++ f
 
 /-- The fault that a call of the callee `f` stands for, if it is one of
@@ -179,6 +182,7 @@ def caseFault? (f : Name) : Option CaseFault :=
   | ["$reject", "unset"] => some .unset
   | ["$reject", "unindexed", t] => some (.unindexed t)
   | ["$reject", "unsliced"] => some .unsliced
+  | ["$reject", "unfit", t] => some (.unfit t)
   | ["$reject", "unbound", f] => some (.unbound f)
   | _ => none
 

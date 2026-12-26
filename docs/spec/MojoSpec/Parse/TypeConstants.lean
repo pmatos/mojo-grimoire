@@ -29,10 +29,9 @@ may be discarded, but it cannot be printed and has no members. A variable keeps 
 but no type. An overloaded method is `ambiguousCall`.
 :::
 
-:::readable MojoGrimoire.Parse.memberValueOutside MojoGrimoire.Parse.TyEnv.keptCallOutside MojoGrimoire.Parse.TyEnv.typeMemberOutside
-*Excluded members of types.* An origin that a variable or an argument keeps is outside
-the subset. So are a call of a method through a generic type, such as `List[Int].append(xs, 3)`, or
-through a variable that keeps the method, and a constant that has no value here.
+:::readable MojoGrimoire.Parse.TyEnv.keptCallOutside MojoGrimoire.Parse.TyEnv.typeMemberOutside
+*Excluded members of types.* A call of a method through a generic type, such as `List[Int].append(xs, 3)`, is
+outside the subset. So are one through a variable that keeps the method, and a constant that has no value here.
 :::
 
 ```pins
@@ -47,8 +46,6 @@ MojoGrimoire.Parse.TyEnv.typeMemberValue 16439361553940530548
 MojoGrimoire.Parse.TyEnv.typeMemberValue.named 17406660255974056921
 
 MojoGrimoire.Parse.TyEnv.namesMember 5774541888152758969
-
-MojoGrimoire.Parse.memberValueOutside 7259134371321901503
 
 MojoGrimoire.Parse.TyEnv.typeMemberOutside 12001396686558794883
 

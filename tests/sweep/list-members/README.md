@@ -211,11 +211,11 @@ and lists of `d.values()`, `d.items()`, `enumerate(d.keys())` and
 
 The programs on which the model is behind are in `behind.json`. By cause:
 
-- `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`, #1822).
+- `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`, #1329).
 - A `for` over an array literal, or over `a^`, moves the array whole into the
   iterator, and all its elements once more when the iterator dies, those that
   the loop has taken too: a likely compiler bug,
   `docs/conformance/compiler-bugs/issue-2060-array-owned-loop.json` (`lx_for_*`, #177).
-- A list of keys of the type `T: KeyElement` that nothing destroys (`lk_i1`, #1596).
+- A list of keys of the type `T: KeyElement` that nothing destroys (`lk_i1`, #1329).
 - A keyword given twice is an error of the syntax that has no class
   (`ci_dup`, #1600).

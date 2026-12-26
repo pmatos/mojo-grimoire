@@ -1,5 +1,7 @@
 import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.DictTypes
+import MojoGrimoire.Parse.FittingBraces
+import MojoGrimoire.Parse.ConstantCollections
 import MojoGrimoire.Parse.VariantCreation
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
@@ -77,10 +79,6 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     if (findStruct prog (typeName exp)).any fun sd => sd.init.isNone && !sd.fieldwiseInit && !isAppliedName sd.name then (construction exp [], some exp) else
     (.call dictCall ((elements []).map Prod.fst), none)
 
-/-- The callee that stands for a dictionary of a known type: its first argument is an
-empty one of that type, and the others are the keys and then the values. -/
-def dictOfCall : Name := "$dictOf"
-
 /-- The set of the type `t` that holds the elements `es` of the type `u`,
 which must be copied. -/
 def setValue (prog : Program) (t : Ty) (u : Ty) (es : List (Expr × Option Ty)) : Expr × Option Ty :=
@@ -128,19 +126,6 @@ def mixedNumbers (es : List (Expr × Option Ty)) : Bool :=
   let ts := es.filterMap fun r => r.2.filter Ty.isNum
   ts.any (some · != ts.head?)
 
-/-- The braces `{capacity = n, …}` where a dictionary or a deque of the type `exp` is
-expected, with the `names` before what `elements` gives: a value with that size. Other
-names, and values of other types, make none. -/
-def sizedBraces? (exp : Ty) (names : List (Option Name)) (elements : List Ty → List (Expr × Option Ty)) :
-    Option (Expr × Option Ty) := do
-  let sizes := (genericOf? (typeName exp)).elim [] sizeKeywords
-  guard (!sizes.isEmpty && names.Nodup && names.all fun x => sizes.any (some ·.1 == x))
-  let type (x : Option Name) := if sizes.any fun (y, e) => some y == x && e matches .bool _ then Ty.bool else .int
-  let es := (elements (names.map type)).map (splitKeyword ·.1 |>.2)
-  guard (((elements []).zip names).all fun (r, x) => (materialized (splitKeyword r.1).2 r.2) == some (type x))
-  pure (.call (methodCallee (typeName exp) "$sized") (sizes.map fun (y, e) => ((names.idxOf? (some y)).bind (es[·]?)).getD e),
-    some exp)
-
 /-- The value that `{e}` makes where a struct with an `@implicit` initializer that has
 parameters in brackets is expected: the one that `e` converts to. -/
 def openCreation? (prog : Program) (exp : Ty) (n : Nat) (elements : List Ty → List (Expr × Option Ty)) :
@@ -154,27 +139,30 @@ def openCreation? (prog : Program) (exp : Ty) (n : Nat) (elements : List Ty → 
 type `exp` is expected: a value of that type, made as a call of it is, or a
 set whose elements take one type together. Those that cannot, among them
 tuples of different types, are an error as in a list, and empty braces of no
-expected type have none, as an empty list has. Where a list is expected they are an empty one, and
+expected type have none. Where a list is expected they are an empty one, and
 where a tuple is, its elements (`bracedElements?`).
-Those of an optional value give the arguments of its initializer, and those of a struct may leave out
-the ones with a default value. -/
+Those of an optional value or a struct are the arguments of its initializer. -/
 def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
+  let misfit := (.call setCall ((elements []).map Prod.fst), none)
   if let some u := heldTy? prog exp then
     let r := optionalCreation exp u n fun u => elements (List.replicate n u)
-    if n == 0 || n == 1 && (elements [u]).all fun r => materialized r.1 r.2 == some u then r else (.call setCall ((elements []).map Prod.fst), none)
+    if n == 0 || n == 1 && (elements [u]).all fun r => materialized r.1 r.2 == some u then r else misfit
   else if let some u := setType? prog exp then
     let es := elements (List.replicate n u)
     if env.fitAll prog (List.replicate n u) elements then setValue prog exp u es
     else (.call setCall (es.map Prod.fst), none)
   else if let some us := variantTypes? prog exp then variantCreation prog exp us (elements [])
   else if let some r := bracedElements? prog exp n elements then r
-  else if exp.isNum && n == 1 then (elements [exp]).headD (.call setCall [], none)
   else if let some r := openCreation? prog exp n elements then r
-  else if let some sig := initParams? prog exp then (construction exp ((elements (sig.map (·.ty))).map Prod.fst ++ defaultArgs prog (typeName exp ++ ".__init__") n), some exp)
+  else if let some sig := initParams? prog exp then
+    let ts := sig.map (·.ty); let es := elements ts; let ds := defaultArgs prog (typeName exp ++ ".__init__") n
+    -- One with no type is an error or waits for a declaration.
+    if ts != [] && es.all (·.2.isSome) && (n + ds.length != ts.length || !env.fitAll prog (ts.take n) elements) then misfit
+    else (construction exp (es.map Prod.fst ++ ds), some exp)
   else if n == 0 && !(exp matches .array ..) then
     if exp matches .list _ then (.list exp [], some exp) else if (dictTypes? prog exp).isSome then (construction exp [], some exp) else (.list .unknown [], none)
-  else if exp != .unknown then (.call setCall ((elements []).map Prod.fst), none)
+  else if exp != .unknown then misfit
   else
     let elements := fun ts => env.heldTogether prog (elements ts)
     let es := (mergedElems (elements (List.replicate n .unknown))).map unsettledElement
@@ -205,11 +193,12 @@ def untypedSought? (a b : Expr × Option Ty) : Option Expr := do
 `__contains__` of a struct, a search among the elements of a list, an array, a
 view or a tuple, or for a text in another. A number holds itself alone. The
 elements must be comparable. One of pointers calls the method of the list or the array. -/
-def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
+def containsCall (prog : Program) (env : TyEnv) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
   let [a, b] := (elements []).map shownViews | none
   -- Nothing gives an empty literal a type.
   if b matches (.list .unknown [], _) then return (.call (CaseFault.type "_").callee [], none)
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
+    if let some r := env.searchCall prog s a b fun t => ((elements [t]).headD a).1 then return r
     let expected := ((fd.params[1]?).map (·.ty)).getD .unknown
     if isUntypedBraces a.1 && !(expected matches .struct _) then return (.call chainMisfit (bracedValues a.1), none)
     let a := if isTupleTy expected then a else (elements [expected]).headD a
@@ -272,19 +261,27 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
   else if f == namedBraces || f == askedBraces then
     let values := (elements []).map (·.1)
     let names := (values.take (if f == askedBraces then n - 1 else n)).map (splitKeyword · |>.1)
-    -- `{value=x}` for an optional value is `{x}`.
+    -- `{value=x}` is `{x}`.
     if names == [some "value"] && isOptionalTy exp then
       some (setLiteral prog env exp 1 fun ts => (elements ts).map fun r => ((splitKeyword r.1).2, r.2))
     else sizedBraces? exp names elements <|> some (bracesWithNames exp (f == askedBraces) values)
+  else if f == bracedCall then
+    let made (args : List Expr) (t : Ty) : Bool :=
+      let r := setLiteral prog env t args.length fun _ => args.map fun a => (a, env.leafTy prog a)
+      r.2 == some t && match r.1 with
+        | .call g _ => g != typeName t || fittingBraces prog env (fun _ => false) r.1 == r.1
+        | _ => true
+    (elements [exp]).head?.map fun r =>
+      if isArchetype prog (typeName exp) then openBraces prog env exp r (elements [.unknown]).head? else
+      (if exp matches .struct _ && !isSetTy exp then fittingBraces prog env (fun args => convertsBraces prog exp args (made args)) r.1 else r.1, r.2)
   else if let some e := if f == setCall && n == 0 then emptyView? exp else none then
     some (env.settle prog (e, some exp))
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
-  else if f == dictOfCall then
-    let t := ((elements []).head?.bind (·.2)).getD exp
-    some (dictLiteral prog env t (n / 2) fun ts => (elements (.unknown :: ts)).tail)
-  else if f == setCall then some (setLiteral prog env exp n elements)
-  else if f == inCall then containsCall prog elements
-  else if f == notInCall then (containsCall prog elements).map fun (e, t) => (.unary .not e, t)
+  else if f == wholeCall then wholeValue prog exp elements
+  else if f == openBracesCall && exp == .unknown then some (bracesWithNames exp false ((elements []).map (·.1)))
+  else if f == setCall || f == openBracesCall then some (setLiteral prog env exp n elements)
+  else if f == inCall then containsCall prog env elements
+  else if f == notInCall then (containsCall prog env elements).map fun (e, t) => (.unary .not e, t)
   else if f == setTypeCall then
     let elements := fun ts => env.heldTogether prog (elements ts)
     let es := elements []

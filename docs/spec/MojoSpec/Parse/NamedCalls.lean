@@ -32,7 +32,7 @@ struct are those that the call names.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.copyOf 4169210440510271461
+MojoGrimoire.Parse.TyEnv.copyOf 13564887433210944677
 
 MojoGrimoire.Parse.TyEnv.namedMethodCall 6755932831920975580
 ```

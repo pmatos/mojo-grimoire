@@ -205,7 +205,7 @@ MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.otherParam 14677978631574399620
 
-MojoGrimoire.Parse.TyEnv 6075961091360736926
+MojoGrimoire.Parse.TyEnv 3105339095717392587
 
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
@@ -218,7 +218,6 @@ MojoGrimoire.Parse.TyEnv.placeTy 17136012156368210890
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
 MojoGrimoire.Parse.TyEnv.mutableAt 6241384702569640131
-
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 7287862094743689875
 

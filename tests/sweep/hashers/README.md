@@ -154,17 +154,15 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 539 of the 563 probes and [behind.json](behind.json) lists the
-other 24:
+The model agrees with 544 of the 563 probes and [behind.json](behind.json) lists the
+other 19:
 
-- `__hash__` with the type of the hasher in brackets, on a type or as a value (`lh13`,
-  `li10`, `li29`);
-- what else a dictionary has: `deinit_with` (`dg_copy`, #1596), its last parameter by name, `S=`
+- what else a dictionary has: `deinit_with` (`dg_copy`, #1329), its last parameter by name, `S=`
   (`db_dict_kwS`), and a type of the program that makes hashers (`db_own_builder*`), which wait for #1329;
 - questions about the type of a writer or a hasher that the library gives (`writer_type_copyable`,
   `hasher_type_traits`), and the name of the type of a table with a hasher of the program (`dc_name_set`), which wait for #1329;
 - the class of an error about a trait with parameters in brackets, as the type of a field or as a
-  constructor (`trait_type_6`, `trait_type_13`, #1596);
+  constructor (`trait_type_6`, `trait_type_13`, #1329);
 - views in tables and lists, with any hasher: an `Optional` of a view as a value of a dictionary, a counter
   of views, `Dict[_, Int]` as a parameter, and a list literal of views that is an argument or in another list
-  (`hv_*`, #1329), and pointers as values (`hv_h_ptr`, `hv_p_ptr`, #1822).
+  (`hv_*`, #1329).

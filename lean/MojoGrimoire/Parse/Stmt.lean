@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.StaticSpans
 import MojoGrimoire.Parse.EllipsisValues
 import MojoGrimoire.Parse.StructMembers
 import MojoGrimoire.Parse.FunDecl
@@ -80,7 +81,7 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
         valueDecorators (some s) ds.all
         return ← members s n sd ms
       let fd ← funDecl (some (← selfType s)) n ds.others
-      let sd := if ← checkImplicit ds.implicit fd then
+      let sd := if ← convertsBy ds.implicit fd then
           { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
       if ds.static then markStatic
       let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [sd.nextName fd.name] } else sd
@@ -185,7 +186,7 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
       let fd ← funDecl (some (.struct k)) n ds.others
       -- The name of the trait is no type of `self`, as `Self` is.
       let fd := if named then { fd with params := fd.params.modifyHead ({ · with ty := .int }) } else fd
-      discard (checkImplicit ds.implicit fd)
+      let _ ← convertsBy ds.implicit fd
       addSignature (signatureKey (some k) fd.name (sd.methods.countP (·.name == fd.name))) (plainSig (← get).typeParams)
       let required := (← get).ellipsis == some true
       modify fun s => { s with ellipsis := none }
@@ -321,7 +322,7 @@ holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
-  let toks := withEllipsisValues (setCalls (withoutOrigins toks))
+  let toks := withEllipsisValues (setCalls (withoutOrigins (staticSpans toks)))
   let imports := importsOf toks
   let toks := smallCalls imports (closureSorts toks)
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run

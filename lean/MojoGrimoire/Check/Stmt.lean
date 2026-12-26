@@ -105,8 +105,8 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     -- A method of a value is an error only once a variable keeps it.
     let named (err : CheckError) : CheckM Unit := unless err matches .unsupportedBoundMethod _ do throw err
     typedFirst (tryCatch own named) (throw (CheckError.duplicate x))
-  -- What elaboration holds a pointer in may have a type that no program can write.
-  unless declarableTy prog t (x.startsWith "check__") || x.startsWith "%" && isPointer t do
+  -- What elaboration holds a pointer in, and the library a value, may have a type that no program can write.
+  unless declarableTy prog t (x.startsWith "check__" || x == "$value") || x.startsWith "%" && isPointer t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
     throw (typeError prog t)
   if let some e := init then

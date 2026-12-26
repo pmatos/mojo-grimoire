@@ -128,6 +128,47 @@ def h[Z: Movable & Deinitable]() -> Int where conforms_to(Z, Mk):
 def main(): print(h[M]())
 " ["94"]
 
+-- What a claim gives ends with it, for a type parameter and for a struct.
+#guard fails (box "" "def h[Z: Copyable & Deinitable](b: B[Z]):
+    comptime if conforms_to(Z, K): print(g(b))
+    print(g(b))
+def main(): print(1)
+") "typeMismatch"
+#guard fails "def h[Z: Movable & Deinitable](z: Z):
+    comptime if conforms_to(Z, Copyable): var a = z.copy()
+    else: var b = z.copy()
+def main(): h(1)
+" "notCopyable"
+#guard prints "def h[Z: Movable & Deinitable](z: Z):
+    comptime assert conforms_to(Z, Copyable)
+    var a = z.copy()
+def main():
+    h(1)
+    print(2)
+" ["2"]
+
+/-- A struct that cannot be copied and a box that can when its value can, with a
+function on both whose body is `body`. -/
+private def never (body : String) : String := "struct M(Movable):
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+@fieldwise_init
+struct B[X: Movable & Deinitable](Copyable where conforms_to(X, Copyable)):
+    var a: Self.X
+def h(m: M, b: B[M], xs: List[M]):
+    " ++ body ++ "
+def main():
+    h(M(1), B(M(2)), List[M]())
+    print(3)
+"
+
+-- All conditions hold in a branch that never runs, and only there.
+#guard prints (never "comptime if conforms_to(M, Copyable): var c = b.copy()") ["3"]
+#guard prints (never "comptime if 1 > 2: var c = xs.copy()") ["3"]
+#guard fails (never "comptime if conforms_to(M, Copyable): var c = m.copy()") "notCopyable"
+#guard fails (never "comptime if conforms_to(M, Copyable): print(1)
+    var c = b.copy()") "violatedConstraint"
+
 -- `not K` is `K where False`.
 #guard fails "struct B(not Movable):
     var a: Int

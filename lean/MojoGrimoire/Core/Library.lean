@@ -59,7 +59,8 @@ def libraryGenerics : List (Name × Nat) :=
    (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (managedOwner, 1),
    (singleOwner, 1), (maybeOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
-   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1), (hashBuilder, 1),
+   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1), ("TurnedCall", 1),
+   (hashBuilder, 1),
    (valueTemplate, 0)] ++ iteratorGenerics
 
 /-- The number of the arguments of the generic type `g`, if it is one of
@@ -79,7 +80,7 @@ def isLibraryName (s : Name) : Bool :=
       "ArcPointer[", "ArcCell[", "Allocation[", "Layout[", "ThinAllocation[", "ManagedAllocation[", "OwnedPointer[", "MaybeUninit[", "DefaultHashBuilder[",
       "Variant[", "StaticTuple[", "IndexList[", "Counter[", "CountTuple[", "CounterLiteral[",
       "Deque[", "LinkedList[", "BinaryHeap[", "BitSet[", "DictKeyError[", "EmptyDictError[", "EmptyOptionalError[",
-      "_TString["].any (s.startsWith ·) ||
+      "_TString[", "TurnedCall["].any (s.startsWith ·) ||
     s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "["))) && s.endsWith "]"
 
 /-- Whether `t` is a type of shared owners. -/
@@ -196,13 +197,6 @@ def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
    "repr", "sort", "chr", "index", assertCall, "deinit"]
 
-/-- The functions of `std.math` that a text of the library declares, as
-those of the prelude. Only a program that imports one has it. -/
-def mathFunctions : List Name :=
-  ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
-   "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
-   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos", "nextafter"] ++ knownMath
-
 /-- The asserts of `std.testing` that a text of the library declares. Only a
 program that imports one has it. -/
 def assertFunctions : List Name :=
@@ -310,7 +304,7 @@ def searchFunction : Name := "search"
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name, and those that the methods of numbers stand for. -/
 def libraryHelpers : List Name :=
-  reflectedMethods ++ [reprWriter, writingAdvice, "swap_pointees", "unsafe_write_move_from", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+  reflectedMethods ++ [reprWriter, writingAdvice, "swap_pointees", "unsafe_write_move_from", "write_copy", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
    "sort_merge", "otherType", "flush", "copied", "given", "moved", searchFunction]
 
 /-- The constructors, operators and methods of a list that a text of the

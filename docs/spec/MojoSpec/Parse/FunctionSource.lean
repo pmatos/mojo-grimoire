@@ -117,6 +117,7 @@ types of the arguments choose the text. The functions on memory have these:
   destination comes later;
 - `p.swap_pointees(q)` moves the value of $`p` out, moves that of $`q` there, and then moves
   the first to $`q`;
+- `p.unsafe_write(copy=x)` takes $`x` by reference and puts a copy of it where $`p` points;
 - `forget_deinit(v^)` ends a variable and runs no destructor.
 :::
 
@@ -173,6 +174,7 @@ MojoGrimoire.Parse.prefetchSource 16832423821685109866
 
 MojoGrimoire.Parse.uncheckedSource 18007074825993123061
 
-MojoGrimoire.Parse.blockSource? 12920676881849052684
+MojoGrimoire.Parse.blockSource? 9854998231772873026
+
 MojoGrimoire.Parse.reflectedSource 3240417223148854984
 ```

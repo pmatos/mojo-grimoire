@@ -112,9 +112,10 @@ def heldStructsOf : List Tok → List (Name × List HeldSlot)
   | [] => []
 
 /-- Reads the rest of the name of an origin that starts with `x`: `Self.o` is
-the origin parameter `o` of the struct being read. -/
+the origin parameter `o` of the struct being read, and so is `self.o` with nothing after it. -/
 def originName (x : Name) : P Name := do
-  if x != "Self" then return x
+  let ends := (((← get).toks.drop 2).head?.map (·.tok)).any fun k => k == .sym "]" || k == .sym ","
+  if x != "Self" && !(x == "self" && ends) then return x
   let some (.ident o) ← peek2 | return x
   let whole := "Self." ++ o
   unless (← get).ownOrigins.any (·.1 == whole) do return x

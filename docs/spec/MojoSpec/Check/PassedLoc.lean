@@ -51,6 +51,7 @@ the type of the parameter let the call change it. So `f(p, q)` is rejected when
 $`p` and $`q` may point to one variable and can change it. The pointers in a list or an array count too, so
 `xs == xs` and `p in xs` are rejected for a list `xs` of pointers that can change what $`p` points to. The methods
 that only look at the pointers (`looksOnly`), such as `append`, take $`p` all the same.
+So does `d[k] = p` for a dictionary `d` of such pointers, which only stores $`p` (`storesValue`).
 What a pointer that a call gives points to must stay valid until the operation
 that takes the pointer starts (`pointedLocs`): `f(Pointer(to=xs[0]), grow(xs))`
 is rejected when `grow` appends to `xs`. For a field of each element that a loop visits, the list is what must stay valid.
@@ -77,7 +78,7 @@ MojoGrimoire.Check.overlaps 1924291050708994524
 
 MojoGrimoire.Check.placeShape 15021692912936794311
 
-MojoGrimoire.Check.PassedLoc 2910754644252810964
+MojoGrimoire.Check.PassedLoc 9793454830181535268
 
 MojoGrimoire.Check.PassedLoc.located 16605278430700184498
 
@@ -91,11 +92,12 @@ MojoGrimoire.Check.checkExclusive 4999431548155915247
 
 MojoGrimoire.Check.checkExclusive.go 7114829098006719679
 
-MojoGrimoire.Check.pointerLocs 5822099372198980596
+MojoGrimoire.Check.pointerLocs 8686466938300117728
 
 MojoGrimoire.Check.pointedLocs 12124662986114482922
 
 MojoGrimoire.Check.heldPairs 5029214051279775685
 
-MojoGrimoire.Check.PassedLoc.passedTo 3302655264404873967
+
+MojoGrimoire.Check.PassedLoc.passedTo 15087350738164273069
 ```

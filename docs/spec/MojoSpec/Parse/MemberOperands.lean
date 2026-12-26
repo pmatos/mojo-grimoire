@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Members beside operators and in calls" =>
+#doc (Manual) "Members and braces beside operators, and members in calls" =>
 
 :::moduleDocs
 :::
@@ -33,9 +33,27 @@ for a text `s` it is an `Int`, and in `.c + s` it has no type. Nor has `.c` befo
 Braces with names on the left have the type of a parameter only. `and` and `or` expect no type of either side.
 :::
 
-:::readable MojoGrimoire.Parse.leftOperandTy
-*Rule: what an operator expects of its left operand.* Members have the types given above. A left operand in braces takes the type of a
-vector on the right, and in a comparison also that of a dictionary or a set.
+:::readable MojoGrimoire.Parse.holdsValues
+*Definition: braces that hold values.* `{1}` and `{1, 2}` hold values, while `{}` holds nothing and `{1: 2}` holds
+a key with its value.
+:::
+
+:::readable MojoGrimoire.Parse.operandBeside
+*Rule: braces beside an operator.* A literal in braces is the argument of the operator's method as well, and takes the
+type of its parameter:
+
+```
+print(c + {1})    # c.__add__({1})
+print({1} + c)    # c.__radd__({1})
+print({1} == c)   # C({1}) == c, where C compares
+print(x - {2})    # x - Int(2)
+print({1, 2} | s) # the union of two sets
+```
+
+Numbers, truth values and vectors have the reflected methods, and a text has the one of `+`, which takes
+braces that hold a value. The other types of the library have none, so there a left operand in
+braces is a set or a dictionary by itself. Braces that make no value of the type of
+the parameter have a type of their own too, which the operator does not take.
 :::
 
 :::readable MojoGrimoire.Parse.sameTypeMembers
@@ -47,11 +65,13 @@ here and beside an operator.
 ```pins
 MojoGrimoire.Parse.memberMethods 6801627289303133986
 
-MojoGrimoire.Parse.besideMember 1301399271890746233
+MojoGrimoire.Parse.besideMember 11113833124661608543
 
 MojoGrimoire.Parse.memberOperation 7000635623957901225
 
+MojoGrimoire.Parse.holdsValues 13109279986513891288
+
 MojoGrimoire.Parse.sameTypeMembers 6833012504608025786
-MojoGrimoire.Parse.leftOperandTy 11442997185196316687
+MojoGrimoire.Parse.operandBeside 6023494700886360443
 MojoGrimoire.Parse.declaredMethods 10199276388512508954
 ```

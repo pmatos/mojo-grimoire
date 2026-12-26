@@ -92,15 +92,6 @@ where
 assignment nor a transfer reads its value. -/
 def TyEnv.namesMember (prog : Program) (env : TyEnv) (p : Place) : Bool := (env.namedKind prog p).isSome
 
-/-- What the value `e` is outside the subset, where it is an origin and the
-program keeps it. -/
-def memberValueOutside : Expr → Option String
-  | .call f [] => do
-    let x ← typeValue? f
-    guard (isOriginName x && !isOriginGenerator (.struct f))
-    some s!"the origin `{x}` as a value"
-  | _ => none
-
 /-- What the call `f(args)` is outside the subset, where the variable `f` keeps a method
 of a type of the library: the model has no result for it. -/
 def TyEnv.keptCallOutside (env : TyEnv) (f : Name) (args : List Expr) : Option String := do

@@ -50,12 +50,6 @@ in the subset, and is rejected there as a call of the missing method. So is one 
 call that takes no such arguments. A loop with `for ref` over an iterator that makes its elements names a value of the round's own.
 :::
 
-:::readable MojoGrimoire.Parse.changingIterator MojoGrimoire.Parse.Steps.changing
-*Rule: `enumerate` changes its list.* `enumerate(xs)` takes $`xs` as a list that may change,
-so the loop invalidates the references into $`xs`. So do `cycle(xs)` and `product(xs, ys)`. `zip`, `map`, `filter`, `take` and `drop` do not,
-and a loop over a view changes nothing.
-:::
-
 :::readable MojoGrimoire.Parse.TyEnv.heldPlaces MojoGrimoire.Parse.TyEnv.sharedPlace? MojoGrimoire.Parse.sharedPlace MojoGrimoire.Parse.TyEnv.clash MojoGrimoire.Parse.failsFirst
 *Rule: one list twice.* An iterator refers to the places that it walks. That
 of `enumerate(xs)`, `cycle(xs)`, `product(xs, ys)`, `reversed(xs)` or of a slice
@@ -71,7 +65,7 @@ that may change counts as that list, so `zip(p, p)` is an error too. An argument
 ```pins
 MojoGrimoire.Parse.TyEnv.valueLoop 15629886805812385388
 
-MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
+MojoGrimoire.Parse.TyEnv.leafSteps 3285129004769645753
 
 MojoGrimoire.Parse.iterated? 9983428792546604273
 
@@ -95,13 +89,9 @@ MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
 MojoGrimoire.Parse.lacksIter 18193441111414476273
 
-MojoGrimoire.Parse.changingIterator 16719668944225530837
-
-MojoGrimoire.Parse.Steps.changing 423175832816389550
-
 MojoGrimoire.Parse.sharedPlace 17770696312716831499
 
 MojoGrimoire.Parse.TyEnv.clash 320378659456490479
 
-MojoGrimoire.Parse.failsFirst 4402041139184127890
+MojoGrimoire.Parse.failsFirst 9960515521709777078
 ```

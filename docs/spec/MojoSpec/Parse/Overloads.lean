@@ -19,8 +19,7 @@ when the Lean changes under it.
 
 Two free functions, or two methods of one struct, may share a name: Mojo
 takes them as overloads, unless they are a redefinition. The subset keeps
-the overloads of a free function and of a method that a program calls by
-its name; each declaration then stands under a name of its own (`f`,
+the overloads of a free function and of a method; each declaration then stands under a name of its own (`f`,
 `f$1`, …), and each call of the name names the declaration it runs, as
 the section "Overload resolution" picks it.
 
@@ -57,15 +56,10 @@ no free `main`, `__init__`, `__deinit__` or operator name reserved for methods
 that of a method of a struct declared twice.
 :::
 
-:::readable MojoGrimoire.Parse.resolvedName MojoGrimoire.Parse.supportedOverloads
+:::readable MojoGrimoire.Parse.supportedOverloads
 *Definition: the overloads the subset keeps.* The subset keeps the
 overloads of a free function, which hide a function of the standard library
-of the same name, such as `len`, and of a method, but one that the
-language calls by a unary operator, a test, a conversion or a
-copy. These methods have a special name `__m__` or `copy`. The initializers
-of a struct are in the subset, and so are the methods `__enter__` and
-`__exit__`, which a `with` calls, `__hash__`, `__iter__` and `__next__`, which a loop
-calls, and those of a call of a value, of a subscript and of an attribute.
+of the same name, such as `len`, and those of every method and initializer of a struct.
 :::
 
 :::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads
@@ -109,9 +103,7 @@ MojoGrimoire.Parse.overloads 11583705832682948278
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.resolvedName 5905661220499795295
-
-MojoGrimoire.Parse.supportedOverloads 5993220464848462232
+MojoGrimoire.Parse.supportedOverloads 12479605214179128941
 
 MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 

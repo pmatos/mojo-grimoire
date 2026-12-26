@@ -1,0 +1,21 @@
+def f(a: Span[Int, _]) -> Int: return 2
+def g(a: Span[Int, _]) -> Int: return 2
+def g(a: Int) -> Int: return 1
+def h(a: List[Int]) -> Int: return 2
+def h(a: Span[Int, _]) -> Int: return 1
+def i(a: Optional[List[Int]]) -> Int: return 2
+def i(a: Int) -> Int: return 1
+def j(a: List[String]) -> Int: return 2
+def j(a: Span[Int, _]) -> Int: return 1
+def k(a: Int, b: List[Int]) -> Int: return 1
+def k(a: Float64, b: Optional[List[Int]]) -> Int: return 2
+struct Q[E: Copyable & Deinitable & ImplicitlyCopyable](Copyable):
+    var v: Self.E
+    def __init__(out self, v: Self.E): self.v = v
+    def f(self, x: Int) -> Int: return 1
+    def f(self, x: Self.E) -> Int: return 2
+
+
+#each
+$body
+#end

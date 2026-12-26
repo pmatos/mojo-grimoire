@@ -60,7 +60,7 @@ MojoGrimoire.Comptime.libraryMethod? 5171604235190823938
 
 MojoGrimoire.Comptime.askFunction 10788831053457349001
 
-MojoGrimoire.Comptime.reflectedFunction 1807522231220517342
+MojoGrimoire.Comptime.reflectedFunction 15325742960729568715
 
 MojoGrimoire.Comptime.reflectFunctionWord 2486173530550997289
 

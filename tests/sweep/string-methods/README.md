@@ -140,7 +140,7 @@ A position is always a number of bytes, except with `codepoint=` and
 
 The model has the rule. The programs of the text folders on which it still differs from
 the compiler are in the folders' `behind.json`, each under the issue that it waits for. Most need
-to know where the bytes of a `String` lie (#1903): a view of bytes that change while it is in use, and text that
+to know where the bytes of a `String` lie (#1329): a view of bytes that change while it is in use, and text that
 is not UTF-8.
 
 ## Compiler bugs

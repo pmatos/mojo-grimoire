@@ -66,4 +66,4 @@ copy has 100 more than its original.
 ## What is left
 
 - `fr_d15`: a use under `if False:` does not keep the list (#1592).
-- `rf_m3` and `rf_m9`: a `product` made beside another over the same list, which nothing asks for an element (#1822).
+- `rf_m3` and `rf_m9`: a `product` made beside another over the same list, which nothing asks for an element (#1329).

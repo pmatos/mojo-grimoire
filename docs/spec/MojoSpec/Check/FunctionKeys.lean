@@ -20,7 +20,7 @@ another than `NoneType` and has a name that no program can write. A function typ
 its text, with the names of its parameters, their conventions `mut` and `var`, the
 marks `*` and `/`, default values, and whether it raises. It has no name when a
 parameter takes any number of arguments, when it follows the conventions of another
-language, or when a part has a type with origins.
+language, or when a part has a type with origins, but for `StringSpan`.
 :::
 
 :::readable MojoGrimoire.Check.functionOfKey? MojoGrimoire.Check.closed MojoGrimoire.Check.paramsOfTexts?
@@ -36,7 +36,7 @@ MojoGrimoire.Check.tyKey 17341603984683087732
 
 MojoGrimoire.Check.functionKey 14594947524669283667
 
-MojoGrimoire.Check.saysAll 17124481165933922599
+MojoGrimoire.Check.saysAll 3526690731778668893
 
 MojoGrimoire.Check.paramsSayAll 5540341198856820486
 

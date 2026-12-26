@@ -48,8 +48,8 @@ function that is declared just before the call and reads what it captures.
 :::
 
 :::readable MojoGrimoire.Parse.vectorizeTokens MojoGrimoire.Parse.withoutVectorize MojoGrimoire.Parse.vectorizeCall
-*Definition: where a call stands.* A call of `vectorize` is a statement. The size
-is evaluated once, before the first group.
+*Definition: where a call stands.* A call of `vectorize` is a statement, also after `;`, after the `:` of
+`if c:` on its line, and as `_ = vectorize[W](n, f)`. The size is evaluated once, before the first group.
 :::
 
 :::readable MojoGrimoire.Parse.argumentParts MojoGrimoire.Parse.partName
@@ -58,7 +58,6 @@ argument.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.headerArity 9574178646116852992
 
 MojoGrimoire.Parse.vectorizeLines 18045063195397135473
@@ -69,9 +68,9 @@ MojoGrimoire.Parse.misfitsVectorize 17396618166431255586
 
 MojoGrimoire.Parse.vectorizeTokens 10375157437137438923
 
-MojoGrimoire.Parse.withoutVectorize 8981170950381840259
+MojoGrimoire.Parse.withoutVectorize 7674166858004901675
 
-MojoGrimoire.Parse.vectorizeCall 11861008141577113044
+MojoGrimoire.Parse.vectorizeCall 4063410808499239180
 
 MojoGrimoire.Parse.argumentParts 10142317596882666851
 

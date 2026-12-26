@@ -21,7 +21,7 @@ open MojoGrimoire.Core
 /-- How the arguments of the operation `f` on a text fit its parameters: as
 those of one of several overloads for the operators of a literal, the
 equality of texts, the conversion from bytes, every comparison of a view, and the forms of a method
-that gives a view. -/
+that gives a view. A method of a struct with overloads is one of them too (`calleeFit`). -/
 def textFit (f : Name) : Fit :=
   match stringOp f with
   | some (.text (.decode _)) | some (.text .decodeLossy) => .init .string
@@ -32,7 +32,7 @@ def textFit (f : Name) : Fit :=
     if op.overloaded && literalOperatorCall f || c matches .eq | .ne && !stringLiteralCall f ||
       (viewedArgs f).2.contains 0 then .overload f else .call
   | some op => if literalOperatorCall f && op.overloaded then .overload f else .call
-  | none => .call
+  | none => calleeFit f
 
 /-- Argument locations, arity, exclusivity and result in evaluation
 order. The late getters among the arguments wait for the call
@@ -42,7 +42,7 @@ Like any other call, it checks its arguments first. The own errors of
 arguments that have turns come before any misfit, as they are written
 (`misfitsInTurn`). A conditional that is a reference to one of two places
 (`pickName`) borrows only the one that it chooses, so the two may overlap.
-Only the call of a closure passes what a closure refers to (`PassedLoc.passedTo`). -/
+What the callee is tells more of its locations (`callLocations`). -/
 def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (typing : CheckM Unit) (locations : CheckM (List PassedLoc))
     (check : Fit → CheckM (List (List Place × Nat)))
@@ -55,7 +55,7 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
   let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
     else if f == fromAddress then .init .unknown
     else boundFit prog f sig.params (textFit f)
-  let locs ← if (pickArg? f).isSome then pure [] else (·.map (·.passedTo (calleeName f))) <$> locations
+  let locs ← if (pickArg? f).isSome then pure [] else callLocations (calleeName f) sig.params <$> locations
   if !(calleeTurns f).1.isEmpty && (← get).phase == .type then
     let s ← get
     typing

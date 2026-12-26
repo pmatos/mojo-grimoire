@@ -12,6 +12,7 @@ import MojoSpec.Closures
 import MojoSpec.FirstError
 import MojoSpec.LibraryFunctions
 import MojoSpec.Implicit
+import MojoSpec.Loops
 import MojoSpec.Patterns
 import MojoSpec.Writing
 import MojoSpec.Texts
@@ -74,7 +75,7 @@ how their files become one, and calls
 says which parameter gets which argument. Compile-time code says what runs
 before the program does, and what is left of it. Types of the library gives the types that are
 written in Mojo, and functions of the library the functions. What a program leaves implicit fills in the types and calls that
-a program does not write out. The chapter on writing says how a value becomes text, and the one after it which operations a text has. Validation decides which programs are valid,
+a program does not write out, and loops and iterators what a `for` goes through. The chapter on writing says how a value becomes text, and the one after it which operations a text has. Validation decides which programs are valid,
 and which of its errors of types an invalid one reports. Pointers and origins says until when a
 pointer is valid, and the chapter after it where a syntax error stands among these errors. Destruction of values says where a
 valid program destroys each value, and execution says what it does when it
@@ -106,6 +107,8 @@ describes.
 {include 1 MojoSpec.LibraryFunctions}
 
 {include 1 MojoSpec.Implicit}
+
+{include 1 MojoSpec.Loops}
 
 {include 1 MojoSpec.Patterns}
 
