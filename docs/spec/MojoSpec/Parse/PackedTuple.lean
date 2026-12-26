@@ -26,7 +26,8 @@ f((1, "a"))  # Ts is Int, String
 
 :::readable MojoGrimoire.Parse.unpacksArgument MojoGrimoire.Parse.packedArgs MojoGrimoire.Parse.packedTuple
 *Definition: how it is read.* The brackets after `Tuple` or `Variant` are read so when `*` stands
-before one of the arguments. `Tuple[...]` is `Tuple`, a tuple of any types, and `Variant[...]` is `Variant`. `Variant[]`
+before one of the arguments. After it stands the name of a parameter, and `Tuple[*_]` is an error of
+syntax. `Tuple[...]` is `Tuple`, a tuple of any types, and `Variant[...]` is `Variant`. `Variant[]`
 is a type of its own, a variant that holds nothing.
 :::
 
@@ -38,7 +39,7 @@ MojoGrimoire.Parse.tupleMisfit? 13476010887059312304
 
 MojoGrimoire.Parse.unpacksArgument 252851426883562877
 
-MojoGrimoire.Parse.packedArgs 1250311862171564863
+MojoGrimoire.Parse.packedArgs 15802094216377604745
 
 MojoGrimoire.Parse.packedTuple 2388417509561062530
 

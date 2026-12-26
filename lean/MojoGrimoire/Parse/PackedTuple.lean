@@ -45,11 +45,12 @@ def unpacksArgument (depth : Nat) : List Token → Bool
   | [] => false
 
 /-- Reads the arguments of a tuple type up to `]`, where `type` reads a type: each is one, or
-`*Ts` (`packTy`). `fuel` bounds their number. -/
+`*Ts` (`packTy`), but not `*_`. `fuel` bounds their number. -/
 def packedArgs (type : P Ty) : Nat → P (List Ty)
   | 0 => fail "expected `]`"
   | fuel + 1 => do
     let t ← if ← acceptSym "*" then do
+        if (← peek) == some (.ident "_") then fail "expected the name of types after `*`"
         let .struct s ← type | fail "expected the name of types after `*`"
         pure (packTy s)
       else type
