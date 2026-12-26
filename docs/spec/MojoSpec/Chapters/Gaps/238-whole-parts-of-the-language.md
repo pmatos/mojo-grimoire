@@ -13,9 +13,6 @@ be unrecognized.
   ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)), and
   `fromkeys` from an iterator or an optional value whose elements print when they are
   copied or moved ([#1594](https://github.com/pmatos/mojo-grimoire/issues/1594)).
-- A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
-  and the hash of a `Deque`
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - The `element_type` of a static tuple
   ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)), and `StaticTuple[T, n]()` for an element that is no
   number and no `Bool` ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
