@@ -64,7 +64,7 @@ MojoGrimoire.Parse.formalParams 16003541989995627599
 
 MojoGrimoire.Parse.marked 10540657967802464536
 
-MojoGrimoire.Parse.funCallees 12195300917816633222
+MojoGrimoire.Parse.funCallees 8333052055716088443
 
 MojoGrimoire.Parse.methodCallees 15881413470738618402
 

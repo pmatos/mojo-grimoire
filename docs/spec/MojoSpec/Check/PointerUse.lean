@@ -102,6 +102,4 @@ MojoGrimoire.Check.readTarget 4558099781249077134
 MojoGrimoire.Check.openedSelf 9971354718543624459
 
 MojoGrimoire.Check.textSteps 11808070207605132019
-
-
 ```

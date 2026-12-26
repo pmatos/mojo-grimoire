@@ -7,6 +7,7 @@ import MojoSpec.LibraryTypes
 import MojoSpec.Calls
 import MojoSpec.SeveralFiles
 import MojoSpec.Comptime
+import MojoSpec.Closures
 import MojoSpec.FirstError
 import MojoSpec.LibraryFunctions
 import MojoSpec.Implicit
@@ -93,6 +94,8 @@ describes.
 {include 1 MojoSpec.SeveralFiles}
 
 {include 1 MojoSpec.Comptime}
+
+{include 1 MojoSpec.Closures}
 
 {include 1 MojoSpec.LibraryTypes}
 

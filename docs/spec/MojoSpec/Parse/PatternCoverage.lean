@@ -28,7 +28,6 @@ other.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.CaseValue 14083233790169691008
 
 MojoGrimoire.Parse.coverageLimit 4054109003436485271

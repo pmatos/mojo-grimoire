@@ -52,8 +52,9 @@ rejected as `recursiveStruct`. A type of tuples may name elements that lack `Mov
 *Definition: parameters whose origins are rejected after name resolution.*
 A `mut` or `var` parameter cannot supply an origin if its type is used
 by value, including a thin function type, or its struct declares
-`RegisterPassable`. The latter also
-rules out a `read` parameter. A `read` of a type used by value already
+`RegisterPassable`, or its type is a type parameter, which may stand for such a
+struct. The last two also
+rule out a `read` parameter. A `read` of a type used by value already
 failed at the parameter's name. A `ref` argument supplies its origin
 even for these types.
 :::
@@ -99,7 +100,7 @@ MojoGrimoire.Check.registerPassableStruct 5754870570023639569
 
 MojoGrimoire.Check.checkRegisterField 11863749966596911888
 
-MojoGrimoire.Check.registerOrigin 4268211359207429657
+MojoGrimoire.Check.registerOrigin 4808087664886146748
 
 MojoGrimoire.Check.defaultOther 687047613074208210
 

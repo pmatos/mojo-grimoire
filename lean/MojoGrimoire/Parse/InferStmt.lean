@@ -200,16 +200,20 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     if let some call := several then (.expr call, env) else
     match declaredMethod prog qt (getterOf i), declaredMethod prog qt (setterOf i) with
     | some (_, gd), some (s, fd) =>
-      let args := match i, inferArgs prog env fd.params.tail (indexValues i ++ [e]) with
-        | .call "$bound" _, args =>
+      let args := match severalIndices i, inferArgs prog env fd.params.tail (indexValues i ++ [e]) with
+        | true, args =>
           args.dropLast ++ (args.getLast?.map fun e' =>
             eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')).toList
-        | _, [i', e'] => [indexArg (otherParam gd) (indexValue i) i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
+        | _, [i', e'] =>
+          let e' := setterValue fd.params.getLast? e e' (inferExpr prog env · e)
+          [env.storedIndex prog (otherParam gd) fd.params[1]? i i' (inferExpr prog env · i), eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
         | _, args => args
       (.expr (.call (methodCallee s fd.name) (.place q' :: args)), env)
     | getter, _ =>
       let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => match i, getter with
-        | .call "$bound" args, some (_, gd) => .call boundIndicesCall (inferArgs prog env gd.params.tail args)
+        | .call f args, some (_, gd) =>
+          if isBoundIndices f then .call f (inferArgs prog env gd.params.tail args)
+          else placeIndex (intIndex exp (inferExpr prog env exp i) qt)
         | _, _ => placeIndex (intIndex exp (inferExpr prog env exp i) qt)
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
       (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
@@ -231,7 +235,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
       let value (u : Ty) := let r := inferExpr prog env u e; (t.bind (lengthAs? prog · r)).getD r
       let vectors := if (lanesOf (.place p', t)).isNone then none else
-        let (a, b) := balanced op (.place p', t) (value (besideMember prog op false t e))
+        let (a, b) := balanced op (.place p', t) (rightOperand prog op t e value)
         vectorOperator op a b
       if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then

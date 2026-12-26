@@ -28,7 +28,7 @@ def nestedText (h : NestedHead) : String :=
     | _ :: _ :: _ :: _ :: slash :: star :: _ => (slash, star)
     | _ => (.int (-1), .int (-1))
   let result := if h.result == .noneType && h.origin.isNone then "" else
-    headResultText ((h.origin.getD []).map .str) h.origin.isSome (tyText h.result)
+    headResultText ((h.origin.getD []).map (.str <| heldPart ·)) h.origin.isSome (tyText h.result)
   "def " ++ h.name ++ bracketsText { params := h.brackets } ++ "(" ++
     markedText slash star (h.params.map fun p => exprText 0 (paramExpr h.defaults p)) ++ ")" ++
     raisingText h.raises ++

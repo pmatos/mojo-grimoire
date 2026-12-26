@@ -37,7 +37,6 @@ errors of the declaration that has it, also when no call reaches it.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.onlyName 2141434162613519339
 
 MojoGrimoire.Comptime.onlyNames 17888629595918239251

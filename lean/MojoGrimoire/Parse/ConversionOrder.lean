@@ -196,7 +196,7 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
 /-- Whether one of several indices `i` of the place `q` is converted only once
 another is evaluated (`waits`). -/
 def TyEnv.indicesWait (prog : Program) (env : TyEnv) (q : Place) : Expr → Bool
-  | .call "$bound" es => env.waits prog (.method q "__getitem__" es)
+  | .call f es => isBoundIndices f && (!(indexTurns f).isEmpty || env.waits prog (.method q (getterOf (.call f es)) es))
   | _ => false
 
 /-- The type that `v` takes first in `q[i] = v`, that of the getter, when the
@@ -204,7 +204,7 @@ setter converts the index after it, or the value once more. -/
 def TyEnv.storedAs (prog : Program) (env : TyEnv) (q : Place) (i v : Expr) : Option Ty :=
   if !hasConversions prog then none else
   let t := env.placeTy prog q
-  match declaredMethod prog t "__getitem__", declaredMethod prog t "__setitem__" with
+  match declaredMethod prog t (getterOf i), declaredMethod prog t (setterOf i) with
   | some (_, getter), some (_, setter) =>
     let is := indexValues i
     match setter.params.getLast? with

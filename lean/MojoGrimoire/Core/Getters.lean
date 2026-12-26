@@ -28,22 +28,59 @@ def attribute? : Expr → Option Name
 attribute, or `i` itself. -/
 def indexValue (i : Expr) : Expr := ((attribute? i).map Expr.str).getD i
 
+/-- The callee that stands for several indices of a subscript once they are bound
+(`boundIndicesCall`) to the declarations `getter` and `setter`, with the `turns` of
+the indices when each does not stand in its parameter's place. -/
+def indicesFor (turns : List Nat) (getter setter : Name) : Name :=
+  if turns.isEmpty && getter == "__getitem__" && setter == "__setitem__" then boundIndicesCall
+  else s!"{boundIndicesCall} {turnedCallee turns getter} {setter}"
+
+/-- The getter and the setter that the several indices `i` are bound to, when
+their names are not those of the first declarations (`indicesFor`). -/
+def boundPair? : Expr → Option (Name × Name)
+  | .call f _ => match f.splitOn " " with
+    | ["$bound", getter, setter] => some (calleeName getter, setter)
+    | _ => none
+  | _ => none
+
+/-- The turns of the several indices for which the callee `f` stands (`indicesFor`). -/
+def indexTurns (f : Name) : List Nat :=
+  match f.splitOn " " with
+  | ["$bound", getter, _] => (calleeTurns getter).1
+  | _ => []
+
+/-- The callee `f` that stands for several indices, once each stands in its
+parameter's place. -/
+def withoutTurns (f : Name) : Name :=
+  match f.splitOn " " with
+  | ["$bound", getter, setter] => indicesFor [] (calleeName getter) setter
+  | _ => f
+
+/-- `other` for as many arguments as `m` takes, when `m` is a copy of `own` for so
+many (`packCopy`). -/
+def otherCopy (own other m : Name) : Option Name :=
+  if !m.startsWith (own ++ "*") then none else
+  let n := (m.drop (own.length + 1)).toString
+  if n.isNat then some (other ++ "*" ++ n) else none
+
 /-- The arguments that the index `i` is for its getter: the one that it stands
-for (`indexValue`), or each of several (`boundIndicesCall`, #1599). -/
+for (`indexValue`), or each of several (`isBoundIndices`, #1599). -/
 def indexValues : Expr → List Expr
-  | .call f args => if f == boundIndicesCall then args else [indexValue (.call f args)]
+  | .call f args => if isBoundIndices f then args else [indexValue (.call f args)]
   | i => [i]
 
 /-- The method that reads a place with the index `i`. -/
-def getterOf (i : Expr) : Name := if (attribute? i).isSome then "__getattr__" else "__getitem__"
+def getterOf (i : Expr) : Name :=
+  if (attribute? i).isSome then "__getattr__" else ((boundPair? i).map (·.1)).getD "__getitem__"
 
 /-- The method that writes what the method of the name `m` reads, if `m` is one
-that reads a part of a value. -/
+that reads a part of a value; for a copy of `__getitem__(*i)` for so many indices
+(`packCopy`), that of `__setitem__(*i, v)` for as many. -/
 def setterFor (m : Name) : Option Name :=
   match m with
   | "__getitem__" => some "__setitem__"
   | "__getattr__" => some "__setattr__"
-  | _ => none
+  | _ => otherCopy "__getitem__" "__setitem__" m
 
 /-- The method that reads what the method of the name `m` writes
 (`setterFor`). -/
@@ -51,10 +88,11 @@ def getterFor (m : Name) : Option Name :=
   match m with
   | "__setitem__" => some "__getitem__"
   | "__setattr__" => some "__getattr__"
-  | _ => none
+  | _ => otherCopy "__setitem__" "__getitem__" m
 
 /-- The method that writes a place with the index `i`. -/
-def setterOf (i : Expr) : Name := if (attribute? i).isSome then "__setattr__" else "__setitem__"
+def setterOf (i : Expr) : Name :=
+  if (attribute? i).isSome then "__setattr__" else ((boundPair? i).map (·.2)).getD "__setitem__"
 
 /-- The struct and the method that the callee `f` names, when the method is one
 of the pairs, by the name that it is written with: `among` tells which. A

@@ -58,6 +58,7 @@ import MojoSpec.Parse.ViewRoots
 import MojoSpec.Parse.ShownBytes
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Implicit
+import MojoSpec.Parse.MemoryResults
 import MojoSpec.Parse.Binary
 import MojoSpec.Parse.ConditionalTypes
 import MojoSpec.Parse.ViewOperators
@@ -216,6 +217,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.VectorInits "Numbers and vectors in braces" MojoSpec.Parse.VectorInits (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.MemoryResults "Results that a call gives in memory" MojoSpec.Parse.MemoryResults (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Implicit "Implicit conversions" MojoSpec.Parse.Implicit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Binary "Choosing a binary operation" MojoSpec.Parse.Binary (level := 1)}

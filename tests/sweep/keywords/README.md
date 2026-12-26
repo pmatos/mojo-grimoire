@@ -245,17 +245,14 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,236 of the 1,246 probes. This folder's own `behind.json`
+The model agrees with 1,239 of the 1,246 probes. This folder's own `behind.json`
 lists the others under #1740, by cause:
 
 - a member of a `String` that it lacks (`lb_string_more`), `Set[Int](copy=d)`
   without an import of `Set` (`lk_cp_set`), and `next`, which may raise
   (`lk_it_next`);
-- `s[i, j] op= v`, or a member of `s[i, j]`, with keywords that have effects
-  out of the order of the parameters (`rc_set_kw_order`);
 - a setter called by its name, with its value before its index, when the
-  getter gives another type than the setter takes (`mx_lib_s1`), and two more
-  mixed calls (`mx_lib_m2`, `mx_lib_n6`);
+  getter gives another type than the setter takes (`mx_lib_s1`);
 - a call of a function value whose keywords have effects out of the order of
   the parameters (`va_order*`).
 

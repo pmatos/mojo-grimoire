@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.displaces MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.ownMismatch MojoGrimoire.Check.rejectsLiteral
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.displaces MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.rejectsLiteral
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -41,6 +41,7 @@ hasTrait \mathsf{hasTrait}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
+given    \mathsf{given}
 ```
 
 ```grammar MojoGrimoire.Check.Candidate
@@ -48,6 +49,7 @@ c
 name     \mathsf{name}
 fd       \mathsf{fd}
 static   \mathsf{static}
+implicit \mathsf{implicit}
 ```
 
 ```grammar MojoGrimoire.Check.Score
@@ -59,6 +61,7 @@ star         \mathsf{star}
 bindings     \mathsf{bindings}
 static       \mathsf{static}
 fails        \mathsf{fails}
+implicit     \mathsf{implicit}
 ```
 
 ```grammar MojoGrimoire.Check.Given
@@ -93,7 +96,7 @@ is a `String` for free, and a `StaticString` or a `StringSpan` with one conversi
 counts twice (`valueConversion`), such as that of a `String` to a `StringSpan` or of a
 `StaticString` to a `String`. What a conversion makes is a temporary whose convention costs nothing, but
 no `mut` parameter takes it, and a `ref` one only when the argument is no place and lies outside memory
-(`outsideMemory`): a literal, or a value used by value, such as `k + 1` (`convertedMismatches`). The selected call must still allow the actual value
+(`outsideMemory`): a literal, or a value used by value, such as `k + 1`, that no call gives in memory (`convertedMismatches`). The selected call must still allow the actual value
 to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
 elements fit, as a literal compared with a list does: a list of a type
@@ -122,8 +125,8 @@ parameters. Each `ref` one counts three times, since it binds an origin and whet
 that may change, and so does a view whose type leaves both open, such as
 `StringSpan`. One that takes any writer counts twice, since it binds a type. A view whose type says whether it may change counts twice. So `mut`
 fits a place better than `ref`, and `read` better than both.
-A declaration that may raise has one mismatch of its own, whether or not
-the caller may raise ($`\mathsf{ownMismatch}`), so of two that fit equally
+A declaration that may raise and returns its result in registers has one mismatch
+of its own ($`\mathsf{ownMismatch}`), so of two that fit equally
 well the call runs the one that cannot raise. A static method that a value
 calls (`x.f(1)`) has no parameter for the value, which counts all the same as one
 more bound parameter, but as no mismatch. When it then ties with an
@@ -133,8 +136,9 @@ which mismatches the `read` receiver by one, the static one.
 Where a candidate has a `*xs` or a `**k` and none of them takes an argument, each counts
 as much as the conversion of a literal (`Given.empty`). The candidate with the fewest conversions, then one
 where neither a `*xs` nor a `**k` takes an argument (`Given.rank`), then the fewest mismatches,
-then one without `*xs`, then the fewest bound parameters runs; none that fits is no matching
-call, and a tie on the best score is ambiguous. A method's receiver is
+then one without `*xs`, then the fewest bound parameters, and then an initializer not declared `@implicit` runs; none that fits is no matching
+call, and a tie on the best score is ambiguous. So `S(1)` runs `__init__(out self, k: Int, *, b: Bool = False)` rather than an
+`@implicit` `__init__(out self, n: Int)`, and two that are both `@implicit`, or neither, tie. A method's receiver is
 its first argument. The candidates of a call of a free function are its
 declarations (`funCandidates`), and those of a method its struct's
 methods of that name (`methodCandidates`), when the program declares
@@ -165,9 +169,8 @@ either. A literal of a text is a `String` for free, and a `StaticString` or a `S
 becomes a `StringSpan`, and a `StaticString` a `String`, at two. A `StaticString` is a `StringSpan` for free.
 :::
 
-:::readable MojoGrimoire.Check.inRegister MojoGrimoire.Check.ResArg.wrapped MojoGrimoire.Check.holdsRegister
-*Definition: what a conversion makes.* A view and a `StaticString` are passed by register, as a value of type
-$`\mathsf{Int}` is. What the conversion of an argument makes counts as a literal if it is passed by
+:::readable MojoGrimoire.Check.ResArg.wrapped MojoGrimoire.Check.holdsRegister
+*Definition: what a conversion makes.* What the conversion of an argument makes counts as a literal if it is passed by
 register, so it mismatches a `var` parameter by one and a read one not at all. A value that is kept in memory, such as
 an `Optional[String]`, mismatches neither, and an `Optional[Int]`, which holds a value passed by register,
 mismatches both by one.
@@ -176,11 +179,11 @@ mismatches both by one.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 6433024838866627968
+MojoGrimoire.Check.ResArg 1313262784586448262
 
-MojoGrimoire.Check.Score 6738584205347346156
+MojoGrimoire.Check.Score 8255031819401057652
 
-MojoGrimoire.Check.Candidate 10374754656856043411
+MojoGrimoire.Check.Candidate 13374383352615281585
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
@@ -192,9 +195,9 @@ MojoGrimoire.Check.argMismatches 10219278838135045814
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 6776434648988628650
+MojoGrimoire.Check.candidateScore 1551162114894791424
 
-MojoGrimoire.Check.Score.better 7043370091093243970
+MojoGrimoire.Check.Score.better 1724791236146525090
 
 MojoGrimoire.Check.pickOverload 14734856778276408007
 
@@ -210,7 +213,7 @@ MojoGrimoire.Check.convertedMismatches 13201703556818313764
 
 MojoGrimoire.Check.pickScored 10930904929023155116
 
-MojoGrimoire.Check.pickBound 4384016067025951885
+MojoGrimoire.Check.pickBound 15903843581095620956
 
 MojoGrimoire.Check.displaces 5937178512721494634
 
@@ -236,15 +239,11 @@ MojoGrimoire.Check.textConversions? 4151665190765768715
 
 MojoGrimoire.Check.ResArg.conversion 8588638293267957103
 
-MojoGrimoire.Check.inRegister 16642400130105516167
-
 MojoGrimoire.Check.ResArg.wrapped 17123579797101063575
 
 MojoGrimoire.Check.holdsRegister 9674254727845975027
 
-MojoGrimoire.Check.ownMismatch 5905166206812730765
-
-MojoGrimoire.Check.ResArg.outsideMemory 10411068817881421268
+MojoGrimoire.Check.ResArg.outsideMemory 205535677769155010
 
 MojoGrimoire.Check.rejectsLiteral 3665339746960635368
 ```
