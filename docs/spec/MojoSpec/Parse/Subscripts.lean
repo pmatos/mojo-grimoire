@@ -102,7 +102,7 @@ MojoGrimoire.Parse.bindIndices 1588990609868748920
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 1639190268803660395
+MojoGrimoire.Parse.storeIndices 2183233683717640512
 
 MojoGrimoire.Parse.augmentIndices 10179737250927956175
 

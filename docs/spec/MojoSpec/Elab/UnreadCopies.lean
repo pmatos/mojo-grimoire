@@ -24,7 +24,8 @@ type that is not register-passable is made all the same, and so are the copy of 
 value of a type parameter (`copiedAt`) and the copy of
 the target of a pointer into the variable that the pointer may point to. So is
 a copy through a reference that may refer to the old value of what it fills
-(`outlivesCopy`): `a = same(a)` copies $`a` though nothing reads it later. A variable
+(`outlivesCopy`): `y = y` copies a value of a type parameter before the old one dies, and
+`a = same(a)` copies $`a` though nothing reads it later. A variable
 that is given `T(copy=x)` and never read gets no value, and $`x` is neither copied nor moved.
 
 *Rule: a result that is not read.* A call that returns no reference and
@@ -68,7 +69,7 @@ that cannot raise dies before them.
 ```pins
 MojoGrimoire.Elab.withoutDrop 17999205680192902051
 
-MojoGrimoire.Elab.unmadeCopy 103460911245787971
+MojoGrimoire.Elab.unmadeCopy 4140602862060498386
 
 MojoGrimoire.Elab.buildsResult 18260102299065070115
 

@@ -20,4 +20,9 @@ setter when its keys or values cannot be destroyed, and the assignment is then a
 :::
 
 ```pins
+MojoGrimoire.Parse.lacksStore 6486501799260981201
+
+MojoGrimoire.Parse.onlyStores 17242909298399915641
+
+MojoGrimoire.Parse.storesInValue 14468420169259116683
 ```

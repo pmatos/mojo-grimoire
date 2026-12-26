@@ -112,7 +112,7 @@ private def y : Expr := .place (.var "y")
 #guard printsAs ["def f(g: def(mut Int, var Int, Int, Int) thin -> Int):", "    pass"]
 
 -- A default method keeps its body beside a requirement of the same name.
-#guard printsAs ["trait K:", "    def m(self: K):", "        ...", "    def m(self: K, n: Int):", "        print(n)"]
+#guard printsAs ["trait K:", "    def m(self):", "        ...", "    def m(self, n: Int):", "        print(n)"]
 
 -- An operation of `Atomic` that a program calls by the name of the type.
 #guard printsAs ["from std.atomic import Atomic", "", "def main():", "    var a = Atomic[Int](1)", "    print(Atomic[Int].load(a))"]

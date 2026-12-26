@@ -29,6 +29,11 @@ def main():
     print(place())  # 8
 ```
 
+Functions that share a name may differ in whether they ask, and `Z(…)` is the call of an
+initializer of `Z`. `call_location` takes no argument in brackets by place: `arityMismatch`.
+An initializer that the language itself may call, to copy, to convert or to make a default
+value, has no such place here.
+
 A call that a constant or a default value makes has the line 0 and the column 0, and so
 has `call_location()` in a default value. In a function that is not always inlined, as in `main`,
 `call_location()` gives a place, but which one has no meaning here. In a function
@@ -48,7 +53,7 @@ with `@` right before its `def`.
 
 ```pins
 
-MojoGrimoire.Parse.callerPlaces 3304104983975466722
+MojoGrimoire.Parse.callerPlaces 16031831689878351171
 
 MojoGrimoire.Parse.callerFunction 1017375518831148422
 

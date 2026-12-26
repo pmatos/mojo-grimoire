@@ -70,5 +70,5 @@ parameters; `num_*` and `len_*` those of a number; `dt_*` those of `DType`; `sle
 
 `behind.json` lists it: calls that give a method named on a type, or kept, the value to
 work on (#934); `__len__` of a number and `Scalar.length` (#1813); an origin that a `var`
-keeps (#1822); storage without values of an array (#2060); and a few uses of `DType`,
-`String.__len__`, `Optional._value` and the niches of a list (#2052, #1820, #1596, #975).
+keeps (#1822); storage without values of an array (#2060); and a few uses of
+`String.__len__`, `Optional._value` and the niches of a list (#1820, #1596, #975).

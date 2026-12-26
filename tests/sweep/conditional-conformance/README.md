@@ -69,7 +69,12 @@ it conforms to `K` where the condition is proved.
    exist for all parameters, unless they have a `where` of their own
    (`tr_method_nowhere`, `tr_static`). A default stands beside a method of the
    struct with the same name and other parameters, as one more overload
-   (`ov_default_other_sig`).
+   (`ov_default_other_sig`, `cd_overload_*`). Where the condition is false, a call that
+   only the default fits is `noMatchingMethod` beside such a method
+   (`cd_overload_cond_bad`), and `violatedConstraint` without one
+   (`cd_overload_cond_bad3`). A method with a `where` meets a requirement or hides a
+   default only if the conformance has that condition (`cd_cond_conf_own_where*`,
+   `cd_own_where*`, `cd_other_where`, `cd_two_overloads`).
 6. **Bodies know the `where` of their own method and that of the struct's
    head, not the condition of a conformance.** So a method that uses `K` of
    `X` repeats the condition (`tr_method_nowhere_body`, `tr_comptime_dep`,
@@ -95,6 +100,11 @@ it conforms to `K` where the condition is proved.
 8. **A claim gives a type parameter all that its bound would**: under
    `where conforms_to(Z, K)`, or in a `comptime if` that asks it, `Z` has the
    methods, the static methods and the constructors of `K` (`zc_*`).
+   **`Deinitable` is different**: a `comptime if` or a `comptime assert` that asks
+   for it gives an end to what is made after it (`dd_if_local`), never to what is there
+   already. So a `var` parameter must be given away on each way through the body, also in the
+   branch where the claim holds (`dd_if_*`, `dd_assert`, `dd_called`, `cd_drop_*`).
+   A `where` holds from the start (`dd_where`).
 
 ### Using a method with `where`
 
@@ -148,6 +158,7 @@ code; `nw_*`: a struct inside another; `in_*`: traits with parents; `or_*`:
 which error is first; `im_*`, `ov_*`: which method meets a requirement;
 `ds_*`: defaults and `Self`; `cf_*`, `dc_*`: the constructors that copy, move
 and take nothing; `zc_*`: what a claim gives a type parameter; `ow_*`: a
-requirement and overloads with a `where`. Many names end in `_bad` for a condition that was
+requirement and overloads with a `where`; `cd_*`: a default beside other methods;
+`dd_*`: what a claim of `Deinitable` ends. Many names end in `_bad` for a condition that was
 expected to be false; `Int` has a `__len__`, so for `us_sized_bad`,
 `us_add_bad`, `us_sub_bad` and `us_call_bad` it is true.

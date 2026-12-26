@@ -18,4 +18,23 @@ element in the one of `r`, and that one in `a`. No getter runs again for the val
 :::
 
 ```pins
+MojoGrimoire.Parse.placesAround 10782387785028120535
+
+MojoGrimoire.Parse.chainPlaces 13891038235508978750
+
+MojoGrimoire.Parse.linkedPlaces 2860684774293708820
+
+MojoGrimoire.Parse.hiddenIndices 3478963624605101035
+
+MojoGrimoire.Parse.declaresIndex 165663664353401765
+
+MojoGrimoire.Parse.TyEnv.linkLines 5940150784209964080
+
+MojoGrimoire.Parse.TyEnv.firstStore? 4235212649584755265
+
+MojoGrimoire.Parse.TyEnv.linkedLine 8442624705639978723
+
+MojoGrimoire.Parse.TyEnv.linkTo? 12249539044089391308
+
+MojoGrimoire.Parse.linkName 11441014509282738673
 ```

@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.FunctionSource
 import MojoSpec.Parse.InputSource
 import MojoSpec.Parse.SystemSource
+import MojoSpec.Parse.PathLike
 import MojoSpec.Parse.ErrorSource
 import MojoSpec.Parse.TemporarySource
 import MojoSpec.Core.MathNames
@@ -51,6 +52,8 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.InputSource "Files, paths, input and arguments" MojoSpec.Parse.InputSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SystemSource "Changing files, and the output streams" MojoSpec.Parse.SystemSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PathLike "Values that stand for a path" MojoSpec.Parse.PathLike (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ErrorSource "The library's types of errors" MojoSpec.Parse.ErrorSource (level := 1)}
 

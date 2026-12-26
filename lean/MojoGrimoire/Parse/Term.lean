@@ -77,7 +77,7 @@ def staticValues (args : List Expr) : P (List Expr) := do
 def collectionNames : List Name := ["Dict", "Deque", "LinkedList", "BinaryHeap", "BitSet", hashBuilder]
 
 /-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
-def memberTypes : List Name := ["Variant", "StaticTuple", "IndexList", "Counter", maybeOwner] ++ collectionNames
+def memberTypes : List Name := ["Optional", "Set", "Variant", "StaticTuple", "IndexList", "Counter", maybeOwner] ++ collectionNames
 
 /-- What the arguments `args` make of the type `t`, an application of the
 generic type `g` of deques, linked lists, heaps or sets of small numbers, or

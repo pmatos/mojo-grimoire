@@ -41,8 +41,8 @@ outside the subset.
 
 :::readable MojoGrimoire.Core.System.expandHome
 *Rule: the home directory in a path.* A `~` at the start is replaced by the value
-of `HOME` without the `/`s at its end, when a `/` or nothing follows it. An empty
-result is `/`. A `~` with a name after it stays as it is. The run is outside the
+of `HOME`, when a `/` or nothing follows it. One `/` stands between the value and
+the rest of the path, or none if the value ends with one. A `~` with a name after it stays as it is. The run is outside the
 subset when `HOME` is empty or not set, since the home directory then comes from
 the list of users.
 :::
@@ -66,5 +66,5 @@ MojoGrimoire.Core.withVariables 9823132361256096119
 
 MojoGrimoire.Core.System.expandVariables 15772130344170493674
 
-MojoGrimoire.Core.System.expandHome 353373417652372123
+MojoGrimoire.Core.System.expandHome 17545610178649860305
 ```

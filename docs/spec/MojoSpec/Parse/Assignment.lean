@@ -116,15 +116,15 @@ MojoGrimoire.Parse.typedName 1636993919966820155
 
 MojoGrimoire.Parse.takesContext 564433007769885507
 
-MojoGrimoire.Parse.chainStmts 13444975157640327319
+MojoGrimoire.Parse.chainStmts 1950954892518044990
 
-MojoGrimoire.Parse.linkValue 3528162328418068092
+MojoGrimoire.Parse.linkValue 1703206330662257245
 
 MojoGrimoire.Parse.lastTarget 17709750644658594862
 
 MojoGrimoire.Parse.targetRoot 8525670451697985976
 
-MojoGrimoire.Parse.assignment 4051876418830421888
+MojoGrimoire.Parse.assignment 16371887877745057685
 
 MojoGrimoire.Parse.ChainLink.placed 6437323435704166556
 
@@ -132,9 +132,9 @@ MojoGrimoire.Parse.hasElement 7317675265604868091
 
 MojoGrimoire.Parse.keepsIndex 7416968663200962949
 
-MojoGrimoire.Parse.hoistIndices 6402340115655368717
+MojoGrimoire.Parse.hoistIndices 15024555837196812362
 
-MojoGrimoire.Parse.chainIndices 11607950476162095708
+MojoGrimoire.Parse.chainIndices 7803477445726536739
 
 MojoGrimoire.Parse.firstName 534935182253559796
 
@@ -149,4 +149,6 @@ MojoGrimoire.Parse.unboundStmts 1473386199852920374
 MojoGrimoire.Parse.writtenTypes 8767899652477064044
 
 MojoGrimoire.Parse.partValues 16110374557513115959
+
+MojoGrimoire.Parse.ChainLink.hasElement 1615212210924585701
 ```

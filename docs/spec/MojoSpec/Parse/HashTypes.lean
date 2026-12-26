@@ -61,7 +61,7 @@ different hashers have two types, and neither converts to the other.
 `DefaultHashBuilder[H]` hashes a key as `b.hash(key)` does. That makes a hasher `H()`, takes the key into it, calls
 `finish` and destroys the hasher. This happens at the same operations as with the library's
 hasher, once for each. So a program sees when a table hashes a key if the methods of $`H`
-print. A copy, a comparison of the tables' types, `popitem` and the `pop` of a set
+print. A copy, `==`, an `update` from a table of the same type, `popitem` and the `pop` of a set
 hash nothing. The place of an entry follows from its hash, but the order of a table is the
 order in which its keys came.
 :::
@@ -82,13 +82,35 @@ MojoGrimoire.Parse.hasherDecl 781792090131496284
 
 MojoGrimoire.Parse.hashable 17327269545331537766
 
-MojoGrimoire.Parse.hashParts 6064988168898745838
+MojoGrimoire.Parse.hashParts 6187745851894404744
 
 MojoGrimoire.Parse.hashSource 17206113239087855397
 
 MojoGrimoire.Parse.hashDecl 13531701414207269498
 
-MojoGrimoire.Parse.hashPart 13743385716503908704
+MojoGrimoire.Parse.hashPart 5359034866205673036
 
 MojoGrimoire.Parse.hashedTy 15614569490078859298
+
+MojoGrimoire.Parse.hashBuilderSource 11648598832613012195
+
+MojoGrimoire.Parse.hashBuilderDecl 15504237355592284402
+
+MojoGrimoire.Parse.namedHasher 8600924137175255466
+
+MojoGrimoire.Parse.hasherOf? 16192493472356828012
+
+MojoGrimoire.Parse.ownHashSource 16451925078329666797
+
+MojoGrimoire.Parse.ownHashDecl 764549724299808181
+
+MojoGrimoire.Parse.ownHashName 12209031850979059451
+
+MojoGrimoire.Parse.ownTableSource 5626415726815381523
+
+MojoGrimoire.Parse.hashedBy 11626958050846445274
+
+MojoGrimoire.Parse.ownPairSource 1687590847101224627
+
+MojoGrimoire.Parse.elementText 802855558601064615
 ```

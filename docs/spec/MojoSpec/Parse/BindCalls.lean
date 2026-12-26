@@ -80,7 +80,8 @@ binds its argument $`x` as any other call does.
 *Rule: `next(it)` and `iter(r)`.* When the operand is a struct of the program that
 conforms to `Iterator`, `next(it)` is the call `it.__next__()`, whose value it moves once more. The operand must be
 a place that may change. When it conforms to `Iterable`, `iter(r)` is
-`r.__iter__()`.
+`r.__iter__()`. A type parameter whose bounds include neither trait of a loop has none of
+these methods.
 :::
 
 :::readable MojoGrimoire.Parse.reversedBraces? MojoGrimoire.Parse.bracketedIterator?
@@ -95,7 +96,7 @@ MojoGrimoire.Parse.staticGetter 17627782405605117534
 
 MojoGrimoire.Parse.bindBinary 9604208281668610169
 
-MojoGrimoire.Parse.bindExpr 10900189198773742674
+MojoGrimoire.Parse.bindExpr 14243361061421405993
 
 MojoGrimoire.Parse.bindPlace 284472651994265171
 
@@ -103,7 +104,7 @@ MojoGrimoire.Parse.bindCalled 4877276976576299761
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 7793122840494582335
+MojoGrimoire.Parse.bindCalls 15127499116379909475
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -121,7 +122,7 @@ MojoGrimoire.Parse.bindGiven 2813329681602054348
 
 MojoGrimoire.Parse.bindMade 7023624352658948683
 
-MojoGrimoire.Parse.ownIterable? 11822751605835115387
+MojoGrimoire.Parse.ownIterable? 9990742250578899376
 
 MojoGrimoire.Parse.iteratedPlace 9653897829747375087
 

@@ -1,0 +1,19 @@
+{"template": "program.template", "cases": [
+{"name": "ts_opt_p_other", "statements": ["def main() raises:\n    var x = Optional(3)\n    print(Optional[String].value(x))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'value': value passed to 'self' cannot be converted from 'Optional[Int]' to ref 'Optional[String]'"},
+{"name": "ts_opt_p_convert", "statements": ["def main() raises:\n    print(Optional[Int].value(3))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ts_opt_convert", "statements": ["def main() raises:\n    print(Optional.value(3))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ts_opt_none", "statements": ["def main() raises:\n    print(Optional[Int].or_else(None, 4))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ts_set_union", "statements": ["from std.collections import Set\ndef main() raises:\n    var a = Set(1, 2)\n    print(len(Set.union(a, Set(3))), len(Set[Int].union(a, Set(3))))"], "outcome": "finished", "stdout": ["3 3"]},
+{"name": "ts_dict_pop", "statements": ["def main() raises:\n    var d: Dict[String, Int] = {\"a\": 1}\n    print(Dict.pop(d, \"a\"), len(d))"], "outcome": "finished", "stdout": ["1 0"]},
+{"name": "ts_dict_items", "statements": ["def main() raises:\n    var d: Dict[String, Int] = {\"a\": 1}\n    for e in Dict.items(d): print(e.key, e.value)"], "outcome": "finished", "stdout": ["a 1"]},
+{"name": "ts_own_generic", "statements": ["struct G[T: ImplicitlyCopyable & Writable]:\n    var x: Self.T\n    def __init__(out self, x: Self.T): self.x = x\n    def f(self): print(self.x)\ndef main() raises:\n    var g = G(3)\n    G.f(g)\n    G[Int].f(g)"], "outcome": "rejected", "class": "recursiveStruct", "diagnostic": "field 'x' has non-'Deinitable' type 'T'"},
+{"name": "ts_own_generic_wrong", "statements": ["struct G[T: ImplicitlyCopyable & Writable]:\n    var x: Self.T\n    def __init__(out self, x: Self.T): self.x = x\n    def f(self): print(self.x)\ndef main() raises:\n    var g = G(3)\n    G[String].f(g)"], "outcome": "rejected", "class": "recursiveStruct", "diagnostic": "field 'x' has non-'Deinitable' type 'T'"},
+{"name": "ts_hidden", "statements": ["def main() raises:\n    var x: List[Int] = [1, 2]\n    var List = x.copy()\n    List.append(3)\n    print(List)"], "outcome": "finished", "stdout": ["[1, 2, 3]"]},
+{"name": "ts_order2", "statements": ["def a() -> List[Int]:\n    print(\"a\")\n    return [1]\ndef b() -> Int:\n    print(\"b\")\n    return 1\ndef main() raises:\n    print(List.count(a(), b()))"], "outcome": "finished", "stdout": ["a", "b", "1"]},
+{"name": "ts_param", "statements": ["def f[T: Copyable & Writable](x: List[T]):\n    print(List.__len__(x), List[T].__len__(x))\ndef main() raises:\n    f[Int]([1, 2])"], "outcome": "finished", "stdout": ["2 2"]},
+{"name": "ts_field", "statements": ["struct S:\n    var xs: List[Int]\n    def __init__(out self): self.xs = [1]\n    def add(mut self): List.append(self.xs, 2)\ndef main() raises:\n    var s = S()\n    s.add()\n    print(s.xs)"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "ts_nested", "statements": ["def main() raises:\n    var xs: List[List[Int]] = [[1], [2]]\n    List.append(xs[0], 5)\n    print(xs)"], "outcome": "finished", "stdout": ["[[1, 5], [2]]"]},
+{"name": "ts_transfer", "statements": ["def main() raises:\n    var x = Optional(3)\n    print(Optional.take(x^))"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'take': value passed to mutable argument 'self' must be mutable"},
+{"name": "ts_noargs2", "statements": ["def main() raises:\n    print(Optional.value())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'value': missing required argument: 'self'"},
+{"name": "ts_noargs_pop", "statements": ["def main() raises:\n    List.pop()"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'pop'"}
+]}

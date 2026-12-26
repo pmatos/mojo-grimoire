@@ -1,0 +1,7 @@
+{
+  "program": 20260265699249,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "traitConformance",
+  "diagnostic": "'S' does not implement all requirements for 'ReversibleRange'"
+}

@@ -45,7 +45,7 @@ Where the text of a name is read again, what it applies tells which of these
 names its file imports.
 :::
 
-:::readable MojoGrimoire.Parse.atomicScope
+:::readable MojoGrimoire.Parse.atomicScope MojoGrimoire.Parse.atomicArguments
 *Definition: the brackets of an `Atomic`.*
 
 $$`\mathsf{Atomic}~[\mathit{type}~(, \mathsf{scope} = \mathit{string})^?]`
@@ -53,7 +53,7 @@ $$`\mathsf{Atomic}~[\mathit{type}~(, \mathsf{scope} = \mathit{string})^?]`
 A second argument without that name fits no parameter, which is `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Parse.spelledGenerics MojoGrimoire.Parse.spelledOut MojoGrimoire.Parse.sizedArguments
+:::readable MojoGrimoire.Parse.spelledGenerics MojoGrimoire.Parse.spelledOut MojoGrimoire.Parse.sizedArguments MojoGrimoire.Parse.knownSize
 *Rule: library types with named arguments.* The arguments of a generic type of the
 library may follow the names of its parameters, and `...` leaves the others open:
 `Array[length=3, T=Int]`, `Dict[V=Int, ...]`. `List` takes its argument by position
@@ -110,7 +110,7 @@ MojoGrimoire.Parse.appliedPlace 5575324904185937140
 
 MojoGrimoire.Parse.called 11689167315280487961
 
-MojoGrimoire.Parse.importedGenerics 14303182899261451697
+MojoGrimoire.Parse.importedGenerics 9554084909762948626
 
 MojoGrimoire.Parse.spelledNames 8864213504672124606
 
@@ -147,4 +147,8 @@ MojoGrimoire.Parse.spelledOut 2426861626165185533
 MojoGrimoire.Parse.byteMethods 5164270345528854437
 
 MojoGrimoire.Parse.atomicScope 7339622389907872859
+
+MojoGrimoire.Parse.atomicArguments 12779555173919720332
+
+MojoGrimoire.Parse.knownSize 10080228773331584924
 ```

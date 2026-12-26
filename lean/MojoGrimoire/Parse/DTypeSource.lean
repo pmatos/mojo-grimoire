@@ -117,14 +117,14 @@ def dtypeSource (named : List Name) : String :=
     if named.contains "_from_str" then namedSource else ""
 
 /-- Whether the tokens hold a `DType` elsewhere than as `DType.int8` in the
-brackets of a type of numbers or of a conversion, or ask a number for its
-`dtype`. -/
+brackets of a type of numbers or of a conversion, ask a number for its
+`dtype`, or ask the build for one. -/
 def usesDType (toks : List Token) : Bool :=
   let typed := ["SIMD", "Scalar", "cast", "bitcast", "pack_bits"]
   let rec go : Tok → Tok → List Token → Bool
     | before, last, t :: ts =>
       let applied := last == .sym "[" && typed.any (before == .ident ·) && ts.head?.any (·.tok == .sym ".")
-      (t.tok == .ident "DType" && !applied) || (t.tok == .ident "dtype" && last == .sym ".") || go last t.tok ts
+      (t.tok == .ident "DType" && !applied) || t.tok == .ident "get_defined_dtype" || (t.tok == .ident "dtype" && last == .sym ".") || go last t.tok ts
     | _, _, [] => false
   go .newline .newline toks
 

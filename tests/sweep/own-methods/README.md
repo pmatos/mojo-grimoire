@@ -205,7 +205,7 @@ The model agrees with 655 of the 662 probes and [behind.json](behind.json) lists
 other 7 under the issues that they wait for:
 
 - a list sliced by a `ContiguousSlice` (`sl_contig_make`, #1225);
-- the death of the two bounds of a `range` (`iq_places`, #1825: here each dies before the
+- the death of the two bounds of a `range` (`iq_places`, #1592: here each dies before the
   next is made);
 - `del` (`gi_del`) and a chain that takes the value of an element apart (`chain_k12`, #1600);
 - the class of some errors (`ct_for`, `ja_attr`, `ln_mut`, #1596).

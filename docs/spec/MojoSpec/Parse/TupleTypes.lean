@@ -93,7 +93,7 @@ MojoGrimoire.Parse.ordered 5909451493399574037
 
 MojoGrimoire.Parse.elementTy 10155010422763182920
 
-MojoGrimoire.Parse.Ty.withTuples 5188609724287175118
+MojoGrimoire.Parse.Ty.withTuples 9602366067402354928
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -111,19 +111,23 @@ MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 854644568539044115
+MojoGrimoire.Parse.structText 9925641947812142714
 
-MojoGrimoire.Parse.tableText 11849677309812516536
+MojoGrimoire.Parse.tableText 15768016028553111037
 
-MojoGrimoire.Parse.hashBuilderText 16462957466411959587
+MojoGrimoire.Parse.hashBuilderText 13569283718778432842
 
 MojoGrimoire.Parse.undeclaredIn 15711901627822426281
 
 MojoGrimoire.Parse.keyGenerics 17576854195470455567
 
-MojoGrimoire.Parse.Ty.writtenKey 17554933678540386534
+MojoGrimoire.Parse.Ty.writtenKey 1504593897489830296
 
-MojoGrimoire.Parse.FnParams.writtenKeys 17832489345333515181
+MojoGrimoire.Parse.FnParams.writtenKeys 5638039418828252368
 
 MojoGrimoire.Parse.heldTyText 2403840689007176082
+
+MojoGrimoire.Parse.leftBuilder 11819115051898095196
+
+MojoGrimoire.Parse.builderText 16136046607201210406
 ```

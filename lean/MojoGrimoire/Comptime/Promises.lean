@@ -118,6 +118,9 @@ def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
   let some c := cs.head? | pure none
   if !c.sig.params.isEmpty then return some (.family (a.name ++ "." ++ k) [("Self", .type (.struct a.name))] [])
   if a.methods.any (·.name == k) then return some (.value (.call (← marked (.duplicate k)) []) c.ty)
+  -- A function that a trait asks for is no value before the type is known.
+  if c.ty matches .fn .. && a.archetype then
+    return some (.value (.call (← marked (.unexpectedKeyword "_Self")) []) c.ty)
   let key := s!"{a.name}.{k}"
   let asked (t : Ty) (args : List Expr) : Meaning :=
     .later key t (.call askedCall (.str a.name :: .str k :: args)) [("Self", .type (.struct a.name))] ⟨a.name, [], .noneType, [], none, false⟩ id

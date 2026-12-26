@@ -13,8 +13,10 @@ import MojoSpec.Parse.KeywordPacks
 import MojoSpec.Parse.Keywords
 import MojoSpec.Parse.PackBody
 import MojoSpec.Parse.PackSyntax
+import MojoSpec.Parse.PackedTuple
 import MojoSpec.Parse.Packs
 import MojoSpec.Parse.StoredFirst
+import MojoSpec.Parse.ChainPlaces
 import MojoSpec.Parse.StoreTargets
 import MojoSpec.Parse.Subscripts
 import MojoSpec.Core.ReferenceResult
@@ -24,6 +26,7 @@ import MojoSpec.Parse.ManyUpdates
 import MojoSpec.Parse.IndexerSource
 import MojoSpec.Parse.VariadicValues
 import MojoSpec.Parse.BindCalls
+import MojoSpec.Parse.MethodBrackets
 import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.DefaultInits
 import MojoSpec.Parse.OpenConversions
@@ -77,6 +80,8 @@ of the parameters. The later chapters only know such calls.
 
 {includeReadable "." MojoGrimoire.Parse.PackSyntax "Parameters of a function type" MojoSpec.Parse.PackSyntax (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.PackedTuple "Tuples of any types" MojoSpec.Parse.PackedTuple (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.ReferenceResult "Function types whose result is a reference" MojoSpec.Core.ReferenceResult (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunctionConversions "Conversions of functions that take any number of arguments" MojoSpec.Parse.FunctionConversions (level := 1)}
@@ -84,6 +89,8 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.VariadicValues "Function values that take any number of arguments or return references" MojoSpec.Parse.VariadicValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StoredFirst "The value of an assignment to a subscript" MojoSpec.Parse.StoredFirst (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ChainPlaces "The places in a chain of assignments" MojoSpec.Parse.ChainPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StoreTargets "Values that no subscript is stored into" MojoSpec.Parse.StoreTargets (level := 1)}
 
@@ -96,6 +103,8 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.IndexerSource "Values that stand for an index" MojoSpec.Parse.IndexerSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BindCalls "Binding every call of a statement" MojoSpec.Parse.BindCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MethodBrackets "Brackets after a method" MojoSpec.Parse.MethodBrackets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
 

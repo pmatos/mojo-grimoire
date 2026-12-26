@@ -18,6 +18,7 @@ import MojoSpec.Parse.TupleValues
 import MojoSpec.Parse.VectorValues
 import MojoSpec.Parse.SpreadLanes
 import MojoSpec.Parse.LengthValues
+import MojoSpec.Parse.LaneArguments
 import MojoSpec.Parse.VectorCalls
 import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
@@ -91,7 +92,6 @@ import MojoSpec.Parse.NestedPatterns
 import MojoSpec.Parse.VariableUses
 import MojoSpec.Parse.StoredTarget
 import MojoSpec.Parse.InferUnpack
-import MojoSpec.Parse.ChainPlaces
 import MojoSpec.Parse.ChainValues
 import MojoSpec.Parse.WrongTargets
 import MojoSpec.Parse.InferLine
@@ -158,6 +158,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.VectorValues "Values that become vectors" MojoSpec.Parse.VectorValues (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.LengthValues "Conversions of a number of lanes" MojoSpec.Parse.LengthValues (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.VectorCalls "Expressions with vectors" MojoSpec.Parse.VectorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LaneArguments "Arguments in brackets of operations on vectors" MojoSpec.Parse.LaneArguments (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.SpreadLanes "Moving lanes to places with gaps" MojoSpec.Parse.SpreadLanes (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.OptionalValues "Optional values" MojoSpec.Parse.OptionalValues (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Hashing "Hashing a value" MojoSpec.Parse.Hashing (level := 1)}
@@ -304,8 +306,6 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.CopyCalls "Copies and moves by keyword" MojoSpec.Parse.CopyCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ChainValues "The values in a chain of assignments" MojoSpec.Parse.ChainValues (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.ChainPlaces "The places in a chain of assignments" MojoSpec.Parse.ChainPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 

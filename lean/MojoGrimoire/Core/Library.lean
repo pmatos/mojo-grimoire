@@ -62,10 +62,10 @@ def libraryGenerics : List (Name × Nat) :=
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether the generic type `g` of the library takes `n` types: as many as
-`libraryGenerics` says, one more for what hashes with a hasher that is given, and a variant
-or a `zip` any number (#2059). -/
+`libraryGenerics` says, one more for what hashes with a hasher that is given, a variant
+any number, and a `zip` any but none (#2059). -/
 def libraryTakes (g : Name) (n : Nat) : Bool :=
-  libraryArity g == some n || (g == "Variant" || g == "_ZipIterator") && n != 0 || g == "IndexList" && n == 2 ||
+  libraryArity g == some n || g == "Variant" || g == "_ZipIterator" && n != 0 || g == "IndexList" && n == 2 ||
     ["Dict", "Set", "Counter", "Hasher", "SetLiteral", "CounterLiteral"].contains g && (libraryArity g).any (· + 1 == n)
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
@@ -117,7 +117,7 @@ itself; those that `MojoGrimoire.Parse.buildLibrary` declares for another
 name that the program imports; and the type of `...` as a value (#1600). -/
 def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
-   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "Ellipsis"].map (appliedName · [])
+   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "_CTimeSpec", "Ellipsis"].map (appliedName · [])
 
 /-- The name in the library of the type that `hiddenFileTypes` has as `x`, if it does. -/
 def hiddenFile? (x : Name) : Option Name :=
@@ -192,7 +192,7 @@ def assertCall : Name := "assert"
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort", "chr", assertCall, "deinit"]
+   "repr", "sort", "chr", "index", assertCall, "deinit"]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/

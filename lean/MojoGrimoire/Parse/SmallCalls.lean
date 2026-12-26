@@ -73,13 +73,12 @@ def platformValue (line : Nat) (ps : List (List Token)) : Option (List Token) :=
   | none, none => none
 
 /-- What `get_function_name[f]()` stands for in a file with the tokens `toks`: the
-name of a function as it is declared, once. -/
+name of a function as it is declared, once. One with brackets is not read here. -/
 def functionNameValue (toks : List Token) (line : Nat) (ps : List (List Token)) : Option (List Token) := do
   let [part] := ps | none
-  let path := part.takeWhile (·.tok != .sym "[")
-  let ⟨.ident f, _⟩ ← path.getLast? | none
+  let ⟨.ident f, _⟩ ← part.getLast? | none
   let declared := (toks.zip (toks.drop 1)).countP fun (a, b) => a.tok == .ident "def" && b.tok == .ident f
-  guard (declared == 1 && path.all fun t => t.tok == .sym "." || t.tok matches .ident _)
+  guard (declared == 1 && part.all fun t => t.tok == .sym "." || t.tok matches .ident _)
   pure [⟨.str f, line⟩]
 
 /-- What `get_function_name[f]()` and `get_linkage_name[f]()` stand for, the calls
@@ -112,15 +111,17 @@ than none. -/
 def openFunctions : List Name :=
   libraryFunctions ++ ["len", "ord", "print", "input", "hash", "iter", "next", "enumerate", "range", "reversed", "zip", "map"]
 
-/-- The tokens `toks` without the empty brackets of the calls of `openFunctions`:
-`max[](1, 2)` is `max(1, 2)`. -/
+/-- The tokens `toks` without the empty brackets of the calls of `openFunctions` and of methods,
+which are the members that the file declares as no field: `max[](1, 2)` is `max(1, 2)`, and
+`s.upper[]()` is `s.upper()`. -/
 def withoutEmptyBrackets (toks : List Token) : List Token :=
+  let field (x : Name) := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "var" && b.tok == .ident x
   let rec go (before : Tok) : List Token → List Token
     | f :: o :: c :: p :: ts =>
       match f.tok with
       | .ident x =>
-        if o.tok == .sym "[" && c.tok == .sym "]" && p.tok == .sym "(" && before != .sym "." && before != .ident "def" &&
-            openFunctions.contains x && !bindsName x toks then f :: p :: go p.tok ts
+        if o.tok == .sym "[" && c.tok == .sym "]" && p.tok == .sym "(" && before != .ident "def" &&
+            (if before == .sym "." then !field x else openFunctions.contains x && !bindsName x toks) then f :: p :: go p.tok ts
         else f :: go f.tok (o :: c :: p :: ts)
       | t => f :: go t (o :: c :: p :: ts)
     | ts => ts

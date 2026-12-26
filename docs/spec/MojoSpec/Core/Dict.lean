@@ -49,7 +49,7 @@ another, which stands for `not (a in b)`.
 have the values 64, 64, no limit, `True` and 0.
 :::
 
-:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.copyingDeques MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod MojoGrimoire.Core.destroyingDictMethods
+:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.copyingDeques MojoGrimoire.Core.searchMethods MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod MojoGrimoire.Core.destroyingDictMethods
 *Rule: methods that need copies.* `find`, `update`, `|`, `|=`, `==` and `!=`
 copy or compare the pairs of a dictionary. One whose keys or values cannot
 be copied does not have them, and calling one is a `violatedConstraint`, as is
@@ -59,6 +59,7 @@ even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
 A method that may destroy a pair, such as `pop`, `update` or `|=`, needs keys and values that are `Deinitable`,
 and so does `d[k] = v`. Without that the call is a `violatedConstraint`, and an `unprovenConstraint` when a type parameter lacks
 the bound.
+A deque or a linked list has `==`, `!=`, `in`, `count` and `index` only when its elements can be compared.
 :::
 
 ```pins
@@ -76,9 +77,9 @@ MojoGrimoire.Core.literalMethod 8295479410554209327
 
 MojoGrimoire.Core.copyingLookups 12769608295199296786
 
-MojoGrimoire.Core.constrainedLookup 4524663180088603382
+MojoGrimoire.Core.constrainedLookup 10007474617518013289
 
-MojoGrimoire.Core.constrainedMethod 14668859905276595685
+MojoGrimoire.Core.constrainedMethod 14781749270501234213
 
 MojoGrimoire.Core.setCall 6002696378027110187
 
@@ -122,5 +123,11 @@ MojoGrimoire.Core.bitSetCall 5551296597706690967
 
 MojoGrimoire.Core.visitedName 11487957272078487844
 
+MojoGrimoire.Core.searchMethods 16902607126192905273
+
 MojoGrimoire.Core.visitedPair 17369478398841312105
+
+MojoGrimoire.Core.isHashBuilder 9361832703802231626
+
+MojoGrimoire.Core.destroyingDictMethods 5608623613117842019
 ```

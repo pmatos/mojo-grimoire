@@ -35,13 +35,13 @@ be the argument of a type parameter, `List[Never]`.
 ```pins
 MojoGrimoire.Parse.anyWriter 7316894492206864405
 
-MojoGrimoire.Parse.libraryDecl 13223654091018025770
+MojoGrimoire.Parse.libraryDecl 3042616604024424158
 
-MojoGrimoire.Parse.libraryParts 1774611541956387985
+MojoGrimoire.Parse.libraryParts 18160380158496587945
 
 MojoGrimoire.Parse.neverDecl 16350367474871061925
 
-MojoGrimoire.Parse.hasNoTypes 7056413144539508509
+MojoGrimoire.Parse.hasNoTypes 18322110545381946386
 
 MojoGrimoire.Parse.unfitDecl 9032259815189962894
 ```

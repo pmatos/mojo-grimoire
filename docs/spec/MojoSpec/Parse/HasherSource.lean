@@ -36,5 +36,7 @@ MojoGrimoire.Parse.hashWithName 16589920482241968908
 
 MojoGrimoire.Parse.hashWithCall 6999581408324832015
 
-MojoGrimoire.Parse.withHasher 17336492566350420778
+MojoGrimoire.Parse.withHasher 4167133502094682968
+
+MojoGrimoire.Parse.namesHasher 17317622696295023821
 ```

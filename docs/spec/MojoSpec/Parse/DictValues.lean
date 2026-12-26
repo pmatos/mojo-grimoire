@@ -63,9 +63,9 @@ literal of the constant's type (`dictOfCall`).
 :::readable MojoGrimoire.Parse.containsCall
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
 first, and it has the type that the method returns. $`a` becomes a value of the
-type of the parameter, unless that is a tuple. In a list, an array, a view or a
-tuple it is a search among the elements, which must be comparable, and so must $`a`:
-`typeMismatch` otherwise. A tuple with no element of the type of $`a` is a `violatedConstraint`. The types of the elements are
+type of the parameter, unless that is a tuple. In a list, an array, a view, a deque, a linked
+list or a tuple it is a search among the elements, which must be comparable, and so must $`a`:
+`typeMismatch` otherwise, before the constraint is one. A tuple with no element of the type of $`a` is a `violatedConstraint`. The types of the elements are
 compared with that of $`a` from the first on, and a type parameter met before they agree is an `unprovenConstraint`. In a
 string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
 parameter of `__contains__`, such as `StaticString`. A number holds only itself.
@@ -86,7 +86,7 @@ MojoGrimoire.Parse.dictTypes? 12027233280921246451
 
 MojoGrimoire.Parse.TyEnv.fitAll 17346400832545409781
 
-MojoGrimoire.Parse.dictLiteral 3199793587013759731
+MojoGrimoire.Parse.dictLiteral 18439208470938100452
 
 MojoGrimoire.Parse.appliedCreation 9826052512396850268
 
@@ -94,7 +94,7 @@ MojoGrimoire.Parse.bracesValue 6838646081648195827
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
-MojoGrimoire.Parse.setValue 16208322554577025637
+MojoGrimoire.Parse.setValue 11471014015038577741
 
 MojoGrimoire.Parse.setCreation 10766276634088462651
 
@@ -110,7 +110,7 @@ MojoGrimoire.Parse.setLiteral 4086546790209382443
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 12169787148539507726
+MojoGrimoire.Parse.containsCall 1877136061057535814
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 

@@ -273,7 +273,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         else (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e =>
-    let (e', t) := inferExpr prog env .unknown e
+    let (e', t) := env.unkeptValue prog (inferExpr prog env .unknown e)
     let view := t.any isView
     match e' with
     | .method _ m _ => if view || m == arrayGetName then (.discard e', env) else (.expr e', env)
@@ -284,7 +284,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     | .expr e => (.discard e, env)
     | s => (s, env)
   | .discard e =>
-    let (a, t) := inferExpr prog env .unknown e
+    let (a, t) := env.unkeptValue prog (inferExpr prog env .unknown e)
     (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer (unkeptPieces a)), env)
   | .print args => (inferPrint prog env args, env)
   | .ret value =>

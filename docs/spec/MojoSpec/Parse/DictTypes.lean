@@ -59,11 +59,11 @@ MojoGrimoire.Parse.entryDecl 5758330562785470242
 
 MojoGrimoire.Parse.dictParts 4328249073108693294
 
-MojoGrimoire.Parse.dictDecl 16365235755641982346
+MojoGrimoire.Parse.dictDecl 10402154875585024429
 
 MojoGrimoire.Parse.setDecl 2363173468613333693
 
-MojoGrimoire.Parse.setLiteralDecl 10361706525462959135
+MojoGrimoire.Parse.setLiteralDecl 7966404222283667821
 
 MojoGrimoire.Parse.containsDecl 12066350041695859838
 
@@ -75,12 +75,11 @@ MojoGrimoire.Parse.countedDecl 7864122418494775641
 
 MojoGrimoire.Parse.counterDecl 4625636579927391500
 
-MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
+MojoGrimoire.Parse.counterLiteralDecl 2777110831978280120
 
 MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
 
 MojoGrimoire.Parse.keywordDictDecl 14043271502849229713
-MojoGrimoire.Parse.destroyingDictMethods 5608623613117842019
 
 MojoGrimoire.Core.FunDecl.inLists 5402055009330876099
 ```

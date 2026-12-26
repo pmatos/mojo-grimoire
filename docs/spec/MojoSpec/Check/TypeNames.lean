@@ -209,9 +209,11 @@ MojoGrimoire.Check.needlessBrackets 9725511738918276564
 
 MojoGrimoire.Check.memberTypeError? 5728599356088448086
 
-MojoGrimoire.Check.slotError 3135657579646245960
+MojoGrimoire.Check.slotError 17785931724266768287
 
 MojoGrimoire.Check.placesError 8474043204922703338
 
 MojoGrimoire.Check.stepsError 3853807554415909458
+
+MojoGrimoire.Check.makesHasher 4519975920968207628
 ```

@@ -23,11 +23,11 @@ initializer: `Dict[Int]()` is `noMatchingInit`.
 :::
 
 ```pins
-MojoGrimoire.Check.TypeSlot 17243739120054175147
+MojoGrimoire.Check.TypeSlot 2588181287656253242
 
-MojoGrimoire.Check.typeSlots? 16334657777691050069
+MojoGrimoire.Check.typeSlots? 15384272211050665857
 
-MojoGrimoire.Check.neededSlots 1751577146263226014
+MojoGrimoire.Check.neededSlots 3558951235608184404
 
 MojoGrimoire.Check.lacksArguments 5632883865352525541
 ```
