@@ -118,7 +118,7 @@ MojoGrimoire.Core.IntOp.evalLiteral 7366511904533364640
 
 MojoGrimoire.Parse.intIndex 17297394490627193765
 
-MojoGrimoire.Parse.numberCallee? 10889856087594581514
+MojoGrimoire.Parse.numberCallee? 2096736350361706900
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 

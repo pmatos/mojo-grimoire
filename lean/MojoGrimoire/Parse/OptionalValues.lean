@@ -33,7 +33,7 @@ def optionalCreation (t u : Ty) (n : Nat) (infer : Ty → List (Expr × Option T
   if n == 0 then empty else
   match infer .unknown with
   | [(e, some s)] =>
-    if s == .noneType && u != .noneType then empty
+    if (s == .noneType && u != .noneType) || s == noneTy then (emptyFrom t u e s, some t)
     else if s == t then (e, some t)
     else if heldStruct (typeName s) == typeName t then (.list t [e], some t)
     else (holding t u ((infer u).map Prod.fst), some t)

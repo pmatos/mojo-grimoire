@@ -88,7 +88,7 @@ MojoGrimoire.Core.typeValueName 15499825122578721690
 
 MojoGrimoire.Core.typeValue? 18169193860081960350
 
-MojoGrimoire.Core.namedTy 12736243278602182729
+MojoGrimoire.Core.namedTy 12536845015655734894
 
 MojoGrimoire.Core.typeValueOf? 6684595749474480247
 

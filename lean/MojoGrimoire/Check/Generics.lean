@@ -166,6 +166,7 @@ def typeNameTy (prog : Program) (a : String) : Except CheckError Ty :=
   match a with
   | "Bool" => pure .bool
   | "String" => pure .string
+  | "$None" => pure .noneType
   | _ =>
     if let some t := NumTy.ofKey? a then pure (.num t) else
     if let some t := preludeTy a then pure t else
@@ -180,7 +181,7 @@ where
   preludeTy (a : String) : Option Ty :=
     if .struct a == errorTy prog then some (.struct a) else
     if (findStruct prog a).isSome then none else
-    if a == "NoneType" then some .noneType else if a == "StaticString" then some staticText else
+    if a == "NoneType" then some noneTy else if a == "StaticString" then some staticText else
     if a == "Never" || a == neverName then some neverType else none
 
 /-- The type of the type argument `a` of an instance: a list or an

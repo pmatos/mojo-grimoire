@@ -104,10 +104,10 @@ def foreignMethod (prog : Program) (p : Place) (t : Option Ty) (m : Name) (args 
   let t ← t
   if m == textAtMethod then
     -- Only a pointer to characters of C makes a text for C.
-    guard (args.get.isEmpty && !(t matches .listIter (.num (.int .int8)) (.pointer ..)))
+    guard (args.get.isEmpty && !(t matches .listIter (.num (.int .cChar)) (.pointer ..)))
     return (.call (noMatchName "CStringSpan") [], none)
   if m == bytesAtMethod then
-    guard (args.get.isEmpty && !(t matches .listIter (.num (.int .int8)) (.pointer ..) | .listIter (.num (.int .uint8)) (.pointer ..)))
+    guard (args.get.isEmpty && !(t matches .listIter (.num (.int .cChar)) (.pointer ..) | .listIter (.num (.int .uint8)) (.pointer ..)))
     return (.call (noMatchName "String") [], none)
   -- `ptr` of an array is `unsafe_ptr` under another name.
   if m == "ptr" && t matches .array .. && args.get.isEmpty then

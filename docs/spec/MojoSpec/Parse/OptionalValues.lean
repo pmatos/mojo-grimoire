@@ -19,7 +19,7 @@ braces does not: `{x}` calls the initializer.
 
 :::readable MojoGrimoire.Parse.optionalCreation
 *Rule: a construction.* `Optional[T](x)` holds $`x`, converted to $`T` as an
-argument is. `Optional[T]()` and `Optional[T](None)` are empty, and
+argument is. `Optional[T]()`, `Optional[T](None)` and `Optional[T](NoneType())` are empty, and
 `Optional[T](o)` of an `Optional[T]` is $`o` itself.
 :::
 
@@ -74,7 +74,7 @@ MojoGrimoire.Parse.sameValue 11273778020656137154
 
 MojoGrimoire.Parse.inferWrapped 381306419815156841
 
-MojoGrimoire.Parse.optionalCreation 9877321236180873709
+MojoGrimoire.Parse.optionalCreation 10972247792980954075
 
 MojoGrimoire.Parse.bareOptional 17511888990531132424
 

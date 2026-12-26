@@ -80,7 +80,7 @@ def dtypeMember (sc : Scope) (k : Name) : M Expr := do
 that whose number the value of the running program has
 (`MojoGrimoire.Parse.dtypeField`). -/
 def knownMember? : Expr → Option (Name × Nat)
-  | .place (.var x) => (x.dropPrefix? "DType.").bind fun k => dtypeCodes.find? (·.1 == k.toString)
+  | .place (.var x) => (x.dropPrefix? "DType.").bind fun k => (memberCode? k.toString).map (k.toString, ·)
   | .call "DType" args => match args.getLast? with
     | some (.num x) => dtypeCodes.find? fun (_, n) => Number.ofInt (.int .uint8) n == x
     | _ => none

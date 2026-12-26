@@ -40,7 +40,7 @@ variable, by what it holds (`traitParts`). So does the type of an iterator of th
 :::
 
 ```pins
-MojoGrimoire.Comptime.valueText 1845635650620741308
+MojoGrimoire.Comptime.valueText 14268093969626206039
 
 MojoGrimoire.Comptime.printedName 14787477923883827010
 

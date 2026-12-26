@@ -4,6 +4,7 @@ import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Check.Abandoned
 import MojoGrimoire.Check.ForeignKinds
+import MojoGrimoire.Check.KnownTests
 import MojoGrimoire.Check.ReachedBodies
 import MojoGrimoire.Check.Inlining
 
@@ -315,7 +316,8 @@ def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
 function (`exports`), using the explicit bodies `ir`, synthetic destructors
 and derived field comparisons. Then no function that is always inlined may
 call itself (`checkInlining`), and what the calls of C functions pass comes
-last (`checkForeign`). -/
+last (`checkForeign`). A call that is wrong there may be one that never runs, so then
+the bodies are read again with what is known of their tests (`settledTests`). -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
   let ir := ir.indexed
   let resolved := resolvedInOrder ir
@@ -325,7 +327,14 @@ def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Uni
   let visited ← ("main" :: exported.map (·.1)).foldlM (fun seen w => instantiate bodies (bodies.length + 1) w seen) []
   checkExports exported
   checkInlining decls bodies visited
-  checkForeign bodies visited exported
+  let compared := checkForeign bodies visited exported
+  if compared.isOk then return
+  let known := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved (settledTests ir fd))
+  let bodies := known ++ synthesizedDestructors decls ++ derivedEqualities decls
+  let again : Except Rejection Unit := do
+    let visited ← ("main" :: exported.map (·.1)).foldlM (fun seen w => instantiate bodies (bodies.length + 1) w seen) []
+    checkForeign bodies visited exported
+  unless again.isOk do compared
 
 /-- Checks a source program's instantiation tier on its elaboration. -/
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=

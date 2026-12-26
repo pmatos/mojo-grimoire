@@ -3,10 +3,6 @@
   "behind": {
     "variant/ct_strliteral_type": 1598,
     "variant/gen_pack": 1917,
-    "variant/none_as_T": 1598,
-    "variant/none_reflect": 1598,
-    "variant/none_repr": 1598,
-    "variant/none_type": 1598,
     "variant/ret_ref_interior": 1822,
     "variant/ty_param_bare": 2052,
     "variant/ty_param_bare_isa": 2052,

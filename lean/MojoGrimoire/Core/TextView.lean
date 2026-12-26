@@ -55,6 +55,12 @@ def codepointName : Name := "Codepoint[]"
 /-- The type `Codepoint`, a number that Unicode gives a character. -/
 def codepointTy : Ty := .struct codepointName
 
+/-- The name of the struct that `NoneType` is (#1907), which no program can write. -/
+def noneTypeName : Name := "NoneType[]"
+
+/-- The type `NoneType`, to which `None` converts. -/
+def noneTy : Ty := .struct noneTypeName
+
 /-- The type of the views of the bytes of a text, `Span[UInt8, _]`. -/
 def byteSpan : Ty := .listIter (.num (.int .uint8)) (.view .inferred)
 

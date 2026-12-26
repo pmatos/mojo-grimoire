@@ -44,8 +44,8 @@ def State.isOpenType (st : State) (t : Ty) : Bool :=
 parameter it is not known, unless both are the same. -/
 def sameType (t u : Ty) (equal : Bool) : M Expr := do
   let st ← get
-  if t == u || !(st.isOpenType t || st.isOpenType u) then return .bool ((t == u) == equal)
-  let (a, b) := (Print.tyText t, Print.tyText u)
+  let (a, b) := (settledNames (Print.tyText t), settledNames (Print.tyText u))
+  if t == u || !(st.isOpenType t || st.isOpenType u) then return .bool ((t == u || a == b) == equal)
   let e ← symbolFor (.other (if a ≤ b then s!"{a} is {b}" else s!"{b} is {a}")) .bool
   pure (if equal then e else .unary .not e)
 
@@ -58,7 +58,9 @@ def sameDType? (r : Reader) (sc : Scope) (a b : Expr) (equal : Bool) : M (Option
   let some y ← dtypeOf? r sc b | pure none
   let some x ← (if isShortMember a then dtypeOf? r sc a else pure (some x)) | pure none
   let st ← get
-  let (a, b) := ((norm st.table false x).key, (norm st.table false y).key)
+  -- The members of `DType` are in lower case.
+  let text (e : Expr) : String := IntKind.foreign.foldr (fun k s => s.replace k.name.toLower k.settled.name.toLower) (norm st.table false e).key
+  let (a, b) := (text x, text y)
   if a == b || ((knownMember? x).isSome && (knownMember? y).isSome) then return some (.bool ((a == b) == equal))
   let e ← symbolFor (.other (if a ≤ b then s!"{a} is {b}" else s!"{b} is {a}")) .bool
   pure (some (if equal then e else .unary .not e))

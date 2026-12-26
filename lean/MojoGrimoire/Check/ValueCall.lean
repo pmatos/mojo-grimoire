@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Check.GenericLocs
 import MojoGrimoire.Check.ForeignKinds
 
 /-!
@@ -76,7 +77,9 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
   | .fn ps r effect =>
     let sig := { fnSig ps r with params := ⟨.read, valueCallee, t⟩ :: fnParamList ps }
     let n := sig.params.length
-    let locs ← locationArgs prog sig.params (c :: args)
+    -- A C function takes each argument by reference, whatever its type.
+    let taken ← if effect == .abiC then args.flatMapM (fillLoc prog) else pure []
+    let locs := (← locationArgs prog sig.params (c :: args)) ++ taken
     callOrder own (arityMisfit .call valueCallee n (args.length + 1)) locs
       (check sig.params n (args.length + 1)) fun ks => do
         checkRaises t.callRaises (errorKind prog ((ps.raised.filter fun _ => effect == .mayRaise).getD (errorTy prog)))

@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.State.isOpenType MojoGrimoire.Comptime.sameType
 *Rule: questions about types.* `conforms_to(T, K & L)` holds when the type
-`T` has the traits `K` and `L`, and `T == U` when they are one type. For a type
+`T` has the traits `K` and `L`, and `T == U` when they are one type, where a type of C counts as
+the type that it turns into (`settled`). For a type
 parameter the first is known only when its bounds give the trait, and the
 second only when both sides are the same. Otherwise the answer is a condition
 that a claim or a `comptime if` may decide. For a struct with a condition the
@@ -54,9 +55,9 @@ or `bit_width_of` is `noMatchingInit`, and a name that `DType` does not have
 ```pins
 MojoGrimoire.Comptime.conforms 9873553976508323624
 
-MojoGrimoire.Comptime.sameType 1707496714607045528
+MojoGrimoire.Comptime.sameType 1662973508812676886
 
-MojoGrimoire.Comptime.sameDType? 5669213146325665170
+MojoGrimoire.Comptime.sameDType? 14153510663700979024
 
 MojoGrimoire.Comptime.State.isOpenType 6016026553295353337
 

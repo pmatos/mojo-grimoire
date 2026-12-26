@@ -312,7 +312,7 @@ def validTy (prog : Program) (t : Ty) (held := false) : Bool :=
   | .num _ | .bool | .string | .str _ | .noneType => true
   | .struct s =>
     Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
-  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
+  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) | .listIter (.struct "NoneType[]") (.pointer ..) => true
   | .list t | .listIter t _ | .array t _ => validTy prog t true && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && (held || !ps.toList.any (·.2.1 == .ref)) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&

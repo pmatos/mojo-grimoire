@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Number
+import MojoGrimoire.Core.TextView
 
 /-!
 The names of types used as values (#1597).
@@ -33,7 +34,7 @@ def namedTy (x : Name) : Ty :=
   match x with
   | "Bool" => .bool
   | "String" => .string
-  | "NoneType" => .noneType
+  | "NoneType" => noneTy
   | x => ((NumTy.ofName? x).map Ty.num).getD (.struct x)
 
 /-- The type whose name is a value of the type `t`, if there is one. What the member `value` of a literal

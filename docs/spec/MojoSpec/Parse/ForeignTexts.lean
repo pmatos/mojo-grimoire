@@ -59,7 +59,7 @@ MojoGrimoire.Parse.foreignComparison 4547882843886811055
 
 MojoGrimoire.Parse.foreignBytes 7085210405927952230
 
-MojoGrimoire.Parse.foreignMethod 6823345646840884787
+MojoGrimoire.Parse.foreignMethod 2415593881531355599
 
 MojoGrimoire.Parse.foreignTextMade 919633860557531573
 
