@@ -153,7 +153,7 @@ MojoGrimoire.Check.preludeDynamic 11727196893481145418
 
 MojoGrimoire.Check.rangeParams 2093361510422822175
 
-MojoGrimoire.Check.collectionGenerics 7829976781977749263
+MojoGrimoire.Check.collectionGenerics 13299850392379993448
 
 MojoGrimoire.Check.preludeStructs 1666528748339634203
 

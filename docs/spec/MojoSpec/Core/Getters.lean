@@ -17,10 +17,18 @@ whose index is the name $`x`. As an argument, that index is a string literal. Th
 indices of $`p[i, j]` are each an argument.
 :::
 
-:::readable MojoGrimoire.Core.getterOf MojoGrimoire.Core.setterOf MojoGrimoire.Core.setterFor MojoGrimoire.Core.getterFor
+:::readable MojoGrimoire.Core.indicesFor MojoGrimoire.Core.boundPair? MojoGrimoire.Core.indexTurns MojoGrimoire.Core.withoutTurns
+*Definition: the methods of a place with several indices.* Such a place names the
+getter and the setter that its indices choose, when these are not the first ones
+declared. Indices that do not stand in the order of the getter's parameters are
+evaluated in the order of the text, and then each belongs to its parameter.
+:::
+
+:::readable MojoGrimoire.Core.getterOf MojoGrimoire.Core.setterOf MojoGrimoire.Core.setterFor MojoGrimoire.Core.getterFor MojoGrimoire.Core.otherCopy
 *Definition: getters and setters.* A subscript is read by `__getitem__` and
 written by `__setitem__`. An attribute that a method answers is read by
-`__getattr__` and written by `__setattr__`. The two of a pair name each other.
+`__getattr__` and written by `__setattr__`. The two of a pair name each other, and so do a getter
+and a setter that take `*i`, for the same number of indices.
 :::
 
 :::readable MojoGrimoire.Core.pairedCallee MojoGrimoire.Core.setterCallee
@@ -38,17 +46,27 @@ MojoGrimoire.Core.attribute? 14591007002565678755
 
 MojoGrimoire.Core.indexValue 11227341841761199342
 
-MojoGrimoire.Core.indexValues 3903987350557703672
+MojoGrimoire.Core.indexValues 7447183509816121387
 
-MojoGrimoire.Core.getterOf 10838158702317916758
+MojoGrimoire.Core.getterOf 5949366735810471844
 
-MojoGrimoire.Core.setterOf 18032382905924541433
+MojoGrimoire.Core.setterOf 2242628446876043284
 
-MojoGrimoire.Core.setterFor 16036633324650338088
+MojoGrimoire.Core.setterFor 6396227260030677432
 
-MojoGrimoire.Core.getterFor 8414678088020586913
+MojoGrimoire.Core.getterFor 16206062451645746410
 
 MojoGrimoire.Core.pairedCallee 3028105216015538872
 
 MojoGrimoire.Core.setterCallee 2574355859835628086
+
+MojoGrimoire.Core.indicesFor 9799899186212193378
+
+MojoGrimoire.Core.boundPair? 16075586968899650773
+
+MojoGrimoire.Core.indexTurns 1341738820760068757
+
+MojoGrimoire.Core.withoutTurns 16372322122134488629
+
+MojoGrimoire.Core.otherCopy 16775891810222091024
 ```

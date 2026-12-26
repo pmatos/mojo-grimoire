@@ -2,6 +2,7 @@
   "note": "Probes of tests/sweep/struct-subscripts/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "struct-subscripts/k_late_field_T": 1599,
+    "struct-subscripts/lr_9": 1594,
     "struct-subscripts/q_late_init": 1599,
     "struct-subscripts/r_late_0": 1599,
     "struct-subscripts/wc_d_mv": 1599,
@@ -17,10 +18,15 @@
     "struct-subscripts/wg_u27": 1599,
     "struct-subscripts/wl_ctor": 1599,
     "struct-subscripts/wl_opt": 1599,
-    "struct-subscripts/wm_r_kn": 1599,
     "struct-subscripts/wm_rd_mv": 1599,
-    "struct-subscripts/wm_w_kn": 1599,
     "struct-subscripts/wr_jc": 1594,
-    "struct-subscripts/wr_tr": 1594
+    "struct-subscripts/wr_tr": 1594,
+    "struct-subscripts/xo_4_0_ev": 1740,
+    "struct-subscripts/xo_4_0_lit": 1740,
+    "struct-subscripts/xo_4_0_var": 1740,
+    "struct-subscripts/xo_5_0_aug": 1740,
+    "struct-subscripts/xo_conv_condval": 1740,
+    "struct-subscripts/xo_conv_inc": 1740,
+    "struct-subscripts/xo_conv_sum": 1740
   }
 }

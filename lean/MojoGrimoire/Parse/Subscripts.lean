@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Parse.SliceChoice
+import MojoGrimoire.Parse.StoredFirst
 
 /-!
 The binding of the indices of a subscript to the parameters of the getter
@@ -150,9 +151,9 @@ def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : 
 
 /-- The place `p`, whose own calls are bound, where a member of it is used: a
 subscript with several indices of a struct holds an index for each parameter
-of the getter (`boundIndicesCall`). It stays as it is when the getter and the
-setter do not take the same ones, or take none, when they are evaluated in another order than
-that of the parameters, or when one of the two takes any number of them. -/
+of the getter, and names the getter and the setter that take them
+(`indicesFor`). It stays as it is when more than one declaration takes the indices,
+or when the getter and the setter do not take the same ones, or take none. -/
 def memberBase (prog : Program) (env : TyEnv) (p : Place) : Place :=
   let bound? : Option Place := do
     let .index q i := p | none
@@ -161,21 +162,32 @@ def memberBase (prog : Program) (env : TyEnv) (p : Place) : Place :=
     let some (.struct s) := (inferBase prog env q).ty | none
     let (names, values) := (args.map splitKeyword).unzip
     let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
-    if (gets.length > 1 || sets.length > 1) && !gets.isEmpty then
+    let own (cs : List Callee) (names : List (Option Name)) (values : List Expr) : Option (List Nat × Name × List Expr) := do
+      let [c] := cs.filter fun c => (bindArgs ((c.spread names).params.map (·.2)) names).toOption.isSome | none
+      let .call f vs := bindTo prog env [c] names values (Thunk.mk fun _ => []) | none
+      pure ((calleeTurns f).1, calleeName f, vs)
+    let single : Option Place := do
+      let (turns, getter, vs) ← own gets names values
+      -- One of several is called only where its types fit.
+      if gets.length > 1 then
+        if let .noneFit := bindTo prog env gets names values (Thunk.mk fun _ => values.map (env.knownArg prog)) then none
+      let mut setter := "__setitem__"
+      if !sets.isEmpty then
+        let named := sets.map fun c =>
+          (c, names ++ [some ((c.params.getLast?.map (·.2.name)).getD "")])
+        let [(c, names)] := named.filter fun (c, names) => (own [c] names (values ++ [.int 0])).isSome | none
+        let (_, h, ws) ← own [c] names (values ++ [.int 0])
+        guard (ws == vs ++ [.int 0] && pairedMethod prog setterFor (methodCallee s getter) == some (methodCallee s h))
+        setter := h
+      pure (.index q (.call (indicesFor turns getter setter) vs))
+    single <|> do
+      -- One of several that take the indices is chosen by the types.
+      guard ((gets.length > 1 || sets.length > 1) && !gets.isEmpty)
+      -- A setter that gathers its indices takes them in another shape.
+      guard !(sets.any (·.params.any (·.2.takesMany)))
       let .method _ g vs := bindMethod prog env q "__getitem__" args | none
       guard (g == "__getitem__" && args.length > 1 && vs == args)
-      return .index q (.call boundIndicesCall values)
-    let [getter] := gets | none
-    let .call g vs := bindTo prog env [getter] names values (Thunk.mk fun _ => []) | none
-    guard (g == "__getitem__")
-    match sets with
-    | [] => pure ()
-    | [setter] =>
-      let value := (setter.params.getLast?.map (·.2.name)).getD ""
-      let .call h ws := bindTo prog env [setter] (names ++ [some value]) (values ++ [.int 0]) (Thunk.mk fun _ => []) | none
-      guard (h == "__setitem__" && ws == vs ++ [.int 0])
-    | _ => none
-    pure (.index q (.call boundIndicesCall vs))
+      pure (.index q (.call boundIndicesCall values))
   bound?.getD p
 
 /-- The call of `f`, which stands for the reason why the indices `values` do
@@ -265,12 +277,14 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
         let p := memberBase prog env (.index q (indices args))
         if p != .index q (indices args) then .assign p e else
         let value := (c.params.getLast?.map (·.2.name)).getD ""
+        (storedFirst? prog env q args sets e).getD <|
         .expr (bindMethod prog env q "__setitem__" (args ++ [keywordArg value e]))
       | none, [], i :: _ =>
         -- With no setter, only a reference that the getter returns is assigned to.
         if gets.all (·.cand.fd.origin.isNone) then .assign (.index q i) e
         else .assign (memberBase prog env (bindIndices prog env q args)) e
-      | none, _, _ => match names.any (·.isSome) || sets.any (·.params.getLast?.any (·.2.kind == .keyword)), (sets.map fun c => (c.params.getLast?.map (·.2.name)).getD "").eraseDups with
+      | none, _, _ => (storedFirst? prog env q args sets e).getD <|
+        match names.any (·.isSome) || sets.any (·.params.getLast?.any (·.2.kind == .keyword)), (sets.map fun c => (c.params.getLast?.map (·.2.name)).getD "").eraseDups with
         | true, [value] => .expr (bindMethod prog env q "__setitem__" (args ++ [keywordArg value e]))
         | _, _ => .assign (bindIndices prog env q args) e
     | _ => .assign (bindIndices prog env q args) e
@@ -284,8 +298,8 @@ def manyParts? (prog : Program) (env : TyEnv) (p : Place) : Option (Place × Lis
   let some (.struct s) := (inferPlace prog env q).ty | none
   guard ((attribute? i).isNone && !isLibraryName s && !isTupleName s && (rangeType? (.struct s)).isNone)
   let args := match i with
-    | .call "$bound" vs => vs
-    | i => (indices? i).getD [i]
+    | .call f vs => if isBoundIndices f then vs else (indices? i).getD [i]
+    | i => [i]
   let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
   guard (!gets.isEmpty && !sets.isEmpty && gets.all (·.cand.fd.origin.isNone))
   guard (gets.length > 1 || sets.length > 1 || args.isEmpty)
@@ -312,10 +326,12 @@ def augmentIndices (prog : Program) (env : TyEnv) (f : Name) (op : BinOp) (q : P
       | _ => augmented place
     else match t with
     | .struct s =>
-      match misfit? (indexCallees prog s "__getitem__") (indexCallees prog s "__setitem__")
-          names values e with
+      let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
+      match misfit? gets sets names values e with
       | some call => .expr call
       | none =>
+        -- One of several is chosen once the operands are evaluated.
+        if (gets.length > 1 || sets.length > 1) && !sets.isEmpty && gets.all (·.cand.fd.origin.isNone) then augmented place else
         let old := readIndices prog env place
         let number := (inferExpr prog env .unknown old).2.any (·.isNum)
         let bound := memberBase prog env place

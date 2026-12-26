@@ -28,8 +28,7 @@ def main():
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a
   field or a method of its name
   ([#933](https://github.com/pmatos/mojo-grimoire/issues/933)), and, as a
-  value, an overloaded function, a function with a `ref` parameter or one
-  that returns a reference
+  value, an overloaded function or a method that returns a reference
   ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
 - `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
   gives a type that its compiler makes for them
@@ -63,6 +62,12 @@ def main():
   conditional expression, and one of bytes that are not UTF-8 or that change while it is in use.
   Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
+- The private fields `s._ptr_or_data`, `s._len_or_data` and `s._capacity_or_data` of a `String`, which
+  depend on where its bytes lie ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)); one of the numbers of
+  `String` named on a value that no variable holds, such as `f().INLINE_CAPACITY`
+  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)). As a number in a type, as in
+  `Array[Int, String.REF_COUNT_SIZE]`, it is rejected here, though valid
+  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
 - Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
   with a byte past ASCII, however the fill is written. It would pad with
   that byte alone, giving text that is not UTF-8. When no padding is

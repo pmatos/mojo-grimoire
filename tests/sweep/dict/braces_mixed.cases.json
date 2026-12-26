@@ -1,0 +1,17 @@
+{"template": "braces_mixed.template", "cases": [
+{"name": "bw_w1", "statements": ["def main() raises:\n    var d = {1: [1], 2: [2.5]}\n    print(d)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "bw_w2", "statements": ["def main() raises:\n    var d = {1: [1.5], 2: [2]}\n    print(d)"], "outcome": "finished", "stdout": ["{1: [1.5], 2: [2.0]}"]},
+{"name": "bw_w3", "statements": ["def main() raises:\n    var d: Dict[Int, Array[Float64, 1]] = {1: [1]}\n    print(d)"], "outcome": "finished", "stdout": ["{1: [1.0]}"]},
+{"name": "bw_w4", "statements": ["def main() raises:\n    var d: Dict[Int, List[Float64]] = {1: [1]}\n    print(d)"], "outcome": "finished", "stdout": ["{1: [1.0]}"]},
+{"name": "bw_w5", "statements": ["def main() raises:\n    var d: Dict[Int, List[Int]] = {1: [1], 2: [1, 2], 3: []}\n    print(d)"], "outcome": "finished", "stdout": ["{1: [1], 2: [1, 2], 3: []}"]},
+{"name": "bw_w6", "statements": ["def main() raises:\n    var d: Dict[Int, List[Int]] = {1: [\"a\"]}\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bw_w7", "statements": ["def main() raises:\n    var l = [1, 2]\n    var s = Set[Int](l)\n    print(s)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bw_w8", "statements": ["def main() raises:\n    var l = [1, 2]\n    var s = Set(l)\n    print(s)"], "outcome": "finished", "stdout": ["{[1, 2]}"]},
+{"name": "bw_w9", "statements": ["def main() raises:\n    var l: List[Int] = [1, 2]\n    var s = Set(l)\n    print(s, Set[Int](l), Set[Int]([3]), Set([4]))"], "outcome": "finished", "stdout": ["{1, 2} {1, 2} {3} {4}"]},
+{"name": "bw_w10", "statements": ["def main() raises:\n    var s = Set(\"abc\")\n    print(s)"], "outcome": "finished", "stdout": ["{abc}"]},
+{"name": "bw_w11", "statements": ["def main() raises:\n    var s = {[1], [2]}\n    print(s)"], "outcome": "finished", "stdout": ["{[1], [2]}"]},
+{"name": "bw_w12", "statements": ["def main() raises:\n    var s = {[1], [2, 3]}\n    print(s)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Array[Int, Int(1)]' is not compatible with value of type 'Array[Int, Int(2)]'"},
+{"name": "bw_w13", "statements": ["def main() raises:\n    var s = {[1], [\"a\"]}\n    print(s)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Array[Int, Int(1)]' is not compatible with value of type 'Array[String, Int(1)]'"},
+{"name": "bw_w14", "statements": ["def main() raises:\n    var s = Set[Float64](1, 2.5)\n    print(s)"], "outcome": "finished", "stdout": ["{1.0, 2.5}"]},
+{"name": "bw_w15", "statements": ["def main() raises:\n    var s: Set[Array[Int, 2]] = {[1, 2], [3]}\n    print(s)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

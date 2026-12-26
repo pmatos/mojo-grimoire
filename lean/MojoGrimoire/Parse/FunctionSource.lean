@@ -267,6 +267,16 @@ def F(var value: T):
 "
   | _ => none
 
+/-- The dictionary `T3` from each element of the iterable `T` to a copy of a value of
+the type `T2`. An iterable of its `own` gives its elements up, and one that is
+borrowed copies of them. -/
+def dictOfSource (own : Bool) : String :=
+  let (keys, loop) := if own then ("var keys: T", "    for var key in keys^:\n        var given = key^\n")
+    else ("keys: T", "    for key in keys:\n        var given = key.copy()\n")
+  "def F(" ++ keys ++ ", value: T2) -> T3:\n    var result = T3()\n" ++ loop ++
+    (if own then "" else "        var held = given^\n") ++
+    s!"        var stored = {if own then "given" else "held"}^\n        result.__setitem__(stored^, value.copy())\n    return result^\n"
+
 /-- The text of the function `g` of the prelude for arguments of the types
 `ts`, if it takes them. -/
 def functionSource (g : Name) (ts : List Ty) : Option String :=
@@ -298,6 +308,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "arrayEachRead", [.array _ n] => some (eachArraySource false n)
   | "arrayDefault", [.array t n] => some (builtArraySource n "" (if isOptionalTy t then "None" else "Element()"))
   | "arrayBuilt", [.array _ n] => some (builtArraySource n "fill_with: def(Int) thin -> Element" "fill_with(i)")
+  | "dictOf", _ | "dictOfOwn", _ => some (dictOfSource (g == "dictOfOwn"))
   | "flush", [_] => some "def F(flush: T) -> String:\n    return ''\n"
   | "otherType", [_] => some "def F() -> T:\n    _typeMissing()\n    return F()\n"
   | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
@@ -307,7 +318,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
 /-- What the names in the texts of functions stand for beside `F` and `T`:
 the type of the pairs of `T`, that of the message of an `assert`, the functions
 of numbers of the type `T`, what the texts of `sort` name, and the type of the
-elements of an array `T`. -/
+elements of an array `T`. A later type is `T1`, `T2` and so on. -/
 def functionNames (ts : List Ty) : List (Name × Ty) :=
   let t := ts.headD .unknown
   let numbers := match t with
@@ -323,7 +334,7 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
   ("Never", .struct neverName) :: ("Stop", .struct (numberCallee "stop" (.int .int))) ::
     ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
     ("Close", .struct (functionName "isclose" ([t, t, .num (.float .float64), .num (.float .float64), .bool].map Print.tyText))) ::
-    ("M", ts.getLastD .unknown) :: numbers
+    ("M", ts.getLastD .unknown) :: numbers ++ (ts.zipIdx.drop 1).map fun (t, i) => (s!"T{i}", t)
 
 /-- A function that only reads `n` values, which keeps them alive until it runs:
 a t-string holds the values of its holes together (#1820). -/

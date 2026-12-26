@@ -22,7 +22,9 @@ def sequenceOf (prog : Program) (env : TyEnv) (t u : Ty) (n : Nat) (typed : List
 
 /-- `Deque(x, y)` and `LinkedList(x, y)`, whose first argument gives the type of
 the elements, `Deque(elements=xs)`, whose list does, and
-`BitSet[n](resized_from=b)`, which reads the entries of `b`. -/
+`BitSet[n](resized_from=b)`, which reads the entries of `b`. A capacity that is no
+`Int`, or another argument by keyword that does not have its type, fits no
+initializer. -/
 def sequenceCall? (prog : Program) (env : TyEnv) (f : Name) (n : Nat) (typed : List Ty → List TypedArg) :
     Option (Expr × Option Ty) := do
   if f == dequeCall || f == linkedListCall then
@@ -35,7 +37,14 @@ def sequenceCall? (prog : Program) (env : TyEnv) (f : Name) (n : Nat) (typed : L
     let .list u ← (← es.head?).2 | none
     let s := appliedName "Deque" [Print.tyText u]
     return (.call (methodCallee s "$holding") (es.map (·.1)), some (.struct s))
-  let (s, "$from", _) ← calleeMethod f | none
+  let (s, m, _) ← calleeMethod f
+  if m == "$sized" then
+    let ts := (sizeKeywords ((genericOf? s).getD "")).map fun (_, e) => if e matches .bool _ then Ty.bool else .int
+    guard (ts.length == n)
+    let es := typed ts
+    guard ((es.zip ts).any fun ((_, u), t) => u.any (· != t))
+    return (.call (noMatchName (methodCallee s "__init__")) (es.map (borrowedTransfer ·.1)), some (.struct s))
+  guard (m == "$from")
   guard (genericOf? s == some "BitSet")
   let [(.place p, some (.struct given))] := typed [] | none
   guard (genericOf? given == some "BitSet")

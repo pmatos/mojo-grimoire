@@ -1,0 +1,39 @@
+from std.utils import Variant
+struct MV(Copyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+    def __deinit__(deinit self):
+        print("del", self.n)
+struct U:
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+    def __deinit__(deinit self):
+        print("delu", self.n)
+def mk() -> MV:
+    print("mk")
+    return MV(7)
+def mku() -> U: return U(8)
+def mki() -> Int: return 9
+def eat(var m: MV): print("eat", m.n)
+def eatr(m: MV): print("eatr", m.n)
+def eati(var i: Int): print("eati", i)
+def eatret(var m: MV) -> Int: return m.n
+def eatraise(var m: MV) raises: raise Error("x")
+def boom() raises -> MV: raise Error("no")
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+#each
+$body
+#end

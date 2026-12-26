@@ -27,8 +27,9 @@ name.
 that is a reference may have an origin before its name, `ref [o] a: T`. With them
 stand the facts of a declaration that has parameters in brackets, for the choice
 among overloads: their number, which parameters have the type that one of them
-gives, how many arguments stand for `*a: *Ts`, whether a trait supplied it as a default, and the type of the values that `**k`
-takes.
+gives, how many arguments stand for `*a: *Ts`, the type of the values that `**k`
+takes, whether it is an initializer declared `@implicit`, and whether a trait supplied
+it as a default.
 :::
 
 :::readable MojoGrimoire.Core.keywordPrefix MojoGrimoire.Core.keywordArg MojoGrimoire.Core.inBrackets MojoGrimoire.Core.keywordName? MojoGrimoire.Core.splitKeyword
@@ -40,7 +41,8 @@ its argument in brackets has a name that no program can write.
 :::readable MojoGrimoire.Core.Misbinding MojoGrimoire.Core.misboundCallee MojoGrimoire.Core.misbinding?
 *Definition: why arguments do not bind.* A parameter with no default value has
 no argument, a positional argument has no parameter, a keyword fills none, or
-the call has `*e` where no parameter `*xs` takes it.
+the call has `*e` where no parameter `*xs` takes it. A function that does not convert to a type of functions
+though that type was chosen for it is another such error.
 :::
 
 :::readable MojoGrimoire.Core.viaMethod MojoGrimoire.Core.viaParts
@@ -55,7 +57,7 @@ declaration that it runs, even among overloads, and has an argument for each
 parameter.
 :::
 
-:::readable MojoGrimoire.Core.indicesCall MojoGrimoire.Core.indices MojoGrimoire.Core.indexOf MojoGrimoire.Core.indices? MojoGrimoire.Core.boundIndicesCall
+:::readable MojoGrimoire.Core.indicesCall MojoGrimoire.Core.indices MojoGrimoire.Core.indexOf MojoGrimoire.Core.indices? MojoGrimoire.Core.boundIndicesCall MojoGrimoire.Core.isBoundIndices MojoGrimoire.Core.severalIndices
 *Definition: several indices.* A subscript `s[i, j]`, or one with a keyword,
 `s[j=1, i=2]`, holds all its indices as one. `s[i,]` is `s[i]`. Once they are bound, there is one
 for each parameter of the getter, in its order.
@@ -68,7 +70,7 @@ the call names, after the others, and with their names.
 :::
 
 ```pins
-MojoGrimoire.Core.Markers 17141585203938652086
+MojoGrimoire.Core.Markers 18096062088433421818
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 
@@ -80,11 +82,11 @@ MojoGrimoire.Core.keywordName? 16904487811905388006
 
 MojoGrimoire.Core.splitKeyword 17489638240860132040
 
-MojoGrimoire.Core.Misbinding 1431230689609012606
+MojoGrimoire.Core.Misbinding 10357590007603836840
 
-MojoGrimoire.Core.misboundCallee 16265161790295212170
+MojoGrimoire.Core.misboundCallee 4673646343404971791
 
-MojoGrimoire.Core.misbinding? 6451437230380834895
+MojoGrimoire.Core.misbinding? 18361468916938695017
 
 MojoGrimoire.Core.viaMethod 5686676972107286868
 
@@ -111,4 +113,8 @@ MojoGrimoire.Core.givenNames 15670333150891055908
 MojoGrimoire.Core.boundIndicesCall 14473199864587104670
 
 MojoGrimoire.Core.inBrackets 13436240247622381106
+
+MojoGrimoire.Core.isBoundIndices 17008269402768433745
+
+MojoGrimoire.Core.severalIndices 4073083749230255324
 ```

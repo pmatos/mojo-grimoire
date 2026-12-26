@@ -68,7 +68,6 @@ call of these methods fits: each is `noMatchingMethod`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.atomicSource 484701310430377172
 
 MojoGrimoire.Parse.atomicDecl 12984458699440406948

@@ -67,7 +67,6 @@ its type does not match it.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.sameNames 11722940628588362499
 
 MojoGrimoire.Parse.literalMeaning 17544629665946361788
