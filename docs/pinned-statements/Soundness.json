@@ -154,6 +154,10 @@
       {
         "fingerprint": "2788859791",
         "source": "theorem MojoGrimoire.Soundness.soundListFunctionsV2 :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ListFunctions.v2"
+      },
+      {
+        "fingerprint": "1400423548",
+        "source": "theorem MojoGrimoire.Soundness.soundListFunctionsV2 :\n  MojoGrimoire.Soundness.SoundOnSource fun prog =>\n  MojoGrimoire.Soundness.ListFunctions.v2 prog ∧\n    MojoGrimoire.Soundness.SourceShape prog ∧\n      MojoGrimoire.Soundness.Ended.program (MojoGrimoire.Elab.elabProgram prog) = true"
       }
     ],
     "MojoGrimoire.Soundness.soundOnSource_iff": [
@@ -166,12 +170,20 @@
       {
         "fingerprint": "1942981857",
         "source": "theorem MojoGrimoire.Soundness.soundScalarFunctions :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ScalarFunctions"
+      },
+      {
+        "fingerprint": "2619931654",
+        "source": "theorem MojoGrimoire.Soundness.soundScalarFunctions :\n  MojoGrimoire.Soundness.SoundOnSource fun prog =>\n  MojoGrimoire.Soundness.ScalarFunctions prog ∧\n    MojoGrimoire.Soundness.SourceShape prog ∧\n      MojoGrimoire.Soundness.Ended.program (MojoGrimoire.Elab.elabProgram prog) = true"
       }
     ],
     "MojoGrimoire.Soundness.soundScalarMain": [
       {
         "fingerprint": "4099740644",
         "source": "theorem MojoGrimoire.Soundness.soundScalarMain :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ScalarMain"
+      },
+      {
+        "fingerprint": "1699592286",
+        "source": "theorem MojoGrimoire.Soundness.soundScalarMain :\n  MojoGrimoire.Soundness.SoundOnSource fun prog =>\n  MojoGrimoire.Soundness.ScalarMain prog ∧\n    MojoGrimoire.Soundness.SourceShape prog ∧\n      MojoGrimoire.Soundness.Ended.program (MojoGrimoire.Elab.elabProgram prog) = true"
       }
     ],
     "MojoGrimoire.Soundness.structFree": [
