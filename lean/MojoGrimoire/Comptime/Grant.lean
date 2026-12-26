@@ -9,6 +9,17 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- The archetype `sd` of the program `out` with the bound `k` too. The methods that it
+has keep their places. -/
+def withBound (out : Program) (sd : StructDecl) (k : Name) : StructDecl :=
+  let wide := boundedType out "" "" (sd.conformances ++ [k])
+  let own (fd : FunDecl) : FunDecl := Parse.FunDecl.renameStruct wide.name sd.name fd
+  let more := (wide.methods.map own).filter fun fd =>
+    !sd.methods.any fun gd => gd.name == fd.name && gd.params.map (·.ty) == fd.params.map (·.ty)
+  { wide with
+    name := sd.name, methods := sd.methods ++ more, statics := (sd.statics ++ wide.statics).eraseDups
+    replacedInits := wide.replacedInits.map own, init := wide.init.map own }
+
 /-- Lets the struct or the archetype `a` be used as one with the trait
 `k` too, which a claim gives it. -/
 def widen (r : Reader) (a k : Name) : M Unit := do
@@ -16,20 +27,18 @@ def widen (r : Reader) (a k : Name) : M Unit := do
   if st.widened.contains (a, k) then return
   let i := st.out.structs.findIdx (·.name == a)
   let some sd := st.out.structs[i]? | return
-  let st := { st with widened := (a, k) :: st.widened }
+  let st := { st with
+    widened := (a, k) :: st.widened
+    before := if (st.before.lookup a).isSome then st.before else (a, sd) :: st.before }
   if !sd.archetype then
-    set { st with out := { st.out with structs := st.out.structs.set i (withTraits sd [k]) } }
+    let marked := match st.out.markers.lookup a with
+      | none => (a, { claimed := true }) :: st.out.markers
+      | some _ => st.out.markers.map fun (key, m) => (key, if key == a then { m with claimed := true } else m)
+    set { st with out := { st.out with structs := st.out.structs.set i (withTraits sd [k]), markers := marked } }
     for tr in traitAndParents st.source k do
       for fd in ((← sourceStruct? tr).elim [] (·.methods)) do callMethod r (some a) fd.name
     return
-  let bounds := sd.conformances ++ [k]
-  let wide := boundedType st.out "" "" bounds
-  let own (fd : FunDecl) : FunDecl := Parse.FunDecl.renameStruct wide.name a fd
-  -- Those that it has keep their places.
-  let more := (wide.methods.map own).filter fun fd =>
-    !sd.methods.any fun gd => gd.name == fd.name && gd.params.map (·.ty) == fd.params.map (·.ty)
-  let wide := { wide with
-    name := a, methods := sd.methods ++ more, statics := (sd.statics ++ wide.statics).eraseDups, replacedInits := wide.replacedInits.map own, init := wide.init.map own }
+  let wide := withBound st.out sd k
   let markers := (boundMarkers st.out wide).filter fun (key, _) => (st.out.markers.lookup key).isNone
   set { st with out := { st.out with
     markers := st.out.markers ++ markers, structs := st.out.structs.set i wide } }
@@ -58,5 +67,15 @@ def reachStruct (r : Reader) (sc : Scope) (s : Name) (params : List (Name × Mea
   let x ← requestStruct r s params
   grantHeld r sc.facts
   pure x
+
+/-- Whether the claims of the scope `sc` contradict each other, as in a branch whose condition is
+false. Everything that has a condition holds there. -/
+def Scope.neverHolds (sc : Scope) : Bool := !sc.facts.isEmpty && proved? sc.facts (.truth false) == some true
+
+/-- Whether the type `t` is one of the library with a condition for the trait `k`, which it
+does not meet: `List[M]` where `M` lacks `k`. -/
+def unmetByLibrary (st : State) (t : Ty) (k : Name) : Bool :=
+  !(t matches .unknown) && ((Ty.structNames t).all fun s => t != .struct s || (findStruct st.out s).isNone) &&
+    !(Ty.structNames t).isEmpty && !meetsBound st.out t k st.withLibrary
 
 end MojoGrimoire.Comptime

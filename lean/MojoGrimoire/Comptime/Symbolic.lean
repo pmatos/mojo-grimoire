@@ -68,7 +68,9 @@ def withInits (r : Reader) (sd done : StructDecl) (inits : List Own) (facts : Li
         markers := st.out.markers ++ [(key, taggedMarkers { fd with params := sig.params } m)] } }
   let replacedInits ← (sd.replacedInits.zipIdx 1).mapM fun (fd, k) =>
     if fd.name == "__init__" then pure fd else stub r names (ofSelf sd.name fd) (.init sd.name k) facts
-  pure (withWrittenInits { done with replacedInits } signatures)
+  -- One that takes the type of a literal converts literals only (`literalConversion?`).
+  let ofLiterals (k : Nat) : Bool := (inits[k]?).any fun o => (o.source.params[1]?).any fun p => (literalParam? p.ty).isSome
+  pure (withWrittenInits { done with replacedInits, implicitInits := done.implicitInits.filter (!ofLiterals ·) } signatures)
 
 /-- The program that is checked. -/
 def declared (r : Reader) : M Program := do
@@ -143,9 +145,12 @@ def declared (r : Reader) : M Program := do
     for (o, i) in funs'.zipIdx do
       if plainSignature o.source == plain then
         let facts ← if plain then pure [] else signatureFacts r o.key o.params o.sig
+        noteWhole facts
         putFun i (← stub r o.params { o.source with name := o.name } (.func i) facts)
-  let structFacts (sd : StructDecl) (i : Nat) : M (List Claim) :=
-    signatureFacts r sd.name ((owns[i]?).elim [] (·.1)) ((signature? source sd.name).getD {})
+  let structFacts (sd : StructDecl) (i : Nat) : M (List Claim) := do
+    let facts ← signatureFacts r sd.name ((owns[i]?).elim [] (·.1)) ((signature? source sd.name).getD {})
+    noteWhole facts
+    pure facts
   setFun true
   let methodStubs (sd : StructDecl) (i : Nat) (all : Bool) (facts : List Claim := []) : M (List FunDecl) := do
     let ms := ((structs[i]?).getD []).zipIdx.filter fun (o, _) => all || plainSignature o.source
@@ -182,7 +187,8 @@ def declared (r : Reader) : M Program := do
       let statics := (ms.zipIdx.filter (sd.staticAt ·.2)).map fun (o, k) =>
         overloadName o.name ((ms.take k).countP (·.name == o.name))
       let some done := (← get).out.structs[i]? | pure ()
-      setStruct i { done with init := inits.init, replacedInits := inits.replacedInits, methods, statics }
+      setStruct i { done with
+        init := inits.init, replacedInits := inits.replacedInits, implicitInits := inits.implicitInits, methods, statics }
       tellOpenInits sd.name sd
   setFun false
   -- The constants, the default values, the claims and the bodies.
@@ -284,6 +290,7 @@ def declared (r : Reader) : M Program := do
       order := order ++ (beforeFuns[i]?).getD []
       let some o := funs'[i]? | pure ()
       let facts ← declaredClaims r o.key o.sig o.params [] [] o.source.params
+      noteWhole facts
       declaredBounds r o.source.name o.sig fun x =>
         timesNamed ("\n".intercalate (Print.funLines 0 o.source)) x > 0 || timesNamed source.print o.source.name > 1
       let _ ← refuseSplit [("", o.sig)] o.source

@@ -55,6 +55,11 @@ are a `duplicate`. So are `f(x: List)` and `f(x: List[_])`, but not
 `f(x: Dict)` and `f(x: Dict[_, _])`, since the first leaves one more open.
 :::
 
+:::readable MojoGrimoire.Comptime.Found.addFunctionPack
+*Rule: a function tells the types of a pack.* Where `def(*a: *Ts) thin -> Int` is expected, a function of the
+type `def(a: Int, b: String) thin -> Int` gives `Int` and `String` for `Ts`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.constantKey 7806210115701633179
 
@@ -74,7 +79,7 @@ MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
-MojoGrimoire.Comptime.matchTy 15614025909370055154
+MojoGrimoire.Comptime.matchTy 12963093137271699454
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 
@@ -101,6 +106,7 @@ MojoGrimoire.Comptime.tupleParts? 11010351779638794182
 MojoGrimoire.Comptime.ownerArguments? 14982976131362073008
 
 MojoGrimoire.Comptime.heldFunction 11322663707301980766
+MojoGrimoire.Comptime.Found.addFunctionPack 15010794129057179253
 
 MojoGrimoire.Comptime.iteratorType? 15590427215235937825
 ```

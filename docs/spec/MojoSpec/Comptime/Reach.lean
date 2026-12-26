@@ -20,6 +20,12 @@ text does not need `write_to`, so the `write_to` of a struct may name the
 constants of that struct.
 :::
 
+:::readable MojoGrimoire.Comptime.calledByFit
+*Definition: methods called by what they are given.* A `with`, a loop, `in`, and what writes or
+hashes a value, give arguments beside the receiver, or choose by the type of the receiver. Of several declarations of such a
+method, the one that fits is called.
+:::
+
 :::readable MojoGrimoire.Comptime.calledByOperator
 *Definition: methods that no name calls.* An operator with two
 operands, a subscript, an attribute or the call of a value calls these methods, and
@@ -40,4 +46,6 @@ MojoGrimoire.Comptime.mayCall 16578335090134196090
 MojoGrimoire.Comptime.Slot.mayRun 8025726998401458142
 
 MojoGrimoire.Comptime.calledByOperator 6697200125093216054
+
+MojoGrimoire.Comptime.calledByFit 1426244371282117533
 ```

@@ -75,13 +75,13 @@ def givesBound (prog : Program) (sd : StructDecl) (k : Name) : Bool :=
   let names := boundNames prog (prog.structs.length + 1) sd.conformances
   names.contains k || names.contains "TrivialRegisterPassable" && (preludeParents "TrivialRegisterPassable").contains k
 
-/-- Whether a value of type `t` meets the bound `k`: the name of a type as a value none, and every other type `AnyType`; a
+/-- Whether a value of type `t` meets the bound `k`: the name of a type as a value none, any other type `AnyType`; a
 struct or an archetype the traits it names and those they inherit, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied
 so, and a struct also `Movable` and `Deinitable`, unless it opts out of
 them (`StructDecl.optsOut`, #2051), and `RegisterPassable` with
-`TrivialRegisterPassable`; a number, `Bool`, `String`, `Error` and `NoneType` the prelude's
-traits they conform to, and a list or an array those that its elements give it.
+`TrivialRegisterPassable`; a number, `Bool`, a text, `Error` and `NoneType` the prelude's
+traits, and a list or an array those that its elements give it.
 What meets the traits that `KeyElement` stands for meets it (`preludeParents`). -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   !isTypeValueTy t && (meets t k || (k == "KeyElement" && (preludeParents k).all (meets t)))
@@ -93,7 +93,7 @@ where
   | .string | .str _ => stringTraits.contains k
   | .struct s => k == "Indexer" && t.vector?.isSome || match findStruct prog s with
     | some sd => !sd.trait &&
-      (givesBound prog sd k || k == templateTrait && isTemplateTy t || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
+      (givesBound prog sd k || s == staticName && staticStringTraits.contains k || k == templateTrait && isTemplateTy t || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.optsOut k))
     | none => t == errorTy prog && errorTraits.contains k || t == neverType && neverTraits.contains k ||

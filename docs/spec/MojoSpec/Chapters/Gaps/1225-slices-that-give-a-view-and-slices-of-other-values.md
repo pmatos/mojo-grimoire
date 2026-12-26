@@ -20,7 +20,7 @@ a program that holds one of these as outside the subset:
 - The members `apply` and `count` of a view, `as_ref` of an empty one, and its private members other than
   `_len` and `_data`
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813),
-  [#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
+  [#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - The representation, `repr(s)`, of a parameter `s: Span[T, _]`, which tells
   whether the view that the caller gives may change its elements
   ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).

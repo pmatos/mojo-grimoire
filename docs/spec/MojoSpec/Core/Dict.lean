@@ -64,6 +64,11 @@ the bound.
 A deque or a linked list has `==`, `!=`, `in`, `count` and `index` only when its elements can be compared.
 :::
 
+:::readable MojoGrimoire.Core.openBracesCall MojoGrimoire.Core.openBracesIn MojoGrimoire.Core.bracedCall MojoGrimoire.Core.unbraced
+Braces as an argument have no type before the declaration that the call runs is chosen, and the value
+that they stand for is made when the call takes its arguments.
+:::
+
 ```pins
 MojoGrimoire.Core.isSetTy 6892298015554210491
 
@@ -128,8 +133,16 @@ MojoGrimoire.Core.visitedName 11487957272078487844
 MojoGrimoire.Core.searchMethods 16902607126192905273
 
 MojoGrimoire.Core.visitedPair 17369478398841312105
+MojoGrimoire.Core.openBracesCall 4040245109876455093
+
+MojoGrimoire.Core.openBracesIn 6226478272932221023
+
+MojoGrimoire.Core.bracedCall 15766454924477975819
+
+MojoGrimoire.Core.unbraced 4735170666123912051
 
 MojoGrimoire.Core.isHashBuilder 9361832703802231626
 
 MojoGrimoire.Core.destroyingDictMethods 5608623613117842019
+
 ```

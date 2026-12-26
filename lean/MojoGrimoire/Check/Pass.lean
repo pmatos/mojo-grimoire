@@ -350,7 +350,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
           pure .unknown
         unless ty == .unknown || sig.params.length != rest.length + 1 || viewsList ty prm.ty || a matches .funRef _ && nameConverts ty prm.ty do
           -- What the origins in the two types are is known only once the call is (#1820).
-          unless alikeButOrigins ty prm.ty do expectArg .call prm.ty ty
+          unless alikeButOrigins ty prm.ty do expectArg (calleeFit f) prm.ty ty
           if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
               copyingOf prog ty != .implicit then
             throw (CheckError.implicitCopy ty)

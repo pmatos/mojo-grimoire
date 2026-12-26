@@ -18,6 +18,10 @@ struct Entry:
         self.key = key^
         self.value = value^
 
+    @staticmethod
+    def _whole(var key: K, var value: V) -> Entry:
+        return Entry(key^, value^)
+
     def reap_key(deinit self) -> K:
         return self.key^
 
@@ -39,6 +43,13 @@ struct Pairs:
     def _sized(capacity: Int) -> Pairs:
         var result = Pairs()
         result._table = _tableNew(capacity)
+        return result^
+
+    @staticmethod
+    def _whole(var entries: List[Entry], var table: List[Int]) -> Pairs:
+        var result = Pairs()
+        result._entries = entries^
+        result._table = table^
         return result^
 
     def _hash(self, key: K) -> Int:

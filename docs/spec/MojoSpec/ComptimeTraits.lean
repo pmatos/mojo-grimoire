@@ -12,6 +12,7 @@ import MojoSpec.Parse.OpenOptionals
 import MojoSpec.Comptime.SignatureClaims
 import MojoSpec.Comptime.TraitClauses
 import MojoSpec.Comptime.ClaimedEnds
+import MojoSpec.Comptime.ClaimedViews
 import MojoSpec.Comptime.IteratorTrait
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.TraitParts
@@ -59,6 +60,8 @@ must meet for a method or a trait to be there.
 {includeReadable "." MojoGrimoire.Comptime.TraitClauses "Signatures that a trait cannot have" MojoSpec.Comptime.TraitClauses (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.ClaimedEnds "Ends that a claim gives" MojoSpec.Comptime.ClaimedEnds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ClaimedViews "Where a claim ends" MojoSpec.Comptime.ClaimedViews (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.IteratorTrait "Iterators in generic code" MojoSpec.Comptime.IteratorTrait (level := 1)}
 

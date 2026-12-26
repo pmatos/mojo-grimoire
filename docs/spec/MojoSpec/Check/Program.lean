@@ -146,7 +146,8 @@ copyable; one that declares `ImplicitlyCopyable` needs each field's type
 implicitly copyable. Otherwise the struct is rejected with
 `uncopyableField`, naming its first such field, as Mojo does at
 the declaration, even when nothing copies the struct. A struct that declares its
-own copy initializer has none synthesized, so its fields may be of any type. A field's
+own copy initializer has none synthesized, so its fields may be of any type. Where `Copyable`
+has a condition, the fields are checked with the condition known, once. A field's
 struct is copyable as it declares, whatever its own fields. In the
 copy initializer after `__init__`, a field that can be copied but
 leads to a rejected cycle when it is copied is the error at its place
@@ -183,17 +184,17 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 8102127100742193601
+MojoGrimoire.Check.checkBody 8749094865956173587
 
-MojoGrimoire.Check.resolvesBefore 8924153416841891596
+MojoGrimoire.Check.resolvesBefore 7162634945645058829
 
 MojoGrimoire.Check.resolvedBefore 5966507619971520559
 
 MojoGrimoire.Check.checkFun 13331785361441896060
 
-MojoGrimoire.Check.checkMethod 7366496028149667070
+MojoGrimoire.Check.checkMethod 11535257917868925372
 
-MojoGrimoire.Check.checkInit 12304796877950364728
+MojoGrimoire.Check.checkInit 5386184135494121790
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
@@ -201,9 +202,9 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.memberCheck 10001827873808676512
 
-MojoGrimoire.Check.checkStruct 6067063351825664617
+MojoGrimoire.Check.checkStruct 5300295453430442888
 
-MojoGrimoire.Check.checkCopying 6045572566583916288
+MojoGrimoire.Check.checkCopying 2402409001395937461
 
 MojoGrimoire.Check.located 16796575033288478659
 

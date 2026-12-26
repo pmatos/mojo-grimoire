@@ -134,7 +134,7 @@ The rule that explains every recorded probe:
   kept. Padding with such a fill, however it is written, stops the
   model's run as outside the subset (`just_copy_fill`).
 - The private fields `_ptr_or_data`, `_len_or_data` and `_capacity_or_data`
-  depend on where the bytes of a text lie, which the model does not say (#1903).
+  depend on where the bytes of a text lie, which the model does not say (#1329).
 - A repetition or padding of more bytes than the run's fuel left stops
   it with `outOfFuel`, as a list's `resize` does.
 - A struct that `join` or `format` writes, by its writer or as its

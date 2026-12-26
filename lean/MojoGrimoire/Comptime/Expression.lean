@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.ParameterParts
 import MojoGrimoire.Comptime.Apply
 import MojoGrimoire.Comptime.Choice
+import MojoGrimoire.Comptime.MadeFunctions
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.ImplicitConstants
 import MojoGrimoire.Comptime.Questions
@@ -31,7 +32,8 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
     if t == dtypeTy then return ← runningDType r e
     -- A variable of the type of a literal is none that is known before the run.
     if sc.static && isLiteralType t then return ← erroneous sc (dynamicError x)
-    if sc.static || madeImplicitly (← get).out t then pure e
+    if sc.static then pure e
+    else if madeImplicitly (← get).out t then settledConstant e t
     else erroneous sc (.notMaterializable t)
   | .type t => named (Print.tyText t)
   | .traits _ => named x
@@ -135,6 +137,28 @@ def checkGivenOrigins (r : Reader) (sc : Scope) (params : List (Name × Meaning)
       | t, _ => fillPointer t u
     if t != u && !isView u && !pointerConverts u t then reject sc (.typeMismatch t u)
 
+/-- Checks the argument `a` of a call that does not fit by itself: an error of its own comes
+before that of the call. What only a parameter gives a type, such as `[]`, `{x=1}`, `.c` or the name
+of a function or a method, has none. -/
+def checkArgument (r : Reader) (sc : Scope) (a : Expr) : M Unit := do
+  let a := (splitKeyword a).2
+  if startsExpected a then return
+  let named := a matches .place _ | .funRef _
+  match ← r.wrong sc a with
+  | some (.invalidType ..) => return
+  | some (.unsupportedBoundMethod _) | some (.ambiguousCall _) => if named then return
+  | _ => pure ()
+  let out := (← get).out
+  let untyped := match a with
+    | .place (.var f) => f == "None" || isAmbiguousName f || out.funs.any (baseName ·.name == f)
+    | .place (.field _ m) => out.structs.any (·.methods.any (baseName ·.name == m))
+    -- A variable that holds an operand.
+    | .transfer (.var x) => x.startsWith "$"
+    | .list _ [] => true
+    | .call f es => f == namedBraces || f == setCall && es.isEmpty
+    | _ => false
+  unless untyped || (markIn? [a]).isSome do addExtra (.discard a)
+
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets after what
 `start` has: the one that fits best, where `call` is
@@ -151,7 +175,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
       | .error why => reject sc (misfit g fd.params.length args.length why)
     let own : Scope := { names := (← envOf g).names, within := declScope g }
     let params ← bindParams r sc g sig [] brackets (start := start) (ps := fd.params) fun f =>
-      inferFrom r sc own (telling given) f >>= inferDefaults r (key i) fd.params [] args
+      inferCall r sc own (key i) fd.params args (telling given) f (outer := [])
     fitsOpened r sc fd.params (params ++ own.names) given
     pure params
   let run (i : Nat) (params : List (Name × Meaning)) : M Expr := do
@@ -177,6 +201,9 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
       let some (i, _) := of c | reject sc (.unknownVariable g)
       return ← caught (do run i (← bind c)) (erroneous sc)
   caught (do run i (← bound i fd sig)) fun e => do
+    -- A name in the brackets that nothing declares, and what must be computed there, come before the arguments.
+    let bracketsFirst := e matches .unknownVariable _ || e matches .valueAsType _ && !brackets.all (isWritten ·.2)
+    unless !brackets.isEmpty && bracketsFirst do args.forM (checkArgument r sc)
     -- An argument that does not fit comes before a parameter without a value
     -- and before a claim that does not hold.
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
@@ -187,13 +214,6 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
         for (t, a) in taken do
           if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
           modify fun st => { st with fresh := st.fresh + 1 }
-    -- What the brackets name is looked up before the arguments, and fits its parameter after them.
-    if e matches .valueAsType _ | .typeMismatch .. | .arityMismatch .. && !brackets.isEmpty && brackets.all (isWritten ·.2) then
-      for a in args do
-        let a := (splitKeyword a).2
-        -- What lacks only the type that its parameter gives is no error of its own.
-        let lacksType := (← r.wrong sc a) matches some (.invalidType ..) | some (.unsupportedBoundMethod _) | some (.ambiguousCall _)
-        unless startsExpected a || lacksType do addExtra (.discard a)
     erroneous sc e
 
 /-- The method `m` of the struct `x` of the program that a call with `args` and
@@ -214,10 +234,12 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
   let names := (← envOf s).names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let key (i : Nat) := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
   let own (i : Nat) (fd : FunDecl) := if sd.staticAt i then fd.params else fd.params.drop 1
-  -- The receiver of `S.m(…)` is an argument like any other.
+  -- The receiver of `S.m(…)` is an argument like any other, which a `*xs` does not take. Those of an operator
+  -- come without theirs.
   let filled (i : Nat) (fd : FunDecl) : Except Misbinding (List (Ty × Expr)) :=
     match filledBy p (key i) (own i fd) args, filledBy p (key i) fd.params args with
-    | .error _, .ok given | .ok given, _ => .ok given
+    | .error _, .ok given => .ok given
+    | .ok given, all => .ok (if receiver.isNone then all.toOption.getD given else given)
     | .error why, _ => .error why
   let bound (i : Nat) (fd : FunDecl) (sig : CtSig) : M (List (Name × Meaning)) := do
     let ps := own i fd
@@ -225,23 +247,28 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
     let params ← bindParams r sc m sig names brackets (ps := ps) fun f =>
-      inferFrom r sc { names, within := declScope s } (telling given) f >>= inferDefaults r (key i) ps names args
+      inferCall r sc { names, within := declScope s } (key i) ps args (telling given) f
     fitsOpened r sc fd.params (params ++ names) given
     pure params
   let [(i, fd, sig)] := all | do
+    -- A static method that a value calls takes no receiver, which says nothing of how well the call fits (#1917).
+    let receiver := if all.all fun (i, _, _) => sd.staticAt i then none else receiver
+    let takesNone (i : Nat) : Bool := receiver.isSome && sd.staticAt i
     let rivals := throughTrait (← get) receiver m <| all.zipIdx.map fun ((i, fd, sig), k) =>
-      (({ index := k, key := key i, params := (withSelf s fd).params, sig } : Rival), i, fd)
+      let ps := (withSelf s fd).params
+      let ps := if takesNone i then ⟨.read, "$receiver", .struct "Self"⟩ :: ps else ps
+      (({ index := k, key := key i, params := ps, added := if takesNone i then 1 else 0, sig } : Rival), i, fd)
     let of (c : Rival) := (rivals.find? (·.1.index == c.index)).map (·.2)
     let bind (c : Rival) : M (List (Name × Meaning)) := do
       let some (i, fd) := of c | reject sc (.unknownAttribute s m)
       bound i fd c.sig
-    let receiver := if all.all fun (i, _, _) => sd.staticAt i then none else receiver
     match ← chosenRival r sc m call (rivals.map (·.1)) names (receiver.toList ++ args) bind with
     | .error m => return m
     | .ok c =>
       let some (i, _) := of c | reject sc (.unknownAttribute s m)
       return ← if c.sig == {} then pure m else do requestMethod r x i (← bind c)
   caught (do requestMethod r x i (← bound i fd sig)) fun e => do
+    args.forM (checkArgument r sc)
     -- An argument that does not fit comes before a `where` that does not hold.
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
     if let .ok given := if receiver.isSome then filledBy p (key i) (own i fd) args else filled i fd then

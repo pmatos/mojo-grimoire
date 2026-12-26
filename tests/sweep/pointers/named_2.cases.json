@@ -1,0 +1,12 @@
+{"template": "named.template", "cases": [
+{"name": "kn_off_other", "statements": ["print(p.unsafe_offset(idx=1)[])"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'unsafe_offset'"},
+{"name": "kn_write_copy", "statements": ["p.unsafe_write(copy=l[2])", "print(p[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'copy' argument in 'unsafe_write' call"},
+{"name": "kn_load", "statements": ["print(p.unsafe_load(offset=1))"], "outcome": "finished", "stdout": ["11", "5"]},
+{"name": "kn_store", "statements": ["p.unsafe_store(offset=1, val=7)", "print(p[unsafe_offset=1])"], "outcome": "finished", "stdout": ["7", "5"]},
+{"name": "kn_store_one", "statements": ["p.unsafe_store(val=7)", "print(p[])"], "outcome": "finished", "stdout": ["7", "5"]},
+{"name": "kn_store_other", "statements": ["p.unsafe_store(offset=1, value=7)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'unsafe_store'"},
+{"name": "kn_lt", "statements": ["print(p.__lt__(rhs=p))"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__lt__'"},
+{"name": "kn_add_other", "statements": ["print(p.__add__(rhs=2)[])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__add__': missing required argument: 'offset'"},
+{"name": "kn_take_other", "statements": ["print(p.unsafe_take_pointee(at=1))"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'unsafe_take_pointee': unexpected keyword argument 'at'"},
+{"name": "kn_both", "statements": ["print(p.unsafe_offset(1, offset=1)[])"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'unsafe_offset'"}
+]}

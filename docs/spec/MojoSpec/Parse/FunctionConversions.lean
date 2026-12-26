@@ -57,7 +57,7 @@ MojoGrimoire.Parse.packConv? 6660406599642099598
 
 MojoGrimoire.Parse.holdsMany 13374557945389911801
 
-MojoGrimoire.Parse.conversion? 4650242563703914449
+MojoGrimoire.Parse.conversion? 2098472814656914288
 
 MojoGrimoire.Parse.typeConverts 2333133643585027450
 

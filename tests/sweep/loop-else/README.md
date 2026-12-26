@@ -151,7 +151,7 @@ on 2,000 random programs of loops with an `else`. `behind.json` lists the 8
 probes on which it is behind:
 
 - several places that take the values of a new tuple, which it copies instead of
-  moving them (`tp_T`), and a place that `enumerate` reads (`tp_enum_place`, #1822);
+  moving them (`tp_T`), and a place that `enumerate` reads (`tp_enum_place`, #1329);
 - a target whose call can raise (`tf_raise*`, see above);
 - moves into an array literal, which are missing without a target too
   (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`), and a copy of a place into itself

@@ -19,7 +19,8 @@ for what the closure refers to have names of their own.
 :::readable MojoGrimoire.Comptime.Taken MojoGrimoire.Comptime.addTaken MojoGrimoire.Comptime.takenBy
 *Definition: what a closure refers to.* It refers to what it captures by `imm`,
 `mut` or `ref`, and to what the closures that it captures refer to, each variable
-once. It changes a variable when one of them does. Its own body may still not
+once. A closure that owns all that it captured refers to nothing, so another one may take it as any
+value. It changes a variable when one of them does. Its own body may still not
 change what it captures by `imm`, though a closure in it does. A parameter that is no
 place in memory (`isPassedByValue`) is passed on as a value.
 :::
@@ -40,7 +41,7 @@ MojoGrimoire.Comptime.Taken 1967776556474569356
 
 MojoGrimoire.Comptime.addTaken 14400281829507987037
 
-MojoGrimoire.Comptime.takenBy 14866322279337040556
+MojoGrimoire.Comptime.takenBy 7003607150982214101
 
 MojoGrimoire.Comptime.heldReference 5292202813536833275
 

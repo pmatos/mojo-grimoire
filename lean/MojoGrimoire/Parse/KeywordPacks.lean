@@ -21,11 +21,41 @@ def keywordsTy (t : Ty) : Ty := if t == .unknown then t else .struct (appliedNam
 /-- The parameter `**k` of the function `fd`, which is the last. -/
 def keywordsParam? (fd : FunDecl) : Option Param := fd.params.getLast?.filter fun p => (keywordsOf? p.name).isSome
 
+/-- The place `p` where `k` is the dictionary of the arguments, whose field `_dict` is the dictionary that it
+wraps: they hold the same pairs, so `k` stands for both. -/
+def wrappedPlace (k : Name) : Place → Place
+  | .field (.var x) f => if x == k && f == "_dict" then .var k else .field (.var x) f
+  | .field p f => .field (wrappedPlace k p) f
+  | .index p i => .index (wrappedPlace k p) i
+  | .transferred p => .transferred (wrappedPlace k p)
+  | p => p
+
+/-- The body `ss` of a function whose arguments by other names are the dictionary `k`: its field `_dict`
+(`wrappedPlace`), and its method `_insert`, which stores as `k[x] = v` does. -/
+def wrappedUses (k : Name) (ss : List Stmt) : List Stmt :=
+  Stmt.blockMapIn id (fun
+    | .place p => .place (wrappedPlace k p)
+    | .copy p => .copy (wrappedPlace k p)
+    | .transfer p => .transfer (wrappedPlace k p)
+    | .method p m args =>
+      let p := wrappedPlace k p
+      .method p (if p == .var k && m == "_insert" then "__setitem__" else m) args
+    | e => e) (targets ss)
+where
+  /-- The statements with the places that they store into. -/
+  targets : List Stmt → List Stmt
+    | [] => []
+    | .assign p e :: ss => .assign (wrappedPlace k p) e :: targets ss
+    | .ifElse c x y :: ss => .ifElse c (targets x) (targets y) :: targets ss
+    | .whileLoop c x :: ss => .whileLoop c (targets x) :: targets ss
+    | s :: ss => s :: targets ss
+
 /-- The function `fd` with the dictionary `k` as its last parameter in the place of
 `**k`. -/
 def takingDictionary (fd : FunDecl) : FunDecl :=
   match keywordsParam? fd with
-  | some p => { fd with params := fd.params.dropLast ++ [⟨.owned, bareName p.name, keywordsTy p.ty⟩] }
+  | some p => { fd with params := fd.params.dropLast ++ [⟨.owned, bareName p.name, keywordsTy p.ty⟩]
+                        body := wrappedUses (bareName p.name) fd.body }
   | none => fd
 
 /-- The copy of `fd`, with the name `name`, for calls that give its parameter `**k`, `p`,
@@ -39,7 +69,7 @@ def withKeys (fd : FunDecl) (p : Param) (name : Name) (keys : List Name) : FunDe
   let dies := fun (q : Param) => q.conv == .owned && !(q.ty.isNum || q.ty == .bool) && !namedIn (bareName q.name) fd.body
   let unused := (fd.params.dropLast.filter dies).reverse.map fun q => Stmt.discard (.place (.var (bareName q.name)))
   { fd with name, params := fd.params.dropLast ++ keys.map fun x => ⟨.owned, slot x, p.ty⟩
-            body := .decl k t (some (.call (typeName t) [])) :: store ++ unused ++ fd.body }
+            body := .decl k t (some (.call (typeName t) [])) :: store ++ unused ++ wrappedUses k fd.body }
 
 /-- The key in `Program.markers` of the declaration `fd` of the struct `owner`, or of
 none: the initializers of a struct are numbered there from 0, and the last has no

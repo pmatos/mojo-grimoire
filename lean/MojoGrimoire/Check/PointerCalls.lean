@@ -104,6 +104,25 @@ def moveCalls (prog : Program) (t : Ty) : Bool :=
   | .list _ | .array .. => true
   | _ => false
 
+/-- Whether the method `m` stores its argument in the dictionary of the type `t`, as `d[k] = v` and
+`d.setdefault(k, v)` do: `v` may be a pointer to what the values of `d` point to. The other methods of a dictionary
+that take one, such as `d.get(k, v)` and `d.update(e)`, may not be given such a pointer. -/
+def storesValue (t : Ty) (m : Name) : Bool :=
+  match t with
+  | .struct s => genericOf? (heldStruct s) == some "Dict" && (m == "__setitem__" || m == "setdefault")
+  | _ => false
+
+/-- The locations `locs` that the call of `f` with the parameters `ps` passes. In `d[k] = v` the pointers that `d`
+holds already are none of them, as the call only stores `v` (`storesValue`). -/
+def callLocations (f : Name) (ps : List Param) (locs : List PassedLoc) : List PassedLoc :=
+  let locs := locs.map (·.passedTo f)
+  match ps with
+  | p :: _ =>
+    if holdsPointer p.ty && storesValue p.ty "__setitem__" && (f.splitOn ".__setitem__").length > 1 then
+      locs.filter fun l => !(l.pointed && l.param == p.name)
+    else locs
+  | [] => locs
+
 /-- Whether the method `m` of a value of the type `t` changes nothing through that value: it reads the
 pointer or the view alone, or, for `append` and `insert`, stores a value. What the pointer or the view
 leads to may still hold pointers of its own, which count (`reachedCall`). -/

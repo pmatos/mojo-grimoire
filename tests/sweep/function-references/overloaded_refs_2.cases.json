@@ -1,0 +1,7 @@
+{"template": "overloaded_args.template", "cases": [
+{"name": "gq_i1", "statements": ["def f(ref a: Int) -> ref[a] Int: return a\ndef ap[g: def(ref a: Int) thin -> ref[a] Int](mut x: Int): g(x) += 1\ndef main():\n    var x = 3\n    ap[f](x)\n    print(x)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "gq_i2", "statements": ["def f(ref a: Int) -> Int: return a\ndef f(ref a: String) -> Int: return 8\ndef ap[g: def(ref a: Int) thin -> Int](mut x: Int): print(g(x))\ndef main():\n    var x = 3\n    ap[f](x)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "gq_i3", "statements": ["def f(a: Int) -> Int: return a\ndef f(a: String) -> Int: return 8\ndef ap[g: def(a: Int) thin -> Int](mut x: Int): print(g(x))\ndef main():\n    var x = 3\n    ap[f](x)\n    comptime h: def(a: String) thin -> Int = f\n    print(h(\"a\"))"], "outcome": "finished", "stdout": ["3", "8"]},
+{"name": "gq_i4", "statements": ["def f(a: List[Int]) -> ref[a[0]] Int: return a[0]\ndef f(a: String) -> Int: return 8\ndef ap(g: def(a: List[Int]) thin -> ref[a[0]] Int, x: List[Int]): print(g(x))\ndef main():\n    ap(f, [4, 5])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "gq_i5", "statements": ["def f(ref a: Int) -> ref[a] Int: return a\ndef f(ref a: String) -> ref[a] String: return a\ndef main():\n    var x = 3\n    var g: def(ref a: Int) thin -> ref[a] Int = f\n    g(x) += 1\n    print(x)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "cannot use parametric function as a runtime closure"}
+]}

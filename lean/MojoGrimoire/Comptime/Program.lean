@@ -24,14 +24,17 @@ def reader : Nat → Reader
     { expr := fun _ _ => deep, place := fun _ _ => deep, ty := fun _ _ => deep
       meaning := fun _ _ _ => deep, known := fun _ _ => deep, block := fun _ _ => deep }
   | n + 1 =>
-    { expr := fun sc e => caught (do keepExpected (reader n) sc e; readValue sc (← madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e)))) fun e => return .call (← marked e) []
+    { expr := fun sc e => caught (do
+        let e ← closureCall (reader n) sc e
+        keepExpected (reader n) sc e
+        readValue sc (← madeLast (reader n) sc e (← withHeld sc (← exprStep (reader n) sc e)))) fun e => return .call (← marked e) []
       place := fun sc p => placeStep (reader n) sc p
       ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
       wrong := errorOf
       meaning := fun sc t e => meaningStep (reader n) sc t e
       known := fun sc p => knownStep (reader n) sc p
       block := fun sc ss => do
-        if (← get).checking then do declaredBlock (reader n) sc (← withRepeats (← blockNames sc) ss) else blockStep (reader n) sc ss }
+        if (← get).checking then do pure ((← markClaims sc) ++ (← declaredBlock (reader n) sc (← withRepeats (← blockNames sc) ss))) else blockStep (reader n) sc ss }
 
 /-- The levels of the pass. -/
 def readerFuel : Nat := 20000
@@ -141,25 +144,33 @@ def iterationTraits : List (Name × Name × Name) :=
   [("Iterable", "IteratorType", "__iter__"), ("IterableOwned", "IteratorOwnedType", "__iter__"),
    ("Iterator", "Element", "__next__")]
 
-/-- Whether the signature `sig`, kept under `key`, has only the type parameters
-of a method that repeats a name whose calls the model does not resolve
-(`resolvedName`), such as an operator. -/
-def unresolvedRepeat (key : Name) (sig : CtSig) : Bool :=
-  match key.splitOn "." with
-  | [s, m] => m.contains '#' && !resolvedName (some s) ((m.splitOn "#").headD m) &&
-      (plainTypeParams? sig.params).isSome && sig.claims.isEmpty
-  | _ => false
+/-- What `bracesForGenerics` puts for a call that has braces for a generic function. -/
+def bracedMark : Name := "$bracedArgument"
+
+/-- Whether a function or a method of the program `p` calls a generic function with braces, `{e}` or `{k: v}`, in an
+argument. Those that are for a type parameter tell what it is (#1917). -/
+def bracesForGenerics (p : Program) : Bool :=
+  let braced (names : List Name) := names.any fun f => f == setCall || f == dictCall
+  let generic (f : Name) := (p.generics.lookup f).isSome
+  let marked (e : Expr) := match e with
+    | .call f args => if generic f && braced (Expr.listCallNames args) then .call bracedMark [] else e
+    | _ => e
+  let has (fd : FunDecl) :=
+    let names := Stmt.blockCallNames fd.body
+    braced names && names.any generic && (Stmt.blockCallNames (Stmt.blockMapIn id marked fd.body)).contains bracedMark
+  !p.generics.isEmpty && (p.funs.any has || p.structs.any fun sd => (sd.init.toList ++ sd.replacedInits ++ sd.methods).any has)
 
 /-- Whether the program declares a constant, a parameter in brackets that
 is no plain type parameter bounded by traits, a type with cases and
 parameters, an argument whose type leaves
 parameters open, a method with type parameters, a function with type
-parameters among several of its name (`resolvedName`), or a default value that
+parameters among several of its name, or a default value that
 must be computed, a type parameter bounded by `Iterator`, or a struct that conforms to one of `iterationTraits`. So
 does one with a trait with an initializer, with a default method, whose body is
 checked for any type that has the trait, or with a method of a type such as
 `List[Self]`, and one with a declaration or a type parameter two of whose traits
-have a method of one name, or with a trait for the managers of a `with` beside a
+have a method of one name or ask for an initializer that takes nothing, or with braces for a generic function
+(`bracesForGenerics`), or with a trait for the managers of a `with` beside a
 struct with several `__exit__` (`toldExit`). -/
 def usesComptime (p : Program) : Bool :=
   -- The text of a helper of the library has parameters in brackets (#2053).
@@ -175,12 +186,13 @@ def usesComptime (p : Program) : Bool :=
   let exits (sd : StructDecl) := sd.methods.countP (·.name == "__exit__")
   p.structs.any (fun sd => sd.trait && exits sd > 0) && p.structs.any (fun sd => !sd.trait && exits sd > 1) ||
   !p.constants.isEmpty || boundsIterator p || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
-    p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
+    !p.signatures.isEmpty || bracesForGenerics p ||
     p.defaults.any (computedDefault p) || p.structs.any twice ||
     (p.structs.any fun sd => sd.trait && sd.methods.any fun fd =>
       fd.name == "__init__" || !sd.requires fd || !plainSignature fd) ||
     p.generics.any fun (key, tps) =>
       key.contains '.' || p.funs.countP (·.name == key) > 1 || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait ||
+        (boundNames p (p.structs.length + 1) bs).contains "Defaultable" ||
         twice { name := "", fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
                 methods := [], conformances := bs }
 

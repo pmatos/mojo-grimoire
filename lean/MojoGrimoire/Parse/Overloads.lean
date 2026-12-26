@@ -30,11 +30,10 @@ covers its declarations: each is one that the compiler accepts alone
 which no struct of the program declares twice, and no repeat of a
 `@fieldwise_init` initializer. The model resolves the calls of a free
 function written by its name, of a method written `p.m(…)` or `S.m(…)`,
-and of an initializer written `S(…)` (`resolvedName`). The other overload sets stay outside the
-subset (#417): those of `print`, `len` and `range`; those of a method
-that the language calls by a subscript, a test, a call of a
-value or a copy, whose name is a special name `__m__` or `copy`, but not
-`__hash__` and those that a binary operator (#2047) or a `with` calls. A call that
+and of an initializer written `S(…)`; and those of the methods that the
+language calls, by an operator, a subscript, a call of a value or a `with`
+(#2047), or by a conversion or a copy, which give the receiver alone
+(`withCalledFirst`). A call that
 fits two declarations equally well names `ambiguousName f`, which validation rejects as
 `ambiguousCall`, as the compiler does (#761). -/
 
@@ -109,23 +108,8 @@ def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
   let repeated := (d.fieldwiseOf prog).any fun sd => ds.any (·.repeatsFieldwise sd)
   !clash && !repeated && ds.all (·.valid prog) && pairwiseDistinct prog ds
 
-/-- Whether the model resolves the calls of the overloaded name `f` in the
-scope `owner`: a free function's, whatever name of the library it hides (#417),
-and a method's, but one that the
-language calls by a test, a conversion or a copy, whose name is a special name
-`__m__` or `copy`. The `__enter__` and `__exit__` that a `with` calls are
-resolved (#1821), and so are the methods of the binary operators, of a call of
-a value, of a subscript, of an attribute and of a loop (#2047), `__round__` and `__hash__`. -/
-def resolvedName (owner : Option Name) (f : Name) : Bool :=
-  match owner with
-  | none => true
-  | some _ => ["__init__", "__enter__", "__exit__", "__hash__", "__pow__", "__ipow__", "__is__", "__isnot__",
-      "__call__", "__round__", "__getitem__", "__setitem__", "__getattr__", "__setattr__", "__iter__", "__next__"].contains f ||
-    inferredOperatorArity f == some 2 || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
-
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
-overload set the model supports: the compiler takes it (`overloads`) and
-the model resolves its calls (`resolvedName`). The markers of the `i`th
+overload set (`overloads`). The markers of the `i`th
 stand under its internal name (`Program.markers`), and `statics` has it when it
 is static. -/
 def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl) (statics : List Name) : Bool :=
@@ -133,8 +117,7 @@ def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl
   | [] => false
   | d :: _ =>
     let key := owner.elim d.name (· ++ "." ++ d.name)
-    resolvedName owner d.name &&
-      overloads prog { owner, line := 0, decl := d, raises := false } (ds.zipIdx.map fun (fd, i) =>
+    overloads prog { owner, line := 0, decl := d, raises := false } (ds.zipIdx.map fun (fd, i) =>
         { owner, line := 0, decl := fd, raises := false, static := statics.contains (overloadName d.name i)
           markers := (prog.markers.lookup (overloadName key i)).getD {} })
 

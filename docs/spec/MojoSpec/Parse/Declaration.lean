@@ -57,7 +57,7 @@ MojoGrimoire.Parse.Declared.sameName 15269363276070746720
 
 MojoGrimoire.Parse.Declared.selfValid 10119171801389163273
 
-MojoGrimoire.Parse.Declared.valid 18206894933010753921
+MojoGrimoire.Parse.Declared.valid 10907894524951368027
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

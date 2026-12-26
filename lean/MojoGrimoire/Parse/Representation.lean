@@ -33,14 +33,14 @@ def packHead (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty)
   guard (f == packHeadCall)
   if let some (.str name, _) := args.get.head? then
     let texts := args.get.tail.map fun (_, t) => match t with
-      | some (.array t _) => reprHead prog t
+      | some (.array t _) => typeText (structText prog 64) 1 t
       | _ => none
     return if texts.all (·.isSome) then
         let s := s!"{name}[{", ".intercalate (texts.map (·.getD ""))}]"
         (.str s, some (.str s))
       else (.call unnamedRepr [], some .string)
   let some (.array t _) := args.get.head?.bind (·.2) | none
-  match reprHead prog t with
+  match typeText (structText prog 64) 1 t with
   | some s => let s := s!"VariadicList[{s}]"; pure (.str s, some (.str s))
   | none => pure (.call unnamedRepr [], some .string)
 

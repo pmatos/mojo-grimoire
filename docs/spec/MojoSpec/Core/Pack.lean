@@ -57,6 +57,11 @@ that refer to all the arguments as one array and to one of them, of the type of
 `xs`, `VariadicList`, and of `*e` in a call.
 :::
 
+:::readable MojoGrimoire.Core.calledSelf MojoGrimoire.Core.originMark MojoGrimoire.Core.typedSlot
+These names stand for parts of a function's type that no program writes: the function itself, the origins in
+brackets of its parameters, and the places of a pack's arguments.
+:::
+
 ```pins
 MojoGrimoire.Core.packName 5327705738439532417
 
@@ -111,4 +116,10 @@ MojoGrimoire.Core.namedFunction 3294326360927685681
 MojoGrimoire.Core.manyMark 3496319396944109542
 
 MojoGrimoire.Core.brokenFunction 1360220911435989094
+
+MojoGrimoire.Core.calledSelf 1349534667264486311
+
+MojoGrimoire.Core.originMark 4695075388380262115
+
+MojoGrimoire.Core.typedSlot 5152372358419231601
 ```

@@ -34,9 +34,9 @@ the section above gives to it, and its own way to hash a key.
 *Definition: the declaration of `Set[T]`.* It has the members that the
 section above gives to every set, but `add` and `clear` only when its elements
 are `Deinitable`, and those that take another set only when they can be
-copied too. Such a set can be copied, compared and hashed,
+copied too. Such a set can be copied, compared and hashed, so it has the traits `Equatable`, `Comparable` and `Hashable`,
 and one whose elements can be written is written. It is never copied
-implicitly. Elements of an open type, as in `def f(s: Set)`, are not known to be copied: this set has no
+implicitly. Every set is `Sized`, `Iterable`, `IterableOwned`, `Boolable` and `Defaultable`. Elements of an open type, as in `def f(s: Set)`, are not known to be copied: this set has no
 operators and no hash. A set literal of $`n` elements calls a function that takes them, and has the hasher that the
 expected type names.
 :::
@@ -69,13 +69,13 @@ with the origins that the type of the dictionary names.
 ```pins
 MojoGrimoire.Parse.keyTy 14265593682279689883
 
-MojoGrimoire.Parse.entryDecl 16188681207847670983
+MojoGrimoire.Parse.entryDecl 5654239735764642887
 
 MojoGrimoire.Parse.dictParts 15419832536421014390
 
-MojoGrimoire.Parse.dictDecl 2756297404247966486
+MojoGrimoire.Parse.dictDecl 2988522961631587019
 
-MojoGrimoire.Parse.setDecl 7852462641203826787
+MojoGrimoire.Parse.setDecl 9893957063468929185
 
 MojoGrimoire.Parse.setLiteralDecl 12641107372294091118
 
@@ -93,7 +93,7 @@ MojoGrimoire.Parse.counterLiteralDecl 2777110831978280120
 
 MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
 
-MojoGrimoire.Parse.keywordDictDecl 14043271502849229713
+MojoGrimoire.Parse.keywordDictDecl 13186410551930247497
 
 MojoGrimoire.Core.FunDecl.inLists 5534236292643008309
 

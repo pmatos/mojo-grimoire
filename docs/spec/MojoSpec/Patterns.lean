@@ -55,7 +55,7 @@ is stored as the values of a `union` are.
 
 {includeReadable "." MojoGrimoire.Parse.ExpectedMembers "A member of the expected type" MojoSpec.Parse.ExpectedMembers (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.MemberOperands "Members beside operators and in calls" MojoSpec.Parse.MemberOperands (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.MemberOperands "Members and braces beside operators, and members in calls" MojoSpec.Parse.MemberOperands (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.UntypedOperands "Operands with no type of their own" MojoSpec.Parse.UntypedOperands (level := 1)}
 

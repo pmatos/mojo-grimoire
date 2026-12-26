@@ -28,14 +28,15 @@ of the library stands for its value: with `comptime K = 2`, `v.slice[K]()` is
 `v.slice[2]()`.
 :::
 
-:::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.boundsOf MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor MojoGrimoire.Comptime.heldArgument?
+:::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor MojoGrimoire.Comptime.heldArgument?
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
 takes a type that has each of them, and any other type is `typeMismatch`. So is
 `None`, which is a value: its type is `NoneType`. A name in the brackets that
 nothing declares is `unknownVariable`, also inside the type,
 `Box[List[Nope]]`, whatever the traits are. The type that an argument `None` gives is
-neither `Writable` nor `Defaultable`, though `NoneType` in brackets is both. A bound may be a constant that
-names several traits. A parameter with a type takes
+neither `Writable` nor `Defaultable`, though `NoneType` in brackets is both. A trait that only a claim
+gives a type counts where the claim holds, and in a branch that never runs a type parameter has each
+trait. A parameter with a type takes
 a value, which converts to that type as an argument of a call does. The type may
 be `SIMDLength` or `DType`. The type of
 a pointer or of a struct with an origin parameter, written in brackets, names its origin:
@@ -88,9 +89,7 @@ MojoGrimoire.Comptime.misfit 15505489429590470649
 
 MojoGrimoire.Comptime.paramTy 2428666818391390236
 
-MojoGrimoire.Comptime.boundsOf 4054138674746791987
-
-MojoGrimoire.Comptime.checkBounds 11771657905744423702
+MojoGrimoire.Comptime.checkBounds 15471461798144613584
 
 MojoGrimoire.Comptime.argumentFor 16220616710236064037
 

@@ -1,0 +1,7 @@
+def main():
+    var l: List[Int] = [10, 11, 12, 13, 14]
+    var p = l.unsafe_ptr()
+#each
+    $body
+#end
+    print(len(l))

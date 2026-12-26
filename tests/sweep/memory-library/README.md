@@ -102,4 +102,4 @@ module has which name.
   and the order in which `p[] = v` ends the old value. `placed`: rule 12.
 - `maybe_*`: rule 10. `managed_1`: rule 11.
 - [behind.json](behind.json) lists those that the model does not run: the storage of an
-  `Allocation`, `Alignment`, and a few errors, such as `dm_moved`, whose class is another one in the model.
+  `Allocation`, `Alignment`, and a few errors, such as `mu_n_list`, whose class is another one in the model.

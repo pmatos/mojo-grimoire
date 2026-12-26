@@ -137,7 +137,8 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name Ã
         if b == some false then .violatedConstraint (.struct m) "where" else .unprovenConstraint m
       modify fun st => { st with missing := (givenBy source k).map (fun m => (x, m, error m)) ++ st.missing }
       if k == "Movable" || k == "Deinitable" then lacks := lacks ++ [denied k]
-      if b.isNone then modify fun st => { st with conforms := (x, k, claim, e) :: st.conforms }
+      -- A condition that is false holds where the claims contradict each other.
+      if b.isNone || (â† get).checking then modify fun st => { st with conforms := (x, k, claim, e) :: st.conforms }
   let done := withTraits { sd with conformances := sd.conformances ++ lacks } has
   let ts := conformedTraits source done
   -- A default method that a trait gives answers the calls for a method like it with a condition.

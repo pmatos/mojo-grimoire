@@ -84,7 +84,8 @@ def libraryMethod? (p : Program) (t : Ty) (x m : Name) : Option (Except CheckErr
 one function that they name. A method is named after its struct. -/
 def reflectedFunction (r : Reader) (sc : Scope) (args : List BracketArg) : M Meaning := do
   let [(_, e)] := args | reject sc (.arityMismatch reflectFunctionWord 1 args.length)
-  let handle (g : Name) : Meaning := .handle (.struct (functionHandlePrefix ++ g))
+  -- The function that stands for one of the prelude (`MojoGrimoire.Parse.libraryValue`) has the name of that one.
+  let handle (g : Name) : Meaning := .handle (.struct (functionHandlePrefix ++ (g.dropSuffix? "__value").elim g (·.toString)))
   let one (g : Name) (named : List FunDecl) (other : M Meaning) : M Meaning := match named with
     | [] => other
     | [_] => pure (handle g)

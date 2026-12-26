@@ -130,7 +130,7 @@ MojoGrimoire.Check.requireMutableArg 81686143620044043
 
 MojoGrimoire.Check.checkExclusive 4999431548155915247
 
-MojoGrimoire.Check.checkInvocation 6984967654056883935
+MojoGrimoire.Check.checkInvocation 12977477660963593068
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
@@ -166,7 +166,7 @@ MojoGrimoire.Check.finishText 8957734610484268520
 
 MojoGrimoire.Check.checkPointerAccess 7378585474169458465
 
-MojoGrimoire.Check.textFit 3216286500976583278
+MojoGrimoire.Check.textFit 3526733562312815706
 
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
 

@@ -55,11 +55,11 @@ private def errorOf (body : List String) : Option CheckError :=
 #guard errorOf ["var x = 1", "x.MAX = 2"] matches some (.immutablePlace _)
 #guard errorOf ["var x = 1", "_ = x.clamp^"] matches some (.transferFromElement _)
 
--- An origin is a value too, which only its own statement keeps.
+-- An origin is a value too, which a variable may keep.
 #guard runMain ["_ = MutAnyOrigin", "print(1)"] == some (.finished ["1"])
 #guard errorOf ["print(MutAnyOrigin)"] matches some (.notPrintable _)
 #guard errorOf ["_ = MutAnyOrigin()"] matches some (.missingMethod _ "__call__")
-#guard runMain ["var o = MutAnyOrigin"] == none
+#guard runMain ["var o = MutAnyOrigin", "print(1)"] == some (.finished ["1"])
 
 -- `range` is overloaded, so it is no type.
 #guard errorOf ["var r: range = range(3)"] == some (.ambiguousCall "range")
