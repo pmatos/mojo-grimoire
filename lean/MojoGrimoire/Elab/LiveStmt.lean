@@ -95,12 +95,12 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
       -- An old value that the value reads dies at the store, with the parts it holds.
       union (withHeld sl live after (sl.defines p))
         (if (uses sl e).contains p then heldBy sl [p] [] else [])
-    else withHeld sl (union (uses sl e) (union (union (sl.of p) (indexUses sl p)) after)) after []
+    else withHeld sl (union (uses sl e) (union (union (sl.named p) (indexUses sl p)) after)) after []
   | .expr (.place p) => withHeld sl (union (locatedUses sl p) after) after []
   | .expr e =>
     if raiseCall e then withHeld sl (union (uses sl e) sl.raiseDest) sl.raiseDest []
     else withHeld sl (union (uses sl e) after) after []
-  | .discard e => withHeld sl (union (uses sl e) after) after []
+  | .discard e => withHeld sl (union (discardUses sl e) after) after []
   | .print args => withHeld sl (union (usesList sl args) after) after []
   | .ifElse c a b =>
     let no := liveBlock prog (sl.noArm c) env b after

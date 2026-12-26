@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Check.PointerUse
+import MojoGrimoire.Core.Closure
 
 /-!
 The locations that a call is passed, and which of them clash (#381).
@@ -28,13 +29,15 @@ def placeShape (prog : Program) (p : Place) : CheckM (Option Shape) :=
 
 /-- A location passed to a call: the convention it is passed by, the place
 reported when it is aliased, the places it may be with their shapes
-(`placeShape`), and the error of a view that cannot be passed. -/
+(`placeShape`), the error of a view that cannot be passed, and whether it is one
+of what a closure refers to, which its call passes. -/
 structure PassedLoc where
   conv : Conv
   place : Place
   places : List Place
   shapes : List (Option Shape) := []
   misfit : Option CheckError := none
+  captured : Bool := false
 
 /-- The places of the location `l`, each with its shape when it is known. -/
 def PassedLoc.located (l : PassedLoc) : List (Place × Option Shape) :=
@@ -76,7 +79,8 @@ def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedL
     -- The library's own comparisons take two values with the same origins.
     if o.places.all (isHeldSlot ·.root) then return none
     let places := p :: ps
-    return some { conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog) }
+    return some { conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog)
+                  captured := isCapturedName prm.name }
 
 /-- The places that the pointers in the value of the operand `e` may point to,
 a call, which must stay valid until its operation starts (#1822). -/
@@ -116,7 +120,8 @@ def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) : Bo
 /-- A location passed `mut` must be disjoint from every other location
 passed to the same call (`clashes`). A location passed by any other
 convention, `ref` included, is passed immutably: two immutable borrows
-may overlap. -/
+may overlap. Two locations of one closure that are the same places do not
+clash: a variable that it captures and a pointer to that variable (#1822). -/
 def checkExclusive (locs : List PassedLoc) : CheckM Unit := do
   if let some e := locs.findSome? (·.misfit) then throw e
   go locs []
@@ -125,7 +130,7 @@ where
   go : List PassedLoc → List PassedLoc → CheckM Unit
     | [], _ => pure ()
     | l :: rest, seen => do
-      let clash (o : PassedLoc) := l.located.any fun (a, sa) =>
+      let clash (o : PassedLoc) := !(l.captured && o.captured && l.places == o.places) && l.located.any fun (a, sa) =>
         o.located.any fun (b, sb) => clashes a sa b sb
       if l.conv == .mutable && (seen ++ rest).any clash then
         throw (CheckError.argumentExclusivity l.place)

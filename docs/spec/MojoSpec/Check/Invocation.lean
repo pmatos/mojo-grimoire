@@ -128,7 +128,7 @@ MojoGrimoire.Check.checkWriter 7619618266765434994
 
 MojoGrimoire.Check.requireMutableArg 81686143620044043
 
-MojoGrimoire.Check.checkExclusive 1201852846908256652
+MojoGrimoire.Check.checkExclusive 4999431548155915247
 
 MojoGrimoire.Check.checkInvocation 12209724330990744395
 

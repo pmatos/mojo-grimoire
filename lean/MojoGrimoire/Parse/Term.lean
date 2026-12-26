@@ -5,6 +5,7 @@ import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.CallNames
 import MojoGrimoire.Parse.CollectionArguments
+import MojoGrimoire.Parse.EmptyViews
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Parser
@@ -212,10 +213,13 @@ def typedQuestion (m : Name) (type : P Ty) (value : P Expr) (args : P (List Expr
       noArguments
       ask t []
 
-/-- Reads `Span[T, o](unsafe_ptr=p, length=n)`, where `type` reads the type and
+/-- Reads `Span[T, o](unsafe_ptr=p, length=n)`, or `Span[T, o]()` (`emptyCall?`), where `type` reads the type and
 `args` the arguments, when that is what comes next. -/
 def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
-  let .ok (.listIter _ kind, rest) := type.run (← get) | return none
+  let .ok (t@(.listIter _ kind), rest) := type.run (← get) | return none
+  if let some (e, after) := emptyCall? t rest then
+    set after
+    return some e
   let reads ← match kind with
     | .view access => pure (access == .reading)
     | .held k _ => pure (k == .reading)
@@ -224,6 +228,7 @@ def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
   set rest
   let _ ← next
   let view := Expr.call "Span" (← args)
+  if kind matches .held _ .any then return some (.list t [heldView view])
   if reads then return some (.method (← callPlace view) "$reading" []) else return some view
 
 /-- Reads `Self.m(…)`, the call of a method of the struct being read, whose arguments `args` reads, when that
@@ -254,7 +259,11 @@ def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr))
       expectSym "("
       return some (.call typedSpan (.list t [] :: (← args)))
   if x == "StringSpan" && (← bracketsFollow x) then
-    let .ok (t@(.listIter _ (.held ..)), rest) := type.run (← get) | return none
+    let .ok (t, rest) := type.run (← get) | return none
+    if let some (e, after) := emptyCall? t rest then
+      set after
+      return some e
+    unless t matches .listIter _ (.held ..) do return none
     unless rest.toks.head?.any (·.tok == .sym "(") do return none
     set { rest with toks := rest.toks.drop 1 }
     return some (.call typedSpan (.list t [] :: (← args)))

@@ -19,6 +19,11 @@ def typeName (x : Name) : Name := "type__of__" ++ x
 around a closure is not that of the closure. -/
 def paramFor (x : Name) : Name := if x == "self" then "self__c" else x
 
+/-- The name of the parameter for the variable `x` among the captures `cs`. Where one of them is a pointer, a call of the
+closure tells what the closure refers to from its arguments (`isCapturedName`). -/
+def hiddenFor (cs : List Captured) (x : Name) : Name :=
+  if cs.any fun c => !(originsIn c.ty).isEmpty then capturedName x else paramFor x
+
 /-- A variable that a closure refers to, itself or through a closure that it
 captures: the parameter that takes it, and its place in the function around
 the closure, also where a `ref` name in it stands for another (`target`). -/
@@ -48,14 +53,14 @@ def takenBy (sc : Scope) (cs : List Captured) (apart : Bool := false) : M (List 
     if c.way.refers then
       let byValue ← isPassedByValue sc c.place c.ty
       let conv : Conv := if c.way == .mut then .mutable else if byValue then .read else .ref
-      ts := (addTaken ts { param := paramFor c.name, conv, ty := c.ty, place := c.place, target := target c.place }).1
+      ts := (addTaken ts { param := hiddenFor cs c.name, conv, ty := c.ty, place := c.place, target := target c.place }).1
   let mut inner : List (Name × List Place) := []
   let st ← get
   for d in (← cs.flatMapM (closuresOf ·.ty)).eraseDups do
     let some places := st.refs.lookup d | outside "a closure whose variables are not known where another captures it"
     let mut ps : List Place := []
     for ((x, conv, ty), place) in ((st.closures.lookup d).getD []).zip places do
-      let t : Taken := { param := s!"{baseOf x}__of{ts.length}", conv, ty, place, target := target place }
+      let t : Taken := { param := hiddenFor cs s!"{baseOf x}__of{ts.length}", conv, ty, place, target := target place }
       let (ts', y) := if apart && conv == .mutable then (ts ++ [t], t.param) else addTaken ts t
       ts := ts'
       ps := ps ++ [.var y]

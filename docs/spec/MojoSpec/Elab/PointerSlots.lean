@@ -36,7 +36,7 @@ Making a pointer without an annotation uses only the place that it is made of.
 so making one uses none of the places that its type names.
 :::
 
-:::readable MojoGrimoire.Elab.pointsAnywhere MojoGrimoire.Elab.namesAny MojoGrimoire.Elab.Slots.inScope MojoGrimoire.Elab.anyHolders MojoGrimoire.Elab.Slots.reach
+:::readable MojoGrimoire.Elab.Slots.inScope MojoGrimoire.Elab.anyHolders MojoGrimoire.Elab.anyPointers MojoGrimoire.Elab.Slots.reach
 *Rule: a pointer to any origin.* A pointer with the origin `MutUnsafeAnyOrigin` or
 `ImmUnsafeAnyOrigin` may point to every variable in scope. Each `p[]`, and each call that is given a value whose
 type names such an origin, is a use of every variable that has a value there, whether it was declared before the pointer or after it. In
@@ -48,7 +48,7 @@ var b = T(2)
 print(p[].n)
 ```
 
-both `a` and `b` live until the last line. A copy of the pointer, `var q = p`, is no such use.
+both `a` and `b` live until the last line.
 :::
 
 :::readable MojoGrimoire.Elab.openedBy MojoGrimoire.Elab.partOrigin
@@ -80,7 +80,7 @@ MojoGrimoire.Elab.originEnv 910893602689847653
 
 MojoGrimoire.Elab.Slots.pointed 14700415703028821235
 
-MojoGrimoire.Elab.pointedBy 8072289656935786644
+MojoGrimoire.Elab.pointedBy 16003506035988946217
 
 MojoGrimoire.Elab.givenPointed 15390133923597872578
 
@@ -94,13 +94,11 @@ MojoGrimoire.Elab.pointeeSlots 4481245468177987030
 
 MojoGrimoire.Elab.makesEmpty 8230193005726520147
 
-MojoGrimoire.Elab.pointsAnywhere 6008277531887022620
-
-MojoGrimoire.Elab.namesAny 7363768868233455118
-
 MojoGrimoire.Elab.Slots.inScope 13219569700599612155
 
 MojoGrimoire.Elab.anyHolders 11449866133706951046
 
 MojoGrimoire.Elab.Slots.reach 7082563342199549585
+
+MojoGrimoire.Elab.anyPointers 15383435719006770168
 ```

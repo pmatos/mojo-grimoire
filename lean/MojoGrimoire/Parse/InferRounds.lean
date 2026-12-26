@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.LoopElse
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.FunctionSource
+import MojoGrimoire.Parse.LibraryOrigins
 import MojoGrimoire.Parse.Representation
 import MojoGrimoire.Core.TypeValue
 import Std.Data.HashSet
@@ -26,7 +27,7 @@ it is one (`pickName`): `def f(c: Bool, ref a: T, ref b: T) -> ref [a, b] T`,
 which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` ones when what it returns may not change. The
 function of `fixedName` returns a reference to the only place that it takes. -/
 def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
-  let typed (s : String) : Option Ty := if prog.structs.any (·.name == s) then some (.struct s)
+  let typed (s : String) : Option Ty := if prog.structs.any (·.name == heldStruct s) then some (.struct s)
     else (appliedArguments prog (tupleName [s])).bind (·.head?.map plainViews)
   if let some s := fixedArg? f then
     return ⟨f, [⟨.ref, fixedParam, ← typed s⟩], ← typed s, [.ret (some (.place (.var fixedParam)))],
@@ -35,7 +36,7 @@ def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let t ← typed s
   let conv : Conv := if fixed then .read else .ref
   let give (x : Name) : List Stmt := [.ret (some (.place (.var x)))]
-  pure ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,
+  pure <| FunDecl.closedOrigins [t] ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,
     [.ifElse (.place (.var "c")) (give "a") (give "b")], some ["a", "b"], false⟩
 
 /-- The function of the prelude named `f`, if it is one that a text of the
@@ -44,7 +45,7 @@ def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let (g, inner) ← libraryFunction? f
   let ts ← if (rangeType? (.struct inner)).isSome then some [.struct inner]
     else (appliedArguments prog (tupleName [inner])).map (·.map plainViews)
-  FunDecl.withTuples prog <$> if g == "repr" || g == reprWriter then ts.head?.bind (reprDecl prog f · (g == "repr"))
+  (FunDecl.closedOrigins ts <| FunDecl.withTuples prog ·) <$> if g == "repr" || g == reprWriter then ts.head?.bind (reprDecl prog f · (g == "repr"))
     else if allocationFunctions.contains g then ts.head?.bind (memoryDecl prog f g) else functionDecl f g ts
 
 /-- The program `prog` with the function named `f` declared after its other

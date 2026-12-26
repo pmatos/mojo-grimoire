@@ -73,7 +73,7 @@ number of places, and may have an `alignment` by keyword.
 `unsafe_stack_allocation[n, T]()` has the number in brackets, and $`T` may be a member of
 `DType` too. `unsafe_memset_zero[count=n](p)` has its number there too.
 `Span[T, o](unsafe_ptr=p, length=n)` makes a view of $`n` values from the
-pointer $`p`.
+pointer $`p`, and `Span[T, o]()` one of none.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCall
@@ -129,7 +129,7 @@ MojoGrimoire.Parse.noArguments 13750557666787077219
 
 MojoGrimoire.Parse.pointerFrom 3698324048007944868
 
-MojoGrimoire.Parse.viewFrom? 8557826663777107850
+MojoGrimoire.Parse.viewFrom? 4809210391564427109
 
 MojoGrimoire.Parse.appliedCall 6631518338472565110
 
@@ -167,7 +167,7 @@ MojoGrimoire.Parse.misfitCall 17293650282564878296
 
 MojoGrimoire.Parse.takesBrackets 2007178866187194015
 
-MojoGrimoire.Parse.originCall? 1365861005613769723
+MojoGrimoire.Parse.originCall? 392281175588583867
 
 MojoGrimoire.Parse.typeAlone? 9652607452095454945
 

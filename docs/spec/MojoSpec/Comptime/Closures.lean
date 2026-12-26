@@ -38,7 +38,8 @@ by another one of the block, and used as a value of its `thin` type.
 :::readable MojoGrimoire.Comptime.closureInit MojoGrimoire.Comptime.declareClosure
 *Definition: closures.* A `def` with a capture list makes a value: a struct whose
 fields are its captures, and whose call runs the body. In the body a field
-is a part of the closure, and what the closure refers to is a parameter. It can be
+is a part of the closure, and what the closure refers to is a parameter. A pointer among
+its captures has an origin parameter in its type for each of its origins, the same one for two pointers with one origin. It can be
 copied implicitly when each field can. When each field is `Copyable` so is the
 closure, but only a function that takes it with that bound can copy it: the
 closure itself has no method `copy`. Its copies refer to the same variables.
@@ -83,7 +84,7 @@ MojoGrimoire.Comptime.declarePlain 13066947931315509708
 
 MojoGrimoire.Comptime.closureInit 18195121895709906784
 
-MojoGrimoire.Comptime.declareClosure 5316966690958098139
+MojoGrimoire.Comptime.declareClosure 13267265268303587561
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 

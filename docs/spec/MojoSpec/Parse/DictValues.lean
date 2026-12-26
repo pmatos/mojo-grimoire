@@ -51,7 +51,7 @@ the elements take one type together, as those of a list literal do.
 Literals of integers and of other numbers do not, and neither do tuples of
 different types, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
-`noMatchingInit`. `{}` is an empty dictionary or list where one is expected, and has
+`noMatchingInit`. `{}` is an empty dictionary, list or view where one is expected, and has
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
 is expected, and braces with names, such as `{x = 1}`, are a call of the expected type. Where a pointer is expected, `{to = x}` and `{unsafe_from_address = n}` call its type
 with the same arguments, and names that fit no initializer are `noMatchingInit`. `Set(…)` takes the type of its
@@ -90,7 +90,7 @@ MojoGrimoire.Parse.dictLiteral 3199793587013759731
 
 MojoGrimoire.Parse.appliedCreation 9826052512396850268
 
-MojoGrimoire.Parse.bracesValue 6838646081648195827
+MojoGrimoire.Parse.bracesValue 10744254658330517650
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 

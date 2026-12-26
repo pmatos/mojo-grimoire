@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.HashTypes
 import MojoGrimoire.Parse.IteratorTypes
+import MojoGrimoire.Parse.ManagedMemory
 import MojoGrimoire.Parse.MaybeSource
 import MojoGrimoire.Parse.OwnerSource
 import MojoGrimoire.Parse.StaticTupleTypes
@@ -50,7 +51,8 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "ArcPointer", [t] => sharedOwnerDecl prog s t
   | some "ArcCell", [t] => sharedCellDecl prog s t
   | some "Layout", [t] => layoutDecl t
-  | some "Allocation", [t] => allocationDecl prog t
+  | some "Allocation", [t] => ownMemoryDecl prog t
+  | some "ManagedAllocation", [t] => managedDecl prog t
   | some "StringDict", [v] => keywordDictDecl prog s v
   | some "ThinAllocation", [t] => thinDecl prog t
   | some "OwnedPointer", [t] => singleOwnerDecl prog s t
@@ -97,7 +99,8 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "Dict", [k, v] => dictParts k v
   | some "Optional", [t] => [appliedName "EmptyOptionalError" [Print.tyText t]]
   | some "ArcPointer", [t] => [anyHasherName, appliedName sharedCell [Print.tyText t]]
-  | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName
+  | some "Allocation", [t] => [layoutTy t, thinTy t, managedTy t].map typeName
+  | some "ManagedAllocation", [t] => [layoutTy t, allocationTy t].map typeName
   | some "ThinAllocation", [t] => [layoutTy t, allocationTy t].map typeName
   | some "StringDict", [v] => dictParts .string v
   | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]

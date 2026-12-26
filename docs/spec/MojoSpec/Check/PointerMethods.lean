@@ -90,7 +90,7 @@ origin of `p`. It can change its elements when `p` can change its target. `unsaf
 change its target, `noMatchingMethod` otherwise.
 :::
 
-:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.pointerOnly MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerText MojoGrimoire.Check.pointerMethod
+:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.pointerOnly MojoGrimoire.Check.movesPointer MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerText MojoGrimoire.Check.pointerMethod
 *Definition: the methods.* These are the methods of a pointer to a value of
 type $`T`:
 
@@ -215,4 +215,6 @@ MojoGrimoire.Check.heldFrom? 5303057362812045002
 MojoGrimoire.Check.storagePointers 11168879669073448895
 
 MojoGrimoire.Check.spreadError? 150544964831878595
+
+MojoGrimoire.Check.movesPointer 17155252574148094516
 ```

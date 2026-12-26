@@ -127,12 +127,12 @@ theorem mustWriteBlock_reach (prog : Program) (sl : Slots) (s : Stmt) (types new
     | nil => rfl
     | cons p l ih => simp only [List.map_cons, List.lookup]; split <;> simp_all
   have slot (l : List (Name × List Place)) (p : Place)
-      (h : (l.lookup (splitPlace p).1).isSome = (sl.aliases.lookup (splitPlace p).1).isSome) (g : Thunk (List Name)) (n : List Name) :
-      ({ sl with aliases := l, unvalued := g, anywhere := n } : Slots).isSlot p = sl.isSlot p := by
+      (h : (l.lookup (splitPlace p).1).isSome = (sl.aliases.lookup (splitPlace p).1).isSome) (g : Thunk (List Name)) (n k : List Name) :
+      ({ sl with aliases := l, unvalued := g, anywhere := n, looked := k } : Slots).isSlot p = sl.isSlot p := by
     simp only [Slots.isSlot, Slots.isPart, h]
   refine mustWriteBlock_scope (x := "") (Q := True) ?_ (fun p _ => ?_) b after (.inl trivial)
   · rfl
-  · refine slot _ p ?_ _ _
+  · refine slot _ p ?_ _ _ _
     split
     · rfl
     · exact look (fun q => if (anyHolders new ++ sl.anywhere).contains q.1 then _ else q.2) _ _

@@ -259,9 +259,9 @@ def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
 
 /-- The receiver `p` of a call of the method `m` as an operand, read by
 value when `byValue` holds (`directOf`): none when the call does not
-evaluate it (`receiverEvaluated`). -/
+evaluate it or only looks at it (`Slots.looksWith`). -/
 def receiverOperand (ctx : Ctx) (p : Place) (m : Name) (byValue : Bool) : List Place × Bool :=
-  if receiverEvaluated p m then directOf ctx (.place p) byValue else ([], false)
+  if receiverEvaluated p m && !ctx.sl.looksWith p m then directOf ctx (.place p) byValue else ([], false)
 
 /-- What the operand `e`, read once it is done, keeps alive until then: what
 a call's reference points into, and for a subscript read late only that,

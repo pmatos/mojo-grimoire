@@ -54,7 +54,8 @@ copy or compare the pairs of a dictionary. One whose keys or values cannot
 be copied does not have them, and calling one is a `violatedConstraint`, as is
 a comparison of tuples, or `==` and `!=` of variants or of shared owners, whose
 values lack it. The same holds for every method of a set that takes another set,
-even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
+even when it copies nothing, for `peek`, `peekleft`, `+` and `*` of a deque, and for `into_managed` of memory
+for values whose destruction does something.
 A deque or a linked list has `==`, `!=`, `in`, `count` and `index` only when its elements can be compared.
 :::
 
@@ -75,7 +76,7 @@ MojoGrimoire.Core.copyingLookups 12769608295199296786
 
 MojoGrimoire.Core.constrainedLookup 4524663180088603382
 
-MojoGrimoire.Core.constrainedMethod 14781749270501234213
+MojoGrimoire.Core.constrainedMethod 10952721800729614098
 
 MojoGrimoire.Core.setCall 6002696378027110187
 

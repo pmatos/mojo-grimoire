@@ -260,6 +260,10 @@ move.
 - `tg_`: programs that use the storage of lists, loops over dictionaries, views and written origins together.
 - `sp_`, `nu_`: the pointers to the storage of a list (#1219). `nu_raw`, `nu_cap` and `nu_mv` store a value in
   its spare room.
+- `pc_`, `pd_`, `pe_`: closures that capture a pointer. The closure's type names the origin of what it refers to, so a call
+  passes them. One origin counts once: `mut a` beside a pointer to `a` is accepted, and beside a pointer to `a[0]` it is
+  not once the closure is called (`pe_mut_a_first` never calls it). An index into the captured list beside such a pointer has an error
+  of its own (`pe_imm_el_list`).
 - `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status

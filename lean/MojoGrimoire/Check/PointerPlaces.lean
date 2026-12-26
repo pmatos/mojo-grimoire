@@ -271,21 +271,25 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
     params := sig.params.map (fun p => { p with ty := own p.ty })
     result := substOrigins sig.allParams passed sig.result }
 
-/-- What the reference names that the method `__getitem__` of a struct, called on the place `l` with `n` arguments,
-returns, such as that of the owner of a value or of a dictionary. -/
-def Located.got (prog : Program) (l : Located) (n : Nat) : Option Located := do
-  let sig ← (methodSig prog l.ty "__getitem__" n).toOption
+/-- What the reference names that the method `m` of a struct, by default `__getitem__`, returns when it is called on the
+place `l`, such as that of the owner of a value or of a dictionary. -/
+def Located.got (prog : Program) (l : Located) (m : Name := "__getitem__") : Option Located := do
+  let sig ← (methodSig prog l.ty m 1).toOption
   referred sig (← sig.origin) [⟨(← sig.self).name, l.ty, (l.held prog).origin, passedKind .ref (some l)⟩]
 
 /-- What `p[]` gives for the place `l`, as an origin names it: the target of a pointer, or what the
 owner of a value gives (`Located.got`). -/
 def Located.pointee (prog : Program) (l : Located) : Option Located :=
-  if isPointer l.ty then l.element else l.got prog 0
+  if isPointer l.ty then l.element else (getterForm prog l.ty []).toOption.bind (l.got prog ·.name)
 
-/-- What the subscript `l[i]` with the parts `parts` of its index gives, as an origin names it. -/
-def Located.subscript (prog : Program) (look : Name → Option Ty) (l : Located) (parts : List IndexPart) : Option Located :=
-  if (subscriptError prog look (some l.ty) [.indexBy parts]).isSome then none
-  else if l.ty matches .struct _ then l.got prog 1 else l.element
+/-- What the subscript `l[i]` gives, as an origin names it, where `env` holds the names in scope. -/
+def Located.subscript (prog : Program) (env : OriginEnv) (l : Located) (i : IndexExpr) : Option Located :=
+  let scope : IndexScope := fun x => (env x).map fun v => (v.ty, v.kind == .changing)
+  match subscripted prog scope l.ty i with
+  | .error _ => none
+  | .ok (.part n t) => some (l.below (.field (toString n)) t)
+  | .ok (.got m _) => l.got prog m
+  | .ok (.element _) => l.element
 
 /-- What the origin part `p`, as a program writes it, names: a place, or
 the origin of a pointer or of an origin parameter. -/
@@ -293,8 +297,8 @@ def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEn
   if isOpenRoot p.root then none else
   (env p.root).bind fun l => p.steps.foldlM (init := l) fun l s => match s with
     | .field f => (fieldOf prog l.ty f).toOption.map (l.below s)
-    | .index => l.subscript prog (fun x => (env x).map (·.ty)) []
-    | .indexBy parts => l.subscript prog (fun x => (env x).map (·.ty)) parts
+    | .index => l.subscript prog env (.number "0")
+    | .indexBy i => l.subscript prog env i
     | .origin => if isPointer l.ty then l.element else if isView l.ty then some l else none
     | .pointee => l.pointee prog
     | .mut can => some { l with kind := if can then l.kind else .reading }

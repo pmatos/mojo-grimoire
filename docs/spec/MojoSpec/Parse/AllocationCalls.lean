@@ -51,9 +51,9 @@ MojoGrimoire.Parse.memoryDecl 1093612165201609243
 
 MojoGrimoire.Parse.keyedMark 4304846220555316189
 
-MojoGrimoire.Parse.ownerCreation? 17403534613971769386
+MojoGrimoire.Parse.ownerCreation? 14378866352812907050
 
-MojoGrimoire.Parse.keyedOwner 5141846935475757934
+MojoGrimoire.Parse.keyedOwner 8470924878025568700
 
 MojoGrimoire.Parse.ownerConversion 11364364139957575133
 

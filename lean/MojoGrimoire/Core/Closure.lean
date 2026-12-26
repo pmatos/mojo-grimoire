@@ -63,6 +63,12 @@ def closureStart : Name := "closure__c"
 /-- Whether `s` names the struct that a closure became. -/
 def isClosureName (s : Name) : Bool := s.startsWith closureStart
 
+/-- The name of the parameter that a closure has for the variable `x` that it captures. -/
+def capturedName (x : Name) : Name := x ++ "__c"
+
+/-- Whether `x` names such a parameter. -/
+def isCapturedName (x : Name) : Bool := x.endsWith "__c"
+
 /-- The callee of a `lambda`: its arguments are its body and its head. -/
 def lambdaCall : Name := "$lambda"
 

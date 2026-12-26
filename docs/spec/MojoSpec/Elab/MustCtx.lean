@@ -25,8 +25,9 @@ the moves of a statement unchanged. This includes transfers by consuming
 methods inside arguments and subscript indices.
 :::
 
-:::readable MojoGrimoire.Elab.MustCtx.direct MojoGrimoire.Elab.MustCtx.args MojoGrimoire.Elab.MustCtx.places MojoGrimoire.Elab.MustCtx.load MojoGrimoire.Elab.MustCtx.laterUses MojoGrimoire.Elab.MustCtx.op MojoGrimoire.Elab.MustCtx.keeps MojoGrimoire.Elab.MustCtx.held MojoGrimoire.Elab.MustCtx.backs
-*Theorem.* The slots that an operand uses directly, those read when
+:::readable MojoGrimoire.Elab.MustCtx.direct MojoGrimoire.Elab.MustCtx.args MojoGrimoire.Elab.MustCtx.compared MojoGrimoire.Elab.MustCtx.called MojoGrimoire.Elab.MustCtx.places MojoGrimoire.Elab.MustCtx.load MojoGrimoire.Elab.MustCtx.laterUses MojoGrimoire.Elab.MustCtx.op MojoGrimoire.Elab.MustCtx.keeps MojoGrimoire.Elab.MustCtx.held MojoGrimoire.Elab.MustCtx.backs
+*Theorem.* The slots that an operand uses directly, those that the arguments
+of a comparison or a method of a pointer use, those read when
 its value is loaded, those kept until the load, those that a
 subscript read late passed `mut` reads and those that its store reads
 again are independent of future writes.
@@ -122,4 +123,8 @@ MojoGrimoire.Elab.MustCtx.built 11590698271023422634
 MojoGrimoire.Elab.MustCtx.stored 4082051404684550997
 
 MojoGrimoire.Elab.MustCtx.bound 16304795498779072636
+
+MojoGrimoire.Elab.MustCtx.compared 7599447014909290123
+
+MojoGrimoire.Elab.MustCtx.called 5856900775085905295
 ```

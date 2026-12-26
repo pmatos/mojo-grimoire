@@ -154,8 +154,9 @@ def constrainedLookup (t : Ty) (m : Name) : Bool :=
 /-- Whether the type `t` has the method `m` only with a constraint on what it
 holds: a comparison of tuples (#1332), one of variants for equality (#2059), the
 methods of a dictionary or a set that copy or compare what is in it (#1770), the comparisons
-of a shared owner (#1822), and those of a deque or a linked list, which it searches too. -/
+of a shared owner and the management of memory (#1822), and those of a deque or a linked list, which it searches too. -/
 def constrainedMethod (t : Ty) (m : Name) : Bool :=
+  m == "into_managed" && (t matches .struct _) && genericOf? (match t with | .struct s => s | _ => "") == some allocationOwner ||
   isTupleTy t && (BinOp.ofMethod m).isSome || constrainedLookup t m ||
     isSequenceTy t &&
       (m == "__eq__" || m == "__ne__" || searchMethods.contains m) ||

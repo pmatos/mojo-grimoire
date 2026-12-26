@@ -119,7 +119,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | t => t
     let init' := init.map fun raw =>
       let r := boundLiteral t raw (env.iteratorValue prog (inferExpr prog env t raw))
-      (raw, if bare then bareOptional (env.heldElement prog r) else r)
+      (raw, if bare then bareOptional (env.heldElement prog r) else if t == .unknown then env.anyView prog r else r)
     let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
     let made := init'.bind fun (_, e, u) => materialized e u
@@ -228,7 +228,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
       (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
   | .assign p e =>
-    if let some s := env.viewNameChange? p then (s, env) else
+    if let some s := env.viewNameChange? p <|> viewPartChange? (inferPlace prog env) (inferExpr prog env) p e then (s, env) else
     if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
     let ⟨p', t, _⟩ := inferPlace prog env p
     let (a, rhs) := boundLiteral (t.getD .unknown) e (env.iteratorValue prog (inferExpr prog env (t.getD .unknown) e))
@@ -238,7 +238,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .expr (.call f [.place p, e]) =>
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
-      if let some s := env.viewNameChange? p then (s, env) else
+      if let some s := env.viewNameChange? p <|>
+        viewPartChange? (inferPlace prog env) (inferExpr prog env) p (.binary op (.place p) e) then (s, env) else
       if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
       if env.unchangeable prog p' then (.assign p' (inferExpr prog env .unknown e).1, env) else

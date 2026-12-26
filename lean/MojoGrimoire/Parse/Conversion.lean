@@ -134,6 +134,9 @@ def heldSpanOf (prog : Program) (f : Name) (args : Thunk (List (Expr × Option T
     | .method (.deref _ e) _ [] => e
     | e => e) | none
   let misfit := some (.call (noMatchName "Span") (xs.map (borrowedTransfer ·.1)), some t)
+  -- The view of no text is that of the empty one.
+  if xs.isEmpty && u == .struct "$text" then
+    return (.list t [heldView ((givenText textSpan (.str "", some (.str ""))).elim (.str "") (·.1))], some t)
   let [(e, some v)] := xs | misfit
   let made := if u == .struct "$text" then givenText (heldViewTy t) (e, some v)
     else match elementsConversion prog "Span" [(e, some v)] with

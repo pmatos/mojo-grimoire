@@ -37,6 +37,7 @@ def PassedLoc.asView (l : PassedLoc) (prm : Param) (vars : List VarState)
     (found : Option (List Place × Bool)) : PassedLoc :=
   { l with
     conv := viewConv prm (found.any fun (os, changes) => mayShowChange vars os changes)
-    misfit := viewMisfit prm (found.any (·.2)) }
+    misfit := viewMisfit prm (found.any (·.2))
+    captured := isCapturedName prm.name }
 
 end MojoGrimoire.Check

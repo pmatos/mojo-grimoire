@@ -73,7 +73,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
     (env.memberPlace prog (.field p f)).getD <|
     let ⟨p', t, _⟩ := inferBase prog env p
-    memberPlace prog p' t f
+    (env.viewPart? prog p' t f).getD (memberPlace prog p' t f)
   | .index p i =>
     have := sizeOf_expr_pos i
     let ⟨p', t, _⟩ := inferBase prog env p

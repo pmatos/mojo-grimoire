@@ -82,5 +82,5 @@ MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
 MojoGrimoire.Parse.keywordDictDecl 14043271502849229713
 MojoGrimoire.Parse.destroyingDictMethods 5608623613117842019
 
-MojoGrimoire.Core.FunDecl.inLists 5402055009330876099
+MojoGrimoire.Core.FunDecl.inLists 5534236292643008309
 ```

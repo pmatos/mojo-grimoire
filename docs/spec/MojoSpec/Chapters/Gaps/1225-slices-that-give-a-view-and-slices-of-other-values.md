@@ -17,7 +17,8 @@ a program that holds one of these as outside the subset:
   or a view that a function returns, or when a list stands beside a
   variable of a view, which may show that list
   ([#1753](https://github.com/pmatos/mojo-grimoire/issues/1753)).
-- The members `apply`, `count` and `as_ref` of a view, and its private members
+- The members `apply` and `count` of a view, `as_ref` of an empty one, and its private members other than
+  `_len` and `_data`
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813),
   [#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
 - A dictionary whose values are views of a list

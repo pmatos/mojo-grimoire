@@ -161,6 +161,7 @@ def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
     let ordered := turns.map (·.2)
     for (n, m) in turns do
       constants sd.name n
+      checkAt sd.name (checkFieldsBefore sd ms m)
       if let .method j := m then
         resolveMethod prog false sd j
         if sd.trait then ((sd.methods[j]?).map (·.name)).forM (resolveDefaults prog resolved sd ·)

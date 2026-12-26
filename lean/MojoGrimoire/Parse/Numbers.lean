@@ -102,6 +102,12 @@ def heldView (r : Expr) : Expr :=
   | .place p => .method p viewHeld []
   | e => .method (.deref "$refHeld" e) viewHeld []
 
+/-- The value whose view `e` is (`heldShown`), if it is one. -/
+def seenBy? : Expr → Option Expr
+  | .method (.deref "$refHeld" e) m [] => if m == heldShown then some e else none
+  | .method p m [] => if m == heldShown then some (.place p) else none
+  | _ => none
+
 /-- The inferred `r` as a view, when its type names its origin. -/
 def shownView (r : Expr × Option Ty) : Expr × Option Ty :=
   match r with
@@ -122,6 +128,8 @@ def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
     if viewable t exp && !notViewed access e then (wholeView e, some (.listIter u (.view .inferred))) else r
   | .listIter u (.held k o), (e, some t) =>
     let held (e : Expr) := (heldView e, some (Ty.listIter u (.held k o)))
+    -- No view becomes one of any origin, so a value that is one stays as it is.
+    if let some e := if o == .any then seenBy? e else none then (e, some (.listIter u (.held k o))) else
     if let some (e, _) := givenText (heldViewTy u) (e, some t) then held e
     else if viewable t exp && !notViewed .inferred e then
       -- The initializer that makes a view of a list has an error of its own (`misfitOf`).
