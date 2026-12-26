@@ -77,6 +77,11 @@ theorem typeFirstReads (prog : Program) (f : Name) (recv : CheckM Unit)
     · exact setBack _ _ _
     · exact restore
 
+/-- Whether the values in brackets of a callee fit it is read from the state. -/
+theorem checkOptionsReads (prog : Program) (f : Name) (args : List Expr) (s : Check.State) :
+    CheckReads (checkOptions prog f args) s (fun _ => True) :=
+  CheckReads.ofReadOnly (checkOptions_readonly prog f args) s
+
 /-- Resolving the callee of a call reads the state. -/
 theorem resolveCalleeReads (prog : Program) (f : Name) (recv : CheckM Unit) (s : Check.State) :
     CheckReads (resolveCallee prog f recv) s (fun _ => True) := by
@@ -270,7 +275,10 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
       · exact absurd ⟨rfl, _, rfl, _, rfl⟩ len
       · simp only [Check.lenCall_eq]; exact CheckReads.rejectAfter _ _
       · exact printValueReads mode hf (callSig_error ordinary hf hsig) h avoid unbound checks
-      all_goals first | exact CheckReads.rejectAfter _ _ | exact CheckReads.fail _
+      all_goals first | exact CheckReads.rejectAfter _ _ | exact CheckReads.fail _ | skip
+      split
+      · exact CheckReads.rejectAfter _ _
+      · exact CheckReads.fail _
     · obtain ⟨_, _, ⟨_, _, hs⟩ | ⟨_, _, _, hs⟩⟩ := constructSig cons <;>
         rw [hs] at hsig <;> cases hsig
   rw [Check.checkExprAs_plainCall prog asRef args late target arg ordinary (fragment.2.2.2.refs f)]
@@ -285,6 +293,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     intro _ unbound
     split
     · rename_i sig hsig
+      refine CheckReads.bind (checkOptionsReads prog f _ s) fun _ _ => ?_
       rcases callee with hf | cons
       · obtain ⟨fd, c, rfl⟩ := fragment.signature ordinary hf (opArg_fits h hf) hsig
         have uses := callUses (fun e => by subst e; rw [c.found]; rfl)
