@@ -144,11 +144,11 @@ theorem passedPlace_plainVar (prog : Program) (c : Conv) {s : State} {y : Name}
 
 /-- A variable passed `mut` is passed as a location, the places it may be. -/
 theorem locationArgs_mutVar (prog : Program) (n : Name) (t : Ty) (prms : List Param) (x : Name)
-    (args : List Expr) (noView : isView t = false) (plain : holdsPointer t = false) :
+    (args : List Expr) (noView : isView t = false) (own : (n == joinedParam) = false) (plain : holdsPointer t = false) :
     locationArgs prog (⟨.mutable, n, t⟩ :: prms) (.place (.var x) :: args) = (do
       let rest ← locationArgs prog prms args
       pure ((← passedPlace prog .mutable (.var x)) :: rest)) := by
-  rw [locationArgs_cons _ _ _ _ _ noView plain]
+  rw [locationArgs_cons _ _ _ _ _ noView own plain]
   simp [passedByValue, intElemBool_var]
 
 /-- Where the exclusivity check accepts the locations of a call, a location

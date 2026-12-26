@@ -132,8 +132,8 @@ theorem WholeValue.writeField {prior : Array Value} (before : WholeValue prog (.
   let start : Machine := freshMachine prior
   obtain ⟨old, read, full⟩ := before.part declared
   have part : partAt prior r = some old := by simp [partAt, r, slot, Value.part_append, get, read]
-  have result := (writePart (m := start) part (only.append (.map path)) (by rintro rfl; cases full.initialized) w) 0 ⟨rfl, rfl⟩
-  rw [runLift, run {start with depth := 0, deferred := []} rfl ⟨rfl, rfl⟩] at result
+  have result := (writePart (m := start) part (only.append (.map path)) (by rintro rfl; cases full.initialized) w) 0 ⟨rfl, rfl, rfl⟩
+  rw [runLift, run {start with depth := 0, deferred := []} rfl ⟨rfl, rfl, rfl⟩] at result
   have now : store[base.loc]? = some cell := by simp [store, partAt_lt held]
   have borrow : partAt store base = some next := by simp [partAt, now, get_set _ _ only replace]
   refine ⟨store, only, ⟨t, declared, whole⟩, run, result.2.1, ⟨v, next, held, set, borrow, typed⟩, ?_, result.2.2⟩
@@ -164,8 +164,8 @@ theorem FieldWrite.enclosing {outer : Name} {fields : Path} {prior after : Array
     exact declared.append inner
   obtain ⟨store, update⟩ := before.writeField ok root
     (fun _ mem => effect.only _ (List.mem_append_left _ mem)) held full whole
-  have same := update.run (freshMachine prior) rfl ⟨rfl, rfl⟩
-  have run := effect.run (freshMachine prior) rfl ⟨rfl, rfl⟩
+  have same := update.run (freshMachine prior) rfl ⟨rfl, rfl, rfl⟩
+  have run := effect.run (freshMachine prior) rfl ⟨rfl, rfl, rfl⟩
   simp only [List.map_append, List.append_assoc] at same run
   rw [run] at same
   cases same

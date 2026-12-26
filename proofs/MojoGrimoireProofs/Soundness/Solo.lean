@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Threads
+import MojoGrimoire.Interp.AtEnd
 
 /-!
 Runs of a program with one thread. The interpreter can pause a thread so that others take their turns; the proofs are
@@ -17,6 +17,14 @@ def Part.solo {α : Type} : Part Signal Machine α → Except Signal α × Machi
 /-- What `x` gives from the machine `m` when there is one thread. -/
 def Pausing.solo {α : Type} (x : Pausing Signal Machine α) (m : Machine) :
     Except Signal α × Machine := (x m).solo
+
+/-- A program with the system `y` gave the C library no function to call at its end. -/
+def NothingLeft (y : Option Core.System) : Prop := (y.map (·.foreign.atEnd)).getD [] = []
+
+/-- After an error that ends the program at once the C library calls no function. -/
+theorem finishRun_broken (prog : Core.Program) (fuel n : Nat) {r : Except Signal Result × Machine} (broken : endsInOrder r.1 = false) :
+    finishRun prog fuel (n + 1) r = r := by
+  simp [finishRun, broken]
 
 /-- Nothing is noted of an access before there is a second thread. -/
 theorem noteAccess_alone {m : Machine} (races : m.threads.races = none) (r : Ref) (k : AccessKind) (header : Bool) :

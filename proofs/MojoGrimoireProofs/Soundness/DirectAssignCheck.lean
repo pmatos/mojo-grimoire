@@ -53,7 +53,7 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none) (fixed : ∀ t, Q t → fixedTy t = true)
     (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) Q)
     (ok : (checkAssign prog p e).run s = .ok ((), s')) :
-    v.access.canChange = true ∧ Q u ∧
+    v.access.canChange = true ∧ Q u ∧ DeclaredPath prog v.ty (splitPlace p).2 ∧
       s' = {s with vars := setVar.go (receiverAssigned prog v (splitPlace p).2) s.vars, changes := s'.changes} ∧
       ∃ c t, (checkPartEnd prog v (splitPlace p).2).run {s with changes := c} = .ok ((), t) := by
   obtain ⟨root, flat⟩ := splitPlace_fields path
@@ -116,7 +116,7 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     rw [bindOk _ marked, bindOk _ marked] at ok
     replace ok := fixedMemberPrefix _ ok
     obtain ⟨_, _, here, ok⟩ := bind_ok ok
-    obtain ⟨-, same⟩ := placeTy_fields found _ steps u path typed here
+    obtain ⟨-, same, -⟩ := placeTy_fields found _ steps u path typed here
     rw [same] at ok
   all_goals
     obtain ⟨⟨⟩, mid, writable, ok⟩ := bind_ok ok
@@ -124,7 +124,7 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     generalize mid.changes = a at midEq
     subst mid
     obtain ⟨_, _, here, ok⟩ := bind_ok ok
-    obtain ⟨sameTy, same⟩ := placeTy_fields (s := {s with changes := a}) found _ steps u path typed here
+    obtain ⟨sameTy, same, readable, -⟩ := placeTy_fields (s := {s with changes := a}) found _ steps u path typed here
     rw [sameTy, same] at ok
     obtain ⟨⟨⟩, conv, converted, ok⟩ := bind_ok ok
     obtain ⟨convEq, -⟩ := convertLiteral_reads prog u e s a _ _ converted
@@ -152,6 +152,6 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     obtain ⟨lastEq, -⟩ := endGateReads _ _ s _ () last ended
     generalize last.changes = d at lastEq
     subst last
-    exact ⟨canChange v (by first | exact found | exact root ▸ found), typed, settled _ stored, _, _, ended⟩
+    exact ⟨canChange v (by first | exact found | exact root ▸ found), typed, readable, settled _ stored, _, _, ended⟩
 
 end MojoGrimoire.Soundness

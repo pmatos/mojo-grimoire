@@ -22,9 +22,9 @@ theorem modify_step {α : Type} (g : Machine → Machine) (f : Unit → EvalM α
     (modify g >>= f : EvalM α) m = f () (g m) := rfl
 
 /-- Writing bytes changes only the output and the system, in a way that depends on
-them and the bytes alone, or stops the run outside the subset and changes nothing. -/
+them and the bytes alone and leaves no function to call at the end, or stops the run outside the subset and changes nothing. -/
 theorem putOutputBytes_ends (bytes : ByteArray) (o : Array String) (y : Option System) :
-    (∃ o' y', ∀ m : Machine, m.output = o → m.system = y →
+    (∃ o' y', (NothingLeft y → NothingLeft y') ∧ ∀ m : Machine, m.output = o → m.system = y →
       putOutputBytes 1 bytes m = .done () {m with output := o', system := y'}) ∨
     ∃ w, ∀ m : Machine, m.output = o → m.system = y → putOutputBytes 1 bytes m = .stopped (.outside w) m := by
   unfold putOutputBytes
@@ -48,7 +48,8 @@ theorem putOutputBytes_ends (bytes : ByteArray) (o : Array String) (y : Option S
       rfl
     · refine .inl ⟨if (!text.isEmpty) = true then o.push text else o,
         if (left.size != 0 || waiting.size != 0) = true then y.map fun s =>
-          { s with unfinished := (if (left.size == 0) = true then [] else [(1, left)]) ++ s.unfinished.filter (·.1 != 1) } else y, ?_⟩
+          { s with unfinished := (if (left.size == 0) = true then [] else [(1, left)]) ++ s.unfinished.filter (·.1 != 1) } else y, ?_, ?_⟩
+      · cases y <;> (intro none; split <;> exact none)
       rintro m rfl rfl
       rw [get_step]
       simp only [whole, read, kept]
@@ -62,11 +63,11 @@ theorem putOutputBytes_ends (bytes : ByteArray) (o : Array String) (y : Option S
 them and the text alone, or stops the run outside the subset and changes nothing.
 Where no part of a character waits, the output gets the text and nothing else changes. -/
 theorem writeText_ends (text : String) (o : Array String) (y : Option System) :
-    (∃ o' y', (NothingWaits y → o' = o.push text ∧ y' = y) ∧ ∀ m : Machine, m.output = o → m.system = y →
+    (∃ o' y', (NothingWaits y → o' = o.push text ∧ y' = y) ∧ (NothingLeft y → NothingLeft y') ∧ ∀ m : Machine, m.output = o → m.system = y →
       (writeText 1 text).solo m = (.ok (), {m with output := o', system := y'})) ∨
     ∃ w, ¬NothingWaits y ∧ ∀ m : Machine, m.output = o → m.system = y → (writeText 1 text).solo m = (.error (.outside w), m) := by
   by_cases waits : NothingWaits y
-  · refine .inl ⟨o.push text, y, fun _ => ⟨rfl, rfl⟩, ?_⟩
+  · refine .inl ⟨o.push text, y, fun _ => ⟨rfl, rfl⟩, id, ?_⟩
     rintro m rfl rfl
     have empty : ((m.system.map (·.unfinished)).getD [] == []) = true := beq_iff_eq.mpr waits
     have run : writeText 1 text m = (if ((m.system.map (·.unfinished)).getD [] == []) = true then putOutput 1 text
@@ -82,8 +83,8 @@ theorem writeText_ends (text : String) (o : Array String) (y : Option System) :
       rw [step, busy]
       rfl
     unfold Pausing.solo
-    rcases putOutputBytes_ends text.toUTF8 o y with ⟨o', y', ends⟩ | ⟨w, ends⟩
-    · exact .inl ⟨o', y', fun h => absurd h waits, fun m out sys => by rw [run m sys, ends m out sys]; rfl⟩
+    rcases putOutputBytes_ends text.toUTF8 o y with ⟨o', y', still, ends⟩ | ⟨w, ends⟩
+    · exact .inl ⟨o', y', fun h => absurd h waits, still, fun m out sys => by rw [run m sys, ends m out sys]; rfl⟩
     · exact .inr ⟨w, waits, fun m out sys => by rw [run m sys, ends m out sys]; rfl⟩
 
 end MojoGrimoire.Soundness

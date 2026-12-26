@@ -144,7 +144,7 @@ theorem madeValue {n : Nat} [NoCopies q] (M : ∀ m < n, MadeOk q m) {c : Name} 
       cases is with
       | call => exact evalExpr_call .call n env true
       | @ends _ args pre early post =>
-        have same : explicitBuiltinCopy q env (.withDrops (.call c args) pre early post) = .withDrops (.call c args) pre early post := rfl
+        have same : explicitBuiltinCopy q env (.withDrops (.call c args) pre early post) = .withDrops (.call c args) pre early post := made_same acc
         simp only [evalExpr, same, valueOf]
     rw [left]
     simp only [strip, evalExpr_call .call]

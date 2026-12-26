@@ -26,16 +26,13 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A field path of a type names declared fields all the way down. -/
-theorem FieldPath.declaredNames {prog : Program} {t u : Ty} {path : Path}
-    (typed : FieldPath prog t (path.map Step.field) u) : DeclaredPath prog t path := by
+theorem FieldPath.named {prog : Program} {t u : Ty} {path : Path}
+    (typed : FieldPath prog t (path.map Step.field) u) : NamedPath prog t path := by
   induction path generalizing t with
-  | nil => trivial
+  | nil => exact .nil
   | cons f rest ih =>
     cases typed with
-    | field found field tail =>
-      refine ⟨fieldName_of_typedField found field, ?_⟩
-      rw [partTy_single_field found field]
-      exact ih tail
+    | field found field tail => exact .cons found field (ih tail)
 
 /-- Reading at a path of fields reads at its first part, then at the rest. -/
 theorem get_field_append (v : Value) (first last : Path) :
@@ -102,11 +99,11 @@ theorem ReceiverPathReady.blank {prog : Program} {t : Ty} {v : Value} (typed : I
     ReceiverPathReady prog t [[]] v :=
   ⟨typed, fun _ _ => ⟨[], List.mem_singleton_self _, List.nil_prefix⟩⟩
 
-/-- Replacing a declared path with a whole value preserves coverage of
+/-- Replacing a declared path that can be read with a whole value preserves coverage of
 each remaining blank slot by the updated checker state. -/
 theorem ReceiverPathReady.set {prog : Program} {t u : Ty} {pending : List Path} {path : Path}
     {v next w : Value} (prior : ReceiverPathReady prog t pending v)
-    (set : v.put (path.map Step.field) w = some next) (typed : InitializerValue prog t next)
+    (read : DeclaredPath prog t path) (set : v.put (path.map Step.field) w = some next) (typed : InitializerValue prog t next)
     (whole : WholeValue prog u w) : ReceiverPathReady prog t (initPart prog pending t path) next := by
   refine ⟨typed, ?_⟩
   intro q qType declared missing
@@ -116,7 +113,7 @@ theorem ReceiverPathReady.set {prog : Program} {t u : Ty} {pending : List Path} 
   have away : Diverge (path.map Step.field) (q.map Step.field) :=
     ⟨fun h => writtenApart (fieldSteps.mp h), fun h => blankApart (fieldSteps.mp h)⟩
   have unchanged := get_set_apart w (path.map Step.field) (q.map Step.field) (.map _) away set
-  exact initPart_preserves_cover declared.declaredNames writtenApart blankApart
+  exact initPart_preserves_cover declared.named read writtenApart blankApart
     (prior.covered declared (unchanged.symm.trans missing))
 
 /-- The actual field write preserves typed blank-slot coverage and spares
@@ -124,7 +121,7 @@ the preexisting parts apart from its target. -/
 theorem ReceiverPathReady.write {prog : Program} {t u : Ty} {pending : List Path} {path : Path}
     {m : Machine} {loc : Nat} {v w : Value} (ok : checkProgram prog = .ok ())
     (prior : ReceiverPathReady prog t pending v) (slot : m.store[loc]? = some v)
-    (declared : FieldPath prog t (path.map Step.field) u) (whole : WholeValue prog u w) :
+    (declared : FieldPath prog t (path.map Step.field) u) (read : DeclaredPath prog t path) (whole : WholeValue prog u w) :
     let r : Ref := ⟨loc, path.map Step.field⟩
     Executes (writeRef r w) m (fun _ store =>
       partAt store r = some w ∧
@@ -140,7 +137,7 @@ theorem ReceiverPathReady.write {prog : Program} {t u : Ty} {pending : List Path
   change ExecResult depth _ _ ((liftM (writeRef r w) : EvalM Unit).solo {m with depth, deferred := []}) at steps ⊢
   rw [runLift, update] at steps ⊢
   have bound := (getElem?_eq_some_iff.mp slot).choose
-  exact ⟨steps.1, steps.2.1, ⟨next, by simp [r, bound], prior.set set typed whole⟩, steps.2.2.2⟩
+  exact ⟨steps.1, steps.2.1, ⟨next, by simp [r, bound], prior.set read set typed whole⟩, steps.2.2.2⟩
 
 /-- Clearing the checker markers while a declared child is blank is
 inconsistent with the receiver invariant. -/

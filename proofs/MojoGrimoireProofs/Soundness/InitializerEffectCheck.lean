@@ -225,6 +225,6 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name ps e) (fragment :
       exact checkedNamedCall frame.mode fragment (frame.callVars each fields) callee unbound actuals
         (opNoElemMut_noElem fun a mem => initializerArg_noIndex (each a mem))
         (fun a mem arg k ref => ih a mem (initializerBorrow_false arg) (frame.booked k) ref)
-        (fun a mem _ q i eq => absurd eq (initializerArg_noIndex (each a mem) q i)) _ _ _ asRef false
+        (fun a mem _ q i eq => absurd eq (initializerArg_noIndex (each a mem) q i)) _ (callFit_noIndex _ _) _ _ asRef false
 
 end MojoGrimoire.Soundness

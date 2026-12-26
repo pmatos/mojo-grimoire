@@ -150,14 +150,14 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
         Untouched.plainPlace_refs p (Untouched.placeRoot_plain _ _ (placeRoot_of_fieldSteps path.steps))]) block
     have typed : pathTy prog v.ty p = some t := by rw [frame.typed]; exact path.typed
     obtain ⟨mode, noList, wrong⟩ := source.mode p
-    obtain ⟨-, ⟨-, checked⟩, update⟩ :=
+    obtain ⟨-, ⟨-, checked⟩, read, update⟩ :=
       checkedDirectField (by rw [frame.named]; exact (frame.reset _).found) frame.typed (by simp [frame.out])
         (by simp [frame.out]) (by rw [frame.named]; exact path.steps) typed (frame.reset _).origins
         mode noList wrong (fun _ h => h.1)
         (source.checkedFilled ok setting.fragment setting.structs setting.params ((frame.reset _).booked _) path) step
     let w := receiverAssigned prog v (splitPlace p).2
     have assigned : PartsLinked prog 0 w :=
-      assigned_linked ok setting.structs.named linked (by rw [frame.typed]; exact path.declared.declaredNames)
+      assigned_linked ok setting.structs.named linked read
     obtain ⟨ends, u, final, endLinked, paths, run⟩ :=
       ih ((frame.reset _).set (w := w) rfl rfl rfl update) assigned later
     have active : mid.live = s.live := by rw [update]
@@ -168,7 +168,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
     intro n refs m rest loc val calls input safe
     obtain ⟨runs, filled⟩ := checked ⟨live, frame.flow⟩ rfl
     obtain ⟨prior, value⟩ := runs input
-    apply (writeReceiverField ok path source.plainValue.1 setting.structs filled input.slot input.ready prior input.away (source.built (value calls.ordinary)) refs).noReturn.weaken
+    apply (writeReceiverField ok path (frame.typed ▸ read) source.plainValue.1 setting.structs filled input.slot input.ready prior input.away (source.built (value calls.ordinary)) refs).noReturn.weaken
     rintro _ _ ⟨rfl, next, held, filled⟩
     have pending : w.uninit = initPart prog v.uninit (.struct name) (splitPlace p).2 :=
       congrArg (fun t => initPart prog v.uninit t (splitPlace p).2) frame.typed

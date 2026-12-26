@@ -206,6 +206,10 @@ theorem ends_transfer {p : Place} {pre early post : List Place}
     simp only [Expr.moved?] at k
     split at k <;> simp_all
   · rename_i e
+    simp at e
+  · rename_i e
+    simp at e
+  · rename_i e
     simp only [Expr.withDrops.injEq] at e
     obtain ⟨rfl, rfl, rfl, rfl⟩ := e
     simp [Expr.takenReceiver?]
