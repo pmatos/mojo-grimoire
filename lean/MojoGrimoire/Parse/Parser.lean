@@ -186,7 +186,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← atTypeOf then
       let x ← typeOfText value (ty value argument fuel) fuel
       return .struct (x ++ (← typeSuffix value (ty value argument fuel) fuel))
-    if ← atAppliedMember then
+    if ← atAppliedType then
       return .struct ((← ownName (← name)) ++ (← typeSuffix value (ty value argument fuel) fuel))
     match ← name with
     | "List" => do

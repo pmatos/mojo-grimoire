@@ -56,6 +56,16 @@ def atAppliedMember : P Bool := do
     | .ident x => st.locals.contains x
     | _ => true)
 
+/-- Whether such a member is next and is a type by its name. Any other member where a type
+stands is an error of its own (`memberOfApplied`). -/
+def atAppliedType : P Bool := do
+  if !(← atAppliedMember) then return false
+  let ts := (← get).toks.drop 1
+  let after := if ts.head?.any (·.tok == .sym "[") then ((closedBrackets 0 ts).map (·.2)).getD [] else ts
+  pure (match after with
+    | _ :: ⟨.ident m, _⟩ :: _ => typeMemberNamed m
+    | _ => false)
+
 /-- Reads the name of such a type with its arguments, whose brackets `value` and
 `type` read, and gives its text. -/
 def memberedName (value : P Expr) (type : P Ty) (fuel : Nat) : P String := do
