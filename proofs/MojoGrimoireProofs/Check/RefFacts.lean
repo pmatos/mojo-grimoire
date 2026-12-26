@@ -74,7 +74,7 @@ wholly initialized, a reference whose origins are the places that the
 place may be, and which may point into a temporary when the place is
 reached through a reference that may or is an element of an `Int`. -/
 theorem refPlace_shapes {prog : Program} {sig : FunDecl} {s out : State} {x : Name} {p : Place}
-    (rooted : valueRooted prog p = pure false) (ok : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out)) :
+    (rooted : valueRooted prog p = pure false) (still : startVisit prog x (.place p) = pure ()) (ok : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out)) :
     ∃ mid t ss tmp, s.vars.any (·.name == x) = false ∧
       (checkIndices prog p).run s = .ok ((), mid) ∧
       (locatePlace prog p).run mid = .ok (t, mid) ∧
@@ -92,7 +92,7 @@ theorem refPlace_shapes {prog : Program} {sig : FunDecl} {s out : State} {x : Na
     obtain ⟨_, _, never, -⟩ := bind_success ok
     exact absurd never (typedFirst_throw _ _ _ _ _)
   | false =>
-    simp only [fresh, Bool.false_eq_true, ite_false] at ok
+    simp only [fresh, still, pure_bind, Bool.false_eq_true, ite_false] at ok
     replace ok : (do
         let (t, os, m) ← refTarget prog sig.name (.place p)
         bindReference prog x (.place p) t os (m && !patternPart (.place p)) : CheckM Unit).run s = .ok ((), out) := by
@@ -118,6 +118,8 @@ theorem refPlace_shapes {prog : Program} {sig : FunDecl} {s out : State} {x : Na
           .ok ((), out) := by
       dsimp only at ok1
       split at ok1
+      · exact ⟨_, _, rfl, fun _ _ => rfl, ok1⟩
+      split at ok1
       · next isv =>
         obtain ⟨steps, mid2, view, rest⟩ := bind_success ok1
         unfold viewShapes shownSteps at view
@@ -133,14 +135,14 @@ theorem refPlace_shapes {prog : Program} {sig : FunDecl} {s out : State} {x : Na
 
 /-- The same, for what no later step asks of the origins' shapes. -/
 theorem refPlace_ok {prog : Program} {sig : FunDecl} {s out : State} {x : Name} {p : Place}
-    (rooted : valueRooted prog p = pure false) (ok : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out)) :
+    (rooted : valueRooted prog p = pure false) (still : startVisit prog x (.place p) = pure ()) (ok : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out)) :
     ∃ mid t ss m tmp, s.vars.any (·.name == x) = false ∧
       (checkIndices prog p).run s = .ok ((), mid) ∧
       (locatePlace prog p).run mid = .ok (t, mid) ∧
       (tempOrigin prog true (.place p)).run mid = .ok (tmp, mid) ∧
       out = { mid with vars := ⟨x, t, .alias (resolvePlace mid.vars p) ss m tmp,
         [], [], [], [], []⟩ :: mid.vars } := by
-  obtain ⟨mid, t, ss, tmp, fresh, indices, read, temp, -, out⟩ := refPlace_shapes rooted ok
+  obtain ⟨mid, t, ss, tmp, fresh, indices, read, temp, -, out⟩ := refPlace_shapes rooted still ok
   exact ⟨mid, t, ss, _, tmp, fresh, indices, read, temp, out⟩
 
 /-- A read that the checker accepts starts from a variable in scope. -/

@@ -23,9 +23,9 @@ theorem evalCall_fun {f : Name} {args : List Expr} {fd : FunDecl} (plain : plain
       let as ← loadArgs prog n env ps
       dropAll prog n env pre
       let r ← callFun prog n fd as
-        (fun r => Interp.finishCall (destroy prog n) (dropAll prog n env) early [] d hid [] 0 ps (Pure.pure r.owned)) (raised ps)
+        (fun r => Interp.finishCall (destroy prog n) (dropAll prog n env) early [] (d && !fd.raises) hid [] 0 ps (Pure.pure r.owned)) (raised ps)
       dropAll prog n env post
-      Pure.pure (if d && r matches .value _ then .value .none else r)) := by
+      Pure.pure (if d && !fd.raises && r matches .value _ then .value .none else r)) := by
   simp only [plainCallee, Bool.and_eq_true] at plain
   have struct : calleeStruct prog f = none := by simpa using plain.1.1.1.1
   have method : calleeMethod f = none := by simpa using plain.1.1.1.2.1
@@ -44,15 +44,15 @@ theorem evalCall_fun {f : Name} {args : List Expr} {fd : FunDecl} (plain : plain
     split
     · rename_i r; unfold reflectedCallee at r; rw [method] at r; cases r
     · rfl
-  refine ⟨callTemps (.call f args) post, fun ps => finishRaised (destroy prog n) (fun ps => do
-      dropAll prog n env (← ps.filterM (diesRaised env)))
+  refine ⟨callTemps (.call f args) post, fun ps => finishRaised (destroy prog n) (·.filterM (diesRaised env) >>= dropAll prog n env)
     (.call f args) early ([] ++ post) (callTemps (.call f args) post) [] 0 ps, callTemps_none temps, ?_⟩
   have keep : post.filter (!((callTemps (.call f args) post).filled ++ (callTemps
       (.call f args) post).shown).flatten.contains ·) = post := by
     rw [(callTemps_none temps).flat]
     exact List.filter_eq_self.mpr fun _ _ => rfl
+  have dies : Interp.diesFirst prog env (.call f args) = !fd.raises := by simp only [Interp.diesFirst, raisesAtTop, k]
   rw [evalCall]
-  simp only [writes, keep, lateDrops, callEnds, struct, callee, params, operands, turns, callTurned, turnsAfter, List.isEmpty_nil, ite_true,
+  simp only [writes, dies, keep, lateDrops, callEnds, struct, callee, params, operands, turns, callTurned, turnsAfter, List.isEmpty_nil, ite_true,
     Bool.false_eq_true, ite_false]
   rfl
 
@@ -86,8 +86,10 @@ theorem evalCall_print {args : List Expr} (plain : plainCallee prog "print" = tr
     exact List.filter_eq_self.mpr fun _ _ => rfl
   have noWrite : Check.writesText "print" = false := by decide +kernel
   have noString : ("print" == "String") = false := rfl
+  have dies : Interp.diesFirst prog env (.call "print" args) = true := by
+    simp only [Interp.diesFirst, raisesAtTop, k, struct, Option.any_none, Bool.not_false]
   rw [evalCall]
-  simp only [writes, keep, lateDrops, callEnds, struct, callee, turns, writingResult, noWrite, noString, printLine_unmarked unmarked,
+  simp only [writes, dies, Bool.and_true, keep, lateDrops, callEnds, struct, callee, turns, writingResult, noWrite, noString, printLine_unmarked unmarked,
     Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   congr 1
   funext r

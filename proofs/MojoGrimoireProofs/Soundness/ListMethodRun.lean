@@ -69,8 +69,8 @@ theorem ListMutation.exec {prog : Program} {strict : Prop} {vars : List VarState
   have method : ∃ x name args, e = .method (.var x) name args := by
     cases typed <;> exact ⟨_, _, _, rfl⟩
   obtain ⟨x, name, args, rfl⟩ := method
-  exact execExprStmt (t := .noneType) (fun _ h => by cases h) (fun _ h => by cases h)
-    fun n hn => typed.eval live frame (calls.mono (Nat.le_of_lt hn)) true
+  exact execExprStmt (fun _ h => by cases h) (fun _ h => by cases h)
+    fun n hn => typed.eval live frame (calls.mono (Nat.le_of_lt hn)) true |>.weaken fun _ _ h => ⟨⟨_, h.1⟩, h.2⟩
 
 /-- A statement that changes a list local keeps the caller's scope and
 has the usual frame preservation and confinement. -/
