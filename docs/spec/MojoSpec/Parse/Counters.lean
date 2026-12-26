@@ -10,6 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Parse.counterKey?
+*Definition: the keys of a counter.* They have the type that the first field of its pairs has.
+:::
+
 :::readable MojoGrimoire.Parse.counterOf MojoGrimoire.Parse.counterCall? MojoGrimoire.Parse.iteratedList?
 *Rule: the keys of a counter.* `Counter[K](a, b, …)` counts its arguments, each once it is
 a $`K`, and `Counter[K](xs)` what a loop over `xs` gives: the elements of a list, an array, a set, a
@@ -24,11 +28,13 @@ of counters, of deques and linked lists, or of sets of small numbers, whichever 
 :::
 
 ```pins
-MojoGrimoire.Parse.counterOf 18287037850294417978
+MojoGrimoire.Parse.counterOf 3724534287874584735
 
 MojoGrimoire.Parse.counterCall? 5153340807114654847
 
 MojoGrimoire.Parse.libraryCreation? 171669023971947258
 
 MojoGrimoire.Parse.iteratedList? 15379504905014166300
+
+MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

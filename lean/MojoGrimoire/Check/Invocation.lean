@@ -114,6 +114,9 @@ def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Exp
   if let some k := lackedTrait? f then instThrow (.violatedConstraint .unknown k)
   checkOptions prog f args
   checkTextWriters prog f
+  -- What `repr` gives of a list is written by a loop over it, as `print` writes one.
+  if let (some (g, _), prm :: _) := (libraryFunction? f, sig.params) then
+    if g == reprWriter && writesUncopyable prog prm.ty then instThrow (.violatedConstraint prm.ty "Copyable")
   unless stringLiteralCall f do return ← settledSig prog sig none args
   let ts ← args.mapM (operandTy prog)
   if let (some (.format _), some (some (.str text))) := (stringOp f, ts.head?) then
@@ -200,13 +203,14 @@ def checkWriting (prog : Program) (f : Name) (args : List Expr)
 (`writesText`), given `typing` and `check`, which check the values as those of
 `checkWriting`. The writer is taken `mut`, so nothing that is written may be a
 part of it (#2056), but `x.write_to(w)` copies an `x` that is passed by value. `write` of a String has two overloads, and one that takes
-none of the values is no matching method. -/
+none of the values, or a value with no type, is no matching method. -/
 def checkWriter (prog : Program) (f : Name) (w : Expr) (args : List Expr) (typing : CheckM Unit)
     (check : CheckM (List Nat)) : CheckM Ty := do
   let direct := f == stringWrite && (← operandTy.argumentTy prog w) == some .string
   let fit := if direct then Fit.overload "write" else .call
   let check := do
-    let ks ← tryCatch check fun e => throw (if e matches .notPrintable _ then fit.misfit e else e)
+    let ks ← tryCatch check fun e =>
+      throw (if e matches .notPrintable _ || direct && e matches .typeMismatch .unknown .unknown then fit.misfit e else e)
     match w with
     | .place p | .withDrops (.place p) .. => do
       discard (readPassed prog f p)
@@ -248,7 +252,8 @@ def checkSubscriptType (prog : Program) (t : Ty) (i : Expr) (typing : CheckM Ty)
   else if isTupleTy t then rejectAfter (discard typing) (← tupleIndexError prog i)
   else discard (lift (elementOf prog t))
 
-/-- The String methods without a valid signature. Resolve the names
+/-- The String methods without a valid signature. A member that the type
+lacks is an error before any argument is read. Otherwise resolve the names
 of the receiver and arguments before deciding which positional access
 was requested. Both reads and writes of contiguous slices require a
 choice of unit. That ambiguity precedes the conversion of a literal
@@ -275,9 +280,14 @@ def rejectStringMethod (prog : Program) (f : Name) (args : List Expr)
       if let some t ← operandTy.argumentTy prog e then
         unless printable prog t do throw (.notPrintable t)
     throw (.notPrintable .noneType)
+  let literal := stringLiteralCall f
+  let lacked := !(if literal then literalHasMember m else stringHasMember m)
+  if lacked && m != "__getitem__" && m.all (fun c => c.isAlphanum || c == '_') then
+    if let some receiver := args.head? then discard (operandTy.argumentTy prog receiver)
+    throw (.unknownAttribute (if literal then "StringLiteral" else "String") m)
   inTypePhase typing
-  if stringLiteralCall f && !literalHasMember m then throw (.unknownAttribute "StringLiteral" m)
-  if let some why := calledValue? (stringLiteralCall f) m then throw why
+  if literal && lacked then throw (.unknownAttribute "StringLiteral" m)
+  if let some why := calledValue? literal m then throw why
   let _ :: actual := args | throw err
   if m == "__len__" then
     if actual.isEmpty then throw .ambiguousStringLength

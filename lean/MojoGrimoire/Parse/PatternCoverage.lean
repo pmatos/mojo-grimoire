@@ -61,9 +61,9 @@ def Matched.literals? : Matched → Option (List Expr)
 def coverageLimit : Nat := 1024
 
 /-- The combinations of cases that the values of the type `t` have, if it is
-`Bool`, a type with cases, or a tuple or struct built from such types alone,
-and there are at most `coverageLimit` of them. `fuel` bounds how deep it
-nests. -/
+`Bool`, a type with cases, or a tuple or struct built from such types alone
+other than `NoneType`, and there are at most `coverageLimit` of them. `fuel`
+bounds how deep it nests. -/
 def caseValues? (prog : Program) : Nat → Ty → Option (List CaseValue)
   | 0, _ => none
   | fuel + 1, t =>
@@ -77,7 +77,7 @@ def caseValues? (prog : Program) : Nat → Ty → Option (List CaseValue)
     else match tupleTypes? prog t with
       | some ts => product ts
       | none => match t with
-        | .struct s => do product ((← findStruct prog s).fields.map (·.2))
+        | .struct s => do guard (t != noneTy); product ((← findStruct prog s).fields.map (·.2))
         | _ => none
 
 /-- Whether patterns that match the values `ms` cover every value of the type

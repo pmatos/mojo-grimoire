@@ -51,7 +51,8 @@ is the view itself, and a function may return a reference to it, `ref [x] T`.
 apart and one that writes stand for several statements, each in the scope of
 those before it. A place alone stands for what runs to name it, as the
 section on statements that only name a place says. One that gives a variable
-`f(e^*)^` stands for the lines of the section on transfers of whole values. In a chain, the
+`f(e^*)^` stands for the lines of the section on transfers of whole values. A bare `return` in a function
+with the result `NoneType` gives its one value. In a chain, the
 places of the targets are found around the indices and before the value, as the section on
 its places says. Any other statement stands for itself.
 :::
@@ -69,7 +70,7 @@ MojoGrimoire.Parse.bindTargets 5628596798465479353
 
 MojoGrimoire.Parse.BodyScope.returned 2008637586353391402
 
-MojoGrimoire.Parse.BodyScope.inferLine 14342992458411095445
+MojoGrimoire.Parse.BodyScope.inferLine 4644886587000929954
 
 MojoGrimoire.Parse.bindWrites 16273566265606892049
 
@@ -77,5 +78,5 @@ MojoGrimoire.Parse.heldTarget 16809057511782163994
 
 MojoGrimoire.Parse.returnedHeld 15855823992743703137
 
-MojoGrimoire.Parse.BodyScope.inferAlone 2346257970081058202
+MojoGrimoire.Parse.BodyScope.inferAlone 6901673214085909099
 ```

@@ -1,7 +1,8 @@
 import MojoGrimoire.Parse.ChainPlaces
 import MojoGrimoire.Parse.InferElements
 import MojoGrimoire.Parse.StructSlices
-import MojoGrimoire.Parse.Templates
+import MojoGrimoire.Parse.InferStmt
+import MojoGrimoire.Parse.TemplateParts
 import MojoGrimoire.Parse.UnreadPlaces
 import MojoGrimoire.Parse.WholeValues
 import MojoGrimoire.Parse.WrongTargets
@@ -166,7 +167,7 @@ def BodyScope.inferAlone (sc : BodyScope) (env : TyEnv) (simple : TyEnv → Stmt
       let (first, env) := simple env read
       let (last, env) := simple env store
       (first ++ last, env)
-    else (env.templateLines sc.prog simple s).getD (simple env s)
+    else simple env s
 
 /-- Infers the statement `s`, which holds no block, before the statements
 `rest` of its block: the statements that it stands for, and the types in
@@ -176,6 +177,8 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
     List Stmt × TyEnv :=
   match s with
   | .ret (some e) => (sc.returned env e, env)
+  -- A bare `return` gives the one value of `NoneType` (#1907).
+  | .ret none => (if sc.out.isNone && sc.result == noneTy then sc.returned env (.place (.var "None")) else [s], env)
   | s =>
     if let some ss := env.wrongTarget? sc.prog s rest then
       ss.foldl (init := ([], env)) fun (done, env) s =>

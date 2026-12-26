@@ -124,21 +124,34 @@ def resultRegisters (rs : ForeignResult) (kinds : List ForeignKind) : Option (Li
     pure (x :: taken, rs.erase x)
   pure taken.reverse
 
+/-- The integer of the type `t` that takes more bytes than the first integer among
+the results `rs` has. The function leaves the others undefined, so they are
+missing (#1907). -/
+def widerResult (t : Ty) (rs : ForeignResult) : Option Value := do
+  guard (t matches .num (.int _))
+  let x ← rs.find? fun x => !(x matches .float _)
+  Value.ofBytes t ((List.range (numberSize t)).map fun i =>
+    if i < Number.size x then some (bytesAt x.bits i 1) else none)
+
 /-- The value of the type `t` that a program takes of the results `rs` of a C
 function, unless it takes bytes that the function leaves undefined. A `Bool` is the
 lowest bit of its byte. -/
-def foreignResult (prog : Program) (t : Ty) (rs : ForeignResult) : Option Value := do
-  let registers ← resultRegisters rs (← foreignKinds prog t)
-  let table := if passesWhole prog t then [] else layoutsIn prog foreignDepth t
-  let xs ← (← foreignParts prog table foreignDepth t 0).mapM fun part => do
-    let x ← registers[part.at_ / 8]?
-    let type : NumTy := match part.ty with
-      | .num t => t
-      | .bool => .bool
-      | _ => .int .uint64
-    let size := (numberLayout type).size
-    guard (part.at_ % 8 + size ≤ Number.size x)
-    pure (Number.ofBits type (bytesAt x.bits (part.at_ % 8) size))
-  return (← foreignValue prog foreignDepth t xs).1
+def foreignResult (prog : Program) (t : Ty) (rs : ForeignResult) : Option Value :=
+  whole <|> widerResult t rs
+where
+  /-- The value, of bytes that are all defined. -/
+  whole : Option Value := do
+    let registers ← resultRegisters rs (← foreignKinds prog t)
+    let table := if passesWhole prog t then [] else layoutsIn prog foreignDepth t
+    let xs ← (← foreignParts prog table foreignDepth t 0).mapM fun part => do
+      let x ← registers[part.at_ / 8]?
+      let type : NumTy := match part.ty with
+        | .num t => t
+        | .bool => .bool
+        | _ => .int .uint64
+      let size := (numberLayout type).size
+      guard (part.at_ % 8 + size ≤ Number.size x)
+      pure (Number.ofBits type (bytesAt x.bits (part.at_ % 8) size))
+    return (← foreignValue prog foreignDepth t xs).1
 
 end MojoGrimoire.Interp

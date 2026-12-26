@@ -154,8 +154,8 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 506 of the 518 probes and [behind.json](behind.json) lists the
-other 12:
+The model agrees with 539 of the 563 probes and [behind.json](behind.json) lists the
+other 24:
 
 - `__hash__` with the type of the hasher in brackets, on a type or as a value (`lh13`,
   `li10`, `li29`);
@@ -164,4 +164,7 @@ other 12:
 - questions about the type of a writer or a hasher that the library gives (`writer_type_copyable`,
   `hasher_type_traits`), and the name of the type of a table with a hasher of the program (`dc_name_set`), which wait for #1946;
 - the class of an error about a trait with parameters in brackets, as the type of a field or as a
-  constructor (`trait_type_6`, `trait_type_13`, #1814).
+  constructor (`trait_type_6`, `trait_type_13`, #1814);
+- views in tables and lists, with any hasher: an `Optional` of a view as a value of a dictionary, a counter
+  of views, `Dict[_, Int]` as a parameter, and a list literal of views that is an argument or in another list
+  (`hv_*`, #1820), and pointers as values (`hv_h_ptr`, `hv_p_ptr`, #1822).

@@ -53,8 +53,4 @@ def methodName? (e : Expr) : Option (Place × Name) :=
   | .place (.index (.field p m) _) => if isVariantMethod m then some (p, m) else none
   | _ => none
 
-/-- What `NoneType()` gives: a value of its own, where `None` is a literal
-(#2059). -/
-def newNone : Place := .deref "$refNone" (.call noneCall [])
-
 end MojoGrimoire.Core

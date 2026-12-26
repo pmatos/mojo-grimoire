@@ -29,7 +29,7 @@ and the structs that conform to `Hashable`. A pointer has no hash. The origins i
 count for the hash of its values.
 :::
 
-:::readable MojoGrimoire.Parse.hashParts MojoGrimoire.Parse.hashPart MojoGrimoire.Parse.hashSource MojoGrimoire.Parse.hashDecl
+:::readable MojoGrimoire.Parse.hashParts MojoGrimoire.Parse.hashSource
 *Rule: the hash of a value.* `hash(x)` starts a hasher, takes $`x` into it
 and gives the hash of its state. A list, an array and a tuple give their
 elements in order, without their number. So `hash((1, 2))` equals
@@ -56,7 +56,7 @@ as their last parameter, and `DefaultHashBuilder[DefaultHasher]` where a program
 different hashers have two types, and neither converts to the other.
 :::
 
-:::readable MojoGrimoire.Parse.ownHashSource MojoGrimoire.Parse.ownHashDecl MojoGrimoire.Parse.ownHashName MojoGrimoire.Parse.ownTableSource MojoGrimoire.Parse.hashedBy
+:::readable MojoGrimoire.Parse.ownHashSource MojoGrimoire.Parse.ownHashName MojoGrimoire.Parse.ownTableSource
 *Rule: tables with a hasher of the program.* A `Dict`, a `Set` or a `Counter` with
 `DefaultHashBuilder[H]` hashes a key as `b.hash(key)` does. That makes a hasher `H()`, takes the key into it, calls
 `finish` and destroys the hasher. This happens at the same operations as with the library's
@@ -66,7 +66,12 @@ hash nothing. The place of an entry follows from its hash, but the order of a ta
 order in which its keys came.
 :::
 
-:::readable MojoGrimoire.Parse.ownPairSource MojoGrimoire.Parse.elementText
+:::readable MojoGrimoire.Parse.hashBuilderText MojoGrimoire.Parse.builderText
+*Rule: the name of what makes hashers.* The name of a table's type says it with the hasher of
+the program, or with that of the library, `std.hash._ahash.AHasher`.
+:::
+
+:::readable MojoGrimoire.Parse.ownPairSource
 *Rule: the hash of a table with a hasher of the program.* In the hash of a dictionary, each
 entry gives its key and its value to a new hasher of the dictionary's own type, and the
 numbers are combined as those of any dictionary are. The hash of a set hashes its elements with
@@ -82,15 +87,11 @@ MojoGrimoire.Parse.hasherDecl 781792090131496284
 
 MojoGrimoire.Parse.hashable 17327269545331537766
 
-MojoGrimoire.Parse.hashParts 6187745851894404744
+MojoGrimoire.Parse.hashParts 17485771932881496681
 
 MojoGrimoire.Parse.hashSource 17206113239087855397
 
-MojoGrimoire.Parse.hashDecl 13531701414207269498
-
-MojoGrimoire.Parse.hashPart 5359034866205673036
-
-MojoGrimoire.Parse.hashedTy 15614569490078859298
+MojoGrimoire.Parse.hashedTy 8107651980334339394
 
 MojoGrimoire.Parse.hashBuilderSource 11648598832613012195
 
@@ -102,15 +103,13 @@ MojoGrimoire.Parse.hasherOf? 16192493472356828012
 
 MojoGrimoire.Parse.ownHashSource 16451925078329666797
 
-MojoGrimoire.Parse.ownHashDecl 764549724299808181
-
 MojoGrimoire.Parse.ownHashName 12209031850979059451
 
 MojoGrimoire.Parse.ownTableSource 5626415726815381523
 
-MojoGrimoire.Parse.hashedBy 11626958050846445274
-
 MojoGrimoire.Parse.ownPairSource 1687590847101224627
 
-MojoGrimoire.Parse.elementText 802855558601064615
+MojoGrimoire.Parse.hashBuilderText 13569283718778432842
+
+MojoGrimoire.Parse.builderText 16136046607201210406
 ```

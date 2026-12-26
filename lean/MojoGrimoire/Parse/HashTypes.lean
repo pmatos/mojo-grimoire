@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.StaticTuple
@@ -86,11 +87,6 @@ struct Builder:
 name there by which a program imports it. -/
 def namedHasher (t : Ty) : Ty := if t == .struct defaultHasher then .struct hasherName else t
 
-/-- The struct, named `s`, that gives the hash of a value of the type `t` by a hasher
-of the type `own`. -/
-def ownHashDecl (s : Name) (t own : Ty) : Option StructDecl :=
-  fromSource [("K", t), ("HashOf", .struct s), ("Own", namedHasher own)] [] ownHashSource
-
 /-- The struct, named `s`, of what makes hashers of the type `own`. -/
 def hashBuilderDecl (s : Name) (own : Ty) : Option StructDecl := do
   let sd ← fromSource [("Builder", .struct s), ("Own", namedHasher own)] [] hashBuilderSource
@@ -105,14 +101,24 @@ def hasherOf? (builder : Ty) : Option Ty := do
   guard (isHashBuilder builder)
   pure (namedHasher (.struct ((s.drop (hashBuilder.length + 1)).dropEnd 1).toString))
 
-/-- The table `sd`, whose keys have the type `k`, with the hash that `builder` gives them, and
-with that of its `pairs` if they have one. -/
-def hashedBy (k builder : Ty) (pairs : Bool) (sd : StructDecl) : Option StructDecl := do
-  let hasher ← hasherOf? builder
-  let σ := [("K", k), ("Table", .struct sd.name), ("Own", hasher), ("HashOf", .struct (ownHashName k hasher))]
-  let own ← fromSource σ [] ownTableSource
-  let pair := if pairs then ((fromSource σ [] ownPairSource).map (·.methods)).getD [] else []
-  pure { sd with methods := sd.methods.filter (·.name != "$hash") ++ own.methods ++ pair }
+/-- The function that hashes the keys of a dictionary or the elements of a set,
+as the name of their type inside another gives it. -/
+def hashBuilderText (hasher : String := "std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]") : String :=
+  hashBuilder ++ "[" ++ hasher ++ "]"
+
+/-- The name of what makes the hashers of a table whose type has the arguments `args`,
+where `text` names a type in another. -/
+def builderText (args : List Ty) (text : Ty → Option String) : String :=
+  (((args.findSome? hasherOf?).filter (· != .struct hasherName)).bind text).elim (hashBuilderText) fun h => hashBuilderText h
+
+/-- The type whose hash a value of type `t` has: a view, or what holds one, has the same whatever its origin
+(#1822). -/
+def hashedTy : Ty → Ty
+  | .struct s =>
+    let (b, os) := heldParts s
+    .struct (if isAppliedName b then b else heldName b (os.map fun (k, _) => (k, .open)))
+  | .listIter u (.view _) | .listIter u (.held ..) => .listIter u (.view .reading)
+  | t => closedTy heldSlot 0 t
 
 /-- The struct of the hashers. -/
 def hasherDecl : Option StructDecl := do
@@ -126,15 +132,6 @@ def anyHasher : StructDecl :=
   { name := anyHasherName, fields := [], fieldwiseInit := false, init := none, deinit := none, copying := .none
     methods := [⟨"finish", [⟨.read, "self", .struct anyHasherName⟩], .num (.int .uint64), [], none, false⟩]
     conformances := ["Hasher"], archetype := true, required := ["finish"] }
-
-/-- The type whose hash a value of type `t` has: a view, or what holds one, has the same whatever its origin
-(#1822). -/
-def hashedTy : Ty → Ty
-  | .struct s =>
-    let (b, os) := heldParts s
-    .struct (if isAppliedName b then b else heldName b (os.map fun (k, _) => (k, .open)))
-  | .listIter u (.view _) | .listIter u (.held ..) => .listIter u (.view .reading)
-  | t => t
 
 /-- Whether the values of the type `t` have a hash: those of a list, an
 array, a view or another type of the library when what they hold has one. -/
@@ -163,14 +160,15 @@ def hashParts (prog : Program) (t : Ty) : String :=
         s!"    hasher._update(UInt8({k}))", s!"    hasher._update(value._held{k}[0])"])
     else if isOptionalName s then
       lines ["if value:", "    hasher._update(1)", "    hasher._update(value.value())", "else:", "    hasher._update(0)"]
-    else if genericOf? s == some "Set" then
+    else if isSetTy t then
       lines ["var combined = UInt64(0)", "for i in range(len(value._entries)):",
-        "    combined = combined ^ Part._of(value._entries[_tableAt(value._table, i)])", "hasher._update(combined)"]
-    else if genericOf? s == some "Dict" && copyingOf prog t == .none then
+        "    var part = Hasher()", "    part._update(value._entries[_tableAt(value._table, i)])",
+        "    combined = combined ^ UInt64(_hashDone(part._state))", "hasher._update(combined)"]
+    else if isDictTy t && copyingOf prog t == .none then
       -- Its hash goes through its pairs, which only one with copyable parts allows.
       lines ["for pair in value.items():", "    pass"]
-    else if genericOf? s == some "Dict" then
-      let own := (findStruct prog s).any (·.methods.any (·.name == "$pair"))
+    else if isDictTy t then
+      let own := (findStruct prog (heldStruct s)).any (·.methods.any (·.name == "$pair"))
       let pair := if own then ["    var h = value._pair(j)"] else
         ["    var pair = Hasher()", "    pair._update(value._entries[j].key)", "    pair._update(value._entries[j].value)",
           "    var h = UInt64(_hashDone(pair._state))"]
@@ -185,28 +183,5 @@ def hashParts (prog : Program) (t : Ty) : String :=
     else if s == staticName then lines ["hasher._update(value._text)"]
     else lines ["hasher._update(value)"]
   | _ => lines ["hasher._update(value)"]
-
-/-- The text of the type of the elements of a set, whose arguments in brackets are `inner`: all
-but what makes the hashers. A set has the hash that the library's hasher gives it whatever
-its own is. -/
-def elementText (inner : String) : String :=
-  let parts := inner.splitOn (", " ++ hashBuilder ++ "[")
-  let closing := (parts.getLast?.getD "").toList
-  -- What makes the hashers of a set in this one ends with its bracket too.
-  if parts.length > 1 && closing.count ']' == closing.count '[' + 1 then (", " ++ hashBuilder ++ "[").intercalate parts.dropLast
-  else inner
-
-/-- The type whose hash is part of that of a set of the type `t`. -/
-def hashPart (t : Ty) : List Ty :=
-  match t with
-  | .struct s => if genericOf? s != some "Set" then [] else
-    [.struct (appliedName "Hasher" [elementText ((s.drop 4).dropEnd 1).toString])]
-  | _ => []
-
-/-- The struct, named `s`, whose static method gives the hash of a value of
-the type `t`. -/
-def hashDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl :=
-  fromSource ([("K", t), ("HashOf", .struct s), ("Hasher", .struct hasherName), ("AnyHasher", .struct anyHasherName)] ++ (hashPart t).map ("Part", ·))
-    [("BODY", hashParts prog t)] hashSource
 
 end MojoGrimoire.Parse

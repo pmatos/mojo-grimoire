@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.HeldBounds
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Core.Dict
@@ -6,7 +7,9 @@ import MojoGrimoire.Parse.DictSource
 import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.SetSource
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Parse.HeldSource
 import MojoGrimoire.Parse.OptionalTypes
+import MojoGrimoire.Parse.TupleSearch
 
 /-!
 The declarations of the types of dictionaries and of their pairs (#1770),
@@ -26,30 +29,34 @@ def keyTy (prog : Program) (t : Ty) : Bool := hashable prog t && equatable prog 
 /-- The struct of the pairs of a key of the type `k` and a value of the
 type `v`, named `s`. -/
 def entryDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
-  let sd ← fromSource [("K", k), ("V", v), ("Entry", .struct s)] [] entrySource
+  let sd ← holdingSource prog s [("K", k), ("V", v), ("Entry", holderTy s)] [] entrySource
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   pure { sd with copying := if copies then .explicit else .none
                  conformances := ownTraits prog [k, v] }
 
-/-- The types that the declaration of a dictionary from `k` to `v` names. -/
+/-- The types that the declaration of a dictionary from `k` to `v` names, with the origins that `k` and `v` name. -/
 def dictParts (k v : Ty) : List Name :=
-  let entry := appliedName "DictEntry" [Print.tyText k, Print.tyText v]
-  [hasherName, entry, optionalName (Print.tyText v), optionalName entry, appliedName "DictKeyError" [Print.tyText k], emptyDictName]
+  let entry := holdingTy (appliedName "DictEntry") [k, v]
+  let named : Ty → Name
+    | .struct s => s
+    | t => typeName t
+  [hasherName, named entry, named (optionalOf v), named (optionalOf entry),
+   named (holdingTy (appliedName "DictKeyError") [k]), emptyDictName]
 
 /-- The method `fd` of a dictionary, in the origin of whose result each subscript is one of a list. -/
 def _root_.MojoGrimoire.Core.FunDecl.inLists (fd : FunDecl) : FunDecl :=
-  let step (s : OriginStep) : OriginStep := if s matches .index then .element else s
+  let step (s : OriginStep) : OriginStep := if s matches .index | .indexBy _ then .element else s
   { fd with origin := fd.origin.map (·.map fun p => { p with steps := p.steps.map step }) }
 
 /-- The struct of the dictionaries from `k` to `v`, named `s`. The error of a
 missing key names the type of the keys `held`; it is an `Error` when `plain`. -/
 def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Bool := false) : Option StructDecl := do
   let [_, entry, maybe, maybeEntry, missing, empty] := dictParts k v | none
-  let σ := [("K", k), ("V", v), ("Pairs", .struct s), ("Entry", .struct entry),
+  let σ := [("K", k), ("V", v), ("Pairs", holderTy s), ("Entry", .struct entry),
     ("Maybe", .struct maybe), ("MaybeEntry", .struct maybeEntry),
     ("Hasher", .struct hasherName), ("Missing", if plain then errorType else .struct missing),
     ("Empty", .struct (if (prog.shown.lookup "EmptyDictError").isSome then "EmptyDictError" else empty))]
-  let read := fromSource σ [("MISSING", if plain then s!"Error(\"DictKeyError[{held}]()\")" else "Missing()")]
+  let read := holdingSource prog s σ [("MISSING", if plain then s!"Error(\"DictKeyError[{held}]()\")" else "Missing()")]
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   let equal := copies && v != .noneType && equatable prog v
   let writes := printable prog k && printable prog v
@@ -123,13 +130,14 @@ def keywordDictDecl (prog : Program) (s : Name) (v : Ty) : Option StructDecl := 
                  conformances := sd.conformances.filter (!["Boolable", "Equatable", "Hashable"].contains ·) }
 
 /-- The struct of the sets of elements of the type `t`, named `s`. The error of
-a missing element names their type `held`. -/
+a missing element names their type `held`. Those of a type that is left open, as in `def f(s: Set)`,
+are not known to be copied (`isOpenedName`), so such a set has no operators and no hash. -/
 def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option StructDecl := do
-  let σ := [("K", t), ("Elements", Ty.struct s), ("Maybe", .struct (optionalName (Print.tyText t))),
+  let σ := [("K", t), ("Elements", holderTy s), ("Maybe", optionalOf t),
     ("Hasher", .struct hasherName)]
-  let read := fromSource σ [("KEY", held)]
+  let read := holdingSource prog s σ [("KEY", held)]
   let dies := !lacksBound prog t "Deinitable"
-  let copies := dies && copyingOf prog t != .none
+  let copies := dies && copyingOf prog t != .none && !(match t with | .struct x => isOpenedName x | _ => false)
   let writes := printable prog t
   let sd ← joined ((read setSource).toList ++ (if copies then (read copiedSetSource).toList else []) ++
     (if writes then (read writtenSetSource).toList else []))
@@ -139,23 +147,32 @@ def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option Struct
     conformances := ownTraits prog [t] ++ ["Sized", "Boolable", "Defaultable"] ++
       (if copies then ["Equatable", "Hashable"] else []) ++ if writes then ["Writable"] else [] }
 
+/-- The table `sd`, whose keys have the type `k`, with the hash that `builder` gives them, and
+with that of its `pairs` if they have one. -/
+def hashedBy (prog : Program) (k builder : Ty) (pairs : Bool) (sd : StructDecl) : Option StructDecl := do
+  let hasher ← hasherOf? builder
+  let σ := [("K", k), ("Table", holderTy sd.name), ("Own", hasher), ("HashOf", .struct (ownHashName (hashedTy k) hasher))]
+  let own ← holdingSource prog sd.name σ [] ownTableSource
+  let pair := if pairs then ((holdingSource prog sd.name σ [] ownPairSource).map (·.methods)).getD [] else []
+  pure { sd with methods := sd.methods.filter (·.name != "$hash") ++ own.methods ++ pair }
+
 /-- The struct, named `s`, whose static method looks for a value of the type
 `t` in the elements of a `row`: those of a list or an array, or those of a
-tuple that have that type. -/
+tuple that have that type, whatever a view shows. -/
 def containsDecl (prog : Program) (s : Name) (row t : Ty) : Option StructDecl :=
   let test (i : String) := s!"            if row[{i}] == value:\n                return True\n"
   let body := match row with
-    | .struct tuple =>
-      let fields := ((findStruct prog tuple).map (·.fields)).getD []
-      "        if True:\n            pass\n" ++ String.join ((fields.filter (·.2 == t)).map fun (k, _) => test k)
+    | .struct _ =>
+      let fields := ((tupleTypes? prog row).getD []).zipIdx
+      "        if True:\n            pass\n" ++ String.join ((fields.filter (searchedAlike ·.1 t)).map fun (_, k) => test (toString k))
     | _ => "        for i in range(len(row)):\n" ++ test "i"
-  fromSource [("K", t), ("Row", row), ("Lookup", .struct s)] [("BODY", body)] containsSource
+  holdingSource prog s [("K", t), ("Row", row), ("Lookup", holderTy s)] [("BODY", body)] containsSource
 
 /-- The struct, named `s`, whose static method makes the set of `n` elements
 of the type `t`, which it copies, with the hasher of `builder`. -/
-def setLiteralDecl (s : Name) (t : Ty) (n : Nat) (builder : List Ty := []) : Option StructDecl :=
+def setLiteralDecl (prog : Program) (s : Name) (t : Ty) (n : Nat) (builder : List Ty := []) : Option StructDecl :=
   let names := (List.range n).map fun k => s!"e{k}"
-  fromSource [("K", t), ("Elements", .struct (appliedName "Set" (Print.tyText t :: builder.map Print.tyText))), ("Literal", .struct s)]
+  holdingSource prog s [("K", t), ("Elements", holdingTy (appliedName "Set") (t :: builder)), ("Literal", holderTy s)]
     [("PARAMETERS", ", ".intercalate (names.map (· ++ ": K"))),
      ("BODY", String.join (names.map fun x => s!"        result.add({x}.copy())\n"))] setLiteralSource
 

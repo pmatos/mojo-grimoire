@@ -111,6 +111,8 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
     pure (elementStmts .assign (← namedParts unpackDepth ps) l.ty v)
   | .names .ref (.place (.var "_")), none => pure [.discard v]
   | .names .ref (.place (.var x)), none =>
+    -- A list written out lies nowhere before, so the name holds it as a variable does (#1594).
+    if v matches .list .. then pure [.decl x l.ty (some v)] else
     pure [.refDecl x (if l.ty == .unknown then v else .call typedRefCall [.list l.ty [], v])]
   | .names kind (.call "$tuple" ps), none =>
     match starredName? (.call tupleCall ps) with

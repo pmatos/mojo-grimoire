@@ -27,7 +27,8 @@ keyword.
 :::readable MojoGrimoire.Parse.bindIndices MojoGrimoire.Parse.readIndices MojoGrimoire.Parse.readAttribute
 *Rule: reading.* A subscript that is read calls the getter with its indices, as
 a subscript with one index does. With a setter, it is read as late as that one is.
-A pointer names its index `unsafe_offset`. An attribute that a method answers is
+A pointer names its index `unsafe_offset`. A subscript of a text for C is wrong
+whatever its index is, since such a text has no elements. An attribute that a method answers is
 read in the same way, with its name as the one index. A tuple has one index, a
 number, and a variant one, a type: a second index is `arityMismatch`, and an index of
 a tuple by keyword is `unexpectedKeyword`.
@@ -49,6 +50,7 @@ several indices, and an error in a part of such a slice comes first.
 *Rule: the subscripts of a text.* `t[byte=i]`, `t[codepoint=i]` and `t[grapheme=i]` give a view
 of one codepoint or cluster, and with a slice in place of `i` a view of a part of the
 text. A step is not allowed. A slice counted in clusters exists only on a view.
+A method named without a call, `t[byte=v.m]`, is no index (`noMatchingMethod`).
 :::
 
 :::readable MojoGrimoire.Parse.misfit?
@@ -98,7 +100,7 @@ MojoGrimoire.Parse.misboundIndices 11444672455829320467
 
 MojoGrimoire.Parse.oneIndex 4188561613009822065
 
-MojoGrimoire.Parse.bindIndices 1588990609868748920
+MojoGrimoire.Parse.bindIndices 7122303135433609664
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
@@ -114,7 +116,7 @@ MojoGrimoire.Parse.misfitIndices 12314960748473517961
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
-MojoGrimoire.Parse.textSubscript 16556946649993309039
+MojoGrimoire.Parse.textSubscript 11133524196604127647
 
 MojoGrimoire.Parse.memberBase 10467297184971109828
 

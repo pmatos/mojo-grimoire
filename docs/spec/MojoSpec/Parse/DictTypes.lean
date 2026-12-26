@@ -21,7 +21,7 @@ section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. What may destroy a key or
 a value, such as `clear`, `pop` or `d[k] = v`, it has only when both are `Deinitable`. It conforms to `Hashable` when its values do. It is never copied
 implicitly. The types of its pairs, of what its methods give and of the errors that they
-raise are declared with it. A subscript in the origin of a method's result is one of its list of pairs. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
+raise are declared with it, and name the origins that $`K` and $`V` do. A subscript in the origin of a method's result is one of its list of pairs. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
 `Iterable`.
 :::
 
@@ -36,7 +36,9 @@ section above gives to every set, but `add` and `clear` only when its elements
 are `Deinitable`, and those that take another set only when they can be
 copied too. Such a set can be copied, compared and hashed,
 and one whose elements can be written is written. It is never copied
-implicitly. A set literal of $`n` elements calls a function that takes them.
+implicitly. Elements of an open type, as in `def f(s: Set)`, are not known to be copied: this set has no
+operators and no hash. A set literal of $`n` elements calls a function that takes them, and has the hasher that the
+expected type names.
 :::
 
 :::readable MojoGrimoire.Parse.heldCountName MojoGrimoire.Parse.counterParts MojoGrimoire.Parse.countedDecl MojoGrimoire.Parse.counterDecl MojoGrimoire.Parse.counterLiteralDecl
@@ -46,26 +48,32 @@ dictionary's has. The keys must be copied. `CountTuple[K]`, a key with its count
 it. A counter of $`n` keys given one by one calls a function that takes them.
 :::
 
+:::readable MojoGrimoire.Parse.hashedBy
+*Definition: a table that names its hasher.* A `Dict`, a `Set` or a `Counter` with
+`DefaultHashBuilder[H]` is the table without it, where each hash of a key, and of an entry, is one that
+$`H` gives. Keys that are views or hold them have the same hash whatever their origins are.
+:::
+
 :::readable MojoGrimoire.Parse.containsDecl
 *Definition: a search.* `x in xs` on a list, an array or a tuple calls a
 function that compares $`x` with the elements. Of a tuple, those of the type
-of $`x` count.
+of $`x` count, where the origins in the types do not matter: a view equals any view that shows the same.
 :::
 
 ```pins
 MojoGrimoire.Parse.keyTy 14265593682279689883
 
-MojoGrimoire.Parse.entryDecl 5758330562785470242
+MojoGrimoire.Parse.entryDecl 16188681207847670983
 
-MojoGrimoire.Parse.dictParts 4328249073108693294
+MojoGrimoire.Parse.dictParts 15419832536421014390
 
-MojoGrimoire.Parse.dictDecl 10402154875585024429
+MojoGrimoire.Parse.dictDecl 2756297404247966486
 
-MojoGrimoire.Parse.setDecl 2363173468613333693
+MojoGrimoire.Parse.setDecl 7852462641203826787
 
-MojoGrimoire.Parse.setLiteralDecl 7966404222283667821
+MojoGrimoire.Parse.setLiteralDecl 12641107372294091118
 
-MojoGrimoire.Parse.containsDecl 12066350041695859838
+MojoGrimoire.Parse.containsDecl 9879979626699197948
 
 MojoGrimoire.Parse.heldCountName 12771404528916944702
 
@@ -81,5 +89,7 @@ MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
 
 MojoGrimoire.Parse.keywordDictDecl 14043271502849229713
 
-MojoGrimoire.Core.FunDecl.inLists 5402055009330876099
+MojoGrimoire.Core.FunDecl.inLists 5534236292643008309
+
+MojoGrimoire.Parse.hashedBy 8710691154394582448
 ```

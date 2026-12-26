@@ -1,6 +1,8 @@
 import MojoGrimoire.Core.IteratorGenerics
 import MojoGrimoire.Core.Keywords
 import MojoGrimoire.Core.MathNames
+import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.TextTemplate
 
 /-!
 The names of the generic types of the standard library that are declared by
@@ -55,7 +57,8 @@ def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
    (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1), (maybeOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
-   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1), (hashBuilder, 1)] ++ iteratorGenerics
+   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1), (hashBuilder, 1),
+   (valueTemplate, 0)] ++ iteratorGenerics
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -65,19 +68,17 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 `libraryGenerics` says, one more for what hashes with a hasher that is given, a variant
 any number, and a `zip` any but none (#2059). -/
 def libraryTakes (g : Name) (n : Nat) : Bool :=
-  libraryArity g == some n || g == "Variant" || g == "_ZipIterator" && n != 0 || g == "IndexList" && n == 2 ||
+  libraryArity g == some n || g == "Variant" || (g == "_ZipIterator" || g == valueTemplate) && n != 0 || g == "IndexList" && n == 2 ||
     ["Dict", "Set", "Counter", "Hasher", "SetLiteral", "CounterLiteral"].contains g && (libraryArity g).any (· + 1 == n)
 
-/-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
-type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
-numbers, so that no program names one. -/
+/-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
   (["Dict[", "DictEntry[", "StringDict[", "Set[", "Hasher[", "Writer[", "SomeHasher[", "Contains[", "SetLiteral[", "Never[", "Atomic[",
       "ArcPointer[", "ArcCell[", "Allocation[", "Layout[", "ThinAllocation[", "OwnedPointer[", "MaybeUninit[", "DefaultHashBuilder[",
       "Variant[", "StaticTuple[", "IndexList[", "Counter[", "CountTuple[", "CounterLiteral[",
-      "Deque[", "LinkedList[", "BinaryHeap[", "BitSet[", "DictKeyError[", "EmptyDictError[", "EmptyOptionalError["].any (s.startsWith ·) ||
-    s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "[")) ||
-    s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
+      "Deque[", "LinkedList[", "BinaryHeap[", "BitSet[", "DictKeyError[", "EmptyDictError[", "EmptyOptionalError[",
+      "_TString["].any (s.startsWith ·) ||
+    s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "["))) && s.endsWith "]"
 
 /-- Whether `t` is a type of shared owners. -/
 def isSharedOwner : Ty → Bool
@@ -266,11 +267,6 @@ takes the pointer or the `Atomic` as an argument, whose name no program can
 write. -/
 def pointedForm (m : Name) : Name := if atomicOperations.contains m then "$" ++ m else m
 
-/-- The orderings that an operation of an `Atomic` can name, from the one that
-orders nothing else to the one that all agree on, which is the default (#2069). -/
-def orderings : List (Name × Int) :=
-  [("relaxed", 0), ("acquire", 1), ("release", 2), ("acquire_release", 3), ("sequential", 4)]
-
 /-- The method that the operation `m` of an `Atomic` with an ordering runs, which
 takes the number of the ordering before its arguments. No program can write
 its name. -/
@@ -307,11 +303,14 @@ def reprWriter : Name := "write_repr"
 def reflectedMethods : List Name :=
   ["add", "sub", "mul", "floordiv", "mod", "truediv", "pow", "and", "or", "xor", "lshift", "rshift"].map ("__r" ++ · ++ "__")
 
+/-- The function that looks for a value among the elements of a tuple, some of which name origins. -/
+def searchFunction : Name := "search"
+
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name, and those that the methods of numbers stand for. -/
 def libraryHelpers : List Name :=
-  reflectedMethods ++ [reprWriter, writingAdvice, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
-   "sort_merge", "otherType", "flush", "copied", "given", "moved"]
+  reflectedMethods ++ [reprWriter, writingAdvice, "swap_pointees", "unsafe_write_move_from", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+   "sort_merge", "otherType", "flush", "copied", "given", "moved", searchFunction]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
@@ -320,6 +319,10 @@ def listFunctions : List Name :=
    "listFind", "listEach", "listEachRead", "listEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
    "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "arrayRepeated", "arrayJoined", "listOf", "indexCast", "tupleReversed", "tupleJoined", "optionalMapped", "optionalKept", "optionalPassed", "dictOf", "dictOfOwn"]
+
+/-- Those of `listFunctions` that make or extend a list, whose elements keep the origins that their type names. -/
+def originFunctions : List Name :=
+  ["listFilled", "listReserved", "listSum", "listAdd", "listProduct", "listRepeat"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

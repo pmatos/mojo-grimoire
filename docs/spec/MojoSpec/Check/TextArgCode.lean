@@ -19,9 +19,9 @@ of `StaticString`, has a code of its own.
 
 ```pins
 
-MojoGrimoire.Check.textArgCode 16638865169252712518
+MojoGrimoire.Check.textArgCode 9727225769360593263
 
-MojoGrimoire.Check.decodeTextArg 1938238140544091707
+MojoGrimoire.Check.decodeTextArg 9434851156960641263
 
 MojoGrimoire.Check.textArgOfCode 17247321650841896181
 ```

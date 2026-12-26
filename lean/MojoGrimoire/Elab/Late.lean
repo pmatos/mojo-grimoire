@@ -18,6 +18,13 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- Whether `e` is a literal in brackets that makes a list or an array. A value of a struct or a pointer whose type
+names origins has the same form (`construction`), but a call makes it (#1820). -/
+def isWrittenLiteral : Expr → Bool
+  | .list (.struct _) _ | .list (.listIter ..) _ => false
+  | .list .. => true
+  | _ => false
+
 /-- The element `q[i]` of an `Int` as an operand read late (#1582):
 `MojoGrimoire.Elab.markExpr` marks it so, with drops that are still empty,
 and its elaboration keeps the mark with the drops it makes

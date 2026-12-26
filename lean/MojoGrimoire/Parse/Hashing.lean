@@ -49,7 +49,7 @@ def hashUpdate (prog : Program) (h : Expr) (r : Expr × Option Ty) : Option (Exp
   -- A struct has its own `__hash__`; the archetype of a type parameter, which
   -- never runs, stands for types that have one.
   let hashed := match t with
-    | .struct s => isAppliedName s || isArchetype prog s
+    | .struct s => isAppliedName (heldStruct s) || isArchetype prog s
     | _ => true
   guard (hashed && hashable prog t)
   pure (.call (methodCallee (appliedName "Hasher" [Print.tyText (hashedTy t)]) "$into") [h, borrowedTransfer r.1], some .noneType)

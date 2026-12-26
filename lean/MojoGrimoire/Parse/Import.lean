@@ -42,6 +42,7 @@ def modelled : List (String × List Name) :=
    ("std.collections.optional", ["EmptyOptionalError", "Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
    ("std.io", ["IOError", "IOErrorKind"]),
+   ("std.format.tstring", [templateTrait]),
    ("std.hash", ["Hashable", "Hasher", defaultHasher, hashBuilder, "hash"]),
    ("std.memory", Check.pointerNames.map (·.1) ++ importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++ stackFunctions ++
      opaqueNames.map (·.1)),

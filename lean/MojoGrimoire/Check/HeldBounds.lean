@@ -35,23 +35,23 @@ def declaredParts (prog : Program) : Nat → Ty → Bool
   | n + 1, .list u | n + 1, .array u _ => declaredParts prog n u
   | _, _ => true
 
+/-- Whether `a` is the type of a parameter that a type of the library leaves open, as in
+`def f(xs: List)`: the compile-time pass gives it a name of this form. -/
+def isOpenedName (a : Name) : Bool := match a.toList with
+  | '_' :: '_' :: c :: _ => c.isDigit
+  | _ => false
+
 /-- Whether the struct type `u` lacks what the method `m` of a type that holds
 its values needs of them: equality, for a comparison and a search (`searchMethods`), copies, for
 every other method and for those of a table, and that they can be destroyed, for one of a table
-that may destroy them. -/
+that may destroy them. Nothing is known of the copies of a type that is left open (`isOpenedName`). -/
 def lacksForMethod (prog : Program) (table : Bool) (m : Name) (u : Ty) : Bool :=
   let compares := m == "__eq__" || m == "__ne__" || searchMethods.any (m.startsWith ·)
   match u with
   | .struct s => (findStruct prog s).any fun sd =>
     compares && !["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains ||
-      (table || !compares) && sd.copying == .none ||
+      (table || !compares) && (sd.copying == .none || isOpenedName s) ||
       table && destroyingDictMethods.contains m && lacksBound prog u "Deinitable"
-  | _ => false
-
-/-- Whether `a` is the type of a parameter that a type of the library leaves open, as in
-`def f(xs: List)`: the compile-time pass gives it a name of this form. -/
-def isOpenedName (a : Name) : Bool := match a.toList with
-  | '_' :: '_' :: c :: _ => c.isDigit
   | _ => false
 
 /-- The trait that the method `m` of the library's type `t`, called with `count` arguments, asks of the

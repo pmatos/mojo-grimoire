@@ -1,0 +1,11 @@
+{"template": "top.template", "cases": [
+{"name": "sf_result", "statements": ["def f() -> StaticString:\n    return \"x\"\n\n\ndef main():\n    print(\"{}?\".format(f()))"], "outcome": "finished", "stdout": ["x?"]},
+{"name": "sf_variable", "statements": ["def f() -> StaticString:\n    return \"x\"\n\n\ndef main():\n    var v = f()\n    print(\"{} {}\".format(v, 1), \"{1} {0}\".format(v, v))"], "outcome": "finished", "stdout": ["x 1 x x"]},
+{"name": "sf_field", "statements": ["@fieldwise_init\nstruct A:\n    var n: StaticString\n\n\ndef main():\n    var a = A(\"n\")\n    print(\"<{}>\".format(a.n))"], "outcome": "finished", "stdout": ["<n>"]},
+{"name": "sf_repr", "statements": ["def f() -> StaticString:\n    return \"x\"\n\n\ndef main():\n    print(\"{!r}\".format(f()))"], "outcome": "finished", "stdout": ["'x'"]},
+{"name": "sf_string", "statements": ["def f() -> StaticString:\n    return \"x\"\n\n\ndef main() raises:\n    var s: String = \"a {} b\"\n    print(s.format(f()))"], "outcome": "finished", "stdout": ["a x b"]},
+{"name": "sf_parameter", "statements": ["def g[a: StaticString]():\n    print(\"{}?\".format(a))\n\n\ndef main():\n    g[\"x\"]()"], "outcome": "finished", "stdout": ["x?"]},
+{"name": "sf_list", "statements": ["def main():\n    var l: List[StaticString] = [\"a\", \"b\"]\n    print(\"{}\".format(l))"], "outcome": "finished", "stdout": ["[a, b]"]},
+{"name": "sf_element", "statements": ["def main():\n    var l: List[StaticString] = [\"x\", \"y\"]\n    print(\"{}{}\".format(l[1], l[0]))"], "outcome": "finished", "stdout": ["yx"]},
+{"name": "sf_optional", "statements": ["def main():\n    var o: Optional[StaticString] = StaticString(\"a\")\n    print(\"{}\".format(o))"], "outcome": "finished", "stdout": ["a"]}
+]}
