@@ -198,8 +198,9 @@ are:
   instead, so that its own errors, its copies among them, come first,
   and so is a literal on the left of `and` or `or`. For `and` and `or`,
   the left operand's test (`leftTest`) comes between the two, before the
-  right operand is typed. For flow, a literal that decides the result
-  skips the right operand. The short path still releases any cells
+  right operand is typed. A literal that decides the result
+  skips the right operand for flow and for instantiation, once its names and types
+  are checked. The short path still releases any cells
   due on that path.
 * when the left literal is one that `heldLeft` builds, converted or not,
   and the check fails in the type phase, both operands' own expressions
@@ -210,7 +211,8 @@ are:
   failure;
 * when the operator does not fit the operands' types, the subscripts read
   late among the elements of a literal on the left are read, the copies of
-  their indices included (`ownA`), before the misfit is reported;
+  their indices included (`ownA`), before the misfit is reported, while a place on the
+  right is not copied then, so its implicit copy is no error;
 * the right operand of an operator whose left operand is an integer
   literal expression (`intLiteral`), but `and` and `or`, is passed as to
   a `read` $`\mathsf{Int}` parameter of a method with several overloads:
@@ -288,7 +290,7 @@ MojoGrimoire.Check.literalLeaves 14607756799992680526
 
 MojoGrimoire.Check.leavesTy 8777348133338101261
 
-MojoGrimoire.Check.checkBinary 16198677648862751690
+MojoGrimoire.Check.checkBinary 585875049809861831
 
 MojoGrimoire.Check.structMisfit 8485405786209112542
 

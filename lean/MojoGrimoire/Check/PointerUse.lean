@@ -21,15 +21,16 @@ def Access.canChange : Access → Bool
 to the bytes of a text: a variable that is a view of a text stands for the text
 itself (#1820). A type that names the origin of the view, or of a pointer into it,
 leads to the bytes (`Located.givenTo`). -/
-def textSteps (t : Ty) : List ShapeStep → List ShapeStep
+def textSteps (prog : Program) (t : Ty) : List ShapeStep → List ShapeStep
   | [.listElem] => if t matches .list _ then [.listElem] else []
-  | .listElem :: s => .listElem :: textSteps (match t with | .list u => u | _ => .unknown) s
-  | st :: s => st :: textSteps .unknown s
+  | .listElem :: s => .listElem :: textSteps prog (match t with | .list u => u | _ => .unknown) s
+  | .field f :: s => .field f :: textSteps prog ((fieldOf prog t f).toOption.getD .unknown) s
+  | st :: s => st :: textSteps prog .unknown s
   | [] => []
 
 /-- The origins of the variables `vars`: a variable is its own place, and a
 reference the places that it is bound to. -/
-def scopeOrigins (vars : List VarState) : OriginEnv := fun x => do
+def scopeOrigins (prog : Program) (vars : List VarState) : OriginEnv := fun x => do
   let v ← vars.find? (·.name == x)
   let own : PointerOrigin := .parts [⟨x, []⟩]
   match v.access with
@@ -44,8 +45,8 @@ def scopeOrigins (vars : List VarState) : OriginEnv := fun x => do
       | .listElem => [.element]
       | .arrayElem | .intElem | .part _ => []
     let shown (y : Name) (s : List ShapeStep) : List ShapeStep :=
-      if isTextSpan v.ty || v.ty == .list textSpan || isTextIter v.ty then
-        textSteps ((vars.find? (·.name == y)).elim .unknown (·.ty)) s
+      if isTextSpan v.ty || v.ty == .list textSpan then
+        textSteps prog ((vars.find? (·.name == y)).elim .unknown (·.ty)) s
       else s
     -- What memory that no variable holds has there is no place.
     if ss.isEmpty && !temporary then some ⟨v.ty, .untracked, kind⟩ else
@@ -61,7 +62,7 @@ it point to, and whether each lets them change (#1822). -/
 def openedPlaces (prog : Program) (os : List OriginPart) (prm : Param) (a : Expr) (vars : List VarState) :
     List Place × Bool :=
   if !holdsPointer prm.ty || !os.any (isOpenRoot ·.root) then ([], true) else
-  let given := (((exprTyAt prog (scopeOrigins vars) a).map (bindOpen prm.ty)).getD []).flatMap fun (x, o, k) =>
+  let given := (((exprTyAt prog (scopeOrigins prog vars) a).map (bindOpen prm.ty)).getD []).flatMap fun (x, o, k) =>
     (os.filter (·.root == x)).map fun part => (o.places.map (fun q => part.below q.place), k == .changing && part.canChange? != some false)
   (given.flatMap (·.1), given.all (·.2))
 
@@ -76,19 +77,19 @@ def openedSelf (prog : Program) (os : List OriginPart) (self : Option Param) (p 
 `self`, meets it (`Signature.settled`). -/
 def settledSig (prog : Program) (sig : Signature) (self : Option Place) (args : List Expr) :
     CheckM Signature := do
-  pure (sig.settled prog (scopeOrigins (← get).vars) self args)
+  pure (sig.settled prog (scopeOrigins prog (← get).vars) self args)
 
 /-- The type `t` of what the call `e` gives, once each origin in it is that of
 what the call passes (`MojoGrimoire.Check.exprTyAt`). -/
 def settledResult (prog : Program) (e : Expr) (t : Option Ty) : CheckM (Option Ty) := do
-  if t.any holdsPointer then pure ((exprTyAt prog (scopeOrigins (← get).vars) e).orElse fun _ => t)
+  if t.any holdsPointer then pure ((exprTyAt prog (scopeOrigins prog (← get).vars) e).orElse fun _ => t)
   else pure t
 
 /-- The type that the elements `es` of a literal share, the first of the type
 `t`: for pointers, that of one that may point to what any of them does. Structs
 that hold pointers have one type only when their origins agree. -/
 def sharedPointer (prog : Program) (t : Ty) (es : List Expr) : CheckM Ty := do
-  let env := scopeOrigins (← get).vars
+  let env := scopeOrigins prog (← get).vars
   if isPointer t then return (elemTyAt prog env es).getD t
   if holdsPointer t && t matches .struct _ then
     if let some u := (es.filterMap (exprTyAt prog env)).find? (· != t) then throw (.typeMismatch t u)

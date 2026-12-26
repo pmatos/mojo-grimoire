@@ -71,7 +71,7 @@ nothing and changes nothing. -/
 theorem destroyRef_skip {destroy : Value → EvalM Unit} {m : Machine} {r : Ref} {w : Value}
     (part : partAt m.store r = some w) (empty : w.empty = true) :
     ReadOnly (destroyRef r destroy (ifPresent := true)) m () := by
-  intro depth
+  intro depth _
   left
   unfold destroyRef
   rw [runReadBind, runLift, inspectRun (m := {m with depth, deferred := []}) part]
@@ -140,9 +140,9 @@ theorem fieldsOrder {prog : Program} {n : Nat} {s : Name} {fs : List (Name × Va
     (built : (Value.struct s fs).initialized = true)
     (order : InOrder (fun x : Name × Value => unless x.2.empty do destroy prog n x.2) fs m post) :
     RunsAs (destroy prog (n + 1) (.struct s fs)) m fun _ t => post t := by
-  simp only [destroy, initialized_present built, Bool.false_eq_true, ite_false]
+  simp only [destroy, initialized_present built, Bool.false_and, Bool.false_eq_true, ite_false]
   refine RunsAs.nested 3 ?_
-  simp only [built, Check.dataStruct_found found.found, noDeinit, Bool.true_or, ite_true]
+  simp only [initialized_settled _ built, Check.dataStruct_found found.found, noDeinit, Bool.true_or, ite_true]
   exact order.runs
 
 /-- A complete value of a struct with no destructor holds its fields in

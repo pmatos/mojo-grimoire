@@ -154,6 +154,11 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      works when `N` cannot be copied, and no destructor of `N` runs
      (`eval_struct_movable`, `use_field_*`, `made_int*`, `made_prt`).
      A method call on `N` makes the whole of `N`.
+   - A subscript of a constant is one of its value, with several indices or
+     a keyword too: `N[at=i]`, `N[i, 2]` (`ks_*`). Its getter is looked for
+     before `N` is made, so a value that has none is `notAList` even where it
+     could not be copied (`ks_no_getter*`, `ks_list_two`). Brackets after a
+     function that takes no parameters are an error (`ks_function*`).
 9. **An implicit use is made last.** In a call, the arguments that are calls
    are evaluated first, from left to right, and the constants are made just
    before the call. The temporaries die after it in the reverse order, so
@@ -246,6 +251,7 @@ Their probes have no recorded result:
   `lc_`: loops over a constant list.
 - `up_`, `uq_`: patterns of constants. `lp_`: constants with parameters in a block.
   `sh_`: shifts by any count. `il_`: `comptime` statements within a line.
+- `ks_`: a subscript of a constant, and of a variable of the same type.
 - `reach_`: which code is reached, and the first error; `reach_late_`: after a
   `return` in a chosen branch; `reach_unread_`: parameters that nothing reads.
 - `al_n_`: computed lengths of arrays.
@@ -263,8 +269,8 @@ language does not have. The others have theirs in
 |---|---|
 | only traits may contain a comptime member without an initializer | `const_no_value` |
 | expected '…' after '…' | `const_expr_noparen`, `constants_*` |
-| '…' constants inside structs must be declared separately | `constants_up_struct*` |
-| cannot destructure into list patterns yet | `constants_up_bracket` |
+| '…' constants inside structs must be declared separately | `constants_prose_up_struct*` |
+| cannot destructure into list patterns yet | `constants_prose_up_bracket` |
 
 They are errors of syntax, so the programs are in `tests/parse/comptime.cases.json`
 and, the `constants_*`, in `tests/parse/constants.cases.json`, with the line of the error.

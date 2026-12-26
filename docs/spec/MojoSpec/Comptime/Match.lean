@@ -15,12 +15,13 @@ open MojoSpecSite
 and `n` for its parameters. With `comptime Q = P[3, _]`, so does `Q[n]`.
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.tupleParts? MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.heldFunction MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.tupleParts? MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.ownerArguments? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
 takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`,
-and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types.
+and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types, and
+`ArcPointer[T]` and `OwnedPointer[T]` beside an owner of memory.
 The type of the elements of a pointer or a view is laid beside that of the
 argument's, and that of a list or an array, which converts to a view, too.
 `S[*ns]` beside `S[1, 2]` gives `ns` both values, `S[a, 2]` gives `a` the first one, and
@@ -57,7 +58,7 @@ MojoGrimoire.Comptime.parametersOf 12681902762796815199
 
 MojoGrimoire.Comptime.appliedOf 1496032155593569227
 
-MojoGrimoire.Comptime.Found 5667147947878018662
+MojoGrimoire.Comptime.Found 14870180266629143404
 
 MojoGrimoire.Comptime.Found.add 1301312761210807819
 
@@ -67,7 +68,7 @@ MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
-MojoGrimoire.Comptime.matchTy 11340477240750546371
+MojoGrimoire.Comptime.matchTy 15614025909370055154
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 
@@ -88,6 +89,7 @@ MojoGrimoire.Comptime.isOpened 4974265094577434042
 MojoGrimoire.Comptime.opensDefault 13993875737403640585
 
 MojoGrimoire.Comptime.Found.addToPack 16196662054763140563
-
 MojoGrimoire.Comptime.tupleParts? 3882203468700415539
+MojoGrimoire.Comptime.ownerArguments? 14982976131362073008
+MojoGrimoire.Comptime.heldFunction 11322663707301980766
 ```

@@ -2,7 +2,7 @@ import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Turns
 import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.Keywords
-import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Core.ForeignLayout
 
 /-!
 The uses of arguments given by keyword, and of the markers of parameters,
@@ -18,11 +18,9 @@ parameters the model does not name (#1740). -/
 def outsideKeyword (x : Name) : String := s!"the keyword argument `{x}` of a standard library call"
 
 /-- A subscript with several indices, or with one that only its name gives,
-where the model reads its place and calls no method (#1740), or a type that
-stands as a value where no code of compile time takes it (#1946). -/
+where the model reads its place and calls no method (#1740). -/
 def indicesOutside (f : Name) : Option String :=
-  if f == indicesCall then some "a subscript with several indices or a keyword, used as a place"
-  else if f == typeCall then some "a type used as a value" else none
+  if f == indicesCall then some "a subscript with several indices or a keyword, used as a place" else none
 
 /-- A call of a function value whose arguments, given by keyword, are
 evaluated in another order than that of the parameters (`turnedCallee`,
@@ -49,7 +47,7 @@ def foreignOutside (prog : Program) (t : Ty) (c : Expr) : Option String :=
     let parameter (t : Ty) := prog.structs.any fun sd => sd.archetype && t == .struct sd.name
     -- The compile-time pass has not made the type of an optional value yet.
     let optional (t : Ty) := if let .fn _ r _ := t then appliedGeneric? r == some "Optional" else false
-    let known (t : Ty) := optional t || t matches .string | .str _ | .unknown || parameter t || (foreignKinds prog t (t == r)).isSome
+    let known (t : Ty) := optional t || t matches .string | .str _ | .unknown || parameter t || (foreignKinds prog t).isSome
     if r == .noneType then some "a value of the type `NoneType`"
     else if known r && ps.toList.all (known ·.2.2) then none
     else some s!"a type that a call of the C function `{f}` passes or takes"

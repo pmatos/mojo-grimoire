@@ -39,6 +39,12 @@ of its parameters, and its calls choose there. In `def h[T: Copyable](x: T)`,
 outside it runs the one for `Int`.
 :::
 
+:::readable MojoGrimoire.Comptime.throughTrait
+*Rule: defaults through a trait.* Where a struct has both a method of its own and the
+default of a trait for the same calls (the section on default methods), the call `x.f()` on a
+value whose type is a parameter `T: Tr` runs the default.
+:::
+
 :::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.Own.markerKey MojoGrimoire.Comptime.Own.unnamed MojoGrimoire.Comptime.Own.repeats
 *Rule: redefinitions.* Two declarations of one name are the same one, `duplicate`,
 when their parameters in brackets are of the same kinds with the same types or
@@ -50,11 +56,11 @@ or another claim makes an overload.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Rival 17924504977401332223
+MojoGrimoire.Comptime.Rival 16271140930199470592
 
 MojoGrimoire.Comptime.rivalName 13676194847161846421
 
-MojoGrimoire.Comptime.Rival.markers 17412557328015137985
+MojoGrimoire.Comptime.Rival.markers 6337891103268260929
 
 MojoGrimoire.Comptime.chooseRival 9514580921917480999
 
@@ -69,4 +75,6 @@ MojoGrimoire.Comptime.Own.unnamed 8096578006951268727
 MojoGrimoire.Comptime.Own.repeats 2027547497873689759
 
 MojoGrimoire.Comptime.Own.markerKey 4253624153197689294
+
+MojoGrimoire.Comptime.throughTrait 6494890465033371677
 ```

@@ -98,7 +98,7 @@ theorem destroy_other {v : Value} (h : Flat v) (no : ∀ es c, v ≠ .list es c)
 /-- A list ends some of its elements in turn: all of them, or only the first when the ends of all do nothing. -/
 theorem destroy_list (es : Storage Value) (c : Nat) : ∃ vs : List { v // v ∈ es.toList }, ∀ (prog : Program) (n : Nat),
     Interp.destroy prog (n + 1) (.list es c) = nested 3 ((vs.map (·.1)).forM (Interp.destroy prog n)) := by
-  simp only [Interp.destroy, Value.empty, Bool.false_eq_true, ite_false, endElements]
+  simp only [Interp.destroy, Value.empty, Bool.false_and, Bool.false_eq_true, ite_false, endElements]
   split
   · rename_i quiet
     simp only [Bool.and_eq_true] at quiet
@@ -189,6 +189,10 @@ theorem sureSomething {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = s
   simp only [Bool.and_false, Bool.false_eq_true, ite_false]
   exact .pure
 
+/-- Nothing is noted of an access while there is one thread. -/
+theorem sureNoted {r : Ref} {k : AccessKind} {header : Bool} : Sure T (noteAccess r k header) S () S :=
+  .ofStep fun D => noteAccess_alone (m := S.at T D) rfl r k header
+
 /-- Reading a place whose value is there. -/
 theorem sureRead {r : Ref} (look : Sure T (inspectRef r) S v S) (whole : v.initialized = true) (el : Bool) :
     Sure T (readRef r el) S v S := by
@@ -197,7 +201,7 @@ theorem sureRead {r : Ref} (look : Sure T (inspectRef r) S v S) (whole : v.initi
   refine look.bind ?_
   have read : (readValue v : StepM Value) = Pure.pure v := by simp [readValue, whole]
   rw [read]
-  cases v <;> first | (simp [Value.initialized] at whole; done) | (simp only [whole, ite_true, Bool.false_and, Bool.false_eq_true, ite_false]; split <;> exact .pure)
+  cases v <;> first | (simp [Value.initialized] at whole; done) | (simp only [whole, ite_true, Bool.false_and, Bool.false_eq_true, ite_false]; cases el <;> first | exact .pure | exact sureNoted.bind .pure)
 
 theorem detRead {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) (h : Flat v) (el : Bool) :
     Sure T (readRef r el) S v S := sureRead (detInspect path cell) h.initialized el
@@ -215,7 +219,7 @@ theorem sureWrite {r : Ref} {u v' : Value} (cell : S.store[r.loc]? = some v) (se
   simp only [may, Bool.false_eq_true, ite_false]
   rw [runStepBind, state]
   simp only [St.at, cell, set]
-  rfl
+  exact noteAccess_after rfl
 
 theorem detWrite {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) (w : Value) :
     Sure T (writeRef r w) S () { S with store := S.store.set! r.loc w } := sureWrite cell (by rw [path]; rfl)

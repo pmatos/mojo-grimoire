@@ -32,7 +32,7 @@ setter, is read after the value (`lateStore`). The target of a pointer is found
 first, once (`bindPointed`): `q()[].n += 1` calls `q` once. The offset in
 `p[unsafe_offset=i] = e` is read before `e` in the same way (`offsetTarget`), so
 an `e` that changes `i` still writes where the pointer led before. The view
-`v.s` in `v.s[i] = e` is read first too (`heldTarget`). A value that
+`v.s` in `v.s[i] = e` is read first too (`heldTarget`), and so is the view that `f()` returns in `f()[i] = e`. A value that
 is saved too is made after them.
 :::
 
@@ -57,7 +57,7 @@ MojoGrimoire.Parse.inferWrites 3792576760452086928
 
 MojoGrimoire.Parse.offsetTarget 1420825432373076744
 
-MojoGrimoire.Parse.bindPointed 5621462085377953616
+MojoGrimoire.Parse.bindPointed 10101002131209999054
 
 MojoGrimoire.Parse.BodyScope 2867947178542042326
 
@@ -65,7 +65,7 @@ MojoGrimoire.Parse.bindTargets 5628596798465479353
 
 MojoGrimoire.Parse.BodyScope.returned 2008637586353391402
 
-MojoGrimoire.Parse.BodyScope.inferLine 7284766561639089595
+MojoGrimoire.Parse.BodyScope.inferLine 6148342693149704042
 
 MojoGrimoire.Parse.bindWrites 16273566265606892049
 

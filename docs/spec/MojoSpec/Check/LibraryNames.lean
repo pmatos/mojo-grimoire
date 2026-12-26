@@ -46,12 +46,13 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 `denominator`; `pow` takes `base`, `exp` and `mod`; `swap` takes `lhs` and
 `rhs`; `deinit` takes `value`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
 `span` and `cmp_fn`; `chr` takes `c`, `ord` `s`, `ascii` `value`, `atol`
-`str_slice` and `base`, and `atof` `str_slice`. `index` takes its value by position only. `hex`, `bin` and `oct` take their number so too,
+`str_slice` and `base`, and `atof` `str_slice`. `hex`, `bin` and `oct` take their number by position only,
 and `prefix` by keyword only. `exit` takes nothing, or `code`.
 `unsafe_memcpy` and `unsafe_memmove` take `dest`, `src` and `count` by keyword only,
 and the other functions on memory take their arguments by position too. The methods of a list, an array, a view and a
 String have the names that the definitions list. The library states a list's
-`append` and `insert` with names, yet they take none by keyword.
+`append` and `insert` with names, yet they take none by keyword. `Dict(…)` without types takes
+`copy` or `move` only.
 :::
 
 :::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.systemParameters MojoGrimoire.Check.keywordOnly
@@ -81,9 +82,13 @@ unknown attribute, whatever its arguments. An array has none of the methods that
 change the length of a list or search in it.
 :::
 
-:::readable MojoGrimoire.Check.uninitLength MojoGrimoire.Check.unmodelledParameters
-*Limit: parameters that are not covered.* `resize(unsafe_uninit_length=n)` on a
-list, which leaves elements with no value, and the `location` of an assert.
+:::readable MojoGrimoire.Check.uninitLength
+*Definition: a length without values.* `unsafe_uninit_length` is the parameter of
+the forms of `resize` and of `List[T](…)` that leave elements with no value.
+:::
+
+:::readable MojoGrimoire.Check.unmodelledParameters
+*Limit: parameters that are not covered.* The `location` of an assert.
 :::
 
 ```pins
@@ -95,7 +100,7 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 15986230629053367468
+MojoGrimoire.Check.libraryFunction 14295116563258940742
 
 MojoGrimoire.Check.listParameters 16298585929109478478
 
@@ -111,7 +116,7 @@ MojoGrimoire.Check.uninitLength 14685635168910470201
 
 MojoGrimoire.Check.libraryGetter 8160876373639193374
 
-MojoGrimoire.Check.viewParameters 2032114059515036294
+MojoGrimoire.Check.viewParameters 1139639322223702919
 
 MojoGrimoire.Check.mathParameters 8828152430808772598
 
@@ -119,7 +124,7 @@ MojoGrimoire.Check.assertParameters 14237413927124203834
 
 MojoGrimoire.Check.keywordOnly 17585106284451941950
 
-MojoGrimoire.Check.unmodelledParameters 6604695525728762356
+MojoGrimoire.Check.unmodelledParameters 16696965968870481044
 
 MojoGrimoire.Check.systemParameters 1362738923750731608
 
@@ -133,7 +138,7 @@ MojoGrimoire.Check.listOnly 18238503291913635311
 
 MojoGrimoire.Check.requiredNames 15396166862337630517
 
-MojoGrimoire.Check.namesArguments 14283987850627725048
+MojoGrimoire.Check.namesArguments 9007493829060242260
 
 MojoGrimoire.Check.iterationParameters 11561592054670394556
 ```

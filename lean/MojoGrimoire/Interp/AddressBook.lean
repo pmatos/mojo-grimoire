@@ -33,7 +33,8 @@ holds once the memory was given back. `reserved` memory is what a program asked
 the system for: it can be given back in parts, `gaps`, each from an address on
 and before another one, and its type is `unknown` until it is used. A `block` is
 memory of C's `malloc`, and one that is `vacant` holds no values at first
-rather than zero bytes. -/
+rather than zero bytes. A value that a program put into the memory of another entry
+(`placed`) lies `inside` that one. -/
 structure AddressEntry where
   start : Nat
   size : Nat
@@ -45,6 +46,7 @@ structure AddressEntry where
   gaps : List (Nat × Nat) := []
   block : Bool := false
   vacant : Bool := false
+  inside : Option Nat := none
 
 /-- The first address that a value gets, as systems keep the memory of a program
 far from its start. -/
@@ -82,11 +84,11 @@ def alignment (book : AddressBook) (t : Ty) : Option Nat :=
   (typeLayout book.layouts.get t).map (·.layout.alignment.bytes)
 
 /-- Where the field `f` of the struct `s` starts in it, and the type of what
-lies there. What an optional value may hold lies in it, as one element. -/
+lies there. What an optional value or a `Variant` may hold lies in it, as one element. -/
 def field (book : AddressBook) (s f : Name) : Option (Nat × Ty) := do
   let sd ← book.structs.find? (·.name == heldStruct s)
   let (_, t) ← sd.fields.find? (·.1 == f)
-  if isOptionalName s && f == heldField then return (0, .array (heldBy f t) 1)
+  if isOptionalName s && f == heldField || isVariantName s && f.startsWith heldPrefix then return (0, .array (heldBy f t) 1)
   return (← fieldStart book.layouts.get sd f, t)
 
 /-- The book with an entry for `size` bytes of the type `ty` at `home`, and the

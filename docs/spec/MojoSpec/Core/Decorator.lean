@@ -48,6 +48,12 @@ args  (a^*)^?
 ```
 :::
 
+:::readable MojoGrimoire.Core.expressionDecorator MojoGrimoire.Core.calledDecorator
+*Definition: other expressions.* A decorator that is another expression than a name with or
+without arguments has a name that no program can write. Its arguments are the names in the
+expression and, for `x.a`, the attribute.
+:::
+
 :::readable MojoGrimoire.Core.alignmentOf
 *Rule: alignment.* `@align(n)` asks for an alignment of $`n` bytes. The first
 written counts when there are several. The layout of a type
@@ -87,7 +93,6 @@ MojoGrimoire.Core.alignmentOf 12118272770434788908
 
 MojoGrimoire.Core.DecoratorArg 6139164605767857752
 
-
 MojoGrimoire.Core.Decorator 2964152912783708244
 
 MojoGrimoire.Core.InlineLevel 1497040201897578153
@@ -105,4 +110,8 @@ MojoGrimoire.Core.unfitBody 9719471743940690660
 MojoGrimoire.Core.constantKey 16293498715010132811
 
 MojoGrimoire.Core.constantKeyStart 927958894928925559
+
+MojoGrimoire.Core.expressionDecorator 3828061214646637863
+
+MojoGrimoire.Core.calledDecorator 8234963347742993366
 ```

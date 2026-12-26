@@ -63,6 +63,13 @@ def memberedName (value : P Expr) (type : P Ty) (fuel : Nat) : P String := do
   if ← atSym "[" then return x ++ (← bracketText value type fuel)
   pure x
 
+/-- Reads `type_of(e)`, or such a type with its arguments before a member, if one is
+next, and gives its text. -/
+def computedName? (value : P Expr) (type : P Ty) (fuel : Nat) : P (Option String) := do
+  if ← atTypeOf then some <$> typeOfText value type fuel
+  else if ← atAppliedMember then some <$> memberedName value type fuel
+  else pure none
+
 /-- Whether an applied type that was just read in an expression ends there: it is
 an argument, or compared with another type. -/
 def endsType : P Bool := do

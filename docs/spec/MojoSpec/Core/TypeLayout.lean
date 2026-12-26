@@ -13,13 +13,14 @@ open MojoSpecSite
 Each type has one layout, which does not depend on the value. `size_of[T]()`
 and `align_of[T]()` give its two numbers.
 
-:::readable MojoGrimoire.Core.TypeLayout MojoGrimoire.Core.numberBits MojoGrimoire.Core.numberLayout MojoGrimoire.Core.typeLayout
+:::readable MojoGrimoire.Core.TypeLayout MojoGrimoire.Core.numberBits MojoGrimoire.Core.numberLayout MojoGrimoire.Core.libraryLayout? MojoGrimoire.Core.typeLayout
 *Definition: the layout of a type.* A number takes as many bytes as its bits
 fill, so an `Int32` takes four, a `UInt128` 16, and a number of eight bits or
 fewer takes one. A `Bool` takes one byte. A `String`, a list, a view, a
 pointer and a function used as a value have the layouts of the byte layout rules, whatever
-they hold. An array repeats the layout of its element type. `None` takes no
-byte.
+they hold. So have a vector, a `Dict`, a `Set`, a `Counter` and an `Error`. An array repeats the layout of its
+element type. A range takes the room of its
+two ends, and with a step also that of the step and of an `Int`. `None` takes no byte.
 
 A `String`, a list, a view and a pointer leave a pattern of their bytes unused. The
 other types here do not, and neither does an array of them.
@@ -38,7 +39,7 @@ if its only field is a list. The types of the library that own memory, such as
 `ArcPointer`, start with a pointer and leave a pattern unused, so an `Optional` of one takes
 no more room than it. So an `Optional` of a tuple with a `String` in it
 takes no more room than the tuple, and an `Optional` of a struct always has a
-flag. An `Optional` leaves no pattern unused either. `@align(n)` raises the
+flag. An `Optional` and a `Variant` leave no pattern unused either. `@align(n)` raises the
 alignment of a struct to $`n`, and its size to a multiple of it. A smaller
 $`n` changes nothing.
 :::
@@ -57,12 +58,14 @@ MojoGrimoire.Core.numberBits 13951911335673861062
 
 MojoGrimoire.Core.numberLayout 17354332555766535228
 
-MojoGrimoire.Core.typeLayout 16802310788016669530
+MojoGrimoire.Core.typeLayout 8994581705569280833
 
-MojoGrimoire.Core.structLayout 3298693561633513927
+MojoGrimoire.Core.structLayout 15597916141514759188
 
 
 MojoGrimoire.Core.structLayouts 9337408943932942137
 
 MojoGrimoire.Core.fieldStart 1867793901071122357
+
+MojoGrimoire.Core.libraryLayout? 9756482579266156124
 ```

@@ -56,6 +56,13 @@ def TyEnv.partOfLate (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i => env.storedBack prog q && lateBase prog env q (getterOf i)
   | _ => false
 
+/-- Whether the place `p` is an element of a list, an array or a dictionary that a
+subscript read late gives, which nothing can assign to (#2047). -/
+def TyEnv.elementOfLate (prog : Program) (env : TyEnv) : Place → Bool
+  | .index q _ => readsLate prog && env.storedBack prog q &&
+      (inferExpr prog env .unknown (.place q)).2.any fun t => t matches .list _ | .array .. || isDictTy t
+  | _ => false
+
 /-- Whether a value that is assigned to the place `p` is made before `p` is
 located: `p` is changed in a copy (`partOfLate`), or it is a field of a
 subscript read late whose getter returns a reference. -/
@@ -63,11 +70,13 @@ def TyEnv.locatedLast (prog : Program) (env : TyEnv) (p : Place) : Bool :=
   readsLate prog && (env.partOfLate prog p || env.lateField prog p && !env.ofValue prog p)
 
 /-- Whether the place `p` is a subscript that a setter writes, whose index is
-itself read late: after a value that is assigned to `p` is made. -/
+itself read late: after a value that is assigned to `p` is made. One that the
+getter takes as a `ref` is found for it first, before that value (#1770). -/
 def TyEnv.lateIndex (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i =>
     readsLate prog && (indexValues i).any (fun | .place p => env.lateRead prog p | _ => false) &&
-      setsSubscript prog env (.index q i)
+      setsSubscript prog env (.index q i) &&
+      (declaredMethod prog (env.placeTy prog q) (getterOf i)).all fun (_, fd) => (otherParam fd).all (·.conv != .ref)
   | _ => false
 
 /-- Whether the operand `e` is a field of a subscript read late, a subscript
@@ -97,7 +106,7 @@ is a constant, or a place that the call reads. -/
 def TyEnv.inert (prog : Program) (env : TyEnv) (late : Bool := false) : Expr → Bool
   | .place p | .transfer p => env.settled prog late p
   | .str _ | .funRef _ => true
-  | .call f es => if f == boundIndicesCall then es.attach.all fun ⟨e, _⟩ => env.inert prog late e else constantArg (.call f es)
+  | .call f es => if isBoundIndices f then es.attach.all fun ⟨e, _⟩ => env.inert prog late e else constantArg (.call f es)
   | e => constantArg e
 
 /-- Whether one of the operands `es` is a field of a subscript read late

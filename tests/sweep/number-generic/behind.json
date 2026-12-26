@@ -1,8 +1,4 @@
 {
   "note": "Probes of tests/sweep/number-generic/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "number-generic/ve_auto_dtype": 1813,
-    "number-generic/ve_len_other": 1813,
-    "number-generic/ve_reduce_doc": 1813
-  }
+  "behind": {}
 }

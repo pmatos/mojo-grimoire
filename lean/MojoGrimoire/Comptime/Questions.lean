@@ -53,11 +53,10 @@ def sameType (t u : Ty) (equal : Bool) : M Expr := do
 For a parameter it is not known, unless both are the same. One of them must
 be more than `.int8`. -/
 def sameDType? (r : Reader) (sc : Scope) (a b : Expr) (equal : Bool) : M (Option Expr) := do
-  let short (e : Expr) : Bool := e matches .call .. && (dtypeName? e).isSome
-  if short a && short b then return none
-  let some x ← (if short a then pure (some (.bool true)) else dtypeOf? r sc a) | pure none
+  if isShortMember a && isShortMember b then return none
+  let some x ← (if isShortMember a then pure (some (.bool true)) else dtypeOf? r sc a) | pure none
   let some y ← dtypeOf? r sc b | pure none
-  let some x ← (if short a then dtypeOf? r sc a else pure (some x)) | pure none
+  let some x ← (if isShortMember a then dtypeOf? r sc a else pure (some x)) | pure none
   let st ← get
   let (a, b) := ((norm st.table false x).key, (norm st.table false y).key)
   if a == b || ((knownMember? x).isSome && (knownMember? y).isSome) then return some (.bool ((a == b) == equal))
@@ -97,5 +96,21 @@ def laneMember? (t : Ty) (k : Name) : M (Option Meaning) := do
   | "dtype" => pure (some (.value ((← get).dtypeOf v.lane) dtypeTy))
   | "length" => pure (some (.value ((← get).sizeValue v.length) lengthTy))
   | _ => pure none
+
+/-- The type of numbers whose `dtype` the member `k` of the place `q` is, as in `UInt8.dtype`. -/
+def numberDType? (q : Place) (k : Name) : Option Ty :=
+  match q with
+  | .var x => if k == "dtype" && (namedTy x).isNum then some (namedTy x) else none
+  | _ => none
+
+/-- The error of the arguments `es` in the brackets of a question about the layout of a
+type (`layoutQuestions`), if one of them is a value or names no member of `DType`. -/
+def layoutMisfit? (es : List Expr) : Option CheckError :=
+  if es.any (· matches .int _ | .num _ | .str _) then some (.noMatchingInit .unknown) else
+  es.findSome? fun e => do
+    let k ← dtypeName? e
+    if e matches .call .. then return .unknownAttribute "AnyType" k
+    guard ((dtypeCodes.lookup k).isNone && (dtypeMembers.kind? k).isNone)
+    return .unknownAttribute "DType" k
 
 end MojoGrimoire.Comptime

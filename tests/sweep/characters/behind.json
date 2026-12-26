@@ -1,7 +1,4 @@
 {
   "note": "Probes of tests/sweep/characters/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "characters/it_2": 1820,
-    "characters/iter_gr_idx": 1820
-  }
+  "behind": {}
 }

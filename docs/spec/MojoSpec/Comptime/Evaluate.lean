@@ -22,13 +22,14 @@ that come later in the file count as well (`withLaterDefaults`).
 compile-time code runs it.
 :::
 
-:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.evaluate
+:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
 the width of the type or that fails in any other way is
-`failedEvaluation`.
+`failedEvaluation`. A function with a `ref` parameter is no value that such a function could return. As a constant it
+stays the function that the expression names.
 :::
 
 :::readable MojoGrimoire.Comptime.reachedNames MojoGrimoire.Comptime.familyOf MojoGrimoire.Comptime.structLeads MojoGrimoire.Comptime.ledTo MojoGrimoire.Comptime.neededBy
@@ -39,17 +40,18 @@ signatures name, and so on. The rest of the program has no influence on it, so
 is the one of the whole program.
 :::
 
-:::readable MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
+:::readable MojoGrimoire.Comptime.calledFunction? MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple or an optional
 value. A vector, a static tuple or a variant stands as a call of its type
-(`builtFrom?`). A value of a struct of the program stands as its fields. No initializer and no copy
+(`builtFrom?`). A dictionary and a set are made again from what they hold
+(`libraryParts?`), and an `Error` from its text. A function stands as its name.
+A value of a struct of the program stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Stmt.valueDecl 9756054434365813429
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
@@ -60,13 +62,13 @@ MojoGrimoire.Comptime.writtenTy 2479177453717096174
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 14898867583709202155
+MojoGrimoire.Comptime.evaluate 16904486799968935737
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 4448855881767213984
+MojoGrimoire.Comptime.reify 1930810711401093896
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
@@ -85,8 +87,8 @@ MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
 MojoGrimoire.Comptime.inferWhere 15976246319448015675
 
 MojoGrimoire.Comptime.neverComputed 8262868366368523180
-
 MojoGrimoire.Comptime.Stmt.unflushed 8402889055551549867
-
 MojoGrimoire.Comptime.Stmt.blockUnflushed 17490493985908115271
+MojoGrimoire.Comptime.calledFunction? 14340088236750525751
+MojoGrimoire.Comptime.namedConstant 7743704101541406906
 ```

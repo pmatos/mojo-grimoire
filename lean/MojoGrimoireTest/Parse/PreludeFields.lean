@@ -19,6 +19,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 private def outcome (lines : List String) : Option Outcome :=
   match parseSubset ("\n".intercalate lines) with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 private def inMain (body : List String) : List String :=
@@ -97,13 +98,17 @@ private def missing : CheckError := .unknownAttribute "List" "x"
     "    def m(self):", "        print(List.x)", "def main():", "    pass"]
   == some (.rejected ⟨"P.m", missing⟩)
 
--- Every other form is the syntax error that it was.
-#guard [["_ = List.copy"], ["print(List.copy)"], ["List.copy()"], ["List.append(1)"],
-    ["List.copy.y = 1"], ["List.append[0] = 1"], ["print(List.copy == 1)"],
-    ["List._len = 1"], ["List = 1"], ["print(List)"]].all syntaxError
+-- The type alone, and a member that has no value without a list or its elements.
+#guard rejects ["_ = List.T"] (.arityMismatch "List" 1 0)
+#guard rejects ["List.T = 1"] (.arityMismatch "List" 1 0)
+#guard rejects ["List._len = 1"] (.unknownVariable "_len")
+#guard rejects ["List = 1"] (.immutablePlace (.var "List"))
 
--- A type that the elements give is compile-time code, whose errors the recorded
--- programs `prelude-members/list_T_*` have (#1224).
-#guard [["List.T = 1"], ["_ = List.T"]].all fun ls => !syntaxError ls
+-- The model has no value for a method of the type.
+#guard [["_ = List.copy"], ["print(List.copy)"], ["List.copy()"], ["List.append(1)"],
+    ["List.copy.y = 1"], ["List.append[0] = 1"], ["print(List.copy == 1)"]].all syntaxError
+
+-- The name alone is a value of a type of its own (#1597).
+#guard rejects ["print(List)"] (.notPrintable (.struct "AnyStruct[List[_]]"))
 
 end MojoGrimoireTest.Parse.PreludeFields

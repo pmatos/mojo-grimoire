@@ -254,8 +254,8 @@ the operator's method (`checkArg`). Once the left operand of a same-type
 test is checked, a `__bool__` of the wrong number of operands is the
 error, before the left operand's copy (`structMisfit`, #231). The
 compiler passes a place on the right of an operator that it misfits by
-reference, so a rejected cycle that copying it finds gives way to the
-misfit (#1417); an implicit copy does not yet (#186). A left operand that
+reference, so a rejected cycle that copying it finds, and its implicit copy,
+give way to the misfit (#1417). A left operand that
 is a subscript read late waits for the right one's own expression
 (`lateCheck`), but under `and` and `or`, which read it first. -/
 def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)
@@ -304,7 +304,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     -- The complete type pass has already checked the other operand.
     -- A literal that decides the result contributes its own value.
     -- The short path still checks its cleanup, including unrelated drops.
-    if sa.phase == .flow && logic && shortCircuit op a then return ← rightTemps (pure ta)
+    if sa.phase != .type && shortCircuit op a then return ← rightTemps (pure ta)
     let ka ← mark
     let rest (tb : Ty) (copyB : Bool) : CheckM Ty := do
       if copied && late then requireImplicitCopy prog ta
@@ -324,7 +324,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
         else
           let refB := !logic && !r && !ownedB && (← returnsRef prog b)
           let tb ← tryCatch (checkB (r || refB)) fun err => do
-            unless err matches .recursiveStruct _ && b matches .place _ do throw err
+            unless err matches .recursiveStruct _ | .implicitCopy _ && b matches .place _ do throw err
             discard (checkedBinaryTy prog op a b ta (← typeB) ka (← mark))
             throw err
           rest tb refB

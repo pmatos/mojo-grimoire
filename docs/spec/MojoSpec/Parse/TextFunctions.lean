@@ -23,7 +23,7 @@ the argument that does not fit is `typeMismatch`.
 spell in UTF-8. `String(from_utf8=b)` checks them, and raises an error that names the
 first byte that is not part of a character. `StringSpan` with either keyword is a view of the
 bytes, with their origin, and `StaticString` takes only the bytes of a literal. A list literal
-as `b` is one of `UInt8`. An iterator that a function makes, such as `reversed(b)`, fits
+as `b` is one of `UInt8`. An iterator, such as `reversed(b)`, fits
 neither keyword, `noMatchingInit`.
 :::
 
@@ -35,7 +35,7 @@ neither keyword, `noMatchingInit`.
 
 :::readable MojoGrimoire.Parse.textConstant? MojoGrimoire.Parse.TyEnv.textMember
 *Rule: the constants of `String`.* `String.digits` is a literal, and so is `s.digits`
-for a variable `s` that holds a `String`. Each constant has a second
+for a variable or a field `s` that holds a `String`. Each constant has a second
 name in capitals, such as `String.DIGITS`.
 :::
 
@@ -46,7 +46,7 @@ MojoGrimoire.Parse.stringCall 11573717096956884925
 
 MojoGrimoire.Parse.textConstant? 18413780715957739635
 
-MojoGrimoire.Parse.TyEnv.textMember 17987349889912885986
+MojoGrimoire.Parse.TyEnv.textMember 12838296342198684048
 
 MojoGrimoire.Parse.codepointConversion 8828193432444412848
 
@@ -54,5 +54,5 @@ MojoGrimoire.Parse.textConversion 6195212689300180468
 
 MojoGrimoire.Parse.lastingBytes 5141324979436884193
 
-MojoGrimoire.Parse.TyEnv.decodedText 3031660241257205717
+MojoGrimoire.Parse.TyEnv.decodedText 15686191967204243088
 ```

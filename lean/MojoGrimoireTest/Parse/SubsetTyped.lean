@@ -71,7 +71,8 @@ private def rejected (ls : List String) (e : CheckError) : Bool :=
   "ConversionToPythonErrorType"
 #guard runLines ["def main():", "    var b = False", "    print(b.MAX, b.MIN, Bool.max, Bool.min)"] ==
   some (.finished ["True False True False"])
-#guard ["DTYPE", "length", "ParamListType",
+#guard runLines ["def main():", "    var x = 1", "    print(Int(x.length))"] == some (.finished ["1"])
+#guard ["DTYPE", "ParamListType",
     "device_type", "static_value", "is_static_value", "is_tuple", "is_value"].all fun m =>
   compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m
 #guard reads ["def main():", "    var b = True", "    _ = b.length"]
@@ -138,7 +139,7 @@ private def flagOf (m : String) (body : List String) : Option Outcome :=
 -- The first in the file wins, over a reversed range on a later line too.
 #guard outside (withList ["print(xs._storage)", "var s = reversed(range(1))"]) 3
   (outsideListMember "_storage")
-#guard outside (withList ["var s = reversed(range(1))", "print(xs._storage)"]) 3 outsideIterator
+#guard outside (withList ["var s = String(1).resize(2)", "print(xs._storage)"]) 3 (outsideStringMember "resize")
 -- In a function never called, and inside a struct's method.
 #guard outside ["def f(xs: List[Int]) -> Int:", "    return xs.unsafe_take_allocation(1)",
   "def main():", "    pass"] 2 (outsideListMember "unsafe_take_allocation")

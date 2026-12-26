@@ -99,7 +99,7 @@ def givenTy (prog : Program) (env : TyEnv) (t : Ty) (e : Expr) : Ty :=
   else t
 
 /-- The type of the value that the call `e` gives, when a member is taken
-from it: a call of a function or a method that returns a value, but for a
+from it: a call of a function, a method or a function value that returns a value, but for a
 search of a list, whose result is fresh storage of its own, or a literal
 that a view shows (#1225). -/
 def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
@@ -113,7 +113,7 @@ def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
     else none
   | .copy p => placeTyOf prog env p
   | .list t _ => some t
-  | _ => none
+  | e => (calledResult? e).map (givenTy prog env · e)
 
 /-- The type of the value of `e`, when its end shows (`showsEnd`). -/
 def keptTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
@@ -126,13 +126,14 @@ abbrev Temps := Nat × List (Nat × Ty)
 /-- For each argument of the call `e`, the type of a temporary passed there
 that gets a hidden variable: as `tempParams` says and, when it may stay
 (`keep`), for a callee with no signature, which only reads what it is
-passed, each whose end shows. -/
+passed, each whose end shows. What takes a caught error names its type, which is
+no value. -/
 def operandTemps (prog : Program) (env : TyEnv) (e : Expr) (keep : Bool) : List (Option Ty) :=
   match refCallee prog env e with
   | some (⟨_, params, _, some os, _⟩, _) => tempParams (originRoots os) params keep
   | some (⟨_, params, _, none, _⟩, _) => if keep then tempParams [] params true else []
   | none => if !keep then [] else match e with
-    | .call _ es => es.map (keptTy prog env)
+    | .call f es => if f == caughtCall || f == catchCall then [] else es.map (keptTy prog env)
     | .callValue t _ _ => tempParams [] (valueParams t) true
     | _ => []
 

@@ -38,14 +38,13 @@ stored. The next element is read after that.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.lengthError 9659905167323383814
 
 MojoGrimoire.Parse.TyEnv.testLength 7981299016690968031
 
 MojoGrimoire.Parse.TyEnv.sequencePart 18054272299010739787
 
-MojoGrimoire.Parse.TyEnv.takeElement 4324739048784169653
+MojoGrimoire.Parse.TyEnv.takeElement 14738494997388482137
 
 MojoGrimoire.Parse.TyEnv.readElement 9918226727739387859
 

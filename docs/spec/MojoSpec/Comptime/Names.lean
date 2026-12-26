@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.Reader
 *Definition: the parts of expansion.* Reading an expression, a place, a type
 and a block gives what stands for each in the program without compile-time
-code. Reading an expression at compile time gives what it means.
+code. Reading an expression at compile time gives what it means, and an expression by
+itself may be an error.
 :::
 
 :::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.declaresName MojoGrimoire.Comptime.constantOf
@@ -32,7 +33,7 @@ holds a value of that type, or a type when that is a trait, so
 convert: with `[N: Int]`, `comptime K: Bool = N` is `typeMismatch` too.
 :::
 
-:::readable MojoGrimoire.Comptime.nestedLimit MojoGrimoire.Comptime.forceOf MojoGrimoire.Comptime.isGiven
+:::readable MojoGrimoire.Comptime.nestedLimit MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.forceOf MojoGrimoire.Comptime.isGiven
 *Rule: a constant does not name itself.* A constant with parameters, or of a
 struct with parameters, that needs itself with other ones is `recursiveStruct`
 too, as in `comptime F[n: Int] = n * F[n - 1]`. A constant may call a function
@@ -47,6 +48,8 @@ before those of the statement that uses it, at the place of the use among what
 that statement needs: in `f(zz, N)` the unknown `zz` comes before an error in
 the value of `N`. So `comptime A = B` reports the error of `B` before its own.
 A constant that is wrong is an error only once, however often it is used.
+A constant can be any type, `Never` too: a function that raises such a constant
+raises nothing.
 :::
 
 :::readable MojoGrimoire.Comptime.memberOf MojoGrimoire.Comptime.isMemberName
@@ -86,7 +89,7 @@ MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
 MojoGrimoire.Comptime.isBasic 6723348988203480327
 
-MojoGrimoire.Comptime.Reader 5288690669486932734
+MojoGrimoire.Comptime.Reader 253276997090287296
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
@@ -116,11 +119,13 @@ MojoGrimoire.Comptime.declares 13726360160183679051
 
 MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
 
+MojoGrimoire.Comptime.memberKey 13573109357443811778
+
 MojoGrimoire.Comptime.forceOf 8211945508216084212
 
 MojoGrimoire.Comptime.compute 14981228321074564138
 
-MojoGrimoire.Comptime.checkerOf 9510056983735619928
+MojoGrimoire.Comptime.checkerOf 4062793032796219182
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
 

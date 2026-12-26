@@ -47,10 +47,11 @@ value, `r^.__init__(…)` has the same receiver as `r.__init__(…)`.
 Other methods evaluate their receivers.
 :::
 
-:::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName MojoGrimoire.Check.searchResult
+:::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.unsetResize MojoGrimoire.Check.listMethodName MojoGrimoire.Check.searchResult
 A call of `extend` with an array carries its length in the overload name.
 A failed call of any overload reports the name `extend`.
-The `None` stop of `index` likewise keeps the name `index`. A successful
+The `None` stop of `index` likewise keeps the name `index`, and `resize` with
+`unsafe_uninit_length` alone the name `resize`. A successful
 list search supplies a fresh integer location with either stop form.
 :::
 
@@ -100,7 +101,8 @@ two steps of `sort`, a move of one element and an exchange of two, take it by
 $`\mathsf{None}`. `__init__` takes no list, and gives a new list of
 $`t`; its argument is that of a new list (`checkListSource`).
 `resize` has several overloads, and exists only for elements that can be
-copied.
+copied. The one that takes `unsafe_uninit_length`, a `read` $`\mathsf{Int}`, exists for
+elements of any type.
 `__len__` gives an $`\mathsf{Int}` and `__bool__` a $`\mathsf{Bool}`,
 `count` and `__contains__` take one `read` $`t` and give an
 $`\mathsf{Int}` and a $`\mathsf{Bool}`, and `__getitem__` and `unsafe_get`
@@ -145,7 +147,7 @@ A contiguous slice of an array gives a view, and it has no strided slice.
 *Definition: the comparison methods a sequence has.* An array has the six
 comparisons `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`,
 and a list `__eq__` and `__ne__`, when its element type is one that the
-specification compares (`seqElem`). Each of these methods takes its
+specification compares (`seqElem`), or a pointer. Each of these methods takes its
 receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
 :::
 
@@ -166,10 +168,10 @@ So does a pointer every method but `__add__`, `__sub__`, `unsafe_free` and `ptr`
 $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
-:::readable MojoGrimoire.Check.holdsCompared MojoGrimoire.Check.listEquality?
-*Definition: `==` of lists of views of a text.* A list of such views, or of lists of them,
+:::readable MojoGrimoire.Check.holdsCompared MojoGrimoire.Check.ordersPointers MojoGrimoire.Check.listEquality?
+*Definition: `==` of lists of views of a text and of pointers.* A list of such views or of pointers, or of lists of them,
 has `==` and `!=`. The elements are compared in order, up to the first pair that
-differs. How other lists are compared, the section on the operations of lists says.
+differs. Arrays of pointers have an order too. How other lists are compared, the section on the operations of lists says.
 :::
 
 ```pins
@@ -179,7 +181,7 @@ MojoGrimoire.Check.iteratorMethod 9512558453321228018
 
 MojoGrimoire.Check.boundListMethod 3397114633359605273
 
-MojoGrimoire.Check.seqMethod 7999431724798638405
+MojoGrimoire.Check.seqMethod 1599018503581814745
 
 MojoGrimoire.Check.seqMethodSig 17809034691420026364
 
@@ -189,10 +191,9 @@ MojoGrimoire.Check.seqElem 2829132110917529113
 
 MojoGrimoire.Check.extendSpanLength 11851466956067629482
 
-MojoGrimoire.Check.listMethodName 676142662835736493
+MojoGrimoire.Check.listMethodName 3084274471031145218
 
-MojoGrimoire.Check.listMethod 4818014993128367550
-
+MojoGrimoire.Check.listMethod 15688965739414814923
 
 MojoGrimoire.Check.arrayMethod 16402134994939403432
 
@@ -208,7 +209,7 @@ MojoGrimoire.Check.sliceSig 7177242805488834335
 
 MojoGrimoire.Check.sliceMethod 3811670896832872419
 
-MojoGrimoire.Check.overloaded 8961964932951835028
+MojoGrimoire.Check.overloaded 8887656164040631010
 
 MojoGrimoire.Check.searchResult 15417910524641674734
 
@@ -216,7 +217,11 @@ MojoGrimoire.Check.sliceOn 15613469117265028076
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
 
-MojoGrimoire.Check.holdsCompared 970140086634946424
+MojoGrimoire.Check.holdsCompared 14555022586691915999
 
 MojoGrimoire.Check.listEquality? 12654575975683306315
+
+MojoGrimoire.Check.ordersPointers 624983231141176236
+
+MojoGrimoire.Check.unsetResize 5078503175235477219
 ```

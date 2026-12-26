@@ -66,5 +66,9 @@ private def rejection (body : List String) : Option CheckError :=
 #guard runMain ["var a = Atomic(4)", "print(Atomic[Int].fetch_sub(a, 1), a.load())"] == some (.finished ["4 3"])
 #guard (rejection ["var x = 5", "print(Atomic[Int].fetch_sub(Pointer(to=x), 2))"]) matches some (.immutablePlace ..)
 #guard (rejection ["var x = Int32(5)", "print(Atomic[Int64].load(Pointer(to=x)))"]) matches some (.noMatchingInit ..)
+-- An ordering may follow the name of the operation.
+#guard runMain ["var x = Int64(5)", "var p = Pointer(to=x)", "Atomic[Int64].store[ordering=Ordering.release](p, 9)",
+    "print(Atomic[Int64].load[ordering=Ordering.acquire](p))"] == some (.finished ["9"])
+
 
 end MojoGrimoireTest.Parse.Atomics

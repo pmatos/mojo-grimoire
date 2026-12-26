@@ -123,9 +123,9 @@ private def roundTrip (body : List String) : Bool :=
 #guard prints ["print(xs[0:2:])", "print(xs[0:len(xs)])"] ["[1, 2]", "[1, 2, 3]"]
 #guard prints ["print(xs[0:2:nothing()])"] ["[1, 2]"] ["def nothing():", "    pass"]
 
--- Outside the subset: a slice of another value.
-#guard outside ["var k = 1", "print(k[0:1])"]
-#guard outside ["var k = 1", "print(k[0:1:1])"]
+-- A number has no slices.
+#guard rejects ["var k = 1", "print(k[0:1])"] (.typeMismatch .int .unknown)
+#guard rejects ["var k = 1", "print(k[0:1:1])"] (.typeMismatch .int .unknown)
 -- A member of a slice is a place in the temporary that holds it (#1599).
 #guard prints ["print(xs[0:2:1][0])"] ["1"]
 #guard prints ["print(xs[::1].__len__())"] ["3"]
@@ -134,7 +134,8 @@ private def roundTrip (body : List String) : Bool :=
 -- A strided slice of a typed list is a value, held as a temporary
 -- (#124, #1594).
 #guard prints ["ref a = xs[0:3:2]", "a.append(9)", "print(len(a), len(xs))"] ["3 3"]
-#guard outside ["print(xs[0:2, 1])"]
+-- A list has no subscript with a slice among several indices (#1600).
+#guard rejects ["print(xs[0:2, 1])"] (.noMatchingMethod "__getitem__")
 #guard outside ["print(xs[1:2:3:4])"]
 #guard outside ["print(xs.unsafe_take_allocation(1))"]
 

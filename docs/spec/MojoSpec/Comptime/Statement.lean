@@ -30,7 +30,7 @@ is used after each round.
 with parameters in brackets is not called for it.
 :::
 
-:::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.errorFirst MojoGrimoire.Comptime.isText MojoGrimoire.Comptime.stmtStep
+:::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.errorFirst MojoGrimoire.Comptime.stmtStep
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
 instance that is reached, or it is `violatedConstraint`. A constant is not a place: it is `immutablePlace` to
@@ -38,12 +38,12 @@ assign to it, also with an operator such as `+=`. A constant that is discarded, 
 `if` whose condition is known is not reached. A tuple pattern of compile-time code is `invalidPattern`
 for a constant that is no tuple of its length. A variable of a literal type is
 a name for the literal: assigning it any other value is `typeMismatch`. A type
-alone does nothing as a statement, and printing one is `notPrintable`. A
-variable that holds the name of a type is a `StaticString`. A `def` in a block
-declares a plain function or makes a closure. What the closures in a statement refer to lives to
+alone does nothing as a statement, and printing one is `notPrintable`. A `def` in a block
+declares a plain function or makes a closure, and the error of an unknown decorator on it comes after its body. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
 A variable whose type leaves parameters open has them from its first value.
-A handler takes its error before anything else in it.
+A handler takes its error, of the common type of the errors in the body before it, before
+anything else in it.
 :::
 
 :::readable MojoGrimoire.Comptime.matchOfType?
@@ -51,7 +51,7 @@ A handler takes its error before anything else in it.
 :::
 
 ```pins
-MojoGrimoire.Comptime.truth 5523532096489120258
+MojoGrimoire.Comptime.truth 7639484045762745347
 
 MojoGrimoire.Comptime.Arm 6307352101634534089
 
@@ -61,15 +61,13 @@ MojoGrimoire.Comptime.chooseArm 5823231087280549358
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 14737170073410875364
+MojoGrimoire.Comptime.stmtStep 3361036544939657201
 
-MojoGrimoire.Comptime.isText 561085264433481777
-
-MojoGrimoire.Comptime.nestedStep 4866789716257355204
+MojoGrimoire.Comptime.nestedStep 11401226373506995309
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
 
-MojoGrimoire.Comptime.writtenPlace 15023367879292949973
+MojoGrimoire.Comptime.writtenPlace 3991510772951599117
 
 MojoGrimoire.Comptime.errorFirst 9840702635363010128
 

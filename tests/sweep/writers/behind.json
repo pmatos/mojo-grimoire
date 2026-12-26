@@ -1,12 +1,10 @@
 {
   "note": "Probes of tests/sweep/writers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "writers/ch_tstr": 2056,
-    "writers/ex_ref_result_writer": 2056,
-    "writers/ow_own_write": 2056,
-    "writers/ow_print_file": 2056,
-    "writers/wt_print_struct_none": 2056,
-    "writers/wt_span_field": 2056,
-    "writers/wt_var": 2056
+    "writers/ch_tstr": 1820,
+    "writers/ow_own_write": 1917,
+    "writers/ow_print_file": 1821,
+    "writers/wt_span_field": 1225,
+    "writers/wt_var": 1596
   }
 }

@@ -84,6 +84,17 @@ theorem LocalVars.shape {L R : List Name} {P : List (Name × Ty)} {vars : List V
   · exact .inl access
   · exact .inr ⟨z, ss, m, access⟩
 
+/-- The elements of a list variable are scalars, whatever names the variable. -/
+theorem LocalVars.listScalar {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
+    (h : LocalVars L R P vars) {v : VarState} (mem : v ∈ vars) {u : Ty} (list : v.ty = .list u) :
+    u = .int ∨ u = .bool := by
+  rcases h v mem with ⟨-, -, ⟨-, ⟨-, scalar⟩ | ⟨-, w, ty, elem⟩⟩ | ⟨-, -, S, ty, -⟩⟩ | ⟨-, -, -, scalar, -⟩
+  · rcases scalar with ty | ty <;> cases ty.symm.trans list
+  · cases ty.symm.trans list
+    exact elem
+  · cases ty.symm.trans list
+  · rcases scalar with ty | ty <;> cases ty.symm.trans list
+
 /-- A variable that no reference names is held as a scalar variable is. -/
 theorem LocalVars.access {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
     (h : LocalVars L R P vars) {v : VarState} (mem : v ∈ vars) (notR : v.name ∉ R) :
@@ -268,11 +279,14 @@ theorem checkedVariableAs {prog : Program} {s s' : Check.State} {x : Name} {v : 
     (scalar : v.ty = .int ∨ v.ty = .bool)
     (check : (checkExprAs prog asRef (.place (.var x))).run s = .ok (t, s')) :
     t = v.ty ∧ s' = s ∧ (Strict s → initialized v.uninit [] = true) := by
-  simp only [checkExprAs, indicesOf_var, pure_bind, usePlace] at check
   cases asRef with
-  | true => exact readPlaceAs mode found access check
+  | true =>
+    simp only [Check.checkExprAs_placeRef, indicesOf_var, pure_bind] at check
+    exact readPlaceAs mode found access check
   | false =>
-    change (copyPlace prog (.var x)).run s = _ at check
+    simp only [Check.checkExprAs_place, indicesOf_var, pure_bind] at check
+    obtain ⟨u, last, check, reached⟩ := Check.CallInput.bind_success check
+    rw [Check.usePlace_false] at check
     unfold copyPlace at check
     cases read : (readPlace prog (.var x)).run s with
     | error e => rw [bindError _ read] at check; contradiction
@@ -281,6 +295,8 @@ theorem checkedVariableAs {prog : Program} {s s' : Check.State} {x : Name} {v : 
       obtain ⟨rfl, rfl, init⟩ := readPlaceAs mode found access read
       rw [bindOk _ read, bindOk _ (implicitScalar scalar)] at check
       cases check
+      rw [Check.reachWhen_copy prog (by rcases scalar with ty | ty <;> rw [ty] <;> rfl)] at reached
+      cases reached
       exact ⟨rfl, rfl, init⟩
 
 /-- The checker rejects a variable with no binding in its frame. -/
@@ -300,12 +316,11 @@ theorem unknownVariable {prog : Program} {s : Check.State} {x : Name}
   have noRead : (readPlace prog (.var x)).run s = .error (unknownName x) := by
     unfold readPlace
     exact bindError _ noTy
-  simp only [checkExprAs, indicesOf_var, pure_bind, usePlace]
   cases asRef with
-  | true => exact noRead
+  | true => simpa only [Check.checkExprAs_placeRef, indicesOf_var, pure_bind] using noRead
   | false =>
-    change (copyPlace prog (.var x)).run s = _
+    simp only [Check.checkExprAs_place, indicesOf_var, pure_bind, Check.usePlace_false]
     unfold copyPlace
-    exact bindError _ noRead
+    exact bindError _ (bindError _ noRead)
 
 end MojoGrimoire.Soundness

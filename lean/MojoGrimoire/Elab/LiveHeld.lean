@@ -96,7 +96,8 @@ def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
     let live := union (uses sl c) (union arms.1 arms.2)
     union live (heldBy (sl.armParts c) (union (diff live arms.1) (diff live arms.2)) [])
   | .whileLoop c body =>
-    if !canTake c false then
+    if !canTake c true then union (uses sl c) after
+    else if !canTake c false then
       union (uses sl c) (blockHeld prog (sl.atLoop after (uses sl c)) env body (uses sl c))
     else
       let start := union (uses sl c) after

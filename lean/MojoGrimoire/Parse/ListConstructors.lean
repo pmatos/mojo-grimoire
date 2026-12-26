@@ -4,8 +4,8 @@ import MojoGrimoire.Parse.TupleValues
 
 /-!
 The constructors of a list that take their arguments by keyword (#1891):
-`List[T](length=n, fill=v)`, `List[T](capacity=n)`, `List[T](copy=xs)` and
-`List[T](move=xs^)`. A text of the library declares the first two
+`List[T](length=n, fill=v)`, `List[T](capacity=n)`, `List[T](unsafe_uninit_length=n)`,
+`List[T](copy=xs)` and `List[T](move=xs^)`. A text of the library declares the first three
 (`MojoGrimoire.Parse.listSource`), and the others are those of any type
 (`MojoGrimoire.Parse.TyEnv.libraryCopy`).
 -/
@@ -13,6 +13,21 @@ The constructors of a list that take their arguments by keyword (#1891):
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The new list that `List[T](x)`, or `List(x)` when `t` is none, makes of the
+literal `x` of the elements `es`, which `typed` infers: they convert to the type
+that the first has of its own, which must be the `T`
+(`tests/sweep/literal-types/README.md`). One whose elements have that type
+already is as any other. -/
+def listOfLiteral (t : Option Ty) (es : List Expr) (typed : List TypedArg) (unfit : Expr) : Option Expr := do
+  let own := typed.map fun r => materialized r.1 r.2
+  let first ← own.head?.join
+  guard (own.any (· != some first))
+  match t with
+  | none => do guard (first matches .list _); pure (.listInit first [.list (.list first) es])
+  | some t =>
+    if first == t then some (.listInit t [.list (.list t) es])
+    else do guard (first.isNum && t.isNum); pure unfit
 
 /-- The new list of elements of the type `t`, when it is written, that a
 call with the values `values`, given by the names `names`, makes. One that
@@ -30,7 +45,15 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     | some t => .listInit t (read ++ [.bool false])
     | none => .call (noMatchName "$List") read
   if names.isEmpty && t.isNone then return unfit
-  guard (!given.isEmpty && !given.contains uninitLength)
+  if let ([none], [.list .unknown es]) := (names, values) then
+    let typed := es.map (inferExpr prog env .unknown)
+    -- An element that does not convert is found before anything that is wrong in another.
+    -- A literal of a list may convert when its own elements do.
+    let misfit (t : Ty) (r : TypedArg) :=
+      !(r.1 matches .list ..) && (materialized r.1 r.2).any (· != t) && (argumentFor prog env t r).isNone
+    if !t.any fun t => typed.any (misfit t) then
+      if let some made := listOfLiteral t es typed unfit then return made
+  guard !given.isEmpty
   if let ([some x], [e]) := (names, values) then
     if let some made := env.libraryCopy prog (t.map Ty.list) "List" x e then return made
   let call (g : Name) (t : Ty) (ps : List Param) : Expr :=
@@ -48,7 +71,8 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     let some t := t <|> (at_ "fill").bind fun r => materialized r.1 r.2 | some unfit
     some (if copies t then call "listFilled" t [⟨.read, "length", .int⟩, ⟨.read, "fill", t⟩] else unfit)
   | true, ["capacity"], some t => some (call "listReserved" t [⟨.read, "capacity", .int⟩])
-  | true, ["iterable"], some t => some (.listInit t values)
+  | true, [n], some t => if n == uninitLength then some (call "listUnset" t [⟨.read, n, .int⟩]) else
+    some (if n == "iterable" then .listInit t values else unfit)
   | true, ["iterable"], none => some (.call "List" values)
   | _, _, _ => some unfit
 
@@ -117,6 +141,10 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
   let scalar (r : TypedArg) : Bool := (materialized r.1 r.2).any fun u =>
     isTextSpan u || u matches .num _ | .bool | .string
   if !list then other args else
+  let several := match t, names, typed.get with
+    | none, [none], [r] => if unsettled r.1 then some (unsettledElement r).1 else none
+    | _, _, _ => none
+  if let some e := several then e else
   (env.newList prog t names values typed).getD <|
     if t.isNone && !values.isEmpty && names.all (·.isNone) && typed.get.all scalar then
       .call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))

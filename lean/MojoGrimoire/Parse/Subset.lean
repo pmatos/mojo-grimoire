@@ -1,5 +1,5 @@
+import MojoGrimoire.Parse.ComptimeLine
 import MojoGrimoire.Parse.Declaration
-import MojoGrimoire.Parse.PatternLines
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.OverloadCalls
@@ -10,9 +10,14 @@ import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Parse.DTypeSource
+import MojoGrimoire.Parse.HasherSource
+import MojoGrimoire.Parse.IndexerSource
+import MojoGrimoire.Parse.LengthSource
+import MojoGrimoire.Parse.MathTraits
+import MojoGrimoire.Parse.SliceKinds
 import MojoGrimoire.Comptime.Expand
-import MojoGrimoire.Parse.OpenTypeLines
 import MojoGrimoire.Parse.CaseErrors
+import MojoGrimoire.Parse.KeepIf
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -32,8 +37,8 @@ outside the subset:
 - some uses of a function of the program as a value, by the ruling of
   2026-11-30 on #197 (#409), which the ruling of 2026-12-10 on #418
   narrows: its name with `^`, a subscript, a field or a method, tracked
-  by #932 and #933, and the value of a function that has an
-  overload, a `ref` parameter or a reference result (`thinValue`). Its
+  by #932 and #933, and the value of a function that is overloaded with
+  a reference result (`thinValue`). Its
   bare name is the function as a value, and an assignment's target is
   `immutablePlace` (#431). `List[T](…)` of a function type `T`, with
   arguments, is outside too: Mojo gives its elements a type that the
@@ -78,11 +83,11 @@ parameter passed as a location, or an operator method of the wrong number
 of operands. A later free function of the name of an earlier one that is
 no overload of it, a second `main` included, is rejected where the first
 of its name stands: as a redefinition, or a second `main` that takes
-anything but `out` parameters with its shape, `noMain` (#852).
+anything but `out` parameters with its shape, `noMain`.
 
 Whether `print` is the standard library's depends on the names in
 scope. A variable, parameter, struct or function named `print` makes the
-statement a call of it (#176, #244). A destructor's
+statement a call of it. A destructor's
 body has `self` alone in scope. This needs no types, so it runs on the
 program as parsed, before inference, which rewrites `p += e` and a `print`
 statement that is a call. Docstrings are skipped and are no string
@@ -108,19 +113,11 @@ def funValue (prog : Program) (vs : List Name) (x : Name) : Bool :=
   !vs.contains x && (MojoGrimoire.Check.findFun prog x).isSome
 
 /-- Whether the function `x` of the program, used as a value, has a value
-of a function type that the subset covers: it has no `ref` parameter, and
-returns no reference. Which of several functions of a name it is follows from
-the type expected of it. -/
+of a function type that the subset covers: it is not overloaded if it
+returns a reference (`isNamedValue`). Which of several
+functions of a name it is follows from the type expected of it. -/
 def thinValue (prog : Program) (x : Name) : Bool :=
-  (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone && fd.params.all (·.conv != .ref)
-
-/-- Whether `e` is a call of an element, `fs[0](x)`, and no instance of a
-generic function of the program or of the library, `alloc[Int](…)`, and no call that gives a function its
-origins, `f[origin_of(a)](a)` (#1822). -/
-def callsElement (prog : Program) : Expr → Bool
-  | .callValue _ (.place (.index (.var g) _)) _ =>
-    (prog.generics.lookup g).isNone && !prog.imported.contains g && (Check.refOrigins prog g).isEmpty
-  | _ => false
+  (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone || fd.params.any (·.conv == .ref) || isNamedValue prog fd
 
 mutual
 /-- The first construct outside the subset in the place `p`, where the
@@ -130,10 +127,10 @@ def Place.outside (prog : Program) (vs : List Name) : Place → Option String
   | .field p _ => Place.outside prog vs p
   | .index p i => Place.outside prog vs p <|> Expr.outside prog vs i
   | .transferred p => Place.outside prog vs p
-  | .deref _ e => (if callsElement prog e then some outsideValueCall else none) <|> Expr.outside prog vs e
+  | .deref _ e => Expr.outside prog vs e
 
 /-- The target `p` of an assignment: a name is none, since the checker
-rejects a declaration there (#431); another place as usual. -/
+rejects a declaration there; another place as usual. -/
 def Place.outsideTarget (prog : Program) (vs : List Name) : Place → Option String
   | .var _ => none
   | p => Place.outside prog vs p
@@ -286,26 +283,6 @@ def declaredOn (line : Nat) (prog : Program) : List Declared :=
   prog.funs.map (one none) ++ prog.structs.flatMap fun sd =>
     (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (one (some sd.name))
 
-/-- The line of the first code of compile time, whose tokens are `toks`: a
-word `comptime` that names no method, a call of `materialize`, of `conforms_to` or of `rebind`,
-a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a default value that
-must be computed (#1689), or the first line when only parameters in brackets
-are such code (#1814) or the program asks for the name of a function, that of a
-vector type with such code in its brackets, that of a type argument that needs
-it (`appliedArgumentLine`), or that of a type as a subject, of a member with no
-type or of one of an applied type (`typeSubjectLine`, `expectedMemberLine`, `appliedMemberLine`). -/
-def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Option Nat :=
-  let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
-  let calls (t : Tok) : Bool := [.sym "(", .sym "[", .sym "."].contains t
-  let before := (.newline : Tok) :: toks.map (·.tok)
-  let after := (toks.map (·.tok)).drop 1 ++ [.newline]
-  let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
-    (t.tok == .ident "comptime" || (["materialize", "conforms_to", "rebind", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
-  nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
-    openVectorLine toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
-    typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|> appliedMemberLine toks <|>
-    if Comptime.usesComptime prog || passesOrigins prog toks || prog.imported.contains "reflect_fn" then some 1 else none
-
 /-- The program `raw`, as parsed from the tokens `toks`, with the declarations
 of the library that read what surrounds it (`withInput`), and its functions
 `bodies` with their lines, and the names of those declarations. -/
@@ -313,7 +290,7 @@ def withLibrary (toks : List Token) (raw : Program) (bodies : List (Declared × 
     Program × List (Declared × List Nat) × List Name :=
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let (whole, bodies) := withInput toks raw bodies
-  let whole := withDType toks whole
+  let whole := withSliceKinds toks (withMathTraits toks (withLength toks (withIndexer toks (withHasher toks (withDType toks whole)))))
   (whole, bodies, (names whole).filter (!(names raw).contains ·))
 
 /-- The construct outside the subset of the program `p`, which stands for one
@@ -330,12 +307,11 @@ the subset (`programOutside`). The separate checks of type applications and
 declarations retain their priority on a tie. A program with compile-time code
 is first replaced by the one without it that runs as it does
 (`MojoGrimoire.Comptime.expand`); a construct outside the subset is then
-reported where such code first stands. Functions inside functions are replaced
-there too. -/
+reported where such code first stands. Nested functions are replaced too. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
   let (raw, bodies, library) := withLibrary toks raw bodies
-  let raw ← (withCases raw).mapError ReadError.rejected
+  let raw ← (withCases (withKeepIf raw)).mapError .rejected
   if let some line := comptimeLine raw declared toks then
     match Comptime.expand (comptimeOutside line library) (withBuildSources toks raw) with
     | .ok prog => return inferRaw prog

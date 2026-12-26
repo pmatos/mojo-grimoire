@@ -155,7 +155,7 @@ theorem copiedWhole {prog : Program} {t : Ty} {w : Value} (structs : ∀ sd ∈ 
     simp [structs sd mem]
   unfold copied
   rw [none]
-  intro depth
+  intro depth _
   left
   simp only [Bool.false_eq_true, ite_false]
   unfold ownMemory
@@ -165,7 +165,7 @@ theorem copiedWhole {prog : Program} {t : Ty} {w : Value} (structs : ∀ sd ∈ 
 
 /-- A scalar has no memory of its own that a copy would need anew. -/
 theorem ownScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (m : Machine) : ReadOnly (ownMemory w) m w := by
-  intro depth
+  intro depth _
   left
   unfold ownMemory
   rw [runReadBind, runGet]
@@ -209,9 +209,9 @@ theorem destroyWhole {prog : Program} (noDeinit : NoDeinit prog) : {t : Ty} → 
     have empty := h.notEmpty
     have init := h.initialized
     have deinit := noDeinit _ found.mem
-    simp only [destroy, empty, Bool.false_eq_true, ite_false]
+    simp only [destroy, empty, Bool.false_and, Bool.false_eq_true, ite_false]
     refine ReadOnly.nested 3 ?_
-    simp only [init, dataStruct_found found.found, deinit, Bool.true_or, ite_true]
+    simp only [initialized_settled _ init, dataStruct_found found.found, deinit, Bool.true_or, ite_true]
     exact destroyFields noDeinit fields n m
 
 /-- Destroying whole fields, one by one, changes nothing. -/

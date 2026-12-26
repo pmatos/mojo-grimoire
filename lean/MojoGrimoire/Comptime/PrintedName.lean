@@ -64,7 +64,7 @@ application of a generic type of the library, and the program `prog` with the
 types of tuples and optional values that it names declared. -/
 def withLibraryTypes (prog : Program) (t : Ty) : Program × Ty :=
   let t := Ty.withTuples prog (Ty.bindBuiltin prog t)
-  (((Ty.structNames t).filter isAppliedName).foldl (declareTuple [] 64) prog, t)
+  ((((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) prog, t)
 
 /-- Whether a value of the type `t` meets the bound `k` in the program `prog`
 (`conformsTo`). -/

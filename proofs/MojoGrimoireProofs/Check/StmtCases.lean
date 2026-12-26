@@ -33,6 +33,7 @@ theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
       if let .var x := p then
         if declarationTarget prog x then
           if (← findVar x).isNone then rejectDeclaration prog x e
+        else if (← findVar x).isNone && !augmentsSelf x e then checkAlone prog e
       rejectSubscriptTarget prog p
       let value := checkExprAs prog false e false (some p)
       rejectSetterOnly prog p
@@ -46,9 +47,9 @@ theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
           if base.isNum then checkInitValue prog base e value) (.immutablePlace p)
       let k ← mark
       checkIndices prog (← bareIntElemIndices prog p)
+      let located ← mark
       if let .field q m := p then
-        if boundListMethod m then
-          if (← operandTy prog (.place q)) matches some (.list _) then throw (.immutablePlace p)
+        if (← operandTy prog (.place q)).any (fixedMember prog · m) then throw (.immutablePlace p)
       if let .var x := p then
         let v ← lookup x
         if isView v.ty then return ← assignView prog v e
@@ -73,13 +74,14 @@ theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
             throw err
           let wanted ← placeTy prog p
           unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
+          convertPointer prog wanted e
       if let .iteratorArray os := (← lookup (splitPlace p).1).access then
         let vars := (← get).vars
         if (iteratorSources e).any fun q => iteratorOrigins vars q != os then
           let t ← placeTy prog p
           throw (.typeMismatch t t)
       checkConstructed prog p e
-      requireUnchanged prog p k
+      requireUnchanged prog p located
       if let .index q _ := p then
         if (← placeTy prog q).isNum then
           requireUnchanged prog q k

@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.TextView
+import MojoGrimoire.Parse.SystemSource
 
 /-!
 The builtin type names that a program's struct takes.
@@ -57,7 +58,10 @@ def Ty.bindBuiltin (prog : Program) : Ty → Ty
 /-- The parameters `ps` of a function type with the types in them bound. -/
 def FnParams.bindBuiltin (prog : Program) : FnParams → FnParams
   | .nil => .nil
-  | .cons x c t ps => .cons x c (Ty.bindBuiltin prog t) (FnParams.bindBuiltin prog ps)
+  | .cons x c t ps =>
+    -- `raises Error` is `raises` alone.
+    if x == some raisesName && t == .struct "Error" && !declaresStruct prog "Error" then FnParams.bindBuiltin prog ps
+    else .cons x c (Ty.bindBuiltin prog t) (FnParams.bindBuiltin prog ps)
 end
 
 mutual
@@ -113,11 +117,28 @@ def Stmt.blockBindBuiltin (prog : Program) : List Stmt → List Stmt
 end
 
 /-- The function `fd` with the types of its parameters, its result and its
-body bound. -/
-def FunDecl.bindBuiltin (prog : Program) (fd : FunDecl) : FunDecl :=
+body bound, those that its variables hide too. -/
+def FunDecl.bindNames (prog : Program) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p => { p with ty := Ty.bindBuiltin prog p.ty },
             result := Ty.bindBuiltin prog fd.result, raises := fd.raises.map (Ty.bindBuiltin prog),
             body := Stmt.blockBindBuiltin prog fd.body }
+
+/-- The names of builtin types that this pass alone binds. -/
+def lateNames : List Name := ["Byte", "Codepoint", "NoneType", "StaticString", "StringSlice"]
+
+/-- Those of `lateNames` that a parameter or a variable of the function `fd` hides
+in some of it. -/
+def FunDecl.hidesLate (fd : FunDecl) : List Name :=
+  lateNames.filter fun x => fd.params.any (·.name == x) || blockDeclares x fd.body
+
+/-- The function `fd` with the types that it names bound (`FunDecl.bindNames`),
+but for the names that a variable hides in some of it (`FunDecl.hidesLate`). They
+stay names, as those of structs do, until the hidden ones are marked
+(`MojoGrimoire.Parse.FunDecl.markNames`). -/
+def FunDecl.bindBuiltin (prog : Program) (fd : FunDecl) : FunDecl :=
+  let own := (FunDecl.hidesLate fd).map fun x =>
+    { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
+  FunDecl.bindNames { prog with structs := own ++ prog.structs } fd
 
 /-- The struct `sd` with the types of its fields, initializers, destructor
 and methods bound. -/

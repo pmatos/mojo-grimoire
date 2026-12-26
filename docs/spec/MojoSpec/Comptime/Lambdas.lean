@@ -16,19 +16,19 @@ stands, a closure as a `def` with this list is. Without a list it captures what 
 uses by `imm`. When it captures nothing, and the list is empty or left out, it is
 a plain function, and only then can it be a constant, as in
 `comptime add = lambda (a: Int, b: Int) -> Int: a + b`. The type of each parameter
-must be known.
+must be known. Its result is the value of its expression, so one declared `-> ref[x] Int` is
+`typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf
+:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.expectedOf MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf
 *Rule: the types of its parameters.* `lambda (a): e` takes the types that it
 leaves out from the function type that is expected: that of the parameter that it
-is an argument for, or the bound of its type, or that of the variable that it
-initializes. The parameter is one of any declaration that the call may run.
+is an argument for, or the bound of its type, or that of the variable or constant that it
+initializes, if this is `thin`. The parameter is one of any declaration that the call may run.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.lambdaStep 5598831505378719859
+MojoGrimoire.Comptime.lambdaStep 13745795307498680712
 
 MojoGrimoire.Comptime.withTypes 2408936219292815649
 
@@ -39,4 +39,6 @@ MojoGrimoire.Comptime.withLambdas 3317945890540339202
 MojoGrimoire.Comptime.calleesOf 3130030537423448151
 
 MojoGrimoire.Comptime.methodsOf 16665890604818181127
+
+MojoGrimoire.Comptime.expectedOf 17303068386301213255
 ```

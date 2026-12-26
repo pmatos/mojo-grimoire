@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.Initializers
+import MojoGrimoire.Parse.Implicit
 
 /-!
 The type of a conditional expression (#1753).
@@ -24,7 +25,8 @@ expected by an argument, an operand or an arm of another conditional.
 The name of a function has a type of its own, which tells the names and the default values of its
 parameters and converts to a type `def(…) thin`, but no such type converts to it. So the name beside another value
 gives the type of that value. The names of two functions give one type only when these agree, or
-when one alone converts to the other, which may raise.
+when one alone converts to the other, which may raise. The functions in a list literal merge from
+the left in the same way.
 
 Two pointers to one type of value give one that may point to what either does
 (#1822).
@@ -74,7 +76,8 @@ def armTy? (r : Expr × Option Ty) : Option ArmTy :=
 /-- Whether an arm of the kind `a` converts by itself to what an arm of the
 kind `b` is. -/
 def ArmTy.converts (prog : Program) (a b : ArmTy) : Bool :=
-  a == b || (implicitInit? prog a.ty b.ty).isSome || match a, b with
+  a == b || (implicitInit? prog a.ty b.ty).isSome || isLength prog (some a.ty) && !(b matches .integer _) && lengthFits b.ty ||
+      match a, b with
   | .integer _, .float _ | .float _, .integer _ => true
   | .integer _, .value t => t.isNum || (t.lanes?).isSome || heldTy? prog t == some a.ty
   | .float _, .value t => t.isNum || (t.lanes?).any (·.lane.isFloat) || heldTy? prog t == some a.ty
@@ -122,7 +125,7 @@ def armsTy (prog : Program) (exp : Ty) (x y : Expr × Option Ty) : Option Ty := 
   let fits (t u : Ty) := implicitlyFits t u || (implicitInit? prog t u).isSome
   match functionArm? prog x.1, functionArm? prog y.1, x.2, y.2 with
   | some f, some g, some t, some u =>
-    if t == u && f.params.map (·.name) == g.params.map (·.name) then some t
+    if t == u && !clashingFunctions prog x y && f.params.map (·.name) == g.params.map (·.name) then some t
     else match t != u && fits t u, t != u && fits u t with
       | true, false => some u
       | false, true => some t
@@ -130,6 +133,71 @@ def armsTy (prog : Program) (exp : Ty) (x y : Expr × Option Ty) : Option Ty := 
   | some _, none, some t, some u => if fits t u then some u else none
   | none, some _, some t, some u => if fits u t then some t else none
   | _, _, _, _ => mergedTy prog exp (← armTy? x) (← armTy? y)
+
+/-- Whether the inferred value `r` is a function or the name of one. -/
+def isFunction (prog : Program) (r : Expr × Option Ty) : Bool :=
+  (r.2 matches some (.fn ..)) || (functionArm? prog r.1).isSome
+
+/-- Whether the element `e` of a literal may be a function: a place, or a conditional. Only then is
+the literal read as one of functions, so that the elements of others are inferred once. -/
+def nameable : Expr → Bool
+  | .place _ | .funRef _ => true
+  | .call f _ => f == condCall
+  | _ => false
+
+/-- What two functions merge to, each a type and, for a function's name, the names of the parameters:
+the type that both have, or the one that the other converts to, where a value counts as a name does. Of two
+that convert to each other it is the one that is no name. The result is no name. -/
+def mergedFunction (prog : Program) (a b : Ty × Option (List Name)) : Option (Ty × Option (List Name)) :=
+  let fits (t u : Ty) := implicitlyFits t u || (implicitInit? prog t u).isSome
+  if a.1 == b.1 then if a.2.isSome && b.2.isSome && a.2 != b.2 then none else some (a.1, none) else
+  match fits a.1 b.1, fits b.1 a.1 with
+  | true, true => if a.2.isSome == b.2.isSome then none else some (if a.2.isSome then b.1 else a.1, none)
+  | true, false => some (b.1, none)
+  | false, true => some (a.1, none)
+  | false, false => none
+
+/-- The literal of the inferred elements `es`, where no type is expected and all are functions. The
+elements merge from the left (`mergedFunction`), and then each converts to the type that comes
+out, a value only when the types differ in names. Where two have no type in common, or a value does not convert, the
+last element of the literal is one that fits no function type. A literal of functions that take
+any number of arguments is left to `mergedValues`. -/
+def functionLiteral? (prog : Program) (es : List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
+  -- An instance of a generic function has no type in common with the name of another function.
+  let names (e : Expr) : Option (List Name) := match e with
+    | .funRef f => if isInstance prog f then some [f] else (functionArm? prog e).map (·.params.map (·.name))
+    | e => (functionArm? prog e).map (·.params.map (·.name))
+  let some ((t, name) :: rest) := es.mapM fun r => r.2.map (·, names r.1) | none
+  guard (!rest.isEmpty && es.all (isFunction prog))
+  let merged := rest.foldlM (mergedFunction prog) (t, name)
+  let fits (u : Ty) := ((t, name) :: rest).all fun (t, name) => t == u || name.isSome || fnConverts t u
+  match merged with
+  | some (u@(.fn ..), _) =>
+    -- With one type for all, the literal is one of these like any other.
+    if name.isSome && rest.all (fun r => r.1 == u && r.2.isSome) && t == u then none
+    else if fits u then some (.list (.array u es.length) (es.map (·.1)), some (.array u es.length)) else misfit t
+  | some _ => none
+  | none => misfit t
+where
+  /-- The literal with one more element, which is no function. -/
+  misfit (t : Ty) : Option (Expr × Option Ty) :=
+    let literal := Ty.array t (es.length + 1)
+    some (.list literal (es.map (·.1) ++ [.bool true]), some literal)
+
+/-- The literal of the elements `es` as one of functions (`functionLiteral?`), where neither the literal
+nor its place gives a type `t` or `exp`. `infer` gives the elements for the types expected of them. -/
+def functionList? (prog : Program) (t exp : Ty) (es : List Expr) (infer : List Ty → List (Expr × Option Ty)) :
+    Option (Expr × Option Ty) :=
+  if t == .unknown && exp == .unknown && es.all nameable then
+    functionLiteral? prog (infer (List.replicate es.length .unknown))
+  else none
+
+/-- The declaration of the variable `h` that is the error of a conditional whose
+inferred arms have no type in common: two names of types are no values at all. -/
+def misfitArms (h : Name) : List (Expr × Option Ty) → Stmt
+  | [(e, some t), (_, some u)] =>
+    if isTypeValueTy t && isTypeValueTy u then .decl h t (some e) else .decl h .noneType (some (.int 0))
+  | _ => .decl h .noneType (some (.int 0))
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
 expected of: that type for a list literal, that or else the type `other` of the

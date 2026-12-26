@@ -23,6 +23,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- The type that the name `x` of the prelude names, if it names one. -/
 def preludeType? (x : Name) : Option Ty :=
   if x == "NoneType" then some .noneType else
+  if x == "Never" || x == neverName then some neverType else
   match namedType x, NumTy.ofPrelude? x with
   | .struct _, some t => some (.num t)
   | .struct _, none => if preludeTypes.contains x then some (.struct x) else none
@@ -91,7 +92,7 @@ def traitAndParents (p : Program) (k : Name) : List Name :=
 code, nor `Self` inside another type, as in `List[Self]`. -/
 def plainSignature (fd : FunDecl) : Bool :=
   let plain (t : Ty) := (Ty.structNames t).all fun s => s != "Self" && (nameParts s).isNone
-  plain fd.result && fd.params.all (plain ·.ty)
+  plain fd.result && fd.params.all (plain ·.ty) && (fd.raises matches .none || plain fd.raises.type)
 
 /-- The signature in brackets of the declaration `key` of the program, its
 plain type parameters included. -/
@@ -105,12 +106,18 @@ def methodKey (sd : StructDecl) (k : Nat) : Name :=
   let m := (sd.methods[k]?).elim "" (·.name)
   signatureKey (some sd.name) m ((sd.methods.take k).countP (·.name == m))
 
+/-- Whether a type in the signature of `fd` names a constant of the file. -/
+def namesConstant (p : Program) (fd : FunDecl) : Bool :=
+  let names := (p.constants.filter (·.owner.isNone)).map (·.name)
+  !names.isEmpty && (fd.result :: fd.params.map (·.ty)).any fun t => (Ty.structNames t).any fun s =>
+    (s.splitToList fun c => !(c.isAlphanum || c == '_')).any names.contains
+
 /-- The methods of the trait `tr` whose signatures hold compile-time code: a
-type such as `Self.E`, or parameters in brackets. Each comes with its index and
+type such as `Self.E`, one that names a constant of the file, or parameters in brackets. Each comes with its index and
 its signature in brackets. -/
 def openMethods (p : Program) (tr : StructDecl) : List (FunDecl × Nat × CtSig) :=
   (tr.methods.zipIdx.map fun (fd, k) => (fd, k, (signature? p (methodKey tr k)).getD {})).filter
-    fun (fd, _, sig) => !plainSignature fd || sig != {}
+    fun (fd, _, sig) => !plainSignature fd || sig != {} || namesConstant p fd
 
 /-- The parameters of `fd`, and its result under no name, with their types as
 written, of which no value lacks a bound (`Scope.seen`). A `mut` parameter

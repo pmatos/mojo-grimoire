@@ -63,7 +63,8 @@ call: they are all evaluated before the first of them is converted
      rule, so `S2(1)` makes one conversion (`expl_chain`, `ov_init`).
 
    A struct without a marked initializer for the type is `typeMismatch`
-   (`arg_noimpl`, `var_noimpl`).
+   (`arg_noimpl`, `var_noimpl`). When several take the type, one is chosen
+   ([implicit-overloads](../implicit-overloads/README.md)).
 
 4. **Overloads.** A candidate that needs no conversion wins (`ov_exact`,
    `ov_method`). Between two that need one in the same argument, the call
@@ -145,5 +146,3 @@ still misses under #1753:
 - A misplaced decorator in a struct is a syntax error in the model, where the
   compiler gives an error of the declaration (`copyimpl`, `meth_impl`, `moveimpl`,
   `no_params`, `two_req`).
-- A list literal passed to a struct has another error class
-  (`listlit_arg`).

@@ -5,6 +5,7 @@ import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
+import MojoSpec.Check.IndexErrors
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
@@ -25,6 +26,8 @@ import MojoSpec.Check.MemberNames
 import MojoSpec.Check.MemberKinds
 import MojoSpec.Check.BoundMembers
 import MojoSpec.Check.NamedValues
+import MojoSpec.Check.LibraryFunctions
+import MojoSpec.Check.CaseRoom
 import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
@@ -48,11 +51,14 @@ import MojoSpec.Check.FunValue
 import MojoSpec.Check.SetterIndex
 import MojoSpec.Check.OperatorNames
 import MojoSpec.Check.Operators
+import MojoSpec.Check.MathTypes
 import MojoSpec.Check.VectorCalls
 import MojoSpec.Check.Overloads
+import MojoSpec.Check.Registers
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
+import MojoSpec.Check.DeclaredOrigins
 import MojoSpec.Check.SliceMisfit
 import MojoSpec.Check.Methods
 import MojoSpec.Check.NoCopy
@@ -107,6 +113,7 @@ import MojoSpec.Check.LoopReplay
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
 import MojoSpec.Check.TraitDecls
+import MojoSpec.Check.FunctionKeys
 import MojoSpec.Check.Generics
 import MojoSpec.Check.PreludeTraits
 import MojoSpec.Check.Traits
@@ -149,6 +156,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.IndexErrors "Errors of a subscript in a type" MojoSpec.Check.IndexErrors (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.BitCopies "Copies that copy bits" MojoSpec.Check.BitCopies (level := 1)}
@@ -187,6 +196,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.NamedValues "Names that are no variables" MojoSpec.Check.NamedValues (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.LibraryFunctions "Functions of the library that a file imports" MojoSpec.Check.LibraryFunctions (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
@@ -196,6 +207,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Phase "The phases of validation" MojoSpec.Check.Phase (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CaseRoom "Room beside a case" MojoSpec.Check.CaseRoom (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Places "Variables and places" MojoSpec.Check.Places (level := 1)}
 
@@ -237,7 +250,11 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.MathTypes "Types of the functions of numbers" MojoSpec.Check.MathTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.VectorCalls "Operations on vectors" MojoSpec.Check.VectorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Registers "Values in registers" MojoSpec.Check.Registers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
@@ -252,6 +269,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.DeclaredOrigins "Declared origins" MojoSpec.Check.DeclaredOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SliceMisfit "Parts that no slice takes" MojoSpec.Check.SliceMisfit (level := 1)}
 
@@ -354,6 +373,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.PreludeTraits "Traits of the prelude" MojoSpec.Check.PreludeTraits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Generics "Generic functions and their instances" MojoSpec.Check.Generics (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.FunctionKeys "Function types as type arguments" MojoSpec.Check.FunctionKeys (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Traits "Declared traits" MojoSpec.Check.Traits (level := 1)}
 

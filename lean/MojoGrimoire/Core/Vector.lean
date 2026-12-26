@@ -93,20 +93,31 @@ def vectorOutside : Name := vectorPrefix ++ "outside"
 names. -/
 def fillCallee (s : Name) : Name := "$fill " ++ s
 
+/-- The start of the callee of `SIMD[t](…)`, which leaves the number of lanes
+to its argument. -/
+def anyLengthPrefix : Name := "$lanes "
+
+/-- The type `t` of the lanes in the callee of `SIMD[t](…)`, if `f` is one. -/
+def anyLengthOf? (f : Name) : Option NumTy := do NumTy.ofDType? (← f.dropPrefix? anyLengthPrefix).toString
+
+/-- A name of the vector type `v` for use inside an internal name. -/
+def VectorTy.key (v : VectorTy) : Name := s!"{v.lane.dtypeName}:{v.length}"
+
+/-- The vector type whose `VectorTy.key` is `s`. -/
+def VectorTy.ofKey? (s : Name) : Option VectorTy := do
+  let [lane, length] := s.splitOn ":" | none
+  pure ⟨← NumTy.ofDType? lane, ← length.toNat?⟩
+
 /-- The callee of an operation on vectors. -/
 def VectorCall.name (c : VectorCall) : Name :=
-  let key (v : VectorTy) := s!"{v.lane.dtypeName}:{v.length}"
-  vectorPrefix ++ "$".intercalate [c.fn, ",".intercalate (c.args.map toString), key c.self, key c.to]
+  vectorPrefix ++ "$".intercalate [c.fn, ",".intercalate (c.args.map toString), c.self.key, c.to.key]
 
 /-- The operation on vectors that the callee `f` names, if it is one. -/
 @[irreducible] def VectorCall.ofName? (f : Name) : Option VectorCall := do
   guard (f.startsWith vectorPrefix)
   let [fn, args, self, to] := (f.drop vectorPrefix.length).toString.splitOn "$" | none
-  let key (s : String) : Option VectorTy := do
-    let [lane, length] := s.splitOn ":" | none
-    pure ⟨← NumTy.ofDType? lane, ← length.toNat?⟩
   let args ← if args.isEmpty then some [] else (args.splitOn ",").mapM (·.toInt?)
-  pure ⟨fn, args, ← key self, ← key to⟩
+  pure ⟨fn, args, ← VectorTy.ofKey? self, ← VectorTy.ofKey? to⟩
 
 /-- The methods and the functions of vectors whose brackets may hold one
 value. -/
@@ -135,15 +146,14 @@ def laneMoves : List Name := ["unsafe_load", "unsafe_store"]
 
 /-- The name of the method `m` of `laneMoves` for the vectors `v`. -/
 def laneMoveName (m : Name) (v : VectorTy) : Name :=
-  if v.length == 1 then m else s!"{m}${v.lane.dtypeName}:{v.length}"
+  if v.length == 1 then m else s!"{m}${v.key}"
 
 /-- The method and the type of vectors that `laneMoveName` gave the name
 `m`. -/
 @[irreducible] def laneMove? (m : Name) : Option (Name × VectorTy) := do
   let [fn, v] := m.splitOn "$" | none
   guard (laneMoves.contains fn)
-  let [lane, length] := v.splitOn ":" | none
-  pure (fn, ⟨← NumTy.ofDType? lane, ← length.toNat?⟩)
+  pure (fn, ← VectorTy.ofKey? v)
 
 /-- Whether the brackets after the name `m` of a method may hold the number of
 lanes of a vector. -/

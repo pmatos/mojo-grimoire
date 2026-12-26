@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.DictVisits
 import MojoGrimoire.Check.ErrorEdge
 import MojoGrimoire.Check.Values
 
@@ -49,9 +50,9 @@ An assignment to a name of a declaration that no variable in scope hides is
 `immutablePlace` before the value, as for a name of the standard library's
 prelude, `len = 5` or `len += 1`, and for one of the program's own structs
 or functions, `P = 5` and `f = 5` (#411, #431); for a name of
-`valueFirstPreludeNames`, a name of the value that names nothing in scope
-comes first, but in an augmented assignment (`rejectDeclaration`, #890;
-the value's other errors are #942's). So is an assignment to a
+`valueFirstPreludeNames`, and for a name that nothing declares, the errors of
+the value come first, but in an augmented assignment (`checkAlone`, #890, #942,
+#1512). So is an assignment to a
 subscript of a prelude name, such as `len[0] = 5`, once each index
 expression's own error is reported and before the index's misfit
 (`rejectSubscriptTarget`).
@@ -91,6 +92,9 @@ duplicate-name and invalid-type diagnostics. -/
 def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   rejectTypeName prog t
   if init.isNone && leavesOrigin t then throw (CheckError.invalidType t)
+  -- A constant and an argument in brackets are checked as variables of such a name.
+  if let some e := init then
+    if x.startsWith "check__" && takesReference t then return ← checkConstantFunction prog t e (checkExpr prog e)
   if (← get).vars.any (·.name == x) then
     let own := match init with
       | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
@@ -99,7 +103,7 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
       | none => pure ()
     typedFirst own (throw (CheckError.duplicate x))
   -- What elaboration holds a pointer in may have a type that no program can write.
-  unless declarableTy prog t || x.startsWith "%" && isPointer t do
+  unless declarableTy prog t (x.startsWith "check__") || x.startsWith "%" && isPointer t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
     throw (typeError prog t)
   if let some e := init then
@@ -130,9 +134,9 @@ optional initializer, and introduces its slot. A value from `$rangeNext`, or fro
 `$takeFirst` of a list that is no field of a `union` (`isHeldField`),
 is the binding of one iteration of a `for` (#1029), and the current error may be
 missing (`State.holding`, #1918). The name of a type is no value of a variable
-(`typeAsValue`). -/
+(`typeAsValue`), nor is an origin with parameters (`isOriginGenerator`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
-  if isTypeValueTy t then throw (.typeAsValue x)
+  if isTypeValueTy t then throw (if isOriginGenerator t then .notMaterializable t else .typeAsValue x)
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]
   let hs := if init.isSome then [[]] else []
@@ -165,6 +169,8 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let .var x := p then
     if declarationTarget prog x then
       if (← findVar x).isNone then rejectDeclaration prog x e
+    -- The errors of the value come before a name that nothing declares.
+    else if (← findVar x).isNone && !augmentsSelf x e then checkAlone prog e
   rejectSubscriptTarget prog p
   let value := checkExprAs prog false e false (some p)
   rejectSetterOnly prog p
@@ -183,7 +189,8 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     if (← operandTy prog (.place q)).any (fixedMember prog · m) then throw (.immutablePlace p)
   if let .var x := p then
     let v ← lookup x
-    if isView v.ty then return ← assignView prog v e
+    -- The type of a view that a loop holds says what it shows.
+    if isView v.ty && v.access != .owned then return ← assignView prog v e
     if let (true, .alias os ..) := (isIterator v.ty, v.access) then
       -- Rebinding changes the iterator snapshot, never the source list.
       -- Both direction and origin are part of the iterator type.
@@ -251,6 +258,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .refDecl x e => do
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
+    -- A t-string holds its values, and the name of a type is none.
+    if let .call f [] := e then if x.startsWith "$part" then if let some t := typeValue? f then throw (.typeAsValue t)
     -- A value is no place that a loop can assign to.
     let (t, origins, m) ← if x.startsWith placeName then
       try refTarget prog sig.name e catch
@@ -262,6 +271,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q
       -- A loop over a view that a place holds begins with a call.
       if g == "__iter__" && x.startsWith "$items" then reachThrough prog (← placeTy prog q) (.place q)
+    startVisit prog x e
     bindReference prog x e t origins (m && !patternPart e)
   | .assign p e => checkAssign prog p e
   | .expr e => match e with
@@ -286,7 +296,9 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     rejectCalledVar prog "print" (typeArgs prog args)
     operation (deferMatch? (some fun _ => pure ())
         ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
-      (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do checkPrintArg prog e (isHole args i); mark) <* checkViewAccess prog args)
+      (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do
+        if isBetween args i then discard (checkExprAs prog true e true) else checkPrintArg prog e (isHole args i)
+        mark) <* checkViewAccess prog args)
       (finishText prog false args)
     recordPrint
   | .ret value => do

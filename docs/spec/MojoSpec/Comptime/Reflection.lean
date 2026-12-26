@@ -20,6 +20,11 @@ program is expanded, so it proves no claim. A type with a parameter that has no
 text here is outside this semantics.
 :::
 
+:::readable MojoGrimoire.Comptime.isText
+*Definition: a name held by a variable.* A variable that holds the name of a type is a
+`StaticString`.
+:::
+
 :::readable MojoGrimoire.Comptime.libraryFieldCount MojoGrimoire.Comptime.fieldsOf MojoGrimoire.Comptime.holdsCases MojoGrimoire.Comptime.isUnknownType MojoGrimoire.Comptime.intConstant MojoGrimoire.Comptime.fieldCount
 *Rule: fields.* A struct has the fields that it declares, in their order. A type
 of the library has a number of fields too, but what they are is outside this
@@ -57,7 +62,6 @@ has the trait `K`. `annotations()` is the empty tuple. A question that `reflect`
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.reflectWord 1381641842827183842
 
 MojoGrimoire.Comptime.answerText 13770547610919618085
@@ -99,4 +103,6 @@ MojoGrimoire.Comptime.ask 2896106263699937528
 MojoGrimoire.Comptime.askTypes 12450069178501182653
 
 MojoGrimoire.Comptime.holdsCases 5517341469350241079
+
+MojoGrimoire.Comptime.isText 561085264433481777
 ```

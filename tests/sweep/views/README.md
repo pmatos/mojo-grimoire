@@ -225,19 +225,20 @@ copy and `M` can only move.
   `literals.template` and `literals_order.template` declare.
 - `or_`: order and raising; `er_`: two errors, and strided slices as values;
   `mx_`: mixes; `r_N`: random functions.
+- `vv_`: views and pointers into a value that no variable holds, as in `K().v()`. The value lives until the last
+  use of the view, which can only read it.
 - `tn_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
   `sort`; `lit_`: slices of literals.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 935 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 968 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 892 of them. The other 43
+each result. The model has the rule: it agrees on 942 of them. The other 26
 are in the two folders' `behind.json` under #1225. They wait for:
 
-- structs with several getters
-  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)), and the types
-  `ContiguousSlice` and `StridedSlice`, which need `import` (`sl_*`);
+- a list sliced by a value of the type `ContiguousSlice` (`sl_cslice_value*`), and
+  `sl_fnname` and `sl_range`;
 - structs with parameters for an origin, `import`, and `Span()`;
 - conditional expressions in an arm of another that gives a view
   (`tn_nested`), or looped over when they have no type (`tn_life_loop`), and a

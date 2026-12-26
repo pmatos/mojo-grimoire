@@ -66,7 +66,8 @@ reference, are `MojoGrimoire.Check.Compare`'s.
 the method $`m` gives `missingMethod` of that type and $`m` (`lackedMethod`). Every type of
 tuples has the comparisons, but they require that each element has them, and
 give `violatedConstraint` otherwise, as a method of a dictionary does that
-needs copies of pairs that have none (`constrainedLookup`). A unary
+needs copies of pairs that have none (`constrainedLookup`), and `unprovenConstraint` when
+only a type parameter is in the way (`constraintError`). A unary
 operator's misfit is that its operand's type lacks the
 operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
@@ -75,7 +76,8 @@ the comparisons of arrays and lists
 `__getitem__` when it is read (`missingGetter`), unless the setter's
 signature fails to resolve, whose error comes first; Mojo reports it once
 the subscript's receiver is typed, before its index
-(`rejectMissingGetter`).
+(`rejectMissingGetter`). A type written with its parameters takes no more of
+them: `List[Int][0]` is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms
@@ -83,7 +85,7 @@ the subscript's receiver is typed, before its index
 element type conforms to `Comparable`, to order them, or to `Equatable`,
 for $`==` and $`!=`; two lists compare with $`==` and $`!=` when their
 element type conforms to `Equatable`. Numbers, $`\mathsf{Bool}`, `String`
-and arrays of them conform, and lists of them to `Equatable`. Neither
+and arrays of them conform, and lists of them to `Equatable`. Pointers conform to both, by their address. Neither
 `None` nor a function type conforms. A list has no order. It lacks
 the methods and does not conform to `Comparable` as an element. Direct
 comparisons between sequences whose elements hold structs are left to
@@ -150,7 +152,8 @@ receiver is passed before the arguments are matched, a misfit of the
 receiver waits for the arguments' own expressions and its implicit copy
 for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
-checked last (`callOrder`); a generic index, which the `unsafe_get` of an
+checked last (`callOrder`). The places that the pointers in a list, an array or a struct lead to count as
+such locations when it is the receiver, unless the method only stores or looks at a pointer (`looksOnly`); a generic index, which the `unsafe_get` of an
 array takes, is a location passed immutably (`methodArgLocs`). The receiver and the arguments are
 checked with the fit
 `overload m` when the method has several overloads, `pop` of a list or a
@@ -195,7 +198,8 @@ a later phase comes only once the type phase has passed it. A place that
 goes through a subscript of a struct that declares `__getitem__` or
 `__setitem__` has no type here, since the model types such a subscript
 only through the call that inference makes of it, and is left to
-the checks that report its error (`throughGetter`).
+the checks that report its error (`throughGetter`). A number has one element,
+whose type is known, and is no such struct.
 :::
 
 :::readable MojoGrimoire.Check.rejectCalledVar
@@ -232,19 +236,19 @@ a place that may not change, and is `immutablePlace`.
 ```pins
 MojoGrimoire.Check.afterMethod 15668284759930542169
 
-MojoGrimoire.Check.lacks 9012265919347386733
+MojoGrimoire.Check.lacks 9183384132828861984
 
-MojoGrimoire.Check.missingGetter 16675848960489531341
+MojoGrimoire.Check.missingGetter 12112801326739508876
 
 MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
 
 MojoGrimoire.Check.unaryMisfit 14443246769438191089
 
-MojoGrimoire.Check.seqCompare 2643615476913704828
+MojoGrimoire.Check.seqCompare 1200932354546201470
 
 MojoGrimoire.Check.seqCompare.modelled 11496640084383522750
 
-MojoGrimoire.Check.seqCompare.conforms 4042610480565490925
+MojoGrimoire.Check.seqCompare.conforms 16911391488559074657
 
 MojoGrimoire.Check.seqMisfit 3188310630961921415
 
@@ -254,7 +258,7 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 8096113162229211106
 
-MojoGrimoire.Check.methodCall 4999611427272163294
+MojoGrimoire.Check.methodCall 18290902105938877594
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
@@ -262,7 +266,7 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.typedFirst 8794270310748297134
 
-MojoGrimoire.Check.throughGetter 15876955615473133978
+MojoGrimoire.Check.throughGetter 5991640023594255969
 
 MojoGrimoire.Check.rejectCalledVar 8276844544946536678
 

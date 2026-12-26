@@ -51,6 +51,13 @@ def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
     pure f
   | _, _ => pure f
 
+/-- The type of `e`, where the type `p` is expected: braces around one value are an
+optional value that holds it where that is what `p` is, and else a set. -/
+def givenTy (sc : Scope) (p : Ty) (e : Expr) : M (Option Ty) := do
+  if let (some "Optional", .call f [x]) := (genericIn? p, e) then
+    if f == setCall then return (← typeOf sc x).map (optionalOf <| settledTy ·)
+  typeOf sc e
+
 /-- What the type `u` of the argument or the first value `e` tells of the open
 parameters that the type `p` names, by itself or by a conversion. -/
 def matchOrConvert (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) : M Found := do
@@ -61,13 +68,31 @@ def matchOrConvert (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
   let g' ← matchConverted r own p u e { f with names := left f }
   if (left { g' with names := f.names }).isEmpty then pure { g' with names := f.names } else pure g
 
+/-- The function that the argument `e` names, when the program has several of that
+name and `onlyPlain` has chosen none of them. -/
+def severalNamed? (sc : Scope) (e : Expr) : M (Option Name) := do
+  let .place (.var x) := e | return none
+  if isAmbiguousName x then return some (markedBaseName x)
+  pure (if (← get).source.funs.countP (·.name == x) > 1 && (← typeOf sc e).isNone then some x else none)
+
+/-- Whether the argument `e`, a function, is one that a variable holds, and not one
+by its name. -/
+def holdsFunction (sc : Scope) : Expr → Bool
+  | .place p | .transfer p => (sc.names.lookup (placeRoot p)).any (·.isVariable)
+  | _ => false
+
 /-- What the arguments of a call, which stand in the scope `sc` beside the
 types of the parameters that they fill, tell of the parameters in brackets
 that these types name. -/
 def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Found) : M Found := do
   let mut f := { f with filled := filled.map (·.1) }
+  -- The errors of the arguments come before that of `None`, which may lack a trait (`valueLacks`).
+  if filled.any (·.2 == .place (.var "None")) then
+    for (_, e) in filled do
+      if let some why ← r.wrong sc e then reject sc why
   for (p, e) in filled do
     if let some t := packTyName? p then
+      if (← severalNamed? sc e).isSome then reject sc (.typeMismatch p .unknown)
       f := f.addToPack (paramName t) (((← typeOf sc e).map settledTy).getD .unknown)
       continue
     let left := f.names.filter fun x => (f.got.lookup x).isNone
@@ -76,13 +101,21 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
     -- parameter comes after the one that gives the parameter.
     if (Ty.structNames p).any fun s => left.any fun x => s.startsWith (x ++ ".") then
       reject sc (.typeMismatch p .unknown)
-    if let some u ← typeOf sc e then
+    if (Ty.structNames p).any (left.contains <| paramName ·) then
+      if let some g ← severalNamed? sc e then reject sc (.ambiguousCall g)
+    if let some u ← givenTy sc p e then
       -- A literal `[e₁, …]` is a list where a list is expected.
       let u := match p, e, u with
         | .list _, .list .unknown _, .array u _ => .list u
         | _, _, u => u
       let before := f
       f ← matchOrConvert r own p u e f
+      if let (.struct x, .fn ..) := (p, u) then
+        if (before.got.lookup (paramName x)).isNone && (← holdsThinFunction sc e) then f := { f with held := paramName x :: f.held }
+      -- Each function has a type of its own, so a type parameter takes one function (#1918).
+      if let (.struct x, .fn ..) := (p, u) then
+        if holdsFunction sc e || filled.any fun (p', e') => p' == p && e' != e then
+          f := { f with hidden := (paramName x, [heldFunction]) :: f.hidden }
       if let (.struct x, .method q m _) := (p, e) then
         if (before.got.lookup (paramName x)).isNone then
           if let some (.struct a) ← typeOf sc (.place q) then

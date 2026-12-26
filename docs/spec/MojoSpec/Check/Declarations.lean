@@ -125,7 +125,7 @@ MojoGrimoire.Check.checkDistinct 4570307363609692942
 
 MojoGrimoire.Check.checkFieldNames 11235060014144060482
 
-MojoGrimoire.Check.checkSignature 15833898036107960309
+MojoGrimoire.Check.checkSignature 9569163729565219737
 
 MojoGrimoire.Check.checkConformances 9495136074977550438
 
@@ -159,5 +159,5 @@ MojoGrimoire.Check.listsClash 5948642842157557419
 
 MojoGrimoire.Check.checkFileNames 9724492457314177438
 
-MojoGrimoire.Check.checkTraitNames 3740717386926547384
+MojoGrimoire.Check.checkTraitNames 12517462029099306644
 ```

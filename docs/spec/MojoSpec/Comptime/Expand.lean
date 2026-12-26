@@ -18,12 +18,6 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A program with compile-time code stands for one without it.
 
-:::readable MojoGrimoire.Comptime.hidesDefault
-*Definition: a default beside another result.* A struct may have a method for the
-same calls as a default of its trait, but with another result. This
-specification does not cover calls of such a method.
-:::
-
 :::readable MojoGrimoire.Comptime.keptIn
 *Definition: a value that is never given away.* A variable whose type must be
 destroyed by a call and that no call destroys is an error of the declaration that holds it.
@@ -37,8 +31,7 @@ reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
 compile-time code. A `StaticString` keeps its type there and in the check for all values,
-also as a field, a result or an argument that is passed on. A struct with an
-`@implicit` initializer that has parameters in brackets is outside this semantics.
+also as a field, a result or an argument that is passed on.
 :::
 
 :::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
@@ -70,6 +63,12 @@ body uses it after that, and else `uninitializedAtExit`. This specification does
 not say what it means for a body to change a variable that it captures by `var`.
 :::
 
+:::readable MojoGrimoire.Comptime.signatureFirst
+*Rule: the signature of a function used as no function.* Where the name of a function stands for
+a type, or is assigned to, the types and the default values of its parameters are
+read before that use is rejected, so their errors come first.
+:::
+
 ```pins
 MojoGrimoire.Comptime.lateOrder 8986609175839799292
 
@@ -81,11 +80,11 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 105929446234909956
+MojoGrimoire.Comptime.checkDeclared 504365347008595936
 
 MojoGrimoire.Comptime.declaredTypeError 2444107819083092887
 
-MojoGrimoire.Comptime.expand 2341953183584278622
+MojoGrimoire.Comptime.expand 971045800937979343
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -95,9 +94,9 @@ MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 
 MojoGrimoire.Comptime.lackingWhere 13032108856828738627
 
-MojoGrimoire.Comptime.hidesDefault 6051419641741936593
-
 MojoGrimoire.Comptime.checkedState 1858728908931381595
+
+MojoGrimoire.Comptime.signatureFirst 10400605434268109316
 
 MojoGrimoire.Comptime.keptIn 2346567072734601565
 ```

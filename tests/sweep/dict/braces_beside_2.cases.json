@@ -1,0 +1,20 @@
+{"template": "braces_beside.template", "cases": [
+{"name": "bs_s19", "statements": ["def main() raises:\n    var o = Optional[Dict[Int, Int]]({1: 2})\n    print(o.value())"], "outcome": "finished", "stdout": ["{1: 2}"]},
+{"name": "bs_s20", "statements": ["def main() raises:\n    var o = Optional({1: 2})\n    print(o.value())"], "outcome": "finished", "stdout": ["{1: 2}"]},
+{"name": "bs_s21", "statements": ["def main() raises:\n    var o = Optional[Set[Int]]({1, 2})\n    print(o.value())"], "outcome": "finished", "stdout": ["{1, 2}"]},
+{"name": "bs_s22", "statements": ["def main() raises:\n    var l: List[Optional[Set[Int]]] = [{1}]\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s23", "statements": ["def main() raises:\n    var o: Optional[Dict[Int, Int]] = {x: x for x in range(2)}\n    print(o.value())"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Optional[Dict[Int, Int]]' does not implement the '__setitem__' method"},
+{"name": "bs_s24", "statements": ["def main() raises:\n    var o: Optional[List[Int]] = [1, 2]\n    print(o.value())"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s25", "statements": ["def main() raises:\n    var d = {1: [1], 2: [2, 3]}\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s26", "statements": ["def main() raises:\n    var d = {1: [1], 2: [\"a\"]}\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s27", "statements": ["def main() raises:\n    var d = {1: [1], 2: 3}\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s28", "statements": ["def main() raises:\n    var d = {1: [1], \"a\": [2]}\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s29", "statements": ["def main() raises:\n    var d = {1: \"a\", 2: 3}\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bs_s30", "statements": ["def main() raises:\n    var d: Dict[Int, List[Int]] = {1: [1], 2: [2, 3]}\n    print(d)"], "outcome": "finished", "stdout": ["{1: [1], 2: [2, 3]}"]},
+{"name": "bs_s31", "statements": ["def main() raises:\n    var d = {1: 2, 1.5: 3}\n    print(d)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "bs_s32", "statements": ["def main() raises:\n    var s = {[1], [2, 3]}\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Array[Int, Int(1)]' is not compatible with value of type 'Array[Int, Int(2)]'"},
+{"name": "bs_s33", "statements": ["def main() raises:\n    var s = {1, \"a\"}\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'IntLiteral[1]' is not compatible with value of type 'StringLiteral[\"a\"]'"},
+{"name": "bs_s34", "statements": ["def main() raises:\n    var d = {1: None, 2: None}\n    print(len(d))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "bs_s35", "statements": ["def main() raises:\n    var d: Dict[Int, NoneType] = {}\n    d[1] = None\n    print(len(d))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bs_s36", "statements": ["def main() raises:\n    var d = {x: None for x in range(2)}\n    print(len(d))"], "outcome": "finished", "stdout": ["2"]}
+]}

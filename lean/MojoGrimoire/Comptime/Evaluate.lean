@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Comptime.BuiltValues
+import MojoGrimoire.Comptime.LibraryConstants
 import MojoGrimoire.Comptime.Norm
 import MojoGrimoire.Comptime.Scope
 
@@ -115,6 +116,14 @@ def reifyAll {m : Type → Type} [Monad m] (reify : Value → Ty → m Expr) :
     let e ← reify v (ts.headD .unknown)
     pure (e :: (← reifyAll reify vs (if ts.length > 1 then ts.tail else ts)))
 
+/-- The name of the function of number `n` among those that stand as structs in the program `prog`
+(`calledStruct`), by the function that gives it as a value (`valueMaker`). -/
+def calledFunction? (prog : Program) (n : Int) : Option Name :=
+  prog.funs.findSome? fun fd => match fd.body with
+    | [.ret (some (.call _ [.int i]))] =>
+      if i == n && fd.name.startsWith (valueMaker "") then some (fd.name.drop (valueMaker "").length).toString else none
+    | _ => none
+
 /-- The expression that gives the value `v` of the type `t` where that type
 is expected, `fuel` levels deep. `make` gives a value of a struct of the
 program from its fields. -/
@@ -132,9 +141,16 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
     | .list es _, .list u | .list es _, .array u _ => do
       pure (.list t (← reifyAll (reify prog make n) es.toList [u]))
     | .struct s fs, t =>
-      if let some (vs, u) := builtFrom? prog s fs then do
+      if calledTy (.struct s) then match fs with
+        | [(_, .int n)] => match calledFunction? prog n with
+          | some f => pure (.place (.var f))
+          | none => outside "a function that is not there"
+        | _ => outside "a function that is not there"
+      else if let some (vs, u) := builtFrom? prog s fs then do
         let es ← reifyAll (fun v t => do pure (typed t (← reify prog make n v t))) vs [u]
         pure (if isStaticTupleName s then .list (.struct s) es else .call s es)
+      else if let some parts := libraryParts? prog (writtenTy t) t fs then do
+        pure (parts.whole (← reifyAll (reify prog make n) (parts.values.map (·.1)) (parts.values.map (·.2))))
       else if isAppliedName s then do
         let ts := match tupleTypes? prog t, heldTy? prog t with
           | some ts, _ => ts
@@ -187,6 +203,14 @@ def neededBy (prog : Program) (t : Ty) (e : Expr) : Program :=
     structs := prog.structs.filter fun sd =>
       sd.trait || sd.archetype || found.contains sd.name || found.contains (familyOf sd.name) }
 
+/-- The type of a constant of the type `u` of functions with a `ref` parameter, where `t` is expected: its value
+is the name `e` of a function whose type converts to `u`, and stays that name (#934). -/
+def namedConstant (prog : Program) (sc : Scope) (t : Ty) (e : Expr) (u : Ty) : M Ty := do
+  let .funRef f := e | reject sc .failedEvaluation
+  if let some fd := findFun prog f then
+    unless t == .unknown || nameConverts (functionTy prog fd) t do reject sc (.typeMismatch t (functionTy prog fd))
+  pure u
+
 /-- Whether a run at compile time that stops outside the subset with the report `what`
 is one that the compiler cannot do either: one that ends the program, or a shift by
 a negative count or by one that is not less than the width of the type. -/
@@ -218,6 +242,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
   let some (u, e') ← typeWhere prog (main [] .noneType askedVariable) id t e
     | reject sc .failedEvaluation
+  if takesReference u then return (e, ← namedConstant prog sc t e' u)
   match e', t with
   | .int _, .unknown => return (e', u)
   | .num _, _ | .bool _, _ => if u matches .num _ | .bool then return (e', u)

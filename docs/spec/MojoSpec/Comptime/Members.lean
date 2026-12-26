@@ -31,8 +31,13 @@ parameters in brackets. What such a method is depends on the type that has
 the trait.
 :::
 
+:::readable MojoGrimoire.Comptime.namesConstant
+*Definition: a method whose signature names a constant.* Such a method of a trait is compared
+with the one of a struct only when the value of the constant is known.
+:::
+
 ```pins
-MojoGrimoire.Comptime.preludeType? 9585822423802630004
+MojoGrimoire.Comptime.preludeType? 7997388557074489734
 
 MojoGrimoire.Comptime.writtenType 16645999583005569827
 
@@ -42,19 +47,21 @@ MojoGrimoire.Comptime.traitsIn 4042849026255814795
 
 MojoGrimoire.Comptime.memberBounds 4103574645642412449
 
-MojoGrimoire.Comptime.plainSignature 16090648760361957686
+MojoGrimoire.Comptime.plainSignature 17597736724091730366
 
 MojoGrimoire.Comptime.signature? 11374485088318994690
 
 MojoGrimoire.Comptime.methodKey 7611781410147006734
 
-MojoGrimoire.Comptime.openMethods 1941968629873999232
+MojoGrimoire.Comptime.openMethods 6598687959069139196
 
 MojoGrimoire.Comptime.takingMethods 5649585167317559525
 
 MojoGrimoire.Comptime.typeIn 15414859961080277099
 
 MojoGrimoire.Comptime.traitAndParents 12467438351792946777
+
+MojoGrimoire.Comptime.namesConstant 7606567260902069252
 
 MojoGrimoire.Comptime.seenIn 10801904566751781573
 ```

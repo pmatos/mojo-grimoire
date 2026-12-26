@@ -26,22 +26,35 @@ when the Lean changes under it.
 `Equatable & Hashable & Movable`.
 :::
 
-:::readable MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits
+:::readable MojoGrimoire.Check.mathTraitNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits MojoGrimoire.Check.neverTraits
 *Rule: the traits of the prelude's types.* All of these types can be copied
 implicitly, moved, destroyed and written. All but `Error` are also `Equatable`,
 `Hashable`, `Boolable` and `Defaultable`, and so `KeyElement`. Numbers, `Bool` and
 `String` are `Comparable`. A number is also `Intable`, an `Indexer`, `Absable`,
-`Roundable` and `Sized`, with the length 1, and a `Bool` is `Intable` and
+`Roundable`, `Ceilable`, `Floorable`, `Truncable`, `CeilDivable`, `DivModable` and `Sized`,
+with the length 1, and a `Bool` is `Intable` and
 `Floatable`. A `String` is not `Sized`. It is `IntableRaising` and
 `FloatableRaising`, since a conversion of a text to a number may raise. Numbers,
-`Bool` and `StaticString` are `TrivialRegisterPassable`.
+`Bool` and `StaticString` are `TrivialRegisterPassable`. `Never`, which has no values,
+has only the traits that say how a value is copied, moved, passed and destroyed.
+:::
+
+:::readable MojoGrimoire.Check.lackedTrait
+*Rule: a type without the trait asked for.* It is `typeMismatch` of the trait and the type. The name
+of a generic type alone, `List`, gives a parameter no type at all, `typeAsValue`.
+:::
+
+:::readable MojoGrimoire.Check.valueLacks
+*Rule: `None` as an argument.* The value `None` gives a type parameter a type that is neither
+`Writable` nor `Defaultable`, though `NoneType` in brackets is both.
 :::
 
 ```pins
+MojoGrimoire.Check.valueLacks 8946709772196966343
 
 MojoGrimoire.Check.preludeParents 9842795713309622639
 
-MojoGrimoire.Check.intTraits 44470397403367119
+MojoGrimoire.Check.intTraits 5235157619583718673
 
 MojoGrimoire.Check.boolTraits 5628433282628884940
 
@@ -50,4 +63,10 @@ MojoGrimoire.Check.stringTraits 12556299054792791993
 MojoGrimoire.Check.errorTraits 18312651608359429847
 
 MojoGrimoire.Check.staticStringTraits 15819012429600606402
+
+MojoGrimoire.Check.neverTraits 4571406003567661497
+
+MojoGrimoire.Check.mathTraitNames 1523033894448283516
+
+MojoGrimoire.Check.lackedTrait 18164061492562926757
 ```

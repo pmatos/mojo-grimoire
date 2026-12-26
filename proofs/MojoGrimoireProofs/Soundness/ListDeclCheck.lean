@@ -104,7 +104,11 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
   rintro ls ⟨length, typed⟩
   apply CheckReads.bind (recheckBuiltReads prog es ls s)
   intro _ _
-  refine (loadStandingReads prog exprs false (.list u) s).weaken fun t same => ⟨same, fun e mem => ?_⟩
+  apply CheckReads.bind (loadStandingReads prog exprs false (.list u) s)
+  rintro _ rfl
+  have nowhere : reachesNothing (.list u) = true := by rcases elem with rfl | rfl <;> rfl
+  rw [Check.reachWhen_plain prog nowhere]
+  refine CheckReads.pure _ ⟨rfl, fun e mem => ?_⟩
   obtain ⟨prm, hp⟩ := exists_zip_of_mem_left
     (ys := es.map fun _ => (⟨.owned, "value", u⟩ : Param)) (by simp) mem
   have hprm := (typed e prm hp).1
@@ -137,6 +141,8 @@ theorem checkedListInitValue {prog : Program} {s : Check.State} {u : Ty} {es : L
   apply CheckReads.bind (ScalarCheck.convertLiteral_reads prog _ _ s)
   intro _ _
   simp only [wrongIntLiteral, standingLiteral]
+  refine CheckReads.bind (P := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ?_ fun _ typed =>
+    (ScalarCheck.convertPointerReads (by rcases elem with rfl | rfl <;> rfl) _ s).weaken fun _ _ => typed
   apply ScalarCheck.standingReads
   apply CheckReads.typedFirst
   have retry := ScalarCheck.resultCopyRetry (s := booked s ⟨s.slotted, s.slotFrom, true⟩) (e := .list (.list u) es)

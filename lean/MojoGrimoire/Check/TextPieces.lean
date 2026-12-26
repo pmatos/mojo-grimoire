@@ -33,6 +33,9 @@ def loopedPieces : List (Name × PieceOp) :=
    ("graphemes", .units .grapheme false), ("graphemes_reversed", .units .grapheme true),
    ("codepoints", .values false), ("bytes", .values true)]
 
+/-- Whether the method `m` of a text gives an iterator over its parts, `s.codepoints()`. -/
+def givesParts (m : Name) : Bool := m == "grapheme_indices" || loopedPieces.any (·.1 == m)
+
 /-- The name of the operation that gives the parts that a loop over a text
 itself visits, its grapheme clusters. -/
 def textLoop : Name := "$graphemes"

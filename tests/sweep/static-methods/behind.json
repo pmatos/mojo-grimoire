@@ -3,7 +3,6 @@
   "behind": {
     "static-methods/b_init": 1819,
     "static-methods/b_init_var": 1819,
-    "static-methods/b_subscript": 1819,
     "static-methods/b_two_typed": 1819,
     "static-methods/r_gen_meth": 1917,
     "static-methods/r_gen_static": 1917

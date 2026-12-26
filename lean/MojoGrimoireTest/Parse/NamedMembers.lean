@@ -27,6 +27,17 @@ private def outcome (body : List String) : Option Outcome :=
   some (.finished ["4 4 ABC"])
 #guard outcome ["var x = 7", "print(x.__add__(\"a\"))"] matches some (.rejected ⟨_, .typeMismatch ..⟩)
 
+#guard outcome ["print(num(4).__rsub__(num(3)))"] == some (.finished ["num 4", "num 3", "-1"])
+
+-- A literal has few of the functions, and a method named on a type takes its values only.
+#guard outcome ["print((3).__int__(), (0).__bool__(), (2.5).__float__())"] == some (.finished ["3 False 2.5"])
+#guard outcome ["print((3).__abs__())"] matches some (.rejected ⟨_, .unknownAttribute ..⟩)
+#guard outcome ["print(Int.__add__(True, 5))"] matches some (.rejected ⟨_, .typeMismatch ..⟩)
+#guard outcome ["print(Int.__add__(5, True))"] matches some (.rejected ⟨_, .typeMismatch ..⟩)
+#guard outcome ["print(Int.__foo__(True))"] matches some (.rejected ⟨_, .unknownAttribute ..⟩)
+#guard outcome ["var x: UInt8 = 7", "var y: UInt8 = 2", "x.__ipow__(y)"] matches some (.rejected ⟨_, .typeMismatch ..⟩)
+#guard outcome ["var x = 3", "x.__ipow__(2.0)"] matches some (.rejected ⟨_, .violatedConstraint ..⟩)
+
 -- A constructor called by name makes a new value, and a copy is one.
 #guard outcome ["var p = Q(3)", "var q = p.__init__(4)", "print(p.n, q.n)"] == some (.finished ["3 4"])
 #guard outcome ["var p = Q(3)", "var q = Q.copy(p)", "q.n = 5", "print(p.n, q.n)"] == some (.finished ["3 5"])

@@ -121,10 +121,11 @@ missing getter or an invalid type in the last signature is still an
 error at the first lookup. Method bodies play no part in this rule.
 :::
 
-:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.markHidden (pin := MojoGrimoire.Parse.Ty.withSelf) (pin := MojoGrimoire.Parse.FunDecl.withSelfSignature)
+:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.FunDecl.markNames MojoGrimoire.Parse.markHidden (pin := MojoGrimoire.Parse.Ty.withSelf) (pin := MojoGrimoire.Parse.FunDecl.withSelfSignature)
 *Definition: marking a program.* Each parameter's type is marked where
 the parameters before it are in scope, and the result and the body where
-every parameter is. The rule applies to functions, methods, destructors
+every parameter is. The other names of builtin types that a variable of the
+function hides are bound then (`lateNames`). The rule applies to functions, methods, destructors
 and initializers, including ones replaced by a later initializer. A
 field starts with no variables in scope. Function types in its type
 can still bind names, including `List` and `Array`. In such a type
@@ -149,7 +150,7 @@ MojoGrimoire.Parse.Param.listMarkHidden 11844495401430438614
 
 MojoGrimoire.Parse.FunDecl.markHidden 8396998234201622228
 
-MojoGrimoire.Parse.markHidden 8461374702688177084
+MojoGrimoire.Parse.markHidden 14757168291503332033
 
 MojoGrimoire.Parse.TyEnv.sourceVar 12846938516006676828
 
@@ -165,7 +166,7 @@ MojoGrimoire.Parse.FnParams.markHidden 5993336193864856924
 
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 
-MojoGrimoire.Check.checkValueCall 4488340328112064236
+MojoGrimoire.Check.checkValueCall 5208520488178307264
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
@@ -173,7 +174,7 @@ MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
-MojoGrimoire.Parse.collectionApplication 2960108313166383729
+MojoGrimoire.Parse.collectionApplication 5420443197802540458
 
 MojoGrimoire.Parse.CollectionLookup 6427589514313053632
 
@@ -181,7 +182,7 @@ MojoGrimoire.Parse.FunDecl.lookupCollections 5657535250831990444
 
 MojoGrimoire.Parse.TyEnv.collectionParam 12988524074036071701
 
-MojoGrimoire.Check.indexErrorType 8347667622462280786
+MojoGrimoire.Check.indexErrorType 11017402335989670639
 
 MojoGrimoire.Parse.TyEnv.indexMethod 16904374757871437012
 
@@ -206,4 +207,6 @@ MojoGrimoire.Parse.FunDecl.withSelfSignature 10378557691941814302
 MojoGrimoire.Check.badParamOrder 5353927709105295613
 
 MojoGrimoire.Parse.Ty.withSelf 14819159610035077295
+
+MojoGrimoire.Parse.FunDecl.markNames 17981556880048030917
 ```

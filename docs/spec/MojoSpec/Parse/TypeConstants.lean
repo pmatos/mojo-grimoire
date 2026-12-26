@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.triviallyFlag
 *Definition: trivial copies, moves and destructions.* Each of the three is trivial
-for a number and for a `Bool`. A `String`, a list and an `Error` have a trivial move
+for a number, a `Bool`, a literal of a text and a view. A `String`, a list and an `Error` have a trivial move
 only. For an array it is trivial when it is for the elements, and for a struct when it is for
 every field, unless the struct declares its own copy initializer, move initializer or
 `__deinit__`. So with
@@ -31,7 +31,8 @@ struct S(Copyable):
 and a list and an array the type `T` of their elements and the types of their
 iterators. A list also gives the type of its pointer (`elementPointer`), and
 `_InteriorOrigin`, which makes the origin of its elements from that of the list: a value
-that a program may only discard. All of these may be named on a value too, which is not read: `x.MAX` is the
+that a program may only discard. A `String` gives its numbers, such as `String.INLINE_CAPACITY`, and it and a literal the
+type `Error` as `ConversionToPythonErrorType`. All of these may be named on a value too, which is not read: `x.MAX` is the
 same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::
 
@@ -49,11 +50,11 @@ such as `Int.clamp(5, 1, 3)`, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 16946681364551074757
+MojoGrimoire.Parse.triviallyFlag 17523921170266618254
 
-MojoGrimoire.Parse.typeConstant? 5295534955062679723
+MojoGrimoire.Parse.typeConstant? 9471764093414979257
 
-MojoGrimoire.Parse.TyEnv.typeConstant 6755508806937534525
+MojoGrimoire.Parse.TyEnv.typeConstant 165583800883286575
 
 MojoGrimoire.Parse.TyEnv.namedKind 3983910721515608392
 
@@ -63,7 +64,7 @@ MojoGrimoire.Parse.TyEnv.typeMemberValue.named 17406660255974056921
 
 MojoGrimoire.Parse.TyEnv.namesMember 5774541888152758969
 
-MojoGrimoire.Parse.memberValueOutside 8934879524228391779
+MojoGrimoire.Parse.memberValueOutside 15016034920376985006
 
 MojoGrimoire.Parse.TyEnv.typeMemberOutside 17469970785048325806
 ```

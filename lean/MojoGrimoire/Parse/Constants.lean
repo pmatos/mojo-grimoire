@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Lines
+import MojoGrimoire.Parse.PlainType
 
 /-!
 The parsing of parameters in brackets, of the claims after `where`, and of
@@ -22,7 +23,7 @@ open MojoGrimoire.Core
 /-- Reads the name of a trait, or a function type that is one. -/
 def boundName (fuel : Nat) : P Name := do
   unless ← atKw "def" do return ← name
-  match ← annotation fuel with
+  match ← plainType fuel with
   | .struct k => pure k
   | _ => fail "expected a trait"
 
@@ -61,6 +62,10 @@ def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P 
       if slash then fail "only one `//` in a parameter list"
       unless (← acceptSym ",") || (← atSym "]") do fail "expected `]`"
       return ← ctParams n kind before true
+    if ← acceptSym "/" then
+      if before == 0 then fail "'/' marker cannot be used at the start of the parameter list"
+      unless (← acceptSym ",") || (← atSym "]") do fail "expected `]`"
+      return ← ctParams n kind before slash
     if (← atSym "*") && (← peek2) == some (.sym ",") then
       let _ ← next
       let _ ← next
@@ -68,7 +73,7 @@ def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P 
       return ← ctParams n .keyword before slash
     let variadic ← acceptSym "*"
     if variadic && kind == .keyword then fail twoStars
-    let x ← name
+    let x ← nonDiscardName
     let (bounds, ty) ← if ← acceptSym ":" then paramBound n else pure ([], .unknown)
     let default ← if ← acceptSym "=" then
         match ← wholeArg (expr n) with
@@ -81,17 +86,19 @@ def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P 
     let p : CtParam := { kind := if variadic then .variadic else kind, name := x, bounds, ty, default }
     let more ← acceptSym ","
     unless more || (← atSym "]") do fail "expected `]`"
-    let inferred := more && (← atSym "//")
+    let ends ← peek
+    let kind' : Option CtKind := if !more then none else if ends == some (.sym "//") then some .inferred
+      else if ends == some (.sym "/") then some .positional else none
     let rest ← ctParams n (if variadic then .keyword else kind) (before + 1) slash
-    return (if inferred then { p with kind := .inferred } else p) :: rest
+    return { p with kind := kind'.getD p.kind } :: rest
 
 /-- The parameters `ps` with those before the last one that is `inferred`
-inferred too: they stand before one `//`. -/
+inferred too: they stand before one `//`. Those after them and before the last
+one that is `positional`, before a `/`, are positional too. -/
 def markInferred (ps : List CtParam) : List CtParam :=
-  let last := (ps.zipIdx.filter fun (p, _) => p.kind == .inferred).getLast?
-  match last with
-  | some (_, k) => ps.zipIdx.map fun (p, i) => if i ≤ k then { p with kind := .inferred } else p
-  | none => ps
+  let last (k : CtKind) := ((ps.zipIdx.filter fun (p, _) => p.kind == k).getLast?.map (·.2 + 1)).getD 0
+  ps.zipIdx.map fun (p, i) => if i < last .inferred then { p with kind := .inferred }
+    else if i < last .positional then { p with kind := .positional } else p
 
 /-- The type parameters that the parameters `ps` are, each with its bounds,
 when they are nothing more. -/
@@ -124,8 +131,11 @@ def constValue (fuel : Nat) : P Expr := do
   let st ← get
   let whole (s : PState) : Bool := s.toks.head?.all fun t => t.tok == .newline || t.tok == .sym ";"
   match (exprs fuel).run st with
-  | .ok (e, st') => if whole st' then set st' else fail notAtEnd
-                    return e
+  | .ok (e, st') =>
+    if whole st' then set st' else fail notAtEnd
+    -- The name of a generic type alone is another name for it, and no value.
+    if let .call f [] := e then if let some g := openTypeValue? (.struct f) then return .place (.var g)
+    return e
   | .error e => match (annotation fuel).run st with
     | .ok (t, st') => if whole st' then set st'; return typeValue t else throw e
     | .error _ => throw e
@@ -292,6 +302,7 @@ def handlerHead (fuel : Nat) : P (Option Ty × Option Name) := do
           else annotation fuel
         for _ in List.range opened do let _ ← next
         return (some t, none)
+      if x == "Self" then fail "expected a name"
       return (none, some (← declName))
   | _ => pure ()
   let t ← bracketedType fuel

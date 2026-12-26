@@ -112,11 +112,12 @@ for each, and `String` a string literal alone, so no form of `String` matches a
 String there. `sep` is checked before `end`, and both after the values.
 :::
 
-:::readable MojoGrimoire.Check.checkPointerAccess
+:::readable MojoGrimoire.Check.shownPointer MojoGrimoire.Check.checkPointerAccess
 *Rule: pointers among printed values.* Two arguments of `print` or `String` that
 reach one place are `argumentExclusivity` when one of them is a pointer that can
 change it. So neither `print(p, p)` nor `print(p, a)` is valid for a pointer `p`
-that can change its target `a`.
+that can change its target `a`. Only the text of the pointer is written, but the pointer itself is
+the argument.
 :::
 
 ```pins
@@ -144,7 +145,7 @@ MojoGrimoire.Check.sliceMisfit 892760068177364060
 
 MojoGrimoire.Check.stringIndexError 11125678028002649899
 
-MojoGrimoire.Check.rejectStringMethod 14896338565947489308
+MojoGrimoire.Check.rejectStringMethod 6942712411662645290
 
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
@@ -158,13 +159,15 @@ MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
 MojoGrimoire.Check.checkLayout 15620758898923091229
 
-MojoGrimoire.Check.finishText 2723689091571954502
+MojoGrimoire.Check.finishText 7849457062833292631
 
-MojoGrimoire.Check.checkPointerAccess 12698320904240562592
+MojoGrimoire.Check.checkPointerAccess 7378585474169458465
 
 MojoGrimoire.Check.textFit 3216286500976583278
 
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
 
 MojoGrimoire.Check.checkTextWriters 12394272537624227114
+
+MojoGrimoire.Check.shownPointer 2570531892872860057
 ```

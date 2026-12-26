@@ -21,15 +21,22 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- What inference knows: the parameters that are open, and the values found
 for them. An argument tells the number of lanes of its type only to the parameters
 `lengths`, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
-of the type of a parameter's argument that the argument has not (`hiddenBounds`). `filled` are the types of the parameters that the arguments
+of the type of a parameter's argument that the argument has not (`hiddenBounds`). `held` are the parameters whose argument is a
+place that holds a function (`holdsThinFunction`). `filled` are the types of the parameters that the arguments
 fill. -/
 structure Found where
   names : List Name
   lengths : List Name := []
   misfit : Bool := false
   hidden : List (Name × List Name) := []
+  held : List Name := []
   filled : List Ty := []
   got : List (Name × Meaning) := []
+
+/-- What `Found.hidden` holds for an argument that is a function in a variable, or a
+second function for one parameter: such a value has a function type, and no
+function trait (#1918). -/
+def heldFunction : Name := "$function"
 
 /-- `m` as the value of the parameter `x`, unless it is not open or has one. The type of
 the elements of `[]` is none. -/
@@ -150,6 +157,13 @@ def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
     return .value (.bool (← triviallyFlag st.out k (st.out.structs.length + 20) t)) .bool
   (← valuesOf st (← genericIn? t) t).lookup k
 
+/-- The owner of memory, such as `ArcPointer` (#1822), that the type named `s` applies, with the types
+in its brackets. -/
+def ownerArguments? (prog : Program) (s : Name) : Option (Name × List Ty) := do
+  let g ← genericOf? s
+  guard (importedOwners.contains g)
+  pure (g, ← appliedArguments prog s)
+
 mutual
 /-- Compares the type `p` of a parameter of a call, in the scope `sc` of its
 declaration, with the type `u` of its argument, and gives what this tells of
@@ -193,6 +207,9 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         pure (if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f)
       | some ("Scalar", [.brackets [(_, t)]]), .num v => matchArg r sc n t (.value (st.dtypeOf v) dtypeTy) f
       | _, u => do
+        if let some (g, ps) := ownerArguments? st.out s then
+          let us := match u with | .struct i => ownerArguments? st.out i | _ => none
+          return ← matchAll r sc n ps ((us.filter (·.1 == g)).map (·.2) |>.getD []) f
         let some (g, sig, given, pairs) ← appliedOf r sc (heldStruct s) | return f
         let through (values : List (Name × Meaning)) := pairs.foldlM (init := f) fun f (q, e) =>
           match values.lookup q with
@@ -214,11 +231,15 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
       else match writtenTy (.struct i) with
       | .fn us g' _ =>
         if g == g' then matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f else pure f
-      | _ => pure f
+      | _ => match ownerArguments? st.out i with
+        | some (g', us) => if appliedGeneric? g == some g' then matchAll r sc n (ps.toList.map (·.2.2)) us f else pure f
+        | none => pure f
     | .fn ps g _, .fn us g' _ => do
       if let some x := packedTypes? p then
         return ((tupleParts? st.out u).map fun us => f.add (paramName x) (.types x (us.map settledTy) [])).getD f
-      matchTy r sc n g g' (← matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f)
+      let f ← matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f
+      let f ← ps.raised.elim (pure f) (matchTy r sc n · (Raising.ofFnTy u).errors f)
+      matchTy r sc n g g' f
     | _, _ => pure f
 
 /-- Compares types in pairs (`matchTy`). -/

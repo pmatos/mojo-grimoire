@@ -163,7 +163,7 @@ def StringOp.onlyView : StringOp → Bool
 /-- Whether the prelude String declares the member `m`, modelled or
 not. -/
 def stringHasMember (m : Name) : Bool :=
-  (StringOp.ofMethod m).any (!·.onlyView) || m == "write" || textPointers.contains m || (textWriterBase m).isSome ||
+  (StringOp.ofMethod m).any (!·.onlyView) || givesParts m || m == "write" || textPointers.contains m || (textWriterBase m).isSome ||
     unmodelledStringMembers.contains m
 
 /-- The members of the prelude String that are not methods: constants,
@@ -256,7 +256,7 @@ def unmodelledLiteralMembers : List Name :=
 
 /-- Whether a literal declares the member `m`, modelled or not. -/
 def literalHasMember (m : Name) : Bool :=
-  literalModelled m || (textWriterBase m).isSome || unmodelledLiteralMembers.contains m
+  literalModelled m || givesParts m && m != "bytes" && m != "grapheme_indices" || (textWriterBase m).isSome || unmodelledLiteralMembers.contains m
 
 /-- The members of a literal that are not methods, each probed on the
 pin: a type, a value, and the compile-time flags. -/
@@ -282,13 +282,23 @@ def boundTextMember (literal : Bool) (m : Name) : Option CheckError :=
   else if overloaded.contains m then some (.ambiguousCall m)
   else some (.unsupportedBoundMethod m)
 
+/-- The error of a call of the member `m` of a String, or of a literal when `literal`, that is a value which the
+model has: a constant and the member `value` of a literal have no `__call__`, and the type `_From` of a literal
+has no initializer without arguments. -/
+def calledValue? (literal : Bool) (m : Name) : Option CheckError :=
+  let constant := if literal then m == "value" else stringValueMembers.contains m &&
+    !["_InteriorOrigin", "ConversionToPythonErrorType"].contains m && !m.endsWith "_or_data"
+  if constant then some (.missingMethod .unknown "__call__")
+  else if literal && m == "_From" then some (.noMatchingInit .unknown)
+  else none
+
 /-- Whether a use of the member `m` of a String, or of a literal when
 `literal`, is outside the subset: a member that the model has no
 operation for yet, called when `call`, or one named without a call that
-is not a method (`boundTextMember`). -/
+is not a method (`boundTextMember`). A call of a constant is an error (`calledValue?`). -/
 def textMemberOutside (literal call : Bool) (m : Name) : Bool :=
   (if literal then unmodelledLiteralMembers else unmodelledStringMembers).contains m &&
-    (call || (boundTextMember literal m).isNone)
+    (if call then calledValue? literal m else boundTextMember literal m).isNone
 
 /-- The method of a receiver-first call on a String or a literal,
 including one whose arguments or name will be rejected. -/
@@ -390,7 +400,6 @@ def StringOp.raises (op : StringOp) (literal : Bool) : Bool :=
   | .format _ => !literal
   | .text op => op.raises literal
   | .view op => op == .decode true
-  | .iter op => op.raises
   | _ => false
 
 /-- Whether the operation `op` takes only a value of a literal type for

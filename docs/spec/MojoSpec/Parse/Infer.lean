@@ -40,7 +40,7 @@ loops in scope have distinct cursors.
 A loop over a list or an array instead binds the source once and uses its
 element type. Forward iteration takes ownership when given a new list or
 a transfer. Iteration over a place or a reversed view borrows it. A loop over
-a dictionary is the one of `dictLoop?`, and one over a struct of the program is
+a dictionary is the one of `dictLoop?`, and gives one name a value, and one over a struct of the program is
 the one of its own iterator. The
 statements that take a tuple apart are inferred as the section on the types
 of unpacking says, each in the scope of the ones before it. Those that take a
@@ -112,10 +112,15 @@ own (`renameInits`), and is read as a method is. The constructs outside the subs
 are found apart, by `parseSubset`.
 :::
 
-```pins
-MojoGrimoire.Parse.FunDecl.inferStart 13840157502979250910
+:::readable MojoGrimoire.Parse.FunDecl.isInstance
+*Definition: an instance.* A function is an instance when it was made from a declaration with
+parameters, for one choice of them, or is a method of a struct made so.
+:::
 
-MojoGrimoire.Parse.inferBlock 8703637111174240635
+```pins
+MojoGrimoire.Parse.FunDecl.inferStart 7578706585084293579
+
+MojoGrimoire.Parse.inferBlock 931567326271882051
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
@@ -131,7 +136,7 @@ MojoGrimoire.Parse.inferRaw 6168603920247392898
 
 MojoGrimoire.Parse.lowered 503761073909233859
 
-MojoGrimoire.Parse.loweredFun 2246485387264519873
+MojoGrimoire.Parse.loweredFun 1593861836935974646
 
 MojoGrimoire.Parse.unlocated 7271762818729716733
 
@@ -152,6 +157,8 @@ MojoGrimoire.Parse.inferCases 9207745486848029040
 MojoGrimoire.Parse.BodyScope.inferStmt 3459346805577936194
 
 MojoGrimoire.Parse.loopKept 16753278150689624895
+
+MojoGrimoire.Parse.FunDecl.isInstance 7100509522416097046
 
 MojoGrimoire.Parse.withOwners 14514427951969561772
 ```

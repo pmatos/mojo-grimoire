@@ -47,6 +47,20 @@ where the declaration itself is rejected.
    when the program is compiled, so nothing that it prints appears. `256` for
    a `UInt8` is 0 (`ty_u8_over`).
 
+   A type of the library that holds values works as well: a dictionary, a set, a
+   variant, a static tuple, a vector, a counter, a deque, an `Error`, and an
+   `Optional`, a list or a tuple of these (`lc_*_def`, `lc_*_var`). It is the
+   same as a constant of that type at the top of the file (`lc_*_mat`), in a
+   function (`lc_*_loc`), in a struct (`lc_*_fld`) and as an argument in brackets
+   (`lc_*_par`). The running program uses such a constant without `materialize`
+   only if its type copies implicitly (`lc_*_use`). `Dict`, `Set`, `Counter` and
+   `Deque` never do, and an `Optional`, a list or a variant that holds one does
+   not either. A variant, a static tuple or an `Optional` of numbers and strings
+   does. A loop over a dictionary or a set made from a constant visits the
+   entries in the order in which their keys were first stored (`lc_order_*`). A
+   value of a struct inside such a constant is made like the constant itself: no
+   initializer, copy or move prints, and its destructor does (`lo_*`).
+
 3. **When it is checked.** Its names and its type are checked with the
    declaration, whether or not anything calls the function or leaves the
    argument out (`ty_bad_unused`), before the body and in the order of the
@@ -79,6 +93,8 @@ where the declaration itself is rejected.
    argument works (`rs_ref_given`), but a call that uses the default is a
    compiler bug (below). A parameter without a default may not follow one
    that has it, unless it is keyword-only or variadic (`er_mut_after`).
+   Brackets before the arguments change nothing: `f[Int]()` uses the defaults of
+   `f` (`br_*`).
 
 6. **Where.** In functions, methods, static methods, `__init__`,
    `__getitem__`, `__setitem__`, `__call__`, `__next__`, nested functions
@@ -169,7 +185,7 @@ Names start with their family: `ty_` types and expressions, `rb_` and `rs_`
 `ref` parameters, `de_` when a default lives and dies, `ex_` special methods,
 `tr_` and `sc_` traits, `ge_` and `mi_` generic parameters and mixed cases,
 `nf_` nested functions, `fv_` function values, `dd_` calls that are not
-reached, `ow_later*` calls that stand before the declaration in the file,
+reached, `lc_` and `lo_` constants of library types, `ow_later*` calls that stand before the declaration in the file,
 `er_` errors and their order, `ov_` overloads, `random_` generated
 calls.
 
@@ -182,14 +198,16 @@ with a second parameter that has a default, which is `arityMismatch`, and two
 parameters of one name with defaults. [behind.json](behind.json) lists the
 probes on which the model disagrees, by cause:
 
-- forms and types that it lacks: a `lambda` as the value (`ty_lambda`), `Dict` (`ty_dict*`), `DType` (`mi_enumish`,
-  `ge_simd`), views and members of a String (`ty_str*`, `mi_tstr`),
-  `Some[...]` (`ge_some*`, `fv_some`), `ex_iter`, `mi_ct_in_type`;
+- forms that it lacks: a `lambda` as the value (`ty_lambda`) and the type of a literal
+  (`ty_strlit`);
 - `X()` for a bound that promises an initializer, and the initializer that
   `Defaultable` gives (`tr_init`, `ex_defaultable`);
-- a function with a default that is no literal as a value (`fv_keep`);
-- single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`, `ty_field_fw`,
-  `ty_notype`.
+- a constant that is a `Counter` or a `Deque` (`lc_co_*`, `lc_dq_*`), and one that
+  is a dictionary, a set or a variant with a struct of the program inside
+  (`lo_var_*`, `lo_dic_*`, `lo_key_*`, `lo_set_*`);
+- a list literal that is a constant: its elements move into it
+  (`lo_lis_*`, `lo_opt_*`);
+- single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`.
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

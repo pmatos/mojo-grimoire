@@ -221,16 +221,15 @@ No probe showed a likely compiler bug.
 
 ## Status
 
-Steps 1 to 4 of the loop are done: all 1,005 probes of the three folders, 487
+Steps 1 to 4 of the loop are done: all 1,043 probes of the three folders, 487
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 998 probes, those with
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 1,041 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The three
-`behind.json` list the other 7. They need something the model lacks in one file
-too: a module named between backticks, a default value given by keyword, or a
-module of the library whose name a function of the prelude has
-(`own_as_prelude_sub`).
+`behind.json` list the other 2. They need something the model lacks in one file
+too: a name between backticks with a sign in it (`mod_tick`, #1600), or the type
+of a literal (`star_prelude_struct`, #1598).
 Another 41 programs of several files with a syntax error, which has no class, are in
 [tests/parse](../../parse/files.cases.json), with the line and the file of the
 error ([design](../../../docs/decisions/conformance-parse-files.md)).

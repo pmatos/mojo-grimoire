@@ -46,6 +46,7 @@ the call fails.
 | 9 `mmap` | address, size, protection, flags, file, offset | the address |
 | 11 `munmap` | address, size | 0 |
 | 28 `madvise` | address, size, advice | 0 |
+| 39 `getpid` | none | the number of the program |
 | 59 `execve` | path, arguments, variables | none, if it works |
 | 98 `getrusage` | 0, address | 0 |
 | 228 `clock_gettime` | clock, address | 0 |
@@ -81,7 +82,8 @@ the call fails.
     page or a negative size, also for a size of 0, and then -12 for a page not
     in use (`g_advise_errors`). The advice 23 (`MADV_POPULATE_WRITE`) is -22 for
     memory that may only be read (`g_populate_ro`, `g_advise_file`). The advice
-    4 makes the pages zero again, or those of the file.
+    4 makes the pages zero again, or those of the file. Of a value that lies across
+    the end of these pages, only the bytes in them become zero (`g_advise_struct`).
 14. `execve` runs a file in place of the program, which is then over. `/proc/self/exe`
     is the program itself, with new arguments and variables (`x_self`). A path
     that leads nowhere is -2, and a directory or a file that is no program -13

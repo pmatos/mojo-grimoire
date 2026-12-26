@@ -89,9 +89,9 @@ theorem placeArgument {prog : Program} {s : Check.State} {p : Place} {Q : Ty →
     · simp only [Check.passPlace_read, bind_assoc]
       exact passedPlaceKnown (known.imp_left fun noStruct t s r h =>
         failsFirst (Check.expectArg_pointer h plain noStruct) s r) direct
-    · rw [show (Conv.owned == Conv.read) = false from rfl, Check.checkExprAs_place, Check.usePlace_false] at direct
-      simp only [Check.passPlace_owned, bind_assoc] at direct ⊢
-      exact direct
+    · simp only [Check.passPlace_owned, bind_assoc]
+      exact copiedKnown (known.imp_left fun noStruct t s r h =>
+        failsFirst (Check.expectArg_pointer h plain noStruct) s r) direct
   apply CheckReads.bind value
   intro t typed
   apply CheckReads.bind (expectSame fit prm.ty t (fixed t typed))
@@ -133,11 +133,21 @@ theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check
   intro t _
   exact CheckReads.bind (fieldNotMutable root h fit) fun _ f => f.elim
 
-/-- No scalar type is one that text is written to. -/
-theorem scalarNoWriter (prog : Program) {t : Ty} (value : ValueTy t) : conformsTo prog t "Writer" = false := by
-  have other : ("Writer" == "KeyElement") = false := by decide
-  rcases value with rfl | rfl | rfl <;>
-    simp [conformsTo, conformsTo.meets, other, isTypeValueTy, intTraits, boolTraits]
+/-- No scalar type is one that text is written to, nor one that values are hashed
+into: none goes to a parameter that takes any writer or any hasher (`openTrait?`). -/
+theorem scalarNotOpen (prog : Program) {t : Ty} (value : ValueTy t) (target : Ty) :
+    (openTrait? target).any (conformsTo prog t) = false := by
+  have writer : ("Writer" == "KeyElement") = false := by decide
+  have hasher : ("Hasher" == "KeyElement") = false := by decide
+  have each : ∀ k, k = "Writer" ∨ k = "Hasher" → conformsTo prog t k = false := by
+    rintro k (rfl | rfl) <;> rcases value with rfl | rfl | rfl <;>
+      simp [conformsTo, conformsTo.meets, writer, hasher, isTypeValueTy, typeValueOf?, intTraits, mathTraitNames, boolTraits]
+  unfold openTrait?
+  split
+  · exact each _ (.inl rfl)
+  · split
+    · exact each _ (.inr rfl)
+    · rfl
 
 /-- A value bound to a `mut` parameter has the parameter's type. -/
 theorem expectBoundSame {s : Check.State} (prog : Program) (fit : Fit) (target t : Ty) (value : ValueTy t) :
@@ -146,9 +156,7 @@ theorem expectBoundSame {s : Check.State} (prog : Program) (fit : Fit) (target t
   split
   · rename_i same
     refine CheckReads.pure _ ?_
-    replace same := (Bool.or_eq_true_iff.mp same).resolve_right fun writer => by
-      rw [scalarNoWriter prog value, Bool.and_false] at writer
-      cases writer
+    rw [scalarNotOpen prog value, Bool.or_false] at same
     rcases value with rfl | rfl | rfl <;> cases target <;> simp_all [sameShape]
   · split
     · exact CheckReads.fail _

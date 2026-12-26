@@ -82,9 +82,11 @@ def TyEnv.heldElement (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : E
 
 /-- The pointer to what `e` gives: to the place that it is, or to a hidden
 variable that holds the value. -/
-def pointerMade : Expr → Expr
-  | .place p => .method p pointerMaker []
-  | e => .method (.deref "$refPointer" e) pointerMaker []
+def pointerMade (e : Expr) (reads := false) : Expr :=
+  let p := match e with
+    | .place p => p
+    | e => .deref "$refPointer" e
+  .method p pointerMaker (if reads then [.bool true] else [])
 
 /-- The view that `args` make, `unsafe_ptr=p, length=n`: of the `n` values from
 the target of the pointer `p` on (#1903). -/
@@ -127,7 +129,7 @@ def typedArguments (t : Ty) (args : List Expr) : List Expr :=
 def offsetPlaceOf (p : Place) (i : Expr) : Place := .deref "$refOffset" (.method p offsetPlace [i])
 
 /-- The operator `op` on the inferred operands `a` and `b`, when the first is
-a pointer: a comparison with another, a sum with an offset, or a
+a pointer: a comparison with another, a sum with an offset, an integer of any type, or a
 difference. -/
 def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr × Option Ty) :
     Option (Expr × Option Ty) := do
@@ -138,7 +140,7 @@ def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Ex
     | .place p => p
     | e => .deref "$refPointer" e
   let m := binaryMethod op
-  let e := Expr.method p m [b.1]
+  let e := Expr.method p m [if op == .add then intIndex .int b else b.1]
   let sig ← (methodSig prog t m 1).toOption
   -- Only a pointer is taken from a pointer.
   if op == .sub && !b.2.any namesPlaces then return (e, none)

@@ -44,42 +44,12 @@ def viewMut : P (Option ViewAccess) := do
   expectSym ","
   return some access
 
-/-- Reads the rest of a place in an origin, its fields and its elements at
-constant indices, which the origin of the whole stands for. The origin of a
-field that is a list or a text is not the one of its elements either. -/
-def originPath (inside : Bool) : Nat → P Unit
-  | 0 => fail "an origin too long"
-  | fuel + 1 => do
-    if ← acceptSym "." then
-      originPath ((← memberName) == "origin") fuel
-    else if ← acceptSym "[" then
-      let .int _ ← next | fail "an origin with an index that is no constant"
-      expectSym "]"
-      originPath true fuel
-    else unless inside do fail "a view with the origin of a whole field"
-
-/-- Reads the places of `origin_of(…)`, after its `(` and up to its `)`,
-each as the name that it starts from. The origin of a whole variable is not
-the origin of its elements, which a view of it has. -/
-def originPlaces : Nat → P (List Name)
-  | 0 => fail "an origin too long"
-  | fuel + 1 => do
-    let x ← name
-    unless (← atSym ".") || (← atSym "[") do fail "a view with the origin of a whole variable"
-    originPath false fuel
-    if ← acceptSym "," then return x :: (← originPlaces fuel)
-    expectSym ")"
-    return [x]
-
 /-- Reads the origin of the type of a view: `_`, which leaves it to the
-value, `origin_of(…)`, the origin of another view, `s.origin`, or one that
+value, the origin of another view, `s.origin`, or one that
 names no variable (`untrackedName?`). -/
-def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
+def viewOrigin : P (Option (List Name)) := do
   if ← acceptKw "_" then return none
   let x ← name
-  if x == "origin_of" then
-    expectSym "("
-    return some (← originPlaces fuel)
   if let some o ← untrackedName? x then return some [o]
   expectSym "."
   unless ← acceptKw "origin" do fail "an origin that is no place's"
@@ -99,11 +69,11 @@ def textView (x : Name) (fuel : Nat) : P Ty := do
       let _ ← next
       let _ ← next
       return .struct "StaticString"
-  if (← get).inHolder then
+  if (← get).inHolder || (← atKw "origin_of") then
     let (_, o) ← pointerOrigin fuel
     expectSym "]"
     return .listIter (.struct "$text") (.held .reading o)
-  let os ← viewOrigin fuel
+  let os ← viewOrigin
   expectSym "]"
   modify fun s => { s with viewOrigin := os }
   return textSpan

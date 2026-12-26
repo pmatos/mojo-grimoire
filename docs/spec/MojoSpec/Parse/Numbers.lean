@@ -83,8 +83,9 @@ a conversion has the type that it names.
 :::
 
 :::readable MojoGrimoire.Parse.intIndex
-*Rule: indices.* An index into a list, an array, a range or a number may be of any
-integer type, and converts to $`\mathsf{Int}`.
+*Rule: indices.* An index into a list, an array or a range may be of any
+integer type, and converts to $`\mathsf{Int}`. That of a number, `x[i]`, is not
+converted: a number of another type than $`\mathsf{Int}` is `typeMismatch` there.
 :::
 
 :::readable MojoGrimoire.Parse.numberCallee? MojoGrimoire.Parse.numberBound (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Core.FloatFormat.maxFinite)
@@ -98,7 +99,7 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 6482091082504533886
+MojoGrimoire.Parse.given 2801599737688809238
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
@@ -112,7 +113,7 @@ MojoGrimoire.Parse.foldUnary 9803134708561784031
 
 MojoGrimoire.Core.IntOp.evalLiteral 7366511904533364640
 
-MojoGrimoire.Parse.intIndex 203623603428071613
+MojoGrimoire.Parse.intIndex 17297394490627193765
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
@@ -144,7 +145,7 @@ MojoGrimoire.Core.Param.keepsPlace 2442911207965524022
 
 MojoGrimoire.Parse.wholeSlice 2135124133628709844
 
-MojoGrimoire.Parse.wholeView 12940774463698990773
+MojoGrimoire.Parse.wholeView 14972198300484549570
 
 MojoGrimoire.Parse.takenAsList 4326356162506300392
 
@@ -155,5 +156,4 @@ MojoGrimoire.Parse.laneGiven 4109783016742841306
 MojoGrimoire.Parse.heldView 7037350830413873380
 
 MojoGrimoire.Parse.shownView 9590438256713581447
-
 ```

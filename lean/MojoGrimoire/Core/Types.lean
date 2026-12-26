@@ -1,8 +1,9 @@
+import MojoGrimoire.Core.Names
 import MojoGrimoire.Core.Number
 import MojoGrimoire.Core.Origin
 
 /-!
-The names, types, argument conventions and operators of the core calculus,
+The types, argument conventions and operators of the core calculus,
 the subset of Mojo that Phase 1 models: structs and their methods, the
 argument conventions, moves and copies, control flow, numbers, `Bool`,
 `String`, lists, arrays and ranges (`docs/decisions/process.md`). They are the leaves of the abstract syntax,
@@ -14,92 +15,6 @@ it.
 -/
 
 namespace MojoGrimoire.Core
-
-/-- A name: of a variable, a field, a function, a method or a struct. -/
-abbrev Name := String
-
-/-- The first character of an ordinary identifier is a letter or underscore. -/
-def Name.isStart (c : Char) : Bool := c.isAlpha || c == '_'
-
-/-- The remaining characters of an identifier may also be digits. -/
-def Name.isContinue (c : Char) : Bool := c.isAlphanum || c == '_'
-
-/-- Whether a name can be written as an ordinary source identifier. -/
-def Name.isIdentifier (n : Name) : Bool := match n.toList with
-  | [] => false
-  | c :: cs => isStart c && cs.all isContinue
-
-/-- The identifier token built by taking the maximal run accepted by the
-lexical rules has the ordinary source spelling. -/
-theorem Name.scanned_isIdentifier (c : Char) (cs : List Char) (first : isStart c = true) :
-    isIdentifier (String.ofList ((c :: cs).takeWhile isContinue)) = true := by
-  have cont : isContinue c = true := by
-    simp only [isStart,Bool.or_eq_true] at first
-    rcases first with alpha | underline
-    · simp [isContinue,Char.isAlphanum,alpha]
-    · simp [isContinue,underline]
-  simp only [List.takeWhile_cons, cont, ite_true, isIdentifier, String.toList_ofList,
-    first, Bool.true_and, List.all_takeWhile]
-
-/-- The internal name of the `i`th declaration of the overloaded name
-`base`, in the order the program declares them: the first keeps `base`. -/
-def overloadName (base : Name) (i : Nat) : Name :=
-  if i == 0 then base else base ++ "$" ++ toString i
-
-/-- The name the declaration with the internal name `n` was written with:
-`n` without the index of an overloaded declaration (`overloadName`), and
-`n` itself for a name that has no index. A call's name that no overload
-fits, or more than one (`noMatchName`, `ambiguousName`), keeps the last
-two characters, which are no digit. -/
-def baseName (n : Name) : Name :=
-  match n.toList.reverse.dropWhile Char.isDigit with
-  | '$' :: rest => if rest.isEmpty then n else String.ofList rest.reverse
-  | _ => n
-
-/-- The index in the internal name `n` of an overloaded declaration
-(`overloadName`), if it has one. -/
-def overloadIndex (n : Name) : Option Nat :=
-  (n.drop ((baseName n).length + 1)).toString.toNat?
-
-/-- The name of a call of the name `base` that fits no overload. -/
-def noMatchName (base : Name) : Name := base ++ "$?"
-
-/-- The name of a call of the name `base` that fits more than one
-overload. -/
-def ambiguousName (base : Name) : Name := base ++ "$!"
-
-/-- Whether `n` is the name of a call that fits no overload
-(`noMatchName`). -/
-def isNoMatchName (n : Name) : Bool := n.endsWith "$?"
-
-/-- Whether `n` is the name of a call that fits more than one overload
-(`ambiguousName`). -/
-def isAmbiguousName (n : Name) : Bool := n.endsWith "$!"
-
-/-- The name a call of `n` was written with, which `n` marks as fitting no
-overload or more than one (`noMatchName`, `ambiguousName`). -/
-def markedBaseName (n : Name) : Name := String.ofList (n.toList.dropLast.dropLast)
-
-/-- Loop-exit keywords, reserved even before the subset gives them a control-flow rule. -/
-def Name.loopExits : List Name := ["break", "continue"]
-
-/-- Keywords that the source grammar excludes at an ordinary binding. -/
-def Name.keywords : List Name :=
-  ["def", "fn", "struct", "var", "ref", "if", "elif", "else", "while", "return", "pass",
-   "and", "or", "not", "True", "False"] ++ loopExits
-
-/-- Whether `k` names the trait of a function type that is not `thin`: the
-text of the type, `def(Int) -> Int` (#937). -/
-def isFunctionTrait (k : Name) : Bool := k.startsWith "def("
-
-/-- The name of a hidden type is no function type. -/
-@[simp] theorem isFunctionTrait_hidden (x : Name) : isFunctionTrait ("$" ++ x) = false := by
-  simp [isFunctionTrait]
-
-/-- The names that a declared struct or trait may have: a non-keyword
-identifier token, as after `struct`, or the text of a function type, whose
-trait a program uses with no declaration. -/
-def Name.isStructName (n : Name) : Bool := isIdentifier n && !keywords.contains n || isFunctionTrait n
 
 /-- The argument conventions. `read` is the default, which Mojo writes with no
 keyword; `mutable` is Mojo's `mut`, and `owned` is Mojo's `var`. `out` is
@@ -261,18 +176,26 @@ def Ty.byValue : Ty → Bool
   | .num _ | .bool | .noneType | .fn .. | .listIter _ (.pointer ..) | .listIter _ (.held ..) => true
   | _ => false
 
+/-- The name of the last entry of the parameters of a function type whose errors have
+a type of their own, `raises E` (#1918): the entry's type is that of the errors. No
+program can write the name, and no call has an argument for it. -/
+def raisesName : Name := "$raises"
+
 /-- The parameters `ps` as a list of their names, conventions and types. -/
 def FnParams.toList : FnParams → List (Option Name × Conv × Ty)
   | .nil => []
-  | .cons x c t ps => (x, c, t) :: ps.toList
+  | .cons x c t ps => if x == some raisesName then ps.toList else (x, c, t) :: ps.toList
 
 /-- The parameters whose names, conventions and types are `l`, in order. -/
 def FnParams.ofList : List (Option Name × Conv × Ty) → FnParams
   | [] => .nil
   | (x, c, t) :: l => .cons x c t (ofList l)
 
-/-- The types of the parameters `ps`, in order. -/
-def FnParams.types (ps : FnParams) : List Ty := ps.toList.map (·.2.2)
+/-- The types of the parameters `ps`, in order, and then that of the errors, if they
+have one. -/
+def FnParams.types : FnParams → List Ty
+  | .nil => []
+  | .cons _ _ t ps => t :: ps.types
 
 @[simp] theorem FnParams.types_nil : FnParams.nil.types = [] := rfl
 

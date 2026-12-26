@@ -30,7 +30,7 @@ which must be one that can be copied. An owner is written as its value.
 
 :::readable MojoGrimoire.Parse.singleOwnerDecl
 *Definition: the type.* `OwnedPointer[T]` is a struct that is moved and never copied,
-whatever $`T` is. Two owners cannot be compared.
+whatever $`T` is. It passes in registers. Two owners cannot be compared.
 :::
 
 ```pins
@@ -40,5 +40,5 @@ MojoGrimoire.Parse.copiedOwnerSource 11906374261328103320
 
 MojoGrimoire.Parse.writtenSingleSource 12903789728091246099
 
-MojoGrimoire.Parse.singleOwnerDecl 9540506325751800653
+MojoGrimoire.Parse.singleOwnerDecl 16272217220457502779
 ```

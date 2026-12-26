@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Lexer
 
 /-!

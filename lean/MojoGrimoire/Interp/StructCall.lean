@@ -1,16 +1,18 @@
 import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Core.LoopNames
-import MojoGrimoire.Interp.ListMethods
+import MojoGrimoire.Interp.Evaluators
 import MojoGrimoire.Interp.Loop
+import MojoGrimoire.Interp.RegisterArgs
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Pointer
+import MojoGrimoire.Interp.UnsetElements
 
 /-!
 A method call on a place, and the copies and moves that run a struct's own
 copy or move initializer (#1594, `tests/sweep/transfers/README.md`).
 
-Evaluation passes its own functions here as `Evaluators`, so that the
-method call and the initializers run inside its recursion.
+Evaluation passes its own functions as `Evaluators`, so that calls
+and initializers run inside its recursion.
 
 A copy of a value whose struct declares a copy initializer,
 `__init__(out self, *, copy: Self)`, runs it with `copy` borrowing the
@@ -18,37 +20,12 @@ value. A move of a value whose struct declares a move initializer,
 `__init__(out self, *, deinit move: Self)`, runs it with `move` taking the
 value, whose destructor then does not run. A struct with neither copies
 or moves its fields one by one, and so a list its elements: each field or
-element with an initializer of its own runs it.
+element with its own initializer runs it.
 -/
 
 namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The functions of evaluation that a method call and the initializers
-use: locating a place, evaluating an expression, an operand and loading
-it, calling a getter read late, destroying a value, dropping places,
-calling a function with what to do once it returns, evaluating and
-loading arguments, and reading an iterable. -/
-structure Evaluators where
-  placeRef : Place → EvalM Ref
-  expr : Expr → EvalM Value
-  operand : Expr → EvalM Operand
-  load : Operand → EvalM Value
-  getter : GetterCall
-  destroy : Value → EvalM Unit
-  dropAll : List Place → EvalM Unit
-  call : FunDecl → List Arg → (Result → List Arg → EvalM Unit) → (List Arg → EvalM Unit) → EvalM Result
-  args : List Param → List Expr → EvalM (List Pending)
-  loadArgs : List Pending → EvalM (List Arg)
-  listArg : Expr → EvalM Value
-
-/-- The evaluators of a run out of fuel: each stops it with `outOfFuel`. -/
-def Evaluators.outOfFuel : Evaluators :=
-  ⟨fun _ => fail .outOfFuel, fun _ => fail .outOfFuel, fun _ => fail .outOfFuel,
-    fun _ => fail .outOfFuel, fun _ _ _ _ _ => fail .outOfFuel, fun _ => fail .outOfFuel,
-    fun _ => fail .outOfFuel, fun _ _ _ _ => fail .outOfFuel, fun _ _ => fail .outOfFuel,
-    fun _ => fail .outOfFuel, fun _ => fail .outOfFuel⟩
 
 /-- Runs the initializer `fd` of the struct `sd` with the argument `a`
 after `self`, and gives the value it builds. -/
@@ -178,14 +155,6 @@ def bound (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (x : Name)
   let whole := isHeldSequence x && e.asTransfer matches .transfer (.var _)
   if isTakenWhole x || whole || x.startsWith turnMark then pure v else movedFrom prog fuel ev env e v
 
-/-- Whether the operation at the top of `e` is a call that returns a
-reference, where `tyOf` gives the type of a place. -/
-def refersAtTop (prog : Program) (tyOf : Place → Option Ty) : Expr → Bool
-  | .withDrops e .. => refersAtTop prog tyOf e
-  | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
-  | .method p m es => ((tyOf p).bind (methodSig prog · m es.length |>.toOption)).any (·.origin.isSome)
-  | _ => false
-
 /-- Whether the operation at the top of `e` runs while `p` holds its value:
 values die between it and the store (`beforeStore` of the elaboration), `p`
 dies once it is done, or its receiver or an argument of it is a transfer
@@ -199,17 +168,17 @@ def heldAtTop (p : Place) (refers : Bool) : Expr → Bool
   | .call _ es | .callValue _ _ es | .method _ _ es => !refers && given es
   | _ => false
 where
-  given (es : List Expr) : Bool := es.any fun
+  given (es : List Expr) : Bool := es.any fun e => match e.asTransfer with
     | .transfer q => overlaps p q
     | _ => false
 
 /-- Stores the value `v` that the assignment `p = e` makes into its target
 `r`, and then destroys the value that `r` held, if any. The value is built in
 its target, with no move, unless `e` takes it out of a place (`takesValue`),
-or is a call that may raise and gives a value (`raisesAtTop`), but that of
-`__next__` in a loop (`isNextElement`), or the target
+or is a call that may raise and gives a value (`raisesAtTop`), or the target
 held its old value until `e` was done, as in `a = f(a)` and `a = f(a^)`
-(`heldAtTop`): it then moves there last. A bit copy (`bitCopied`) through the
+(`heldAtTop`): it then moves there last, but not that of
+`__next__` in a loop (`isNextElement`). A bit copy (`bitCopied`) through the
 reference that a call returns never moves: the store makes it in the target. -/
 def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
     (v : Value) (r : Ref) : EvalM Unit := do
@@ -218,8 +187,8 @@ def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : 
   unless old.empty || (← keepsBytes r old) do ev.destroy old
   let refers := refersAtTop prog (placeTy prog env) e
   let t := placeTy prog env p
-  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p refers e ||
-      !refers && raisesAtTop prog (placeTy prog env) e && !isNextElement p) && !(refers && t.any (bitCopied prog)) then
+  if ownsInits prog false && (takesValue e || !old.empty || !isNextElement p e &&
+      (heldAtTop p refers e || !refers && raisesAtTop prog (placeTy prog env) e)) && !(refers && t.any (bitCopied prog)) then
     writeRef r (← moved prog fuel ev t (← take r))
 
 /-- The result of an operation that may raise, after which the values in `pre`
@@ -275,7 +244,8 @@ def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (f : Name) (sd
     let load t o := do
       let v ← loadOperand o
       if isTupleName sd.name && o matches .moved _ true then moved prog fuel ev (some t) v else pure v
-    let operand e := if isOptionalName sd.name then Operand.held <$> operand e else operand e
+    let operand e := if isOptionalName sd.name then Operand.held <$> operand (heldArgument ev.argument e) else
+      operand (if isTupleName sd.name then e else ev.argument e)
     let v ← fieldwiseValue prog sd operand load destroy args getter (calleeTurns f).1
     let moves := fieldsMoved prog fuel ev sd v
     dropPre
@@ -308,7 +278,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure v) []
     return .value v
-  let r ← ev.placeRef p
+  let r ← ev.placeRef (receiverOf prog env p m args)
   if m == "$takeFirst" && p matches .transferred _ then
     let v ← take r
     dropPre
@@ -338,22 +308,23 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     noteReachable r.loc
     return ← give (.value (.pointer (.place r)))
   if let some made := ← shownPointer (placeTy prog env p) m r then return ← give (.value made)
-  if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
-    match ← readRef r (elements := false) with
-    | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))
-    | .view o start _ => return ← give (.value (.pointer (.place { o with path := o.path ++ [.elem start] })))
-    | _ => pure ()
+  if let some made := ← elementPointer m r then return ← give (.value made)
   if seqMethodCall prog env p m && !(placeTy prog env p).any holdsCompared then do
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   if m == viewHeld || m == heldShown then
     let v ← readRef r
     return ← give (← if m == viewHeld then pure (.value v) else do pure (.ref (← alloc v)))
+  let t := placeTy prog env p
+  let move := if ownsInits prog false then some (movedElement prog fuel ev t) else none
+  if m == unsetResize then
+    resizeUnset prog fuel ev.destroy move t r (load [⟨.read, "", .int⟩] args <* dropPre)
+    fin 0 [] (pure .none) []
+    return .value .none
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
-    listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
-      (copied prog fuel ev) (if ownsInits prog false then some (movedElement prog fuel ev (placeTy prog env p)) else none)
-      dropPre (fin 0 [] · []) fuel r m args
+    listCall equal t ev.operand (loadResult ev.load ev.getter) ev.destroy
+      (copied prog fuel ev) move dropPre (fin 0 [] · []) fuel r m (args.map ev.argument)
   | .pointer target => do
     let t := placeTy prog env p
     let held := t.bind fun | .listIter u _ => some u | _ => none
@@ -363,9 +334,9 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
     else
-    let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
+    let some fd := (findStruct prog s).bind (findMethod · m) | unsetMethod s m
     let some (self, ps) := methodParams fd args | stuck "a method with no self"
-    let rest ← ev.args (if s.startsWith typeMark then ps.map standing else ps) args
+    let rest ← ev.args (if s.startsWith typeMark then ps.map fun p => if p.conv == .mutable then p else standing p else ps) args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
     ev.call fd args (fun r as => fin 1 rest (pure r.owned) as) (raised 1 rest)

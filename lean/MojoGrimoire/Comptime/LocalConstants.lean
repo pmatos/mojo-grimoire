@@ -45,7 +45,7 @@ def localConstant (sc : Scope) (x : Name) (t : Ty) (e : Option Expr) : M (List (
   let n := (← get).fresh
   modify fun st => { st with fresh := n + 1 }
   if let some (h, e) := e.bind localFamily? then return [(x, ← addFamily sc s!"${n}" x h e)]
-  pure (constMeanings s!"${n}." sc.names sc.within sc.wrap x t (withTypes t (e.getD (.bool false))))
+  pure (constMeanings s!"${n}." sc.names sc.within sc.wrap x (expectedOf t (e.map (withTypes t))) (withTypes t (e.getD (.bool false))))
 
 /-- The error in the expression `e`, where it is a function that a trait asks for
 of a type that is not known (`promised`): it is one without a use of the value too. -/

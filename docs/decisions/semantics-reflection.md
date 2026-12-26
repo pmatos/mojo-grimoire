@@ -91,11 +91,13 @@ be discarded. The probes are in `tests/sweep/list-members/pointer_type_1.cases.j
 
 ## What waits
 
-- `call_location()` in an operator or a closure (`cp_*`), and in an initializer that the
-  language itself may call: one that copies, converts or makes a default value.
+Each program that waits is in the folder's `behind.json` with the issue of what it waits for.
+
+- `call_location()` in an operator (`cp_in_op`), and in an initializer that the
+  language itself may call: one that copies, converts or makes a default value (`cq_ctor_*`).
+- The place of a call through a function value (`cp_as_value`): it differs between
+  the optimization levels.
 - The fields of the types of the library.
-- `type_of` of an iterator or a view (`ty_iter`, `ty_view`, `nm_span`).
-- Expressions that the parser does not read yet, such as an element of a list
-  literal, a lambda or a dictionary (`lit_*`, `ta_closure*`, `ta_walrus*`).
-- An argument of a call named in its own result, `-> P[type_of(p).n]` for
-  `p: P[_]` (`use_ret_param`).
+- The name of the type of a view, of a list or of a text (`nm_span`, `nm_std`).
+- The type of a closure (`ta_closure_ty`), and the type of a literal in a declaration of
+  other kinds than a plain parameter (`lt_*`).

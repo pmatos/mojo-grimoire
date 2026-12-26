@@ -1,10 +1,10 @@
 import MojoGrimoire.Check.NumberCalls
-import MojoGrimoire.Check.TraitDecls
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.AssertSource
 import MojoGrimoire.Parse.BitSource
 import MojoGrimoire.Parse.MathSource
+import MojoGrimoire.Parse.VectorSource
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.ListSource
 import MojoGrimoire.Parse.SortSource
@@ -129,6 +129,18 @@ def F(base: T, exp: T, mod: T) -> T:
     return PowMod(base, exp, mod)
 "
 
+/-- The method `g` of a reflected operator of numbers, such as `__rsub__`, called on a
+receiver that runs before its operand (`MojoGrimoire.Parse.TyEnv.numberMethod`). -/
+def reflectedSource (g : Name) : Option String :=
+  (reflectedOps.find? (·.1 == g)).map fun (_, op) =>
+    s!"\ndef F(value: T, lhs: T) -> T:\n    return lhs {op} value\n"
+where
+  /-- The methods, each with its operator. -/
+  reflectedOps : List (Name × String) :=
+    [("__radd__", "+"), ("__rsub__", "-"), ("__rmul__", "*"), ("__rfloordiv__", "//"), ("__rmod__", "%"),
+     ("__rtruediv__", "/"), ("__rpow__", "**"), ("__rand__", "&"), ("__ror__", "|"), ("__rxor__", "^"),
+     ("__rlshift__", "<<"), ("__rrshift__", ">>")]
+
 /-- What the names in the text of `chr` stand for: the functions of the number
 of a codepoint. -/
 def codepointNames : Ty → List (Name × Ty)
@@ -142,16 +154,6 @@ def F(c: T) -> String:
         return String(T(2) ** -1)
     return Chr(c)
 "
-
-/-- `index` of an integer, the number that a subscript with it stands for. A value
-of a type parameter has `indexMethod` for it. -/
-def indexSource : String := "
-def F(idx: T) -> Int:
-    return Int(idx)
-"
-
-/-- What stands for `index` of a value of a struct of the program. -/
-def ownIndexer : Name := "$ownindex"
 
 /-- `swap` of two places. -/
 def swapSource : String := "
@@ -265,6 +267,16 @@ def F(var value: T):
 "
   | _ => none
 
+/-- The dictionary `T3` from each element of the iterable `T` to a copy of a value of
+the type `T2`. An iterable of its `own` gives its elements up, and one that is
+borrowed copies of them. -/
+def dictOfSource (own : Bool) : String :=
+  let (keys, loop) := if own then ("var keys: T", "    for var key in keys^:\n        var given = key^\n")
+    else ("keys: T", "    for key in keys:\n        var given = key.copy()\n")
+  "def F(" ++ keys ++ ", value: T2) -> T3:\n    var result = T3()\n" ++ loop ++
+    (if own then "" else "        var held = given^\n") ++
+    s!"        var stored = {if own then "given" else "held"}^\n        result.__setitem__(stored^, value.copy())\n    return result^\n"
+
 /-- The text of the function `g` of the prelude for arguments of the types
 `ts`, if it takes them. -/
 def functionSource (g : Name) (ts : List Ty) : Option String :=
@@ -284,9 +296,9 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "divmod", _ => some divmodFloatSource
   | "pow", _ => some powModSource
   | "swap", _ => some swapSource
+  | "copied", _ | "given", _ | "moved", _ => some "\ndef F(var value: T) -> T:\n    return value^\n"
   | "deinit", _ => some "\ndef F(var value: T):\n    pass\n"
   | "chr", _ => some chrSource
-  | "index", _ => some indexSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
@@ -296,14 +308,17 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "arrayEachRead", [.array _ n] => some (eachArraySource false n)
   | "arrayDefault", [.array t n] => some (builtArraySource n "" (if isOptionalTy t then "None" else "Element()"))
   | "arrayBuilt", [.array _ n] => some (builtArraySource n "fill_with: def(Int) thin -> Element" "fill_with(i)")
+  | "dictOf", _ | "dictOfOwn", _ => some (dictOfSource (g == "dictOfOwn"))
+  | "flush", [_] => some "def F(flush: T) -> String:\n    return ''\n"
   | "otherType", [_] => some "def F() -> T:\n    _typeMissing()\n    return F()\n"
   | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
-      sortFunction? g (ts.length == 2) <|> blockSource? g <|> mathSource g ts <|> assertSource g ts <|> bitSource g
+      sortFunction? g (ts.length == 2) <|> blockSource? g <|> mathSource g ts <|> assertSource g ts <|> bitSource g <|>
+      reflectedSource g
 
 /-- What the names in the texts of functions stand for beside `F` and `T`:
 the type of the pairs of `T`, that of the message of an `assert`, the functions
 of numbers of the type `T`, what the texts of `sort` name, and the type of the
-elements of an array `T`. -/
+elements of an array `T`. A later type is `T1`, `T2` and so on. -/
 def functionNames (ts : List Ty) : List (Name × Ty) :=
   let t := ts.headD .unknown
   let numbers := match t with
@@ -319,7 +334,7 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
   ("Never", .struct neverName) :: ("Stop", .struct (numberCallee "stop" (.int .int))) ::
     ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
     ("Close", .struct (functionName "isclose" ([t, t, .num (.float .float64), .num (.float .float64), .bool].map Print.tyText))) ::
-    ("M", ts.getLastD .unknown) :: numbers
+    ("M", ts.getLastD .unknown) :: numbers ++ (ts.zipIdx.drop 1).map fun (t, i) => (s!"T{i}", t)
 
 /-- A function that only reads `n` values, which keeps them alive until it runs:
 a t-string holds the values of its holes together (#1820). -/
@@ -332,8 +347,8 @@ def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
   if g == "hold" then return (← (← libraryText (("F", .struct f) :: ts.zipIdx.map fun (t, i) => (s!"T{i}", t))
     (holdSource ts.length)).funs.head?)
-  if g == "index" && t matches .struct _ then
-    return ⟨f, [⟨.read, "idx", t⟩], .int, [.ret (some (.method (.var "idx") indexMethod []))], none, false⟩
+  if let some (names, source) := vectorSourceOf g ts then
+    return (← (← libraryText (("F", .struct f) :: names) source).funs.head?)
   let prog ← libraryText (("F", .struct f) :: ("T", t) :: codepointNames t ++ functionNames ts) (← functionSource g ts)
   prog.funs.head?.map (FunDecl.origins prog)
 

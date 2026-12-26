@@ -92,23 +92,34 @@ parts of a struct may use the struct itself.
 :::readable MojoGrimoire.Check.resolveFun MojoGrimoire.Check.resolveUsed MojoGrimoire.Check.resolveName
 *Rule: using a function.* A use of a function needs the signatures of all
 functions of that name, whichever one it calls, and rejects two of the same
-signature. A signature takes its parameters in order and then its result. When
+signature. A signature takes its parameters in order, then its result, and then the
+origins that it names, so an error in the origin of a function comes before one in a
+method of any struct, also of a struct declared earlier. When
 a signature needs itself, as in `def f(a: f)`, it is a cycle, reported at
 the function that is entered for the second time.
 :::
 
-:::readable MojoGrimoire.Check.resolveMethod MojoGrimoire.Check.resolveMember
+:::readable MojoGrimoire.Check.resolveMethodIn MojoGrimoire.Check.resolveMethod MojoGrimoire.Check.resolveMember
 *Rule: using a member.* A use of a member needs what the struct holds, and
 then the signatures of all methods of that name. Another member of the
-struct is not needed, so its errors come later.
+struct is not needed, so its errors come later. A type in a signature that
+applies a getter of an earlier parameter needs the signature of that getter first,
+and two getters whose signatures need each other are rejected as recursive.
 :::
 
 :::readable MojoGrimoire.Check.resolveHeld MojoGrimoire.Check.resolveNeed
 Each need of a statement is met in one of these ways.
 :::
 
+:::readable MojoGrimoire.Check.traitsPart MojoGrimoire.Check.wherePart
+*Definition: the parts with conditions.* The conditions on the traits of a struct, and the
+`where` of each of its methods, are parts of the struct like its fields. Whether a type
+meets such a condition is asked of the whole type, so the part needs what the struct of
+that type holds.
+:::
+
 ```pins
-MojoGrimoire.Check.Resolved 3731143635366643672
+MojoGrimoire.Check.Resolved 2583652636832927300
 
 MojoGrimoire.Check.ResolveM 533335803884214606
 
@@ -128,25 +139,23 @@ MojoGrimoire.Check.overloadsOf 9257732507489863685
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 
-MojoGrimoire.Check.resolveUses 4029235669487377862
+MojoGrimoire.Check.resolveUses 6117051127322307904
 
 MojoGrimoire.Check.resolveTraitsIn 143055442406775112
 
 MojoGrimoire.Check.resolveTraits 8560682157295934898
 
-MojoGrimoire.Check.resolveContentsIn 2670098943818895221
+MojoGrimoire.Check.resolveContentsIn 4216483239768553298
 
 MojoGrimoire.Check.resolveContents 14162497242980738882
 
-MojoGrimoire.Check.resolveFun 580718704803332400
-
+MojoGrimoire.Check.resolveFun 8393790513645922785
 
 MojoGrimoire.Check.resolveUsed 17820666499320447801
 
 MojoGrimoire.Check.resolveName 2273293460154157130
 
-MojoGrimoire.Check.resolveMethod 17767737907732356003
-
+MojoGrimoire.Check.resolveMethod 8589012571667381308
 
 MojoGrimoire.Check.resolveMember 17904526667768853372
 
@@ -179,4 +188,10 @@ MojoGrimoire.Check.repaired 5895620523967736669
 MojoGrimoire.Check.resolveParts 17468455914488501182
 
 MojoGrimoire.Check.resolvePart 12937400349043706774
+
+MojoGrimoire.Check.resolveMethodIn 13682650187255321678
+
+MojoGrimoire.Check.traitsPart 10403935057673324871
+
+MojoGrimoire.Check.wherePart 5501735093001440511
 ```

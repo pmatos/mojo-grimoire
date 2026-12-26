@@ -134,9 +134,9 @@ private def twoDestructors (n : String) (a b : String) : List String :=
 #guard inSubset ["def f(k: Int) -> Int:", "    return k", "def main():", "    print(f(3))",
   "def f(k: Bool) -> Int:", "    return 7"]
 #guard outside ["def f(k: Int) -> Int:", "    return k", "def f(k: Bool) -> Int:",
-  "    return y", "def main():", "    var s = reversed(range(1))"] 6 outsideIterator
-#guard outside ["def main():", "    var s = reversed(range(1))", "def f(k: Int) -> Int:", "    return k",
-  "def f(k: Bool) -> Int:", "    return 7"] 2 outsideIterator
+  "    return y", "def main():", "    var s = String(1).resize(2)"] 6 (outsideStringMember "resize")
+#guard outside ["def main():", "    var s = String(1).resize(2)", "def f(k: Int) -> Int:", "    return k",
+  "def f(k: Bool) -> Int:", "    return 7"] 2 (outsideStringMember "resize")
 -- A program outside the subset by an overload is so whatever other error
 -- it has, a redefinition of another name included.
 #guard runLines ["def f(k: Int) -> Int:", "    return 1", "def f(k: Bool) -> Int:",
@@ -267,5 +267,18 @@ private def twoDestructors (n : String) (a b : String) : List String :=
   "        self.v = 0", "    def f(self) -> Int:", "        return 1", "def f() -> Int:",
   "    return 2", "def main():", "    var s = S()", "    print(s.f(), f())"] ==
   some (.finished ["1 2"])
+
+/-- What `f(4)` runs where one of two functions that fit equally well may raise,
+both with the result `e` of the type `t` (#1917). -/
+private def raisingRuns (t e : String) : Option Outcome :=
+  runLines [s!"def f(n: Int) raises -> {t}:", "    print(1)", s!"    return {e}",
+    s!"def f(k: Int, *, z: Bool = False) -> {t}:", "    print(2)", s!"    return {e}",
+    "def main() raises:", "    _ = f(4)"]
+
+-- `raises` counts only where the result is returned in registers.
+#guard raisingRuns "Int" "3" == some (.finished ["2"])
+#guard raisingRuns "Optional[Int]" "3" == some (.finished ["2"])
+#guard raisingRuns "String" "\"a\"" matches some (.rejected ⟨_, .ambiguousCall ..⟩)
+#guard raisingRuns "List[Int]" "[3]" matches some (.rejected ⟨_, .ambiguousCall ..⟩)
 
 end MojoGrimoireTest.Parse.Overloads

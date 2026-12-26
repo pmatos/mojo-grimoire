@@ -46,7 +46,7 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
   for prm in fd.params do
     unless validParam prog prm do throw (typeError prog prm.ty)
   if let some t := invalidError? prog fd then throw (typeError prog t)
-  unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
+  unless validResult prog fd do throw (typeError prog fd.result)
   if let some e := signatureOriginError prog fd then throw e
 
 /-- The kind of the convention `c` that tells two declarations of one name
@@ -114,7 +114,8 @@ def checkTraitNames (prog : Program) (sd : StructDecl) : Except CheckError Unit 
       match sd.conformances.take i with
       | [] => .valueAsType c
       | ks => .missingMethod (.struct s!"AnyTrait[{" & ".intercalate ks}]") "__and__"
-    | _ => throw ((nameError prog false c).getD (.unknownVariable c))
+    -- A type of the library may have a trait that the program does not import.
+    | _ => unless isAppliedName sd.name do throw ((nameError prog false c).getD (.unknownVariable c))
 
 /-- Checks the list of traits of the struct or trait `sd`: a trait does not
 inherit itself, `@explicit_destroy` stands where it may

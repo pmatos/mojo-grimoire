@@ -63,11 +63,12 @@ call: a temporary that the first argument is, such as the result of a
 getter, is stored back then.
 :::
 
-:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult MojoGrimoire.Interp.numberValue
+:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.hashFinishResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult MojoGrimoire.Interp.numberValue
 *The operations on a hasher, on a table, on vectors and on the surroundings.*
 Each reads its arguments, and does its work, before it releases
 the values last used there. The one that takes a value into a hasher then
-changes the hasher in its place. The call that ends the program ends it once
+changes the hasher in its place. The hash that a hasher gives at the end is that of the
+library, or what the `finish` of a hasher of the program returns. The call that ends the program ends it once
 its argument is read, and releases nothing.
 :::
 
@@ -89,17 +90,17 @@ MojoGrimoire.Interp.caughtError 4001372996984123526
 
 MojoGrimoire.Interp.lenOf 7479247561033327200
 
-MojoGrimoire.Interp.rangeLength 11009251324769393631
+MojoGrimoire.Interp.rangeLength 1606646322485346938
 
 MojoGrimoire.Interp.writingResult 1715162916388298461
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 4540650292402975667
+MojoGrimoire.Interp.builtinResult 5366439497636474350
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
-MojoGrimoire.Interp.hashIntoResult 8918650370415619993
+MojoGrimoire.Interp.hashIntoResult 6366497176941640386
 
 MojoGrimoire.Interp.readingResult 8337430720738119578
 
@@ -114,4 +115,6 @@ MojoGrimoire.Interp.printLine 17372127489473920711
 MojoGrimoire.Interp.currentError 9821998872776261964
 
 MojoGrimoire.Interp.atomicStep 12214076940123784265
+
+MojoGrimoire.Interp.hashFinishResult 16967128640314615074
 ```

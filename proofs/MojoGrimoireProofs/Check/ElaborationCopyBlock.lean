@@ -27,24 +27,35 @@ theorem mem_union_of_left {a b : List Place} {q : Place} (h : q ∈ a) : q ∈ u
   unfold union
   exact List.mem_append_left _ h
 
+/-- After a discarded copy the slots of each variable are the same, where no pointer in scope may
+point to any variable. -/
+theorem of_after (ctx : Ctx) (x : Name) (known : ctx.sl.anywhere = []) (p : Place) :
+    (scopeAfter ctx.prog ctx.sl ctx.env (copyStmt x)).1.anywhere = [] ∧
+      (scopeAfter ctx.prog ctx.sl ctx.env (copyStmt x)).1.of p = ctx.sl.of p := by
+  simp only [scopeAfter, Slots.reach, Slots.past, anyHolders, known, List.filter_nil, List.flatMap_nil,
+    List.append_nil, List.isEmpty_nil, ite_true, true_and]
+  rfl
+
 /-- A slot live after a block of copies, or one that the block copies, is
-live before it. -/
-theorem lives (ctx : Ctx) (names : List Name) (after : List Place) (q : Place)
-    (direct : ∀ x ∈ names, ctx.sl.of (.var x) = [.var x]) :
+live before it, where no pointer in scope may point to any variable. -/
+theorem lives (names : List Name) (after : List Place) (q : Place) : ∀ (ctx : Ctx), ctx.sl.anywhere = [] →
+    (∀ x ∈ names, ctx.sl.of (.var x) = [.var x]) →
     q ∈ after ∨ (∃ x ∈ names, q = .var x) → q ∈ (elabBlockLive ctx (copies names) after).1 := by
   haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
   induction names with
-  | nil => intro h; simpa [copies,elabBlockLive] using h
+  | nil => intro ctx _ _ h; simpa [copies,elabBlockLive] using h
   | cons x xs ih =>
-    intro h
+    intro ctx known direct h
     have root := direct x List.mem_cons_self
-    have tail := ih (fun y hy => direct y (List.mem_cons_of_mem _ hy))
-    change q ∈ liveStmt ctx.prog ctx.sl ctx.env (copyStmt x) (elabBlockLive ctx (copies xs) after).1
+    have same := of_after ctx x known
+    let next : Ctx := { ctx with sl := (scopeAfter ctx.prog ctx.sl ctx.env (copyStmt x)).1, env := ctx.env }
+    have tail := ih next (same (.var x)).1 (fun y hy => (same _).2.trans (direct y (List.mem_cons_of_mem _ hy)))
+    change q ∈ liveStmt ctx.prog ctx.sl ctx.env (copyStmt x) (elabBlockLive next (copies xs) after).1
     simp only [liveStmt, withHeld]
     apply mem_union_of_left
     by_cases isFirst : q = .var x
     · simp [uses,root,indexUses,union,isFirst]
-    · have later : q ∈ (elabBlockLive ctx (copies xs) after).1 := tail (by
+    · have later : q ∈ (elabBlockLive next (copies xs) after).1 := tail (by
         rcases h with h | ⟨y, hy, rfl⟩
         · exact .inl h
         · rcases List.mem_cons.mp hy with rfl | hy

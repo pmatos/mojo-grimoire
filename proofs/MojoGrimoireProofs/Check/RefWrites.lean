@@ -100,6 +100,7 @@ def assignValue (prog : Program) (x : Name) (e : Expr) : CheckM Unit :=
         throw err
       let wanted ← placeTy prog (.var x)
       unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
+      convertPointer prog wanted e
 
 /-- An accepted assignment `r = e`, where `r` is bound with `ref` to the
 variable `y` and is neither a view nor an iterator. -/
@@ -123,11 +124,11 @@ theorem checkAssign_refVar {prog : Program} {s out : State} {r y : Name} {v : Va
     simp only [hd, ite_true, Bool.false_eq_true, ite_false] at ok
   all_goals
     try rw [bind_value find] at ok
-    simp only [Option.isNone_some, Bool.false_eq_true, ite_false, rejectSubscriptTarget_var,
+    simp only [Option.isNone_some, Bool.false_and, Bool.false_eq_true, ite_false, rejectSubscriptTarget_var,
       rejectSetterOnly, valueSubscript, range, indices, var_indices prog r,
       pure_bind] at ok
   all_goals
-    rw [bind_value marked, bind_value (lookup_visible r s v found)] at ok
+    rw [bind_value marked, bind_value marked, bind_value (lookup_visible r s v found)] at ok
     simp only [noView, Bool.false_eq_true, ite_false] at ok
     split at ok
     · next iter => simp [noIter] at iter

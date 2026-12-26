@@ -1,8 +1,10 @@
+import MojoGrimoire.Parse.ChainValues
 import MojoGrimoire.Parse.InferElements
 import MojoGrimoire.Parse.StructSlices
 import MojoGrimoire.Parse.Templates
 import MojoGrimoire.Parse.UnreadPlaces
 import MojoGrimoire.Parse.WholeValues
+import MojoGrimoire.Parse.WrongTargets
 
 /-!
 Type inference for one statement that holds no block, where it stands in
@@ -80,7 +82,11 @@ def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt ×
   | some (x, e, s) =>
     let env := env.push x ((inferExpr prog env .unknown e).2.getD .unknown)
     let (bindings, store, after) := (bindTarget prog env s).getD ([], s, id)
-    some (.refDecl x e :: bindings, store, after)
+    -- The view that a call returns lies in no place, and is held in a variable.
+    let bound := match e with
+      | .place (.deref _ made) => Stmt.decl x .unknown (some made)
+      | e => .refDecl x e
+    some (bound :: bindings, store, after)
 
 /-- Resolve a destination in its own scope, then expand a write into a
 read, late through a setter (`lateStore`), and a write. Each saved index
@@ -138,14 +144,20 @@ def BodyScope.returned (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt :=
 
 /-- Infers the statement `s`, which holds no block, before the statements
 `rest` of its block: the statements that it stands for, and the types in
-scope after them. -/
+scope after them. A target that finds no place, or finds it late, comes first
+(`TyEnv.wrongTarget?`). -/
 def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
     List Stmt × TyEnv :=
   match s with
   | .ret (some e) => (sc.returned env e, env)
   | s =>
+    if let some ss := env.wrongTarget? sc.prog s rest then
+      ss.foldl (init := ([], env)) fun (done, env) s =>
+        let (s', env) := inferSimpleStmt sc.prog sc.result env s
+        (done ++ [s'], env)
+    else
     if let some r := env.testLength sc.prog sc.result s then r else
-    let s := env.takeElement sc.prog s
+    let s := env.takeElement sc.prog (chainLine sc.prog env s)
     let simple (env : TyEnv) (s : Stmt) :=
       match inferWrites sc.prog sc.result env s rest sc.kept with
       | some r => r

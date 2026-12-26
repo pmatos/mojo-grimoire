@@ -70,7 +70,8 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
    beside it, and a `List`, a tuple or a function with fixed parameters
    cannot be used so (`sp_*`). A candidate with fixed parameters is not
    considered at all, even when `xs` has as many elements
-   (`sp_unp_overl_mixed`). The kind includes the convention: a `mut *xs` does
+   (`sp_unp_overl_mixed`, `su_a35` to `su_a39`). Errors in the arguments come
+   first (`su_a1` to `su_a4`). The kind includes the convention: a `mut *xs` does
    not go to a read `*ys` (`sp_unp_read_of_*`).
 
 5. **Beside it.** Parameters after `*xs` are keyword-only (`er_after`,
@@ -111,7 +112,8 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
    No program that shows it is recorded.
 
 9. `[*ns: Int]` takes values between the brackets: `len(ns)`, `ns[i]`, a
-   loop when the program runs or is compiled, `print(ns)` (`vp_*`, `pr_params`).
+   loop when the program runs or is compiled, `print(ns)` (`vp_*`, `pr_params`). They have
+   no `in`, `==` or truth value, and do not go into `List(…)` (`bv_*`).
    `g[*ns]` and `g[*Ts]` pass all of them on, and must be all that the parameter
    takes (`sb_*`).
 
@@ -144,7 +146,12 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
 13. **Passing on.** `f(**d^)` gives a whole `StringDict[X]`. No other keyword for `**k`
     may stand beside it, it fills no other parameter, and without `^` it would be an
     implicit copy, which the type does not allow (`kw_fwd*`, `kc_fwd*`, `ua_*`). A `Dict`
-    or a literal cannot be used so (`kc_dict*`, `ua_wrong*`).
+    or a literal cannot be used so (`kc_dict*`, `ua_wrong*`). A subscript takes `**d^` too,
+    `s[**d^]`, but not `*xs`. In `s[**d^] = v` the value goes by its name, so that never
+    fits (`si_*`).
+
+    A constant cannot be the result of a direct call of such a function, `comptime n =
+    f(a=1)`, but a function that is called for a constant may call it (`ck_*`).
 
 ### As a value
 
@@ -152,13 +159,27 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
     before the `*` or `var **k: Int` too. `*Int` without a name comes first, and only
     parameters with a name may follow it (`vl_s*`). A value is called as
     the function is, with conversions, names, default values and `*e` (`vl_a*`, `vl_b*`).
-    One function converts to the type of another when only the names of `*xs` and of parameters
-    that also take an argument by position differ, or default values are left out. A
-    difference in anything else is an error where there is a `*xs`, also `raises` alone and the
-    name of `**k` (`vl_d11`, `vl_j17`). That is a likely bug, with a draft
+    Every value of one type converts to another when only the names of `*xs` and of parameters
+    that also take an argument by position differ, or default values are left out. The name of a
+    function converts further, as that of any other function does: `raises` may be added, `**k` may
+    have another name, and a `read` parameter stands for a `mut` or a `var` one. A variable does not, which is
+    the class `typeMismatch` also where initializers or functions are chosen (`fc_bn_*`, `fc_bv_*`, `fc_xf_*`, `fc_xo_*`).
+
+    Where there is a `*xs`, that further conversion is chosen and then fails, because the function would give all
+    of `*xs` on as one value: `typeMismatch`, or `immutablePlace` for `mut *xs` (`vl_d11`, `vl_j17`, `fc_wn_*`, `fc_wc_*`,
+    `fc_wl_*`). That is a likely bug, with a draft
     ([issue-1917-variadic-conversion](../../../docs/conformance/compiler-bugs/issue-1917-variadic-conversion.json)).
-    With `**k` alone, the name of a function converts as that of any other function does,
-    and a variable that holds one does not (`vl_d9`, `vl_d14`, `vl_d19`).
+    Only a type with the same convention of `*xs` is chosen at all.
+
+    Two types of functions with `*xs` are never the same as parts of a third function type, though the text is the same. So
+    `f` with the parameter `a: def(*Int) thin -> Int` converts to its own type written out only as a name does,
+    and a variable that holds it does not. With `*a` of that type it does not convert at all, and with `a: List[def(*Int) thin -> Int]`,
+    another collection of them or `**k` the conversion is chosen and then fails (`vl_c20`, `fc_ne_*`, `fc_nt_*`, `fc_nb_*`).
+    Two functions of such a type can still take turns in one variable without a written type (`fc_bk_n_*`, `fc_ni_*`).
+
+    **As a bound.** `[F: def(*Int) -> Int]` takes a name, a constant and a value whose type is such a parameter, with
+    the conversions of a name, but the convention of `*xs` must be the same (`fc_wb_*`, `fc_xb_*`, `fc_bk_*`). It takes no variable, parameter or field that
+    holds a function of a type `def(…) thin`, not even with the same parameters, and with or without `*xs` (`fc_bv_*`).
 
 15. **A move more.** A `var` parameter takes a variable given at its last use
     as it is. Not so where the call makes a place for the argument: for `var *xs` and
@@ -171,15 +192,29 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
 16. **Two functions in one place.** The name of a function has a type of its own, with the names and default
     values of its parameters. It converts to a type `def(…) thin`, never the other way. So
     `f if c else g` needs the same names and defaults in both, unless a declaration or an assignment
-    gives the type, or only one may raise. Beside a variable the name converts (`vl_j*`). The
-    elements of a list follow the same rule (`vl_j13`).
+    gives the type, or only one may raise. Beside a variable the name converts (`vl_j*`, `fm_t_*`).
+
+    The elements of a list find their type in the same way, from the left: the type so far and
+    that of the next element give one type (`fl_*`, `fm_l_*`). If only one of the two converts to
+    the other, the other is the type. Of two that convert to each other it is the one that is
+    not the type of a name. Then each element must convert to the last type, and what converted on
+    the way may not: `[f, x, r]` with a variable `x` and a name `r` that raises is an error
+    (`fm_l_f_x_r`). A function taken out of a list by a loop or by
+    `List(l)[i]` has a type of its own that has no call (`vl_b13`, `fl_n1`).
+
+### Parameters without a type
+
+17. Only the first parameter of a method may have no type. Any other is an error of the
+    signature, in its place among those of the other types, and before all errors in bodies,
+    also for a later `self`, `*a`, `var **k` and `a=1` (`nt_*`). In `lambda` see
+    [closures](../closures/README.md).
 
 ## Errors
 
 `*e` or `**e` in a call that cannot take it has the class `badUnpack`: for fixed
 parameters, beside other arguments for `*ys`, and in `print(*xs)`
-(`sp_unp_*`). With several declarations of the name, and for a construction, it
-is `noMatchingInit`.
+(`sp_unp_*`). With several declarations of the name, for a construction and for a
+function of the library, it is `noMatchingInit` (`su_*`).
 
 These rejections are part of the rule but not recorded. The first three are
 errors of the declaration's text, which the model gives as syntax errors
@@ -215,7 +250,7 @@ the end of a list.
 
 `rd_` read `*xs`, `va_` the other conventions, `ty_` what `xs` can do, `sp_`
 passing on, `pk_` packs, `ge_` generic functions, `vp_` values in brackets,
-`in_` special methods, `tr_` traits, `fv_` and `vl_` function values, `vl_random*` generated programs with them, `nf_` nested
+`in_` special methods, `tr_` traits, `fv_` and `vl_` function values, `fc_` their conversions, `vl_random*` generated programs with them, `nf_` nested
 functions, `co_` the order of conversions, `us_` larger programs, `rt_`
 returning elements, `ex_` overlap of arguments, `er_`
 declarations, `lt_` deaths, `kw_` `**k`, with `kd_` its declarations, `km_` and `kc_`
@@ -226,24 +261,18 @@ values and types passed on in brackets, `co_lit_` a conversion beside a copy.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done, and rules 1 to 16 are modelled
+Steps 1 to 3 of #1917 are done, and rules 1 to 17 are modelled
 ([design](../../../docs/decisions/semantics-variadics.md)). [behind.json](behind.json)
 lists the probes on which the model disagrees, by cause:
 
-- of `**k`: a call of it for a constant, which is an error (`kc_ctime`), its private
+- of `**k`: its private
   members (`ko__insert`, `ko_dictkw`), `enumerate(k)` (`ko_enumerate`), a dictionary literal for `Dict[String, X]` with an unknown `X` (`ub_infer*`), and the class of
-  some errors;
-- all the arguments of a pack given on as one value (`pk_a_pass`), the text
+  an error (`ko_idxint`);
+- all the arguments of a pack given on as one value (`pk_a_pass`) and the text
   of a tuple's type among the types of a pack
-  (`pk_b_list`), and `in` or `List(…)` on values in brackets (`vp_v20`, `vp_v23`);
-- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a parameter in
-  brackets that is one (`vl_a28`), a pack in a function type (`vl_b40`), the names of two functions that differ in a list
-  (`vl_j13`, `vl_j15`), a loop variable that is called, which is an error (`vl_b13`), the conversions
-  of rule 14 where there is `**k` alone (`vl_d14`, `vl_d15`, `vl_d19`, `vl_d24`), the move of rule 15 in a function whose type is a
-  parameter, which the model makes (`vl_e19`), and the class of some errors (`vl_random*`);
-- comprehensions on `xs` (`ty_compr`), `consume_elements`
-  (`lt_consume`), and `ref [xs.origin]` (`rt_ref2`);
-- `*e` with an unknown name, in `List[T](*e)`, and where a candidate with fixed
-  parameters fits the number of elements (`sp_unp_*`);
-- a value of the wrong type assigned to a subscript with several indices, and a
-  member of one (`in_x_*`, `in_t*`, #1740).
+  (`pk_b_list`);
+- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a pack in a function type (`vl_b40`), a loop variable that is called, which is an error (`vl_b13`), the move of rule 15 in a function whose type is a
+  parameter, which the model makes (`vl_e19`), and a variable without a written type that gets a second function with `*xs`
+  whose type names one with `*xs` (`fc_ni_assign_pack`);
+- comprehensions on `xs` (`ty_compr`) and `consume_elements`
+  (`lt_consume`).

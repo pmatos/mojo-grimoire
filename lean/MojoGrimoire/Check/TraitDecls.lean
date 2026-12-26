@@ -88,9 +88,15 @@ def keywordsAgree (m n : Markers) (ps qs : List Param) : Bool :=
   (ps.zip qs).zipIdx.all fun ((p, q), i) =>
     !(m.keywordOnly i || n.keywordOnly i) || p.name == q.name
 
+/-- The signature of the function `fd` with the type of the `out` parameter that is
+its result, if it has one, as its result (`tests/sweep/literal-types/README.md`). -/
+def withResult (fd : FunDecl) : FunDecl :=
+  fd.resultOut.elim fd fun r => { fd with params := fd.params.filter (·.name != r.name), result := r.ty }
+
 /-- Whether the method `fd` of the struct `s` fits the requirement `req`
-of the trait `k`. -/
+of the trait `k`, each with its result given in either way (`withResult`). -/
 def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
+  let (req, fd) := (withResult req, withResult fd)
   let ty (t : Ty) := Ty.renameStruct k s t
   -- `Self` in a struct with origin parameters names them (#1822).
   let own (t : Ty) := if isOwn s t then .struct s else t
@@ -100,10 +106,6 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
     (fd.effect == .abiC) == (req.effect == .abiC) &&
     (req.params.zip fd.params).all (fun (r, p) => isPack r.name == isPack p.name) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
-
-/-- The method that gives the number that a value of a type parameter bounded by
-`Indexer` stands for, as `index` gives it. No program can name it. -/
-def indexMethod : Name := "$asIndex"
 
 /-- What a prelude trait of one method requires of the type `a`, a method that
 reads the value: `Sized` a `__len__` that gives an `Int`, and so on for the
@@ -123,7 +125,6 @@ def preludeRequirement (a k : Name) : Option FunDecl :=
   | "IntableRaising" => gives "__int__" .int true
   | "Floatable" => gives "__float__" (.num (.float .float64))
   | "FloatableRaising" => gives "__float__" (.num (.float .float64)) true
-  | "Indexer" => gives "__mlir_index__" (.struct "__mlir_type.index")
   | "Absable" => gives "__abs__" (.struct a)
   | "Roundable" => gives "__round__" (.struct a)
   | "Identifiable" => some ⟨"__is__", [self, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
@@ -140,9 +141,10 @@ def ownInits (sd : StructDecl) : List FunDecl :=
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets
 them all. A static requirement is met by a static method only, and any
-other by a method that is not static. The traits come in the order `conformedTraits` gives, and their
+other by a method that is not static. A type of the library meets its own. The traits come in the order `conformedTraits` gives, and their
 requirements in the order of their declarations. -/
 def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
+  if isAppliedName sd.name then none else
   let prelude := (boundNames prog (prog.structs.length + 1) sd.conformances).find? fun k =>
     !prog.structs.any (·.name == k) && (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
       fitsRequirement prog k sd.name req fd && !sd.statics.contains fd.name

@@ -1,7 +1,7 @@
 import MojoGrimoire.Comptime.EvaluatedCalls
 import MojoGrimoire.Comptime.Grant
 import MojoGrimoire.Comptime.MadeStructs
-import MojoGrimoire.Comptime.FunctionTraits
+import MojoGrimoire.Comptime.HeldFunctions
 import MojoGrimoire.Comptime.Match
 import MojoGrimoire.Comptime.TypeArguments
 import MojoGrimoire.Core.Tuple
@@ -34,6 +34,7 @@ def bracketed? : Place → Option (Name × List BracketArg)
 /-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
 traits, or else the type of the value that it is. -/
 def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
+  if let some s := selfNeeding? (← get).source p then reject sc (.recursiveStruct s)
   if p.ty != .unknown then return some (← r.ty sc p.ty)
   match p.bounds with
   | [] => pure none
@@ -46,7 +47,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
       | .traits _ => pure none
       | .type t => pure (some t)
       | _ => reject sc (.valueAsType k)
-    | none => if isStaticType k && (← sourceStruct? k).all isLibraryDType then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
+    | none => if isStaticType k && (← sourceStruct? k).all (fun sd => isLibraryDType sd || isLibraryLength sd) then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
   | _ => pure none
 
 /-- The traits that bound the type parameter `p`: a bound may be a constant
@@ -61,8 +62,9 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
   parts.flatten.mapM (readTrait r sc)
 
 /-- Rejects the type `t` for the parameter `p` when it names what nothing
-declares, or does not meet a bound of `p`. -/
-def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
+declares, or does not meet a bound of `p`. That of an
+argument, for which `inferred` holds, may lack more (`valueLacks`). -/
+def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) (inferred : Bool := false) : M Unit := do
   let st ← get
   if let some x := unknownIn st t then reject sc (.unknownVariable x)
   if leavesOrigin t && !(isView t) then reject sc (.typeMismatch (.struct "AnyType") t)
@@ -72,8 +74,8 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
     | .struct a => (st.conforms.find? fun (b, l, _) => a == b && k == l).all fun (_, _, claim, _) =>
       proved? sc.facts claim == some true
     | _ => true
-  if let some k := bounds.find? fun k => !(meets st t k && given_ k) then
-    reject sc (.typeMismatch (.struct k) t)
+  if let some k := bounds.find? fun k => !(meets st t k && given_ k) || inferred && valueLacks t k then
+    reject sc (lackedTrait k t)
 
 /-- The type that the argument `e` in brackets is, when it names a struct with
 origin parameters and their origins, `V[origin_of(a)]` (#1822). -/
@@ -104,6 +106,12 @@ def heldArgument? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
   match t with
   | .type (.struct x) => pure (some (.type (.struct (withOrigins x origins))))
   | _ => pure none
+
+/-- The type of the value `e` of compile time, when it is the name of a function of the program `out`. -/
+def namedFunctionTy? (out : Program) (e : Expr) : Option Ty :=
+  match e with
+  | .place (.var f) => (findFun out f).map (functionTy out)
+  | _ => none
 
 /-- What the argument `e`, in the scope `sc`, gives the parameter `p`, whose
 bounds are read in the scope `own`. -/
@@ -216,7 +224,8 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
       let names := (unnamed.map (·.name)).filter fun x => (bound.lookup x).isNone
       let text := p.bounds.headD (Print.tyText p.ty)
       if names.any (mentions · text) then
-        if let .value _ u ← r.meaning static .unknown e then
+        if let .value v u ← r.meaning static .unknown e then
+          let u := (namedFunctionTy? (← get).out v).getD u
           let lengths := (unnamed.filter (·.bounds == ["SIMDLength"])).map (·.name)
           let t := if p.ty == .unknown then .struct text else p.ty
           bound := bound ++ (← matchTy r (own bound) 100 t (settledTy u) { names, lengths }).got
@@ -224,14 +233,15 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
     | _, [] => pure ()
   pure bound
 
-/-- What `f` tells of the parameters `sig`, and what the types that function types
-bound tell of those that these name: for `F: def(Int) -> U`, the `F` that gives a
-`String` tells `U`. `bound` are the ones known before. -/
-def calledFor (r : Reader) (sc : Scope) (sig : CtSig) (bound : List (Name × Meaning)) (f : Found) : M Found :=
+/-- What the function types that bound type parameters of `sig` tell of the open
+parameters (#1918): with `[Q: AnyType, F: def() raises Q]` the function type of what
+`F` is, by `known` or by what is found already, tells `Q`. `own` is the scope of
+the parameters. -/
+def throughBounds (r : Reader) (own : Scope) (sig : CtSig) (known : List (Name × Meaning)) (f : Found) : M Found :=
   sig.params.foldlM (init := f) fun f p => do
     let some want := calledAs? p | return f
-    let some (.type t) := bound.lookup p.name <|> f.got.lookup p.name | return f
-    (callTypes (← get) t).foldlM (init := f) fun f u => matchTy r sc 100 want u f
+    let some (.type t) := (known.lookup p.name) <|> (f.got.lookup p.name) | return f
+    (callTypes (← get) t).foldlM (init := f) fun f have_ => matchTy r own 100 want have_ f
 
 /-- The values of the parameters `sig` of the declaration `g`: those that it has
 from `start` on, the arguments in brackets `args`, then what `infer` finds for
@@ -247,23 +257,32 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   let bound ← givenValues r sc g sig outer args start
   let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone && !start.2.contains x
   let lengths := (sig.params.filter (·.bounds == ["SIMDLength"])).map (·.name)
-  let found ← if left.isEmpty then pure { names := [] } else calledFor r (own bound) sig bound (← infer { names := left, lengths })
+  let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths }
+  let found ← if found.got.length == found.names.length then pure found else throughBounds r (own bound) sig bound found
   if found.misfit then reject sc (lost.getD (.typeMismatch .unknown .unknown))
   let mut all : List (Name × Meaning) := []
   for p in sig.params do
     let m ← match bound.lookup p.name, found.got.lookup p.name, p.default with
-      | some m, _, _ => pure m
+      | some m, _, _ => do
+        -- A function type that is written is no function's own, and has no function trait.
+        if (calledAs? p).isSome && args.any fun (x, e) => x.all (· == p.name) && writtenType? e matches some (.fn ..) then
+          if m matches .type (.fn ..) then reject sc (.typeMismatch (.struct p.name) .unknown)
+        pure m
       | none, some (.type t), _ =>
+        -- Only a function type as a bound takes a function with a `ref` parameter (#934).
+        if takesReference t && (calledAs? p).isNone then reject sc (.arityMismatch g 1 0)
         match lost with
-        | none => checkBounds r (own all) p t
-        | some e => if ((checkBounds r (own all) p t).run (← get)) matches .error (.rejected _) then reject sc e
+        | none => checkBounds r (own all) p t true
+        | some e => if ((checkBounds r (own all) p t true).run (← get)) matches .error (.rejected _) then reject sc e
         if let some ks := found.hidden.lookup p.name then
           let source := (← get).source
-          if (boundNames source (source.structs.length + 1) p.bounds).any ks.contains then
+          if (boundNames source (source.structs.length + 1) p.bounds).any ks.contains ||
+              (ks.contains heldFunction && (← get).checking && (calledAs? p).isSome) then
             reject sc (lost.getD (.typeMismatch (.struct p.name) t))
+        if let some e := boundConversionError? p t (found.held.contains p.name) then reject sc (lost.getD e)
         pure (.type t)
       | none, some (.types x ts _), _ => do
-        ts.forM (checkBounds r sc p)
+        ts.forM (checkBounds r sc p · true)
         pure (.types x ts [])
       | none, some m, _ => pure m
       | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
@@ -274,7 +293,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
         reject sc (lost.getD (match found.filled.find? (mentions p.name <| Print.tyText ·) with
           | some t => .typeMismatch t .unknown
           | none => .arityMismatch g sig.params.length args.length))
-    all := all ++ [(p.name, asBound p m)]
+    let want ← if m matches .type (.fn ..) then (calledAs? p).mapM (r.ty (own all)) else pure none
+    let held := ((found.hidden.lookup p.name).getD []).contains heldFunction
+    all := all ++ [(p.name, want.elim m (asBound · m held))]
   for c in sig.claims do
     let ps ← if asksForType c || ps.any (Expr.names ·.name c) then ps.mapM fun p => do pure { p with ty := ← r.ty (own all) p.ty } else pure []
     let sc' := (own all).dynamics (ps.map (·.name))
@@ -304,9 +325,10 @@ def misfit (g : Name) (k n : Nat) : Misbinding → CheckError
   | _ => .arityMismatch g k n
 
 /-- The error of a call of the function `g`, which has no parameters in
-brackets, with `brackets`. -/
-def noBrackets (g : Name) (brackets : List BracketArg) : CheckError :=
-  match brackets.findSome? (·.1) with
+brackets, with `brackets`, by the first of these, where `several` says whether the
+program has more than one of the name. -/
+def noBrackets (g : Name) (several : Bool) (brackets : List BracketArg) : CheckError :=
+  if several then .noMatchingInit (.struct g) else match brackets.head?.bind (·.1) with
   | some x => .unexpectedKeyword x
   | none => .arityMismatch g 0 brackets.length
 

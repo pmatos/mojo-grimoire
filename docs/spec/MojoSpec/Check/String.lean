@@ -63,7 +63,7 @@ outside the subset. A name that String does not declare at all is
 `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.stringValueMembers MojoGrimoire.Check.overloadedStringMembers MojoGrimoire.Check.literalValueMembers MojoGrimoire.Check.overloadedLiteralMembers MojoGrimoire.Check.boundTextMember MojoGrimoire.Check.textMemberOutside
+:::readable MojoGrimoire.Check.stringValueMembers MojoGrimoire.Check.overloadedStringMembers MojoGrimoire.Check.literalValueMembers MojoGrimoire.Check.overloadedLiteralMembers MojoGrimoire.Check.boundTextMember MojoGrimoire.Check.calledValue? MojoGrimoire.Check.textMemberOutside
 A method of a String or of a literal named without a call is rejected,
 whether this specification defines the method or not. A method that
 the type declares once is a closure, which is not supported
@@ -71,16 +71,16 @@ the type declares once is a closure, which is not supported
 overloads, such as a String's `strip`, `split` and `__eq__`, or a
 literal's `split`, is a reference to an overloaded declaration
 (`ambiguousCall`), as `_ = s.__eq__` is. A literal declares `strip`
-and `__eq__` once. The members that are not methods, such as the
-constant `ASCII_LETTERS`, name values or types that this specification
-does not have, and stay outside the subset, as does a call of a member
-that this specification does not define yet (`textMemberOutside`).
+and `__eq__` once. A member that is not a method, such as the
+constant `ASCII_LETTERS`, names a value or a type, and a call of a constant is `missingMethod`,
+since it has no `__call__` (`calledValue?`). A call of a member
+that this specification does not define yet is outside the subset (`textMemberOutside`).
 :::
 
 :::readable MojoGrimoire.Check.unmodelledLiteralMembers MojoGrimoire.Check.literalHasMember MojoGrimoire.Check.literalModelled MojoGrimoire.Check.StringOp.overloaded MojoGrimoire.Check.StringOp.literalResult
 A quoted literal has a member set of its own. It shares most of the
 String's operations, but lacks some, such as `replace`, `__iadd__`,
-`__getitem__` and `__len__`, and a use of a name that it lacks is
+`__getitem__`, `__len__`, `bytes` and `grapheme_indices`, and a use of a name that it lacks is
 `unknownAttribute`, even when String has it. The members it declares
 that this specification does not define yet, such as `split`, are outside the subset. A literal has `join` and `format`, as a
 String has. A literal's `+` and its comparisons
@@ -152,11 +152,11 @@ MojoGrimoire.Check.inPlaceCall 1473225297724777786
 
 MojoGrimoire.Check.unmodelledStringMembers 12521882864190920334
 
-MojoGrimoire.Check.stringHasMember 8766850790232919229
+MojoGrimoire.Check.stringHasMember 12241542473659712485
 
 MojoGrimoire.Check.unmodelledLiteralMembers 14367134208553746032
 
-MojoGrimoire.Check.literalHasMember 12072450954295628939
+MojoGrimoire.Check.literalHasMember 4428756368002475171
 
 MojoGrimoire.Check.literalModelled 3915221391953406759
 
@@ -190,7 +190,9 @@ MojoGrimoire.Check.overloadedLiteralMembers 2613651199217887370
 
 MojoGrimoire.Check.boundTextMember 13558559255040200597
 
-MojoGrimoire.Check.textMemberOutside 18126470309738998218
+MojoGrimoire.Check.calledValue? 37306592134669587
+
+MojoGrimoire.Check.textMemberOutside 9369398120991860217
 
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
@@ -200,7 +202,7 @@ MojoGrimoire.Check.textWriterBase 7328643720266627251
 
 MojoGrimoire.Check.materialized 6346968065090968292
 
-MojoGrimoire.Check.StringOp.raises 320333974229737460
+MojoGrimoire.Check.StringOp.raises 18084977771893526657
 
 MojoGrimoire.Check.textPointers 5538217608082740932
 

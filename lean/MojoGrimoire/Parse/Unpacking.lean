@@ -1,5 +1,7 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Tuple
+import MojoGrimoire.Core.Dict
+import MojoGrimoire.Core.Keywords
 
 /-!
 How a program writes that a tuple is taken apart (#1332).
@@ -72,6 +74,36 @@ def elementsPart : Name := "$elements"
 /-- The callee of the part `*b` of a pattern in brackets. -/
 def starPart : Name := "$star"
 
+/-- The callee of an expression that a `var` or a `ref` stands before, alone or
+as a part of a pattern, and that is found by a call: the call runs once the
+value is there. -/
+def lateTarget : Name := "$late"
+
+/-- The callee of braces with names before what they hold, `{x=a}`. -/
+def namedBraces : Name := "$braces"
+
+/-- `namedBraces` with a number after what they hold, which asks for the type that is
+expected of them (`MojoGrimoire.Comptime.withMembers`). -/
+def askedBraces : Name := "$askedbraces"
+
+/-- The expression that a target finds, which may be a `lateTarget`. -/
+def lateValue : Expr → Expr
+  | .call "$late" [e] => e
+  | e => e
+
+/-- The place `p` of a target, without the mark of a `lateTarget`. -/
+def latePlace : Place → Place
+  | .deref x e => match lateValue e with
+    | .place p => p
+    | e => .deref x e
+  | p => p
+
+/-- What a target in braces is read as: the names before what they hold say
+nothing, since nothing expects a type of it. -/
+def unnamedBraces : Expr → Expr
+  | .call "$braces" as => .call setCall (as.map (splitKeyword · |>.2))
+  | e => e
+
 /-- The element that the part `i` of a pattern in brackets takes from the
 sequence `h`, before its type is known: one of the `n` that have a part of their own, not
 counting the elements that `*` takes, before which are `star`, or `-1` when
@@ -99,6 +131,14 @@ def lengthTest (h : Name) (n : Nat) (more : Bool) : Stmt :=
 /-- The place of the `*` among the parts `ps` of a pattern in brackets. -/
 def starIndex (ps : List Expr) : Option Nat := ps.findIdx? (· matches .call "$star" _)
 
+/-- Whether a loop that owns a tuple takes the parts `ps` of its pattern out of it without a `var`
+before the whole pattern: each part has a `var` of its own, is a pattern itself or is `_`. One plain
+name is enough to leave the tuple whole (#1825). -/
+def takesParts (ps : List Expr) : Bool :=
+  ps.all fun
+    | .call "$var" _ | .call "$tuple" _ | .call "$elements" _ => true
+    | p => p == .place (.var "_")
+
 mutual
 /-- The statements that take apart the hidden variable `h` into the parts
 `ps` of a tuple, depth first in the order of the text. `fuel` bounds how deep
@@ -106,7 +146,11 @@ patterns nest. -/
 def unpackInto (kind : PatternKind) (fuel : Nat) (h : Name) (ps : List Expr) : List Stmt :=
   match fuel with
   | 0 => []
-  | fuel + 1 => ps.zipIdx.flatMap fun (p, i) => partInto kind fuel h i p (unpackPart h i)
+  | fuel + 1 =>
+    -- A `_` beside parts that are taken out is taken out too.
+    let own := if kind == .ref && takesParts ps then .var else kind
+    ps.zipIdx.flatMap fun (p, i) =>
+      partInto (if p == .place (.var "_") then own else kind) fuel h i p (unpackPart h i)
 
 /-- The statements that take the elements of the sequence `h` into the parts
 `ps`, after the test of its length: each element, and what is nested in it, in

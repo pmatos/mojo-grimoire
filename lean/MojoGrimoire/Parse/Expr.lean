@@ -1,11 +1,8 @@
-import MojoGrimoire.Check.PointerMethods
-import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Term
-import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.TextTemplate
 import MojoGrimoire.Parse.ArgNames
 import MojoGrimoire.Parse.LayoutArguments
@@ -55,13 +52,15 @@ def expr (fuel : Nat) : P Expr :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do assignRest n (← valueExpr n)
 
-/-- Reads the rest of a chain of `:=`, which binds more loosely than any
-operator, and from the left (#1819). -/
+/-- Reads the rest of a chain of `:=`, which binds loosest, and from the left
+(#1819). -/
 def assignRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
-    if ← acceptSym ":=" then assignRest n (.call assignCall [a, ← valueExpr n]) else pure a
+    if ← acceptSym ":=" then assignRest n (.call assignCall [a, ← valueExpr n])
+    else if (← acceptKw "var") || (← acceptKw "ref") then pure (.call noOperator [a, ← valueExpr n])
+    else pure a
 
 /-- Reads an expression without a `:=` of its own. -/
 def valueExpr (fuel : Nat) : P Expr :=
@@ -126,8 +125,8 @@ def comparand (fuel : Nat) : P Expr :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do if ← atKw "not" then notExpr n else arith n binaryLevels
 
-/-- Reads the comparison whose first operand is `a`, or the chain of them
-(#1819), if a comparison operator is next. -/
+/-- Reads the rest, if any, of a comparison that begins with `a`, or of a chain
+of them (#1819). -/
 def compareRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
@@ -223,7 +222,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if ← castNext f then
         let u ← simdArguments "Scalar"
         noArguments
-        return ← trailers n (.expr (.call u.name [t.toExpr]))
+        return ← trailers n (.expr (.call (anyLengthPrefix ++ u.lane.dtypeName) [t.toExpr]))
       let p ← t.asPlace
       if Check.castMethods.contains f && (← atSym "[") then
         let _ ← next
@@ -248,10 +247,10 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if ← atIndexName then return ← trailers n (.place (.index p (indices (← argList n [] "]"))))
       let start ← sliceBound n [":", "]"]
       if ← acceptSym ":" then
-        let stop ← sliceBound n [":", "]"]
-        let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
-        expectSym "]"
-        trailers n (.expr (sliceCall p start stop step))
+        let (stop, step) ← sliceRest (sliceBound n)
+        let rest ← if ← acceptSym "," then argList n [] "]" else expectSym "]" *> pure []
+        if rest.isEmpty then trailers n (.expr (sliceCall p start stop step))
+        else trailers n (.place (.index p (indices (sliceIndex start stop step :: rest))))
       else
         let some i := start
           | expectSym "]"; return ← trailers n (.expr (.method p "__getitem__" []))
@@ -276,7 +275,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
       | c@(.place (.field p m)) =>
-        trailers n (.expr (if takesBrackets m then .method p m args else .callValue .unknown c args))
+        trailers n (.expr (if takesBrackets p m then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -318,42 +317,41 @@ def primary (fuel : Nat) : P Term :=
       if e matches .place (.var _) && (← atSym "(") then return .expr e
       pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
-      if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
-      if ← atAppliedMember then
-        return .place (.var (← memberedName (expr n) (annotation n) n))
+      if let some x ← computedName? (expr n) (annotation n) n then return .place (.var x)
+      let applied := bareTy (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
       if x == "List" || x == "Array" then
-        if let some t ← collectionApplication (annotation n) x then
+        if let some t ← collectionApplication applied x then
           return .place (.index (.var x) (.list t []))
       if x == "List" && !(← get).locals.contains x then
         let _ ← next
-        if (← atListField) || (← atSym "(") then return .place (.var "List")
-        expectSym "["
+        unless ← acceptSym "[" do
+          if (← atSym ".") && !(← atListField) then fail "a method of `List` as a value"
+          return .place (.var "List")
         let t := typeArgument (← heldType (annotation n))
         let _ ← acceptSym ","
         expectSym "]"
-        if ← endsType then return .expr (typeValue (.list t))
-        expectSym "("
-        match ← argList n with
-        | [] => return .expr (.list (.list t) [])
-        | args =>
-          return .expr (.listInit t args)
+        unless (← acceptSym "(") do return .expr (typeValue (.list t))
+        let args ← argList n
+        return .expr (if args.isEmpty then .list (.list t) [] else .listInit t args)
       if let some e ← openCollection? x (argList n) (exprList n ")") then return .expr e
       if (← appliesHere x) && (← bracketsFollow x) then
-        let t ← annotation n
+        let t ← applied
         return ← appliedTerm x t (exprList n ")") (argList n)
       if (Check.pointerNames.lookup x).isSome && (← bracketsFollow x) then
-        return .expr (← pointerFrom (pointerApplied (← annotation n)) (argList n))
+        return .expr (← pointerFrom (pointerApplied (← applied)) (argList n))
       if ← fenceNext x then return .expr (← fenceCall)
-      if ← foreignHere x then return .expr (← foreignMade x (annotation n) (argList n))
+      if ← foreignHere x then return .expr (← foreignMade x applied (argList n))
       if let some m := Check.typedMethods.lookup x then
         if (← get).imports.contains x && (← bracketsFollow x) then
           return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
       if x == "Span" && (← bracketsFollow x) then
-        if let some e ← viewFrom? (annotation n) (argList n) then return .expr e
-      if let some e ← originCall? x (expr n) (annotation n) (argList n) n then return .expr e
+        if let some e ← viewFrom? applied (argList n) then return .expr e
+      if let some e ← originCall? x (expr n) applied (argList n) n then return .expr e
       if isSimdName x && (← bracketsFollow x) then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))
+      if x == "Array" && !(← get).locals.contains x && (← bracketsFollow x) then
+        if let some t ← typeAlone? applied then return .expr (typeValue t)
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
@@ -364,12 +362,12 @@ def primary (fuel : Nat) : P Term :=
       pure (.expr e)
     | some (.sym ".") => .expr <$> memberOfExpected (argList n)
     | some (.sym "[") =>
-      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+      if let some e ← comprehension? (expr n) (arith n binaryLevels) (do orRest n (← andExpr n)) n then
         return .expr e
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
     | some (.sym "{") =>
-      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+      if let some e ← comprehension? (expr n) (arith n binaryLevels) (do orRest n (← andExpr n)) n then
         return .expr e
       let _ ← next
       .expr <$> braces n [] []
@@ -403,10 +401,10 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
   | 0 => fail "a list too long"
   | n + 1 => do
     if ← acceptSym close then return []
-    let x? ← argName seen (close == "]")
+    let x? ← argName seen (close != ")")
     let named := x?.toList.filter (· != valuesMark)
-    let e := argument x? (← if close == "]" && !(named.erase keywordsMark).isEmpty then keywordIndex n else expr n)
-    if ← acceptSym "," then pure (e :: (← argList n (named ++ seen) close))
+    let e := argument x? (← if close == "]" then keywordIndex n !(named.erase keywordsMark).isEmpty else expr n)
+    if ← acceptSym "," then pure (e :: (← argList n (if close == "}" then [] else named ++ seen) close))
     else
       expectSym close
       pure [e]
@@ -418,10 +416,9 @@ def braces (fuel : Nat) (ks vs : List Expr) : P Expr :=
   | 0 => fail "braces too long"
   | n + 1 => do
     if ← acceptSym "}" then return bracesCall ks vs
-    if ks.isEmpty && (← peek2) == some (.sym "=") then
-      let args ← argList n [] "}"
-      if (layoutLength? args).isSome then return .call layoutCall args
-      fail "outside the subset: braces with names other than those of a `Layout`"
+    if vs.isEmpty && (← peek2) == some (.sym "=") then
+      let args := ks ++ (← argList n [] "}")
+      return .call (if (layoutLength? args).isSome then layoutCall else namedBraces) args
     let ks := ks ++ [← expr n]
     let vs ← if ks.length == vs.length + 1 && (ks.length == 1 || !vs.isEmpty) && (← acceptSym ":")
       then pure (vs ++ [← expr n]) else pure vs
@@ -444,20 +441,15 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
         unless ← acceptSym close do (if close == "]" then fail else failMissing) s!"expected `{close}`"
         pure [e]
 
-/-- Reads an index given by keyword: an expression, or a slice, as a call
-whose name is the slice's (`sliceCall`). -/
-def keywordIndex (fuel : Nat) : P Expr :=
+/-- Reads one of several indices, given by keyword if it is `named`. -/
+def keywordIndex (fuel : Nat) (named : Bool) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    let start ← sliceBound n [":", "]", ","]
-    unless ← acceptSym ":" do
-      let some e := start | fail "expected an index"
-      return e
-    let stop ← sliceBound n [":", "]", ","]
-    let step ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none
-    let .method _ m vs := sliceCall (.var "") start stop step | fail "expected a slice"
-    return .call m vs
+    let start ← if ← atSym ":" then pure none else some <$> expr n
+    unless ← acceptSym ":" do return start.getD (.int 0)
+    let (stop, step) ← sliceRest (sliceBound n)
+    return if named then keywordSlice start stop step else sliceIndex start stop step
 
 /-- A written type, with the arithmetic grammar for value indices. -/
 def annotation (fuel : Nat) : P Ty :=

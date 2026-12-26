@@ -24,6 +24,10 @@ def typeValue? (s : Name) : Option Name :=
 by (#1224). No place gives such a pointer: its origin is not tracked. -/
 def elementPointer (t : Ty) : Ty := .listIter t (.pointer .changing .untracked)
 
+/-- What names the type of the member `value` of a literal of a text (#238): it is no value of a type's name,
+and no program can write it. -/
+def literalValueName : Name := "!kgen.string"
+
 /-- The type that the name `x` names. -/
 def namedTy (x : Name) : Ty :=
   match x with
@@ -32,13 +36,48 @@ def namedTy (x : Name) : Ty :=
   | "NoneType" => .noneType
   | x => ((NumTy.ofName? x).map Ty.num).getD (.struct x)
 
-/-- The type whose name is a value of the type `t`, if there is one. -/
+/-- The type whose name is a value of the type `t`, if there is one. What the member `value` of a literal
+is has a type of the same kind, but is a value (`literalValueName`). -/
 def typeValueOf? : Ty → Option Ty
-  | .struct s => (typeValue? s).map namedTy
+  | .struct s => ((typeValue? s).filter (· != literalValueName)).map namedTy
   | _ => none
 
 /-- Whether `t` is the type of the value that the name of a type is. -/
 def isTypeValueTy (t : Ty) : Bool := (typeValueOf? t).isSome
+
+/-- The text of the generic type `g` with none of its parameters given, which
+the name `g` alone stands for as a value. -/
+def openTypeName (g : Name) : Name := g ++ "[_]"
+
+/-- The generic type whose name alone, without its parameters, is a value of the
+type `t`, if there is one. Such a value fits less than that of a whole type. -/
+def openTypeValue? (t : Ty) : Option Name :=
+  match typeValueOf? t with
+  | some (.struct s) => if s.endsWith "[_]" then some (s.dropEnd 3).toString else none
+  | _ => none
+
+/-- The text of the type written with its parameters, `List[Int]`, whose name is
+a value of the type `t`, if there is one. -/
+def wholeTypeValue? (t : Ty) : Option Name :=
+  match typeValueOf? t with
+  | some (.struct s) => if s.endsWith "]" && !s.endsWith "[_]" then some s else none
+  | _ => none
+
+/-- The operators that the generic types of the library have, by the type's name,
+and whether a `for` goes through them, for the uses of the name of such a type
+as a value. -/
+def genericMethods : List (Name × List Name) :=
+  let arithmetic := ["__add__", "__sub__", "__mul__", "__truediv__", "__floordiv__", "__mod__", "__pow__", "__neg__", "__bool__"]
+  [("List", ["__bool__", "__add__", "__mul__", "__iter__"]), ("Optional", ["__bool__", "__iter__"]),
+   ("Array", ["__iter__"]), ("Dict", ["__bool__", "__or__", "__iter__"]), ("SIMD", arithmetic),
+   ("Counter", ["__bool__", "__add__", "__sub__", "__neg__", "__iter__"])]
+
+/-- Those of them that the type `x` of the library has, all of whose parameters
+are given: `List[Int]`. -/
+def libraryMethods (x : Name) : List Name :=
+  match x.splitOn "[" with
+  | g :: _ :: _ => if x.endsWith "[_]" then [] else (genericMethods.lookup g).getD []
+  | _ => []
 
 /-- The callee of the call that a `for` makes of its iterable `e`, where the
 type `t` of `e` has no `__iter__`: it names the type, as written `s`. -/
@@ -51,10 +90,19 @@ def moduleValueName (path : String) : Name := "$module$" ++ path.replace "." "/"
 /-- Whether `x` stands for a module (`moduleValueName`). -/
 def isModuleName (x : Name) : Bool := x.startsWith "$module$"
 
+/-- Whether the value of the type `t` is an origin that takes parameters, the member `_InteriorOrigin`
+of a list or a `String`: it exists at compile time alone. -/
+def isOriginGenerator (t : Ty) : Bool :=
+  match t with
+  | .struct s => (typeValue? s).any (·.endsWith "._InteriorOrigin")
+  | _ => false
+
 /-- The struct that declares the type of the value that the name of the type
-`x` is. -/
+`x` is. The member `value` of a literal is copied as a number is, and used by value. -/
 def typeValueDecl (x : Name) : StructDecl :=
-  { name := typeValueName x, fields := [], copying := .none, fieldwiseInit := true
-    init := none, deinit := none, methods := [] }
+  let value := x == literalValueName
+  { name := typeValueName x, fields := [], copying := if value then .implicit else .none, fieldwiseInit := true
+    conformances := if value then ["TrivialRegisterPassable"] else []
+    registerPassable := value, init := none, deinit := none, methods := [] }
 
 end MojoGrimoire.Core

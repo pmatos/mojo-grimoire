@@ -12,11 +12,13 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- One step of the reading of a `lambda`. -/
+/-- One step of the reading of a `lambda`. Its result is the value of its
+expression, which is not converted to a reference. -/
 def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
   let some (h, body) := (Expr.call lambdaCall es).lambda? | outside "a `lambda` with no body"
   if h.params.any (·.ty == .unknown) then
     reject sc (.invalidType .unknown)
+  if h.origin.isSome then reject sc (.typeMismatch h.result h.result)
   let cs ← capturedBy sc (h.captures.getD [{ mode := "imm" }]) (exprUses (h.params.map (·.name)) body)
   if h.captures == some [] || (h.captures.isNone && cs.isEmpty) then
     let g ← declarePlain r sc h (.inr body)
@@ -43,6 +45,12 @@ def withTypes (t : Ty) (e : Expr) : Expr :=
       if p.ty == .unknown then { p with conv := q.2.1, ty := q.2.2 } else p
     lambdaExpr { h with params := List.zipWith typed h.params ps } body
   | _, _ => e
+
+/-- The type `t` that the declaration of a variable or a constant with the value `e` gives, but none
+where `e` is a `lambda` that `t` leaves without the types of its parameters (`withTypes`): that is
+the error, whatever `t` is. -/
+def expectedOf (t : Ty) (e : Option Expr) : Ty :=
+  if (e.bind (·.lambda?)).any fun (h, _) => h.params.any (·.ty == .unknown) then .unknown else t
 
 /-- The function type that bounds the parameter in brackets of `sig` that the
 type `t` is, if one does. -/

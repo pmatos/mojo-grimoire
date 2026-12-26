@@ -21,11 +21,11 @@ mutual
 def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => if v.empty then stuck "destroying an uninitialized value" else nested 3 do
+  | n + 1 => if v.empty && !v.settled then stuck "destroying an uninitialized value" else nested 3 do
     match v with
     | .struct s fs => do
-      unless v.initialized || isTupleName s do stuck s!"destroying a partly built {s}"
-      let some sd := dataStruct prog s | stuck s!"unknown struct {s}"
+      unless v.settled || isTupleName s do stuck s!"destroying a partly built {s}"
+      let some sd := dataStruct prog s | endUnset s
       match sd.deinit with
       | some body => do
         let r ← alloc v
@@ -104,9 +104,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
       literalOf prog n (evaluators prog n env) (literalTy prog env (.list t es)) os
     | .funRef f => pure (.fn f)
-    | e => do match ← evalResult prog n env e (standing := standing) with
-      | .ref r => copied prog n (evaluators prog n env) (← readRef r)
-      | .value v => pure v
+    | e => do
+      (← evalResult prog n env e (standing := standing)).taken (copied prog n (evaluators prog n env))
 
 /-- What `e` gives: a call's return (a reference for one), or its value,
 where a literal may be `standing` (`evalExpr`). -/
@@ -137,7 +136,7 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
             (if discard then some (destroy prog n) else none) e pre early post
     | e => do pure (.value (← evalExpr prog n env e standing))
 
-/-- Destroys the values in `ps`. -/
+/-- Destroys `ps`. -/
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -188,10 +187,10 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
     | .apart r t => do moved prog n (evaluators prog n env) t (← take r)
     | .last r drops => loadOperand prog n env (.loc r) <* dropAll prog n env drops
     | .getter fd args pre early post => do
-      (← loadGetter prog n env fd args pre early post).read
+      (← loadGetter prog n env fd args pre early post).taken (copied prog n (evaluators prog n env))
     | .intElem b i pre early post => loadElem (loadOperand prog n env) (dropAll prog n env) b i pre early post
 
-/-- Calls the getter `fd` of a late subscript and releases its drops. -/
+/-- Calls the getter `fd` read late and does its drops. -/
 def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : List Pending)
     (pre early post : List Place) : EvalM Result :=
   match fuel with
@@ -246,38 +245,39 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- What calls, copies and moves evaluate with. -/
+/-- What calls and copies evaluate with. -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel
   | n + 1 => ⟨placeRef prog n env, (evalExpr prog n env ·), (evalOperand prog n env ·),
       loadOperand prog n env, loadGetter prog n env, destroy prog n, dropAll prog n env,
       (callFun prog n · · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
-      (evalListArg prog n env ·)⟩
+      (evalListArg prog n env ·), argumentOf prog env⟩
 
 /-- Calls `fd` with `args`, then `fin` on its result and arguments, or `raised`
-if it raises; then the temporaries of late subscripts die (`releasingBacks`). -/
+if it raises; then temporaries of late subscripts die. -/
 def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ())
     (raised : List Arg → EvalM Unit := fun _ => pure ()) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| if isGather fd.name then gathered fd args fin else releasingBacks (destroy prog n) args do
-    let bound ← bindParams prog n fd.params args
+  | n + 1 => nested 1 <| if isGather fd.name || givesCopy fd args then gathered fd args fin else releasingBacks (destroy prog n) args do
+    let bound ← bindParams prog n fd.params (← registerArgs prog fd args)
     let r ← outResult prog fd bound (← releasing (raised args)
       (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))
     fin r args
     pure r.narrow
 
-/-- Evaluates a call, releasing what it made (#199). -/
+/-- A call, releasing what it made. -/
 def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early post : List Place)
     (discard : Bool) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
+    let discard := discard && diesFirst prog env e
     let hid := callTemps e post
     let (late, due) := lateDrops (writesBack prog env e) (post.filter (!(hid.filled ++ hid.shown).flatten.contains ·))
-    let ends@(fin, raised) := callEnds (destroy prog n) (dropAll prog n env) (fun ps => do dropAll prog n env (← ps.filterM (diesRaised env))) e early late due discard hid
+    let ends@(fin, raised) := callEnds (destroy prog n) (dropAll prog n env) (·.filterM (diesRaised env) >>= dropAll prog n env) e early late due discard hid
     let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
     let r ← match e with
     | .call f args =>
@@ -306,7 +306,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
     dropAll prog n env due
     pure (if discard && r matches .value _ then .value .none else r)
 
-/-- What `len` reads, or the iterable whose elements a new list takes. -/
+/-- What `len` reads, or the iterable that a new list copies. -/
 def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) (elements := true) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel

@@ -93,9 +93,10 @@ type of the struct, and any other the type `None`. A
 parameter not passed `mut` or `out` may have a default value, `x: T = e`,
 which waits in `PState.paramDefaults`; every parameter after one with a
 default has one, but for the keyword-only ones after `*` (`marker`). `value`
-and `type` read an expression and a type; the parameters of a `lambda` may
-be `untyped`. -/
-def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (init : Bool) (untyped := false) :
+and `type` read an expression and a type. Any other parameter with no type is of
+the type `unknown`, which the parameters of a `lambda` get from where it stands, and
+which the checker rejects in a function. -/
+def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (init : Bool) :
     Nat → Bool → P (List Param)
   | 0, _ => fail "too many parameters"
   | n + 1, first => do
@@ -113,17 +114,24 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
           if (packOf? x).isNone then fail "variadic unpacking with '*' requires a variadic argument"
           let .struct s ← type n | fail "expected the name of types after `*`"
           pure (packTy s) else
-        match ← someType with
+        if ← atSomeFunction then
+          let _ ← next
+          let _ ← next
+          let t ← type n
+          expectSym "]"
+          pure (match t with
+            | .struct k => .struct (someName [k])
+            | t => t)
+        else match ← someType with
         | some t => pure t
         | none => type n
       else
       match selfTy with
       | some t =>
-        if receiver || (x == "self" || init) && c == .out || x == "self" && init then pure t
-        else if c == .out then pure Ty.noneType
-        else if !init then pure Ty.unknown
-        else fail s!"the parameter `{x}` has no type"
-      | none => if c == .out then pure Ty.noneType else if untyped then pure Ty.unknown else fail s!"the parameter `{x}` has no type"
+        if receiver && (packOf? x).isSome then fail "'self' argument must not be variadic"
+        else if receiver || (x == "self" || init) && c == .out || x == "self" && init then pure t
+        else pure (if c == .out then .noneType else .unknown)
+      | none => pure (if c == .out then .noneType else .unknown)
     let p : Param := ⟨c, x, t⟩
     if ← acceptSym "=" then
       if x.startsWith "*" then fail "variadic arguments must not have defaults"
@@ -136,25 +144,9 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
     modify fun s => { s with paramCount := s.paramCount + 1 }
     if ← acceptSym "," then
       if (keywordsOf? x).isSome && !(← atSym ")") then fail "'**' marker must be at end of argument list"
-      pure (p :: (← withLocals [bareName x] (params value type selfTy init untyped n (first && c == .out))))
+      pure (p :: (← withLocals [bareName x] (params value type selfTy init n (first && c == .out))))
     else
       expectSym ")"
       pure [p]
-
-/-- Reads the names of an origin, `[a, b]`, after its `[`. The origin of a
-view `s`, among the names `views`, is written `s.origin`: `s` itself is the
-place of the view, which the model does not follow (#1225). An origin that names
-no variable stands under one of `untrackedResults`. -/
-def originNames (views : List Name) : Nat → P (List Name)
-  | 0 => fail "an origin too long"
-  | n + 1 => do
-    let x ← name
-    let x := (← untrackedName? x).getD x
-    if views.contains x then
-      expectSym "."
-      expectKw "origin"
-    if ← acceptSym "," then pure (x :: (← originNames views n)) else
-      expectSym "]"
-      pure [x]
 
 end MojoGrimoire.Parse

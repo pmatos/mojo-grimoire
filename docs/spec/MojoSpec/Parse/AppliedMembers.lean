@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.memberedGenerics MojoGrimoire.Parse.typeMemberNamed MojoGrimoire.Parse.startsMember MojoGrimoire.Parse.appliedMemberLine MojoGrimoire.Parse.comparesType MojoGrimoire.Parse.atAppliedMember MojoGrimoire.Parse.memberedName
+:::readable MojoGrimoire.Parse.memberedGenerics MojoGrimoire.Parse.typeMemberNamed MojoGrimoire.Parse.startsMember MojoGrimoire.Parse.appliedMemberLine MojoGrimoire.Parse.comparesType MojoGrimoire.Parse.atAppliedMember MojoGrimoire.Parse.memberedName MojoGrimoire.Parse.computedName?
 *Definition: a member of `List[Int]`.* A generic type of the library with its arguments
 may stand before a member of it, which is a type, a number or a flag: `List[Int].T` is
 `Int`, and `Array[Int, 3].length` is `3`. It may stand where a type is expected, as in
@@ -43,4 +43,6 @@ MojoGrimoire.Parse.atAppliedMember 126362545977419174
 MojoGrimoire.Parse.memberedName 1872720052765347879
 
 MojoGrimoire.Parse.endsType 324108869618938793
+
+MojoGrimoire.Parse.computedName? 13534448258182904172
 ```

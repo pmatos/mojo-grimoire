@@ -56,7 +56,7 @@ def preludeNonTraits : List Name :=
    "Float8_e8m0fnu", "FloatLiteral", "ImmAnyOrigin", "ImmOpaquePointer", "ImmOrigin", "ImmPointer",
    "ImmSpan", "ImmStaticOrigin", "ImmStringSlice", "ImmStringSpan", "ImmUnsafeAnyOrigin",
    "ImmUnsafeUntrackedOrigin", "ImmUntrackedOrigin", "ImmutAnyOrigin", "InlineLevel", "Int", "Int128", "Int16", "Int256",
-   "Int32", "Int64", "Int8", "IntLiteral", "MutAnyOrigin", "MutOpaquePointer", "MutOrigin",
+   "Int32", "Int64", "Int8", "IntLiteral", "List", "MutAnyOrigin", "MutOpaquePointer", "MutOrigin",
    "MutPointer", "MutSpan", "MutUnsafeAnyOrigin", "MutUnsafeUntrackedOrigin", "MutUntrackedOrigin", "Never", "None",
    "NoneType", "OpaquePointer", "Optional", "OptionalImmPointer", "OptionalMutPointer",
    "OptionalPointer", "Origin", "OriginSet", "ParameterList", "Pointer", "RawFileDescriptor",
@@ -91,8 +91,8 @@ with "`'Array[_, _]' is not concrete`", `invalidType`, and as
 `typeMismatch` (#1596). -/
 def preludeGenerics : List Name :=
   ["Array", "BorrowedFileDescriptor", "Dict", "FloatLiteral", "ImmOpaquePointer", "ImmOrigin",
-   "ImmPointer", "ImmSpan", "ImmStringSlice", "ImmStringSpan", "IntLiteral", "MutOpaquePointer",
-   "MutOrigin", "MutPointer", "MutSpan", "OpaquePointer", "Optional", "OptionalImmPointer",
+   "ImmPointer", "ImmSpan", "ImmStringSlice", "ImmStringSpan", "IntLiteral", "List",
+   "MutOpaquePointer", "MutOrigin", "MutPointer", "MutSpan", "OpaquePointer", "Optional", "OptionalImmPointer",
    "OptionalMutPointer", "OptionalPointer", "Origin", "ParameterList", "Pointer", "SIMD", "Scalar",
    "Some", "Span", "StringLiteral", "StringSlice", "StringSpan", "Tuple", "TypeList",
    "VariadicList", "VariadicPack", "reflect"]
@@ -101,7 +101,7 @@ def preludeGenerics : List Name :=
 prelude there. In a file that does not, the parser gives their names a mark,
 so that they are of nothing. -/
 def collectionGenerics : List Name :=
-  ["BinaryHeap", "BitSet", "Counter", "Deque", "IndexList", "LinkedList", "Set", "StaticTuple"]
+  ["BinaryHeap", "BitSet", "Counter", "Deque", "IndexList", "LinkedList", "Set", "StaticTuple", "Variant"]
 
 /-- The names of the prelude's types that are structs of their own. The others,
 such as `Int` and `StringSlice`, are other names for a type. Only these name a
@@ -184,9 +184,7 @@ it reports that the name may not change: `None` and
 `__is_run_in_comptime_interpreter`. The compiler reports `None = zz` as
 "use of unknown declaration 'zz'", where it reports `len = zz` as
 "expression must be mutable in assignment"; an augmented assignment,
-`None += zz`, reports the name first, as for any other. The model reports
-first only a name of the value that names nothing in scope: the value's
-other errors, which the compiler also reports first, are #942's. -/
+`None += zz`, reports the name first, as for any other (#942). -/
 def valueFirstPreludeNames : List Name :=
   ["None", "__is_run_in_comptime_interpreter"]
 

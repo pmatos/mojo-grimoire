@@ -1,9 +1,11 @@
 import MojoGrimoire.Core.Formal
-import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.IndexErrors
 import MojoGrimoire.Check.PreludeNames
+import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Core.ReferenceResult
 
 /-!
 Name resolution in type annotations. Resolve struct names against the
@@ -59,72 +61,6 @@ def missingMember (prog : Program) (s m : Name) : CheckError :=
 of the program, so looking up a callee still uses `findStruct`. -/
 def dataStruct (prog : Program) (s : Name) : Option StructDecl :=
   findStruct prog s <|> (rangeType? (.struct s)).map (·.decl)
-
-/-- The prefixes for operator errors inside a subscript in a type.
-Preserve the Boolean receiver, as for a failed Boolean subscript.
-The core has no type for the value of a type name. -/
-def indexMissing (receiver : Ty) : Name :=
-  if receiver == .bool then "$indexBool:" else "$indexMethod:"
-
-def indexNoMatch : Name := "$indexNoMatch:"
-
-def indexCall : Name := "$indexCall:"
-
-/-- Recover a signature or argument error of a method used within
-a type. A variable, operator or getter name contains no colon. -/
-def indexCallError (x : Name) : Option CheckError := do
-  let rest ← x.dropPrefix? indexCall
-  match rest.toString.splitOn ":" with
-  | ["arity", m, expected, actual] => pure (.arityMismatch m (← expected.toNat?) (← actual.toNat?))
-  | ["immutable", n] => pure (.immutablePlace (.var n))
-  | ["trait", s, t] => pure (.traitConformance s t)
-  | ["value", n] => pure (.valueAsType n)
-  | ["duplicate", n] => pure (.duplicate n)
-  | ["recursive", n] => pure (.recursiveStruct n)
-  | ["self", n] => pure (.invalidSelf n)
-  | ["return", n] => pure (.invalidReturn n)
-  | ["convention", n] => pure (.invalidConvention n)
-  | ["origin", n] => pure (.invalidOrigin n)
-  | ["escape", n] => pure (.escapingReference n)
-  | ["manager", n] => pure (.consumingManager n)
-  | _ => none
-
-/-- Carry a malformed type from a callee's signature to the point
-of lookup, without splicing its parameter list into the caller's.
-The private parameter name cannot occur in source, and its type is
-itself invalid. The result holds the original error payload. -/
-def indexInvalidType (t : Ty) : Ty :=
-  .fn (.cons (some "$index") .read (hiddenTy "$invalid") .nil) t .plain
-
-def isIndexInvalid (ps : FnParams) (effect : Effect) : Bool :=
-  Ty.fn ps .unknown effect == indexInvalidType .unknown
-
-/-- Carry an index error to the position of its enclosing type.
-Keep an unknown name so ordinary name resolution reports it there. -/
-def indexErrorType : CheckError → Ty
-  | .unknownVariable x => .struct x
-  | .valueAsType x => hiddenTy (indexCall ++ "value:" ++ x)
-  | .notAList (.struct s) => hiddenTy ("$indexStruct:" ++ s)
-  | .notAList .bool => hiddenTy "$indexBool"
-  | .notAList .noneType => hiddenTy "$indexNone"
-  | .missingMethod (.struct s) "__getitem__" => hiddenTy ("$setterOnly:" ++ s)
-  | .missingMethod .int "__call__" => hiddenTy "$callInt"
-  | .missingMethod t m => hiddenTy (indexMissing t ++ m)
-  | .noMatchingMethod m => hiddenTy (indexNoMatch ++ m)
-  | .ambiguousStringIndex => hiddenTy "$indexString"
-  | .arityMismatch m n k => hiddenTy s!"{indexCall}arity:{m}:{n}:{k}"
-  | .immutablePlace (.var x) => hiddenTy (indexCall ++ "immutable:" ++ x)
-  | .traitConformance s t => hiddenTy s!"{indexCall}trait:{s}:{t}"
-  | .duplicate x => hiddenTy (indexCall ++ "duplicate:" ++ x)
-  | .recursiveStruct x => hiddenTy (indexCall ++ "recursive:" ++ x)
-  | .invalidSelf m => hiddenTy (indexCall ++ "self:" ++ m)
-  | .invalidReturn m => hiddenTy (indexCall ++ "return:" ++ m)
-  | .invalidConvention m => hiddenTy (indexCall ++ "convention:" ++ m)
-  | .invalidOrigin m => hiddenTy (indexCall ++ "origin:" ++ m)
-  | .escapingReference m => hiddenTy (indexCall ++ "escape:" ++ m)
-  | .consumingManager s => hiddenTy (indexCall ++ "manager:" ++ s)
-  | .invalidType t => indexInvalidType t
-  | _ => hiddenTy "$indexType"
 
 /-- The error of a name marked by `hiddenTy`. A variable used directly
 as a type is a dynamic value. Applied to type arguments, it is the
@@ -195,10 +131,11 @@ def isTraitTy (prog : Program) : Ty → Bool
 
 /-- The type, the function or the trait that the type `s` gives parameters,
 such as `T` in `T[0]`, and the error of its brackets when it takes none: one
-parameter too many, and for a trait no subscript at all (#1597). No value of the program is
+parameter too many, and for a trait and for `None` no subscript at all (#1597). No value of the program is
 one that the type of a literal takes, as in `IntLiteral[3]` (#1946). -/
 def needlessBrackets (prog : Program) (s : Name) : Option (Name × CheckError) :=
   match s.splitOn "[" with
+  | "None" :: _ :: _ => some ("None", .notAList .noneType)
   | x :: _ :: _ => if !s.endsWith "]" then none else match nameKind prog x with
     | .type | .function => some (x, .arityMismatch x 0 1)
     | .trait => some (x, .notAList (.struct x))
@@ -243,6 +180,22 @@ def abiError (text : String) : CheckError :=
   if text.startsWith "." then .unknownAttribute "CallingConvention" (text.drop 1).toString
   else .typeMismatch (.struct "CallingConvention") (.str text)
 
+/-- The error of the steps from a value of the type `t` down to a place, in the origin of a function type's
+result (#934): a struct lacks the field. -/
+def stepsError (prog : Program) : Ty → List OriginStep → Option CheckError
+  | .struct s, .field f :: rest => (findStruct prog s).bind fun sd => match sd.fields.lookup f with
+    | some t => stepsError prog t rest
+    | none => some (.unknownAttribute s f)
+  | _, _ => none
+
+/-- The error of the origin of the result `r` of a function type with the parameters `ps`, if it is a
+reference (#934): each place that it names starts from a parameter with a name, and nothing else is one. -/
+def placesError (prog : Program) (ps : FnParams) (r : Ty) : Option CheckError :=
+  (referenceResult? r).bind fun (os, _) => os.findSome? fun o =>
+    match ps.formals.zip ps.types |>.find? (bareName ·.1.name == o.root) with
+    | some (_, t) => stepsError prog t o.steps
+    | none => some (.unknownVariable o.root)
+
 mutual
 /-- Resolve names in source order. A later hidden name must not take
 precedence over an earlier unknown type or duplicate parameter (#1410).
@@ -253,16 +206,26 @@ and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
   | .struct s => nameError prog param s
   | .listIter (.struct "$text") _ => none
+  | .list .unknown | .array .unknown _ => some typeArgumentMismatch
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u
   | .fn _ _ (.abi text) => some (abiError text)
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
       else if g == "Span" || g == "Pointer" then some (.arityMismatch g 2 ps.types.length)
-      else if g == "Optional" && ps.types.length != 1 then some (.arityMismatch g 1 ps.types.length)
-      else argumentError prog ps
+      else match typeSlots? g with
+        -- The names of the arguments come before their number.
+        | some slots =>
+          let unknown := if ps.types.length > slots.length then (argumentError prog ps).filter (· matches .unknownVariable _) else none
+          unknown <|> slotError prog g (neededSlots slots) 0 slots ps
+        | none =>
+        let known := if g == "Array" then some 2 else if g == "List" || g == "Optional" then some 1 else libraryArity g
+        match known.filter (· != ps.types.length), argumentError prog ps with
+        | some _, some e@(.unknownVariable _) => some e
+        | some n, _ => some (.arityMismatch g n ps.types.length)
+        | none, e => e
     else if isIndexInvalid ps effect then some (.invalidType r)
-    else paramNameError prog [] ps <|> annotationErrorIn prog false r
+    else paramNameError prog [] ps <|> placesError prog ps r <|> annotationErrorIn prog false r
   | _ => none
 
 /-- The error of the first argument of an applied type (`appliedTy`) that is
@@ -272,6 +235,20 @@ def argumentError (prog : Program) : FnParams → Option CheckError
   | .cons _ _ t ps =>
     (if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t) <|>
       argumentError prog ps
+
+/-- The first error of the arguments of the generic type `g` of the library, with
+the parameters `slots` left after `n` arguments, and `least` needed (`typeSlots?`):
+one too many, then one that does not fit, or at last one that is missing. -/
+def slotError (prog : Program) (g : Name) (least n : Nat) : List TypeSlot → FnParams → Option CheckError
+  | _, .nil => if n < least then some (.arityMismatch g least n) else none
+  | [], .cons .. => some (.arityMismatch g n (n + 1))
+  | slot :: slots, .cons _ _ t ps =>
+    if ps.types.length > slots.length then some (.arityMismatch g (n + 1 + slots.length) (n + 1 + ps.types.length)) else
+    let own : Option CheckError := match slot with
+      | .type => if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t
+      | .number => if (typeNumber? t).isSome then none else if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
+      | .hasher => if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
+    own <|> slotError prog g least (n + 1) slots ps
 
 /-- Each parameter's type precedes its name. Repetition is local to the
 function type, even inside another parameter's type. -/
@@ -325,8 +302,12 @@ def repeatedParam (seen : List Name) : FnParams → Option Name
 type `t`, which no value may have: `valueAsType` when a variable hides a
 name in it, `unknownVariable` when it names a struct that the program does
 not declare, `duplicate` for repeated parameter names in a function type,
-and `invalidType` otherwise. -/
+`arityMismatch` for functions with a `ref` parameter, whose origin nothing
+gives (`takesReference`), and a list or an array of them, and `invalidType` otherwise. -/
 def typeError (prog : Program) (t : Ty) : CheckError :=
-  (typeNameError prog t).getD (.invalidType t)
+  let held := match t with
+    | .list u | .array u _ => u
+    | _ => t
+  (typeNameError prog t).getD (if takesReference held then .arityMismatch "def" 1 0 else .invalidType t)
 
 end MojoGrimoire.Check

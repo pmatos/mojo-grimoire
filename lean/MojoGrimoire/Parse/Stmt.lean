@@ -43,6 +43,10 @@ open MojoGrimoire.Core
 def plainSig (tps : List (Name × List Name)) : CtSig :=
   { params := tps.map fun (x, bs) => { name := x, bounds := bs } }
 
+/-- Records the decorators `ds` of what the key `s` names, a struct, a trait or a case. -/
+def addDecorators (s : Name) (ds : List Decorator) : P Unit :=
+  unless ds.isEmpty do modify fun st => { st with decorators := st.decorators ++ [(s, ds)] }
+
 /-- Reads the members of a struct up to the dedent that ends them: fields,
 methods, `pass` and the fields' docstrings, and gives their order in the
 source after the order `ms` of those before them. A second `__deinit__`
@@ -68,6 +72,9 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
     | some (.sym "@") | some (.ident "def") =>
       let ds ← methodDecorators n
       unless ← acceptKw "def" do
+        if let (some t, true) := ((← get).caseType, ← atKw "case") then
+          addDecorators (caseKey s t.cases.length) (ds.all.map (·.2))
+          return ← members s n sd ms
         valueDecorators (some s) ds.all
         return ← members s n sd ms
       let fd ← funDecl (some (← selfType s)) n ds.others
@@ -98,10 +105,6 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       let (sd, ms) ← simpleMember true n sd ms
       let _ ← memberEnd
       members s n sd ms
-
-/-- Records the decorators `ds` of the struct or the trait `s`. -/
-def addDecorators (s : Name) (ds : List Decorator) : P Unit :=
-  unless ds.isEmpty do modify fun st => { st with decorators := st.decorators ++ [(s, ds)] }
 
 /-- Reads a struct, from its `struct`, with whether it is
 `@fieldwise_init` and its other decorators, and gives the order of its
@@ -269,6 +272,7 @@ def declaration (n : Nat) (prog : Program) : P Program := do
     return addStruct prog sd ms (← takeMemberGenerics)
   | some (.ident "fn") => fnRemoved
   | some (.ident "def") =>
+    refuseExpressions all
     let _ ← next
     let fd ← funDecl none n ds
     return addFun prog fd (← get).typeParams
@@ -293,7 +297,7 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := ((["Atomic", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
+        imported := ((["Variant", "Atomic", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
             foreignTextName :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
           opaqueImports st.imports declared
         cases := st.caseTypes }

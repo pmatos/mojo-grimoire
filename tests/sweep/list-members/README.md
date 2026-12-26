@@ -56,7 +56,12 @@ and an element with no move initializer of its own moves its fields
    `rs_order`). It cannot be given an element of the list itself
    (`resize_self_ref`, `argumentExclusivity`).
    `resize(unsafe_uninit_length=k)` does the same with no fill: it needs no
-   copyable elements, and leaves the new ones without a value (`rs_un*`).
+   copyable elements, and leaves the new ones without a value (`rs_un*`,
+   `un_resize_kw`). Such an element, or a part of it, gets a value by an
+   assignment, through a `ref`, a `mut` argument or a pointer (`un_*`). To
+   read, copy or print one before that is not defined, and so is the end of
+   one whose type has a destructor, which an assignment runs too: an
+   uninitialized `String` is given its value by `unsafe_write` (`un_string`).
 6. **Constructors.**
    - `List[T](capacity=k)` is an empty list with room for exactly `k`
      (`ct_cap*`).
@@ -66,7 +71,8 @@ and an element with no move initializer of its own moves its fields
      copyable. `v` is converted to `T` as an argument is (`ci_f64`, `ci_im`,
      `ci_opt`, `ci_empty`).
    - `List[T](unsafe_uninit_length=k)` has `k` elements without a value
-     (`ct_un*`).
+     (`ct_un*`). An assignment gives one its value, also through a raw address
+     (`un_*`, `ur_*`).
    - `List[T](e)` with a list, an array, a view, a range, a dictionary or a
      set copies every element. Each copy moves three times on its way in, and the next
      element is copied only after that (`ct_pos*`, `mc_*`). `e` is borrowed, so `ys^` and
@@ -83,8 +89,9 @@ and an element with no move initializer of its own moves its fields
      (`it_string`, `it_int`, `it_enumerate`, `it_zip`).
    - `List[T](copy=ys)` is a copy of `ys` with its capacity, and
      `List[T](move=ys^)` is `ys`. At the last use of `ys`, or with a value
-     made for the call, `copy=` takes the list itself and copies nothing
-     (`ct_copy*`, `cc_copy_*`, `cc_move_*`), unlike `ys.copy()`, which always copies
+     made for the call, `copy=` takes the list itself and copies nothing, as
+     for any type ([made-copies](../made-copies/README.md);
+     `ct_copy*`, `cc_copy_*`, `cc_move_*`), unlike `ys.copy()`, which always copies
      (`cc_copy_meth_last`).
    - Without its brackets, `List(…)` takes `T` from `fill` or from the
      elements, with the type that a variable holding them has, whatever type
@@ -172,7 +179,7 @@ records one.
   `resize_`, `rs_`: `insert`, `pop` and `resize`.
 - `af_`, `ac_`, `ak_`: the array with `fill`, with constants, and its other
   keywords. `it_`: `List` of any iterable. `la_`, `lx_`, `ld_`, `lo_`: literals.
-- `ti`, `dw`: `try_index` and `deinit_with`.
+- `un_`: elements without a value. `ti`, `dw`: `try_index` and `deinit_with`.
 - `lp_`: the private types of a list.
 - `ax_`, `lj_`, `vw_`: lists in fields, tuples and loops, forms taken from
   a large program, and the methods of a view that change a list.
@@ -181,10 +188,6 @@ records one.
 
 The programs on which the model is behind are in `behind.json`. By cause:
 
-- `unsafe_uninit_length` makes elements that have no value, which the model
-  does not have (`ct_un*`, `rs_un*`, `me_resize_un*`).
-- `List[T](copy=ys)` takes the list at the last use of `ys`, and the model
-  copies it (`ct_copy_last`, `ci_inf_copy`, `mc_kwcopy`, `cc_copy_*`).
 - `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`).
 - A `for` over a literal moves the elements once more (`lx_forlit`).
 - `List` of what `iter` gives (`it_iter`), and of a dictionary's keys or

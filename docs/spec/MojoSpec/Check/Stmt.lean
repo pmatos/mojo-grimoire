@@ -121,7 +121,8 @@ A range subscript follows the rule for computed values (`rangeIndexBase`).
   A pointer in a temporary that no program names may have a type that no
   program can write;
   When $`t` is the type of the name of a type or of a module, the declaration is
-  `typeAsValue` before anything else;
+  `typeAsValue` before anything else.
+  A constant of a type of functions with a `ref` parameter follows its own rule (`checkConstantFunction`);
 * The implicit declaration at the start of each `for` iteration
   binds a range counter or an element taken from a consumed list with
   `iteration` access. A value that a case takes out of a `union` or an
@@ -167,6 +168,8 @@ A range subscript follows the rule for computed values (`rangeIndexBase`).
   $`\mathsf{invalidatedReference}`. It then types $`p` in full, its fields
   and its subscripts, before $`e`, as Mojo does, unless $`p` goes through a struct's getter (`throughGetter`). It
   then needs a place the function may change, and checks $`e`.
+  Where $`p` is a name that nothing declares, the errors of $`e` come before it
+  (`checkAlone`), unless the assignment is an augmented one.
   A value that is a literal with no element type or an
   $`\mathsf{Int}` literal of the wrong length is checked as an initializer
   of $`p`'s type first (`listUnknown`, `wrongIntLiteral`); any other value is
@@ -276,17 +279,17 @@ MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
-MojoGrimoire.Check.checkDeclInput 14825670047017851772
+MojoGrimoire.Check.checkDeclInput 732175330061814274
 
-MojoGrimoire.Check.checkDecl 13569045349200666409
+MojoGrimoire.Check.checkDecl 834664166794321042
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 2488045063520757965
+MojoGrimoire.Check.checkAssign 15631689875505114307
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 8667758863683225703
+MojoGrimoire.Check.checkSimple 5886018279207108306
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

@@ -191,6 +191,21 @@ A value passed where an `Int` is expected, `xs[f]`, `len(f)`, `P(f)` or
 "invalid indirect call: …", have the classes of the same errors of a
 direct call (`tests/conformance/diagnostics.json`).
 
+## Functions with a `ref` parameter
+
+Such a function has a hidden parameter in brackets, the origin of the argument.
+So it is a value at compile time only, and `arityMismatch` or `typeMismatch` in
+the running program (#934,
+[the rule](../../tests/sweep/function-references/README.md)). Its type has
+`ref` before the parameter, and no variable, field or parameter that a program
+declares may have that type. A constant or an argument in brackets stays the name
+of the function, and a call of it is a call of the function. An argument of a
+type parameter with a function type as its bound becomes, in the instance, a
+value of the struct that stands for the type
+([semantics-variadics.md](semantics-variadics.md#such-a-function-as-a-value)),
+whose `__call__` has the `ref` parameter. A method `S.m` at compile time is a
+function that calls the method.
+
 ## Still outside the subset
 
 These uses remain outside the subset.
@@ -200,8 +215,8 @@ These uses remain outside the subset.
 - A field or a method of a function's name, `f.x`, `f.x = e`, `f.m()` or
   `f.copy()`, which the compiler reports as `unknownAttribute`: the root
   of a place is a variable (#933).
-- An overloaded function, a function with a `ref` parameter and a
-  function whose result is a reference, used as a value (#934).
+- An overloaded function or a method whose result is a reference, used as a
+  value (#934).
 - `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
   gives a type other than `T`. The human ruled this a compiler bug on
   2026-12-11. The modelled copy and its decision log are tracked by #969.
@@ -215,11 +230,11 @@ since #1036 (`tests/sweep/prelude-members/README.md`). A call of a
 value takes keywords by the names of its function type
 ([keyword arguments](semantics-keyword-arguments.md)).
 
-## Known gaps
+## A list of functions
 
-- A list literal of function values with no type expected merges the
-  types of its elements in the compiler: `[inc, boom]`, with `boom`
-  raising, has `boom`'s type, and `[inc, neg]`, whose types differ only in
-  their parameter names, is "ambiguous merge". The model takes the first
-  element's type and converts the others to it, so it rejects the first
-  and accepts the second (#936, Appendix A).
+A list literal of function values with no type expected merges the types of
+its elements from the left, two at a time: the result is the type that the
+other converts to. So `[inc, boom]`, with `boom` raising, has `boom`'s type,
+and `[inc, neg]`, whose types differ only in their parameter names, is
+`typeMismatch`, for each converts to the other (#936). Then each element
+converts to the merged type.

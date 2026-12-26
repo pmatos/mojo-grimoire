@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.inferWrapped
 *Rule: where an optional value is expected.* The value of a typed variable,
 an assignment, an argument, a `return`, a field, and an element of a typed
-literal become optional ones when the type expected there is `Optional[T]`.
+literal become optional ones when the type expected there is `Optional[T]`. What stands in
+braces does not: `{x}` calls the initializer.
 :::
 
 :::readable MojoGrimoire.Parse.optionalCreation
@@ -56,13 +57,13 @@ $`T` beside it optional ones of that type.
 ```pins
 MojoGrimoire.Parse.sameValue 11273778020656137154
 
-MojoGrimoire.Parse.inferWrapped 17306480104824226624
+MojoGrimoire.Parse.inferWrapped 381306419815156841
 
 MojoGrimoire.Parse.optionalCreation 9877321236180873709
 
 MojoGrimoire.Parse.bareOptional 17511888990531132424
 
-MojoGrimoire.Parse.optionalConversion 13445593034167137432
+MojoGrimoire.Parse.optionalConversion 16521380132429500664
 
 MojoGrimoire.Parse.emptyTest 12937268904052115012
 
@@ -70,7 +71,7 @@ MojoGrimoire.Parse.isNone 3707608648094452268
 
 MojoGrimoire.Parse.noneTest 7726172908097340965
 
-MojoGrimoire.Parse.identity 1108534981681695587
+MojoGrimoire.Parse.identity 16146999895527559348
 
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525

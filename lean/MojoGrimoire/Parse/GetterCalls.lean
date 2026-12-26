@@ -22,9 +22,35 @@ member `x` of its own, which always comes first. -/
 def answersName (prog : Program) (t : Option Ty) (x : Name) : Bool :=
   match t with
   | some (.struct s) => (findStruct prog s).any fun sd =>
-      (fieldTy sd x).isNone && (sd.methods.any fun fd => ["__getattr__", "__setattr__"].contains (baseName fd.name)) &&
+      x != fieldEquality && (fieldTy sd x).isNone && (sd.methods.any fun fd => ["__getattr__", "__setattr__"].contains (baseName fd.name)) &&
         !sd.methods.any (baseName ·.name == x)
   | _ => false
+
+/-- Whether the type `t` has the special method `m` from a trait of the library that it
+conforms to, so that `__getattr__` is not asked for it. -/
+def givenByTrait (prog : Program) (t : Option Ty) (m : Name) : Bool :=
+  let traits := match m with
+    | "__eq__" | "__ne__" => ["Equatable", "Comparable"]
+    | "__lt__" | "__le__" | "__gt__" | "__ge__" => ["Comparable"]
+    | "__hash__" => ["Hashable"]
+    | _ => []
+  traits.any fun k => t.any (conformsTo prog · k)
+
+/-- Whether `x.copy` for an `x` of the type `t`, which cannot be copied, is an attribute
+that `__getattr__` answers. -/
+def lacksCopy (prog : Program) (t : Option Ty) : Bool :=
+  answersName prog t "copy" && t.any fun t => copyingOf prog t == .none && !conformsTo prog t "Copyable"
+
+/-- The call that answers the attribute `x` of the place `p` when `p` is the name of a
+struct that has `__getattr__` and no member `x` (#2047). Only a static getter has what it
+needs: any other one takes the name of the type for `self`. -/
+def TyEnv.typeAttribute? (prog : Program) (env : TyEnv) (p : Place) (x : Name) : Option Expr := do
+  let .var s := p | none
+  guard ((env.lookup s).isNone && answersName prog (some (.struct s)) x)
+  let sd ← findStruct prog s
+  guard (!sd.trait && sd.methods.any (baseName ·.name == "__getattr__"))
+  let self := if sd.statics.any (baseName · == "__getattr__") then [] else [.place p]
+  return .call (methodCallee s "__getattr__") (self ++ [.str x])
 
 /-- Whether the index `i` of a place is known before the program runs: a
 constant, or the name of an attribute. -/
@@ -45,13 +71,31 @@ def TyEnv.getterSelf (prog : Program) (env : TyEnv) (q : Place) (fd : FunDecl) :
   | .deref _ e, { conv := .owned, .. } :: _ => if env.refResult prog e then .place q else e
   | _, _ => .place q
 
-/-- The call of the one getter that reads the place of the struct `t`'s value
-`q` at several indices, which `infer` infers for its parameters, with its result
-and its declaration (`TyEnv.getterCall`, #1599). -/
-def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty)
-    (infer : List Param → List Expr) : Option (Expr × Option Ty × FunDecl) :=
-  (declaredMethod prog t "__getitem__").map fun (s, fd) =>
-    (.call (methodCallee s "__getitem__") (env.getterSelf prog q fd :: infer fd.params.tail), some fd.result, fd)
+/-- The call of the getter `n` of the struct `s` with the receiver `q` and the
+arguments `as`: written out with the struct's name, so that it is read late, but
+the call of a method where no overload fits, whose error is a method's. A static one takes
+no receiver. -/
+def TyEnv.getterBuild (prog : Program) (env : TyEnv) (q : Place) (s : Name) (fd : FunDecl) (n : Name)
+    (as : List Expr) : Expr :=
+  if isNoMatchName n then .method q n as else
+  if (findStruct prog s).any (·.statics.contains n) then .call (methodCallee s n) as
+  else .call (methodCallee s n) (env.getterSelf prog q fd :: as)
+
+/-- The call of the getter that reads the place of the struct `t`'s value `q` at
+the several indices `i`, which `infer` infers for its parameters and `typed` with nothing
+expected, with its result and its declaration (`TyEnv.getterCall`, #1599). Of several
+getters it is the one that fits best. -/
+def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
+    (infer : List Param → List Expr) (typed : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty × FunDecl) := do
+  let m := getterOf i
+  let (s, fd) ← declaredMethod prog t m
+  let build := env.getterBuild prog q s fd
+  match methodCandidates prog (.struct s) m with
+  | cs@(_ :: _ :: _) =>
+    let (e, r) ← env.overloadCall prog cs m (Thunk.mk fun _ => (.place q, t) :: typed.get) true infer build
+    return (e, r, { fd with result := r.getD .unknown })
+  | _ => return (build m (infer fd.params.tail), some fd.result, fd)
 
 /-- The call of the getter that reads the place of the struct `t`'s value `q` at
 the index `i`, with its result and its declaration: the overload that fits
@@ -62,8 +106,9 @@ def TyEnv.getterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) 
   let m := getterOf i
   let (s, fd) ← declaredMethod prog t m
   let arg := fun (prm : Option Param) =>
-    indexArg prm i (env.getterArgument prog i infer ((prm.map (·.ty)).getD .unknown)).1
-  let build := fun n (as : List Expr) => Expr.call (methodCallee s n) (env.getterSelf prog q fd :: as)
+    let own := env.getterArgument prog i infer
+    indexArg prm i (prm.elim (own .unknown) (env.inferPassed prog · i own)).1
+  let build := env.getterBuild prog q s fd
   let typed := Thunk.mk fun _ => env.getterArgument prog i infer .unknown
   match (genericMethod prog t m).bind fun g => genericCall prog g [typed.get.2] with
   | some (g, ps, r) => return (build g [arg ps.head?], some r, { fd with name := g, result := r })
@@ -72,6 +117,37 @@ def TyEnv.getterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) 
       (Thunk.mk fun _ => [(.place q, t), typed.get]) true (fun ps => [arg ps.head?]) build with
   | some (e, r) => return (e, r, { fd with result := r.getD .unknown })
   | none => return (build m (arg (otherParam fd) :: defaultArgs prog (methodCallee s m) 2), some fd.result, fd)
+
+/-- The index `i` of a store as the argument of the setter's parameter `set`, which
+`stored` is with nothing else known. An index is bound to the parameter `get` of
+the getter first: where that is a `ref` parameter, the index converts to its type
+as an argument of the getter does, and a `var` parameter of the setter then
+copies what the conversion made (#1770). A getter in the index is called before the
+value that is stored. A literal of a list, a set or a
+dictionary is copied in the same way. -/
+def TyEnv.storedIndex (prog : Program) (env : TyEnv) (get set : Option Param) (i stored : Expr)
+    (infer : Ty → Expr × Option Ty) : Expr :=
+  match get.filter (·.conv == .ref) with
+  | none => indexArg get (indexValue i) stored
+  | some p =>
+    let own := env.getterArgument prog i infer
+    let literal := match i with
+      | .list t _ => t == .unknown
+      | .call f _ => f == setCall || f == dictCall
+      | _ => false
+    let known := (own .unknown).2.filter (· != .unknown)
+    if !literal && known.all (· == p.ty) then indexArg get (indexValue i) (eagerValue prog stored) else
+    let r := env.inferPassed prog p i own
+    let copied := r.2 == some p.ty && set.any (·.conv == .owned) && copyingOf prog p.ty != .implicit
+    if copied then .place (.deref "$refView" r.1) else r.1
+
+/-- The value `e` that a setter stores through its last parameter `set`, which
+`stored` is where it is an argument: the elements of a tuple in brackets convert
+to its type, as they do not in a call (#1770). -/
+def setterValue (set : Option Param) (e stored : Expr) (infer : Ty → Expr × Option Ty) : Expr :=
+  match set, e with
+  | some p, .call f _ => if f == tupleCall && isTupleTy p.ty then (infer p.ty).1 else stored
+  | _, _ => stored
 
 /-- The call of the setter that writes `e` to the place of the struct `t`'s
 value `q` at the index `i`, among several (`TyEnv.getterCall`), given the

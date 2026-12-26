@@ -84,6 +84,8 @@ def makesConstant (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
 constants made last. -/
 def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
   if sc.static || (← get).checking then return out
+  -- A clause of a comprehension binds names, which are no arguments.
+  if let .call f _ := e then if (loopBinding? f).isSome then return out
   let p := (← get).out
   let flagged (src out : List Expr) : M (List MadeArg) := do
     -- A trait has given the values of some parameters (`withTraitValues`).
@@ -95,7 +97,8 @@ def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
   let viaMethod (recv : Expr) (m : Name) (args : List MadeArg) : M (Option Expr) := do
     if !movesConstants p args then return none
     match ← typeOf sc recv with
-    | some (.struct s) => pure ((onlyMethod p s m).bind (constantsLast · args))
+    -- No order of the operands of a number of lanes shows, and they may still convert.
+    | some (.struct s) => pure (if (findStruct p s).any isLibraryLength then none else (onlyMethod p s m).bind (constantsLast · args))
     | _ => pure none
   let other ← match e, out with
     | .call _ src, .call f args | .callValue _ _ src, .call f args =>

@@ -111,6 +111,14 @@ theorem valueArgReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → 
       intro u typed
       exact (CheckReads.deferMatch _ (expectSame fit t u (fixed u typed))).weaken fun _ same => same ▸ typed
 
+/-- Finding the places that an argument passed by reference is read from reads the state. -/
+theorem passedLocsReads (prog : Program) (e : Expr) (os : List Place) (late : Bool) (s : Check.State) :
+    CheckReads (passedLocs prog e os late) s (fun _ => True) := by
+  unfold passedLocs
+  split
+  · exact lateLocsReads prog e s
+  · exact CheckReads.ofReadOnly (viewedLocs_readonly prog e os) s
+
 /-- What follows an argument taken as a value, the places it reads late,
 reads the state. -/
 theorem takenValueReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop}
@@ -160,7 +168,7 @@ theorem passExprReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → 
       intro t typed
       apply CheckReads.bind (CheckReads.deferMatch? _ _ (expectSame fit u t (fixed t typed)))
       rintro _ rfl
-      exact CheckReads.bind (CheckReads.ofReadOnly (viewedLocs_readonly prog e _) s) fun _ _ =>
+      exact CheckReads.bind (passedLocsReads prog e _ _ s) fun _ _ =>
         CheckReads.bind (markReads s) fun _ _ => CheckReads.pure _ typed
     · exact takenValueReads rest fit u _ _ notFun fixed checked
 

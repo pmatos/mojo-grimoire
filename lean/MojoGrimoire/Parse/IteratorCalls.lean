@@ -23,13 +23,25 @@ structure IterableCost where
   reads : Option Nat
   owns : Option Nat
 
-/-- The costs of the inferred argument `e` of the type `t`. A range is only
-read, and an iterator that owns what it walks is only owned. -/
+/-- Whether the inferred `e` of the type `t` walks a range from its end. -/
+def backwardRange (e : Expr) (t : Ty) : Bool :=
+  t matches .struct _ && (typeName t).startsWith "_ReversedRange[" || match e with
+    | .call f [.callValue u _ []] => f == iteratorCallee "reversed" && (rangeType? u).isSome
+    | _ => false
+
+/-- The costs of the inferred argument `e` of the type `t`. A range, forwards or
+backwards, is only read, as is any iterator that an assignment copies. An iterator that owns what it walks
+is only owned. -/
 def TyEnv.iterableCost (prog : Program) (env : TyEnv) (e : Expr) (t : Ty) : IterableCost :=
-  if (rangeType? t).isSome then ⟨some 0, none⟩ else
+  if (rangeType? t).isSome || backwardRange e t then ⟨some 0, none⟩ else
+  if isIteratorTy t && copyingOf prog t == .implicit || t matches .listIter _ .forward | .listIter _ .backward then ⟨some 0, none⟩ else
   match iteratorElement? prog t with
-  | some (owns, _) => ⟨if owns then none else some 1, some 0⟩
-  | none => if e matches .place _ || env.refResult prog e then ⟨some 0, some 2⟩ else ⟨some 1, some 0⟩
+  | some (owns, _) =>
+    if owns then ⟨none, some 0⟩ else if isIteratorTy t && e matches .place _ then ⟨some 0, some 2⟩ else ⟨some 1, some 0⟩
+  | none =>
+    -- A slice is a value, which refers to the elements.
+    let (reads, owns) := if e matches .place _ || env.refResult prog e && !(t matches .listIter _ (.view _)) then (0, 2) else (1, 0)
+    ⟨some reads, if (programIterable? prog t).isSome then none else some owns⟩
 
 /-- The sum of the costs `cs`, if each argument has one. -/
 def costSum (cs : List (Option Nat)) : Option Nat := cs.foldlM (fun n c => c.map (n + ·)) 0
@@ -41,6 +53,18 @@ def TyEnv.iterablesOwned (prog : Program) (env : TyEnv) (rs : List (Expr × Ty))
   let cs := rs.map fun (e, t) => env.iterableCost prog e t
   match costSum (cs.map (·.reads)), costSum (cs.map (·.owns)) with
   | some r, some o => if r == o then none else some (o < r)
+  | some _, none => some false
+  | none, some _ => some true
+  | none, none => none
+
+/-- Whether the version of `product` that owns takes the inferred iterables `rs`,
+if one does. It walks all but the first again, for which it copies them. No list,
+and no iterator that owns elements, is copied so. -/
+def TyEnv.productOwned (prog : Program) (env : TyEnv) (rs : List (Expr × Ty)) : Option Bool :=
+  let costs := rs.map fun (e, t) => env.iterableCost prog e t
+  let again := rs.tail.all fun (_, t) => (iteratorElement? prog t).any (!·.1) || isOptionalTy t && copyingOf prog t != .none
+  match costSum (costs.map (·.reads)), if again then costSum (costs.map (·.owns)) else none with
+  | some r, some o => some (o < r)
   | some _, none => some false
   | none, some _ => some true
   | none, none => none
@@ -76,6 +100,13 @@ def walkedEntries (prog : Program) (r : Expr × Option Ty) : Expr × Option Ty :
   | .place p, some u => (.place (.field p entriesField), some (.list u))
   | _, _ => r
 
+/-- The arguments `es` of a call that is an error, but for the iterators that the head of a loop makes
+without a value (`iteratorCallee`): nothing asks them for an element. -/
+def unmadeIterators (es : List Expr) : List Expr :=
+  es.filter fun
+    | .call g _ => (iteratorCallee? g).isNone && g != reversedArgument
+    | _ => true
+
 /-- The call of the iterator function `f`, or of `reversed`, on the inferred
 arguments `rs`, when a declaration takes them; `count` gives the number that
 `enumerate` starts with, if it is one. -/
@@ -83,7 +114,9 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
     (count : Expr × Option Ty → Option Expr) : Option (Expr × Option Ty) := do
   let made (iterables : List (Expr × Ty)) (more : List Expr) (elem : List Ty → Ty) : Option (Expr × Option Ty) := do
     let elems ← iterables.mapM fun (_, t) => iterated? prog t
-    let some owns := env.iterablesOwned prog iterables | return (.call (ambiguousName f) (rs.map (·.1)), none)
+    let costs := iterables.map fun (e, t) => env.iterableCost prog e t
+    guard ((costSum (costs.map (·.reads))).isSome || (costSum (costs.map (·.owns))).isSome)
+    let some owns := env.iterablesOwned prog iterables | return (.call (ambiguousName f) (unmadeIterators (rs.map (·.1))), none)
     pure (.call (iteratorCallee f) ((iterables.map fun (e, t) => env.iterableFor prog owns e t) ++ more),
       some (iteratorTy (owns && iterables.any (TyEnv.ownsIterable prog env)) (elem elems)))
   let typed (r : Expr × Option Ty) : Option (Expr × Ty) := do pure (r.1, ← r.2)
@@ -91,12 +124,17 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
   if rs.any (fun (e, t) => t.isNone && match e with
       | .call g _ => prog.imported.contains g && iterationFunctions.contains g && (unfitSig g).isNone
       | _ => false) then return (.call f (rs.map (·.1)), none)
+  -- A text is walked by its characters in a loop alone.
+  if (iteratorFunctions ++ iterationFunctions).contains f && !["repeat", "count"].contains f && rs.any (fun r => textTy r.2) then
+    return (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
   match f, rs with
   | "enumerate", r :: rest => do
     let start ← match rest with
       | [] => some (.int 0)
       | [(e, t)] => match splitKeyword e with
-        | (some "start", e) => count (e, t)
+        | (some "start", e) =>
+          if t.any fun t => (count (e, some t)).isNone then return (.call (noMatchName f) [r.1, e], none)
+          count (e, t)
         | _ => none
       | _ => none
     made [← typed r] [start] fun ts => .struct (tupleName (Print.tyText .int :: ts.map Print.tyText))
@@ -124,15 +162,13 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
   | "cycle", [r] => do
     let r ← typed r
     let u ← iterated? prog r.2
-    -- A copy of an iterator that owns copies what it owns, which shows for a
-    -- type of the program.
     let .call c [.callValue t a []] := (← made [r] [] fun _ => u).1 | none
     let a := match a with
       | .call g [e] => if g == keptArgument || g == givenArgument then e else a
       | _ => a
     let owned := env.ownsIterable prog r
-    if owned && !(u matches .int | .bool | .string | .num _) then return (.call f [r.1], none)
-    pure (.call c [if owned && (iteratorElement? prog t).isNone then typedArgument t (.call keptArgument [a]) else .callValue t a []],
+    guard (!owned || (iteratorElement? prog t).isNone && copyingOf prog u != .none)
+    pure (.call c [if owned then typedArgument t (.call keptArgument [a]) else .callValue t a []],
       some (iteratorTy false u))
   | "count", [start, step] => do
     pure (.call (iteratorCallee f) [← count start, ← count step], some (iteratorTy false .int))
@@ -146,28 +182,25 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
     guard (2 ≤ rs.length && rs.length ≤ 4)
     let rs ← rs.mapM typed
     let elems ← rs.mapM fun (_, t) => iterated? prog t
-    let costs := rs.map fun (e, t) => env.iterableCost prog e t
-    -- The version that owns walks all but the first again, for which it
-    -- copies them. No list, and no iterator that owns elements, is copied so.
-    let again := rs.tail.all fun (_, t) => (iteratorElement? prog t).any (!·.1)
-    let owns : Bool ← match costSum (costs.map (·.reads)), if again then costSum (costs.map (·.owns)) else none with
-      | some r, some o => some (o < r)
-      | some _, none => some false
-      | none, some _ => some true
-      | none, none => none
+    let owns ← env.productOwned prog rs
     -- An element is copied from a list that is only read, also from one that
-    -- no place holds.
+    -- no place holds. It borrows a transfer.
     let given := rs.map fun (e, t) => if owns then env.iterableFor prog true e t else typedArgument t
-      (if env.ownsIterable prog (e, t) && (iteratorElement? prog t).isNone then .call keptArgument [e] else e)
+      (if env.ownsIterable prog (e, t) && (iteratorElement? prog t).isNone then
+        match borrowedTransfer e with | .place p => .place p | e => .call keptArgument [e] else e)
     pure (.call (iteratorCallee f) given, some (iteratorTy false (.struct (tupleName (elems.map Print.tyText)))))
   | "reversed", [(e, some t)] =>
+    let twice := match e with
+      | .call g [.callValue u _ []] => g == iteratorCallee f && (rangeType? u).isSome
+      | _ => backwardRange e t
+    if twice then return (.call (unmetMark ++ f) (unmadeIterators [borrowedTransfer e]), none)
     if let some r := rangeType? t then
-      -- A range of an unsigned type, or of floating-point numbers, is outside.
-      let covered := match r.elem with
-        | .num (.int k) => k.signed
-        | _ => false
-      return if covered then (.call (iteratorCallee f) [typedArgument t e], some (iteratorTy false r.elem))
-        else (.call f [e], none)
+      -- Only one with a step goes backwards when its elements have no sign.
+      if r.form != .strided && (match r.elem with | .num (.int k) => !k.signed | _ => false) then return (.call (unmetMark ++ f) [e], none)
+      return (.call (iteratorCallee f) [typedArgument t e], some (iteratorTy false r.elem))
+    let entries := (reversedWalk? e t).bind fun _ => iteratorElem? prog t
+    if let some u := entries <|> if isDictTy t || isDequeTy t then collectionElem? prog t else none then
+      return (.call (iteratorCallee f) [typedArgument t e], some (iteratorTy false u))
     let u ← match t with
       | .list u | .array u _ => some u
       | .listIter u (.view _) => if isTextSpan t then none else some u

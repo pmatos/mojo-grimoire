@@ -1,5 +1,7 @@
 import MojoGrimoire.Parse.CallNames
+import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.MethodValues
+import MojoGrimoire.Parse.SystemSource
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.WriteCalls
@@ -101,30 +103,36 @@ def mapFuns (prog : Program) (f : FunDecl → FunDecl) : Program :=
       { sd with init := sd.init.map f, methods := sd.methods.map f, replacedInits := sd.replacedInits.map f,
                 deinit := sd.deinit.map fun b => (f { name := "", params := [], result := .noneType, body := b }).body } }
 
-/-- Whether the function `fd` takes any writer. It may do so by a type
+/-- Whether the function `fd` takes any writer or any hasher. It may do so by a type
 parameter, which is then none of its type parameters. -/
-def takesWriter (fd : FunDecl) : Bool := fd.params.any (·.ty == .struct writerName)
+def takesWriter (fd : FunDecl) : Bool := fd.params.any (opensAny ·.ty)
 
 /-- The call `f[a](…)` of a function `f` of the program, with
 type arguments written, as the call of the instance it names
 (`instanceName`), with its type arguments in the order of its type parameters
 (`bindTypeArgs`). A function that takes any writer by a type parameter has no
 instances. With one that reads as a value too, it reads as a call of
-a value of `f` at an index. -/
-def explicitCall (prog : Program) (e : Expr) : Expr :=
+a value of `f` at an index, which it is where a variable `hides` the function. -/
+def explicitCall (prog : Program) (hides : Name → Bool) (e : Expr) : Expr :=
   let callee (f : Name) (as : List String) : Name :=
     let tps := ((prog.generics.lookup f).getD []).map (·.1)
     let as := bindTypeArgs tps as
     let writes := tps.isEmpty && (findFun prog f).any takesWriter
     if writes || !as.isEmpty && as.all (· == "_") then f else instanceName f as
+  let plainOnly (f : Name) : Bool := (prog.generics.lookup f).isNone && prog.funs.countP (·.name == f) > 1
   match e with
   | .callValue _ (.place (.index (.var f) a)) args =>
-    if (findFun prog f).isNone then e else
+    if (findFun prog f).isNone || plainOnly f || hides f then e else
       .call (callee f (((indices? a).getD [a]).map typeArgText)) args
   | .call f args => match decodeInstance f with
     | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else e
     | none => e
   | e => e
+
+/-- The function `fd` of the program `prog`, with its calls that write type
+arguments read (`explicitCall`). -/
+def FunDecl.explicitCalls (prog : Program) (fd : FunDecl) : FunDecl :=
+  FunDecl.mapIn id (explicitCall prog fun x => fd.params.any (·.name == x) || blockDeclares x fd.body) fd
 
 /-- The expression that makes a value of the type `t` with the arguments `args`,
 as `t(…)` written in the program does. -/
@@ -146,8 +154,8 @@ def construct (t : Ty) (args : List Expr) : Expr :=
 /-- The names of the types and calls in a declaration with the type
 names `σ` replaced: the type arguments of
 an instance's name, the type that a static call `T.m(…)` names, and the types
-that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). The
-construction of a type is the call that `made` gives for its name. -/
+that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). A type
+is made by the call that `made` gives for its name. -/
 def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr → Expr) := fun _ => none) :
     Expr → Expr
   | .call f args =>
@@ -157,7 +165,7 @@ def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr �
     | none, none => .call f args
   | .method p m args =>
     let p := match p with
-      | .var t => .var ((σ.lookup t).getD t)
+      | .var t => .var ((σ.lookup t).getD (if t.contains '[' then renameTypes σ [] t.toList else t))
       | p => p
     let g := (m.takeWhile (· != '[')).toString
     .method p (if isVariantMethod m && m != g then g ++ renameTypes σ [] (m.drop g.length).toString.toList else m) args
@@ -168,8 +176,8 @@ def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr �
 method of a trait that a bound is or inherits, by the order of the
 traits, under its first name, with the trait replaced by `a`; the
 comparisons of `Equatable` and `Comparable`, each taking another value of
-`a` and giving a `Bool`; what a prelude trait of one method requires
-(`preludeRequirement`); and the number of an `Indexer` (`indexMethod`). -/
+`a` and giving a `Bool`; and what a prelude trait of one method requires
+(`preludeRequirement`). -/
 def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
   let probe : StructDecl :=
     { name := a, fields := [], copying := .none, fieldwiseInit := false, init := none,
@@ -183,8 +191,7 @@ def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
   let ops := (if names.contains "Equatable" || names.contains "Comparable" then ["__eq__", "__ne__"] else []) ++
     (if names.contains "Comparable" then ["__lt__", "__le__", "__gt__", "__ge__"] else []) ++
     (if names.contains "Identifiable" then ["__isnot__"] else [])
-  let index : List FunDecl := if names.contains "Indexer" then [⟨indexMethod, [⟨.read, "self", .struct a⟩], .int, [], none, false⟩] else []
-  fromTraits ++ (ops.map compare ++ index ++ (names.filter (· != "Indexer")).filterMap (preludeRequirement a)).filter fun fd =>
+  fromTraits ++ (ops.map compare ++ names.filterMap (preludeRequirement a)).filter fun fd =>
     !fromTraits.any (·.name == fd.name)
 
 /-- The archetype of the type parameter `t` of the generic function `g`,
@@ -253,11 +260,11 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
       order := prog.order.flatMap fun d => if d == .func j then entries ++ [d] else [d] }
 
 /-- The program `prog` with each call of an instance written with one
-type argument read as such (`explicitCall`) and the archetypes of its
+type argument read as such (`FunDecl.explicitCalls`) and the archetypes of its
 generic functions (`withArchetypesOf`). -/
 def withArchetypes (prog : Program) : Program :=
   if prog.generics.isEmpty && !prog.funs.any takesWriter then prog else
-  let prog := mapFuns prog (FunDecl.mapIn id (explicitCall prog))
+  let prog := mapFuns prog (FunDecl.explicitCalls prog)
   prog.generics.foldl (fun p (g, tps) => withArchetypesOf p g tps) prog
 
 /-- The method call `e` in an instance whose type arguments `views` pairs
@@ -289,6 +296,15 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let σ := arch.zip tys
   let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args) fun a => (σ.lookup a).map construct
   pure { FunDecl.mapIn (Ty.substStructs σ) call fd with name := f }
+
+/-- The default values that a call of `key` with its first `n` inputs given takes for
+the others (`defaultArgs`), where `key` may name an instance: those of the generic function, for
+the types of the instance. -/
+def instanceDefaults (prog : Program) (key : Name) (n : Nat) : List Expr :=
+  match decodeInstance key with
+  | some (g, _) => if (prog.defaults.lookup g).isNone then [] else
+      ((instanceOf prog key).map fun fd => defaultValues prog g ((fd.params.filter (·.conv != .out)).drop n)).getD []
+  | none => defaultArgs prog key n
 
 /-- The names of the functions that the bodies of the program call or that
 write their values (`shownBy`), of the instances of generic methods that they

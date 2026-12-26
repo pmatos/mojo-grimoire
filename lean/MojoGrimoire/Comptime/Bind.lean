@@ -56,6 +56,23 @@ def nameParts (s : Name) : Option (Name × List Suffix) := do
   let (r, _) ← (read.run (textState s toks)).toOption
   return r
 
+/-- Whether brackets after a name for `m` are the subscript of a value, and not
+the arguments of a declaration. A function takes none. -/
+def Meaning.subscripts : Meaning → Bool
+  | .value _ .unknown | .value _ (.fn ..) => false
+  | .value .. | .held _ => true
+  | _ => false
+
+/-- The part of the value `x` that the text `x[at=3].n` names, whose suffixes
+are `parts`. Nothing written there tells such a constant from a declaration with
+parameters (`MojoGrimoire.Parse.appliedPlace`). -/
+def subscriptOf (x : Name) (parts : List Suffix) : Option Place :=
+  parts.foldlM (init := Place.var x) fun p part => match part with
+    | .member k => some (.field p k)
+    | .brackets [(none, e)] => some (.index p e)
+    | .brackets args => some (.index p (indices (args.map fun (x, e) => x.elim e (keywordArg · e))))
+    | .called => none
+
 /-- Whether the argument leaves open every parameter that no other one gives. -/
 def isRest (a : BracketArg) : Bool := a.2 == .place (.var "...") || a.2 == .place (.var "*")
 
@@ -71,19 +88,20 @@ arguments without a name that are left. -/
 def assignArgs (g : Name) (ps : List CtParam) (args : List BracketArg) :
     Except CheckError (List (CtParam × List Expr)) := do
   let plain := (args.filter (·.1.isNone)).filter (!isRest ·)
-  let slots := ps.filter fun p => p.kind == .either
+  let slots := ps.filter (·.kind.byPosition)
   let variadic := ps.any (·.kind == .variadic)
   if plain.length > slots.length && (!variadic || (plain.drop slots.length).any (isOpen ·)) then
     throw (.arityMismatch g slots.length plain.length)
   let named := args.filterMap fun a => a.1.map (·, a.2)
   for (x, _) in named do
     match ps.find? (·.name == x) with
-    | none => throw (.unexpectedKeyword x)
-    | some p => if (slots.take plain.length).any (·.name == p.name) || named.countP (·.1 == x) > 1 then
+    -- What has no parameters at all is given too many.
+    | none => throw (if ps.isEmpty then .arityMismatch g 0 args.length else .unexpectedKeyword x)
+    | some p => if p.kind == .positional || (slots.take plain.length).any (·.name == p.name) || named.countP (·.1 == x) > 1 then
         throw (.unexpectedKeyword x)
   let given (p : CtParam) : List Expr :=
     let own : List BracketArg := match p.kind with
-      | .either => ((slots.zip plain).filter fun (q, _) => q.name == p.name).map fun (_, a) => a
+      | .either | .positional => ((slots.zip plain).filter fun (q, _) => q.name == p.name).map fun (_, a) => a
       | .variadic => plain.drop slots.length
       | _ => []
     let byName : List BracketArg := (named.filter fun (x, _) => x == p.name).map fun (_, e) => (none, e)
@@ -95,7 +113,7 @@ those in whose place `_` stands, with `...` all that nothing gives, and
 otherwise those before `//` that nothing gives. -/
 def leftOpen (ps : List CtParam) (args : List BracketArg) : List Name :=
   let plain := (args.filter (·.1.isNone)).filter (!isRest ·)
-  let slots := (ps.filter (·.kind == .either)).zip plain
+  let slots := (ps.filter (·.kind.byPosition)).zip plain
   let named := args.filterMap fun a => a.1.map (·, a)
   (ps.filter fun p =>
     match (slots.find? (·.1.name == p.name)).map (·.2) <|> named.lookup p.name with

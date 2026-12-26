@@ -1,0 +1,19 @@
+{"template": "init.template", "cases": [
+{"name": "vi_a01", "statements": ["def main():\n    var v = Variant[Int, MV](MV(1))\n    var w = Variant(copy=v)\n    print(w[MV].n, v[MV].n)"], "outcome": "finished", "stdout": ["new 1", "move 1", "copy 1", "101 1", "del 101", "del 1"]},
+{"name": "vi_a02", "statements": ["def main():\n    var v = Variant[Int, MV](MV(1))\n    var w = Variant(move=v^)\n    print(w[MV].n)"], "outcome": "finished", "stdout": ["new 1", "move 1", "move 1", "1", "del 1"]},
+{"name": "vi_a03", "statements": ["def main():\n    var v = Variant[Int, MV](MV(1))\n    var w = Variant[MV, Int](copy=v)\n    print(w[MV].n, v[MV].n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'Variant[Int, MV]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "vi_a04", "statements": ["def main():\n    var w = Variant[MV, Int](copy=Variant[MV, Int](3))\n    print(w[Int])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "vi_a05", "statements": ["def main():\n    var w = Variant[MV, Int](copy=MV(3))\n    print(w[MV].n)"], "outcome": "finished", "stdout": ["new 3", "move 3", "move 3", "3", "del 3"]},
+{"name": "vi_a06", "statements": ["def main():\n    var w = Variant[MV, Int](foo=3)\n    print(w[Int])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vi_a07", "statements": ["def main():\n    var w = Variant[U, Int](init_with=mki)\n    print(w[Int], w.isa[U]())"], "outcome": "finished", "stdout": ["9 False"]},
+{"name": "vi_a08", "statements": ["def main():\n    var w = Variant[U, Int](init_with=mku)\n    print(w[U].n, w.isa[U]())"], "outcome": "finished", "stdout": ["8 True", "delu 8"]},
+{"name": "vi_a10", "statements": ["def main() raises:\n    var w = Variant[MV, Int](init_with=boom)\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vi_a11", "statements": ["def main() raises:\n    var w = Variant[MV, Int](init_with=3)\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vi_a12", "statements": ["def main() raises:\n    var w = Variant[MV, Int](mki)\n    print(1)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Type does not exist in Variant."},
+{"name": "vi_a14", "statements": ["def main() raises:\n    var w = Variant[MV, Int](init_with=lambda () -> Int: 4)\n    print(w[Int])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "vi_a15", "statements": ["def main() raises:\n    var w = Variant[MV, Int](init_with=e)\n    print(w[Int])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "vi_b01", "statements": ["def main():\n    var v = Variant[Int, MV](MV(5))\n    v^.deinit_with(eatr)\n    print(\"--\")"], "outcome": "finished", "stdout": ["new 5", "move 5", "eatr 5", "del 5", "--"]},
+{"name": "vi_b02", "statements": ["def main():\n    var v = Variant[Int, MV](4)\n    v^.deinit_with(eati)\n    print(\"--\")"], "outcome": "finished", "stdout": ["eati 4", "--"]},
+{"name": "vi_b03", "statements": ["def main():\n    var v = Variant[Int, MV](MV(5))\n    v^.deinit_with(eatret)\n    print(\"--\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'deinit_with': value passed to 'deinit_func' cannot be converted from 'def eatret(var m: MV) thin -> Int' to 'F'"},
+{"name": "vi_b04", "statements": ["def main() raises:\n    var v = Variant[Int, MV](MV(5))\n    v^.deinit_with(eatraise)\n    print(\"--\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'deinit_with': value passed to 'deinit_func' cannot be converted from 'def eatraise(var m: MV) raises thin -> None' to 'F'"}
+]}

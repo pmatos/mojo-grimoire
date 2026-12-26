@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.SliceMisfit
+import MojoGrimoire.Check.ErrorTypes
 import MojoGrimoire.Check.SharedOrigin
 import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
@@ -59,7 +60,7 @@ and lacks `m`, or `violatedConstraint` when what it holds rules `m` out
 (`constrainedMethod`). -/
 def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
   | some t => if hasMethod prog t m then none
-    else if constrainedMethod t m then some (.violatedConstraint t m)
+    else if constrainedMethod t m then some (constraintError prog t m)
     else some (lackedMethod prog t m)
   | none => none
 
@@ -67,7 +68,7 @@ def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
 /-- Whether the comparison `op` of two arrays, or two lists, of type `t` is
 modelled, and then whether `t`'s element type conforms to the trait that
 `op` needs: `Comparable` to order, `Equatable` for `==` and `!=`. Numbers,
-`Bool`, `String` and arrays of them conform, and lists of them for `==` and `!=`;
+`Bool`, `String`, pointers and arrays of them conform, and lists of them for `==` and `!=`;
 `None` and a function type do not. A list has no order: it lacks the methods (`hasMethod`),
 and does not conform as an element. An element type that holds a struct
 is not modelled yet (#166). -/
@@ -80,7 +81,7 @@ where
   modelled (u : Ty) : Bool := compares op && !(elemBase u matches .struct _)
   /-- Whether the element type `u` conforms, when that is modelled. -/
   conforms : Ty → Option Bool
-    | .num _ | .bool | .string => some true
+    | .num _ | .bool | .string | .listIter _ (.pointer ..) => some true
     | .array u _ => conforms u
     | .list u => if op == .eq || op == .ne then conforms u else some false
     | .noneType | .fn .. => some false
@@ -139,7 +140,8 @@ def typedFirst {α : Type} (typing : CheckM Unit) (check : CheckM α) : CheckM �
 
 /-- Whether the place `p` goes through a subscript of a struct that
 declares `__getitem__` or `__setitem__`, which the model types only
-through the call that inference makes of it (#198): such a place has no
+through the call that inference makes of it (#198), and not of a number, whose
+one element has a type (#1515): such a place has no
 type here, and is left to the checks that report its error, as
 `rejectSetterOnly` leaves it. -/
 def throughGetter (prog : Program) : Place → CheckM Bool
@@ -147,7 +149,7 @@ def throughGetter (prog : Program) : Place → CheckM Bool
   | .field p _ | .transferred p => throughGetter prog p
   | .index p _ => do
     let t ← tryCatch (placeTy prog p) fun _ => pure .unknown
-    if hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__" then pure true
+    if !t.isNum && (hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__") then pure true
     else throughGetter prog p
 
 /-- Checks the call of the method `m`, of signature `sig`, on the place `p`
@@ -191,7 +193,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
           pure [{ ← passedPlace prog (if changes then .mutable else .read) p with
             misfit := receiverMisfit t m changes }]
         else do pure [← passedPlace prog self.conv p]
-  let recv := recv ++ (← if t matches .struct _ then pointerLocs prog self (.place p) else pure [])
+  let recv := recv ++ (← if t matches .struct _ | .list _ | .array .. && !looksOnly t m then pointerLocs prog self (.place p) else pure [])
   let locs := (← sharedLocs prog (methodKey t m) ((methodSig prog t m args.length).toOption.getD sig) p args) ++ recv ++
     (← methodArgLocs prog t m sig.params args)
   callOrder typing (arityMisfit fit m sig.params.length args.length) locs (do
@@ -203,7 +205,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     if let (true, [e]) := (isView t && (listEquality? m).isSome && t matches .list _, args) then
       unless ← showsSame prog (.place p) e do throw (.typeMismatch t t)
     if elementMisfit prog t m || changing && !changes then throw (.violatedConstraint t m)
-    if isRange then checkRaises (m == "__next__")
+    if isRange then checkRaises (m == "__next__") (errorKind prog (stopTy prog))
     else if t matches .list _ then checkRaises (listMethodName m == "index")
     else if changing then checkRaises (m == "swap_elements")
     else if let .struct s := t then
@@ -264,10 +266,12 @@ def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM 
 /-- The error of a read subscript of a value of type `t` that declares
 `__setitem__` but no `__getitem__`: `missingMethod` of its getter, which
 Mojo reports once it has typed the receiver (#298), after the setter's
-resolution, whose error comes first (`structMisfit`, #231). -/
+resolution, whose error comes first (`structMisfit`, #231). A type with all of
+its parameters, `List[Int]`, takes no more of them (#1597). -/
 def missingGetter (prog : Program) (resolved : List Name) (t : Option Ty) : Option CheckError :=
   match t with
   | some t =>
+    if let some x := wholeTypeValue? t then some (.arityMismatch x 0 1) else
     if hasMethod prog t "__setitem__" then
       (lacks prog "__getitem__" (some t)).map fun err =>
         (structMisfit prog resolved t "__setitem__").getD err

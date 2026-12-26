@@ -46,6 +46,13 @@ address.
 - `Span(unsafe_ptr=p, length=n)` is a view of $`n` elements from the target
   of `p` on. With $`n = 0` it needs no memory.
 - A cast of a pointer leaves its address as it is.
+- The text of a pointer is its address (`addressText`).
+:::
+
+:::readable MojoGrimoire.Interp.elementPointer
+*Rule: a pointer to an element.* `xs.unsafe_ptr()` leads to the first element of a list or an array, to
+the first one that a view shows, or to the first byte of a String. `xs._storage_ptr()` of a list leads to the first
+element too, and `xs._unsafe_next_uninit_ptr()` to the place behind the last.
 :::
 
 :::readable MojoGrimoire.Interp.shownBytesName MojoGrimoire.Interp.shownPointer
@@ -61,7 +68,7 @@ MojoGrimoire.Interp.freeMemory 591925673500383179
 
 MojoGrimoire.Interp.ValueSteps 2763794302852336570
 
-MojoGrimoire.Interp.pointerRun 14344231350453065275
+MojoGrimoire.Interp.pointerRun 13284589484848172415
 
 MojoGrimoire.Interp.pointerCall 17055418269512199376
 
@@ -76,4 +83,6 @@ MojoGrimoire.Interp.copyMemory 11647809584283908939
 MojoGrimoire.Interp.fillMemory 14005016853209425013
 
 MojoGrimoire.Interp.compareMemory 8251732428490885164
+
+MojoGrimoire.Interp.elementPointer 9772734241012867697
 ```

@@ -23,6 +23,14 @@ statement still uses, to reach a place or to read it, is set apart from those
 that may end early.
 :::
 
+:::readable MojoGrimoire.Elab.sparesField MojoGrimoire.Elab.apartFromAll
+*Definition: what operands leave alone.* A value may end before the operands
+that are evaluated later if they use nothing of it. For a field that holds even
+when they use another field of the same variable: in $`s.a = f(give(n), s.b)`
+the old value of $`s.a` ends as $`give` returns. Only operands that name what
+they read can tell that.
+:::
+
 :::readable MojoGrimoire.Elab.endAt
 *Definition: ending after an operation.* The values die once the operation has
 its result, and those of them that hold nothing by then are passed over. If it
@@ -36,6 +44,14 @@ so, and an operator if the method behind it does. The right operand of $`and`
 and $`or` is not always evaluated. When the operation that may raise is the
 whole value of a statement and gives a value of its own, no part of the
 statement but its store comes after it.
+:::
+
+:::readable MojoGrimoire.Elab.turned? MojoGrimoire.Elab.endOnceRead
+*Definition: ending once the operands are read.* Some calls read their operands
+in another order than that of the parameters: a constant with a name comes after
+the others. When such a call cannot raise itself but one of its operands may,
+the values end once all of the operands are there, and before the call runs.
+Those that the call reads where they are end as it returns.
 :::
 
 :::readable MojoGrimoire.Elab.endIn MojoGrimoire.Elab.endInArgs MojoGrimoire.Elab.endInPlace
@@ -108,7 +124,6 @@ branch, which no program as written has, is left without more of them.
 :::
 
 ```pins
-
 MojoGrimoire.Elab.Standing 7603217595984335882
 
 MojoGrimoire.Elab.apartFrom 12223154722469182180
@@ -117,7 +132,7 @@ MojoGrimoire.Elab.reachUses 10242481363483957888
 
 MojoGrimoire.Elab.endAt 9077586050526840044
 
-MojoGrimoire.Elab.valueRaises 17513061575135285864
+MojoGrimoire.Elab.valueRaises 4736662029137510196
 
 MojoGrimoire.Elab.skipsRaise 13792802109255780953
 
@@ -125,11 +140,11 @@ MojoGrimoire.Elab.raisesAtOp 10023718091887483578
 
 MojoGrimoire.Elab.raisesLast 16948797541085423933
 
-MojoGrimoire.Elab.endIn 1350907160863745593
+MojoGrimoire.Elab.endIn 14331665254649281737
 
-MojoGrimoire.Elab.endInArgs 1586448970666643096
+MojoGrimoire.Elab.endInArgs 4823408342464089000
 
-MojoGrimoire.Elab.endInPlace 17140859312366636359
+MojoGrimoire.Elab.endInPlace 14978987482571709296
 
 MojoGrimoire.Elab.ownTarget 12085248384735367289
 
@@ -139,7 +154,7 @@ MojoGrimoire.Elab.keepingOld 16543619515669672935
 
 MojoGrimoire.Elab.endBeforeStore 9737433848114986179
 
-MojoGrimoire.Elab.endStmt 17025170544551241392
+MojoGrimoire.Elab.endStmt 4625523170049384456
 
 MojoGrimoire.Elab.wayAfter 15609349460763438007
 
@@ -155,5 +170,13 @@ MojoGrimoire.Elab.withEdges 9107498966313815812
 
 MojoGrimoire.Elab.sparingOld 1590673812516324106
 
-MojoGrimoire.Elab.endsOldAtTop 905585006418441781
+MojoGrimoire.Elab.endsOldAtTop 1678641790261642585
+
+MojoGrimoire.Elab.sparesField 7221405282009735848
+
+MojoGrimoire.Elab.apartFromAll 8933419660603039279
+
+MojoGrimoire.Elab.turned? 12221750748385040731
+
+MojoGrimoire.Elab.endOnceRead 8329126274957673508
 ```

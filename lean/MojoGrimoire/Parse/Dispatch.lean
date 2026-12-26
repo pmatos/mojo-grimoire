@@ -105,6 +105,9 @@ structure TyEnv where
   /-- What the names of the pattern of the case around the statement stand
   for (#1810). -/
   parts : List Part := []
+  /-- Whether the statements are those of an instance of a generic function,
+  which were checked before for every type (#1597). -/
+  inInstance : Bool := false
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x
@@ -134,7 +137,7 @@ def TyEnv.indexResult (env : TyEnv) (receiver : Option Ty) : Option Ty :=
 /-- Whether a method's index is inferred independently of its
 parameter, so even a singleton literal keeps its own type. -/
 def genericIndexArg (t : Option Ty) (m : Name) : Bool :=
-  m == arrayGetName || (m == "__getitem__" && (t.bind rangeType?).isSome)
+  m == arrayGetName || (m == "__getitem__" && (t.bind rangeType?).isSome) || m == "unsafe_offset" && t.any isPointer
 
 /-- The struct named by the type `t`, and its method `m`, when `t` is a
 struct that declares it. -/
@@ -156,7 +159,7 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
   | .field p f => (env.placeTy prog p).bind fun t => (fieldOf prog t f).toOption
   | .index p i =>
     let t := env.placeTy prog p
-    pointerElement? prog t i <|> env.indexResult t <|> (declaredMethod prog t "__getitem__").map (·.2.result)
+    pointerElement? prog t i <|> env.indexResult t <|> (declaredMethod prog t (getterOf i)).map (·.2.result)
   | .transferred p => env.placeTy prog p
   | .deref _ (.call f args) =>
     if builtinRange prog f && !rangeArity args.length then env.invalidRange
@@ -298,12 +301,6 @@ the left operand of a mixed `and` or `or` (#84), and an `Int`, String or list th
 def borrowedTransfer : Expr → Expr
   | .transfer p => .place (.transferred p)
   | e => e
-
-/-- The arguments `as` of a call, the one argument of `__init__` on a list
-of the elements `init` borrowed, as that of `List[T](…)` is. -/
-def borrowedSource (init : Option Ty) : List Expr → List Expr
-  | [a] => if init.isSome then [borrowedTransfer a] else [a]
-  | as => as
 
 /-- The operand `e` of type `t` of a mixed `and` or `or`, or a condition,
 converted with `__bool__` when a struct declares it. For an `Int`, a

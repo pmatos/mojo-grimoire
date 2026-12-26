@@ -20,7 +20,7 @@ The types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.writtenParams
+:::readable MojoGrimoire.Parse.bareTy MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.writtenParams
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -34,10 +34,10 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{type\_of}(e) \mid (\mathit{type}) \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{type\_of}(e)~(.x \mid \mathit{args})^* \\
- & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
+ & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to (\mathsf{ref}[p^+])^?~\mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~({*} \mid {*}{*})^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
-\mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises} \mid \mathsf{abi}(s) \mid \mathsf{abi}(.x))^* \\
+\mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises}~\mathit{type}^? \mid \mathsf{abi}(s) \mid \mathsf{abi}(.x))^* \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
  & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, e] \\
 \mathit{origin} & ::= & \_ \mid \mathsf{origin\_of}(p^+) \mid x.\mathsf{origin}
@@ -55,7 +55,7 @@ as in a declaration, and a default value is an integer or a Boolean literal. An 
 a colon before the type. The first `mut` in `def(mut: Int) thin` makes
 the parameter mutable. In `def(imm mut: Int) thin`, `mut` names the
 parameter. Each named parameter is in scope in later parameter types
-and in the result. If a struct is called `mut`, `def(imm mut) thin` takes an
+and in the result, also in the places that a result by reference names. If a struct is called `mut`, `def(imm mut) thin` takes an
 unnamed parameter of that type. A parameter cannot be named `_`, `None`
 or `__is_run_in_comptime_interpreter`. A function type with no result
 returns $`\mathsf{None}`. A leading `read` is a syntax error, as in a
@@ -72,7 +72,7 @@ time. A name with arguments in brackets is the type that a declaration with
 parameters makes of them, and a name after a type is a member of it. When a local value
 hides `List` or `Array`, the brackets denote a subscript on that
 value, as described under expressions. A type used as an index operand
-has the same spelling, `String` included. Any other name is the
+has the same spelling, `String` included. Any other expression may stand in the place of a type (`typeOrExpression`). Any other name is the
 name of a struct, which validation looks up. In the syntax, $`?` stands
 for a type that the program leaves to inference. $`\mathsf{None}` as the
 type argument of a list or an array is a value where Mojo expects a
@@ -96,7 +96,7 @@ MojoGrimoire.Parse.effects 17824087933242100734
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 17622459150244119438
+MojoGrimoire.Parse.ty 18321208960548702247
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -108,7 +108,9 @@ MojoGrimoire.Parse.heldType 16161767461194987439
 
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
-MojoGrimoire.Parse.functionTrait 3401585425185642271
+MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
+
+MojoGrimoire.Parse.bareTy 14049172737330327215
 ```

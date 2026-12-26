@@ -38,13 +38,16 @@ destination local, and preserves the frame. -/
 theorem checkedListMutationAssign {prog : Program} {fd : FunDecl} {s s' : Check.State}
     {L R : List Name} {P : List (Name × Ty)} {x recv name : Name} {res : Ty} {args : List Expr}
     (locals : ScalarVars L R P s.vars) (out : x ∉ L) (notR : x ∉ R) (notP : P.lookup x = none)
+    (alone : CheckReads (checkExprAs prog true (.method (.var recv) name args)) s
+      (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
     (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) (booked s ⟨s.slotted, s.slotFrom, false⟩)
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
     (ok : (checkSimple prog fd (.assign (.var x) (.method (.var recv) name args))).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.assign (.var x) (.method (.var recv) name args)) s s' := by
   obtain ⟨old, new, found, writable, oldName, newName, layout, typed, full, held, state⟩ :=
     ScalarAssign.assignedRootSource locals notR (Check.checkExprAs_methodRootModes prog recv name x args)
-      rfl rfl (fun _ => ListMutation.fixed) checked ok
+      rfl rfl (fun _ => ListMutation.fixed)
+      (CheckReads.bind alone fun _ _ => CheckReads.pure _ trivial) checked ok
   have accessible := congrArg (fun q => q.2.2) layout
   have sameType := congrArg (fun q => q.2.1) layout
   have member := List.mem_of_find?_eq_some found
@@ -75,6 +78,8 @@ theorem checkedListLiteralAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     rw [checkExprAs, checkExprAs] <;> first | (intros; contradiction) | rfl
   obtain ⟨old, new, found, writable, oldName, newName, layout, ⟨type, elements⟩, full, held, state⟩ :=
     ScalarAssign.assignedRootSource locals notR valueMode rfl rfl (fun t typed => by rw [typed.1]; rfl)
+      (CheckReads.bind (checkedListLiteral mode fragment locals.noTemps locals.access elem exprs uses true) fun _ _ =>
+        CheckReads.pure _ trivial)
       (checkedListLiteral (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access elem exprs
         uses) ok
   have accessible := congrArg (fun q => q.2.2) layout

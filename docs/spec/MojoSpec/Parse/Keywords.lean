@@ -88,17 +88,17 @@ MojoGrimoire.Parse.TyEnv.knownArg 3009530537281282232
 
 MojoGrimoire.Parse.Early 5097854831169754708
 
-MojoGrimoire.Parse.TyEnv.early 15874115344438793858
+MojoGrimoire.Parse.TyEnv.early 13529779468540467583
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
 MojoGrimoire.Parse.boundTo 8413639262114859384
 
-MojoGrimoire.Parse.bindCall 16103844692190532920
+MojoGrimoire.Parse.bindCall 8581882668953363966
 
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.bindMethod 8535633443700454456
+MojoGrimoire.Parse.bindMethod 12006723110238353590
 
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 

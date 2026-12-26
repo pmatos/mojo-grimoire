@@ -1,0 +1,17 @@
+{"template": "places.template", "cases": [
+{"name": "st_live", "statements": ["def main() raises:\n    var t = MV(1)\n    MV(copy=t)\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["m 1", "del 1"]},
+{"name": "st_elem", "statements": ["def main() raises:\n    var h: List[MV] = [MV(1), MV(2)]\n    MV(copy=h[0])\n    print(\"m\", len(h))"], "outcome": "finished", "stdout": ["move 1", "move 2", "del 1", "del 2", "m 2"]},
+{"name": "st_ref", "statements": ["def main() raises:\n    var t = MV(1)\n    MV(copy=same(t))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["m 1", "del 1"]},
+{"name": "st_x", "statements": ["def main() raises:\n    var t = MV(1)\n    MV(copy=t^)\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 1", "m"]},
+{"name": "st_dx", "statements": ["def main() raises:\n    var t = MV(1)\n    _ = t^\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 1", "m"]},
+{"name": "st_copym", "statements": ["def main() raises:\n    var t = MV(1)\n    t.copy()\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["copy 1", "del 101", "m 1", "del 1"]},
+{"name": "st_di_live", "statements": ["def main() raises:\n    var t = MV(1)\n    _ = MV(copy=t)\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["copy 1", "del 101", "m 1", "del 1"]},
+{"name": "st_di", "statements": ["def main() raises:\n    var t = MV(1)\n    _ = MV(copy=t)\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "del 1", "m"]},
+{"name": "st_di_ref", "statements": ["def main() raises:\n    var t = MV(1)\n    _ = MV(copy=same(t))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["copy 1", "del 101", "m 1", "del 1"]},
+{"name": "st_un_ref", "statements": ["def main() raises:\n    var t = MV(1)\n    var a = MV(copy=same(t))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["m 1", "del 1"]},
+{"name": "st_un_elem", "statements": ["def main() raises:\n    var h: List[MV] = [MV(1), MV(2)]\n    var a = MV(copy=h[0])\n    print(\"m\", len(h))"], "outcome": "finished", "stdout": ["move 1", "move 2", "del 1", "del 2", "m 2"]},
+{"name": "st_asg_un", "statements": ["def main() raises:\n    var t = MV(1)\n    var u = MV(2)\n    print(u.n)\n    u = MV(copy=t)\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["2", "del 2", "m 1", "del 1"]},
+{"name": "st_asg_un2", "statements": ["def main() raises:\n    var t = MV(1)\n    var u = MV(2)\n    print(u.n)\n    u = MV(copy=t)\n    print(\"m\")"], "outcome": "finished", "stdout": ["2", "del 2", "del 1", "m"]},
+{"name": "st_asg_un3", "statements": ["def main() raises:\n    var t = MV(1)\n    var u = MV(2)\n    print(u.n)\n    u = MV(copy=t^)\n    print(\"m\")"], "outcome": "finished", "stdout": ["2", "del 2", "del 1", "m"]},
+{"name": "st_mvst", "statements": ["def main() raises:\n    var t = MV(1)\n    MV(move=t^)\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "del 1", "m"]}
+]}

@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Expression
+import MojoGrimoire.Comptime.Places
 
 /-!
 Calls of values: of a closure, and of a value of a function type (#937).

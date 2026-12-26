@@ -59,11 +59,13 @@ do not count (rule 3).
    A type is expected by a `var` with a type, an assignment, a `return`,
    and an element of a list or tuple literal that has one itself, through
    parentheses too (`tc_ret`, `tc_assign*`, `tc_field_set`, `tc_tuple`,
-   `tn_paren`). Nothing is expected by an argument of a call, a method or
+   `tn_paren`). A store through a subscript, `s[i] = 1 if c else 2`, expects
+   what the getter gives, for a struct's own setter, a lane of a vector and
+   a `Dict` alike (`st_*`). Nothing is expected by an argument of a call, a method or
    an initializer, an operand, the right of `+=`, or an arm of another
    conditional: `g(1 if c else None)` is `typeMismatch` whatever `g` takes,
    and so is `var x: Float64 = 1 if c else 2 if c else 2.5` (`tc_ctxarg*`,
-   `tc_method_arg`, `tc_field`, `tc_elem`, `tc_aug`, `op_iadd`, `tn_op_mixed`, `tc_neg`,
+   `tc_method_arg`, `st_own_call`, `tc_field`, `tc_elem`, `tc_aug`, `op_iadd`, `tn_op_mixed`, `tc_neg`,
    `tn_nest3e`, `tn_nest_opt`, `tc_nest_*`).
 
 3. **Place or value.** An arm *names storage* when it is a variable, a
@@ -271,5 +273,3 @@ The model follows this rule. Of the 705 probes here and in
 
 - A variable that the condition uses last dies before the fields that only
   the other branch reads; the model ends those first (`r_3_7`).
-- Not read yet: a type that is a conditional (`tc_type`), and a result that
-  refers to a field, `ref[self.a]` (`pd_rgetter`).

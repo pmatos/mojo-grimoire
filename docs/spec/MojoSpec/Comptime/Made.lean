@@ -25,6 +25,7 @@ the constants first, the last one first, and then the others. `f(N, g(5))` runs
 `g`, then `f`, then destroys the value of `N`, then that of `g(5)`. The operands
 of an operator, the receiver of a method and the index of a subscript are
 arguments too. The constants among the arguments for `*xs` come before the others.
+The two operands of an operator on a `SIMDLength` have no order that a program can see.
 A constant before another argument of an initializer with both `*xs` and parameters
 in brackets is outside this semantics.
 :::
@@ -46,5 +47,5 @@ MojoGrimoire.Comptime.onlyMethod 1507217059881899198
 
 MojoGrimoire.Comptime.receiverArg 11710411077846345830
 
-MojoGrimoire.Comptime.madeLast 14285222787017281104
+MojoGrimoire.Comptime.madeLast 17845114659417907718
 ```

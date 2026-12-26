@@ -57,7 +57,7 @@ def methodNamed (prog : Program) (hidden : Name → Bool) : Place → Option (Ex
   | .field (.var s) m => do
     guard (!hidden s)
     let fd ← methodValue prog s m
-    pure (.funRef fd.name, some (funTy prog fd))
+    pure (.funRef fd.name, some (functionTy prog fd))
   | _ => none
 
 /-- The struct `sd` with its destructor as a method that takes `deinit self`,

@@ -26,7 +26,7 @@ def calledStruct? (r : Reader) (sc : Scope) (p : Place) : M (Option StructDecl) 
 brackets. A struct of the program may have a method with that name too, and then it
 depends on the type of the value. -/
 def onVector (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Bool := do
-  if !vectorParameters.contains m then return false
+  if !(vectorParameters ++ laneMoves).contains m then return false
   if !(← isOpenMethod m) then return true
   let some t ← typeOf sc (.place (← r.place sc p)) | return false
   let .struct s := t | return true

@@ -36,7 +36,8 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
   if inits.all (·.2 == {}) then return ← made args
   let names := (← envOf s).names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let written := inits.zipIdx.map fun ((fd, sig), i) =>
-    ({ index := i, key := overloadName (s ++ ".__init__") i, params := (withSelf s fd).params.tail, sig, skipped := 1 } : Rival)
+    ({ index := i, key := overloadName (s ++ ".__init__") i, params := (withSelf s fd).params.tail, sig, skipped := 1
+       implicit := sd.implicitInits.contains i } : Rival)
   let out := (← get).out
   let fields := (((findStruct out x).map (·.fields)).getD []).map (·.2)
   let fieldwise : Rival :=
@@ -46,7 +47,10 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
     let all := ((inits[c.index]?).map (·.1.params)).getD c.params
     let .ok given := filledBy source c.key all args | reject sc (.noMatchingInit (.struct x))
     bindParams r sc s c.sig names brackets fun f => inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r c.key all names args
-  match ← chosenRival r sc x call (written ++ if sd.fieldwiseInit then [fieldwise] else []) names args bind with
+  -- One with parameters in brackets does not keep `Defaultable` from giving its own.
+  let derived : List Rival := if !args.isEmpty || !derivesInit source (withPlainInits source sd).1 then [] else
+    [{ index := inits.length + 1, key := "", sig := {}, params := [] }]
+  match ← chosenRival r sc x call (written ++ (if sd.fieldwiseInit then [fieldwise] else []) ++ derived) names args bind with
   | .error f =>
     -- `S(copy=x)` copies when no initializer has a parameter of this name.
     let copies := args matches [.call "$keyword copy" _] | [.call "$keyword move" _]

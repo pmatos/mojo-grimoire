@@ -38,6 +38,7 @@ def makeCase (t : CaseType) (fields : List (Name × Expr)) : Option Expr := do
   let .int k ← fields.lookup tagField | none
   let (c, _) ← t.cases[k.toNat]?
   let held := (List.range fields.length).filterMap fun i => fields.lookup (caseField c i)
+  if !t.union then return .place (.field (.var t.name) c)
   pure (.method (.var t.name) c (held.flatMap fun | .list _ es => es | _ => []))
 
 /-- Gives a value of the struct `x` of the program with these fields. It runs
@@ -70,6 +71,12 @@ def runningDType (r : Reader) (e : Expr) : M Expr := do
   match knownMember? e with
   | some (_, n) => makeStruct x [(dtypeField, .num (.ofInt (.int .uint8) n))]
   | none => symbolFor (norm (← get).table false e) dtypeTy
+
+/-- The number of lanes `e` as the running program has it, a value of
+`SIMDLength`. -/
+def runningLength (r : Reader) (e : Expr) : M Expr := do
+  unless (← sourceStruct? "SIMDLength").any isLibraryLength do outside "a number of lanes as a value"
+  pure (.call (← requestStruct r "SIMDLength" []) [e])
 
 /-- The field `k` of the value `e` of the type `t`, when `e` shows it. -/
 def shownField? (prog : Program) (e : Expr) (t : Ty) (k : Name) : Option (Expr × Ty) := do

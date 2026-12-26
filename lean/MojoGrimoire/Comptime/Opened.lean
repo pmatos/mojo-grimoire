@@ -86,7 +86,8 @@ def openLibrary : List (Name × List (Name × List Name)) :=
     ("SIMD", [("dtype", ["DType"]), ("length", ["SIMDLength"])]), ("Scalar", [("dtype", ["DType"])]),
     ("StaticTuple", [("T", ["ImplicitlyCopyable", "RegisterPassable", "Deinitable"]), ("size", ["Int"])]), ("IndexList", [("size", ["Int"])]),
     ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Copyable", "Deinitable"])]),
-    ("LinkedList", [("ElementType", ["Copyable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])])]
+    ("LinkedList", [("ElementType", ["Copyable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
+    (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])])]
 
 /-- The generic types of the library with a number among their parameters:
 where that is open, the type is written as its text. -/
@@ -98,8 +99,9 @@ leaves that open too, but `Dict[_, _]` does not. -/
 def defaultedLibrary : List Name := ["Set", "Dict", "Counter", "IndexList"]
 
 /-- The parameters of the generic type `g` of the library, if the program `p`
-declares nothing of its name. -/
+declares nothing of its name, and imports it when it is an owner of memory. -/
 def libraryParams? (p : Program) (g : Name) : Option (List CtParam) := do
+  guard (!importedOwners.contains g || p.imported.contains g)
   guard !(p.structs.any (·.name == g) || p.constants.any fun c => c.owner.isNone && c.name == g)
   pure ((← openLibrary.lookup g).map fun (x, bounds) => { name := x, bounds })
 
@@ -177,6 +179,8 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
           match assignArgs h ps args with
           | .error _ => (t, [])
           | .ok given =>
+            -- Only `_` or `...` leaves the number of lanes open beside their type.
+            if isSimdName h && args.length < ps.length && !args.any isRest then (t, []) else
             let parts := given.zipIdx.map fun ((q, es), i) => match es.head? with
               | none =>
                 let x := s!"{pre}_{q.name}{end_}"
@@ -232,12 +236,14 @@ def openedSig (p : Program) (owner : Option Name) (sig : CtSig) : CtSig :=
 /-- The function `fd` with the signature `sig`, where the types of its
 arguments, and of its parameters in brackets, leave parameters open: these
 are parameters of `fd` then, which only its arguments give. So is the type
-of an argument declared `Some[K]`. A number tells apart those of each. -/
+of an argument declared `Some[K]`. A number tells apart those of each. One that a
+function type bounds comes after the parameters of `fd`, which that type may name. -/
 def openedParams (p : Program) (owner : Option Name) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :=
   let args := fd.params.zipIdx.map fun (a, k) =>
     let (ty, qs) := openTy p owner 100 true s!"_{k}" a.ty
     (if qs.isEmpty then a else { a with ty }, qs)
-  ({ fd with params := args.map (·.1) }, { sig with params := args.flatMap (·.2) ++ (openedSig p owner sig).params })
+  let (last, first) := (args.flatMap (·.2)).partition (·.bounds.any isFunctionTrait)
+  ({ fd with params := args.map (·.1) }, { sig with params := first ++ (openedSig p owner sig).params ++ last })
 
 /-- The declarations `fds` of the struct `owner`, or of the file, with the
 parameters that `openedParams` finds, and the new signatures. The receiver of

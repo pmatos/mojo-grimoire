@@ -52,7 +52,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
 - *Destruction.* Destroying a value requires it to be initialized.
   Attempting to destroy an empty place again is stuck, except in memory of the
   program's own (`nothingAt`). Destruction of a
-  partly built struct is also stuck (Appendix A). Destroying a struct
+  partly built struct is also stuck (Appendix A), and `endUnset` says what the end of an
+  element without a value does. Destroying a struct
   with a `__deinit__` runs it on the value, and its explicit body destroys the fields. A struct
   without one has its fields destroyed in order, and a list its elements
   (`endElements`);
@@ -170,7 +171,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
 - *Calls.* A construction runs as the section on method calls and a
   struct's own copies says. A function's arguments are evaluated left to right by their
   parameters' conventions, and those passed by value are read when the
-  call is made; a `var` argument $`x\,\hat{}` is moved after that, once
+  call is made, as are those of a `read` parameter whose type passes in registers (`registerArgs`); a `var` argument $`x\,\hat{}` is moved after that, once
   the arguments' late getters and the other operands are read, and a
   `read` or `ref` one borrows its place; the reference that a call returns is passed by reference
   to a `read`, `mut` or `ref` parameter, except a value used by value,
@@ -254,15 +255,15 @@ pointer that it converts.
 ```pins
 MojoGrimoire.Interp.lenOf 7479247561033327200
 
-MojoGrimoire.Interp.rangeLength 11009251324769393631
+MojoGrimoire.Interp.rangeLength 1606646322485346938
 
 MojoGrimoire.Interp.advanceRange 3949150942939899021
 
 MojoGrimoire.Interp.rangeCall 4695334130908937855
 
-MojoGrimoire.Interp.builtinResult 4540650292402975667
+MojoGrimoire.Interp.builtinResult 5366439497636474350
 
-MojoGrimoire.Interp.destroy 18140888596386349364
+MojoGrimoire.Interp.destroy 3455714623644333356
 
 MojoGrimoire.Interp.runBody 2802583990499825140
 
@@ -270,7 +271,7 @@ MojoGrimoire.Interp.destroyOwned 388446568945153323
 
 MojoGrimoire.Interp.placeRef 5183450064320518477
 
-MojoGrimoire.Interp.evalExpr 4037489673087269712
+MojoGrimoire.Interp.evalExpr 17289295616726376048
 
 MojoGrimoire.Interp.evalResult 1215152040187017633
 
@@ -278,7 +279,7 @@ MojoGrimoire.Interp.dropAll 14429407888186397248
 
 MojoGrimoire.Interp.evalOperand 7337900788352792527
 
-MojoGrimoire.Interp.loadOperand 7631740125068184432
+MojoGrimoire.Interp.loadOperand 11019393281648345785
 
 MojoGrimoire.Interp.loadGetter 6738697720365926269
 
@@ -290,9 +291,9 @@ MojoGrimoire.Interp.evalLogic 12520126890713791872
 
 MojoGrimoire.Interp.evalArgs 9013943958594975111
 
-MojoGrimoire.Interp.callFun 1630530398807813500
+MojoGrimoire.Interp.callFun 8933163032649227455
 
-MojoGrimoire.Interp.evalCall 10249128745018491501
+MojoGrimoire.Interp.evalCall 3832461707811488895
 
 MojoGrimoire.Interp.evalListArg 16010487382337151689
 

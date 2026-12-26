@@ -29,7 +29,8 @@ a struct that is made from the values of its fields.
 
 :::readable MojoGrimoire.Comptime.unknownType MojoGrimoire.Comptime.asksForType MojoGrimoire.Comptime.madeLiteral
 *Rule: constructing.* `type_of(3)()` is `3`. A literal type takes no argument:
-`type_of(3)(5)` is `noMatchingInit`.
+`type_of(3)(5)` is `noMatchingInit`. A type that depends on an open
+parameter is one of its own, of which only its traits are known.
 :::
 
 ```pins
@@ -52,7 +53,7 @@ MojoGrimoire.Comptime.ordinaryType 14483926394885413187
 
 MojoGrimoire.Comptime.storedType 17778087605337458279
 
-MojoGrimoire.Comptime.unknownType 1674734005570223888
+MojoGrimoire.Comptime.unknownType 10936171459309320455
 
 MojoGrimoire.Comptime.asksForType 4684370237881404331
 

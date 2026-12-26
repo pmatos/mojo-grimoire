@@ -182,7 +182,7 @@ MojoGrimoire.Check.resultArg 11532856226306515431
 
 MojoGrimoire.Check.valueArg 16815613488020204733
 
-MojoGrimoire.Check.passExprArg 497282665377963113
+MojoGrimoire.Check.passExprArg 1446555391318055823
 
 MojoGrimoire.Check.passTransferArg 14089963989806505051
 
@@ -199,5 +199,4 @@ MojoGrimoire.Check.lateMutArg 7533819709819732968
 MojoGrimoire.Check.storedGetter 7280458199902601687
 
 MojoGrimoire.Check.misfitsInTurn 12889869410450033870
-
 ```

@@ -157,7 +157,8 @@ theorem simVar {x : EvalM α} {P : α → Prop} (own : Own t x s fun a s' => P a
     simp only [Result.read, readRef, lift_bind, bind_assoc]
     refine Sim.bindRight (detInspect path cell).det ?_
     rw [is]
-    simp only [readValue, Value.initialized, whole_direct path, Bool.and_false, Bool.false_eq_true, ite_false, Bool.not_true, lift_bind, bind_assoc]
+    simp only [readValue, Value.initialized, Value.settled, whole_direct path, Bool.and_false, Bool.or_self, Bool.false_eq_true, ite_false, Bool.not_true, ite_true, lift_bind, bind_assoc]
+    refine Sim.bindRight (b := ()) (sureNoted (r := b.ref) (k := .read) (header := false)).det ?_
     exact Sim.bindRight (detGone b.ref).det Sim.stuckRight
   · exact Sim.apart own (detFlat look path fl cell st) fun a st ⟨p, f⟩ => ⟨f.good g rfl rfl, p, fl, f.moves⟩
 

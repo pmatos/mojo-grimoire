@@ -27,7 +27,8 @@ unused.
 
 Memory that the program asked the system for has an entry too. It can be given
 back in parts, and the entry names the ranges that are gone. Memory of C's `malloc`
-holds no values at first. Values get addresses from 2^45 on, so that the lower
+holds no values at first. A value put into the memory of another entry lies inside that
+one. Values get addresses from 2^45 on, so that the lower
 ones are free for a program that chooses the addresses of memory from the system.
 
 Each entry starts at an address that is a multiple of 64 and of the alignment of
@@ -36,7 +37,7 @@ its type.
 
 :::readable MojoGrimoire.Interp.AddressBook.stride MojoGrimoire.Interp.AddressBook.alignment MojoGrimoire.Interp.AddressBook.field
 *Definition: sizes and offsets.* `size_of[T]()`, `align_of[T]()` and the place
-of each field follow from the layout of the type. What an `Optional` may hold
+of each field follow from the layout of the type. What an `Optional` or a `Variant` may hold
 lies at its start.
 :::
 
@@ -78,7 +79,7 @@ list is then found by the number that its memory has in the book.
 :::
 
 ```pins
-MojoGrimoire.Interp.AddressEntry 661585860490872491
+MojoGrimoire.Interp.AddressEntry 14025898504646810753
 
 MojoGrimoire.Interp.Value.apart 15165828571731078140
 
@@ -92,7 +93,7 @@ MojoGrimoire.Interp.AddressBook.stride 8016048956071042742
 
 MojoGrimoire.Interp.AddressBook.alignment 5378394268137989319
 
-MojoGrimoire.Interp.AddressBook.field 2431448744831747935
+MojoGrimoire.Interp.AddressBook.field 13778929205007621225
 
 MojoGrimoire.Interp.AddressBook.bisect 6964777580311759568
 

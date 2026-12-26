@@ -120,6 +120,8 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
       | _ => pointee t target (vacant := true))
     pure (.value .none)
   | "$address", [] => do pure (.value (.int (wrap (← target.number t))))
+  | "$hex", [] => do
+    pure (.value (.string (addressText (← target.number t))))
   | "unsafe_offset", [k] | "__add__", [k] => do moved (← asInt k)
   | "__sub__", [.pointer other] | "offset_from", [.pointer other] => do pure (.value (.int (← other.distance t target)))
   | "unsafe_write", [v] => do
@@ -173,6 +175,18 @@ def shownPointer (t : Option Ty) (m : Name) (r : Ref) : EvalM (Option Value) := 
   let bytes := (text.toUTF8.toList.map (·.toNat) ++ last).map fun (b : Nat) => Value.num (.ofInt (.int .uint8) b)
   let held ← alloc (.struct shownBytesName [(shownBytesName, .list (.ofList bytes) bytes.length)])
   pure (some (.pointer (.place { held with path := held.path ++ [.field shownBytesName, .elem 0] })))
+
+/-- The pointer that the method `m` of the list, the array, the view or the text at `r` gives to one of its
+elements or bytes: the first, or the place behind the last of a list (#1219). -/
+def elementPointer (m : Name) (r : Ref) : EvalM (Option Value) := do
+  unless ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span", "_storage_ptr", "_unsafe_next_uninit_ptr"].contains m do
+    return none
+  let element (r : Ref) (k : Nat) := some (.pointer (.place { r with path := r.path ++ [.elem k] }))
+  match ← readRef r (elements := false) with
+  | .list es _ => pure (element r (if m == "_unsafe_next_uninit_ptr" then es.length else 0))
+  | .string _ => pure (element r 0)
+  | .view o start _ => pure (element o start)
+  | _ => pure none
 
 /-- Calls the method `m` of the pointer to `target`, of type `t`, with the
 arguments that `load` gives for its parameters. -/

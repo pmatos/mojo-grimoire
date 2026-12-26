@@ -15,7 +15,7 @@ open MojoSpecSite
 a call of `min`, `max`, `round`, `divmod` and `pow`: a literal has the type
 that a variable holding it has. Every later argument for a parameter of type
 $`T` has that type or converts to it, as a literal does, or a value that an
-`@implicit` initializer of $`T` takes. So `min(a, 1)` is a call for an `Int8`
+`@implicit` initializer of $`T` takes, or a `SIMDLength` for a number type. A literal that fills a vector type $`T` does so too. So `min(a, 1)` is a call for an `Int8`
 named `a`, and `min(1, a)` is `noMatchingInit`. The type that the context
 expects does not count.
 :::
@@ -24,10 +24,11 @@ expects does not count.
 *Rule: the types that each function takes.*
 
 - `min` and `max` take one or more values of a type that is `Comparable`
-  and `Copyable`.
+  and `Copyable`. Two numbers of a format that has no `+` are a
+  `violatedConstraint`.
 - `abs` takes a number, or a value of a struct that is `Absable`.
-- `round` takes a number, and may take an `Int`, the number of digits. It also
-  takes a value of a struct that is `Roundable`.
+- `round` takes a number or a vector, and may take an `Int`, the number of digits.
+  It also takes a value of a struct that is `Roundable`.
 - `divmod` takes two numbers of one type, and `pow` takes three integers of
   one type. `pow` of two numbers is the operator `**`.
 - `swap` takes two places of one type that is `Movable`.
@@ -35,7 +36,7 @@ expects does not count.
 - `any` and `all` take a range, a list or an array whose elements can be
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
-  or 1. `chr` takes an `Int`, and `index` a value that is an `Indexer`.
+  or 1. `chr` takes an `Int`.
 - `assert` takes a `Bool`, and a message that can be printed.
 - `repr` takes a value that `print` can write.
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
@@ -51,18 +52,15 @@ expects does not count.
   `unsafe_uninit_copy_n` needs values that can be copied (`TyEnv.blockCall`).
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
+:::readable MojoGrimoire.Parse.TyEnv.numbersCall MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
 *Rule: the types that the imported functions take.* Here too the first
 argument gives the type, and the later ones convert to it.
 
-- `sqrt`, `floor`, `ceil`, `trunc`, `modf`, `isnan`, `isinf` and `isfinite`
-  take one number, `copysign` and `ceildiv` two, and `fma` and `clamp` three.
-- `exp`, `log`, `sin` and `cos` take one floating-point number.
-- `remainder`, `isclose`, `frexp` and `ldexp` take floating-point numbers, and
-  `align_up` and `align_down` integers.
+- The section on the types of the functions of numbers says what the other
+  functions of `std.math` and those of `std.bit` take: numbers, or vectors of
+  them. A literal or a number of the type of the lanes stands for a vector with
+  that value in every lane.
 - `gcd`, `lcm`, `factorial`, `comb` and `perm` take values of the type `Int`.
-- The functions of `std.bit` take one integer, and a turn of its bits also a
-  count, an `Int` in brackets.
 - `assert_equal` and `assert_not_equal` take two values of a type that is
   `Equatable` and that `print` can write. `assert_true` and `assert_false` take
   one that can be tested for truth, and `assert_almost_equal` two
@@ -80,7 +78,8 @@ a transfer, or a copy of it.
 *Rule: a call that no declaration takes.* It is `noMatchingInit`, except for
 a function with one declaration, whose error names the argument
 that does not fit, or is a `violatedConstraint` for numbers of the wrong
-kind. A function that the program declares hides the prelude's
+kind. A call that makes an iterator is taken as the loop over it takes it, and is a value anywhere else (`TyEnv.iteratorValue`).
+A function that the program declares hides the prelude's
 function of its name.
 :::
 
@@ -93,7 +92,7 @@ memory. Anything but a type in the brackets is
 :::
 
 ```pins
-MojoGrimoire.Parse.argumentFor 5366040928508031086
+MojoGrimoire.Parse.argumentFor 371879715105079580
 
 MojoGrimoire.Parse.callFor 5274875007899077902
 
@@ -107,25 +106,27 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 8390637490424352564
+MojoGrimoire.Parse.TyEnv.fittingCall 5820137018115159719
 
-MojoGrimoire.Parse.TyEnv.functionCall 17248607101460423381
+MojoGrimoire.Parse.TyEnv.functionCall 8522548010353880977
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
-MojoGrimoire.Parse.unmet 15747937701582916530
+MojoGrimoire.Parse.unmet 9043838935000611854
 
-MojoGrimoire.Parse.TyEnv.mathCall 12773019770374980451
+MojoGrimoire.Parse.TyEnv.mathCall 6352784591353263031
 
 MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 
 MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
 
-MojoGrimoire.Parse.typedFunctions 12901514362570785470
+MojoGrimoire.Parse.typedFunctions 9568448048458081072
 
-MojoGrimoire.Parse.explicitFunction 6892519378012545168
+MojoGrimoire.Parse.explicitFunction 7317007065909392659
 
 MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 
 MojoGrimoire.Parse.TyEnv.blockCall 13573580144111676039
+
+MojoGrimoire.Parse.TyEnv.numbersCall 15168715735542127976
 ```

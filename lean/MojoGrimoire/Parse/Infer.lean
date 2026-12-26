@@ -89,7 +89,8 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       | some b =>
         let (first, env, source) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env source)
         if let some loop := env.dictLoop? prog (inferExpr prog env .unknown) x source b then
-          first ++ loop.setup ++ (loop.run (inferBlock prog result out loop.inner body') ::
+          let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
+          first ++ loop.setup ++ (loop.run (wrong ++ inferBlock prog result out loop.inner body') ::
             inferBlock prog result out loop.outer rest)
         else
         let (x, loop) := env.loopOver prog x source b body'
@@ -188,6 +189,14 @@ def borrowReturnedIn : List Stmt → List Stmt
   | s :: rest => borrowReturned s :: borrowReturnedIn rest
 end
 
+/-- Whether the function `fd` is an instance of one with parameters, `f[Int]` or
+`f__v1`, or a method of an instance of a struct. -/
+def FunDecl.isInstance (fd : FunDecl) : Bool :=
+  let named (x : Name) := x.endsWith "]" || ((x.splitOn "__v").drop 1).any (·.front.isDigit)
+  named fd.name || (fd.params ++ fd.resultOut.toList).any fun p => match p.ty with
+    | .struct s => p.name == "self" && named s
+    | _ => false
+
 /-- What inference starts the body of the function `fd` from: the type it
 expects of a returned value, the `out` parameter that is the result, if
 any, and the types of the parameters, of which those taken `read` or
@@ -205,7 +214,7 @@ def FunDecl.inferStart (prog : Program) (resolved : List Name) (fd : FunDecl) : 
       vars := fd.params.map fun p => (p.name, p.ty)
       origins := (fd.params.filter (·.conv == .ref)).map fun p => (p.name, .parts [⟨p.name, []⟩], .same [p.name])
       fixed := fixed.map (·.name), resolved
-      readParams := (fd.params.filter (·.conv == .read)).map (·.name) })
+      readParams := (fd.params.filter (·.conv == .read)).map (·.name), inInstance := FunDecl.isInstance fd })
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
 A function that returns a reference borrows the `p^` it returns
@@ -285,7 +294,7 @@ def lowered (raw : Program) : Program :=
 each `type_of(e)` in its signature, when the
 program `raw` has it beside its other declarations. -/
 def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
-  let fd := FunDecl.markHidden (if raw.generics.isEmpty && !raw.funs.any takesWriter then fd else FunDecl.mapIn id (explicitCall raw) fd)
+  let fd := FunDecl.markNames raw (if raw.generics.isEmpty && !raw.funs.any takesWriter then fd else FunDecl.explicitCalls raw fd)
   let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
   let fd := FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
   let fd := FunDecl.withTuples raw fd

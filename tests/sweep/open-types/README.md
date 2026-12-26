@@ -192,6 +192,7 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     None converts to an `Optional` of its own type: `noMatchingInit` (`ob_*`,
     `co_op_dict_literal`). There braces hold the arguments of the initializer:
     `{}` is `None`, `{3}` holds `3`, and `{1, 2}` fits none (`ob_e_*`, `ob_s_*`).
+    Where the `Optional` leaves open what it holds, the value in the braces says it (`oc_*`).
     A dictionary literal for any other `Optional[T]` is `typeMismatch` as an
     argument. A comprehension converts.
 22. **The body knows only the bounds** of the library's own parameter. They are
@@ -223,6 +224,20 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     `__getitem__` that is the error, and with one `v` must have the type that it
     gives (`setter_*`).
 
+### A number type that a condition chooses
+
+28. `DType.uint64 if W else DType.uint32` is one of its arms once `W` is known,
+    in a constant, in the brackets of a type and in the parameters of a
+    method (`cd_*`). So `Scalar[K]` for `W = False` is `UInt32`, and takes
+    one with no conversion (`cd_field_false`, `cd_function`, `cd_literal_test`).
+    - In the body that all values of `W` share, the type is a third one,
+      which neither arm converts to (`cd_body_mix`), unless both arms are the
+      same (`cd_same_arms`).
+    - The arm that is not chosen is checked too (`cd_bad_unpicked`), and
+      the test may not use a variable (`cd_running_test`).
+    - What a call gives stays unknown: with `comptime K = pick(False)`, a
+      literal becomes a `Scalar[K]`, but no `UInt32` does (`cd_called*`).
+
 `random_*` are 50 of 750 random programs that bind the parameters of a random
 struct in one to three steps. The rule told the result of all but one, which
 is the bug below.
@@ -247,17 +262,14 @@ for a variadic parameter (`va_tuple_part`,
 
 The probes in [behind.json](behind.json) need:
 
-- `x[i].n` in brackets of a type (`ar_ref_result`);
-- parameters of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
 - the class of the error when none of several setters fits
-  (`setter_several_getter`);
-- a constant with parameters in a block (`pa_local*`);
+  (`setter_several_getter`, #1596);
 - the weak bounds of rule 22, where the model lets an element be copied and destroyed;
 - a bound of the program that does not imply the library's own (`co_co_infer`);
-- `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`), and the
-  error for a dictionary as an `Optional` (`co_op_dict_literal`);
+- `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`), and `{}`
+  or a dictionary where an `Optional` is expected (`ob_*`);
 - another class of the error (`ar_list_elem`, `ar_self_typed_open`,
-  `io_not_only_bad`, `pa_default_val_bare`), or a class at all where the model finds
+  `io_not_only_bad`), or a class at all where the model finds
   an error of syntax (`al_arg_dup_kw`, `co_ov_list_kw` and the section above).
 
 ## Probes
@@ -266,7 +278,8 @@ The probes in [behind.json](behind.json) need:
 parameters; `ar_*`: types of arguments; `pp_*`: of parameters; `va_*`:
 variables and calls; `sv_*`: `*ns` and `*Ts` of a struct; `tp_*`: `Tuple[*Ts]`;
 `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
-`ne_*`: functions inside functions, and constants of a block; `co_*`: generic
+`ne_*`: functions inside functions, and constants of a block; `cd_*`: number
+types that a condition chooses; `co_*`: generic
 types of the library; `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
 `where`; `op_*`, `call_*`, `setter_*`, `unfit_*`, `missing_*`: methods that the
 language calls.

@@ -1,5 +1,6 @@
+import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Check.FnTypes
-import MojoGrimoire.Core.TextView
+import MojoGrimoire.Check.Registers
 import MojoGrimoire.Check.Traits
 
 /-!
@@ -50,32 +51,36 @@ inductive ArgForm where
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
-it is a literal of a number, whether it is a writer, whether it is a constant that a `var` parameter
+it is a literal of a number, whether it has a trait such as `Writer` (`openTrait?`), whether it is a constant that a `var` parameter
 copies, as `Int(3)` is and `2 + 2` is not (`copiedConstant`), which
 types of optional values or of views it becomes one of, which types have
 an `@implicit` initializer that takes it, and whether the parameter that it
 fills has the type of a parameter in brackets that may be any type
-(`Markers.generic`), or the type of a literal (`Markers.literals`). -/
+(`Markers.generic`), or the type of a literal (`Markers.literals`), and whether it is what a
+call gives in memory (`given`). -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
   litFit : Option (Ty → Bool) := none
   constant : Bool := false
   number : Bool := false
-  writes : Bool := false
+  hasTrait : Name → Bool := fun _ => false
   copied : Bool := false
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
   inMemory : Bool := false
   asLiteral : Bool := false
+  given : Bool := false
 
 /-- A declaration a call may run, and the name the call names it by, which
-is the internal name of an overloaded declaration (`overloadName`), and
-whether it is a static method. -/
+is the internal name of an overloaded declaration (`overloadName`),
+whether it is a static method, and whether it is an initializer declared
+`@implicit`. -/
 structure Candidate where
   name : Name
   fd : FunDecl
   static : Bool := false
+  implicit : Bool := false
 
 /-- How well a candidate fits a call: the halves of the implicit conversions
 it needs, among which count its parameters `*xs` and `**k` when none of them takes
@@ -84,7 +89,8 @@ the type of a literal; whether one of them does (`Given.rank`); the convention
 mismatches of its arguments; whether it has a `*xs`; its number of bound
 parameters; and whether it is a static method that a value calls. Such a method
 binds the value too, though it does not use it, and loses to a method that fits
-equally well (#1819). `fails` says that the candidate competes but cannot be called
+equally well (#1819), as an initializer declared `@implicit` loses to one that is
+not (#1917). `fails` says that the candidate competes but cannot be called
 (`rejectsLiteral`). -/
 structure Score where
   conversions : Nat
@@ -95,6 +101,7 @@ structure Score where
   bindings : Nat
   static : Bool := false
   fails : Bool := false
+  implicit : Bool := false
   deriving DecidableEq, Repr
 
 /-- What picking among the candidates of a call gives: the one it runs, no
@@ -121,11 +128,6 @@ def textConversions? (t u : Ty) : Option Nat :=
     if t == staticText then (if isTextSpan u then some 0 else if u == .string then some valueConversion else none)
     else if isTextSpan t && isTextSpan u then some 0 else none
 
-/-- Whether a value of the type `t` is passed by register: one used by value, a
-view or a `StaticString`. -/
-def inRegister (prog : Program) (t : Ty) : Bool :=
-  byValueIn prog t || t == staticText || t matches .listIter _ (.view _)
-
 /-- What the conversion of the argument `a` counts: once for a literal of a number
 or of a text, and as `valueConversion` says for any other value. -/
 def ResArg.conversion (a : ResArg) : Nat :=
@@ -149,7 +151,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
     | .listIter t (.view _) => if fits (.list t) then some valueConversion else none
     | t => if fits t then some 1 else none
   | none, some t =>
-    if t == p.ty || a.writes && p.ty == .struct writerName then some 0
+    if t == p.ty || (openTrait? p.ty).any a.hasTrait then some 0
     else if let some n := textConversions? t p.ty then if p.conv matches .mutable | .out then none else some n
     else if isPointer t && isPointer p.ty then pointerCost t p.ty
     else if nameConverts t p.ty then
@@ -207,7 +209,7 @@ def ResArg.madeTemporary (a : ResArg) (p : Param) : Bool :=
 /-- Whether the argument `a` is a value outside memory, which a `ref` parameter
 takes converted: a literal, or a value used by value that is no place (#1819). -/
 def ResArg.outsideMemory (prog : Program) (a : ResArg) : Bool :=
-  !a.form matches .place _ && a.ty.any fun t => byValueIn prog t || t matches .str _ | .noneType
+  !a.given && !a.form matches .place _ && a.ty.any fun t => byValueIn prog t || t matches .str _ | .noneType
 
 /-- Whether the argument `a` fits the parameter `p` only as an optional value that
 holds it. -/
@@ -252,9 +254,9 @@ def viewBindings (t : Ty) : Nat :=
 
 /-- What a call binds for the parameters `ps` beside their arguments: what gives the origin of
 each `ref` parameter, of each view and of the pointers (`pointerBindings`), and the type of each
-that takes any writer. -/
+that takes any writer or any hasher. -/
 def originBindings (ps : List Param) : Nat :=
-  2 * ps.countP (·.conv == .ref) + ps.countP (·.ty == .struct writerName) + (ps.map (viewBindings ·.ty)).sum +
+  2 * ps.countP (·.conv == .ref) + ps.countP (opensAny ·.ty) + (ps.map (viewBindings ·.ty)).sum +
     pointerBindings (ps.map (·.ty))
 
 /-- The number of bound parameters among the parameters `ps`: those a caller
@@ -279,10 +281,6 @@ no type of its own of `args`: the declaration competes, but it cannot be called
 def rejectsLiteral (ps : List Param) (args : List ResArg) : Bool :=
   (ps.zip args).any fun (p, a) => a.untypedLiteral && p.conv == .ref && p.ty matches .listIter _ (.view _)
 
-/-- The convention mismatch that the declaration `fd` has of its own: one when it
-may raise (#1819). -/
-def ownMismatch (fd : FunDecl) : Nat := if fd.raises then 1 else 0
-
 /-- How well the candidate `c` fits the arguments `args`, or none when one
 does not fit: the sums of each argument's implicit conversions and
 convention mismatches, with that of `ownMismatch`, and the candidate's bound
@@ -294,15 +292,16 @@ def candidateScore (prog : Program) (args : List ResArg) (received : Bool) (c : 
   let ps := (funSig c.fd false).params
   let args := if static then args.tail else args
   (scoreArgs prog ps args).map fun (conv, mism) =>
-    ⟨conv, 0, 0, mism + ownMismatch c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args⟩
+    ⟨conv, 0, 0, mism + ownMismatch prog c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args, c.implicit⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
 conversions, then more literals that stay what they are, then no argument for `*xs` or `**k`, then fewer convention
-mismatches, then no `*xs`, then fewer bound parameters, and then a method rather than a
-static one. -/
+mismatches, then no `*xs`, then fewer bound parameters, then a method rather than a
+static one, and then an initializer without `@implicit` rather than one with it. -/
 def Score.better (s t : Score) : Bool :=
   let ranks := fun (u v : Score) =>
-    [u.conversions, v.literals, u.pack, u.mismatches, u.star, u.bindings, if u.static then 1 else 0]
+    [u.conversions, v.literals, u.pack, u.mismatches, u.star, u.bindings, if u.static then 1 else 0,
+     if u.implicit then 1 else 0]
   ranks s t < ranks t s
 
 /-- The candidate a call runs among those that fit it, each with its score:
@@ -350,8 +349,8 @@ def pickBound (prog : Program) (cands : List (Candidate × Given × Nat × List 
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
       let static := received && c.static
-      (c, ⟨conv + any.empty, given.countP (fun (p, a) => a.keepsLiteral p), any.rank, mism + ownMismatch c.fd, if any.xs.isSome then 1 else 0,
-        brackets + originBindings ps + (if static then 1 else 0), static, rejectsLiteral ps args⟩))
+      (c, ⟨conv + any.empty, given.countP (fun (p, a) => a.keepsLiteral p), any.rank, mism + ownMismatch prog c.fd, if any.xs.isSome then 1 else 0,
+        brackets + originBindings ps + (if static then 1 else 0), static, rejectsLiteral ps args, c.implicit⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is
@@ -365,12 +364,6 @@ def candidatesIn (ds : List FunDecl) (base : Name) : List Candidate :=
 among (`candidatesIn`). -/
 def funCandidates (prog : Program) (base : Name) : List Candidate :=
   candidatesIn prog.funs base
-
-/-- Whether the method `d`, a default of a trait, is what each call of the
-method `fd` of the struct runs, since the two differ only in that `fd` raises. -/
-def displaces (d fd : FunDecl) : Bool :=
-  fd.raises && !d.raises && d.result == fd.result &&
-    d.params.map (fun p => (p.conv, p.ty)) == fd.params.map fun p => (p.conv, p.ty)
 
 /-- The declarations of the method `base` of the type `t` that a call
 chooses among (`candidatesIn`). -/

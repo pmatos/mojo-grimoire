@@ -1,5 +1,7 @@
 import MojoGrimoire.Core.Moves
+import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Parse.ListConstructors
+import MojoGrimoire.Parse.VariantValues
 
 /-!
 Members of a type called by their names (#1284, #1331, #1459).
@@ -46,6 +48,7 @@ def TyEnv.construction (prog : Program) (env : TyEnv) (t : Ty) (args : List Expr
     let fits := args.all fun a => (inferExpr prog env .unknown (splitKeyword a).2).2.any (!makesNoNumber ·)
     if fits then call (Print.tyText t) else none
   | .list _ => if args.isEmpty then some (.list t []) else none
+  | .array .. => if args.isEmpty then defaultArray prog (Print.tyText t) else none
   | _ => none
 
 /-- The value that the receiver `p` of a call stands for. -/
@@ -85,17 +88,23 @@ def writtenNumber : Expr → Bool
 
 /-- What the call `p.m(args)` of a method of the number or the Boolean `p` is: an
 operator on it, whose other operand is of its type or a literal, or a call of
-a function. A reflected operator evaluates its receiver first, so it is
-only one where that is a variable or a field. -/
+a function. A reflected operator evaluates its receiver first, so on any but a
+variable or a field it is a call of a function that takes both. -/
 def TyEnv.numberMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
     Option Expr := do
   guard (args.all fun a => (splitKeyword a).1.isNone)
   let x := receiverValue p
   let t ← (inferExpr prog env .unknown x).2
-  guard (t matches .int | .num _ | .bool)
+  guard (t matches .int | .num _ | .bool || m == "__mlir_index__" && t.vector?.isSome)
+  if m == "__mlir_index__" then
+    guard (args.isEmpty && t != .bool && (findStruct prog machineIndexName).isSome)
+    -- A number that is no integer is no index, of a list either, and so is no vector.
+    return .call machineIndexName [if t matches .num (.float _) | .struct _ then
+      .place (.index (.deref "$ref" (.list (.list .int) [.int 0])) x) else .call "Int" [x]]
   if let some f := namedFunction? m then
-    -- A literal has a type of its own, which lacks these methods.
-    guard (!writtenNumber x && (t != .bool || ["Bool", "Int", "Float64"].contains f))
+    -- A literal has a type of its own, which has few of these methods.
+    guard (!writtenNumber x || m == "__int__" || m == "__bool__" || (m == "__float__" && t matches .num (.float _)))
+    guard (t != .bool || ["Bool", "Int", "Float64"].contains f)
     guard (builtinName prog f && (env.lookup f).isNone && args.length ≤ 1)
     return .call f (x :: args)
   match args with
@@ -109,16 +118,24 @@ def TyEnv.numberMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (ar
     guard (a matches .int _ | .num _ || u matches some .int | some (.num _) ||
       op != .pow && (u matches some .bool | some .string | some (.str _)))
     if reflected then
-      guard p.isPath
-      pure (.binary op a x)
+      if p.isPath then pure (.binary op a x)
+      else pure (.call (functionName m [Print.tyText t]) [x, (inferExpr prog env t a).1])
     else pure (.binary op x a)
   | _ => none
 
+/-- The error of an argument of the type `u` where a parameter has the type `t`. -/
+def misfitOf (t : Ty) (u : Option Ty) : Expr :=
+  .call misraisedCall [typeOperand t, typeOperand (u.getD .unknown)]
+
 /-- The augmented assignment to the number `p` that `p.m(a)` is, for the method
-of one, such as `__iadd__`. A power in place takes an `Int` only. -/
+of one, such as `__iadd__`. A power in place takes an `Int` only, which a literal
+converts to (`tests/sweep/named-operators/README.md`). -/
 def TyEnv.numberUpdate (prog : Program) (env : TyEnv) (p : Place) (m : Name) (a : Expr) : Option Expr := do
   let (f, op) ← augOps.find? fun (_, op) => m == "__i" ++ ((binaryMethod op).drop 2).toString
-  guard (op != .pow || (inferExpr prog env .int a).2 == some .int)
+  if op == .pow then
+    let (b, u) := inferExpr prog env .int a
+    if let (.num _, _) := (b, u) then return .call f [.place p, (given .int (b, u)).1]
+    if let some (.num _) := u then if u != some .int then return misfitOf .int u
   let _ ← env.numberMethod prog p (binaryMethod op) [a]
   pure (.call f [.place p, a])
 
@@ -137,9 +154,15 @@ def TyEnv.numberArgs (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args
 
 /-- What the call `p.m(args)` of a member by its name is instead: a new value for
 `__init__`, the method of the first argument when `p` names a built-in type, a copy
-for the `copy` of a struct, and an operator for its method on a number. -/
+for the `copy` of a struct, and an operator for its method on a number. A method
+of a built-in type named on the type takes values of that type only, as its receiver
+and as the other operand of an operator (`tests/sweep/named-operators/README.md`). -/
 def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
     Option Expr :=
+  let chosen := match p with
+    | .var x => if (env.lookup x).isSome then none else chosenInit? prog env (.struct x) m (args.map (inferExpr prog env .unknown))
+    | _ => none
+  if chosen.isSome then chosen else
   match env.namesType? prog p with
   | some t =>
     if m == "__init__" then env.construction prog t args else
@@ -147,13 +170,18 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
     | r :: rest => do
       let literal := writtenNumber r
       let (r', u) := inferExpr prog env (if literal then t else .unknown) r
-      guard (u == some t || t == .string && textTy u)
+      if u != some t && !(t == .string && textTy u) then
+        guard (!(t matches .struct _) && u.isSome && (memberKind? prog t m).any (·.isMethod))
+        return misfitOf t u
       let q := match r with | .place q => q | r => .deref "$ref" (if literal then r' else r)
       if m == "copy" && rest.isEmpty then
         guard (copyingOf prog t != .none && (declaredMethod prog (some t) "copy").isNone)
         if t matches .struct _ | .string then pure (.copy q) else pure r'
       else
         guard !(t matches .struct _)
+        if let ([a], true, true) := (rest, t.isNum, (namedOperator? t m).isSome) then
+          let v := (inferExpr prog env t a).2
+          if literal && v != some t then return misfitOf t v
         pure ((env.numberMethod prog q m rest).getD (bindMethod prog env q m rest))
     | [] => none
   | none =>

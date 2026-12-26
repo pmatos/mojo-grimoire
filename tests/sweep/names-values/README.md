@@ -6,7 +6,15 @@ has a full grid, `NAME_USE`: each of seven names in each of thirty uses. The
 other probes were made for the model (`docs/decisions/semantics-names.md`):
 `value_*` for what the grid leaves out, `need_*` for which error comes first
 when a type's name is used, `more_*` for the causes that random programs
-showed, `generic_*` for functions and `bound_*` for types given to a generic function, and
+showed, `generic_*` for functions and `bound_*` for types given to a generic function,
+`type_*` for generic types with and without their parameters (`list`, `list_int`,
+`simd_two`, a struct `gen`) and a trait of the prelude in 23 uses, `overloaded_*` for the
+name of several functions as an operand, an index or an element, `function_*` for
+functions given to generic ones, `instance_*` for a generic function with its type
+arguments as a value,
+`merged_*` for functions in a list or a conditional, `several_*` for several names set
+at once, `typed_*` for the parts of a list with a type, `member_*` for members of functions,
+`library_*` and `single_*` for functions of the library, and
 `value_random_*`, forty programs of a generator that uses such names in one or
 two statements beside structs with random methods.
 
@@ -52,6 +60,13 @@ This rule explains the recorded result of every probe of the grid.
    - `T.copy()` is `arityMismatch` when `T` has a `copy`, and `T[0]` is
      `arityMismatch` when `T` takes no parameters.
    - A type's name cannot be the value of a `var`: `typeAsValue`.
+   - A generic type with its parameters, `List[Int]`, is a type like any other. `for`
+     over one of the library that has `__iter__` is `noMatchingMethod`, and a further
+     subscript `arityMismatch`. Without its parameters, `List`, it is a value too,
+     but with an incomplete type: `==` is `invalidType`, a tuple of it, a t-string and an
+     argument of a generic function are `typeAsValue`, and `print([List])` is
+     `notPrintable`, where `print([Int])` is `typeMismatch`.
+   - As a manager of `with`, any type's name is `typeAsValue`.
    - It meets no bound of a type parameter, not even `AnyType`, so giving it to a
      generic function is `typeMismatch` (`bound_*`). A module's name is the same, but
      `None` and a function's name are values that meet `AnyType`.
@@ -60,13 +75,47 @@ This rule explains the recorded result of every probe of the grid.
      look up, so an error there comes before the one of the use.
 3. **A function's name** is a value that a variable or a list can hold. In
    the other uses it behaves as a type's name.
+   - Given to a generic function, it binds the type parameter to its function type,
+     and so does a variable that holds a function. Of the traits of the library a
+     function type has `Copyable`, `Movable`, `ImplicitlyCopyable`, `Deinitable`,
+     `RegisterPassable` and `TrivialRegisterPassable`; any other bound is
+     `typeMismatch`. `None` has the same ones, but a type parameter written as
+     `NoneType` has `Writable` and `Defaultable` too. In the instance `x.copy()` is
+     the function itself, although `f.copy()` elsewhere is `unknownAttribute`.
+   - A generic function is a value once its type arguments are written: `ident[Int]`
+     is a function of the type of that instance, wherever a function may stand. Wrong
+     type arguments are the errors that they are in a call. Its name alone is
+     accepted only by `_ =`; a variable, a list and a type parameter that would hold
+     it are `arityMismatch`, and where a function type is expected it is
+     `typeMismatch`.
+   - Two functions have a common type in a conditional, or as the first two elements of a
+     list, only when their types are the same, with the same parameter names. An instance
+     `ident[Int]` beside another function has none. Both are `typeMismatch` (`merged_a*`).
+     Once the first two agree, a third of another name fits (`merged_list_*`). A variable named like a
+     generic function hides it, also before brackets (`merged_b*`).
+   - A function of the library that is declared once is a value like one of the
+     program; one that is declared several times is an overloaded name (point 4).
 4. **An overloaded function's name** must be settled first. Where a function
    type is expected, the overload whose type converts to it is chosen. A failed
-   choice is `typeMismatch` where a type is expected, and `ambiguousCall` in most
-   other uses.
+   choice is `typeMismatch` where one type is expected: the operand of a number
+   (`n - ko`) or of a struct with one such method, the index of a dictionary, a struct
+   or a number, and an arm of a conditional. It is `noMatchingMethod` where none of several
+   methods of a struct takes it, `noMatchingInit` as an element of a tuple, and `ambiguousCall`
+   in the other uses, such as `1 + ko`, `n ** ko`, the index of a list and the
+   argument for a type parameter. In `n += ko` and `b &= ko` it is `typeMismatch`, in
+   `t += ko` for a text `ambiguousCall`, and where the type lacks the method of the
+   operator that is the error, `missingMethod`. An
+   overloaded name of the prelude, `len`, behaves in the same way.
+   Several names set at once, `f, x = 1, 2`, read the values first, and then each fixed
+   name is `immutablePlace` (`target_*`).
 5. **A module's name** behaves as a type's, except that a member it lacks
    has a message of its own, with no class, and `[0]` is `notAList`.
-6. **None can be set.** `N = 1` and `N += 1` are `immutablePlace` for all
+6. **A number type has `dtype`**, a constant of the type `DType` (`dt_*`): `UInt8.dtype` is
+   `DType.uint8` and `Int.dtype` is `DType.int`, which is not `DType.int64`. `Bool` has none.
+   In a `match`, `Bool.MAX` names a case, which `Bool` lacks: `unknownAttribute`; `Int.MAX` is
+   a value (`bm_*`). Brackets after a name with no parameters are `arityMismatch`, also when
+   they name one, `E[at=1]` (`bk_*`).
+7. **None can be set.** `N = 1` and `N += 1` are `immutablePlace` for all
    seven.
 
 ## Errors with no class yet
@@ -78,25 +127,9 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Of the 552 probes here the model agrees with 504: 205 of the 210 in the grid and
-299 of the 342 others. The rest are in this folder's `behind.json`. They are, by
-cause:
-
-- the name of a generic type or function with no parameters given, and `List[Int]`
-  or `Optional` as a value;
-- `Self` and a type parameter as a value;
-- a function (`generic_*`, `bound_fn`) or `None` (`bound_none`) given to a generic
-  function;
-- calling a method of `Int` or `String` through the type's name, as in
-  `Int.__add__(1, 2)`;
-- an overloaded function as an operand, an index or an element of a tuple, where
-  the model gives the other of the two classes of rule 4;
-- a member that a module lacks;
-- a value that a type of the library has as a member, such as
-  `AddressSpace.GENERIC` or `FloatLiteral.infinity`;
-- a type as the value that a `match` looks at (`match_on_type_*`), and a t-string
-  with a type in it that is stored (`tstring_type_stored`);
-- a parameter of the type `SIMDLength` as a constant of another type
-  (`lanes_as_bool`);
-- forms that the model does not read yet, such as `x in y`, a trait on one line and
-  `del`.
+Steps 1 to 5 of the loop are done. Of the 1,237 probes here the model agrees with
+1,190, all 210 of the grid among them. The others wait for another feature, whose
+issue is beside each in this folder's `behind.json`: a function or method of the
+library used as a value (`library_abs_*`, `library_chr_*`, `single_e*`), a member of a library type with its
+parameters (`type_list_int_*`, `type_simd_two_*`), a constant of a library type, a type as
+the value of a `match` (`match_on_type_*`), and forms that the model does not read yet.

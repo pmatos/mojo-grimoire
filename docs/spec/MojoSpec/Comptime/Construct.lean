@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: the choice of an initializer.* An initializer may have parameters in brackets of
 its own: `def __init__[T: Writable](out self, x: T)`. A call of the struct chooses
 among all its initializers, and the one that `@fieldwise_init` gives, as a call of
-a function chooses among its declarations (`chosenRival`). `S.__init__[Int](3)` gives values
+a function chooses among its declarations (`chosenRival`). For `S()` the initializer
+that `Defaultable` derives takes part too, when none without brackets takes no arguments. `S.__init__[Int](3)` gives values
 in brackets. Whatever makes the call unfit, such as a missing argument, a bound that
 a type lacks or a claim that does not hold, it is `noMatchingInit`. `S(copy=x)`
 copies `x` when no initializer has a parameter of this name. A literal type has one value.
@@ -47,8 +48,7 @@ last, for a construction without arguments, and so are those of `Box(copy=b)` an
 :::
 
 ```pins
-MojoGrimoire.Comptime.initOpen 4972918852647710793
-
+MojoGrimoire.Comptime.initOpen 2639340827914890127
 
 MojoGrimoire.Comptime.constructed 7580184189868201826
 

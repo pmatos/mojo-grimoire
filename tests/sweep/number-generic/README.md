@@ -136,8 +136,6 @@ them.
 
 The probes that disagree with the model, in [behind.json](behind.json), need:
 
-- a number of lanes that is half or twice an unknown one (`ve_auto_dtype`,
-  `ve_len_other`), or a value (`ve_reduce_doc`);
 - a literal as an operand of an operator of the program's own struct
   (`dt_mix_dunder`).
 

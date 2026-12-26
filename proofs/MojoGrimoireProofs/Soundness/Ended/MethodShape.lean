@@ -59,7 +59,7 @@ def onReceiver (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
     else
-    let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
+    let some fd := (findStruct prog s).bind (findMethod · m) | unsetMethod s m
     let some (self, ps) := methodParams fd args | stuck "a method with no self"
     let rest ← ev.args (if s.startsWith typeMark then ps.map standing else ps) args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
@@ -87,13 +87,14 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
   have facts : boundRangeMethod m = false ∧ (m == "__init__") = false ∧ (m == "$takeFirst") = false ∧ (m == "$move_at") = false ∧
       (m == "$swap_at") = false ∧ (m == pointerMaker) = false ∧
       ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m = false ∧ BinOp.ofMethod m = none ∧
-      (m != "unsafe_ptr") = true ∧ (m == viewHeld) = false ∧ (m == heldShown) = false := by
+      (m != "unsafe_ptr") = true ∧ (m == viewHeld) = false ∧ (m == heldShown) = false ∧
+      (m == unsetResize) = false := by
     rcases listMethod_cases is with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇, f₉, g₁, g₂⟩ := facts
-  have shown (t : Option Ty) (r : Ref) : shownPointer t m r = Pure.pure Option.none := by
-    simp only [shownPointer, f₉, Bool.true_or, ite_true]
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇, f₉, g₁, g₂, g₃⟩ := facts
+  have shown (t : Option Ty) (r : Ref) : Interp.shownPointer t m r = Pure.pure Option.none := by
+    simp only [Interp.shownPointer, f₉, Bool.true_or, ite_true]
   have place : Interp.placeTy prog env (.var x) = some (.list u) := by rw [Interp.placeTy, look, Option.map_some, ty]
   have writes : Interp.writesBack prog env (.method (.var x) m args) = false := by
     unfold Interp.writesBack
@@ -109,7 +110,7 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
     (.method (.var x) m args) early [] post d hid
   refine ⟨hid, onReceiver prog env (n + 1) (evaluators prog (n + 1) env) ends (dropAll prog (n + 1) env pre) (.var x) m args, none, ?_, ?_, ?_⟩
   · rw [evalCall]
-    simp only [writes, keep, lateDrops, methodCallWith, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, g₁, g₂, shown, seq, Bool.false_eq_true, ite_false,
+    simp only [writes, keep, lateDrops, methodCallWith, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, g₁, g₂, g₃, shown, seq, Bool.false_eq_true, ite_false,
       Bool.false_and, Bool.or_false, pure_bind, bind_assoc]
     rfl
   · intro r es cap

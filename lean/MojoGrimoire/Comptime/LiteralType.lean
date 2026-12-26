@@ -72,11 +72,12 @@ def isValueOf (e : Expr) (t : Ty) : Bool :=
     | .place (.var g) => functionType g == t
     | _ => false
 
-/-- A type of which nothing is known, always the same for the text `key`. -/
-def unknownType (key : String) : M Ty := do
+/-- A type of which nothing is known but that it has the traits `ks`, always the
+same for the text `key`. -/
+def unknownType (key : String) (ks : List Name := []) : M Ty := do
   let st ← get
   if let some x := st.instances.lookup key then return .struct x
-  let sd := archetype st.out "reflect" s!"field{st.instances.length}" []
+  let sd := archetype st.out "reflect" s!"field{st.instances.length}" ks
   set { st with instances := (key, sd.name) :: st.instances
                 out := { st.out with structs := st.out.structs ++ [sd] } }
   return .struct sd.name

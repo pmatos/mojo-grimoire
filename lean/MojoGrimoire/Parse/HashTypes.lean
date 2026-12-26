@@ -5,7 +5,8 @@ import MojoGrimoire.Parse.Library
 /-!
 The types that give the hash of a value (#1770), declared by their text.
 
-`Hasher[]` is the hasher that a `__hash__` takes. `Hasher[T]` holds two
+`Hasher[]` is the library's hasher, `DefaultHasher`, and `SomeHasher[]` the type
+of a parameter that takes any. `Hasher[T]` holds two
 functions for the values of the type `T`: the hash of one by itself, and
 what takes one into a hasher. No program can write either name.
 -/
@@ -38,30 +39,53 @@ struct HashOf:
         return UInt64(_hashDone(hasher._state))
 
     @staticmethod
-    def _into(mut hasher: Hasher, value: K):
+    def _into(mut hasher: AnyHasher, value: K):
 BODY"
 
 /-- The struct of the hashers. -/
 def hasherDecl : Option StructDecl := do
   let sd ← fromSource [("Hasher", .struct hasherName)] [] hasherSource
-  pure { sd with conformances := ["Movable", "Deinitable"] }
+  pure { sd with conformances := ["Defaultable", "Hasher", "Movable", "Deinitable"] }
+
+/-- The declaration of the type of the parameters that take any hasher: a type of
+which a program knows only that it conforms to `Hasher` (#2056). What takes a value
+into it is a call of its own (`MojoGrimoire.Parse.hashingCall`). -/
+def anyHasher : StructDecl :=
+  { name := anyHasherName, fields := [], fieldwiseInit := false, init := none, deinit := none, copying := .none
+    methods := [⟨"finish", [⟨.read, "self", .struct anyHasherName⟩], .num (.int .uint64), [], none, false⟩]
+    conformances := ["Hasher"], archetype := true, required := ["finish"] }
+
+/-- The type whose hash a value of type `t` has: a view, or what holds one, has the same whatever its origin
+(#1822). -/
+def hashedTy : Ty → Ty
+  | .struct s =>
+    let (b, os) := heldParts s
+    .struct (if isAppliedName b then b else heldName b (os.map fun (k, _) => (k, .open)))
+  | .listIter u (.view _) | .listIter u (.held ..) => .listIter u (.view .reading)
+  | t => t
 
 /-- Whether the values of the type `t` have a hash: those of a list, an
-array or another type of the library when what they hold has one. -/
+array, a view or another type of the library when what they hold has one. -/
 def hashable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
   | .list t | .array t _ => hashable prog t
+  | .listIter t (.view _) | .listIter t (.held ..) => t == .struct "$text" || hashable prog t
   | .struct s => conformsTo prog (.struct s) "Hashable"
   | _ => false
 
 /-- The statements that take the parts of the `value` of the type `t` into
-the `hasher`: the elements of a list, an array or a tuple in order, 1 and
+the `hasher`: the elements of a list, an array or a tuple in order, the length of a view of a list and then its
+elements, the text of a view of a text, 1 and
 the value that an optional value holds or 0, the number of its type and the
-value of a variant, the text of a `StaticString`, and the combined hashes of the elements of a set. -/
+value of a variant, the text of a `StaticString`, the combined hashes of the elements of a set, and those of
+the pairs of a dictionary, each of which gives its key and its value to a hasher of its own. -/
 def hashParts (prog : Program) (t : Ty) : String :=
   let lines (ls : List String) := String.join (ls.map fun l => "        " ++ l ++ "\n")
   match t with
   | .list _ | .array .. => lines ["for i in range(len(value)):", "    hasher._update(value[i])"]
+  | .listIter (.struct "$text") (.view _) => lines ["hasher._update(String(value))"]
+  | .listIter _ (.view _) =>
+    lines ["hasher._update(len(value))", "for i in range(len(value)):", "    hasher._update(value[i])"]
   | .struct s =>
     if let some ts := variantTypes? prog t then
       lines ((List.range ts.length).flatMap fun k => [s!"if len(value._held{k}) != 0:",
@@ -70,7 +94,12 @@ def hashParts (prog : Program) (t : Ty) : String :=
       lines ["if value:", "    hasher._update(1)", "    hasher._update(value.value())", "else:", "    hasher._update(0)"]
     else if genericOf? s == some "Set" then
       lines ["var combined = UInt64(0)", "for i in range(len(value._entries)):",
-        "    combined = combined ^ Part._of(value._entries[i])", "hasher._update(combined)"]
+        "    combined = combined ^ Part._of(value._entries[_tableAt(value._table, i)])", "hasher._update(combined)"]
+    else if genericOf? s == some "Dict" then
+      lines ["var combined = UInt64(0)", "for i in range(len(value._entries)):", "    var j = _tableAt(value._table, i)",
+        "    var pair = Hasher()", "    pair._update(value._entries[j].key)", "    pair._update(value._entries[j].value)",
+        "    var h = UInt64(_hashDone(pair._state))",
+        "    combined = combined ^ (((h ^ (h << 16)) ^ 89869747) * 3644798167)", "hasher._update(combined)"]
     else if isTupleName s then
       let fields := ((findStruct prog s).map (·.fields)).getD []
       lines (if fields.isEmpty then ["pass"] else fields.map fun (k, _) => s!"hasher._update(value[{k}])")
@@ -88,7 +117,7 @@ def hashPart (t : Ty) : List Ty :=
 /-- The struct, named `s`, whose static method gives the hash of a value of
 the type `t`. -/
 def hashDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl :=
-  fromSource ([("K", t), ("HashOf", .struct s), ("Hasher", .struct hasherName)] ++ (hashPart t).map ("Part", ·))
+  fromSource ([("K", t), ("HashOf", .struct s), ("Hasher", .struct hasherName), ("AnyHasher", .struct anyHasherName)] ++ (hashPart t).map ("Part", ·))
     [("BODY", hashParts prog t)] hashSource
 
 end MojoGrimoire.Parse

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.UnsettledArguments
 import MojoGrimoire.Parse.TupleValues
 import MojoGrimoire.Parse.OptionalTypes
 
@@ -16,9 +17,11 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The expression that `infer` gives for each type expected, where the type
-`exp` is: a type of optional values wraps it (`wrapped`). -/
-def inferWrapped (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
-  match heldTy? prog exp with
+`exp` is: a type of optional values wraps it (`wrapped`). A literal in `braces`
+calls the initializer of the type instead, with what is in them (#1770). -/
+def inferWrapped (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) (braces := false) :
+    Expr × Option Ty :=
+  match if braces then none else heldTy? prog exp with
   | some u => (wrapped exp u (infer .unknown)).getD (infer exp)
   | none => infer exp
 
@@ -54,12 +57,13 @@ def bareOptional (r : Expr × Option Ty) : Expr × Option Ty :=
   | none => r
 
 /-- The call `Optional(x)` of the prelude's name: it holds a value of the
-type that `x` has on its own. `args` holds the inferred arguments. -/
+type that `x` has on its own, which the name of a type is not. `args` holds the
+inferred arguments. -/
 def optionalConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) :=
   if f != "Optional" || !builtinName prog f then none else
   match args.get with
-  | [r] => if (materialized r.1 r.2).isSome then some (bareOptional r) else none
+  | [r] => if r.2.any isTypeValueTy then some (.call (noMatchName f) [r.1], none) else if (materialized r.1 r.2).isSome then some (bareOptional r) else none
   | _ => none
 
 /-- The call `Atomic(x)` in a program that imports the type: it holds a value
@@ -107,7 +111,8 @@ have it, which tells whether they own the same value. An operand whose type is o
 values that no declaration has yet stays, so that inference finds the type
 (`programTuples`). -/
 def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × Option Ty :=
-  if let some r := noneTest prog full false a b then r
+  if let some e := [a.1, b.1].find? namesSeveral then (e, none)
+  else if let some r := noneTest prog full false a b then r
   else if let some (s, _) := declaredMethod prog a.2 sameValue then
     let same := .call (methodCallee s sameValue) [borrowedTransfer a.1, borrowedTransfer b.1]
     (if full then .unary .not same else same, some .bool)

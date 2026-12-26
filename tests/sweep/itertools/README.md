@@ -84,26 +84,19 @@ each pair.
    (`io_cycle`): the compiler's message has no class.
 
 7. An iterator that is given `repeat(x, times=n)` moves or copies the `x` that
-   it holds a few times more before the loop starts (`ir_61`, `ir_68`, `ir_71`).
+   it holds a few times more before the loop starts (`ir_61`, `ir_68`, `ir_71`). How often is in
+   [iterator-values](../iterator-values/README.md), rule 11.
 
 ## In the model
 
 Loops over these functions, and over what `enumerate`, `zip`, `map` and `filter`
 make of them, follow points 1 to 4. Each function changes the steps by which
-the loop takes an element (`Parse/IteratorSteps.lean`). Outside the subset, and
-listed in `behind.json`:
+the loop takes an element (`Parse/IteratorSteps.lean`). The results as values
+(point 5) and what the steps do not cover, such as `cycle` of a list that it
+owns, are in [iterator-values](../iterator-values/README.md). Left, in
+`behind.json`:
 
-- the results as values (point 5), and point 7 for a type of the program;
-- `drop_while` anywhere but in the first place of a loop, as in
-  `zip(xs, drop_while(ys, p))`;
-- `cycle` of a list that it owns, of a type of the program, and of an iterator
-  that leaves elements out or is a product;
-- in `product`, every iterable but the first must be one that can start again:
-  a list, an array, a range, `count`, `repeat`, or `enumerate`, `map` and
-  `take` of these;
-- a `Dict` as an iterable.
-
-The model lets the lists of a `product` die in another order when one that no
-place holds stands before one that a variable holds (`ix_ob`, `ix_obb`,
-`ix_oob`), and the held elements too early in a loop whose body always ends it
-(`iw_product_break`).
+- the held elements of a `product`, which die too early in a loop whose body
+  always ends it (`iw_product_break`);
+- `product(take(ts, 1), product(ts, ts))`, which is `argumentExclusivity`
+  (`ij_product_take_1_product`).

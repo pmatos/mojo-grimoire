@@ -17,7 +17,8 @@ element, and empty when it has none.
 
 :::readable MojoGrimoire.Parse.heldSlotsIn MojoGrimoire.Parse.slotsOf MojoGrimoire.Parse.holderTy
 *Definition: the origin parameters of the type.* A type of optional values or of tuples that hold pointers has
-an origin parameter for each origin in what they hold (`holdingTy`), and `self` in its
+an origin parameter for each origin in what they hold (`holdingTy`), that of a pointer before those of the value
+that it points to, and `self` in its
 methods has the type with these parameters.
 :::
 
@@ -38,7 +39,7 @@ value says what it is.
 *Rule: the members.* `o.value()` and `o.unsafe_value()` return a reference to
 what $`o` holds, and `o.take()` and `o.unsafe_take()` move it out, so that $`o` is empty
 afterwards. All four fail when $`o` is empty. `o[]` gives the same reference
-as `o.value()`, but raises an error that names the type as inside the name of another type. A condition on $`o`
+as `o.value()`, but raises an `EmptyOptionalError[T]`. A condition on $`o`
 holds when $`o` is full, whatever it holds. `o.or_else(d)` takes $`o` and
 $`d` as `var` parameters do, and gives what $`o` holds, or $`d` when it is empty.
 `o^.deinit_with(f)` takes $`o` and calls `f` with what it holds, if anything.
@@ -52,8 +53,8 @@ A full one is written as what it holds, and an empty one as `None`.
 
 :::readable MojoGrimoire.Parse.optionalDecl
 *Definition: the declaration of `Optional[T]`.* It has the members above. It
-is copied, moved and destroyed as a $`T` is, compares when a $`T` does, and can
-be written when a $`T` can. It has `or_else`, which destroys one of two values,
+is copied, moved and destroyed as a $`T` is, compares when a $`T` does, can
+be written when a $`T` can, and is `RegisterPassable` when $`T` is. It has `or_else`, which destroys one of two values,
 when a $`T` can be destroyed.
 Whatever it holds, it is `Boolable`, `Defaultable` and `Iterable`.
 :::
@@ -69,19 +70,19 @@ MojoGrimoire.Parse.holds 17412311238671048270
 
 MojoGrimoire.Parse.wrapped 2351685886238576317
 
-MojoGrimoire.Parse.optionalMembers 3474775856327182820
+MojoGrimoire.Parse.optionalMembers 18000768126537356690
 
 MojoGrimoire.Parse.optionalEquality 77486347592978869
 
 MojoGrimoire.Parse.optionalWriter 4816744800892868248
 
-MojoGrimoire.Parse.optionalDecl 2950065384455545529
+MojoGrimoire.Parse.optionalDecl 15207339610876543415
 
 MojoGrimoire.Parse.construction 3532579878215618995
 
 MojoGrimoire.Parse.heldSlotsIn 14613594250199625988
 
-MojoGrimoire.Parse.slotsOf 16500308606494655096
+MojoGrimoire.Parse.slotsOf 6416492894436254117
 
 MojoGrimoire.Parse.holderTy 10748918455228987052
 

@@ -37,7 +37,6 @@ errors of the declaration that has it, also when no call reaches it.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.onlyName 2141434162613519339
 
 MojoGrimoire.Comptime.onlyNames 17888629595918239251
@@ -54,9 +53,9 @@ MojoGrimoire.Comptime.hiddenFunction 6479957804383404073
 
 MojoGrimoire.Comptime.matchedValue? 6178811687735322239
 
-MojoGrimoire.Comptime.patternAnswer? 5200372754522034287
+MojoGrimoire.Comptime.patternAnswer? 580072128652277889
 
 MojoGrimoire.Comptime.coversEvery 182179897758860853
 
-MojoGrimoire.Comptime.checkFits 14394086934249451651
+MojoGrimoire.Comptime.checkFits 7813186702823013881
 ```

@@ -41,7 +41,7 @@ its use leaves open are names of compile time and not values. Printing one is
 
 MojoGrimoire.Comptime.addFamily 3701073159379501262
 
-MojoGrimoire.Comptime.localConstant 11987027819750505604
+MojoGrimoire.Comptime.localConstant 6348581063422297788
 
 MojoGrimoire.Comptime.familyChecks 15571672169578981470
 

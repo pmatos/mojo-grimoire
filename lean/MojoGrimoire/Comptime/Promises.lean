@@ -58,7 +58,7 @@ def writeBounds (sd : StructDecl) : M Unit := do
     let ms := all.filter (·.source.name == x)
     ms.all fun m => ms.all (same m)
   let kept := all.foldl (fun acc m => if sole.contains m.source.name || acc.any (same · m) then acc else acc ++ [m]) []
-  let ms := (kept.filter fun m => !plainSignature m.source || m.sig != {}).map fun m => (m.trait, { m.source with body := stubBody }, m.sig)
+  let ms := (kept.filter fun m => !plainSignature m.source || m.sig != {} || namesConstant p m.source).map fun m => (m.trait, { m.source with body := stubBody }, m.sig)
   let left (fd : FunDecl) := !sole.contains fd.name && !ms.any fun (_, gd, sig) => sameCall p sd fd gd {} sig
   let structs := st.out.structs.map fun s => if s.name == sd.name then { s with methods := s.methods.filter left } else s
   let st := { st with out := { st.out with structs }, missing := sole.map (fun x => (sd.name, x, CheckError.ambiguousCall x)) ++ st.missing }

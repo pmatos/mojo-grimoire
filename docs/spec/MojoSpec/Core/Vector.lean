@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.VectorTy MojoGrimoire.Core.VectorTy.name MojoGrimoire.Core.VectorTy.ofName? MojoGrimoire.Core.isVectorName MojoGrimoire.Core.VectorTy.ty MojoGrimoire.Core.Ty.vector? MojoGrimoire.Core.Ty.lanes? MojoGrimoire.Core.VectorTy.mask MojoGrimoire.Core.lanesField
+:::readable MojoGrimoire.Core.VectorTy MojoGrimoire.Core.VectorTy.name MojoGrimoire.Core.VectorTy.ofName? MojoGrimoire.Core.VectorTy.key MojoGrimoire.Core.VectorTy.ofKey? MojoGrimoire.Core.isVectorName MojoGrimoire.Core.VectorTy.ty MojoGrimoire.Core.Ty.vector? MojoGrimoire.Core.Ty.lanes? MojoGrimoire.Core.VectorTy.mask MojoGrimoire.Core.lanesField
 *Definition: the types of vectors.* A vector type is $`\mathsf{SIMD}[t, n]`: the
 type $`t` of its lanes, a number type, and their number $`n`. With one lane it
 is $`t` itself. The mask of a vector type has a boolean scalar for each lane.
@@ -26,13 +26,14 @@ values of its parameters, a number that no vector has stands for each number
 of lanes, or number in brackets, that is not known.
 :::
 
-:::readable MojoGrimoire.Core.VectorCall MojoGrimoire.Core.VectorCall.name MojoGrimoire.Core.VectorCall.ofName? MojoGrimoire.Core.vectorPrefix MojoGrimoire.Core.vectorOutside MojoGrimoire.Core.fillCallee
+:::readable MojoGrimoire.Core.VectorCall MojoGrimoire.Core.VectorCall.name MojoGrimoire.Core.VectorCall.ofName? MojoGrimoire.Core.vectorPrefix MojoGrimoire.Core.vectorOutside MojoGrimoire.Core.fillCallee MojoGrimoire.Core.anyLengthPrefix MojoGrimoire.Core.anyLengthOf?
 *Definition: an operation on vectors.* It is named by a method or a function,
 the numbers in its brackets, the type of the vector it is called on, and one
 more type of vector: that of its result, or of its other operand. The operator
 `+` on vectors, for example, is the operation `__add__`, and
 `v.slice[2, offset=1]()` is `slice` with the number 1 and a result of two
-lanes. An operation whose result nothing fixes has no meaning here.
+lanes. An operation whose result nothing fixes has no meaning here. The
+constructions `SIMD[t, n](fill=b)` and `SIMD[t](x)` have names of their own.
 :::
 
 :::readable MojoGrimoire.Core.vectorMethods MojoGrimoire.Core.vectorParameters MojoGrimoire.Core.reductionNames MojoGrimoire.Core.isVectorMethod
@@ -88,12 +89,11 @@ set when the lane $`i` of a vector of boolean scalars is true.
 ```pins
 MojoGrimoire.Core.laneMoves 6741491516825519088
 
-MojoGrimoire.Core.laneMoveName 13768508245077618512
+MojoGrimoire.Core.laneMoveName 6020944394082376548
 
-MojoGrimoire.Core.laneMove? 10424861502691282308
+MojoGrimoire.Core.laneMove? 7068434506321215314
 
 MojoGrimoire.Core.takesLanes 12419150643993993474
-
 
 MojoGrimoire.Core.VectorTy 17078541942651140933
 
@@ -117,9 +117,9 @@ MojoGrimoire.Core.VectorTy.wellFormed 6736984695635068125
 
 MojoGrimoire.Core.VectorCall 15244685452593075844
 
-MojoGrimoire.Core.VectorCall.name 4318088836967587426
+MojoGrimoire.Core.VectorCall.name 8233209493429400725
 
-MojoGrimoire.Core.VectorCall.ofName? 3522045141601197378
+MojoGrimoire.Core.VectorCall.ofName? 14360582415925882029
 
 MojoGrimoire.Core.vectorPrefix 5707746673846073662
 
@@ -168,4 +168,12 @@ MojoGrimoire.Core.unknownLength 6774751688796258908
 MojoGrimoire.Core.VectorTy.isOpen 12514193540127117086
 
 MojoGrimoire.Core.VectorCall.isOpen 6378823081204499940
+
+MojoGrimoire.Core.VectorTy.key 3712955121025653120
+
+MojoGrimoire.Core.VectorTy.ofKey? 11478109979262480040
+
+MojoGrimoire.Core.anyLengthPrefix 765564932016897120
+
+MojoGrimoire.Core.anyLengthOf? 5957798262963747134
 ```

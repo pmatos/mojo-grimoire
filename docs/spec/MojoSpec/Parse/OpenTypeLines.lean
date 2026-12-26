@@ -16,18 +16,27 @@ no literal, `SIMD[DType.int8, n]`, makes the code that holds it compile-time cod
 so does an array whose length is computed, `Array[Int, 1 + 2]` or `Array[Int, f(1)]`.
 So does a type with `_` in its brackets, and a type of the library that has
 parameters where they are not written, `x: SIMD`, `x: Tuple`, `List[Array]`, or written by
-name, `Dict[V=Int, ...]`. So does a type that is a parameter of another value,
+name, `Dict[V=Int, ...]`. A struct or a function of the program with parameters by name,
+`f[n=1]()`, does too. So does a type that is a parameter of another value,
 `x.T`.
+:::
+
+:::readable MojoGrimoire.Parse.appliesToExpression MojoGrimoire.Parse.writesTypeExpression
+*Definition: types that an expression gives.* An expression in the place of a type,
+as in `x: Int if big else Bool` or `Optional[Int if big else Bool]()`, is compile-time
+code too, and so is the length of an array that is no literal.
 :::
 
 ```pins
 MojoGrimoire.Parse.openVectorLine 13593982647680099915
 
-MojoGrimoire.Parse.openTypeLine 17404623552860327853
+MojoGrimoire.Parse.openTypeLine 3417217772394590721
+
+MojoGrimoire.Parse.appliesToExpression 4432821150678484095
+
+MojoGrimoire.Parse.writesTypeExpression 10833105882093816696
 
 MojoGrimoire.Parse.bracketsCall 5725965105147407539
-
 MojoGrimoire.Parse.anyTuple 13209583777315019507
-
 MojoGrimoire.Parse.computesLength 8305837875615703061
 ```

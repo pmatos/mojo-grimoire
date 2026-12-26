@@ -1,10 +1,10 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.FunctionKeys
 import MojoGrimoire.Check.PreludeTraits
 import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.Quick.Structs
 import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Core.OptOut
-import MojoGrimoire.Print.Type
 
 /-!
 Generic functions and their instances (#1333).
@@ -52,7 +52,7 @@ def splitTypeArgs (depth : Nat) (piece : List Char) : List Char → List String
       splitTypeArgs depth (c :: piece) cs
 
 /-- The generic function and the type arguments that the name of an
-instance (`instanceName`) holds; none for any other name. -/
+instance (`instanceName`) holds, else none. -/
 def decodeInstance (f : Name) : Option (Name × List String) :=
   match f.splitOn "[" with
   | g :: rest@(_ :: _) =>
@@ -91,12 +91,13 @@ where
   | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
   | .string | .str _ => stringTraits.contains k
-  | .struct s => match findStruct prog s with
+  | .struct s => k == "Indexer" && t.vector?.isSome || match findStruct prog s with
     | some sd => !sd.trait &&
       (givesBound prog sd k || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.optsOut k))
-    | none => t == errorTy prog && errorTraits.contains k || s == "StaticString" && staticStringTraits.contains k
+    | none => t == errorTy prog && errorTraits.contains k || t == neverType && neverTraits.contains k ||
+        s == "StaticString" && staticStringTraits.contains k || (rangeType? t).any (·.decl.conformances.contains k)
   | .list u =>
     ["Movable", "Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"].contains k ||
       (k == "Deinitable" && (meets u k || !(u matches .struct _ | .list _ | .array ..))) || (["Copyable", "Equatable", "Writable", "Hashable"].contains k && meets u k)
@@ -105,7 +106,9 @@ where
       (["Copyable", "Equatable", "Writable", "Hashable", "Comparable", "Defaultable"].contains k && meets u k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
-  | t@(.listIter u l) => !isTextIter t && refConforms u l (meets u k) k
+  | .fn .. => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable",
+      "TrivialRegisterPassable"].contains k
+  | .listIter u l => refConforms u l (meets u k) k
   | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/
@@ -133,24 +136,11 @@ of them lacks (#2051). -/
 def ownTraits (prog : Program) (ts : List Ty) : List Name :=
   ["Movable", "Deinitable"].map fun k => if ts.any (lacksBound prog · k) then "not " ++ k else k
 
-/-- The name of the type `t` as a type argument of an instance, which
-holds a `?` for a type that no instance takes. -/
-def tyKey : Ty → String
-  | .num t => t.key
-  | .bool => "Bool"
-  | .string | .str _ => "String"
-  | .struct s => s
-  | .list t => s!"List[{tyKey t}]"
-  | .array t n => s!"Array[{tyKey t}, {n}]"
-  | t@(.listIter u (.view _)) =>
-    if isTextIter t then "?" else if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
-  | _ => "?"
-
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among
 them (`typeArgText`), in the order of the type parameters `tps`, which they
 fill as arguments fill parameters (`bindArgs`): `_` stands for one left to
-the call's arguments. When they do not fill them, the one that stands for the
-reason, which `instanceError` reports. -/
+the call's arguments. When they do not fill them, the one for the
+reason (`instanceError`). -/
 def bindTypeArgs (tps : List Name) (as : List String) : List String :=
   let args := as.map fun a => match a.splitOn "=" with
     | [x, t] => (some x, t)
@@ -168,7 +158,7 @@ def inferredCallee (prog : Program) (f : Name) : Option (Name × List String) :=
     (decodeInstance f).filter (·.2.contains "_")
 
 /-- The type that the written type argument `a` denotes, or the error of
-a name of no type there: an integer literal or a trait is a value where a
+a name of no type there: an integer literal, `None` or a trait is a value where a
 type is expected (`typeArgumentMismatch`), and a name of nothing is
 unknown (`nameError`). The program declares every other type of the library
 that it writes with brackets. -/
@@ -179,7 +169,7 @@ def typeNameTy (prog : Program) (a : String) : Except CheckError Ty :=
   | _ =>
     if let some t := NumTy.ofKey? a then pure (.num t) else
     if let some t := preludeTy a then pure t else
-    if !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
+    if a == "None" || !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
     match nameError prog true a, findStruct prog a with
     | some e, _ => throw e
     | none, some sd => if sd.trait then throw typeArgumentMismatch else pure (.struct a)
@@ -190,14 +180,17 @@ where
   preludeTy (a : String) : Option Ty :=
     if .struct a == errorTy prog then some (.struct a) else
     if (findStruct prog a).isSome then none else
-    if a == "NoneType" then some .noneType else if a == "StaticString" then some staticText else none
+    if a == "NoneType" then some .noneType else if a == "StaticString" then some staticText else
+    if a == "Never" || a == neverName then some neverType else none
 
-/-- The type that the type argument `a` of an instance denotes: a list or an
-array of the type inside its brackets (`tyKey`), or the type of its name
-(`typeNameTy`), `fuel` levels deep. -/
+/-- The type of the type argument `a` of an instance: a list or an
+array of the type in its brackets (`tyKey`), or the type of its name
+(`typeNameTy`), or a function type (`functionOfKey?`), `fuel` levels deep. -/
 def typeTextTy (prog : Program) : Nat → String → Except CheckError Ty
   | 0, a => typeNameTy prog a
-  | fuel + 1, a => match decodeInstance a with
+  | fuel + 1, a =>
+    if let some t := functionOfKey? (splitTypeArgs 0 []) (typeTextTy prog fuel · |>.toOption) a then pure t else
+    match decodeInstance a with
     | some ("List", [t]) => .list <$> typeTextTy prog fuel t
     | some ("Array", [t, n]) => match n.toNat? with
       | some n => (.array · n) <$> typeTextTy prog fuel t
@@ -206,7 +199,7 @@ def typeTextTy (prog : Program) : Nat → String → Except CheckError Ty
     | some ("Span", [t]) => (.listIter · (.view .reading)) <$> typeTextTy prog fuel t
     | _ => typeNameTy prog a
 
-/-- The type that the type argument `a` of an instance denotes
+/-- The type of the type argument `a` of an instance
 (`typeTextTy`), as deep as its text. -/
 def typeArgTy (prog : Program) (a : String) : Except CheckError Ty :=
   typeTextTy prog a.length a
@@ -231,7 +224,7 @@ def instanceError (prog : Program) (f : Name) : Option CheckError := do
     | (a, _, bs) :: rest => match typeArgTy prog a with
       | .error e => some e
       | .ok t => match bs.find? (!conformsTo prog t ·) with
-        | some k => some (.typeMismatch (.struct k) t)
+        | some k => some (lackedTrait k t)
         | none => firstError rest
   firstError (args.zip tps)
 
@@ -265,7 +258,10 @@ def Ty.substStructs (σ : List (Name × Ty)) : Ty → Ty
 /-- The parameters `ps` of a function type with the structs `σ` replaced. -/
 def FnParams.substStructs (σ : List (Name × Ty)) : FnParams → FnParams
   | .nil => .nil
-  | .cons x c t ps => .cons x c (Ty.substStructs σ t) (FnParams.substStructs σ ps)
+  | .cons x c t ps =>
+    let u := Ty.substStructs σ t
+    if x == some raisesName && u == errorType && t != u then FnParams.substStructs σ ps
+    else .cons x c u (FnParams.substStructs σ ps)
 end
 
 /-- The archetypes of the type parameters of the generic function `g`,
@@ -308,11 +304,16 @@ def bindTypes (prog : Program) (arch : List Name) :
     | .list p, _, _ => match u with
       | .list u => bindTypes prog arch fuel binds p u
       | _ => binds
+    | .listIter p (.pointer ..), _, _ => match u with
+      | .listIter u (.pointer ..) => bindTypes prog arch fuel binds p u
+      | _ => binds
     | .array p _, _, _ => match u with
       | .array u _ => bindTypes prog arch fuel binds p u
       | _ => binds
     | .fn ps r _, _, _ => match u with
-      | .fn us v _ => ((ps.types ++ [r]).zip (us.types ++ [v])).foldl
+      | .fn us v _ =>
+        let raised := ps.raised.toList.map (·, (Raising.ofFnTy u).errors)
+        ((ps.unraised.types ++ [r]).zip (us.unraised.types ++ [v]) ++ raised).foldl
           (fun acc (p, u) => bindTypes prog arch fuel acc p u) binds
       | _ => binds
     | _, some ps, some us =>
@@ -359,8 +360,10 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
       | .listIter u (.view _) => Ty.listIter u (.view .reading)
       | u => u
     guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && !(tyKey u).contains '?')
-    let σ := arch.zip us
-    pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },
-      Ty.substStructs σ result)
+    guard ((tps.zip (arch.zip us)).all fun ((_, bs), (a, u)) => (given.lookup a).isSome || !bs.any (valueLacks u))
+    -- A type made of a literal's holds a `String`: `Optional[T]` for `"a"`.
+    let made (t : Ty) := Ty.substStructs ((arch.zip us).map fun (a, u) =>
+      (a, if u matches .str _ then if t == .struct a then u else .string else u)) t
+    pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := made p.ty }, made result)
 
 end MojoGrimoire.Check

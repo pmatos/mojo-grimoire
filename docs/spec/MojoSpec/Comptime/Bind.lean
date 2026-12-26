@@ -18,12 +18,19 @@ its left: `P`, then its arguments, then its member. A type of the library that
 the program cannot name, such as that of an open file, is one name.
 :::
 
+:::readable MojoGrimoire.Comptime.Meaning.subscripts MojoGrimoire.Comptime.subscriptOf
+*Rule: brackets after a constant.* Where `m` is a constant with a value, `m[at=3]` and
+`m[1, 2]` are subscripts of that value, whose indices may change while the program
+runs. After a function, brackets hold the arguments for its parameters.
+:::
+
 :::readable MojoGrimoire.Comptime.assignArgs
 *Rule: which parameter an argument in brackets fills.* Arguments without a
 name fill the parameters in order, but for those after `*` and those before
 `//`. `x=e` fills the parameter `x`. The arguments left over go to the variadic
 parameter, and are `arityMismatch` when there is none. A name that no
-parameter has is an error, and so is a parameter filled twice.
+parameter has is an error, and so is a parameter filled twice. Brackets with anything in them
+after what has no parameters are `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningText MojoGrimoire.Comptime.settledTy
@@ -50,7 +57,7 @@ MojoGrimoire.Comptime.nameParts 454637558781904558
 
 MojoGrimoire.Comptime.isOpen 6821160156977755075
 
-MojoGrimoire.Comptime.assignArgs 8983944475514652934
+MojoGrimoire.Comptime.assignArgs 1773955050126536559
 
 MojoGrimoire.Comptime.meaningText 2169865558776639754
 
@@ -60,5 +67,9 @@ MojoGrimoire.Comptime.indexArgs 9951400967890006161
 
 MojoGrimoire.Comptime.isRest 3606526062406978202
 
-MojoGrimoire.Comptime.leftOpen 5635851140730279639
+MojoGrimoire.Comptime.leftOpen 15061666142212462272
+
+MojoGrimoire.Comptime.Meaning.subscripts 3840919410639345512
+
+MojoGrimoire.Comptime.subscriptOf 10475364379921930219
 ```

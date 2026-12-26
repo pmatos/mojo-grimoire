@@ -271,6 +271,7 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   if sd.init.isNone then checkCopying prog sd
   for (_, t) in sd.fields do
     if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
+  if let some v := optionalCycle prog sd then throw ⟨v, .recursiveStruct v⟩
   atStruct (checkFieldMoves prog sd)
   atStruct (checkComparable prog sd)
   pure missing

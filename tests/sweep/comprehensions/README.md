@@ -83,8 +83,7 @@ the loop that it abbreviates.
 The model makes the loop of point 1 out of a comprehension
 (`MojoGrimoire.Parse.BodyScope.comprehend`) and follows points 2 to 5
 (`MojoGrimoire.Parse.compType?`). It does not have a place such as `a[0]` as a
-target, a key that is a `comptime` name declared with a type
-(`br_key_const_int`), `None` as the value of a dictionary (`br_none_val`), and
+target, `None` as the value of a dictionary (`br_none_val`), and
 what it lacks elsewhere: `:=`, `lambda`, and a loop over a value that cannot be
 walked. When nothing reads the variable that a comprehension gives its value, and
 the comprehension is the last to read another one, that one dies after the new

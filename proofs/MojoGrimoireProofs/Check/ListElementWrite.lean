@@ -28,8 +28,13 @@ theorem listAssignmentPath {prog : Program} {s : State} {x : Name} {v : VarState
   · rw [rejectSetterOnly, rejectSetterOnly, pure_bind, StateT.run_bind, tried]
     rfl
   constructor
-  · unfold valueSubscript
-    simp only [StateT.run_bind, typed]
+  · have tried : (tryCatch (placeTy prog (.var x)) fun err => do typePlace prog (.var x); throw err).run s =
+        .ok (.list u, s) := by
+      change Except.tryCatch ((placeTy prog (.var x)).run s) _ = _
+      rw [typed]
+      rfl
+    unfold valueSubscript
+    simp only [StateT.run_bind, tried]
     rfl
   · rw [throughGetter]
     rw [StateT.run_bind, tried]
@@ -43,8 +48,12 @@ theorem valueSubscript_varMissing {prog : Program} {s : State} {x : Name} (i : E
   have typed : (placeTy prog (.var x)).run s = .error (unknownName x) := by
     rw [placeTy_var, StateT.run_bind, lookup_run, missing]
     rfl
+  have tried : (tryCatch (placeTy prog (.var x)) fun err => do typePlace prog (.var x); throw err).run s =
+      .error (unknownName x) := by
+    rw [try_fails _ _ _ _ typed, typePlace_var, bind_assoc, StateT.run_bind, lookup_run, missing]
+    rfl
   unfold valueSubscript
-  simp only [StateT.run_bind, typed]
+  simp only [StateT.run_bind, tried]
   rfl
 
 /-- A list subscript has the shape step of a list element. -/
@@ -129,6 +138,7 @@ theorem checkSimple_listElemPrefix {prog : Program} {s : State} {x : Name} {v : 
     let value := checkExprAs prog false e false (some p)
     (checkSimple prog sig (.assign p e)).run s = ((do
       checkIndices prog p
+      let located ← mark
       unless ← throughGetter prog p do let _ ← placeTy prog p
       requireMutable p
       if listUnknown e || (wrongIntLiteral e).isSome then
@@ -142,13 +152,14 @@ theorem checkSimple_listElemPrefix {prog : Program} {s : State} {x : Name} {v : 
             throw err
           let wanted ← placeTy prog p
           unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
+          convertPointer prog wanted e
       if let .iteratorArray os := (← lookup x).access then
         let vars := (← get).vars
         if (iteratorSources e).any fun q => iteratorOrigins vars q != os then
           let t ← placeTy prog p
           throw (.typeMismatch t t)
       checkConstructed prog p e
-      requireUnchanged prog p s.changes.length
+      requireUnchanged prog p located
       if (← placeTy prog (.var x)).isNum then
         requireUnchanged prog (.var x) s.changes.length
         let is ← intElemIndices prog p

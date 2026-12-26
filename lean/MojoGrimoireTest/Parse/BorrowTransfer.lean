@@ -68,4 +68,17 @@ private def test (conv : String) (line : String) : Option Outcome :=
 #guard test "var " "print(not a^)" matches some (.rejected ⟨"main", .uninitializedUse _⟩)
 #guard test "" "var r = a^ or S(4)" matches some (.rejected ⟨"main", .uninitializedUse _⟩)
 
+-- A borrowed transfer in a call that a place names, or on a reference, is a use like any other:
+-- the variable dies after it (`bt_p2`, `bt_p7`).
+private def dying (body : List String) : Option Outcome :=
+  go ["@fieldwise_init", "struct S(Copyable):", "    var n: Int",
+      "    def __deinit__(deinit self):", "        print(\"del\", self.n)",
+      "    def rd(self, s: S):", "        print(\"rd\", s.n)",
+      "def next(s: S) -> S:", "    return S(s.n + 1)"] body
+
+#guard dying ["var r = S(1)", "print(next(r^).n)", "print(\"end\")"] ==
+  some (.finished ["del 1", "2", "del 2", "end"])
+#guard dying ["var xs = [S(1)]", "for ref w in xs:", "    var q = S(5)", "    w.rd(q^)", "    print(\"i\")"] ==
+  some (.finished ["rd 5", "del 5", "i", "del 1"])
+
 end MojoGrimoireTest.Parse.BorrowTransfer

@@ -16,7 +16,7 @@ place that the pointer `p` points to.
 :::readable MojoGrimoire.Check.pointerMaker MojoGrimoire.Check.pointerTo MojoGrimoire.Check.pointedSelf MojoGrimoire.Check.pointerMakerSig
 *Rule: making a pointer.* `Pointer(to=p)` takes any place. The pointer has the
 origin of the place and can change its target when the place can change. It does
-not copy the value.
+not copy the value. The pointer that an iterator function makes of an argument that it borrows only reads.
 :::
 
 :::readable MojoGrimoire.Check.fromAddress MojoGrimoire.Check.fromAddressSig MojoGrimoire.Check.pointerAddress MojoGrimoire.Check.danglingName MojoGrimoire.Check.danglingPointer
@@ -25,6 +25,22 @@ not copy the value.
 the address $`n`. The type must give the origin, because a number does not.
 `Pointer[T, o].unsafe_dangling()` points to nothing. It can be compared and
 converted to a number.
+:::
+
+:::readable MojoGrimoire.Check.storagePointers
+*Rule: pointers to the storage of a list.* `xs._storage_ptr()` is a pointer to the first element of the list
+`xs`, and `xs._unsafe_next_uninit_ptr()` one to the place behind its last element. The origin
+of the first is `xs` itself, so it stays valid when `xs` grows, though its elements may move then.
+The origin of the second is the elements, as that of `xs.unsafe_ptr()` is, so it ends when `xs` grows:
+```
+var xs: List[Int] = [1, 2, 3]
+var p = xs._storage_ptr()
+var q = xs._unsafe_next_uninit_ptr()
+xs.append(4)
+print(Int(p) != 0)    # True
+print(Int(q) != 0)    # invalidatedReference
+```
+No other type has these methods.
 :::
 
 :::readable MojoGrimoire.Check.elementsPointer MojoGrimoire.Check.textPointer MojoGrimoire.Check.bytePointer
@@ -74,7 +90,7 @@ origin of `p`. It can change its elements when `p` can change its target. `unsaf
 change its target, `noMatchingMethod` otherwise.
 :::
 
-:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.pointerOnly MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerMethod
+:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.pointerOnly MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerText MojoGrimoire.Check.pointerMethod
 *Definition: the methods.* These are the methods of a pointer to a value of
 type $`T`:
 
@@ -83,6 +99,7 @@ type $`T`:
 - `p - q` and `p.offset_from(q)` give the number of values between two targets;
 - `p.as_imm()` gives a pointer with the same origin that only reads;
 - `p.copy()` gives the same pointer;
+- a hidden method gives the text of the address, for `print(p)` and `String(p)`;
 - `p.unsafe_write(v)`, `p.unsafe_store(v)`, `p.unsafe_load()`,
   `p.unsafe_take_pointee()` and `p.unsafe_deinit_pointee()` write, read and end
   the target;
@@ -117,7 +134,7 @@ MojoGrimoire.Check.pointerTo 11412819247209104617
 
 MojoGrimoire.Check.pointedSelf 13270186223724055293
 
-MojoGrimoire.Check.pointerMakerSig 12855742028036885355
+MojoGrimoire.Check.pointerMakerSig 14623242108682314891
 
 MojoGrimoire.Check.offsetPlace 4381344674726967185
 
@@ -125,7 +142,7 @@ MojoGrimoire.Check.pointeeMethod 5916491008820914112
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 2730930544661117533
+MojoGrimoire.Check.pointerMethod 15211334700796082274
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -137,7 +154,7 @@ MojoGrimoire.Check.danglingName 16081533698999480460
 
 MojoGrimoire.Check.danglingPointer 12058928834611158674
 
-MojoGrimoire.Check.elementsPointer 1330700582987872042
+MojoGrimoire.Check.elementsPointer 938667512526326167
 
 MojoGrimoire.Check.textPointer 12389135322582095914
 
@@ -180,4 +197,8 @@ MojoGrimoire.Check.heldShown 14279511813677129652
 MojoGrimoire.Check.viewHeldSig 1755154761758130295
 
 MojoGrimoire.Check.pointerOnly 11607689418876455170
+
+MojoGrimoire.Check.pointerText 7408285378292199880
+
+MojoGrimoire.Check.storagePointers 11168879669073448895
 ```

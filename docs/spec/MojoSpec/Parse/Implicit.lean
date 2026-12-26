@@ -21,12 +21,14 @@ a `C`, and `C` from an `Int`, `var s: S = 1` is a `typeMismatch`. In the same
 places a boolean scalar becomes a $`\mathsf{Bool}`.
 :::
 
-:::readable MojoGrimoire.Parse.inferPassed
+:::readable MojoGrimoire.Parse.TyEnv.inferPassed
 *Rule: converted arguments.* The new value that a conversion makes is
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
 none. A `ref` parameter takes one only when it is made from a value passed in
-registers that is no place, such as a literal or the `Int` that a call
-returns.
+registers (`TyEnv.inMemory`), such as a literal or the `Int` that a call
+returns, and not from a place, a tuple or what a function that raises gives. A value that two
+initializers would convert equally well is not converted. A member `.c` and
+braces with names, `{x=1}`, get their type from the parameter whatever its convention is.
 :::
 
 :::readable MojoGrimoire.Parse.fitsParam MojoGrimoire.Parse.operandFor
@@ -37,21 +39,27 @@ takes `2`. In `1 == a` the comparison is that of `a` with `1`, so `1`
 converts, while in `2 + a` nothing does.
 :::
 
-:::readable MojoGrimoire.Parse.mergedValues
+:::readable MojoGrimoire.Parse.clashingFunctions MojoGrimoire.Parse.mergedValues
 *Rule: elements that convert to another.* In a list literal of which no type
 is expected, an element whose type the others convert to gives the list its
-type: `[C(1), 2]` is a list of `C`.
+type: `[C(1), 2]` is a list of `C`. Numbers of lanes have their own rule.
+Two functions whose parameters have different
+names have no type in common, although each would fit where the other is expected, and
+neither do an instance `g[Int]` and another function. As the first two elements they are a
+`typeMismatch`, unless a type is expected of them. When the first two agree, their type
+is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins
+MojoGrimoire.Parse.inferConverted 9998309658540466608
 
-MojoGrimoire.Parse.inferConverted 11141130852314391936
+MojoGrimoire.Parse.TyEnv.inferPassed 12097916982145576258
 
-MojoGrimoire.Parse.inferPassed 6824093932739670224
-
-MojoGrimoire.Parse.fitsParam 16804870019157641070
+MojoGrimoire.Parse.fitsParam 12792659099893244828
 
 MojoGrimoire.Parse.operandFor 11492207104917024389
 
-MojoGrimoire.Parse.mergedValues 7053043029704096323
+MojoGrimoire.Parse.mergedValues 17396170971648810818
+
+MojoGrimoire.Parse.clashingFunctions 13480433804285173810
 ```

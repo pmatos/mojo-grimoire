@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Moves
 import MojoGrimoire.Core.TextSearch
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
@@ -56,7 +57,7 @@ def TyEnv.decodedText (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (L
     | _ => none
   let [(e, u)] := args.get | none
   let made : Bool := match e with | .call g _ => (iteratorOutside g).isSome | _ => false
-  if made || e matches .list .unknown [] then
+  if made || u.any isIteratorTy || e matches .list .unknown [] then
     return (.call (noMatchName (if t == .string then "String" else "StringSpan")) (iteratorLeaves 64 e), none)
   if e matches .list .. then
     let (e, _) := env.retype prog (.list (.num (.int .uint8))) e
@@ -101,15 +102,20 @@ def textConstant? (m : Name) : Option String :=
   textConstants.lookup m <|> (textConstants.find? fun (x, _) => x.toUpper == m).map (·.2)
 
 /-- The constant of `String` that the place `p` is, where no variable hides
-the type's name: `String.digits`, or `s.digits` of a variable `s` that holds
-a `String`. -/
+the type's name: `String.digits`, or `s.digits` of a variable or a field `s`
+that holds a `String`. -/
 def TyEnv.textMember (prog : Program) (env : TyEnv) : Place → Option (Expr × Option Ty)
   | .field (.var x) m => do
     match env.lookup x with
     | some t => guard (t == .string)
     | none => guard (x == "String" && builtinName prog x)
-    let s ← textConstant? m
-    return (.str s, some (.str s))
+    constant m
+  | .field q m => do
+    guard (q.isPath && env.placeTy prog q == some .string)
+    constant m
   | _ => none
+where
+  /-- The constant `m`, a literal. -/
+  constant (m : Name) : Option (Expr × Option Ty) := (textConstant? m).map fun s => (.str s, some (.str s))
 
 end MojoGrimoire.Parse

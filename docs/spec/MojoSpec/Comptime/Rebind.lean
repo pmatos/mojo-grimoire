@@ -17,11 +17,12 @@ declaration use what is known of a parameter: below
 `rebind[Int8](x)`. For another type it is `typeMismatch`, in the calls that
 reach it. A vector can be such a value too, as in `rebind[SIMD[DType.int8, 4]](x)`
 below `comptime if n == 4`. `rebind` of a value that is neither a number, a `Bool` nor
-a vector is outside the subset.
+a vector is outside the subset. `materialize[e]()` gives the constant `e` to the running
+program, and a type in the place of `e` is `typeMismatch`.
 :::
 
 ```pins
 MojoGrimoire.Comptime.reboundNumber 13070398030518429762
 
-MojoGrimoire.Comptime.rebindCall? 14606869035000777957
+MojoGrimoire.Comptime.rebindCall? 13774187056175549133
 ```

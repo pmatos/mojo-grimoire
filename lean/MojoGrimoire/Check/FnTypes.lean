@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Env
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Core.ReferenceResult
 
 /-!
 The types of functions used as values (#418). A function of the program
@@ -26,7 +27,14 @@ def funTy (prog : Program) (fd : FunDecl) : Ty :=
   let sig := funSig fd false
   let key := (decodeInstance fd.name).elim fd.name (·.1)
   let ps := formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) fd.params
-  .fn (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, p.ty))) sig.result fd.effect
+  fd.raises.fnTy (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, p.ty))) sig.result
+
+/-- The type of the function `fd` as a value, with its result as a reference if it is one.
+One with a `ref` parameter is no value of a program that runs, whatever its result (#934). -/
+def functionTy (prog : Program) (fd : FunDecl) : Ty :=
+  match funTy prog fd, fd.origin with
+  | t@(.fn ps r effect), some os => if takesReference t then t else .fn ps (referenceResult os r) effect
+  | t, _ => t
 
 /-- The parameters of a function type as those of a signature: a parameter
 written with no name has the empty name, which no argument names. -/
@@ -81,12 +89,13 @@ def fnParamsConvert : FnParams → FnParams → Bool
 /-- Whether a function of the program, of the function type `a`, named as
 a value, converts implicitly to the other function type `e`: the same but
 for parameter names, with parameters that accept what the other's are
-given (`fnParamsConvert`), the same result, and a function that does not
-raise where one may (#418). A function of the conventions of C converts to a
+given (`fnParamsConvert`), the same result and type of errors, and a function that
+does not raise where one may, whatever the type of its errors (#418, #1918). A function of the conventions of C converts to a
 type of the same conventions alone (#1907). Two types of which one is no function type do
 not convert. -/
 def nameConverts : Ty → Ty → Bool
-  | .fn ps r a, .fn qs u b => fnParamsConvert ps qs && sameShape r u && (a == b || a == .plain && b == .mayRaise)
+  | .fn ps r a, .fn qs u b => sameShape r u &&
+    (a == b && fnParamsConvert ps qs || a == .plain && b == .mayRaise && fnParamsConvert ps qs.unraised)
   | _, _ => false
 
 /-- Whether the parameters `ps` and `qs` have the same conventions and

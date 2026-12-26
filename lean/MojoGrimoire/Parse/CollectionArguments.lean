@@ -82,6 +82,8 @@ def collectionApplication (readType : P Ty) (x : Name) : P (Option Ty) := do
     unless y == "def" || (!keywords.contains y && (t.tok == .sym "]" || t.tok == .sym "[")) do
       return none
   let .ok (t, rest) := readType.run st | return none
+  -- With one argument, `Array[i]` is an index.
+  if x == "Array" && t.hidden.isSome then return none
   -- The type argument in List[None]() differs from the value in List[None].
   if let .list .unknown := t then
     unless rest.toks.head?.any (·.tok == .sym "(") do return none

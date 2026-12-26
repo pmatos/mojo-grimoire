@@ -90,6 +90,16 @@ blank of its type. The typed discard $`\_ : t = e` runs as $`\_ = e`, with
 a literal built as in a declaration, and $`\_ : t` runs nothing.
 :::
 
+:::readable MojoGrimoire.Interp.diesFirst
+*Definition: a result that dies first.* A call that is a statement of its own gives a value that nobody keeps. It dies before the temporaries
+of the call, unless the call may raise: the value is there only once such a call is done, and they have died by then.
+:::
+
+:::readable MojoGrimoire.Interp.Result.taken
+*Definition: a result that is taken.* A `var` parameter and a variable take the value that a
+call returns, and a copy of what a returned reference names.
+:::
+
 :::readable MojoGrimoire.Interp.Result.owned
 *Definition: the result a caller owns.* A call that returns a value gives
 it to its caller; one that returns a reference gives nothing the caller
@@ -154,6 +164,7 @@ function, destroying values and evaluating `b`.
 :::readable MojoGrimoire.Interp.gathered
 *Definition: `xs` for a parameter `*xs`.* It is a value that holds the location of
 each argument, and a reference to it. The arguments stay where they are.
+The copy that `T(copy=x)` makes is taken out of the place that held it, with no move.
 :::
 
 ```pins
@@ -205,7 +216,7 @@ MojoGrimoire.Interp.tempNumber 17033952621650161466
 
 MojoGrimoire.Interp.fillOrder 13921814464266836030
 
-MojoGrimoire.Interp.readRef 12341204183304995447
+MojoGrimoire.Interp.readRef 6042572235623915876
 
 MojoGrimoire.Interp.placePart 6335671427953712727
 
@@ -221,5 +232,9 @@ MojoGrimoire.Interp.destroyWith 8347060745356049753
 
 MojoGrimoire.Interp.CallTemps 3600644257054640845
 
-MojoGrimoire.Interp.gathered 17963607956730554162
+MojoGrimoire.Interp.gathered 2372232875734496005
+
+MojoGrimoire.Interp.diesFirst 7224232172576861726
+
+MojoGrimoire.Interp.Result.taken 4466060486530280310
 ```

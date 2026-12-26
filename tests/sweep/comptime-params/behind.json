@@ -3,7 +3,6 @@
   "behind": {
     "comptime-params/error_method_param_none": 1596,
     "comptime-params/error_param_dyn_unknown_arg": 1597,
-    "comptime-params/nf_brackets_on_plain": 1917,
     "comptime-params/par_part_uncalled": 2051,
     "comptime-params/type_tuple_idx_ctfor_het": 1596
   }

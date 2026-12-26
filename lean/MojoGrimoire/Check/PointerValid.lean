@@ -59,11 +59,17 @@ invalidated a pointer in it. -/
 def requireFresh (v : VarState) (p : Place) : CheckM Unit := do
   if (← get).stale.contains v.name then flowThrow (.invalidatedReference p)
 
+/-- Whether `t` is the type of an iterator that a variable holds (#1825). -/
+def walksValues : Ty → Bool
+  | .struct s => s.startsWith "_" && iteratorGenerics.any fun (g, _) => s.startsWith (g ++ "[")
+  | _ => false
+
 /-- Rejects a use of a pointer of type `t` when a place that it may point to
-holds no value: as an uninitialized value when the use `reaches` the target
-or the target was an element of a list or memory that was given away
-(`givenAway`), and otherwise as one partly destroyed. -/
+holds no value: as an uninitialized value when the use `reaches` the target,
+as every use of an iterator does, or the target was an element of a list or
+memory that was given away (`givenAway`), and otherwise as one partly destroyed. -/
 def requireTargets (t : Ty) (reaches : Bool) : CheckM Unit := do
+  let reaches := reaches || walksValues t
   for q in originParts t do
     if q.root == consumedRoot then flowThrow (.uninitializedUse q.place)
     if let some w := (← get).vars.find? (·.name == q.root) then
@@ -84,7 +90,7 @@ def requireWhole (t : Ty) : CheckM Unit := do
 /-- The error of an index in the origins of the type `t` (`indexError`). -/
 def originIndexError (prog : Program) (look : Name → Option Ty) (t : Ty) : Option CheckError :=
   (originParts t).findSome? fun p => p.steps.findSome? fun
-    | .indexBy path => indexError prog look path
+    | .indexBy parts => indexError prog look parts
     | _ => none
 
 /-- The error of an origin in a type of the signature of `fd` that names no

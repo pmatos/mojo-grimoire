@@ -49,7 +49,7 @@ have effects in another order than that of the parameters.
 ```pins
 MojoGrimoire.Parse.resultUnused 14011089129997185233
 
-MojoGrimoire.Parse.foreignOutside 8402103634051297619
+MojoGrimoire.Parse.foreignOutside 9555491898209228473
 
 MojoGrimoire.Parse.outsideKeyword 8959849993281521316
 
@@ -57,6 +57,6 @@ MojoGrimoire.Parse.functionValueOutside 839045195643722116
 
 MojoGrimoire.Parse.turnsOutside 16684007284834167248
 
-MojoGrimoire.Parse.indicesOutside 11825930170938093724
+MojoGrimoire.Parse.indicesOutside 14397153796154368182
 
 ```

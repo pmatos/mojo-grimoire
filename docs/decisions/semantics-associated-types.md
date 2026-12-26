@@ -39,11 +39,12 @@ are for the same calls is asked of the types, not of their names, so
 `Self.E` and `Int` are the same where `E` is `Int`
 (`MojoGrimoire.Comptime.settledType`).
 
-A method for the same calls with another result stands beside the default. A
-call through the trait takes the default then, and any other call is ambiguous.
-That needs two methods that only the way of calling tells apart, which no struct
-of the model has. Such a program is outside the subset when it calls a method of
-that name (`MojoGrimoire.Comptime.hidesDefault`).
+A method for the same calls that does not fit the promise of the trait stands beside
+the default: one with another result, one that raises where the default does not, one
+that takes a value in another way, or one that asks more of its type parameters
+(`MojoGrimoire.Comptime.standsFor`). The two are overloads. A call through the trait
+takes the default (`MojoGrimoire.Comptime.throughTrait`), and any other call chooses
+as among all overloads, so it is often ambiguous.
 
 ## Traits that disagree
 

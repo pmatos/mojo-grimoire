@@ -1,7 +1,10 @@
+import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
+import MojoGrimoire.Core.ReferenceResult
+import MojoGrimoire.Core.Raising
 
-/-! Printing types, strings and the conventions of parameters. -/
+/-! Printing types, strings, the conventions of parameters and the names of atomic operations. -/
 
 namespace MojoGrimoire.Print
 
@@ -40,13 +43,21 @@ def stringText (s : String) : String :=
       else acc.push c) "\""
   body.push '"'
 
+/-- A part of an index in an origin, as Mojo writes it. Of the calls and the subscripts in the index only what
+they name is kept, so the text is one that is read as the same part. -/
+def indexPartText : IndexPart → String
+  | .value path => ".".intercalate path
+  | .element path => ".".intercalate path ++ "[0]"
+  | .result f => f ++ "()"
+  | .mention path => "len(" ++ ".".intercalate path ++ ")"
+
 /-- The place that an origin names, as Mojo writes it: any index stands for all
 those of a list or an array. -/
 def originPartText (p : OriginPart) : String :=
   p.root ++ String.join (p.steps.map fun
     | .field f => "." ++ f
     | .element | .index => "[0]"
-    | .indexBy path => "[" ++ ".".intercalate path ++ "]"
+    | .indexBy parts => "[" ++ " + ".intercalate (parts.map indexPartText) ++ "]"
     | .pointee => "[]"
     | .origin => ".origin"
     | .mut _ => "")
@@ -95,8 +106,8 @@ parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with its effect after `thin` (`effectText`), and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
-(`hasherName`) `DefaultHasher`, that of the writers (`writerName`) the
-parameter's type `Some[Writer]`, and that of the calls that never return
+(`hasherName`) `DefaultHasher`, those of any writer and any hasher (`writerName`,
+`anyHasherName`) the parameters' types `Some[Writer]` and `Some[Hasher]`, and that of the calls that never return
 (`neverName`) `Never`. A struct with origin parameters is written
 with its origins (`heldName`). -/
 def tyText : Ty → String
@@ -108,6 +119,7 @@ def tyText : Ty → String
   | .unknown => "None"
   | .struct "Hasher[]" => "DefaultHasher"
   | .struct "Writer[]" => "Some[Writer]"
+  | .struct "SomeHasher[]" => "Some[Hasher]"
   | .struct "Slice[]" => "Slice"
   | .struct "Never[]" => "Never"
   | .struct "StaticString[]" => "StaticString"
@@ -132,25 +144,32 @@ def tyText : Ty → String
       | .reading => "ImmPointer["
       | _ => "Pointer[") ++ tyText t ++ ", " ++ originText k o ++ "]"
   | .listIter (.struct "$text") (.held k o) => "StringSpan[" ++ originText k o ++ "]"
-  | .listIter t (.held k o) => "Span[" ++ tyText t ++ ", " ++ originText k o ++ "]"
+  | .listIter t (.held k o) =>
+    (match k with
+      | .changing => "MutSpan["
+      | .reading => "ImmSpan["
+      | _ => "Span[") ++ tyText t ++ ", " ++ originText k o ++ "]"
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
+      if let some os := referencePlaces? g then "ref [" ++ ", ".intercalate (os.map originPartText) ++ "] " ++ fnParamsText none ps else
       if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
       else g ++ "[" ++ fnParamsText none ps ++ "]" else
-    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ (if r == .noneType then "None" else tyText r)
+    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ raisedText ps ++ " -> " ++ (if r == .noneType then "None" else tyText r)
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change
 the meaning of the following parameter name or type. `before` is how the
 parameter before them takes an argument, if there is one: a `*` stands before
 the first that takes only its name, and a `/` after the last that takes only
-its position, unless none of the list has a name (#1740). -/
+its position, unless none of the list has a name (#1740). The type of the errors is
+none of them (`raisedText`). -/
 def fnParamsText (before : Option ParamKind) : FnParams → String
   | .nil => ""
   | .cons x c t ps =>
+    if x == some raisesName then "" else
     let p := typeFormal x
     let x := typeParamName? x
     let first := match x, t with
@@ -166,13 +185,32 @@ def fnParamsText (before : Option ParamKind) : FnParams → String
     let slash := if p.kind == .positional && next != some .positional &&
       (x.isSome || ps.formals.head?.any fun q => q.kind != .keywords || q.name != "") then ", /" else ""
     let rest := match ps with
-      | .nil => ""
+      | .nil | .cons (some "$raises") .. => ""
       | ps => ", " ++ fnParamsText (some p.kind) ps
     let many := match p.kind with
       | .variadic => "*"
       | .keywords => keywordsMark
       | _ => ""
     star ++ conv ++ many ++ named ++ tyText t ++ default ++ slash ++ rest
+
+/-- The type of the errors that a function type with the parameters `ps` names, after
+`raises` and a space, if it names one. -/
+def raisedText : FnParams → String
+  | .nil => ""
+  | .cons x _ t ps => if x == some raisesName then " " ++ tyText t else raisedText ps
 end
+
+/-- What a function says of its calls, with the type of its errors, if it is
+written. -/
+def raisingText : Raising → String
+  | .error t => " raises " ++ tyText t
+  | r => effectText r.effect
+
+/-- The name of the operation that `Atomic[T].m(…)` calls, whose method is named
+`m`: the one that a program writes, marked when an ordering stands beside it
+(`orderedForm`). -/
+def operationName (m : Name) : Name :=
+  let written (m : Name) : Name := if m.startsWith "$" then (m.drop 1).toString else m
+  ((orderedForm? m).map (orderedForm <| written ·)).getD (written m)
 
 end MojoGrimoire.Print

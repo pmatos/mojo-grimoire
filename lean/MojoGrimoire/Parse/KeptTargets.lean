@@ -55,7 +55,7 @@ def keptIndex (prog : Program) (env : TyEnv) (kept : Name) : Expr → List Stmt 
     else if hasIndex prog env p then ([.refDecl kept (.place p)], .place (.var kept))
     else ([], .place p)
   | .call f es =>
-    if f == boundIndicesCall then let (ss, es) := keptIndices prog env kept es; (ss, .call f es)
+    if isBoundIndices f then let (ss, es) := keptIndices prog env kept es; (ss, .call f es)
     else if (attribute? (.call f es)).isSome then ([], .call f es)
     else ([.decl kept .unknown (some (.call f es))], .place (.var kept))
   | i => ([.decl kept .unknown (some i)], .place (.var kept))
@@ -75,6 +75,7 @@ side: the indices of a struct with a setter (`keptIndex`), or a reference to a
 place inside an element. A variable, and a field of one, needs nothing. -/
 def keptTarget (prog : Program) (env : TyEnv) (h : Name) (k : Nat) (p : Place) : List Stmt × Place :=
   let kept := keptName h k
+  if p matches .deref _ (.call "$late" _) then ([], p) else
   if env.locatedLast prog p then keptPart prog env kept p else
   match p with
   | .index q i =>
@@ -114,7 +115,7 @@ def foundPlace (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Place :=
     let held : Stmt → Bool
       | .decl x .. | .refDecl x _ => (env.lookup x).isSome
       | _ => true
-    if ss.all held then q else p
+    latePlace (if ss.all held then q else p)
   | none => p
 
 end MojoGrimoire.Parse

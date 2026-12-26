@@ -22,8 +22,8 @@ that of a constant, which stands for the type that is its value.
 `Deque`, `LinkedList` and `BinaryHeap` have parameters as a struct of the program
 does, and may leave them open or give them by name: `Array[_, 2]`, `SIMD[_, 4]`,
 `StaticTuple[size=2, T=_]`. The parameter of `Deque` and `LinkedList` is called
-`ElementType`, that of `Counter` is `V`. A struct or a constant of the program
-that has such a name hides the type.
+`ElementType`, that of `Counter` is `V`. `ArcPointer` and `OwnedPointer` have the parameter `T`, in a file that
+imports them. A struct or a constant of the program that has such a name hides the type.
 :::
 
 :::readable MojoGrimoire.Comptime.defaultedLibrary
@@ -35,7 +35,8 @@ leaves two open, and a bare `Dict` or `Dict[...]` three.
 :::readable MojoGrimoire.Comptime.opensIn MojoGrimoire.Comptime.openTy
 *Rule: open types.* `P[3, _]` leaves the second parameter of `P` open, `P[...]`
 and a bare `P` leave all of them open. `D[3]` leaves none open when the other
-parameters have default values, which a bare `D` does not use. Inside another
+parameters have default values, which a bare `D` does not use. `SIMD[t]` leaves none
+open either, and is no type. Inside another
 type only brackets leave a parameter open: in `List[P[3, _]]` one is open, and
 `List[P]` is no type.
 :::
@@ -65,9 +66,9 @@ MojoGrimoire.Comptime.renamedWords 9584472629053889744
 
 MojoGrimoire.Comptime.renamedTy 6493705099756607928
 
-MojoGrimoire.Comptime.openLibrary 17011998106786914151
+MojoGrimoire.Comptime.openLibrary 1751171248560806848
 
-MojoGrimoire.Comptime.libraryParams? 4506914039786793230
+MojoGrimoire.Comptime.libraryParams? 12859477898671929170
 
 MojoGrimoire.Comptime.libraryTy 365308964433133177
 
@@ -75,11 +76,11 @@ MojoGrimoire.Comptime.openApplied? 9919341906907569201
 
 MojoGrimoire.Comptime.opensIn 13720374554061601926
 
-MojoGrimoire.Comptime.openTy 13235103335680506686
+MojoGrimoire.Comptime.openTy 12839009691743394042
 
 MojoGrimoire.Comptime.openedSig 17331533011116694428
 
-MojoGrimoire.Comptime.openedParams 16483689083353307411
+MojoGrimoire.Comptime.openedParams 12499357670046531982
 
 MojoGrimoire.Comptime.openedDecls 9956368010921736144
 

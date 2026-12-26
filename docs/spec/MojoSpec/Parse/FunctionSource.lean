@@ -50,6 +50,11 @@ integer of a type with a sign is its own `abs`. For a struct, `abs(x)` is
 0 and exactly one of the numbers is negative.
 :::
 
+:::readable MojoGrimoire.Parse.reflectedSource
+*Rule: reflected operators.* `x.__rsub__(a)` is `a - x`, and so for each other
+operator, but $`x` runs before $`a`.
+:::
+
 :::readable MojoGrimoire.Parse.powModSource
 *Rule: `pow` with a modulus.* The result is the power by a modulus of the
 section on functions of numbers. Where there is none, the program ends at run
@@ -83,13 +88,6 @@ $`m`, and does nothing with them: a program runs with its asserts off. So
 that names no codepoint the program ends at run time.
 :::
 
-:::readable MojoGrimoire.Parse.indexSource MojoGrimoire.Parse.ownIndexer
-*Rule: `index`.* `index(x)` is the number that `x` stands for as a subscript, an `Int`. An
-integer of any type is converted as `Int(x)` does, so `index(UInt64.MAX)` is `-1`. A
-floating-point number or a vector of more lanes is `violatedConstraint`, and a value
-that is no `Indexer`, as a `Bool` is none, `typeMismatch`.
-:::
-
 :::readable MojoGrimoire.Parse.holdSource
 *Holding values.* The values of the holes of a t-string that a variable holds
 are kept together: none of them dies before the last use of the t-string. A
@@ -105,6 +103,11 @@ rest of the text is there for its type alone, and never runs.
 *Rule: `prefetch(p)`.* It does nothing that a program can see. It is a use of
 the pointer $`p`, so the target lives until then, and it does not read what is
 behind $`p`.
+:::
+
+:::readable MojoGrimoire.Parse.dictOfSource
+*Rule: `Dict.fromkeys(xs, v)`.* It copies each element of a place $`xs`, and moves each
+out of another value. It stores the key with a copy of $`v`.
 :::
 
 :::readable MojoGrimoire.Parse.blockSource? MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
@@ -124,7 +127,10 @@ types of the arguments choose the text. The functions on memory have these:
 :::
 
 ```pins
+MojoGrimoire.Parse.dictOfSource 9265425716217936737
+
 MojoGrimoire.Parse.structMethodSource 10346399228744555661
+
 MojoGrimoire.Parse.chosenSource 9553497476654679987
 
 MojoGrimoire.Parse.chosenBoolSource 12271746440169155701
@@ -157,11 +163,11 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 4403472801933593361
+MojoGrimoire.Parse.functionSource 10809933712371531379
 
-MojoGrimoire.Parse.functionNames 12918740780902136247
+MojoGrimoire.Parse.functionNames 10099565974351053085
 
-MojoGrimoire.Parse.functionDecl 5398839284471694661
+MojoGrimoire.Parse.functionDecl 13973868187571894569
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 
@@ -176,8 +182,5 @@ MojoGrimoire.Parse.uncheckedSource 18007074825993123061
 MojoGrimoire.Parse.holdSource 2195033726228239033
 
 MojoGrimoire.Parse.blockSource? 12920676881849052684
-
-MojoGrimoire.Parse.indexSource 12496509701510274256
-
-MojoGrimoire.Parse.ownIndexer 16043002710252240438
+MojoGrimoire.Parse.reflectedSource 3240417223148854984
 ```

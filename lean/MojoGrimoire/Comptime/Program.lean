@@ -26,6 +26,7 @@ def reader : Nat → Reader
     { expr := fun sc e => caught (do readValue sc (← madeLast (reader n) sc e (← exprStep (reader n) sc e))) fun e => return .call (← marked e) []
       place := fun sc p => placeStep (reader n) sc p
       ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
+      wrong := errorOf
       meaning := fun sc t e => meaningStep (reader n) sc t e
       known := fun sc p => knownStep (reader n) sc p
       block := fun sc ss => do
@@ -54,18 +55,27 @@ def requestExported (r : Reader) (w : Name) : M Unit := do
       callMethod r x m
   | _ => pure ()
 
+/-- The structs without parameters that the methods of the traits of `p` name in their
+signatures, which the program holds with those traits. -/
+def traitTypes (p : Program) : List Name :=
+  let named := ((p.structs.filter (·.trait)).flatMap (·.methods)).flatMap fun fd =>
+    (fd.result :: fd.params.map (·.ty)).filterMap fun | .struct s => some s | _ => none
+  (named.eraseDups.filter fun s => (findStruct p s).any fun sd => !sd.trait && (signature? p s).isNone)
+
 /-- The program that runs, from the functions that `main` reaches and those
 that the program exports. -/
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
-      modules := source.modules, imported := importedByLanes source.imported, cases := source.cases } }
+      modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases } }
   requestPlain r "main"
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w
+  for s in traitTypes source do let _ ← requestStruct r s []
   drain r 1000000
+  settleConversions r [] (drain r 1000000) roundLimit
   pure (← get).out
 
 /-- The program with `StaticString` for `StringLiteral` as the type of a

@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Check.PointerReads
+import MojoGrimoireProofs.Check.PointerCallReads
 import MojoGrimoire.Check.Expr
 import MojoGrimoireProofs.Check.EnvCases
 import MojoGrimoire.Check.Methods
@@ -113,9 +113,9 @@ theorem throughGetter_index_var (prog : Program) (x : Name) (i : Expr) (s : Stat
     (getter : hasMethod prog t "__getitem__" = false) (setter : hasMethod prog t "__setitem__" = false) :
     (throughGetter prog (.index (.var x) i)).run s = .ok (false, s) := by
   rw [throughGetter, StateT.run_bind, ty]
-  show (if (hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__") = true then
-    (pure true : CheckM Bool) else pure false).run s = _
-  rw [getter, setter]
+  show (if (!t.isNum && (hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__")) = true then
+    (pure true : CheckM Bool) else throughGetter prog (.var x)).run s = _
+  rw [getter, setter, Bool.or_self, Bool.and_false]
   rfl
 
 /-- A variable goes through no getter. -/
@@ -253,12 +253,13 @@ theorem placeShape_eq (prog : Program) (p : Place) :
 
 theorem missingGetter_none (prog : Program) (r : List Name) : missingGetter prog r none = none := rfl
 
-/-- The missing getter of a read subscript of type `t`: the error of the
-setter's resolution, or else `missingMethod` of `__getitem__`, when `t`
+/-- The missing getter of a read subscript of type `t`, which is not that of a
+type with all of its parameters: the error of the setter's resolution, or else `missingMethod` of `__getitem__`, when `t`
 declares a setter and no getter, and none otherwise. -/
 theorem missingGetter_some (prog : Program) (r : List Name) (t : Ty) :
     missingGetter prog r (some t) =
-      (if hasMethod prog t "__setitem__" then
+      (if let some x := wholeTypeValue? t then some (.arityMismatch x 0 1) else
+      if hasMethod prog t "__setitem__" then
         (lacks prog "__getitem__" (some t)).map fun err => (structMisfit prog r t "__setitem__").getD err
       else none) :=
   rfl
@@ -349,7 +350,8 @@ theorem typePlace_transferred (prog : Program) (p : Place) :
 it is typed, the type of that place, which can be indexed, then its own
 index. A receiver whose type has a setter and no getter is rejected first.
 A constant index that is negative or past the last element is rejected once
-the index is evaluated. -/
+the index is evaluated. What the call that gives the element may change
+through the pointers in the place is recorded last. -/
 theorem indicesOf_index (prog : Program) (typed : Bool) (p : Place) (i : Expr) :
     indicesOf prog typed (.index p i) = (do
       rejectLackedMember prog p typeSubscript
@@ -363,7 +365,8 @@ theorem indicesOf_index (prog : Program) (typed : Bool) (p : Place) (i : Expr) :
       let k ← mark
       checkIndex prog base i
       subscript prog p k
-      checkConstantIndex prog p i base) := by
+      checkConstantIndex prog p i base
+      reachedElement prog base p) := by
   simp only [indicesOf]
 
 /-- The indices of a transferred place: it needs an origin of its own, its
@@ -380,14 +383,41 @@ theorem rejectLackedMember_found (prog : Program) {s : State} {x : Name} {v : Va
     (found : s.vars.find? (·.name == x) = some v) :
     (rejectLackedMember prog (.var x) m).run s = .ok ((), s) := by
   rw [rejectLackedMember_run]
-  simp only [found, Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [lackedOf?]
+  cases lackedError? prog x m with
+  | none => rfl
+  | some err => simp only [found, Option.isNone_some, Bool.false_eq_true, ite_false]
+
+/-- Nor is the method that is called on a variable in scope the member of a type's name. -/
+theorem rejectLackedCall_found (prog : Program) {s : State} {x : Name} {v : VarState} (m : Name)
+    (found : s.vars.find? (·.name == x) = some v) :
+    (rejectLackedCall prog (.var x) m).run s = .ok ((), s) := by
+  unfold rejectLackedCall
+  rw [rejectNamed_run]
+  dsimp only
+  cases lackedCall? prog x m with
+  | none => rfl
+  | some err => simp only [found, Option.isNone_some, Bool.false_eq_true, ite_false]
+
+/-- Rejecting the method of a type's name fails, or passes and changes nothing. -/
+theorem rejectLackedCall_cases (prog : Program) (s : State) (x m : Name) :
+    (∃ err, (rejectLackedCall prog (.var x) m).run s = .error err) ∨
+      (rejectLackedCall prog (.var x) m).run s = .ok ((), s) := by
+  unfold rejectLackedCall
+  rw [rejectNamed_run]
+  split
+  · split
+    · exact .inl ⟨_, rfl⟩
+    · exact .inr rfl
+  · exact .inr rfl
 
 /-- Rejecting the member of a type's name fails, or passes and changes nothing. -/
 theorem rejectLackedMember_cases (prog : Program) (s : State) (x m : Name) :
     (∃ err, (rejectLackedMember prog (.var x) m).run s = .error err) ∨
       (rejectLackedMember prog (.var x) m).run s = .ok ((), s) := by
   rw [rejectLackedMember_run]
-  dsimp only
   split
-  · exact .inl ⟨_, rfl⟩
+  · split
+    · exact .inl ⟨_, rfl⟩
+    · exact .inr rfl
   · exact .inr rfl

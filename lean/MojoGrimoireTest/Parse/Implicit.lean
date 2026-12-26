@@ -124,5 +124,39 @@ private def misread (ds : List String) : Bool := (parse (source ds ["pass"])) ma
 #guard misread ["struct S:", "    @implicit", "    def __init__(out self):", "        pass"]
 #guard misread ["struct S:", "    @implicit", "    def __init__(out self, a: Int, b: Int):", "        pass"]
 #guard !misread ["struct S:", "    @implicit", "    def __init__(out self, a: Int, b: Int = 2):", "        pass"]
+#guard misread ["struct S:", "    @implicit", "    def __init__(out self, a: Int, *, b: Int):", "        pass"]
+#guard misread ["struct S:", "    @implicit", "    def __init__(out self, var **k: Int):", "        pass"]
+#guard !misread ["struct S:", "    @implicit", "    def __init__(out self, *a: Int):", "        pass"]
+
+/-- What the program runs whose struct `Q` has an initializer with the line `a` before it and
+the parameters `ps`, and one with the line `b` and the parameters `qs`. -/
+private def choice (a ps b qs : String) (body : List String) : Option Outcome :=
+  match parse (source (["struct Q(Copyable):", "    var t: Int"] ++ (if a.isEmpty then [] else ["    " ++ a]) ++
+      [s!"    def __init__(out self, {ps}):", "        self.t = 1"] ++ (if b.isEmpty then [] else ["    " ++ b]) ++
+      [s!"    def __init__(out self, {qs}):", "        self.t = 2",
+       "def f(q: Q):", "    print(q.t)", "def text() -> String:", "    return \"a\""]) body) with
+  | .ok prog => some (run prog 100000)
+  | .error _ => none
+
+private def ambiguous : Option Outcome → Bool
+  | some (.rejected ⟨_, .ambiguousCall ..⟩) => true
+  | _ => false
+
+-- Of two initializers that fit a call equally well, the one without
+-- `@implicit` runs; a parameter in brackets decides before that (#1917).
+#guard choice "@implicit" "n: Int" "" "k: Int, *, z: Bool = False" ["print(Q(4).t)"] == some (.finished ["2"])
+#guard choice "" "n: Int" "@implicit" "k: Int, *, z: Bool = False" ["print(Q(4).t)"] == some (.finished ["1"])
+#guard ambiguous (choice "@implicit" "n: Int" "@implicit" "k: Int, *, z: Bool = False" ["print(Q(4).t)"])
+#guard choice "@implicit" "n: Int" "" "k: Int, *, z: Bool = False" ["var q: Q = 4", "print(q.t)"] == some (.finished ["1"])
+
+-- A conversion chooses among the `@implicit` ones as a call does: a variable
+-- goes to the read parameter, a new value to the `var` one.
+#guard choice "@implicit" "n: String" "@implicit" "var k: String" ["var s = text()", "var q: Q = s", "print(q.t)"]
+  == some (.finished ["1"])
+#guard choice "@implicit" "n: String" "@implicit" "var k: String" ["var q: Q = text()", "print(q.t)"]
+  == some (.finished ["2"])
+#guard ambiguous (choice "@implicit" "n: Int" "@implicit" "k: Int, *, z: Bool = False" ["var q: Q = 4", "print(q.t)"])
+#guard (choice "@implicit" "n: Int" "@implicit" "k: Int, *, z: Bool = False" ["f(4)"])
+  matches some (.rejected ⟨_, .typeMismatch ..⟩)
 
 end MojoGrimoireTest.Parse.Implicit

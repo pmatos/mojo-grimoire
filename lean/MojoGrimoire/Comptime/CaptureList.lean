@@ -53,6 +53,15 @@ def holdHere (sc : Scope) (p : Place) : M Hold := do
   let h := holdOf (← get).out sc.within (sc.wrap []) 1000 p
   pure (if h == .owned && (← isReferred p) then .changing else h)
 
+/-- Whether the place `p` is a parameter of the function around `sc` that takes a
+value of the type `ty` as a copy of its own, which is no place in memory. What a
+closure only reads of such a parameter is one too. This is a question of the
+types that the program declares, and not of those that a generic one stands for. -/
+def isPassedByValue (sc : Scope) (p : Place) (ty : Ty) : M Bool := do
+  let st ← get
+  pure (st.checking && (byValueIn st.out ty || ty.vector?.isSome) &&
+    sc.within.params.any fun a => p == .var a.name && a.conv == .read)
+
 /-- The variable `x`, captured as the word `mode` of the list says. -/
 def capture (sc : Scope) (mode x : Name) : M Captured := do
   let some m := sc.names.lookup x | do
@@ -66,9 +75,8 @@ def capture (sc : Scope) (mode x : Name) : M Captured := do
     | _ => reject sc (.invalidCapture x)
   let some ty ← typeOf sc (.place p) | reject sc (.invalidCapture x)
   let ty := settledTy ty
+  if (mode == "ref" || mode == "mut") && (← isPassedByValue sc p ty) then reject sc (.immutablePlace p)
   let hold ← holdHere sc p
-  if ty == .struct "Error" && (mode == "var" || mode == "var^") then
-    outside "a closure that captures an `Error` by `var`"
   let way : Way ← match mode with
     | "imm" => pure .imm
     | "ref" => pure (if hold == .fixed then .imm else .mut)

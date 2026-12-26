@@ -33,6 +33,9 @@ are noted.
 A callee of a function type other than the recorded one is a type
 mismatch; a callee of any other type has no `__call__`: once its
 arguments are typed, the call is `missingMethod`.
+Brackets after the name of several functions, none of which takes any, are
+`noMatchingInit` once the arguments are typed, and after the name of several methods
+`noMatchingMethod`.
 :::
 
 :::readable MojoGrimoire.Check.checkErrorCall
@@ -57,7 +60,7 @@ MojoGrimoire.Check.checkErrorCall 3626257728923427348
 
 MojoGrimoire.Check.valueCallee 9713667108084618772
 
-MojoGrimoire.Check.checkValueCall 4488340328112064236
+MojoGrimoire.Check.checkValueCall 5208520488178307264
 
 MojoGrimoire.Check.leaveRaise 9517848967961059635
 

@@ -42,7 +42,7 @@ once. A cycle of inheritance stops after as many steps as there are
 declarations.
 :::
 
-:::readable MojoGrimoire.Check.convFits MojoGrimoire.Check.methodMarkers MojoGrimoire.Check.keywordsAgree MojoGrimoire.Check.fitsRequirement
+:::readable MojoGrimoire.Check.convFits MojoGrimoire.Check.methodMarkers MojoGrimoire.Check.keywordsAgree MojoGrimoire.Check.withResult MojoGrimoire.Check.fitsRequirement
 *Rule: a method that fits a requirement.* A method of the struct `S` fits
 a requirement of the trait `K` when it has the requirement's name and as
 many parameters, `self` included, each of the requirement's type with `K`
@@ -54,7 +54,8 @@ name there, keyword-only in both (`keywordsAgree`). A parameter `*xs` of one is 
 parameter `*xs` of the other. Each parameter has the
 requirement's convention, or `read` where the requirement's is `mut` or
 `var`: a method that only reads its argument can stand in for one that
-changes or owns it, never the reverse. A default value does not make an
+changes or owns it, never the reverse. A result that either gives in an `out`
+parameter counts as what it returns. A default value does not make an
 extra parameter optional. `Self` in a struct with origin parameters is
 the type with the struct's own origins, and fits `Self` in the trait.
 :::
@@ -65,7 +66,7 @@ the type with the struct's own origins, and fits `Self` in the trait.
 register-passable type would have no memory there. A `ref` parameter has.
 :::
 
-:::readable MojoGrimoire.Check.indexMethod MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
+:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
@@ -79,8 +80,6 @@ before the traits of the program:
 - `Absable` requires `def __abs__(self) -> Self`.
 - `Roundable` requires `def __round__(self) -> Self`.
 - `Identifiable` requires `def __is__(self, other: Self) -> Bool`.
-- `Indexer` requires `def __mlir_index__(self) -> __mlir_type.index`. A value of a type
-  parameter bounded by it gives its number by `index(x)` or as a subscript, `xs[x]`.
 - `Writer` requires `def write_string(mut self, string: StringSpan)`.
 
 A trait of the program with one of these names requires what it declares instead.
@@ -107,11 +106,11 @@ MojoGrimoire.Check.conformedTraits 7503962618449200070
 
 MojoGrimoire.Check.convFits 12371108438776378521
 
-MojoGrimoire.Check.fitsRequirement 10557353648256693815
+MojoGrimoire.Check.fitsRequirement 1621897172174310950
 
-MojoGrimoire.Check.preludeRequirement 18348712569927057870
+MojoGrimoire.Check.preludeRequirement 9673658613408488376
 
-MojoGrimoire.Check.unmetTrait 5978671235221286970
+MojoGrimoire.Check.unmetTrait 2984005883495985784
 
 MojoGrimoire.Check.checkTraitRequirements 9574629499510513054
 
@@ -122,10 +121,7 @@ MojoGrimoire.Check.keywordsAgree 14909114609476276628
 MojoGrimoire.Check.ownInits 7867605602893106325
 
 MojoGrimoire.Core.StructDecl.requires 16949023070022521941
-
-MojoGrimoire.Check.indexMethod 11632976922619878715
-
 MojoGrimoire.Check.returnsOpenOrigin 7720155788409568241
-
 MojoGrimoire.Check.checkOpenOrigins 10151821756659548175
+MojoGrimoire.Check.withResult 16408538584339071898
 ```

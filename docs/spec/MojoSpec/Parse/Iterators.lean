@@ -10,21 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.iteratorFunctions MojoGrimoire.Parse.iteratorCallee MojoGrimoire.Parse.iteratorCallee? MojoGrimoire.Parse.iteratorTy MojoGrimoire.Parse.iteratorElement?
-*Definition: iterators of iterables.* `enumerate`, `zip`, `map` and `filter`
-make an iterator from others, as those of `std.itertools` do, and `reversed`
-makes one from a list, an array or a range. Such an iterator either owns what it walks or only reads it, and
-it has a type for its elements. It is met only in the head of a `for`.
-:::
-
-:::readable MojoGrimoire.Parse.keptArgument MojoGrimoire.Parse.givenArgument MojoGrimoire.Parse.reversedArgument MojoGrimoire.Parse.reversingMethod MojoGrimoire.Parse.typedArgument
-*Definition: what an iterator does with its argument.* An owned list or array
-that is only read is kept until the loop ends. A place that is to be owned
-is taken by the iterator. `reversed` keeps a list or an array that no place
-holds in the same way, and walks it by reference. `reversed` of a view walks
-what the view shows, and keeps nothing.
-:::
-
 :::readable MojoGrimoire.Parse.TyEnv.valueLoop MojoGrimoire.Parse.TyEnv.leafSteps MojoGrimoire.Parse.iterated? MojoGrimoire.Parse.TyEnv.steps
 *Rule: what one element costs.* The loop asks the outer iterator, which asks
 those it was made from.
@@ -60,17 +45,18 @@ A view is one of these: `for ref` goes through the elements that it shows.
 
 :::readable MojoGrimoire.Parse.lacksIter MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
 *Definition: the loops in the subset.* A loop over a value whose type has no
-`__iter__` (`lacksIter`), such as a number, a function or the name of a type, is
-in the subset, and is rejected there as a call of the missing method. An iterator of others as a value,
-held in a variable or given to a function, is outside the subset.
+`__iter__` (`lacksIter`), such as a number, a vector, a function or the name of a type, is
+in the subset, and is rejected there as a call of the missing method. So is one over a
+call that takes no such arguments. A loop with `for ref` over an iterator that makes its elements names a value of the round's own.
 :::
 
-:::readable MojoGrimoire.Parse.changingIterator
+:::readable MojoGrimoire.Parse.changingIterator MojoGrimoire.Parse.Steps.changing
 *Rule: `enumerate` changes its list.* `enumerate(xs)` takes $`xs` as a list that may change,
-so the loop invalidates the references into $`xs`. A loop over a view changes nothing. `zip`, `map` and `filter` do not.
+so the loop invalidates the references into $`xs`. So do `cycle(xs)` and `product(xs, ys)`. `zip`, `map`, `filter`, `take` and `drop` do not,
+and a loop over a view changes nothing.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.heldPlaces MojoGrimoire.Parse.TyEnv.sharedPlace?
+:::readable MojoGrimoire.Parse.TyEnv.heldPlaces MojoGrimoire.Parse.TyEnv.sharedPlace? MojoGrimoire.Parse.sharedPlace MojoGrimoire.Parse.TyEnv.clash MojoGrimoire.Parse.failsFirst
 *Rule: one list twice.* An iterator refers to the places that it walks. That
 of `enumerate(xs)`, `cycle(xs)`, `product(xs, ys)`, `reversed(xs)` or of a slice
 can change `xs`, if `xs` can change; the other functions only read it. An iterator made of
@@ -78,7 +64,8 @@ others refers to what they refer to. Two arguments of one `zip` that refer to
 places that overlap are `argumentExclusivity` when one of them can change its
 place. So `zip(xs, enumerate(xs))` is an error, and `zip(xs, xs)` is not. The same
 holds for `product`, which also takes no list beside another iterator over it:
-`product(xs, xs)` has a meaning and `product(xs, take(xs, 1))` is an error.
+`product(xs, xs)` has a meaning, where both only read `xs`, and `product(xs, take(xs, 1))` is an error. A parameter that is a view of a list
+that may change counts as that list, so `zip(p, p)` is an error too. An argument that fits no declaration comes before this error.
 :::
 
 :::readable MojoGrimoire.Parse.namedElement MojoGrimoire.Parse.TyEnv.anyLoop MojoGrimoire.Parse.TyEnv.forLoop
@@ -96,37 +83,15 @@ to the name from there.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.TyEnv.anyLoop 4889522519408563542
-
-MojoGrimoire.Parse.iteratorFunctions 4355069358586481974
-
-MojoGrimoire.Parse.iteratorCallee 6257681306445826005
-
-MojoGrimoire.Parse.iteratorCallee? 11808544578236486536
-
-MojoGrimoire.Parse.iteratorTy 17651689534325310771
-
-MojoGrimoire.Parse.iteratorElement? 4052521723696568150
-
-MojoGrimoire.Parse.keptArgument 16501998850036644516
-
-MojoGrimoire.Parse.givenArgument 673396548863436299
-
-MojoGrimoire.Parse.reversedArgument 13758563501732870234
-
-MojoGrimoire.Parse.reversingMethod 903202648463551642
-
-MojoGrimoire.Parse.typedArgument 11543560207119734629
+MojoGrimoire.Parse.TyEnv.anyLoop 13764133816663012531
 
 MojoGrimoire.Parse.TyEnv.valueLoop 2683457437546544407
 
 MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 
-MojoGrimoire.Parse.iterated? 13135849711279192345
+MojoGrimoire.Parse.iterated? 9983428792546604273
 
-MojoGrimoire.Parse.TyEnv.steps 11474381191748583135
-
+MojoGrimoire.Parse.TyEnv.steps 9340368550184703911
 
 MojoGrimoire.Parse.iteratorLeaves 16012816725639989862
 
@@ -136,23 +101,29 @@ MojoGrimoire.Parse.iteratorOutside 14138070042290240420
 
 MojoGrimoire.Parse.TyEnv.heldPlaces 11116042771903262515
 
-MojoGrimoire.Parse.TyEnv.sharedPlace? 17361598562592137377
+MojoGrimoire.Parse.TyEnv.sharedPlace? 1807287580121799687
 
-MojoGrimoire.Parse.TyEnv.walkable 2657024058965550292
+MojoGrimoire.Parse.TyEnv.walkable 15798806042684985778
 
-MojoGrimoire.Parse.TyEnv.bindable 8941681142615342199
+MojoGrimoire.Parse.TyEnv.bindable 1103183459091891368
 
 MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
-
-MojoGrimoire.Parse.namedElement 15175936285368971068
+MojoGrimoire.Parse.namedElement 1040071708660889007
 
 MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
 
 MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
 
-MojoGrimoire.Parse.lacksIter 1404098583168371367
+MojoGrimoire.Parse.lacksIter 2459604125069964998
 
 MojoGrimoire.Parse.changingIterator 16719668944225530837
 
+MojoGrimoire.Parse.Steps.changing 423175832816389550
+
+MojoGrimoire.Parse.sharedPlace 17770696312716831499
+
+MojoGrimoire.Parse.TyEnv.clash 320378659456490479
+
+MojoGrimoire.Parse.failsFirst 4402041139184127890
 ```
