@@ -38,7 +38,7 @@ MojoGrimoire.Interp.ForeignResult 5672313183633795105
 
 MojoGrimoire.Interp.given 1649792244239546436
 
-MojoGrimoire.Interp.foreignState 3335898264532581795
+MojoGrimoire.Interp.foreignState 16127546838278984621
 
 MojoGrimoire.Interp.changeForeign 7786577287828188705
 

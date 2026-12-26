@@ -1,0 +1,15 @@
+{"template": "pack.template", "cases": [
+{"name": "pack_template", "statements": ["show(t\"x = {n}\")"], "outcome": "finished", "stdout": ["x = 4 1"]},
+{"name": "pack_template_and_number", "statements": ["show(t\"x = {n}\", 5)"], "outcome": "finished", "stdout": ["x = 4 2"]},
+{"name": "pack_two_templates", "statements": ["all(t\"x = {n}\", 5, t\"{s}\", s)"], "outcome": "finished", "stdout": ["x = 4", "5", "ab c", "ab c"]},
+{"name": "pack_value_parameter", "statements": ["first[2](t\"x = {n}\", 5)"], "outcome": "finished", "stdout": ["x = 4 2"]},
+{"name": "pack_template_with_view", "statements": ["all(t\"{s.strip()}|\", s.split()[0])"], "outcome": "finished", "stdout": ["ab c|", "ab"]},
+{"name": "pack_passed_on", "statements": ["pass_on(t\"x = {n}\", s)"], "outcome": "finished", "stdout": ["x = 4", "ab c"]},
+{"name": "pack_static_method", "statements": ["W.put[1](t\"{s}{n}\", n)"], "outcome": "finished", "stdout": ["1 ab c4"]},
+{"name": "pack_pointer", "statements": ["var p = Pointer(to=n)", "all(p[], t\"{p[]}\")"], "outcome": "finished", "stdout": ["4", "4"]},
+{"name": "pack_list_of_templates", "statements": ["var l = [t\"a{n}\", t\"a{n}\"]", "show(l[0], n)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'TString[origin_of(n), origin_of(__call_result_tmp__)]' is not compatible with value of type 'TString[origin_of(n), origin_of(__call_result_tmp__)]'"},
+{"name": "pack_held", "statements": ["var a = t\"x = {n}\"", "all(a, a)", "print(a)"], "outcome": "finished", "stdout": ["x = 4", "x = 4", "x = 4"]},
+{"name": "pack_held_changed", "statements": ["var a = t\"x = {n}\"", "n = 5", "show(a, 1)"], "outcome": "finished", "stdout": ["x = 5 2"]},
+{"name": "pack_lists_of_views", "statements": ["all(s.split(), s.split()[1])"], "outcome": "finished", "stdout": ["[ab, c]", "c"]},
+{"name": "pack_temporary", "statements": ["all(t\"{s + s}\", t\"{n + 1}\")"], "outcome": "finished", "stdout": ["ab cab c", "5"]}
+]}

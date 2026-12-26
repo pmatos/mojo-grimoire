@@ -23,7 +23,8 @@ an argument of an open type, `x: P[3, _] = d`, the default value tells what is
 open where no argument does, and it is a `typeMismatch` if it has another type than
 the call needs. The levels that decorators compute (`namedLevels`) are found at the same place.
 What a default value needs is a part of its declaration, after the type of its
-parameter.
+parameter. For a parameter of the type `StringSpan[_]`, whose origin each call gives, the default is a view of a text
+that the program holds from its start.
 :::
 
 :::readable MojoGrimoire.Comptime.markedOrigin
@@ -35,11 +36,12 @@ program that runs has no such names, so the origin keeps them with a mark.
 :::readable MojoGrimoire.Comptime.stub
 *Definition: a signature.* The types of a signature are read one after the
 other: that of a parameter may ask for the type of one before it, `type_of(a)`.
-The claims of the declaration are known to hold there (`signatureFacts`).
+The claims of the declaration are known to hold there (`signatureFacts`). A parameter of the type `StringLiteral`
+receives the text of its literal, a `StaticString`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.defaultValue 10012196091162469810
+MojoGrimoire.Comptime.defaultValue 1595768520140933808
 
 MojoGrimoire.Comptime.copyDefaults 12745205411218320848
 

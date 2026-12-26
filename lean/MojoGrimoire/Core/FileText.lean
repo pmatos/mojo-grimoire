@@ -27,6 +27,8 @@ def FileError.reason : FileError → String
   | .alreadyThere => "File exists"
   | .notEmpty => "Directory not empty"
   | .tooManyLinks => "Too many levels of symbolic links"
+  | .cannotSeek => "Illegal seek"
+  | .noAccess => "Permission denied"
 
 /-- The text of the error `e` of the operation `what`, which names its path if
 it has one. -/

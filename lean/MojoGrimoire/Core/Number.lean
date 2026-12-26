@@ -50,6 +50,12 @@ another name of `UInt8`. -/
 def NumTy.ofPrelude? (name : String) : Option NumTy :=
   if name == "Byte" then some (.int .uint8) else ofName? name
 
+/-- The type that the type turns into once a program is checked, which a program can
+write (`IntKind.settled`). -/
+def NumTy.settled : NumTy → NumTy
+  | .int k => .int k.settled
+  | t => t
+
 /-- A name of the type for use inside an internal name, where it keeps
 clear of brackets and of every identifier but its own. -/
 def NumTy.key : NumTy → String
@@ -72,7 +78,7 @@ def NumTy.dtypeName : NumTy → String
   | t => t.name.toLower
 
 /-- The type as its reflected name writes it. -/
-def NumTy.simdName (t : NumTy) : String := s!"SIMD[DType.{t.dtypeName}, 1]"
+def NumTy.simdName (t : NumTy) : String := s!"SIMD[DType.{t.settled.dtypeName}, 1]"
 
 /-- Whether the type is an integer type. -/
 def NumTy.isInt (t : NumTy) : Bool := t matches .int _

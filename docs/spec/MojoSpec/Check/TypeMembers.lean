@@ -36,7 +36,7 @@ An error in the brackets of the type comes first.
 ```pins
 MojoGrimoire.Check.memberOfApplied 5605930877437300749
 
-MojoGrimoire.Check.libraryKind? 7194185832013883368
+MojoGrimoire.Check.libraryKind? 6398461364366142431
 
 MojoGrimoire.Check.libraryMemberError 12233878316733665712
 ```

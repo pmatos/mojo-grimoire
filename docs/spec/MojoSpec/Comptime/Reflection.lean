@@ -66,13 +66,13 @@ MojoGrimoire.Comptime.reflectWord 1381641842827183842
 
 MojoGrimoire.Comptime.answerText 13770547610919618085
 
-MojoGrimoire.Comptime.fullName 9942801299997301695
+MojoGrimoire.Comptime.fullName 9009229303628417202
 
 MojoGrimoire.Comptime.baseOfName 10821680850846861220
 
 MojoGrimoire.Comptime.qualifiedName 14128030587570142993
 
-MojoGrimoire.Comptime.libraryFieldCount 7888465391340420751
+MojoGrimoire.Comptime.libraryFieldCount 3102355676701859226
 
 MojoGrimoire.Comptime.fieldsOf 7417110686678314226
 

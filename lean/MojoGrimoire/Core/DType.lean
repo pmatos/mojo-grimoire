@@ -12,7 +12,8 @@ the number that it keeps for each type; nothing else of a program shows it
 namespace MojoGrimoire.Core
 
 /-- The number that `DType` keeps for the type. -/
-def dtypeCode : NumTy → Nat
+def dtypeCode (t : NumTy) : Nat :=
+  match t.settled with
   | .bool => 1
   | .int .int => 3
   | .int .uint => 4
@@ -36,6 +37,11 @@ def namedOnlyDTypes : List (Name × Nat) := [("float6_e2m3fn", 65), ("float6_e3m
 /-- The members of `DType` that are values, each with the number that it keeps
 (`dtypeCode`). -/
 def dtypeCodes : List (Name × Nat) := NumTy.all.map (fun t => (t.dtypeName, dtypeCode t)) ++ namedOnlyDTypes
+
+/-- The number that the member `k` of `DType` keeps (`dtypeCodes`). An integer type of C, which
+no program can name so, has that of the type that it turns into (#1907). -/
+def memberCode? (k : Name) : Option Nat :=
+  dtypeCodes.lookup k <|> (IntKind.foreign.find? (·.name.toLower == k)).map (dtypeCode <| .int ·)
 
 /-- The value of the field of `DType` that names the type (`dtypeCode`). -/
 def dtypeCodeValue (t : NumTy) : Number := .ofInt (.int .uint8) (dtypeCode t)

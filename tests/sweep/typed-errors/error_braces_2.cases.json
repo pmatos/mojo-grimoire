@@ -1,0 +1,20 @@
+{"template": "error_braces.template", "cases": [
+{"name": "eb_19", "statements": ["def main():\n    var x: Error = {t\"a{1}\", 2}\n    print(x)"], "outcome": "finished", "stdout": ["a12"]},
+{"name": "eb_20", "statements": ["def main():\n    var x: Error = {t\"a{1}\"}\n    print(x)"], "outcome": "finished", "stdout": ["a1"]},
+{"name": "eb_21", "statements": ["def main() raises:\n    var x: Error = {}\n    print(x, 5)"], "outcome": "finished", "stdout": [" 5"]},
+{"name": "eb_22", "statements": ["def main() raises:\n    var x: Error = {1}\n    print(x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "eb_23", "statements": ["def main() raises:\n    var x: Error = {\"a\", 2, True}\n    print(x)"], "outcome": "finished", "stdout": ["a2True"]},
+{"name": "eb_24", "statements": ["def main() raises:\n    var xs = [1]\n    var x: Error = {xs, 2}\n    print(x)"], "outcome": "finished", "stdout": ["[1]2"]},
+{"name": "eb_25", "statements": ["def main() raises:\n    var x: Error = {1, sep=\"-\"}\n    print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "eb_26", "statements": ["def main() raises:\n    var x: Error\n    x = {3, 4}\n    print(x)"], "outcome": "finished", "stdout": ["34"]},
+{"name": "eb_27", "statements": ["def main() raises:\n    raise {1, 2}"], "outcome": "failed", "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"},
+{"name": "eb_28", "statements": ["def main() raises:\n    var x: List[Error] = [{1, 2}, {\"a\"}]\n    print(x[0], x[1])"], "outcome": "finished", "stdout": ["12 a"]},
+{"name": "eb_29", "statements": ["def main() raises:\n    var x: Optional[Error] = {1, 2}\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "eb_30", "statements": ["def main() raises:\n    var x: Error = {1: 2, 3: 4}\n    print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "eb_31", "statements": ["def main() raises:\n    var x: Error = {y, 2}\n    print(x)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'y'"},
+{"name": "eb_32", "statements": ["def main() raises:\n    print(Error(\"a\") if True else {1, 2})"], "outcome": "finished", "stdout": ["a"]},
+{"name": "eb_33", "statements": ["def f() raises:\n    raise {1, 2}\ndef main() raises:\n    try:\n        f()\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["12"]},
+{"name": "eb_34", "statements": ["def p(e: Error): print(e)\ndef main() raises:\n    p({1, 2})\n    p(e={\"a\", 3})\n    p({})"], "outcome": "finished", "stdout": ["12", "a3", ""]},
+{"name": "eb_35", "statements": ["def p() -> Error:\n    return {1, 2}\ndef main() raises:\n    print(p())"], "outcome": "finished", "stdout": ["12"]},
+{"name": "eb_36", "statements": ["struct T(Writable):\n    var n: Int\n    def __init__(out self, n: Int):\n        self.n = n\n        print(\"new\", n)\n    def __deinit__(deinit self):\n        print(\"del\", self.n)\n    def write_to(self, mut w: Some[Writer]):\n        w.write(\"T\", self.n)\ndef main() raises:\n    var x: Error = {T(1), T(2)}\n    print(\"made\")\n    print(x)"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 2", "del 1", "made", "T1T2"]}
+]}
