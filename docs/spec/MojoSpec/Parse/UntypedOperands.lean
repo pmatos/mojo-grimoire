@@ -41,4 +41,22 @@ changes `x` in place.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.namesValues 1734843245522314636
+
+MojoGrimoire.Parse.takesOperandType 16188925402335507687
+
+MojoGrimoire.Parse.bracedValues 4784853806548052002
+
+MojoGrimoire.Parse.changesInPlace 5992144807470847223
+
+MojoGrimoire.Parse.choosesMethod 6137816362840241252
+
+MojoGrimoire.Parse.untypedOperand? 7275665585492618379
+
+MojoGrimoire.Parse.untypedRight? 6769180333144785390
+
+MojoGrimoire.Parse.TyEnv.rightOperand 265233063599040053
+
+MojoGrimoire.Parse.TyEnv.updateOperand 1894022467261779322
 ```

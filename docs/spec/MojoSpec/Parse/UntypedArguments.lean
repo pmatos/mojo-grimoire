@@ -36,4 +36,16 @@ print(Int(.MAX))    # ambiguousCall
 :::
 
 ```pins
+
+MojoGrimoire.Parse.startName? 9070383711247234616
+
+MojoGrimoire.Parse.placeStartName? 12558660558231820352
+
+MojoGrimoire.Parse.absentMember 14282874265393437932
+
+MojoGrimoire.Parse.memberArgument? 558376655085402008
+
+MojoGrimoire.Parse.bracesArgument? 16665402301702673981
+
+MojoGrimoire.Parse.raisedOperand 14992546165672400973
 ```
