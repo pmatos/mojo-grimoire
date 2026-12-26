@@ -129,6 +129,8 @@ theorem finishTextReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
   rw [layout, printLiterals prog args ks fields, printGroups_none fields, printDrops prog args fields,
     Check.finishGetterLoads_clean prog _ _ (printGettersCleanup prog args fields)]
   simp only [pure_bind, bind_assoc, List.all_nil, ite_true]
+  apply CheckReads.bind (CheckReads.ofReadOnly (Check.checkViewAccess_readonly prog _) s)
+  intro _ _
   apply CheckReads.bind (CheckReads.ofReadOnly (pointerAccess_readonly prog args) s)
   intro _ _
   apply CheckReads.bind (printRecheck prog s args ks)

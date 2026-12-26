@@ -57,6 +57,11 @@ theorem scalarCheckedBinary {prog : Program} {P : List (Name × Ty)} {s : Check.
     (CheckReads.lift s _).weaken fun _ ok => .binary da db (opExpr_notConstruct ha)
       (opExpr_notConstruct hb) (givenOfMethod (da.valueTy (opExpr_notConstruct ha)) ok)
       (binaryTyOfMethod (da.valueTy (opExpr_notConstruct ha)) ok)
+  have named : CheckReads (Check.lift ((methodBinaryTy prog op ta tb).mapError (powerMisfit op ta))) s
+      (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) := by
+    cases typed : methodBinaryTy prog op ta tb with
+    | error _ => exact (CheckReads.lift s _).weaken nofun
+    | ok _ => simpa only [typed, Except.mapError] using result
   unfold checkedBinaryTy
   rcases hbt : boolTest b with _ | ⟨st, e⟩ <;>
     first | simp only [testOperand_none (boolTest_free (opArg_of_expr hb) hbt)] | skip
@@ -68,7 +73,7 @@ theorem scalarCheckedBinary {prog : Program} {P : List (Name × Ty)} {s : Check.
         | split
     · apply CheckReads.bind (recheckAll prog s _ _)
       intro _ _
-      apply CheckReads.bind result
+      apply CheckReads.bind named
       intro t typed
       apply CheckReads.bind (constraintReads _ s)
       intro _ _

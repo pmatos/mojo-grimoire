@@ -47,7 +47,7 @@ def standardCall (f : Name) : Bool :=
   ["String", "range", "iter", "next", "Error", "$caught", "$raise", "$String$write", "$success",
     "$leaving", "$broken", "$typeMissing", "$var", "$ref", "$elements",
     "$catch", "$throw", "$unhandled", "$noCommon", "$misraised", rangeMore, rangeNext,
-    stringWriteAll, stringWritePart, stringWriteRepr, stringWriteOpen, stringWriteClose].contains f
+    stringWriteAll, stringWritePart, stringWriteRepr, stringWriteOpen, stringWriteClose, exponentCall].contains f
 
 /-- A callee that is no internal name of an operation of the model: not an
 operation on strings, numbers, hashes, tables or vectors, not a tuple, a
@@ -150,26 +150,57 @@ theorem OrdinaryCallee.struct {f : Name} (h : OrdinaryCallee f) (prog : Program)
 theorem OrdinaryCallee.stringSig {f : Name} (h : OrdinaryCallee f) : stringSig f = Option.none := by
   simp [Check.stringSig, h.string]
 
-/-- A type that is no value of a type's name is none of an open type's name. -/
-theorem openTypeValue?_none {t : Ty} (plain : isTypeValueTy t = false) : openTypeValue? t = none := by
-  rw [isTypeValueTy, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at plain
-  simp only [openTypeValue?, plain]
+/-- Whether `t` is the type of what a name of a type, or of a method on one, is as a value. -/
+def ofTypeName (t : Ty) : Bool := (typeValueOf? t).isSome
+
+/-- Such a type is that of a name of a type, of one without its parameters, or of a method of one. -/
+theorem ofTypeName_none {t : Ty} (plain : ofTypeName t = false) :
+    openTypeValue? t = none ∧ openMember? t = none ∧ isTypeValueTy t = false := by
+  rw [ofTypeName, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at plain
+  refine ⟨by simp only [openTypeValue?, plain], ?_, by simp [isTypeValueTy, plain]⟩
+  have held : heldMethod? t = none := by
+    unfold heldMethod?
+    split
+    · rename_i s
+      simp only [typeValueOf?, Option.map_eq_none_iff, Option.filter_eq_none_iff] at plain
+      cases value : typeValue? s with
+      | none => rfl
+      | some x =>
+        have := plain x value
+        simp only [bne_iff_ne, ne_eq, Decidable.not_not] at this
+        subst this
+        decide +kernel
+    · rfl
+  simp [openMember?, held]
+
+/-- An ordinary callee takes no exponent of an in-place power. -/
+theorem OrdinaryCallee.exponent {f : Name} (h : OrdinaryCallee f) : exponentSig f = Option.none := by
+  have named : (f == exponentCall) = false := by
+    cases same : f == exponentCall with
+    | false => rfl
+    | true => exact absurd h.standard (by rw [eq_of_beq same]; decide)
+  simp [exponentSig, named]
 
 /-- A call of a `@fieldwise_init` struct that declares no `__init__` and has no origin
 parameters calls its fieldwise initializer, which takes each field `var`. -/
 theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinary : OrdinaryCallee f)
     (found : findStruct prog f = some sd) (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true)
     (unheld : refOrigins prog sd.name = [])
-    (values : sd.fields.any (isTypeValueTy ·.2) = false) :
+    (values : sd.fields.any (ofTypeName ·.2) = false) :
     callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩ := by
-  have opens : (sd.fields.any fun (_, t) => (openTypeValue? t).isSome) = false := by
-    rw [List.any_eq_false] at values ⊢
-    intro field mem
-    simp [openTypeValue?_none (by simpa using values field mem)]
+  have each : ∀ d ∈ sd.fields, openTypeValue? d.2 = none ∧ openMember? d.2 = none ∧ isTypeValueTy d.2 = false := by
+    rw [List.any_eq_false] at values
+    exact fun d mem => ofTypeName_none (by simpa using values d mem)
+  have opens : (sd.fields.any fun (_, t) => (openTypeValue? t).isSome) = false :=
+    List.any_eq_false.mpr fun d mem => by simp [(each d mem).1]
+  have members : sd.fields.findSome? (openMember? ·.2) = none :=
+    List.findSome?_eq_none_iff.mpr fun d mem => (each d mem).2.1
+  have values : sd.fields.any (isTypeValueTy ·.2) = false :=
+    List.any_eq_false.mpr fun d mem => by simp [(each d mem).2.2]
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
     ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.lacks, ordinary.fault, Option.isSome_none, Bool.or_false,
-    ordinary.struct, found, init, fieldwise, opens, values, ownType, unheld, List.flatMap_nil, heldName, List.isEmpty_nil, ite_true, Bool.false_eq_true, ite_false]
+    ordinary.struct, ordinary.exponent, found, init, fieldwise, opens, members, values, ownType, unheld, List.flatMap_nil, heldName, List.isEmpty_nil, ite_true, Bool.false_eq_true, ite_false]
   rfl
 
 /-- A call of a struct that declares an `__init__` takes its parameters
@@ -181,7 +212,7 @@ theorem callSig_declaredInit {prog : Program} {f : Name} {sd : StructDecl} {fd :
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
     ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.lacks, ordinary.fault, Option.isSome_none, Bool.or_false,
-    ordinary.struct, found, init, own, ite_self, Bool.false_eq_true, ite_false]
+    ordinary.struct, ordinary.exponent, found, init, own, ite_self, Bool.false_eq_true, ite_false]
   rfl
 
 theorem funSig_origin (fd : FunDecl) (method : Bool) :
@@ -204,8 +235,7 @@ theorem funSig_result (fd : FunDecl) (method : Bool) :
 theorem funSig_body (fd : FunDecl) (body : List Stmt) (method : Bool) :
     funSig { fd with body } method = funSig fd method := by
   have result : ({ fd with body } : FunDecl).resultOut = fd.resultOut := rfl
-  have origins : originParam { fd with body } = originParam fd := rfl
-  cases method <;> simp only [funSig, result, origins]
+  cases method <;> simp only [funSig, result]
 
 /-- A function with no `out` parameter has none that is its result. -/
 theorem resultOut_none {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) :
@@ -215,17 +245,11 @@ theorem resultOut_none {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out)
   intro p mem
   simp [h p mem]
 
-/-- A function whose result refers to no parameter keeps the convention of
-each of its parameters. -/
-theorem originParam_none {fd : FunDecl} (h : fd.origin = none) (prm : Param) : originParam fd prm = prm := by
-  simp [originParam, FunDecl.originNames, originRoots, h]
-
 /-- The non-method signature keeps all the declared parameters when
-the result is not passed through an output parameter and refers to none
-of them. -/
-theorem funSig_params_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) (origin : fd.origin = none) :
+the result is not passed through an output parameter. -/
+theorem funSig_params_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) :
     (funSig fd false).params = fd.params := by
-  simp [funSig, resultOut_none h, funext (originParam_none origin)]
+  simp [funSig, resultOut_none h]
 
 /-- The signature of a function with no `out` parameter is as declared. -/
 theorem funSig_of_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) (method : Bool) :

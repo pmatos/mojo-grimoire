@@ -162,7 +162,7 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ()) (structs
         some ⟨⟨loc, []⟩, false, .struct name, false, some .out⟩ := rfl
     exact Gives.exec ⟨_, whole, evalCopyVar structs lookup whole (readReceiver (by rw [same]; exact input.slot) whole) n⟩
   · apply (copyVarReads (prog := prog) (frame.param mem) (Check.paramState_notAlias _ (frame.views _ mem).1)
-      (by simp [paramState]) (by rw [paramState_ty]; exact reachesNothing_of frame.bare rfl)).weaken
+      (by simp [paramState, paramState.fixed]) (by rw [paramState_ty]; exact reachesNothing_of frame.bare rfl)).weaken
     rintro _ ⟨rfl, -⟩
     refine ⟨by rw [paramState_ty]; simp [ScalarCheck.fixedTy, frame.bare], fun _ _ => ?_⟩
     intro store rest loc val input fuel calls state left ended same n _
