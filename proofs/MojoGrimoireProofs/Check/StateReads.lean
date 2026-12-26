@@ -7,6 +7,26 @@ read. None of them changes the state, whether it succeeds or its failure is
 handled. Proofs about an accepted program pass over them with these lemmas.
 -/
 
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- What a read of the place `p` asks last: a value in a case of an `enum` needs one that is not aligned. -/
+def requireRoom (prog : Program) (p : Place) : CheckM Unit := do
+  if let .field q "$case" := p then requireNoRoom prog (← placeTy prog q)
+
+/-- Reading a place types it, then requires it readable. -/
+theorem readPlace_eq (prog : Program) (p : Place) :
+    readPlace prog p = (do
+      let t ← placeTy prog p
+      requireReadable prog p
+      requireRoom prog p
+      pure t) := by
+  unfold readPlace requireRoom
+  split <;> simp only [bind_assoc, pure_bind]
+
+end MojoGrimoire.Check
+
 namespace MojoGrimoire.Check.CallInput
 
 open MojoGrimoire.Core
@@ -221,10 +241,23 @@ theorem readable_readonly (p : Program) (q : Place) : ReadOnly (requireReadable 
     · exact Preserves.get.bind fun st => rest (st.stale.contains v.name)
   · exact (init_readonly _ _).bind fun _ => requirePointers_readonly _ _ _
 
+/-- What a read asks of a case of an `enum` changes nothing. -/
+theorem room_readonly (p : Program) (q : Place) : ReadOnly (requireRoom p q) := by
+  unfold requireRoom
+  split
+  · refine (type_readonly p _).bind fun t => ?_
+    unfold requireNoRoom instThrow instCheck
+    split
+    · split
+      · exact Preserves.get.bind fun _ => by split <;> first | exact Preserves.throw _ | exact Preserves.pure _
+      · exact Preserves.pure _
+    · exact Preserves.pure _
+  · exact Preserves.pure _
+
 /-- Reading a place reads the state. -/
 theorem read_readonly (p : Program) (q : Place) : ReadOnly (readPlace p q) := by
-  unfold readPlace
-  exact (type_readonly p q).bind fun _ => (readable_readonly p q).bind fun _ => Preserves.pure _
+  rw [readPlace_eq]
+  exact (type_readonly p q).bind fun _ => (readable_readonly p q).bind fun _ => (room_readonly p q).bind fun _ => Preserves.pure _
 
 /-- A failing action under a handler runs the handler from the state
 before the action. -/

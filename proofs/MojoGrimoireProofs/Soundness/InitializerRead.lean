@@ -43,7 +43,8 @@ theorem ReceiverFrame.read (frame : ReceiverFrame name ps s v)
     apply CheckReads.bind (placeTyFields frame.found path.steps typed)
     rintro _ rfl
     refine CheckReads.bind (P := fun _ => Strict s → initialized v.uninit (splitPlace p).2 = true)
-      (fun c a next ok => ?_) fun _ ready => CheckReads.pure _ ⟨rfl, ready⟩
+      (fun c a next ok => ?_) fun _ ready =>
+        CheckReads.bind (roomReads prog s p) fun _ _ => CheckReads.pure _ ⟨rfl, ready⟩
     exact requireInitPhase v p c a next (Check.requireReadable_init (s := {s with changes := c})
       (by rw [(splitPlace_fields path.steps).1]; exact frame.found) (by simp [frame.out]) (by simp [frame.out]) ok)
   refine ScalarCheck.placeUse (Q := fun u => u = t ∧ (Strict s → initialized v.uninit (splitPlace p).2 = true))
