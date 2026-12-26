@@ -5,7 +5,7 @@
     "hashers/db_own_builder": 1329,
     "hashers/db_own_builder_type": 1329,
     "hashers/dc_name_set": 1329,
-    "hashers/dg_copy": 1596,
+    "hashers/dg_copy": 1329,
     "hashers/hasher_type_traits": 1329,
     "hashers/hv_dopt": 1329,
     "hashers/hv_h_ctr": 1329,
@@ -20,8 +20,8 @@
     "hashers/lh13": 1917,
     "hashers/li10": 1917,
     "hashers/li29": 1917,
-    "hashers/trait_type_13": 1596,
-    "hashers/trait_type_6": 1596,
+    "hashers/trait_type_13": 1329,
+    "hashers/trait_type_6": 1329,
     "hashers/writer_type_copyable": 1329
   }
 }

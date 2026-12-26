@@ -178,4 +178,4 @@ a variant inside other expressions and types.
 
 The model agrees on 575 of the 588 programs. The others are in `behind.json`
 under the issue that each waits for: fields of the library's struct (#1599),
-the type of a literal (#1598), and single programs of #937, #1592, #1594 and #1596.
+the type of a literal (#1598), and single programs of #937, #1592, #1594 and #1329.

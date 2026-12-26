@@ -131,4 +131,4 @@ probes. The other 29 are in `behind.json`, each under the issue that it waits fo
 - a conversion to `ImmPointer`, conditionals of pointers, and generic functions that give a struct with origins back
   (`n2_o_*`, `n7_tn`, `n1_idv`, #1599);
 - another class of error, as for a pointer compared with itself, where the compiler names the two
-  arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`, #1596).
+  arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`, #1329).

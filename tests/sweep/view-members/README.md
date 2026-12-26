@@ -103,5 +103,5 @@ The others are in `behind.json`, each under the issue it waits for:
 - `apply` and `count`, which take functions of vectors (#1813);
 - the constant `mut` of a view whose type does not say it, as that of `Span(xs)` (#1329);
 - `device_type` as a call and `get_type_name` (#1329), `__merge_with__` (#1753), and the class
-  of the error for `unsafe_assume_init` (`vf_15`, #1596);
+  of the error for `unsafe_assume_init` (`vf_15`, #1329);
 - `__init__` called on a value of another type (`init1_b*`), under the issue of the type.

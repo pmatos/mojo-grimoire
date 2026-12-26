@@ -270,7 +270,7 @@ are in the two folders' `behind.json`, each under the issue it waits for:
   (`cn_7`, #1753);
 - `repr` of a view parameter with an open origin (`rp_5`, #1329);
 - which of two errors of one call comes first (`er_uninit_vs_inval`,
-  `qd_uninit_vs_inval_ref`, #1596);
+  `qd_uninit_vs_inval_ref`, #1329);
 - the type `ImmutAnyOrigin` for a view, `Span[T, o]()` and `ref [s]` of a view
   parameter (`wo_*`, `cv_ctor_empty`, `qd_ret_elem_span_self`, #1329);
 - slices of a `range` (`sl_range`, `sl_rg_*`, #1599).

@@ -201,15 +201,15 @@ Errors that have no class yet:
 | a `__setattr__` alone (`gt_setonly`) | `has '__setattr__' but no '__getattr__' method` |
 | a value with `__call__` as a function (`ca_arg_fn`) | `parameter '_Self' has 'def(Int) -> Int' type` |
 
-`del g[i]` is not a statement (`gi_del`).
+`del g[i]` is a syntax error (`gi_del` in `tests/parse`).
 
 ## In the model
 
-The model agrees with 722 of the 729 probes and [behind.json](behind.json) lists the
-other 7 under the issues that they wait for:
+The model agrees with 722 of the 728 probes and [behind.json](behind.json) lists the
+other 6 under the issues that they wait for:
 
 - a list sliced by a `ContiguousSlice` (`sl_contig_make`, #1329);
 - the death of the two bounds of a `range` (`iq_places`, #1592: here each dies before the
   next is made);
-- `del` (`gi_del`) and a chain that takes the value of an element apart (`chain_k12`, #1600);
-- the class of some errors (`ct_for`, `ja_attr`, `ln_mut`, #1596).
+- a chain that takes the value of an element apart (`chain_k12`, #1600);
+- the class of some errors (`ct_for`, `ja_attr`, `ln_mut`, #1329).
