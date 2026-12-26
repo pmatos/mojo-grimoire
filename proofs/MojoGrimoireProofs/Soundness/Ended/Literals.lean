@@ -14,9 +14,7 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
 
 /-- What the evaluator of values does with a result. -/
 abbrev valueOf (prog : Program) (n : Nat) (env : Env) (x : EvalM Result) : EvalM Value := do
-  match ← x with
-  | .ref r => copied prog n (evaluators prog n env) (← readRef r)
-  | .value v => Pure.pure v
+  (← x).taken (copied prog n (evaluators prog n env))
 
 theorem evalExpr_call {prog : Program} {a : Expr} (is : Called a) (n : Nat) (env : Env) (st : Bool) :
     evalExpr prog (n + 1) env a st = nested 1 (valueOf prog n env (evalResult prog n env a false st)) := by
@@ -43,7 +41,6 @@ theorem evalExpr_ends {a : Expr} {pre early post : List Place} (acc : expr q h (
     (prog : Program) (n : Nat) (env : Env) (st : Bool) : evalExpr prog (n + 1) env (.withDrops a pre early post) st =
       nested 1 (valueOf prog n env (evalResult prog n env (.withDrops a pre early post) false st)) := by
   simp only [evalExpr, ends_explicit acc, valueOf]
-  congr 2
 
 /-- The two operands of an operator and the operator. -/
 theorem simBinary {n : Nat} (O : OperandOk q n) {op : BinOp} {a b : Expr} {ga gb : Held} {x y : Option Late}
