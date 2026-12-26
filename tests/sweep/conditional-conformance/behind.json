@@ -1,9 +1,6 @@
 {
   "note": "Probes of tests/sweep/conditional-conformance/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "conditional-conformance/gn_drop_gen_ctif": 1945,
-    "conditional-conformance/ov_default_call": 1945,
-    "conditional-conformance/ov_default_call_bad": 1945,
-    "conditional-conformance/tr_default_own_where2": 1945
+    "conditional-conformance/tr_default_own_where2": 1595
   }
 }

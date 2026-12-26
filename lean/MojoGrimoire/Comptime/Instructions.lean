@@ -51,6 +51,16 @@ def takesMark (name : Name) (types : List Ty) (res : Ty) : Bool :=
   | "llvm.eh.sjlj.longjmp", [p] => isPointer p && res == .noneType
   | _, _ => false
 
+/-- Whether the function `fd` of `std.sys` with the values `names` of its parameters is an
+instruction of `markInstructions` with other types than its own (`takesMark`), or with a longer name than it
+has: an error where a call is reached. -/
+def misusesMark (fd : FunDecl) (names : List (Name × Meaning)) : Bool :=
+  let mark : Bool := match names.lookup "intrin" with
+    | some (.value (.str s) _) | some (.value (.call "String" [.str s]) _) =>
+      markInstructions.any fun (f, _) => s == f || s == f ++ ".p0"
+    | _ => false
+  fd.name == "llvm_intrinsic" && mark
+
 /-- The body of the function `fd` of `std.sys` whose parameters in brackets
 have the values `names`, when the model has it. -/
 def processorBody (st : State) (fd : FunDecl) (names : List (Name × Meaning)) : Option (List Stmt) := do

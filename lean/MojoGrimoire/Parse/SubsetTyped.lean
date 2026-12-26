@@ -93,7 +93,8 @@ types in scope in the loop's body: `source` is the inferred iterable of the type
 `storage`, whose elements `x` holds as `b` says. -/
 def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
     (source : Expr) (storage : Ty) : Except TypedExclusion TyEnv := do
-  if storage == .unknown && Expr.hasUndeclared sc.prog env source then return env.push x .unknown
+  if storage == .unknown && (Expr.hasUndeclared sc.prog env source || Expr.names CaseFault.untyped.callee source) then
+    return env.push x .unknown
   if let some loop := env.viewTupleLoop? sc.prog x source then
     (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
     return loop.inner
@@ -114,6 +115,11 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
   let source := bindExpr sc.prog env source
   if let some loop := env.dictLoop? sc.prog (inferExpr sc.prog env .unknown) x source b then
     return loop.inner
+  -- A dictionary whose keys or values have the type of a type parameter has no declaration here.
+  if let .method p m [] := source then
+    if (DictPart.ofMethod? m).isSome && (inferExpr sc.prog env .unknown (.place p)).2.any fun
+        | .fn _ r _ => appliedGeneric? r == some "Dict"
+        | _ => false then return env.push x .unknown
   let raw := env.askedSource sc.prog source
   -- The functions that make an iterator of others ask for traits that have no rule here (#2047).
   if let .call f args := raw then

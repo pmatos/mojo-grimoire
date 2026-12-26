@@ -33,7 +33,8 @@ implicitly, moved, destroyed and written. All but `Error` are also `Equatable`,
 `String` are `Comparable`. A number is also `Intable`, an `Indexer`, `Absable`,
 `Roundable`, `Ceilable`, `Floorable`, `Truncable`, `CeilDivable`, `DivModable` and `Sized`,
 with the length 1, and a `Bool` is `Intable` and
-`Floatable`. A `String` is not `Sized`. It is `IntableRaising` and
+`Floatable`. A `String` is not `Sized`. `String`, `StaticString` and the views of a text are
+`PathLike`, a trait of `std.os`. A `String` is `IntableRaising` and
 `FloatableRaising`, since a conversion of a text to a number may raise. Numbers,
 `Bool` and `StaticString` are `TrivialRegisterPassable`. `Never`, which has no values,
 has only the traits that say how a value is copied, moved, passed and destroyed.
@@ -58,11 +59,11 @@ MojoGrimoire.Check.intTraits 5235157619583718673
 
 MojoGrimoire.Check.boolTraits 5628433282628884940
 
-MojoGrimoire.Check.stringTraits 12556299054792791993
+MojoGrimoire.Check.stringTraits 10006091665278737585
 
 MojoGrimoire.Check.errorTraits 18312651608359429847
 
-MojoGrimoire.Check.staticStringTraits 15819012429600606402
+MojoGrimoire.Check.staticStringTraits 16949199107134551892
 
 MojoGrimoire.Check.neverTraits 4571406003567661497
 

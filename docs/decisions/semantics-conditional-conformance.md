@@ -63,9 +63,18 @@ A claim about a type parameter makes its archetype anew with one more bound
 A default method is left out only for a method of the struct with the same name and
 parameters (`MojoGrimoire.Comptime.givenDefaults`), as without a condition.
 
+## A claim that comes after the variable
+
+A claim widens the archetype for the statements after it, so a variable that was
+there would die as one of the new type does. The compiler does not let it. A pass
+over the body as written finds the variables that a way keeps
+(`MojoGrimoire.Comptime.refuseClaimed`) and records the error at the place of the
+declaration.
+
+Rejected: two archetypes for one parameter in a body. Each value would need the
+one that held when it was made.
+
 ## What waits
 
-- A value that can be destroyed only in one branch of a `comptime if`
-  (`gn_drop_gen_ctif`).
 - Which error is first between a missing requirement and an error in a
   body (`tr_default_own_where2`).

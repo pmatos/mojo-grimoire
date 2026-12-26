@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.machineIndexName MojoGrimoire.Parse.indexerSource MojoGrimoire.Parse.indexSource MojoGrimoire.Parse.machineIndexCall MojoGrimoire.Parse.withIndexer
+:::readable MojoGrimoire.Parse.machineIndexName MojoGrimoire.Parse.indexerSource MojoGrimoire.Parse.indexSource MojoGrimoire.Parse.machineIndexCall MojoGrimoire.Parse.afterBrackets MojoGrimoire.Parse.callsApplied MojoGrimoire.Parse.withIndexer
 *Definition: `Indexer`.* A type that conforms to `Indexer` stands for an index: its
 method `__mlir_index__` gives the index as the machine has it. `index(x)` gives this as an
 `Int`, and so does `Int(mlir_value=i)` of such a machine index $`i`. An `Int` and the other
-whole numbers conform too. A program that uses none of these names has none of the
+whole numbers conform too, and vectors. The call may name the type of the index, as in
+`index[Int](3)`. A program that uses none of these names has none of the
 declarations.
 :::
 
@@ -35,7 +36,11 @@ MojoGrimoire.Parse.indexSource 16775001092720293766
 
 MojoGrimoire.Parse.machineIndexCall 9698062683713421601
 
-MojoGrimoire.Parse.withIndexer 14980374858596671932
+MojoGrimoire.Parse.withIndexer 14431502206495501068
 
 MojoGrimoire.Parse.indexedBy 2381949415863922809
+
+MojoGrimoire.Parse.afterBrackets 2005181140166902566
+
+MojoGrimoire.Parse.callsApplied 16587484908546583321
 ```

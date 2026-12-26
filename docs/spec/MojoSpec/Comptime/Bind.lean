@@ -29,7 +29,8 @@ runs. After a function, brackets hold the arguments for its parameters.
 name fill the parameters in order, but for those after `*` and those before
 `//`. `x=e` fills the parameter `x`. The arguments left over go to the variadic
 parameter, and are `arityMismatch` when there is none. A name that no
-parameter has is an error, and so is a parameter filled twice.
+parameter has is an error, and so is a parameter filled twice. Brackets with anything in them
+after what has no parameters are `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningText MojoGrimoire.Comptime.settledTy
@@ -56,7 +57,7 @@ MojoGrimoire.Comptime.nameParts 454637558781904558
 
 MojoGrimoire.Comptime.isOpen 6821160156977755075
 
-MojoGrimoire.Comptime.assignArgs 8054197159686718925
+MojoGrimoire.Comptime.assignArgs 1773955050126536559
 
 MojoGrimoire.Comptime.meaningText 2169865558776639754
 

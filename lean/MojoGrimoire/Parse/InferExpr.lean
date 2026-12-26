@@ -104,7 +104,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 
 /-- Infers inside the expression `e`, expected to have the type `exp`
 (`unknown` when nothing is expected), and gives its type, if it has one.
-An integer literal takes the type of a number expected (`given`). -/
+An integer literal takes a number type expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
   env.givenLate prog exp (inferConverted prog exp (braces := inBraces e) fun exp => env.settle prog (inferOwn prog { env with start := exp } exp e))
   termination_by (sizeOf e, 1)

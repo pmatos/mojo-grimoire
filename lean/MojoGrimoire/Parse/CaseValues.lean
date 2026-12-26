@@ -46,13 +46,18 @@ def memberOfDType (prog : Program) (t : Ty) (c : Name) : Option (Expr × Option 
   guard (t == .struct "DType" && (findStruct prog "DType").any isLibraryDType)
   pure (.call "DType" [.call madeMark [], .num (dtypeCodeValue (← NumTy.ofDType? c))], some t)
 
+/-- The callee of the question which type is expected where an expression that starts
+with `.c` stands (`MojoGrimoire.Comptime.withMembers`). It stands for the start of it. -/
+def askedOfStart : Name := "$askedstart"
+
 mutual
 /-- Whether the expression `e` starts with `.c` or `.c(…)` (`caseOfExpected`), as
 `.c.m().n` does. The type that is expected of all of `e` is then the one that has
 the member `c`. It still does when it was inferred with no type expected. -/
 def startsExpected : Expr → Bool
-  | .call f _ => f == caseOfExpected true || f == caseOfExpected false || f == CaseFault.untyped.callee
+  | .call f _ => [caseOfExpected true, caseOfExpected false, askedOfStart, CaseFault.untyped.callee].contains f
   | .place p | .transfer p | .copy p | .method p _ _ => placeStartsExpected p
+  | .callValue _ c _ => startsExpected c
   | _ => false
 
 /-- Whether the place `p` starts with `.c` or `.c(…)`. -/
@@ -73,6 +78,7 @@ def startedBy (T : Name) : Expr → Expr
   | .transfer p => .transfer (placeStartedBy T p)
   | .copy p => .copy (placeStartedBy T p)
   | .method p m args => .method (placeStartedBy T p) m args
+  | .callValue t c args => .callValue t (startedBy T c) args
   | e => e
 
 /-- The place `p`, which starts with `.c` or `.c(…)`, with `T.c` for it. -/
@@ -94,7 +100,7 @@ def memberQuestion : Name := "$membertype"
 /-- Whether the expression is a member written with no type, `.c`, or braces with names,
 `{x=e}` (#1810). -/
 def isUntypedMember : Expr → Bool
-  | .call f _ => [caseOfExpected true, caseOfExpected false, "$braces", "$askedbraces"].contains f
+  | .call f _ => [caseOfExpected true, caseOfExpected false, askedOfStart, "$braces", "$askedbraces"].contains f
   | _ => false
 
 /-- Whether the expression takes its type from where it stands: one that starts with `.c`

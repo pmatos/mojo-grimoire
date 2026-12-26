@@ -133,7 +133,7 @@ def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option 
 constructor of a list of elements of the type `t`, when it is written
 (`TyEnv.newList`), or what `other` makes of any other call. No constructor
 makes a list from numbers, truth values or texts, not even from the characters
-of a text. -/
+of a text, nor from several values that have no names. -/
 def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args : List Expr)
     (other : List Expr → Expr) : Expr :=
   let list := f == "List" && (t.isSome ||
@@ -149,7 +149,8 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
     | _, _, _ => none
   if let some e := several then e else
   (env.newList prog t names values typed).getD <|
-    if t.isNone && !values.isEmpty && names.all (·.isNone) && typed.get.all scalar then
+    if t.isNone && !values.isEmpty && names.all (·.isNone) &&
+        (typed.get.all scalar || values.length > 1 && typed.get.all (·.2.isSome)) then
       .call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))
     else other args
 

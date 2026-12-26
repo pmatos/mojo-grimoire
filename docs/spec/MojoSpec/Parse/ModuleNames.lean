@@ -23,7 +23,8 @@ that an `import` made reachable through this name.
 that two imports give to different things, and an import where none may stand
 are errors of the class `invalidImport`. A name declared twice is a
 `duplicate`. A `from` import that leads back to itself is a `recursive`
-reference. A `raise` outside every function is a `raisingCall`. The name of a module is a value of a type of its own, which has no
+reference. A `raise` outside every function is a `raisingCall`, and the
+argument of an import's `@stable` can be an `invalidDecorator`. The name of a module is a value of a type of its own, which has no
 operation, so what a program does with it is no error of imports.
 Each error has the file and the line where it stands. It is a cycle, and no
 error yet, while the lookup may still find another meaning (`Stop`).
@@ -35,10 +36,11 @@ they are first read, the main file with 0. What a `from` import leads to is
 looked up at most once, too.
 :::
 
-:::readable MojoGrimoire.Parse.inPrelude MojoGrimoire.Parse.libraryEntity MojoGrimoire.Parse.lacksName
+:::readable MojoGrimoire.Parse.inPrelude MojoGrimoire.Parse.libraryEntity MojoGrimoire.Parse.lacksName MojoGrimoire.Parse.mayBeUnlisted
 *Rule: names of a module of the library.* `std.prelude` has every name of the
 prelude, `List` included. Any other package has the names listed for it and the
-modules inside it, and a name that it lacks is an error. The names that `std.complex`
+modules inside it, and a name that it lacks is an error, as is one that a module in a file of
+its own lacks. A private name has no meaning here, nor has one for Python or another device. The names that `std.complex`
 declares anew, such as its `abs`, have no meaning here.
 :::
 
@@ -59,7 +61,7 @@ that imports itself.
 *Rule: reading a file.* A file is read when a name is first looked up in it.
 `import a` alone does not read `a.mojo`. Reading a file checks its items in
 the order of the text: an unknown module in an `import`, a name bound twice,
-and an error at file scope. Then the files of its star imports are read, the
+and an error at file scope. An `invalidDecorator` comes before all of them. Then the files of its star imports are read, the
 last one first. What is wrong with a `from` import is found only when its
 name is needed.
 :::
@@ -100,7 +102,7 @@ is nothing but an import of itself is an error.
 ```pins
 MojoGrimoire.Parse.Entity 759021075290926928
 
-MojoGrimoire.Parse.LinkErrorKind 7447241090179960910
+MojoGrimoire.Parse.LinkErrorKind 12736134889554166876
 
 MojoGrimoire.Parse.LinkError 5961322583471633106
 
@@ -128,7 +130,7 @@ MojoGrimoire.Parse.locate 12046492098779920113
 
 MojoGrimoire.Parse.readModule 3120183441051028457
 
-MojoGrimoire.Parse.checkItems 6162037992157701363
+MojoGrimoire.Parse.checkItems 18153009951305172538
 
 MojoGrimoire.Parse.lookupName 5671914149831902153
 
@@ -136,11 +138,13 @@ MojoGrimoire.Parse.lookupName.member 12834896897771163864
 
 MojoGrimoire.Parse.inPrelude 9951891132746803521
 
-MojoGrimoire.Parse.lacksName 12509207533570589666
+MojoGrimoire.Parse.lacksName 5090553278652538291
 
 MojoGrimoire.Parse.Imported 12301157864108362490
 
 MojoGrimoire.Parse.Imported.entity 7050243840430767979
 
 MojoGrimoire.Parse.Imported.add 16713922001346071441
+
+MojoGrimoire.Parse.mayBeUnlisted 10545565533172232935
 ```

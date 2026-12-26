@@ -63,4 +63,4 @@ program with an iterator of its own are in
   one with pointers is: the type of the iterator names places, and the copy of the function for that type must not. The test looks at the
   text alone, so it costs nothing for other programs.
 
-Left for later: functions with a parameter `I: Iterator` (#2057), and the order in which some values without a name die (#1594).
+Left for later: the order in which some values without a name die (#1594).

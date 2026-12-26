@@ -45,7 +45,7 @@ of its methods.
 ```pins
 MojoGrimoire.Comptime.visitedType 3132693066702197628
 
-MojoGrimoire.Comptime.declaredStep 12366872683529660183
+MojoGrimoire.Comptime.declaredStep 13120736898822405991
 
 MojoGrimoire.Comptime.declaredBlock 16233946727030422005
 
