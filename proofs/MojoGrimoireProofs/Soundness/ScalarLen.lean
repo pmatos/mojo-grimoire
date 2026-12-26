@@ -97,7 +97,7 @@ theorem evalCall_len {fields : List Ref} {prog : Program} {env : Env} {m : Machi
     have lateNone (backs : Bool) : lateDrops backs [] = ([], []) := by cases backs <;> rfl
     have turns : calleeTurns "len" = ([], "len") := by simp [calleeTurns, len_ordinary.turns]
     rw [evalCall]
-    simp only [temps, List.filter_nil, lateNone, callEnds, turns, len_ordinary.struct, findStruct_free len_ordinary free, builtin]
+    simp only [temps, diesFirst_library len_ordinary free builtin, Bool.and_true, List.filter_nil, lateNone, callEnds, turns, len_ordinary.struct, findStruct_free len_ordinary free, builtin]
     apply Executes.nested 1
     have library := len_ordinary.library
     have hash : Check.hashSig "len" = none := by

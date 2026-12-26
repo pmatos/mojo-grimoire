@@ -145,7 +145,7 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
   have lateNone (backs : Bool) : lateDrops backs [] = ([], []) := by cases backs <;> rfl
   rw [evalCall]
   simp only [hidden, List.filter_nil, lateNone, callEnds, turns, ordinary.struct, found.found, constructWith, init,
-    signature, List.tail_cons, callTurned, turnsAfter, List.isEmpty_nil, ite_true, Bool.false_eq_true, ite_false,
+    Bool.false_and, signature, List.tail_cons, callTurned, turnsAfter, List.isEmpty_nil, ite_true, Bool.false_eq_true, ite_false,
     bind_assoc, pure_bind]
   apply Executes.nested 1
   rw [← bind_assoc]
