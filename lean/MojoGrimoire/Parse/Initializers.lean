@@ -1,7 +1,9 @@
+import MojoGrimoire.Core.Conventions
 import MojoGrimoire.Check.Overloads
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.LengthValues
 import MojoGrimoire.Parse.OpenConversions
 import MojoGrimoire.Parse.StaticTupleTypes
 
@@ -55,8 +57,9 @@ like a free call (#1405), in the order written and then the one that
 `@fieldwise_init` synthesizes: each gives the struct. The last written one
 keeps the bare name, and any other takes an overload name
 (`StructDecl.variant`). The synthesized one ranks fields passed by value as
-`imm`, the rest as `var`. Only the cases of an `enum` or a `union` call the
-one that takes its hidden fields (#1810). -/
+`imm`, the rest as `var`. Each says whether it is declared `@implicit`. Only
+the cases of an `enum` or a `union` call the one that takes its hidden fields
+(#1810). -/
 def initCandidates (prog : Program) (sd : StructDecl) : List Candidate :=
   let written (name : Name) (fd : FunDecl) : Candidate :=
     { name, fd := { fd with params := fd.params.tail, result := .struct sd.name } }
@@ -64,10 +67,12 @@ def initCandidates (prog : Program) (sd : StructDecl) : List Candidate :=
   let last := if sd.init.isSome then earlier.length + 1 else 0
   let name := overloadName sd.name last
   let ps := sd.fields.map fun (x, t) => Param.mk (if byValueIn prog t then .read else .owned) x t
-  earlier.mapIdx (fun i fd => written (overloadName sd.name (i + 1)) fd) ++
+  let all := earlier.mapIdx (fun i fd => written (overloadName sd.name (i + 1)) fd) ++
     sd.init.toList.map (written sd.name) ++
     if synthesizesFieldwise sd && !sd.fields.any (·.1 == tagField) then
       [{ name, fd := ⟨name, ps, .struct sd.name, [], none, false⟩ }] else []
+  if sd.implicitInits.isEmpty then all else
+    all.zipIdx.map fun (c, i) => { c with implicit := sd.implicitInits.contains i }
 
 /-- Whether the struct `sd` takes the initializer without arguments from
 `Defaultable` (#1333): the program declares it, it conforms to that trait and declares none such, nor has
@@ -88,22 +93,80 @@ def underivedInit? (prog : Program) (f : Name) (args : Thunk (List (Expr × Opti
   guard args.get.isEmpty
   return (.call (unmetMark ++ "Defaultable") [], some (.struct f))
 
-/-- The initializer that converts a value of the type `u` to the type `t`,
+/-- Whether the expression `e` is a constant: an `Int` or a `Bool`
+literal, `None`, or an operator but `and` and `or` on constants, which a `read`
+parameter takes as it is (`MojoGrimoire.Check.ResArg`). -/
+def constantArg : Expr → Bool
+  | .int _ | .num _ | .bool _ => true
+  | .call f [] => f == noneCall
+  | .unary _ a => constantArg a
+  | .binary op a b => op != .and && op != .or && constantArg a && constantArg b
+  | _ => false
+
+/-- What a conversion knows of the value `e` of the type `u`. -/
+def convertedArg (e : Expr) (u : Ty) : ResArg :=
+  { ty := some u, constant := constantArg e, number := numLiteral e, copied := constantArg e && copiedConstant e
+    form := match e with
+      | .transfer _ | .place (.transferred _) => .transfer
+      | .place _ | .copy _ => .place true
+      | _ => .value }
+
+/-- An initializer that converts a value: the name that a construction calls it by, its
+candidate, the parameter that takes the value, the others, and what the conversion gives those
+that take any number of arguments (#1917). -/
+structure Conversion where
+  name : Name
+  cand : Candidate
+  first : Param
+  others : List Param
+  given : Given := {}
+
+/-- The initializer `c` of the struct `sd` with the number `i` as a conversion. A `*xs` takes the
+value if it is the first parameter, and nothing otherwise; a `**k` takes nothing. -/
+def conversionBy? (prog : Program) (sd : StructDecl) (c : Candidate) (i : Nat) : Option Conversion := do
+  let ps := c.fd.params
+  let first ← ps.head?
+  let copy := initCopy sd sd.name ((overloadIndex c.name).getD 0)
+  let keyed := ((prog.markers.lookup (overloadName (sd.name ++ ".__init__") i)).bind (·.keywords)).isSome
+  if keyed then
+    guard (ps.length > 1)
+    let others := ps.tail.dropLast.filter (!isPack ·.name)
+    return { name := copy (keysNumber []), cand := c, first, others, given := { keywords := some 0 } }
+  if !ps.any (isPack ·.name) then return { name := c.name, cand := c, first, others := ps.tail }
+  let n := if isPack first.name then 1 else 0
+  pure { name := copy n, cand := c, first, others := ps.tail.filter (!isPack ·.name), given := { xs := some n } }
+
+/-- The one of the initializers `cs` that converts the value `e` of the type `u`: the one that a
+construction of it would run; none when two fit equally well (#1917). -/
+def bestConversion? (prog : Program) (e : Expr) (u : Ty) (cs : List Conversion) : Option Conversion :=
+  match cs with
+  | [c] => some c
+  | cs => match pickBound prog (cs.map fun c => (c.cand, c.given, 0,
+        (c.first, { convertedArg e u with inMemory := isPack c.first.name }) :: c.others.map fun p => (p, defaultArg p))) with
+    | .one best => cs.find? (·.cand.name == best.name)
+    | _ => none
+
+/-- The initializers of the struct `sd` declared `@implicit` that take a value of the type `u`. -/
+def conversionsOf (prog : Program) (sd : StructDecl) (u : Ty) : List Conversion :=
+  let u := if u matches .str _ then .string else u
+  ((initCandidates prog sd).zipIdx.filterMap fun (c, i) =>
+    if c.implicit then conversionBy? prog sd c i else none).filter (·.first.ty == u)
+
+/-- The initializer that converts the value `e` of the type `u` to the type `t`,
 by the name that a construction calls it by, with the parameter that takes
-the value and the default values of the others. The one that an initializer
+the value and the default values of the others (`bestConversion?`). The one that an initializer
 with parameters in brackets gives may not be there yet (`openConversion?`). -/
-def implicitInit? (prog : Program) (u t : Ty) : Option (Name × Param × List Expr) := do
+def implicitInit? (prog : Program) (u t : Ty) (e : Expr := .funRef "") : Option (Name × Param × List Expr) := do
   let .struct s := t | none
   let sd ← findStruct prog s
   guard (!sd.implicitInits.isEmpty)
-  let u := if u matches .str _ then .string else u
-  let there := (initCandidates prog sd).zipIdx.find? fun (c, i) =>
-    sd.implicitInits.contains i && c.fd.params.head?.any (·.ty == u)
-  let some (c, i) := there | openConversion? prog sd u
+  let there := conversionsOf prog sd u
+  if there.isEmpty then openConversion? prog sd (if u matches .str _ then .string else u) else
+  let c ← bestConversion? prog e u there
   -- What tells one such initializer from the others comes last.
-  let (tags, ps) := c.fd.params.tail.partition (·.name.startsWith "$o")
-  pure (c.name, ← c.fd.params.head?,
-    defaultValues prog (overloadName (s ++ ".__init__") i) ps ++ tags.map fun _ => .int 0)
+  let (tags, ps) := c.others.partition (·.name.startsWith "$o")
+  let i ← (initCandidates prog sd).findIdx? (·.name == c.cand.name)
+  pure (c.name, c.first, defaultValues prog (overloadName (s ++ ".__init__") i) ps ++ tags.map fun _ => .int 0)
 
 /-- The argument of a call of `f`, inferred, where `f` makes an `Error` of it or
 raises one: a struct, or a list of them, is written as `String` writes it
@@ -114,18 +177,44 @@ def textArg (prog : Program) (f : Name) (r : Expr × Option Ty) : Expr :=
     .call "String" [borrowedTransfer r.1]
   else r.1
 
+/-- Whether the expression `e` names a place, and so no function. -/
+def namesHolder : Expr → Bool
+  | .place _ | .transfer _ | .copy _ => true
+  | _ => false
+
+/-- The construction that stands for the conversion of the value `e` of the type `u` to the type `t`,
+where two initializers convert it equally well: it is ambiguous (#1917). -/
+def ambiguousConversion? (prog : Program) (u t : Ty) (e : Expr) : Option (Expr × Option Ty) := do
+  let .struct s := t | none
+  let sd ← findStruct prog s
+  guard ((conversionsOf prog sd u).length > 1)
+  pure (.call (ambiguousName (methodCallee s "__init__")) [borrowedTransfer e], some t)
+
+/-- Why the function `e` does not convert by the initializer whose parameter is called `x`, though it is
+the one chosen: only the name of a function converts there and a place holds `e`, or no function does
+(`brokenFunction`). -/
+def unconverted? (x : Name) (e : Expr) : Option Misbinding :=
+  match [true, false].find? (brokenFunction · == x) with
+  | some changes => some (if namesHolder e then .held else .broken changes)
+  | none => if x == namedFunction && namesHolder e then some .held else none
+
 /-- The inferred value `r` converted to the type `t` by an initializer of
 that type (`implicitInit?`), if one converts it. The initializer borrows a
 transfer that its parameter does not take. Anything that can be written converts
 to an `Error` with its text (#1918). A variant that has no type for the
 value fails when it is instantiated (`otherType`), but the name of a type
-converts to none; `None` is no value of `NoneType` there. -/
+converts to none; `None` is no value of `NoneType` there. A literal that names a
+convention converts to that `CallingConvention` (#1907). Some conversions of functions
+fail once they are chosen (`unconverted?`). -/
 def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
   if t == errorTy prog then
     guard (r.2 != some t && r.2.any (printable prog) && builtinName prog "Error")
     return (.call "Error" [textArg prog "Error" (borrowedTransfer r.1, r.2)], some t)
   let u ← r.2
   guard !(isTypeValueTy u)
+  if let (.str text, .struct s) := (u, t) then
+    if s == conventionName && prog.imported.contains s then return (← conventionValue? text, some t)
+  if let some r := lengthAs? prog t r then return r
   if let some ts := variantTypes? prog t then
     let none := r.1 matches .call "$none" []
     if u != t && !(r.1 matches .list .unknown _) && (none || !ts.contains (textual u)) then return (otherType t, some t)
@@ -137,7 +226,8 @@ def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr 
       if sd.implicitInits.contains i then c.fd.params.head?.map (·.ty) else none
     guard (literalChooses prog sd plain v n)
     return (.call (noMatchName (methodCallee s "__init__")) [borrowedTransfer r.1], some t)
-  let (name, prm, rest) ← implicitInit? prog u t
+  let some (name, prm, rest) := implicitInit? prog u t r.1 | ambiguousConversion? prog u t r.1
+  if let some why := unconverted? prm.name r.1 then return (.call (misboundCallee why) [borrowedTransfer r.1], some t)
   let e := (given prm.ty r).1
   let e := if prm.conv == .owned then e else borrowedTransfer e
   pure (.call name (e :: rest), some t)

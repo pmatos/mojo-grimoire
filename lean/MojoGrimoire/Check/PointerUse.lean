@@ -71,7 +71,7 @@ it point to, and whether each lets them change (#1822). -/
 def openedPlaces (prog : Program) (os : List OriginPart) (prm : Param) (a : Expr) (vars : List VarState) :
     List Place × Bool :=
   if !holdsPointer prm.ty || !os.any (isOpenRoot ·.root) then ([], true) else
-  let given := (((exprTyAt prog (scopeOrigins prog vars) a).map (bindOpen prm.ty)).getD []).flatMap fun (x, o, k) =>
+  let given := (((argTyAt prog (scopeOrigins prog vars) prm a).map (bindOpen prm.ty)).getD []).flatMap fun (x, o, k) =>
     (os.filter (·.root == x)).map fun part => (o.places.map (fun q => part.below q.place), k == .changing && part.canChange? != some false)
   (given.flatMap (·.1), given.all (·.2))
 

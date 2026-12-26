@@ -1,23 +1,25 @@
+import MojoGrimoire.Core.Closure
 import MojoGrimoire.Check.Shape
-import MojoGrimoire.Check.PointerValid
+import MojoGrimoire.Check.DeclaredOrigins
 import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Check.Decorators
 import MojoGrimoire.Check.ErrorTypes
+import MojoGrimoire.Core.Closure
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
 declaration, a free function's signature or a method's, before any body
-that uses them is checked further.
+that uses them.
 
 Mojo resolves each free function's signature and each struct's
 declaration by first declaration of each name, and each method's with its
 struct's members once the free functions are checked. A body that calls a
 function or a method, by name, by an operator or by a subscript, makes
 Mojo resolve its signature there, and an error in that signature is
-reported at that use, before the rest of the body (#231). A method's lookup resolves its struct's declaration first.
+reported at that use, before the rest of the body. A method's lookup resolves its struct's declaration first.
 -/
 
 namespace MojoGrimoire.Check
@@ -85,7 +87,7 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
   (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
   let started ← resolveParams prog fd.name [] started fd.params
   if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
-  unless fd.result == .noneType || validTy prog fd.result do
+  unless validResult prog fd do
     throw ⟨fd.name, typeError prog fd.result⟩
   let started ← resolveArguments prog started fd.result
   if isView fd.result && fd.origin.isNone then throw ⟨fd.name, .invalidType fd.result⟩
@@ -93,75 +95,6 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
   let started ← resolveReached prog started (containerStruct fd.result)
   (decoratorErrors prog .function fd.name).mapError (⟨fd.name, ·⟩)
   pure started
-
-/-- Rejects an origin of the function `fd` that names a part which its
-parameter does not have: a field that is missing, an element of what has none
-in memory, or what a list, which is no pointer, points to (#1822). -/
-def partsPresent (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
-  for o in fd.origin.getD [] do
-    let some prm := fd.params.find? (·.name == o.root) | pure ()
-    let _ ← o.steps.foldlM (init := prm.ty) fun t s => match s, t with
-      | .field f, t => fieldOf prog t f
-      | .element, .list t => pure t
-      | .index, t => (·.ty) <$> subscripted prog (paramScope fd) t (.number "0")
-      | .indexBy i, t => (·.ty) <$> subscripted prog (paramScope fd) t i
-      | .mut _, t => pure t
-      | .pointee, .list _ => throw (.noMatchingMethod "__getitem__")
-      | _, _ => throw (.escapingReference fd.name)
-
-/-- Rejects an origin of a parameter of the function `fd`, which the program
-keeps under `key`, that names no parameter before it (`unknownVariable`), or
-one that is used by value, whose place is not the caller's (#1822). -/
-def refsPresent (prog : Program) (key : Name) (fd : FunDecl) : Except CheckError Unit := do
-  let refs := refOrigins prog key
-  for (x, os) in refs do
-    for o in os do
-      if isOpenRoot o.root then continue
-      let some prm := (fd.params.takeWhile (·.name != x)).find? (·.name == o.root)
-        | throw (.unknownVariable o.root)
-      if prm.conv != .ref && (refs.lookup prm.name).isNone && byValueIn prog prm.ty then
-        throw (.escapingReference fd.name)
-
-/-- Rejects register-passable origins after all their names resolve ("cannot
-return 'a's origin", #225, #888), and the parts that are missing
-(`partsPresent`). A parameter `ref [o] a` of the function, which the program
-keeps under `key`, has one, whatever its type (#1822). -/
-def registerOrigins (prog : Program) (key : Name) (fd : FunDecl) (byValue : Thunk Bool) (os : List Name) :
-    Except CheckError Unit := do
-  partsPresent prog fd
-  let refs := refOrigins prog key
-  if os.any (fun o => (refs.lookup o).isNone && fd.params.any fun p => p.name == o && registerOrigin prog p)
-    && byValue.get then throw (.escapingReference fd.name)
-
-/-- The error of the name `o` in an origin of the function `fn`, of which it is
-no parameter. A function, a type or another name of the program or of the
-prelude has no origin (`escapingReference`); nothing declares any other name
-(#440). -/
-def strayOrigin (prog : Program) (fn o : Name) : CheckError :=
-  if (findStruct prog o).isSome || (findFun prog o).isSome || isModuleName o || builtinName prog o
-  then .escapingReference fn else .unknownVariable o
-
-/-- Rejects a function whose origin is not made of its parameters
-(`strayOrigin`), or of one not passed `read`, `mut`, `ref` or `var`
-(`registerOrigins`, #888). A reference of type
-`None` is declared as any other, and its body rejected (#835).
-When `byValue` holds, a `read` parameter of a type used by value
-(`byValueIn`), such as `Int`, `Bool` or a `TrivialRegisterPassable` struct,
-has no memory origin (`escapingReference`), which the compiler finds as it
-resolves the origin's names in order, once it has resolved the types of the
-parameters and the result, and before the conventions (#225). -/
-def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (key : Name := fd.name) : Except CheckError Unit := do
-  let named := (originParts fd.result).map (·.root) |>.filter (!isOpenRoot ·)
-  let tracked := fd.origin.map fun _ => fd.originNames.filter (!untrackedResults.contains ·)
-  let some os := if named.isEmpty then tracked else some (tracked.getD [] ++ named) | pure ()
-  let prms ← os.mapM fun o => do
-    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
-    if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
-    pure prm
-  registerOrigins prog key fd byValue os
-  unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref ||
-      prm.conv == .owned do
-    throw (.invalidOrigin fd.name)
 
 /-- Checks the names `os` of the origin of the function `fd` in their
 order, as `checkOrigin` does first: each names a parameter, and, when
@@ -171,23 +104,24 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
   | [] => pure ()
   | o :: os => do
     if untrackedResults.contains o then return ← originNames prog fd byValue os
-    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
+    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd o)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then
+      partsPresent prog fd
       throw (.escapingReference fd.name)
     originNames prog fd byValue os
 
 /-- Checks the signature of the method `fd` of the struct `s`, in the
-order Mojo resolves it: after checking parameter order in function types, the parameters in order (`memberParams`),
+order Mojo resolves it: the order inside function types, the parameters (`memberParams`),
 then the signature (`checkSignature`), then the names of its origin
 (`originNames`), where a `read` of a type used by value is rejected when `byValue`
 holds, and then other register-passable origins (`registerOrigins`), then the
 decorators that the language knows (`decoratorErrors`), its receiver
 (`checkMethodShape`), an operator method's operand count and result
-requirement (`operatorMisfit`), and last its other decorators
-(`unknownDecorators`). So `def other(a: Nope)` reports the
+requirement (`operatorMisfit`), and last that only an in-place operator is
+static (#2047). So `def other(a: Nope)` reports the
 unknown type before any receiver error, and an origin on a `read` `Int`
 comes before a missing receiver or the wrong number of operands (#231). -/
-def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
+def methodHead (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
   checkParamOrder fd
   memberParams prog s fd.name [] fd.params
@@ -195,9 +129,17 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   refsPresent prog (s ++ "." ++ fd.name) fd
   originNames prog fd byValue fd.originNames
   registerOrigins prog (s ++ "." ++ fd.name) fd byValue fd.originNames
-  decoratorErrors prog .method (s ++ "." ++ fd.name)
-  checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
+  decoratorErrors prog (if isClosureName s then .function else .method) (s ++ "." ++ fd.name)
+  let static := (findStruct prog s).any (·.statics.contains fd.name)
+  checkMethodShape s fd static
   if let some err := operatorMisfit fd then throw err
+  if static && methodOnlyOperator fd.name then throw (.invalidDecorator "staticmethod")
+
+/-- Checks the method `fd` of the struct `s` as `methodHead` does, and that the
+language knows its decorators, an error after those of its body. -/
+def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
+    Except CheckError Unit := do
+  methodHead prog s fd byValue
   unknownDecorators prog .method (s ++ "." ++ fd.name)
 
 /-- The structs whose declarations the declarations resolve in their order
@@ -234,9 +176,9 @@ method's signature, rejecting register-passable origins unless passed by
 def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
     Except CheckError Unit := do
   let _ ← (resolveRoot prog (prog.structs.length + 1) resolved s).mapError (·.error)
-  methodSignature prog s fd (Thunk.pure true)
+  methodHead prog s fd (Thunk.pure true)
   if let some other := malformedRepeat prog s fd.name then
-    methodSignature prog s other (Thunk.pure true)
+    methodHead prog s other (Thunk.pure true)
 
 /-- What Mojo reports where a body first calls the free function `fd`: what
 it reports at the function's own place before its body, its name, its
@@ -256,6 +198,7 @@ def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :
   refsPresent prog fd.name fd
   originNames prog fd (Thunk.pure true) fd.originNames
   registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames
+  checkSpecialFunction fd
 
 /-- What Mojo reports as it resolves the callee of a call of `f` where a
 body calls it: every overload of a free function (`namedFuns`,
@@ -339,9 +282,9 @@ theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
     methodResolution prog (resolvedInOrder prog) s fd = (do
       let _ ← (resolveRoot prog (prog.structs.length + 1) (resolvedFrom prog (typeOrder prog) []).1
         s).mapError (·.error)
-      methodSignature prog s fd (Thunk.pure true)
+      methodHead prog s fd (Thunk.pure true)
       if let some other := malformedRepeat prog s fd.name then
-        methodSignature prog s other (Thunk.pure true)) := rfl
+        methodHead prog s other (Thunk.pure true)) := rfl
 
 /-- Resolving a free function from the structs resolved in declaration
 order (`resolvedInOrder`) is what it was when it found them again at each
@@ -355,6 +298,7 @@ theorem funResolution_inOrder (prog : Program) (fd : FunDecl) :
       checkSignature prog fd
       refsPresent prog fd.name fd
       originNames prog fd (Thunk.pure true) fd.originNames
-      registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames) := rfl
+      registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames
+      checkSpecialFunction fd) := rfl
 
 end MojoGrimoire.Check

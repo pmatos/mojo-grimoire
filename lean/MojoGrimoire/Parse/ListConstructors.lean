@@ -14,6 +14,21 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The new list that `List[T](x)`, or `List(x)` when `t` is none, makes of the
+literal `x` of the elements `es`, which `typed` infers: they convert to the type
+that the first has of its own, which must be the `T`
+(`tests/sweep/literal-types/README.md`). One whose elements have that type
+already is as any other. -/
+def listOfLiteral (t : Option Ty) (es : List Expr) (typed : List TypedArg) (unfit : Expr) : Option Expr := do
+  let own := typed.map fun r => materialized r.1 r.2
+  let first ← own.head?.join
+  guard (own.any (· != some first))
+  match t with
+  | none => do guard (first matches .list _); pure (.listInit first [.list (.list first) es])
+  | some t =>
+    if first == t then some (.listInit t [.list (.list t) es])
+    else do guard (first.isNum && t.isNum); pure unfit
+
 /-- The new list of elements of the type `t`, when it is written, that a
 call with the values `values`, given by the names `names`, makes. One that
 gives no name copies the elements of its argument. The call that fits no
@@ -30,6 +45,14 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     | some t => .listInit t (read ++ [.bool false])
     | none => .call (noMatchName "$List") read
   if names.isEmpty && t.isNone then return unfit
+  if let ([none], [.list .unknown es]) := (names, values) then
+    let typed := es.map (inferExpr prog env .unknown)
+    -- An element that does not convert is found before anything that is wrong in another.
+    -- A literal of a list may convert when its own elements do.
+    let misfit (t : Ty) (r : TypedArg) :=
+      !(r.1 matches .list ..) && (materialized r.1 r.2).any (· != t) && (argumentFor prog env t r).isNone
+    if !t.any fun t => typed.any (misfit t) then
+      if let some made := listOfLiteral t es typed unfit then return made
   guard !given.isEmpty
   if let ([some x], [e]) := (names, values) then
     if let some made := env.libraryCopy prog (t.map Ty.list) "List" x e then return made
@@ -61,6 +84,7 @@ def defaultArray (prog : Program) (f : Name) : Option Expr := do
   guard (f.startsWith "Array[")
   let [.array t n] ← appliedArguments prog (tupleName [f]) | none
   guard ((Ty.structNames t).all fun s => (findStruct prog s).isSome)
+  if n ≥ negativeLength then return otherType .int
   pure (if !conformsTo prog t "Defaultable" then .call (noMatchName f) []
     else .call (functionName (if n ≥ unknownLength then "arrayMade" else "arrayDefault") [Print.tyText (.array t n)]) [])
 
@@ -101,6 +125,8 @@ def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option 
       guard (ps.types == [.int] && u == t)
       pure (made "arrayBuilt" [e])
     | _, _ => none
+  let filled := if ((appliedArguments prog (tupleName [f])).any fun | [.array _ n] => n ≥ negativeLength | _ => false) then
+    filled.map fun _ => otherType .int else filled
   pure (filled.getD (.call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))))
 
 /-- The call of `f` with the arguments `args`, whose own calls are bound: a

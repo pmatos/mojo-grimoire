@@ -50,6 +50,12 @@ def raiseStmts (prog : Program) (env : TyEnv) (args : List Expr) : List Stmt := 
     else match env.errors.goal with
       | some u => if u == errorTy prog then plain else made u e
       | none => plain
+  -- `raise .c` in a function that raises `Error` asks for a member of that type.
+  let member? : Option Name := match args with
+    | [.call f (.str c :: _)] => if f == caseOfExpected true || f == caseOfExpected false then some c else none
+    | _ => none
+  if let (some c, false, some u) := (member?, env.errors.guarded, env.errors.goal) then
+    if u == errorTy prog then return [.discard (.place (.field (.deref "$refError" (.call "Error" [.str ""])) c))]
   let unfit (e : Expr) (t u : Ty) : List Stmt :=
     [.discard e, .expr (.call misraisedCall [typeOperand t, typeOperand u])]
   match args, env.errors.caught with
@@ -58,10 +64,16 @@ def raiseStmts (prog : Program) (env : TyEnv) (args : List Expr) : List Stmt := 
     else if env.errors.guarded || env.errors.goal.any (· != errorTy prog) then raised (.transfer (.var x)) (some t)
     else [.expr (.call raiseCallee [.transfer (.var x)])]
   | [e], _ =>
+    if let (false, some u, true) := (env.errors.guarded, env.errors.goal, takesErrorType e) then return made u e
     let (e', t) := inferExpr prog env .unknown e
+    if env.errors.guarded && e matches .list .unknown [] then return made .unknown e
+    -- A `try` takes the type of its errors from them, and that of a function has no initializer.
+    if env.errors.guarded && e' matches .funRef _ && t matches some (.fn ..) then return [.expr (.call (noMatchName "Error") [])]
     let t := materialized e' t
     if let some t := t then
       if let (false, some u) := (env.errors.guarded, env.errors.goal) then
+        -- Nothing is raised where the call that makes the error never returns.
+        if t == neverType && u == neverType then return [.expr e]
         if u == neverType || isTraitTy prog u || u == errorTy prog && !errorFits prog t u then return unfit e t u
     raised e t
   | _, _ => plain
@@ -147,6 +159,21 @@ def retargeted (prog : Program) (goal : Ty → Ty) (env : TyEnv) (seen : List Ty
     (s :: rest, seen)
 end
 
+mutual
+/-- The statement `s` of the body of a `try` without the marks of errors that it does
+not raise (`mayRaiseCall`). -/
+def unmarkedStmt : Stmt → List Stmt
+  | .ifElse c a b => [.ifElse c (unmarked a) (unmarked b)]
+  | .whileLoop c b => [.whileLoop c (unmarked b)]
+  | .expr (.call "$mayRaise" _) => []
+  | s => [s]
+
+/-- The statements `ss` without such marks. -/
+def unmarked : List Stmt → List Stmt
+  | [] => []
+  | s :: ss => unmarkedStmt s ++ unmarked ss
+end
+
 /-- The value of the current error, of the type `t`. -/
 def takenError (prog : Program) (t : Ty) : Expr :=
   .call caughtCall (if t == errorTy prog then [] else [typeOperand t])
@@ -210,6 +237,7 @@ def handledTry (prog : Program) (env : TyEnv) (body : List Stmt) (more : Option 
       | _ => t
     | none => t
   let body := (retargeted prog goal env [] body).1
+  let body := unmarked body
   let left := distinctTypes (blockErrors prog env body)
   let dead (ts : List Ty) := ts.isEmpty && !left.isEmpty
   let blocks := (hs.zip types).mapIdx fun i (h, type) =>

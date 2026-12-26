@@ -85,16 +85,22 @@ def BodyScope.hoist (sc : BodyScope) : Expr → LowerM Expr
   | .transfer p => do pure (.transfer (← sc.hoistPlace p))
   | .list .unknown es => do pure (.list .unknown (← sc.hoistAll es))
   | .call "$tuple" es => do pure (.call tupleCall (← sc.hoistAll es))
-  | .call "$bound" es => do pure (.call boundIndicesCall (← sc.hoistAll es))
+  | .call "$dict" es => do pure (.call dictCall (← sc.hoistAll es))
+  | .call "$setOf" es => do pure (.call setCall (← sc.hoistAll es))
   | .call "$none" es => pure (.call noneCall es)
+  | .call "$attribute" es => pure (.call attributeCall es)
   | .str s => pure (.str s)
   | .funRef f => pure (.funRef f)
   | .call f (.place q :: es) => do
+    if isBoundIndices f then return .call (withoutTurns f) (inTurn (indexTurns f) ((← sc.hoist (.place q)) :: (← sc.hoistAll es)))
     -- The getter of a subscript with several indices is read late too.
     if lateGetter sc.prog ((boundName? f).getD f) then
       let q ← sc.hoistPlace q
       pure (.call f (.place q :: (← sc.hoistAll es)))
     else sc.save (.call f (.place q :: es))
+  | .call f es => do
+    if isBoundIndices f then return .call (withoutTurns f) (inTurn (indexTurns f) (← sc.hoistAll es))
+    if constantArg (.call f es) || madeConstant (.call f es) then pure (.call f es) else sc.save (.call f es)
   | e => if constantArg e || madeConstant e then pure e else sc.save e
 
 /-- Each of the operands `es` as `hoist` gives it, in order. -/
@@ -233,12 +239,14 @@ def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : L
 
 /-- The elements `es` of a literal, of the types `ts`, with those that it loads
 before it makes a later tuple of places in its turn read now. A list literal
-whose type is expected is made now, before those. -/
-def BodyScope.elementTurns (sc : BodyScope) (ts : List Ty) (es : List Expr) : LowerM (List Expr) := do
+whose type is expected is made now, before those. `read` evaluates an element
+that is a subscript read late, whose getter is called in the turn of the element. -/
+def BodyScope.elementTurns (sc : BodyScope) (read : Ty → Expr → LowerM Expr) (ts : List Ty) (es : List Expr) :
+    LowerM (List Expr) := do
   let typed i := ts.getD i .unknown != .unknown
   if !seesTurns sc.prog || !(← get).env.elementsTurn sc.prog es (typed 0) then return es
   let es ← es.zipIdx.mapM fun (a, i) => do
-    let a ← sc.hoistMade (ts.getD i .unknown) a
+    let a ← read (ts.getD i .unknown) (← sc.hoistMade (ts.getD i .unknown) a)
     if !(typed i && a matches .list _ (_ :: _)) then return a
     let h ← hiddenName
     sc.emit (.decl h (ts.getD i .unknown) (some a))
@@ -357,5 +365,15 @@ def BodyScope.twoUses (sc : BodyScope) (second : Bool) (compare : Expr → Expr)
     sc.emit (.decl h .unknown (some e))
     pure (e, ← sc.heldValue h)
   | e => pure (e, e)
+
+/-- The operand `e` of the comparison `test`, on its `right` or its left. As `.c`, it is
+a member of the type that the other operand has for it (`besideMember`). -/
+def BodyScope.beside (sc : BodyScope) (test : Expr) (right : Bool) (e : Expr) : LowerM Expr := do
+  let env := (← get).env
+  match test with
+  | .binary op a b => if !startsExpected e then return e else
+    let t := besideMember sc.prog op (!right) (inferExpr sc.prog env .unknown (if right then a else b)).2 e
+    pure (inferExpr sc.prog env t e).1
+  | _ => pure e
 
 end MojoGrimoire.Parse

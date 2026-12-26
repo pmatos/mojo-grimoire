@@ -148,7 +148,9 @@ def instExprTemps (prog : Program) : Expr → CheckM Unit
     if let .ok sig := methodSig prog t m args.length then
       for event in (searchEvents prog m t).reverse do instRecord event
       instBorrowed prog sig.params args
-  | .binary _ a b => do instExprTemps prog a; instExprTemps prog b
+  | .binary op a b => do
+    instExprTemps prog a
+    unless shortCircuit op a do instExprTemps prog b
   | .unary _ a | .temp _ a | .withDrops a _ _ _ => instExprTemps prog a
   | .place p | .transfer p | .copy p => instPlaceTemps prog p
   | .list t args => do
@@ -204,14 +206,15 @@ structure InstExits where
   fallsThrough : Bool := true
   breaks : Bool := false
 
-/-- The condition itself is always reached, including both operands of
-`and` and `or` (#346). Its operands die before either branch. -/
+/-- The condition itself is always reached, but for an operand of `and` or `or`
+that a literal rules out (#346). Its operands die before either branch. The answer is
+the value of the condition, where literals decide it (`FlowLiteral`). -/
 def instCond (prog : Program) (fd : FunDecl) (c : Expr) : CheckM (Option Bool) := do
   let test := stripExpr c
   checkCond prog test
   instExprTemps prog test
   (keptDrops (exprDrops c)).forM (checkSimple prog fd)
-  pure (Expr.folding test).test
+  pure ((flowLiteral test).map (·.truth))
 
 /-- At return the frame destroys the owned values still held, including
 the owner of a returned field. A result moved out, or a slot declared

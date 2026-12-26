@@ -19,14 +19,16 @@ when the Lean changes under it.
 
 :::readable MojoGrimoire.Parse.bindBinary
 *Rule: operators.* An operator gives its operands by position, so a keyword-only
-parameter of the method that it calls is not filled.
+parameter of the method that it calls is not filled. `and` and `or` ask each operand for
+its own truth and give none of them to a method.
 :::
 
-:::readable MojoGrimoire.Parse.bindPlace MojoGrimoire.Parse.bindExpr MojoGrimoire.Parse.bindList MojoGrimoire.Parse.bindCalls MojoGrimoire.Parse.bindsIndex
+:::readable MojoGrimoire.Parse.bindPlace MojoGrimoire.Parse.bindExpr MojoGrimoire.Parse.bindList MojoGrimoire.Parse.bindCalls MojoGrimoire.Parse.bindsIndex MojoGrimoire.Parse.staticGetter
 *Rule: nested calls.* The calls within the arguments of a call bind before it
 does, and those within a subscript before the subscript. A field or a method
 that the struct of its value lacks is then an attribute that `__getattr__`
-answers, if the struct declares it, and what the attribute gives is called. Once the receiver and
+answers, if the struct declares it, and what the attribute gives is called. A static
+`__getitem__` does not take a value that a call gives. Once the receiver and
 the arguments of `p.m(e^*)` are bound, a constructor, a copy or an operator
 called by its name becomes what the section on members called by their names
 says, also as a statement of its own. A transfer `f(e^*)^` becomes what the
@@ -52,14 +54,20 @@ that value takes any number of arguments, the call binds its arguments as one of
 
 :::readable MojoGrimoire.Parse.bindCalled
 *Rule: calls of a value of a struct.* A call of a value whose struct has
-several `__call__`, one with a type parameter, or one with a default value is
-the call of that method by its name, and is resolved as such.
+several `__call__`, one with a type parameter, one with a default value, a static one, or
+one that returns a reference is the call of that method by its name, and is resolved as such.
 :::
 
 :::readable MojoGrimoire.Parse.bracketsOf MojoGrimoire.Parse.bindSort
 *Rule: `sort[…](xs)`.* The brackets may give `stable`, a `Bool` that says whether
 equal elements keep their order, and `T`, the type of the elements, both by
 keyword. Anything else in them is `noMatchingInit`.
+:::
+
+:::readable MojoGrimoire.Parse.bindPrefetch
+*Rule: `prefetch[o](p)`.* Its argument is bound as that of any other call. When the options
+$`o` say that the program will write, another function runs, whose pointer must be able to
+change its target.
 :::
 
 :::readable MojoGrimoire.Parse.turnFunction MojoGrimoire.Parse.turnCall MojoGrimoire.Parse.bindTurn
@@ -75,18 +83,27 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 `r.__iter__()`.
 :::
 
+:::readable MojoGrimoire.Parse.reversedBraces? MojoGrimoire.Parse.bracketedIterator?
+*Rule: `reversed({…})`, and brackets.* Elements in braces are no set for `reversed` but a sequence, so one that stands there twice is given twice.
+`reversed[T](xs)` is `reversed(xs)` when `xs` is a list or an array of elements of the type `T`, such elements in braces, or a
+dictionary with such keys. A literal `[…]` of them may be a list or an array, which is `ambiguousCall`, and any other argument is `noMatchingInit`.
+`enumerate`, `zip` and the other iterator functions have no parameters in brackets: `map[f](xs)` is `noMatchingInit`.
+:::
+
 ```pins
-MojoGrimoire.Parse.bindBinary 16431434603628863863
+MojoGrimoire.Parse.staticGetter 17627782405605117534
 
-MojoGrimoire.Parse.bindPlace 17639150645272751732
+MojoGrimoire.Parse.bindBinary 9604208281668610169
 
-MojoGrimoire.Parse.bindExpr 3667209480841222853
+MojoGrimoire.Parse.bindExpr 10900189198773742674
 
-MojoGrimoire.Parse.bindCalled 17745970495781031896
+MojoGrimoire.Parse.bindPlace 284472651994265171
+
+MojoGrimoire.Parse.bindCalled 4877276976576299761
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 5608668345337886643
+MojoGrimoire.Parse.bindCalls 7793122840494582335
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -102,7 +119,7 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 13784406601659909746
+MojoGrimoire.Parse.bindMade 7023624352658948683
 
 MojoGrimoire.Parse.ownIterable? 11822751605835115387
 
@@ -111,4 +128,10 @@ MojoGrimoire.Parse.iteratedPlace 9653897829747375087
 MojoGrimoire.Parse.askedMethod? 17771551766514498807
 
 MojoGrimoire.Parse.calledField 7421387775655761971
+
+MojoGrimoire.Parse.reversedBraces? 4189059839533715164
+
+MojoGrimoire.Parse.bracketedIterator? 13389440399789872374
+
+MojoGrimoire.Parse.bindPrefetch 15377882233093800185
 ```

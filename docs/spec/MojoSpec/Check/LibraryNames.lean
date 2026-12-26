@@ -50,8 +50,10 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 and `prefix` by keyword only. `exit` takes nothing, or `code`.
 `unsafe_memcpy` and `unsafe_memmove` take `dest`, `src` and `count` by keyword only,
 and the other functions on memory take their arguments by position too. The methods of a list, an array, a view and a
-String have the names that the definitions list. The library states a list's
-`append` and `insert` with names, yet they take none by keyword.
+String have the names that the definitions list, and `write_to` and `write_repr_to` take `writer`, `__hash__` takes
+`hasher`. The library states a list's
+`append` and `insert` with names, yet they take none by keyword. `Dict(…)` without types takes
+`copy` or `move` only.
 :::
 
 :::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.systemParameters MojoGrimoire.Check.keywordOnly
@@ -61,7 +63,12 @@ list them. The functions of `std.bit` take `val`, and those that turn bits `x`.
 `unsetenv` `name`, and `sleep` `sec`.
 `gcd` and `lcm` take no keyword. `isclose` and `assert_almost_equal` take
 `rtol`, `atol` and `equal_nan` by keyword only. The asserts of two values take
-`lhs` and `rhs`, those of one take `val`, and each may take `msg`.
+`lhs` and `rhs`, those of one take `val`, and each may take `msg`, and `location` by keyword only.
+:::
+
+:::readable MojoGrimoire.Check.tupleParameters
+*Table: the methods of a tuple.* `reverse` takes nothing and `concat` takes `other`. The method `map` of an optional
+value takes `mapper`, and an index of a tuple is `idx`.
 :::
 
 :::readable MojoGrimoire.Check.iterationParameters
@@ -86,10 +93,6 @@ change the length of a list or search in it.
 the forms of `resize` and of `List[T](…)` that leave elements with no value.
 :::
 
-:::readable MojoGrimoire.Check.unmodelledParameters
-*Limit: parameters that are not covered.* The `location` of an assert.
-:::
-
 ```pins
 MojoGrimoire.Check.required 11768511445898191640
 
@@ -103,27 +106,25 @@ MojoGrimoire.Check.libraryFunction 14295116563258940742
 
 MojoGrimoire.Check.listParameters 16298585929109478478
 
-MojoGrimoire.Check.arrayParameters 9545587920596269893
+MojoGrimoire.Check.arrayParameters 2146879076671802695
 
 MojoGrimoire.Check.textParameters 6220142280776134619
 
-MojoGrimoire.Check.libraryMethod 7012642515995914177
+MojoGrimoire.Check.libraryMethod 7304289525735663809
 
-MojoGrimoire.Check.lacksMember 14378504982919319807
+MojoGrimoire.Check.lacksMember 15543583105283038392
 
 MojoGrimoire.Check.uninitLength 14685635168910470201
 
 MojoGrimoire.Check.libraryGetter 8160876373639193374
 
-MojoGrimoire.Check.viewParameters 1139639322223702919
+MojoGrimoire.Check.viewParameters 11991657565134504962
 
-MojoGrimoire.Check.mathParameters 8828152430808772598
+MojoGrimoire.Check.mathParameters 3585601738958526826
 
-MojoGrimoire.Check.assertParameters 14237413927124203834
+MojoGrimoire.Check.assertParameters 11968217922693974974
 
 MojoGrimoire.Check.keywordOnly 17585106284451941950
-
-MojoGrimoire.Check.unmodelledParameters 16696965968870481044
 
 MojoGrimoire.Check.systemParameters 1362738923750731608
 
@@ -137,7 +138,9 @@ MojoGrimoire.Check.listOnly 18238503291913635311
 
 MojoGrimoire.Check.requiredNames 15396166862337630517
 
-MojoGrimoire.Check.namesArguments 14283987850627725048
+MojoGrimoire.Check.namesArguments 9007493829060242260
 
 MojoGrimoire.Check.iterationParameters 11561592054670394556
+
+MojoGrimoire.Check.tupleParameters 9314789032769576147
 ```

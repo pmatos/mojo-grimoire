@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.visitedPair MojoGrimoire.Core.tableField
+:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isSetTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.visitedPair MojoGrimoire.Core.tableField
 *Definition: a type of dictionaries.* `Dict[K, V]`, `StringDict[V]` and `Set[T]` are types like that of a
 struct, named by their text as a type of tuples is. A dictionary holds two
 lists that no program can name: its pairs, in the order of the slots of its
@@ -34,17 +34,17 @@ such call, of the elements, and so is `Set(…)`.
 another, which stands for `not (a in b)`.
 :::
 
-:::readable MojoGrimoire.Core.isCounterTy MojoGrimoire.Core.counterCall MojoGrimoire.Core.isDequeTy MojoGrimoire.Core.isSequenceTy MojoGrimoire.Core.isBitSetTy MojoGrimoire.Core.dequeCall MojoGrimoire.Core.linkedListCall MojoGrimoire.Core.heldDequeCall
+:::readable MojoGrimoire.Core.isCounterTy MojoGrimoire.Core.counterCall MojoGrimoire.Core.isDequeTy MojoGrimoire.Core.isSequenceTy MojoGrimoire.Core.isBitSetTy MojoGrimoire.Core.dequeCall MojoGrimoire.Core.linkedListCall MojoGrimoire.Core.heldDequeCall MojoGrimoire.Core.bitSetCall
 *Definition: the types of the other collections.* `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
 `BitSet[n]` are types of the same kind. A counter holds what a dictionary to
-`Int` does, and each of the others a list of its elements. `Counter(…)`, `Deque(…)` and
-`LinkedList(…)` without a type are calls until the arguments have given it.
+`Int` does, and each of the others a list of its elements. `Counter(…)`, `Deque(…)`,
+`LinkedList(…)` and `BitSet(…)` without a type are calls until the arguments have given it.
 :::
 
 :::readable MojoGrimoire.Core.sizeKeywords MojoGrimoire.Core.makerNames MojoGrimoire.Core.keywordMaker?
 *Definition: arguments that only a keyword gives.* A deque takes `capacity`, `min_capacity`,
 `maxlen` and `shrink`, and before them the list `elements`. A heap takes
-`capacity`, and `BitSet[n]` another such set, `resized_from`. Those that are left out
+`capacity`, as a dictionary does, and `BitSet[n]` another such set, `resized_from`. Those that are left out
 have the values 64, 64, no limit, `True` and 0.
 :::
 
@@ -58,6 +58,8 @@ even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
 :::
 
 ```pins
+MojoGrimoire.Core.isSetTy 17471820557124029766
+
 MojoGrimoire.Core.isDictTy 8129089159524071852
 
 MojoGrimoire.Core.entriesField 13470830320684516676
@@ -102,15 +104,17 @@ MojoGrimoire.Core.linkedListCall 10184252962306837332
 
 MojoGrimoire.Core.heldDequeCall 7437847561174009453
 
-MojoGrimoire.Core.sizeKeywords 3064856882929918489
+MojoGrimoire.Core.sizeKeywords 12655736781590467118
 
 MojoGrimoire.Core.makerNames 2582523570554484240
 
-MojoGrimoire.Core.keywordMaker? 9234933305124341674
+MojoGrimoire.Core.keywordMaker? 17032256038326423036
 
 MojoGrimoire.Core.copyingDeques 11168248475860437673
 
 MojoGrimoire.Core.isKeywordDictTy 12286752257173035893
+
+MojoGrimoire.Core.bitSetCall 5551296597706690967
 
 MojoGrimoire.Core.visitedName 11487957272078487844
 

@@ -44,15 +44,17 @@ no destructor destroys each of its fields, so none of them may lack
 `Deinitable`. A struct that is `Movable` and writes no move initializer moves
 each of its fields, and the initializer of `@fieldwise_init` moves or copies its
 arguments into them, so none of them may lack `Movable`. Each such struct is
-rejected as `recursiveStruct`.
+rejected as `recursiveStruct`. A type of tuples may name elements that lack `Movable`, as
+`Tuple[Self, Self]` in a requirement of a trait: only making such a tuple needs it.
 :::
 
 :::readable MojoGrimoire.Check.registerOrigin
 *Definition: parameters whose origins are rejected after name resolution.*
 A `mut` or `var` parameter cannot supply an origin if its type is used
 by value, including a thin function type, or its struct declares
-`RegisterPassable`. The latter also
-rules out a `read` parameter. A `read` of a type used by value already
+`RegisterPassable`, or its type is a type parameter, which may stand for such a
+struct. The last two also
+rule out a `read` parameter. A `read` of a type used by value already
 failed at the parameter's name. A `ref` argument supplies its origin
 even for these types.
 :::
@@ -85,6 +87,12 @@ borrowed forward iterator, of a list or of an array. The reverse method requires
 A consuming forward iterator needs only movable elements.
 :::
 
+:::readable MojoGrimoire.Check.displaces
+*Definition: a default in the place of a method.* A method of a struct that differs
+from the default of a trait only in that it raises gives way to the default in each
+call.
+:::
+
 ```pins
 MojoGrimoire.Check.suppliedComparison 5329584035369738693
 
@@ -98,7 +106,7 @@ MojoGrimoire.Check.registerPassableStruct 5754870570023639569
 
 MojoGrimoire.Check.checkRegisterField 11863749966596911888
 
-MojoGrimoire.Check.registerOrigin 4268211359207429657
+MojoGrimoire.Check.registerOrigin 4808087664886146748
 
 MojoGrimoire.Check.defaultOther 687047613074208210
 
@@ -118,7 +126,9 @@ MojoGrimoire.Check.iterationErrors 14452247331421215313
 
 MojoGrimoire.Check.registerTrait 11000991477125962206
 
-MojoGrimoire.Check.checkFieldEnds 6771109722616863153
+MojoGrimoire.Check.checkFieldEnds 8999435268097521845
 
 MojoGrimoire.Check.checkFieldMoves 17150844619279048242
+
+MojoGrimoire.Check.displaces 5937178512721494634
 ```

@@ -68,10 +68,12 @@ are its origins. Four of them take the parameter `mut` by its name, as in
 `AnyOrigin[mut=True]`, and the others take none.
 :::
 
-:::readable MojoGrimoire.Check.collectionGenerics
+:::readable MojoGrimoire.Check.collectionGenerics MojoGrimoire.Check.importedStructs
 *Definition: generic types that need an import.* `BinaryHeap`, `BitSet`,
-`Counter`, `Deque`, `IndexList`, `LinkedList`, `Set` and `StaticTuple` are generic
-types as those of the prelude are, in a file that imports them.
+`Counter`, `Deque`, `DictKeyError`, `EmptyOptionalError`, `IndexList`, `LinkedList`,
+`Set`, `StaticTuple` and `Variant` are generic
+types as those of the prelude are, in a file that imports them. They are structs, and
+so are the imported `Atomic`, `EmptyDictError`, `IOError` and `Path`.
 :::
 
 :::readable MojoGrimoire.Check.preludeStructs
@@ -153,11 +155,13 @@ MojoGrimoire.Check.preludeDynamic 11727196893481145418
 
 MojoGrimoire.Check.rangeParams 2093361510422822175
 
-MojoGrimoire.Check.collectionGenerics 7829976781977749263
+MojoGrimoire.Check.collectionGenerics 8087544174306024662
 
 MojoGrimoire.Check.preludeStructs 1666528748339634203
 
 MojoGrimoire.Check.refConforms 11045132964411736363
+
+MojoGrimoire.Check.importedStructs 720764476144486123
 
 MojoGrimoire.Check.openOrigins 9381374791114346917
 

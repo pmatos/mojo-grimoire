@@ -45,11 +45,11 @@ unless it converts to it (`converts`): a function type as a function
 value converts (`fnConverts`), or a quoted literal to `String`.
 :::
 
-:::readable MojoGrimoire.Check.misfitPointer (pin := MojoGrimoire.Check.pointerMismatch)
-*Rule: a pointer that does not convert.* Where a variable, a place or a result
-takes a pointer that does not convert to its type, the error is
-`typeMismatch`, or, when only the origins differ and the expected pointer can
-only read, `unprovenConstraint`. The same holds for two tuples whose types differ only in origins.
+:::readable MojoGrimoire.Check.shownAs
+*Rule: a view whose type names its origin, by reference.* `ref s: Span[T, _]` and
+`mut s: Span[T, _]` take the place of such a view, in a field, a tuple or an element, as they
+take a variable that holds a view. A `ref` or `mut` parameter whose type names an origin
+takes such a variable too.
 :::
 
 :::readable MojoGrimoire.Check.checkTemp
@@ -92,7 +92,7 @@ passed there has already been destroyed. A statement that leaves the
 result unread may still make the call.
 :::
 
-:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst
+:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.placeCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst
 *Rule: a misfit before a copy.* Where a value of a type is expected, as
 an argument, an initial value, a returned value or an index, a call that
 returns a reference to a value that is not implicitly copyable reports a
@@ -103,7 +103,9 @@ signature says that it may return a reference (`returnsRef`, false for
 any expression that is no call): otherwise the check by reference finds
 the same error, and a nested index would be checked again at each level. An index's other errors, its other copies
 included, come before its misfit, and so do an argument's that
-is no place or literal. Any
+is no place or literal. The index of a number is the exception: a variable of another type, `k[xs]`,
+or a list literal of such variables, `k[[xs]]`,
+is `typeMismatch` though it could not be copied (`placeCopyLast`). Any
 other value whose check reports an implicit copy, a place or a literal's
 element, is checked again without the checks of copies (`copyLast`), so that its misfit comes first, and the copy only when it fits
 (`misfitFirst`), as an initial value is checked.
@@ -180,11 +182,6 @@ as it was.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
-:::readable MojoGrimoire.Check.readIndex
-*Definition: an index of a number.* It is an $`\mathsf{Int}`, and a place of another type misfits
-before it is copied.
-:::
-
 :::readable MojoGrimoire.Check.passedLocs
 *Rule: a reference from a subscript read late.* In `f(d[k], g(d))` the getter runs after `g`. So a change that
 `g` makes ends no reference that `d[k]` gives, and only the operands of the getter must still be readable then.
@@ -233,9 +230,9 @@ MojoGrimoire.Check.recheckIntElemArgs_place 12627493560792700517
 
 MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
-MojoGrimoire.Check.passPlace 12829062311786903544
+MojoGrimoire.Check.passPlace 16574815206412652420
 
-MojoGrimoire.Check.typeFirst 4489532918288804615
+MojoGrimoire.Check.typeFirst 10586103264659261926
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
@@ -257,10 +254,7 @@ MojoGrimoire.Check.recheckBack 307081129616273442
 
 MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 
-MojoGrimoire.Check.misfitPointer 4802698388143636714
+MojoGrimoire.Check.shownAs 6992270082130963145
 
-MojoGrimoire.Check.pointerMismatch 3460942851739720950
-
-MojoGrimoire.Check.readIndex 8737884291039568078
-
+MojoGrimoire.Check.placeCopyLast 13029895304681511805
 ```

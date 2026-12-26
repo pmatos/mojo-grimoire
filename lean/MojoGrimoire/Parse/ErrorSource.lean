@@ -70,26 +70,29 @@ def _ioError(e: Error) -> IOError:
 a key of a dictionary, or what an optional value holds. -/
 def emptyErrors : List Name := ["DictKeyError", "EmptyOptionalError"]
 
-/-- The modules of the library that declare its types of errors, by the name of the type. -/
-def errorModules : List (Name × String) :=
+/-- The modules of the library that declare its types of errors, and those of files and
+paths, by the name of the type. -/
+def typeModules : List (Name × String) :=
   [("DictKeyError", "std.collections.dict"), ("EmptyDictError", "std.collections.dict"),
    ("EmptyOptionalError", "std.collections.optional"), ("IOError", "std.io.error"), ("IOErrorKind", "std.io.error"),
-   ("StopIteration", "std.iter.__init__")]
+   ("StopIteration", "std.iter.__init__"),
+   ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"), ("Path", "std.pathlib.path"),
+   ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile")]
 
-/-- The library's name of the type of errors `s` in the program `prog`, if it is one. -/
-def errorName? (prog : Program) (s : Name) : Option Name :=
-  (prog.shown.lookup s <|> genericOf? s).filter fun x => (errorModules.lookup x).isSome
+/-- The library's name of the type `s` in the program `prog`, if it is one of `typeModules`. -/
+def moduleType? (prog : Program) (s : Name) : Option Name :=
+  (prog.shown.lookup s <|> genericOf? s).filter fun x => (typeModules.lookup x).isSome
 
 /-- Whether `s` is such a type. -/
-def isErrorName (prog : Program) (s : Name) : Bool := (errorName? prog s).isSome
+def hasModule (prog : Program) (s : Name) : Bool := (moduleType? prog s).isSome
 
-/-- The name of the type of errors `s`, applied to `types`, `depth` types deep in that of
-another, where `text` names a type. -/
-def errorText (prog : Program) (depth : Nat) (s : Name) (types : Option (List Ty)) (text : Ty → Option String) :
+/-- The name of such a type `s`, applied to `types`, `depth` types deep in that of
+another, where `text` names a type. An output has two parameters that no name shows. -/
+def moduleText (prog : Program) (depth : Nat) (s : Name) (types : Option (List Ty)) (text : Ty → Option String) :
     Option String := do
-  let x ← errorName? prog s
-  let args ← (types.getD []).mapM text
-  pure (namedInModule depth (← errorModules.lookup x) x ++ if args.isEmpty then "" else s!"[{", ".intercalate args}]")
+  let x ← moduleType? prog s
+  let args ← if x == "BorrowedFileDescriptor" then some ["{}", "{}"] else (types.getD []).mapM text
+  pure (namedInModule depth (← typeModules.lookup x) x ++ if args.isEmpty then "" else s!"[{", ".intercalate args}]")
 
 /-- The type of the error of `popitem` of an empty dictionary, for a program that
 does not import its name. -/
@@ -114,6 +117,7 @@ def ioOperations : List (String × List (String × String) × Option String) := 
   ("fileOpen", [("path", "String"), ("mode", "String")], some "Int"),
   ("fileRead", [("file", "Int"), ("size", "Int"), ("what", "String")], some "String"),
   ("fileReadBytes", [("file", "Int"), ("size", "Int"), ("what", "String")], some "List[UInt8]"),
+  ("fileWriteAll", [("file", "Int"), ("bytes", "List[UInt8]")], none),
   ("fileSeek", [("file", "Int"), ("offset", "Int"), ("whence", "UInt8")], some "UInt64"),
   ("fileRemove", [("path", "String")], none),
   ("directoryMake", [("path", "String"), ("mode", "Int")], none),

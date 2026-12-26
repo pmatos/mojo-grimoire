@@ -21,7 +21,8 @@ def openedName (s : Name) : Name :=
 /-- Whether a variable of the type `t` with a value has its parameters in
 brackets from that (`bareDecl`), in the program `prog`. -/
 def isBareType (prog : Program) : Ty → Bool
-  | .struct s => ["List", "Array", "SIMD", "Scalar", "Span", "Tuple"].contains (openedName s) && (findStruct prog (openedName s)).isNone
+  | .struct s => (["List", "Array", "SIMD", "Scalar", "Span", "Tuple", "Variant"].contains (openedName s) || s == "Atomic" && prog.imported.contains s) &&
+      (findStruct prog (openedName s)).isNone
   | _ => false
 
 /-- Whether `u` is a type that `s`, written alone, can stand for. -/
@@ -30,6 +31,8 @@ def standsFor (s : Name) (u : Ty) : Bool :=
   | "List", .list _ | "Array", .array .. | "Scalar", .num _ => true
   | "SIMD", u => u.vector?.isSome
   | "Span", u => isView u
+  | "Atomic", .struct u => genericOf? u == some s
+  | "Variant", .struct u => isVariantName u
   | _, _ => false
 
 /-- Whether the element `e` of a list literal, `u` its type on its own, goes with a first
@@ -72,6 +75,8 @@ def bareDecl (prog : Program) (infer : Expr → Expr × Option Ty) (t : Ty) (ini
       | some u =>
         if s == "Tuple" && isTupleTy u then (t, init) else
         if s == "Span" && u matches .list _ | .array .. then (.unknown, some (.call "Span" [e])) else
+        -- One value gives a variant no types to choose from (#2059).
+        if s == "Variant" && !standsFor s u then (.unknown, some (otherType u)) else
         (if standsFor s u then u else .list .noneType, init)
   | _, _ => (t, init)
 

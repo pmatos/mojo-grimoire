@@ -85,5 +85,18 @@ private def prints (body out : List String) : Bool := outcome body == some (.fin
 
 -- The memory of a variable is not the system's to clear or to take.
 #guard outcome ["var x = 1", "print(unm(Int(Pointer(to=x)) // 4096 * 4096, 4096))"] matches some (.outside ..)
+-- Clearing most of a large memory leaves the numbers beside it, and of a struct that lies
+-- across the end of the pages only the bytes in them are zero.
+#guard prints
+  ["var a = mp(1 << 34)", "at(a)[] = 1", "at(a + 4096)[] = 2", "at(a + (1 << 34) - 4096)[] = 3",
+   "print(adv(a + 4096, (1 << 34) - 8192, 4))",
+   "print(at(a)[], at(a + 4096)[], at(a + (1 << 33))[], at(a + (1 << 34) - 4096)[])"]
+  ["0", "1 0 0 3"]
+#guard prints
+  ["var a = mp(1 << 20)", "var p = Pointer[P, Raw](unsafe_from_address=a)", "for i in range(300):",
+   "    p[unsafe_offset=i] = P(i, 5)", "print(adv(a + 4096, 4096, 4))",
+   "print(p[unsafe_offset=255].x, p[unsafe_offset=256].x, p[unsafe_offset=299].y)"]
+  ["0", "255 0 0"]
+
 
 end MojoGrimoireTest.Interp.Reserved

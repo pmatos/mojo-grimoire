@@ -53,7 +53,15 @@ call gives keep it whole until the loop ends. A loop that borrows a
 dictionary whose pairs cannot be copied is a `violatedConstraint`.
 :::
 
+:::readable MojoGrimoire.Parse.visitsOpenPairs
+*Rule: pairs of a type parameter.* In a function with a type parameter $`K`, the pairs of a
+`Dict[K, V]` have types that its instances give. So a program in which such a function
+visits `d.keys()`, `d.values()` or `d.items()` is read as one with compile-time code.
+:::
+
 ```pins
+MojoGrimoire.Parse.visitsOpenPairs 1879572637588148465
+
 MojoGrimoire.Parse.DictPart 14727901286082798699
 
 MojoGrimoire.Parse.DictPart.ofMethod? 4327060682991840916

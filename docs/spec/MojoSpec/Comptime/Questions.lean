@@ -34,9 +34,21 @@ claim after `where` or a `comptime if` may ask them. In a declaration the answer
 is a condition that is not known.
 :::
 
+:::readable MojoGrimoire.Comptime.dtypeLayout
+*Rule: the size of a number type by its `DType`.* `size_of[dt]()` and
+`align_of[dt]()` are those of `Scalar[dt]`, for a parameter `dt`, a constant or
+`x.dtype`. A type of fewer than eight bits takes one byte.
+:::
+
 :::readable MojoGrimoire.Comptime.laneMember?
 *Definition: the type and the number of lanes.* `x.dtype` and `x.length` belong
 to the type of `x`.
+:::
+
+:::readable MojoGrimoire.Comptime.layoutMisfit?
+*Rule: questions about nothing.* A number or a text in the brackets of `simd_width_of`
+or `bit_width_of` is `noMatchingInit`, and a name that `DType` does not have
+`unknownAttribute`.
 :::
 
 ```pins
@@ -44,11 +56,15 @@ MojoGrimoire.Comptime.conforms 9873553976508323624
 
 MojoGrimoire.Comptime.sameType 1707496714607045528
 
-MojoGrimoire.Comptime.sameDType? 14035291346941999724
+MojoGrimoire.Comptime.sameDType? 5669213146325665170
 
 MojoGrimoire.Comptime.State.isOpenType 6016026553295353337
 
-MojoGrimoire.Comptime.askedDType? 1185683134005303539
+MojoGrimoire.Comptime.askedDType? 14383887338481923064
 
 MojoGrimoire.Comptime.laneMember? 12503673959923911647
+
+MojoGrimoire.Comptime.dtypeLayout 6355444816100564403
+
+MojoGrimoire.Comptime.layoutMisfit? 1483580142784942163
 ```

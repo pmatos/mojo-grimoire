@@ -1,0 +1,5 @@
+{"template": "swaps_out.template", "cases": [
+{"name": "sw_out_c", "statements": ["def main() raises:\n    var l: List[Int] = [1, 2, 3, 4]\n    try:\n        l[0:2].swap_elements(0, 3)\n    except e:\n        print(\"E\", e)\n    print(l)"], "outcome": "finished", "stdout": ["E index out of bounds (length: 2, a: 0, b: 3)", "[1, 2, 3, 4]"]},
+{"name": "sw_out_e", "statements": ["def main() raises:\n    var l: List[Int] = [1, 2, 3, 4]\n    try:\n        l[0:2].swap_elements(7, 8)\n    except e:\n        print(\"E\", e)\n    print(l)"], "outcome": "finished", "stdout": ["E index out of bounds (length: 2, a: 7, b: 8)", "[1, 2, 3, 4]"]},
+{"name": "sw_out_f", "statements": ["def main() raises:\n    var l: List[Int] = [1, 2, 3, 4]\n    var s = l[1:]\n    s.swap_elements(4, 0)"], "outcome": "failed", "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"}
+]}

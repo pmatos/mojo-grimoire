@@ -1,0 +1,30 @@
+from std.hash import Hasher, DefaultHasher
+
+struct H(Defaultable, Hasher):
+    var n: UInt64
+    def __init__(out self):
+        self.n = 0
+    def _update_with_simd(mut self, value: SIMD[_, _]):
+        print("simd", value)
+        self.n += 1
+    def update(mut self, value: ImmSpan[Byte, _]):
+        print("bytes", len(value))
+        self.n += 100
+    def finish(self) -> UInt64:
+        return self.n
+struct K(Copyable, Hashable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+    def __hash__(self, mut h: Some[Hasher]):
+        print("hash", self.n)
+        h.update(String(self.n).as_bytes())
+struct N(Copyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+#each
+$body
+#end

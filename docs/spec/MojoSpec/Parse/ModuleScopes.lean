@@ -60,7 +60,6 @@ is a name of nothing.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.LocalBinding 12355246534621889556
 
 MojoGrimoire.Parse.Block 2981848194049297193

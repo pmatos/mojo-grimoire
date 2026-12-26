@@ -59,11 +59,12 @@ def checkRegisterField (prog : Program) (sd : StructDecl) (t : Ty) : Except Chec
 /-- Rejects the struct `sd` at a field whose values it cannot destroy, as they
 lack `Deinitable`: a struct that is `Deinitable` and declares no destructor has
 one that destroys each field. The initializer that `@fieldwise_init` gives
-needs each field to move or to be copied as well (#2051). -/
+needs each field to move or to be copied as well (#2051). A type of tuples may name
+elements that do neither: only making one needs that (#2047). -/
 def checkFieldEnds (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
   if sd.trait then return
   let ends := sd.optsOut "Deinitable" || sd.deinit.isSome
-  let unmoved (t : Ty) := lacksBound prog t "Movable" && copyingOf prog t != .implicit
+  let unmoved (t : Ty) := !isTupleName sd.name && lacksBound prog t "Movable" && copyingOf prog t != .implicit
   if sd.fields.any fun (_, t) => (!ends && lacksBound prog t "Deinitable") || (sd.fieldwiseInit && unmoved t) then
     throw (.recursiveStruct sd.name)
 
@@ -77,10 +78,11 @@ def checkFieldMoves (prog : Program) (sd : StructDecl) : Except CheckError Unit 
 /-- A parameter whose origin cannot be returned once every name resolves
 (#225, #888). A `read` parameter passed by value fails earlier, at its
 name. A struct that declares `RegisterPassable` has the same restriction
-on origins without the copy rules of `TrivialRegisterPassable`. -/
+on origins without the copy rules of `TrivialRegisterPassable`, and so has a
+type parameter, which such a struct may stand for (#934). -/
 def registerOrigin (prog : Program) (p : Param) : Bool :=
   let explicit := match p.ty with
-    | .struct s => (findStruct prog s).any (·.conformances.contains "RegisterPassable")
+    | .struct s => (findStruct prog s).any fun sd => sd.archetype || sd.trait || sd.conformances.contains "RegisterPassable"
     | _ => false
   match p.conv with
   | .read => explicit
@@ -166,5 +168,12 @@ def derivedEqualities (prog : Program) :
       unless sd.fields.all (fun (_, t) => equatable prog t) do
         throw (.traitConformance sd.name "Equatable")
       pure (sd.fields.reverse.flatMap fun (_, t) => equalityEvents prog "__ne__" t))
+
+/-- Whether the method `d`, a default of a trait, is what each call of the
+method `fd` of the struct runs, since the two differ only in that `fd` raises. One
+whose parameters have other names takes a call that gives them (`ownMismatch`). -/
+def displaces (d fd : FunDecl) : Bool :=
+  fd.raises && !d.raises && d.result == fd.result &&
+    d.params.map (fun p => (p.name, p.conv, p.ty)) == fd.params.map fun p => (p.name, p.conv, p.ty)
 
 end MojoGrimoire.Check

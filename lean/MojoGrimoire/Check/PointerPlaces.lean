@@ -128,6 +128,18 @@ def Located.givenTo (prog : Program) (env : OriginEnv) (l : Located) (t : Ty) : 
         if ((env q.root).bind fun v => partAt prog v.ty q.steps) == some .string then { q with steps := q.steps ++ [.element] } else q)
     | o => o }
 
+/-- The type of the place `l` as the argument for a `ref` or `mut` parameter `prm` whose type
+is that of a view with an origin of its own, as a generic function has it: the type of a
+view in a variable names the origin of the view there (#1225). -/
+def Located.passedTy (prog : Program) (env : OriginEnv) (prm : Param) (l : Located) : Ty :=
+  if !isHeldView prm.ty || !(prm.conv == .ref || prm.conv == .mutable) then l.ty else
+  match heldFrom? l.ty viewHeld with
+  | some u =>
+    let sig := viewHeldSig u
+    substOrigins sig.allParams
+      [⟨"self", l.ty, (l.givenTo prog env sig.result).origin, passedKind .ref (some l)⟩] sig.result
+  | none => l.ty
+
 mutual
 /-- The place `p`, if its type is known. -/
 def placeAt (prog : Program) (env : OriginEnv) : Place → Option Located
@@ -222,7 +234,7 @@ def passedArgs (prog : Program) (env : OriginEnv) : List Param → List Expr →
       | .transfer p => placeAt prog env p
       | a => exprAt prog env a
     let t := match l with
-      | some l => some l.ty
+      | some l => some (l.passedTy prog env prm)
       | none => exprTyAt prog env a
     let origin := if prm.conv == .owned || prm.conv == .deinit then .parts [⟨consumedRoot, []⟩]
       else (l.map (·.origin)).getD (.parts [])
@@ -230,6 +242,13 @@ def passedArgs (prog : Program) (env : OriginEnv) : List Param → List Expr →
       passedArgs prog env prms args
   | _, _ => []
 end
+
+/-- The type of the argument `a` for the parameter `prm` (`Located.passedTy`). -/
+def argTyAt (prog : Program) (env : OriginEnv) (prm : Param) (a : Expr) : Option Ty :=
+  match a with
+  | .place p => ((placeAt prog env p).map (·.passedTy prog env prm)).orElse fun _ => exprTyAt prog env a
+  | _ => exprTyAt prog env a
+
 /-- The arguments `passed` as the types of the parameters `params` meet them. Only a `ref` parameter stands for a
 place of the caller there. The origin of any other is its own, which no pointer of the caller has. The receiver of a
 method of a list, a pointer or a view is the caller's place. -/

@@ -82,7 +82,7 @@ gives back are each safe at the fuel the call gives them. -/
 theorem callFun_of_body {prog : Program} {fd : FunDecl} {args : List Arg}
     {fin : Result → List Arg → EvalM Unit} {raised : List Arg → EvalM Unit} {m : Machine} {bound : Env → Array Value → Prop}
     {returned : Result → Array Value → Prop} {post : Result → Array Value → Prop} (fuel : Nat)
-    (gather : isGather fd.name = false) (noOut : fd.params.find? (·.conv == .out) = none)
+    (gather : isGather fd.name = false ∧ isCopyMaker fd.name = false) (noOut : fd.params.find? (·.conv == .out) = none)
     (bind : Executes (registerArgs prog fd args >>= bindParams prog (fuel - 1) fd.params) m bound)
     (body : ∀ n env (s : Machine), fuel = n + 1 → bound env s.store →
       Executes (runBody prog n fd.origin.isSome env fd.body) s returned)
@@ -95,7 +95,7 @@ theorem callFun_of_body {prog : Program} {fd : FunDecl} {args : List Arg}
   | succ n =>
     rw [callFun]
     apply Executes.nested 1
-    rw [ite_eq_right (by simp [gather])]
+    rw [ite_eq_right (by simp [gather.1, Check.givesCopy_none gather.2])]
     unfold releasingBacks
     apply Executes.releasing
     rw [← bind_assoc]

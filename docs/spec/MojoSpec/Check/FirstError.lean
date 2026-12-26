@@ -69,7 +69,8 @@ function. Two are needed in `var s: List[S]` in a body and in a parameter
 that is `mut`, `ref`, `out` or `var`. A `deinit` parameter that is no
 receiver is an error before any container counts, and so before the
 parameters after it. A function named where a type stands needs its signatures before
-it is rejected.
+it is rejected. A name that no declaration gives is an error where it is
+written (`nameError`).
 :::
 
 :::readable MojoGrimoire.Check.resolveTraitsIn MojoGrimoire.Check.resolveTraits
@@ -139,7 +140,7 @@ MojoGrimoire.Check.overloadsOf 9257732507489863685
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 
-MojoGrimoire.Check.resolveUses 6117051127322307904
+MojoGrimoire.Check.resolveUses 17410114222198719582
 
 MojoGrimoire.Check.resolveTraitsIn 143055442406775112
 
@@ -149,15 +150,13 @@ MojoGrimoire.Check.resolveContentsIn 4216483239768553298
 
 MojoGrimoire.Check.resolveContents 14162497242980738882
 
-MojoGrimoire.Check.resolveFun 8393790513645922785
-
+MojoGrimoire.Check.resolveFun 16256232236223657792
 
 MojoGrimoire.Check.resolveUsed 17820666499320447801
 
 MojoGrimoire.Check.resolveName 2273293460154157130
 
 MojoGrimoire.Check.resolveMethod 8589012571667381308
-
 
 MojoGrimoire.Check.resolveMember 17904526667768853372
 
@@ -191,7 +190,7 @@ MojoGrimoire.Check.resolveParts 17468455914488501182
 
 MojoGrimoire.Check.resolvePart 12937400349043706774
 
-MojoGrimoire.Check.resolveMethodIn 13682650187255321678
+MojoGrimoire.Check.resolveMethodIn 9669773302868180281
 
 MojoGrimoire.Check.traitsPart 10403935057673324871
 

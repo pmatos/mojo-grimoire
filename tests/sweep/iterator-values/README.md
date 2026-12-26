@@ -22,6 +22,8 @@ copy has 100 more than its original.
    - `iter(x)` takes a list, an array, a view, a range, a dictionary, a set, a
      deque, an `Optional` or an iterator, which stands for itself (`x_iterit`,
      `x_iteriter`). A `String` is `noMatchingInit` (`x_iterstr`).
+   - None of its functions takes brackets: `map[f](xs)`, `enumerate[Int](xs)` and `zip[Int](xs)` are `noMatchingInit`, and `reversed[Int](xs)`
+     is `ambiguousCall` (`er_a1` to `er_a7`). Of two such errors in one head the inner one counts (`er_a14`, `er_a16`).
    - It has no length, no order, no equality and no `in`, is no condition
      and cannot be printed (`w_len`, `w_leniter2`, `x_max`, `x_eq`, `x_in`, `x_bool`, `x_print`).
 2. **What it holds.** Over a place it holds a pointer to it, and over a value,
@@ -57,7 +59,7 @@ copy has 100 more than its original.
      `w_product`, `w_repeat`).
    - `drop` leaves out its elements at the first call, not when it is made (`w_drop`).
 5. **`bounds()`** gives the least number of elements left and, if there is one, the most:
-   `Tuple[Int, Optional[Int]]` (`x_bounds`, `z_bounds`, `b_1`).
+   `Tuple[Int, Optional[Int]]` (`x_bounds`, `z_bounds`). For a range both are its length (`b_1`).
    - `filter` may leave out all: 0 and the most of what it walks.
    - `take(it, n)` has at most `n`, `drop(it, n)` `n` fewer, and `zip` the least of all.
    - `take_while`, `drop_while`, `cycle`, `count` and `repeat` give 0 and no most.
@@ -68,14 +70,24 @@ copy has 100 more than its original.
    - `it.count()` and `it.nth(n)` take the iterator itself (`x_nth`, `x_count`, `z_nth`, `z_nth2`, `z_count`).
 7. **An `Optional`** is walked as a list of one element or none. Its iterator copies the value, or takes that of `o^`,
    and does not see a later change (`r_optnext`, `r_optchange`, `t_optone`, `t_ownopt`, `r_optref`).
+   - A function takes the `Optional` itself. Once all arguments are there (`op_o11`, `op_k7`), it makes the iterator, which copies the value
+     and moves it twice, or moves it once when it owns it, and then moves that iterator as it does any (rule 11, `op_o1` to `op_o10`, `op_k3` to `op_k10`).
+   - `zip` names the `Optional` that it copied in its type, so that lives as long as the `zip` (`op_o4`, `op_o5`, `op_o9`). The others let it die after
+     the call (`op_o1`, `op_o2`, `op_k3` to `op_k6`).
 8. **`reversed` of a range** is a type of its own, whatever the range (`r_ty`, `r_ty2`, `s_rrange`), with `start`,
    `end` and `step`: the next value, the last one, and the distance, which is above 0 (`r_field`, `s_rzero`, `s_rstr2`).
    - It has `len` and elements by index, and copies by its name (`s_rseq2`, `s_rcopy`).
    - Like a range it is only read, so `zip(reversed(range(3)), f())` copies the elements of the list (`g_revzipmade`).
    - A range of floating-point numbers keeps its fields as they are given (`t_rf1`), and has no `bounds()` and no
-     `List` (`g_flist`, `g_fbounds`).
+     `List` (`g_flist`, `g_fbounds`, `fl_list`).
+   - The `len` of such a range cuts the start, the end and the step to an `Int` each, and counts with these:
+     `len(range(0.0, 1.0, 0.25))` is 0 and `len(range(0.0, 10.0, 2.5))` is 5 (`fl_cut`, `fl_down`, `fl_kinds`, `fl_write`). It is 0 once an element
+     was taken (`fl_taken`), and always 0 for `reversed` of it (`fl_rev`, `fl_revwrite`).
    - `reversed` of it, or of a range of unsigned numbers without a step, is `violatedConstraint` (`g_revrevz`, `t_ru1`, `t_ru2`, `t_ru3`).
+   - So is `reversed` of `reversed` of a range, in a loop too (`er_a10` to `er_a14`).
    - `reversed` takes a dictionary, its `values()` and its `items()` too (`s_dictrev`), but no other iterator.
+   - A literal in braces is no set for `reversed`, but the sequence of its elements, with those that are there twice: `reversed({3, 1, 1, 2})` gives
+     2, 1, 1 and 3 (`rs_b2`, `rs_b7`). `enumerate` makes a set of it (`rs_b3`), and `reversed` takes no set (`rs_b4`).
 9. **Two uses of one place.** An iterator is a reference to what it walks, with the rules of references: two that may
    change one list are no elements of one literal (`x_store`, `u_store`), and one that a list was moved from under is used no more
    (`x_movedlist`). A tuple and an `Optional` hold one (`x_tuple`, `x_opt`).
@@ -96,14 +108,20 @@ copy has 100 more than its original.
 12. **When the tuple of a round dies.** In `for i, var x in …` the variable `x` is copied out of the tuple. When both
     are used no more, the tuple dies first (`u_varT`, `d_2`, `d_5`).
 
+13. **Traits, and an iterator for a type parameter** (`ps_*`). `f(iter(xs))` gives `T` in `f[T: Movable](var x: T)` the iterator's type, with the places that it
+    names (`ps_1` to `ps_5`, `ps_9`, `ps_10`), and so does a struct `B[T: Movable]` (`ps_12`). Every iterator is `Movable`, `Deinitable` and an `Iterator`. Beside these (`ps_traits`):
+    - One over a list, an array, a dictionary or a set, and one over a text, is `ImplicitlyCopyable` and `Iterable`. One over a text or a view is `Sized` too (`ps_len`).
+    - A range and `reversed` of one are also `Sized` and `TrivialRegisterPassable`, and `count()` is `TrivialRegisterPassable`.
+    - One that a function makes, or that walks an `Optional`, is `Copyable`, `Iterable` and `IterableOwned`. When it owns elements that it cannot
+      copy, it is `IterableOwned` alone (`ps_7`).
+    - None of them is `Writable`, `Equatable` or `Boolable` (`ps_11`).
+
+14. **A type in brackets.** `reversed[T](xs)` is `reversed(xs)` when `xs` is a list, an array or a literal in braces with elements of the
+    type `T`, or a dictionary with such keys (`re_1` to `re_4`). A literal in brackets stays ambiguous (`er_a7`, `re_8`). No function fits
+    any other argument, a range included (`re_5` to `re_7`), and none of the other iterator functions takes a type there (`er_a2` to `er_a6`).
+
 ## What is left
 
-- **An `Optional` given to `zip`** (`gv_k7` to `gv_k10`, `gv_t8`): the function makes the iterator of an `Optional` itself, so
-  its copy comes later than in the model.
-- **When a value without a name dies**: a list in the head of a loop that never uses its element dies before the first round
-  (`gv_w1`), and a `break` out of a loop over a `product` ends its values in another order (`gv_m7`).
-- `gv_y2`: `(i, var x), var y` copies what the compiler moves.
-- `b_1`: `bounds()` of a range.
-- Functions with a parameter `I: Iterator` or `Iterable` (`x_param`, `x_paramiter`).
-- Which of two errors is first: `r_ty4`.
-- `b_optT` and `r_cycown2`: one move more, or an earlier death, of a value without a name.
+- Functions with a parameter `I: Iterator` or `Iterable`, whose `Element` is an associated type (`x_param`, `x_paramiter`, `ps_8`: #2057).
+- Which of two errors is first: `next` of a value without a name, or that the value cannot be made (`g_revrevm`, `er_b3`), and `r_ty4` (#1596).
+- `rs_b9`, `rs_b10`: the class of the error of a literal in braces with elements of two types or for a list (#1596).

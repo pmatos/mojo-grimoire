@@ -1,0 +1,20 @@
+{"template": "timed.template", "cases": [
+{"name": "tf_a", "statements": ["def main():\n    def work():\n        print(\"work\")\n    print(time_function(work) >= 0)"], "outcome": "finished", "stdout": ["work", "True"]},
+{"name": "tf_b", "statements": ["def work():\n    print(\"work\")\ndef main():\n    print(time_function(work) >= 0)"], "outcome": "finished", "stdout": ["work", "True"]},
+{"name": "tf_c", "statements": ["def main() raises:\n    def work() raises:\n        print(\"w\")\n    var t = time_function(work)\n    print(t > 0)"], "outcome": "finished", "stdout": ["w", "True"]},
+{"name": "tf_raisetop", "statements": ["def work() raises:\n    raise Error(\"bad\")\ndef main() raises:\n    print(time_function(work))"], "outcome": "failed", "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"},
+{"name": "tf_raisenon", "statements": ["def work() raises:\n    raise Error(\"bad\")\ndef main():\n    print(time_function(work))"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "tf_capt", "statements": ["def main():\n    var n = 3\n    def work():\n        print(\"work\", n)\n    print(time_function(work) >= 0)"], "outcome": "rejected", "class": "notCaptured", "diagnostic": "Could not infer capture convention of the captured value n"},
+{"name": "tf_br", "statements": ["def work():\n    print(\"work\")\ndef main():\n    print(time_function[work]() >= 0)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'time_function'"},
+{"name": "tf_args", "statements": ["def work(x: Int):\n    print(\"work\")\ndef main():\n    print(time_function(work) >= 0)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'time_function'"},
+{"name": "tf_res", "statements": ["def work() -> Int:\n    return 2\ndef main():\n    print(time_function(work) >= 0)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'time_function'"},
+{"name": "tf_int", "statements": ["def main():\n    print(time_function(3) >= 0)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'time_function'"},
+{"name": "tf_none", "statements": ["def main():\n    print(time_function() >= 0)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'time_function'"},
+{"name": "tf_two", "statements": ["def work():\n    print(\"work\")\ndef main():\n    print(time_function(work, work) >= 0)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'time_function'"},
+{"name": "tf_type", "statements": ["def work():\n    pass\ndef main():\n    var t: UInt = time_function(work)\n    print(t >= 0)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'UInt'"},
+{"name": "tf_type2", "statements": ["def work():\n    pass\ndef main():\n    var t: Int = time_function(work)\n    print(t >= 0)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "tf_lam", "statements": ["def main():\n    print(time_function(lambda: print(\"x\")) >= 0)"], "outcome": "finished", "stdout": ["x", "True"]},
+{"name": "tf_kw", "statements": ["def work():\n    print(\"work\")\ndef main():\n    print(time_function(func=work) >= 0)"], "outcome": "finished", "stdout": ["work", "True"]},
+{"name": "tf_val", "statements": ["def work():\n    print(\"work\")\ndef main():\n    var f = work\n    print(time_function(f) >= 0)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'time_function'"},
+{"name": "tf_typed_err", "statements": ["def work() raises Int:\n    raise 3\ndef main():\n    try:\n        print(time_function(work) >= 0)\n    except e:\n        print(e)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'time_function'"}
+]}

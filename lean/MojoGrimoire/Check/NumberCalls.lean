@@ -1,7 +1,7 @@
 import MojoGrimoire.Core.BitFunctions
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.NumberFunctions
-import MojoGrimoire.Core.Sine
+import MojoGrimoire.Core.ExactMath
 import MojoGrimoire.Check.SystemCalls
 
 /-!
@@ -37,15 +37,16 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
   | _ => none
 
 /-- The names of the functions of numbers: those of one or two floating-point
-numbers, those whose steps depend on the type and whether they have a result, the
+numbers, those whose steps depend on the type and whether they have a result,
+the next number, those with some known results and whether a result is one, the
 product and sum of three, a number times a power of two, the
 root of an integer, its digits in a base, a power by a modulus and whether
 there is one, those of the bits of an integer and a turn of them, and the end
 of the run with an integer as its code. -/
 def numberFunctions : List Name :=
   floatFunctions.map (·.1) ++ scalarFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++
-    bitFunctionTable.map (·.1) ++
-    ["hassin", "hascos", "fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop",
+    bitFunctionTable.map (·.1) ++ knownMath ++ knownMath.map ("has" ++ ·) ++
+    ["hassin", "hascos", "next", "fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop",
       "enter", "leave", "fence"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
@@ -61,11 +62,14 @@ def numberSig (f : Name) : Option Signature := do
   | "digits" => some (readingSig [t, .int] .string)
   | "turn" => some (readingSig [t, .int] t)
   | "powmod" | "fma" => some (readingSig [t, t, t] t)
-  | "copysign" | "remainder" => some (readingSig [t, t] t)
+  | "copysign" | "remainder" | "next" => some (readingSig [t, t] t)
   | "scale" => some (readingSig [t, .num (.int .int32)] t)
   | "haspowmod" => some (readingSig [t, t, t] .bool)
   | "hassin" | "hascos" => some (readingSig [t] .bool)
-  | _ => some (readingSig [t] t)
+  | g =>
+    let asks := knownMath.any ("has" ++ · == g)
+    let pair := knownPairFunctions.any fun p => p == g || "has" ++ p == g
+    some (readingSig (if pair then [t, t] else [t]) (if asks then .bool else t))
 
 /-- The start of the name that a call of a function that a program imports
 gets when its arguments do not fit, which no program can write. -/
@@ -81,7 +85,7 @@ def numbersOfKind (f : Name) : Option Bool :=
   match f with
   | "remainder" | "frexp" | "ldexp" | "log" | "sin" | "cos" => some true
   | "align_up" | "align_down" => some false
-  | f => if bitFunctions.contains f then some false else none
+  | f => if knownMath.contains f then some true else if bitFunctions.contains f then some false else none
 
 /-- The error of the callee `f` when its name starts with `unmetMark`. -/
 def unmetError? (f : Name) : Option CheckError :=
@@ -96,7 +100,7 @@ def mathSig (f : Name) : Option Signature :=
   | "sqrt" | "floor" | "ceil" | "trunc" | "isnan" | "isinf" | "isfinite" | "modf" | "frexp"
   | "log" | "sin" | "cos"
   | "assert_true" | "assert_false" => some (numbers 1)
-  | "copysign" | "remainder" | "align_up" | "align_down" | "ldexp" => some (numbers 2)
+  | "copysign" | "nextafter" | "remainder" | "align_up" | "align_down" | "ldexp" | "assert_not_equal" => some (numbers 2)
   | "isclose" => some (readingSig ([number, number] ++ closeness) .bool)
   | "assert_almost_equal" => some (readingSig ([number, number, .string] ++ closeness) .noneType)
   | "fma" | "clamp" => some (numbers 3)
@@ -108,9 +112,13 @@ def mathSig (f : Name) : Option Signature :=
   | "unsafe_memset" => some (readingSig [.struct "Pointer", .num (.int .uint8), .int] .noneType)
   | "unsafe_destroy_n" => some (readingSig [.struct "Pointer", .int] .noneType)
   | "forget_deinit" => some (readingSig [.struct "Movable"] .noneType)
+  | "__hash__" => some ⟨none, [⟨.mutable, "hasher", .struct anyHasherName⟩], .noneType, none, false⟩
+  | "write_to" | "write_repr_to" => some ⟨none, [⟨.mutable, "writer", .struct writerName⟩], .noneType, none, false⟩
   | "unsafe_alloc" => some (readingSig [] .noneType)
   | "rotate_bits_left" | "rotate_bits_right" => some (numbers 2)
-  | f => if bitFunctions.contains f then some (numbers 1) else systemFunctionSig f
+  | f =>
+    if knownPairFunctions.contains f then some (numbers 2)
+    else if knownMath.contains f || bitFunctions.contains f then some (numbers 1) else systemFunctionSig f
 where
   /-- The type of a parameter that takes only numbers of some types. -/
   number : Ty := .struct "SIMD"

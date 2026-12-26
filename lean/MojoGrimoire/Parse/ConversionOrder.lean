@@ -46,9 +46,9 @@ def constantTurns (turns : List Nat) (es : List Expr) : List Nat :=
   sorted false ++ sorted true
 
 /-- Whether the program sees in which order the arguments of a call are copied,
-moved and converted. -/
+moved, converted and destroyed. -/
 def seesTurns (prog : Program) : Bool :=
-  prog.structs.any fun sd => !sd.implicitInits.isEmpty || sd.copyInit.isSome || sd.moveInit.isSome
+  prog.structs.any fun sd => !sd.implicitInits.isEmpty || sd.copyInit.isSome || sd.moveInit.isSome || sd.deinit.isSome
 
 /-- What an operation does with an operand, once every operand is evaluated: it
 is there already (`evaluated`), it is loaded in its turn, as a copy into a
@@ -72,9 +72,10 @@ def TyEnv.tupleOfPlaces (prog : Program) (env : TyEnv) : Expr → Bool
   | _ => false
 
 /-- Whether inference made `arg`, of the type `t`, from `raw` by a conversion,
-one to an optional value included. -/
+one to an optional value included, or whether it is a literal in braces, which is
+converted to a dictionary or a set. -/
 def TyEnv.madeArg (prog : Program) (env : TyEnv) (t : Option Ty) (raw arg : Expr) : Bool :=
-  env.convertsArg prog raw arg || (t.any fun t => (heldTy? prog t).isSome &&
+  env.convertsArg prog raw arg || raw matches .call "$dict" _ | .call "$setOf" _ || (t.any fun t => (heldTy? prog t).isSome &&
     arg matches .call _ (_ :: _) && (inferExpr prog env .unknown raw).2 != some t)
 
 /-- The step of each of the elements of the list literal `raw`, which inference
@@ -196,7 +197,7 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
 /-- Whether one of several indices `i` of the place `q` is converted only once
 another is evaluated (`waits`). -/
 def TyEnv.indicesWait (prog : Program) (env : TyEnv) (q : Place) : Expr → Bool
-  | .call "$bound" es => env.waits prog (.method q "__getitem__" es)
+  | .call f es => isBoundIndices f && (!(indexTurns f).isEmpty || env.waits prog (.method q (getterOf (.call f es)) es))
   | _ => false
 
 /-- The type that `v` takes first in `q[i] = v`, that of the getter, when the
@@ -204,7 +205,7 @@ setter converts the index after it, or the value once more. -/
 def TyEnv.storedAs (prog : Program) (env : TyEnv) (q : Place) (i v : Expr) : Option Ty :=
   if !hasConversions prog then none else
   let t := env.placeTy prog q
-  match declaredMethod prog t "__getitem__", declaredMethod prog t "__setitem__" with
+  match declaredMethod prog t (getterOf i), declaredMethod prog t (setterOf i) with
   | some (_, getter), some (_, setter) =>
     let is := indexValues i
     match setter.params.getLast? with

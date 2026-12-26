@@ -1,0 +1,9 @@
+{"template": "more_own.template", "cases": [
+{"name": "mo_s_s1", "statements": ["def f() raises -> Int:\n    return 3\ndef main() raises:\n    ref r = f()\n    print(r)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "mo_s_s6", "statements": ["def main() raises:\n    var d = Dict[Int, Int]()\n    d[1] = 2\n    ref r = d.pop(1)\n    print(r)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "mo_s_s7", "statements": ["def main() raises:\n    var d = List[Int](length=1, fill=2)\n    ref r = d.pop()\n    print(r)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "mo_s_s9", "statements": ["def main() raises:\n    var d: Optional[Int] = 3\n    ref r = d.take()\n    print(r)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "mo_s_s10", "statements": ["def main() raises:\n    var d: Optional[Int] = 3\n    ref r = d.or_else(4)\n    print(r)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "mo_s_s13", "statements": ["def f() raises -> Bool:\n    return True\ndef main() raises:\n    ref r = f()\n    print(r)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "mo_s_s14", "statements": ["def f() -> Tuple[Int, Int]:\n    return (1, 2)\ndef main() raises:\n    ref r = f()\n    print(r[0])"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Tuple[Int, Int]' doesn't have a memory origin in 'ref' binding"}
+]}

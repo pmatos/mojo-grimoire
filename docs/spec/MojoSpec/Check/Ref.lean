@@ -52,6 +52,8 @@ the possible origins, their shapes, mutability and any temporary or
 consumed storage. A reference bound to a call that returns one points to a
 part of its origins that only the callee knows, so each of its shapes ends
 in the step $`\ast_r` of that reference (see invalidation).
+A reference to a view that may not be replaced by another one, such as that of a `ref`
+parameter, may not be assigned another view either.
 A list of views refers to the text that it was cut from, as each view in it
 does, so a change of the text ends the use of the list and of what is taken from it.
 :::
@@ -93,7 +95,7 @@ origin. Binding such a result by reference gives
 `escapingReference` once the call and its arguments have been checked.
 Any other $`e` left bound by reference is a value: one of a
 register-passable type has no memory origin, $`\mathsf{escapingReference}`
-(`registerValue`), as is a conditional whose arms are values of such a
+(`registerValue`), as a `read` parameter that takes a view has none (`noMemoryOrigin`), as is a conditional whose arms are values of such a
 type, and any other gives no reference,
 $`\mathsf{notAReference}`, but only after $`e` itself is checked whole: its own errors, of its callee,
 its arguments and its indices, come first, as an error inside an
@@ -201,7 +203,7 @@ MojoGrimoire.Check.readOuterIndexBase 2217071027048450941
 
 MojoGrimoire.Check.refOfPlace 9349383384109949717
 
-MojoGrimoire.Check.noMemoryOrigin 1715059330498898117
+MojoGrimoire.Check.noMemoryOrigin 14789821337159998169
 
 MojoGrimoire.Check.patternPart 5780071376714154467
 
@@ -227,7 +229,7 @@ MojoGrimoire.Check.checkValueCall 5208520488178307264
 
 MojoGrimoire.Core.calleeMethod 6793433009822997282
 
-MojoGrimoire.Check.bindReference 15234004285168235798
+MojoGrimoire.Check.bindReference 14835961188312950871
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 

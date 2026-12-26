@@ -105,6 +105,8 @@ structure TyEnv where
   /-- What the names of the pattern of the case around the statement stand
   for (#1810). -/
   parts : List Part := []
+  /-- The type expected of the expression around, which starts with `.c`. -/
+  start : Ty := .unknown
   /-- Whether the statements are those of an instance of a generic function,
   which were checked before for every type (#1597). -/
   inInstance : Bool := false
@@ -159,7 +161,7 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
   | .field p f => (env.placeTy prog p).bind fun t => (fieldOf prog t f).toOption
   | .index p i =>
     let t := env.placeTy prog p
-    pointerElement? prog t i <|> env.indexResult t <|> (declaredMethod prog t "__getitem__").map (·.2.result)
+    pointerElement? prog t i <|> env.indexResult t <|> (declaredMethod prog t (getterOf i)).map (·.2.result)
   | .transferred p => env.placeTy prog p
   | .deref _ (.call f args) =>
     if builtinRange prog f && !rangeArity args.length then env.invalidRange
@@ -211,7 +213,7 @@ into the parameters `os` points to. -/
 def TyEnv.mutableArgs (prog : Program) (env : TyEnv) (os : List Name) :
     List Param → List Expr → Bool
   | prm :: prms, a :: as =>
-    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && prm.name != fixedParam && env.mutableAt prog a))
+    (!os.contains prm.name || prm.conv == .mutable || (prm.passesOn && env.mutableAt prog a))
       && env.mutableArgs prog os prms as
   | _, _ => !readsUntracked os
 end

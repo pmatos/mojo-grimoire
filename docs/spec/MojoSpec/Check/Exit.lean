@@ -85,21 +85,29 @@ which the type phase skips: Mojo reports it after a function's
 other flow errors.
 :::
 
-:::readable MojoGrimoire.Check.checkExit MojoGrimoire.Check.inRegisters
+:::readable MojoGrimoire.Check.inRegisters
+*Definition: a result in registers.* A result is given back in registers when its type is
+used by value (`byValueIn`), as numbers are, or is a view, a `StaticString`, a `DType`, a struct that
+declares `RegisterPassable`, or an optional value or a tuple made of such types. Any other result is
+written into memory that the caller gives.
+:::
+
+:::readable MojoGrimoire.Check.checkExit
 *Rule: a return.* When a function returns, each `mut` parameter, the
 `self` of `__init__` and the `out` parameter that is a function's result
 must hold a whole value, since the caller holds them. The `out` result
-starts in a fresh cell that holds nothing, and a return that leaves it so
-is a use of the variable, $`\mathsf{uninitializedUse}`, as Mojo reports:
-the rule names it apart from a `self`, whose wholly unset value is
-$`\mathsf{uninitializedAtExit}` naming a field. A value built field by
+starts in a fresh cell that holds nothing. A result given back in registers
+(`inRegisters`), the `self` of `__init__` among them, is read by the return, so one with a
+part that has no value is a use of the variable, $`\mathsf{uninitializedUse}`. A result in
+memory is $`\mathsf{uninitializedAtExit}`, and so is every result of a function that
+may raise: `def pick(out r: Int): pass` is the first, and with `raises`, or with a
+`List[Int]`, the second. A value built field by
 field, with a piece in $`P`, is $`\mathsf{uninitializedAtExit}` too, or a
 use of the variable when it is itself the only piece and nothing of it is
-uninitialized. The `self` of a struct passed in registers leaves
-`__init__` as its result, so a part of it with no value is a use of it,
-$`\mathsf{uninitializedUse}`. The `mut` parameters are checked in their order, then the
+uninitialized. The `mut` parameters are checked in their order, then the
 constructing ones, the `self` of `__init__` and the `out` results, as
-Mojo reports them. Every variable must then be allowed to end; the
+Mojo reports them. In a handler that no error reaches the `read` and `ref` parameters
+that are not in registers count as the `mut` ones do. Every variable must then be allowed to end; the
 parameters are checked first, since Mojo reports a parameter left
 uninitialized before a variable that may not end.
 The whole check is the flow phase's, a use's stage, but for a variable
@@ -119,21 +127,6 @@ $`M`, $`T` and $`P` are the unions of the branches' sets, and
 a reference is invalidated when either branch invalidates it. A branch
 that cannot run or cannot reach its end does not count. A loop
 joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
-:::
-
-:::readable MojoGrimoire.Check.phantomState MojoGrimoire.Check.phantomOf
-*Rule: joining in a handler that no error reaches.* In such a handler no variable
-has a value where two ways meet, even one that both of them give it, and even if
-one of them leaves the function. Only a borrowed parameter that is passed by value
-keeps its value:
-
-```
-except EB:  # never reached
-    var y = T(1)
-    if y.n > 0:
-        use(y)
-    use(y)  # uninitializedUse
-```
 :::
 
 :::readable MojoGrimoire.Check.initialized_uninitialize MojoGrimoire.Check.initialized_join
@@ -167,7 +160,9 @@ missing return and every other error of the flow phase. The failure of a case
 leaves the case in the same way, for the cases after it. Only possible
 arms count. A return ends the path. A loop with an
 always true test can fall through only at a reachable `break` of its
-own. A `continue` skips the remainder of the current iteration.
+own. A `continue` skips the remainder of the current iteration. In a handler that no
+error reaches a `break` makes the point after its loop one that can be reached, and
+nothing has a value there.
 :::
 
 :::readable MojoGrimoire.Check.Stmt.anyExit MojoGrimoire.Check.blockAnyExit MojoGrimoire.Check.Stmt.ownExits_of_anyExit MojoGrimoire.Check.blockOwnExits_of_anyExit
@@ -185,7 +180,7 @@ MojoGrimoire.Check.cannotEnd 7255664204388623649
 
 MojoGrimoire.Check.checkEnd 12266276760475371996
 
-MojoGrimoire.Check.checkExit 13324459744549524196
+MojoGrimoire.Check.checkExit 11228674680793926469
 
 MojoGrimoire.Check.endScope 12457233446479169229
 
@@ -194,10 +189,6 @@ MojoGrimoire.Check.joinUninit 9985997485344381992
 MojoGrimoire.Check.joinMay 2602750657888549283
 
 MojoGrimoire.Check.joinStates 3544575906815465572
-
-MojoGrimoire.Check.phantomState 4792513748016956389
-
-MojoGrimoire.Check.phantomOf 4593745829240993798
 
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 
@@ -209,7 +200,7 @@ MojoGrimoire.Check.joinEdge 1412887956593120456
 
 MojoGrimoire.Check.joinWithEdge 7073354676569767692
 
-MojoGrimoire.Check.checkLoopExit 18418765326926082934
+MojoGrimoire.Check.checkLoopExit 5673233972899950928
 
 MojoGrimoire.Check.Stmt.ownExits 7313151981300807427
 
@@ -239,5 +230,5 @@ MojoGrimoire.Check.blockExitFrom 17713415639750351432
 
 MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
-MojoGrimoire.Check.inRegisters 311049226773231908
+MojoGrimoire.Check.inRegisters 6163805220389383258
 ```

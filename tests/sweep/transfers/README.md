@@ -49,7 +49,8 @@ getter's result. A *transfer* is a place followed by `^`.
    `rp_rb_dupm`, `rv_fi`, `rv_intlit`, `rv_arith`, `rv_lenl`, `rv_xget`);
    a copy, `x.copy()` or `T(copy=x)`, or the result of a generic function
    it can hold (`rp_rb_cp`, `rp_rb_copykw`, `rp_rb_cpg`, `rv_kcopy`,
-   `rv_gint`).
+   `rv_gint`), as it can that of a function that raises, and what a
+   collection held (`mo_s_*`): these are given in memory.
 2. A place given to a borrowing destination is borrowed: nothing is
    copied, and a `mut` parameter changes the place itself (`ic_mu_x_u`).
 3. A place given to an owning destination is copied. The type must be
@@ -141,7 +142,11 @@ getter's result. A *transfer* is a place followed by `^`.
    `ic_rb_fT_u`, i1412, i1559), and passing it `mut` is
    `immutablePlace` (`ic_mu_xT`). The call is still a use of `p`, so
    `p` dies after it when it is not used later (`ic_rd_xT`), also where the
-   call names a place, `f(p^).n`, or its receiver is a reference (`bt_*`).
+   call names a place, `f(p^).n`, or its receiver is a reference (`bt_*`). So does a part
+   read from a transfer in parentheses: `(x^).n`, `(xs^)[0]` and `(xs^)[1:]`
+   read from `x` and `xs`, which stay initialized (`bp_*`). To assign to
+   such a part is `immutablePlace` (`bp_7`), and to move it out,
+   `(h^).t^`, is `partiallyDestroyed` (`bp_6`).
 6. Only a variable, a parameter or a field can be transferred. A
    transfer out of an element of a list, a `ref` binding or a call that
    returns a reference is `transferFromElement`, whatever the
@@ -275,10 +280,11 @@ read again; every value's destructor prints `del N`. A copy is a second
 - `cr_*`: a value copied from the reference that a call returns, to each
   kind of destination. Both found with random programs over
   [Optional](../optional/README.md) (#1332).
+- `bp_*`: parts of a transfer in parentheses.
 
 ## Disagreements with the model
 
-The model agrees with 1,409 of the 1,420 recorded probes here. The others are
+The model agrees with 1,428 of the 1,439 recorded probes here. The others are
 listed in `behind.json` files under #1594, by cause:
 
 - The old value of an element that a call's reference replaces, when the

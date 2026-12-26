@@ -21,13 +21,13 @@ $`\mathsf{Bool}` by its `__bool__`. The traits `IntableRaising` and
 conformance, does not suffice: no initializer of `Bool` fits, `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.numberConversion (pin := MojoGrimoire.Core.Number.ofInt)
+:::readable MojoGrimoire.Parse.numberConversion (pin := MojoGrimoire.Core.Number.ofInt)
 *Definition: conversion to a number type.* `T(e)` of an integer literal is
 the literal's value as a `T`. A floating-point literal converts so to a
 floating-point type, and is `violatedConstraint` for any other. Of a number or a $`\mathsf{Bool}` it is the
 converted number. Of a struct it converts what `__int__` returns, to an
 integer type or the boolean scalar.
-A list literal of one element converts as that element does.
+A list literal has a rule of its own (`valueOfList`).
 Any other value has no conversion, and the program is rejected.
 :::
 
@@ -36,20 +36,21 @@ Any other value has no conversion, and the program is rejected.
 writes its arguments as often as that does.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion MojoGrimoire.Parse.TyEnv.listMade (pin := MojoGrimoire.Parse.numberCallee?)
+:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.TyEnv.valueConversion MojoGrimoire.Parse.elementsConversion MojoGrimoire.Parse.TyEnv.listMade (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
 zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. A call that is an
-operation on vectors comes first (`vectorConversion`). `Bool(e)` is the truth
-value of a number, a String or a list. Text converts to and from
+operation on vectors comes first (`vectorConversion`), and `SIMD[t](x)` of one number
+converts it to the type of the lanes (`vectorOfAny`). `Bool(e)` is the truth
+value of a number, a String or a list, but not of a list literal (`valueOfList`). Text converts to and from
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
 `String` and `Error` take a text for C as the text it holds (`writtenForeign`).
 `Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` and `OwnedPointer(x)` own it. `NoneType()` is a value of the type of `None`. `hash(x)` has its own rule (`hashConversion`), and so
-have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
+have the asserts (`TyEnv.assertedCall`), the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, which may be a list literal, and `List(x)` a list of copies
 of them, where $`x` is a list, an array, a view, a range or an optional value,
 which has one element or none. An iterator that a variable holds has a rule of its own (`TyEnv.iterValue?`), and
-`List[T](x)` walks one too. Other iterables give theirs to a loop
+`List[T](x)` walks one too. `List(a, b)`, with more than one value, is `noMatchingInit`. Other iterables give theirs to a loop
 (`TyEnv.gathers`), and any other $`x`, a parameter `*xs` among them, is
 `noMatchingInit`. `repr(xs)` names the type of a parameter `*xs`.
 :::
@@ -63,7 +64,7 @@ that it holds, if any, and every other $`x` for itself.
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
 variable's type. A type of vectors has the bound of its lanes in every lane, and
-`v.length` is the number of lanes. `Array[T, n].length` is $`n`. The cases of an
+`v.length` is the number of lanes, a `SIMDLength`. `Array[T, n].length` is $`n`. The cases of an
 `enum` are read in the same two ways, and so are the constants of `String` (`TyEnv.textMember`). `S.m` is the
 method `m` of the struct `S` as a value, and what else a type alone gives is read
 in the same way (`TyEnv.typeConstant`, `TyEnv.typeMemberValue`).
@@ -84,23 +85,21 @@ them, and `MutSpan[T](x)` needs an $`x` that can change. Any other $`x` is
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.listMade 11662940193323303630
-
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
-MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
+MojoGrimoire.Parse.numberConversion 17032494302344625515
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 11626153704884616123
+MojoGrimoire.Parse.TyEnv.conversion 14884763670116926304
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
-MojoGrimoire.Parse.TyEnv.typeMember 15998138164239030778
+MojoGrimoire.Parse.TyEnv.typeMember 14041170103430614283
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Parse.elementsConversion 5733783172460259647
+MojoGrimoire.Parse.elementsConversion 10543848478268937527
 
 MojoGrimoire.Parse.TyEnv.errorOfValues 923725861094762842
 
@@ -109,6 +108,10 @@ MojoGrimoire.Parse.TyEnv.typedSpanOf 4341107232265878647
 MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 6873866025772149690
+
+MojoGrimoire.Parse.TyEnv.valueConversion 15140867466137305815
+
+MojoGrimoire.Parse.TyEnv.listMade 7762721651120591647
 
 MojoGrimoire.Parse.heldSpanOf 16112599322877090905
 ```

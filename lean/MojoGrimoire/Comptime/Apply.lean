@@ -78,7 +78,7 @@ def constantWith (r : Reader) (sc : Scope) (c : CtConst) (start : Start) (params
 def libraryWith (g : Name) (params : List (Name × Meaning)) : M Ty := do
   let count (e : Expr) (what : String) : M Nat := do
     match (plainNorm e).int? with
-    | some k => pure k.toNat
+    | some k => pure (lengthOf k)
     | none => sizeOf e what
   let values : List Meaning := params.map (·.2)
   match g, values with
@@ -140,8 +140,12 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   if subscripted then reject sc (.notAList .unknown)
   let .family g given closed := m
     -- Brackets after a value that is no function are no type.
-    | reject sc (if m matches .value (.place _) _ | .type _ then .arityMismatch "" 0 args.length else .valueAsType "")
+    | reject sc (match m with
+      | .value (.place _) _ => noBrackets "" false args
+      | .type _ => .arityMismatch "" 0 args.length
+      | _ => .valueAsType "")
   if g == reflectWord then return ← reflected r sc args
+  if g == reflectFunctionWord then return ← reflectedFunction r sc args
   if let some (a, k, c) ← askedFamily? g then return ← askedMember r sc a k c args
   let start : Start := (given, closed)
   let p := (← get).source
@@ -170,6 +174,16 @@ def valueInType (sc : Scope) (s : Name) (e : Expr) : M Name := do
     | _ => ""
   let needs (fd : FunDecl) := fd.name == f && (fd.result :: fd.params.map (·.ty)).any fun t => (Ty.structNames t).contains s
   markedUse sc e (if (← get).source.funs.any needs then .recursiveStruct s else .valueAsType s)
+
+/-- The type `t` whose name `s` is that of no declaration known at compile time: `Never`,
+or a type of the program or the library. One that needs parameters is an open type, and
+the subscript of a constant, `K[0]`, is a value. -/
+def unnamedType (r : Reader) (sc : Scope) (t : Ty) (s : Name) : M Ty := do
+  let source := (← get).source
+  if (libraryParams? source s).isSome then reject sc (.invalidType t)
+  if let some (h, _) := nameParts s then
+    if (← r.known sc (.var h)).any (·.subscripts) then reject sc (.valueAsType s)
+  pure (if s == "Never" && (findStruct source s).isNone then neverType else t)
 
 /-- Rejects the value `v`, of which no type is known or expected, when it is the name
 of a function that `source` declares several times. -/

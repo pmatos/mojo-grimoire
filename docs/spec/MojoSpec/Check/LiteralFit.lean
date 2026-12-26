@@ -138,7 +138,7 @@ failure: there the literal passes once its elements are read.
 ```pins
 MojoGrimoire.Check.iterableFits 3687015029470469085
 
-MojoGrimoire.Check.literalElem 17994078643268684122
+MojoGrimoire.Check.literalElem 12684696581231208922
 
 MojoGrimoire.Check.emptyFirst 11762349035169433525
 

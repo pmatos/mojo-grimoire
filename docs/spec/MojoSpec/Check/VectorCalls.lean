@@ -33,8 +33,11 @@ operation is called on.
   gives one.
 - `join` and `interleave` give a vector with twice as many lanes. `split` and
   `deinterleave` give a tuple of two with half as many, and `divmod` a tuple of
-  the quotients and the remainders.
+  the quotients and the remainders. When the number is not known, the result has
+  the one that stands for twice or half of it.
 - `min`, `max`, `clamp` and `fma` take vectors of the type $`v` and give one.
+- `as_bytes` gives an array of $`\mathsf{UInt8}`, as long as $`v` has bytes, and
+  `from_bytes` takes such an array and gives a vector of the type $`v`.
 - A function of numbers that is not defined on the type of the lanes takes and
   gives what the table of these functions says.
 
@@ -70,6 +73,8 @@ fails for a number that is not known yet.
 - `split` and `deinterleave` need two lanes or more.
 - `bitcast` keeps the number of bits, and neither side has boolean scalars.
 - `pack_bits` gives unsigned integers with one bit for each lane.
+- `from_bytes` takes as many bytes as the type has. The order with the greatest byte
+  first is for integers alone, in both directions.
 - A function of numbers is defined on the type of the lanes.
 :::
 
@@ -82,11 +87,11 @@ MojoGrimoire.Check.maskMethods 1760574319312090387
 
 MojoGrimoire.Check.reductions 14272022073462347570
 
-MojoGrimoire.Core.VectorCall.types 6576961824117519210
+MojoGrimoire.Core.VectorCall.types 14012888346715126495
 
 MojoGrimoire.Check.vectorSig 7936694817901754369
 
-MojoGrimoire.Core.VectorCall.holds 3126302650054879687
+MojoGrimoire.Core.VectorCall.holds 2511906377086679752
 
 MojoGrimoire.Check.vectorFault 16179388493571560104
 ```

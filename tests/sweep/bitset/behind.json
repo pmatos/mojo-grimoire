@@ -1,9 +1,4 @@
 {
   "note": "Probes of tests/sweep/bitset/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "bitset/bs_neg": 2061,
-    "bitset/bs_range": 2061,
-    "bitset/bs_resize": 2061,
-    "bitset/bs_simd": 2061
-  }
+  "behind": {}
 }

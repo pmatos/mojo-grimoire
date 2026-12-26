@@ -34,12 +34,13 @@ nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
 
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkBody
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.registerParams MojoGrimoire.Check.checkBody
 *Rule: function bodies.* The signature is checked first
 (`checkSignature`). An origin names `read`, `mut`, `ref` or `var`
 parameters. For a register-passable type, only `ref` can supply an origin
 when no declaration that Mojo resolves first may fail
-(`resolvesBefore`). The body is
+(`resolvesBefore`). A `read` parameter that is a number, a `Bool`, a view, a
+`StaticString` or a `TrivialRegisterPassable` struct is passed in a register, as a copy. The body is
 checked from the parameters' states on entry (`bodyStates`), with no reference
 invalidated and no change recorded, and from the structs that the program's declarations
 resolve in their order (`resolvedInOrder`), which every body of the
@@ -92,9 +93,10 @@ method with the right operand count must return nothing
 result `__mlir_type.i1`, outside the subset, so it gives `invalidReturn`.
 Mojo reports these errors (`operatorMisfit`) at the first lookup or
 after the functions' bodies if unused.
-Signature checks (`methodSignature`) cover the types, the names of the
+Signature checks (`methodHead`) cover the types, the names of the
 origin, the remaining register-passable origins, the receiver, the operand
-count and any result requirement in order.
+count and any result requirement in order. A decorator that Mojo does not know
+is an error after the body (`unknownDecorators`).
 An initializer's first parameter is `out self` of type $`S`, and it
 returns nothing.
 Each is checked in the phase it is given. An instance of a generic
@@ -176,15 +178,15 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 4276854133113738332
+MojoGrimoire.Check.checkBody 5574308793846774545
 
-MojoGrimoire.Check.resolvesBefore 1020450306111604352
+MojoGrimoire.Check.resolvesBefore 8924153416841891596
 
 MojoGrimoire.Check.resolvedBefore 5966507619971520559
 
-MojoGrimoire.Check.checkFun 15732687240950351195
+MojoGrimoire.Check.checkFun 13331785361441896060
 
-MojoGrimoire.Check.checkMethod 2799704714088807232
+MojoGrimoire.Check.checkMethod 7366496028149667070
 
 MojoGrimoire.Check.checkInit 12304796877950364728
 
@@ -211,4 +213,6 @@ MojoGrimoire.Check.addGroup 7937699955569334868
 MojoGrimoire.Check.orderedMembers 2681722733459363892
 
 MojoGrimoire.Check.repeatedBefore 11879538039095498778
+
+MojoGrimoire.Check.registerParams 17365860186186394787
 ```

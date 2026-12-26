@@ -44,7 +44,7 @@ def TyEnv.readAgain (prog : Program) (env : TyEnv) : Place → Place
 /-- The index `i`, or each of several, as `readAgain` gives it, where `taken`
 says which the getter takes (`takesIndex`). -/
 def TyEnv.indexAgain (prog : Program) (env : TyEnv) (taken : List Bool) : Expr → Expr
-  | .call f es => if f == boundIndicesCall then .call f (env.indicesAgain prog taken es) else .call f es
+  | .call f es => if isBoundIndices f then .call f (env.indicesAgain prog taken es) else .call f es
   | .place p => if taken.headD false then .place p else .place (env.readAgain prog p)
   | .transfer p => if isCondValue (.transferred p) && !taken.headD false then .place p else .transfer p
   | e => e
@@ -76,6 +76,10 @@ def BodyScope.valueNow (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Expr := do
   sc.emit (.decl h t (some e))
   sc.heldValue h
 
+/-- The operand `e` of the type `t`, in a hidden variable if it is a whole subscript read late. -/
+def BodyScope.lateNow (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Expr := do
+  if (← get).env.wholeLate sc.prog e then sc.valueNow t e else pure e
+
 /-- The type that a value assigned to the place `p` takes first: that of `p`,
 or of what its getter gives. -/
 def TyEnv.takenTy (prog : Program) (env : TyEnv) (p : Place) : Ty :=
@@ -87,8 +91,7 @@ of one is a place, whose getter is called once all the values are made
 (`loadTuple`). -/
 def BodyScope.elementsRead (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
   let es ← es.mapM fun e => do
-    let e ← sc.hoist e
-    if (← get).env.wholeLate sc.prog e then sc.valueNow .unknown e else pure e
+    sc.lateNow .unknown (← sc.hoist e)
   sc.loadTuple es
 
 /-- The value `e`, of which the type `t` is expected, evaluated before the
@@ -125,7 +128,8 @@ def BodyScope.readFirst (sc : BodyScope) (prm : Option Param) (e : Expr) : Lower
 
 /-- The index `i`, or each of several, as `readFirst` gives it. -/
 def BodyScope.readIndexFirst (sc : BodyScope) : Expr → LowerM Expr
-  | .call "$bound" es => do pure (.call boundIndicesCall (← es.mapM (sc.readFirst none)))
+  | .call "$attribute" es => pure (.call attributeCall es)
+  | .call f es => do if isBoundIndices f then pure (.call f (← es.mapM (sc.readFirst none))) else sc.readFirst none (.call f es)
   | i => sc.readFirst none i
 
 /-- Stores the value `v` into the place `p`, whose indices are evaluated: into
@@ -181,16 +185,26 @@ def BodyScope.augmentPart (sc : BodyScope) (f : Name) (p : Place) (e : Expr) : L
   sc.emit (.expr (.call f [.place (.var h), e]))
   sc.storePart p (← sc.heldValue h)
 
+/-- The parameters of the method `m` of the String `p` when it writes to it, and so changes
+its receiver. -/
+def TyEnv.textWriter (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Option (List Param) := do
+  guard (env.placeTy prog p == some .string && (m == "write" || m == "write_string"))
+  return [⟨.mutable, "self", .string⟩]
+
+/-- The assignment to an element that nothing can assign to
+(`TyEnv.elementOfLate`), which is rejected. -/
+def fixedElement : Stmt := .decl "_" (indexErrorType (.immutablePlace (.var "_"))) none
+
 /-- The operands of the call `e`, with the receiver of a method first, and the
 parameters that take them. -/
 def TyEnv.operands (prog : Program) (env : TyEnv) (e : Expr) : List Expr × List Param :=
   let prms := match (inferExpr prog env .unknown e).1 with
     | .call f _ => ((callSig prog f).toOption.map (·.params)).getD []
-    | .method p m es => ((env.placeTy prog p).bind fun t => (methodSig prog t m es.length).toOption.map
+    | .method p m es => ((env.placeTy prog p <|> some (env.takenTy prog p)).bind fun t => (methodSig prog t m es.length).toOption.map
         (·.allParams)).getD []
     | _ => []
   match e with
-  | .method p _ es => (.place p :: es, prms)
+  | .method p m es => (.place p :: es, (env.textWriter prog p m).getD prms)
   | .call _ es => (es, prms)
   | _ => ([], [])
 
@@ -200,13 +214,20 @@ def TyEnv.changesPart (prog : Program) (env : TyEnv) (prm : Param) : Expr → Bo
   | .place p => prm.conv == .mutable && env.partOfLate prog p
   | _ => false
 
-/-- Whether the call `e` changes a part of a subscript read late. -/
+/-- Whether the place `p` is a whole subscript read late of a value of the library's
+own types, such as a list, whose methods change it in place. -/
+def TyEnv.libraryPart (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  p matches .index .. && env.storedBack prog p && !(env.takenTy prog p matches .struct _ | .unknown)
+
+/-- Whether the call `e` changes a part of a subscript read late, or is a method that
+changes a whole one that is a value of the library. -/
 def TyEnv.writesPart (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   readsLate prog &&
     let part (e : Expr) : Bool := match e with | .place p => env.partOfLate prog p | _ => false
-    (match e with | .method p _ es => env.partOfLate prog p || es.any part | .call _ es => es.any part | _ => false) &&
+    let whole := match e with | .method p .. => env.libraryPart prog p | _ => false
+    (match e with | .method p _ es => whole || env.partOfLate prog p || es.any part | .call _ es => es.any part | _ => false) &&
     let (es, prms) := env.operands prog e
-    (es.zip prms).any fun (e, prm) => env.changesPart prog prm e
+    whole && prms.head?.any (·.conv == .mutable) || (es.zip prms).any fun (e, prm) => env.changesPart prog prm e
 
 /-- The call `e`, whose operands are evaluated, of which it changes a part of a
 subscript read late: the value that it gives, once each part is stored back. -/

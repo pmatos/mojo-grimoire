@@ -149,6 +149,10 @@ operands record in a function that raises the second, to which it does not
 convert. -/
 def misraisedCall : Name := "$misraised"
 
+/-- What stands in the body of a `try` for errors that its text raises, of the types
+that its operands record, and the copy of it that runs does not (`Comptime.ErrorMarks`). -/
+def mayRaiseCall : Name := "$mayRaise"
+
 /-- The function that makes an error of the type `u` from one of type `t`. -/
 def convertName (t u : Ty) : Name :=
   "$convert " ++ toString (repr t) ++ " to " ++ toString (repr u)

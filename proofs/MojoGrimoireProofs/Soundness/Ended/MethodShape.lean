@@ -49,7 +49,7 @@ def onReceiver (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   | .list .. | .listIter .. | .view .. =>
     listCall equal (Interp.placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
       (copied prog fuel ev) (if ownsInits prog false then some (movedElement prog fuel ev (Interp.placeTy prog env p)) else none)
-      dropPre (fin 0 [] · []) fuel r m args
+      dropPre (fin 0 [] · []) fuel r m (args.map ev.argument)
   | .pointer target => do
     let t := Interp.placeTy prog env p
     let held := t.bind fun | .listIter u _ => some u | _ => none
@@ -59,7 +59,7 @@ def onReceiver (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
     else
-    let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
+    let some fd := (findStruct prog s).bind (findMethod · m) | unsetMethod s m
     let some (self, ps) := methodParams fd args | stuck "a method with no self"
     let rest ← ev.args (if s.startsWith typeMark then ps.map standing else ps) args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
@@ -75,7 +75,7 @@ def onReceiver (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
 
 theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {x m : Name} {args : List Expr} {b : Binding} {u : Ty}
     (look : env.lookup x = some b) (ty : b.ty = .list u) (is : listMethod m args.length = true)
-    (pre early post : List Place) (temps : tempsList args = [] ∨ post = []) (d : Bool) (n : Nat) :
+    (bare : ∀ a ∈ args, Uncopied a) (pre early post : List Place) (temps : tempsList args = [] ∨ post = []) (d : Bool) (n : Nat) :
     ∃ (hid : CallTemps) (F : Ref → Value → EvalM Result), NoTemps hid ∧ evalCall prog (n + 2) env (.method (.var x) m args) pre early post d = nested 1 (do
       let r ← placeRef prog n env (.var x)
       let res ← readRef r (elements := false) >>= F r
@@ -87,11 +87,12 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
   have facts : boundRangeMethod m = false ∧ (m == "__init__") = false ∧ (m == "$takeFirst") = false ∧ (m == "$move_at") = false ∧
       (m == "$swap_at") = false ∧ (m == pointerMaker) = false ∧
       ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m = false ∧ BinOp.ofMethod m = none ∧
-      (m != "unsafe_ptr") = true ∧ (m == viewHeld) = false ∧ (m == heldShown) = false := by
+      (m != "unsafe_ptr") = true ∧ (m == viewHeld) = false ∧ (m == heldShown) = false ∧
+      (m == unsetResize) = false := by
     rcases listMethod_cases is with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇, f₉, g₁, g₂⟩ := facts
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇, f₉, g₁, g₂, g₃⟩ := facts
   have shown (t : Option Ty) (r : Ref) : Interp.shownPointer t m r = Pure.pure Option.none := by
     simp only [Interp.shownPointer, f₉, Bool.true_or, ite_true]
   have place : Interp.placeTy prog env (.var x) = some (.list u) := by rw [Interp.placeTy, look, Option.map_some, ty]
@@ -109,12 +110,12 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
     (.method (.var x) m args) early [] post d hid
   refine ⟨hid, onReceiver prog env (n + 1) (evaluators prog (n + 1) env) ends (dropAll prog (n + 1) env pre) (.var x) m args, none, ?_, ?_, ?_⟩
   · rw [evalCall]
-    simp only [writes, keep, lateDrops, methodCallWith, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, g₁, g₂, shown, seq, Bool.false_eq_true, ite_false,
+    simp only [writes, keep, lateDrops, methodCallWith, receiverOf, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, g₁, g₂, g₃, shown, seq, Bool.false_eq_true, ite_false,
       Bool.false_and, Bool.or_false, pure_bind, bind_assoc]
     rfl
   · intro r es cap
     unfold onReceiver
-    simp only [place, moves, copied_own, Bool.false_eq_true, ite_false]
+    simp only [place, moves, copied_own, uncopied_args bare, Bool.false_eq_true, ite_false]
     exact listCall_eq is
   · intro r v f no
     cases v <;> first | rfl | exact absurd rfl (no _ _) | (simp [Flat] at f; done)
@@ -139,7 +140,7 @@ theorem evalCall_len {a : Expr} (plain : plainCallee prog "len" = true)
       Pure.pure (.value (if d then .none else v))) := by
   simp only [plainCallee, Bool.and_eq_true] at plain
   have struct : calleeStruct prog "len" = none := by simpa using plain.1.1.1.1
-  have method : calleeMethod "len" = none := by simpa using plain.1.1.1.2
+  have method : calleeMethod "len" = none := by simpa using plain.1.1.1.2.1
   have turns : (calleeTurns "len").1 = [] := by simpa using plain.1.1.2
   have callee : findCallee prog "len" = none := by unfold findCallee; rw [k, method]
   have writes : Interp.writesBack prog env (.call "len" [a]) = false := by

@@ -135,6 +135,8 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     else m
   match t, m, args with
   | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
+  | some .string, "__hash__", args =>
+    (.call (misboundCallee (if args.isEmpty then .missing "hasher" else .extra)) args, some .noneType)
   | some (.str s), _, _ =>
     if (sliced m).isSome then stringCall m receiver args else
     let (e, r) := stringCall m receiver args true operator views

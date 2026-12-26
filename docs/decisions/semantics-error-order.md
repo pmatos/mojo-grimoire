@@ -194,10 +194,10 @@ variable that holds `True` is on its left, and with it a literal of
 human ruled this a compiler bug on 2026-11-26 (#324,
 [D-0014](../conformance/decision-log.md)): the fixed compiler rejects
 it at every level, and so does the model (`noMatchingInit`). The same
-difference under a variable that holds `False` on the left of `and`
-and in an `if` branch, and a literal `True` on the left of `or` or
-`False` on the left of `and`, which the pin runs at every level, wait
-on #346.
+holds under a variable that holds `False` on the left of `and`
+and in an `if` branch. After a literal `True` on the left of `or` or
+`False` on the left of `and` the pin runs the program at every level, and so
+does the model (#346).
 
 ## The order of the type phase
 

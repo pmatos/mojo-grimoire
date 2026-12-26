@@ -31,7 +31,7 @@ trait CeilDivable:
     def __ceildiv__(self, denominator: Self) -> Self: ...
 "),
    ("DivModable", "
-trait DivModable:
+trait DivModable(ImplicitlyCopyable, Movable):
     def __divmod__(self, denominator: Self) -> Tuple[Self, Self]: ...
 "),
    ("Roundable", "

@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.LoopReplay
 import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Evaluated
+import MojoGrimoire.Check.Overloads
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Traits
@@ -60,8 +61,14 @@ where
   register-passable origin gives the same error, so two such origins
   must not suppress each other. -/
   origin (fd : FunDecl) : Except CheckError Unit :=
-    unless fd.originNames.all (fun o => untrackedResults.contains o || fd.params.any (·.name == o)) do
-      throw (.invalidOrigin fd.name)
+    match fd.originNames.find? fun o => !untrackedResults.contains o && !fd.params.any (·.name == o) with
+    | some o => throw (originNameError prog fd o)
+    | none => pure ()
+
+/-- The `read` parameters of `fd` that are passed in registers (`inRegister`): a copy
+of the argument, which is there even in a handler that no error reaches (#1918). -/
+def registerParams (prog : Program) (fd : FunDecl) : List Name :=
+  (fd.params.filter fun prm => prm.conv == .read && inRegister prog prm.ty).map (·.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
@@ -87,7 +94,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
   if isUnavailable prog place then return (none, [])
   let start : State :=
     { vars := bodyStates prog fd ++ openStates prog fd, live := true, stale := [], changes := .empty, phase,
-      stage, resolved, raises := fd.raises.written }
+      stage, resolved, raises := fd.raises.written, kept := registerParams prog fd }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
@@ -107,22 +114,28 @@ def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (f
   if isInstance prog fd.name then return (none, [])
   checkFunctionName fd
   checkConventions fd.name fd.params
+  unless (refOrigins prog fd.name).isEmpty && !specialFunction fd.name do
+    checkSignature prog fd
+    refsPresent prog fd.name fd
+    checkSpecialFunction fd
   checkBody prog strict phase stage fd (owner := some none) (resolved := resolved)
 
-/-- Checks a method of the struct `s`: its signature (`methodSignature`),
+/-- Checks a method of the struct `s`: its signature (`methodHead`),
 which the compiler resolves here, once the bodies of the functions are
 checked, unless a body looked the method up first and found its error
 there (#231): its parameters and result have types, its origin is
 accepted, its first input has the struct's type, with the convention
 `read`, `mut`, `var`, `ref` or `deinit`, and an operator method takes as
 many operands as its operator and meets its result requirement.
-Then its body. -/
+Then its body, and then that the language knows its decorators (`unknownDecorators`). -/
 def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
     (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
-  methodSignature prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
-  checkBody prog strict phase stage fd (owner := some (some s)) (resolved := resolved)
+  methodHead prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
+  let result ← checkBody prog strict phase stage fd (owner := some (some s)) (resolved := resolved)
     (place := methodCallee s fd.name)
+  unknownDecorators prog .method (s ++ "." ++ fd.name)
+  pure result
 
 /-- Checks the initializer of the struct `s`: its first parameter is
 `out self`, and it returns nothing. -/

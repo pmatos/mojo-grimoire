@@ -17,21 +17,37 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- The number `n` as a parameter of the type `Int` writes it. -/
+def lengthText (n : Nat) : Option String := numberParameter (.int .int) (.int (.ofInt .int n))
+
 /-- The value `e` of the type `t` as the name of a struct of the program `prog`
 writes it, `fuel` levels deep at most. A tuple holds its elements in one field.
-A text ends in the character of code
-zero and says how many bytes it has before that. -/
+A text ends in the character of code zero and says how many bytes it has before
+that; a `String` says after it that its bytes are those of the program's text.
+What is behind an address has no text: the elements of a list, an array or an
+optional value. A list says twice how many elements it has. -/
 def valueText (prog : Program) : Nat → Ty → Expr → Option String
   | 0, _, _ => none
   | fuel + 1, t, e => match t, e with
     | .num k, .num x => numberParameter k x
     | .num (.int k), .int n => numberParameter (.int k) (.int (.ofInt k n))
     | .bool, .bool b => some (if b then "True" else "False")
-    | .struct "DType", .place _ => (knownDType? e).map fun t => "DType." ++ t.dtypeName
+    | .struct "DType", .place _ => (knownMember? e).map fun (k, _) => "DType." ++ k
+    | .string, .call "String" [.str s] => valueText prog fuel .string (.str s)
     | .string, .str s => do
-      let size ← numberParameter (.int .int) (.int (.ofInt .int s.utf8ByteSize))
+      let size ← lengthText s.utf8ByteSize
+      pure ("{\"" ++ s ++ "\x00\", " ++ size ++ ", " ++ (← lengthText (2 ^ 61)) ++ "}")
+    | .listIter (.struct "$text") _, .str s => do
+      let size ← lengthText s.utf8ByteSize
       pure ("{\"" ++ s ++ "\x00\", " ++ size ++ "}")
-    | .struct s, .call _ args | .struct s, .list _ args => do
+    | .list _, .list _ es => do
+      let n ← lengthText es.length
+      pure ("{{{<unprintable>}, {" ++ n ++ "}}, " ++ n ++ "}")
+    | .array .., _ => some "{<unprintable>}"
+    | .struct s, e => if isOptionalName s then some "{{{<unprintable>}}}" else do
+      let args ← match e with
+        | .call _ args | .list _ args => some args
+        | _ => none
       let types ← match tupleTypes? prog t, findStruct prog s with
         | some ts, _ => some ts
         | none, some sd => if isAppliedName s then none else some (sd.fields.map (·.2))
@@ -48,7 +64,7 @@ application of a generic type of the library, and the program `prog` with the
 types of tuples and optional values that it names declared. -/
 def withLibraryTypes (prog : Program) (t : Ty) : Program × Ty :=
   let t := Ty.withTuples prog (Ty.bindBuiltin prog t)
-  (((Ty.structNames t).filter isAppliedName).foldl (declareTuple [] 64) prog, t)
+  ((((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) prog, t)
 
 /-- Whether a value of the type `t` meets the bound `k` in the program `prog`
 (`conformsTo`). -/
@@ -57,27 +73,24 @@ def meetsBound (prog : Program) (t : Ty) (k : Name) : Bool :=
     let (prog, t) := withLibraryTypes prog t
     conformsTo prog t k
 
-/-- The names of the prelude's types that are structs without parameters here,
-deep in the name of another type. -/
-def libraryTypeText (prog : Program) (t : Ty) : Option String :=
-  match t with
-  | .noneType => some "std.builtin.none.NoneType"
-  | .struct s =>
-    if (findStruct prog s).isSome then none else
-    [("NoneType", "std.builtin.none.NoneType"), ("Error", "std.builtin.error.Error")].lookup s
-  | _ => none
-
 /-- The name of the struct `s` with the parameters `params` as it writes itself,
 in the program `prog` that holds the structs these name; none for one that has a
-parameter with no text here. -/
-def printedName (prog : Program) (s : Name) (params : List (Name × Meaning)) : Option String := do
-  let texts ← params.mapM fun (_, m) => match m with
+parameter with no text here. A function has none in Mojo either, nor have the
+values or types of a parameter that takes any number of them. `sig` declares the
+parameters. -/
+def printedName (prog : Program) (s : Name) (sig : CtSig) (params : List (Name × Meaning)) : Option String := do
+  let texts ← params.mapM fun (x, m) =>
+    let param := sig.params.find? (·.name == x)
+    if param.any (·.kind == .variadic) then some "<unprintable>, {}" else match m with
     | .type t =>
       let (prog, t) := withLibraryTypes prog t
-      libraryTypeText prog t <|> typeText (structText prog 64) 2 t
+      typeText (structText prog 64) 2 t
+    | .value (.place (.var _)) (.fn ..) => some "<unprintable>"
     | .value e t =>
       let (prog, t) := withLibraryTypes prog t
-      valueText prog 64 t e
+      -- A text of the compiler has the type of a `String` here.
+      let view := t == .string && param.any fun p => p.ty != .string && p.bounds != ["String"]
+      valueText prog 64 (if view then textSpan else t) e
     | _ => none
   pure s!"{writtenName prog.mark s}[{", ".intercalate texts}]"
 

@@ -62,7 +62,7 @@ for what comes after its argument (`deferMatch`). A call is an operation
 *Rule: a slice of a value that takes none.* A value whose type has no
 getter for a slice is rejected once the parts of the slice are typed. An
 array has other getters, so the error is `noMatchingMethod` of
-`__getitem__`, and a tuple takes an integer, so the error is
+`__getitem__`, a tuple, a number and a vector take an integer, and a dictionary a key, so the error is
 `typeMismatch`. Any other value takes no slice, and the error is
 `notAList`.
 :::
@@ -80,5 +80,5 @@ MojoGrimoire.Check.arityMisfit 183623437602831817
 
 MojoGrimoire.Check.turnLiteral 16557516624300001907
 
-MojoGrimoire.Check.rejectSliceReceiver 18224799175260752883
+MojoGrimoire.Check.rejectSliceReceiver 13260663738518641279
 ```

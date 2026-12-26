@@ -1,0 +1,10 @@
+{"template": "operands.template", "cases": [
+{"name": "sl_fn_1", "statements": ["def num(n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[0:1])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sl_fn_2", "statements": ["def num(n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[0])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sl_fn_3", "statements": ["def num(n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[:])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sl_fn_4", "statements": ["def num(n: Int) -> Int:\n    return n\ndef main() raises:\n    var f = num[0:1]"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sl_fn_5", "statements": ["def num(n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[0:1](3))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'num': unexpected parameter"},
+{"name": "sl_fn_6", "statements": ["def num[k: Int](n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[0:1](3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'num': 'num' parameter 'k' has 'Int' type, but value has type 'ContiguousSlice'"},
+{"name": "sl_fn_7", "statements": ["struct S:\n    var n: Int\ndef main() raises:\n    print(S[0:1])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'S' has no free parameters; remove the extra binding"},
+{"name": "sl_fn_8", "statements": ["def num(n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[0:1:2])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"}
+]}

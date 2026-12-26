@@ -44,6 +44,12 @@ struct Bits:
     def test(self, idx: Int) -> Bool:
         return self._entries[idx]
 
+    def _range(self, value: Bool, lo: Int, hi: Int) -> Bool:
+        for i in range(lo, hi):
+            if self._entries[i] != value:
+                return False
+        return True
+
     def set_all(mut self):
         for i in range(N):
             self._entries[i] = True
@@ -74,16 +80,28 @@ struct Bits:
             result._entries[i] = self._entries[i] and not other._entries[i]
         return result^
 
-    def write_to(self, mut w: Some[Writer]):
-        w._writeOne(\"{\")
+    def write_to(self, mut writer: Some[Writer]):
+        writer._writeOne(\"{\")
         var first = True
         for i in range(N):
             if self._entries[i]:
                 if not first:
-                    w._writeOne(\", \")
+                    writer._writeOne(\", \")
                 first = False
-                w._writeOne(i)
-        w._writeOne(\"}\")
+                writer._writeOne(i)
+        writer._writeOne(\"}\")
+"
+
+/-- The set of the places of a vector of `N` truth values, `Lanes`, that hold
+`True`. -/
+def lanesBitSetSource : String := "
+struct Bits:
+    @staticmethod
+    def _ofLanes(lanes: Lanes) -> Bits:
+        var result = Bits()
+        for i in range(N):
+            result._entries[i] = lanes[i]
+        return result^
 "
 
 end MojoGrimoire.Parse

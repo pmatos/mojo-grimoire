@@ -18,7 +18,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A decorator that Mojo knows is checked with the signature of its function, or
 with the declaration of its struct or trait. An unknown one is an error of its
-own, which comes later.
+own, which comes later: after the body of its function or method, or at the end of
+the declaration of its struct or trait.
 
 :::readable MojoGrimoire.Check.Decorated MojoGrimoire.Check.argCount MojoGrimoire.Check.knownDecorators
 *Definition: what a decorator stands on.*
@@ -85,11 +86,13 @@ After the errors of single decorators come two of `@deprecated`, `@stable` and
 not `...` (`unfitBody`).
 :::
 
-:::readable MojoGrimoire.Check.unknownDecorator MojoGrimoire.Check.misfitDecorator MojoGrimoire.Core.DecoratorArg.key?
+:::readable MojoGrimoire.Check.unknownDecorator MojoGrimoire.Check.misfitArg MojoGrimoire.Check.misfitDecorator MojoGrimoire.Core.DecoratorArg.key?
 *Rule: a decorator that is an expression.* Mojo takes a decorator that it does not know as an
 expression, and its error is the first of these that holds: a name in it that nothing
 declares, `unknownVariable`; in `@x.a`, an attribute that $`x` lacks, `unknownAttribute`; in `@f(…)`,
-arguments that do not bind to the parameters of the function $`f`. An expression without an
+arguments that do not bind to the parameters of the function $`f`, or a text for a number,
+`typeMismatch`, and a struct with `@fieldwise_init` that is given another number of values
+than it has fields, `noMatchingInit`. A text has no call, so `@"a"()` is `missingMethod`. An expression without an
 error is still no decorator, `invalidDecorator`.
 :::
 
@@ -102,7 +105,6 @@ program or of the prelude has it.
 :::
 
 ```pins
-
 MojoGrimoire.Check.Decorated 13283336215887437021
 
 MojoGrimoire.Check.argCount 810996435851972939
@@ -147,9 +149,11 @@ MojoGrimoire.Check.bodyDecorators 14472742461488270538
 
 MojoGrimoire.Check.isUnavailable 1819231874130808933
 
-MojoGrimoire.Check.unknownDecorator 13132142751133040381
+MojoGrimoire.Check.unknownDecorator 10386192661431211206
 
-MojoGrimoire.Check.misfitDecorator 10954826568948179705
+MojoGrimoire.Check.misfitDecorator 10286195677927249348
 
 MojoGrimoire.Core.DecoratorArg.key? 5153760522767258462
+
+MojoGrimoire.Check.misfitArg 13719989310365140195
 ```

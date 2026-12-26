@@ -1,3 +1,5 @@
+import MojoGrimoire.Check.HeldBounds
+import MojoGrimoire.Check.MemberKinds
 import MojoGrimoire.Core.Vector
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.BorrowedArgs
@@ -40,6 +42,9 @@ def ownHash? (prog : Program) (t : Ty) : Option Name := do
 def hashUpdate (prog : Program) (h : Expr) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
   let t ← materialized r.1 r.2
   if let some f := hashCall t then return (.call f [h, r.1], some .noneType)
+  -- A view of a text gives its bytes.
+  if isTextSpan t then
+    return (.call hashBytes [h, .call (viewedCallee (stringCallee "as_bytes") [0]) [borrowedTransfer r.1]], some .noneType)
   if let some f := ownHash? prog t then return (.call f [borrowedTransfer r.1, h], some .noneType)
   -- A struct has its own `__hash__`; the archetype of a type parameter, which
   -- never runs, stands for types that have one.
@@ -66,8 +71,11 @@ def hasherCall (p : Expr) (m : Name) (retype : Ty → Expr → Expr × Option Ty
     Option (Expr × Option Ty) := do
   match m, args with
   | "_update_with_simd", [(e, t)] =>
-    let .num k ← t | return (.call vectorOutside [p, borrowedTransfer e], some .noneType)
-    return (.call (hashNumber k) [p, e], some .noneType)
+    match t with
+    | some (.num k) => return (.call (hashNumber k) [p, e], some .noneType)
+    | t => match t.bind (·.lanes?) with
+      | some v => return (.call (hashLanes v) [p, borrowedTransfer e], some .noneType)
+      | none => return (.call vectorOutside [p, borrowedTransfer e], some .noneType)
   | "update", args =>
     let bytes (r : Expr × Option Ty) : Expr := match r.1 with
       | .list .unknown _ => (retype byteSpan r.1).1
@@ -75,6 +83,28 @@ def hasherCall (p : Expr) (m : Name) (retype : Ty → Expr → Expr × Option Ty
     return (.call hashBytes (p :: args.map bytes), some .noneType)
   | "finish", [] => return (.call hashFinish [borrowedTransfer p], some (.num (.int .uint64)))
   | _, _ => none
+
+/-- What the call `p.__hash__(args)` is that fits no `__hash__` of the type of `p`, when that is one of
+the library's types with parts: too few or too many arguments, a hasher that is none or
+cannot change, and last a part without a hash, which for a type parameter is
+only unproven (#1215). -/
+def unfitHash? (prog : Program) (p : Expr × Option Ty) (args : List (Expr × Option Ty)) : Option Expr := do
+  let t ← materialized p.1 p.2
+  guard (t matches .listIter _ (.view _) || (memberKind? prog t "__hash__").any (·.isMethod))
+  match args with
+  | [] => pure (.call (misboundCallee (.missing "hasher")) [])
+  | [h] =>
+    -- What the parts of a type are shows once it is declared.
+    guard (declaredParts prog 4 t)
+    if !isHasher prog h.2 || !(h.1 matches .place _) then
+      pure (.call (hashCall .bool |>.getD "") [h.1, .bool true])
+    else
+      let lacking := (heldTypes prog 4 t).filter (!hashable prog ·)
+      let unproven := !lacking.isEmpty && lacking.all fun u => match u with
+        | .struct s => isArchetype prog s
+        | _ => false
+      pure (.call (unmetCallee unproven "__hash__") [])
+  | _ => pure (.call (misboundCallee .extra) (args.map (·.1)))
 
 /-- The method call `p.m(args)` on the receiver `p` when it takes a value
 into a hasher. -/
@@ -87,9 +117,10 @@ def hashingCall (prog : Program) (p : Expr × Option Ty) (m : Name) (retype : Ty
     hasherCall p.1 m retype args.get
   else if p.1 matches .str _ | .int _ | .num (.literal _) then none else do
     guard (m == "__hash__" && (declaredMethod prog p.2 m).isNone)
-    let [h] := args.get | none
-    guard (isHasher prog h.2)
-    hashUpdate prog h.1 p
+    let fits := match args.get with
+      | [h] => if isHasher prog h.2 then hashUpdate prog h.1 p else none
+      | _ => none
+    fits <|> (unfitHash? prog p args.get).map (·, some .noneType)
 
 /-- The names of the prelude's `hash` in a call of it, which may give the type of
 the hashers of the library as its parameter (#2056). -/
@@ -104,6 +135,7 @@ def hashConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opti
   guard (hashNames.contains f && builtinName prog "hash" && (f == "hash" || prog.imported.contains defaultHasher))
   let [r] := args.get | none
   let t ← materialized r.1 r.2
+  let (r, t) := if isTextSpan t then ((.call "String" [r.1], some .string), .string) else (r, t)
   guard (hashable prog t)
   pure (.call (methodCallee ("Hasher[" ++ Print.tyText (hashedTy t) ++ "]") "$of") [borrowedTransfer r.1],
     some (.num (.int .uint64)))

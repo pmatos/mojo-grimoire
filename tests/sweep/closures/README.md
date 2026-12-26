@@ -30,7 +30,12 @@ to.
    one default for the others that the body uses. `imm x`, or `x` alone,
    and `mut x` refer to the variable; `ref x` is `mut x` when `x` can be
    changed here and `imm x` when not; `var x` copies it; `var x^`, or `x^`
-   alone, moves it.
+   alone, moves it. A parameter passed by value, such as `x: Int` with no word
+   before it, is no variable in memory: `ref x` and `mut x` of it are
+   `immutablePlace`, by a default too, and `imm x` holds its value. An inner closure
+   that captures what an outer one holds so follows the same rule. It is a
+   question of the type that is written: `x: T` of a type parameter `T` is a place
+   unless `T` is `TrivialRegisterPassable` (`bv_*`).
 3. **The value.** A closure has one field for each captured variable: the
    listed ones first, in the order of the list, used or not
    (`ca_listed_unused`, `ca_imm_unused`), then those the default captures,
@@ -114,7 +119,25 @@ to.
    body's own: a bare use given to an owner always copies, at each call
    (`bo_var_copy*`, `bo_var_copied_each_call`, `bo_imm_copy*`, `us_x26`),
    and `^` cannot take it away (`bo_*_move_out`, `us_x27`). The result may
-   be a reference to a variable captured `mut` or `ref` (`rr_*`).
+   be a reference to a variable captured `mut` or `ref`, whatever its type
+   (`rr_*`, `rf_*`, `ru_*`). `-> ref[x] T` names the variable of the function
+   around the closure:
+   - Through it the variable can be read, changed and bound by `ref`, as through
+     the result of any call (`rf_*_mut_*`, `rf_*_ref_*`). One that the list names
+     by `imm` cannot be changed (`rf_*_imm_store`).
+   - A closure whose default is `imm`, or that does not capture `x`, has no
+     such variable to return. Only a parameter that cannot be changed anyway, passed
+     by `read` or `ref`, can be returned by such a default (`rd_def_*`). Returning `x` is then an error, `notCaptured` when it is
+     not captured, and returning anything else is `escapingReference`
+     (`rf_*_imm_dflt`, `ru_uncap`, `ru_other`, `ru_const`). So it is in a plain
+     nested function (`ru_none`).
+   - A closure that is declared `raises`, with any type of errors and `Never` too,
+     cannot return a reference (`typeMismatch`), used or not. The error follows
+     those of its body. A function that captures nothing can, but not where it is given for a
+     function type as a trait, `[G: def(mut s: S) raises E -> ref[s.n] Int](g: G)`
+     (`closures-types/ra_*`).
+   - The expression of a `lambda` is a value, so its result is no reference:
+     `typeMismatch` (`rl_*`).
 8. **The closure as a value** follows the settled rules for a struct with
    those fields:
    - `var g = f` copies each field when `f` is used later, and hands `f`
@@ -132,7 +155,9 @@ to.
      refers to the variables.
    - A field captured by `var` can be named from outside, `f.x`
      (`bo_field_from_outside`). For a reference it gives the reference
-     itself, which has no members (`bo_field_of_ref`).
+     itself, a value of the type `ref[x] T`, which is none of `T`: it can be
+     bound, copied and put in a list, and has no member, no operator and no
+     conversion (`bo_field_of_ref`, `outf_*` in the other folder).
    - It is **trivial** when all the variables it captures, by whatever
      convention, are of trivial types (`Int`, `Bool`, `Float64`, plain
      functions, a struct declared `TrivialRegisterPassable`, or a trivial
@@ -215,7 +240,11 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 - `ne_X__CAPS`: `g` captures `f` (and `x` or `y`) as `CAPS` says, where
   `f` captures `x` as `X` says.
 - `cc_*`, `dt_*`, `st_*`: the closure copied, moved, discarded, stored;
-  `rr_*`: a reference as the result; `rai_*`: raising.
+  `rr_*`, `rf_TY_CONV_*`, `ru_*`, `rl_*`, `rd_def_*`: a reference as the result, of a
+  variable of the type `TY` captured by `CONV`, of one that is not captured or named in
+  another way, and of a `lambda`; `rai_*`: raising.
+- `er_WHERE_CONV`: a captured `Error`; `bv_*`: a captured parameter that is passed
+  by value.
 - `cy_*`: a closure that a function with the bound `Copyable` copies.
 - `wi_*`: closures with `with` blocks and dictionaries.
 - `lc_*`: closures with list comprehensions and views of a text. A name that a
@@ -228,24 +257,34 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,129 of the 1,141
+Steps 1 to 5 of the loop are done. The model agrees with 1,748 of the 1,755
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The other 12 are in the `behind.json` of their folder:
+The other 7 are in the `behind.json` of their folder:
 
 - One uses a form that the model reads as a syntax error, a function type with
-  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`).
+  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #1917).
+- One declares a struct inside a function, which the compiler does not support. The
+  model reads it as a syntax error (`de_struct_inside`, #1600).
 - 4 differ in the settled rules, and most of them without a closure too:
   when a value that is given to an owner at its last use runs its move
   initializer (`cc_copy_last_use`, `cc_copy_later`, `mk_copy_beside_outer`),
-  and what a discarded closure keeps alive in a loop (`dt_loop_discard`).
-- 7 are outside the subset or lack a member: a reference as the result to a
-  variable that is used by value (`rr_mut_x_ret_x`, `rr_ref_x_ret_x`), a
-  closure that changes a variable that another captured by `var`, as ruled above
-  (`sc_nested_mut_in_var`), an `Error` captured by `var`
-  (`sc_except_default`), a decorator on a nested function (`fk_decorated`), a
-  struct in a function, which is outside the model (`closures-types/de_struct_inside`), and `ty_t23`.
+  and what a discarded closure keeps alive in a loop (`dt_loop_discard`). They
+  are #1594's.
+- One is outside the subset: a closure that changes a variable that another
+  captured by `var`, as ruled above (`sc_nested_mut_in_var`, #177).
+
+Two kinds of programs are not recorded, since the compiler has a bug there
+([compiler-bugs](../../../docs/conformance/compiler-bugs/)): reading a reference to
+a variable captured by `imm`, which does not build, and returning a reference to
+a variable captured by `var`, which leads to memory that is freed. The model accepts
+the first and rejects the second as `escapingReference`.
+
+270 random functions were written for references as results, parameters passed by
+value and decorators after the model had their rule. They showed what a default `imm`
+may return (`rd_def_*`), which the rule had missed. One other differs: with the list
+`{ref}`, the origin `ref[x]` of a parameter `x: Bool` is an error before the capture is.
 
 Step 5 ran fresh programs of the generator above on the compiler and the
 model: 3,000 functions in 96 programs, and 200 programs that break the rule

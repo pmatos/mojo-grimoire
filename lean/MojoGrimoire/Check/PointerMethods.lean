@@ -61,9 +61,12 @@ def anyPointer (t : Ty) (x : Name) : Param :=
 write this name, so no origin in the type of the receiver is it. -/
 def pointedSelf : Name := "$self"
 
-/-- The method `pointerMaker` of a value of type `t`. -/
-def pointerMakerSig (t : Ty) : Signature :=
-  ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo t pointedSelf, none, false⟩
+/-- The method `pointerMaker` of a value of type `t`. With an argument, the pointer only reads: a
+function that borrows its argument makes one (#1825). -/
+def pointerMakerSig (t : Ty) (reads := false) : Signature :=
+  if reads then ⟨some ⟨.ref, pointedSelf, t⟩, [⟨.read, "reads", .bool⟩],
+    .listIter t (.pointer .reading (.parts [⟨pointedSelf, []⟩])), none, false⟩
+  else ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo t pointedSelf, none, false⟩
 
 /-- The method of a pointer that gives a view of the values from its target on,
 Mojo's `Span(unsafe_ptr=p, length=n)` (#1903). -/
@@ -194,6 +197,13 @@ def pointerOnly (m : Name) : Bool :=
   pointeeMethod m || ["unsafe_offset", "unsafe_bitcast", "unsafe_origin_cast", "$size", "$align", "$held",
     "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"].contains m
 
+/-- The method `viewHeld` where a list, which is no view yet, becomes one: that is an
+initializer, with an error of its own (#1225). -/
+def viewMade : Name := "$made"
+
+/-- Whether the method `m` makes a view whose type names its origin. -/
+def makesHeld (m : Name) : Bool := m == viewHeld || m == viewMade
+
 /-- The method `viewHeld` of a view of elements of type `t`. -/
 def viewHeldSig (t : Ty) : Signature :=
   ⟨some ⟨.ref, "self", heldViewTy t⟩, [],
@@ -210,6 +220,13 @@ def spreadError? (t : Ty) (k : ListTraversal) (m : Name) : Option CheckError := 
 def readingOnly : ListTraversal → ListTraversal
   | .pointer _ o => .pointer .reading o
   | k => k
+
+/-- The type of the elements where the method `m` of a value of type `t` makes a view whose
+type names its origin. -/
+def heldFrom? (t : Ty) (m : Name) : Option Ty :=
+  match t with
+  | .listIter u (.view _) => if makesHeld m then some u else none
+  | _ => none
 
 /-- The signature of the method `m` of a pointer to a value of type `t`,
 called with `n` arguments, when `k` is a pointer's: none for a method that it

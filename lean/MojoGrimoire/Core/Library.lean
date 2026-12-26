@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.IteratorGenerics
-import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.MathNames
 
 /-!
 The names of the generic types of the standard library that are declared by
@@ -58,7 +59,8 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether the generic type `g` of the library takes `n` types: as many as
 `libraryGenerics` says, and a variant or a `zip` any number (#2059). -/
-def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || (g == "Variant" || g == "_ZipIterator") && n != 0
+def libraryTakes (g : Name) (n : Nat) : Bool :=
+  libraryArity g == some n || (g == "Variant" || g == "_ZipIterator") && n != 0 || g == "IndexList" && n == 2
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
 type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
@@ -108,11 +110,11 @@ def givenAway : Ty → Bool
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
 no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle`, `Path`, `IOError`
 and `IOErrorKind` for a program that does not import the name or that declares a type of the same name
-itself; and those that `MojoGrimoire.Parse.buildLibrary` declares for another
-name that the program imports. -/
+itself; those that `MojoGrimoire.Parse.buildLibrary` declares for another
+name that the program imports; and the type of `...` as a value (#1600). -/
 def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
-   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind"].map (appliedName · [])
+   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "Ellipsis"].map (appliedName · [])
 
 /-- The name in the library of the type that `hiddenFileTypes` has as `x`, if it does. -/
 def hiddenFile? (x : Name) : Option Name :=
@@ -194,7 +196,7 @@ those of the prelude. Only a program that imports one has it. -/
 def mathFunctions : List Name :=
   ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
    "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
-   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos"]
+   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos", "nextafter"] ++ knownMath
 
 /-- The asserts of `std.testing` that a text of the library declares. Only a
 program that imports one has it. -/
@@ -250,6 +252,9 @@ def exitFunctions : List Name := ["exit"]
 /-- The functions of `std.sys` that only advise the machine (#1906). -/
 def adviceFunctions : List Name := ["prefetch"]
 
+/-- The `prefetch` that says that the program will write, whose pointer has to allow it. -/
+def writingAdvice : Name := "prefetch_write"
+
 /-- The operations of an `Atomic`, by their names (#1906). -/
 def atomicOperations : List Name := ["load", "store", "fetch_add", "fetch_sub", "max", "min", "compare_exchange"]
 
@@ -295,19 +300,23 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The function that writes to a writer what `repr` gives for a value. -/
 def reprWriter : Name := "write_repr"
 
+/-- The methods of the reflected operators of numbers. -/
+def reflectedMethods : List Name :=
+  ["add", "sub", "mul", "floordiv", "mod", "truediv", "pow", "and", "or", "xor", "lshift", "rshift"].map ("__r" ++ · ++ "__")
+
 /-- The functions that the texts of `libraryFunctions` call, which no
-program can name. -/
+program can name, and those that the methods of numbers stand for. -/
 def libraryHelpers : List Name :=
-  [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+  reflectedMethods ++ [reprWriter, writingAdvice, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
    "sort_merge", "otherType", "flush", "copied", "given", "moved"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
   ["listFilled", "listReserved", "listUnset", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
+   "listFind", "listEach", "listEachRead", "listEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
-   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead"]
+   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "arrayRepeated", "arrayJoined", "listOf", "indexCast", "tupleReversed", "tupleJoined", "optionalMapped", "optionalKept", "optionalPassed", "dictOf", "dictOfOwn"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/
@@ -331,12 +340,12 @@ def unmetMethod? (f : Name) : Option (Bool × Name) :=
 
 /-- The function of `libraryFunctions`, `importedFunctions`, `libraryHelpers`
 or `listFunctions` that `f` names, with the text of the types of its
-arguments, if it is one (`functionName`). -/
+arguments, if it is one (`functionName`). Its name may hold a place (`placeOf`). -/
 def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (f.startsWith "$")
   let g := ((← genericOf? f).drop 1).toString
-  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g ||
-    listFunctions.contains g)
+  let plain := (placeOf g).2
+  guard ([libraryFunctions, importedFunctions, libraryHelpers, listFunctions].any (·.contains plain))
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
 
 /-- The names of `std.sys` that ask about the build (#1947), which a text of

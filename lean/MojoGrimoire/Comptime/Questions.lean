@@ -53,25 +53,40 @@ def sameType (t u : Ty) (equal : Bool) : M Expr := do
 For a parameter it is not known, unless both are the same. One of them must
 be more than `.int8`. -/
 def sameDType? (r : Reader) (sc : Scope) (a b : Expr) (equal : Bool) : M (Option Expr) := do
-  let short (e : Expr) : Bool := e matches .call .. && (dtypeName? e).isSome
-  if short a && short b then return none
-  let some x ← (if short a then pure (some (.bool true)) else dtypeOf? r sc a) | pure none
+  if isShortMember a && isShortMember b then return none
+  let some x ← (if isShortMember a then pure (some (.bool true)) else dtypeOf? r sc a) | pure none
   let some y ← dtypeOf? r sc b | pure none
-  let some x ← (if short a then dtypeOf? r sc a else pure (some x)) | pure none
+  let some x ← (if isShortMember a then dtypeOf? r sc a else pure (some x)) | pure none
   let st ← get
   let (a, b) := ((norm st.table false x).key, (norm st.table false y).key)
-  if a == b || ((knownDType? x).isSome && (knownDType? y).isSome) then return some (.bool ((a == b) == equal))
+  if a == b || ((knownMember? x).isSome && (knownMember? y).isSome) then return some (.bool ((a == b) == equal))
   let e ← symbolFor (.other (if a ≤ b then s!"{a} is {b}" else s!"{b} is {a}")) .bool
   pure (some (if equal then e else .unary .not e))
 
 /-- The answer of the value of `DType` that `p` is to the question `m`: a
 `Bool` that is not known for a parameter. -/
 def askedDType? (r : Reader) (sc : Scope) (p : Place) (m : Name) : M (Option Expr) := do
-  if (dtypeAnswer? .bool m).isNone then return none
+  if (dtypeAnswer? "bool" m).isNone then return none
   let some e ← dtypeOf? r sc (.place p) | pure none
-  match ← laneOf e with
-  | .int (.param _) => some <$> symbolFor (.other s!"{(norm (← get).table false e).key}.{m}()") .bool
-  | t => pure ((dtypeAnswer? t m).map .bool)
+  match knownMember? e with
+  | none => some <$> symbolFor (.other s!"{(norm (← get).table false e).key}.{m}()") .bool
+  | some (k, _) => pure ((dtypeAnswer? k m).map .bool)
+
+/-- The place `p` of the question `m` about a type, as `size_of` and `align_of` ask
+it, for the type of numbers that a value of `DType` in its brackets names:
+`size_of[dt]()`. A type that has no numbers takes one byte. -/
+def dtypeLayout (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Place := do
+  unless layoutMethods.any (·.2 == m) do return p
+  let .deref x (.list (.listIter (.struct k) o) es) := p | pure p
+  let named := match k.splitOn "." with
+    | y :: ks => ks.foldl Place.field (.var y)
+    | [] => .var k
+  let some e ← dtypeOf? r sc (.place named) | pure p
+  let t ← match knownMember? e with
+    -- One of fewer than eight bits takes a whole byte.
+    | some (k, _) => pure (((NumTy.ofDType? k).filter (·.bits?.isSome)).getD (.int .int8))
+    | none => laneOf e
+  pure (.deref x (.list (.listIter (.num t) o) es))
 
 /-- The member `k` that every type of numbers or of vectors has: the type of
 its lanes as a `DType`, or their number. -/
@@ -81,5 +96,15 @@ def laneMember? (t : Ty) (k : Name) : M (Option Meaning) := do
   | "dtype" => pure (some (.value ((← get).dtypeOf v.lane) dtypeTy))
   | "length" => pure (some (.value ((← get).sizeValue v.length) lengthTy))
   | _ => pure none
+
+/-- The error of the arguments `es` in the brackets of a question about the layout of a
+type (`layoutQuestions`), if one of them is a value or names no member of `DType`. -/
+def layoutMisfit? (es : List Expr) : Option CheckError :=
+  if es.any (· matches .int _ | .num _ | .str _) then some (.noMatchingInit .unknown) else
+  es.findSome? fun e => do
+    let k ← dtypeName? e
+    if e matches .call .. then return .unknownAttribute "AnyType" k
+    guard ((dtypeCodes.lookup k).isNone && (dtypeMembers.kind? k).isNone)
+    return .unknownAttribute "DType" k
 
 end MojoGrimoire.Comptime

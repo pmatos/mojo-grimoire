@@ -1,5 +1,7 @@
+import MojoGrimoire.Parse.Raised
 import MojoGrimoire.Parse.ManyUpdates
 import MojoGrimoire.Parse.ComprehensionTypes
+import MojoGrimoire.Parse.ComprehensionPlace
 
 /-!
 The statements that hold conditional expressions (#1753).
@@ -37,7 +39,20 @@ def storedAs? (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Option (Pl
 with one call of the setter: `p` is a number that a getter reads and a setter
 writes (`lateElement`), with several indices or with one that a getter gives. -/
 def TyEnv.storesNumber (prog : Program) (env : TyEnv) (p : Place) : Bool :=
-  (p matches .index _ (.call "$bound" _) || env.lateIndex prog p) && lateElement prog env p
+  ((if let .index _ i := p then severalIndices i else false) || env.lateIndex prog p) && lateElement prog env p
+
+/-- The type of the variable that a declaration with the type `t` and a value makes, where
+`t` is a view of what a variable in scope holds: the value has the type `t`, and
+the variable is a view as any other. -/
+def declaredView? (env : TyEnv) : Ty → Option Ty
+  | .listIter t (.held k (.parts ps)) =>
+    if !ps.isEmpty && ps.all fun p => (env.lookup p.root).isSome then
+      some (.listIter t (.view (match k with
+        | .changing => .changing
+        | .reading => .reading
+        | _ => .inferred)))
+    else none
+  | _ => none
 
 /-- The simple statement `s` once the values of the conditionals in it are
 made, if any is left to do. -/
@@ -47,13 +62,29 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
   match s with
   | .decl x t (some e) =>
     let exp := env.collectionType prog false t
+    if x != "_" && !isUnpacked x && (env.lookup x).isNone && !Expr.names x e then
+      if let some f ← sc.filling? exp e then
+        sc.emit (.decl x f.ty (some f.start))
+        sc.fill (.var x) f
+        return []
     match (if x == "_" || isUnpacked x then none else sc.madeInPlace? env exp e) with
     | some (u, c, a, b) =>
       sc.emit (.decl x u none)
       sc.choose (fun e => sc.emit (.assign (.var x) e)) none u c a b
       pure []
-    | none => pure [.decl x t (some (← sc.loadLiteral (← sc.lower exp e)))]
+    | none =>
+      let e ← sc.loadLiteral (← sc.lower exp e)
+      let some view := (if x == "_" then none else declaredView? env t) | pure [.decl x t (some e)]
+      let h ← hiddenName
+      sc.emit (.decl h t (some e))
+      pure [.decl x view (some (.place (.var h)))]
   | .refDecl x e =>
+    if !isUnpacked x && (env.lookup x).isNone && !Expr.names x e then
+      if let some f ← sc.filling? .unknown e then
+        sc.emit (.decl x f.ty (some f.start))
+        modify fun st => { st with env := { st.env with localRefs := x :: st.env.localRefs } }
+        sc.fill (.var x) f
+        return []
     match sc.madeInPlace? env .unknown e with
     | some (u, c, a, b) =>
       if registerValue prog u then
@@ -68,6 +99,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       pure []
     | none => pure [.refDecl x (← sc.lower .unknown e)]
   | .assign p e =>
+    if env.elementOfLate prog p then return [fixedElement] else
     if env.locatedLast prog p || env.lateIndex prog p then
       let exp := env.takenTy prog p
       let p ← sc.lowerPlace (foundPlace prog env p e)
@@ -80,7 +112,13 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       let h ← hiddenName
       sc.emit (.decl h t (some (← sc.lower t e)))
       return [.assign (.index q i) (← sc.heldValue h)]
-    let exp := ((inferPlace prog env p).ty).getD .unknown
+    let exp := env.takenTy prog p
+    -- A setter takes the finished value.
+    if let some f ← (if setsSubscript prog env p then pure none else sc.filling? exp e) then
+      let p ← sc.hoistPlace (← sc.lowerPlace p)
+      sc.emit (.assign p f.start)
+      sc.fill p f
+      return []
     match (if storesDirectly prog env p then sc.madeInPlace? env exp e else none) with
     | some (u, c, a, b) =>
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
@@ -102,8 +140,16 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
         sc.emit (.decl h .unknown (some e))
         pure [.assign p (← sc.heldValue h)]
       else pure [.assign p e]
+  | .expr (.call "$raise" [.call "$if" [c, a, b]]) =>
+    match (if env.errors.guarded || !(takesErrorType a || takesErrorType b) then none else env.errors.goal) with
+    | some u =>
+      let h ← hiddenName
+      sc.emit (.decl h u (some (← sc.loadLiteral (← sc.lower u (.call condCall [c, a, b])))))
+      pure [.expr (.call raiseCallee [← sc.heldValue h])]
+    | none => pure [.expr (← sc.lower .unknown (.call raiseCallee [.call condCall [c, a, b]]))]
   | .expr (.call f [.place p, e]) =>
     if (augOps.lookup f).isNone then pure [.expr (← sc.lower .unknown (.call f [.place p, e]))] else
+    if env.elementOfLate prog p then return [fixedElement] else
     if let some (q, args) := manyParts? prog env p then
       sc.updateMany f q args (sc.lower .unknown e)
       return []
@@ -121,6 +167,16 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       pure [.assign p (← sc.heldValue h)]
     | _, _ => pure [.expr (.call f [.place p, ← sc.lower .unknown e])]
   | .expr e =>
+    if let some (t, e, q, args, value) := storesParts? e then
+      let q ← sc.hoistPlace (← sc.lowerPlace q)
+      let args ← args.mapM fun a => do
+        let (x, a) := splitKeyword a
+        let a ← sc.hoist (← sc.lower .unknown a)
+        pure (x.elim a (keywordArg · a))
+      let h ← hiddenName
+      sc.emit (.decl h t (some (← sc.lower t e)))
+      let v ← sc.heldValue h
+      return [.expr (bindMethod prog (← get).env q "__setitem__" (args ++ [keywordArg value v]))]
     let r ← sc.lower .unknown e
     pure (if r matches .call "$none" [] then [] else [.expr r])
   | .discard e => pure [.discard (← sc.lower .unknown e)]
@@ -139,11 +195,14 @@ before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
   | .expr (.call f [.place p, e]) => Expr.splits prog env (.call f [.place p, e]) ||
       env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome &&
-        (env.locatedLast prog p || env.storesNumber prog p || (manyParts? prog env p).isSome)
-  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
+        (env.elementOfLate prog p || env.locatedLast prog p || env.storesNumber prog p || (manyParts? prog env p).isSome)
+  | .expr (.call "$stores" _) => true
+  | .decl _ t (some e) => (declaredView? env t).isSome || Expr.splits prog env e || env.mixedLiteral prog e
+  | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     Expr.splits prog env e || env.mixedLiteral prog e
   | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||
-      Expr.names condCall e || (storedAs? prog env p e).isSome || env.locatedLast prog p || env.lateIndex prog p
+      Expr.names condCall e || (storedAs? prog env p e).isSome || env.elementOfLate prog p || env.locatedLast prog p ||
+      env.lateIndex prog p
   | .print es => Expr.splits prog env (.call "print" es)
   | _ => false
 

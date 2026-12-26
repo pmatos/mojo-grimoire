@@ -56,7 +56,7 @@ private def uninit (x : Name) : Option Outcome :=
   some (.rejected ⟨"f", .uninitializedUse (.var "x")⟩)
 
 -- Flow skips a literal-decided operand. Names there must still resolve
--- and wrong-length literals still instantiate pending #346.
+-- and its types must fit, but nothing in it is instantiated (#346).
 #guard test ["print(False and x == 0)", "print(True or x == 0)",
   "print((3 > 4) and x == 0)"] == some (.finished ["False", "True", "False"])
 #guard test ["print(True and x == 0)"] == uninit "x"
@@ -66,8 +66,6 @@ private def uninit (x : Name) : Option Outcome :=
 #guard test ["if False:", "    print(missing)", "print(x)"] ==
   some (.rejected ⟨"main", .unknownVariable "missing"⟩)
 #guard test ["print(x)", "if True:", "    return", "break"] == uninit "x"
-#guard match test ["print(False and ([1] != [[1, 2, 3]]))"] with
-  | some (.rejected ⟨"main", .noMatchingInit ..⟩) => true
-  | _ => false
+#guard test ["print(False and ([1] != [[1, 2, 3]]))"] == some (.finished ["False"])
 
 end MojoGrimoireTest.Check.Reach

@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
+import MojoGrimoire.Parse.ReferenceArguments
 import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
@@ -26,11 +27,23 @@ def typeComparison (prog : Program) (op : BinOp) (a b : Expr) : Option (Expr × 
   let named (e : Expr) : Option Name := do
     let .call f [] := e | none
     let x ← typeValue? f
-    guard (!isModuleName x && !(findStruct prog x).any (·.trait) && !namesPreludeTrait prog x &&
+    guard (!isModuleName x && x != literalValueName && !(findStruct prog x).any (·.trait) && !namesPreludeTrait prog x &&
       (openTypeValue? (.struct f)).isNone)
     pure x
   guard (op == .eq || op == .ne)
   pure (.bool (((← named a) == (← named b)) == (op == .eq)), some .bool)
+
+/-- The combination of traits that `op`, an `&`, makes of the names of two of them used
+as values, or of combinations, is a value too (#1596). -/
+def joinedTraits (prog : Program) (op : BinOp) (a b : Expr) : Option (Expr × Option Ty) := do
+  let traits (e : Expr) : Option Name := do
+    let .call f [] := e | none
+    let x ← typeValue? f
+    guard ((x.splitOn " & ").all fun k => nameKind prog k == .trait)
+    pure x
+  guard (op == .bitAnd)
+  let x := typeValueName ((← traits a) ++ " & " ++ (← traits b))
+  pure (.call x [], some (.struct x))
 
 /-- The operation `op` on two texts, one of them a view or a `StaticString`
 (#1820), which every other operand of an operator on a text may be too. -/
@@ -51,18 +64,20 @@ method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
 def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (left right : Expr × Option Ty) : Expr × Option Ty :=
+  if let some r := referenceOperand? op left right then r else
   let right := settledRight prog op left.2 right
   if let some r := unsettledRight? prog op left right then r else
   if let some r := textBinary op left right <|> foreignComparison op left right then r else
   if let some r := memberOperation prog op a b left right then r else
+  let (left, right) := lengthOperands prog op left right
   let (left, right) := balanced op left right
-  if let some r := typeComparison prog op left.1 right.1 then r else
+  if let some r := typeComparison prog op left.1 right.1 <|> joinedTraits prog op left.1 right.1 then r else
   if let some r := optionalComparison prog op left right then r else
   if let some r := env.viewComparison prog op left right <|> env.listComparison prog op left right <|>
       env.pointerOperation prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
-  if let some r := vectorOperator op left right then r else
+  if let some r := vectorOperator op left right <|> eitherOptional prog op left right then r else
   if op == .and || op == .or then
     if let some t := decidingTy ta tb then (.binary op a₀ b₀, some t)
     else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)

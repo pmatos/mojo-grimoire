@@ -36,7 +36,6 @@ of the cases of a `union`.
 :::
 
 ```pins
-
 MojoGrimoire.Core.optionalName 16316088690998782927
 
 MojoGrimoire.Core.isOptionalName 2692298025639764681

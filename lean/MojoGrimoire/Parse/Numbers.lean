@@ -47,22 +47,29 @@ def viewable (t exp : Ty) : Bool :=
   | _, _ => false
 
 /-- Whether an argument passed to `prm`, a `mut` or a `ref` parameter, stays
-the place that it names. A view is converted to first, whatever its origin
-says (#1225). -/
+the place that it names, also a view where the type names its origin (#1225). -/
 def _root_.MojoGrimoire.Core.Param.keepsPlace (prm : Param) : Bool :=
-  prm.conv == .mutable || prm.conv == .ref && !(prm.ty matches .listIter _ (.view _) | .listIter _ (.held ..))
+  prm.conv == .mutable || prm.conv == .ref
 
 /-- The method that the slice `r[:]` calls. -/
 def wholeSlice : Name := Slice.name ⟨.absent, .absent, .absent⟩
 
 /-- The view of the whole of the value `r`, the slice `r[:]`, when it is a
-place or a reference that a call returns, and a view of its elements is
-expected. -/
+place, also a transferred one, which the view borrows, or a reference that a
+call returns, and a view of its elements is expected. -/
 def wholeView (r : Expr) : Expr :=
   match r with
   | .place p => .method p wholeSlice []
-  | .call .. | .method .. | .listInit .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
+  | .transfer p => .method (.transferred p) wholeSlice []
+  | .call .. | .method .. | .copy _ | .listInit .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
   | e => e
+
+/-- Whether the inferred `e` does not become a view that does as `access` says: a list
+literal, of which `[]` has no type of its own unlike the empty list that `List[T]()`
+makes, or a new value where the view changes its elements. -/
+def notViewed (access : ViewAccess) (e : Expr) : Bool :=
+  e matches .list .unknown _ | .list _ (_ :: _) ||
+    access == .changing && e matches .list .. | .copy _ | .transfer _ | .listInit ..
 
 /-- Whether a view compares with, or copies, the operand `e` of type `t` as
 the list that it is, not as a view of it: a literal, or a list that no place
@@ -111,12 +118,16 @@ boolean scalar, and stays under the conversion. -/
 def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := givenText exp r then r else
   match exp, r with
-  | .listIter u (.view _), (e, some t) =>
-    if viewable t exp && !(e matches .list .unknown _) then (wholeView e, some (.listIter u (.view .inferred))) else r
+  | .listIter u (.view access), (e, some t) =>
+    if viewable t exp && !notViewed access e then (wholeView e, some (.listIter u (.view .inferred))) else r
   | .listIter u (.held k o), (e, some t) =>
     let held (e : Expr) := (heldView e, some (Ty.listIter u (.held k o)))
     if let some (e, _) := givenText (heldViewTy u) (e, some t) then held e
-    else if viewable t exp && !(e matches .list ..) then held (wholeView e) else if isView t then held e else r
+    else if viewable t exp && !notViewed .inferred e then
+      -- The initializer that makes a view of a list has an error of its own (`misfitOf`).
+      (.method (.deref "$refHeld" (wholeView e)) (if t matches .list _ then viewMade else viewHeld) [],
+        some (.listIter u (.held k o)))
+    else if isView t then held e else r
   | .int, (.num (.literal _), _) => laneGiven (.int .int) r
   | .int, _ => r
   | .struct _, (.list .unknown es, some (.array u _)) =>
@@ -157,7 +168,11 @@ def balanced (op : BinOp) (a b : Expr × Option Ty) :
   | some _, none => (given (b.2.getD .unknown) a, b)
   | none, none =>
     if op == .and || op == .or then (a, b)
-    else (given (b.2.getD .unknown) a, given (a.2.getD .unknown) b)
+    else
+      -- A list beside a view stays a list: no operator but `==` takes the two (#1225).
+      let beside (r other : Expr × Option Ty) := if other.2.any isView && r.2.any fun t => t matches .list _ | .array ..
+        then r else given (other.2.getD .unknown) r
+      (beside a b, beside b a)
 
 /-- The elements of a literal that no type is expected of, where the
 literals of numbers take the type of the first number among them that has
@@ -216,10 +231,11 @@ def foldUnary (op : UnOp) (a : Expr) (t : Option Ty) : Expr × Option Ty :=
   | .not, _ | .truth, _ => (.unary op a, some .bool)
 
 /-- The inferred index `r` where the type `exp` is expected of it: that of
-a list, an array or a number, an `Int`, and that of a range, of which no
-type is expected, are converted from a number of another integer type. -/
-def intIndex (exp : Ty) (r : Expr × Option Ty) : Expr :=
-  if (exp == .int || exp == .unknown) && r.2 != some .int && r.2 matches some (.num (.int _)) then
+a list or an array, an `Int`, and that of a range, of which no
+type is expected, are converted from a number of another integer type. The
+index of a value of the type `t`, a number with one lane, is not. -/
+def intIndex (exp : Ty) (r : Expr × Option Ty) (t : Option Ty := none) : Expr :=
+  if !t.any (·.isNum) && (exp == .int || exp == .unknown) && r.2 != some .int && r.2 matches some (.num (.int _)) then
     .unary (.cast (.int .int)) r.1
   else r.1
 

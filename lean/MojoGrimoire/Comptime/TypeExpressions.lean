@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.TypeOf
 import MojoGrimoire.Parse.TypeExpression
+import MojoGrimoire.Check.Resolve
 
 /-!
 What an expression is that stands where a type does (#1596).
@@ -60,17 +61,39 @@ def typeExpression (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
   | _, .type _ => notType sc a
   | _, _ => r.meaning sc .unknown e
 
-/-- Rejects the expression named `x` as an argument in brackets that must be a
-type, if it is a value: with the error of the value, if it has one. -/
+/-- Rejects a name in the expression `e` that nothing declares. -/
+def rejectUnknown (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
+  let st ← get
+  for y in argNames e do
+    if y != "None" && (sc.names.lookup y).isNone && (← r.known sc (.var y)).isNone then
+      if let some y := unknownIn st (.struct y) then reject sc (.unknownVariable y)
+
+/-- Rejects the arguments `ts` of the generic type `g` of the library when there is one
+too many, once their names are resolved, whatever each one is (`typeSlots?`). An
+`IndexList` may have the type of its numbers after its size. -/
+def checkCount (r : Reader) (sc : Scope) (g : Name) (ts : List Ty) : M Unit := do
+  let some slots := typeSlots? g | return
+  if ts.length ≤ (if g == "IndexList" then 2 else slots.length) then return
+  for t in ts do
+    if let .struct s := t then rejectUnknown r sc (.place (.var s))
+  reject sc (.arityMismatch g slots.length ts.length)
+
+/-- Rejects the constant, the parameter in brackets or the expression named `x` as
+an argument in brackets that must be a type, if it is a value: with the error of the
+value, if it has one, or of a name in it that nothing declares. -/
 def rejectValue (r : Reader) (sc : Scope) (x : Name) : M Unit := do
-  let some (.value e _) ← r.known sc (.var x) | return
-  unless ← rejectMarked sc e do reject sc typeArgumentMismatch
+  match ← r.known sc (.var x) with
+  | some (.value e _) =>
+    rejectUnknown r sc (if isTypeExpression x then (writtenExpression? x).getD e else e)
+    unless ← rejectMarked sc e do reject sc (.typeMismatch (.struct "AnyType") (.struct x))
+  | some (.traits _) => reject sc typeArgumentMismatch
+  | _ => pure ()
 
 /-- The type `t` where it is an argument in brackets itself: one with open
 parameters is none there. -/
 def elementTy (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   if let .struct s := t then
-    if isTypeExpression s then rejectValue r sc s
+    unless s.startsWith "$" do rejectValue r sc s
     if s == "_" || (libraryParams? (← get).source (openedName s)).isSome || !s.startsWith "$" && ((← r.known sc (.var s)) matches some (.family ..)) then
       reject sc (.typeMismatch (.struct "AnyType") t)
   r.ty sc t

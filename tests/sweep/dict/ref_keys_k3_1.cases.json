@@ -1,0 +1,20 @@
+{"template": "ref_keys_k3.template", "cases": [
+{"name": "rk3a1", "statements": ["def main():\n    var r = R[U](); r[1] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "set", "end 5"]},
+{"name": "rk3a2", "statements": ["def main():\n    var r = R[C](); r[1] = 5; print(\"end\", r.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'C' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "rk3a3", "statements": ["def main():\n    var r = R[U](); var i = 1; r[i] = 5; print(\"end\", r.n)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'U'"},
+{"name": "rk3a4", "statements": ["def main():\n    var r = RR[U](); r[1] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "set", "end 5"]},
+{"name": "rk3a5", "statements": ["def main():\n    var r = RR[C](); r[1] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["set", "end 5"]},
+{"name": "rk3a6", "statements": ["def main():\n    var r = RR[C](); var i = 1; r[i] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["set", "end 5"]},
+{"name": "rk3a7", "statements": ["def main():\n    var r = W[C](); var i = 1; r[i] = 5; print(\"end\", r.n)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'W[C]' has '__setitem__' but no '__getitem__' method"},
+{"name": "rk3a8", "statements": ["def main():\n    var r = W[C](); var i = 1; r[1] = 5; print(\"end\", r.n)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'W[C]' has '__setitem__' but no '__getitem__' method"},
+{"name": "rk3a9", "statements": ["def main():\n    var r = R[U](); r[1] += 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "set", "end 6"]},
+{"name": "rk3b1", "statements": ["def main():\n    var r = R[C](); r[1] += 5; print(\"end\", r.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'C' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "rk3b2", "statements": ["def main():\n    var r = R[U](); r[U(1)] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "set", "end 5"]},
+{"name": "rk3b3", "statements": ["def main():\n    var r = R[C](); r[C(1)] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["set", "end 5"]},
+{"name": "rk3b4", "statements": ["def main():\n    var r = R[Optional[Int]](); r[1] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["set", "end 5"]},
+{"name": "rk3b5", "statements": ["def main():\n    var r = R[List[Int]](); r[[1]] = 5; print(\"end\", r.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'List[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "rk3b6", "statements": ["def main():\n    var r = RR[List[Int]](); r[[1]] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["set", "end 5"]},
+{"name": "rk3b7", "statements": ["def main():\n    var r = X[C](); r[1] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["set", "end 5"]},
+{"name": "rk3b8", "statements": ["def main():\n    var r = R[Tuple[Int, Int]](); r[(1, 2)] = 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["set", "end 5"]},
+{"name": "rk3b9", "statements": ["def main():\n    var r = R[Optional[Tuple[Int, Int]]](); r[(1, 2)] = 5; print(\"end\", r.n)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Tuple[Int, Int]' to ref 'Optional[Tuple[Int, Int]]'"}
+]}

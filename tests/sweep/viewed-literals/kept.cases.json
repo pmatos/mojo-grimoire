@@ -1,0 +1,16 @@
+{"template": "results.template", "cases": [
+{"name": "lk_decl", "statements": ["def main() raises:\n    var t = IC(1)\n    var v = vieic([t], 4)\n    print(v[0].n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["1", "del 1", "m"]},
+{"name": "lk_decl2", "statements": ["def main() raises:\n    var t = IC(1)\n    var v = vieic([IC(5), t], 4)\n    print(v[0].n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["5", "del 5", "del 1", "m"]},
+{"name": "lk_len", "statements": ["def main() raises:\n    var t = IC(1)\n    var v = len(vieic([t], 4))\n    print(v)\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 1", "1", "m"]},
+{"name": "lk_span", "statements": ["def main() raises:\n    var t = IC(1)\n    var v = Span([t])\n    print(v[0].n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["1", "del 1", "m"]},
+{"name": "lk_fic_dec", "statements": ["def main() raises:\n    var t = IC(1)\n    var v: Span[IC, _] = [t]\n    print(v[0].n)\n    print(\"m\")"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "lk_reffirst", "statements": ["def main() raises:\n    var t = IC(1)\n    ref v = firsti([t], 4)\n    print(v.n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["1", "del 1", "m"]},
+{"name": "lk_unused", "statements": ["def main() raises:\n    var t = IC(1)\n    var v = vieic([t], 4)\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 1", "m"]},
+{"name": "lk_disc", "statements": ["def main() raises:\n    var t = IC(1)\n    _ = vieic([t], 4)\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 1", "m"]},
+{"name": "lk_disc_l", "statements": ["def main() raises:\n    var t = IC(1)\n    _ = vieic([t], bump(t))\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 2", "m"]},
+{"name": "lk_live", "statements": ["def main() raises:\n    var t = IC(1)\n    var v = vieic([t], bump(t))\n    print(v[0].n)\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["copy 2", "102", "del 102", "m 2", "del 2"]},
+{"name": "lk_in_in", "statements": ["def main() raises:\n    var xs: List[Int] = [1]\n    var ys = [[xs[0]]]\n    fl([[4]], 3)"], "outcome": "finished", "stdout": ["fl 1 3"]},
+{"name": "lk_in_in2", "statements": ["def main() raises:\n    fl([[1, 2], [3]], 3)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'fl': value passed to 's' cannot be converted from list literal to 'Span[List[Int], s.origin]'"},
+{"name": "lk_in_in3", "statements": ["def main() raises:\n    var y: List[Int] = [3]\n    fl([y, [1]], 3)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'List[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "lk_in_in4", "statements": ["def main() raises:\n    var y = 4\n    fl([[y]], up(y))"], "outcome": "finished", "stdout": ["fl 1 5"]}
+]}

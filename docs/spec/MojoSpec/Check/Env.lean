@@ -50,12 +50,6 @@ sees its inputs in the order of the arguments. An `out` result
 stays in its declared position and takes no operand.
 :::
 
-:::readable MojoGrimoire.Check.unmetLookup
-*Rule: a method that only some element types give.* Such a call for an element type that does not give the method is
-`violatedConstraint`. In generic code nothing says whether a place for a value of the type parameter has `write` or
-`copy`, and the call is `unprovenConstraint`.
-:::
-
 :::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (pin := MojoGrimoire.Check.StringOp.signature)
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f` when the program declares one. The selected initializer takes the
@@ -64,7 +58,8 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
 `noMatchingInit`, and so is a literal of a tuple, a set or a dictionary whose
-elements give no type, or of a tuple that holds the name of a type.
+elements give no type, or of a tuple that holds the name of a type. One that holds a
+method of a generic type without its parameters, `(List.append, 1)`, is `arityMismatch`.
 An `in` whose right operand cannot be searched is `missingMethod`, and so is
 the call of an origin, `MutAnyOrigin()`.
 A chain of comparisons that give no one type passed by value is `typeMismatch`.
@@ -161,7 +156,7 @@ explicitly, with `.copy()`, and only when its elements can be copied;
 $`?` is never copied.
 :::
 
-:::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
+:::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams MojoGrimoire.Check.validResult
 *Definition: declarable types.* A parameter or a field may have the
 type of a number, $`\mathsf{Bool}`, `String`, `NoneType`, the built-in `Error`, a struct of the program, a
 trait, of the program or the prelude, the target of a text for a C function, a
@@ -172,7 +167,9 @@ have distinct names, whose parameters have such types,
 whose result and type of errors, if it names one, are such types, and whose `abi`, if any, names
 conventions, and no other. The same holds for a function's result and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
-a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
+a function whose result is a trait cannot return. The type of functions with a `ref` parameter
+is the type of no parameter, field or result, since a value of it would lack the origin of the argument. It may be
+the type of the elements of a list or an array, which then has none, and of an unknown value of compile time. Range types and the types of quoted literals are available by
 inference.
 :::
 
@@ -219,15 +216,15 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 12626721544264695611
+MojoGrimoire.Check.callSig 7183956233342319421
 
-MojoGrimoire.Check.methodSig 455982244125419891
+MojoGrimoire.Check.methodSig 10483266045800602589
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 14012955056899622132
+MojoGrimoire.Check.validTy 1576311244521475600
 
-MojoGrimoire.Check.declarableTy 4606169402504399341
+MojoGrimoire.Check.declarableTy 7892592470409425031
 
 MojoGrimoire.Check.elemBase 7051451224113537601
 
@@ -253,5 +250,5 @@ MojoGrimoire.Check.keptByTransfer 11712107525016448614
 
 MojoGrimoire.Check.namesOneOf 9690019290044825619
 
-MojoGrimoire.Check.unmetLookup 4484359892689379041
+MojoGrimoire.Check.validResult 2786782645058848685
 ```

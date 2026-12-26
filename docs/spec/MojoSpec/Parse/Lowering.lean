@@ -24,13 +24,15 @@ passed by value, such as `Int`, the value is the one that was assigned. $`x`
 must exist, for `:=` declares nothing, and it may be uninitialized before.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.chooseView
+:::readable MojoGrimoire.Parse.BodyScope.chooseView MojoGrimoire.Parse.ChosenArm MojoGrimoire.Parse.BodyScope.chosen MojoGrimoire.Parse.BodyScope.giveBounds MojoGrimoire.Parse.BodyScope.shownPlace
 *Rule: evaluating a conditional of views.* In `xs[a:b] if c else ys[d:e]` the
 condition runs first, and then the bounds of the arm that it chooses. The
 result is the slice with those bounds of the list that it chooses. A bound that
 is not written is the start or the end of that list. When the arms slice places
 of two types, such as a list and a view, each place first becomes a view of
-all its elements.
+all its elements. An arm that is a conditional itself runs its condition where its
+bounds would run, so of `xs[a:] if c else (ys[b:] if d else zs[e:])` only the parts on the way to the
+chosen slice run.
 :::
 
 :::readable MojoGrimoire.Parse.valueConditional? MojoGrimoire.Parse.BodyScope.typeInPlace? MojoGrimoire.Parse.storesDirectly
@@ -71,6 +73,12 @@ is copied. This holds also where the conditional is only borrowed. The value
 that a call or an operation makes in an arm, and one that converts, is moved
 once into the value of the conditional.
 A pointer in an arm takes the type of the conditional, which may point to more.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.armsTy MojoGrimoire.Parse.BodyScope.dropArm
+*Rule: arms with no common type.* A conditional whose arms have no common type is an
+error, and an error inside an arm comes before it. The arm `.a` is then still
+a member of the type expected of it.
 :::
 
 :::readable MojoGrimoire.Parse.dryRun
@@ -120,6 +128,10 @@ MojoGrimoire.Parse.BodyScope.giveArm 8002034599662676794
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
 
+MojoGrimoire.Parse.BodyScope.armsTy 11723470156956630870
+
+MojoGrimoire.Parse.BodyScope.dropArm 15699344863995992497
+
 MojoGrimoire.Parse.dryRun 4306499214311671483
 
 MojoGrimoire.Parse.BodyScope.assignTo 15105818386524008525
@@ -134,9 +146,17 @@ MojoGrimoire.Parse.turnName 5501106500509250791
 
 MojoGrimoire.Parse.elementName 2875228915077958482
 
-MojoGrimoire.Parse.BodyScope.chooseView 332726546292241575
+MojoGrimoire.Parse.BodyScope.chooseView 9947567723176753735
 
 MojoGrimoire.Parse.TyEnv.findsForStatic 5632103682097991013
 
 MojoGrimoire.Parse.BodyScope.find 4698377265774001563
+
+MojoGrimoire.Parse.ChosenArm 341117735198545607
+
+MojoGrimoire.Parse.BodyScope.chosen 4793875502165148557
+
+MojoGrimoire.Parse.BodyScope.giveBounds 1341715525989111097
+
+MojoGrimoire.Parse.BodyScope.shownPlace 12044965024036218183
 ```

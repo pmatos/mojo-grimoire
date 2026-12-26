@@ -81,6 +81,9 @@ structure PState where
   decorators : List (Name × List Decorator) := []
   /-- The names of the file's structs and of the library's errors. -/
   structs : List Name := []
+  /-- The names of the file's structs and functions, and of the constants whose value is a
+  literal, each with the type of that value: none of them is a trait. -/
+  noTraits : List (Name × Option Name) := []
   /-- The names that the file imports. -/
   imports : List Name := []
   /-- The parameters in brackets and the claims of the declarations read so
@@ -212,6 +215,10 @@ def expectKw (k : String) : P Unit := do
 
 /-- The error of what stands after a statement that is complete. -/
 def notAtEnd : String := "expected the end of the line"
+
+/-- The message of the syntax error where what follows the block of a `try` is
+neither an `except` nor a `finally`. -/
+def noHandler : String := "expected 'except' or 'finally' block"
 
 /-- Reads the end of a logical line, or fails. -/
 def expectNewline : P Unit := do

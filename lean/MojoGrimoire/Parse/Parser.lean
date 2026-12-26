@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.ViewSyntax
 import MojoGrimoire.Parse.Words
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.AppliedMembers
 import MojoGrimoire.Parse.TypeExpression
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
@@ -45,30 +46,42 @@ def heldType (p : P Ty) (listed := false) : P Ty := do
   pure t
 
 /-- Reads `abi("…")` if it is next, and gives its text (#1907), or `abi(.x)`, a
-member of `CallingConvention`, which gives `.x`. It may be any constant, but the
-model reads these forms alone. -/
-def abiEffect : P (Option String) := do
+member of `CallingConvention`, which gives `.x`. Any other constant is read with
+`value`, where that is given: the compile-time pass finds which one it is. -/
+def abiEffect (value : Option (P Expr) := none) : P (Option (String ⊕ Expr)) := do
   unless ← acceptKw "abi" do return none
   unless ← acceptSym "(" do fail "expected '(' after 'abi'"
-  let text ← match ← next with
-    | .str text => if text.startsWith "." then fail "the text of an `abi`" else pure text
-    | .sym "." => pure ("." ++ (← memberName))
-    | .ident "CallingConvention" => do expectSym "."; pure ("." ++ (← memberName))
-    | _ => fail "an `abi` whose text is not a literal"
-  expectSym ")"
-  pure (some text)
+  let written : P String := do
+    let text ← match ← next with
+      | .str text => if text.startsWith "." then fail "the text of an `abi`" else pure text
+      | .sym "." => pure ("." ++ (← memberName))
+      | .ident "CallingConvention" => do expectSym "."; pure ("." ++ (← memberName))
+      | _ => fail "an `abi` whose text is not a literal"
+    expectSym ")"
+    pure text
+  match written.run (← get), value with
+  | .ok (text, st), _ => do set st; pure (some (.inl text))
+  | .error e, none => throw e
+  | .error _, some value => do
+    let e ← value
+    expectSym ")"
+    -- A member in parentheses is that member.
+    pure (some (match e with
+      | .place (.field (.var "CallingConvention") x) => .inl ("." ++ x)
+      | e => .inr e))
 
 /-- Reads the effects of a function after its parameters, or with `thin` those
 of a function type after its `)`: `raises` and `abi("…")`, and `thin` for a
 type, in any order, each at most once. What has the conventions of C cannot be
 marked `raises` (#1907). Gives whether a type is `thin` too: one that is not is
 a trait (`functionTrait`, #937), and the type of the errors, which `error`
-reads after `raises` (#1918). -/
-def effects (type : Bool) (error : P (Option Ty) := pure none) : P (Bool × Effect × Option Ty) := do
+reads after `raises` (#1918). Last comes what `abi` names, when only `value` can read it. -/
+def effects (type : Bool) (error : P (Option Ty) := pure none) (value : Option (P Expr) := none) :
+    P (Bool × Effect × Option Ty × Option Expr) := do
   let mut thin := false
   let mut raised := none
   let mut raises := false
-  let mut abi := none
+  let mut abi : Option (String ⊕ Expr) := none
   for _ in [0, 1, 2] do
     -- Only a function type takes a `thin`.
     if ← if type then acceptKw "thin" else pure false then
@@ -78,15 +91,16 @@ def effects (type : Bool) (error : P (Option Ty) := pure none) : P (Bool × Effe
       if raises then fail "function effect 'raises' was already specified"
       raises := true
       raised ← error
-    else if let some text ← abiEffect then
+    else if let some text ← abiEffect value then
       if abi.isSome then fail "'abi()' effect was already specified"
       abi := some text
   match abi with
-  | none | some "Mojo" | some "mojo" | some ".mojo" => pure (thin, raises, raised)
-  | some "C" | some "c" | some ".c" =>
+  | some (.inr e) => pure (thin, raises, raised, some e)
+  | none | some (.inl "Mojo") | some (.inl "mojo") | some (.inl ".mojo") => pure (thin, raises, raised, none)
+  | some (.inl "C") | some (.inl "c") | some (.inl ".c") =>
     if raises then fail "'abi(\"C\")' function may not be marked 'raises'"
-    pure (thin, .abiC, none)
-  | some text => pure (thin, .abi text, none)
+    pure (thin, .abiC, none, none)
+  | some (.inl text) => pure (thin, .abi text, none, none)
 
 /-- The name of the trait of what a call takes as the function type `t` says,
 the text of the type (`isFunctionTrait`). -/
@@ -136,7 +150,7 @@ def fnDefault (t : Ty) : P Expr := do
 mutual
 /-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
-`def(…) thin -> T` (#418). An integer literal there is a value where a
+`def(…) thin -> T` (#418), whose result may be a reference, `ref [a.x] T` (#934). An integer literal there is a value where a
 type is expected, which the checker rejects (`literalTy`, #1596), and so
 is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). `Span[T, o]` is the
 type of a view, whose origin it leaves in the parser's state, and `Span[T]`,
@@ -152,7 +166,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let (thin, effect, raised) ← effects true do
+      let (thin, effect, raised, _) ← effects true do
         -- The type of the errors, when one is written (#1918).
         match ← peek with
         | some (.ident x) =>
@@ -161,8 +175,12 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         | _ => pure none
       let ps := raised.elim ps (ps.raising ·)
       let r ← if ← acceptSym "->" then
-          withLocals (ps.toList.filterMap (typeParamName? ·.1))
-            (typeOrExpression value (bareTy value argument fuel) (joined := true))
+          withLocals (ps.toList.filterMap (typeParamName? ·.1)) do
+            let result := typeOrExpression value (bareTy value argument fuel) (joined := true)
+            if !(← acceptKw "ref") then result else
+              expectSym "["
+              let os ← refPlaces [] fuel
+              pure (referenceResult os (← result))
         else pure .noneType
       let t := Ty.fn ps r effect
       return if thin then t else .struct (functionTrait t)
@@ -181,6 +199,8 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← atTypeOf then
       let x ← typeOfText value (ty value argument fuel) fuel
       return .struct (x ++ (← typeSuffix value (ty value argument fuel) fuel))
+    if ← atAppliedType then
+      return .struct ((← ownName (← name)) ++ (← typeSuffix value (ty value argument fuel) fuel))
     match ← name with
     | "List" => do
       if let some s ← writtenParams then return .struct ("List" ++ s)
@@ -203,6 +223,9 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         let _ ← next
         let _ ← next
         return .array (typeArgument t) n
+      if let (some (.int n), some (.sym ",")) := (← peek, ← peek2) then
+        let ts ← typeArgs value argument fuel "]"
+        return if ts.length == 1 then .array (typeArgument t) n else appliedTy "Array" (typeArgument t :: ts)
       if (← get).locals.contains "Array" then fail "expected the size of an array"
       set st
       return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
@@ -253,14 +276,18 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         if spelledGenerics.contains s && (← atSym "[") && spelledOut 0 (← get).toks then
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
         if (s == "StaticTuple" || s == "IndexList" || s == "BitSet") && (← atSym "[") then
-          -- A size that is no literal is an expression.
+          -- A size that is a name or no literal is an expression.
           match (do let _ ← next; typeArgs value argument fuel "]").run (← get) with
-          | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts
+          | .ok (ts, st) => if (if s == "StaticTuple" then ts.getLast? else ts.head?).all fun t => t.hidden.isSome || !t matches .struct _ then set st; return sizedArguments s ts
           | _ => pure ()
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
+        if s == "Atomic" && (← atSym "[") then
+          let _ ← next
+          let t := typeArgument (← ty value argument fuel)
+          return appliedTy s (t :: (← atomicScope <|> (do expectSym ","; typeArgs value argument fuel "]")))
         if ← acceptSym "[" then
           return appliedTy s (← insideHolder (["Tuple", "Optional"].contains s) (typeArgs value argument fuel "]"))
-        if s == "Variant" then fail "a variant without its types"
+        if s == "Variant" && ((← atSym ")") || (← atSym ",")) then fail "a variant without its types"
       if isSimdName s && (← atSym "[") then
         match (simdArguments s).run (← get) with
         | .ok (v, st) => set st; return v.ty
@@ -274,7 +301,10 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
 expression (`typeOrExpression`). -/
 def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
   | 0 => fail "a type too deeply nested"
-  | fuel + 1 => typeOrExpression value (bareTy value argument fuel)
+  | fuel + 1 => typeOrExpression value do
+    let t ← bareTy value argument fuel
+    unless ← atSym "." do return t
+    memberOfType t <$> typeSuffix value (ty value argument fuel) fuel
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and
 up to its `]`, or the types of a tuple, up to its `)`, the symbol `close`:

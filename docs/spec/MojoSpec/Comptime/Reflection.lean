@@ -20,10 +20,15 @@ program is expanded, so it proves no claim. A type with a parameter that has no
 text here is outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.libraryFieldCount MojoGrimoire.Comptime.fieldsOf MojoGrimoire.Comptime.isUnknownType MojoGrimoire.Comptime.intConstant MojoGrimoire.Comptime.fieldCount
+:::readable MojoGrimoire.Comptime.isText
+*Definition: a name held by a variable.* A variable that holds the name of a type is a
+`StaticString`.
+:::
+
+:::readable MojoGrimoire.Comptime.libraryFieldCount MojoGrimoire.Comptime.fieldsOf MojoGrimoire.Comptime.holdsCases MojoGrimoire.Comptime.isUnknownType MojoGrimoire.Comptime.intConstant MojoGrimoire.Comptime.fieldCount
 *Rule: fields.* A struct has the fields that it declares, in their order. A type
 of the library has a number of fields too, but what they are is outside this
-semantics. The fields of a type parameter are unknown, and so is their number.
+semantics. So has an `enum` or a `union`: one. The fields of a type parameter are unknown, and so is their number.
 In an instance both are known, and may decide a `comptime if` or prove a claim.
 :::
 
@@ -52,17 +57,16 @@ must be one type, or it is `failedEvaluation`.
 brackets. `field_offset[name="x"]()` is the number of bytes before the field `x`,
 and `field_index["x"]()` its index; for a name that no field has both are
 `failedEvaluation`. `field_types().all_conforms_to[K]()` holds when the type of every field
-has the trait `K`. A question that `reflect` does not know is
+has the trait `K`. `annotations()` is the empty tuple. A question that `reflect` does not know is
 `unknownAttribute`.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.reflectWord 1381641842827183842
 
 MojoGrimoire.Comptime.answerText 13770547610919618085
 
-MojoGrimoire.Comptime.fullName 15942981823426567673
+MojoGrimoire.Comptime.fullName 9942801299997301695
 
 MojoGrimoire.Comptime.baseOfName 10821680850846861220
 
@@ -70,13 +74,13 @@ MojoGrimoire.Comptime.qualifiedName 14128030587570142993
 
 MojoGrimoire.Comptime.libraryFieldCount 7888465391340420751
 
-MojoGrimoire.Comptime.fieldsOf 1414205912790762913
+MojoGrimoire.Comptime.fieldsOf 7417110686678314226
 
 MojoGrimoire.Comptime.isUnknownType 1686120325513399247
 
 MojoGrimoire.Comptime.intConstant 6706763680100903623
 
-MojoGrimoire.Comptime.fieldCount 6355522174718175519
+MojoGrimoire.Comptime.fieldCount 4380629214840837394
 
 MojoGrimoire.Comptime.constantIndex 6735008120873201450
 
@@ -94,7 +98,11 @@ MojoGrimoire.Comptime.fieldGetter 1988932947233903854
 
 MojoGrimoire.Comptime.rebound 3983942548004081126
 
-MojoGrimoire.Comptime.ask 466996460856666689
+MojoGrimoire.Comptime.ask 2896106263699937528
 
 MojoGrimoire.Comptime.askTypes 12450069178501182653
+
+MojoGrimoire.Comptime.holdsCases 5517341469350241079
+
+MojoGrimoire.Comptime.isText 561085264433481777
 ```

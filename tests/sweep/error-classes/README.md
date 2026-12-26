@@ -151,18 +151,11 @@ in a conformance list and as a type argument, reading an integer literal
 in a type as a value (`literalTy`). A trait is a type no value converts
 to, and its construction is `noMatchingInit`.
 
-It agrees with every `kind_K_P` probe and with 318 of the 326 prelude
+It agrees with every `kind_K_P` probe and with 320 of the 326 prelude
 probes. The members of prelude names follow rule 6 (`Check/NamedValues.lean`,
-`Check/PreludeAttributes.lean`). This folder's own `behind.json` lists 21
-probes, two of them under other features (`k1216_self`, #1891, and
-`k1220_alloc`, #1822). The rest are:
-
-- the four prelude types that the model has no values of (`AddressSpace`,
-  `OriginSet`, `RawFileDescriptor` and `SIMDLength`, 8 probes);
-- a parameter of a type with its brackets (`m_param_of_applied`);
-- an element behind a getter, which has only a setter (`k310_getter_setter_only`), and two
-  constants in brackets (`k1535_const`, `k1535_unknown_sum`);
-- five of the folded programs below, and two of the review of the spec.
+`Check/PreludeAttributes.lean`). This folder's own `behind.json` lists three
+probes, each under another feature: `k1216_self` (#1891), `k1220_alloc` (#1822) and
+an element behind a getter, which has only a setter (`k310_getter_setter_only`, #2047).
 
 ### The folded examples
 

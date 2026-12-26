@@ -1,0 +1,61 @@
+import VersoManual
+import MojoGrimoire.Comptime.FunctionNames
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The names of functions: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.askFunction MojoGrimoire.Comptime.reflectedFunction MojoGrimoire.Comptime.reflectFunctionWord MojoGrimoire.Comptime.functionHandlePrefix MojoGrimoire.Comptime.handledFunction?
+*Rule: the name of a function.* `reflect_fn[f].display_name()` of
+`std.reflection` is the name of the function $`f` as it is declared, without its
+struct and its parameters in brackets. $`f` may be a method, `S.m`, a generic function with its
+values, `g[Int]`, or a parameter or a constant that holds a function. The name must
+stand for one function: that of several is an `ambiguousCall`, and so is `S.__init__` for a
+struct that can be moved or copied, which has more than one initializer.
+`get_function_name[f]()` is the same question.
+:::
+
+:::readable MojoGrimoire.Comptime.linkageName MojoGrimoire.Comptime.linkageType
+*Rule: the full name of a function.* `reflect_fn[f].linkage_name()`, or
+`get_linkage_name[f]()`, also says the file, the struct and the types of the
+arguments:
+
+```
+from std.reflection import get_linkage_name
+
+struct S:
+    @staticmethod
+    def f(var a: String, *, b: Bool):
+        pass
+
+def main():
+    print(get_linkage_name[S.f]())  # main::S::f(::String$,b:::Bool)
+```
+
+A type of the prelude follows `::` and a struct of the program the name of its file.
+A `$` says that the function takes its argument over, and a parameter that only a
+keyword gives has its name in front. The result and an `out` parameter are not in it. The
+full name of a function with parameters in brackets has no text here.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.askFunction 10788831053457349001
+
+MojoGrimoire.Comptime.reflectedFunction 4483072501868920453
+
+MojoGrimoire.Comptime.reflectFunctionWord 2486173530550997289
+
+MojoGrimoire.Comptime.functionHandlePrefix 5080675251256842831
+
+MojoGrimoire.Comptime.handledFunction? 1887461288573779867
+
+MojoGrimoire.Comptime.linkageName 16693371120722575353
+
+MojoGrimoire.Comptime.linkageType 9102099312296888525
+```

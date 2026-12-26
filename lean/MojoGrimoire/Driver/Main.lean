@@ -268,6 +268,7 @@ def reportLinkError (e : MojoGrimoire.Parse.LinkError) : IO UInt32 := do
   | .duplicate => rejected "duplicate"
   | .moduleCall => rejected "missingMethod"
   | .recursive => rejected "recursiveStruct"
+  | .raisingCall => rejected "raisingCall"
   | .syntax => reportSyntax place e.message
   | .outside => reportOutside place e.message
 

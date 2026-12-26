@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Check.Errors
 
@@ -11,13 +12,14 @@ open MojoGrimoire.Core
 
 /-- The error of a call whose arguments do not bind (`Misbinding`): a wrong
 number of arguments, for a missing or an extra one, or a keyword that fills
-no parameter, or `*e` where it cannot stand or with other elements. The number of arguments may be right for the first. -/
+no parameter, or `*e` where it cannot stand or with other elements, or a function that does not convert. The number of arguments may be right for the first. -/
 def _root_.MojoGrimoire.Core.Misbinding.error : Misbinding → CheckError
   | .missing x => .arityMismatch x 1 0
   | .extra => .arityMismatch "" 0 1
   | .unexpected x => .unexpectedKeyword x
   | .unpack => .badUnpack
-  | .elements => .typeMismatch .unknown .unknown
+  | .elements | .held | .broken false => .typeMismatch .unknown .unknown
+  | .broken true => .immutablePlace (.var "")
 
 /-- What a call needs to know of what it calls, Mojo's signature: the
 parameter that takes the receiver of a method, `none` for a function or a
@@ -45,11 +47,11 @@ def isView : Ty → Bool
   | .listIter _ (.view _) | .list (.listIter (.struct "$text") (.view _)) => true
   | _ => false
 
-/-- The parameter `prm` as the caller of `fd` meets it: a view whose origin
-the result has, `s.origin`, gives the result what it can do to its elements,
-as a `ref` parameter does. -/
-def originParam (fd : FunDecl) (prm : Param) : Param :=
-  if isView prm.ty && fd.originNames.contains prm.name then { prm with conv := .ref } else prm
+/-- Whether what the caller passes to the parameter `prm` says if a reference
+that the call returns may change what it refers to: a `ref` parameter, or a
+`read` one that takes a view, whose elements the reference is into (#1225). -/
+def _root_.MojoGrimoire.Core.Param.passesOn (prm : Param) : Bool :=
+  (prm.conv == .ref || prm.conv == .read && isView prm.ty) && prm.name != fixedParam
 
 /-- The signature of a function or method. Remove the `out` result
 (`FunDecl.resultOut`) before separating the receiver from a method's
@@ -58,7 +60,7 @@ def funSig (fd : FunDecl) (method : Bool) : Signature :=
   let result := fd.resultOut
   let inputs := match result with
     | some _ => fd.params.filter (·.conv != .out)
-    | none => fd.params.map (originParam fd)
+    | none => fd.params
   let ps := if method then inputs.tail else inputs
   let self := if method then inputs.head? else none
   match result with

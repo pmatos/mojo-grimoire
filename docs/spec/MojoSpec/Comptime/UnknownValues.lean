@@ -13,9 +13,10 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.unknownValue
 *Definition: a value that is not known.* In code whose parameters have no values, an
 expression is computed no further than its normal form. Its type is found, and any
-error in it is an error of the declaration.
+error in it is an error of the declaration. A function with a `ref` parameter stays the
+name of that function.
 :::
 
 ```pins
-MojoGrimoire.Comptime.unknownValue 6104400488838238890
+MojoGrimoire.Comptime.unknownValue 758714898845132179
 ```

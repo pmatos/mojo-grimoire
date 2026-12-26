@@ -255,13 +255,13 @@ pointer that it converts.
 ```pins
 MojoGrimoire.Interp.lenOf 7479247561033327200
 
-MojoGrimoire.Interp.rangeLength 11009251324769393631
+MojoGrimoire.Interp.rangeLength 1606646322485346938
 
 MojoGrimoire.Interp.advanceRange 3949150942939899021
 
 MojoGrimoire.Interp.rangeCall 4695334130908937855
 
-MojoGrimoire.Interp.builtinResult 13405762491629733227
+MojoGrimoire.Interp.builtinResult 5366439497636474350
 
 MojoGrimoire.Interp.destroy 3455714623644333356
 
@@ -271,7 +271,7 @@ MojoGrimoire.Interp.destroyOwned 388446568945153323
 
 MojoGrimoire.Interp.placeRef 5183450064320518477
 
-MojoGrimoire.Interp.evalExpr 4037489673087269712
+MojoGrimoire.Interp.evalExpr 17289295616726376048
 
 MojoGrimoire.Interp.evalResult 1215152040187017633
 
@@ -279,7 +279,7 @@ MojoGrimoire.Interp.dropAll 14429407888186397248
 
 MojoGrimoire.Interp.evalOperand 7337900788352792527
 
-MojoGrimoire.Interp.loadOperand 7631740125068184432
+MojoGrimoire.Interp.loadOperand 11019393281648345785
 
 MojoGrimoire.Interp.loadGetter 6738697720365926269
 
@@ -293,7 +293,7 @@ MojoGrimoire.Interp.evalArgs 9013943958594975111
 
 MojoGrimoire.Interp.callFun 8933163032649227455
 
-MojoGrimoire.Interp.evalCall 10249128745018491501
+MojoGrimoire.Interp.evalCall 3832461707811488895
 
 MojoGrimoire.Interp.evalListArg 16010487382337151689
 
@@ -321,7 +321,7 @@ MojoGrimoire.Interp.discardDeclWith 6243142015456426031
 
 MojoGrimoire.Interp.Result.read 11173268804495183915
 
-MojoGrimoire.Interp.writingResult 1715162916388298461
+MojoGrimoire.Interp.writingResult 1880324777323814075
 
 MojoGrimoire.Interp.stringResult 9086881216493710083
 

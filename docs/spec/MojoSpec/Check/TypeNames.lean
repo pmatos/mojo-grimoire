@@ -41,15 +41,6 @@ that is not positional-only, makes the annotation invalid. Each function type ha
 including a function type in a parameter, result, list or array.
 :::
 
-:::readable MojoGrimoire.Check.indexInvalidType MojoGrimoire.Check.isIndexInvalid
-*Order of errors across signatures.* The rule for unnamed parameters
-applies to the written signature. A method reached through a subscript
-has a signature of its own. Its malformed parameter list gives
-`invalidType` for the offending type when the subscript reaches that
-method. An unknown name earlier in the enclosing signature still
-takes precedence.
-:::
-
 :::readable MojoGrimoire.Check.NameKind MojoGrimoire.Check.nameKind MojoGrimoire.Check.isTraitName MojoGrimoire.Check.isTraitTy
 *Definition: what a name denotes.* A name written where a type is
 expected denotes one of eight kinds of thing: a type that values may
@@ -66,7 +57,8 @@ the declaration, as for any type.
 :::readable MojoGrimoire.Check.needlessBrackets
 *Rule: brackets on what takes none.* A type or a function without parameters
 that is given one where a type stands, as in `Int[0]`, is `arityMismatch`,
-whatever is in the brackets. A trait is `notAList`.
+whatever is in the brackets. A trait is `notAList`. The type of a literal has a
+parameter of which no program can write a value, so `IntLiteral[3]` is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.typeArgumentMismatch MojoGrimoire.Check.nameError
@@ -82,12 +74,22 @@ them, is `typeMismatch`, since the argument is a value of the wrong type
 for a parameter whose type is `AnyType`. A variable, or a value known
 only when the program runs, is `valueAsType` in either place, since an
 argument must be known at compile time before its type is asked. A name
-of nothing is `unknownVariable` in both. Brackets after a type or a function that has
+of nothing is `unknownVariable` in both, and a member of a type has errors of its own (`memberTypeError?`). Brackets after a type or a function that has
 no parameters are `arityMismatch`, whatever they hold, and after `None` or a trait
-`notAList`. For example, with `trait K`,
+`notAList`. `Some[K]` is a type of a parameter only:
+elsewhere it is a type with an open parameter, `invalidType` or `typeMismatch`. For example, with `trait K`,
 `var x: K` is fine and `var xs: List[K] = []` is `typeMismatch`; with a
 function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 `typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Check.memberTypeError?
+*Rule: a member of a type in the place of a type.* In `x: S.k`, where `S` names a type, a
+trait or a function and `k` is no type that `S` holds, `k` is an attribute that `S` lacks,
+`unknownAttribute`. A field of the struct `S` needs a value of it, and is `unknownVariable`. A method of it,
+also `__init__`, `__deinit__` and `copy`, is a value: `valueAsType`, or `typeMismatch` as an
+argument in brackets, and `ambiguousCall` when it is overloaded. The types of the library
+follow the same rule, in a section of its own.
 :::
 
 :::readable MojoGrimoire.Check.abiError
@@ -97,7 +99,7 @@ is `typeMismatch`. A convention may also be named as a member, `abi(.c)`, and on
 that `CallingConvention` does not have is `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
+:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError MojoGrimoire.Check.slotError MojoGrimoire.Check.placesError MojoGrimoire.Check.stepsError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays, whose element types are type
 arguments. Each function type introduces its own
@@ -111,24 +113,24 @@ An argument of `Tuple` that is `None`, a literal or a trait is
 type is expected, and `noMatchingInit` as a type argument.
 A generic type takes as many arguments as it has parameters: `List[]`, `List[A, B]` and
 `Array[A]` are `arityMismatch`. The names of the arguments are resolved
-before they are counted, and their kinds after that.
+before they are counted, and their kinds after that. For a type of the library whose last
+parameters have values of their own (`typeSlots?`) only one argument too many is counted first, and one too few
+once each of the others is a type or a number as its parameter asks, which is
+`typeArgumentMismatch` otherwise.
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
-arguments is `arityMismatch`.
+arguments is `arityMismatch`. The scope of an `Atomic` is no name of a type and is not
+counted.
+In a function type whose result is a reference, `def(mut s: S) thin -> ref[s.n] Int`, each place starts from a
+parameter with a name, and any other name is `unknownVariable`. A field that the struct lacks is
+`unknownAttribute`. Both come after the errors of the parameters.
 :::
 
-:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError MojoGrimoire.Check.indexMissing MojoGrimoire.Check.indexNoMatch MojoGrimoire.Check.indexCall MojoGrimoire.Check.indexCallError MojoGrimoire.Check.indexErrorType
+:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
 *Definition: the error of a name in a type.* Incorrect parameter order
 gives `invalidType` before names are resolved. A variable used as a type
 is `valueAsType`. Brackets on a variable named `List` or `Array` are
 a subscript. Its error is the error of the type at this position.
-For example, the sum in `List[True + 1]` fails because a Boolean
-lacks `__add__`. The same sum with the operands reversed has no
-matching method for the integer literal. A failed call within the
-subscript retains its error, including the name for an invalid
-declaration, convention or origin, the missing conformance for
-`traitConformance`, the argument counts for `arityMismatch` and the
-unwritable operand for `immutablePlace`.
 A successful subscript in a type position gives `valueAsType`, even
 inside a further subscript.
 A type as an index of an `Int` is `typeMismatch`, and two arguments
@@ -152,7 +154,8 @@ parameters bind no names.
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
 the error of its parameter order or the first error of its names (`typeNameError`), including `duplicate`
-for a repeated parameter, and with `invalidType` otherwise.
+for a repeated parameter, with `arityMismatch` for the type of functions with a `ref` parameter, or a list of them, whose origin
+nothing gives, and with `invalidType` otherwise.
 :::
 
 ```pins
@@ -163,7 +166,6 @@ MojoGrimoire.Check.errorTy 4380553953132922035
 MojoGrimoire.Check.missingMember 3017233949430375100
 
 MojoGrimoire.Check.findStruct 1725835716365730782
-
 
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 
@@ -179,23 +181,9 @@ MojoGrimoire.Check.typeNameError 12858279880125092598
 
 MojoGrimoire.Check.repeatedParam 6314885133095317404
 
-MojoGrimoire.Check.typeError 9931197800123927204
+MojoGrimoire.Check.typeError 4234186246594220466
 
 MojoGrimoire.Check.dataStruct 3979353048950635737
-
-MojoGrimoire.Check.indexInvalidType 15802102634424194906
-
-MojoGrimoire.Check.isIndexInvalid 12347953731298580096
-
-MojoGrimoire.Check.indexMissing 1132771641208717847
-
-MojoGrimoire.Check.indexNoMatch 5826600296834221660
-
-MojoGrimoire.Check.indexCall 4792847060540609736
-
-MojoGrimoire.Check.indexCallError 10361738308430586978
-
-MojoGrimoire.Check.indexErrorType 12798641663839369108
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
@@ -207,9 +195,9 @@ MojoGrimoire.Check.isTraitTy 13552270037642767101
 
 MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
-MojoGrimoire.Check.nameError 7701789674814619194
+MojoGrimoire.Check.nameError 15319996020777186367
 
-MojoGrimoire.Check.annotationErrorIn 14208981473952917417
+MojoGrimoire.Check.annotationErrorIn 13027134007329221
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 
@@ -217,5 +205,13 @@ MojoGrimoire.Check.calleeStruct 13830329785833644662
 
 MojoGrimoire.Check.archetypeName 15880518158240584641
 
-MojoGrimoire.Check.needlessBrackets 8103666270221250231
+MojoGrimoire.Check.needlessBrackets 9725511738918276564
+
+MojoGrimoire.Check.memberTypeError? 5728599356088448086
+
+MojoGrimoire.Check.slotError 3135657579646245960
+
+MojoGrimoire.Check.placesError 8474043204922703338
+
+MojoGrimoire.Check.stepsError 3853807554415909458
 ```

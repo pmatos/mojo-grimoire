@@ -16,7 +16,7 @@ place that the pointer `p` points to.
 :::readable MojoGrimoire.Check.pointerMaker MojoGrimoire.Check.pointerTo MojoGrimoire.Check.pointedSelf MojoGrimoire.Check.pointerMakerSig
 *Rule: making a pointer.* `Pointer(to=p)` takes any place. The pointer has the
 origin of the place and can change its target when the place can change. It does
-not copy the value.
+not copy the value. The pointer that an iterator function makes of an argument that it borrows only reads.
 :::
 
 :::readable MojoGrimoire.Check.fromAddress MojoGrimoire.Check.fromAddressSig MojoGrimoire.Check.pointerAddress MojoGrimoire.Check.danglingName MojoGrimoire.Check.danglingPointer
@@ -117,11 +117,12 @@ other method is a call that is given the pointer.
 is no `Bool`, and one that can change its target when they write. Any other pointer is a `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.viewHeld MojoGrimoire.Check.heldShown MojoGrimoire.Check.viewHeldSig
+:::readable MojoGrimoire.Check.viewHeld MojoGrimoire.Check.heldShown MojoGrimoire.Check.viewMade MojoGrimoire.Check.makesHeld MojoGrimoire.Check.heldFrom? MojoGrimoire.Check.viewHeldSig
 *Rule: a view in a field.* A field of the type `Span[T, Self.o]` takes any view of
 elements of type $`T`, and the origin of the field is the origin of that view. What is
 read from the field is a view again, with every method of one. Neither
-step copies an element.
+step copies an element. A list given to the field becomes a view of its elements by an
+initializer (`viewMade`).
 :::
 
 :::readable MojoGrimoire.Check.bytesMethod MojoGrimoire.Check.shownMethod MojoGrimoire.Check.textAtMethod MojoGrimoire.Check.bytesAtMethod MojoGrimoire.Check.readingOnly
@@ -139,7 +140,7 @@ MojoGrimoire.Check.pointerTo 11412819247209104617
 
 MojoGrimoire.Check.pointedSelf 13270186223724055293
 
-MojoGrimoire.Check.pointerMakerSig 12855742028036885355
+MojoGrimoire.Check.pointerMakerSig 14623242108682314891
 
 MojoGrimoire.Check.offsetPlace 4381344674726967185
 
@@ -204,6 +205,12 @@ MojoGrimoire.Check.viewHeldSig 1755154761758130295
 MojoGrimoire.Check.pointerOnly 11607689418876455170
 
 MojoGrimoire.Check.pointerText 7408285378292199880
+
+MojoGrimoire.Check.viewMade 4211362059204879817
+
+MojoGrimoire.Check.makesHeld 10136256995770822630
+
+MojoGrimoire.Check.heldFrom? 5303057362812045002
 
 MojoGrimoire.Check.storagePointers 11168879669073448895
 

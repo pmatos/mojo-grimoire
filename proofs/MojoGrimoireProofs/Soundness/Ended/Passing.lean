@@ -1,5 +1,6 @@
 import MojoGrimoireProofs.Soundness.Ended.Logic
 import MojoGrimoireProofs.Soundness.ScalarProgram
+import MojoGrimoireProofs.Soundness.Uncopied
 
 /-!
 How a call makes the frame of each argument, and one argument in both runs.
@@ -30,17 +31,21 @@ variable {prog : Program} [NoCopies prog] {callee : Name} {rest : List Expr} {lo
   {opd : Expr → EvalM Operand} {result copyResult : Expr → EvalM Result} {load : Pending → EvalM Arg}
   {made : List Pending} {prm : Param} {a : Expr}
 
+/-- An argument that is no variable given at its last use by a move, and no value that `T(copy=x)` makes. -/
+def Unmoved (a : Expr) : Prop := a.moved? = none ∧ Uncopied a
+
 omit [NoCopies prog] in
-theorem prepare_frame (plain : calleeMethod callee = none) (conv : prm.conv ≠ .ref) (still : a.moved? = none) :
+theorem prepare_frame (plain : Named callee) (conv : prm.conv ≠ .ref) (still : Unmoved a) :
     prepareCallArg prog env callee rest locate eval opd result copyResult load made prm a =
       (if made.isEmpty then id else releasing (made.forM (dropPendingArg defer)))
         (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) := by
   have setter : setterCallee callee = false := by
-    simp [setterCallee, Check.pairedCallee_of_none getterFor plain]
+    simp [setterCallee, Check.pairedCallee_of_none getterFor plain.1]
+  have same : argumentOf prog env a = a := still.2.argument prog env
   have ref : (prm.conv == .ref) = false := by simpa using conv
   have opd' : assignedOperand false rest eval opd = opd := by funext e; simp [assignedOperand]
   unfold prepareCallArg
-  simp only [setter, ref, still, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false, opd', bind_pure]
+  simp only [setter, ref, same, ite_self, still.1, plain.2, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false, opd', bind_pure]
   cases prm.conv == .owned && standsForPack prm.name <;> split <;> rfl
 
 omit [NoCopies prog] in
@@ -127,11 +132,14 @@ def lowerResult (prog : Program) (n : Nat) (env : Env) (e : Expr) : EvalM Result
   match n with | 0 => fail .outOfFuel | k + 1 => evalResult prog k env e
 
 omit [NoCopies q] in
-/-- No argument that the check follows is a variable given at its last use by a move. -/
+/-- No argument that the check follows is given by a move, or made by `T(copy=x)`. -/
 theorem operand_still {l : Option Late} (acc : operand q h a = some (h', l)) :
-    a.moved? = none ∧ (stripExpr a).moved? = none := by
-  have computed {p : Program} {b : Expr} (is : Computed p b) (pre early post : List Place) :
-      b.moved? = none ∧ (Expr.withDrops b pre early post).moved? = none := by cases is <;> exact ⟨rfl, rfl⟩
+    Unmoved a ∧ Unmoved (stripExpr a) := by
+  have computed {p : Program} {b : Expr} (is : Computed p b) (plain : ∀ f args, b = .call f args → Named f)
+      (pre early post : List Place) : Unmoved b ∧ Unmoved (.withDrops b pre early post) := by
+    cases is with
+    | call => exact ⟨⟨rfl, .call (plain _ _ rfl).2 _⟩, rfl, .ends (plain _ _ rfl).2 _ _ _ _⟩
+    | _ => exact ⟨⟨rfl, rfl, nofun, nofun⟩, rfl, rfl, nofun, nofun⟩
   have moved {e : Expr} (same : e.asTransfer = e) : e.moved? = none := by
     unfold Expr.moved?
     split
@@ -140,22 +148,25 @@ theorem operand_still {l : Option Late} (acc : operand q h a = some (h', l)) :
       · rfl
     · rfl
   cases operand_cases acc with
-  | place => rw [stripExpr]; exact ⟨rfl, rfl⟩
-  | last => rw [ends_strip, ends_strip, stripExpr]; exact ⟨rfl, rfl⟩
+  | place => rw [stripExpr]; exact ⟨⟨rfl, .place _⟩, rfl, .place _⟩
+  | last => rw [ends_strip, ends_strip, stripExpr]; exact ⟨⟨rfl, rfl, nofun, nofun⟩, rfl, .place _⟩
   | ends acc' free =>
     obtain ⟨_, _, _, _, -, -, -, -, same⟩ := place_ends acc'
     rw [ends_strip, stripExpr]
-    exact ⟨moved (same q []), rfl⟩
+    exact ⟨⟨moved (same q []), rfl, nofun, nofun⟩, rfl, .place _⟩
   | value acc' is plain' strip way =>
     rw [strip]
-    refine ⟨?_, (computed (computed_strip is plain') [] [] []).1⟩
-    rcases way with rfl | ⟨pre, early, post, rfl⟩
-    · exact (computed is [] [] []).1
-    · exact (computed is pre early post).2
+    refine ⟨?_, (computed (computed_strip is plain') ?_ [] [] []).1⟩
+    · rcases way with rfl | ⟨pre, early, post, rfl⟩
+      · exact (computed is plain' [] [] []).1
+      · exact (computed is plain' pre early post).2
+    · intro f args e
+      cases is <;> rw [stripExpr] at e <;> cases e
+      exact plain' _ _ rfl
 
 /-- An argument that a parameter takes by value. -/
 theorem argStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (O : OperandOk q n) (Rs : ResultOk q n) (Rs' : ∀ k, n = k + 1 → ResultOk q k)
-    (scalar : scalarParam prm = true) (conv : prm.conv ≠ .mutable) (plain : calleeMethod callee = none) {l : Option Late}
+    (scalar : scalarParam prm = true) (conv : prm.conv ≠ .mutable) (plain : Named callee) {l : Option Late}
     (acc : operand q h a = some (h', l)) (g : Good s S) (sc : Scope s.store S.store h env)
     {rest rest' : List Expr} {made made' : List Pending} {locate : Place → EvalM Ref} {locate' : Nat → Place → EvalM Ref}
     {eval : Expr → EvalM Value} {eval' : Nat → Expr → EvalM Value} {load : Pending → EvalM Arg} {load' : Nat → Pending → EvalM Arg}

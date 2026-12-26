@@ -1,0 +1,15 @@
+{"template": "key_misc_c.template", "cases": [
+{"name": "cm_c20", "statements": ["def main() raises:\n    var a = {1: 2}\n    var d = Dict(copy=a)\n    print(d, a)"], "outcome": "finished", "stdout": ["{1: 2} {1: 2}"]},
+{"name": "cm_c21", "statements": ["def main() raises:\n    var d = Dict[Int, Int](power_of_two_initial_capacity=32)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c22", "statements": ["def main() raises:\n    var d = Dict()\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c23", "statements": ["def main() raises:\n    var d = Dict(capacity=4)\n    print(1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c24", "statements": ["def main() raises:\n    var d = Dict[Int, T](capacity=20)\n    for i in range(3): d[i] = T(i)\n    print(len(d))"], "outcome": "finished", "stdout": ["new 0", "move 0", "move 0", "new 1", "move 1", "move 1", "new 2", "move 2", "move 2", "del 1", "del 0", "del 2", "3"]},
+{"name": "cm_c25", "statements": ["def main() raises:\n    var d = Dict[K, T](capacity=20)\n    d[K(1)] = T(2)\n    print(len(d))"], "outcome": "finished", "stdout": ["newk 1", "new 2", "movek 1", "move 2", "movek 1", "move 2", "delk 1", "del 2", "1"]},
+{"name": "cm_c26", "statements": ["def main() raises:\n    print(len(Dict[Int, Int](capacity=er(4))))"], "outcome": "failed", "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"},
+{"name": "cm_c27", "statements": ["def main() raises:\n    var d = Dict[Int, M](capacity=20)\n    d[1] = M(3)\n    print(len(d))"], "outcome": "finished", "stdout": ["delm 3", "1"]},
+{"name": "cm_c28", "statements": ["def main() raises:\n    def f(d: Dict[Int, Int]): print(d)\n    f(Dict(capacity=3))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c29", "statements": ["def main() raises:\n    var d = Dict[Int, Int](capacity=UInt8(3))\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c30", "statements": ["def main() raises:\n    var d = Dict[Int, Int](capacity=0)\n    for i in range(30): d[i * 7] = i\n    for k in d: print(k)"], "outcome": "finished", "stdout": ["0", "7", "14", "21", "28", "35", "42", "49", "56", "63", "70", "77", "84", "91", "98", "105", "112", "119", "126", "133", "140", "147", "154", "161", "168", "175", "182", "189", "196", "203"]},
+{"name": "cm_c31", "statements": ["def main() raises:\n    var d = Dict[Int, Int](capacity=None)\n    print(d)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cm_c32", "statements": ["def main() raises:\n    var d = {}\n    print(1)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit initializer list without a contextual type"}
+]}

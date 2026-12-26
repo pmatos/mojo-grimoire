@@ -18,16 +18,21 @@ assignment and of a `return`, an argument, and an element of a list or a
 tuple that has a type. The argument of a written construction `S(e)` converts
 in the same way. One conversion never follows another, so with `S` made from
 a `C`, and `C` from an `Int`, `var s: S = 1` is a `typeMismatch`. In the same
-places a boolean scalar becomes a $`\mathsf{Bool}`.
+places a boolean scalar becomes a $`\mathsf{Bool}`. A value that can be written converts to
+`Error`, but a literal of a list calls an initializer that `Error` does not have:
+`var e: Error = [1]` is `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.inferPassed
+:::readable MojoGrimoire.Parse.TyEnv.inferPassed
 *Rule: converted arguments.* The new value that a conversion makes is
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
 none. A `ref` parameter takes one only when it is made from a value passed in
-registers that is no place, such as a literal or the `Int` that a call
-returns. A member `.c` and braces with names, `{x=1}`, get their type from the
-parameter whatever its convention is.
+registers (`TyEnv.inMemory`), such as a literal or the `Int` that a call
+returns, and not from a place, a tuple or what a function that raises gives. A value that two
+initializers would convert equally well is not converted. A member `.c` and
+braces with names, `{x=1}`, get their type from the parameter whatever its convention is. Nothing
+converts to a view there but a string literal.
+A literal of a list is an argument like any other for a parameter of the type `Error`.
 :::
 
 :::readable MojoGrimoire.Parse.fitsParam MojoGrimoire.Parse.operandFor
@@ -41,7 +46,8 @@ converts, while in `2 + a` nothing does.
 :::readable MojoGrimoire.Parse.clashingFunctions MojoGrimoire.Parse.mergedValues
 *Rule: elements that convert to another.* In a list literal of which no type
 is expected, an element whose type the others convert to gives the list its
-type: `[C(1), 2]` is a list of `C`. Two functions whose parameters have different
+type: `[C(1), 2]` is a list of `C`. Numbers of lanes have their own rule.
+Two functions whose parameters have different
 names have no type in common, although each would fit where the other is expected, and
 neither do an instance `g[Int]` and another function. As the first two elements they are a
 `typeMismatch`, unless a type is expected of them. When the first two agree, their type
@@ -49,16 +55,15 @@ is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins
+MojoGrimoire.Parse.inferConverted 12630998036272986223
 
-MojoGrimoire.Parse.inferConverted 11141130852314391936
+MojoGrimoire.Parse.TyEnv.inferPassed 608616841012180111
 
-MojoGrimoire.Parse.inferPassed 15508658519167816128
-
-MojoGrimoire.Parse.fitsParam 16804870019157641070
+MojoGrimoire.Parse.fitsParam 12792659099893244828
 
 MojoGrimoire.Parse.operandFor 11492207104917024389
 
-MojoGrimoire.Parse.mergedValues 7572118895259015876
+MojoGrimoire.Parse.mergedValues 17396170971648810818
 
 MojoGrimoire.Parse.clashingFunctions 13480433804285173810
 ```

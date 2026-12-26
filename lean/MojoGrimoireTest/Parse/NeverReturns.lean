@@ -219,4 +219,19 @@ def main():
 #guard outcome "struct Never:\n    def __init__(out self):\n        pass\ndef f() -> Never:\n    return Never()\ndef main():\n    _ = f()\n    print(1)"
   == some (.finished ["1"])
 
+-- `Never` as a constant and in brackets: a function that raises it raises nothing.
+#guard outcome "comptime N = Never\ndef f(x: Int) raises N -> Int:\n    return x\ndef main():\n    print(f(1))" ==
+  some (.finished ["1"])
+#guard outcome "comptime L = List[Never]\ndef main():\n    print(1)" == some (.finished ["1"])
+#guard outcome "def f[E: Movable & Deinitable](x: Int) raises E -> Int:\n    return x\ndef main():\n    print(f[Never](1))" ==
+  some (.finished ["1"])
+#guard (rejection "def f[E: Writable](x: Int) -> Int:\n    return x\ndef main():\n    print(f[Never](1))") matches
+  some (.typeMismatch ..)
+
+-- `raise` of a call that never returns is that call where nothing can be raised.
+private def raising (declared : String) : String :=
+  counted ++ s!"def f(x: Int) raises {declared} -> Int:\n    if x > 1:\n        raise quit(3)\n    return x\n"
+#guard outcome (raising "Never" ++ "def main():\n    print(f(1))\n    print(f(2))") == some (.failed (.exited 3) ["1", "quit"])
+#guard (rejection (raising "Error" ++ "def main() raises:\n    print(f(1))")) matches some (.typeMismatch ..)
+
 end MojoGrimoireTest.Parse.NeverReturns

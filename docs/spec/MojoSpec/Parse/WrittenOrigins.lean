@@ -22,7 +22,6 @@ operators. A chain `a < b < c` is `a < b and b < c`. A walrus `:=`, a comprehens
 :::
 
 ```pins
-
 MojoGrimoire.Parse.literalOrigin? 11401808064492873510
 
 MojoGrimoire.Parse.appliedOrigin? 312582021637038881

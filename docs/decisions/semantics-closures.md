@@ -24,6 +24,12 @@ checks, elaboration and the interpreter see only structs, functions and calls:
   (`MojoGrimoire.Comptime.Hidden`).
 - A statement `_ = x` after the statement that uses a closure keeps `x` alive
   where no call passes it (`keeping`).
+- The origin of a result, `-> ref[x] T`, names the parameter that takes `x`. Where
+  the closure does not refer to `x`, it names one more parameter that the body
+  cannot reach, so that each `return` is checked by the ordinary rule
+  (`MojoGrimoire.Comptime.ResultOrigins`).
+- `f.x` of a variable that `f` refers to is a value of a struct with no members
+  (`heldReference`).
 
 So the rules of aliasing, lifetimes and references of the closure's variables are
 those of ordinary arguments, with nothing added to the checks.

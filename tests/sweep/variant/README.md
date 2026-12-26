@@ -107,6 +107,41 @@ Below, `V` is `Variant[A, B]`, `T` a type and *held* is the value in `v`.
 16. `match v` compares `v` with a literal by point 13; a name alone binds
     `v`, also when the name is that of a type (`match_*`).
 
+### Brackets, names and bounds
+
+17. **The type from the arguments.** `Variant(copy=w)` and `Variant(move=w^)`
+    have the type of `w` (`vi_a01`, `vi_a02`), and so has a variable annotated
+    with the bare `Variant` (`vb_b05`, `vb_b06`). One other value names no
+    types to choose from, so `Variant(3)`, `Variant[](3)` and
+    `var v: Variant = 3` fail as a type that is no member does (`vb_b01`,
+    `vb_b03`). Elsewhere the bare name is no type (`vb_b04`, `vb_b07`,
+    `vb_b08`).
+18. **A function that makes the value.** The `f` of `init_with=f` takes
+    nothing, does not raise and gives a member; its result reaches the place
+    without a move. Another function, or a value, fits no initializer
+    (`vi_a07` to `vi_a15`). `v.set(init_with=f)` is the same, after the old
+    value is destroyed, but not with brackets (`vi_c01` to `vi_c04`).
+19. **A function that ends the value.** The `f` of `v^.deinit_with(f)` takes
+    one value, `var` or read, gives nothing and does not raise. The type of
+    its parameter says which member is meant. Any other argument is a
+    mismatch, and when another member is held the program stops before
+    anything is destroyed (`vi_b01` to `vi_b14`).
+20. **Types in brackets** go to the parameters in order or by name, `T`, or
+    `Tin` and `Tout` for `replace`. Those left out come from the argument, but
+    nothing tells `Tout` (`vi_e01` to `vi_e07`). `V.__init__[T](x)` says the type
+    of `x`, which must be a `T` or a literal that becomes one: `4` for `Float64`
+    (`vm_s01` to `vm_s11`). A generic type without its own brackets, as in
+    `v[List]`, is a value and no type (`vb_c07` to `vb_c14`).
+21. A call without a result gives a value whose type is that of `None`, which
+    is not `NoneType` (`vb_c01` to `vb_c06`).
+22. A method named without a call is no value (`vb_c15` to `vb_c18`, `vm_r01` to
+    `vm_r20`). The members of a variant, and of the collections, come from
+    1,896 names tried on each type.
+23. **Bounds.** `v.copy()`, `v == w` and `v != w` need all types to be
+    copyable or comparable. A type that is not breaks the constraint. When only
+    type parameters are in the way, the call lacks the evidence instead. The
+    same holds for dictionaries, tuples and `Optional` (`vm_p01` to `vm_p15`).
+
 Points 4 to 13 were tested on 160 random programs of up to 16 steps, over
 types that print their moves, copies and deaths: the program that applies the
 points printed what the compiler's did in all. 25 are `random_*`.
@@ -134,5 +169,13 @@ points printed what the compiler's did in all. 25 are `random_*`.
 `death_*`, `field_*`: owners; `eq_*`, `print_*`, `repr_*`, `hash_*`; `ty_*`,
 `err_*`, `bad_*`: errors and their order; `ord_*`, `excl_*`: order of
 evaluation and two uses of one variant; `gen_*`; `match_*`; `imp_*`: imports;
+`vi_*`: points 17 to 20; `vb_*`: 17, 20, 21; `vm_*`: 20, 22, 23;
 `parens`, `string_member`, `loop_var`, `tuple_of`, `optional_of`, `type_attr`:
 a variant inside other expressions and types.
+
+## Status
+
+The model agrees on 532 of the 557 programs. The others are in `behind.json`
+under the issue that each waits for: functions with a parameter of the bare type
+(#2052), the type of `None` and of a literal (#1598), fields of the library's
+struct (#1599), and single programs of six more issues.

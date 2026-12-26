@@ -21,7 +21,7 @@ construction or $`p \mathrel{+}= e` calls.
 :::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.memberOutside (pin := MojoGrimoire.Parse.rangeMemberOutside)
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
-members of a list, an array or a range, and the members of a String
+members of a list, an array, a view (`unmodelledViewMembers`) or a range, and the members of a String
 or of a quoted literal that are not specified yet, such as `append` or `reserve_bytes`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
 number are outside the subset in any use (`unmodelledNumberMembers`), and so are those of a file or a path
@@ -37,10 +37,10 @@ the member stays in the subset.
 
 :::readable MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refBindingOutside (pin := MojoGrimoire.Parse.TyEnv.collectionIndex) (pin := MojoGrimoire.Check.resolveMethodArgs) (pin := MojoGrimoire.Parse.collectionApplication) (pin := MojoGrimoire.Parse.primary) (pin := MojoGrimoire.Parse.TyEnv.collectionUse)
 *Definition: slices outside the subset.* A slice of a user-defined struct
-that declares `__getitem__` is outside the subset. A $`\mathsf{Bool}`, a struct with no getter
+that declares `__getitem__` is outside the subset. A number, a vector, a $`\mathsf{Bool}`, a struct with no getter
 and an undeclared variable have errors of their own. Slicing a range
 gives `typeMismatch`, even in a reference binding. String slices
-also have their own diagnostics. A contiguous slice needs an explicit
+also have their own diagnostics, and a slice is no key of a dictionary, `typeMismatch`. A contiguous slice needs an explicit
 unit and a strided slice fits no getter. Slices of other values lie
 outside the subset. So does a `ref` bound to a strided
 list slice.
@@ -107,8 +107,8 @@ can be taken from what any call gives. A call that returns a reference
 gives a place. A call that returns a value, a construction, an operator or
 a copy gives a value, held in a temporary whose members are places. A
 successful `List.index` search supplies fresh storage too. Two accesses
-on a value stay outside the subset: one on what `len`, `range`, `iter`,
-`next` or a function value gives, or on a copy of a range, and a `for ref`
+on a value stay outside the subset: one on what `len`, `range`, `iter` or
+`next` gives, or on a copy of a range, and a `for ref`
 loop over a member of a value. A string literal is a value of its own and none of these. For
 a chain of methods each result supplies the receiver type for the next
 method. A call that does not resolve, such as one with the wrong number of
@@ -124,11 +124,11 @@ and no assignment to an element.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 13821478971174664922
+MojoGrimoire.Parse.TypedScope.memberOutside 3943299505980394181
 
-MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
+MojoGrimoire.Parse.rangeMemberOutside 2735356397247803245
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 8378910655570589739
+MojoGrimoire.Parse.TypedScope.sliceOutside 17697299362021884397
 
 MojoGrimoire.Parse.refBindingOutside 16101844093419346974
 
@@ -138,7 +138,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 5420443197802540458
 
-MojoGrimoire.Parse.primary 141545443527331607
+MojoGrimoire.Parse.primary 16474258392278152217
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -146,17 +146,17 @@ MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
 MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
-MojoGrimoire.Parse.Place.typedOutside 14984793693217780273
+MojoGrimoire.Parse.Place.typedOutside 5907154762172182285
 
-MojoGrimoire.Parse.Expr.typedOutside 18398913778104200643
+MojoGrimoire.Parse.Expr.typedOutside 8569944818063162923
 
-MojoGrimoire.Parse.Expr.listTypedOutside 219418132476073437
+MojoGrimoire.Parse.Expr.listTypedOutside 16152556491228601652
 
 MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
 MojoGrimoire.Parse.outsideBuiltinValue 12097942976663507171
 
-MojoGrimoire.Parse.TypedScope.boundValue 17800334811616685913
+MojoGrimoire.Parse.TypedScope.boundValue 11521098270167335595
 
 MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
@@ -164,7 +164,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 9293465745503793195
 
-MojoGrimoire.Parse.inferSimpleStmt 3442129315688095519
+MojoGrimoire.Parse.inferSimpleStmt 2798501626965663606
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 

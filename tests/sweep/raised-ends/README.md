@@ -25,6 +25,11 @@ value stays while either way needs it. The rest follows:
    dies last (`sv_part_in_dying`).
    - A value that another part of the statement uses, or that the call's result
      refers into, stays for that.
+   - When a value needed for the error alone meets a call that cannot raise
+     itself, but whose operands may, it dies before that call runs, once the
+     operands are there. The old value of a field is one of these, also when the
+     call reads another field of the same variable (`tn_*`). A call that reads
+     the old value itself keeps it until it returns.
    - In `a and f()` and `a or f()` the values die in `f` when it is called, and
      after the whole operation when it is not.
 
@@ -86,6 +91,8 @@ none.
   and two to a whole variable beside them, `pt_*`.
 - `raised_patterns`: values named by a pattern, `var v, w = …`, with uses on
   one path only, `pattern_*`.
+- `operand_turns_*`: assignments of a call that cannot raise, with a constant
+  among its operands, which is read after the others, `tn_*`.
 - `random_raised_*`: functions made at random, with nested `try`s, loops,
   branches and `finally`s, `rn_*`. The programs were chosen for having two
   `try`s or more and at least three runs.
@@ -94,14 +101,17 @@ none.
 
 ## Status
 
-The model agrees with every probe but five. In `la_de_top_unread` (#1592),
+The model agrees with every probe but seven. In `la_de_top_unread` (#1592),
 `var x = give(n)`, where values that only the handler needed die after `give`
 and nothing uses `x`, moves the value into `x` once more than the model does.
 Values named by a pattern die on the error's path in the opposite order of
 the names, as declared variables do, but the model has the other order when
 one is read on only one path later (`pattern_conditional`, `pattern_branch`,
 `pattern_three`; found by generated programs). It has it without an error too, on
-the path that reads none of them (`pattern_if`).
+the path that reads none of them (`pattern_if`). Whether a subscript may raise
+goes by its method's name in the model, so `p[]` of a pointer keeps an old value
+too long where some struct has a `__getitem__` that raises (`tn_nested_pointer`,
+`tn_nested_pointer_plain`).
 
 Functions made at random, 2,280 runs in all with no `else`, and 1,080 more
 with `else` clauses, were compared before rule 7 was settled. The runs that

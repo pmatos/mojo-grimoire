@@ -32,6 +32,17 @@ def DictPart.ofMethod? (m : Name) : Option DictPart :=
   | "items" => some .items
   | _ => none
 
+/-- Whether a program with type parameters visits a part of a dictionary, as in
+`for v in d.values()`. The types of the pairs of a dictionary of a type parameter
+are those of an instance (#1770). -/
+def visitsOpenPairs (prog : Program) (toks : List Token) : Bool :=
+  let isPart (m : Name) := m == "take_items" || (DictPart.ofMethod? m).isSome
+  let rec visits : List Tok → Bool
+    | .sym "." :: .ident m :: .sym "(" :: .sym ")" :: rest => isPart m || visits rest
+    | _ :: rest => visits rest
+    | [] => false
+  !prog.generics.isEmpty && toks.any (fun t => t.tok == .ident "Dict" || t.tok == .ident "Counter") && visits (toks.map (·.tok))
+
 /-- A loop over a dictionary or a set: the collection, what is visited of a
 dictionary, and whether backwards. The method `take_items` moves the pairs
 out of the dictionary, one before each round, and leaves the others there
