@@ -11,13 +11,16 @@ one step of one job:
 - `static`: the file checks, the ADR checks, the Python tests of the scripts,
   the linters and formatters (typos, ruff, shellcheck, actionlint, zizmor);
 - `lean`: `lean-build`, which builds `lean/` with `--wfail` and so runs the
-  Lean tests and the axiom check (ADR-2026-11-15-1906); `spec`, which renders
-  the spec; `conformance`, which runs the model on the conformance suite
+  Lean tests and the axiom check (ADR-2026-11-15-1906); `conformance`, which
+  runs the model on the conformance suite
   ([conformance.md](conformance.md#the-suite)); `appendix`, which finds the
   [entries of Appendix A](conformance-pin.md#the-examples-of-appendix-a) that
-  are out of date. `spec` runs only in the merge queue, below. No job runs
-  the pinned-statement check until the main soundness theorems hold again
-  (ADR-2026-12-13-1321).
+  are out of date;
+- `spec`: the hook `spec`, which renders the spec, only in the merge queue,
+  below.
+
+No job runs the pinned-statement check until the main soundness theorems hold
+again (ADR-2026-12-13-1321).
 
 Five hooks run in separate workflows. `.github/workflows/kernels.yml` runs
 the manual-stage `kernels` hook nightly on `main`
@@ -58,7 +61,7 @@ statements hold. Mergify queues a ready PR only once its `pre-commit` and
 Mergify then checks it in a draft PR of `main` with its batch, up to four
 queued PRs, merged into it, on a branch `mergify/merge-queue/*`; a second
 batch may run on top of the first. There `ci.yml` runs every hook, `spec`
-included, which takes about ten minutes more, and the job `Full suite`, which
+included, in a job `Spec` beside the Lean suite, and the job `Full suite`, which
 passes only when every suite passed and `spec` ran. Mergify merges the batch's PRs only when
 `Full suite` passed on the draft PR; when it fails, Mergify splits the batch
 to find the PR that broke it. Anywhere else that job is skipped, which
@@ -97,6 +100,15 @@ Measured on 2026-12-09 over 300 runs: the `static` job took a minute,
 `lean-build` five, `spec` ten, and every PR ran the full suite about four
 times, on its pushes, in the queue and on `main`. The human chose this split
 on 2026-12-09.
+
+`spec` ran at the end of the `Lean suite` job until 2026-12-25. By then that
+job took 70 minutes in the queue for a change of a core module: `lean-build`
+32, `conformance` 4, `probes` 15 and `spec` 18. The job `Spec` builds
+the model once more, without its tests, so that the queue waits for the longer
+of the two jobs, not for their sum. Off the queue it skips every step and
+passes, since `pre-commit` counts a skipped job as a failure. Rejected: handing
+the Lean suite's build to the job `Spec`, which would start only when
+`lean-build` is done and copy a gigabyte.
 
 Rejected: only the `static` checks on a pull request, which would leave a
 broken proof to be found in the queue, where it holds the queue for a full
