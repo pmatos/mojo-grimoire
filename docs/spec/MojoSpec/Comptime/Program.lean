@@ -39,7 +39,7 @@ brackets takes a string literal. Inside, it is used as a `StaticString` is.
 *Definition: the program that runs.* The program that runs holds `main` and
 the instances that are reached from it, by a conversion too, then each exported function and method
 and the instances that are reached from those. The structs that the traits of the program name
-in their methods stay with the traits. A struct has the methods that its traits
+in their methods stay with the traits, and so does the type of the place that an assert is given. A struct has the methods that its traits
 give it, besides its own (`withDefaults`). A function that writes to a parameter whose type is a type
 parameter with the bound `Writer` counts the bytes of its values before it writes
 them, whatever writer it is called with, as one that takes `Some[Writer]` does.
@@ -69,7 +69,7 @@ MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
 MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
-MojoGrimoire.Comptime.reached 31132617410358405
+MojoGrimoire.Comptime.reached 5440081851897545381
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 

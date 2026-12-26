@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.ByteOrder
 import MojoGrimoire.Comptime.Clauses
 import MojoGrimoire.Comptime.Rebind
 import MojoGrimoire.Comptime.Lambdas
@@ -231,10 +232,9 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
   checkDTypeCall r sc p (((bracketed? (.var m)).map (·.1)).getD m)
   let p ← dtypeLayout r sc p m
   match bracketed? (.var m) with
-  | some (m', brackets) => do
-    if (vectorParameters ++ laneMoves).contains m' && !(← isOpenMethod m') then
-      methodCall r sc p (← vectorCallee r sc m) [] args
-    else methodCall r sc p m' brackets args
+  | some (n, brackets) => do
+    if let some f ← constantCallee? r sc m n brackets then methodCall r sc p f [] args
+    else methodCall r sc p n brackets args
   | none => methodCall r sc p m [] args
 
 /-- One step of the reading of an expression. -/

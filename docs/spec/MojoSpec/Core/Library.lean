@@ -185,11 +185,11 @@ MojoGrimoire.Core.functionName 293329197587072482
 
 MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
-MojoGrimoire.Core.libraryFunction? 9953143131870582195
+MojoGrimoire.Core.libraryFunction? 12458694034851208515
 
 MojoGrimoire.Core.libraryHelpers 5673468444860835362
 
-MojoGrimoire.Core.mathFunctions 6708662531802972853
+MojoGrimoire.Core.mathFunctions 15063513151380821638
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 

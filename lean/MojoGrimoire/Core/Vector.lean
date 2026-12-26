@@ -143,7 +143,7 @@ operator. -/
 def vectorMethods : List Name :=
   vectorParameters.filter (fun m => m != "bitcast" && m != "pack_bits") ++ ["eq", "ne", "lt", "le", "gt", "ge"] ++
     ["reduce_bit_count", "split", "deinterleave", "is_power_of_two", "to_bits", "reversed", "join", "interleave",
-      "clamp", "fma", "select"]
+      "clamp", "fma", "select", "as_bytes"]
 
 /-- Whether `m`, perhaps with arguments in brackets, names one of
 `vectorMethods`. -/
@@ -244,6 +244,24 @@ def recastBits? (xs : List Number) (t : NumTy) (n : Nat) : Option (List Number) 
   let joined ← xs.reverse.foldlM (init := 0) fun acc x => do
     pure ((acc <<< (← x.ty.bits?)) ||| (← x.toBits?))
   (List.range n).mapM fun i => Number.ofBits? t ((joined >>> (i * width)) % 2 ^ width)
+
+/-- The number of bytes of a vector of the type `v`, if the bits of its lanes are
+known. -/
+def VectorTy.bytes? (v : VectorTy) : Option Nat := v.lane.bits?.map (· / 8 * v.length)
+
+/-- The bytes of the numbers `xs`, those of the first one first, and of each the least
+one first, or the greatest one if `big` holds (#2079). -/
+def laneBytes? (big : Bool) (xs : List Number) : Option (List Number) :=
+  List.flatten <$> xs.mapM fun x => do
+    let bs ← recastBits? [x] (.int .uint8) ((← x.ty.bits?) / 8)
+    pure (if big then bs.reverse else bs)
+
+/-- The lanes of a vector of the type `v` with the bytes `bs` (`laneBytes?`). -/
+def lanesOfBytes? (big : Bool) (v : VectorTy) (bs : List Number) : Option (List Number) := do
+  let size := (← v.lane.bits?) / 8
+  List.flatten <$> (List.range v.length).mapM fun i =>
+    let own := (bs.drop (i * size)).take size
+    recastBits? (if big then own.reverse else own) v.lane 1
 
 /-- The number whose lowest bit is the first of `bs`. -/
 def packTruths (bs : List Bool) : Nat := bs.reverse.foldl (fun acc b => 2 * acc + b.toNat) 0

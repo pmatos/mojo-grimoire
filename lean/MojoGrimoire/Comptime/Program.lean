@@ -72,7 +72,9 @@ def reached (r : Reader) : M Program := do
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w
-  for s in traitTypes source do let _ ← requestStruct r s []
+  -- An assert may hold a place whose type the program does not name.
+  let places := if source.structs.any (·.name == hiddenLocation) then [hiddenLocation] else []
+  for s in traitTypes source ++ places do let _ ← requestStruct r s []
   drain r 1000000
   settleConversions r [] (drain r 1000000) roundLimit
   pure (← get).out

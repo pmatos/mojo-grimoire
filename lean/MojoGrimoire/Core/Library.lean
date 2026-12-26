@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.IteratorGenerics
-import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.MathNames
 
 /-!
 The names of the generic types of the standard library that are declared by
@@ -195,7 +196,7 @@ those of the prelude. Only a program that imports one has it. -/
 def mathFunctions : List Name :=
   ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
    "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
-   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos"]
+   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos", "nextafter"] ++ knownMath
 
 /-- The asserts of `std.testing` that a text of the library declares. Only a
 program that imports one has it. -/
@@ -336,12 +337,12 @@ def unmetMethod? (f : Name) : Option (Bool × Name) :=
 
 /-- The function of `libraryFunctions`, `importedFunctions`, `libraryHelpers`
 or `listFunctions` that `f` names, with the text of the types of its
-arguments, if it is one (`functionName`). -/
+arguments, if it is one (`functionName`). Its name may hold a place (`placeOf`). -/
 def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (f.startsWith "$")
   let g := ((← genericOf? f).drop 1).toString
-  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g ||
-    listFunctions.contains g)
+  let plain := (placeOf g).2
+  guard ([libraryFunctions, importedFunctions, libraryHelpers, listFunctions].any (·.contains plain))
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
 
 /-- The names of `std.sys` that ask about the build (#1947), which a text of

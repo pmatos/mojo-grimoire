@@ -63,7 +63,7 @@ list them. The functions of `std.bit` take `val`, and those that turn bits `x`.
 `unsetenv` `name`, and `sleep` `sec`.
 `gcd` and `lcm` take no keyword. `isclose` and `assert_almost_equal` take
 `rtol`, `atol` and `equal_nan` by keyword only. The asserts of two values take
-`lhs` and `rhs`, those of one take `val`, and each may take `msg`.
+`lhs` and `rhs`, those of one take `val`, and each may take `msg`, and `location` by keyword only.
 :::
 
 :::readable MojoGrimoire.Check.tupleParameters
@@ -93,10 +93,6 @@ change the length of a list or search in it.
 the forms of `resize` and of `List[T](…)` that leave elements with no value.
 :::
 
-:::readable MojoGrimoire.Check.unmodelledParameters
-*Limit: parameters that are not covered.* The `location` of an assert.
-:::
-
 ```pins
 MojoGrimoire.Check.required 11768511445898191640
 
@@ -124,13 +120,11 @@ MojoGrimoire.Check.libraryGetter 8160876373639193374
 
 MojoGrimoire.Check.viewParameters 11991657565134504962
 
-MojoGrimoire.Check.mathParameters 8828152430808772598
+MojoGrimoire.Check.mathParameters 3585601738958526826
 
-MojoGrimoire.Check.assertParameters 14237413927124203834
+MojoGrimoire.Check.assertParameters 11968217922693974974
 
 MojoGrimoire.Check.keywordOnly 17585106284451941950
-
-MojoGrimoire.Check.unmodelledParameters 16696965968870481044
 
 MojoGrimoire.Check.systemParameters 1362738923750731608
 

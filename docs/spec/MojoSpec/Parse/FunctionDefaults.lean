@@ -14,7 +14,7 @@ A call of a library function may leave out a parameter with a default value.
 
 :::readable MojoGrimoire.Parse.settled
 *Table: the default values.* `hex`, `bin` and `oct` write `0x`, `0b` and `0o`
-before the digits; `prefix` replaces it, and must be a string literal.
+before the digits; `prefix` replaces it, and is a string literal or a `StaticString`.
 `isclose` and `assert_almost_equal` have `rtol` $`10^{-5}`, `atol` $`10^{-8}`
 and `equal_nan` `False`, and an assert has an empty message. `perm(n)` counts
 the orders of all $`n` things. `sort` need not keep the order of equal elements.
@@ -25,5 +25,5 @@ such variable, and `setenv(name, value)` replaces one that is there.
 :::
 
 ```pins
-MojoGrimoire.Parse.settled 8855222187554400042
+MojoGrimoire.Parse.settled 2809489143292272287
 ```

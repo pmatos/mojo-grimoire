@@ -40,7 +40,7 @@ MojoGrimoire.Core.benchmarkNames 5860060219854556419
 
 MojoGrimoire.Core.helperNames 247800102771983521
 
-MojoGrimoire.Core.smallNames 2237510063375203523
+MojoGrimoire.Core.smallNames 11375048371942774843
 
-MojoGrimoire.Core.randomNames 4558647430156373534
+MojoGrimoire.Core.randomNames 15760067022717212552
 ```

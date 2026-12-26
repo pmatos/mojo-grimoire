@@ -88,11 +88,11 @@ is a type when a struct of the program, of the prelude or an imported `Set` has 
 and of its constants whose value is a literal.
 :::
 
-:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
+:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.boundConstants MojoGrimoire.Parse.bindsName
 *Rule: the constants of `std.math`.* `pi`, `tau` and `e` are floating-point
 literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
-place asks for. A file that also gives such a name to a variable, a parameter
-or a field reads it as that name.
+place asks for. They cannot change. A file that also gives such a name to a variable, a parameter
+or a field declares the constant as one of its own, which the other name hides.
 :::
 
 :::readable MojoGrimoire.Parse.namesLevels MojoGrimoire.Parse.computesLevel MojoGrimoire.Parse.withBuildImports
@@ -121,9 +121,10 @@ import.
 :::
 
 ```pins
+MojoGrimoire.Parse.boundConstants 7285242119556592829
 MojoGrimoire.Parse.moduleName 545347457191048276
 
-MojoGrimoire.Parse.importedNames 11512217280378091206
+MojoGrimoire.Parse.importedNames 13380478549322725391
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
@@ -133,7 +134,7 @@ MojoGrimoire.Parse.importsOf 16672648240080267133
 
 MojoGrimoire.Parse.mathConstants 6100342056306381533
 
-MojoGrimoire.Parse.withConstants 13405297056445485011
+MojoGrimoire.Parse.withConstants 17357727386909736669
 
 MojoGrimoire.Parse.bindsName 17323688455235609094
 

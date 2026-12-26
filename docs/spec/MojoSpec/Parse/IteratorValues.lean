@@ -69,7 +69,7 @@ MojoGrimoire.Parse.walkedPlace 383376770327080640
 
 MojoGrimoire.Parse.iterCall 4599930450959354962
 
-MojoGrimoire.Parse.TyEnv.iterValue? 14550677892103091213
+MojoGrimoire.Parse.TyEnv.iterValue? 6842504382501224998
 
 MojoGrimoire.Parse.TyEnv.pointerTo 7730599194976946958
 

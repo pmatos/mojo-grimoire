@@ -290,11 +290,16 @@ def atUnitIndex : P Bool := do
   | ⟨.sym "[", _⟩ :: ⟨.ident u, _⟩ :: ⟨.sym "=", _⟩ :: _ => pure (["byte", "codepoint", "grapheme"].contains u)
   | _ => pure false
 
+/-- The methods of numbers and vectors that may be told an order of bytes in
+brackets, `x.as_bytes[endian=.big]()` (#2079). -/
+def byteMethods : List Name := ["as_bytes", "from_bytes"]
+
 /-- The place that the brackets after the place `p` name, when they are
 arguments of a declaration with parameters and no index of a value: several
 of them, a type that is no value, one with the name of its parameter, or
 none before the arguments of a call, `f[](x)`, or those of an operation on
-vectors or on variants, `v.slice[4]()` (`vectorParameters`, `laneMoves`, `variantMethods`). The name of a unit, as in
+vectors or on variants, `v.slice[4]()` (`vectorParameters`, `laneMoves`, `byteMethods`,
+`variantMethods`). The name of a unit, as in
 `p.name[byte=0:2]`, is that of an index of a text (#1820). `index` reads an
 index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
@@ -303,7 +308,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) (variant := false) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := ((st.toks.drop 1).take 2).map (·.tok) == [.sym "]", .sym "("]
-    let operation := (variant || x == "repeat" || x == "test_range" || (vectorParameters ++ laneMoves).contains x || isSpreadMove x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
+    let operation := (variant || x == "repeat" || x == "test_range" || (vectorParameters ++ laneMoves ++ byteMethods).contains x || isSpreadMove x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
       (["StaticTuple", "Index", "IndexList"].any st.imports.contains) && x == "get") && called st.toks
     let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       -- A type is the index of a variant, but not before the arguments of a call. What `alloc` has in

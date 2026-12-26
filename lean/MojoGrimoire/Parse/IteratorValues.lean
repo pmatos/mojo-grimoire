@@ -258,7 +258,7 @@ def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (Li
   if f == "any" || f == "all" then
     guard (builtinName prog f)
     let [(e, some t)] := args.get | none
-    guard (isIteratorTy t && iteratorElem? prog t == some .bool)
+    guard (isIteratorTy t && (iteratorElem? prog t).any (isBoolable prog))
     let p := match e with
       | .place p => if copyingOf prog t == .none then p else walkedPlace e
       | e => walkedPlace e

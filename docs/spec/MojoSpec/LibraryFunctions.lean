@@ -5,6 +5,7 @@ import MojoSpec.Parse.InputSource
 import MojoSpec.Parse.SystemSource
 import MojoSpec.Parse.ErrorSource
 import MojoSpec.Parse.TemporarySource
+import MojoSpec.Core.MathNames
 import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.VectorSource
 import MojoSpec.Parse.AssertSource
@@ -14,6 +15,7 @@ import MojoSpec.Parse.BenchmarkSource
 import MojoSpec.Parse.SuiteTokens
 import MojoSpec.Parse.BitSource
 import MojoSpec.Parse.SortSource
+import MojoSpec.Parse.SortClosures
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Check.LibraryForeign
 import MojoSpec.Check.MathTypes
@@ -47,6 +49,8 @@ then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.TemporarySource "Links and temporary files of the library" MojoSpec.Parse.TemporarySource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.MathNames "Functions with some known results" MojoSpec.Core.MathNames (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.MathSource "The functions of std.math" MojoSpec.Parse.MathSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.VectorSource "The functions of numbers on vectors" MojoSpec.Parse.VectorSource (level := 1)}
@@ -64,6 +68,8 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.BitSource "The functions of std.bit" MojoSpec.Parse.BitSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SortClosures "Sorting by a function with captures" MojoSpec.Parse.SortClosures (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunctionDefaults "Default values of the library's parameters" MojoSpec.Parse.FunctionDefaults (level := 1)}
 

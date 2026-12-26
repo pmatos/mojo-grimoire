@@ -22,7 +22,9 @@ import MojoSpec.Parse.VectorCalls
 import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
 import MojoSpec.Parse.VectorInits
+import MojoSpec.Parse.AssertCalls
 import MojoSpec.Parse.Functions
+import MojoSpec.Parse.FunctionBrackets
 import MojoSpec.Parse.DictLoops
 import MojoSpec.Parse.Gathered
 import MojoSpec.Parse.OwnLoops
@@ -31,6 +33,7 @@ import MojoSpec.Parse.IteratorSteps
 import MojoSpec.Parse.IteratorSource
 import MojoSpec.Parse.TextIterSource
 import MojoSpec.Parse.IteratorTypes
+import MojoSpec.Parse.TruthTests
 import MojoSpec.Parse.IteratorNames
 import MojoSpec.Parse.IteratorValues
 import MojoSpec.Parse.IteratorLoops
@@ -155,6 +158,10 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Hashing "Hashing a value" MojoSpec.Parse.Hashing (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Functions "Calls of the prelude's functions" MojoSpec.Parse.Functions (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.AssertCalls "Calls of asserts" MojoSpec.Parse.AssertCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FunctionBrackets "Types in brackets" MojoSpec.Parse.FunctionBrackets (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.DictValues "Dictionary and set literals" MojoSpec.Parse.DictValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IteratorSteps "The steps of an iterator" MojoSpec.Parse.IteratorSteps (level := 1)}
@@ -172,6 +179,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Iterators "Loops over iterators of iterators" MojoSpec.Parse.Iterators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IteratorCalls "Calls that make iterators" MojoSpec.Parse.IteratorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TruthTests "Values tested for truth" MojoSpec.Parse.TruthTests (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IteratorTypes "The types of iterators" MojoSpec.Parse.IteratorTypes (level := 1)}
 
