@@ -72,4 +72,4 @@ parameters; `num_*` and `len_*` those of a number; `dt_*` those of `DType`; `sle
 work on (#934); `__len__` of a number and `Scalar.length` (#1813); an origin that a `var`
 keeps (#1822); `CallingConvention.c` as a value, and any text that is not one of these literals, which is
 accepted here (#1907); storage without values of an array (#2060); and a few uses of `DType`,
-`String.__len__`, `Optional._value` and the niches of a list (#2052, #1820, #1596, #975).
+`String.__len__`, `Optional._value` and the niches of a list (#2052, #1820, #1596, #1903).
