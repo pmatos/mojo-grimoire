@@ -27,7 +27,9 @@ theorem ends_explicit {a : Expr} {pre early post : List Place} (acc : expr q h (
     (prog : Program) (env : Env) : explicitBuiltinCopy prog env (.withDrops a pre early post) = .withDrops a pre early post := by
   cases shape acc with
   | bare b => cases b
-  | twice => rfl
+  | twice is =>
+    obtain ⟨_, -, acc, -⟩ := place_twice is acc
+    exact twice_explicit acc prog env
   | ends b =>
     cases b with
     | place is =>

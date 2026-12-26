@@ -134,6 +134,31 @@ theorem pointerConverts_plain {t : Ty} (h : holdsPointer t = false) (u : Ty) : p
       cases u <;> simp only [none, Bool.not_true, Bool.false_and]
     | _ => rfl
 
+/-- A type that names what its pointers point to ends in `}`, and that of a vector in `]`. -/
+theorem vector_pointer {t : Ty} (h : holdsPointer t = true) : t.vector? = none := by
+  cases t with
+  | struct s =>
+    have held : s.endsWith "}" = true := by
+      cases ends : s.endsWith "}" with
+      | true => rfl
+      | false => simp [holdsPointer, heldParts, ends] at h
+    have other : s.endsWith "]" = false := by
+      cases vector : s.endsWith "]" with
+      | false => rfl
+      | true =>
+        have held : "}".toList <:+ s.toSlice.copy.toList := String.Slice.endsWith_string_iff.mp held
+        have vector : "]".toList <:+ s.toSlice.copy.toList := String.Slice.endsWith_string_iff.mp vector
+        exact absurd ((List.suffix_of_suffix_length_le held vector (by decide +kernel)).eq_of_length (by decide +kernel))
+          (by decide +kernel)
+    simp [Ty.vector?, VectorTy.ofName?, other, guard, failure]
+  | num => simp [holdsPointer] at h
+  | _ => rfl
+
+/-- Whether a call of fit `fit` takes a vector where it expects an index, and rejects it only
+where the function is built (`numberIndex`). -/
+def indexFit (fit : Fit) : Bool :=
+  fit matches .index | .overload "__getitem__" | .overload "__setitem__" | .overload "unsafe_offset"
+
 /-- A value that holds a pointer does not fit where the wanted type holds none
 and is no struct. A struct with pointers fits the same struct with none named. -/
 theorem expectArg_pointer {fit : Fit} {target t : Ty} (h : holdsPointer t = true) (plain : holdsPointer target = false)
@@ -145,7 +170,7 @@ theorem expectArg_pointer {fit : Fit} {target t : Ty} (h : holdsPointer t = true
     rw [h] at plain
     cases plain
   have index : numberIndex fit target t = false := by
-    cases t <;> first | (simp only [holdsPointer] at h; cases h; done) | simp [numberIndex, Ty.isNum]
+    simp [numberIndex, vector_pointer h]
   have converted : converts t target = false := by
     have pointers : pointerConverts t target = false := by
       simp only [pointerConverts, pointerTy_plain plain]

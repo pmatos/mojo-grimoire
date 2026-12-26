@@ -151,7 +151,7 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {P : List (Name × Ty)} 
         obtain ⟨param, read, int⟩ := scalarRightParam fb fa chosen
         apply CheckReads.bind (scalarArgument fragment fb (fun m => by rw [read] at m; cases m) param
           (fun _ _ => .inl fun u eq => by rw [int] at eq; cases eq) fit method .operand
-          (fun m => by rw [read] at m; cases m) vb none)
+          (fun m => by rw [read] at m; cases m) vb none (.inr (opExpr_notConstruct hb)))
         rintro _ ⟨dt, -, -⟩
         exact last _ dt ka
       · apply CheckReads.bind (scalarByRef fb fa s op true)
@@ -244,6 +244,7 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
           apply checkedListElement mode locals avoid.1 h.1
           · intro t es eq; subst i; simp [opExpr] at h
           · intro str eq; subst i; simp [opExpr] at h
+          · exact opExpr_notConstruct h.2
           · exact ih s ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega)
               (opArg_of_expr h.2) avoid.2
         | _ => simp [opArg, opExpr, fieldRead] at h
@@ -263,6 +264,7 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
             simp only [Expr.place.sizeOf_spec, Place.index.sizeOf_spec] at less
             exact plainElement (s := booked s k) ⟨mode.phase, mode.quiet⟩ locals ha.1 field.1
               (fun t es eq => by subst i; simp [opExpr] at field) (fun str eq => by subst i; simp [opExpr] at field)
+              (opExpr_notConstruct field.2)
               (ih (booked s k) ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega) (opArg_of_expr field.2) ha.2)
           | _ => simp [opArg, opExpr, fieldRead] at field)
         asRef false none false

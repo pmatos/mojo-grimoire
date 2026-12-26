@@ -58,7 +58,7 @@ theorem literalOnly_ordinary {callee : Name} (ordinary : OrdinaryCallee callee) 
 check gives. -/
 theorem lateArgReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop} {callee : Name}
     (ordinary : OrdinaryCallee callee) (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit)
-    (fit : Fit) (prm : Param) (noView : isView prm.ty = false) {x : CheckM Ty} (fixed : ∀ t, Q t → fixedTy t = true)
+    (fit : Fit) (prm : Param) (noView : isView prm.ty = false) {x : CheckM Ty} (fixed : ∀ t, Q t → fixedIn fit t = true)
     (h : ∀ b, CheckReads x {s with standing := b} Q) :
     CheckReads (lateArg prog rest typing callee e fit prm x) s Q := by
   unfold lateArg
@@ -90,7 +90,7 @@ theorem copiesRefReads (prog : Program) (e : Expr) (s : Check.State) :
 what the value's check gives of that type. -/
 theorem valueArgReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop}
     (rest : Option (CheckError → CheckM Unit)) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool)
-    (fixed : ∀ u, Q u → fixedTy u = true) (value : ∀ ref, CheckReads (check ref) s Q) :
+    (fixed : ∀ u, Q u → fixedIn fit u = true) (value : ∀ ref, CheckReads (check ref) s Q) :
     CheckReads (valueArg prog rest e fit t check retry) s (fun _ => Q t) := by
   cases rest with
   | none => exact resultCopyRetry fit t check retry fixed (value false)
@@ -132,7 +132,7 @@ theorem argumentAt_of_ne {prog : Program} {callee : Name} {t : Ty} {e : Expr} {v
 reads the state. -/
 theorem takenValueReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop} {callee : Name}
     (rest : Option (CheckError → CheckM Unit)) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool)
-    (notFun : ∀ f, e ≠ .funRef f) (fixed : ∀ u, Q u → fixedTy u = true) (value : ∀ ref, CheckReads (check ref) s Q) :
+    (notFun : ∀ f, e ≠ .funRef f) (fixed : ∀ u, Q u → fixedIn fit u = true) (value : ∀ ref, CheckReads (check ref) s Q) :
     CheckReads (do
       valueArg prog rest e fit t (fun r => argumentAt prog callee t e (check r)) retry
       let k ← mark
@@ -151,7 +151,7 @@ type. -/
 theorem passExprReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop} {callee : Name} {prm : Param}
     (ordinary : OrdinaryCallee callee) (fit : Fit) (check : Bool → CheckM Ty) (transfer typing : CheckM Unit)
     (rest : Option (CheckError → CheckM Unit)) (notStr : ∀ t, e ≠ .str t) (notFun : ∀ f, e ≠ .funRef f)
-    (conv : prm.conv = .read ∨ prm.conv = .owned) (noView : isView prm.ty = false) (fixed : ∀ t, Q t → fixedTy t = true)
+    (conv : prm.conv = .read ∨ prm.conv = .owned) (noView : isView prm.ty = false) (fixed : ∀ t, Q t → fixedIn fit t = true)
     (value : ∀ b ref, CheckReads (check ref) {s with standing := b} Q) :
     CheckReads (passExprArg prog fit callee prm e check transfer typing rest) s (fun _ => Q prm.ty) := by
   have notMut : (prm.conv == .mutable) = false := by rcases conv with c | c <;> rw [c] <;> rfl
@@ -190,7 +190,7 @@ theorem passExprMut {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Pr
     (noDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) (noTemp : ∀ x v, e ≠ .temp x v)
     (isMut : prm.conv = .mutable) (noView : isView prm.ty = false)
     (located : CheckReads (locOf prog e) s (fun r => r = none ∨ r = some ([], false)))
-    (fixed : ∀ t, Q t → fixedTy t = true)
+    (fixed : ∀ t, Q t → fixedIn fit t = true)
     (value : ∀ b ref, CheckReads (check ref) {s with standing := b} Q) :
     CheckReads (passExprArg prog fit callee prm e check (pure ()) typing rest) s (fun _ => False) := by
   have notStored : storedGetter prog e = false := by

@@ -47,7 +47,7 @@ theorem checkedInitializerRecur {prog : Program} {s : Check.State} {name : Name}
     rw [Check.settledSig_plain prog none _ (holdsPointer_struct callee.unheld) plain, pure_bind]
     refine (sigCallReads (f := name) frame.mode fragment callee ⟨none, ps, .struct name, none, false⟩
       (frame.callVars each fields) rfl (fun p mem => ((ordinary p mem).1).elim ArgParam.scalar ArgParam.struct)
-      ops _ _ _ false false noElem
+      ops _ (callFit_noIndex _ _) _ _ false false noElem
       (fun a mem arg k ref =>
         (each a mem (initializerBorrow_false arg)).checked fragment (frame.booked k) ordinary ref)
       (fun a mem _ q i eq => absurd eq (initializerArg_noIndex (each a mem) q i))).weaken ?_
