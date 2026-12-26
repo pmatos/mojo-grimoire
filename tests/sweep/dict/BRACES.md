@@ -41,7 +41,8 @@ braces too. The number of a rule continues the README's.
     of the left one, also in `|=`; a left one takes that of the right one in a comparison only
     (`bs_s01`, `bs_s02`, `bt_*`). Where the literal does not fit, it keeps its own type, and the
     operator is `typeMismatch`.
-18. **Braces call an initializer** where a struct, a dictionary or an optional value is expected.
+18. **Braces call an initializer** where a struct, a dictionary, an optional value or an `Error`
+    is expected (`eb_*` in [typed-errors](../typed-errors/README.md)).
     - `{1, b = 2}` binds `b` by its name; a wrong name is `noMatchingInit` (`bs_*`). `{capacity = 3}` is an empty
       dictionary (`bn_aa4`). With no type expected, names in braces are `invalidType`.
     - For an `Optional[T]`, `{}` is the empty one and `{x}` holds `x`. `{1: 2}` and `{1}` for an
@@ -54,8 +55,25 @@ braces too. The number of a rule continues the README's.
 20. **`Set(xs)` of a list literal holds its elements, and of an array variable the array.** `Set("abc")` holds
     one text. `Set(range(4))` and `Set(d.keys())` are `noMatchingInit` (`bu_*`).
 
+21. **Where a type is expected, braces take it from there** (`bg_*`, `bh_*`, `bi_*`).
+    - A tuple of as many elements, `{3, 4}` for a `Tuple[Int, Int]`, and `{}` with the default of each,
+      which an array takes too (`bh_04`, `bh_08`, `bh_13`). An array has no other braces (`bh_10`).
+    - A parameter of any convention: `ref e: S` takes `{1, 2}`, and a `mut` one no literal (`bg_01`, `bg_02`).
+      A type parameter `T` takes the set or the dictionary (`bg_11`).
+    - The other arm of a conditional, where nothing is expected of it: `S(1, 2) if c else {3, 4}`
+      (`bg_23`, `bg_25`). What does not fit it is `noMatchingInit`, as in `2 if c else {1}`, since a literal
+      has a type without initializers (`bg_28` to `bg_30`).
+    - An argument with a default value may be left out, `{1}` for `S(a: Int, b: Int = 3)` (`bh_35`, `bh_37`).
+    - An argument that does not fit is `typeMismatch` (`bh_01` to `bh_05`), but `noMatchingInit` for an
+      `Optional`, which takes any value (`bh_24`).
+      It is `noMatchingInit` too where an `@implicit` initializer takes the dictionary or the set that the braces
+      are by themselves (`bi_01`, `bi_04`, `bi_08`); `{}` is none (`bi_03`, `bi_06`).
+    - A dictionary literal for an `Error` by value has its own type, and becomes its text (`bg_18`).
+
 ## Status
 
 The model has these rules. Behind are: `fromkeys` from an iterator that a function makes, from an optional value and
 with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and `{capacity = n}` for a list; the error classes
-of some wrong calls of `keep_if`; and `x.copy()` of a parameter `x: T` where `T` is `NoneType`.
+of some wrong calls of `keep_if`; `x.copy()` of a parameter `x: T` where `T` is `NoneType`; braces for an
+`Optional[T]` of a generic function (`bg_12`); and the class of braces that do not fit a struct
+(`bg_03`, `bh_01`, `bh_36`, `bi_03`, `bi_05`, `bi_06`, `bi_09`, `bi_12`, `bi_14`, `bi_18`).

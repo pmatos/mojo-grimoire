@@ -105,10 +105,15 @@ def lacksType (e : Expr) : Bool := startsExpected e || isUntypedMember e
 an initializer. -/
 def inBraces (e : Expr) : Bool := e matches .call "$setOf" _ | .call "$dict" _
 
+/-- Whether the expression takes the type expected of it where one is known: one that has no
+type of its own (`lacksType`), or a literal in braces, which has one only where none is expected
+(#1770). -/
+def takesExpected (e : Expr) : Bool := lacksType e || inBraces e
+
 /-- The type that a literal in braces `e` on one side of an operator is expected to
-have, beside another of the type `t`: `t`, when that is a dictionary or a set (#1770), or a vector and `e` holds values (#1813). -/
+have, beside another of the type `t`: `t`, when that is a dictionary, a set or a tuple (#1770), or a vector and `e` holds values (#1813). -/
 def besideBraces (t : Option Ty) (e : Expr) : Ty :=
-  if inBraces e && t.any (fun t => isDictTy t || isSetTy t || e matches .call "$setOf" _ && t.lanes?.isSome) then t.getD .unknown
+  if inBraces e && t.any (fun t => isDictTy t || isSetTy t || e matches .call "$setOf" _ && (isTupleTy t || t.lanes?.isSome)) then t.getD .unknown
   else .unknown
 
 /-- What the declaration of `a` that stands where a value does means, `var a` or

@@ -1,0 +1,14 @@
+{"template": "error_braces.template", "cases": [
+{"name": "eb_37", "statements": ["struct S:\n    var e: Error\n    def __init__(out self):\n        self.e = {1, 2}\ndef main() raises:\n    print(S().e)"], "outcome": "finished", "stdout": ["12"]},
+{"name": "eb_38", "statements": ["def p[T: AnyType](x: T): print(\"any\")\ndef p(e: Error): print(e)\ndef main() raises:\n    p({1, 2})"], "outcome": "finished", "stdout": ["12"]},
+{"name": "eb_39", "statements": ["def p(e: Error = {1, 2}): print(e)\ndef main() raises:\n    p()"], "outcome": "finished", "stdout": ["12"]},
+{"name": "eb_40", "statements": ["@fieldwise_init\nstruct S(Copyable):\n    var e: Error\ndef main() raises:\n    print(S({1, 2}).e)"], "outcome": "finished", "stdout": ["12"]},
+{"name": "eb_41", "statements": ["def p(ref e: Error): print(e)\ndef main() raises:\n    p({1, 2})"], "outcome": "finished", "stdout": ["12"]},
+{"name": "eb_42", "statements": ["def p(mut e: Error): print(e)\ndef main() raises:\n    p({1, 2})"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'p': value passed to mutable argument 'e' must be mutable"},
+{"name": "eb_43", "statements": ["def p(var e: Error): print(e)\ndef main() raises:\n    p({1, 2})"], "outcome": "finished", "stdout": ["12"]},
+{"name": "eb_44", "statements": ["def f(c: Bool) raises:\n    raise {1, 2} if c else {3}\ndef main() raises:\n    try:\n        f(True)\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["12"]},
+{"name": "eb_45", "statements": ["struct Error(Writable):\n    var n: Int\n    def __init__(out self, a: Int, b: Int):\n        self.n = a + b\n    def write_to(self, mut w: Some[Writer]):\n        w.write(\"own\", self.n)\ndef main():\n    var x: Error = {1, 2}\n    print(x)"], "outcome": "finished", "stdout": ["own3"]},
+{"name": "eb_46", "statements": ["def f() raises:\n    raise {i for i in range(2)}\ndef main():\n    try:\n        f()\n    except e:\n        print(e)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Error' does not implement the 'add' method"},
+{"name": "eb_47", "statements": ["def main():\n    var x: Error = {i for i in range(2)}\n    print(x)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Error' does not implement the 'add' method"},
+{"name": "eb_48", "statements": ["def f() raises:\n    var n = 3\n    raise {\"at \", n, \": \", [1, 2]}\ndef main():\n    try:\n        f()\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["at 3: [1, 2]"]}
+]}

@@ -169,8 +169,10 @@ def openCreation? (prog : Program) (exp : Ty) (n : Nat) (elements : List Ty → 
 type `exp` is expected: a value of that type, made as a call of it is, or a
 set whose elements take one type together. Those that cannot, among them
 tuples of different types, are an error as in a list, and empty braces of no
-expected type have none, as an empty list has. Where a list is expected they are an empty one.
-Those of an optional value give the arguments of its initializer. -/
+expected type have none, as an empty list has. Where a list is expected they are an empty one, and
+where a tuple is, its elements (`bracedElements?`).
+Those of an optional value give the arguments of its initializer, and those of a struct may leave out
+the ones with a default value. -/
 def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   if let some u := heldTy? prog exp then
@@ -181,10 +183,11 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     if env.fitAll prog (List.replicate n u) elements then setValue prog exp u es
     else (.call setCall (es.map Prod.fst), none)
   else if let some us := variantTypes? prog exp then variantCreation prog exp us (elements [])
+  else if let some r := bracedElements? prog exp n elements then r
   else if exp.isNum && n == 1 then (elements [exp]).headD (.call setCall [], none)
   else if let some r := openCreation? prog exp n elements then r
-  else if let some sig := initParams? prog exp then (.call (typeName exp) ((elements (sig.map (·.ty))).map Prod.fst), some exp)
-  else if n == 0 then
+  else if let some sig := initParams? prog exp then (.call (typeName exp) ((elements (sig.map (·.ty))).map Prod.fst ++ defaultArgs prog (typeName exp ++ ".__init__") n), some exp)
+  else if n == 0 && !(exp matches .array ..) then
     if exp matches .list _ then (.list exp [], some exp) else if (dictTypes? prog exp).isSome then (.call (typeName exp) [], some exp) else (.list .unknown [], none)
   else if exp != .unknown then (.call setCall ((elements []).map Prod.fst), none)
   else

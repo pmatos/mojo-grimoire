@@ -33,9 +33,10 @@ Parentheses around a part change nothing.
 is `T.a.m(x)`. Compile-time code is evaluated in this form.
 :::
 
-:::readable MojoGrimoire.Parse.isUntypedMember MojoGrimoire.Parse.lacksType
+:::readable MojoGrimoire.Parse.isUntypedMember MojoGrimoire.Parse.lacksType MojoGrimoire.Parse.takesExpected
 *Definition: what takes its type from its place.* An expression that starts with `.a` or
-`.a(x)`, and braces with names, `{x=1}`, have the type that is expected where they stand.
+`.a(x)`, and braces with names, `{x=1}`, have the type that is expected where they stand. Other braces, `{1, 2}` or `{1: 2}`, take
+that type too, and are a set or a dictionary only where none is expected.
 :::
 
 :::readable MojoGrimoire.Parse.memberQuestion
@@ -45,9 +46,9 @@ braces with names in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.inBraces MojoGrimoire.Parse.besideBraces
-*Rule: braces beside a dictionary, a set or a vector.* The type expected of an operand `{…}` is that of the
-other operand, when this is a dictionary, a set or a vector: `v + {1, 2}` adds a vector
-that `{1, 2}` makes. Beside a vector the braces hold values, not pairs.
+*Rule: braces beside a dictionary, a set, a tuple or a vector.* The type expected of an operand `{…}` is that of the
+other operand, when this is a dictionary, a set, a tuple or a vector: `v + {1, 2}` adds a vector
+that `{1, 2}` makes. Beside a tuple or a vector the braces hold values, not pairs.
 :::
 
 :::readable MojoGrimoire.Parse.memberOfDType
@@ -62,6 +63,8 @@ Where a value is expected, as in `x = var a`, the name has no type: `invalidType
 :::
 
 ```pins
+MojoGrimoire.Parse.takesExpected 13598796028310462364
+
 MojoGrimoire.Parse.casesOf? 7021417753564075047
 
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134
@@ -70,7 +73,7 @@ MojoGrimoire.Parse.startsExpected 16454186005433640247
 MojoGrimoire.Parse.placeStartsExpected 13075052399512466166
 MojoGrimoire.Parse.startedBy 6905468664619668377
 MojoGrimoire.Parse.placeStartedBy 4974667524829525275
-MojoGrimoire.Parse.besideBraces 3697317847325123826
+MojoGrimoire.Parse.besideBraces 7408755647402455976
 
 MojoGrimoire.Parse.memberOfDType 11228369372762739137
 

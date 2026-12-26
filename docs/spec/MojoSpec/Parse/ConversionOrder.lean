@@ -25,7 +25,7 @@ evaluated. The arguments are also evaluated first when a getter waits
 for one of them (see when a field of a subscript is read).
 :::
 
-:::readable MojoGrimoire.Parse.seesTurns MojoGrimoire.Parse.OperandStep MojoGrimoire.Parse.TyEnv.madeArg MojoGrimoire.Parse.TyEnv.inferredArgs MojoGrimoire.Parse.TyEnv.argumentSteps MojoGrimoire.Parse.TyEnv.listSteps
+:::readable MojoGrimoire.Parse.turnTy MojoGrimoire.Parse.seesTurns MojoGrimoire.Parse.OperandStep MojoGrimoire.Parse.TyEnv.madeArg MojoGrimoire.Parse.TyEnv.inferredArgs MojoGrimoire.Parse.TyEnv.argumentSteps MojoGrimoire.Parse.TyEnv.listSteps
 *Rule: the turns of arguments.* A call takes its arguments in two rounds. In
 the first, everything that stands in the arguments and calls something is
 evaluated, in the order of the text, inside literals too. In the second, each
@@ -34,7 +34,8 @@ argument is made in the turn of its parameter:
 - a place is copied, or moved at its last use, into a `var` parameter;
 - a value is converted, one that becomes an optional value included;
 - a list literal reads, converts and holds its elements, one after another;
-- a tuple of places is made, and so is a dictionary or a set, which converts its elements.
+- a tuple of places is made, and so is a dictionary or a set, which converts its elements. For a parameter of
+  the type `Error` a dictionary has its own type, and becomes text after that.
 
 So `f(a, [b, mk()], 1)`, with a `var` parameter first and a conversion last,
 calls `mk`, copies `a`, copies `b` for the list and then converts `1`. A
@@ -87,6 +88,8 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 :::
 
 ```pins
+MojoGrimoire.Parse.turnTy 17834225037454237570
+
 MojoGrimoire.Parse.TyEnv.waits 15223523579018754527
 
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
