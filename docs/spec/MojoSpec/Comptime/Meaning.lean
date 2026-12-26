@@ -72,13 +72,13 @@ parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the typ
 ```pins
 MojoGrimoire.Comptime.valueOf 14573588854983813271
 
-MojoGrimoire.Comptime.headOf 9880729765208442579
+MojoGrimoire.Comptime.headOf 18429911045074759612
 
-MojoGrimoire.Comptime.knownStep 17479417781399535330
-
-MojoGrimoire.Comptime.memberMeaning 2625659180270717649
+MojoGrimoire.Comptime.knownStep 413831653353972987
 
 MojoGrimoire.Comptime.meaningStep 14648586629364361574
+
+MojoGrimoire.Comptime.memberMeaning 11535352830703639808
 
 MojoGrimoire.Comptime.tyStep 9022466254284191575
 

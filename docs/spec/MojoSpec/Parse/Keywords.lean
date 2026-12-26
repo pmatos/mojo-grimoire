@@ -80,7 +80,7 @@ such a struct that gives an argument by name or leaves one out.
 ```pins
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 7304536416229085445
+MojoGrimoire.Parse.bindTo 3487722892045077039
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 

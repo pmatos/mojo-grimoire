@@ -26,8 +26,8 @@ it. The exceptions are `debug_assert`, `breakpoint` and `InlineLevel`, which eve
 :::
 
 ```pins
-
 MojoGrimoire.Core.heldInstruction 9379448079759760238
+
 MojoGrimoire.Core.suiteNames 9376817049448738422
 
 MojoGrimoire.Core.heldBackFunctions 13097653450866502685

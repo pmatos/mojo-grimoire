@@ -29,7 +29,9 @@ struct S(Copyable):
 :::readable MojoGrimoire.Parse.typeConstant? MojoGrimoire.Parse.TyEnv.typeConstant
 *Definition: what a type alone gives.* Besides the flags, `Bool` gives its two bounds,
 and a list, an array and a view the type `T` of their elements and the types of their
-iterators. A `String` gives its numbers, such as `String.INLINE_CAPACITY`, and it and a literal the
+iterators. A list also gives the type of its pointer (`elementPointer`), and
+`_InteriorOrigin`, which makes the origin of its elements from that of the list: a value
+that a program may only discard. A `String` gives its numbers, such as `String.INLINE_CAPACITY`, and it and a literal the
 type `Error` as `ConversionToPythonErrorType`. All of these may be named on a value too, which is not read: `x.MAX` is the
 same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::

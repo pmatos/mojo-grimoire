@@ -97,7 +97,7 @@ or a field reads it as that name.
 
 :::readable MojoGrimoire.Parse.namesLevels MojoGrimoire.Parse.computesLevel MojoGrimoire.Parse.withBuildImports
 *Definition: the imported declarations.* A program records the names that it
-imports of `std.sys`, `Reflected`, and those of small functions of the library,
+imports of `std.sys`, `Reflected` and `reflect_fn`, and those of small functions of the library,
 of test suites, of measurements and of the functions that hold a value back,
 and has a declaration of each. A call of
 `debug_assert` or `breakpoint` needs no import, nor does the type `InlineLevel`, and an import
@@ -143,7 +143,7 @@ MojoGrimoire.Parse.withBuildImports 17387507383482477300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 11845183634542096412
+MojoGrimoire.Parse.modelled 16286746474851308987
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
@@ -152,7 +152,9 @@ MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 MojoGrimoire.Parse.structNames 15497095894489452394
 
 MojoGrimoire.Parse.namedTypes 12801999076296989128
+
 MojoGrimoire.Parse.computesLevel 4120895798242228585
+
 MojoGrimoire.Parse.namesLevels 8877634617384136104
 
 MojoGrimoire.Parse.memberGenerics 16845549266309967717

@@ -292,11 +292,11 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.SliceKinds "Contiguous and strided slices" MojoSpec.Parse.SliceKinds (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.SliceChoice "The type that a written slice takes" MojoSpec.Parse.SliceChoice (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.SliceChoice "The type of a written slice" MojoSpec.Parse.SliceChoice (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.Orderings "The syntax of orderings" MojoSpec.Parse.Orderings (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.Orderings "Orderings" MojoSpec.Parse.Orderings (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StructSlices "Slices of structs, and lists indexed by a Slice" MojoSpec.Parse.StructSlices (level := 1)}
 

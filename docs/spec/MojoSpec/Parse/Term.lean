@@ -67,10 +67,11 @@ the struct that it is written in, so a local variable cannot hide the type.
 :::readable MojoGrimoire.Parse.noArguments MojoGrimoire.Parse.pointerFrom MojoGrimoire.Parse.memoryArguments MojoGrimoire.Parse.stackedType MojoGrimoire.Parse.typedQuestion MojoGrimoire.Parse.viewFrom?
 *Definition: calls of a type of pointers, and of a size.* After `Pointer[T, o]`
 stand the arguments that make a pointer, or `.unsafe_dangling()`, which has none.
-`size_of[T]()` and `align_of[T]()` have no arguments either. `unsafe_alloc[T](n)` has the
+`size_of[T]()` and `align_of[T]()` have no arguments either, and $`T` may be a member of
+`DType`. `unsafe_alloc[T](n)` has the
 number of places, and may have an `alignment` by keyword.
 `unsafe_stack_allocation[n, T]()` has the number in brackets, and $`T` may be a member of
-`DType`. `unsafe_memset_zero[count=n](p)` has its number there too.
+`DType` too. `unsafe_memset_zero[count=n](p)` has its number there too.
 `Span[T, o](unsafe_ptr=p, length=n)` makes a view of $`n` values from the
 pointer $`p`.
 :::
@@ -125,7 +126,7 @@ MojoGrimoire.Parse.memberOfExpected 8572549951265438737
 
 MojoGrimoire.Parse.noArguments 13750557666787077219
 
-MojoGrimoire.Parse.pointerFrom 15535678932829654230
+MojoGrimoire.Parse.pointerFrom 3698324048007944868
 
 MojoGrimoire.Parse.viewFrom? 8557826663777107850
 
@@ -143,9 +144,9 @@ MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
 MojoGrimoire.Parse.memoryArguments 8646765609993870496
 
-MojoGrimoire.Parse.stackedType 6209162131279057537
+MojoGrimoire.Parse.stackedType 8441825354871671451
 
-MojoGrimoire.Parse.typedQuestion 13017182584711659197
+MojoGrimoire.Parse.typedQuestion 17963748446067534299
 
 MojoGrimoire.Parse.variantValues 10781400251868121173
 

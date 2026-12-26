@@ -17,7 +17,9 @@ implicitly is made so. For any other type the use is
 `notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
 time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there. A constant that
-holds a type gives the running program the value that the name of the type is.
+holds a type gives the running program the value that the name of the type is, and so does
+the handle `reflect[T]`: `var r = reflect[Int]` is `typeAsValue`. A variable of the
+type of a literal is still a variable: `comptime k = a` is `dynamicError`.
 A number of lanes makes a value of the struct `SIMDLength`, and a `DType` one of
 the struct `DType`.
 :::
@@ -48,9 +50,9 @@ if one condition says more than the other.
 :::
 
 ```pins
-MojoGrimoire.Comptime.use 5787033312731648668
+MojoGrimoire.Comptime.use 282993326815130322
 
-MojoGrimoire.Comptime.callOpen 12901916455756562839
+MojoGrimoire.Comptime.callOpen 5797441283148823556
 
 MojoGrimoire.Comptime.methodOpen 4361027722328110755
 

@@ -39,7 +39,9 @@ names several traits. A parameter with a type takes
 a value, which converts to that type as an argument of a call does. The type may
 be `SIMDLength` or `DType`. The type of
 a pointer or of a struct with an origin parameter, written in brackets, names its origin:
-`f[Pointer[Int, origin_of(a)]]`. One that names none is `typeMismatch`.
+`f[Pointer[Int, origin_of(a)]]`. One that names none is `typeMismatch`, and so is the
+type of a type, `f[type_of(Int)]`. For `f[n: IntLiteral]` the value must be a literal, and `n` is
+one wherever it stands: after `f[300]`, `var x: Int8 = n` gives `44`.
 A conditional in brackets expects nothing of its arms, so `f[.a if c else .b]` is
 `caseWithoutType`.
 :::
@@ -84,7 +86,7 @@ MojoGrimoire.Comptime.filledBy 5485096787225968947
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 8968204604436846114
+MojoGrimoire.Comptime.paramTy 2428666818391390236
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
 

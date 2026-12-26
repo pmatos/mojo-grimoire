@@ -44,6 +44,12 @@ It is not `Writable`, has no members and no subscript, and no other type convert
 to it.
 :::
 
+:::readable MojoGrimoire.Core.elementPointer
+*Definition: the pointer of a list.* `List[T]._PointerType` is the type
+`Pointer[T, MutUntrackedOrigin]`. A pointer that a program makes of an element,
+`xs.unsafe_ptr()`, names the list as its origin, so it has another type and does not convert to this one.
+:::
+
 :::readable MojoGrimoire.Core.literalValueName MojoGrimoire.Core.isOriginGenerator
 The member `value` of a literal of a text, `"ab".value`, is a value of a type of its own too. A variable may hold it, a
 copy of it is implicit and a transfer leaves it in place, but it has no attributes and no operators. `String._InteriorOrigin`
@@ -78,7 +84,6 @@ the same rule. It has no operation at all.
 :::
 
 ```pins
-
 MojoGrimoire.Core.typeValueName 15499825122578721690
 
 MojoGrimoire.Core.typeValue? 18169193860081960350
@@ -116,4 +121,6 @@ MojoGrimoire.Core.methodValueOf 11350938737028919897
 MojoGrimoire.Core.methodValue? 8084775366231148580
 
 MojoGrimoire.Core.heldMethod? 5827932860243462811
+
+MojoGrimoire.Core.elementPointer 7573859906177059041
 ```

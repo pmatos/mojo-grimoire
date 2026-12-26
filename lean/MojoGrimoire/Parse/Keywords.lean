@@ -126,7 +126,7 @@ def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Opti
       (c.cand.fd.params.find? (·.conv != .out)).map (·, r)
     let given := binding.map fun (c, filled) => (c.cand, { xs := c.size, keywords := c.keywords }, c.brackets, self c ++
       (c.params.zip filled).filterMap fun ((prm, f), i) => match i with
-        | some i => (known.get[i]?).map fun a => (prm, { a with inMemory := c.generic.contains f.name })
+        | some i => (known.get[i]?).map fun a => (prm, c.argFor f.name a)
         | none => some (prm, defaultArg prm))
     match pickBound prog given receiver.isSome with
     | .one c => match binding.find? (·.1.cand.name == c.name) with

@@ -19,7 +19,7 @@ of lanes. A number of another type, a `Bool` and a floating-point number are
 `typeMismatch`, and a variable of the running program is `valueAsType`.
 :::
 
-:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.isShortMember MojoGrimoire.Comptime.otherDTypes MojoGrimoire.Comptime.isDTypeMethod MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
+:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.isShortMember MojoGrimoire.Comptime.isDTypeMethod MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownMember? MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
 *Definition: values of `DType`.* `DType.uint8` is a value at compile time that
 names the type of a scalar. A constant or a parameter may be one, and `.uint8`
 is short for it where a `DType` is expected: in the brackets of a vector type,
@@ -30,8 +30,8 @@ function `wide` that gives a `DType`. A conditional such as
 unknown parameter it is neither, unless both arms are the same. When one arm is short, the other
 tells whose member it is: `.MAX if c else Int.MIN` is no `DType`. A variable of the running program is no
 such value (`valueAsType`), and a name that is no member is `unknownAttribute`.
-The members that name types without a section here, such as `float8_e3m4`, are
-outside the subset, and so are the static methods of `DType`.
+A number of a type that only `DType` names, such as `float8_e3m4`, is outside the
+subset, and so are the members whose names begin with `_uint`.
 :::
 
 :::readable MojoGrimoire.Comptime.numberDType? MojoGrimoire.Comptime.checkDTypeCall
@@ -101,7 +101,7 @@ MojoGrimoire.Comptime.dtypeValue 17311526491650766792
 
 MojoGrimoire.Comptime.dtypeName? 7801140978316195839
 
-MojoGrimoire.Comptime.dtypeMember 6260103190241570996
+MojoGrimoire.Comptime.dtypeMember 18317966755537121516
 
 MojoGrimoire.Comptime.dtypeOf? 13827478046658605382
 
@@ -117,13 +117,11 @@ MojoGrimoire.Comptime.isStaticType 14962170365166208575
 
 MojoGrimoire.Comptime.lengthIn? 13906570575831337502
 
-MojoGrimoire.Comptime.otherDTypes 8387268310930206327
+MojoGrimoire.Comptime.knownDType? 7128142701009461393
 
-MojoGrimoire.Comptime.knownDType? 9467146482770991335
+MojoGrimoire.Comptime.namedDType 16923236276712620404
 
-MojoGrimoire.Comptime.namedDType 6126695001580036058
-
-MojoGrimoire.Comptime.laneOf 10357252447955066856
+MojoGrimoire.Comptime.laneOf 9333508428822596981
 
 MojoGrimoire.Comptime.State.dtypeOf 3968521827465457933
 
@@ -134,6 +132,8 @@ MojoGrimoire.Comptime.isDTypeMethod 6249985068239584011
 MojoGrimoire.Comptime.numberDType? 13622000616956636332
 
 MojoGrimoire.Comptime.checkDTypeCall 7413524293008661061
+
+MojoGrimoire.Comptime.knownMember? 9878615508546385846
 
 MojoGrimoire.Comptime.isShortMember 3638427815091698760
 

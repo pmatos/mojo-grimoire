@@ -142,7 +142,7 @@ def buildImports (prog : Program) : List (List String) :=
   let small := smallNames.filter fun (x, _) => prog.imported.contains x && !["debug_assert", "breakpoint"].contains x
   ((used.map questionModule).eraseDups.map fun m =>
     [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
-    (if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []) ++
+    (["Reflected", "reflect_fn"].filter prog.imported.contains).map (["from std.reflection import " ++ ·]) ++
     small.map fun (x, m) => [s!"from {m} import {x}"]
 
 /-- The imports of the names that `prog` imports of `std.itertools`, of test

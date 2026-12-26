@@ -19,31 +19,87 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 /-- What the question `m` of `DType`, as in `dt.is_integral()`, answers for the
-number type `t`. The type of a boolean scalar is of none of these kinds. -/
-def dtypeAnswer? (t : NumTy) (m : Name) : Option Bool :=
-  let float (names : List String) : Bool := t.isFloat && names.any (t.dtypeName.startsWith ·)
+floating-point type of the member `k`. -/
+def floatAnswer? (k m : Name) : Option Bool :=
+  let named (names : List String) : Bool := names.any (k.startsWith ·)
   match m with
-  | "is_signed" => some (match t with | .int k => k.signed | .bool => false | _ => true)
-  | "is_unsigned" => some (match t with | .int k => !k.signed | _ => false)
-  | "is_integral" => some t.isInt
-  | "is_floating_point" => some t.isFloat
-  | "is_numeric" => some (t != .bool && !float ["float4", "float6_"])
-  | "is_half_float" => some (float ["float16", "bfloat16"])
-  | "is_float8" => some (float ["float8"])
+  | "is_signed" | "is_floating_point" => some true
+  | "is_unsigned" | "is_integral" => some false
+  | "is_numeric" => some (!named ["float4", "float6_", "float8_e8"])
+  | "is_half_float" => some (named ["float16", "bfloat16"])
+  | "is_float8" => some (named ["float8"])
   | _ => none
+
+/-- What the question `m` of `DType` answers for the member `k`
+(`floatAnswer?`). `bool` is a type of none of these kinds. -/
+def dtypeAnswer? (k m : Name) : Option Bool :=
+  match NumTy.ofDType? k with
+  | some .bool => (floatAnswer? k m).map fun _ => false
+  | some (.int i) => (floatAnswer? k m).map fun _ => match m with
+    | "is_signed" => i.signed
+    | "is_unsigned" => !i.signed
+    | m => m == "is_integral" || m == "is_numeric"
+  | _ => floatAnswer? k m
 
 /-- The questions that `dtypeAnswer?` answers. -/
 def dtypeQuestions : List Name :=
   ["is_signed", "is_unsigned", "is_integral", "is_floating_point", "is_numeric", "is_half_float", "is_float8"]
 
-/-- The struct `DType`. -/
-def dtypeSource : String :=
+/-- The bits of the exponent and of the fraction of the floating-point types whose
+widths `DType` tells. -/
+def floatWidths : List (Name × Nat × Nat) :=
+  [("float4_e2m1fn", 2, 1), ("float6_e2m3fn", 2, 3), ("float6_e3m2fn", 3, 2), ("float8_e4m3fn", 4, 3),
+   ("float8_e4m3fnuz", 4, 3), ("float8_e5m2", 5, 2), ("float8_e5m2fnuz", 5, 2), ("bfloat16", 8, 7), ("float16", 5, 10),
+   ("float32", 8, 23), ("float64", 11, 52)]
+
+/-- What the static method `m` of `DType` gives for a type with exponents of `e`
+bits and fractions of `f`, whose name is `k`. A type whose name ends in `uz` has
+no negative zero, and a bias that is one higher. -/
+def floatWidth? (m k : Name) (e f : Nat) : Option Nat :=
+  match m with
+  | "exponent_width" => some e
+  | "mantissa_width" => some f
+  | "max_exponent" => some (2 ^ (e - 1))
+  | "exponent_bias" => some (2 ^ (e - 1) - (if k.endsWith "uz" then 0 else 1))
+  | _ => none
+
+/-- The static methods that `floatWidth?` answers. -/
+def widthMethods : List Name := ["exponent_width", "mantissa_width", "max_exponent", "exponent_bias"]
+
+/-- The static method `m` of `DType` (`floatWidth?`). A type that is not listed fails when
+the call is compiled. -/
+def widthSource (m : Name) : String :=
+  let cases := floatWidths.filterMap fun (k, e, f) => (floatWidth? m k e f).map fun n =>
+    s!"if dtype == DType.{k}:\n            return {n}\n"
+  s!"
+    @staticmethod
+    def {m}[dtype: DType]() -> Int:
+        comptime {String.join (cases.intersperse "        el")}        else:
+            comptime assert False
+            return 0
+"
+
+/-- The static method `_from_str` of `DType`: the member that a text names, with
+`DType.` before it or not. -/
+def namedSource : String :=
+  let cases := dtypeCodes.map fun (k, _) => s!"        if name == \"{k}\":\n            return DType.{k}\n"
+  s!"
+    @staticmethod
+    def _from_str(name: StringSpan[_]) -> Optional[DType]:
+        if name.startswith(\"DType.\"):
+            return DType._from_str(name.removeprefix(\"DType.\"))
+{String.join cases}        return None
+"
+
+/-- The struct `DType`, with those of its static methods that the program names,
+`named`. -/
+def dtypeSource (named : List Name) : String :=
   let question (m : Name) : String :=
-    let yes := NumTy.all.filter fun t => dtypeAnswer? t m == some true
-    let tests := yes.map fun t => s!"self.{dtypeField} == {dtypeCode t}"
+    let yes := dtypeCodes.filter fun (k, _) => dtypeAnswer? k m == some true
+    let tests := yes.map fun (_, n) => s!"self.{dtypeField} == {n}"
     s!"\n    def {m}(self) -> Bool:\n        return {" or ".intercalate tests}\n"
-  let writes := NumTy.all.map fun t =>
-    s!"        if self.{dtypeField} == {dtypeCode t}:\n            writer.write(\"{t.dtypeName}\")\n"
+  let writes := dtypeCodes.map fun (k, n) =>
+    s!"        if self.{dtypeField} == {n}:\n            writer.write(\"{k}\")\n"
   s!"struct DType(Equatable, Hashable, TrivialRegisterPassable, Writable):
     var {dtypeField}: UInt8
 
@@ -57,7 +113,8 @@ def dtypeSource : String :=
 {String.join writes}
     def write_repr_to(self, mut writer: Some[Writer]):
         writer.write(\"DType.\", self)
-" ++ String.join (dtypeQuestions.map question)
+" ++ String.join (dtypeQuestions.map question) ++ String.join ((widthMethods.filter named.contains).map widthSource) ++
+    if named.contains "_from_str" then namedSource else ""
 
 /-- Whether the tokens hold a `DType` elsewhere than as `DType.int8` in the
 brackets of a type of numbers or of a conversion, or ask a number for its
@@ -94,7 +151,10 @@ def _root_.MojoGrimoire.Core.Program.withOwnStruct (prog : Program) (s : Name) (
 /-- The program `prog`, parsed from the tokens `toks`, with the struct `DType`
 after its own when it uses one as a value and declares none. -/
 def withDType (toks : List Token) (prog : Program) : Program :=
-  if usesDType toks then prog.withOwnStruct "DType" dtypeSource else prog
+  let named := toks.filterMap fun t => match t.tok with
+    | .ident x => some x
+    | _ => none
+  if usesDType toks then prog.withOwnStruct "DType" (dtypeSource named) else prog
 
 /-- The program `prog`, parsed from the tokens `toks`, with the type of `...` after its
 own structs when a `...` is a value (`hasEllipsisValue`). -/

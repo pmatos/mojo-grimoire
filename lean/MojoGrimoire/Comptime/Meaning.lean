@@ -1,6 +1,8 @@
 import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.FunctionTypes
+import MojoGrimoire.Comptime.TypeOf
+import MojoGrimoire.Comptime.AppliedLibrary
 import MojoGrimoire.Comptime.MethodConstants
 import MojoGrimoire.Comptime.TypeExpressions
 import MojoGrimoire.Comptime.UnknownValues
@@ -78,6 +80,7 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
     return some (.type (.struct (← reachStruct r sc x [])))
   let cs ← candidates x
   if cs.isEmpty then
+    if x == reflectFunctionWord && p.imported.contains x then return some (.family reflectFunctionWord [] [])
     return if x == reflectWord || (p.imported.contains x && x == "Reflected") then some (.family reflectWord [] []) else none
   let open_ := applied && cs.any fun (_, _, sig) => sig != {}
   if !open_ && cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
@@ -93,6 +96,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   if let some m ← laneMember? t k then return some m
   if m matches .type _ then
     if let some m := libraryMember? (← get) t k then return some m
+    if mayHaveMember t k then outside s!"the compile-time member `{k}`"
   match m with
   | .types x .. => match k, ← packSize? m with
     | "length", some n => pure (some (.value n .int))
@@ -101,7 +105,8 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   | .handle t =>
     if k == "T" then return some (.type t)
     let known := ["name", "base_name", "is_struct", "field_count", "field_names", "field_types", "field_index",
-      "field_offset", "field_ref", "Field", "field", "FieldAt"]
+      "field_offset", "field_ref", "annotations", "Field", "field", "FieldAt"]
+    let known := if (handledFunction? t).isSome then ["display_name", "linkage_name"] else known
     if known.contains k then return some (.question t k)
     reject sc (.unknownAttribute "Reflected" k)
   | .fieldTypes t =>
@@ -148,33 +153,10 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let first ← match start, parts with
         | none, .brackets args :: rest =>
           if opensLibrary (← get).source h args then pure (some (.family h [] [], parts)) else
-          match h, args with
-          | "Array", [(_, t), (_, n)] => do
-            let .type t ← r.meaning sc .unknown t | notType sc t
-            match ← r.meaning { sc with static := true } .int n with
-            | .value e _ => match (plainNorm e).int? with
-              | some k => pure (some (Meaning.type (.array t k.toNat), rest))
-              | none =>
-                if ← isCheck e then addExtra (.expr e)
-                pure (some (Meaning.type (.array t (← sizeOf e)), rest))
-            | _ => reject sc (.typeMismatch .int .unknown)
-          | "StaticTuple", [(_, t), (_, n)] => do
-            let .type t ← r.meaning sc .unknown t | notType sc t
-            let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
-            let k ← match (plainNorm e).int? with
-              | some k => pure k.toNat
-              | none => sizeOf e
-            pure (some (Meaning.type (appliedTy h [t, literalTy k]), rest))
-          | "IndexList", [(_, n)] | "BitSet", [(_, n)] => do
-            let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
-            let k ← match (plainNorm e).int? with
-              | some k => pure k.toNat
-              | none => sizeOf e
-            pure (some (Meaning.type (appliedTy h [literalTy k]), rest))
-          | "SIMD", args | "Scalar", args =>
-            if (VectorTy.ofName? x).isSome then pure none else
-            pure (some (Meaning.type (← vectorApplied r sc h args), rest))
-          | _, _ => pure none
+          if let some t := appliedLiteral? sc.names h args then pure (some (.type t, rest)) else
+          appliedLibrary r sc x h args rest
+        | none, .member k :: _ =>
+          if (openLibrary.lookup h).isSome && ((← placeTy r sc (.var h)).elim true fun t => (openTypeValue? t).isSome && needsArguments h k) then reject sc (.arityMismatch h 1 0) else pure none
         | none, _ => pure none
         | some .dynamic, .member k :: rest => do
           let some t ← placeTy r sc (.var h) | pure none
@@ -194,6 +176,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
           match ← memberMeaning r sc m k with
           | some m => some <$> asPromised r sc h k m
           | none =>
+            if let .type t := m then if collectionMethod t k then return none
             -- A call that needs a member of its type finds that a
             -- trait asks for one not there.
             if let some (.type (.struct x)) := if h == "Self" then none else sc.names.lookup h then
@@ -210,6 +193,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
     | _ => pure none
   | .deref _ e => fieldTypes? r sc e
   | .field q k =>
+    if let some x := appliedMember? q k then return ← r.known sc (.var x)
     -- `reflect[T].Field[name="x"]` is one text after the point.
     if let some (k, args) := bracketed? (.var k) then
       match ← r.known sc q with
@@ -315,6 +299,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         unless known do addExtra (.expr v)
         return m
       if (markIn? [v]).isSome then return m
+      if isLiteralType u then reject sc (dynamicError (placeRoot p))
       if t == .unknown || t == u then return m
     | some m@(.family ..) | some m@(.handle _) | some m@(.question ..) | some m@(.fieldTypes _) => return m
     | some .dynamic | some (.held _) | some (.pack ..) => reject sc (dynamicError (placeRoot p))

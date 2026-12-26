@@ -40,13 +40,35 @@ are left out of a program that declares the name itself. The type of
 `...` is there when a `...` is a value.
 :::
 
-:::readable MojoGrimoire.Parse.dtypeAnswer? MojoGrimoire.Parse.dtypeQuestions
+:::readable MojoGrimoire.Parse.floatAnswer? MojoGrimoire.Parse.dtypeAnswer? MojoGrimoire.Parse.dtypeQuestions
 *Definition: questions about a number type.* `d.is_integral()`,
 `d.is_signed()` and `d.is_unsigned()` ask for the integer types, and
 `d.is_floating_point()` for all types with fractions, which are signed too.
 `d.is_half_float()` holds for `float16` and `bfloat16`, and `d.is_float8()` for
-the types of eight bits. `d.is_numeric()` holds for every type but `bool` and
-`float4_e2m1fn`. For `bool` each answer is `False`.
+the types whose name begins with it. `d.is_numeric()` holds for every type but `bool` and
+the floating-point types of fewer than eight bits. For `bool` each answer is `False`.
+:::
+
+:::readable MojoGrimoire.Parse.floatWidths MojoGrimoire.Parse.floatWidth? MojoGrimoire.Parse.widthMethods MojoGrimoire.Parse.widthSource
+*Rule: the parts of a floating-point type.* Four static methods take a floating-point
+type in brackets. For a type with exponents of $`e` bits and fractions of $`f`,
+`DType.exponent_width[dt]()` is $`e`, `DType.mantissa_width[dt]()` is $`f` and
+`DType.max_exponent[dt]()` is $`2^{e-1}`. `DType.exponent_bias[dt]()` is one less than
+that, but the same for a type whose name ends in `uz`, which has no negative zero:
+
+```
+def main():
+    print(DType.exponent_width[.float32](), DType.mantissa_width[.float32]())
+    print(DType.max_exponent[.float32](), DType.exponent_bias[.float32]())
+```
+
+This prints `8 23` and `128 127`. For an integer type, `bool`, `float8_e3m4` and
+`float8_e8m0fnu` the call is `violatedConstraint`.
+:::
+
+:::readable MojoGrimoire.Parse.namedSource
+*Definition: a type from its name.* `DType._from_str(s)` gives an optional value: the
+member that the text $`s` names, as `int8` or `DType.int8`, and none for another text.
 :::
 
 ```pins
@@ -54,13 +76,27 @@ MojoGrimoire.Parse.dtypeSource 8508234652617805538
 
 MojoGrimoire.Parse.usesDType 7717183010958710956
 
-MojoGrimoire.Parse.withDType 18097576620181533921
+MojoGrimoire.Parse.withDType 18399805414426084430
 
-MojoGrimoire.Parse.dtypeAnswer? 8294511425302636061
+MojoGrimoire.Parse.dtypeAnswer? 13299803546460698421
 
 MojoGrimoire.Parse.dtypeQuestions 14238606839566529253
 
 MojoGrimoire.Parse.withStructs 15119345194607086710
+
 MojoGrimoire.Parse.withEllipsisType 1667408154045621006
+
 MojoGrimoire.Core.Program.withOwnStruct 3075728901308837394
+
+MojoGrimoire.Parse.floatAnswer? 5152496060788947495
+
+MojoGrimoire.Parse.floatWidths 5672324101668526498
+
+MojoGrimoire.Parse.floatWidth? 3324981659046642814
+
+MojoGrimoire.Parse.widthMethods 17187737342861290887
+
+MojoGrimoire.Parse.widthSource 17533882529400417782
+
+MojoGrimoire.Parse.namedSource 12661859828583317394
 ```

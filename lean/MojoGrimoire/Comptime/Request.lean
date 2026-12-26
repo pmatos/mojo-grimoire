@@ -160,7 +160,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let i := (← get).out.structs.length
   let source := (← get).source
   unless params.isEmpty do
-    let name := (printedName (← get).out s params).getD ""
+    let name := (printedName (← get).out s ((signature? source s).getD {}) params).getD ""
     modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
   let written := sd
   let (sd, inits) := withPlainInits source sd

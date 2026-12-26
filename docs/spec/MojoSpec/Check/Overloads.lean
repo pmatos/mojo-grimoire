@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.displaces MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.rejectsLiteral
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.ResArg.keepsLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.rejectsLiteral
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -42,6 +42,7 @@ wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
 changes  \mathsf{changes}
+asLiteral \mathsf{asLiteral}
 given    \mathsf{given}
 ```
 
@@ -56,6 +57,7 @@ implicit \mathsf{implicit}
 ```grammar MojoGrimoire.Check.Score
 s
 conversions  \mathsf{conversions}
+literals     \mathsf{literals}
 pack         \mathsf{pack}
 mismatches   \mathsf{mismatches}
 star         \mathsf{star}
@@ -135,7 +137,8 @@ ordinary method, the ordinary one runs. So with a static `f()` and an
 ordinary `f(self)`, a variable calls the ordinary one, and a temporary,
 which mismatches the `read` receiver by one, the static one.
 Where a candidate has a `*xs` or a `**k` and none of them takes an argument, each counts
-as much as the conversion of a literal (`Given.empty`). The candidate with the fewest conversions, then one
+as much as the conversion of a literal (`Given.empty`). The candidate with the fewest conversions, then the one that takes the most
+literals as parameters of the types of literals (`ResArg.keepsLiteral`), then one
 where neither a `*xs` nor a `**k` takes an argument (`Given.rank`), then the fewest mismatches,
 then one without `*xs`, then the fewest bound parameters, and then an initializer not declared `@implicit` runs; none that fits is no matching
 call, and a tie on the best score is ambiguous. So `S(1)` runs `__init__(out self, k: Int, *, b: Bool = False)` rather than an
@@ -182,7 +185,7 @@ MojoGrimoire.Check.ArgForm 4183105274622544309
 
 MojoGrimoire.Check.ResArg 6026079669045177963
 
-MojoGrimoire.Check.Score 8255031819401057652
+MojoGrimoire.Check.Score 2382413087705671332
 
 MojoGrimoire.Check.Candidate 13374383352615281585
 
@@ -196,9 +199,9 @@ MojoGrimoire.Check.argMismatches 10219278838135045814
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 1551162114894791424
+MojoGrimoire.Check.candidateScore 6051913612640107621
 
-MojoGrimoire.Check.Score.better 1724791236146525090
+MojoGrimoire.Check.Score.better 11517822082392050247
 
 MojoGrimoire.Check.pickOverload 14734856778276408007
 
@@ -214,9 +217,7 @@ MojoGrimoire.Check.convertedMismatches 13201703556818313764
 
 MojoGrimoire.Check.pickScored 10930904929023155116
 
-MojoGrimoire.Check.pickBound 15903843581095620956
-
-MojoGrimoire.Check.displaces 5937178512721494634
+MojoGrimoire.Check.pickBound 8326585686365137618
 
 MojoGrimoire.Check.boundParams 1978717908002995374
 
@@ -247,4 +248,6 @@ MojoGrimoire.Check.holdsRegister 9674254727845975027
 MojoGrimoire.Check.ResArg.outsideMemory 205535677769155010
 
 MojoGrimoire.Check.rejectsLiteral 3665339746960635368
+
+MojoGrimoire.Check.ResArg.keepsLiteral 13275109513804031957
 ```

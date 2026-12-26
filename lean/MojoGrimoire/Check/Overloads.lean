@@ -58,8 +58,8 @@ copies, as `Int(3)` is and `2 + 2` is not (`copiedConstant`), which
 types of optional values or of views it becomes one of, which types have
 an `@implicit` initializer that takes it, whether the parameter that it
 fills has the type of a parameter in brackets that may be any type
-(`Markers.generic`), whether it may change what it shows, when it is a view, and whether it is
-what a call gives in memory (`given`). -/
+(`Markers.generic`), or the type of a literal (`Markers.literals`), whether it may change
+what it shows, when it is a view, and whether it is what a call gives in memory (`given`). -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
@@ -72,6 +72,7 @@ structure ResArg where
   initializes : Ty → Bool := fun _ => false
   inMemory : Bool := false
   changes : Option Bool := none
+  asLiteral : Bool := false
   given : Bool := false
 
 /-- A declaration a call may run, and the name the call names it by, which
@@ -86,7 +87,8 @@ structure Candidate where
 
 /-- How well a candidate fits a call: the halves of the implicit conversions
 it needs, among which count its parameters `*xs` and `**k` when none of them takes
-an argument, one half each; whether one of them does (`Given.rank`); the convention
+an argument, one half each; how many literals stay what they are, for a parameter of
+the type of a literal; whether one of them does (`Given.rank`); the convention
 mismatches of its arguments; whether it has a `*xs`; its number of bound
 parameters; and whether it is a static method that a value calls. Such a method
 binds the value too, though it does not use it, and loses to a method that fits
@@ -95,6 +97,7 @@ not (#1917). `fails` says that the candidate competes but cannot be called
 (`rejectsLiteral`). -/
 structure Score where
   conversions : Nat
+  literals : Nat := 0
   pack : Nat := 0
   mismatches : Nat
   star : Nat := 0
@@ -163,6 +166,11 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
       some a.conversion
     else none
   | none, none => if p.ty == .unknown then none else some 0
+
+/-- Whether the argument `a` is a literal that the parameter `p` takes as it is, since
+its type is that of a literal (#1946). An `Int` made of `3` counts less than any
+conversion, and a `FloatLiteral` made of it as much as a `Float64`. -/
+def ResArg.keepsLiteral (a : ResArg) (p : Param) : Bool := a.asLiteral && argConversions a p == some 0
 
 /-- Whether the argument `a` is a list literal with no type of its own. -/
 def ResArg.untypedLiteral (a : ResArg) : Bool := a.litFit.isSome
@@ -288,16 +296,17 @@ def candidateScore (prog : Program) (args : List ResArg) (received : Bool) (c : 
   let ps := (funSig c.fd false).params
   let args := if static then args.tail else args
   (scoreArgs prog ps args).map fun (conv, mism) =>
-    ⟨conv, 0, mism + ownMismatch prog c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args, c.implicit⟩
+    ⟨conv, 0, 0, mism + ownMismatch prog c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args, c.implicit⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
-conversions, then no argument for `*xs` or `**k`, then fewer convention
+conversions, then more literals that stay what they are, then no argument for `*xs` or `**k`, then fewer convention
 mismatches, then no `*xs`, then fewer bound parameters, then a method rather than a
 static one, and then an initializer without `@implicit` rather than one with it. -/
 def Score.better (s t : Score) : Bool :=
-  let ranks := fun (u : Score) => [u.conversions, u.pack, u.mismatches, u.star, u.bindings, if u.static then 1 else 0,
-    if u.implicit then 1 else 0]
-  ranks s < ranks t
+  let ranks := fun (u v : Score) =>
+    [u.conversions, v.literals, u.pack, u.mismatches, u.star, u.bindings, if u.static then 1 else 0,
+     if u.implicit then 1 else 0]
+  ranks s t < ranks t s
 
 /-- The candidate a call runs among those that fit it, each with its score:
 the one that fits best (`Score.better`), none when none fits or the best one
@@ -344,7 +353,7 @@ def pickBound (prog : Program) (cands : List (Candidate × Given × Nat × List 
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
       let static := received && c.static
-      (c, ⟨conv + any.empty, any.rank, mism + ownMismatch prog c.fd, if any.xs.isSome then 1 else 0,
+      (c, ⟨conv + any.empty, given.countP (fun (p, a) => a.keepsLiteral p), any.rank, mism + ownMismatch prog c.fd, if any.xs.isSome then 1 else 0,
         brackets + originBindings ps + (if static then 1 else 0), static, rejectsLiteral ps args, c.implicit⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
@@ -359,13 +368,6 @@ def candidatesIn (ds : List FunDecl) (base : Name) : List Candidate :=
 among (`candidatesIn`). -/
 def funCandidates (prog : Program) (base : Name) : List Candidate :=
   candidatesIn prog.funs base
-
-/-- Whether the method `d`, a default of a trait, is what each call of the
-method `fd` of the struct runs, since the two differ only in that `fd` raises. One
-whose parameters have other names takes a call that gives them (`ownMismatch`). -/
-def displaces (d fd : FunDecl) : Bool :=
-  fd.raises && !d.raises && d.result == fd.result &&
-    d.params.map (fun p => (p.name, p.conv, p.ty)) == fd.params.map fun p => (p.name, p.conv, p.ty)
 
 /-- The declarations of the method `base` of the type `t` that a call
 chooses among (`candidatesIn`). -/

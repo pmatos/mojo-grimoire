@@ -88,13 +88,6 @@ def chooseArm (r : Reader) (sc : Scope) : List Arm × List Stmt → M (List Stmt
       let (chosen, others) ← chooseArm r sc (arms, last)
       pure (chosen, if known.isSome then others else body :: others)
 
-/-- Whether `e` is the name of a type that `reflect` gives, a `StaticString`. -/
-def isText (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
-  match e with
-  | .method p m _ => pure ((m == "name" || m == "base_name") && (← r.known sc p) matches some (.handle _))
-  | .place (.var x) => pure (sc.texts.contains x)
-  | _ => pure false
-
 /-- Reads the `def` with the head `h` and the body `body` inside the function
 around `sc`: a plain function with no capture list, and else the statements
 that make a closure. The error of an unknown decorator comes after it
@@ -166,7 +159,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let init := init.map (withTypes t)
     let t := expectedOf t init
     let init_ := init
-    if let some e := init then refuseFixed r sc t e
+    if let some e := init then
+      refuseFixed r sc t e
+      refuseOther r sc t e
     let written := t
     let (t, init) ← match init with
       | none => do pure (← r.ty { sc with static := true } t, none)
@@ -276,14 +271,20 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure (simple (.discard (← r.expr sc e)))
   | .print es => do
     let es ← writtenArgs r sc es
-    for e in es do if ← isNoValue r sc e then reject sc (.notPrintable .unknown)
+    for e in es do
+      if ← isNoValue r sc e then reject sc (.notPrintable .unknown)
+      -- An error of the member itself waits for the arguments before it.
+      if let .place p := e then if let .ok (some (.value _ t), _) := (r.known sc p).run (← get) then
+        if t == lengthTy then reject sc (.notPrintable t)
     let es ← es.mapM (r.expr sc)
     -- What only another trait asks of the member is not known of this value.
     for e in es do
       if (← lackedBy r sc e).contains "Writable" then reject sc (.notPrintable ((← typeOf sc e).getD .unknown))
     pure (simple (.print es))
   | .ret e => do
-    if let some e := e then refuseFixed r sc (seenAs sc "").1 e
+    if let some e := e then
+      refuseFixed r sc (seenAs sc "").1 e
+      refuseOther r sc (seenAs sc "").1 e
     pure { simple (.ret (← e.mapM (r.expr sc))) with goesOn := false }
   | .ifElse (.call "$def" head) body _ => do
     let some h := NestedHead.ofExprs? head | outside "a function with a head that no text gives"
@@ -355,8 +356,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure { out := [s], scope := sc.after s, goesOn := !(ends 1 [s]) }
 
 /-- What a run computes at compile time in the statements `ss`, which follow a
-`return` in the chosen branch of a `comptime if`: the claims, and the
-conditions with what they choose. -/
+`return` in the chosen branch of a `comptime if`: the claims, the
+conditions with what they choose, and the values asked for by `comptime (e)`. -/
 def computeRest (r : Reader) : Nat → Scope → List Stmt → M Unit
   | 0, _, _ => pure ()
   | _, _, [] => pure ()
@@ -369,6 +370,9 @@ def computeRest (r : Reader) : Nat → Scope → List Stmt → M Unit
       | .decl x .. =>
         if (constName? x).isSome then pure (← stmtStep r sc s).scope else pure (sc.dynamics [x])
       | .refDecl x _ => pure (sc.dynamics [x])
+      | .expr e => do
+        if (Expr.callNames e).contains ctValueCall then let _ ← stmtStep r sc s
+        pure sc
       | _ => pure sc
     computeRest r n sc rest
 

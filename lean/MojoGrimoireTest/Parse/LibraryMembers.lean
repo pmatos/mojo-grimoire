@@ -16,6 +16,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 private def outcome (lines : List String) : Option Outcome :=
   match parseSubset ("\n".intercalate lines) with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 private def inMain (body : List String) : List String :=

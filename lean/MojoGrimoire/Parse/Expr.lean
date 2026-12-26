@@ -51,8 +51,8 @@ def expr (fuel : Nat) : P Expr :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do assignRest n (← valueExpr n)
 
-/-- Reads the rest of a chain of `:=`, which binds more loosely than any
-operator, and from the left (#1819). -/
+/-- Reads the rest of a chain of `:=`, which binds loosest, and from the left
+(#1819). -/
 def assignRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
@@ -124,8 +124,8 @@ def comparand (fuel : Nat) : P Expr :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do if ← atKw "not" then notExpr n else arith n binaryLevels
 
-/-- Reads the comparison whose first operand is `a`, or the chain of them
-(#1819), if a comparison operator is next. -/
+/-- Reads the rest, if any, of a comparison that begins with `a`, or of a chain
+of them (#1819). -/
 def compareRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
@@ -312,9 +312,10 @@ def primary (fuel : Nat) : P Term :=
       unless ← acceptSym "(" do fail "expected '(' after 'comptime'"
       let e ← expr n
       expectSym ")"
+      if e matches .place (.var _) && (← atSym "(") then return .expr e
       pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
-      if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
+      if let some x ← computedName? (expr n) (annotation n) n then return .place (.var x)
       dropEmptyBrackets x
       let argument := collectionArgument (arith n [addOps, mulOps])
       let applied := bareTy (expr n) argument (n + 1)

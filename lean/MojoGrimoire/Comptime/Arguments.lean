@@ -58,6 +58,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
   | [] => pure none
   | [k] =>
     if isFunctionTrait k then return none
+    if namesLiterals (← get).source k && (sc.names.lookup k).isNone then return some (.struct k)
     if (← sourceStruct? k).any (·.trait) || preludeTraits.contains k then return none
     match sc.names.lookup k <|> (← constantOf none "" [] k) with
     | some m => match ← force r sc m with
@@ -143,6 +144,9 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     match ← (← heldArgument? r sc e).elim (r.meaning sc .unknown e) pure with
     | .type t =>
       let t := ordinaryType t
+      -- `type_of(Int)` is a type that no value has, and none for a parameter either.
+      if (← get).instances.any fun (k, x) => t == .struct x && (k.startsWith "AnyStruct[" || k.startsWith "AnyTrait[") then
+        reject sc (.typeMismatch (.struct "AnyType") t)
       checkBounds r { own with facts := sc.facts } p t
       pure (.type t)
     | .traits ks => pure (.traits ks)
@@ -158,10 +162,16 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
         let p := (← get).source
         unless (sc.names.lookup g).isSome || p.structs.any (·.name == g) || p.funs.any (·.name == g) ||
             p.constants.any (·.name == g) do
+          if literalTypes.contains g then reject sc (.typeMismatch .unknown .unknown)
           if preludeGenerics.contains g then outside s!"the type `{g}[…]`"
           unless preludeNonTraits.contains g do reject sc (.unknownVariable g)
       notType sc e
   | some t =>
+    if let some l := literalsIn? (← get).source t then
+      -- The value of a type of literals is a literal wherever it stands.
+      let .value v _ ← r.meaning sc .unknown e | reject sc (.typeMismatch t .unknown)
+      let some v := literalAs? l v | reject sc (.typeMismatch t .unknown)
+      return .value v .unknown
     let m ← r.meaning sc t e
     match m with
     | .value .. => pure m

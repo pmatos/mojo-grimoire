@@ -20,6 +20,10 @@ def typeValueName (x : Name) : Name := "AnyStruct[" ++ x ++ "]"
 def typeValue? (s : Name) : Option Name :=
   if s.startsWith "AnyStruct[" && s.endsWith "]" then some ((s.drop 10).dropEnd 1).toString else none
 
+/-- The type `List[t]._PointerType`, of the pointer that a list keeps its elements
+by (#1224). No place gives such a pointer: its origin is not tracked. -/
+def elementPointer (t : Ty) : Ty := .listIter t (.pointer .changing .untracked)
+
 /-- What names the type of the member `value` of a literal of a text (#238): it is no value of a type's name,
 and no program can write it. -/
 def literalValueName : Name := "!kgen.string"
