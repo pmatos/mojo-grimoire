@@ -35,6 +35,14 @@ def mayHaveMember (t : Ty) (k : Name) : Bool :=
     | none => false
   | _ => false
 
+/-- Whether `k` is a method of the list or the array type `t`, which a program may keep as a
+value (`methodValueOf`). -/
+def keptMethod (t : Ty) (k : Name) : Bool :=
+  match t with
+  | .list _ => (listMembers.kind? k).any (·.isMethod)
+  | .array .. => (arrayMembers.kind? k).any (·.isMethod)
+  | _ => false
+
 /-- Whether the member `k` of the generic type `h` of the library needs the arguments
 of the type, so that the name `h` alone does not have it. -/
 def needsArguments (h k : Name) : Bool :=

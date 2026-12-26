@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.collectionMethod MojoGrimoire.Comptime.mayHaveMember MojoGrimoire.Comptime.needsArguments MojoGrimoire.Comptime.appliedMember? MojoGrimoire.Comptime.appliedLibrary
+:::readable MojoGrimoire.Comptime.collectionMethod MojoGrimoire.Comptime.mayHaveMember MojoGrimoire.Comptime.keptMethod MojoGrimoire.Comptime.needsArguments MojoGrimoire.Comptime.appliedMember? MojoGrimoire.Comptime.appliedLibrary
 *Rule: a library type with its arguments.* The size in `Array[Int, n]`,
 `StaticTuple[Int, n]`, `IndexList[n]` and `BitSet[n]` is a constant of the type `Int`. A
 member after the arguments is read from the type that they give: `List[Int].T` is
@@ -29,6 +29,8 @@ MojoGrimoire.Comptime.appliedMember? 365642925340173636
 MojoGrimoire.Comptime.appliedLibrary 14099157829905126255
 
 MojoGrimoire.Comptime.needsArguments 15672153266582759571
+
+MojoGrimoire.Comptime.keptMethod 1000002
 
 MojoGrimoire.Comptime.collectionMethod 14272972736237367038
 ```

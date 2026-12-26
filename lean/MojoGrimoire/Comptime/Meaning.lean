@@ -96,7 +96,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   if let some m ← laneMember? t k then return some m
   if m matches .type _ then
     if let some m := libraryMember? (← get) t k then return some m
-    if mayHaveMember t k then outside s!"the compile-time member `{k}`"
+    if mayHaveMember t k && !keptMethod t k then outside s!"the compile-time member `{k}`"
   match m with
   | .types x .. => match k, ← packSize? m with
     | "length", some n => pure (some (.value n .int))
