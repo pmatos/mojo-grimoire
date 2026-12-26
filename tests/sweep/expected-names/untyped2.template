@@ -1,0 +1,19 @@
+@fieldwise_init
+struct Q(ImplicitlyCopyable):
+    var n: Int
+    comptime A = Q(5)
+    def __radd__(self, o: Q) -> Q: return self
+
+
+@fieldwise_init
+struct R(ImplicitlyCopyable):
+    var n: Int
+    comptime A = R(5)
+    def __add__(self, o: R) -> R: return self
+    def __iadd__(mut self, o: R): self.n += o.n
+
+
+def main() raises:
+#each
+    $body
+#end

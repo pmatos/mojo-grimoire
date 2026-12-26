@@ -29,7 +29,7 @@ MojoGrimoire.Parse.namedElement 1040071708660889007
 
 MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
 
-MojoGrimoire.Parse.TyEnv.anyLoop 13764133816663012531
+MojoGrimoire.Parse.TyEnv.anyLoop 11096763953644828798
 
 MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
 ```

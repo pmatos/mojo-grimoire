@@ -36,7 +36,9 @@ match.
    (`tests/parse/pattern.cases.json`).
 5. **`ref`**, before the pattern or one name, binds a reference to the element
    instead of a copy (`la_ref`, `la_refelt`, `lb_reftmp`), and cannot change it
-   (`lb_refset`). `ref [a, *b]` is rejected (`lb_refstar`).
+   (`lb_refset`). `ref [a, *b]` is rejected (`lb_refstar`). What a getter gives as a
+   value, and a number that is taken for a list of itself, have no place for it:
+   `escapingReference` (`fa_5`, `jb_enum`, `place3_*`).
 6. **An assignment** `[a, b] = e` stores each element when it is read: the
    element, then the index in the target, then the store (`la_setidx`,
    `la_setuse`). So `[xs[1], xs[0]] = xs` reads what it has just stored
@@ -56,7 +58,10 @@ match.
    - `^` moves nothing here: after `[a, b] = xs^`, `xs` can still be used
      (`lb_afterxfer`, `zb_*`).
 7. **In a `for`** the names are references that cannot be changed (`lf_set`), and
-   `for var` copies.
+   `for var` copies. A name may stand for the value that a getter gives (`place3_*`).
+   Where no error may be raised, the test of a length is `raisingCall`, but only once
+   nothing else is wrong in the function (`ya_11`, `ya_12`, `place1_*`). An array whose length
+   fits needs no test.
 8. **Tuples in lists and lists in tuples** (`n_*`, `lb_*`, `random_*`). The names
    of the tuples of a declaration are declared first, in the order of the text,
    and then those of the lists in them; values die in the reverse order. When
@@ -95,9 +100,6 @@ not do yet is in `behind.json`:
 
 - the move of an array moves each of its elements, and in the model only the
   whole (`n_*`, #1593);
-- a `ref` name of a value that has no place for it, and a value that is no
-  sequence, are rejected with another class (`fa_5`, `jb_enum`);
+- a `for ref` over a list literal (`place1_c7`);
 - a tuple of targets that gives its value to the target before it (`va_24`,
-  `va_25`);
-- in a `for`, an error of the body comes after that of the raise
-  (`ya_11`, `ya_12`).
+  `va_25`).

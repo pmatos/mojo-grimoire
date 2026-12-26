@@ -84,7 +84,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         | [e] => checkListSource prog u true e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
           (fun a _ asRef late => checkExprAs prog asRef a late)
         | _ => pure .unknown
-  | .unary op a => do
+  | .unary op a => withSlotted false do
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
       discard (typeArg prog a); literalArgs prog a true
     let ta ← checkExprAs prog (!op.isArithmetic) a
@@ -132,7 +132,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     let held := e matches .withDrops _ [] [] []
     let t ← checkCleanup prog e late target pre (if held then post else early ++ post) (checkExprAs prog asRef e ·
       target false (if e matches .call .. | .method .. then project else id))
-    if held then early.forM (checkDrop prog · true)
+    if held then endHeld prog early t target
     pure t
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
@@ -166,10 +166,8 @@ def printArgs (prog : Program) (es : List Expr) (construct := false) (ends : Lis
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
 the compiler types it before the form of `range` that fits: a place by
-`typePlace`, a call by reference (#363), without releases (#38).
-For a subscript read late (`lateGetter`), unless it is read `atOnce`, what
-its match makes in the tier of copies (`copyTier`) waits for the match of
-the operation that takes it (#1398). -/
+`typePlace`, a call by reference (#363), without releases (#38), a subscript read late
+as `typeGetter` does. -/
 def typeArg (prog : Program) (e : Expr) (atOnce := false) : CheckM Ty :=
   match e with
   | .withDrops a .. => typeArg prog a atOnce
@@ -177,11 +175,7 @@ def typeArg (prog : Program) (e : Expr) (atOnce := false) : CheckM Ty :=
     typePlace prog p
     placeTy prog p
   | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
-  | .call f es => do
-    if !atOnce && lateGetter prog f && (← get).copyChecks then
-      ownArgs prog es
-      withoutCopies (checkExprAs prog true (.call f es))
-    else checkExprAs prog true (.call f es)
+  | .call f es => typeGetter prog f atOnce (ownArgs prog es) (checkExprAs prog true (.call f es))
   | e => checkExprAs prog (callForm e) e
   termination_by (sizeOf e, 1)
 
@@ -275,7 +269,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     let base ← operandTy prog (.place p)
     rejectMissingGetter prog base
     let k ← mark
-    checkIndex prog base i
+    withSlotted false (checkIndex prog base i)
     subscript prog p k
     checkConstantIndex prog p i base
     reachedElement prog base p
@@ -315,7 +309,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
     let t ← placeTy prog p
     rejectMissingGetter prog (some t)
     checkSubscriptType prog t i (typeArg prog i)
-    checkIndex prog (some t) i
+    withSlotted false (checkIndex prog (some t) i)
     let _ ← placeTy prog (.index p i)
   | .transferred p => do
     typePlace prog p

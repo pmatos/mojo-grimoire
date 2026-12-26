@@ -1,0 +1,7 @@
+enum ER(Copyable, Writable):
+    case bad
+
+
+#each
+$body
+#end

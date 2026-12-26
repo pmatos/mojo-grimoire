@@ -190,12 +190,15 @@ def unnamedType (r : Reader) (sc : Scope) (t : Ty) (s : Name) : M Ty := do
     | "NoneType" => noneTy
     | _ => t)
 
-/-- Rejects the value `v`, of which no type is known or expected, when it is the name
-of a function that `source` declares several times. -/
-def rejectSeveral (source : Program) (sc : Scope) (v : Expr) : M Unit := do
+/-- Rejects the value `v`, of which no type is known, when it is the name of a function of `source`: where the
+type `t` is expected, a number, a truth value or a text, and where none is expected, one that is declared
+several times. -/
+def rejectFunction (source : Program) (sc : Scope) (t : Ty) (v : Expr) : M Unit := do
   let .place (.var g) := v | return
   let f := if isAmbiguousName g then markedBaseName g else g
-  if source.funs.countP (·.name == f) > 1 then reject sc (.ambiguousCall f)
+  let count := source.funs.countP (·.name == f)
+  if isBasic t && count > 0 then reject sc (.typeMismatch t .unknown)
+  if t == .unknown && count > 1 then reject sc (.ambiguousCall f)
 
 /-- Rejects the member `k` of the value `e` when that is a function that brackets
 made from one of the program. One that is written so has its error where it is used. -/

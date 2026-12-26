@@ -226,10 +226,11 @@ def Reach.reading (prog : Program) (r : Reach) (t : Ty) (m : PatternMeaning) : P
   pure { m with tests := unshared tests }
 
 /-- The meaning `m` of an alternative that has the elements of sequences read.
-They are gone after it, so no name can stand for a new value among them, and one
+They are gone after it, so no name can stand for a new value among them, nor is one
+bound to a value that is passed by value, and one
 for a reference that a getter gave asks for it again. The value that `r` reads
 is not among them. -/
-def Reach.alternative (r : Reach) (m : PatternMeaning) : Except CaseFault PatternMeaning := do
+def Reach.alternative (prog : Program) (r : Reach) (m : PatternMeaning) : Except CaseFault PatternMeaning := do
   let mut names := m.names
   for t in m.tests do
     if let .reads h e ref := t then
@@ -237,6 +238,8 @@ def Reach.alternative (r : Reach) (m : PatternMeaning) : Except CaseFault Patter
         | .read x .. => x == h
         | _ => false
       if !own && names.any (·.parts.any fun p => placeRoot? p.place == some h) then
+        let byValue := names.any (·.parts.any fun p => p.place == .var h && p.kind == .plain && byValueIn prog p.ty)
+        if byValue then throw (.pattern "alternatives that name a new value")
         let .place q := e | throw .unset
         if !ref then throw .unset
         names := names.map fun c => { c with parts := c.parts.map fun p => { p with place := placedIn h q p.place } }

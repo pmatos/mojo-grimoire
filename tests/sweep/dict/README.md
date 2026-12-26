@@ -48,7 +48,9 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      `Tuple[Float64, Int]` (`tk_conv_t_annot`, `tk_conv_t_in`), and a set of
      `(1.0, 2)` and `(1, 2)` is `typeMismatch` (`tk_conv_t_setelems`).
    - `Dict({…})` takes its parameters from the literal (`l_ctor_bare`),
-     and `Dict[K, V](capacity=n)` is empty (`so_capacity`). There is no
+     and `Dict[K, V](capacity=n)` is empty (`so_capacity`). No initializer of
+     `Set` or `Counter` has a name for an argument, so `Set[Int](capacity=4)` is
+     `noMatchingInit` once its arguments are typed (`names1_*`). There is no
      initializer from a list of pairs (`so_ctor_items`).
    - A key given twice keeps its first place and its last value
      (`l_dict_dup`).

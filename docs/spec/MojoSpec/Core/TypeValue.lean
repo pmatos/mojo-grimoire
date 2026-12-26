@@ -66,6 +66,22 @@ A subscript gives a generic type its parameters, so `List[Int][0]`, which has
 them already, is `arityMismatch`.
 :::
 
+:::readable MojoGrimoire.Core.openFunctionName MojoGrimoire.Core.openFunction?
+*Rule: a function without its parameters as a value.* After `def f[n: Int](x: Int) -> Int`, `f[3]` is a
+function that a variable can keep. `f` alone is a value too, of a type of its own that has no
+traits, no methods and no members, and that converts to no other type. The error is that of what is done
+with it:
+
+- `var g = f`, `[f, f]` and `(f, 1)` would keep it, which is `arityMismatch`;
+- `apply(f)`, where `apply` takes a function or an `Int`, is `typeMismatch`;
+- `print(f)` is `notPrintable`, and `f + 1` and `if f:` are `missingMethod`;
+- `f.copy()` is `unknownAttribute`, and `f^` is `transferFromElement`;
+- `_ = f` and `f` as a statement are accepted.
+
+A method with parameters after its type, `S.m`, follows the same rule. A name that several functions
+have is `ambiguousCall` instead.
+:::
+
 :::readable MojoGrimoire.Core.genericMethods MojoGrimoire.Core.libraryMethods
 An operator on the name of a type that has the method, as `List[Int] + 1`, is
 `typeMismatch`, because the name is no value of the type. Where the type lacks the
@@ -127,4 +143,8 @@ MojoGrimoire.Core.elementPointer 7573859906177059041
 MojoGrimoire.Core.originValueName 8177529056560965037
 
 MojoGrimoire.Core.isMemberValue 9467371797226893844
+
+MojoGrimoire.Core.openFunctionName 9558994944468531609
+
+MojoGrimoire.Core.openFunction? 14734903885452008379
 ```

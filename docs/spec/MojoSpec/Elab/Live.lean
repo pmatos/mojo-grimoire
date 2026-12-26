@@ -61,7 +61,7 @@ in the order they are found. Their union $`A \cup B` is validation's;
 $`A \setminus B` keeps the slots of $`A` not in $`B`.
 :::
 
-:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList MojoGrimoire.Elab.bindUses
+:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList MojoGrimoire.Elab.namedList MojoGrimoire.Elab.bindUses
 *Definition: uses.* An expression uses the slots of every place it reads,
 copies, transfers or calls a method on, the slots its index expressions
 use, and those of its arguments and of the callee of a call of a value. The
@@ -73,7 +73,8 @@ only when the call evaluates it (`receiverEvaluated`):
 $`p.\mathsf{\_\_init\_\_}(e)` on a bare or field place is no use of
 $`p`. A temporary,
 $`\mathsf{temp}~x := e`, uses the hidden variable $`x` and what $`e`
-uses, and moves what $`e` moves.
+uses, and moves what $`e` moves. Arguments that an operation only looks at, as a comparison of
+pointers does, use what their own expressions use (`namedList`).
 
 A `ref` binding, $`\mathsf{ref}~x := e`, uses only what its expression
 evaluates, as `bindUses` gives it. Binding a reference to a bare or field place
@@ -86,6 +87,22 @@ so the value the place starts from, and the expressions of the indices,
 are used. A call that returns a reference reads its
 arguments as any call does, and a temporary origin argument is used as the
 hidden variable that the binding statement fills.
+:::
+
+:::readable MojoGrimoire.Elab.Slots.received MojoGrimoire.Elab.Slots.looksWith MojoGrimoire.Elab.Slots.passed MojoGrimoire.Elab.discardUses
+*Rule: giving away a pointer to any origin.* A call that is given such a pointer `p` may reach every
+place that `p` may point to, so it uses them all, as does a list or a tuple made with `p`. The statements
+`q = p`, `var q = p` and `_ = p` only look at it, and so do a comparison and a move of the pointer. In
+
+```
+var a = T(1)
+var p: Pointer[T, MutUnsafeAnyOrigin] = Pointer(to=a)
+print(p == p)
+f(p)
+print("end")
+```
+
+`a` lives until `f` is done. Without the call of `f`, it is destroyed at the declaration of `p`, before the comparison.
 :::
 
 :::readable MojoGrimoire.Elab.directTarget
@@ -206,9 +223,9 @@ MojoGrimoire.Elab.diff 1852676012674710668
 
 MojoGrimoire.Elab.indexUses 16770643335645119856
 
-MojoGrimoire.Elab.uses 13513922990972283314
+MojoGrimoire.Elab.uses 14938893690362699674
 
-MojoGrimoire.Elab.usesList 1950039211134079933
+MojoGrimoire.Elab.usesList 4253217086044085916
 
 MojoGrimoire.Elab.bindUses 15629039190044063108
 
@@ -228,7 +245,7 @@ MojoGrimoire.Elab.locatedUses 17197356724615662051
 
 MojoGrimoire.Elab.defs 11121463444171387015
 
-MojoGrimoire.Elab.usesStmt 6129957481517518775
+MojoGrimoire.Elab.usesStmt 13684826414611235066
 
 MojoGrimoire.Elab.movesStmt 5523884724617261580
 
@@ -276,5 +293,15 @@ MojoGrimoire.Elab.declaredNamesBlock 8413700122978885934
 
 MojoGrimoire.Elab.declaredAgain 16374975779912114650
 
-MojoGrimoire.Elab.declUses 10298775029620957098
+MojoGrimoire.Elab.declUses 17913450771953072707
+
+MojoGrimoire.Elab.Slots.received 2236079014091174860
+
+MojoGrimoire.Elab.Slots.looksWith 5742230371044183914
+
+MojoGrimoire.Elab.Slots.passed 3637395856237963670
+
+MojoGrimoire.Elab.namedList 6089147468791058051
+
+MojoGrimoire.Elab.discardUses 17803289932906861829
 ```

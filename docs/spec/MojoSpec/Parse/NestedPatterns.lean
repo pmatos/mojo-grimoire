@@ -44,6 +44,12 @@ of the plain name stays whole. Each tuple in the pattern is decided by itself: `
 apart and leaves the inner one whole.
 :::
 
+:::readable MojoGrimoire.Parse.firstDeclared?
+*Definition: the first name of a pattern.* The names that a pattern declares are counted in the order of
+the text, those of the tuples in it at their place. `_` counts too, but not where the pattern stores into a
+place.
+:::
+
 ```pins
 MojoGrimoire.Parse.plannedMark 9009327830546085657
 
@@ -60,6 +66,8 @@ MojoGrimoire.Parse.plannedParts 15846611370233023843
 MojoGrimoire.Parse.TyEnv.planPattern 6082324619844844356
 
 MojoGrimoire.Parse.wholeMark 14615531855841165811
+
+MojoGrimoire.Parse.firstDeclared? 12826969531193512489
 
 MojoGrimoire.Parse.crossesNames 11886969024587226193
 ```

@@ -1,0 +1,30 @@
+def num[k: Int](n: Int) -> Int:
+    return n
+
+
+def o(n: Int) -> Int:
+    return n
+
+
+def tw[k: Int](n: Int) -> Int:
+    return n
+
+
+def tw[k: String](n: Int) -> Int:
+    return n
+
+
+struct A:
+    var a: Int
+    def __init__(out self):
+        self.a = 1
+    def im[n: Int](self, u: Int) -> Int:
+        return n
+    @staticmethod
+    def st[n: Int](u: Int) -> Int:
+        return n
+
+
+#each
+$body
+#end

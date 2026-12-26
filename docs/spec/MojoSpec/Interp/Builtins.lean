@@ -24,7 +24,8 @@ their text separated by spaces and ends the line. It gives `None`. The turn of a
 thread ends before the line.
 Both calls read the values before releasing their temporaries. As a
 statement `print` writes the line and keeps the variables. A `print` that names
-an output of the program writes there. `w.write(…)`
+an output of the program writes there, and a `write` on such an output holds back no
+part of its text. `w.write(…)`
 on a writer `w` locates `w`, then writes its arguments to it (the section on
 writers), and gives `None`. So do the other operations that write.
 The length of a view is that of the elements that it shows, and the length of
@@ -112,7 +113,7 @@ MojoGrimoire.Interp.numberValue 3097071564593211194
 
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 
-MojoGrimoire.Interp.printLine 15089158739045355140
+MojoGrimoire.Interp.printLine 7289505686592760274
 
 MojoGrimoire.Interp.currentError 9821998872776261964
 

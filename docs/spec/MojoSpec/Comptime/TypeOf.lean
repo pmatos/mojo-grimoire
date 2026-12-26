@@ -23,6 +23,12 @@ known from its name alone, also when the function has parameters in brackets, an
 name of several functions of the library is `ambiguousCall`.
 :::
 
+:::readable MojoGrimoire.Comptime.viewWithOrigin
+*Rule: the origin in the type of a view.* `type_of(Span(a))` is the type of a view of `a`, not of any list. So
+`Stack[type_of(Span(a))]()` is a stack of views of `a`, and to change it by a method that is given another
+view through which `a` can change is `argumentExclusivity`.
+:::
+
 :::readable MojoGrimoire.Comptime.unreadGetter MojoGrimoire.Comptime.errorOf
 *Rule: the errors of `e`.* `e` is checked as if it stood there alone: its names,
 the types of its operands, and what it may do to the variables that it names. Its error comes before those of
@@ -49,7 +55,7 @@ MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
 MojoGrimoire.Comptime.typeOfValue? 17490508911285184085
 
-MojoGrimoire.Comptime.typeOfMeaning 2525163941168463061
+MojoGrimoire.Comptime.typeOfMeaning 18387911032366803933
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
@@ -60,4 +66,6 @@ MojoGrimoire.Comptime.unreadGetter 13934751624520274763
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 
 MojoGrimoire.Comptime.outputTy? 14766449249548981074
+
+MojoGrimoire.Comptime.viewWithOrigin 17672812222709520537
 ```

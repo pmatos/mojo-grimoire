@@ -37,6 +37,10 @@ def main():
     b.show()
 ```
 
+A method with a condition may stand beside a default method of a trait with the same parameters. The struct is
+then `traitConformance` for its trait, unless the trait has the condition too. Where the condition of the method does
+not hold, a call runs the default, so the call is no error of its own.
+
 A `Box` of a type that cannot be copied has no `copy`, and using one there is
 `violatedConstraint`. Where a condition is neither true nor false for all values
 of the parameters, the use is `unprovenConstraint`, unless a claim that is known
@@ -65,7 +69,7 @@ MojoGrimoire.Comptime.withTraits 4618913693220398973
 
 MojoGrimoire.Comptime.givenBy 6300952499370926549
 
-MojoGrimoire.Comptime.conditioned 1692213190692307719
+MojoGrimoire.Comptime.conditioned 4592078179130426427
 
 MojoGrimoire.Comptime.instanceDecl? 9575198153034217256
 

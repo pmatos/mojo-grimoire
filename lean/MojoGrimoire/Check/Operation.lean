@@ -13,14 +13,16 @@ open MojoGrimoire.Core
 `slotted` set, then runs `finish` on what they give. The changes that its
 late getters defer start at the mark it sets (`slotFrom`). `finish` makes
 them, as every operation's last step does (`settleOperands`,
-`recordCall`), so that none waits past it. -/
+`recordCall`), so that none waits past it. A getter that raises where nothing
+may (`owed`) is an error no later than at the end of the outermost operation. -/
 def operation {α β : Type} (operands : CheckM α) (finish : α → CheckM β) : CheckM β := do
   let s ← get
-  set { s with slotted := true, slotFrom := s.deferred.size }
+  set { s with slotted := true, slotFrom := s.deferred.size, owed := false }
   let a ← operands
   modify ({ · with slotted := s.slotted })
   let b ← finish a
-  modify ({ · with slotFrom := s.slotFrom })
+  unless s.slotted do rejectOwed
+  modify fun t => { t with slotFrom := s.slotFrom, owed := s.owed || t.owed }
   pure b
 
 /-- Checks the literal `lit`, the argument of `callee` for `prm`, by `x`,

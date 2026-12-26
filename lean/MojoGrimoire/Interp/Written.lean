@@ -65,7 +65,7 @@ def Written.value : Written → Value
   | .inl t => .string t
   | .inr (v, _) => v
 
-/-- Render the arguments of `print` or `String` separately (`writtenArgs`): each
+/-- Render the arguments of `String` separately (`writtenArgs`): each
 writes its text, with `call` for the writers of structs (`writtenText`), to a
 writer of the kind `sink`. For a `String` they are all counted first, and written
 through a buffer if the text gets long (`countedLong`), but a t-string alone is
@@ -80,6 +80,16 @@ def writtenParts (env : Env) (operand : Expr → EvalM Operand) (load : Operand 
   let parts ← vs.mapM fun v => writtenText call (if long && sink == .text then .buffer else sink) v.value
   let written (sep stop : String) := (layout.getD {}).text sep stop parts
   pure (written, vs)
+
+/-- Writes the arguments of a `print` to the descriptor `d` as a line (`writeLine`), with
+a space between them and a line feed after the last where no argument gives these. Gives
+what the arguments gave. -/
+def writtenLine (env : Env) (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (call : GetterCall) (d : Nat) : EvalM (List Written) := do
+  let (layout, args) := splitLayout args
+  let vs ← writtenArgs env operand load args call
+  writeLine call d (((layout.getD {}).order (.inl " ") (.inl "\n") vs).map Written.value)
+  pure vs
 
 /-- Ends a `print`, a `String` or a `write` that gives `v` once its text is written. The values that its
 arguments gave are `vs`, after `k` arguments that made none. What the arguments made dies, then the

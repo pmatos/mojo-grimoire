@@ -3,16 +3,15 @@
   "behind": {
     "expected-names/call_21": 1819,
     "expected-names/dl_shadow": 1819,
-    "expected-names/form_42": 1819,
-    "expected-names/ge_abs": 1819,
     "expected-names/ge_min_three": 1819,
     "expected-names/op_21": 1819,
     "expected-names/place_19": 1819,
-    "expected-names/st_int": 1819,
     "expected-names/st_optional_type": 1819,
-    "expected-names/st_string": 1819,
     "expected-names/st_swap": 1819,
     "expected-names/type_30": 1819,
-    "expected-names/un_known_named": 1819
+    "expected-names/un_known_named": 1819,
+    "expected-names/untyped2_e9": 1819,
+    "expected-names/untyped2_f8": 1819,
+    "expected-names/untyped2_g1": 1819
   }
 }

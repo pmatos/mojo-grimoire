@@ -27,7 +27,9 @@ that it holds. What they are is known once each of these types is declared.
 *Rule: a constraint that is broken or not proved.* `v.copy()` needs values that can be
 copied, and `v == w` and `v != w` values that can be compared, which for a dictionary or
 a set must be copyable too. Where a set leaves the type of its elements open, as in `def f(s: Set)`, nothing
-proves that they are copied, so `s == s` and `s <= s` are unproven. A search, `x in v`, `v.count(x)` or `v.index(x)`, compares as well. When a type that is no type parameter lacks this, the
+proves that they are copied, so `s == s` and `s <= s` are unproven. A search, `x in v`, `v.count(x)` or `v.index(x)`, compares as well.
+A method that may destroy an entry, such as `d[k] = w`, `|` or `pop`, needs keys and
+values that are `Deinitable`. When a type that is no type parameter lacks this, the
 call is a `violatedConstraint`, or a `notCopyable` where the type has no such method. When only type parameters lack
 it, their bounds do not prove what the call needs, which is an `unprovenConstraint`. So in
 `def f[T: Movable & Deinitable](v: Variant[Int, T])` the call `v.copy()` is unproven, and
@@ -66,15 +68,21 @@ def g[T: Movable](mut xs: List[T]):
 ```pins
 MojoGrimoire.Check.heldTypes 9482857521671022808
 
-MojoGrimoire.Check.lacksForMethod 7832922251711468847
+MojoGrimoire.Check.lacksForMethod 10569708774800269293
+
 MojoGrimoire.Check.declaredParts 13863544023163269247
 
 MojoGrimoire.Check.unprovenMethod 2143427453093453802
 
 MojoGrimoire.Check.constraintError 1613057739354056627
+
 MojoGrimoire.Check.isOpenedName 9614055623188804342
+
 MojoGrimoire.Check.askedTrait? 11546414558087198200
+
 MojoGrimoire.Check.lacksEvidence 2295886600319544162
+
 MojoGrimoire.Check.operatorError 8985394853959376100
+
 MojoGrimoire.Check.placeOfParameter 3652422545734817333
 ```

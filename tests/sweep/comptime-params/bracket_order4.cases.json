@@ -1,0 +1,17 @@
+{"template": "bracket_order4.template", "cases": [
+{"name": "bracket_order4_a1", "statements": ["def main():\n    var k = 3\n    print(f[k]([]))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'f': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_a2", "statements": ["def main():\n    var k = 3\n    print(g[k]({}))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'g': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_a3", "statements": ["def main():\n    var k = 3\n    print(h[k]({}))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'h': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_a4", "statements": ["def main():\n    var k = 3\n    print(h[k]([]))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'h': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_a5", "statements": ["def main():\n    var k = 3\n    print(h[k]({x=1}))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'h': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_a6", "statements": ["def main():\n    var k = 3\n    print(h[k](ov))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'h': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_a7", "statements": ["def main():\n    var k = 3\n    var a = A()\n    print(h[k](a.im))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'h': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_a8", "statements": ["def main():\n    var k = 3\n    print(h[k](.red))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'h': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_a9", "statements": ["def main():\n    print(fl[\"a\"]([]))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'fl': 'fl' parameter 'n' has 'Int' type, but value has type 'StringLiteral[\"a\"]'"},
+{"name": "bracket_order4_b1", "statements": ["def main():\n    print(fl[\"a\"](ov))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'fl': 'fl' parameter 'n' has 'Int' type, but value has type 'StringLiteral[\"a\"]'"},
+{"name": "bracket_order4_b2", "statements": ["def main():\n    var k = 3\n    print(f[k]([[]]))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'f': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_b3", "statements": ["def main():\n    var k = 3\n    print(h[k](A))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'h': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_b4", "statements": ["def main():\n    var k = 3\n    print(h[k](nope.x))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nope'"},
+{"name": "bracket_order4_b5", "statements": ["def main():\n    var k = 3\n    print(h[k](len))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'h': cannot use a dynamic value in a parameter list"},
+{"name": "bracket_order4_b6", "statements": ["def main():\n    var k = 3\n    print(h[k](A()))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "invalid call to 'h': cannot use a dynamic value in a parameter list"}
+]}

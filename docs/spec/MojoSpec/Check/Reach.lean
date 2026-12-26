@@ -34,7 +34,8 @@ is no literal, and neither is a call such as `Bool(True)`. A conjunction or disj
 *The effect of a call.* A call of a function that raises needs permission to
 raise its type of error, and marks the edge that it leaves by. In a handler that
 no error reaches the result of such a call has no value, so a call that gives
-one is `uninitializedUse`.
+one is `uninitializedUse`. A subscript read late that is an operand is called with the operation that takes it,
+so that it may not raise is reported after the errors of that operation (`rejectOwed`).
 :::
 
 ```pins
@@ -54,5 +55,5 @@ MojoGrimoire.Check.canTake 1204952262743461286
 
 MojoGrimoire.Check.shortCircuit 18196642858729402467
 
-MojoGrimoire.Check.checkCallee 13510549583762924776
+MojoGrimoire.Check.checkCallee 4628102142650222977
 ```

@@ -117,7 +117,6 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
     | .temp x e => do pure (.ref (← fillTemp env x (← evalExpr prog n env e)))
     | .withDrops (.withDrops e [] [] []) pre early@(_ :: _) [] =>
       endHeld (evaluators prog n env) (evalResult prog n env e) pre early
-    | .withDrops e@(.withDrops ..) [] [] old => givingWay (dropAll prog n env) old (evalResult prog n env e)
     | .withDrops e pre early post => do
       let e := explicitBuiltinCopy prog env e
       if let .binary op a b := e then if op == .and || op == .or then

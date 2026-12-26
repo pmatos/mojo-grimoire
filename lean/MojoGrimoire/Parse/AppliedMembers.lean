@@ -13,7 +13,8 @@ open MojoGrimoire.Core
 
 /-- The generic types of the library whose members may follow their arguments. -/
 def memberedGenerics : List Name :=
-  ["List", "Array", "Optional", "Dict", "Set", "Deque", "LinkedList", "BinaryHeap", "Variant", "Tuple"]
+  ["List", "Array", "Optional", "Dict", "Set", "Deque", "LinkedList", "BinaryHeap", "Variant", "Tuple",
+    "Pointer"]
 
 /-- Whether the member `m` is a type by its name, as `T` and `_PointerType`
 are: a call of it makes a value. -/
@@ -38,16 +39,22 @@ def comparesType : List Token → Bool
     (s == "==" || s == "!=") && generic x && (closedAfter ts).any fun t => t != .sym "(" && t != .sym "."
   | _ => false
 where
-  generic (x : Name) : Bool := memberedGenerics.contains x || ["Pointer", "SIMD", "Scalar"].contains x
+  generic (x : Name) : Bool := memberedGenerics.contains x || ["SIMD", "Scalar"].contains x
   /-- The token after the brackets that the tokens start with. -/
   closedAfter (ts : List Token) : Option Tok := do
     guard (ts.head?.any (·.tok == .sym "["))
     pure (← (← closedBrackets 0 ts).2.head?).tok
 
-/-- The line of the first such member or comparison among the tokens. -/
+/-- Whether the tokens start with a call of the type that a library type names as its member,
+which may follow a value: `.T(4)`, as in `xs.T(4)`. -/
+def callsMember : List Token → Bool
+  | ⟨.sym ".", _⟩ :: ⟨.ident m, _⟩ :: ⟨.sym "(", _⟩ :: _ => ["T", "_PointerType"].contains m
+  | _ => false
+
+/-- The line of the first such member, comparison or call among the tokens. -/
 def appliedMemberLine : List Token → Option Nat
   | [] => none
-  | t :: ts => if startsMember (t :: ts) || comparesType (t :: ts) then some t.line else appliedMemberLine ts
+  | t :: ts => if startsMember (t :: ts) || comparesType (t :: ts) || callsMember (t :: ts) then some t.line else appliedMemberLine ts
 
 /-- Whether such a member is next, of a type that no variable hides. -/
 def atAppliedMember : P Bool := do

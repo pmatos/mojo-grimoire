@@ -40,13 +40,6 @@ def evalReleased (eval : Expr → EvalM Value) (locate : Place → EvalM (EvalM 
     drop (pre ++ early ++ post)
     pure (.value v)
 
-/-- Runs the operation `x` and then ends the values in the places `old` with `drop`, before what a
-reference that it returns refers to is read. When it raises they stay. -/
-def givingWay (drop : List Place → EvalM Unit) (old : List Place) (x : EvalM Result) : EvalM Result := do
-  let r ← x
-  drop old
-  pure r
-
 /-- Whether the end of the value `v` does nothing: it holds no other value. -/
 def endsQuietly : Value → Bool
   | .int _ | .intLit _ | .num _ | .bool _ | .string _ | .fn _ => true

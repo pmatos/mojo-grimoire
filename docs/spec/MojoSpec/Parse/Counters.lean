@@ -24,8 +24,7 @@ of counters, of deques and linked lists, or of sets of small numbers, whichever 
 :::
 
 ```pins
-
-MojoGrimoire.Parse.counterOf 16511310710424924031
+MojoGrimoire.Parse.counterOf 3724534287874584735
 
 MojoGrimoire.Parse.counterCall? 5153340807114654847
 

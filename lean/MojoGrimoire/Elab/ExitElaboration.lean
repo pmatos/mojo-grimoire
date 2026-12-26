@@ -50,7 +50,7 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
     rfl
   cases e <;> simp only [elabExpr, elementDrops_exits, elabOps_exits, elabExpr_exits, elabPlaceSum_exits, elabLate_exits,
     elabWrapped_exits,
-    directArgs_exits, mutHeld_exits, backReads_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
+    directArgs_exits, comparedArgs_exits, methodArgs_exits, namedList_exits, mutHeld_exits, backReads_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
     transferredArgs_exits, literalMoved_exits, refSlots_exits, copies, first, inTurn_exits, firstLoadUses, secondLoadUses, laterLoadUses,
     getterFirst, loadUses_exits, lateUses_exits] <;> rfl

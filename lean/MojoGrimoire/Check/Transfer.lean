@@ -81,15 +81,16 @@ def usePlace (prog : Program) (asRef : Bool) (p : Place) : CheckM Ty :=
   if asRef then readPlace prog p else copyPlace prog p
 
 /-- The name in a place that stands for what a `ref` of the program refers to, where it is
-transferred by the name of the `ref`. -/
-def unownedPlace : Name := "$unowned"
+transferred by the name of the `ref`. Its digit keeps the views' names from replacing it
+(`MojoGrimoire.Parse.viewName`). -/
+def unownedPlace : Name := "$ref0unowned"
 
 /-- Whether the value in the place `p` has no origin of its own, so that
 `p^` cannot transfer it out: `p` goes through an element of a list or an
 array, which would be left with a hole, or is reached through a reference
 bound with `ref`, mutable or not (`unownedPlace`). -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
-  if p matches .deref "$unowned" _ then return true
+  if p matches .deref "$ref0unowned" _ then return true
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
 
 /-- The error of a transfer out of the place `p`, which has no origin of its

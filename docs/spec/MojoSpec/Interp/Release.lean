@@ -31,12 +31,6 @@ itself first and then runs all three groups in that order. A copy whose
 value nothing uses is destroyed between the second group and the third.
 :::
 
-:::readable MojoGrimoire.Interp.givingWay
-*Definition: a value that gives way.* What an operation that may raise replaces dies when the
-operation is done, before the value that its reference names is copied. When it raises, the
-old value stays.
-:::
-
 :::readable MojoGrimoire.Interp.callTemps MojoGrimoire.Interp.lateDrops MojoGrimoire.Interp.finishCall
 *Releases on return from a call.* Each explicit argument may fill hidden
 places that live until the call returns. Their order in that argument
@@ -104,5 +98,4 @@ MojoGrimoire.Interp.callTurned 1408026094000202581
 
 MojoGrimoire.Interp.nothingAt 8917311347939523632
 
-MojoGrimoire.Interp.givingWay 4471141559562894592
 ```

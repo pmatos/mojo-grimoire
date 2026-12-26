@@ -83,12 +83,17 @@ in `String.__len__("ab")`, becomes a `String`.
 `T.from_bytes(e)` for a type of numbers makes a number of the bytes `e`.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.viewInit?
+*Rule: `__init__` on a view.* `s.__init__(…)` makes a new view and leaves `s` as it is. With no argument the
+new view has no elements, and with a list or an array it is `Span(…)` of it.
+:::
+
 ```pins
 MojoGrimoire.Parse.TyEnv.namesType? 12916688420832839545
 
 MojoGrimoire.Parse.makesNoNumber 16777628455969942815
 
-MojoGrimoire.Parse.TyEnv.construction 3514278652900643444
+MojoGrimoire.Parse.TyEnv.construction 6544008100494310476
 
 MojoGrimoire.Parse.receiverValue 15844571592625932444
 
@@ -106,7 +111,7 @@ MojoGrimoire.Parse.TyEnv.numberMethod 1991928227759611410
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 9847414349047493875
+MojoGrimoire.Parse.TyEnv.namedMember 13118622508757406078
 
 MojoGrimoire.Parse.namesGeneric 12731460062443603710
 
@@ -121,6 +126,8 @@ MojoGrimoire.Parse.misfitOf 6329455615440548715
 MojoGrimoire.Parse.refusesCount 14393099281065204852
 
 MojoGrimoire.Parse.TyEnv.typeMemberCall 12312182110831973840
+
+MojoGrimoire.Parse.TyEnv.viewInit? 12053957612524772186
 
 MojoGrimoire.Parse.TyEnv.initTakes 7270015324490633230
 

@@ -234,7 +234,7 @@ uses the same loading order and fills its hidden slot then. A literal
   destroys any other value $`e` gives, leaving a returned reference
   intact (`discardWith`). In `r[i][0]` with a range `r`, both indices
   run. The discarded integer requires no storage.
-  `print` writes its arguments separated by spaces (`writtenParts`). `if`,
+  `print` writes its arguments separated by spaces (`writtenLine`). `if`,
   `while` and `for` run their blocks in scopes of their own, each iteration of a
   loop in one (`loopTest`). `break` and `continue` leave the body of the
   innermost loop: the first ends the loop, and the second goes on to its
@@ -273,7 +273,7 @@ MojoGrimoire.Interp.placeRef 5183450064320518477
 
 MojoGrimoire.Interp.evalExpr 4740005345831287962
 
-MojoGrimoire.Interp.evalResult 12163624490232883580
+MojoGrimoire.Interp.evalResult 1215152040187017633
 
 MojoGrimoire.Interp.dropAll 14429407888186397248
 

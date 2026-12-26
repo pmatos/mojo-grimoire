@@ -78,6 +78,10 @@ def sequenceName : Name := "$unlist"
 /-- Whether `x` is the hidden variable of a sequence taken apart. -/
 def isHeldSequence (x : Name) : Bool := x.startsWith sequenceName
 
+/-- The hidden variable that stands in a `for` for an error that the length of a sequence
+raises where none may be raised. -/
+def unraisedName : Name := "$unraised"
+
 /-- The hidden variable for the part `i` of the pattern whose own is `h`: one
 that starts with `mark`. -/
 def nestedName (mark h : Name) (i : Nat) : Name :=

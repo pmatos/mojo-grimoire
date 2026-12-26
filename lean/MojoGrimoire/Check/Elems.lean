@@ -27,13 +27,14 @@ def recheckElements (prog : Program) (e : Expr) (es : List Expr)
 `es` by `rest`, given the literal's array type, then its late reads again
 (`recheckElements`), and loads it (`loadLiteral`). A bare literal and the
 literal passed to `len` are checked so. The names of types make no literal
-(#1597). -/
+(#1597), and one that lacks its parameters is no value there (`openNameError?`). -/
 def checkArrayLiteral (prog : Program) (late : Bool) (e : Expr) (es : List Expr) (u : Ty)
     (rest : Ty → CheckM (List (List Place × Nat))) : CheckM Ty := do
   let t := Ty.array u (es.length + 1)
   unless declarableTy prog u do throw (typeError prog t)
   recheckElements prog e es (rest t)
   if let some e := openMember? u then throw e
+  if let some e := openNameError? u then throw e
   if isTypeValueTy u then throw (.noMatchingInit t)
   loadLiteral prog late (e :: es) t
 

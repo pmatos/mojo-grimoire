@@ -41,10 +41,10 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
 `missingMethod`. The name of a type that has `m` is no value of that type, which
 is a mismatch of the method's `self`, unless `m` has several overloads, as the
 equality of a `String` or an `Optional` and the power of a number have: then none fits (#1597). A
-generic type without its parameters cannot be compared. -/
+generic type without its parameters cannot be compared, and a function without them has no methods. -/
 def lackedMethod (prog : Program) (t : Ty) (m : Name) : CheckError :=
   if (openTypeValue? t).isSome then
-    if ["__eq__", "__ne__"].contains m then .invalidType t else .missingMethod t m
+    if (openFunction? t).isNone && ["__eq__", "__ne__"].contains m then .invalidType t else .missingMethod t m
   else
   let written := match typeValueOf? t with | some (.struct s) => s | _ => ""
   let named : Option Ty := (typeValueOf? t).map fun

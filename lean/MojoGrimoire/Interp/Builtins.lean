@@ -262,9 +262,7 @@ def printLine (env : Env) (operand : Expr → EvalM Operand) (load : Operand →
   let d ← outputNumber operand load output
   if writesDirectly args then
     return (← writtenParts env operand load given call (.output d)).2
-  let (written, vs) ← writtenParts env operand load given call .buffer
-  writeText d (written " " "\n")
-  return vs
+  writtenLine env operand load given call d
 
 /-- The same argument pack supplies a line of output, with spaces, or
 a String value with no separators, or what `w.write(…)` gives the

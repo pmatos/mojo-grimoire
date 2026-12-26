@@ -16,11 +16,11 @@ Inference follows the program's declarations: the types of the parameters,
 the variables so far and the fields of each struct, and the signature
 of each call and method call; a call of an overloaded name names the declaration
 that fits its arguments best (`TyEnv.overloadCall`, #417). A variable takes the
-type of its initial value, `None` for a call that returns nothing, unless
-it declares one. A literal takes the type expected there: the declared type of
+type of its initial value, `None` for a call that gives nothing, unless
+it declares one. A literal takes the type expected there: that of
 its variable, the place assigned to, the function's result
-when it is returned, the parameter it is passed to, or the elements of the
-literal or list that holds it. A literal `[e]` of one `Int` element where an
+when it is returned, the parameter it is passed to, or the elements of what
+holds it. A literal `[e]` of one `Int` element where an
 `Int` is expected is an `Int`, the value of `e`, read as the operand `e`
 is: a place in it once every operand of the operation is evaluated. So inference
 puts `e` there, unless `e` is made only of literals and operators: that
@@ -73,7 +73,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
     (env.memberPlace prog (.field p f)).getD <|
     let ⟨p', t, _⟩ := inferBase prog env p
-    memberPlace prog p' t f
+    (env.viewPart? prog p' t f).getD (memberPlace prog p' t f)
   | .index p i =>
     have := sizeOf_expr_pos i
     let ⟨p', t, _⟩ := inferBase prog env p
@@ -245,7 +245,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
     let x := inferExpr prog env (leftOperandTy prog op (inferExpr prog env .unknown b).2 (env.leafTy prog b) a) a
-    env.binary prog op a b x (rightOperand prog op x.2 b (inferExpr prog env · b))
+    env.binary prog op a b x (env.rightOperand prog op x.2 b (inferExpr prog env · b))
   | .list t es =>
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) <|>

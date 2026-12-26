@@ -20,6 +20,7 @@ import MojoSpec.Elab.Late
 import MojoSpec.Elab.GivenLast
 import MojoSpec.Elab.PatternDeaths
 import MojoSpec.Elab.Mark
+import MojoSpec.Elab.ComparedOperands
 import MojoSpec.Elab.Operands
 import MojoSpec.Elab.LoadUses
 import MojoSpec.Elab.CopyDrops
@@ -126,6 +127,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Mark "Elements of an Int read late" MojoSpec.Elab.Mark (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ComparedOperands "Operands that are only looked at" MojoSpec.Elab.ComparedOperands (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LoadUses "What the operands read at their load" MojoSpec.Elab.LoadUses (level := 1)}
 

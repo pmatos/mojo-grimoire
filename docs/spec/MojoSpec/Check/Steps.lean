@@ -134,6 +134,16 @@ after those of its late getters. Every change of a statement is made
 before the next statement starts, in a loop's body and a branch too.
 :::
 
+:::readable MojoGrimoire.Check.rejectOwed
+*Rule: a late getter that may not raise.* The call of a late getter that
+is an operand is made with the operation that takes it. So where nothing
+may raise, a getter that raises is `raisingCall` only once every operand
+of the operation is checked and the operation itself has no error: with a
+getter of `s` that raises, `two(s[1], zz)` is `unknownVariable`, and
+`two(s[1], "a")` is `typeMismatch` if `two` takes two $`\mathsf{Int}`s.
+A call that is not such a getter is `raisingCall` in its turn.
+:::
+
 ```pins
 MojoGrimoire.Check.slotChanges 16558034362631200133
 
@@ -159,9 +169,9 @@ MojoGrimoire.Check.settleSteps 14690052924470798494
 
 MojoGrimoire.Check.claimSlots 3130990117265045144
 
-MojoGrimoire.Check.settleOperands 6963294460152667944
+MojoGrimoire.Check.settleOperands 6514795425526002059
 
-MojoGrimoire.Check.recordCall 12226832994725514634
+MojoGrimoire.Check.recordCall 17763643438773228663
 
 MojoGrimoire.Check.intIndexGetter? 6763664372650148284
 
@@ -172,4 +182,6 @@ MojoGrimoire.Check.loadedArgs 10624777819937417308
 MojoGrimoire.Check.getterArgParts 6751416313569229277
 
 MojoGrimoire.Check.getterParts 296748587956506125
+
+MojoGrimoire.Check.rejectOwed 4735552658890865603
 ```

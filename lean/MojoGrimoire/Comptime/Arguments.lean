@@ -148,6 +148,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
           if literalTypes.contains g then reject sc (.typeMismatch .unknown .unknown)
           if preludeGenerics.contains g then outside s!"the type `{g}[…]`"
           unless preludeNonTraits.contains g do reject sc (.unknownVariable g)
+      rejectUndeclaredIn sc e
       notType sc e
   | some t =>
     if let some l := literalsIn? (← get).source t then

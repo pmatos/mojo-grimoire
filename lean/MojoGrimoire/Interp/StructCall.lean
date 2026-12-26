@@ -161,10 +161,10 @@ def bound (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (x : Name)
 values die between it and the store (`beforeStore` of the elaboration), `p`
 dies once it is done, or its receiver or an argument of it is a transfer
 of `p` or of a part of it, which hands the value over where it is. When the
-call returns a reference (`refers`), only the first holds `p`: the others
-end before the copy is made. -/
+call returns a reference (`refers`), only the first holds `p`, unless the old
+value of `p` alone gives way there (`buildInPlace`): the others end before the copy is made. -/
 def heldAtTop (p : Place) (refers : Bool) : Expr → Bool
-  | .withDrops (.withDrops _ [] [] []) _ _ [] => true
+  | .withDrops (.withDrops _ [] [] []) pre early [] => !(refers && pre.isEmpty && early == [p])
   | .withDrops e _ early post => !refers && ((early ++ post).contains p || heldAtTop p refers e)
   | .method (.transferred q) _ es => !refers && (overlaps p q || given es)
   | .call _ es | .callValue _ _ es | .method _ _ es => !refers && given es

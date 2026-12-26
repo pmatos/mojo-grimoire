@@ -194,7 +194,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
         | none, _ => pure none
   | .deref _ (.method q "__getitem__" []) => match ← r.known sc q with
     | some m@(.family ..) => some <$> applied r sc m []
-    | _ => pure none
+    | _ => methodApplied? r sc q []
   | .deref _ e => fieldTypes? r sc e
   | .field q k =>
     if let some x := appliedMember? q k then return ← r.known sc (.var x)
@@ -233,7 +233,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       else pure none
   | .index q i => match ← r.known sc q with
     | some m@(.family ..) | some m@(.question ..) | some m@(.fieldTypes _) | some m@(.types ..) => some <$> applied r sc m (indexArgs i)
-    | _ => pure none
+    | _ => methodApplied? r sc q (indexArgs i)
   | _ => pure none
 
 /-- One step of finding what an expression is at compile time, where the type
@@ -297,7 +297,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
           if let .error e := listedOperator source (binaryMethod op) t u then reject sc e
   | .place p => match ← r.known sc p with
     | some m@(.value v u) =>
-      if t == .unknown && u == .unknown then rejectSeveral library sc v
+      if u == .unknown then rejectFunction library sc t v
       if ← isCheck v then
         let st ← get
         -- An unknown value has nothing to check, and its type may not say how to destroy it.
@@ -307,13 +307,14 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       if (markIn? [v]).isSome then return m
       if isLiteralType u then reject sc (dynamicError (placeRoot p))
       if t == .unknown || t == u then return m
-    | some m@(.family ..) | some m@(.handle _) | some m@(.question ..) | some m@(.fieldTypes _) => return m
+    | some m@(.family ..) => rejectFunction library sc t e; return m
+    | some m@(.handle _) | some m@(.question ..) | some m@(.fieldTypes _) => return m
     | some .dynamic | some (.held _) | some (.pack ..) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
       | .var x =>
         if preludeTraits.contains x then return .traits [x]
         if (← headOf r sc x).isNone && (libraryParams? library x).isSome then return .family x [] []
-      | _ => pure ()
+      | p => rejectOpenMethod r sc p
   | _ => pure ()
   let (sc, e) ← constantMembers r sc t e
   valueOf r sc t (← r.expr sc e)

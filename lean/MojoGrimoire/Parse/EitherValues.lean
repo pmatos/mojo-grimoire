@@ -52,6 +52,9 @@ def TyEnv.eitherValue (prog : Program) (env : TyEnv) : Nat → Expr → Option (
       | .place p | .transfer p => foundAgain prog env p
       | _ => true
     guard (held && !env.refResult prog a)
+    -- Where a variable cannot be copied, the errors of both operands come before that one.
+    let copied := fun e => e matches .place _
+    guard (!(copied a || copied b) || copyingOf prog u == .implicit)
     some do
       let a ← Expr.visit (env.eitherValue prog n) a
       let b ← Expr.visit (env.eitherValue prog n) b

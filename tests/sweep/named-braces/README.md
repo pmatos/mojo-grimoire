@@ -29,10 +29,15 @@ no names are lists, sets and dictionaries ([dict](../dict/README.md)).
    (`nm_refp`, `nm_mut`). Values in nested braces are made in the order of the parameters
    that take them (`dt_nest`).
 
+7. **Where no type is expected** the braces are no value, but what is wrong around them comes first
+   (`no_*`, `untyped*`). An operator that the type on the left lacks is `missingMethod`, one with several
+   methods, as that of a literal, `noMatchingMethod`, and one with one method `typeMismatch`. A function of the
+   library that is declared several times is `noMatchingInit`, and one declared once `typeMismatch`.
+   An unknown name inside the braces comes before all this.
+
 ## Where the model is behind
 
-- Another error is found first: `{…}` that is no declared value (`no_add`, `no_for`,
-  `no_len`, `no_radd`, `no_raise`, `no_ret`, `no_tuple`, `nm_noctx`), and `{…}^` (`va_xfer`).
+- Another error is found first in `{…}^` (`va_xfer`) and `{…} in xs` (`untyped2_c5`).
 - Nested braces are made in the order of the text (`dt_nest`).
 - A type parameter takes its type from an argument after the braces (`gen_trait2`, `nm_trait`), and
   one of the struct that a parameter has is not found (`bx_arg`).

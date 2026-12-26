@@ -47,12 +47,12 @@ have several declarations, and a call that fits none is `noMatchingInit`. `write
 `__hash__` of a value of the library take one argument, which they may change.
 :::
 
-:::readable MojoGrimoire.Check.unmetMark MojoGrimoire.Check.numbersOfKind MojoGrimoire.Check.unmetError?
+:::readable MojoGrimoire.Check.unmetMark MojoGrimoire.Check.unprovenMark MojoGrimoire.Check.numbersOfKind MojoGrimoire.Check.unmetError?
 *Rule: numbers of the wrong kind.* `remainder`, `frexp`, `ldexp`, `log`, `sin` and `cos` need
 floating-point numbers, and `align_up`, `align_down` and the functions of
 `std.bit` integers. A call of one
 of them with numbers of the other kind is a `violatedConstraint`. `exp` of an integer
-is `noMatchingInit`.
+is `noMatchingInit`. A condition that nothing at the call proves is `unprovenConstraint`.
 :::
 
 ```pins
@@ -76,11 +76,13 @@ MojoGrimoire.Check.unmetMark 17589033570321219970
 
 MojoGrimoire.Check.numbersOfKind 13859669829704451857
 
-MojoGrimoire.Check.unmetError? 4916325630157056944
+MojoGrimoire.Check.unmetError? 56129592020247490
 
 MojoGrimoire.Check.mathSig.number 17023348537823621228
 
 MojoGrimoire.Check.mathSig.closeness 5109825852001230058
 
 MojoGrimoire.Check.codepointSig 15826896385169256377
+
+MojoGrimoire.Check.unprovenMark 13614468901741665228
 ```

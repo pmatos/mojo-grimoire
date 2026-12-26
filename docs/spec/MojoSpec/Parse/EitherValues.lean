@@ -24,6 +24,8 @@ var r = make(1) or make(2)
 
 `make(1)` is destroyed before `make(2)` runs when it tests false, and moves into `r`
 otherwise. The left operand may also be an element whose index runs no call. An operand of type `T` beside an `Optional[T]` converts first, which moves it once more.
+Where the result would be a copy of a variable whose type has no implicit copy, the program is rejected
+with `implicitCopy`, once both operands are free of other errors.
 :::
 
 :::readable MojoGrimoire.Parse.Expr.joins MojoGrimoire.Parse.heldDecls MojoGrimoire.Parse.TyEnv.eitherIn MojoGrimoire.Parse.TyEnv.eitherInStmt
@@ -39,7 +41,7 @@ MojoGrimoire.Parse.armOf 12666944486300409310
 
 MojoGrimoire.Parse.foundAgain 16516962135028420088
 
-MojoGrimoire.Parse.TyEnv.eitherValue 6522623012073346134
+MojoGrimoire.Parse.TyEnv.eitherValue 3166257357810269902
 
 MojoGrimoire.Parse.eitherDepth 9981616429691056025
 

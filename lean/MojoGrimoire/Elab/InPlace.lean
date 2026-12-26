@@ -132,7 +132,7 @@ def buildInPlace (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
   | some qs, _ => if diesFirst ctx p e qs then addPre e' p else e'
   | none, some qs =>
     if !diesFirst ctx p e qs true then e'
-    else if opRaises ctx.prog ctx.env e then .withDrops (.withDrops e' [] [] []) [] [] [p]
+    else if opRaises ctx.prog ctx.env e then .withDrops (.withDrops e' [] [] []) [] [p] []
     else addPost e' p
   | none, none => e'
 

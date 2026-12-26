@@ -142,7 +142,8 @@ only: inside a function the order of the text decides.
    - **Brackets on a type or a function that takes no parameters** are
      `arityMismatch` where a type stands, whatever they hold, and on a trait
      `notAList`. The errors of the type's own declaration come first
-     (`brackets_*`).
+     (`brackets_*`). On a name that nothing declares or imports, that is the error,
+     whatever the arguments after the brackets are: `foo[Int](x=zz)` (`brackets1_*`).
 7. **Members are never found by a bare name**, in any part of the struct.
    - A bare field, method or constant refers to the local, file or prelude
      name that is spelled so (`m_bare_*_file`, `m_bare_field_local`,
@@ -246,9 +247,7 @@ The messages of names used as values are in
 ## Status
 
 Steps 1 to 5 of the loop are done
-([design](../../../docs/decisions/semantics-names.md)). Of the 1,125 probes here
-the model agrees with 1,122. The others wait for another feature, whose issue is
-beside each in this folder's `behind.json`, such as
-members of a pointer (`optional_self_*`, #1822). On 1,400 random programs with imports
+([design](../../../docs/decisions/semantics-names.md)). Of the 1,131 probes here
+the model agrees with 1,130. The other, `lib_name_v`, waits for #1596. On 1,400 random programs with imports
 (`lib_random_*` are 60 of the kind) the model gives the compiler's output, or its first error at the same
 line, in each of the 1,140 that it reads.

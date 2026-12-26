@@ -93,7 +93,7 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
         else if wrapLiteral e || !due.isEmpty then
           elabLate ctx e (union after (argLoads ctx (readAfter ctx.prog order rest))) (union held rs.uses) due
         else p.run false (union (union after held) rs.uses)
-      ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
+      ⟨r.out :: rs.out, union (union r.uses (ctx.sl.passed e)) rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
     origins_eq := by intro os ps; cases ps <;> simp only [originArgs, p.slots_eq, tail.origins_eq] <;> rfl
     direct_eq := by
       intro ms
@@ -133,7 +133,7 @@ def CallPlan.binary {ctx : Ctx} {a b : Expr} (op : BinOp) (left : CallPlan ctx a
           (ra.dropped ++ (rest ++ rb.dropped)) (union ra.transferred rb.transferred)
       else
         let byVal := fun e => ((refSlots ctx.prog ctx.sl ctx.env e).2.bind (seqCompare op)).isNone
-        let d := opDrops ctx.owned (directArgs ctx [a, b] [byVal a, byVal b]) after
+        let d := opDrops ctx.owned (comparedArgs ctx [a, b] [byVal a, byVal b]) after
         let late := lateValue ctx.prog
         let held := union (if isGetter ctx.prog a then placeUses ctx [a] else [])
           (literalReads ctx a)

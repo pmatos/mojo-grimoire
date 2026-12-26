@@ -3,6 +3,8 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Core.ViewedLiterals
 import MojoSpec.Parse.LiteralViews
 import MojoSpec.Parse.LateLiterals
+import MojoSpec.Parse.EmptyViews
+import MojoSpec.Parse.ViewParts
 import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.OpenViews
 import MojoSpec.Check.ViewParams
@@ -33,6 +35,10 @@ takes a view accepts, and what a view does to the list that it shows.
 {includeReadable "." MojoGrimoire.Parse.LiteralViews "Literals where a view is expected" MojoSpec.Parse.LiteralViews (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LateLiterals "Literals passed as views" MojoSpec.Parse.LateLiterals (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.EmptyViews "Views of no elements" MojoSpec.Parse.EmptyViews (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ViewParts "The stored parts of a view" MojoSpec.Parse.ViewParts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
 

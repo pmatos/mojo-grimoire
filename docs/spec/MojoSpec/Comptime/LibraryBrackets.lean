@@ -28,6 +28,11 @@ The length of the result is the product of $`k` and the length of $`a`.
 its value.
 :::
 
+:::readable MojoGrimoire.Comptime.tableMaker?
+*Rule: a table made from keywords.* In `Dict[Key, Int](capacity=3)` the type is read as anywhere else, so
+`Key` may be a type of the program.
+:::
+
 :::readable MojoGrimoire.Comptime.staticInit?
 *Rule: the initializer of a static tuple by its name.* `StaticTuple[T, n].__init__(a, b)` is `StaticTuple[T, n](a, b)`. With the elements in
 brackets there must be $`n` of them, or the instantiation fails.
@@ -59,4 +64,6 @@ MojoGrimoire.Comptime.arrayFrom? 7529689596949766232
 MojoGrimoire.Comptime.libraryCall? 4826740389043622118
 
 MojoGrimoire.Comptime.typedCallee 2215294998085624320
+
+MojoGrimoire.Comptime.tableMaker? 15074668533314290580
 ```

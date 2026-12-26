@@ -201,6 +201,12 @@ records one.
 - `ax_`, `lj_`, `vw_`: lists in fields, tuples and loops, forms taken from
   a large program, and the methods of a view that change a list.
 
+`List(e)` of a wrong call has the error of that call (`it_map`, `lk_m*`,
+`lk_n*`). In generic code `List(d)`, `List(d.keys())` and `List(s)` of a
+`Dict[T, V]` and a `Set[T]` are `unprovenConstraint` without the bound `KeyElement`,
+and lists of `d.values()`, `d.items()`, `enumerate(d.keys())` and
+`List[T]` are fine (`it_generic`, `lk_g*`, `lk_h*`).
+
 ## Status
 
 The programs on which the model is behind are in `behind.json`. By cause:
@@ -210,9 +216,6 @@ The programs on which the model is behind are in `behind.json`. By cause:
   iterator, and all its elements once more when the iterator dies, those that
   the loop has taken too: a likely compiler bug,
   `docs/conformance/compiler-bugs/issue-2060-array-owned-loop.json` (`lx_for_*`, #177).
-- `List` of `map` is rejected with another class (`it_map`), and
-  `List(d.keys())` runs in a generic function, where the compiler rejects it
-  (`it_generic`, both #1825).
+- A list of keys of the type `T: KeyElement` that nothing destroys (`lk_i1`, #1596).
 - A keyword given twice is an error of the syntax that has no class
   (`ci_dup`, #1600).
-- The private name `_PointerType` of a list's type (`lp_make`, #1597).

@@ -336,7 +336,7 @@ def primary (fuel : Nat) : P Term :=
       if let some m := Check.typedMethods.lookup x then
         if (← get).imports.contains x && (← bracketsFollow x) then
           return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
-      if x == "Span" && (← bracketsFollow x) then
+      if (viewName? x).isSome && (← bracketsFollow x) then
         if let some e ← viewFrom? applied (argList n) then return .expr e
       if let some e ← originCall? x (expr n) applied (argList n) n then return .expr e
       if isSimdName x && (← bracketsFollow x) then

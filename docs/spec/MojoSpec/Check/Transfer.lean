@@ -114,7 +114,7 @@ MojoGrimoire.Check.copyLast 3655150698442419146
 
 MojoGrimoire.Check.copyPlace 3917276739886927738
 
-MojoGrimoire.Check.noOwnOrigin 11871889875704240535
+MojoGrimoire.Check.noOwnOrigin 16411715380558339810
 
 MojoGrimoire.Check.requireMovable 6379374331640137610
 
@@ -148,7 +148,7 @@ MojoGrimoire.Check.inLibraryMethod 10875532605987221622
 
 MojoGrimoire.Check.inLibraryValue 3936136112052047994
 
-MojoGrimoire.Check.unownedPlace 3176365898681850821
+MojoGrimoire.Check.unownedPlace 180948599096746387
 
 MojoGrimoire.Check.fieldOfSubscript 10926119768627799199
 ```

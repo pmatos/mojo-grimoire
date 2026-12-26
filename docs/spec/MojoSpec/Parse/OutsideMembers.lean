@@ -24,8 +24,8 @@ attribute.
 
 :::readable MojoGrimoire.Parse.unmodelledViewMembers
 *Definition: unavailable members of views.* These members of a `Span` are not specified yet: `apply`
-and `count`, which take functions of vectors, `as_ref`, changes of the origin, names of types, niches,
-and the private members.
+and `count`, which take functions of vectors, `as_ref` with arguments, changes of the origin, names of types, niches,
+and the private members other than `_len` and `_data`.
 :::
 
 :::readable MojoGrimoire.Parse.compileTimeMember

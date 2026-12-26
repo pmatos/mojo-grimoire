@@ -262,9 +262,12 @@ def takesImplicit (fd : FunDecl) : P Bool := do
   let required := ps.filter fun p => p.default.isNone && !(p.kind matches .variadic | .keywords)
   pure (ps.any (!·.kind matches .keyword | .keywords) && required.length ≤ 1 && required.all (·.kind != .keyword))
 
-/-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
-holds, where the method cannot have it (`takesImplicit`). -/
-def checkImplicit (implicit : Bool) (fd : FunDecl) : P Unit := do
-  if implicit then unless ← takesImplicit fd do misplaceImplicit
+/-- Whether the method `fd`, just read, is a conversion: it has `@implicit`, as `implicit` says,
+and can have it (`takesImplicit`). Rejects `@implicit` on any other method. -/
+def checkImplicit (implicit : Bool) (fd : FunDecl) : P Bool := do
+  if !implicit then return false
+  if ← takesImplicit fd then return true
+  misplaceImplicit
+  return false
 
 end MojoGrimoire.Parse
