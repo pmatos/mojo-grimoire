@@ -91,7 +91,7 @@ last point above; all 600 agree since.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 614 of the 629 probes here and
+Steps 1 to 5 of the loop are done. The model agrees with 616 of the 629 probes here and
 with all but five of the `generated/error_*` programs. The others wait for another
 feature, whose issue is beside each in the `behind.json`:
 
