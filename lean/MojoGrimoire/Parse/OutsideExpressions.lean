@@ -303,7 +303,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
     memberValueOutside (.call f args) <|> env.keptCallOutside f args <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
-      member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
+      member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (if f == "hash" then foreignTaken f args else sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>
     if sc.heldTemplate env true (.place p :: args) then some outsideTemplate else
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)).1

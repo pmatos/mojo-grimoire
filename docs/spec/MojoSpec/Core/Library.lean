@@ -298,6 +298,5 @@ MojoGrimoire.Core.hiddenFile? 10387431718742942482
 MojoGrimoire.Core.maybeOwner 13912592389651231588
 
 MojoGrimoire.Core.reflectedMethods 12345523177287171409
-
 MojoGrimoire.Core.writingAdvice 17917598179560530087
 ```

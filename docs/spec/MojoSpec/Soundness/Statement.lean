@@ -48,7 +48,7 @@ In a program with no structs, no call runs code of a struct, nor does any expres
 :::
 
 :::readable MojoGrimoire.Soundness.run_empty MojoGrimoire.Soundness.empty_alone MojoGrimoire.Soundness.allowed_of_empty
-A call of an empty function that a program can write comes to nothing, or its fuel ends before it. Both are permitted outcomes of a run. Such a call never pauses, so its thread has one turn.
+A call of an empty function that a program can write comes to nothing, or its fuel ends before it. It leaves the surroundings as they were, so nothing is left to do after it. Both are permitted outcomes of a run. Such a call never pauses, so its thread has one turn.
 :::
 
 :::readable MojoGrimoire.Soundness.elabFun_empty MojoGrimoire.Soundness.elabProgram_empty
@@ -118,7 +118,7 @@ MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
 MojoGrimoire.Soundness.soundEmptyMain 5220097015816682686
 
-MojoGrimoire.Soundness.run_empty 8451177071547363201
+MojoGrimoire.Soundness.run_empty 16190783191885401079
 
 MojoGrimoire.Soundness.allowed_of_empty 7328100942365958844
 

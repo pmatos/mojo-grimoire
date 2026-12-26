@@ -238,6 +238,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   let noMethod : Except CheckError Signature :=
     if m == "copy" && t matches .list _ | .array .. | .num _ | .bool | .string then pure (copySig t)
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
+    else if isForeignText t && (m == "__getitem__" || m == offsetPlace) then throw (.notAList t)
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else

@@ -1,7 +1,7 @@
 /-!
 What the C library keeps between two calls of its functions (#2086): the
 number of the last error, the output that it has not written yet, its open
-files, where `strtok` goes on, and the state of `rand`.
+files, where `strtok` goes on, the state of `rand`, and what it calls at the end.
 -/
 
 namespace MojoGrimoire.Core
@@ -30,6 +30,10 @@ structure ForeignState where
   texts : List (String × Nat) := []
   /-- The functions of the program that C got, with their addresses. -/
   functions : List (String × Nat) := []
+  /-- The variables of the environment whose text, `NAME=value`, C has in memory, with its address. -/
+  variables : List (String × Nat) := []
+  /-- The functions of the program that are called at its end, the first one first. -/
+  atEnd : List String := []
   deriving DecidableEq
 
 /-- How many bytes of output C keeps before it writes them. -/
