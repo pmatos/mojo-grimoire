@@ -98,7 +98,7 @@ point about a name declared again; all 600 agree since. The 159 `late*` probes f
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 768 of the 788 probes here and
+Steps 1 to 5 of the loop are done. The model agrees with 769 of the 788 probes here and
 with all but five of the `generated/error_*` programs. The others wait for another
 feature, whose issue is beside each in the `behind.json`:
 
