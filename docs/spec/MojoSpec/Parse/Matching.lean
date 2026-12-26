@@ -18,6 +18,15 @@ which ends `x` only in a case that takes it apart. A field `x.f^` stays where it
 and is moved when the case moves the name that stands for it.
 :::
 
+:::readable MojoGrimoire.Parse.typeSubject?
+*Rule: a type is no subject.* The name of a type has no value that a pattern
+could look at, so the first pattern that is not `_` rejects the program. A
+literal has the error of the comparison `Int == 3`, a name is `typeAsValue`,
+`ref a` is an `escapingReference`, and a pattern with parts has the error that
+it has for a value without them. The cases `== Int`, which compare types, are
+decided before the program runs.
+:::
+
 :::readable MojoGrimoire.Parse.Subject.way MojoGrimoire.Parse.Subject.bound MojoGrimoire.Parse.MatchCase.reading MojoGrimoire.Parse.Subject.renamed? MojoGrimoire.Parse.startedAt MojoGrimoire.Parse.movingFrom MojoGrimoire.Parse.BodyScope.runCase
 *Rule: the names of a case.* When the tests of a case hold, its names are bound
 to their parts: `a` to a reference that cannot change its part, `ref a` to one
@@ -87,7 +96,7 @@ MojoGrimoire.Parse.Subject.unreferable? 10926376635059936574
 
 MojoGrimoire.Parse.rejectTwice 3722382254573146072
 
-MojoGrimoire.Parse.BodyScope.matched 5061277038776799169
+MojoGrimoire.Parse.BodyScope.matched 11484738088279106522
 
 MojoGrimoire.Parse.casesIn 3361214773564934386
 
@@ -110,4 +119,6 @@ MojoGrimoire.Parse.startedAt 13949028871877255240
 MojoGrimoire.Parse.movingFrom 1130200505191332320
 
 MojoGrimoire.Parse.choicesOf 4364531301694166439
+
+MojoGrimoire.Parse.typeSubject? 4134112183083974885
 ```

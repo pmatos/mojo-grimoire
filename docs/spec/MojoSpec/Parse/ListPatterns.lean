@@ -46,7 +46,7 @@ MojoGrimoire.Parse.patternElement 312208678948798108
 
 MojoGrimoire.Parse.restPart 3208061417107770212
 
-MojoGrimoire.Core.Rest.value 16469050259409489975
+MojoGrimoire.Core.Rest.value 8516222944579874233
 
 MojoGrimoire.Parse.fixedPlace 3364056184553493258
 
