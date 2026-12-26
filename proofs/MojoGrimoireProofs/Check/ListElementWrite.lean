@@ -151,7 +151,7 @@ theorem checkSimple_listElemPrefix {prog : Program} {s : State} {x : Name} {v : 
               expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
             throw err
           let wanted ← placeTy prog p
-          unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
+          unless wanted == t || converts t wanted do throw (misfitOf e wanted t)
           convertPointer prog wanted e
       if let .iteratorArray os := (← lookup x).access then
         let vars := (← get).vars
