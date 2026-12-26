@@ -229,7 +229,7 @@ def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
         let t := env.collectionType prog false t
         some ((env.copyOrMove prog (some t) x e).getD (.call (noMatchName (Print.tyText t)) [borrowedTransfer e]))
       | _ => none
-    made.getD (.list t (templateElements es))
+    made.getD (.list t es)
   | .listInit t es => bindNewList prog env "List" (some t) es (.listInit t)
   | e => e
 

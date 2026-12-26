@@ -1,0 +1,29 @@
+def show[*Ts: Writable](*m: *Ts):
+    print(m[0], len(m))
+
+
+def first[n: Int, *Ts: Writable](*m: *Ts):
+    print(m[0], n)
+
+
+def all[*Ts: Writable](*m: *Ts):
+    comptime for i in range(Ts.__len__()):
+        print(m[i])
+
+
+def pass_on[*Ts: Writable](*m: *Ts):
+    all(*m)
+
+
+struct W:
+    @staticmethod
+    def put[n: Int, *Ts: Writable](*m: *Ts):
+        print(n, m[0])
+
+
+def main():
+    var n = 4
+    var s = String("ab c")
+#each
+    $body
+#end

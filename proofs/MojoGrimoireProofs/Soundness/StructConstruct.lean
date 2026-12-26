@@ -284,7 +284,7 @@ theorem prepareConstruct {prog : Program} {env : Env} {locate : Place → EvalM 
     Executes (prepareArg prog env locate operand result copyResult prm (.call f args)) m
       (fun p s => ∃ s0 v, Q s0 ∧ P v ∧ p = .arg (.temp ⟨s0.size, []⟩) ∧ s = s0.push v) := by
   unfold prepareArg
-  simp only [conv, Expr.asTransfer, late, temp, Bool.false_eq_true, ite_false]
+  simp only [Param.viewsLiteral, conv, Expr.asTransfer, late, temp, Bool.false_eq_true, ite_false]
   refine run.bind fun r s ⟨⟨v, hv, pv⟩, qs⟩ => ?_
   subst hv
   simp only [byRef, Bool.false_eq_true, ite_false]

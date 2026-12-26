@@ -6,6 +6,7 @@ import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.LibraryOrigins
 import MojoGrimoire.Parse.Representation
+import MojoGrimoire.Parse.TupleSearch
 import MojoGrimoire.Core.TypeValue
 import Std.Data.HashSet
 
@@ -22,13 +23,21 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The type `t` that the name of a function of the library gives, whose arguments show a text without the origin
+of the view: an operand is one once it is read (`shownViews`), so the name says only that there is one. -/
+def givenViews : Ty → Ty
+  | .listIter (.struct "$text") (.held ..) => textSpan
+  | .list t => .list (givenViews t)
+  | .array t n => .array (givenViews t) n
+  | t => plainViews t
+
 /-- The function named `f` that returns a reference to one of two places, if
 it is one (`pickName`): `def f(c: Bool, ref a: T, ref b: T) -> ref [a, b] T`,
 which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` ones when what it returns may not change. The
 function of `fixedName` returns a reference to the only place that it takes. -/
 def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let typed (s : String) : Option Ty := if prog.structs.any (·.name == heldStruct s) then some (.struct s)
-    else (appliedArguments prog (tupleName [s])).bind (·.head?.map plainViews)
+    else (appliedArguments prog (tupleName [s])).bind (·.head?.map givenViews)
   if let some s := fixedArg? f then
     return ⟨f, [⟨.ref, fixedParam, ← typed s⟩], ← typed s, [.ret (some (.place (.var fixedParam)))],
       some [fixedParam], false⟩
@@ -39,12 +48,37 @@ def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
   pure <| FunDecl.closedOrigins [t] ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,
     [.ifElse (.place (.var "c")) (give "a") (give "b")], some ["a", "b"], false⟩
 
+/-- The function `g`, `repr`, `searchFunction` or one of `originFunctions`, named `f`, for elements whose type, `inner` in the text of its name, names
+origins: each is a parameter of the function, `def F[held0: Origin](this: List[Pointer[Int, held0]], ..)`, so that the
+result names the origins that the arguments do. -/
+def originDecl? (prog : Program) (f g : Name) (inner : String) : Option FunDecl := do
+  let represents := g == "repr" || g == reprWriter
+  guard ((represents || g == searchFunction || originFunctions.contains g) && (inner.splitOn "Self.held0").length > 1)
+  let us ← appliedArguments prog (tupleName [inner])
+  let uses := (us.drop 1).filterMap typeNumber?
+  let us := if g == searchFunction then us else us.take 1
+  let ts := (us.foldl (fun (k, ts) u => (k + (originsIn u).length, ts ++ [sameUse u (closedTy (s!"held{·}") k u)]))
+    (0, ([] : List Ty))).2
+  let t ← ts.head?
+  let t := if represents && !(t matches .listIter ..) then withUses uses t else t
+  -- A view of a text only reads.
+  let origins := ", ".intercalate (((if represents then [t] else us).flatMap originsIn).zipIdx.map fun ((kind, _), k) =>
+    s!"held{k}: {if kind == .reading then "ImmOrigin" else "Origin"}")
+  let (source, names) ← if represents then reprText prog t (g == "repr")
+    else if let (true, [row, value]) := (g == searchFunction, ts) then
+      some (tupleSearchSource value ((tupleTypes? prog row).getD []), [("Row", row), ("K", value)])
+    else (·, []) <$> functionSource g [t]
+  let source := source.replace "def F(" s!"def F[{origins}]({if g == "listReserved" then "like: List[T], " else ""}"
+  let own ← libraryText (("F", .struct f) :: ("T", t) :: names) source
+  own.funs.head?.map (FunDecl.origins own)
+
 /-- The function of the prelude named `f`, if it is one that a text of the
 library declares (`functionDecl`, #1824). -/
 def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let (g, inner) ← libraryFunction? f
+  if let some fd := originDecl? prog f g inner then return fd
   let ts ← if (rangeType? (.struct inner)).isSome then some [.struct inner]
-    else (appliedArguments prog (tupleName [inner])).map (·.map plainViews)
+    else (appliedArguments prog (tupleName [inner])).map (·.map givenViews)
   (FunDecl.closedOrigins ts <| FunDecl.withTuples prog ·) <$> if g == "repr" || g == reprWriter then ts.head?.bind (reprDecl prog f · (g == "repr"))
     else if allocationFunctions.contains g then ts.head?.bind (memoryDecl prog f g) else functionDecl f g ts
 

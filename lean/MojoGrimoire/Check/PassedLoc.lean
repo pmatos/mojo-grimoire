@@ -29,15 +29,21 @@ def placeShape (prog : Program) (p : Place) : CheckM (Option Shape) :=
 
 /-- A location passed to a call: the convention it is passed by, the place
 reported when it is aliased, the places it may be with their shapes
-(`placeShape`), the error of a view that cannot be passed, and whether it is one
-of what a closure refers to, which its call passes. -/
+(`placeShape`), the error of a view that cannot be passed, the name of its
+parameter, and whether it is one of what a closure refers to, which only a call
+of that closure tells (`PassedLoc.passedTo`). -/
 structure PassedLoc where
   conv : Conv
   place : Place
   places : List Place
   shapes : List (Option Shape) := []
   misfit : Option CheckError := none
+  param : Name := ""
   captured : Bool := false
+
+/-- The location `l` as the call of `f` passes it: one of what a closure refers to only where `f` is a closure. -/
+def PassedLoc.passedTo (f : Name) (l : PassedLoc) : PassedLoc :=
+  { l with captured := isClosureName f && isCapturedName l.param }
 
 /-- The places of the location `l`, each with its shape when it is known. -/
 def PassedLoc.located (l : PassedLoc) : List (Place × Option Shape) :=
@@ -80,7 +86,7 @@ def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedL
     if o.places.all (isHeldSlot ·.root) then return none
     let places := p :: ps
     return some { conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog)
-                  captured := isCapturedName prm.name }
+                  param := prm.name }
 
 /-- The places that the pointers in the value of the operand `e` may point to,
 a call, which must stay valid until its operation starts (#1822). -/
@@ -92,11 +98,14 @@ def pointedLocs (prog : Program) (e : Expr) : CheckM (List Place) := do
     | _ => pure none
   let t ← settledResult prog e t
   let ps := (t.map originParts).getD []
+  -- The places that a pointer itself points to, which the program wrote.
+  let own := ((t.filter namesPlaces).bind pointerTy?).elim [] (·.2.2.places)
   ((ps.filter fun q => !isOpenRoot q.root && q.root != consumedRoot).map (·.place)).mapM fun q => do
-    match q with
     -- The content of a text, which a view shows, is no place that a program can read.
-    | .index p _ => pure (if !t.any namesPlaces && (← placeTy prog p) == .string then p else q)
-    | q => pure q
+    if let .index p _ := q then
+      if (← placeTy prog (← typedPrefix prog p)) == .string then return if own.any (·.place == q) then q else p
+    -- A field of each element that a loop visits is none of the list, which is what has to be valid.
+    typedPrefix prog q
 
 /-- Whether places of the shapes `a` and `b` may overlap: one is the other
 or a part of it. Every element of a list or an array is one step of the

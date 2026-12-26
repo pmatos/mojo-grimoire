@@ -31,6 +31,17 @@ In a copy of a generic function with `*xs`, those types can be ones that only th
 inferred program has. The type of the name of a type is declared where a program first uses such a value.
 :::
 
+:::readable MojoGrimoire.Parse.givenViews MojoGrimoire.Parse.originDecl?
+*Definition: a function on lists whose elements name origins.* Where the elements of a list are
+views of a text or pointers, the function for `+`, `*` or a constructor of the list has a
+parameter for each origin that their type names, as in
+```
+def F[held0: ImmOrigin](this: List[StringSpan[held0]], ...)
+```
+So both lists of a sum show the same text, and so does the result. `repr` of a value that holds a pointer
+or a t-string takes the origins in the same way, and so does the search for a value in a tuple with views or pointers.
+:::
+
 :::readable MojoGrimoire.Parse.inferRounds MojoGrimoire.Parse.declarePicks MojoGrimoire.Parse.declareTypes MojoGrimoire.Parse.roundLimit
 *Definition: the declarations that a program needs.* The types of tuples and
 the choices of places that a program uses follow from the types of its
@@ -42,7 +53,7 @@ outside this definition.
 :::
 
 ```pins
-MojoGrimoire.Parse.pickDecl? 10142022976098318238
+MojoGrimoire.Parse.pickDecl? 16918548145124846405
 
 MojoGrimoire.Parse.declarePick 1908823316880417235
 
@@ -52,7 +63,11 @@ MojoGrimoire.Parse.inferRounds 12449241959861831182
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 
-MojoGrimoire.Parse.functionDecl? 11177945289296119863
+MojoGrimoire.Parse.functionDecl? 3161729225729950328
 
 MojoGrimoire.Parse.declareTypes 16284161906289490473
+
+MojoGrimoire.Parse.givenViews 11396552564161253512
+
+MojoGrimoire.Parse.originDecl? 463804885374132994
 ```

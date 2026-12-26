@@ -37,7 +37,7 @@ with the one of a struct only when the value of the constant is known.
 :::
 
 ```pins
-MojoGrimoire.Comptime.preludeType? 7997388557074489734
+MojoGrimoire.Comptime.preludeType? 2670369606822006200
 
 MojoGrimoire.Comptime.writtenType 16645999583005569827
 

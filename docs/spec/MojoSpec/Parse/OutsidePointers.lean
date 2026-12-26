@@ -26,7 +26,7 @@ a program is read as one with compile-time code.
 :::
 
 ```pins
-MojoGrimoire.Parse.passesOrigins 9617175059316152848
+MojoGrimoire.Parse.passesOrigins 6888928625697892160
 
 MojoGrimoire.Parse.outsideHeldPointer 5738527258721383503
 

@@ -87,7 +87,7 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
   have facts : boundRangeMethod m = false ∧ (m == "__init__") = false ∧ (m == "$takeFirst") = false ∧ (m == "$move_at") = false ∧
       (m == "$swap_at") = false ∧ (m == pointerMaker) = false ∧
       ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span", "_storage_ptr", "_unsafe_next_uninit_ptr"].contains m = false ∧ BinOp.ofMethod m = none ∧
-      (m != "unsafe_ptr") = true ∧ (m == viewHeld) = false ∧ (m == heldShown) = false ∧
+      (m != "unsafe_ptr") = true ∧ makesHeld m = false ∧ (m == heldShown) = false ∧
       (m == unsetResize) = false := by
     rcases listMethod_cases is with ⟨rfl, -⟩ | ⟨rfl, -⟩
     · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
@@ -101,8 +101,8 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
     simp only [place]
   have dies : Interp.diesFirst prog env (.method (.var x) m args) = true := by
     simp only [Interp.diesFirst, raisesAtTop, place, Bool.not_false]
-  have pointer (r : Ref) : elementPointer m r = Pure.pure Option.none := by
-    unfold elementPointer
+  have pointer (r : Ref) : Interp.elementPointer m r = Pure.pure Option.none := by
+    unfold Interp.elementPointer
     simp only [f₈, Bool.false_eq_true, ite_false]
   have none := methodTemps_none (p := .var x) (m := m) temps
   have keep : post.filter (!((callTemps (.method (.var x) m args) post).filled ++ (callTemps

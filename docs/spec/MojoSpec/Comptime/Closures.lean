@@ -39,7 +39,8 @@ by another one of the block, and used as a value of its `thin` type.
 *Definition: closures.* A `def` with a capture list makes a value: a struct whose
 fields are its captures, and whose call runs the body. In the body a field
 is a part of the closure, and what the closure refers to is a parameter. A pointer among
-its captures has an origin parameter in its type for each of its origins, the same one for two pointers with one origin. It can be
+its captures has an origin parameter in its type for each of its origins, the same one for two pointers with one origin: a closure that refers to
+`var parts = s.split(" ")` need not capture `s`. It can be
 copied implicitly when each field can. When each field is `Copyable` so is the
 closure, but only a function that takes it with that bound can copy it: the
 closure itself has no method `copy`. Its copies refer to the same variables.

@@ -27,7 +27,8 @@ it closes it.
 
 :::readable MojoGrimoire.Interp.fileFunctions MojoGrimoire.Interp.runOnFiles
 *Definition: the functions on files.* `fread` and `fwrite` give how many whole
-elements they moved. `unlink`, `rmdir`, `remove` and `mkdir` change directories, and
+elements they moved. `write` and `pipe` call the system, and give -1 for each of its
+errors. `unlink`, `rmdir`, `remove` and `mkdir` change directories, and
 `access` says whether a path leads to something. A test whether a file may be run is outside the subset.
 :::
 
@@ -37,7 +38,13 @@ elements they moved. `unlink`, `rmdir`, `remove` and `mkdir` change directories,
 - `strdup` and `strndup` copy a text to a new block, and `strerror` gives the
   message of an error.
 - `getenv`, `setenv`, `unsetenv` and `putenv` read and change the variables of the
-  environment.
+  environment. `getenv` gives the address of the value, the same one until the
+  variable changes.
+- `exit` ends the program as Mojo's function does. `_exit` and `_Exit` end it at once:
+  no function that was left for the end is called, and output that C still holds is
+  lost.
+- `nan` gives the value that is no number. One whose text is not empty is outside the
+  subset.
 - `rand` and `random` give the next random number, and `srand` starts them anew.
 - `time` and `gettimeofday` give the date, and `sleep` waits.
 - `sched_yield` ends the turn of the thread.
@@ -67,15 +74,15 @@ MojoGrimoire.Interp.readLineTo 14382508949390267990
 
 MojoGrimoire.Interp.seekStream 18058163850158220007
 
-MojoGrimoire.Interp.writeStream 13468744713774072105
+MojoGrimoire.Interp.writeStream 11766574619509898008
 
-MojoGrimoire.Interp.fileFunctions 8212576178319958180
+MojoGrimoire.Interp.fileFunctions 16084876983171433628
 
-MojoGrimoire.Interp.runOnFiles 3164034514334436697
+MojoGrimoire.Interp.runOnFiles 1216467103678248215
 
 MojoGrimoire.Interp.newText 10294912625466497122
 
-MojoGrimoire.Interp.libraryFunctions 230681329877836889
+MojoGrimoire.Interp.libraryFunctions 17227693071039388176
 
-MojoGrimoire.Interp.runInLibrary 1434412796647384215
+MojoGrimoire.Interp.runInLibrary 15067396382402725033
 ```

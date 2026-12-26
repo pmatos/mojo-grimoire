@@ -47,15 +47,15 @@ def iterates (toks : List Token) : Bool :=
     let loops := toks.filterMap fun t => if t.tok == .ident "for" then some t.line else none
     calls.any (!loops.contains ·)
 
-/-- Whether the program `prog` with the tokens `toks` may pass a pointer or a
-view for a type parameter: it has one, and names a type of these or makes a
-view, or an iterator elsewhere than on the line of a `for` (`iterates`). The type names places,
+/-- Whether the program `prog` with the tokens `toks` may pass a pointer, a
+view or a t-string for a type parameter: it has one, and names a type of these or makes a
+view or a t-string, or an iterator elsewhere than on the line of a `for` (`iterates`). The type names places,
 which only compile-time code takes out of it (`MojoGrimoire.Comptime.closedParams`, #1822). -/
 def passesOrigins (prog : Program) (toks : List Token) : Bool :=
   !prog.generics.isEmpty &&
     (iterates toks || toks.any (fun t => match t.tok with
       | .ident x => ["Span", "StringSpan"].contains x || (Check.pointerNames.lookup x).isSome
       | _ => false) ||
-    (programCallNames prog).any fun m => (Check.ViewOp.ofMethod m).isSome || (m.startsWith "__getitem__["))
+    (programCallNames prog).any fun m => (Check.ViewOp.ofMethod m).isSome || (m.startsWith "__getitem__[") || m == templateCall)
 
 end MojoGrimoire.Parse

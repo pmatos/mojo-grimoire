@@ -26,6 +26,15 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- What memory of the system holds after a program says that it does not need its pages:
+zeros; what it held, when others may share it; or again the bytes of a file, which are
+not kept here. -/
+inductive Clearing where
+  | zeros
+  | kept
+  | file
+  deriving DecidableEq
+
 /-- Memory that has an address. `ty` is the type of what lies in it, and for
 a buffer that of an array of as many elements as it has room for. `home` is
 where the value is, and for a buffer where its list was last seen. `gone`
@@ -33,8 +42,8 @@ holds once the memory was given back. `reserved` memory is what a program asked
 the system for: it can be given back in parts, `gaps`, each from an address on
 and before another one, and its type is `unknown` until it is used. A `block` is
 memory of C's `malloc`, and one that is `vacant` holds no values at first
-rather than zero bytes. A value that a program put into the memory of another entry
-(`placed`) lies `inside` that one. -/
+rather than zero bytes. `clears` says what advice to drop the pages does. A value that a
+program put into the memory of another entry (`placed`) lies `inside` that one. -/
 structure AddressEntry where
   start : Nat
   size : Nat
@@ -46,6 +55,7 @@ structure AddressEntry where
   gaps : List (Nat × Nat) := []
   block : Bool := false
   vacant : Bool := false
+  clears : Clearing := .zeros
   inside : Option Nat := none
 
 /-- The first address that a value gets, as systems keep the memory of a program

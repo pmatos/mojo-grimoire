@@ -21,12 +21,9 @@ a program that holds one of these as outside the subset:
   `_len` and `_data`
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813),
   [#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
-- A dictionary whose values are views of a list
-  ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
 - The representation, `repr(s)`, of a parameter `s: Span[T, _]`, which tells
   whether the view that the caller gives may change its elements
-  ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
+  ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
 
 A contiguous positional slice of a stored String, read or assigned,
-gives `ambiguousStringSlice`. A strided read gives `noMatchingMethod`
-([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+gives `ambiguousStringSlice`. A strided read gives `noMatchingMethod`.

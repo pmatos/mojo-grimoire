@@ -56,7 +56,7 @@ variable (`literalLeaves`). A literal of which a list
 or an array type is expected, as the value of a declaration, a
 typed discard, an assignment or a `return` (`Ctx.valueOf`), builds each literal among its
 elements in its turn instead (`Ctx.inTurn`), $`[e]_{\mathsf{Int}}`
-included: such an inner literal is an operation of its own, which
+included, but no value that a call of its type makes (`isWrittenLiteral`): such an inner literal is an operation of its own, which
 destroys what it last uses once it is built, while what the later
 elements use stays live. An operation among those elements builds its own
 literals once it reads them (`Ctx.plain`), in a context the same in all
@@ -198,7 +198,7 @@ MojoGrimoire.Elab.Ctx.valueOf 8967575192463531101
 
 MojoGrimoire.Elab.Ctx.plain 2462774590022725337
 
-MojoGrimoire.Elab.Ctx.inTurn 14148391407848166732
+MojoGrimoire.Elab.Ctx.inTurn 4072709577083467902
 
 MojoGrimoire.Elab.Ctx.plain_prog 1085395654927924553
 

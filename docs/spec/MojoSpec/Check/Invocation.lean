@@ -34,7 +34,7 @@ argument is known to represent one, and so must `ord` of a String and its
 `format`, whose template is known only when it runs. A literal's
 `format` does not raise: its template is checked when its function is
 instantiated, and an error there is `violatedConstraint`. So is the use of a
-field that lacks a trait in what the library makes of a struct. The conditions of an operation on
+field that lacks a trait in what the library makes of a struct, and `repr` of a list whose elements cannot be copied. The conditions of an operation on
 vectors are checked then too (`vectorFault`), and so are the values in brackets of
 some functions (`checkOptions`). A `load` that releases, a `store` that acquires, and a
 `prefetch` for writing through a pointer that only reads are `violatedConstraint`. So
@@ -91,8 +91,8 @@ while an empty literal or one containing a Boolean fits no getter.
 An argument that fails to match a getter, such as a Boolean index or a
 strided slice, gives `noMatchingMethod`. An error in the expression for
 the index comes first. The call `s.__len__()` gives
-`ambiguousStringLength`, like `len(s)`. On a quoted literal, a name that
-the literal does not declare is `unknownAttribute`. A `join` with no
+`ambiguousStringLength`, like `len(s)`. A name that a `String` or a quoted literal
+does not declare is `unknownAttribute`, whatever its arguments are. A `join` with no
 argument or more than one is `arityMismatch`, and one whose argument is
 not a list or an array of values that can be written and copied, such
 as a String, an empty list literal or a list literal of list literals,
@@ -124,13 +124,13 @@ the argument.
 :::
 
 ```pins
-MojoGrimoire.Check.checkWriter 7619618266765434994
+MojoGrimoire.Check.checkWriter 9869519657410772012
 
 MojoGrimoire.Check.requireMutableArg 81686143620044043
 
 MojoGrimoire.Check.checkExclusive 4999431548155915247
 
-MojoGrimoire.Check.checkInvocation 12209724330990744395
+MojoGrimoire.Check.checkInvocation 6984967654056883935
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
@@ -148,13 +148,13 @@ MojoGrimoire.Check.sliceMisfit 892760068177364060
 
 MojoGrimoire.Check.stringIndexError 11125678028002649899
 
-MojoGrimoire.Check.rejectStringMethod 6942712411662645290
+MojoGrimoire.Check.rejectStringMethod 6302300620714644021
 
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.noneValue 16719045069707091507
 
-MojoGrimoire.Check.literalResult 11357586631678234593
+MojoGrimoire.Check.literalResult 10109241074776304363
 
 MojoGrimoire.Check.checkWriters 1423773812322231888
 

@@ -68,7 +68,7 @@ def takenBy (sc : Scope) (cs : List Captured) (apart : Bool := false) : M (List 
   pure (ts, inner)
 where
   /-- The name of the variable that the parameter `x` takes. -/
-  baseOf (x : Name) : Name := (x.splitOn "__").headD x
+  baseOf (x : Name) : Name := ((x.splitOn "$").headD x |>.splitOn "__").headD x
 
 /-- The name of the struct that a captured reference has as a field of the
 closure, `f.x`: Mojo's type `ref[x] T`, whose values have no members. -/

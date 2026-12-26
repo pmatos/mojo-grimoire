@@ -47,13 +47,16 @@ def TyEnv.anyView (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr 
   | _ => r
 
 /-- The type `t` that a literal with the elements `es` is expected to have, where
-it is that of a parameter with an origin parameter of the callee: the elements
-say then what the origin is. -/
+it is that of a parameter with an origin parameter of the callee, or leaves an origin open (`leftToArgument`): the
+elements say then what the origin is. -/
 def TyEnv.elementOrigins (prog : Program) (env : TyEnv) (t : Ty) (es : List Expr) : Ty :=
   let plain := mapOrigins fun _ _ => (.inferred, .open)
+  let filled (u v : Ty) : Ty :=
+    if plain u != plain v then u else
+    if (originParts u).any (isOpenRoot ·.root) then v else fromElements u v
   match t, elemTyAt prog env.located es with
-  | .list u, some v =>
-    if (originParts u).any (isOpenRoot ·.root) && plain u == plain v then .list v else t
+  | .list u, some v => .list (filled u v)
+  | .array u n, some v => .array (filled u v) n
   | _, _ => t
 
 /-- The inferred `r`, with the origins that its type names found from what it
@@ -62,7 +65,7 @@ one written with no origin, take it from the place. -/
 def TyEnv.settle (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
   if !r.2.any holdsPointer then r else
   let e := match r.1 with
-    | .list t@(.list _) es => .list (env.elementOrigins prog (resolveOrigins prog env.located t) es) es
+    | .list t@(.list _) es | .list t@(.array ..) es => .list (env.elementOrigins prog (resolveOrigins prog env.located t) es) es
     | .list t [e] =>
       let t := resolveOrigins prog env.located t
       .list (if leavesOrigin t || t matches .listIter .unknown _ then ((exprTyAt prog env.located e).map (fillPointer t)).getD t else t) [e]
@@ -81,11 +84,47 @@ def TyEnv.givenAs (prog : Program) (env : TyEnv) (exp : Ty) (r : Expr × Option 
   env.settle prog r
 
 /-- The inferred `r` as what a tuple or an optional value holds: a view is one
-whose type names its origin. -/
+whose type names its origin, and so is each view in a list or an array (#1820). -/
 def TyEnv.heldElement (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
   match r.2 with
   | some (.listIter u (.view _)) => env.givenAs prog (.listIter u (.held .inferred .open)) r
+  | some (.list (.listIter u (.view _))) => match r.1 with
+    | .list _ es => env.settle prog (literal u es fun t => (.list t, .list t))
+    | .listInit _ [.list _ es] =>
+      let (made, t) := env.settle prog (literal u es fun t => (.list t, .list t))
+      match t with | some (.list w) => (.listInit w [made], t) | _ => r
+    -- `List(e)` of a list that a call makes: its elements are those that `e` gives.
+    | .listInit v [e] =>
+      if let some (.list (.listIter _ (.view _))) := exprTyAt prog env.located e then
+        let (made, t) := env.givenAs prog (.list (.listIter u (.held .inferred .open))) (e, some (.list (.listIter u (.view .reading))))
+        match t with | some (.list w) => (.listInit w [made], t) | _ => r
+      else env.givenAs prog (.list (.listIter u (.held .inferred .open))) (.listInit v [e], r.2)
+    | _ => env.givenAs prog (.list (.listIter u (.held .inferred .open))) r
+  | some (.array (.listIter u (.view _)) n) => match r.1 with
+    | .list _ es => env.settle prog (literal u es fun t => (.unknown, .array t n))
+    | _ => r
   | _ => env.settle prog r
+where
+  /-- The literal of the views `es` of elements of type `u`, each as one whose type names its origin. `types`
+  gives the type that the literal is written with and its own, from that of the elements. -/
+  literal (u : Ty) (es : List Expr) (types : Ty → Ty × Ty) : Expr × Option Ty :=
+    let es := es.map fun e => if (exprTyAt prog env.located e).any isView then heldView e else e
+    let (written, t) := types ((elemTyAt prog env.located es).getD (.listIter u (.held .inferred .open)))
+    (.list written es, some t)
+
+/-- The elements `es` of a literal in braces, or the arguments of `Set`, with views whose types name what
+they show: views that stand together all have the type that names what any of them shows. -/
+def TyEnv.heldTogether (prog : Program) (env : TyEnv) (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
+  if !es.isEmpty && es.all fun r => r.2 matches some (.listIter _ (.view _)) then
+    let t := (es.head?.bind (·.2)).getD textSpan
+    match env.heldElement prog (.list .unknown (es.map (·.1)), some (.array t es.length)) with
+    | (.list _ held, some (.array t _)) => held.map (·, some t)
+    | _ => es
+  else es.map (env.heldElement prog)
+
+/-- The inferred element `r` of a literal: a list of views of texts is one whose type names the origin (#1820). -/
+def TyEnv.heldTexts (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
+  if r.2 == some (.list textSpan) then env.heldElement prog r else r
 
 /-- The pointer to what `e` gives: to the place that it is, or to a hidden
 variable that holds the value. -/
