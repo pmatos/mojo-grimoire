@@ -23,6 +23,11 @@ of `read` arguments, as `print` has, copies, deaths
    number type of Mojo (`clong_mixed`, `own_*`). An imported name is a
    constant: assigning to it is `immutablePlace`, a declaration of the file
    with its name a `duplicate`, and a local variable may have it (`name_*`).
+   - A `c_long` has the values and the operations of an `Int64`, and does not
+     convert to it or back: `typeMismatch`. Two overloads may take one each.
+   - Once the program is checked, `c_long` is `Int64`. So `T == Int64` in a
+     `comptime if`, `T.dtype`, the name that `reflect` gives, `repr`, `hash`
+     and the kind that a C function takes do not tell the two apart.
 2. **The call.** `external_call[NAME, R](arguments)`.
    - `NAME` is a `StaticString` known when compiling: a literal, a
      constant, a `String` constant or a parameter (`callee_const`,
@@ -35,7 +40,7 @@ of `read` arguments, as `print` has, copies, deaths
      `none_none`). It is `NoneType` for a C function that gives nothing
      (`none`, `none_var`), which prints `None` and is another type than
      `None`: a function that returns nothing cannot `return` it
-     (`result_none_*`). A third type in the brackets changes nothing
+     (`result_none_*`, [none-type](../none-type/README.md)). A third type in the brackets changes nothing
      (`third_type`).
    - An argument may have any type but `String`, which fails a constraint:
      `violatedConstraint` (`arg_string`, `arg_strlit`). It is borrowed, as an
@@ -46,10 +51,15 @@ of `read` arguments, as `print` has, copies, deaths
      (`kinds_arg_same_*`).
    - The program need not say `raises`, and the result may be ignored
      (`unused`, `raise_ctx`).
+   - Without a call, `external_call[NAME, R]` is a function that takes
+     nothing, since only a call says what a C function takes. A variable may
+     hold it, and any argument for the variable is `arityMismatch`
+     (`value`, `val_fval_*`).
 3. **Pointers in a call.** A pointer argument is an access of what it points
    to, so `f(p, p)` is `argumentExclusivity`, as `print(p, p)` is (`pp`,
    `pp_two`, `pp_x`), and not when both only read, or both are numbers
-   (`pp_imm`, `pp_int`). It keeps its target alive for the call. An address
+   (`pp_imm`, `pp_int`). A number is borrowed too, so a pointer that can change
+   `x` may not stand beside `x` itself, but beside `Int(x)` (`pp_x`, `val_pp*`). It keeps its target alive for the call. An address
    as an `Int` keeps nothing alive.
    - `s.as_c_string_span()` gives the text of a variable `s` with a zero
      byte after it, and changes `s` to do so. So `s` must be a variable that
@@ -106,6 +116,11 @@ of `read` arguments, as `print` has, copies, deaths
      False` and code after `return` included, even if the constant is in a
      variable (`sig_dead`, `reach_*`, `dead_*`). A destructor and a handler
      count (`dead_deinit`, `dead_try`).
+   - The value of an `Int` or a `Bool` in a variable is known through
+     arithmetic, comparisons and other variables, after an `if` whose branches
+     agree on it, and in a loop that does not change it. A handler never runs
+     when its `try` raises nothing, and a function in a variable that nothing
+     reads is not called (`nr_*`).
    - A function that the program exports is not one to call by name: a call
      that can run of a C function whose name is the symbol of an exported
      function is `conflictingSignature`, even if the kinds agree or nothing
@@ -142,7 +157,8 @@ of `read` arguments, as `print` has, copies, deaths
    other, and what crosses in memory is none of either: `labs(1.5, -5)` and
    `labs((1, 2, 3), -5)` are 5 (`reg_fn_float`, `reg_int_float_mem`). When something is passed or
    taken that is wider than what is there, the upper bits are garbage, and
-   the program is not defined.
+   a program that reads them is not defined. It may take such a result and
+   leave it (`noprint_close`, `val_disc_*`).
 6. **`abi("C")`** stands after the parameters, before `->`. The function is
    called as any other: conventions, defaults, keywords, overloads, type
    parameters, methods and results in memory all work (`abi*`). Only its
@@ -192,7 +208,14 @@ of `read` arguments, as `print` has, copies, deaths
 - A computed `abi` in the type of a function, `def(Int) thin abi(K) -> Int`,
   or of a function inside another. Both work, and are outside the model's
   subset.
-- A result or an argument that is wider than what C gives or takes (point 5).
+- A program that reads a result, or passes an argument, that is wider than what
+  C gives or takes (point 5).
+- Code that never runs, where the compiler knows more than the model: a value
+  that a call returns or a parameter gets, a field, an element of a tuple,
+  `and` and `or`, numbers of other types, and a loop that it runs to its
+  end. The compiler accepts a conflict of kinds in such code, and the model
+  rejects it. For some of it the answer changes with the level of
+  optimization (`good() == 5 and c`), and no such program is recorded.
 - `external_call` in a value computed at compile time: the probes are with
   [compile-time code](../comptime/README.md) (`run_c_*`).
 - `def main() abi("C")`, on which the compiler never ends
@@ -224,6 +247,4 @@ Steps 1 to 4 of the loop are done for functions declared `abi("C")` and for
 calls that pass and take numbers and small tuples and structs of them. The
 model has a definition for each C function that it knows
 ([MojoGrimoire/Interp/Foreign.lean](../../../lean/MojoGrimoire/Interp/Foreign.lean)),
-and a program that calls another one is outside its subset. What it does not agree on is in `behind.json` under #1907:
-mostly calls that pass an address, which wait for the memory with addresses
-(#1903).
+and a program that calls another one is outside its subset. What it does not agree on is in `behind.json` under #1907.

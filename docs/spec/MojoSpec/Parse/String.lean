@@ -30,6 +30,8 @@ only the affix, use `0` and `-1`. With the start present, use `-1`
 for the end. For a padding method with only a width, supply a space as
 the fill. A search with no start begins at 0, and a number is read in the
 base 10 when none is given. Any other argument count is checked as written.
+`format` writes a text for C as its characters, and as its `repr` where the format
+asks for that (`formattedForeign`).
 :::
 
 :::readable MojoGrimoire.Parse.textWriterFits MojoGrimoire.Parse.textWriterName (pin := MojoGrimoire.Check.textWriterMethod) (pin := MojoGrimoire.Check.printable)
@@ -56,7 +58,15 @@ position is the separator. A statement that is only such a call keeps no referen
 to the text.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.stringConversion (pin := MojoGrimoire.Parse.TyEnv.printArg)
+:::readable MojoGrimoire.Parse.TyEnv.holeValue MojoGrimoire.Parse.TyEnv.printArgs
+*Rule: holes of a t-string.* What stands in a hole is typed by itself. So a method named without a
+call is one there: `print(t"{s.upper}")` is `unsupportedBoundMethod`, while in `print(s.upper)` it
+leaves the arguments unresolved. The name of several functions in a hole is `ambiguousCall`, and the
+name of a type, as in `t"{Int}"`, is `typeAsValue`. A function that lacks its parameters in brackets
+is `arityMismatch`.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.stringConversion
 A declaration or local binding can hide a prelude name. When the
 prelude constructor is selected, `String` borrows each writable
 argument. For a String or a quoted literal `s`, the prelude conversions
@@ -71,18 +81,26 @@ after `ref t = s.upper()`, appending to `t` leaves `s` unchanged.
 A place or a returned reference keeps its location instead.
 :::
 
-:::readable MojoGrimoire.Parse.plainFormat
-*Definition: a plain format.* `format` writes a text for C as its bytes. A format
-that asks for a `repr`, or that is no literal, is outside the subset with such an
-argument.
+:::readable MojoGrimoire.Parse.isSeveralRef MojoGrimoire.Parse.severalAsText MojoGrimoire.Parse.severalText?
+*Definition: the name of several functions.* Such a name has no meaning of its own, so it is
+no part of a text either, and no argument that a method of a text takes as a text: `s.find(f)` is `ambiguousCall`. What the `find` of a
+literal looks for is a literal itself, and such a name is a `typeMismatch` there.
 :::
 
-:::readable MojoGrimoire.Parse.isSeveralRef
-*Definition: the name of several functions.* Such a name has no meaning of its own, so it is
-no part of a text either.
+:::readable MojoGrimoire.Parse.isMethodRef MojoGrimoire.Parse.textMethodName MojoGrimoire.Parse.methodRefMisfit?
+*Rule: a method named without a call in a text's method.* In `s.find(v.m)` and `s += v.m` the argument
+fits no parameter, a `typeMismatch`. A method with several forms, such as `split`, `strip`, `write` or
+`==`, has none that fits (`noMatchingMethod`), and neither has `+` of a literal. An unknown name among the other arguments and
+one argument too many are errors before that.
 :::
 
 ```pins
+MojoGrimoire.Parse.isMethodRef 18363787507320180494
+
+MojoGrimoire.Parse.textMethodName 16998762478037061872
+
+MojoGrimoire.Parse.methodRefMisfit? 4865455079615644849
+
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.TyEnv.stringGetter 2138197802421958949
@@ -93,17 +111,15 @@ MojoGrimoire.Parse.stringCall 11573717096956884925
 
 MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
-MojoGrimoire.Check.StringOp.signature 5735482396127963972
+MojoGrimoire.Check.StringOp.signature 1321921527827542605
 
-MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
-
-MojoGrimoire.Parse.TyEnv.printArg 3947239355169527967
+MojoGrimoire.Parse.TyEnv.stringConversion 2339718774648073359
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
 MojoGrimoire.Parse.TyEnv.refResult 14681861349058650260
 
-MojoGrimoire.Parse.textWriterFits 8512877916854697347
+MojoGrimoire.Parse.textWriterFits 496537478025769280
 
 MojoGrimoire.Parse.textWriterName 16983214593945552698
 
@@ -121,13 +137,19 @@ MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.receiverCall 16058688255661464867
-
-MojoGrimoire.Parse.plainFormat 4384138569538637216
+MojoGrimoire.Parse.receiverCall 11468437704498988162
 
 MojoGrimoire.Parse.splitForm 10232673772560209756
 
 MojoGrimoire.Parse.unkeptPieces 4896707316742348180
 
 MojoGrimoire.Parse.isSeveralRef 9135251494532574285
+
+MojoGrimoire.Parse.TyEnv.printArgs 14111709236034661093
+
+MojoGrimoire.Parse.TyEnv.holeValue 18037507625838950260
+
+MojoGrimoire.Parse.severalAsText 2431527054858129005
+
+MojoGrimoire.Parse.severalText? 15876269638678089485
 ```

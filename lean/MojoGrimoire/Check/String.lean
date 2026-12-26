@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.TextOps
+import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.TextArgCode
 import MojoGrimoire.Check.TextGather
 import MojoGrimoire.Check.TextIters
@@ -74,14 +75,14 @@ def textWriterMethod (m : Name) (ts : List Ty) : Option Name := do
   pure (m ++ "$" ++ String.join (codes.map (· ++ "|")))
 
 /-- The operation of the method name `m` of a writer of text, with the
-codes of its arguments (`textWriterMethod`): `join` of one list or array,
+codes of its arguments (`textWriterMethod`): `join` of one list or array, or of a view of one (#1820),
 and `format` of any number of arguments. -/
 def textWriterOp (m : Name) : Option StringOp := do
   let base :: rest := m.splitOn "$" | none
   let [codes] := rest | none
   let ts ← ((codes.splitOn "|").dropLast).mapM textArgOfCode
   match base, ts with
-  | "join", [t@(.list _)] | "join", [t@(.array ..)] => pure (.join t)
+  | "join", [t@(.list _)] | "join", [t@(.array ..)] | "join", [t@(.listIter _ (.view _))] => pure (.join t)
   | "format", ts => pure (.format ts)
   | _, _ => none
 
@@ -161,10 +162,10 @@ def StringOp.onlyView : StringOp → Bool
   | _ => false
 
 /-- Whether the prelude String declares the member `m`, modelled or
-not. -/
+not. Its `__len__` is declared only to say that a text has several lengths. -/
 def stringHasMember (m : Name) : Bool :=
   (StringOp.ofMethod m).any (!·.onlyView) || givesParts m || m == "write" || textPointers.contains m || (textWriterBase m).isSome ||
-    unmodelledStringMembers.contains m
+    unmodelledStringMembers.contains m || m == "__len__"
 
 /-- The members of the prelude String that are not methods: constants,
 private fields and a type, each probed on the pin, which give a value or
@@ -272,13 +273,14 @@ def overloadedLiteralMembers : List Name := ["__init__", "split"]
 `literal`, named without a call, whether the model has an operation for
 it or not: a reference to an overloaded declaration is `ambiguousCall`,
 and to any other method a closure, `unsupportedBoundMethod`
-(`bound*.cases.json` in both string folders). A member that is not a method, or
+(`bound*.cases.json` in both string folders). The `__len__` of a String cannot be used in any way. A member that is not a method, or
 that the type lacks, has none. -/
 def boundTextMember (literal : Bool) (m : Name) : Option CheckError :=
   let (has, values, overloaded) := if literal
     then (literalHasMember m, literalValueMembers, overloadedLiteralMembers)
     else (stringHasMember m, stringValueMembers, overloadedStringMembers)
   if !has || values.contains m then none
+  else if m == "__len__" then some .ambiguousStringLength
   else if overloaded.contains m then some (.ambiguousCall m)
   else some (.unsupportedBoundMethod m)
 
@@ -368,7 +370,7 @@ def StringOp.signature (op : StringOp) : Signature :=
   | .repeat => sig [read, ⟨.read, "n", .int⟩] .string
   | .justify _ => sig [read, ⟨.read, "width", .int⟩, ⟨.read, "fillchar", .string⟩] .string
   | .replace => sig [read, ⟨.read, "old", .string⟩, ⟨.read, "new", .string⟩] .string
-  | .join t => sig [read, ⟨.read, "elems", t⟩] .string
+  | .join t => sig [read, ⟨.read, joinedParam, t⟩] .string
   | .format ts => sig (read :: ts.mapIdx fun i t => ⟨.read, s!"args{i}", t⟩) .string
   | .text op => sig ({ read with ty := op.operand } :: op.params.1) op.params.2
   | .view .bytes => { sig [{ read with conv := .ref }] byteSpan with origin := some ["self"] }

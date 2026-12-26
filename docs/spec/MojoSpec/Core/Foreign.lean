@@ -25,11 +25,13 @@ is a part of the name.
 
 :::readable MojoGrimoire.Core.foreignTypes MojoGrimoire.Core.foreignImport? MojoGrimoire.Core.CtConst.isForeign
 *Definition: what `std.ffi` declares.* A file imports `external_call` and the
-names of C's types from `std.ffi`. Each of these types is a number type of Mojo
+names of C's types from `std.ffi`. Most of these types are number types of Mojo
 under another name, so `c_int` is `Int32` itself, in every place where a type
-can stand. In Mojo `c_char`, `c_long`, `c_ulong`, `c_long_long` and `c_ulong_long` are types of
-their own with the values of the number type, and the subset does not tell
-them apart. An imported name is a constant of the file. So nothing can assign to
+can stand. But `c_char`, `c_long`, `c_ulong`, `c_long_long` and `c_ulong_long` are types of
+their own: a `c_long` has the values of an `Int64`, and becomes one only by a conversion,
+`Int64(x)`. Two functions with the same name may take a `c_long` and an `Int64`. A question
+that is answered when the program is compiled, such as `T == Int64`, does not tell the two
+apart, and neither does a C function. An imported name is a constant of the file. So nothing can assign to
 it, and no declaration of the file can have the same name.
 :::
 
@@ -67,7 +69,7 @@ holds, or by its name where the struct is not made yet.
 :::
 
 ```pins
-MojoGrimoire.Core.NumTy.foreignKind? 842554825635860256
+MojoGrimoire.Core.NumTy.foreignKind? 14689509587959603991
 
 MojoGrimoire.Core.ForeignKind 5443317293671407726
 
@@ -75,7 +77,7 @@ MojoGrimoire.Core.CtConst.isForeign 10975867817117595495
 
 MojoGrimoire.Core.foreignImport? 13393109852782636125
 
-MojoGrimoire.Core.foreignTypes 11673149103405806067
+MojoGrimoire.Core.foreignTypes 14077665146730720756
 
 MojoGrimoire.Core.foreignCallee? 17090329050982799984
 
@@ -93,7 +95,7 @@ MojoGrimoire.Core.foreignText 15603246774918440420
 
 MojoGrimoire.Core.foreignTextName 13667341073771109459
 
-MojoGrimoire.Core.foreignChar 13230142934194684667
+MojoGrimoire.Core.foreignChar 2255368297602071254
 
 MojoGrimoire.Core.isForeignText 8001394301301492327
 

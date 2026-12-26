@@ -233,7 +233,8 @@ def refusesCount (prog : Program) (t : Ty) (m : Name) (n : Nat) : Bool :=
 `__init__`, the method of the first argument when `p` names a built-in type, a copy
 for the `copy` of a struct, and an operator for its method on a number. A method
 of a built-in type named on the type takes values of that type only, as its receiver
-and as the other operand of an operator (`tests/sweep/named-operators/README.md`). -/
+and as the other operand of an operator (`tests/sweep/named-operators/README.md`). A literal given to a method of
+`String` that a literal lacks is converted to one. -/
 def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
     Option Expr :=
   let chosen := match p with
@@ -253,6 +254,8 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
         guard (known && u.isSome && (memberKind? prog t m).any (·.isMethod))
         if refusesCount prog t m rest.length then return .call (misboundCallee .extra) args
         return misfitOf t u
+      let (r, r', literal) := if t == .string && u matches some (.str _) && !Check.literalHasMember m
+        then (r, .call "String" [r'], true) else (r, r', literal)
       let q := match r with | .place q => q | r => .deref "$ref" (if literal then r' else r)
       if m == "copy" && rest.isEmpty then
         guard (copyingOf prog t != .none && (declaredMethod prog (some t) "copy").isNone)

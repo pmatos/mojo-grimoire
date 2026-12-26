@@ -262,17 +262,15 @@ copy and `M` can only move.
 
 Steps 1 to 3 of the loop are done: 1,242 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 1,202 of them. The others
+each result. The model has the rule: it agrees on 1,213 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:
 
-- a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #2079);
-- conditional expressions with a slice of a slice as an arm, with a view beside a
-  whole list in an operand, or whose condition is a conditional expression
-  itself (`ct_19`, `ct_21`, `cn_7`, `co_9`, #1753);
-- `repr` of a view parameter with an open origin (`rp_5`, #1820);
+- a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #1329);
+- a conditional expression with a view beside a whole list in an operand
+  (`cn_7`, #1753);
+- `repr` of a view parameter with an open origin (`rp_5`, #1822);
 - which of two errors of one call comes first (`er_uninit_vs_inval`,
   `qd_uninit_vs_inval_ref`, #1596);
-- an arm whose type names a whole variable as its origin (`cn_3`, `co_5`, `co_6`),
-  the type `ImmutAnyOrigin` for a view, `Span[T, o]()` and `ref [s]` of a view
+- the type `ImmutAnyOrigin` for a view, `Span[T, o]()` and `ref [s]` of a view
   parameter (`wo_*`, `cv_ctor_empty`, `qd_ret_elem_span_self`, #1822);
 - slices of a `range` (`sl_range`, `sl_rg_*`, #1599).

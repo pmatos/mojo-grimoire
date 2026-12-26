@@ -33,7 +33,7 @@ by an initializer of that type.
 :::
 
 :::readable MojoGrimoire.Parse.takesErrorType
-*Definition: literals that are raised.* A literal of a list or a dictionary, and a
+*Definition: literals that are raised.* A literal of a list, a set or a dictionary, and a
 comprehension, are made as values of the type of error that a function raises.
 :::
 
@@ -99,5 +99,5 @@ MojoGrimoire.Parse.leavingConversions 15641396436114671238
 
 MojoGrimoire.Parse.withConversions 9630032189024629221
 
-MojoGrimoire.Parse.takesErrorType 9674414913499148949
+MojoGrimoire.Parse.takesErrorType 6664829043693885466
 ```

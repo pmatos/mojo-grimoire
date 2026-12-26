@@ -57,6 +57,12 @@ initializer of a struct makes with no arguments. It is rejected when some
 element's type has no default.
 :::
 
+:::readable MojoGrimoire.Parse.bracedElements?
+*Rule: braces where a tuple or an array is expected.* `{x, y}` is the tuple `(x, y)` where a tuple of
+two elements is expected, each with the type of its place, and `{}` is the tuple of the defaults. An
+array is made of `{}` alone, with the default in every place.
+:::
+
 :::readable MojoGrimoire.Parse.tupleConversion
 *Rule: `len` and `Tuple` on tuples.* `len(t)` is the number of elements in
 the type of $`t`. For a value $`x` of a struct that conforms to `Sized` or `SizedRaising`,
@@ -73,7 +79,9 @@ have one type.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleLiteral 8725650727864443539
+MojoGrimoire.Parse.bracedElements? 4739302430371764603
+
+MojoGrimoire.Parse.tupleLiteral 9459056360100678204
 
 MojoGrimoire.Parse.fitsElement 15196590554618663583
 

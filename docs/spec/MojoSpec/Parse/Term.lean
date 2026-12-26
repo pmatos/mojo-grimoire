@@ -168,6 +168,7 @@ MojoGrimoire.Parse.misfitCall 17293650282564878296
 
 MojoGrimoire.Parse.takesBrackets 2007178866187194015
 
+
 MojoGrimoire.Parse.originCall? 1365861005613769723
 
 MojoGrimoire.Parse.typeAlone? 9652607452095454945

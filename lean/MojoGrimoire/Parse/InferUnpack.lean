@@ -282,7 +282,7 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
       let (e, moved) := takenPart env h k
       let part := sharedPart h k
       if env.counters.contains part then
-        [.decl x .unknown (some (.method (.transferred (.var part)) "$takeFirst" []))]
+        [.decl x .unknown (some (env.countedPart part))]
       -- A name for a view is a view of its own.
       else if !(e matches .place (.var _)) && (inferExpr prog env .unknown e).2.any isView then [.decl x .unknown (some e)]
       else [.refDecl x (match e with

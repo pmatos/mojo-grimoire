@@ -253,7 +253,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
-    if ← callsForeign sc ((bracketed? p).elim (placeRoot p) (·.1)) then outside "a C function as a value"
+    let (g, brackets) := (bracketed? p).getD (placeRoot p, [])
+    if ← callsForeign sc g then return ← foreignFunction r sc brackets
     match ← r.known sc p with
     | some m =>
       let e ← use r sc (placeRoot p) m

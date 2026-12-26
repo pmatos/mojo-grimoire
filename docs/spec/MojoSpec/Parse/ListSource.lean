@@ -175,7 +175,7 @@ MojoGrimoire.Parse.tupleReversedSource 15544469263026687162
 
 MojoGrimoire.Parse.tupleJoinedSource 17812268580658831543
 
-MojoGrimoire.Parse.optionalMappedSource 8891056527846438788
+MojoGrimoire.Parse.optionalMappedSource 2926482679556627159
 
 MojoGrimoire.Parse.optionalKeptSource 9106943377081316784
 

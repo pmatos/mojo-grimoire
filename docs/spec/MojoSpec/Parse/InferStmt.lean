@@ -44,7 +44,7 @@ of that name in scope, a call of the program's own struct or function
 named `print`, which hides the standard library's (`builtinPrint`).
 Otherwise the standard library's `print` takes arguments with no declared
 parameter type. In a nested literal its first element may supply the type
-of the others (`TyEnv.printArg`). Each bare `p^` is borrowed, also when the
+of the others (`TyEnv.printArgs`). Each bare `p^` is borrowed, also when the
 call supplies a value.
 :::
 
@@ -151,13 +151,13 @@ $`c` in the body is `immutablePlace`, whatever its value is. `for var c` makes a
 ```pins
 MojoGrimoire.Parse.writtenSetter 15701984256655071155
 
-MojoGrimoire.Parse.inferPrint 9505285367010519178
+MojoGrimoire.Parse.inferPrint 2372692770498794435
 
 MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 5168040282512425711
 
-MojoGrimoire.Parse.inferSimpleStmt 1747878162591747748
+MojoGrimoire.Parse.inferSimpleStmt 3144299886604689677
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 

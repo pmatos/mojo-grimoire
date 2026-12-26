@@ -10,6 +10,8 @@ import MojoGrimoire.Parse.ViewOperators
 import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Parse.ListCalls
 import MojoGrimoire.Parse.UntypedOperands
+import MojoGrimoire.Parse.MemberOperands
+import MojoGrimoire.Parse.OperatorPlaces
 
 /-!
 Selection of a binary operation from its two inferred operands.
@@ -27,7 +29,7 @@ def typeComparison (prog : Program) (op : BinOp) (a b : Expr) : Option (Expr × 
   let named (e : Expr) : Option Name := do
     let .call f [] := e | none
     let x ← typeValue? f
-    guard (!isModuleName x && x != literalValueName && !(findStruct prog x).any (·.trait) && !namesPreludeTrait prog x &&
+    guard (!isModuleName x && !isMemberValue x && !(findStruct prog x).any (·.trait) && !namesPreludeTrait prog x &&
       (openTypeValue? (.struct f)).isNone)
     pure x
   guard (op == .eq || op == .ne)
@@ -58,6 +60,20 @@ the `mut` parameter `prm`: that takes the place itself, so no conversion
 makes it fit (#2047). -/
 def TyEnv.wrongReference (prog : Program) (env : TyEnv) (r : Expr × Option Ty) (prm : Param) : Bool :=
   prm.conv == .mutable && env.canPass prog r.1 prm && r.2.any (!MojoGrimoire.Check.sameShape · prm.ty)
+
+/-- The call of the method `m` of the struct `s` that an operator makes (`operatorCall`),
+of its copy that takes the place of the operator where an operand holds one and the
+struct has such a copy (`operatorPlaces`). -/
+def placedOperator (prog : Program) (s m : Name) (reflected : Bool) (args : List Expr) : Expr :=
+  let held (e : Expr) : Option (Expr × List Expr) := match e with
+    | .call f (x :: place) => if f.startsWith operandFunction then some (x, place) else none
+    | _ => none
+  match args.findSome? held with
+  | some (_, place) =>
+    if (findStruct prog s).any (·.methods.any (·.name == placedMethod m)) then
+      .call (methodCallee s (placedMethod m) reflected) (args.map (fun e => ((held e).map (·.1)).getD e) ++ place)
+    else operatorCall prog s m args reflected
+  | none => operatorCall prog s m args reflected
 
 /-- Short circuiting and ordinary operator resolution. A source
 method takes priority over built-in arithmetic and comparisons when
@@ -115,8 +131,8 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     let sig := funSig fd true
     let (ra, rb) := if reflected then (reads other, reads sig.self)
       else (reads sig.self, reads other)
-    (operatorCall prog s m ([borrowedOperand op ra a', borrowedOperand op rb b'] ++
-      defaultArgs prog (methodCallee s m) 2) reflected, some sig.result)
+    (placedOperator prog s m reflected ([borrowedOperand op ra a', borrowedOperand op rb b'] ++
+      defaultArgs prog (methodCallee s m) 2), some sig.result)
   | none =>
   if let some r := env.listOperation prog false op left right then r else
   if let some r := foldBinary op a₀ b₀ then r else

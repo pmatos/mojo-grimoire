@@ -19,7 +19,7 @@ name of the operation.
 :::readable MojoGrimoire.Interp.makeParents MojoGrimoire.Interp.openFile
 *Rule: opening a file.* A text that is no mode raises first, before the file is
 looked for. A mode that can make the file first makes the directories on the way
-to it that are missing. That raises when a file stands where a directory is
+to it that are missing. That raises when something else stands where a directory is
 needed. Then the file is opened.
 :::
 

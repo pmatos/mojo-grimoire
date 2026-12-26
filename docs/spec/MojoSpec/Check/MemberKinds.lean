@@ -67,7 +67,7 @@ var b = List[Int].append   # accepted
 ```pins
 MojoGrimoire.Check.numberLacks 1178916547959041660
 
-MojoGrimoire.Check.stringKind? 3680577814193490185
+MojoGrimoire.Check.stringKind? 1263293474437193441
 
 MojoGrimoire.Check.namedMembers? 4129646356747350043
 

@@ -138,6 +138,7 @@ def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
   if f == "StringSpan" || f == "StringSlice" then
     let [some x] := names | return (noMatchName f, values)
     return if decodeKeywords.contains x then (stringCallee (shownBytes x), values) else (noMatchName f, values)
+  if f == "StaticString" && names.any (·.any fun x => !decodeKeywords.contains x) then return (noMatchName f, values)
   if let ("StaticString", [some x], [e]) := (f, names, values) then
     -- What the bytes of a variable are taken from, its type does not say.
     guard (decodeKeywords.contains x && !(e matches .place _))

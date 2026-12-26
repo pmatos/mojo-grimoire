@@ -93,6 +93,20 @@ def tupleCreation (prog : Program) (t : Ty) (us : List Ty) (es : List (Expr × O
   | [] => (construction t ((us.mapM (defaultElement prog)).getD []), some t)
   | es => (construction t (es.map Prod.fst), some t)
 
+/-- The value that braces around `n` elements make where a tuple or an array `t` is expected: the tuple of
+as many elements as it has, and with none of them the default of each element, for an array too
+(#1770). -/
+def bracedElements? (prog : Program) (t : Ty) (n : Nat) (elements : List Ty → List (Expr × Option Ty)) :
+    Option (Expr × Option Ty) :=
+  match t with
+  | .array u k => do
+    guard (n == 0)
+    return (.list t (List.replicate k (← defaultElement prog u)), some t)
+  | _ => do
+    let us ← tupleTypes? prog t
+    guard (n == us.length || n == 0 && us.all fun u => (defaultElement prog u).isSome)
+    return tupleCreation prog t us (elements us)
+
 /-- The calls of the prelude that tuples have: `len(x)` is the method
 `__len__` of a tuple, and of a value of a struct that conforms to `Sized`
 or `SizedRaising`, and `Tuple(e₁, …, eₙ)` makes a tuple of the types that the

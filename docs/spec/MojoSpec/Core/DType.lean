@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.namedOnlyDTypes MojoGrimoire.Core.dtypeCodes
+:::readable MojoGrimoire.Core.namedOnlyDTypes MojoGrimoire.Core.dtypeCodes MojoGrimoire.Core.memberCode?
 *Definition: the members of `DType`.* Each number type is a member under its name.
 Three more, `float8_e3m4`, `float6_e2m3fn` and `float6_e3m2fn`, name floating-point
 types of which a program can make no number. As values of `DType` they are like the others.
+A number type of C is a member too, with the code of the type that it is equal to.
 :::
 
 :::readable MojoGrimoire.Core.dtypeCode MojoGrimoire.Core.dtypeCodeValue MojoGrimoire.Core.dtypeField MojoGrimoire.Core.isLibraryDType
@@ -24,7 +25,7 @@ program shows a code.
 :::
 
 ```pins
-MojoGrimoire.Core.dtypeCode 11693587974292500741
+MojoGrimoire.Core.dtypeCode 15102556562185422154
 
 MojoGrimoire.Core.dtypeCodeValue 4685043488941326094
 
@@ -35,4 +36,6 @@ MojoGrimoire.Core.isLibraryDType 3331576697437077133
 MojoGrimoire.Core.namedOnlyDTypes 16490727891958601474
 
 MojoGrimoire.Core.dtypeCodes 12332365358090518367
+
+MojoGrimoire.Core.memberCode? 15119749599496435846
 ```

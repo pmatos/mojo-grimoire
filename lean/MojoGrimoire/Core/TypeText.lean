@@ -44,17 +44,17 @@ def typeText (ofStruct : Nat → Name → Option String) (depth : Nat) : Ty → 
   | .listIter (.struct "$text") (.view _) | .listIter (.struct "$text") (.held ..) =>
     some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
   | .listIter t traversal => do
-    if depth < 2 then
+    if depth == 0 then
       let changing ← match traversal with
-        | .view .changing => some "True"
-        | .view .reading => some "False"
+        | .view .changing | .held .changing _ => some "True"
+        | .view .reading | .held .reading _ => some "False"
         | _ => none
-      return s!"Span[mut={changing}, {← typeText ofStruct (depth + 1) t}]"
+      return s!"Span[mut={changing}, {← typeText ofStruct 1 t}]"
     let (g, changing) ← match traversal with
-      | .view .changing | .held .changing _ => some ("std.collections.span.Span", true)
-      | .view .reading | .held .reading _ => some ("std.collections.span.Span", false)
-      | .pointer .changing _ => some ("std.memory.pointer.Pointer", true)
-      | .pointer .reading _ => some ("std.memory.pointer.Pointer", false)
+      | .view .changing | .held .changing _ => some (namedInModule depth "std.collections.span" "Span", true)
+      | .view .reading | .held .reading _ => some (namedInModule depth "std.collections.span" "Span", false)
+      | .pointer .changing _ => some (namedInModule depth "std.memory.pointer" "Pointer", true)
+      | .pointer .reading _ => some (namedInModule depth "std.memory.pointer" "Pointer", false)
       | _ => none
     pure (placeTypeText g changing (← typeText ofStruct depth t))
   | _ => none

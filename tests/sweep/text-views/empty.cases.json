@@ -1,0 +1,10 @@
+{"template": "top.template", "cases": [
+{"name": "empty_dict_value", "statements": ["def main() raises:\n    var s: String = \"abc\"\n    var d: Dict[Int, StringSpan[origin_of(s)]] = {}\n    print(len(d))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "empty_dict_ends", "statements": ["def main() raises:\n    var s: String = \"abc\"\n    var d: Dict[StringSpan[origin_of(s)], Int] = {}\n    s += \"x\"\n    print(len(d))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "empty_dict_call", "statements": ["def main() raises:\n    var s: String = \"abc\"\n    var d = Dict[StringSpan[origin_of(s)], Int]()\n    print(len(d), d)"], "outcome": "finished", "stdout": ["0 {}"]},
+{"name": "empty_dict_pointers", "statements": ["def main() raises:\n    var n = 1\n    var d: Dict[Int, Pointer[Int, origin_of(n)]] = {}\n    d[1] = Pointer(to=n)\n    d[1][] = 5\n    print(len(d), n)"], "outcome": "finished", "stdout": ["1 5"]},
+{"name": "empty_dict_bytes", "statements": ["def main() raises:\n    var s: String = \"abc\"\n    var d: Dict[type_of(s[byte=0:1]), Int] = {}\n    d[s[byte=0:1]] = 2\n    print(d)"], "outcome": "finished", "stdout": ["{a: 2}"]},
+{"name": "empty_deque", "statements": ["from std.collections import Deque\n\n\ndef main() raises:\n    var s: String = \"abc\"\n    var d: Deque[StringSpan[origin_of(s)]] = {}\n    print(len(d))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "empty_set", "statements": ["from std.collections import Set\n\n\ndef main() raises:\n    var s: String = \"abc\"\n    var d: Set[StringSpan[origin_of(s)]] = {}\n    print(len(d))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "empty_own", "statements": ["struct A[o: MutOrigin]:\n    var p: Pointer[Int, Self.o]\n\n    def __init__(out self, p: Pointer[Int, Self.o]):\n        self.p = p\n\n\ndef main() raises:\n    var n = 1\n    var d: A[origin_of(n)] = {Pointer(to=n)}\n    d.p[] = 4\n    print(n)"], "outcome": "finished", "stdout": ["4"]}
+]}

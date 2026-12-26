@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Number
+import MojoGrimoire.Core.TextView
 
 /-!
 The names of types used as values (#1597).
@@ -28,18 +29,25 @@ def elementPointer (t : Ty) : Ty := .listIter t (.pointer .changing .untracked)
 and no program can write it. -/
 def literalValueName : Name := "!kgen.string"
 
+/-- What names the type of the member `origin` of a view of a text, which is a value too (#1820). -/
+def originValueName : Name := "!origin"
+
+/-- Whether the type that `x` names is that of a value which a member of a text gives, and which a variable may
+hold, and not that of the name of a type. -/
+def isMemberValue (x : Name) : Bool := x == literalValueName || x == originValueName
+
 /-- The type that the name `x` names. -/
 def namedTy (x : Name) : Ty :=
   match x with
   | "Bool" => .bool
   | "String" => .string
-  | "NoneType" => .noneType
+  | "NoneType" => noneTy
   | x => ((NumTy.ofName? x).map Ty.num).getD (.struct x)
 
 /-- The type whose name is a value of the type `t`, if there is one. What the member `value` of a literal
-is has a type of the same kind, but is a value (`literalValueName`). -/
+is has a type of the same kind, but is a value (`isMemberValue`). -/
 def typeValueOf? : Ty → Option Ty
-  | .struct s => ((typeValue? s).filter (· != literalValueName)).map namedTy
+  | .struct s => ((typeValue? s).filter (!isMemberValue ·)).map namedTy
   | _ => none
 
 /-- The name that stands for the method `m` of the library's type `x` where a value
@@ -127,7 +135,7 @@ def isOriginGenerator (t : Ty) : Bool :=
 `x` is. That of a method (`methodValueOf`) has the traits of a function. The member
 `value` of a literal is copied as a number is, and used by value. -/
 def typeValueDecl (x : Name) : StructDecl :=
-  let value := x == literalValueName || (methodValue? x).isSome
+  let value := isMemberValue x || (methodValue? x).isSome
   { name := typeValueName x, fields := [], copying := if value then .implicit else .none, fieldwiseInit := true
     conformances := if value then ["TrivialRegisterPassable"] else []
     registerPassable := value, init := none, deinit := none, methods := [] }

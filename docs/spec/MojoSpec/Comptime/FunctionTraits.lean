@@ -35,6 +35,8 @@ parameters matter only where one of the two takes an argument by its name alone.
 A function that returns a reference fits a trait whose result is one into as many places or more, and one whose
 result is the value. For the former, the parameters that its reference points into are passed in the same way in
 both, or are `ref` in the trait and only read in the function. `*xs` always has the same convention in both.
+As a type argument, the type of one function or of `None` fits where the bounds ask only that
+values can be moved, copied and destroyed.
 :::
 
 :::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.ownArgs
@@ -68,7 +70,7 @@ MojoGrimoire.Comptime.fits 2177421993773888286
 
 MojoGrimoire.Comptime.callTypes 4733091899004550059
 
-MojoGrimoire.Comptime.meets 9832823339318172512
+MojoGrimoire.Comptime.meets 10556414525976426245
 
 MojoGrimoire.Comptime.traitMarkers 15485539373256033940
 

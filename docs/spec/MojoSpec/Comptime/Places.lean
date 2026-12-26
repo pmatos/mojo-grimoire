@@ -15,7 +15,8 @@ open MojoSpecSite
 `__getitem__` that fits best, and `q[i] = e` that of `__setitem__`, as a call of the method
 by name does. The index and the value give the parameters. The same holds for an
 attribute. When no `__setitem__` fits and the struct has no `__getitem__`, the assignment is a
-`missingMethod` of the getter.
+`missingMethod` of the getter. The name of a method that nothing calls, `x.m`, is no part of `x` but a name
+without a value.
 :::
 
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.chosenOperand MojoGrimoire.Comptime.computedIndex? MojoGrimoire.Comptime.placeStep
