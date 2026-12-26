@@ -1,0 +1,19 @@
+{"template": "brace_beside_left_own.template", "cases": [
+{"name": "bn_lit_eq", "statements": ["def main() raises:\n    print(3 == {3}, {3} == 3)"], "outcome": "finished", "stdout": ["True True"]},
+{"name": "bn_lit_f", "statements": ["def main() raises:\n    print(3 * {4}, 1.5 + {2})"], "outcome": "finished", "stdout": ["12.0 3.5"]},
+{"name": "bn_lit_l", "statements": ["def main() raises:\n    print({3} + 4)"], "outcome": "finished", "stdout": ["7"]},
+{"name": "bn_lit_s", "statements": ["def main() raises:\n    print(\"a\" + {\"b\"})"], "outcome": "finished", "stdout": ["ab"]},
+{"name": "bn_q_add", "statements": ["from std.collections import Deque\n\n\ndef main() raises:\n    var d: Deque[Int] = {1, 2}\n    print(len({4, 5} + d))"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Set[Int]' does not implement the '__add__' method"},
+{"name": "bn_radd_d", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable):\n    var n: Int\n\n    def __radd__(self, o: Dict[Int, Int]) -> Int:\n        return self.n * 10 + len(o)\n\n\ndef main() raises:\n    var c = C(1)\n    print({2: 3} + c)"], "outcome": "finished", "stdout": ["11"]},
+{"name": "bn_radd_e", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable):\n    var n: Int\n\n    def __radd__(self, o: Int) -> Int:\n        return self.n * 10 + o\n\n\ndef main() raises:\n    var c = C(1)\n    print({} + c)"], "outcome": "finished", "stdout": ["10"]},
+{"name": "bn_ror", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable):\n    var n: Int\n\n    def __ror__(self, o: C) -> Int:\n        return self.n * 10 + o.n\n\n\ndef main() raises:\n    var c = C(1)\n    print({2} | c)"], "outcome": "finished", "stdout": ["12"]},
+{"name": "bn_ror_d", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable):\n    var n: Int\n\n    def __ror__(self, o: C) -> Int:\n        return self.n * 10 + o.n\n\n\ndef main() raises:\n    var c = C(1)\n    print({2: 3} | c)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__or__': value passed to 'other' cannot be converted from 'C' to 'Dict[Int, Int]'"},
+{"name": "bn_rsub", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable):\n    var n: Int\n\n    def __rsub__(self, o: C) -> Int:\n        return self.n * 10 + o.n\n\n\ndef main() raises:\n    var c = C(1)\n    print({2} - c)"], "outcome": "finished", "stdout": ["12"]},
+{"name": "bn_rsub_d", "statements": ["@fieldwise_init\nstruct C(ImplicitlyCopyable):\n    var n: Int\n\n    def __rsub__(self, o: Dict[Int, Int]) -> Int:\n        return self.n * 10 + len(o)\n\n\ndef main() raises:\n    var c = C(1)\n    print({2: 3} - c)"], "outcome": "finished", "stdout": ["11"]},
+{"name": "bn_s_add", "statements": ["def main() raises:\n    var s: String = \"re\"\n    print({\"he\"} + s)"], "outcome": "finished", "stdout": ["here"]},
+{"name": "bn_s_adde", "statements": ["def main() raises:\n    var s: String = \"a\"\n    print({} + s)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit initializer list without a contextual type"},
+{"name": "bn_s_addi", "statements": ["def main() raises:\n    var s: String = \"a\"\n    print({1} + s)"], "outcome": "finished", "stdout": ["1a"]},
+{"name": "bn_v_add", "statements": ["def main() raises:\n    var v = SIMD[DType.int64, 2](5, 6)\n    print({1, 2} + v, {} + v)"], "outcome": "finished", "stdout": ["[6, 8] [5, 6]"]},
+{"name": "bn_v_mul", "statements": ["def main() raises:\n    var v = SIMD[DType.int64, 2](5, 6)\n    print({1, 2} * v, {3} * v)"], "outcome": "finished", "stdout": ["[5, 12] [15, 18]"]},
+{"name": "bn_v_or", "statements": ["def main() raises:\n    var v = SIMD[DType.int64, 2](5, 6)\n    print({1, 2} | v)"], "outcome": "finished", "stdout": ["[5, 6]"]}
+]}

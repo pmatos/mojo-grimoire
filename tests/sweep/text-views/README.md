@@ -164,5 +164,5 @@ programs below.
 
 - `held_split_split`, a list of views of a text that no variable holds (#1594);
 - `if_static`, a conditional of a view and a `StaticString` whose type names both (#1753);
-- `empty_deque`, braces that make an empty `Deque` (#2061);
+- `empty_deque`, a `Deque` of views (#1329);
 - `repr_view_optional_array`, the `repr` of arrays of views (#1329).

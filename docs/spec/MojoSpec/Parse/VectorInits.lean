@@ -18,8 +18,23 @@ $`x`, the error `{1, 2}` has the text `12`, and what does not fit is the error o
 the vector `v` is expected.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.bracedLibrary
+*Rule: braces where a type of the library is expected.* `{…}` is the call of that type with the same arguments:
+
+```
+var d: Deque[Int] = {1, 2}        # Deque[Int](1, 2)
+var c: Counter[String] = {}       # Counter[String]()
+var t: StaticTuple[Int, 3] = {7}  # StaticTuple[Int, 3](7), three times 7
+```
+
+What none of its initializers takes is `noMatchingInit`, and a `typeMismatch` where the braces are an argument.
+Lists, sets, dictionaries, tuples, optional values and variants have rules of their own.
+:::
+
 ```pins
 MojoGrimoire.Parse.TyEnv.bracedNumber 7866217894448197848
 
-MojoGrimoire.Parse.TyEnv.braced 2387812206585815602
+MojoGrimoire.Parse.TyEnv.bracedLibrary 4008139600591255785
+
+MojoGrimoire.Parse.TyEnv.braced 12974003898723748968
 ```

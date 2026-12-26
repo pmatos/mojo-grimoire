@@ -90,9 +90,30 @@ braces too. The number of a rule continues the README's.
     `unprovenConstraint`, `hash(s)` is `typeMismatch` (`bj_06` to `bj_09`, `bj_11`). With the bounds
     `Copyable & KeyElement` they are allowed (`bj_12`, `bj_13`). The model asks for `Deinitable` too (#2051).
 
+23. **Braces make every type of the library as its call does**: `{…}` where `T` is expected is `T(…)` with the
+    same arguments, for `Deque`, `LinkedList`, `Counter`, `BinaryHeap`, `BitSet`, `StaticTuple`, `IndexList`,
+    `OwnedPointer` and `ArcPointer` (`bk_*`; 96 programs written both ways end in the same way).
+    - So `{}` is an empty collection, `{1, 2}` a deque of two elements, `{xs}` for a `Counter` counts the elements of
+      the list `xs`, and `{7}` or `{fill = 7}` fills a static tuple.
+    - What no initializer takes is `noMatchingInit` for a variable, a result or an element, and `typeMismatch`
+      for an argument, as in rule 21. `{1: 2}` makes none of these types (`bk_cntdict`, `bk_deqdict`).
+    - An element that is moved in, `{x^}`, is not copied (`bk_cexp2`, `bl_moves`).
+24. **Beside an operator, braces are the argument of its method** (`bl_*`), so they take the type of the parameter:
+    `c + {1}` is `c.__add__({1})`, where `{1}` is a `C`, or an `Int` if that is what `__add__` takes.
+    - `x + {4}` is a sum of numbers, `s + {1}` adds the text `1`, `xs == {}` compares with an empty list.
+    - On the left they are the argument of the reflected method: `{2} + c` is `c.__radd__({2})`, `{4} - x` is a
+      difference of numbers, and `{1} == c` compares with `c`, as `<` and the others do.
+    - A type without that method, as every collection, leaves the braces on the left their own type, a set or a
+      dictionary: `{1, 2} | s` is a union of sets, and `{4, 5} + d` for a deque `d` is `missingMethod` (`bn_q_add`).
+      `{}` has none there and is `invalidType`.
+    - Braces that do not fit the parameter have their own type, and the operator rejects that with `typeMismatch`.
+    - In `a == {3} == b` the braces are a set for both comparisons (`bl_chain2`), and `3 + {4}` for a literal `3` is the
+      `Float64` 7 (`bl_lit_r`, `bn_lit_f`). The model has neither.
+
 ## Status
 
 The model has these rules. Behind are: a vector with fewer values in braces than lanes (`oc_v4`, #1329); the error class of
 `f({1, True})` among several functions (`oc_im`); `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and
 `{capacity = n}` for a list; the error classes of some wrong calls of `keep_if`; and `x.copy()` of a parameter `x: T` where `T`
-is `NoneType`.
+is `NoneType`; braces for an `Optional[T]` of a generic function (`bg_12`); a deque as a default value (`bk_default`); too many
+values for a static tuple (`bk_st_three_v`); and the class of a call that is ambiguous because braces fit two functions (`bk_ovl`).

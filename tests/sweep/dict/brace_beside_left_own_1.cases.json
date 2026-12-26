@@ -1,0 +1,20 @@
+{"template": "brace_beside_left_own.template", "cases": [
+{"name": "bn_b_and", "statements": ["def main() raises:\n    var b = True\n    print({True} & b, {} & b)"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "bn_b_and1", "statements": ["def main() raises:\n    var b = True\n    print({} & b)"], "outcome": "finished", "stdout": ["False"]},
+{"name": "bn_both", "statements": ["def main() raises:\n    print({3} == {3}, {3} | {4})"], "outcome": "finished", "stdout": ["True {3, 4}"]},
+{"name": "bn_both_a", "statements": ["def main() raises:\n    print({3} + {4})"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Set[Int]' does not implement the '__add__' method"},
+{"name": "bn_c_add", "statements": ["from std.collections import Counter\n\n\ndef main() raises:\n    var d: Counter[Int] = {1, 2}\n    print(len({4, 5} + d))"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Set[Int]' does not implement the '__add__' method"},
+{"name": "bn_c_or", "statements": ["from std.collections import Counter\n\n\ndef main() raises:\n    var d: Counter[Int] = {1, 2}\n    print(len({4, 5} - d))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__sub__': value passed to 'other' cannot be converted from 'Counter[Int]' to 'Set[Int]'"},
+{"name": "bn_f_add", "statements": ["def main() raises:\n    var x: Float64 = 1.5\n    print({4} + x, {4} * x)"], "outcome": "finished", "stdout": ["5.5 6.0"]},
+{"name": "bn_f_sub", "statements": ["def main() raises:\n    var x: Float64 = 1.5\n    print({4} - x)"], "outcome": "finished", "stdout": ["2.5"]},
+{"name": "bn_int_and", "statements": ["def main() raises:\n    var x = 3\n    print({4} & x)"], "outcome": "finished", "stdout": ["0"]},
+{"name": "bn_int_d", "statements": ["def main() raises:\n    var x = 3\n    print({1: 2} + x)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Dict[Int, Int]' does not implement the '__add__' method"},
+{"name": "bn_int_e", "statements": ["def main() raises:\n    var x = 3\n    print({} + x)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "bn_int_es", "statements": ["def main() raises:\n    var x = 3\n    print({} - x)"], "outcome": "finished", "stdout": ["-3"]},
+{"name": "bn_int_mul", "statements": ["def main() raises:\n    var x = 3\n    print({4} * x, {4} // x, {7} % x, {2} ** x, {1} << x)"], "outcome": "finished", "stdout": ["12 1 1 8 8"]},
+{"name": "bn_int_or", "statements": ["def main() raises:\n    var x = 3\n    print({4} | x)"], "outcome": "finished", "stdout": ["7"]},
+{"name": "bn_int_sub", "statements": ["def main() raises:\n    var x = 3\n    print({4} - x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bn_int_two", "statements": ["def main() raises:\n    var x = 3\n    print({1, 2} + x)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "bn_int_xor", "statements": ["def main() raises:\n    var x = 3\n    print({4} ^ x)"], "outcome": "finished", "stdout": ["7"]},
+{"name": "bn_l_add", "statements": ["def main() raises:\n    var xs: List[Int] = [1]\n    print(len({} + xs))"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit initializer list without a contextual type"}
+]}
