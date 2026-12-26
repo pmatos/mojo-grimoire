@@ -109,7 +109,7 @@ theorem checkedBlankListDecl {prog : Program} {sig : FunDecl} {s s' : Check.Stat
       (∀ v ∈ s.vars, v.name ≠ x) ∧
       s' = {s with vars := scalarLocal x (.list u) false :: s.vars, changes := s'.changes} := by
   obtain ⟨fresh, _, state⟩ :=
-    checkedDecl (Q := fun _ => True) reached named (list_visible prog elem) (list_declarable prog elem) rfl
+    checkedDecl (Q := fun _ => True) reached named (list_visible prog elem) (list_declarable prog elem) rfl rfl
       (by rcases elem with rfl | rfl <;> rfl) (by simp) (by simp) ok
   refine ⟨fun _ => ?_, fresh, state⟩
   rw [state]
@@ -128,7 +128,7 @@ theorem checkedListMutationDecl {prog : Program} {fd : FunDecl} {s s' : Check.St
   have method := checkedListMutationInit t checked (by rcases scalar with rfl | rfl <;> rfl)
   obtain ⟨fresh, init, state⟩ := checkedDecl (Q := fun e => ListMutation prog (Strict s) s.vars e t)
     reached named (ScalarStmtCheck.scalar_visible prog scalar) (ScalarStmtCheck.scalar_declarable prog scalar)
-    (by rcases scalar with rfl | rfl <;> rfl) (by rcases scalar with rfl | rfl <;> rfl) (by rintro _ ⟨⟩ typed; cases typed <;> rfl)
+    (by rcases scalar with rfl | rfl <;> rfl) (by rcases scalar with rfl | rfl <;> rfl) (by rcases scalar with rfl | rfl <;> rfl) (by rintro _ ⟨⟩ typed; cases typed <;> rfl)
     (by rintro _ ⟨⟩; exact method) ok
   refine ⟨fun live => ?_, fresh, state⟩
   rw [state]
