@@ -95,11 +95,13 @@ import MojoSpec.Parse.Hoist
 import MojoSpec.Parse.WriteBack
 import MojoSpec.Parse.Assigned
 import MojoSpec.Parse.TargetNames
+import MojoSpec.Parse.ViewCalls
 import MojoSpec.Parse.ViewConditional
 import MojoSpec.Parse.Lowering
 import MojoSpec.Parse.ComprehensionKinds
 import MojoSpec.Parse.Conditionals
 import MojoSpec.Parse.ComprehensionTypes
+import MojoSpec.Parse.ComprehensionPlace
 import MojoSpec.Parse.ConditionalStmts
 import MojoSpec.Parse.InferRounds
 import MojoSpec.Parse.With
@@ -180,6 +182,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.ListSource "Lists written in the language" MojoSpec.Parse.ListSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ListCalls "The operators of a list" MojoSpec.Parse.ListCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ViewCalls "The methods of a view that other operations give" MojoSpec.Parse.ViewCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ListConstructors "The constructors of a list by keyword" MojoSpec.Parse.ListConstructors (level := 1)}
 
@@ -298,6 +302,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Conditionals "The value of a conditional expression" MojoSpec.Parse.Conditionals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ComprehensionTypes "The type of a comprehension" MojoSpec.Parse.ComprehensionTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ComprehensionPlace "A comprehension given to a place" MojoSpec.Parse.ComprehensionPlace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ConditionalStmts "Statements with conditional expressions" MojoSpec.Parse.ConditionalStmts (level := 1)}
 

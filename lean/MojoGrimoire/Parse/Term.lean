@@ -34,6 +34,7 @@ the location that a call names, at the point of use, as is that of a literal
 or of the result of an operator (#238, #2056). -/
 def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
+  | .expr (.transfer p) => pure (.transferred p)
   | .expr e => callPlace e
 
 /-- The type that `type` reads, where it stands as a value or a member of it does:

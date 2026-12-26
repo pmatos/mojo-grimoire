@@ -12,7 +12,8 @@ A type that conforms to `Writer` has a method `write` for any number of
 values that can be written, `w.write(a, b)`, and every such value has
 `write_to` and `write_repr_to`, `x.write_to(w)`. A struct's own method of the
 name comes first. Whatever the type of the writer, each is the one call that
-writes to the place `w` (`MojoGrimoire.Check.writesText`).
+writes to the place `w` (`MojoGrimoire.Check.writesText`). A call of the last two on a value of the library that
+writes nothing is an error (`misfitWrite?`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -33,6 +34,18 @@ def reprWrite (prog : Program) (t : Ty) (e w : Expr) : Option Expr := do
   guard (printable prog t)
   let known := representable prog (prog.structs.length + 64) t
   return .call (if known then functionName reprWriter [Print.tyText t] else unnamedRepr) [borrowedTransfer e, borrowedTransfer w]
+
+/-- The call `x.m(args)` of `write_to` or `write_repr_to` on a value of the type `t` that
+writes nothing, when `t` declares no method of the name: what it is given is no writer, or `t`
+is a type of the library that holds what cannot be written, which is
+`violatedConstraint`. The first of these is a call with the signature of the method. -/
+def misfitWrite? (prog : Program) (t : Ty) (m : Name) (args : List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
+  let library := t matches .list _ | .array .. | .num _ | .bool | .string | .str _ | .listIter _ (.view _)
+  let fits := match args with
+    | [w] => isWriter prog w.2
+    | _ => false
+  guard (library || if fits then isOptionalTy t && (heldTy? prog t).any (!printable prog ·) else printable prog t)
+  return (.call ((if fits then unmetMark else misfitMark) ++ m) (args.map fun r => borrowedTransfer r.1), some .noneType)
 
 /-- The method call `p.m(args)` of a place of type `t`, with its arguments
 inferred as `typed`, when it writes to a writer and the type declares no
@@ -57,12 +70,16 @@ def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
     guard (any || t == some .string)
     guard (textTy r.2 || viewsText r.2)
     return writesTo (writer value) [r.1]
-  | "write_to", [w] =>
-    guard (isWriter prog w.2 && t.any (printable prog))
-    return writesTo (writer w.1) [value]
-  | "write_repr_to", [w] =>
-    guard (isWriter prog w.2)
-    return (← reprWrite prog (← t) value (writer w.1), some .noneType)
+  | "write_to", rs =>
+    let written := match rs with
+      | [w] => if isWriter prog w.2 && t.any (printable prog) then some (writesTo (writer w.1) [value]) else none
+      | _ => none
+    written <|> do misfitWrite? prog (← t) m rs
+  | "write_repr_to", rs =>
+    let written : Option Expr := match rs with
+      | [w] => if isWriter prog w.2 then t.bind (reprWrite prog · value (writer w.1)) else none
+      | _ => none
+    (written.map (·, some .noneType)) <|> do misfitWrite? prog (← t) m rs
   | _, _ => none
 
 /-- The method call `p.m(args)` of a place of type `t`, when it is the slice of a

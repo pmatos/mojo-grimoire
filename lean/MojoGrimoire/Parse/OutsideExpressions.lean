@@ -1,7 +1,6 @@
 import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.ViewConditional
@@ -81,6 +80,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if MojoGrimoire.Check.textMemberOutside false call m then some (outsideStringMember m) else none
   | .listIter (.struct "$text") _ =>
     if MojoGrimoire.Check.spanMemberOutside call m then some s!"the member `{m}` of a `StringSpan`" else none
+  | .listIter _ (.view _) =>
+    if unmodelledViewMembers.contains m then some s!"the member `{m}` of a view" else none
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
@@ -317,7 +318,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
     (params : List Param := []) : Option String :=
   match es with
   | [] => none
-  | e :: es => Expr.typedOutside sc env e <|> env.lateLiteral sc.prog e es <|>
+  | e :: es => Expr.typedOutside sc env e <|>
       env.pointerArgOutside sc.prog params.head? e <|> sc.foreignTextOutside env params.head? e <|>
       Expr.listTypedOutside sc env es params.tail
 end

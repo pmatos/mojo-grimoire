@@ -169,7 +169,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       else libraryName r sc m brackets
     if m'.startsWith "$error" then return .call m' []
     callMethod r (if x.isEmpty then none else some x) m
-    let more ← hiddenArgs (heldStruct x ++ "." ++ m')
+    let more ← methodPasses sc x m' args
     if more.isEmpty then keep sc q
     pure (.method q m' (args ++ more))
   let known ← receiverMeaning r sc p

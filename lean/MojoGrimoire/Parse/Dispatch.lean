@@ -211,7 +211,7 @@ into the parameters `os` points to. -/
 def TyEnv.mutableArgs (prog : Program) (env : TyEnv) (os : List Name) :
     List Param → List Expr → Bool
   | prm :: prms, a :: as =>
-    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && prm.name != fixedParam && env.mutableAt prog a))
+    (!os.contains prm.name || prm.conv == .mutable || (prm.passesOn && env.mutableAt prog a))
       && env.mutableArgs prog os prms as
   | _, _ => !readsUntracked os
 end

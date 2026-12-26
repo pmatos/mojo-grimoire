@@ -14,7 +14,8 @@ def namedInModule (depth : Nat) (path g : String) : String := if depth ≥ 2 the
 
 /-- The name of the type `t`, `depth` types deep in that of another. A number
 is a vector of one lane. A list or an array names the type of its elements, and
-an array inside another type the type of its length too. `ofStruct` names the
+an array inside another type the type of its length too. A view names whether it may
+change its elements, and has no name while that is open (#1225). `ofStruct` names the
 structs. -/
 def typeText (ofStruct : Nat → Name → Option String) (depth : Nat) : Ty → Option String
   | .num t => some t.simdName
@@ -27,6 +28,8 @@ def typeText (ofStruct : Nat → Name → Option String) (depth : Nat) : Ty → 
   | .struct s => ofStruct depth s
   | .listIter (.struct "$text") (.view _) =>
     some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
+  | .listIter u (.view .changing) => do pure s!"Span[mut=True, {← typeText ofStruct (depth + 1) u}]"
+  | .listIter u (.view .reading) => do pure s!"Span[mut=False, {← typeText ofStruct (depth + 1) u}]"
   | _ => none
 
 end MojoGrimoire.Core

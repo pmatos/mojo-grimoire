@@ -43,7 +43,7 @@ def dtypeSource : String :=
     let tests := yes.map fun t => s!"self.{dtypeField} == {dtypeCode t}"
     s!"\n    def {m}(self) -> Bool:\n        return {" or ".intercalate tests}\n"
   let writes := NumTy.all.map fun t =>
-    s!"        if self.{dtypeField} == {dtypeCode t}:\n            w.write(\"{t.dtypeName}\")\n"
+    s!"        if self.{dtypeField} == {dtypeCode t}:\n            writer.write(\"{t.dtypeName}\")\n"
   s!"struct DType(Equatable, Hashable, TrivialRegisterPassable, Writable):
     var {dtypeField}: UInt8
 
@@ -53,10 +53,10 @@ def dtypeSource : String :=
     def __ne__(self, other: DType) -> Bool:
         return self.{dtypeField} != other.{dtypeField}
 
-    def write_to(self, mut w: Some[Writer]):
+    def write_to(self, mut writer: Some[Writer]):
 {String.join writes}
-    def write_repr_to(self, mut w: Some[Writer]):
-        w.write(\"DType.\", self)
+    def write_repr_to(self, mut writer: Some[Writer]):
+        writer.write(\"DType.\", self)
 " ++ String.join (dtypeQuestions.map question)
 
 /-- Whether the tokens hold a `DType` elsewhere than as `DType.int8` in the

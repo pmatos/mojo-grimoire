@@ -43,7 +43,7 @@ def main():
   keeps, as in `var o = MutAnyOrigin`, is outside too
   ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
 - A member of an array that takes or gives a type the specification does
-  not define yet, such as `write_to`, `__iter__`, `__hash__`
+  not define yet, such as `__iter__`, `repeat`
   or `get_type_name`, and the private members of an array,
   such as `_array`
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
@@ -83,10 +83,9 @@ def main():
   `__bool__` or `copy`
   ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)).
 - A use of a member of `List` whose types the specification does not
-  define yet, such as `xs.try_index(2)`,
-  `xs.write_to(w)`, or a private member such as
+  define yet: `xs.unsafe_take_allocation()`, or a private member such as
   `xs._storage`
-  ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). So is a keyword
+  ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)). So is a keyword
   argument whose parameter the specification does not name, or one with an
   effect out of the order of the parameters
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).

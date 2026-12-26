@@ -192,9 +192,11 @@ def viewParameters : Name → List (List Formal)
   | "__eq__" | "__ne__" => [required ["rhs"], required ["rhs"]]
   | "fill" => [required ["value"]]
   | "copy_from" => [required ["other"]]
-  | "swap_elements" => [required ["a", "b"]]
+  | "swap_elements" | "unsafe_swap_elements" => [required ["a", "b"]]
   | "unsafe_get" => [required ["idx"]]
-  | "reverse" | "__len__" => [[]]
+  | "unsafe_subspan" => [requiredNames ["offset", "length"]]
+  | "binary_search_by" => [required ["func"]]
+  | "reverse" | "as_imm" | "__len__" => [[]]
   | "__getitem__" => [required ["idx"], unnamed ["slice"]]
   | _ => []
 
@@ -242,6 +244,9 @@ def numberParameters (truth : Bool) (m : Name) : List (List Formal) :=
 standard library, each by its parameters; none when the model does not
 name them. -/
 def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
+  let writes := m == "write_repr_to" || m == "write_to" && !(t matches .struct _)
+  if writes && !(t matches .fn .. | .unknown) then [required ["writer"]] else
+  if m == "__hash__" && !(t matches .struct _ | .fn .. | .unknown) then [required ["hasher"]] else
   match t with
   | .list _ => listParameters m
   | .array .. => arrayParameters m

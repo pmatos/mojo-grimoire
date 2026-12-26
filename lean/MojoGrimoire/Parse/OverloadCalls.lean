@@ -89,8 +89,8 @@ stores back being a place, which may change when its receiver may
 no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
 known to fit, it does not); whether it is a constant (`constantArg`); and
 the types that it converts to, those of optional values that hold it (#1332)
-or of views of it (#1225), and those with an initializer that takes it
-(#1753). -/
+or of views of it (#1225), those with an initializer that takes it
+(#1753), and whether it may change what it shows, when it is a view. -/
 def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   -- A view that a call gives is a value, although it has an origin.
   let given : Expr → ArgForm := fun e => if t.any isView then .value else match e with
@@ -112,8 +112,13 @@ def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : R
   let wraps := fun u => t.any (viewable · u) ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
+  let changes := match t with
+    | some (.listIter _ (.view .changing)) => some true
+    | some (.listIter _ (.view .reading)) => some false
+    | some (.listIter _ (.view .inferred)) => some (env.mutableAt prog e)
+    | _ => none
   ⟨t, form, litFit, constantArg e, numLiteral e, fun k => t.any (conformsTo prog · k),
-    constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false,
+    constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false, changes,
     env.inMemory prog (e, t)⟩
 
 /-- What a call knows of the argument `e`, of the type `t` (`TyEnv.typedArg`). Braces
@@ -148,6 +153,8 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
       else some (.place (.index p j))
     | .list .., _ | .withDrops .., _ | .temp .., _ => none
     | _, _ =>
+      -- A place that holds a view stays that place, whose type names an origin (#1225).
+      if prm.keepsPlace && isHeldView prm.ty && e matches .place _ then some e else
       let held := (heldTy? prog prm.ty).bind fun u => wrapped prm.ty u (e, t)
       let r := held <|> converted? prog prm.ty (e, t)
       some ((r.getD (given prm.ty (e, t))).1))) args typed

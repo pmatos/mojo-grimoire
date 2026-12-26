@@ -29,7 +29,9 @@ place used where an expression is expected is read as a value.
 *Definition: the place a postfix form reads.* A field, an index, a method or a
 transfer reads from a place. Parentheses around a place change nothing:
 `(a)^` is `a^`. After a call, a literal or any other expression in
-parentheses, it reads from the location that the value names.
+parentheses, it reads from the location that the value names. After a transfer in
+parentheses, as in `(a^).n`, it reads from `a` itself, which may not change there and
+stays initialized.
 :::
 
 :::readable MojoGrimoire.Parse.variantValues MojoGrimoire.Parse.bareVariant
@@ -133,7 +135,7 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 10269752227837584337
+MojoGrimoire.Parse.Term.asPlace 1975819394232702577
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 

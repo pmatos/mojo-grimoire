@@ -100,12 +100,21 @@ def ArmTy.alike : ArmTy → ArmTy → Bool
   | .integer _, .integer _ | .float _, .float _ | .text _, .text _ => true
   | _, _ => false
 
+/-- The type of a conditional whose arms are views of the types `t` and `u`, when one of them only
+reads the elements that the other may change: so does the conditional (#1225). -/
+def joinViews (t u : Ty) : Option Ty :=
+  match t, u with
+  | .listIter e (.view .reading), .listIter e' (.view .inferred)
+  | .listIter e (.view .inferred), .listIter e' (.view .reading) =>
+    if e == e' && !isTextSpan t && !isTextSpan u then some (.listIter e (.view .reading)) else none
+  | _, _ => none
+
 /-- The type of the conditional whose arms are `a` and `b` where the type
 `exp` is expected, `unknown` when none is; `none` when they have no type in
 common. -/
 def mergedTy (prog : Program) (exp : Ty) (a b : ArmTy) : Option Ty :=
   if a == b then some a.ty else
-  if let some t := joinPointers a.ty b.ty then some t else
+  if let some t := joinPointers a.ty b.ty <|> joinViews a.ty b.ty then some t else
   match a.converts prog b, b.converts prog a with
   | true, false => some b.ty
   | false, true => some a.ty

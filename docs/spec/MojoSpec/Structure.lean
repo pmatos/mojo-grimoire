@@ -117,7 +117,6 @@ import MojoSpec.Parse.OutsideExpressions
 import MojoSpec.Parse.OutsideStatements
 import MojoSpec.Parse.UndeclaredNames
 import MojoSpec.Parse.SubsetTyped
-import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
 import MojoSpec.Parse.OverloadCalls
 import MojoSpec.Parse.ValueTransfer
@@ -376,8 +375,6 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.UndeclaredNames "Names that nothing declares" MojoSpec.Parse.UndeclaredNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SubsetTyped "Statements outside the subset by their types" MojoSpec.Parse.SubsetTyped (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.LateLiterals "Literals that a later argument changes" MojoSpec.Parse.LateLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Overloads "Overloads the subset keeps" MojoSpec.Parse.Overloads (level := 1)}
 

@@ -155,7 +155,9 @@ receiver waits for the arguments' own expressions and its implicit copy
 for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
 checked last (`callOrder`). The places that the pointers in a list, an array or a struct lead to count as
-such locations when it is the receiver, unless the method only stores or looks at a pointer (`looksOnly`); a generic index, which the `unsafe_get` of an
+such locations when it is the receiver, unless the method only stores or looks at a pointer (`looksOnly`). A method that changes the elements of a view needs one that
+may change them: `fill` is `violatedConstraint` where it is known that they may not, and
+`unprovenConstraint` where only the caller knows. A generic index, which the `unsafe_get` of an
 array takes, is a location passed immutably (`methodArgLocs`). The receiver and the arguments are
 checked with the fit
 `overload m` when the method has several overloads, `pop` of a list or a
@@ -260,7 +262,7 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 8096113162229211106
 
-MojoGrimoire.Check.methodCall 18290902105938877594
+MojoGrimoire.Check.methodCall 16052011378802325410
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

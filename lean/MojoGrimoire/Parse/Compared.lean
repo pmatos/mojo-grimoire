@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.LiteralViews
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.NamedBraces
@@ -92,16 +93,6 @@ def placeIndex : Expr → Expr
   | .list .int [e] => if listElement e then e else .list .int [e]
   | i => i
 
-/-- Whether an element may be one of a literal whose view shows elements of
-type `u`, where `own` is its type with none expected of it, and `t` with `u`
-expected: it has that type, or is a string literal where a `String` is
-shown. No element is converted to a struct or a list, so a literal of
-literals shows no lists. -/
-def showable (u : Ty) (own t : Option Ty) : Bool :=
-  match u with
-  | .list _ | .struct _ => own == some u
-  | u => t == some u || u == .string && t matches some (.str _)
-
 /-- The inferred value `r` of the raw `raw`, bound to a variable of the type
 `t`: no variable shows a literal, which would have no initializer of the
 view, as an argument does. -/
@@ -130,10 +121,11 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
     Expr × Option Ty :=
   if let (.unknown, .listIter u (.view a)) := (written, expected) then
     let es := elements u
-    if a != .changing && !es.isEmpty && ((elements .unknown).zip es).all (fun (o, e) => showable u o.2 e.2) then
-      (.method (.deref "$refWhole" (.list (.list u) (es.map (·.1)))) wholeSlice [],
-        some (.listIter u (.view .inferred)))
-    else (.list .unknown (es.map (·.1)), none)
+    let own := elements .unknown
+    if a != .changing && !es.isEmpty && oneType u (own.map (·.2)) &&
+        (own.zip es).all (fun (o, e) => showable u o.2 e.2 o.1) then
+      (viewOfLiteral (.list (.list u) (es.map (·.1))), some (.listIter u (.view .inferred)))
+    else (.list .unknown ((if u matches .list _ then own else es).map (·.1)), none)
   else if let (.unknown, some v) := (written, expected.lanes?) then
     let es := elements (.num v.lane)
     if es.length != v.length || es.any (·.1 matches .list ..) then vectorOfLanes v es

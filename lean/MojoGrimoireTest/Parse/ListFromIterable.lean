@@ -193,4 +193,23 @@ private def nestedSource (source : String) : Option Outcome :=
     "def main():", "    var a = [1]", "    print(List[Array[Int, 1]]([[a[0]], take(a^)]))"] ==
   some (.rejected ⟨"main", .uninitializedUse (.index (.var "a") (.int 0))⟩)
 
+/-- Keys that print when they are copied, and what holds them. -/
+private def keys : List String := [
+  "struct K(Copyable, Hashable, Equatable):", "    var n: Int",
+  "    def __init__(out self, n: Int):", "        self.n = n",
+  "    def __init__(out self, *, copy: Self):", "        self.n = copy.n", "        print(\"copy\", self.n)",
+  "def held() -> Dict[K, Int]:", "    var d: Dict[K, Int] = {}", "    d[K(5)] = 1", "    return d^"]
+
+-- A dictionary gives its keys, a value made for the call too. Each is copied once.
+#guard runLines (keys ++ ["def main() raises:", "    var d = held()", "    var a = List(d)", "    print(len(a), len(d))"]) ==
+  some (.finished ["copy 5", "1 1"])
+#guard runLines (keys ++ ["def main() raises:", "    var a = List[K](held())", "    print(len(a))"]) ==
+  some (.finished ["copy 5", "1"])
+-- An optional value is copied into two iterators.
+#guard runLines (keys ++ ["def main() raises:", "    var o = Optional(K(5))", "    var a = List(o)", "    print(len(a), a[0].n)"]) ==
+  some (.finished ["copy 5", "copy 5", "1 5"])
+-- One list takes one value.
+#guard runLines ["def main() raises:", "    var a = List([1], [2])", "    print(len(a))"] matches
+  some (.rejected ⟨"main", .noMatchingInit _⟩)
+
 end MojoGrimoireTest.Parse.ListFromIterable

@@ -87,6 +87,16 @@ and an element with no move initializer of its own moves its fields
      converted: `List[UInt8](range(3))` is `noMatchingInit`
      (`it_typed_other`), and so are text, a number, `enumerate` and `zip`
      (`it_string`, `it_int`, `it_enumerate`, `it_zip`).
+   - What `List(e)` runs is this: `var it = iter(e)`, a `reserve` of
+     `it.bounds()[0]`, and `for var x in e: made.append(x^)`. A dictionary or a
+     set copies each key once, and the copy moves three times (`lt_dk*`,
+     `lt_st*`, `lt_keys`, `lt_vals`). An `Optional` is borrowed, also when it is
+     written `o^`, and each iterator over it holds a copy of the value that
+     has moved twice. The first iterator dies once it has given its bounds. The
+     value of the second one then moves five times into the list (`lt_op*`,
+     `lp_1`). Of `iter(o)` the list walks a copy, which moves no more (`lt_it1`,
+     `lt_it4`). An `Optional` of what cannot be copied is no iterable (`lp_2`,
+     `lp_3`), and neither are two or more values (`lt_two*`).
    - `List[T](copy=ys)` is a copy of `ys` with its capacity, and
      `List[T](move=ys^)` is `ys`. At the last use of `ys`, or with a value
      made for the call, `copy=` takes the list itself and copies nothing, as
@@ -139,9 +149,15 @@ and an element with no move initializer of its own moves its fields
    the first one first. The element goes straight to `f`, with no move
    (`dw*`, `md_dw*`). `f` is a function that does not raise, gives nothing
    and takes its parameter `var` or `read`; a `read` one leaves the element
-   to be destroyed after each call (`dw_read`). The name of the parameter
+   to be destroyed after each call (`dw_read`). Anything else is
+   `typeMismatch` (`dwf_4`, `dwf_6` to `dwf_8`, `dwf_18`). The name of the parameter
    cannot be used (`md_dw_kw`), and a variable that holds a function is
-   refused (`md_dw_val`).
+   refused (`md_dw_val`, `dwf_1`, `dwf_22`).
+   - `f` may be a closure, under the same conditions. It is borrowed, so what
+     it captures lives until the last element is taken, and what it
+     captures `mut` shows its changes afterwards (`dwf_9` to `dwf_14`). A
+     variable that holds a closure fits when the closure captures
+     something (`dwf_15`, `dwf_23`).
 10. **A literal** `[a, b, …]` of a list or an array evaluates its
     elements, reads them, and then moves each into the literal, the
     first one first, wherever the literal stands: in a declaration, an
@@ -169,8 +185,10 @@ records one.
 - `mv_`, `mb_`, `me_`, `md_`: moves in each method. `t_`, `pop_`,
   `resize_`, `rs_`: `insert`, `pop` and `resize`.
 - `af_`, `ac_`, `ak_`: the array with `fill`, with constants, and its other
-  keywords. `it_`: `List` of any iterable. `la_`, `lx_`, `ld_`, `lo_`: literals.
-- `un_`: elements without a value. `ti`, `dw`: `try_index` and `deinit_with`.
+  keywords. `it_`, `lt_`, `lp_`: `List` of any iterable. `la_`, `lx_`, `ld_`, `lo_`: literals.
+- `un_`: elements without a value. `ti`, `dw`: `try_index` and `deinit_with`;
+  `dwf_`: `deinit_with` with other functions and closures. `lx_for_`: loops
+  over a literal.
 - `ax_`, `lj_`, `vw_`: lists in fields, tuples and loops, forms taken from
   a large program, and the methods of a view that change a list.
 
@@ -179,12 +197,10 @@ records one.
 The programs on which the model is behind are in `behind.json`. By cause:
 
 - `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`).
-- A `for` over a literal moves the elements once more (`lx_forlit`).
-- `List` of what `iter` gives (`it_iter`), and of a dictionary's keys or
-  values, or an `Optional`, whose elements show their copies
-  (`it_dict_copies`, `it_values_copies`, `it_opt_copies`).
-- `List` of `enumerate`, `zip` or `map` stops the model, which should reject
-  it (`it_enumerate`, `it_zip`, `it_map`), and `it_generic` and `it_two_args`
-  are rejected with another class.
+- A `for` over an array literal, or over `a^`, moves the array whole into the
+  iterator, and all its elements once more when the iterator dies, those that
+  the loop has taken too (`lx_forlit`, `lx_for_*`, #1594).
+- `List` of `map` stops the model, which should reject it (`it_map`, #1825), and
+  `it_generic` is rejected with another class.
 - The others need a feature of their own: `in`, `write_to`, a dictionary or a
   function that prints as a value.

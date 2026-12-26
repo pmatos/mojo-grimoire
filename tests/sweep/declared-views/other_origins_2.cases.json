@@ -1,0 +1,3 @@
+{"template": "late.template", "cases": [
+{"name": "vj_6", "statements": ["def h(a: StringSpan[_], b: StringSpan[a.origin]):\n    print(a, b)\ndef main():\n    var s = String(\"ab\")\n    h(s, \"x\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'h': value passed to 'b' cannot be converted from 'StringLiteral[\"x\"]' to 'StringSpan[origin_of(s[\"bytes\"])]'"}
+]}

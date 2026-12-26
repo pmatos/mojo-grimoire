@@ -55,6 +55,9 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .array .., "device_type" => named (Print.tyText t)
     | .array .., "IteratorType" | .array .., "IteratorOwnedType"
     | .list _, "IteratorType" | .list _, "IteratorOwnedType" => named (Print.tyText t ++ "." ++ m)
+    | .listIter u (.view _), _ =>
+      if isTextSpan t then none else if m == "T" then named (Print.tyText u)
+      else if viewMembers.types.contains m then named (Print.tyText t ++ "." ++ m) else none
     | .string, "ConversionToPythonErrorType" | .str _, "ConversionToPythonErrorType" => named "Error"
     | .string, "_InteriorOrigin" => named "String._InteriorOrigin"
     | .string, m => (textNumber? m).map fun n => (.int n, some .int)

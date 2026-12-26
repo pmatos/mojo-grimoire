@@ -21,7 +21,7 @@ construction or $`p \mathrel{+}= e` calls.
 :::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.memberOutside (pin := MojoGrimoire.Parse.rangeMemberOutside)
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
-members of a list, an array or a range, and the members of a String
+members of a list, an array, a view (`unmodelledViewMembers`) or a range, and the members of a String
 or of a quoted literal that are not specified yet, such as `append` or `reserve_bytes`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
 number are outside the subset in any use (`unmodelledNumberMembers`), and so are those of a file or a path
@@ -124,7 +124,7 @@ and no assignment to an element.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 13278056680470033309
+MojoGrimoire.Parse.TypedScope.memberOutside 3943299505980394181
 
 MojoGrimoire.Parse.rangeMemberOutside 2735356397247803245
 
@@ -150,7 +150,7 @@ MojoGrimoire.Parse.Place.typedOutside 17779587318176642574
 
 MojoGrimoire.Parse.Expr.typedOutside 13961253842630443516
 
-MojoGrimoire.Parse.Expr.listTypedOutside 219418132476073437
+MojoGrimoire.Parse.Expr.listTypedOutside 16152556491228601652
 
 MojoGrimoire.Parse.outsideRepr 9791219797327906668
 

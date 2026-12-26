@@ -174,7 +174,8 @@ initializer needs only the type of a plain receiver.
 The arguments pass the locations of `methodArgLocs`, and an argument
 stored back is checked again once the call is done, as a function's is
 (`recheckIntElemArgs`). A method that changes what a view shows counts as an
-access that changes it, and changes its elements, not the view (#1225). Two lists
+access that changes it, and changes its elements, not the view (#1225): when only
+the caller knows that they may change (`mayShowChange`), the call is `unprovenConstraint`. Two lists
 of views have one type only when they show one text (`showsSame`). -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
@@ -187,7 +188,10 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let isRange := (rangeType? t).isSome
   let reads := receiverEvaluated p m || !isRange
   let changing := isView t && changesView m
-  let changes ← if changing then do pure ((← locOf prog (.place p)).any (·.2)) else pure false
+  let found ← if changing then locOf prog (.place p) else pure none
+  let changes := found.any (·.2)
+  let vars := (← get).vars
+  let unproven := !(t matches .listIter _ (.view .reading)) && found.any fun (os, m) => mayShowChange vars os m
   let recv ← match consumed with
     | some q => do pure [← passedPlace prog .mutable q]
     | none => if !reads || passedByValue prog self then pure [] else
@@ -206,7 +210,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     pure (k, ← check fit)) fun (k, ks) => do
     if let (true, [e]) := (isView t && (listEquality? m).isSome && t matches .list _, args) then
       unless ← showsSame prog (.place p) e do throw (.typeMismatch t t)
-    if elementMisfit prog t m || changing && !changes then throw (.violatedConstraint t m)
+    if elementMisfit prog t m || changing && !changes then
+      throw (if unproven && !elementMisfit prog t m then .unprovenConstraint m else .violatedConstraint t m)
     if isRange then checkRaises (m == "__next__") (errorKind prog (stopTy prog))
     else if t matches .list _ then checkRaises (listMethodName m == "index")
     else if changing then checkRaises (m == "swap_elements")

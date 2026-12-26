@@ -1,0 +1,6 @@
+{"template": "overloads.template", "cases": [
+{"name": "ov_vs_IS", "statements": ["def f(x: ImmSpan[Int, _]) -> Int: return 1\n\n\ndef f(x: Span[Int, _]) -> Int: return 2\n\n\n\n\ndef main():\n    var xs: List[Int] = [1, 2]\n    var s = xs[0:1]\n    print(f(s))\n    xs[0] = 3\n    print(xs[0])"], "outcome": "finished", "stdout": ["2", "3"]},
+{"name": "ov_vs_ML", "statements": ["def f(x: MutSpan[Int, _]) -> Int: return 1\n\n\ndef f(x: List[Int]) -> Int: return 2\n\n\n\n\ndef main():\n    var xs: List[Int] = [1, 2]\n    var s = xs[0:1]\n    print(f(s))\n    xs[0] = 3\n    print(xs[0])"], "outcome": "finished", "stdout": ["1", "3"]},
+{"name": "ov_vs_MS", "statements": ["def f(x: MutSpan[Int, _]) -> Int: return 1\n\n\ndef f(x: Span[Int, _]) -> Int: return 2\n\n\n\n\ndef main():\n    var xs: List[Int] = [1, 2]\n    var s = xs[0:1]\n    print(f(s))\n    xs[0] = 3\n    print(xs[0])"], "outcome": "finished", "stdout": ["1", "3"]},
+{"name": "ov_vs_SL", "statements": ["def f(x: Span[Int, _]) -> Int: return 1\n\n\ndef f(x: List[Int]) -> Int: return 2\n\n\n\n\ndef main():\n    var xs: List[Int] = [1, 2]\n    var s = xs[0:1]\n    print(f(s))\n    xs[0] = 3\n    print(xs[0])"], "outcome": "finished", "stdout": ["1", "3"]}
+]}

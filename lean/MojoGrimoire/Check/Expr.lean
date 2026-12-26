@@ -128,7 +128,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
   | .withDrops e pre early post => do
-    -- What dies after `e` may be gone already (`Elab.endAt`).
+    -- What dies after `e` may be gone (`endAt`).
     let held := e matches .withDrops _ [] [] []
     let t ← checkCleanup prog e late target pre (if held then post else early ++ post) (checkExprAs prog asRef e ·
       target false (if e matches .call .. | .method .. then project else id))
@@ -136,7 +136,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     pure t
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
-    else checkTemp x (← checkExprAs prog asRef e)
+    else checkTemp x (← checkExprAs prog asRef e (lateList late e))
   | .funRef f => funRefAt prog f target
   | .callValue t c args =>
     have := Ty.sizeOf_pos t
@@ -323,7 +323,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
   termination_by p => (sizeOf p, 0)
 
 /-- Checks `args` of a call of `callee` against `params`, in order, and
-gives each argument's places, read once every argument is evaluated, with
+gives the places of each, read after every argument, with
 the changes recorded when it was checked. A located call that returns a
 reference, passed by reference, is passed uncopied, and must be mutable
 for `mut`; one with a temporary origin is checked as a value. A value
@@ -350,12 +350,11 @@ def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
       apply Prod.Lex.left
       omega
 
-/-- Checks one argument against `prm` and gives the places read late
-with their mark. `rest` checks what follows (`argRest`). A string fits
-no overload. An untyped literal holding an empty one needs a
-list or array (#341). Its written type is checked before its convention
-(#367). For `extend`, even the literal's elements must fit the overload
-(#907). -/
+/-- Checks an argument against `prm` and gives places read late
+and their mark. `rest` checks what follows. A string fits no overload.
+An untyped literal with an empty one needs a list or array (#341).
+Its type comes before its convention (#367). For `extend` its
+elements must. -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → (rest : Option (CheckError → CheckM Unit) := none) → CheckM (List Place × Nat)
   | .place p, rest => do
@@ -366,7 +365,8 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     rejectTypeName prog t
     passValue fit callee prm.conv
     let stands ← literalStands callee load
-    let t' ← if t == .int && es.length != 1 then do
+    let t' ← if ← refusesLiteral prog fit prm es (ownArgs prog es) then pure prm.ty
+      else if t == .int && es.length != 1 then do
         rejectIntElems prog fit es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
         pure prm.ty
       else if t == .unknown && holdsEmpty (.list t es)
@@ -383,7 +383,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
             (elemParams u es) es es.length es.length)
         pure t
-    expectLiteralArg fit callee prm.ty es t'
+    expectLiteralArg fit callee prm es t'
     pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (requireOwnOrigin prog p (typePlace prog p)) (checkIndices prog p) rest

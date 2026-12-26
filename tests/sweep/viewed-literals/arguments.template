@@ -1,0 +1,51 @@
+struct IC(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+    def __deinit__(deinit self): print("del", self.n)
+struct C:
+    var k: Int
+    def __init__(out self, s: Span[Int, _], n: Int):
+        self.k = s[0] * 10 + n
+    def m(self, s: Span[Int, _], n: Int): print("m", s, n)
+    def mm(mut self, s: Span[Int, _], n: Int):
+        self.k += s[0] + n
+    def bump(mut self) -> Int:
+        self.k += 1
+        return self.k
+    def __getitem__(self, s: Span[Int, _], n: Int) -> Int: return s[0] * 10 + n
+    def __call__(self, s: Span[Int, _], n: Int) -> Int: return s[0] * 10 + n
+def up(mut x: Int) -> Int:
+    x += 1
+    return x
+def bump(mut x: IC) -> Int:
+    x.n += 1
+    return x.n
+def eat(var x: IC) -> Int: return x.n
+def eats(var x: String) -> Int: return x.byte_length()
+def add(mut xs: List[Int]) -> Int:
+    xs.append(7)
+    return xs.__len__()
+def f(s: Span[Int, _], n: Int): print("f", s, n)
+def g(s: Span[Int, _], n: Int) -> Int: return s[0] * 10 + n
+def ov(s: Span[Int, _]): print("one")
+def ov(s: Span[Int, _], n: Int): print("two", s, n)
+def fic(s: Span[IC, _], n: Int): print("fic", s[0].n, len(s), n)
+def fil(s: List[IC], n: Int): print("fil", s[0].n, len(s), n)
+def fic2(s: Span[IC, _], n: Int, t: Span[IC, _]): print("fic2", s[0].n, n, t[0].n)
+def fs(s: Span[String, _], n: Int): print("fs", s, n)
+def fl(s: Span[List[Int], _], n: Int): print("fl", len(s[0]), n)
+def fw(s: Span[Int, _], n: Int, t: Span[Int, _], k: Int): print("fw", s, n, t, k)
+def fv(var s: Span[Int, _], n: Int): print("fv", s, n)
+def fg[T: Copyable & Writable](s: Span[T, _], n: Int): print("fg", s, n)
+def ff(s: Span[Float64, _], n: Int): print("ff", s, n)
+def fr(s: Span[Int, _], n: Int) raises:
+    print("fr", s, n)
+    raise Error("no")
+def fd(n: Int, s: Span[Int, _], k: Int = 5): print("fd", n, s, k)
+def ref1(s: Span[Int, _], n: Int) -> Span[Int, s.origin]: return s
+#each
+$body
+#end

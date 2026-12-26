@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.MemberKinds
+import MojoGrimoire.Core.Slice
 import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Check.LibraryFunctions
 
@@ -74,8 +75,9 @@ assignment changes a flag that every struct has (`triviallyFlags`). A subscript
 origins, which take theirs by name; a trait takes none at all (#1597). A function
 has no members and no parameters either, one of the library too, and one of
 several of a name is `ambiguousCall`. A parameter of a generic type
-has no value while nothing gives it one (`genericParameters`). -/
+has no value while nothing gives it one (`genericParameters`). A slice gives parameters as an index does. -/
 def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
+  let m := if (sliceOf m).isSome then typeSubscript else m
   if isAmbiguousName x then some (.ambiguousCall (markedBaseName x))
   else if importsSeveral prog x then some (.ambiguousCall x)
   else if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)

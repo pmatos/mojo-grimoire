@@ -15,9 +15,15 @@ open MojoGrimoire.Check (findStruct triviallyFlags memberKind?)
 /-- The members of the standard library's `List` that the pinned compiler
 has and whose types the model does not have yet (#911). -/
 def unmodelledListMembers : List Name :=
-  ["__hash__", "write_to", "write_repr_to", "unsafe_take_allocation",
-   "_storage", "_dangling_storage",
+  ["unsafe_take_allocation", "_storage", "_dangling_storage",
    "_dealloc_storage", "_write_self_to", "_PointerType", "_InteriorOrigin"]
+
+/-- The members of a view of elements that the pinned compiler has and the model does not (#1225): the
+functions that work on vectors of elements, and what no program needs. -/
+def unmodelledViewMembers : List Name :=
+  ["__merge_with__", "_is_convertible_to_device_type", "_is_implicitly_encodable_to", "_to_device_type",
+   "_unchecked_get", "_write_self_to", "apply", "as_ref", "classify_niche", "count", "get_type_name", "niche_count",
+   "unsafe_origin_cast", "write_niche", "_data", "_len"]
 
 /-- The methods of a number that the pinned compiler has and the model does
 not (#1331), or only for some arguments: the operators called by name

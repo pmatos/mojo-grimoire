@@ -39,8 +39,9 @@ that its name gives, not even one that it asks for: `Writer.write` is
 `unknownAttribute`. A parameter of a generic type has no value while nothing gives it one, so
 `Optional.T` is `arityMismatch`. A subscript of a type's name
 gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
-none, and `notAList` for a trait or a module. An origin such as `AnyOrigin` takes a
-parameter by its name, so its subscript is `arityMismatch` too, and that of any other origin is `notAList`. Any member or subscript of the
+none, and `notAList` for a trait or a module. A slice there, $`S[0:1]`, is a subscript too. An
+origin such as `AnyOrigin` takes a parameter by its name, so its subscript is `arityMismatch` too,
+and that of any other origin is `notAList`. Any member or subscript of the
 name of several functions is `ambiguousCall`.
 A function that the file imports from the
 library is like one of the program.

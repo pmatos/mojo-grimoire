@@ -25,6 +25,10 @@ the hasher gives at the end.
    to `up_6`). Any other value is `typeMismatch` (`hb_update_field`, `up_3`,
    `up_9`, `up_12` to `up_14`). An integer literal has no `__hash__` (`hh_own`,
    `dh_7`).
+   The one parameter of the `__hash__` of a library's type is `hasher`. No
+   argument is `arityMismatch`, a place that is no hasher `typeMismatch`, and
+   a list of values that have no hash `violatedConstraint` (`hn_*`). `hash` of such a
+   list is `typeMismatch` (`hn_l20`).
 3. **Without an own `__hash__` the fields are fed in order** (`hc_seq`,
    `ho_struct`, `kg_nested`). A struct without fields feeds nothing
    (`hc_empty_struct`). A field that cannot be hashed is an error only
