@@ -68,7 +68,7 @@ theorem refVar_check {prog : Program} {sig : FunDecl} {s out : Check.State} {x y
       out = {s with vars := ⟨x, w.ty, .alias (resolvePlace s.vars (.var y))
         (match w.access with | .alias _ ss _ _ => ss | _ => [(y, [])]) (canChangeIn s.vars (.var y)) false,
         [], [], [], [], []⟩ :: s.vars} := by
-  obtain ⟨mid, t, ss, tmp, fresh, checked, read, temp, shapes, rfl⟩ := Check.RefFacts.refPlace_shapes rfl ok
+  obtain ⟨mid, t, ss, tmp, fresh, checked, read, temp, shapes, rfl⟩ := Check.RefFacts.refPlace_shapes rfl (by unfold startVisit; split <;> rfl) ok
   rw [Check.checkIndices_var] at checked
   cases checked
   cases found : s.vars.find? (·.name == y) with

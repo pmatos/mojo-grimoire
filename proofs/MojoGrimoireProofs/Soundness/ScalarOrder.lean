@@ -281,7 +281,7 @@ def callEnd (prog : Program) (fuel : Nat) (env : Env) (discard : Bool) (ps : Lis
 evaluated, left to right, from the machine `m`; they are read, with no
 change, from the machine the last one leaves; and the function runs from
 that machine, on the values read. A call that is a statement gives
-nothing. -/
+nothing, unless it may raise (`diesFirst`). -/
 theorem callOrder {prog : Program} {env : Env} {f : Name} {fd : FunDecl} {args : List Expr}
     {discard : Bool} {n : Nat} {m : Machine} {Pargs : List Pending → Machine → Prop}
     {Q : Result → Machine → Prop} {post : Result → Machine → Prop} (ordinary : Check.OrdinaryCallee f)
@@ -290,8 +290,8 @@ theorem callOrder {prog : Program} {env : Env} {f : Name} {fd : FunDecl} {args :
     (argsRun : RunsAs (evalArgs prog n env fd.params args [] f) m Pargs)
     (loads : ∀ ps s, Pargs ps s → ∀ p ∈ ps, PendingLoads s.store p)
     (call : ∀ ps s raised, Pargs ps s →
-      RunsAs (callFun prog n fd (ps.map (pendingValue s.store)) (callEnd prog n env discard ps) raised) s Q)
-    (finish : ∀ r s, Q r s → post (if discard && r matches .value _ then .value .none else r) s) :
+      RunsAs (callFun prog n fd (ps.map (pendingValue s.store)) (callEnd prog n env (discard && diesFirst prog env (.call f args)) ps) raised) s Q)
+    (finish : ∀ r s, Q r s → post (if discard && diesFirst prog env (.call f args) && r matches .value _ then .value .none else r) s) :
     RunsAs (evalCall prog (n + 1) env (.call f args) [] [] [] discard) m post := by
   have same : fd.params.filter (fun p => p.conv != .out) = fd.params := by
     rw [List.filter_eq_self]

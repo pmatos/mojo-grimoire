@@ -77,7 +77,7 @@ theorem evalCall_print {prog : Program} {ctx : EvalContext prog} {vars : List Va
     have lateNone (backs : Bool) : lateDrops backs [] = ([], []) := by cases backs <;> rfl
     have turns : calleeTurns "print" = ([], "print") := by simp [calleeTurns, print_ordinary.turns]
     rw [evalCall]
-    simp only [temps, List.filter_nil, lateNone, callEnds, turns, print_ordinary.struct, findStruct_free print_ordinary free, builtin]
+    simp only [temps, diesFirst_library print_ordinary free builtin, Bool.and_true, List.filter_nil, lateNone, callEnds, turns, print_ordinary.struct, findStruct_free print_ordinary free, builtin]
     apply Executes.nested 1
     have line : Executes (writingResult "print" (evalOperand prog j env) (loadOperand prog j env) args
         (dropAll prog j env []) (Interp.finishCall (destroy prog j) (dropAll prog j env) [] [] discard ⟨[], []⟩ [] 0 [])
