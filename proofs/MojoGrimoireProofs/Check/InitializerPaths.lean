@@ -20,10 +20,16 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Each component of a field path occurs in the declaration at that depth. -/
+/-- Each component of a field path occurs in the declaration at that depth, and can be read there. -/
 def DeclaredPath (prog : Program) (t : Ty) : Path → Prop
   | [] => True
-  | f :: rest => f ∈ fieldNames prog t ∧ DeclaredPath prog (partTy prog t [f]) rest
+  | f :: rest => f ∈ fieldNames prog t ∧ fieldOf prog t f = .ok (partTy prog t [f]) ∧ DeclaredPath prog (partTy prog t [f]) rest
+
+/-- A path of fields that the structs of the program declare, whether they can be read or not. -/
+inductive NamedPath (prog : Program) : Ty → Path → Prop where
+  | nil {t} : NamedPath prog t []
+  | cons {s sd f t rest} (found : Declares prog s sd) (declared : declaredTy sd f = some t)
+      (tail : NamedPath prog t rest) : NamedPath prog (.struct s) (f :: rest)
 
 /-- A field that a declaration list gives a type is one of its names. -/
 theorem fieldName_of_declared {ds : List (Name × Ty)} {f : Name} {u : Ty}
@@ -37,11 +43,10 @@ theorem fieldName_of_typedField {prog : Program} {s f : Name} {sd : StructDecl} 
     f ∈ fieldNames prog (.struct s) := by
   simpa [fieldNames, dataStruct_found found.found] using fieldName_of_declared (declaredTy_some.mp typed).1
 
-/-- Traversing one known field uses its declared type. -/
-theorem partTy_single_field {prog : Program} {s f : Name} {sd : StructDecl} {u : Ty}
-    (found : Declares prog s sd) (typed : declaredTy sd f = some u) :
-    partTy prog (.struct s) [f] = u := by
-  simp [partTy, fieldOf_found found.found (fieldTy_declared typed) (declaredTy_some.mp typed).2]
+/-- Traversing one field that can be read uses its type. -/
+theorem partTy_single_field {prog : Program} {t u : Ty} {f : Name} (typed : fieldOf prog t f = .ok u) :
+    partTy prog t [f] = u := by
+  simp [partTy, typed]
 
 /-- The type of a part is found one field at a time. -/
 theorem partTy_step (prog : Program) (t : Ty) (f : Name) (rest : Path) :
@@ -52,6 +57,16 @@ theorem partTy_step (prog : Program) (t : Ty) (f : Name) (rest : Path) :
     simp only [partTy, h]
     cases rest <;> rfl
 
+/-- A declared path goes on with a field that can be read at the type it leads to. -/
+theorem DeclaredPath.snoc {prog : Program} {f : Name} {u : Ty} : ∀ (path : Path) {t : Ty}, DeclaredPath prog t path →
+    f ∈ fieldNames prog (partTy prog t path) → fieldOf prog (partTy prog t path) f = .ok u →
+    DeclaredPath prog t (path ++ [f]) ∧ partTy prog t (path ++ [f]) = u
+  | [], _, _, name, typed => ⟨⟨name, (partTy_single_field typed).symm ▸ typed, trivial⟩, partTy_single_field typed⟩
+  | g :: path, t, declared, name, typed => by
+    rw [partTy_step] at name typed
+    obtain ⟨more, ends⟩ := DeclaredPath.snoc path declared.2.2 name typed
+    exact ⟨⟨declared.1, declared.2.1, more⟩, by rw [List.cons_append, partTy_step]; exact ends⟩
+
 /-- What follows the prefix `pre` of a declared path is declared at the
 type that `pre` reaches. -/
 theorem DeclaredPath.drop {prog : Program} : ∀ (pre tail : Path) {t : Ty},
@@ -59,38 +74,48 @@ theorem DeclaredPath.drop {prog : Program} : ∀ (pre tail : Path) {t : Ty},
   | [], _, _, h => h
   | f :: pre, tail, t, h => by
     rw [partTy_step]
-    exact DeclaredPath.drop pre tail h.2
+    exact DeclaredPath.drop pre tail h.2.2
+
+/-- What follows a prefix of a named path is named at the type that the prefix reaches, if the prefix can be read. -/
+theorem NamedPath.drop {prog : Program} : ∀ (pre : Path) {tail more : Path} {t : Ty},
+    NamedPath prog t (pre ++ tail) → DeclaredPath prog t (pre ++ more) → NamedPath prog (partTy prog t pre) tail
+  | [], _, _, _, h, _ => h
+  | f :: pre, tail, more, _, .cons found declared rest, read => by
+    rw [partTy_step]
+    have typed := fieldOf_found found.found (fieldTy_declared declared) (declaredTy_some.mp declared).2 read.2.1
+    exact NamedPath.drop pre (typed ▸ rest) read.2.2
 
 /-- When the part `write` of a part of type `t` is initialized, a
-declared part `blank` apart from it is covered by one of the remaining
+named part `blank` apart from it is covered by one of the remaining
 uninitialized parts. -/
 theorem remainder_covers {prog : Program} : ∀ (write blank : Path) {t : Ty},
-    DeclaredPath prog t blank → ¬ write <+: blank → ¬ blank <+: write →
+    NamedPath prog t blank → DeclaredPath prog t write → ¬ write <+: blank → ¬ blank <+: write →
     ∃ covered ∈ remainder prog t write, covered <+: blank
-  | [], _, _, _, apart, _ => (apart List.nil_prefix).elim
-  | _ :: _, [], _, _, _, apart => (apart List.nil_prefix).elim
-  | f :: write, g :: blank, t, declared, firstApart, secondApart => by
-    have parts : remainder prog t (f :: write) =
-        ((fieldNames prog t).filter (· != f)).map ([·]) ++
-        (remainder prog (partTy prog t [f]) write).map (f :: ·) := by
-      cases h : fieldOf prog t f <;> simp [remainder, partTy, h]
+  | [], _, _, _, _, apart, _ => (apart List.nil_prefix).elim
+  | _ :: _, [], _, _, _, _, apart => (apart List.nil_prefix).elim
+  | f :: write, g :: blank, _, .cons (s := s) found declared rest, read, firstApart, secondApart => by
+    have parts : remainder prog (.struct s) (f :: write) =
+        ((fieldNames prog (.struct s)).filter (· != f)).map ([·]) ++
+        (remainder prog (partTy prog (.struct s) [f]) write).map (f :: ·) := by
+      cases h : fieldOf prog (.struct s) f <;> simp [remainder, partTy, h]
     rw [parts]
     by_cases same : f = g
     · subst g
-      obtain ⟨old, mem, prior⟩ := remainder_covers write blank declared.2
+      have typed := fieldOf_found found.found (fieldTy_declared declared) (declaredTy_some.mp declared).2 read.2.1
+      obtain ⟨old, mem, prior⟩ := remainder_covers write blank (typed ▸ rest) read.2.2
         (fun h => firstApart (List.cons_prefix_cons.mpr ⟨rfl, h⟩))
         (fun h => secondApart (List.cons_prefix_cons.mpr ⟨rfl, h⟩))
       exact ⟨f :: old, List.mem_append_right _ (List.mem_map.mpr ⟨old, mem, rfl⟩),
         List.cons_prefix_cons.mpr ⟨rfl, prior⟩⟩
-    · have sibling : g ∈ (fieldNames prog t).filter (· != f) :=
-        List.mem_filter.mpr ⟨declared.1, by simp [Ne.symm same]⟩
+    · have sibling : g ∈ (fieldNames prog (.struct s)).filter (· != f) :=
+        List.mem_filter.mpr ⟨fieldName_of_typedField found declared, by simp [Ne.symm same]⟩
       exact ⟨[g], List.mem_append_left _ (List.mem_map.mpr ⟨g, sibling, rfl⟩), List.prefix_append [g] blank⟩
 
-/-- Initializing a field retains an uninitialized prefix for a declared
+/-- Initializing a field retains an uninitialized prefix for a named
 field path apart from the write. When the old marker also covered the
 write, the sibling marker in its remainder continues to cover this path. -/
 theorem initPart_preserves_cover {prog : Program} {t : Ty} {us : List Path} {write blank : Path}
-    (declared : DeclaredPath prog t blank) (firstApart : ¬ write <+: blank) (secondApart : ¬ blank <+: write)
+    (named : NamedPath prog t blank) (read : DeclaredPath prog t write) (firstApart : ¬ write <+: blank) (secondApart : ¬ blank <+: write)
     (covered : ∃ pre ∈ us, pre <+: blank) : ∃ pre ∈ initPart prog us t write, pre <+: blank := by
   obtain ⟨pre, member, prior⟩ := covered
   let keep := us.filter (!write.isPrefixOf ·)
@@ -109,7 +134,8 @@ theorem initPart_preserves_cover {prog : Program} {t : Ty} {us : List Path} {wri
       have writeAbove := List.isPrefixOf_iff_prefix.mp (List.find?_some (p := fun u : Path => u.isPrefixOf write) found)
       obtain ⟨wTail, rfl⟩ := writeAbove
       obtain ⟨bTail, rfl⟩ := prior
-      obtain ⟨remaining, mem, covers⟩ := remainder_covers wTail bTail (DeclaredPath.drop pre bTail declared)
+      obtain ⟨remaining, mem, covers⟩ := remainder_covers wTail bTail (NamedPath.drop pre named read)
+        (DeclaredPath.drop pre wTail read)
         (fun h => firstApart ((List.prefix_append_right_inj pre).mpr h)) (fun h => secondApart ((List.prefix_append_right_inj pre).mpr h))
       exact ⟨pre ++ remaining, List.mem_append_right _ (List.mem_map.mpr
         ⟨remaining, by simpa only [List.drop_left] using mem, rfl⟩), (List.prefix_append_right_inj pre).mpr covers⟩

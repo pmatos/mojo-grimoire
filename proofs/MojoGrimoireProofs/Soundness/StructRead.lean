@@ -50,19 +50,19 @@ theorem FieldPath.split {prog : Program} {t u : Ty} {before after : List Step}
       obtain ⟨mid, first, last⟩ := ih tail
       exact ⟨mid, .field found declared first, last⟩
 
-/-- The interpreter gives a place of fields the type that the path of its
+/-- The type that the interpreter gives a place of fields, if it gives one, is that which the path of its
 fields leads to. -/
 theorem interpTy_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (lookup : env.lookup x = some b) :
     ∀ (p : Place) (steps : List Step) (u : Ty), fieldSteps p = some (x, steps) → FieldPath prog b.ty steps u →
-      Interp.placeTy prog env p = some u
-  | .var y, steps, u, h, path => by
+      ∀ {t : Ty}, Interp.placeTy prog env p = some t → t = u
+  | .var y, steps, u, h, path, t, typed => by
     simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    simp only [Interp.placeTy, lookup, Option.map_some]
-    generalize b.ty = t at path
+    simp only [Interp.placeTy, lookup, Option.map_some, Option.some.injEq] at typed
+    generalize b.ty = t at path typed
     cases path
-    rfl
-  | .field q f, steps, u, h, path => by
+    exact typed.symm
+  | .field q f, steps, u, h, path, t, typed => by
     replace h := fieldSteps_field h
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := h
     simp only [Prod.mk.injEq] at eq
@@ -71,9 +71,12 @@ theorem interpTy_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     cases last with
     | field found declared tail =>
       cases tail
-      simp [Interp.placeTy, interpTy_fields lookup q inner _ hq first,
-        fieldOf_found found.found (fieldTy_declared declared) (declaredTy_some.mp declared).2, Except.toOption]
-  | .index .., _, _, h, _ | .transferred _, _, _, h, _ | .deref .., _, _, h, _ => by simp [fieldSteps] at h
+      obtain ⟨w, inside, field⟩ := Option.bind_eq_some_iff.mp typed
+      rw [interpTy_fields lookup q inner _ hq first inside] at field
+      cases ok : fieldOf prog (.struct _) f with
+      | error => rw [ok] at field; cases field
+      | ok => rw [ok] at field; cases field; exact fieldOf_found found.found (fieldTy_declared declared) (declaredTy_some.mp declared).2 ok
+  | .index .., _, _, h, _, _, _ | .transferred _, _, _, h, _, _, _ | .deref .., _, _, h, _, _, _ => by simp [fieldSteps] at h
 
 /-- One step of evaluating a place of fields: it gives a reference to its
 variable's cell, with the field steps after the variable's path, and
@@ -97,10 +100,15 @@ theorem fieldsPart {prog : Program} {env : Env} {x : Name} {b : Binding} (lookup
       cases n with
       | zero => exact ReadOnly.out _ _
       | succ k => exact (fieldsPart lookup m q inner mid k first hq).nested 1
-    have ty := interpTy_fields lookup q inner mid hq first
     have step : fieldStep prog env q f = pure (.field f) := by
       cases last
-      by_cases len : (f == "_len") = true <;> simp [fieldStep, len, ty]
+      by_cases len : (f == "_len") = true
+      · cases ty : Interp.placeTy prog env q with
+        | none => simp [fieldStep, len, ty]
+        | some w =>
+          obtain rfl := interpTy_fields lookup q inner _ hq first ty
+          simp [fieldStep, len, ty]
+      · simp [fieldStep, len]
     simp only [placePart, step]
     refine base.bind ?_
     simp only [← List.append_assoc]
