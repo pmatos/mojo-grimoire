@@ -33,11 +33,11 @@ such call, of the elements, and so is `Set(…)`.
 another, which stands for `not (a in b)`.
 :::
 
-:::readable MojoGrimoire.Core.isCounterTy MojoGrimoire.Core.counterCall MojoGrimoire.Core.isDequeTy MojoGrimoire.Core.isSequenceTy MojoGrimoire.Core.isBitSetTy MojoGrimoire.Core.dequeCall MojoGrimoire.Core.linkedListCall MojoGrimoire.Core.heldDequeCall
+:::readable MojoGrimoire.Core.isCounterTy MojoGrimoire.Core.counterCall MojoGrimoire.Core.isDequeTy MojoGrimoire.Core.isSequenceTy MojoGrimoire.Core.isBitSetTy MojoGrimoire.Core.dequeCall MojoGrimoire.Core.linkedListCall MojoGrimoire.Core.heldDequeCall MojoGrimoire.Core.bitSetCall
 *Definition: the types of the other collections.* `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
 `BitSet[n]` are types of the same kind. A counter holds what a dictionary to
-`Int` does, and each of the others a list of its elements. `Counter(…)`, `Deque(…)` and
-`LinkedList(…)` without a type are calls until the arguments have given it.
+`Int` does, and each of the others a list of its elements. `Counter(…)`, `Deque(…)`,
+`LinkedList(…)` and `BitSet(…)` without a type are calls until the arguments have given it.
 :::
 
 :::readable MojoGrimoire.Core.sizeKeywords MojoGrimoire.Core.makerNames MojoGrimoire.Core.keywordMaker?
@@ -112,6 +112,8 @@ MojoGrimoire.Core.keywordMaker? 17032256038326423036
 MojoGrimoire.Core.copyingDeques 11168248475860437673
 
 MojoGrimoire.Core.isKeywordDictTy 12286752257173035893
+
+MojoGrimoire.Core.bitSetCall 5551296597706690967
 
 MojoGrimoire.Core.visitedName 11487957272078487844
 ```

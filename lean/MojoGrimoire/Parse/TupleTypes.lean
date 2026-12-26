@@ -98,8 +98,8 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       match typeNumber? n with
       | some k => if elementTy prog t && staticElement prog 64 t then .struct (staticTupleName (Print.tyText t) k) else hiddenTy "$indexType"
       | none => .fn ps r effect
-    else if let (some "IndexList", [n]) := (appliedGeneric? r, ps.types) then
-      (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k)
+    else if let (some "IndexList", n :: ts) := (appliedGeneric? r, ps.types) then
+      if ts.length > 1 then .fn ps r effect else (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k ts.head?)
     else if let (some "BitSet", [n]) := (appliedGeneric? r, ps.types) then
       (typeNumber? n).elim (.fn ps r effect) fun k => .struct (appliedName "BitSet" [toString k])
     else if let some g := (appliedGeneric? r).filter fun g => libraryTakes g ps.types.length && ps.types.all (elementTy prog) then
@@ -199,10 +199,9 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       guard (depth == 0)
       pure s!"Counter[{← typeText (structText prog fuel) 1 k}]"
     else if isIndexListName s then do
-      let [n] ← appliedArguments prog s | none
-      let n ← typeNumber? n
-      pure (if depth == 0 then s!"IndexList[{n}, int64]" else
-        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.int64]")
+      let (n, t) ← indexType? s
+      pure (if depth == 0 then s!"IndexList[{n}, {t.dtypeName}]" else
+        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.{t.dtypeName}]")
     else if isStaticTupleName s then do
       let [t, n] ← appliedArguments prog s | none
       let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""

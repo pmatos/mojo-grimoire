@@ -11,4 +11,4 @@ def main():
 The compiler prints `3 2`. The specification gives an array its `length`
 and `T`, the type of its elements, and still rejects its types `type` and
 `device_type` after a colon, though not as values, as in `_ = a.type`
-([#2060](https://github.com/pmatos/mojo-grimoire/issues/2060)).
+([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).

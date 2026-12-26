@@ -23,6 +23,24 @@ and elements without a value. `List[T](move=xs^)` is the list `xs`, and moves no
 `v`, which it borrows. Each copy is made where it stays.
 :::
 
+:::readable MojoGrimoire.Parse.listOfSource
+*Definition: the list of what a loop gives.* It holds a copy of each element that a
+loop over the value gives, in that order.
+:::
+
+:::readable MojoGrimoire.Parse.castIndexSource
+*Rule: converting a list of indices.* `i.cast[t]()` is the list of the same length whose
+numbers are of the type $`t`, each converted as it is stored.
+:::
+
+:::readable MojoGrimoire.Parse.tupleReversedSource MojoGrimoire.Parse.tupleJoinedSource MojoGrimoire.Parse.optionalMappedSource MojoGrimoire.Parse.optionalKeptSource
+*Definition: values made of others.* The functions behind `t.reverse()`, `t.concat(u)` and `o.map(f)`.
+The first two are written for the number of the elements, each of which moves out of its tuple.
+The value that $`o` holds moves once, into the parameter of $`f`. When $`f` gives nothing, the result holds `None` as
+a value, so `Bool(o.map(f))` is still `True` for an $`o` that is not empty. Two more
+hold a value that tests true, or one that tests false, for `x or o` and `x and o`.
+:::
+
 :::readable MojoGrimoire.Parse.madeArraySource
 *Definition: an array of default values in generic code.* Where $`n` is a
 parameter, `Array[T, n]()` is checked as a function that makes as many values
@@ -149,6 +167,17 @@ MojoGrimoire.Parse.heldVars 1174241702216901015
 MojoGrimoire.Parse.eachClosureSource 14774195890368115093
 
 MojoGrimoire.Parse.unsetSource 6981642513178034411
+MojoGrimoire.Parse.listOfSource 11192425758779111139
+
+MojoGrimoire.Parse.castIndexSource 4877783608328959615
+
+MojoGrimoire.Parse.tupleReversedSource 15544469263026687162
+
+MojoGrimoire.Parse.tupleJoinedSource 17812268580658831543
+
+MojoGrimoire.Parse.optionalMappedSource 8891056527846438788
+
+MojoGrimoire.Parse.optionalKeptSource 9106943377081316784
 
 MojoGrimoire.Parse.heldTexts 5003550842723286581
 

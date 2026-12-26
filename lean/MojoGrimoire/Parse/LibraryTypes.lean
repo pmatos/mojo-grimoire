@@ -58,7 +58,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n
   | some "Variant", ts => variantDecl prog s ts
   | some "StaticTuple", [t, n] => (typeNumber? n).bind (staticTupleDecl prog s t)
-  | some "IndexList", [n] => (typeNumber? n).bind (indexListDecl s)
+  | some "IndexList", _ => (indexType? s).bind fun (n, t) => indexListDecl s n t
   | some "Counter", [k] => counterDecl prog s k held
   | some "Deque", [t] => dequeDecl prog s t
   | some "LinkedList", [t] => linkedListDecl prog s t
@@ -100,7 +100,7 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "StringDict", [v] => dictParts .string v
   | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
   | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
-  | some "IndexList", [n] => ((typeNumber? n).map (staticTupleName "Int")).toList
+  | some "IndexList", _ => ((indexType? s).map fun (n, _) => staticTupleName "Int" n).toList
   | some "Counter", [k] => counterParts k
   | some "LinkedList", [t] => [optionalName (Print.tyText t)]
   | some "CounterLiteral", [.array k _] => [appliedName "Counter" [Print.tyText k]]

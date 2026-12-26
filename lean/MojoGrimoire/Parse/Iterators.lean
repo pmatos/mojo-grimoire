@@ -265,11 +265,11 @@ def TyEnv.clash (env : TyEnv) (prog : Program) (source : Expr) : List Stmt :=
     else .expr (.call (functionName "swap" [Print.tyText t]) [.place p, .place p])
 
 /-- Whether a value of the type `t` has no method `__iter__`: the name of a
-type, a function, a number, a vector, `None`, or a value of a struct of the program without one
+type, a function, a number, a vector, `None`, a tuple, or a value of a struct of the program without one
 (#1597). A library type is left to the walks that know its methods. -/
 def lacksIter (prog : Program) : Ty → Bool
   | .num _ | .bool | .noneType | .fn .. => true
-  | .struct s => (typeValue? s).isSome || (Ty.struct s).lanes?.isSome ||
+  | .struct s => (typeValue? s).isSome || (Ty.struct s).lanes?.isSome || isTupleName s ||
     s.all (fun c => c.isAlphanum || c == '_') && !preludeTypes.contains s &&
       (findStruct prog s).any fun sd => !sd.trait && !sd.archetype && (findMethod sd "__iter__").isNone
   | _ => false

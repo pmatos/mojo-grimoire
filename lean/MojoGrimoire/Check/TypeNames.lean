@@ -263,8 +263,8 @@ def slotError (prog : Program) (g : Name) (least n : Nat) : List TypeSlot → Fn
   | [], .cons .. => some (.arityMismatch g n (n + 1))
   | slot :: slots, .cons _ _ t ps =>
     if ps.types.length > slots.length then some (.arityMismatch g (n + 1 + slots.length) (n + 1 + ps.types.length)) else
-    let own := match slot with
-      | .type => if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t
+    let own : Option CheckError := match slot with
+      | .type => if t == .unknown || (typeNumber? t).isSome then some typeArgumentMismatch else annotationErrorIn prog true t
       | .number => if (typeNumber? t).isSome then none else if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
       | .hasher => (if t matches .struct _ then annotationErrorIn prog true t else none).getD typeArgumentMismatch
     own <|> slotError prog g least (n + 1) slots ps

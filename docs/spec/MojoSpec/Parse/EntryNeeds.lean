@@ -15,9 +15,9 @@ open MojoSpecSite
 `|` and `|=` of a dictionary, and `add` and `clear` of a set, need keys and values that
 can be destroyed. For a type parameter $`K` without the bound `Deinitable`, `d[k] = v` is
 an `unprovenConstraint` error, and for a type that is not `Deinitable` a
-`violatedConstraint` error.
+`violatedConstraint` error. `o.or_else(d)` of an optional value needs the same of what it holds.
 :::
 
 ```pins
-MojoGrimoire.Parse.unmetEntryMethod? 14169434276734855616
+MojoGrimoire.Parse.unmetEntryMethod? 12352438899149462621
 ```

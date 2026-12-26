@@ -167,13 +167,11 @@ def exprText (ctx : Nat) : Expr → String
     else if f == elementsPart then "[" ++ argsText args ++ "]"
     else if f == setCall then "{" ++ argsText args ++ "}"
     else if f == typeMissing then "Variant(0)"
-    else if f == counterCall then "Counter(" ++ argsText args ++ ")"
-    else if f == dequeCall then "Deque(" ++ argsText args ++ ")"
-    else if f == linkedListCall then "LinkedList(" ++ argsText args ++ ")"
+    else if let some t := [(counterCall, "Counter"), (dequeCall, "Deque"), (linkedListCall, "LinkedList"), (bitSetCall, "BitSet"), (setTypeCall, "Set")].lookup f then
+      t ++ "(" ++ argsText args ++ ")"
     else if let some (t, names) := keywordMaker? f then
       t ++ "(" ++ ", ".intercalate ((names.zip (argTexts args)).map fun (x, e) => x ++ "=" ++ e) ++ ")"
-    else if f == setTypeCall then "Set(" ++ argsText args ++ ")"
-    else if f == indicesCall then argsText args
+    else if f == indicesCall || f == asIndexCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else if f == Parse.ellipsisType then "..."
@@ -227,8 +225,8 @@ def exprText (ctx : Nat) : Expr → String
       -- The type of the struct itself, which its own members name `Self`. Brackets that
       -- leave all open tell the type from a call of the struct.
       tyText t ++ (if !Check.holdsPointer t || (tyText t).endsWith "]" then "" else "[...]") ++ "(" ++ argsText args ++ ")"
-    else tyText t ++ "(" ++ exprText 0 (.call f args) ++ ")"
-  | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
+    else madeText t [.call f args] ++ "(" ++ exprText 0 (.call f args) ++ ")"
+  | .list t es => madeText t es ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e

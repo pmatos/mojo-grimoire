@@ -64,7 +64,9 @@ literal of the constant's type (`dictOfCall`).
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
 first, and it has the type that the method returns. $`a` becomes a value of the
 type of the parameter, unless that is a tuple. In a list, an array, a view or a
-tuple it is a search among the elements, which must be comparable. In a
+tuple it is a search among the elements, which must be comparable, and so must $`a`:
+`typeMismatch` otherwise. A tuple with no element of the type of $`a` is a `violatedConstraint`. The types of the elements are
+compared with that of $`a` from the first on, and a type parameter met before they agree is an `unprovenConstraint`. In a
 string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
 parameter of `__contains__`, such as `StaticString`. A number holds only itself.
 Anything else is `missingMethod`, but the name of a type whose values can be searched, as in
@@ -88,7 +90,7 @@ MojoGrimoire.Parse.dictLiteral 3199793587013759731
 
 MojoGrimoire.Parse.appliedCreation 17384094190553863793
 
-MojoGrimoire.Parse.bracesValue 7452351456025750429
+MojoGrimoire.Parse.bracesValue 6838646081648195827
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
@@ -108,7 +110,7 @@ MojoGrimoire.Parse.setLiteral 4086546790209382443
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 15041517976563213906
+MojoGrimoire.Parse.containsCall 12169787148539507726
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 

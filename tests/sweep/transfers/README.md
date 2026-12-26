@@ -49,7 +49,8 @@ getter's result. A *transfer* is a place followed by `^`.
    `rp_rb_dupm`, `rv_fi`, `rv_intlit`, `rv_arith`, `rv_lenl`, `rv_xget`);
    a copy, `x.copy()` or `T(copy=x)`, or the result of a generic function
    it can hold (`rp_rb_cp`, `rp_rb_copykw`, `rp_rb_cpg`, `rv_kcopy`,
-   `rv_gint`).
+   `rv_gint`), as it can that of a function that raises, and what a
+   collection held (`mo_s_*`): these are given in memory.
 2. A place given to a borrowing destination is borrowed: nothing is
    copied, and a `mut` parameter changes the place itself (`ic_mu_x_u`).
 3. A place given to an owning destination is copied. The type must be

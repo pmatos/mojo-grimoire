@@ -55,7 +55,8 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether the generic type `g` of the library takes `n` types: as many as
 `libraryGenerics` says, and a variant or a `zip` any number (#2059). -/
-def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || (g == "Variant" || g == "_ZipIterator") && n != 0
+def libraryTakes (g : Name) (n : Nat) : Bool :=
+  libraryArity g == some n || (g == "Variant" || g == "_ZipIterator") && n != 0 || g == "IndexList" && n == 2
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
 type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
@@ -308,7 +309,7 @@ def listFunctions : List Name :=
   ["listFilled", "listReserved", "listUnset", "listSum", "listAdd", "listProduct", "listRepeat",
    "listFind", "listEach", "listEachRead", "listEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
-   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "dictOf", "dictOfOwn"]
+   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "arrayRepeated", "arrayJoined", "listOf", "indexCast", "tupleReversed", "tupleJoined", "optionalMapped", "optionalKept", "optionalPassed", "dictOf", "dictOfOwn"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

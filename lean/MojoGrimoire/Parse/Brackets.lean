@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.Monad
 import MojoGrimoire.Check.PointerTypes
 import MojoGrimoire.Core.Foreign
@@ -161,6 +162,15 @@ def spelledOut (depth : Nat) : List Token → Bool
     | .ident _, some (.sym "=") => depth == 1 || spelledOut depth ts
     | _, _ => spelledOut depth ts
 
+/-- The type of the library `s` that counts something, applied to `ts` by position. An
+`IndexList` takes the type of its numbers only by name, so a second argument is one more than it has
+(#2060), but for the type in the name of the list itself (`indexListName`). -/
+def sizedArguments (s : Name) (ts : List Ty) : Ty :=
+  let named : Bool := match ts with
+    | [_, .num k] => k != .int .int
+    | _ => false
+  appliedTy s (if s == "IndexList" && ts.length == 2 && !named then ts ++ [literalTy 0] else ts)
+
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do
@@ -292,7 +302,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) (variant := false) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := ((st.toks.drop 1).take 2).map (·.tok) == [.sym "]", .sym "("]
-    let operation := (variant || (vectorParameters ++ laneMoves).contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
+    let operation := (variant || x == "repeat" || x == "test_range" || (vectorParameters ++ laneMoves).contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
       (["StaticTuple", "Index", "IndexList"].any st.imports.contains) && x == "get") && called st.toks
     let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       -- A type is the index of a variant, but not before the arguments of a call. What `alloc` has in
@@ -305,7 +315,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   match p with
   | .var g => return (← named g).map .var
   | .field q m =>
-    let variant := m == "__init__" && match q with | .var x => isVariantName x | _ => false
+    let variant := m == "__init__" && match q with | .var x => (isVariantName x || isStaticTupleName x) | _ => false
     return (← named m variant).map (.field q)
   | _ => return none
 

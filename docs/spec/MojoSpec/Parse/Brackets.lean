@@ -45,11 +45,11 @@ Where the text of a name is read again, what it applies tells which of these
 names its file imports.
 :::
 
-:::readable MojoGrimoire.Parse.spelledGenerics MojoGrimoire.Parse.spelledOut
+:::readable MojoGrimoire.Parse.spelledGenerics MojoGrimoire.Parse.spelledOut MojoGrimoire.Parse.sizedArguments
 *Rule: library types with named arguments.* The arguments of a generic type of the
 library may follow the names of its parameters, and `...` leaves the others open:
 `Array[length=3, T=Int]`, `Dict[V=Int, ...]`. `List` takes its argument by position
-alone.
+alone, and `IndexList` the type of its numbers by name alone, so `IndexList[3, 3]` has an argument too many.
 :::
 
 :::readable MojoGrimoire.Parse.typeOfWord MojoGrimoire.Parse.isTypeOf MojoGrimoire.Parse.typeOfArgs MojoGrimoire.Parse.typeOfText MojoGrimoire.Parse.atTypeOf
@@ -64,7 +64,7 @@ variable, or after the name of a member, brackets hold arguments when they
 hold several of them, one with the name of its parameter, a type that is
 no value, also the type that `alloc[T](n)` takes, or nothing before the arguments of a call, as in `f[](x)`. So does a
 single value after the name of a method of vectors that is called,
-`v.slice[4]()`, or of a method of a variant. Any other single value, or a slice, reads as an index, and is an argument
+`v.slice[4]()`, or of a method of a variant, an array or a `BitSet`, `a.repeat[2]()`. Any other single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
 :::
 
@@ -96,7 +96,7 @@ MojoGrimoire.Parse.bracketText 4286239752796132433
 
 MojoGrimoire.Parse.typeSuffix 17896807311130682847
 
-MojoGrimoire.Parse.appliedPlace 14996048987858243693
+MojoGrimoire.Parse.appliedPlace 8063072917976085017
 
 MojoGrimoire.Parse.called 11689167315280487961
 
@@ -127,6 +127,8 @@ MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 MojoGrimoire.Parse.appliesHere 11055070640883273546
 
 MojoGrimoire.Parse.appliedArgumentLine 6450200167069116119
+
+MojoGrimoire.Parse.sizedArguments 1682631670841422246
 
 MojoGrimoire.Parse.spelledGenerics 5717085764547358798
 

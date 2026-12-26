@@ -89,10 +89,13 @@ def collectionValue (g : Name) (t : Option Ty) (args : List Expr) : P Expr := do
   let made (m : Name) := (t.map fun t => methodCallee (Print.tyText t) m).getD heldDequeCall
   if names.all (·.isNone) then
     return match t with
-      | some t => if args.isEmpty || g == "Deque" || g == "LinkedList" then .list t values else other
+      | some t => if args.isEmpty || g == "Deque" || g == "LinkedList" || g == "BitSet" then .list t values else other
       | none => if args.isEmpty then other else
-          if g == "Deque" then .call dequeCall values else if g == "LinkedList" then .call linkedListCall values else other
+          if g == "Deque" then .call dequeCall values else if g == "LinkedList" then .call linkedListCall values
+          else if g == "BitSet" then .call bitSetCall values else other
   let given := (names.map (·.getD "")).zip values
+  -- An empty tuple says that the elements which do not fit are left out, as they are without it.
+  let given := if g == "BitSet" then given.filter (· != ("truncate_set_bits", .call tupleCall [])) else given
   if let ("BitSet", some _, [("resized_from", .place p)]) := (g, t, given) then
     return .call (made "$from") [.place p]
   let sizes := sizeKeywords g
@@ -305,6 +308,10 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
     return .list t (← args)
   return .list t (← if [allocationOwner, thinOwner, singleOwner].any (generic == some ·) then args else values)
 
+/-- The call `Index(…)` with the arguments `es`, of a list of the type `IndexList[ts]`. -/
+def indexList (ts : List Ty) (es : List Expr) : Expr :=
+  .list (appliedTy "IndexList" ts) (es.map fun e => if e matches .int _ then e else .call asIndexCall [e])
+
 /-- The value that a call of the type `x` of the library makes where the
 program gives it no arguments in brackets, if such a call is next: `args` reads
 the arguments of a call, and `values` those that no keyword gives. -/
@@ -320,7 +327,7 @@ def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) :
     p
   if x == "Index" && (← get).imports.contains x && !(← get).locals.contains x then
     let es ← read values
-    return some (.list (appliedTy "IndexList" [literalTy es.length]) es)
+    return some (indexList [literalTy es.length] es)
   unless ["Variant", "StaticTuple", "IndexList", "Counter"].contains x || collectionNames.contains x do return none
   -- A program may have a `Dict` of its own, but none with this name of a parameter,
   -- which the printer gives an argument that fits no initializer.
@@ -341,7 +348,8 @@ def namesVariant (p : Place) : Bool :=
 brackets, as in `v.slice[4]()` or `v.isa[Int]()`, or the initializer of the type `p` of variants
 with them. -/
 def takesBrackets (p : Place) (m : Name) : Bool :=
-  (takesLanes m || isVariantMethod m || isStaticMethod m || m.startsWith "__init__[" && namesVariant p) && m.endsWith "]"
+  (takesLanes m || isVariantMethod m || isStaticMethod m || ["repeat[", "test_range["].any (m.startsWith ·) || m.startsWith "__init__[" && namesVariant p) &&
+    m.endsWith "]"
 
 /-- The construction of the generic type `x` with the arguments `es` and too few types in
 brackets, which fits no initializer. `Dict()` has none of them anyway. -/

@@ -5,7 +5,6 @@
     "explicit-containers/k_arc_with": 2051,
     "explicit-containers/k_owned": 2051,
     "explicit-containers/k_tuple_with": 2051,
-    "explicit-containers/kc_opt_or_else": 2051,
     "explicit-containers/ks_set_add": 2051
   }
 }

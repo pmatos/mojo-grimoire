@@ -56,7 +56,8 @@ may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
 included, or is `unknownAttribute`. A
 type that leaves a parameter open is `invalidType`, but for the types of
 arguments, of parameters and of variables with a first value. As the argument of
-another type, or where a type parameter needs a type, it is a `typeMismatch`. An
+another type, or where a type parameter needs a type, it is a `typeMismatch`. A type of the
+library with more arguments than it takes is an `arityMismatch` (`checkCount`). An
 expression in the place of a type is what the section on types that an expression
 picks says (`typeExpression`). The origins of a
 struct are kept as written, beside the instance that its other arguments choose.
@@ -80,7 +81,7 @@ MojoGrimoire.Comptime.meaningStep 6284296618447653352
 
 MojoGrimoire.Comptime.memberMeaning 5826728499830551504
 
-MojoGrimoire.Comptime.tyStep 9022466254284191575
+MojoGrimoire.Comptime.tyStep 10553173761415891929
 
 MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

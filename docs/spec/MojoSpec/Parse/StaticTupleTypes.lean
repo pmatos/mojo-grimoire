@@ -36,7 +36,7 @@ parentheses, with no comma after a single one: `(4)`.
 for its elements, and holds them in an array that no program can name.
 :::
 
-:::readable MojoGrimoire.Parse.indexListSource MojoGrimoire.Parse.indexListDecl
+:::readable MojoGrimoire.Parse.indexListSource MojoGrimoire.Parse.indexListDecl MojoGrimoire.Parse.storedIndex MojoGrimoire.Parse.storedIn MojoGrimoire.Parse.shownIndex
 *Rule: what a list of indices has.* `+`, `-`, `*` and `//` work place by place,
 between two lists of one length. `a < b` holds when it does at *every* place, and
 so do `<=`, `>` and `>=`. So neither of `Index(1, 5)` and `Index(3, 5)` is less
@@ -44,6 +44,15 @@ than the other. It prints like a tuple, with a comma after a single element:
 `(4,)`. `flattened_length` is the product of the elements, `reverse` turns
 their order around, and `get_row_major_strides` gives for each place the
 product of the elements after it.
+
+The elements are `Int`s in every such list. One whose numbers are of the type $`t`
+converts each to $`t` before it stores it, so `IndexList[1, element_type=DType.uint8](300)`
+holds 44. A list of `UInt32`s writes a number as the `Int32` with the same bits.
+:::
+
+:::readable MojoGrimoire.Parse.indexCast?
+*Definition: the conversion as a call.* `i.cast[t]()` calls the function for the type
+of $`i` and that of the result, `IndexList[n, element_type=t]`.
 :::
 
 :::readable MojoGrimoire.Parse.indexCount? MojoGrimoire.Parse.indexListFrom
@@ -55,7 +64,7 @@ another length is an error of the instantiation, `violatedConstraint`.
 ```pins
 MojoGrimoire.Parse.staticElement 11924551243007392593
 
-MojoGrimoire.Parse.staticTupleSource 17837810971272411411
+MojoGrimoire.Parse.staticTupleSource 8900301583185996815
 
 MojoGrimoire.Parse.staticEqualSource 13468656714140558053
 
@@ -63,13 +72,21 @@ MojoGrimoire.Parse.staticOrderSource 2894528523819012867
 
 MojoGrimoire.Parse.staticWriterSource 9428281877540392857
 
-MojoGrimoire.Parse.staticTupleDecl 9151776383043453732
+MojoGrimoire.Parse.staticTupleDecl 18167396152998609895
 
-MojoGrimoire.Parse.indexListSource 11549217083107704018
+MojoGrimoire.Parse.indexListSource 10342868809570459644
 
-MojoGrimoire.Parse.indexListDecl 2501455350608154311
+MojoGrimoire.Parse.indexListDecl 2512393297610836133
 
-MojoGrimoire.Parse.indexCount? 481767717754222723
+MojoGrimoire.Parse.indexCount? 16132343093453655593
 
-MojoGrimoire.Parse.indexListFrom 17036299064895992595
+MojoGrimoire.Parse.indexListFrom 17380205151247471683
+
+MojoGrimoire.Parse.storedIndex 18110001895633749022
+
+MojoGrimoire.Parse.storedIn 9175961610483393883
+
+MojoGrimoire.Parse.shownIndex 6791852236220766301
+
+MojoGrimoire.Parse.indexCast? 11858257354328922529
 ```

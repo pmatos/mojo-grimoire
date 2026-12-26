@@ -11,10 +11,9 @@ be unrecognized.
   number of lanes ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - A constant with parameters inside a function, and a bare `Tuple` as the type
   of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
-- Of `Dict` the methods `keys()`, `values()`, `items()` and
-  `take_items()` anywhere but in the header of a loop, `fromkeys` from such an
-  iterator, and `keep_if` with a function that has arguments in brackets
-  ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+- Of `Dict` the method `take_items()` anywhere but in the header of a loop, and
+  `fromkeys` from an iterator such as `d.keys()`
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
@@ -22,21 +21,11 @@ be unrecognized.
   ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)), and a
   variant that is a constant or a default value
   ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
-- Of an array the methods `repeat` and `deinit_with`, the constructors with
-  `copy=` and `fill_with_unrolled=`, and a size that is left out, `_`. Of a
-  static tuple or a list of indices a constant or a default value that is one,
-  an assignment to a part of an element, `t[0].x = 1`, an `element_type`, and
-  the hash. `StaticTuple[T, n]()` for an element that is no number and no `Bool`
-  ([#2060](https://github.com/pmatos/mojo-grimoire/issues/2060)).
-- Of a deque and a linked list the method `deinit_with`. A reference to an element of a linked list or
-  of a heap stays usable after the collection has changed, which is an error in Mojo. `Counter(xs)` of an array.
-  Of `BitSet` the method `test_range`, the constructor from a vector, `truncate_set_bits`, and
-  a size below 0
-  ([#2061](https://github.com/pmatos/mojo-grimoire/issues/2061)).
-- The methods `reverse` and `concat` of a tuple
-  ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
-- The methods `map` and `copied` of an optional value, and a `for` loop
-  over one ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
+- The `element_type` of a static tuple
+  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)), and `StaticTuple[T, n]()` for an element that is no
+  number and no `Bool` ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
+- The method `copied` of an optional pointer
+  ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
 - The rest of the standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the

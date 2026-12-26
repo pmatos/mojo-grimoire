@@ -66,6 +66,11 @@ list them. The functions of `std.bit` take `val`, and those that turn bits `x`.
 `lhs` and `rhs`, those of one take `val`, and each may take `msg`.
 :::
 
+:::readable MojoGrimoire.Check.tupleParameters
+*Table: the methods of a tuple.* `reverse` takes nothing and `concat` takes `other`. The method `map` of an optional
+value takes `mapper`, and an index of a tuple is `idx`.
+:::
+
 :::readable MojoGrimoire.Check.iterationParameters
 *Table: the names in `std.itertools`.* `repeat` takes `times` by keyword only. The
 iterables of `product` are `iterable_a` to `iterable_d`.
@@ -105,11 +110,11 @@ MojoGrimoire.Check.libraryFunction 14295116563258940742
 
 MojoGrimoire.Check.listParameters 16298585929109478478
 
-MojoGrimoire.Check.arrayParameters 9545587920596269893
+MojoGrimoire.Check.arrayParameters 2146879076671802695
 
 MojoGrimoire.Check.textParameters 6220142280776134619
 
-MojoGrimoire.Check.libraryMethod 14348697610165744783
+MojoGrimoire.Check.libraryMethod 7304289525735663809
 
 MojoGrimoire.Check.lacksMember 15543583105283038392
 
@@ -142,4 +147,6 @@ MojoGrimoire.Check.requiredNames 15396166862337630517
 MojoGrimoire.Check.namesArguments 9007493829060242260
 
 MojoGrimoire.Check.iterationParameters 11561592054670394556
+
+MojoGrimoire.Check.tupleParameters 9314789032769576147
 ```
