@@ -51,9 +51,7 @@ theorem ListMutation.value {prog : Program} {strict : Prop} {vars : List VarStat
   | succ n =>
     have eval := typed.eval live frame (calls.mono (Nat.le_succ n)) false
     have result : Executes (do
-        match ← evalResult prog n env e false with
-        | .ref r => copied prog n (evaluators prog n env) (← readRef r)
-        | .value v => pure v) m
+        (← evalResult prog n env e false).taken (copied prog n (evaluators prog n env))) m
         (fun w store => ValueOf t w ∧ ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
       apply eval.bind
       rintro r store ⟨⟨w, rfl, value⟩, after, localEffect⟩
