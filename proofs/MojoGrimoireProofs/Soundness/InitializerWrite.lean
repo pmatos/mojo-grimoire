@@ -77,7 +77,7 @@ theorem oldField {old : Value} {path : Path}
 /-- After evaluating the source, only the receiver changes. Evaluation
 itself may have overwritten ordinary parameters or allocated new cells. -/
 theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok ())
-    (path : ReceiverField prog name p t) (plain : PlainValue e) (structs : PlainStructs prog)
+    (path : ReceiverField prog name p t) (read : DeclaredPath prog (.struct name) (splitPlace p).2) (plain : PlainValue e) (structs : PlainStructs prog)
     (filled : e = .place p → initialized pending (splitPlace p).2 = true)
     (slot : m.store[loc]? = some val) (ready : ReceiverPathReady prog (.struct name) pending val)
     (prior : val.empty = true ∨ t = .int ∨ t = .bool)
@@ -111,7 +111,7 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
       rw [run]
       apply Executes.nested 1
       apply (placeRef_fields (prog := prog) lookup m p _ k path.declared path.steps).bindExec
-      have read : ReadOnly (readRef r) m old := by
+      have reads : ReadOnly (readRef r) m old := by
         exact (inspectPart (r := r) slot part).readRef whole.initialized _
       have writes {s : Machine} {v v' u : Value} (at_ : s.store[loc]? = some v) (put : v.put r.path u = some v') :
           Executes (writeRef r u) s (fun _ store => store = s.store.setIfInBounds loc v') := by
@@ -120,7 +120,7 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
         exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
       have steps : Executes (do writeRef r (← take r)) m (fun _ store => store = m.store.setIfInBounds loc next) := by
         simp only [take, lift_bind, lift_pure, bind_assoc, pure_bind]
-        apply read.bindExec
+        apply reads.bindExec
         apply (writes slot gone).bind
         intro _ mid cleared
         have there : mid.store[loc]? = some hole := by
@@ -129,7 +129,7 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
         rw [eq, cleared, Array.setIfInBounds_setIfInBounds]
       apply steps.bind
       intro _ state stored
-      exact Executes.pure ⟨rfl, next, by rw [stored]; exact Overwrites.refl rest _, ready.set set built whole⟩
+      exact Executes.pure ⟨rfl, next, by rw [stored]; exact Overwrites.refl rest _, ready.set read set built whole⟩
     | false =>
     obtain ⟨k, run⟩ := execStmt_assign (n := n) (refs := refs) (env := receiverEnv name loc rest) plain structs itself
     rw [run]
@@ -150,7 +150,7 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
       exact ⟨⟨rfl, rfl, writable⟩, grown.setReceiver loc next⟩
     apply writes.bind
     intro _ state held
-    have done := ready.set set built whole.narrow
+    have done := ready.set read set built whole.narrow
     rw [← bind_assoc]
     refine Executes.bind (q := fun _ store => store = state.store) (Executes.unlessKeptOver (fun _ => rfl) ?_)
       fun _ _ same => Executes.pure ⟨rfl, next, same ▸ held, done⟩

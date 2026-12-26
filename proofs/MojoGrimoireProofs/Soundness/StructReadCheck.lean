@@ -5,6 +5,7 @@ import MojoGrimoireProofs.Soundness.CheckerReads
 import MojoGrimoireProofs.Soundness.ScalarCheck
 import MojoGrimoireProofs.Check.PlaceCases
 import MojoGrimoireProofs.Check.StateReads
+import MojoGrimoireProofs.Check.InitializerPaths
 
 /-!
 The check of a read of a field of a struct variable, `x.f.g`. The checker
@@ -34,16 +35,22 @@ theorem pathTy_field {prog : Program} {t u : Ty} {q : Place} {f : Name}
   · cases h
 
 /-- A declared field of a struct is a member of its declared type, if it has
-one: no method of the struct has its name. -/
+one: no method of the struct has its name. The field can then be read. -/
 theorem memberTy_declared {prog : Program} {s f : Name} {sd : StructDecl} {u : Ty} (found : Declares prog s sd)
-    (declared : declaredTy sd f = some u) {r : Ty} (ok : memberTy prog f (.struct s) = .ok r) : r = u := by
-  have field := Check.fieldOf_found found.found (Check.fieldTy_declared declared) (declaredTy_some.mp declared).2
+    (declared : declaredTy sd f = some u) {r : Ty} (ok : memberTy prog f (.struct s) = .ok r) :
+    r = u ∧ fieldOf prog (.struct s) f = .ok u := by
   unfold memberTy at ok
   split at ok
   · cases ok
   · split at ok <;> split at ok <;> first
       | contradiction
-      | (rw [field] at ok; cases ok; rfl)
+      | (cases field : fieldOf prog (.struct s) f with
+        | error => rw [field] at ok; cases ok
+        | ok t =>
+          rw [field] at ok
+          cases ok
+          obtain rfl := fieldOf_found found.found (fieldTy_declared declared) (declaredTy_some.mp declared).2 field
+          exact ⟨rfl, rfl⟩)
 
 /-- A path of fields followed by one more field. -/
 theorem FieldPath.snoc {prog : Program} {t mid u : Ty} {steps : List Step} {f : Name}
@@ -117,11 +124,12 @@ theorem throughGetter_fields (prog : Program) {x : Name} : ∀ {p : Place} {step
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
 /-- The checker types a place of fields of a variable it finds by its
-path of fields, if at all, and changes nothing. -/
+path of fields, if at all, and changes nothing. Each of the fields can then be read. -/
 theorem placeTy_fields {prog : Program} {s out : Check.State} {r : Ty} {x : Name} {v : VarState}
     (found : s.vars.find? (·.name == x) = some v) :
     ∀ (p : Place) (steps : List Step) (u : Ty), fieldSteps p = some (x, steps) →
-      pathTy prog v.ty p = some u → (Check.placeTy prog p).run s = .ok (r, out) → r = u ∧ out = s
+      pathTy prog v.ty p = some u → (Check.placeTy prog p).run s = .ok (r, out) → r = u ∧ out = s ∧
+        DeclaredPath prog v.ty (splitPlace p).2 ∧ partTy prog v.ty (splitPlace p).2 = u
   | .var _, steps, u, path, typed, ok => by
     simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
     obtain ⟨rfl, -⟩ := path
@@ -129,7 +137,8 @@ theorem placeTy_fields {prog : Program} {s out : Check.State} {r : Ty} {x : Name
     subst typed
     rw [ScalarCheck.typeOf_var found] at ok
     cases ok
-    exact ⟨rfl, rfl⟩
+    rw [Check.splitPlace_var]
+    exact ⟨rfl, rfl, trivial, rfl⟩
   | .field q f, steps, u, path, typed, ok => by
     replace path := fieldSteps_field path
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
@@ -157,13 +166,15 @@ theorem placeTy_fields {prog : Program} {s out : Check.State} {r : Ty} {x : Name
       | _ => rfl
     rw [Check.placeTy_field, ScalarCheck.bindOk _ member] at ok
     obtain ⟨t, mid, inside, last⟩ := CallInput.bind_success ok
-    obtain ⟨rfl, rfl⟩ := placeTy_fields found q inner _ hq before inside
+    obtain ⟨rfl, rfl, declaredTo, ends⟩ := placeTy_fields found q inner _ hq before inside
     cases typed : memberTy prog f (.struct k) with
     | error => rw [typed] at last; cases last
     | ok t =>
       rw [typed] at last
       cases last
-      exact ⟨memberTy_declared declares declared typed, rfl⟩
+      obtain ⟨same, field⟩ := memberTy_declared declares declared typed
+      simp only [Check.splitPlace_field, (splitPlace_fields hq).2, Bool.false_eq_true, ite_false]
+      exact ⟨same, trivial, declaredTo.snoc _ (ends ▸ fieldName_of_typedField declares declared) (ends ▸ field)⟩
   | .index .., _, _, path, _, _ | .transferred _, _, _, path, _, _ => by simp [fieldSteps] at path
 
 /-- Typing a place of fields changes nothing, and success gives the type that
@@ -172,7 +183,7 @@ theorem placeTyFields {prog : Program} {s : Check.State} {x : Name} {v : VarStat
     (found : s.vars.find? (·.name == x) = some v) (path : fieldSteps p = some (x, steps)) (typed : pathTy prog v.ty p = some u) :
     CheckReads (Check.placeTy prog p) s (· = u) := by
   intro c a s' ok
-  obtain ⟨rfl, rfl⟩ := placeTy_fields (s := {s with changes := c}) found p steps u path typed ok
+  obtain ⟨rfl, rfl, -⟩ := placeTy_fields (s := {s with changes := c}) found p steps u path typed ok
   exact ⟨rfl, rfl⟩
 
 /-- A check of the flow phase either rejects or changes nothing. -/

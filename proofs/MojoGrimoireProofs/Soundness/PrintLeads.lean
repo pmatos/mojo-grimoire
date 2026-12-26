@@ -37,11 +37,15 @@ theorem placeAt_fields {prog : Program} {vars : List VarState} {x : Name} {v : V
     rw [placeAt] at at'
     simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at at'
     obtain ⟨m, inner, t, field, eq⟩ := at'
-    rw [placeAt_fields (p := q) found root before inner, Check.fieldOf_found declares.found
-      (Check.fieldTy_declared declared) (declaredTy_some.mp declared).2] at field
-    cases field
-    cases eq
-    split <;> rfl
+    rw [placeAt_fields (p := q) found root before inner] at field
+    cases ok : fieldOf prog (.struct s) f with
+    | error => rw [ok] at field; cases field
+    | ok =>
+      rw [ok] at field
+      cases field
+      obtain rfl := Check.fieldOf_found declares.found (Check.fieldTy_declared declared) (declaredTy_some.mp declared).2 ok
+      cases eq
+      split <;> rfl
   | .index .., _, _, root, _, _ | .transferred _, _, _, root, _, _ | .deref .., _, _, root, _, _ => by
     cases root
 
@@ -71,7 +75,7 @@ theorem ScalarTypedAs.leads {prog : Program} {strict : Prop} {vars : List VarSta
     obtain ⟨m, root, at'⟩ := at'
     have ty := (placeAt_var found root).trans list
     simp only [ty, Located.element] at at'
-    split at at' <;> cases at' <;> exact plain scalar
+    split at at' <;> cases at' <;> first | exact plain scalar | (split <;> exact plain scalar)
   | call callee =>
     rw [exprTyAt, callSig_of_found callee.ordinary callee.free callee.found] at formed
     cases formed

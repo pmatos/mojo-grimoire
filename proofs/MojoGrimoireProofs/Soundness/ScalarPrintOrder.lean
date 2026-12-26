@@ -247,9 +247,9 @@ theorem writeTextRuns (line : String) (m : Machine) :
     RunsAs (writeText 1 line) m (fun _ s => ∃ output system, s = {m with output, system} ∧
       (NothingWaits m.system → output = m.output.push line ∧ system = m.system)) := by
   intro depth writable
-  rcases writeText_ends line m.output m.system with ⟨output, system, plain, ends⟩ | ⟨_, _, ends⟩
+  rcases writeText_ends line m.output m.system with ⟨output, system, plain, still, ends⟩ | ⟨_, _, ends⟩
   · rw [ends {m with depth, deferred := []} rfl rfl]
-    exact ⟨⟨rfl, rfl, writable⟩, output, system, rfl, plain⟩
+    exact ⟨⟨rfl, rfl, writable.1, writable.2.1, still writable.2.2⟩, output, system, rfl, plain⟩
   · rw [ends {m with depth, deferred := []} rfl rfl]
     exact ⟨trivial, nofun⟩
 
@@ -258,7 +258,7 @@ theorem turnRuns (m : Machine) : RunsAs turn m (fun _ s => s = m) := by
   intro depth writable
   have alone : (turn {m with depth, deferred := []}) = .done () {m with depth, deferred := []} := by
     change (if m.threads.others > 0 then Pausing.pause else pure () : EvalM Unit) _ = _
-    rw [writable.2]; rfl
+    rw [writable.2.1]; rfl
   unfold Pausing.solo
   rw [alone]
   exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
