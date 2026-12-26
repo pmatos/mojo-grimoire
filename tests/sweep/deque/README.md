@@ -80,12 +80,20 @@ program can see beyond the elements comes from which elements that moves.
     `cp_imul`, `cp_iadd`, `cp_maxlen_*`, `ow_dq_neg_mul`).
 12. Loops, `reversed`, `in`, `==`, `print`, `repr` and `for var x in d^` work
     as for a list, whatever the ring looks like (`dq_iter*`, `dq_reversed`,
-    `dq_eq`, `cp_eq_caps`, `dq_print*`). There is no `<`, slice, hash or
-    `sort` (`dq_lt`, `dq_slice`, `dq_hash`, `dq_sort`).
+    `dq_eq`, `cp_eq_caps`, `dq_print*`). There is no `<`, slice or
+    `sort` (`dq_lt`, `dq_slice`, `dq_sort`).
 
 Points 2 to 11 were tested on 360 random programs over elements that print
 their moves, copies and deaths; all printed what a program that applies the
 points predicts. 25 are `random_*`.
+
+13. `d^.deinit_with(f)` gives each element to `f` in order, without a move, by
+    position only; a `lambda` there needs no type (`dq_deinit_with`,
+    `mo_e_dq*`). `hash(d)` is that of a list of the elements (`dq_hash`,
+    `mo_e_hash*`).
+14. `ref r = d.peek()` binds the copy, also of an `Int`: what raises gives its
+    result in memory (`mo_e_refdq*`, `mo_r_*`; the rule is in
+    [transfers](../transfers/README.md), `mo_s_*`).
 
 ## Left out
 

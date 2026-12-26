@@ -75,6 +75,19 @@ def atomicConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Op
   let s := appliedName f [Print.tyText (← materialized e t)]
   pure (.call s [e], some (.struct s))
 
+/-- The operation `m` of the type `Atomic`, whose name `x` stands without its arguments in a
+program that imports it: the type is that of the `Atomic`, or the one of the number, that the
+first of `args`, a pointer, gives (#1906). -/
+def atomicOperation (prog : Program) (x m : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Name × Name) := do
+  let base := (orderedForm? m).getD m
+  guard (x == "Atomic" && prog.imported.contains x && atomicOperations.contains base)
+  let t ← args.get.findSome? fun (e, t) => if e matches .int _ then none else some t
+  let s ← match ← t with
+    | .struct s => if genericOf? s == some x then some s else none
+    | t => (pointerTy? t).map fun (u, _) => appliedName x [Print.tyText u]
+  pure (s, if base == m then pointedForm m else orderedForm (pointedForm base))
+
 /-- The test whether the optional value `r` is empty, or full when `full`
 holds: what `__bool__` gives, or its opposite. -/
 def emptyTest (prog : Program) (full : Bool) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
@@ -132,6 +145,26 @@ def optionalComparison (prog : Program) (op : BinOp) (a b : Expr × Option Ty) :
   let m := binaryMethod op
   let m := if a.2 == b.2 && (declaredMethod prog (some t) m).isSome then m else operatorNoMatch m
   pure (.call (methodCallee (typeName t) m) [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
+
+/-- `a or b` or `a and b` on the inferred operands, of which one is an optional value and the
+other of the type that it holds on its own: that one becomes an optional value too, and
+the result is one of the two (#1332). A left operand is tested as what it is, and before
+it is held: `a or o` is an empty value or the held `a`, then `o`, and `a and o` is the held `a` when it
+tests false, or `o`. -/
+def eitherOptional (prog : Program) (op : BinOp) (a b : Expr × Option Ty) : Option (Expr × Option Ty) := do
+  guard (op == .and || op == .or)
+  let holds (o r : Expr × Option Ty) : Option (Ty × Ty) := do
+    let t ← o.2
+    let u ← heldTy? prog t
+    guard (materialized r.1 r.2 == some u)
+    pure (t, u)
+  if let some (t, u) := holds a b then
+    let (e, _) ← wrapped t u b
+    return (.binary op a.1 e, some t)
+  let (t, u) ← holds b a
+  guard (u == .bool || builtinTested u || (declaredMethod prog (some u) "__bool__").isSome)
+  let f := functionName (if op == .or then "optionalKept" else "optionalPassed") ([u, t].map Print.tyText)
+  return (.binary .or (.call f [a.1]) b.1, some t)
 
 /-- The elements of a literal that no type is expected of, where the others
 take the type of the first that is an optional value (`wrapped`). -/

@@ -197,8 +197,10 @@ def libraryFiles : List (String × String) :=
      size_of strided_load strided_store unsafe_cast unsafe_memcpy"),
    ("std.memory.stack_allocation", "align_of is_gpu stack_allocation unsafe_stack_allocation"),
    ("std.memory.unsafe", "SIMDLength bit_width_of bitcast is_amd_gpu is_nvidia_gpu pack_bits"),
+   ("std.net.addr", "Hasher IpAddr Ipv4Addr Ipv6Addr SocketAddr SocketAddrV4 SocketAddrV6"),
+   ("std.net.option", "IOError c_int"),
    ("std.os.env", "c_int external_call getenv setenv unsetenv"),
-   ("std.os.fstat", "CompilationTarget IOError lstat stat stat_result stdPathLike"),
+   ("std.os.fstat", "CompilationTarget IOError lstat stat stat_result std PathLike"),
    ("std.os.os",
     "Array CompilationTarget IOError List OpaquePointer RawFileDescriptor SEEK_CUR SEEK_END SEEK_SET \
      SourceLocation TString abort block_idx c_char c_int call_location chdir exists external_call \

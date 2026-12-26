@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Core.Raising
 import MojoGrimoire.Check.FunValue
+import MojoGrimoire.Parse.ReferenceArguments
 
 /-!
 The name of several functions given to a function of the library (#1597).
@@ -18,13 +19,13 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The functions and types of the library whose first parameter takes its type
 from the argument, or that have several forms with one. -/
 def takesAnyFirst : List Name :=
-  ["abs", "divmod", "hash", "iter", "ascii", "sqrt", "floor", "ceil", "trunc", "assert_true", "assert_false",
+  ["abs", "divmod", "hash", "iter", "ascii", "sqrt", "floor", "ceil", "trunc", "assert_true", "assert_false", "assert_not_equal",
    "Bool", "Error", "List", "Optional", "Span", "ArcPointer", "OwnedPointer"]
 
 /-- The functions and types of the library that have several forms with two
 parameters or more, none of which takes a function second. -/
 def takesNoneSecond : List Name :=
-  ["max", "min", "range", "round", "assert_equal", "assert_not_equal", "String", "SIMD", "zip"]
+  ["max", "min", "range", "round", "assert_equal", "String", "SIMD", "zip"]
 
 /-- The functions of the library whose first parameter changes its argument. -/
 def changesFirst : List Name := ["swap", "next"]
@@ -34,11 +35,13 @@ them is the name of several functions and `f` is of the library: the error of th
 call. A `raise` inside `try` leaves the name with no meaning. -/
 def TyEnv.unsettledCall? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
+  -- An assert has the place of its call with its name.
+  let (_, f) := givenNames f
   let raises := f == raiseCallee && env.errors.guarded
   let g := (f.takeWhile (· != '[')).toString
   guard (raises || (takesAnyFirst ++ takesNoneSecond ++ changesFirst).contains g &&
     (builtinName prog g || prog.imported.contains g))
-  let i ← args.get.findIdx? (unsettled ·.1)
+  let i ← args.get.findIdx? fun r => unsettled r.1 && !isReference r
   let .funRef h ← (args.get[i]?).map (·.1) | none
   -- The name is no place that can change, as a number is none.
   if i == 0 && changesFirst.contains g then return (.call f (.int 0 :: (args.get.drop 1).map (·.1)), none)
@@ -51,7 +54,7 @@ def TyEnv.unsettledCall? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk
 name of several functions has no meaning there. -/
 def unsettledElement (r : Expr × Option Ty) : Expr × Option Ty :=
   match r.1 with
-  | .funRef f => if isAmbiguousName f then (.call f [], none) else r
+  | .funRef f => if isAmbiguousName f && !isReference r then (.call f [], none) else r
   | _ => r
 
 /-- Whether the element `e` of a literal is an `unsettledElement`. -/

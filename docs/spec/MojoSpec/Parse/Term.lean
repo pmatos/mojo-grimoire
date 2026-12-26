@@ -80,7 +80,8 @@ pointer $`p`.
 *Definition: what follows an applied type.* After `T[…]` stand the arguments
 that make a value of the type, in parentheses, or another value by the keyword
 `copy` or `move`. After `Atomic[T]` a name may
-stand first, `.m(…)`, which calls that operation, or `.m[ordering=…](…)`. The arguments of `Layout[T]`
+stand first, `.m(…)` or `.m[…](…)` with an ordering, which calls that operation. The only name
+that its argument may have is `value`. The arguments of `Layout[T]`
 may have names, and `Layout[T].single()` is the layout of one value. So may those of an
 owner of memory.
 :::
@@ -92,7 +93,7 @@ or a `union`, or a type of numbers where a `DType` is expected. A name follows
 the dot.
 :::
 
-:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.misfitCall MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone?
+:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.misfitCall MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone? MojoGrimoire.Parse.indexList
 *Definition: making a value of a generic type of the library.* `Counter(xs)`,
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
 types in brackets. No initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). With brackets, as in
@@ -130,7 +131,7 @@ MojoGrimoire.Parse.pointerFrom 3698324048007944868
 
 MojoGrimoire.Parse.viewFrom? 8557826663777107850
 
-MojoGrimoire.Parse.appliedCall 18224812896737548835
+MojoGrimoire.Parse.appliedCall 6631518338472565110
 
 MojoGrimoire.Parse.Term 12320195242334126305
 
@@ -154,16 +155,17 @@ MojoGrimoire.Parse.staticValues 6523938117059805805
 
 MojoGrimoire.Parse.collectionNames 11598741782179140922
 
-MojoGrimoire.Parse.memberTypes 664133593470248381
+MojoGrimoire.Parse.memberTypes 2598904604055411599
 
-MojoGrimoire.Parse.collectionValue 8951300320015419991
+MojoGrimoire.Parse.collectionValue 13286511710954979711
 
-MojoGrimoire.Parse.openCollection? 12701675993665274174
+MojoGrimoire.Parse.openCollection? 14411038833496894679
+
+MojoGrimoire.Parse.appliedTerm 5886629199364813411
+
 MojoGrimoire.Parse.misfitCall 17293650282564878296
 
-MojoGrimoire.Parse.appliedTerm 11880148596211391771
-
-MojoGrimoire.Parse.takesBrackets 5883470705294230954
+MojoGrimoire.Parse.takesBrackets 2007178866187194015
 
 MojoGrimoire.Parse.originCall? 1365861005613769723
 
@@ -174,4 +176,6 @@ MojoGrimoire.Parse.ownCall? 15156619118631385450
 MojoGrimoire.Parse.bareVariant 9556812705961628548
 
 MojoGrimoire.Parse.namesVariant 16854536523498417511
+
+MojoGrimoire.Parse.indexList 10254356149330790882
 ```

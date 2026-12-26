@@ -54,7 +54,7 @@ MojoGrimoire.Parse.PlainLine.step 10350513978464561641
 
 MojoGrimoire.Parse.plainLines 9852311139361260346
 
-MojoGrimoire.Parse.lexAll 18386567152128397351
+MojoGrimoire.Parse.lexAll 1025528483125029607
 
 MojoGrimoire.Parse.lex 7842317872575579965
 ```

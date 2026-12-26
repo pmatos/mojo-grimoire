@@ -80,6 +80,12 @@ def literalPlace? (sc : Scope) (p : Place) : M (Option Ty) := do
   let some (.struct x) ← typeOf sc (.place q) | pure none
   pure (fields.lookup (x, f))
 
+/-- The type of the standard output, error output or input that `x` names in the
+source, a value that a function of the library makes at each use (#1821). -/
+def outputTy? (x : Name) : M (Option Ty) := do
+  let t := Ty.struct (appliedName "BorrowedFileDescriptor" [])
+  pure (((findFun (← get).source ("$" ++ x)).map (·.result)).filter (· == t))
+
 /-- The type that the expression `e` has where the scope `sc` ends, if it is known.
 An error of `e` is one there. -/
 def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
@@ -104,6 +110,7 @@ def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
   match ← typeOf sc e with
   | some t => pure (some (settledTy t))
   | none =>
+    if let .place (.var g) := e then if let some t ← outputTy? g then return some t
     if let some why ← errorOf sc e then reject sc why
     pure none
 

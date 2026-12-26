@@ -1,19 +1,9 @@
 {
   "note": "Probes of tests/sweep/random/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "random/rf_gen_nr": 2048,
-    "random/rf_gen_nr_mix": 2048,
     "random/rf_ptr": 2048,
-    "random/rf_randint_imm": 2048,
-    "random/rf_randn_int": 2048,
-    "random/rf_shuffle_span": 2048,
-    "random/rg_f16n": 2048,
-    "random/rh_seedtime": 2048,
-    "random/rh_widths2": 2048,
-    "random/rj_normal_fill_near": 2048,
-    "random/rj_normal_generator_near": 2048,
-    "random/rj_normal_near": 2048,
-    "random/rk_kw_randn": 2048,
-    "random/rn_seed_none": 2048
+    "random/rf_randint_imm": 1917,
+    "random/rf_shuffle_span": 1225,
+    "random/rj_normal_near": 2048
   }
 }

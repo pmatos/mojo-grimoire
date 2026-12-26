@@ -75,6 +75,14 @@ where
 def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   (runMainIn prog {} fuel depth).1
 
+/-- What the run `r` gives, unless it finished with a part of a character on an
+output (`System.unfinished`), which is then no text (#1821). -/
+def wholeOutput (r : Outcome × System) : Outcome × System :=
+  match r with
+  | (.finished output, s) =>
+    (if s.unfinished.isEmpty then .finished output else .outside "a part of a character at the end of an output" output, s)
+  | r => r
+
 /-- Checks a program, elaborates it and runs it in the surroundings `system`
 with `fuel`, its steps of evaluation nested at most `depth` levels deep, and
 gives its output (`runMainIn`) and the surroundings that it leaves. -/
@@ -82,7 +90,7 @@ def runIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := maxDep
     (parts : List String → List String := printedLines) : Outcome × System :=
   match checkedElaboration prog with
   | .error r => (.rejected r, system)
-  | .ok ir => runMainIn ir system fuel depth parts
+  | .ok ir => wholeOutput (runMainIn ir system fuel depth parts)
 
 /-- Checks a program, elaborates it and runs it with nothing around it. -/
 def run (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=

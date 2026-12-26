@@ -29,9 +29,10 @@ def main():
     print(place())  # 8
 ```
 
-A call that a constant or a default value makes has the line 0 and the column 0.
-In a function that is not always inlined, or that is used as a value,
-`call_location()` has no meaning here.
+A call that a constant or a default value makes has the line 0 and the column 0, and so
+has `call_location()` in a default value. In a function that is not always inlined, as in `main`,
+`call_location()` gives a place, but which one has no meaning here. In a function
+that is used as a value it has none at all.
 :::
 
 :::readable MojoGrimoire.Parse.standings MojoGrimoire.Parse.Standing MojoGrimoire.Parse.StandingWalk
@@ -47,7 +48,7 @@ with `@` right before its `def`.
 
 ```pins
 
-MojoGrimoire.Parse.callerPlaces 4962133310303934930
+MojoGrimoire.Parse.callerPlaces 3304104983975466722
 
 MojoGrimoire.Parse.callerFunction 1017375518831148422
 

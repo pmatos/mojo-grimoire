@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.FloatPower
+import MojoGrimoire.Core.SingleSine
 
 /-!
 The exponential, the logarithm, the sine and the cosine of a floating-point
@@ -6,8 +7,9 @@ number (#1824).
 
 The first two are the calculations that a power with a fractional exponent is
 made of (`MojoGrimoire.Core.FloatPower`), step by step, so every digit is known.
-The other two come from the C library of the machine. It gives the number
-nearest to the true value, but for values close to the middle of two
+The other two come from the C library of the machine. Its steps in single
+precision are known (`MojoGrimoire.Core.SingleSine`). In double precision it gives
+the number nearest to the true value, but for values close to the middle of two
 numbers, where it can give the other one. So the true value is computed here,
 to more than a hundred bits, and there is no result for such a value.
 -/
@@ -65,17 +67,26 @@ def certain (f : FloatFormat) (v : Rat) : Bool :=
   let near : Rat := if f == .float64 then 3 / 100 else 7 / 100
   off < -near || off > near
 
-/-- The sine of `x` plus `turns` quarters of a turn, 0 or 1, if the library's result is
-known. Next to zero it is `x`, or 1. -/
-def value? (f : FloatFormat) (turns : Nat) : FloatNumber → Option FloatNumber
+/-- The sine of `x` plus `turns` quarters of a turn, 0 or 1: the true value, or one that
+is as near to it as any number of the format `f`. Next to zero it is `x`, or 1. -/
+def trueValue (turns : Nat) : FloatNumber → FloatNumber
   | .finite x =>
     let e := if x == 0 then 0 else binaryExponent (if x < 0 then -x else x)
-    if x == 0 || e < -30 then some (if turns == 0 then .finite x else .finite 1) else
+    if x == 0 || e < -30 then (if turns == 0 then .finite x else .finite 1) else
     let p := 200 + e.toNat
-    let v := mkRat (scaledSine p x turns) (2 ^ p)
-    if certain f v then some (.finite v) else none
-  | .negativeZero => some (if turns == 0 then .negativeZero else .finite 1)
-  | _ => some .nan
+    .finite (mkRat (scaledSine p x turns) (2 ^ p))
+  | .negativeZero => if turns == 0 then .negativeZero else .finite 1
+  | _ => .nan
+
+/-- That sine, if the library's result is known. -/
+def value? (f : FloatFormat) (turns : Nat) (x : FloatNumber) : Option FloatNumber := do
+  if let (.float32, .finite q) := (f, x) then
+    if -120 < q && q < 120 && q != 0 then return .finite (← SingleSine.value? q turns)
+  let v := trueValue turns x
+  if let .finite q := v then
+    -- A result that is `x` or 1 is known.
+    guard (v == x || q == 1 || certain f q)
+  some v
 
 end Sine
 
@@ -86,9 +97,15 @@ def ScalarFloat.sine? (turns : Nat) (x : ScalarFloat) : Option ScalarFloat := do
   let v ← Sine.value? f turns x.value
   some (.round x.format (ScalarFloat.round f v).value)
 
+/-- The number nearest to the sine of `x` plus `turns` quarters of a turn, which is at
+most one step away from the library's result. -/
+def ScalarFloat.nearSine (turns : Nat) (x : ScalarFloat) : ScalarFloat :=
+  .round x.format (Sine.trueValue turns x.value)
+
 /-- The functions of one floating-point number that depend on its type, by name. -/
 def scalarFunctions : List (String × (ScalarFloat → Option ScalarFloat)) :=
   [("exp", fun x => some x.exp), ("log", fun x => some x.log),
-   ("sin", ScalarFloat.sine? 0), ("cos", ScalarFloat.sine? 1)]
+   ("sin", ScalarFloat.sine? 0), ("cos", ScalarFloat.sine? 1),
+   ("nearcos", fun x => some (x.nearSine 1))]
 
 end MojoGrimoire.Core

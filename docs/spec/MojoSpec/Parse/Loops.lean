@@ -74,7 +74,7 @@ MojoGrimoire.Parse.lateName 3579568100745761326
 
 MojoGrimoire.Parse.TyEnv.elementName 12958200363821423709
 
-MojoGrimoire.Parse.ForLoop.renamed 11860057721906392905
+MojoGrimoire.Parse.ForLoop.renamed 9631292520969170247
 
 MojoGrimoire.Parse.unusedName 1584506983479029858
 
@@ -90,7 +90,7 @@ MojoGrimoire.Parse.TyEnv.listLoop 4836430038037311005
 
 MojoGrimoire.Parse.TyEnv.containerLoop 10566774138573837676
 
-MojoGrimoire.Parse.ForLoop.located 6685687182147703345
+MojoGrimoire.Parse.ForLoop.located 15092962080530210564
 
 MojoGrimoire.Parse.valuePieces 5485697036414942653
 

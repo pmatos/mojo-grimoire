@@ -56,8 +56,10 @@ an element of a list does, and unpacking has rules of its own.
      and storing alike (`b_store_var`, `b_aug_var`). A function
      can be called there on constants: it runs when the program is
      compiled, so what it prints is not printed (`b_call`). An index of another type
-     is `typeMismatch` (`b_bool`, `b_string`, `b_slice`), a second index
-     `arityMismatch` (`b_two`), and an index by keyword `unexpectedKeyword`.
+     is `typeMismatch` (`b_bool`, `b_string`, `b_slice`).
+   - An index is one argument: `t[]` and `t[0, 1]` are `arityMismatch`
+     (`b_none_index`, `b_two`, `tn_l3` to `tn_l5`, `tn_l8`), and an index by keyword
+     is `unexpectedKeyword`.
    - `t[K]` has the type of element `K`. An index past the end or below
      zero is an error of instantiation: `constantIndexOutOfBounds` or
      `negativeIndex`, reported only in a function that the program can
@@ -118,7 +120,9 @@ an element of a list does, and unpacking has rules of its own.
      right side is converted to the tuple type of the places, so both are
      `typeMismatch` (`c_set_fewer`, `c_set_scalar`), and a literal's
      elements are converted one by one (`a_set_ctx`). A name twice in one
-     `var` is `duplicate` (`c_new_dup`).
+     `var` is `duplicate` (`c_new_dup`). A target that is no place, a
+     literal or what a call gives by value, is `immutablePlace`
+     (`c_set_literal_target`, `c_set_call_target`, `tm_st*`).
    - **Order.** The indices of the places on the left are evaluated
      first, then the right side whole, then the stores run left to right
      (`f_unpack_index_dep`, `f_unpack_order`, `u_set_getter`). So
@@ -184,9 +188,17 @@ an element of a list does, and unpacking has rules of its own.
      [argument-order](../argument-order/README.md).
 7. **Operations.** `len`; `==`, `!=`, `<`, `<=`, `>` and `>=`, element by
    element from the first, between tuples of one type (`g_eq*`, `g_lt*`,
-   `typeMismatch` otherwise); `in`, which looks at the elements of the
-   value's type and is `violatedConstraint` when there is none
-   (`g_in*`); `.reverse()` and `.concat(u)`. `print` writes
+   `typeMismatch` otherwise). `x in t` looks at the elements of the
+   type of `x` and is `violatedConstraint` when there is none (`g_in*`,
+   `tm_in*`). `x` keeps the type that it has alone, and one whose type has
+   no equality, `None` among them, is `typeMismatch` (`tn_l6`, `tn_l10`).
+   The types are compared from the first element on. One of them that is a
+   type parameter, met before the types agree, is `unprovenConstraint`, also for an
+   `x` of such a type (`tp_q18`, `tq2` to `tq11`).
+   `t.reverse()` and `t.concat(u)` take their tuples by value: one that is
+   named again is copied, which needs an `ImplicitlyCopyable` one, and `t^`
+   gives it away. Each element then moves once, in the order of the result
+   (`g_reverse`, `g_concat`, `tm_rev*`, `tm_con*`). `print` writes
    `(1, True)`, `(7,)` and `()`, strings without quotes, when every
    element can be printed (`a_lit*`, `g_print_*`). A tuple has no `+`,
    no truth value and no iteration (`missingMethod`, `g_add`, `g_bool`,
@@ -218,6 +230,8 @@ nor moved.
   `w_*`: literals of places; `r_mix_*`: random programs.
 - `y_*`: loops that unpack a transferred list, and arrays; `z_*`: nested
   literals among operands whose sources die there.
+- `tm_*`, `tn_*`, `tp_*`: `reverse`, `concat`, `in`, indices, targets and tuples in generic code.
+- `lp_*`: a call that returns a reference as a target in a pattern.
 - `x_*`: small programs that mix the rules without unpacking, written with
   the first change to the model.
 
@@ -227,15 +241,10 @@ a name never declared, `a, b = (1, 2)`
 
 ## Status
 
-The model has tuple types, literals, elements, comparisons, printing and
-unpacking. It agrees on 577 of the 584 probes, all but the ones that
+The model has tuple types, literals, elements, comparisons, printing,
+unpacking and the methods. It agrees on 672 of the 678 probes, all but the ones that
 `behind.json` lists, and on 2,200 more random functions, whose
 output the rules here predict, and on 2,000 programs that mix tuples with
-[Optional](../optional/README.md). The rest, by cause:
-
-- An error of a loop with a class of its own (`c_for_tuple`).
-- `in` for a type that no element has (`g_in_absent_type`), `.reverse()` and
-  `.concat(u)` (`g_reverse`, `g_concat`), an index that calls a function
-  while the program is compiled (`b_call`), and `t[]`
-  (`b_none_index`).
-- A conditional expression as an index (`b_cond_index`).
+[Optional](../optional/README.md). The rest wait for compile-time code in the index of a
+tuple (#1814): a call (`b_call`, `tm_ix1`, `tm_ix7`) and a conditional expression
+(`b_cond_index`, `tm_ix8`, `tm_ix11`).

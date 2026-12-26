@@ -110,13 +110,13 @@ def sharedOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := 
     conformances := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable"] ++
       (if equal then ["Equatable"] else []) ++ (if hashes then ["Hashable"] else []) ++ (if writes then ["Writable"] else []) }
 
-/-- The call `ArcPointer(x)` or `OwnedPointer(x)` of the name that the program
-imports: it owns a value of the type that `x` has on its own. `args` holds the
+/-- The call `ArcPointer(x)`, `OwnedPointer(x)` or `MaybeUninit(x)` of the name that the program
+imports: it holds a value of the type that `x` has on its own. `args` holds the
 inferred arguments, and `passed` the arguments as parameters take them. A place whose
 value is copied only by `.copy()` is copied into an `OwnedPointer`. -/
 def sharedConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty)))
     (passed : List Param → List Expr) : Option (Expr × Option Ty) := do
-  guard ((f == sharedOwner || f == singleOwner) && prog.imported.contains f)
+  guard ([sharedOwner, singleOwner, maybeOwner].contains f && prog.imported.contains f)
   let [(e, u)] := args.get | return (.call (noMatchName f) (args.get.map (·.1)), none)
   let t ← materialized e u
   let owner := Ty.struct (appliedName f [Print.tyText t])

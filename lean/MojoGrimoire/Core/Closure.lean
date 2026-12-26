@@ -86,14 +86,17 @@ def bracketExpr (p : CtParam) : Expr :=
     ++ p.default.toList)
 
 /-- What a head declares of its errors, as an expression: the type that it names, or
-whether it is declared `raises`. -/
+whether it is declared `raises`; or the text of its `abi`. -/
 def raisingExpr : Raising → Expr
   | .error t => typeValue t
+  | .abiC => .str "C"
+  | .abi text => .str text
   | r => .bool r.any
 
 /-- What `raisingExpr` writes. -/
 def exprRaising? : Expr → Option Raising
   | .bool b => some b
+  | .str text => some (if text == "C" then .abiC else .abi text)
   | .call "$type" [.list t []] => some (.error t)
   | _ => none
 

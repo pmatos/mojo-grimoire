@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
+import MojoGrimoire.Parse.ReferenceArguments
 import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
@@ -63,6 +64,7 @@ method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
 def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (left right : Expr × Option Ty) : Expr × Option Ty :=
+  if let some r := referenceOperand? op left right then r else
   let right := settledRight prog op left.2 right
   if let some r := unsettledRight? prog op left right then r else
   if let some r := textBinary op left right <|> foreignComparison op left right then r else
@@ -75,7 +77,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
       env.pointerOperation prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
-  if let some r := vectorOperator op left right then r else
+  if let some r := vectorOperator op left right <|> eitherOptional prog op left right then r else
   if op == .and || op == .or then
     if let some t := decidingTy ta tb then (.binary op a₀ b₀, some t)
     else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)

@@ -39,7 +39,8 @@ looked up at most once, too.
 :::readable MojoGrimoire.Parse.inPrelude MojoGrimoire.Parse.libraryEntity MojoGrimoire.Parse.lacksName
 *Rule: names of a module of the library.* `std.prelude` has every name of the
 prelude, `List` included. Any other package has the names listed for it and the
-modules inside it, and a name that it lacks is an error.
+modules inside it, and a name that it lacks is an error. The names that `std.complex`
+declares anew, such as its `abs`, have no meaning here.
 :::
 
 :::readable MojoGrimoire.Parse.Binder MojoGrimoire.Parse.Binder.mayRepeat MojoGrimoire.Parse.Item.binds
@@ -116,7 +117,7 @@ MojoGrimoire.Parse.LinkState 10560628681841376083
 
 MojoGrimoire.Parse.Link 4550637128121864289
 
-MojoGrimoire.Parse.libraryEntity 12718234406127291471
+MojoGrimoire.Parse.libraryEntity 13755903611308837643
 
 MojoGrimoire.Parse.Binder 6900596100615135427
 

@@ -75,9 +75,40 @@ def fitsTwo (p : Program) (sd : StructDecl) (m : Name) (args : List Expr) : Bool
     pure (types.length, ((types.zip taken).filterMap fun (t, i) => i.map (·, t)).mergeSort (·.1 ≤ ·.1))
   ms.zipIdx.any fun ((n, a), i) => (ms.take i).any fun (k, b) => n != k && a == b
 
+/-- The type `t` of an error that the program `source` declares, if it has no
+parameters in brackets, and `Error`. -/
+def plainError? (source : Program) (t : Ty) : Option Ty :=
+  if t == errorType then some t else
+  match t with
+  | .struct s => (source.structs.find? (·.name == s)).bind fun sd =>
+      if sd.trait || (signature? source s).any (· != {}) then none else some t
+  | _ => none
+
+/-- The type of the errors of the declaration `fd` of the program `source`
+(`plainError?`), if it raises any. -/
+def declaredError? (source : Program) (fd : FunDecl) : Option Ty :=
+  if fd.raises then plainError? source (raisedTy source fd) else none
+
+/-- What marks a call of a method on a value of a type parameter whose trait says
+that it raises (`State.viaTrait`), after the text of the call. -/
+def boundRaises : String := " raises"
+
+/-- Notes the call of the method `m` of `p`, whose type `ty` finds, if a trait of a
+type parameter says that it raises an error of a type of its own. -/
+def noteBoundError (p : Place) (m : Name) (ty : M (Option Ty)) : M Unit := do
+  let st ← get
+  if !st.checking || !st.source.structs.any fun sd => sd.trait && sd.methods.any fun fd =>
+      fd.name == m && (declaredError? st.source fd).isSome then return
+  let some (.struct x) ← ty | return
+  let some sd := findStruct (← get).out x | return
+  if !sd.archetype then return
+  let some tr := (conformedTraits st.source sd).find? (·.methods.any (·.name == m)) | return
+  modify fun st => { st with viaTrait := (s!"{st.current} {Print.placeText p}.{m}{boundRaises}", tr.name) :: st.viaTrait }
+
 /-- The arguments `args` of the call of the method `m` of `p`, whose type `ty`
 finds, with those that the trait of a type parameter gives. -/
 def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (args : List Expr) : M (List Expr) := do
+  noteBoundError p m ty
   let st ← get
   if !traitGives st.source m && !mixesStatic st.source m then return args
   let call := s!"{st.current} {Print.placeText p}.{m}"

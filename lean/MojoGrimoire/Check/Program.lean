@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.LoopReplay
 import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Evaluated
+import MojoGrimoire.Check.Overloads
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Traits
@@ -64,6 +65,11 @@ where
     | some o => throw (originNameError prog fd o)
     | none => pure ()
 
+/-- The `read` parameters of `fd` that are passed in registers (`inRegister`): a copy
+of the argument, which is there even in a handler that no error reaches (#1918). -/
+def registerParams (prog : Program) (fd : FunDecl) : List Name :=
+  (fd.params.filter fun prm => prm.conv == .read && inRegister prog prm.ty).map (·.name)
+
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
@@ -88,7 +94,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
   if isUnavailable prog place then return (none, [])
   let start : State :=
     { vars := bodyStates prog fd ++ openStates prog fd, live := true, stale := [], changes := .empty, phase,
-      stage, resolved, raises := fd.raises.written }
+      stage, resolved, raises := fd.raises.written, kept := registerParams prog fd }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)

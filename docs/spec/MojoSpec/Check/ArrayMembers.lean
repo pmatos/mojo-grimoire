@@ -36,15 +36,15 @@ program runs.
 :::readable MojoGrimoire.Check.arrayOutsideMembers
 *Definition: members of an array outside the subset.* The members of an
 array that are outside the subset are `__init__` and `__deinit__` called
-by name, `__getitem_param__` and
-`repeat`, which take a parameter, `__hash__`, which takes a hasher,
+by name, `__getitem_param__`, which takes a parameter, `__hash__`, which takes a hasher,
 `write_to` and `write_repr_to`,
 which take a writer, `__iter__` and `__reversed__`, which give an
 iterator, `get_type_name`, which gives a string, and the private methods
 and fields `_unchecked_get`, `_compare`, `_write_self_to`,
 `_to_device_type`, `_byte_size_favors_field_copy`,
 `_is_convertible_to_device_type`, `_is_implicitly_encodable_to`,
-`_array`, `_cabi_element_type`, `_cabi_length` and `_DeviceElementType`.
+`_array`, `_cabi_element_type`, `_cabi_length` and `_DeviceElementType`. So are `uninitialized` and
+`unsafe_assume_init`, which are about elements that have no value yet.
 :::
 
 ```pins
@@ -54,5 +54,5 @@ MojoGrimoire.Check.concatName 11247863585032050641
 
 MojoGrimoire.Check.concatLength 6093581099215630374
 
-MojoGrimoire.Check.arrayOutsideMembers 15569487981870022442
+MojoGrimoire.Check.arrayOutsideMembers 10909816840643455962
 ```

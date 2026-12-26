@@ -341,6 +341,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     let read := if (appliedGeneric? u).isSome then elementTy r sc else r.ty sc
     if let some params := (appliedGeneric? u).bind (openLibrary.lookup ·) then
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
+    if let some g := appliedGeneric? u then checkCount r sc g ps.types
     let raised ← ps.raised.mapM (r.ty sc)
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
     -- A range has no such name.

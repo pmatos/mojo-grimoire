@@ -34,12 +34,13 @@ nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
 
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkBody
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.registerParams MojoGrimoire.Check.checkBody
 *Rule: function bodies.* The signature is checked first
 (`checkSignature`). An origin names `read`, `mut`, `ref` or `var`
 parameters. For a register-passable type, only `ref` can supply an origin
 when no declaration that Mojo resolves first may fail
-(`resolvesBefore`). The body is
+(`resolvesBefore`). A `read` parameter that is a number, a `Bool`, a view, a
+`StaticString` or a `TrivialRegisterPassable` struct is passed in a register, as a copy. The body is
 checked from the parameters' states on entry (`bodyStates`), with no reference
 invalidated and no change recorded, and from the structs that the program's declarations
 resolve in their order (`resolvedInOrder`), which every body of the
@@ -177,7 +178,7 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 4276854133113738332
+MojoGrimoire.Check.checkBody 5574308793846774545
 
 MojoGrimoire.Check.resolvesBefore 8924153416841891596
 
@@ -212,4 +213,6 @@ MojoGrimoire.Check.addGroup 7937699955569334868
 MojoGrimoire.Check.orderedMembers 2681722733459363892
 
 MojoGrimoire.Check.repeatedBefore 11879538039095498778
+
+MojoGrimoire.Check.registerParams 17365860186186394787
 ```

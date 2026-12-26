@@ -45,7 +45,7 @@ def libraryCalls (f : Name) : List InstEvent :=
   | "$directoryNames" =>
     [.foreign "opendir" [.address] [.word], .foreign "readdir" [.address] [.word],
       .foreign "closedir" [.address] [.half]] ++ refusalCalls
-  | "$fileSize" | "$pathIsFile" | "$pathIsDirectory" => state "__xstat" :: refusalCalls
+  | "$fileSize" | "$pathIsThere" | "$pathIsFile" | "$pathIsDirectory" => state "__xstat" :: refusalCalls
   | _ => []
 
 end MojoGrimoire.Check

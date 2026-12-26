@@ -31,5 +31,5 @@ MojoGrimoire.Parse.vectorSource 9421491249553882614
 
 MojoGrimoire.Parse.vectorDecl 10178842660583846192
 
-MojoGrimoire.Parse.vectorStructs 6520794745374923668
+MojoGrimoire.Parse.vectorStructs 8822049219709361312
 ```

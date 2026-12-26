@@ -171,6 +171,21 @@ def TyEnv.genericMethod (prog : Program) (env : TyEnv) (x m : Name) (r : Expr) (
   guard kind.isMethod
   pure (if kind == .overloaded then .call (noMatchName m) (r :: rest.map (splitKeyword · |>.2)) else misfitOf (.struct "AnyType") (some u))
 
+/-- The call `T.from_bytes(bs)` for the type `t` of numbers, named `m` with its
+brackets, on the bound arguments `args`: an operation on an array of bytes, as
+long as the type of `bs` or the literal is. -/
+def bytesRead? (t : Ty) (m : Name) (infer : Ty → Expr → Option Ty) (args : List Expr) : Option Expr := do
+  let ("from_bytes", given) ← laneArgs? m | none
+  let v ← t.vector?
+  let _ ← v.bytes?
+  let [e] := args.map (splitKeyword · |>.2) | none
+  let n ← match e with
+    | .list .unknown es => some es.length
+    | e => match infer .unknown e with
+      | some (.array _ n) => some n
+      | _ => v.bytes?
+  pure (.call { fn := "from_bytes", args := [← greatestFirst? given, n], self := v : VectorCall }.name [e])
+
 /-- What the call `p.m(args)` of a member by its name is instead: a new value for
 `__init__`, the method of the first argument when `p` names a built-in type, a copy
 for the `copy` of a struct, and an operator for its method on a number. A method
@@ -185,6 +200,7 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
   match env.namesType? prog p with
   | some t =>
     if m == "__init__" then env.construction prog t args else
+    if let some e := bytesRead? t m (fun t e => (inferExpr prog env t e).2) args then e else
     match args with
     | r :: rest => do
       let literal := writtenNumber r

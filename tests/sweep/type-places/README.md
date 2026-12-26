@@ -107,5 +107,5 @@ two brackets (`va_p_em`, `va_p_two`), `List[x.MAX]` (`va_p_lsm`), a conditional 
 name in an arm beside other errors (`c_order_4`), an `Optional.value(3)` whose argument would have to become an `Optional` (`ts_opt_convert`),
 a changing method whose receiver is a literal (`ts_list_notlist`), `Float64.__floor__` (`ts_float`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
 `mb_set_add`, `mb_span_len`), brackets before a member or keyword arguments (`br_40`, `br_55`), a call of
-`Scalar`, `Counter`, `Variant` or a method with empty brackets (`br_68`, `br_81`, `eb_*`), and a type that a `for` or an `if` takes
+a name, a `Variant` or a method with empty brackets (`br_81`, `eb_*`), and a type that a `for` or an `if` takes
 (`n_list_for`, `n_list_if`).

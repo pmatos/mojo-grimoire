@@ -1,0 +1,7 @@
+{"template": "more_own.template", "cases": [
+{"name": "mo_r_r7", "statements": ["from std.collections import Deque\n\n\ndef main():\n    var d = Deque[String](\"a\", \"b\")\n    try:\n        ref r = d.peekleft()\n        _ = d.pop()\n        print(r)\n    except:\n        pass"], "outcome": "finished", "stdout": ["a"]},
+{"name": "mo_r_r8", "statements": ["from std.collections import Deque\n\n\ndef main():\n    var d = Deque[String](\"a\", \"b\")\n    try:\n        var r = d.peek()\n        _ = d.pop()\n        print(r)\n    except:\n        pass"], "outcome": "finished", "stdout": ["b"]},
+{"name": "mo_r_r9", "statements": ["from std.collections import Deque\n\n\ndef main():\n    var d = Deque[List[Int]]()\n    d.append([1])\n    try:\n        var r = d.peek()\n        print(r)\n    except:\n        pass"], "outcome": "finished", "stdout": ["[1]"]},
+{"name": "mo_r_r10", "statements": ["from std.collections import Deque\n\n\ndef main():\n    var d = Deque[List[Int]]()\n    d.append([1])\n    try:\n        print(len(d.peek()))\n        d.peek().append(2)\n        print(d)\n    except:\n        pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'append': invalid use of mutating method on rvalue of type 'List[Int]'"},
+{"name": "mo_s_s8", "statements": ["from std.collections import Deque\n\n\ndef main() raises:\n    var d = Deque[Int](1, 2)\n    ref r = d.pop()\n    print(r)"], "outcome": "finished", "stdout": ["2"]}
+]}
