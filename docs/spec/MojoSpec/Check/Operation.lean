@@ -71,7 +71,7 @@ array has other getters, so the error is `noMatchingMethod` of
 :::
 
 ```pins
-MojoGrimoire.Check.operation 8677178464009519967
+MojoGrimoire.Check.operation 14275394822768336588
 
 MojoGrimoire.Check.rejectAfter 6631156798241556546
 

@@ -87,4 +87,6 @@ MojoGrimoire.Comptime.Scope.callsByBound 12188827149027972283
 MojoGrimoire.Comptime.ownArgs 18239551223877081781
 
 MojoGrimoire.Comptime.traitParam 13309020182023050972
+
+MojoGrimoire.Comptime.rejectUndeclaredIn 17529265718802606385
 ```

@@ -29,7 +29,7 @@ place that exists already, as in `[1 for a[0] in xs]`, which each round assigns 
 :::
 
 ```pins
-MojoGrimoire.Parse.compClauses 2571284415612181801
+MojoGrimoire.Parse.compClauses 14551909778379308156
 
 MojoGrimoire.Parse.startsComprehension 5976343924884523302
 
@@ -37,11 +37,4 @@ MojoGrimoire.Parse.compEnd 9451876139931209771
 
 MojoGrimoire.Parse.comprehension? 7164097532127554231
 
-MojoGrimoire.Parse.placelessCall 2328123579429118160
-
-MojoGrimoire.Parse.placelessTarget? 12206619242557458038
-
-MojoGrimoire.Parse.placelessPart? 10283466583074877720
-
-MojoGrimoire.Parse.storedNowhere 2803649604417987739
 ```

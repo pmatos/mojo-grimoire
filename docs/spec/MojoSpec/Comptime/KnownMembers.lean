@@ -75,7 +75,7 @@ MojoGrimoire.Comptime.refuseAssigned 4153661427887776454
 
 MojoGrimoire.Comptime.needsNothing 4778525440840766300
 
-MojoGrimoire.Comptime.refuseHeld 3161372201119519029
+MojoGrimoire.Comptime.refuseHeld 12825491199965755362
 
 MojoGrimoire.Comptime.seenAs 10787171832595163980
 
@@ -87,5 +87,9 @@ MojoGrimoire.Comptime.refuseDouble 3526116226192317475
 
 MojoGrimoire.Comptime.callMember 12337685114403764304
 
-MojoGrimoire.Comptime.hasNoPlace 3317432151572410791
+MojoGrimoire.Comptime.hasNoPlace 13034106815088156628
+
+MojoGrimoire.Comptime.namesOpenFunction 17481570229116666270
+
+MojoGrimoire.Comptime.calledType? 14487167420698192922
 ```

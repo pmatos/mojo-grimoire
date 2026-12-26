@@ -170,12 +170,16 @@ def chainTargets : List Stmt → List String
 tuple of as many (`unboundStmts`). -/
 def misfitTy : Ty := Check.indexErrorType (.typeMismatch .unknown .unknown)
 
+/-- The type of the error of `comptime _[a: Int] = e`, which declares no constant (`discardSubscript`). -/
+def discardedTy : Ty := Check.indexErrorType (.immutablePlace (.var "_"))
+
 /-- The lines at the depth `d` of the statement `s` of a pattern, before the
 statements `rest`, if it is one: those of the whole pattern stand on the
 line of the tuple that it takes apart, or in the head of a `for`. A place
 with a type and its value are two statements too (`typedName`), and so are
 the place that a `for` stores into (`targetName`), a place of which only the type is
-written (`mutableCall`), and names whose one type is not that of a tuple of as many.
+written (`mutableCall`), names whose one type is not that of a tuple of as many, and a `_` with parameters
+that is no constant (`discardedTy`).
 A chain with a list pattern stands on the line of its value (`chainTargets`). -/
 def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) :=
   if (chainTarget? s rest).isSome then some [] else
@@ -187,9 +191,12 @@ def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) 
   | .decl "$typed" t (some e), .assign p _ :: _ =>
     some (line d (placeText p ++ ": " ++ tyText t ++ " = " ++ exprText 0 e))
   | .decl "_" t none, .expr (.call "$mutable" [.place p]) :: _ => some (line d (placeText p ++ ": " ++ tyText t))
+  | .decl c .unknown (some e), .discard (.place (.var x)) :: .decl "_" t none :: _ =>
+    if c == constMark ++ x && t == discardedTy then some (line d ("comptime " ++ x ++ "[n: Int] = " ++ exprText 0 e)) else none
+  | .discard (.place _), .decl "_" t none :: _ => if t == discardedTy then some [] else none
   | .decl "_" t none, .decl "_" u none :: _ =>
     if u == misfitTy then some (line d ("var _, _: " ++ tyText t)) else none
-  | .decl "_" t none, _ => if t == misfitTy then some [] else none
+  | .decl "_" t none, _ => if t == misfitTy || t == discardedTy then some [] else none
   | .expr (.call "$mutable" _), _ => some []
   | .assign _ (.transfer (.var "$typed")), _ | .assign _ (.place (.var "$target")), _
   | .refDecl "$place" _, _ => some []

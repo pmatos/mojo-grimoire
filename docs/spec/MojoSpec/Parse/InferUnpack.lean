@@ -109,9 +109,9 @@ MojoGrimoire.Parse.placeOrPlaces 8949342649543201570
 
 MojoGrimoire.Parse.takenPart 17802708084872010166
 
-MojoGrimoire.Parse.holdTuple 6660867521102824350
+MojoGrimoire.Parse.holdTuple 17774545625696772786
 
-MojoGrimoire.Parse.unpackStmt 6750954544968958483
+MojoGrimoire.Parse.unpackStmt 4870651892349640712
 
 MojoGrimoire.Parse.inferUnpack 18314487751506912019
 
@@ -119,9 +119,7 @@ MojoGrimoire.Parse.targetTy 17760652589423344636
 
 MojoGrimoire.Parse.starred 12326027838716449392
 
-MojoGrimoire.Parse.unpackError 14201295764195467568
-
-MojoGrimoire.Parse.loopMisfit 11136439607045894142
+MojoGrimoire.Parse.unpackError 4629194911205232801
 
 MojoGrimoire.Parse.TyEnv.loopTuple 7503450506096286831
 

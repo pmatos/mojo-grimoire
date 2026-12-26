@@ -59,5 +59,17 @@ comes before all these.
 :::
 
 ```pins
-MojoGrimoire.Comptime.methodConstant? 13497550409832670900
+MojoGrimoire.Comptime.methodConstant? 7712534907522687103
+
+MojoGrimoire.Comptime.functionOfMethod 7260168980731716200
+
+MojoGrimoire.Comptime.openMethods? 1347209909285743864
+
+MojoGrimoire.Comptime.methodApplied? 7684016512267616373
+
+MojoGrimoire.Comptime.openMethodError? 5626293688869419652
+
+MojoGrimoire.Comptime.rejectOpenMethod 16737837087690108027
+
+MojoGrimoire.Comptime.uncalledReference? 8064269205573957466
 ```

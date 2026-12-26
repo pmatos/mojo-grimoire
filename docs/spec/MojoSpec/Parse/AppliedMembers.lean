@@ -35,15 +35,15 @@ call of it makes a value.
 
 ```pins
 
-MojoGrimoire.Parse.memberedGenerics 7274291395199923590
+MojoGrimoire.Parse.memberedGenerics 12993246456077793595
 
 MojoGrimoire.Parse.typeMemberNamed 1136748704373720676
 
 MojoGrimoire.Parse.startsMember 10437195379496504157
 
-MojoGrimoire.Parse.appliedMemberLine 1318320065694143971
+MojoGrimoire.Parse.appliedMemberLine 1141366067120785942
 
-MojoGrimoire.Parse.comparesType 3947359846779786263
+MojoGrimoire.Parse.comparesType 13251828836659408340
 
 MojoGrimoire.Parse.atAppliedMember 126362545977419174
 
@@ -54,4 +54,6 @@ MojoGrimoire.Parse.memberedName 1872720052765347879
 MojoGrimoire.Parse.endsType 324108869618938793
 
 MojoGrimoire.Parse.computedName? 13534448258182904172
+
+MojoGrimoire.Parse.callsMember 10100670661546940210
 ```

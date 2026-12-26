@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.targetValue MojoGrimoire.Parse.placeless
 *Definition: a target as a value.* A target that finds no place
-({name}`MojoGrimoire.Parse.TyEnv.findsNone`) is the value that it is elsewhere. Storing into it is
+(`findsNone`) is the value that it is elsewhere. Storing into it is
 an `immutablePlace`.
 :::
 
@@ -59,15 +59,37 @@ is one value fails as a value instead.
 
 ```pins
 
-MojoGrimoire.Parse.fieldOfCall? 8886861124053969278
-
-MojoGrimoire.Parse.TyEnv.findsNone 11072865938510221617
-
 MojoGrimoire.Parse.targetValue 17267647147465615372
 
-MojoGrimoire.Parse.wrongTargets 5510161679932162630
+MojoGrimoire.Parse.wrongTargets 8255532836068942690
 
 MojoGrimoire.Parse.readParts 17589469283041505247
 
-MojoGrimoire.Parse.TyEnv.wrongTarget? 9287351435560713695
+MojoGrimoire.Parse.TyEnv.wrongTarget? 16918317285987389086
+
+MojoGrimoire.Parse.placeless 9622789332820863091
+
+MojoGrimoire.Parse.TyEnv.wrongCall? 9138918989948319818
+
+MojoGrimoire.Parse.TyEnv.holdsValue 14760021509789903336
+
+MojoGrimoire.Parse.loopedValue 5248739434004821439
+
+MojoGrimoire.Parse.placeInLoop 8534565270851731452
+
+MojoGrimoire.Parse.partValue 1433284370363075813
+
+MojoGrimoire.Parse.partName? 713386317861908717
+
+MojoGrimoire.Parse.declaredNames 6102047716338017835
+
+MojoGrimoire.Parse.TyEnv.readsPart 4123299449782552049
+
+MojoGrimoire.Parse.TyEnv.isLoopValue 17476636561587577663
+
+MojoGrimoire.Parse.TyEnv.loopReads 13275820181365993407
+
+MojoGrimoire.Parse.TyEnv.loopValue 10801612787214412403
+
+MojoGrimoire.Parse.loopMisfit 8306828346654586806
 ```

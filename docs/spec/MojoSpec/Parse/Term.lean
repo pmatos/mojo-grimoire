@@ -160,9 +160,9 @@ MojoGrimoire.Parse.memberTypes 2598904604055411599
 
 MojoGrimoire.Parse.collectionValue 13286511710954979711
 
-MojoGrimoire.Parse.openCollection? 14411038833496894679
+MojoGrimoire.Parse.openCollection? 9451016870854459132
 
-MojoGrimoire.Parse.appliedTerm 5886629199364813411
+MojoGrimoire.Parse.appliedTerm 13851180115076556065
 
 MojoGrimoire.Parse.misfitCall 17293650282564878296
 

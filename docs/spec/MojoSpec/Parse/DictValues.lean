@@ -83,15 +83,13 @@ the type of `.c` stays open, `arityMismatch`. Braces with names are no number an
 :::
 
 ```pins
-MojoGrimoire.Parse.dictTypes? 12027233280921246451
-
 MojoGrimoire.Parse.TyEnv.fitAll 17346400832545409781
 
 MojoGrimoire.Parse.dictLiteral 3199793587013759731
 
 MojoGrimoire.Parse.appliedCreation 9826052512396850268
 
-MojoGrimoire.Parse.bracesValue 6838646081648195827
+MojoGrimoire.Parse.bracesValue 15079473688678380746
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
@@ -111,13 +109,13 @@ MojoGrimoire.Parse.setLiteral 4086546790209382443
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 1877136061057535814
-
-MojoGrimoire.Parse.counterKey? 769670091716018275
+MojoGrimoire.Parse.containsCall 17331909461563791473
 
 MojoGrimoire.Parse.listLiteral 11428585960388642433
 
 MojoGrimoire.Parse.sizedBraces? 17669241847726559825
 
 MojoGrimoire.Parse.dictOfCall 3400885536291340482
+
+MojoGrimoire.Parse.untypedSought? 10406929566896249555
 ```

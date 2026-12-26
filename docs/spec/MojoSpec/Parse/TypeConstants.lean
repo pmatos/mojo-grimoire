@@ -35,7 +35,7 @@ through a variable that keeps the method, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.typeConstant? 9343978307198839246
+MojoGrimoire.Parse.typeConstant? 5327994207016447363
 
 MojoGrimoire.Parse.TyEnv.typeConstant 11650313787905321333
 

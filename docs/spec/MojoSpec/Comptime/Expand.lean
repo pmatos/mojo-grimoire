@@ -95,7 +95,7 @@ MojoGrimoire.Comptime.checkDeclared 17564453803442111833
 
 MojoGrimoire.Comptime.declaredTypeError 2499073652820879055
 
-MojoGrimoire.Comptime.expand 6947043626713819880
+MojoGrimoire.Comptime.expand 4913087303406813541
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -110,4 +110,8 @@ MojoGrimoire.Comptime.checkedState 1858728908931381595
 MojoGrimoire.Comptime.signatureFirst 10841746882827466532
 
 MojoGrimoire.Comptime.keptIn 2346567072734601565
+
+MojoGrimoire.Comptime.indexError? 17998497722283595024
+
+MojoGrimoire.Comptime.holdsNumber 7691057244843601550
 ```

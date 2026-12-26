@@ -169,9 +169,9 @@ MojoGrimoire.Check.settleSteps 14690052924470798494
 
 MojoGrimoire.Check.claimSlots 3130990117265045144
 
-MojoGrimoire.Check.settleOperands 6963294460152667944
+MojoGrimoire.Check.settleOperands 6514795425526002059
 
-MojoGrimoire.Check.recordCall 12226832994725514634
+MojoGrimoire.Check.recordCall 17763643438773228663
 
 MojoGrimoire.Check.intIndexGetter? 6763664372650148284
 
@@ -182,4 +182,6 @@ MojoGrimoire.Check.loadedArgs 10624777819937417308
 MojoGrimoire.Check.getterArgParts 6751416313569229277
 
 MojoGrimoire.Check.getterParts 296748587956506125
+
+MojoGrimoire.Check.rejectOwed 4735552658890865603
 ```

@@ -105,4 +105,6 @@ MojoGrimoire.Core.sequenceName 7798263401632031660
 MojoGrimoire.Core.isHeldSequence 15040219940942788433
 
 MojoGrimoire.Core.nestedName 7563225151889119389
+
+MojoGrimoire.Core.unraisedName 14747737510847503891
 ```

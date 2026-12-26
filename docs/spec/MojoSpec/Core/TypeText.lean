@@ -31,7 +31,7 @@ they may change what they show,
 ```pins
 MojoGrimoire.Core.namedInModule 16652918576840486592
 
-MojoGrimoire.Core.typeText 4409721379448267460
+MojoGrimoire.Core.typeText 14148765305250175527
 
 MojoGrimoire.Core.preludeTypePaths 595509251582040182
 

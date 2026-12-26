@@ -58,4 +58,6 @@ MojoGrimoire.Parse.plannedParts 15846611370233023843
 MojoGrimoire.Parse.TyEnv.planPattern 16270621607200198571
 
 MojoGrimoire.Parse.wholeMark 14615531855841165811
+
+MojoGrimoire.Parse.firstDeclared? 12826969531193512489
 ```

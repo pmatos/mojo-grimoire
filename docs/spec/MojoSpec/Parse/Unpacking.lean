@@ -134,4 +134,6 @@ MojoGrimoire.Parse.unnamedBraces 5567192101442066624
 MojoGrimoire.Parse.askedBraces 2455685506471304995
 
 MojoGrimoire.Parse.takesParts 10751569577149141136
+
+MojoGrimoire.Parse.loopTest 9618817267736691188
 ```

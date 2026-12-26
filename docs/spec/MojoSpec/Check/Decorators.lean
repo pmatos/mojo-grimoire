@@ -161,4 +161,6 @@ MojoGrimoire.Check.misfitDecorator 10286195677927249348
 MojoGrimoire.Core.DecoratorArg.key? 5153760522767258462
 
 MojoGrimoire.Check.misfitArg 13719989310365140195
+
+MojoGrimoire.Check.repeatedMethod 6146103136536752221
 ```

@@ -75,5 +75,7 @@ MojoGrimoire.Check.neverTraits 4571406003567661497
 
 MojoGrimoire.Check.mathTraitNames 1523033894448283516
 
-MojoGrimoire.Check.lackedTrait 18164061492562926757
+MojoGrimoire.Check.lackedTrait 11633776908753499688
+
+MojoGrimoire.Check.openNameError? 12379418482646433860
 ```

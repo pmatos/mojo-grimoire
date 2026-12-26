@@ -58,9 +58,9 @@ if one condition says more than the other.
 :::
 
 ```pins
-MojoGrimoire.Comptime.use 282993326815130322
+MojoGrimoire.Comptime.use 9134173902322149662
 
-MojoGrimoire.Comptime.callOpen 10641165140362623230
+MojoGrimoire.Comptime.callOpen 10396665699232403160
 
 MojoGrimoire.Comptime.methodOpen 9651622781538615385
 
@@ -72,4 +72,5 @@ MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
 
+MojoGrimoire.Comptime.isWritten 53582340196804963
 ```

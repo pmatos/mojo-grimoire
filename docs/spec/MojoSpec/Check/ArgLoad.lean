@@ -69,4 +69,6 @@ MojoGrimoire.Check.passedArg 7553147677385529855
 MojoGrimoire.Check.sizeOf_passedArg_le 8333780943234820879
 
 MojoGrimoire.Check.lex_of_le 14854350418750111388
+
+MojoGrimoire.Check.typeGetter 15476553100187671001
 ```

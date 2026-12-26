@@ -46,13 +46,17 @@ stand for such a value.
 ```pins
 MojoGrimoire.Parse.lengthError 9659905167323383814
 
-MojoGrimoire.Parse.TyEnv.testLength 7981299016690968031
+MojoGrimoire.Parse.TyEnv.testLength 14687777918746295924
 
 MojoGrimoire.Parse.TyEnv.sequencePart 18054272299010739787
 
-MojoGrimoire.Parse.TyEnv.takeElement 14738494997388482137
+MojoGrimoire.Parse.TyEnv.takeElement 12124600152077857360
 
 MojoGrimoire.Parse.TyEnv.readElement 9918226727739387859
 
 MojoGrimoire.Parse.lengthName 1302563409389200453
+
+MojoGrimoire.Parse.loopedName 14122622524489172655
+
+MojoGrimoire.Parse.TyEnv.valuePart 11404239922337558656
 ```

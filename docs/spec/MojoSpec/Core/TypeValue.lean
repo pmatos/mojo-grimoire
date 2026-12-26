@@ -139,4 +139,8 @@ MojoGrimoire.Core.methodValue? 8084775366231148580
 MojoGrimoire.Core.heldMethod? 5827932860243462811
 
 MojoGrimoire.Core.elementPointer 7573859906177059041
+
+MojoGrimoire.Core.openFunctionName 9558994944468531609
+
+MojoGrimoire.Core.openFunction? 14734903885452008379
 ```

@@ -82,7 +82,5 @@ MojoGrimoire.Comptime.readOperations 7575029507616172649
 
 MojoGrimoire.Comptime.readTask 1545626475798580073
 
-MojoGrimoire.Comptime.drain 5596963616545546507
-
 MojoGrimoire.Comptime.drainFor 1847815391740034050
 ```

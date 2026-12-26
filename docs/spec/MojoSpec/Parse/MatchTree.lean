@@ -80,7 +80,9 @@ MojoGrimoire.Parse.TestKey.alike 5373820648801380098
 
 MojoGrimoire.Parse.caseQuestion 1209624231906061674
 
-MojoGrimoire.Parse.BodyScope.caseTree 15560007208438809340
+MojoGrimoire.Parse.BodyScope.caseTree 2941026276003947347
 
 MojoGrimoire.Parse.BodyScope.runReads 17184888436469118786
+
+MojoGrimoire.Parse.BodyScope.checkTests 13969173843226917789
 ```

@@ -183,7 +183,7 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 5574308793846774545
+MojoGrimoire.Check.checkBody 8102127100742193601
 
 MojoGrimoire.Check.resolvesBefore 8924153416841891596
 
@@ -201,7 +201,7 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.memberCheck 10001827873808676512
 
-MojoGrimoire.Check.checkStruct 11705145143513502782
+MojoGrimoire.Check.checkStruct 6312099217730344213
 
 MojoGrimoire.Check.checkCopying 6045572566583916288
 
@@ -220,4 +220,8 @@ MojoGrimoire.Check.orderedMembers 2681722733459363892
 MojoGrimoire.Check.repeatedBefore 11879538039095498778
 
 MojoGrimoire.Check.registerParams 17365860186186394787
+
+MojoGrimoire.Check.Stmt.unraised 583200263291095885
+
+MojoGrimoire.Check.blockUnraised 4517267772932193055
 ```

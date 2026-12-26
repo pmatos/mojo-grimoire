@@ -182,6 +182,9 @@ def exprText (ctx : Nat) : Expr → String
       t ++ "(" ++ argsText args ++ ")"
     else if let some (t, names) := keywordMaker? f then
       t ++ "(" ++ ", ".intercalate ((names.zip (argTexts args)).map fun (x, e) => x ++ "=" ++ e) ++ ")"
+    -- The keywords that such a call gives are not kept, since it takes none.
+    else if let some x := ["Set", "Counter"].find? (noMatchName · == f) then
+      x ++ " [Int](" ++ ", ".intercalate ((argTexts args).zipIdx.map fun (e, i) => s!"x{i}={e}") ++ ")"
     else if f == indicesCall || f == asIndexCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))

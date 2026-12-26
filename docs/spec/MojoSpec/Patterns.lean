@@ -7,6 +7,8 @@ import MojoSpec.Parse.CaseErrors
 import MojoSpec.Parse.CaseValues
 import MojoSpec.Parse.ExpectedMembers
 import MojoSpec.Parse.MemberOperands
+import MojoSpec.Parse.UntypedArguments
+import MojoSpec.Parse.UntypedOperands
 import MojoSpec.Parse.NamedBraces
 import MojoSpec.Parse.ListPatterns
 import MojoSpec.Parse.InferElements

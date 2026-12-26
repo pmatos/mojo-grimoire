@@ -92,8 +92,8 @@ This rule explains the recorded result of every probe of the grid.
      type arguments are the errors that they are in a call. Its name alone is
      accepted only by `_ =`; a variable, a list and a type parameter that would hold
      it are `arityMismatch`, and where a function type is expected it is
-     `typeMismatch`. So it is in `print(gen)`, `[gen]`, `gen == gen` and `gen[]`, while
-     `gen.copy()` and `gen.x` are `unknownAttribute`, and an argument of a call is an
+     `typeMismatch`. So it is in `print(gen)`, `[gen]` and `gen[]`, while
+     `gen == gen` is `missingMethod`, `gen.copy()` and `gen.x` are `unknownAttribute`, and an argument of a call is an
      error before the call's own (`unbound*`). A slice in the brackets, `gen[0:1]`, is
      `typeMismatch` where the parameter is no `Slice` (`slices1_*`).
    - A method with parameters is a function after its type and all its brackets,

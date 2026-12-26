@@ -115,10 +115,6 @@ MojoGrimoire.Comptime.placeSpelledOut 5553738473218405433
 
 MojoGrimoire.Comptime.spelledCall 3807421588074437309
 
-MojoGrimoire.Comptime.startName? 9070383711247234616
-
-MojoGrimoire.Comptime.placeStartName? 12558660558231820352
-
 MojoGrimoire.Comptime.namesMethod 1787932888393631039
 
 MojoGrimoire.Comptime.nests 1784731267811495351

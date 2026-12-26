@@ -40,7 +40,7 @@ parameter of any initializer. What is wrong with the braces comes first.
 
 ```pins
 
-MojoGrimoire.Parse.bracesWithNames 3734029459682057575
+MojoGrimoire.Parse.bracesWithNames 15684023580519653065
 
 MojoGrimoire.Parse.bracesText 2397465539494463221
 
@@ -50,5 +50,7 @@ MojoGrimoire.Parse.isUntypedBraces 8886556597454124384
 
 MojoGrimoire.Parse.initFormals 16351742917392233516
 
-MojoGrimoire.Parse.takesValue 4154172494667650170
+MojoGrimoire.Parse.takesValue 13922953961692311477
+
+MojoGrimoire.Parse.openMember 16939282042604778570
 ```

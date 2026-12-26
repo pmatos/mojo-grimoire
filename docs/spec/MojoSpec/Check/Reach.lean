@@ -55,5 +55,5 @@ MojoGrimoire.Check.canTake 1204952262743461286
 
 MojoGrimoire.Check.shortCircuit 18196642858729402467
 
-MojoGrimoire.Check.checkCallee 13510549583762924776
+MojoGrimoire.Check.checkCallee 4628102142650222977
 ```

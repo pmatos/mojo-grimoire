@@ -29,11 +29,11 @@ MojoGrimoire.Comptime.mayHaveMember 7142713814762295324
 
 MojoGrimoire.Comptime.appliedMember? 365642925340173636
 
-MojoGrimoire.Comptime.appliedLibrary 8033587306974254788
+MojoGrimoire.Comptime.appliedLibrary 17108048829110066193
 MojoGrimoire.Comptime.unboundFunctions 316285542802940732
 MojoGrimoire.Comptime.needsArguments 15672153266582759571
 
-MojoGrimoire.Comptime.uncomputedMember 5283315626730884139
+MojoGrimoire.Comptime.uncomputedMember 1290734645749011482
 
 MojoGrimoire.Comptime.collectionMethod 14272972736237367038
 ```

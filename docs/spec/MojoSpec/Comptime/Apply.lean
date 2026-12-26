@@ -95,7 +95,7 @@ MojoGrimoire.Comptime.valueInType 18376605768754975193
 
 MojoGrimoire.Comptime.noMember 8781508317868036910
 
-MojoGrimoire.Comptime.rejectFunction 11895952563749384444
+MojoGrimoire.Comptime.rejectFunction 8875684260810673661
 
 MojoGrimoire.Comptime.unnamedType 6452704839495904939
 ```
