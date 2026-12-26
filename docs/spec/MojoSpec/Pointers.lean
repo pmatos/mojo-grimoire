@@ -9,6 +9,7 @@ import MojoSpec.Check.OriginIndex
 import MojoSpec.Check.WrittenOrigins
 import MojoSpec.Check.HeldCalls
 import MojoSpec.Check.PointerMethods
+import MojoSpec.Check.PointerParameters
 import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.PointerValid
 import MojoSpec.Check.PointerUse
@@ -54,6 +55,8 @@ has, and until when it is valid.
 {includeReadable "." MojoGrimoire.Check.HeldCalls "Static methods and origins" MojoSpec.Check.HeldCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerMethods "The methods of a pointer" MojoSpec.Check.PointerMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerParameters "Arguments by name for the methods of a pointer" MojoSpec.Check.PointerParameters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerPlaces "The origin of a place" MojoSpec.Check.PointerPlaces (level := 1)}
 

@@ -1,0 +1,13 @@
+{"template": "static.template", "cases": [
+{"name": "st_ctor", "statements": ["    print(StringSpan[ImmStaticOrigin](\"ab\"))"], "outcome": "finished", "stdout": ["ab"]},
+{"name": "st_ctor_var", "statements": ["    var s = StringSpan[ImmStaticOrigin](\"ab\")\n    print(s, len(s.as_bytes()))"], "outcome": "finished", "stdout": ["ab 2"]},
+{"name": "st_ctor_bytes", "statements": ["    print(StringSpan[ImmStaticOrigin](unsafe_from_utf8=\"ab\".as_bytes()))"], "outcome": "finished", "stdout": ["ab"]},
+{"name": "st_conforms", "statements": ["    print(conforms_to(StringSpan[ImmStaticOrigin], Sized), conforms_to(StringSpan[ImmStaticOrigin], Intable))"], "outcome": "finished", "stdout": ["False False"]},
+{"name": "st_name", "statements": ["    print(reflect[StringSpan[ImmStaticOrigin]].name())"], "outcome": "finished", "stdout": ["std.collections.string.string_span.StringSpan[{}, {}]"]},
+{"name": "st_list_ctor", "statements": ["    var xs = List[StringSpan[ImmStaticOrigin]]()\n    xs.append(\"q\")\n    print(xs[0])"], "outcome": "finished", "stdout": ["q"]},
+{"name": "st_dict", "statements": ["    var d: Dict[Int, StringSpan[ImmStaticOrigin]] = {1: \"x\"}\n    print(d[1])"], "outcome": "finished", "stdout": ["x"]},
+{"name": "st_same", "statements": ["    var s: StringSpan[ImmStaticOrigin] = \"ab\"\n    var t: StaticString = s\n    print(t == s)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "st_bare_stmt", "statements": ["    StringSpan[ImmStaticOrigin]\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "st_slice", "statements": ["    print(StringSlice[ImmStaticOrigin](\"ab\"))"], "outcome": "finished", "stdout": ["ab"]},
+{"name": "st_any", "statements": ["    var s: StringSpan[ImmUnsafeAnyOrigin] = \"ab\"\n    print(s)"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to '__init__': lacking evidence to prove correctness"}
+]}

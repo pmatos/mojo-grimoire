@@ -90,6 +90,10 @@ hold a pointer, a view, or a struct with an origin parameter.
     (`gl_add_self`). A `v` that nothing uses dies before what it points to (`gl_unused`).
 11. **A pointer to a value that holds a pointer** has the origins of both in its type (`np_*`). A change
     of the inner variable ends only what reads through the inner pointer.
+12. **Dictionaries of pointers** (`nl_*`). Of the methods of a `Dict`, `d[k] = p` and `d.setdefault(k, p)` may be given
+    a pointer to what the values may change already. `d.get(k, p)`, `d.pop(k, p)`, `d.update(e)` and `d | e` are
+    `argumentExclusivity`. By rule 6 all of them end the references into `xs[0]` when the values point to `xs`, and so do
+    `len(d)`, `k in d` and `d.clear()`.
 
 ## Probes
 
@@ -100,7 +104,7 @@ hold a pointer, a view, or a struct with an origin parameter.
 - `r_TRAIT_*`, `c_TRAIT_*`: traits. In `c_`, the two last letters are the container's parts.
 - `k_FORM_USE`: rule 6. `FORM` is what holds the pointer and how it is used, and `USE` where the reference
   to `a[0]` stands: `ref` a variable, `arg` and `rev` the same `print`, `own` a copy, `bin` a sum.
-- `q_`: the other operations of rule 6. `gl_`: rule 10. `np_`: rule 11.
+- `q_`: the other operations of rule 6. `gl_`: rule 10. `np_`: rule 11. `nl_`: rule 12.
 - `nN_`: what counts as a call in rule 6. `n1` who is given the pointer and what ends, `n2` the
   operations of pointers, tuples and optional values, `n3` arguments, lists of pointers and conditions, `n4` views,
   `n5` assignments and closures, `n6` and `n7` copies and moves, `n8` pointers to pointers, `n9` loops
@@ -111,15 +115,20 @@ hold a pointer, a view, or a struct with an origin parameter.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 11. It agrees on 1,334 of the 1,361
-probes. The other 27 are in `behind.json` under #1822:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 12. It agrees on 1,378 of the 1,407
+probes. The other 29 are in `behind.json`, each under the issue that it waits for:
 
-- the hash of a struct with an origin parameter (`hv_field`);
-- a loop over an optional value (`n4_o_it`), `None`
-  as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`), and a pointer
-  to the variable of a comprehension (`f_enu`);
-- pointers and views that a closure takes from the scope around it (`n3_cl_cp`);
-- operations that the model lacks, such as `unsafe_get` and `as_imm` of a view, `Bool(s)`, `s.copy()`,
-  `List[Pointer[…]](capacity=…)`, and `reversed` and `enumerate` of a view;
-- another class of error for a pointer compared with itself, where the compiler names the two
-  arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`).
+- an array of views compared with itself (`cq_spaneq`, #1329), and the hash of a struct with an origin parameter
+  (`hv_field`, #1329);
+- a dictionary literal whose pointers lead to two variables, a pointer in a `Deque` (`nl_d_two_vars`, `nl_dq_append`,
+  #1329), `d[k] = []` and `d[k] = None` in a dictionary whose values hold pointers (`nl_d_list_append`, `nl_d_opt`,
+  #1329), and `ImmOrigin(o)` in the type of a dictionary's values (`nl_d_update_imm`, #1600);
+- calls that end a reference through a view of lists, such as `Bool(s)`, `s.copy()` and a loop over `reversed` or
+  `enumerate` of one, and `s.as_imm()`, which ends none (`n4_s_*`, `n9_*`, #1329);
+- `None` as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`, #1329), and a
+  pointer to the variable of a comprehension (`f_enu`, #1329);
+- a pointer that a closure copies from the scope around it (`n3_cl_cp`, #1594);
+- a conversion to `ImmPointer`, conditionals of pointers, and generic functions that give a struct with origins back
+  (`n2_o_*`, `n7_tn`, `n1_idv`, #1599);
+- another class of error, as for a pointer compared with itself, where the compiler names the two
+  arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`, #1596).

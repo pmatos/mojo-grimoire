@@ -154,8 +154,8 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 539 of the 563 probes and [behind.json](behind.json) lists the
-other 24:
+The model agrees with 541 of the 563 probes and [behind.json](behind.json) lists the
+other 22:
 
 - `__hash__` with the type of the hasher in brackets, on a type or as a value (`lh13`,
   `li10`, `li29`);
@@ -167,4 +167,4 @@ other 24:
   constructor (`trait_type_6`, `trait_type_13`, #1596);
 - views in tables and lists, with any hasher: an `Optional` of a view as a value of a dictionary, a counter
   of views, `Dict[_, Int]` as a parameter, and a list literal of views that is an argument or in another list
-  (`hv_*`, #1329), and pointers as values (`hv_h_ptr`, `hv_p_ptr`, #1822).
+  (`hv_*`, #1329).

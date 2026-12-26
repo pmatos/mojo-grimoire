@@ -184,6 +184,13 @@ four differences of rule 2.
     the origin of the elements, as `xs.unsafe_ptr()`. No other type has the two, and a list, array or view that names
     one of the three without a call is `unsupportedBoundMethod`.
 
+14. **Arguments by name** (`kn_*`). `unsafe_load(offset=…)`, `unsafe_store(offset=…, val=…)` in any order,
+    `__add__(offset=…)` and `__sub__(rhs=…)` take names. The arguments of `unsafe_offset`, of `unsafe_write(value)` and of the
+    comparisons have none: `noMatchingMethod`.
+15. **`p.unsafe_write(copy=x)`** (`kn_copy_*`) reads `x` and changes the target of `p`. Where `p` may point to `x`, that is
+    `argumentExclusivity`, also for `copy=p[]` and for another element of the same list. A pointer with no
+    tracked origin or any origin names nothing, and a new value, as in `copy=x.copy()`, is no place.
+
 ## Not recorded
 
 - `if p:` is rejected with a message that has no class yet: "Pointer is
@@ -265,6 +272,7 @@ move.
   not once the closure is called (`pe_mut_a_first` never calls it). An index into the captured list beside such a pointer has an error
   of its own (`pe_imm_el_list`).
   `pc_names*`: functions, a struct and a closure whose own parameters have names like those that a model could give to captured ones.
+- `kn_`: arguments by name.
 - `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status
@@ -275,7 +283,6 @@ result.
 
 Step 4, the model, is done for the pointers that `Pointer(to=p)`, `unsafe_ptr`
 and an address make ([layout](../layout/README.md#status)). The
-programs that it does not cover are in the folders' `behind.json` under #1822.
-Most of those here and in `origins/` only share their declarations with
-`OwnedPointer` or `ArcPointer`. The others are about `alloc`, pointers in
-tuples and optional values, and origins of any value (Appendix A of the specification).
+programs that it does not cover are in the folders' `behind.json`, each under the issue that it
+waits for: what the syntax accepts (#1600), which error a program has (#1596), when a value is destroyed
+(#1592), closures that take a pointer by `var` (#1594), and others. Appendix A of the specification names them.

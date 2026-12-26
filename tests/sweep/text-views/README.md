@@ -162,9 +162,7 @@ programs below.
 
 [behind.json](behind.json) lists the probes on which the model is behind:
 
-- `held_split_split`, a list of views of a text that no variable holds;
-- `ct_1`, an origin as a constant, `if_static`, a conditional of a view and a `StaticString` whose type names both,
-  and `coll_dict_pointer_array` and `empty_dict_pointers`, a change through a pointer that a dictionary holds: the library's
-  collections are exempt from the exclusivity of what they hold (#1822);
+- `held_split_split`, a list of views of a text that no variable holds (#1594);
+- `if_static`, a conditional of a view and a `StaticString` whose type names both (#1753);
 - `empty_deque`, braces that make an empty `Deque` (#2061);
-- `repr_view_optional_array`, the `repr` of arrays of views (#1822).
+- `repr_view_optional_array`, the `repr` of arrays of views (#1329).

@@ -49,8 +49,8 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 `str_slice` and `base`, and `atof` `str_slice`. `hex`, `bin` and `oct` take their number by position only,
 and `prefix` by keyword only. `exit` takes nothing, or `code`.
 `unsafe_memcpy` and `unsafe_memmove` take `dest`, `src` and `count` by keyword only,
-and the other functions on memory take their arguments by position too. The methods of a list, an array, a view and a
-String have the names that the definitions list, and `write_to` and `write_repr_to` take `writer`, `__hash__` takes
+and the other functions on memory take their arguments by position too. The methods of a list, an array, a view, a String and a pointer
+(`pointerParameters`) have the names that the definitions list, and `write_to` and `write_repr_to` take `writer`, `__hash__` takes
 `hasher`. The library states a list's
 `append` and `insert` with names, yet they take none by keyword. `Dict(…)` without types takes
 `copy` or `move` only.
@@ -110,7 +110,7 @@ MojoGrimoire.Check.arrayParameters 2146879076671802695
 
 MojoGrimoire.Check.textParameters 11223697661133029965
 
-MojoGrimoire.Check.libraryMethod 7304289525735663809
+MojoGrimoire.Check.libraryMethod 4396272037923053815
 
 MojoGrimoire.Check.lacksMember 15543583105283038392
 

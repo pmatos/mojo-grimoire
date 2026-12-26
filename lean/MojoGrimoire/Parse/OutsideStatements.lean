@@ -26,21 +26,16 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
   | .decl _ (.listIter _ (.view _)) none => some outsideLateView
   | .decl _ t init => pointersOutside t <|> init.bind (Expr.typedOutside sc env)
   | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl _ e => refBindingOutside sc.prog env e <|> used e
+  | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
   | .expr e@(.call f (.place p :: rest)) =>
     if augOps.any (·.1 == f) then
       Expr.typedOutside sc env (.call f (.place (sc.assigned env p) :: rest))
     else Expr.typedOutside sc env e
-  | .expr e | .discard e => used e
+  | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e =>
-    (Place.typedOutside sc env (sc.assigned env p)).1 <|>
-      if p matches .var _ && (env.placeTy sc.prog p).isNone then used e else Expr.typedOutside sc env e
-  | .print args => Expr.listTypedOutside sc env (args.filter fun e => (memberValueOutside e).isNone)
+    (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
+  | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none
-where
-  /-- What is outside the subset in `e`, which the statement does not keep. -/
-  used (e : Expr) : Option String :=
-    if (memberValueOutside e).isSome then none else Expr.typedOutside sc env e
 
 end MojoGrimoire.Parse

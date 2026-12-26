@@ -17,4 +17,4 @@ assigned again before `p` is used, and the declaration of `p` uses only what `p`
 points to there. The specification takes the declaration for a use of all of
 the declared origin, and destroys the value after it. When nothing uses `p`
 again, both destroy the value after the declaration
-([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
+([#1592](https://github.com/pmatos/mojo-grimoire/issues/1592)).

@@ -17,7 +17,7 @@ def main():
   the initial count was larger.
 - The type of a range as an argument of another type, as in
   `Optional[type_of(range(3))]`
-  ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - A range of floating-point numbers whose number of elements no `Int`
   holds, once an element is asked for
   ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
@@ -36,9 +36,7 @@ def main():
   named on a generic type with the value that it works on, as in
   `List[Int].append(xs, 3)`, or of any method through a variable that keeps it, as in
   `f(1)` after `var f = Int.copy`
-  ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)). An origin that a variable
-  keeps, as in `var o = MutAnyOrigin`, is outside too
-  ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
+  ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
 - A member of an array that takes or gives a type the specification does
   not define yet, such as `__iter__`, `repeat`
   or `get_type_name`, and the private members of an array,
@@ -56,16 +54,16 @@ def main():
   ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - Of the views of a text: one of bytes that are not UTF-8 or that change while it is in use.
   Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
-  ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - The private fields `s._ptr_or_data`, `s._len_or_data` and `s._capacity_or_data` of a `String`, which
-  depend on where its bytes lie ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)); one of the numbers of
+  depend on where its bytes lie ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)); one of the numbers of
   `String` named on a value that no variable holds, such as `f().INLINE_CAPACITY`
   ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).
 - Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
   with a byte past ASCII, however the fill is written. It would pad with
   that byte alone, giving text that is not UTF-8. When no padding is
   needed, the fill is unused
-  ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - A transfer out of a field or an element of a value that no variable
   holds, such as `f().x^`, and two transfers in a row, `f()^^`. The
   value itself is in the subset, `f()^`
@@ -76,7 +74,7 @@ def main():
 - A use of a member of `List` whose types the specification does not
   define yet: `xs.unsafe_take_allocation()`, or a private member such as
   `xs._storage`
-  ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)). So is a keyword
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)). So is a keyword
   argument whose parameter the specification does not name, or one with an
   effect out of the order of the parameters
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).

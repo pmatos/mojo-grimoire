@@ -82,7 +82,7 @@ struct before its declaration.
 
 :::readable MojoGrimoire.Parse.originName MojoGrimoire.Parse.paramOrigin
 *Definition: the origin parameter of a struct.* Inside the struct, its origin
-parameter $`o` is written `Self.o`.
+parameter $`o` is written `Self.o`. A lone `self.o`, as in `ref [self.o] Int`, means the same.
 :::
 
 :::readable MojoGrimoire.Parse.namedByParam
@@ -157,7 +157,7 @@ MojoGrimoire.Parse.opaqueImports 12333020448051110341
 
 MojoGrimoire.Parse.castNext 13554644677948137034
 
-MojoGrimoire.Parse.originName 17573715768976728691
+MojoGrimoire.Parse.originName 9475774401695096275
 
 MojoGrimoire.Parse.paramOrigin 1950707357318502442
 

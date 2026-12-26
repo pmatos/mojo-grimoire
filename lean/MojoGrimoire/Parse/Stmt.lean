@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.StaticSpans
 import MojoGrimoire.Parse.EllipsisValues
 import MojoGrimoire.Parse.StructMembers
 import MojoGrimoire.Parse.FunDecl
@@ -322,7 +323,7 @@ holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
-  let toks := withEllipsisValues (setCalls (withoutOrigins toks))
+  let toks := withEllipsisValues (setCalls (withoutOrigins (staticSpans toks)))
   let imports := importsOf toks
   let toks := smallCalls imports (closureSorts toks)
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run

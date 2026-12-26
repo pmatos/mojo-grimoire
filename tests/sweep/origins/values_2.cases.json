@@ -1,0 +1,13 @@
+{"template": "values.template", "cases": [
+{"name": "ov_an_copy", "statements": ["def main():\n    var x = AnyOrigin\n    var y = x\n    print(2)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ov_an_mv", "statements": ["def main():\n    var x = AnyOrigin\n    var y = x^\n    print(4)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ov_an_ref", "statements": ["def main():\n    var x = AnyOrigin\n    ref y = x\n    print(3)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ov_ia_copy", "statements": ["def main():\n    var x = ImmAnyOrigin\n    var y = x\n    print(2)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ov_ia_mv", "statements": ["def main():\n    var x = ImmAnyOrigin\n    var y = x^\n    print(4)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ov_ia_ref", "statements": ["def main():\n    var x = ImmAnyOrigin\n    ref y = x\n    print(3)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ov_uu_copy", "statements": ["def main():\n    var x = UnsafeUntrackedOrigin\n    var y = x\n    print(2)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ov_uu_mv", "statements": ["def main():\n    var x = UnsafeUntrackedOrigin\n    var y = x^\n    print(4)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ov_uu_ref", "statements": ["def main():\n    var x = UnsafeUntrackedOrigin\n    ref y = x\n    print(3)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ov_mix2", "statements": ["def main():\n    var x = ImmAnyOrigin\n    x = MutAnyOrigin\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ov_gen", "statements": ["def f[T: AnyType](x: T):\n    print(\"f\")\n\n\ndef main():\n    f(MutAnyOrigin)"], "outcome": "finished", "stdout": ["f"]}
+]}

@@ -256,7 +256,7 @@ their own lists.
 - An `enum` declared in a function or a struct (`en_in_fn`, `en_in_struct`, #1600).
 - A list pattern for a type (`type_list_pattern`, #1596).
 - The order of literals, a likely bug of the compiler (`int_wrap`, #177), and a name of a part
-  returned or set as a reference (`rs_ret_ref`, `db_refsetor`, #1822).
+  returned or set as a reference (`rs_ret_ref`, #1592, and `db_refsetor`, #1329).
 
 The random programs of the predictors were also run by the model: 12,000
 that match values and 16,000 that call `__eq__`. It printed what the

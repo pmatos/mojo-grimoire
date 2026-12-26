@@ -18,9 +18,9 @@ be unrecognized.
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
 - The `element_type` of a static tuple
   ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)), and `StaticTuple[T, n]()` for an element that is no
-  number and no `Bool` ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
+  number and no `Bool` ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - The method `copied` of an optional pointer
-  ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - The rest of the standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the

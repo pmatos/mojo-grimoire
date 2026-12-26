@@ -1,0 +1,13 @@
+{"template": "values.template", "cases": [
+{"name": "ov_an_call", "statements": ["def main():\n    var x = AnyOrigin\n    x()"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'__generator_type[*, mut: Bool] Origin[mut=mut]' does not implement the '__call__' method"},
+{"name": "ov_an_field", "statements": ["def main():\n    var x = AnyOrigin\n    _ = x.foo"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'__generator_type[*, mut: Bool] Origin[mut=mut]' has no attributes"},
+{"name": "ov_an_ptr", "statements": ["def main():\n    var x = AnyOrigin\n    var a = 1\n    var p: Pointer[Int, x] = Pointer(to=a)\n    print(p[])"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in a parameter list"},
+{"name": "ov_ia_call", "statements": ["def main():\n    var x = ImmAnyOrigin\n    x()"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'ImmOrigin' does not implement the '__call__' method"},
+{"name": "ov_ia_field", "statements": ["def main():\n    var x = ImmAnyOrigin\n    _ = x.foo"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'ImmOrigin' value has no attribute 'foo'"},
+{"name": "ov_ia_ptr", "statements": ["def main():\n    var x = ImmAnyOrigin\n    var a = 1\n    var p: Pointer[Int, x] = Pointer(to=a)\n    print(p[])"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in a parameter list"},
+{"name": "ov_uu_call", "statements": ["def main():\n    var x = UnsafeUntrackedOrigin\n    x()"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'__generator_type[*, mut: Bool] Origin[mut=mut]' does not implement the '__call__' method"},
+{"name": "ov_uu_field", "statements": ["def main():\n    var x = UnsafeUntrackedOrigin\n    _ = x.foo"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'__generator_type[*, mut: Bool] Origin[mut=mut]' has no attributes"},
+{"name": "ov_uu_ptr", "statements": ["def main():\n    var x = UnsafeUntrackedOrigin\n    var a = 1\n    var p: Pointer[Int, x] = Pointer(to=a)\n    print(p[])"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in a parameter list"},
+{"name": "ov_mix", "statements": ["def main():\n    var x = ImmAnyOrigin\n    x = ImmUntrackedOrigin\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ov_list", "statements": ["def main():\n    var x = [ImmAnyOrigin, ImmUntrackedOrigin]\n    print(len(x))"], "outcome": "finished", "stdout": ["2"]}
+]}

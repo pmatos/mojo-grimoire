@@ -27,5 +27,6 @@ A declaration can lie outside it for the pointers that its variable holds.
 ```pins
 MojoGrimoire.Parse.TypedScope.assigned 16392419149476932084
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 7644317473883528813
+MojoGrimoire.Parse.Stmt.ownTypedOutside 5808608675514176498
+
 ```

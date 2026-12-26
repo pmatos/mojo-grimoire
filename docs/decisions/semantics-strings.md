@@ -139,7 +139,7 @@ returns `self.v.t`. The model departs (D-0035, #1628) and gives
   constants that the type gives, and `"ab".value` is a value of a type of
   its own (rule 10 of `string-members` and rule 9 of `string-literals`
   in `tests/sweep/`). The private fields, such as `_len_or_data`, stay
-  outside the subset, since they depend on where the bytes lie (#1903).
+  outside the subset, since they depend on where the bytes lie (#1329).
 - `replace(old, new)` replaces each non-overlapping occurrence of `old`,
   from the left. The empty text occurs before each character and not
   after the last, so `String("ab").replace("", "-")` gives `-a-b`, and
@@ -264,7 +264,7 @@ lists, and each missing copy was a program that the model rejected.
 
 - A view knows the variable whose text it shows, and not where the bytes lie. So a
   program that changes the bytes below a view, or points into them, waits
-  for the design of the storage of a text (#1903).
+  for the design of the storage of a text (#1329).
 - Text of bytes that are not UTF-8 stops the run as outside the
   [subset](semantics-subset.md#outside-the-subset).
 - The members that the model lacks are `MojoGrimoire.Check.unmodelledStringMembers`, and
