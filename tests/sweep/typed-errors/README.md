@@ -38,6 +38,11 @@ rejections. A sample is recorded as `random_*`.
    (`pr_fromerr`, `mo_err_nowr`). This is checked in code that cannot run too
    (`ch_iffalse`, `ch_afterret`), as `typeMismatch` in the order of the text.
 
+   What is raised is made as in `var e: X = v`, so `raise [1]` is `noMatchingInit` for `Error`
+   too, which has no initializer for a literal of a list, though a list in a variable is
+   raised as its text. A constant that is a list is a `typeMismatch` for a struct. In a `try`
+   the value has its own type, and `raise f` of a function is `noMatchingInit` (`rv_*`, `r_*`,
+   `ev_*`, `ep_*`, `et_*`). `Error(v)` of a value that cannot be written is `noMatchingInit` (`ec_*`, `er_*`).
 3. **`main`** can only raise `Error`: any other type after its `raises`,
    `Never` too, is rejected (below). With `raises` alone an error of another
    type converts, and the program fails (`pr_main_err`, `ch_noraise_main`).
@@ -68,7 +73,9 @@ rejections. A sample is recorded as `random_*`.
 6. **What the body can raise** is every `raise` and every call that raises
    and is written in it, outside an inner `try` that handles it, with its
    own type. A `raise` after a `raise`, in a loop that never runs (below) or in
-   a `comptime if` that is not taken (`ct_raise_in_if`) counts. One in
+   a `comptime if` that is not taken (`ct_raise_in_if`, `rt_*`) counts, and so does
+   the error that a trait or a bound declares, where what is given for it raises
+   nothing (`fb_q_*`, `rt_p8`, `rt_p9`). One in
    `if False:` does not (`mg_deadif`, `ud_iffalse*`). A literal raised is an
    `Int` or a `String` (`mg_lit*`).
 
@@ -99,7 +106,13 @@ rejections. A sample is recorded as `random_*`.
    for the rest included, is accepted, but nothing has a value in it: not its
    `e`, and no variable from outside, so that using one is `uninitializedUse`
    (`th_unreach`, `th_dup`, `th_conv_first`, `ud_*`, `dh_*`). Only a `read`
-   parameter passed by value keeps its value. What the handler makes itself
+   parameter passed in a register keeps its value: a number, a `Bool`, a view, a
+   `TrivialRegisterPassable` struct (`dt_*`). The caller goes on using every other
+   `read`, `mut` or `ref` parameter, so leaving the function from the handler, or from
+   code that only it reaches, needs a value in each: a `return` is
+   `uninitializedAtExit`, a `raise` or a call that raises `uninitializedUse`, of the
+   first one (`dr_*`, `ds_*`). Without such a parameter, or in an endless loop, it is
+   fine. What the handler makes itself
    has a value up to the next point where two ways meet, even if one of them
    leaves the function: after an `if`, a `try` or a `with`, and in and after a
    loop (`dd_*`). So a branch may use it, and the code after the branch may not.
@@ -116,7 +129,8 @@ rejections. A sample is recorded as `random_*`.
 10. **The name.** `except NAME:` where `NAME` is not a struct's name but an
     alias or unknown is the old form that binds the error to the name
     (`na_alias_noas*`, `ty_legacy`). An alias needs `as`. The library's
-    structs count, `String`, `Bool` and `List` for example. `Int`, `Float64`
+    structs count, `String`, `Bool` and `List` for example, and so do those that the
+    file imports, under a new name too (`im_*`). `Int`, `Float64`
     and `StringSlice` are aliases, so `except Int:` calls the error `Int`
     (`nl_*`). A generic struct without its parameters is `unhandledError`,
     but the compiler crashes if the error converts to it, as to `Optional`
@@ -141,6 +155,12 @@ rejections. A sample is recorded as `random_*`.
     reach *it*: initialized (`fl_init*`), moved away (`fl_moved*`), or alive
     because only that handler reads them (`fl_live*`). This is the rule of
     #1593 with one path for each error.
+    In a handler that no error reaches a `break` leaves its loop, but no variable has a
+    value after it, as wherever two ways meet there (`di_*`, `dh_c8`).
+    When neither an `except` nor a `finally` follows the block of a `try`, that is a syntax
+    error at the end of the block. Nothing catches what the block raises then, so
+    a call that may raise is an error that comes first in a function that raises
+    nothing (`ne_*`, `nf_*`, `fl_noexc_else`).
 
 13. **`finally` and `with`.** A `try` with only `finally` keeps the types
     apart, so the handlers around it see each one, and each converts by
@@ -185,7 +205,10 @@ rejections. A sample is recorded as `random_*`.
       Without the import a handler with no type still gets one as `e`.
     - Each is made with `()`, is written and shown by `repr` as its name with `()`, and
       copies implicitly. None has `==`, a hash or a field (`le_dk_eq`, `le_hashit`). The
-      argument may be left out where it is known (`le_make_noarg_type`).
+      argument may be left out where it is known (`le_make_noarg_type`): nowhere else,
+      so `DictKeyError()` alone and `except DictKeyError as e` are rejected (`oe_*`).
+      Without its import such a name, like `Set()` or `Deque()`, is not declared at all,
+      and that is then the error (`nb_*`).
     - Two different ones in a `try` have the common type `Error` (`le_two_types`).
 
 17. **When the program is compiled** a function that raises can be called
@@ -229,13 +252,13 @@ or `except 3:`, with a message about `for` loops (`tests/parse/`,
 
 `ty_` which types, `ra_` what is raised, `pr_` passing on and `main`, `lf_`
 lives and moves, `mg_` and `mo_` the common type, `th_` typed handlers, `ud_`
-and `dh_` dead handlers and code, `mv_` moves, `lx_` conversions on the way out,
-`rt_` types after `raises`, `or_` order of the errors of a `try`, `nt_` one `try` in another, `in_` the first
+and `dh_` dead handlers and code, `di_` loops in them, `dr_`, `ds_` and `dt_` leaving a function from one, `mv_` moves, `lx_` conversions on the way out,
+`rt_` types after `raises`, errors of the text that the program does not raise, `or_` order of the errors of a `try`, `nt_` one `try` in another, `in_` the first
 value of a variable, `nv_` `Never`, `pa_` generic, `ft_` function types,
 `fy_` and
-`fb_` more function types, `tr_` traits, `me_` methods, `na_` names in `except`, `fl_` flow, bare
-`raise` and `finally`, `bm_` `e` given away before a bare `raise`, `wi_`
-`with`, `li_` and `le_` the library, `ct_` compile time, `en_` enums, `ch_` order of
+`fb_` more function types, `tr_` traits, `me_` methods, `na_` and `im_` names in `except`, `fl_` flow, bare
+`raise` and `finally`, `ne_` and `nf_` a `try` with no handler, `bm_` `e` given away before a bare `raise`, `wi_`
+`with`, `li_` and `le_` the library, `ct_` compile time, `en_` enums, `oe_` types with an open parameter, `ch_` order of
 the errors, `un_` errors not used, `random_` and `random2_` generated programs.
 
 ## Status
@@ -245,17 +268,6 @@ compiler's result on 1,097 of 1,100 random programs of typed errors, and the
 design is in
 [semantics-typed-errors.md](../../../docs/decisions/semantics-typed-errors.md).
 
-Left, by cause:
-
-- a type of the library's errors whose argument is left out (`le_dk_raise_bare`,
-  `le_make_noarg_type`);
-- a handler that names a generic struct of the program without its parameters,
-  which the model rejects as no type (`ex_gen_struct` of
-  [names](../names/README.md));
-- a handler in generic code around a call that raises by the bound, when the
-  closure or the method given for it raises nothing (`fb_q_cl`, `fb_q_tr1`);
-- an enum's case raised where the type is not known (`en_dot_noctx`), a
-  handler's type in parentheses with parameters left out (`na_par_open`), and two
-  more ways to call or bound what raises (`ty_call`, `ty_some`);
-- a `raise` in a `comptime if` that is not taken (`ct_raise_in_if`), and code
-  after a loop that never ends in a dead handler (`dh_c8`).
+Left: a call where a type stands, as after `raises` (`ty_call`), which is a part of
+[syntax](../syntax/README.md), a set given where an `Error` is expected (`ev_set`), and the
+class of four rejections (`wt_genc`, `r_typ_cond`, `ec_len`, `er_len`).

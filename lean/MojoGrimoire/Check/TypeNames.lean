@@ -7,6 +7,7 @@ import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Core.ReferenceResult
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 Name resolution in type annotations. Resolve struct names against the
@@ -180,6 +181,12 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
   match (Ty.struct s).hidden with
   | some x => some (if param && x.startsWith "#" then typeArgumentMismatch else hiddenTypeError x)
   | none =>
+    -- `Some[K]` is the type of a parameter, and a type with an open parameter elsewhere.
+    if s.startsWith "Some[" then
+      let unknown := (((s.drop 5).dropEnd 1).toString.splitOn " & ").find? fun k => nameKind prog k != .trait
+      some (match unknown with
+        | some k => .unknownVariable k
+        | none => if param then typeArgumentMismatch else .invalidType (.struct s)) else
     match nameKind prog s with
     | .type => none
     | .trait => if param then some typeArgumentMismatch else none
@@ -221,7 +228,7 @@ The element type of a list, an array or a tuple is a type argument
 function type (#1907). The tuple of types `(A, B)` is a value where a type is expected,
 and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
-  | .struct s => nameError prog param s
+  | .struct s => if isAtomicScope (.struct s) then none else nameError prog param s
   | .listIter (.struct "$text") _ => none
   | .list .unknown | .array .unknown _ => some typeArgumentMismatch
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u
@@ -239,7 +246,8 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
           unknown <|> slotError prog g (neededSlots slots) 0 slots ps
         | none =>
         let known := if g == "Array" then some 2 else if g == "List" || g == "Optional" then some 1 else libraryArity g
-        match known.filter (· != ps.types.length), argumentError prog ps with
+        match known.filter (· != (ps.types.filter (!isAtomicScope ·)).length), argumentError prog ps with
+        -- The names of the arguments come before their number, and that before their kinds.
         | some _, some e@(.unknownVariable _) => some e
         | some n, _ => some (.arityMismatch g n ps.types.length)
         | none, e => e
@@ -263,8 +271,8 @@ def slotError (prog : Program) (g : Name) (least n : Nat) : List TypeSlot → Fn
   | [], .cons .. => some (.arityMismatch g n (n + 1))
   | slot :: slots, .cons _ _ t ps =>
     if ps.types.length > slots.length then some (.arityMismatch g (n + 1 + slots.length) (n + 1 + ps.types.length)) else
-    let own := match slot with
-      | .type => if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t
+    let own : Option CheckError := match slot with
+      | .type => if t == .unknown || (typeNumber? t).isSome then some typeArgumentMismatch else annotationErrorIn prog true t
       | .number => if (typeNumber? t).isSome then none else if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
       | .hasher => (if t matches .struct _ then annotationErrorIn prog true t else none).getD typeArgumentMismatch
     own <|> slotError prog g least (n + 1) slots ps

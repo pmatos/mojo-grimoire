@@ -20,13 +20,17 @@ Two forms of call are checked with the checks of their arguments given:
 a call of a name that the program does not declare, which may be one of
 the standard library's, and a method call.
 
-:::readable MojoGrimoire.Check.builtinCall MojoGrimoire.Check.endsBroken
+:::readable MojoGrimoire.Check.builtinCall MojoGrimoire.Check.lacksBrackets MojoGrimoire.Check.endsBroken
 *Rule: a call of an undeclared name.* The error that a handler catches
 has the type `Error`. `Error(e)` and `raise` check their message as `print`
 checks its arguments; a bare `raise` needs a current error. A type of error
 without a handler is `unhandledError`, two types without a common one are
 `noCommonError`, and an error that does not convert to what the function raises
 is a `typeMismatch`.
+A generic type of the library called with nothing, such as `Dict()`, is
+`noMatchingInit`, also where a variable, a parameter or a result has the full type;
+and so is `DictKeyError(3)`. A type that needs an import, such as `Set`, has no
+name without it, and the call is an `unknownVariable`.
 A `*e` that the call cannot take is an error once the arguments are typed.
 A library call of `range` gives the range type determined by its
 arguments (`checkRange`). The functions `iter` and `next` on a range
@@ -56,14 +60,17 @@ signature from `calledMethodSig`: when the receiver's type has no method
 $`m` but a field $`m`, it is a call of that field, rejected once its
 arguments are typed. A receiver that is the whole value a call returns,
 which no reference gives, is held for the method's `self` (`methodCall`).
+The values in brackets of a call on an `Atomic` must fit it (`checkOptions`).
 The origins of its arguments take the place of the parameters that its result
 type names (`settledSig`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkMethodCall 10952027295843773891
+MojoGrimoire.Check.checkMethodCall 10381736653320615005
 
-MojoGrimoire.Check.builtinCall 7961249420792213582
+MojoGrimoire.Check.builtinCall 15144363111509416933
 
 MojoGrimoire.Check.endsBroken 316704749769568211
+
+MojoGrimoire.Check.lacksBrackets 16636359567446840883
 ```

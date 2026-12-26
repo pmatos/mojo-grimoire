@@ -1,0 +1,32 @@
+@fieldwise_init
+struct S(Copyable):
+    var a: Int
+    def m(self) -> Int: return 1
+    def n(self) -> Int: return 1
+    def n(self, x: Int) -> Int: return 1
+
+
+@fieldwise_init
+struct I(Copyable):
+    var a: Int
+    def __iadd__(mut self, o: Int): self.a += o
+
+
+@fieldwise_init
+struct A(Copyable):
+    var a: Int
+    def __add__(self, o: Int) -> Self: return Self(self.a + o)
+
+
+@fieldwise_init
+struct J(Copyable):
+    var a: Int
+    def __iadd__(mut self, o: Int): self.a += o
+    def __iadd__(mut self, o: String): self.a += 1
+
+
+def main():
+    var s = S(1)
+#each
+    $body
+#end

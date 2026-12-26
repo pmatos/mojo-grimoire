@@ -73,7 +73,7 @@ struct Heap:
             self._up(self._down())
         return last^
 
-    def peek(self) -> ref [self] K:
+    def peek(self) -> ref [self._entries[0]] K:
         return self._entries[0]
 
     def clear(mut self):

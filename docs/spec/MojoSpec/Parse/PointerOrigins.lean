@@ -43,7 +43,7 @@ MojoGrimoire.Parse.FunDecl.origins 8695386734199255414
 
 MojoGrimoire.Parse.declaredOrigins 2641352549817854720
 
-MojoGrimoire.Parse.FunDecl.namesPointee 2811093135479399314
+MojoGrimoire.Parse.FunDecl.namesPointee 3396782636769600529
 
 MojoGrimoire.Parse.signatures 13169752021089869252
 ```

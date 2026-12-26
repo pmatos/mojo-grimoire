@@ -40,11 +40,12 @@ Brackets after the name of several functions, none of which takes any, are
 
 :::readable MojoGrimoire.Check.checkErrorCall
 *Raising a value.* An error carries a message. Each argument of
-`Error` must be writable as text. The arguments are read as those of
+`Error` must be writable as text, or no initializer fits (`noMatchingInit`). The arguments are read as those of
 `print` are, so a getter among them can release what it last uses, and
 waits for the call. The operand of `raise`
 can be the error itself or a value that supplies its text; a value that cannot
-be written, such as the name of a type, is `typeMismatch`. A bare
+be written, such as the name of a type, is `typeMismatch`, and the only method of
+its name of a value, named without a call, is `unsupportedBoundMethod`. A bare
 `raise` needs a current error and propagates it again. Once its
 message is made, a `raise` leaves by its error edge, and execution cannot
 reach the next statement through it.
@@ -56,7 +57,7 @@ holds it, and leaves by the edge of its type.
 :::
 
 ```pins
-MojoGrimoire.Check.checkErrorCall 3626257728923427348
+MojoGrimoire.Check.checkErrorCall 13412876126701914829
 
 MojoGrimoire.Check.valueCallee 9713667108084618772
 

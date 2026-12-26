@@ -1,0 +1,34 @@
+{
+  "issue": 1822,
+  "title": "a MaybeUninit that is moved or copied loses its value at -O3",
+  "ruled": "2026-12-25",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.memory import MaybeUninit\n\n\ndef main():\n    var a = MaybeUninit[Int](4)\n    var b = a^\n    print(b.unsafe_assume_init())\n",
+  "compiler": "prints 0 or another number that was never stored, at the default level; with -O0, -O1 and -O2 it prints 4",
+  "fixed": "prints 4 at every level",
+  "model": "prints 4",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `MaybeUninit` loses its value when it is moved or copied, at -O3\n\n### Bug description\n\n`MaybeUninit[Int](4)` holds an initialized value. After `var b = a^` or `var b = a.copy()`, `b.unsafe_assume_init()` reads a number that nobody stored. It happens at the default optimization level.\n\n### Steps to reproduce\n\n```mojo\nfrom std.memory import MaybeUninit\n\n\ndef main():\n    var a = MaybeUninit[Int](4)\n    var b = a^\n    print(b.unsafe_assume_init())\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nIt prints `4`. It does with `-O0`, `-O1` and `-O2`.\n\n### Actual behavior\n\nAt the default level, and with `-O3`, it prints `0`. In other programs it prints a large number that changes with each run.\n\nWhat we tried:\n\n- With `a.copy()` in place of `a^` it prints `0` at `-O2` too, and `4` with `-O0` and `-O1`.\n- `Int8`, `Float64`, `Bool` and `Tuple[Int, Int]` lose their values in the same way.\n- `String`, `List[Int]` and `Array[Int, 3]` keep theirs.\n- `var c = b^.unsafe_assume_init()` reads the wrong number too, and so does `b.unsafe_ptr()[]`.\n- A `MaybeUninit[Int]` field of a struct with a second field `var n: Int` keeps its value when the struct is moved.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7962",
+      "https://github.com/modular/modular/issues/7966"
+    ],
+    "notes": "2026-12-25: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-25, checked read-only: modular/modular#7962, closed on 2026-12-09, asked to build `MaybeUninit` on a union in place of an array, and the change that closed it did so a few days before the pin, so it may have brought the bug in. modular/modular#7966, open, is about a `MaybeUninit` that stays in memory where the optimizer could split it, and names no wrong value. No issue that a search for `MaybeUninit` lists reports the lost value."
+  },
+  "notes": [
+    "2026-12-25: found by the probes of `MaybeUninit` (#1822). The reproducer ran on the pin only, three times at the default level and once at each other level, not on a newer nightly. The variants in the draft ran once each."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  }
+}

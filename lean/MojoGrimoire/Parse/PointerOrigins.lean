@@ -49,9 +49,14 @@ def FunDecl.namesField (fd : FunDecl) : Bool :=
   ((fd.result :: fd.params.map (·.ty)).flatMap originParts ++ fd.origin.getD []).any (·.steps.any (· matches .field _))
 
 /-- Whether an origin in the signature of the function `fd` names what a value holds or points to, as
-`origin_of(o[])` does: only the declaration of its type tells which place that is. -/
+`origin_of(o[])` does, or what a subscript of a struct such as a dictionary gives, `origin_of(d[k])`: only the
+declaration of its type tells which place that is. -/
 def FunDecl.namesPointee (fd : FunDecl) : Bool :=
-  ((fd.result :: fd.params.map (·.ty)).flatMap originParts ++ fd.origin.getD []).any (·.steps.contains .pointee)
+  let subscripts := fd.params.any (·.ty matches .struct _)
+  ((fd.result :: fd.params.map (·.ty)).flatMap originParts ++ fd.origin.getD []).any (·.steps.any fun
+    | .pointee => true
+    | .index | .indexBy _ => subscripts
+    | _ => false)
 
 /-- The function `fd` with the origins in the types of its parameters and of
 its result resolved, each by the parameters before it. -/

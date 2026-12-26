@@ -129,7 +129,6 @@ Where the machine decides, it chooses: the program starts in the directory
   ends outside the subset.
 - `getuid`, and the fields of `stat` for the owner, the time and the disk, are
   outside the subset, as is the text of a whole result.
-- `write_bytes` takes bytes as a view.
 - After `from std.os import *`, a name of the module that the model lacks is outside
   the subset even where the run does not reach it (`fv_star_unused`).
 - Also outside, with no probe: the size of a directory and how many names it has,

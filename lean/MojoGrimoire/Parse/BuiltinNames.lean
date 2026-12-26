@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.TextView
+import MojoGrimoire.Parse.Declares
 import MojoGrimoire.Parse.SystemSource
 
 /-!

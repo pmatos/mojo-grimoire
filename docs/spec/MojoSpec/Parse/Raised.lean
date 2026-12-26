@@ -19,7 +19,8 @@ of every call that raises and is written in it, in the order of the text. A
 `raise` that comes after another one counts, and so does one in a loop that
 never runs. One in `if False:` does not. The body of an inner `try` with handlers
 adds nothing, since each of its errors has a handler, but its `else` and its
-handlers do. A `try` that has only a `finally` passes on the errors of its body,
+handlers do. An error of a branch of a `comptime if`
+or of a bound counts even where the code that runs cannot raise it. A `try` that has only a `finally` passes on the errors of its body,
 each with its own type, and adds those of its cleanup. `next(r)` raises
 `StopIteration`.
 :::
@@ -29,6 +30,11 @@ each with its own type, and adds those of its cleanup. `next(r)` raises
 type $`u` when $`t` converts to $`u` implicitly. Any type that can be written
 converts to `Error`, which keeps its text. `Error` converts to another type only
 by an initializer of that type.
+:::
+
+:::readable MojoGrimoire.Parse.takesErrorType
+*Definition: literals that are raised.* A literal of a list or a dictionary, and a
+comprehension, are made as values of the type of error that a function raises.
 :::
 
 :::readable MojoGrimoire.Parse.commonError MojoGrimoire.Parse.restError
@@ -63,7 +69,7 @@ has a hidden function for each conversion that is needed.
 ```pins
 MojoGrimoire.Parse.errorsOf 5019464466915715030
 
-MojoGrimoire.Parse.callErrors 12070198109350807654
+MojoGrimoire.Parse.callErrors 4400858261910082889
 
 MojoGrimoire.Parse.methodErrors 6346648241858349915
 
@@ -92,4 +98,6 @@ MojoGrimoire.Parse.conversionDecl? 1832662293419711434
 MojoGrimoire.Parse.leavingConversions 15641396436114671238
 
 MojoGrimoire.Parse.withConversions 9630032189024629221
+
+MojoGrimoire.Parse.takesErrorType 9674414913499148949
 ```

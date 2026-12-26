@@ -27,7 +27,7 @@ of `r[i]`, where `r` declares both `__getitem__` and `__setitem__`.
      its part is read, before the next part is (`wl_o_*`). When a type is
      expected of the literal, by an annotation, an assignment, a `return` or a
      literal around it, a whole late subscript in it is a value instead, made
-     in step 1 (`wl_*_var`, `wl_*_fld`, `wl_*_nst`); as an argument, or in
+     in step 1 (`wl_*_var`, `wl_*_fld`, `wl_*_nst`, `lt_*`); as an argument, or in
      `var v = [...]`, it waits for its turn (`wl_*_arg`, `wl_*_arr`).
    - An index is an operand too. In `r[i].xs[k()]` the call of `k` comes before
      the getter, which is called to find the element, in step 1 and so before

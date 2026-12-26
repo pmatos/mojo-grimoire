@@ -219,9 +219,10 @@ def packageNames : List (String × String) :=
 
 /-- The names of a package of the library that are not the declarations that
 every file has under the same names, by the package's path. In all others the
-two are the same declaration, but for `std`. -/
+two are the same declaration, but for `std`. The module of `std.complex` that is a
+file has its `abs` too. -/
 def packageOwn : List (String × String) :=
-  [("std.algorithm", "map"), ("std.complex", "abs"), ("std.ffi", "OpaquePointer"),
+  [("std.algorithm", "map"), ("std.complex", "abs"), ("std.complex.complex", "abs"), ("std.ffi", "OpaquePointer"),
    ("std.memory", "ImmOpaquePointer MutOpaquePointer OpaquePointer alloc"), ("std.simd", "MutOpaquePointer")]
 
 /-- The words of the entry of `path` in `table`, if it has one. -/
