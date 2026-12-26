@@ -101,6 +101,15 @@ def abort{ps} -> Never:
     while True:
         pass
 "
+  | "getuid" => "
+def getuid() -> Int:
+    return 0
+"
+  | "PathLike" => "
+trait PathLike:
+    def __fspath__(self) -> String:
+        ...
+"
   | "InlineLevel" => "
 @fieldwise_init
 struct InlineLevel(TrivialRegisterPassable, Equatable):

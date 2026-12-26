@@ -114,7 +114,7 @@ itself; those that `MojoGrimoire.Parse.buildLibrary` declares for another
 name that the program imports; and the type of `...` as a value (#1600). -/
 def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
-   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "Ellipsis"].map (appliedName · [])
+   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind", "_CTimeSpec", "Ellipsis"].map (appliedName · [])
 
 /-- The name in the library of the type that `hiddenFileTypes` has as `x`, if it does. -/
 def hiddenFile? (x : Name) : Option Name :=

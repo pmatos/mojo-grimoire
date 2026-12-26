@@ -4,7 +4,7 @@ import MojoGrimoire.Parse.CopyCalls
 import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
 import MojoGrimoire.Parse.ConversionOrder
-import MojoGrimoire.Parse.SystemSource
+import MojoGrimoire.Parse.PathLike
 import MojoGrimoire.Parse.TemplateParts
 
 /-!
@@ -176,16 +176,6 @@ def withoutStop (args : List Expr) : List Expr :=
     let (x, e) := splitKeyword a
     !((e matches .place (.var "None") | .call "$none" []) && (x == some "stop" || x.isNone && i == 2))).map (·.1)
 
-/-- The function that the call `f(args)` of a library's function on paths runs:
-its form that takes texts (`textForm`) if one of the arguments is a place that
-holds a `String` and none is a path. -/
-def pathCallee (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Name :=
-  if (funNamed prog (textForm f)).isNone || (env.lookup f).isSome then f else
-  let kinds := args.map fun e => (e, (inferExpr prog env .unknown (splitKeyword e).2).2)
-  let place := kinds.any fun (e, t) => t == some .string && (splitKeyword e).2 matches .place _
-  let path := kinds.any fun (_, t) => t matches some (.struct _)
-  if place && !path then textForm f else f
-
 /-- The call `p.m(args)`, whose own calls are bound: `Codepoint.ord(t)`, which is
 `Codepoint(t)`, or `Codepoint.from_u32(n)` (#1820); of a method called on its struct,
 `S.m(…)`, whose receiver is an argument like any other; of a method of a value; or of
@@ -219,6 +209,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     | .ambiguous => .call (ambiguousName (methodCallee s m)) values
   | none =>
     let (recv, t) := inferExpr prog env .unknown (.place p)
+    if let some e := textPath? t p m args then e else
     match if t == some staticText then some .string else t with
     | some (.struct s) =>
       if let some e := fileMethod? prog env s p m names values then e else
@@ -288,7 +279,7 @@ def bindReceiver (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : 
 callee that nothing declares takes the values alone. A function of the
 standard library keeps the keywords. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
-  let f := pathCallee prog env f args
+  let (f, args) := pathCall prog env f args
   let (names, values) := (args.map splitKeyword).unzip
   if let some e := pointerCreation? f ((env.lookup f).isSome || !(builtinName prog f || prog.imported.contains f)) args then e else
   if let some e := (ownerCreation? prog f args).filter fun _ => (env.lookup f).isNone then e else
@@ -302,7 +293,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       .call (boundCallee g) vs
     | .error why => .call (misboundCallee why) values
   if f == templateCall then env.templateValue args else
-  if (boundName? f).isSome || f.startsWith "$" then .call f args else
+  if (boundName? f).isSome || f.startsWith "$" && !f.startsWith (textForm "") then .call f args else
   if isVectorName f && !plain then
     .call (if names == [some "fill"] then fillCallee f else noMatchName (methodCallee f "__init__")) values else
   match env.lookup f with

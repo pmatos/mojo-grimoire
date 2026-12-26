@@ -42,7 +42,7 @@ def boolTraits : List Name :=
 def stringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable",
-   "KeyElement", "IntableRaising", "FloatableRaising", "Writer"]
+   "KeyElement", "IntableRaising", "FloatableRaising", "Writer", "PathLike"]
 
 /-- The traits of the prelude that `Error` conforms to. -/
 def errorTraits : List Name :=
@@ -52,7 +52,7 @@ def errorTraits : List Name :=
 compiler, conforms to. -/
 def staticStringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
-   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "PathLike"]
 
 /-- The traits of `Never`: those that a type has whose values need nothing. -/
 def neverTraits : List Name :=

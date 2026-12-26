@@ -15,13 +15,46 @@ open MojoGrimoire.Core
 /-- What `stat` gives. The size and the number of names of a directory, which
 depend on the disk, are negative here. -/
 def statusSource : String := "
+struct _CTimeSpec(ImplicitlyCopyable, Movable, Writable):
+    var tv_sec: Int
+    var tv_nsec: Int
+
+    def __init__(out self, seconds: Int):
+        self.tv_sec = seconds
+        self.tv_nsec = 0
+
+    def as_nanoseconds(self) -> Int:
+        return self.tv_sec * 1000000000 + self.tv_nsec
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(self.as_nanoseconds(), \"ns\")
+
+    def write_repr_to(self, mut writer: Some[Writer]):
+        writer.write(\"_CTimeSpec(tv_sec=Int(\", self.tv_sec, \"), tv_nsec=Int(\", self.tv_nsec, \"))\")
+
 struct stat_result(ImplicitlyCopyable, Movable, Writable):
     var st_mode: Int
+    var st_uid: Int
+    var st_gid: Int
+    var st_rdev: Int
+    var st_flags: Int
+    var st_atimespec: _CTimeSpec
+    var st_mtimespec: _CTimeSpec
+    var st_ctimespec: _CTimeSpec
+    var st_birthtimespec: _CTimeSpec
     var _size: Int
     var _names: Int
 
     def __init__(out self, found: List[Int]):
         self.st_mode = found[0]
+        self.st_uid = 0
+        self.st_gid = 0
+        self.st_rdev = 0
+        self.st_flags = 0
+        self.st_atimespec = _CTimeSpec(1700000000)
+        self.st_mtimespec = _CTimeSpec(1700000000)
+        self.st_ctimespec = _CTimeSpec(1700000000)
+        self.st_birthtimespec = _CTimeSpec(0)
         self._size = found[1]
         self._names = found[2]
 
@@ -36,7 +69,13 @@ struct stat_result(ImplicitlyCopyable, Movable, Writable):
         return self._names
 
     def write_to(self, mut writer: Some[Writer]):
-        _outside(\"the text of what `stat` gives\")
+        writer.write(\"os.stat_result(st_mode=\", self.st_mode, \", st_ino=?, st_dev=?, st_nlink=\", self._st_nlink())
+        writer.write(\", st_uid=0, st_gid=0, st_size=\", self._st_size(), \", st_atime=\", self.st_atimespec)
+        writer.write(\", st_mtime=\", self.st_mtimespec, \", st_ctime=\", self.st_ctimespec)
+        writer.write(\", st_birthtime=\", self.st_birthtimespec, \", st_blocks=?, st_blksize=?, st_rdev=0, st_flags=0)\")
+
+    def write_repr_to(self, mut writer: Some[Writer]):
+        _outside(\"the `repr` of what `stat` gives\")
 "
 
 /-- The fields of what `stat` gives that are methods here, as their value can
