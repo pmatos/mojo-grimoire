@@ -93,7 +93,7 @@ MojoGrimoire.Parse.ordered 5909451493399574037
 
 MojoGrimoire.Parse.elementTy 10155010422763182920
 
-MojoGrimoire.Parse.Ty.withTuples 4817938328495070042
+MojoGrimoire.Parse.Ty.withTuples 5188609724287175118
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 

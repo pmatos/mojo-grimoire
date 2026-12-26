@@ -34,9 +34,9 @@ be the argument of a type parameter, `List[Never]`.
 ```pins
 MojoGrimoire.Parse.anyWriter 7316894492206864405
 
-MojoGrimoire.Parse.libraryDecl 9353165043723299214
+MojoGrimoire.Parse.libraryDecl 13223654091018025770
 
-MojoGrimoire.Parse.libraryParts 10428173762890601524
+MojoGrimoire.Parse.libraryParts 1774611541956387985
 
 MojoGrimoire.Parse.neverDecl 16350367474871061925
 
