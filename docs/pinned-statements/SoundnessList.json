@@ -118,6 +118,10 @@
       {
         "fingerprint": "3457055958",
         "source": "theorem MojoGrimoire.Soundness.soundListFunctions :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ListFunctions"
+      },
+      {
+        "fingerprint": "2006619687",
+        "source": "theorem MojoGrimoire.Soundness.soundListFunctions :\n  MojoGrimoire.Soundness.SoundOnSource fun prog =>\n  MojoGrimoire.Soundness.ListFunctions prog ∧\n    MojoGrimoire.Soundness.SourceShape prog ∧\n      MojoGrimoire.Soundness.Ended.program (MojoGrimoire.Elab.elabProgram prog) = true"
       }
     ]
   },
