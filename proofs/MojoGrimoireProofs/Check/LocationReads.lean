@@ -97,14 +97,17 @@ theorem settledResult_readonly (prog : Program) (e : Expr) (t : Option Ty) : Rea
 /-- The places that the pointers of a result point to are found from the
 state. -/
 theorem pointedLocs_readonly (prog : Program) (e : Expr) : ReadOnly (pointedLocs prog e) := by
-  have shown (t : Option Ty) (qs : List Place) : ReadOnly (qs.mapM fun q => do
-      match q with
-      | .index p _ => pure (if !t.any namesPlaces && (← placeTy prog p) == .string then p else q)
-      | q => pure q) := by
+  have shown (own : List OriginPart) (qs : List Place) : ReadOnly (qs.mapM fun q => do
+      if let .index p _ := q then
+        if (← placeTy prog (← typedPrefix prog p)) == .string then return if own.any (·.place == q) then q else p
+      typedPrefix prog q) := by
     refine readonly_mapM _ (fun q => ?_) _
     split
-    · exact (type_readonly prog _).bind fun _ => Preserves.pure _
-    · exact Preserves.pure _
+    · refine (typedPrefix_readonly prog _).bind fun _ => (type_readonly prog _).bind fun _ => ?_
+      split
+      · exact Preserves.pure _
+      · exact typedPrefix_readonly prog _
+    · exact typedPrefix_readonly prog _
   unfold pointedLocs
   dsimp only
   split <;> refine Preserves.bind ?_ fun _ => (settledResult_readonly prog _ _).bind fun _ => shown _ _

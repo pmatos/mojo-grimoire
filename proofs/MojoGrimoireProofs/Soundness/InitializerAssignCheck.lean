@@ -24,10 +24,10 @@ theorem checkedDirectField {prog : Program} {fd : FunDecl} {s s' : Check.State}
     (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) Q)
     (ok : (checkSimple prog fd (.assign p e)).run s = .ok ((), s')) :
     receiver.access.canChange = true ∧
-    Q u ∧ s' = {s with vars := setVar.go (receiverAssigned prog receiver (splitPlace p).2) s.vars,
-                       changes := s'.changes} := by
-  obtain ⟨change, post, updated, -⟩ := assignedDirect found plain single (by rw [struct]; rfl) target typed origins
+    Q u ∧ DeclaredPath prog receiver.ty (splitPlace p).2 ∧
+    s' = {s with vars := setVar.go (receiverAssigned prog receiver (splitPlace p).2) s.vars, changes := s'.changes} := by
+  obtain ⟨change, post, read, updated, -⟩ := assignedDirect found plain single (by rw [struct]; rfl) target typed origins
     valueMode noList wrong fixed checked ok
-  exact ⟨change, post, updated⟩
+  exact ⟨change, post, read, updated⟩
 
 end MojoGrimoire.Soundness

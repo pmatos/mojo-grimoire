@@ -189,7 +189,7 @@ theorem checkedElemExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {
       locals.list (List.mem_of_find?_eq_some found) (name ▸ avoid.1) (by rw [name]; exact h.1)
     have list : ∀ t es, i ≠ .list t es := fun t es eq => by subst i; simp [opExpr] at h
     have str : ∀ a, i ≠ .str a := fun a eq => by subst i; simp [opExpr] at h
-    apply CheckReads.bind (elemIndicesReads mode found ty scalar list str (fun _ h => ScalarCheck.typed_fixed h) index)
+    apply CheckReads.bind (elemIndicesReads mode found ty scalar list str (fun _ => ScalarCheck.typed_fixedIn (.inr (opExpr_notConstruct h.2))) index)
     intro _ typed
     have elemTy : CheckReads (Check.placeTy prog (.index (.var x) i)) s (· = u) := by
       intro c t s' ok

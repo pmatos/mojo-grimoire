@@ -75,7 +75,7 @@ theorem checkedInitValueOf {prog : Program} {s : Check.State} {e : Expr} {P : Li
     CheckReads (checkInitValue prog target e value) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
   have fits : CheckReads (misfitFirst e .call target fun r => if r then checkExprAs prog true e else value)
       (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) :=
-    CheckReads.copyLast (resultCopyRetry .call target _ _ (fun _ => typed_fixed) check)
+    CheckReads.copyLast (resultCopyRetry .call target _ _ (fun _ => typed_fixedIn (.inl rfl)) check)
   unfold checkInitValue
   apply CheckReads.bind (convertLiteral_reads prog _ _ s)
   intro _ _

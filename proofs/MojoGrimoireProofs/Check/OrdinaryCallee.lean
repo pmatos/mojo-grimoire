@@ -52,7 +52,7 @@ def standardCall (f : Name) : Bool :=
 /-- A callee that is no internal name of an operation of the model: not an
 operation on strings, numbers, hashes, tables or vectors, not a tuple, a
 set, a `None`, an `in` or an `is` call, not what gathers the arguments of a `*xs`, not what `T(copy=x)` stands for, not a chain of comparisons with no common type, not an operation of a pattern, not the use of a trait that a type lacks, not a call with a misbound keyword, not one whose arguments
-have turns, not the name of a type that names origins, not a choice between two places, and not the head of a guarded block (`try`, `finally`, `match`). Nor is it a
+have turns, not the name of a type that names origins, not a choice between two places, not the head of a guarded block (`try`, `finally`, `match`), and not what writes the `repr` of a list. Nor is it a
 function of the standard library but `len` and `print` (`standardCall`). -/
 structure OrdinaryCallee (f : Name) : Prop where
   string : stringOp f = none
@@ -83,6 +83,7 @@ structure OrdinaryCallee (f : Name) : Prop where
   maker : isCopyMaker f = false
   unheld : f.endsWith "}" = false
   pick : pickArg? f = Option.none
+  writer : (libraryFunction? f).any (·.1 == reprWriter) = false
 
 /-- Whether `f` is no internal name of an operation of the model
 (`OrdinaryCallee`). -/
@@ -94,13 +95,13 @@ def ordinaryName (f : Name) : Bool :=
     !(f == fallsCall) && (lackedTrait? f).isNone && (caseFault? f).isNone && !f.startsWith "#" &&
     (calleeMethod f).isNone && (stringMethod f).isNone &&
     !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f && !isGather f && !isCopyMaker f && !f.endsWith "}" &&
-    (pickArg? f).isNone
+    (pickArg? f).isNone && !(libraryFunction? f).any (·.1 == reprWriter)
 
 /-- A name of no internal operation is an ordinary callee. -/
 theorem ordinaryName_callee {f : Name} (h : ordinaryName f = true) : OrdinaryCallee f := by
   simp only [ordinaryName, Bool.and_eq_true, Bool.not_eq_true', Option.isNone_iff_eq_none] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a, b⟩, c⟩, d⟩, ad⟩, e⟩, f⟩, g⟩, h⟩, i⟩, j⟩, k⟩, s⟩, w⟩, t⟩, x⟩, z⟩, y⟩, l⟩, n⟩, o⟩, p⟩, m⟩, q⟩, r⟩, cm⟩, u⟩, pk⟩ := h
-  exact ⟨a, b, c, d, ad, e, f, g, h, i, j, k, s, w, t, x, z, y, l, n, o, p, m, q, r, cm, u, pk⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a, b⟩, c⟩, d⟩, ad⟩, e⟩, f⟩, g⟩, h⟩, i⟩, j⟩, k⟩, s⟩, w⟩, t⟩, x⟩, z⟩, y⟩, l⟩, n⟩, o⟩, p⟩, m⟩, q⟩, r⟩, cm⟩, u⟩, pk⟩, rw⟩ := h
+  exact ⟨a, b, c, d, ad, e, f, g, h, i, j, k, s, w, t, x, z, y, l, n, o, p, m, q, r, cm, u, pk, rw⟩
 
 /-- A call of a function that is not what `T(copy=x)` stands for makes no copy that an argument takes apart. -/
 theorem uncopied_call {f : Name} (other : isCopyMaker f = false) (args : List Expr) : (Expr.call f args).copied? = none := by
@@ -126,7 +127,7 @@ def noCast : UnOp → Bool
 /-- An ordinary callee has a name of no internal operation. -/
 theorem OrdinaryCallee.named {f : Name} (h : OrdinaryCallee f) : ordinaryName f = true := by
   simp only [ordinaryName, h.string, h.inPlace, h.library, h.tuple, h.address, h.none, h.vectorCall, h.isNone, h.isNotNone, h.bound, h.method,
-    h.met, h.set, h.within, h.chain, h.falls, h.lacks, h.fault, h.turns, h.noMethod, h.text, h.standard, h.block, h.notLiteral, h.gather, h.maker, h.unheld, h.pick]
+    h.met, h.set, h.within, h.chain, h.falls, h.lacks, h.fault, h.turns, h.noMethod, h.text, h.standard, h.block, h.notLiteral, h.gather, h.maker, h.unheld, h.pick, h.writer]
   rfl
 
 /-- An ordinary callee is no operation on vectors. -/
@@ -167,9 +168,8 @@ theorem ofTypeName_none {t : Ty} (plain : ofTypeName t = false) :
       | none => rfl
       | some x =>
         have := plain x value
-        simp only [bne_iff_ne, ne_eq, Decidable.not_not] at this
-        subst this
-        decide +kernel
+        simp only [isMemberValue, Bool.not_eq_true', Bool.not_eq_false, Bool.or_eq_true, beq_iff_eq] at this
+        rcases this with rfl | rfl <;> decide +kernel
     · rfl
   simp [openMember?, held]
 

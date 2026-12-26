@@ -32,7 +32,7 @@ It is passed by location to a mutable parameter. -/
 theorem locationArgs_mutListElement {prog : Program} {s : State} {x : Name} {v : VarState} {u : Ty}
     (i : Expr) (n : Name) (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u)
     (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp) (view : isView u = false)
-    (noPtr : holdsPointer u = false) :
+    (own : (n == joinedParam) = false) (noPtr : holdsPointer u = false) :
     let p : Place := .index (.var x) i
     (locationArgs prog [⟨.mutable, n, u⟩] [.place p]).run s =
       .ok ([{ conv := .mutable, place := p, places := [p], shapes := [some (x, [.listElem])] }], s) := by
@@ -50,14 +50,14 @@ theorem locationArgs_mutListElement {prog : Program} {s : State} {x : Name} {v :
   have noBit : (intElemBool prog (.index (.var x) i)).run s = .ok (false, s) := by
     rw [intElemBool, bind_value int]
     rfl
-  exact locationArgs_direct (passedByValue_mutable prog rfl) view noPtr
+  exact locationArgs_direct (passedByValue_mutable prog rfl) view own noPtr
     (resolvePlace_local (p := .index (.var x) i) found plain)
     (throughPart_local (p := .index (.var x) i) found plain) noBit shape
 
 /-- A borrow contributes a single location, either the whole variable
 or a single list step. Neither is lent to a `ref` parameter. -/
 theorem ListBorrow.location {s : State} {x : Name} {a : Expr × Param} (borrow : ListBorrow s.vars x a)
-    (prog : Program) :
+    (own : (a.2.name == joinedParam) = false) (prog : Program) :
     ∃ p path, a.1 = .place p ∧ caseHolder? p = none ∧ (path = [] ∨ path = [.listElem]) ∧
       (a.2.conv = .read ∨ a.2.conv = .mutable) ∧
       (locationArgs prog [a.2] [a.1]).run s =
@@ -66,11 +66,11 @@ theorem ListBorrow.location {s : State} {x : Name} {a : Expr × Param} (borrow :
   | @root v u n c found _ plain mode view noPtr =>
     refine ⟨.var x, [], rfl, rfl, .inl rfl, mode, ?_⟩
     have value : passedByValue prog ⟨c, n, .list u⟩ = false := by rcases mode with rfl | rfl <;> rfl
-    exact locationArgs_direct (prm := ⟨c, n, .list u⟩) value view noPtr
+    exact locationArgs_direct (prm := ⟨c, n, .list u⟩) value view own noPtr
       (resolvePlace_local (p := .var x) (by rw [splitPlace_var]; exact found) plain)
       (throughPart_local (p := .var x) (by rw [splitPlace_var]; exact found) plain) rfl rfl
   | @element v u n i found list plain view noPtr =>
-    exact ⟨_, _, rfl, rfl, .inr rfl, .inr rfl, locationArgs_mutListElement i n found list plain view noPtr⟩
+    exact ⟨_, _, rfl, rfl, .inr rfl, .inr rfl, locationArgs_mutListElement i n found list plain view own noPtr⟩
 
 /-- A mutable list or element cannot share a root with any other
 location of the whole list or of an element, at any index. -/

@@ -91,8 +91,8 @@ def ended (parts : List String → List String) (r : Except Signal Result × Mac
   (runMainIn.outcome r.1 (parts (r.2.output.toList ++ kept (r.2.system.getD {}))), r.2.system.getD {})
 
 /-- A program that passes the check runs as it does without its ends, once the program without them has
-fuel and depth enough. -/
-theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) (parts : List String → List String) :
+fuel and depth enough. When it starts, the C library has no function to call at the end. -/
+theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) (fresh : system.foreign.atEnd = []) (parts : List String → List String) :
     ∃ K, ∀ N D, K ≤ N → K ≤ D → Alike (runMainIn q system n d parts) (runMainIn (stripProgram q) system N D parts) := by
   have := noCopies good
   simp only [runMainIn, Program.indexed_eq]
@@ -104,8 +104,8 @@ theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) 
     simp only [Ended.program, Bool.and_eq_true, List.all_eq_true] at good'
     have none : fd.params = [] := by simpa [k] using good'.1.1.2
     have fine := good'.1.1.1.1 fd (findFun_mem (by simp [calleeTurns]) k)
-    let s : St := ⟨#[], #[], some system, _, quiet_start q.structs q.decorators⟩
-    let S : St := ⟨#[], #[], some system, _, quiet_start (stripProgram q).structs (stripProgram q).decorators⟩
+    let s : St := ⟨#[], #[], some system, _, quiet_start q.structs q.decorators, fresh⟩
+    let S : St := ⟨#[], #[], some system, _, quiet_start (stripProgram q).structs (stripProgram q).decorators, fresh⟩
     have g : Good s S := ⟨rfl, rfl, rfl, by intro l v e; simp [s] at e, by intro l v e; simp [S] at e⟩
     let t : Thunk (List Name) := Thunk.mk fun _ => trivialStructs q.structs
     let T : Thunk (List Name) := Thunk.mk fun _ => trivialStructs (stripProgram q).structs
@@ -116,30 +116,54 @@ theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) 
       (fun w s' S' _ g _ => .pure g trivial) d
     refine ⟨K, fun N D hN hD => ?_⟩
     simp only [Option.map_some]
-    change Alike (ended parts (runThreads q n (callFun q n fd []) (s.at t d)))
-      (ended parts (runThreads (stripProgram q) N (callFun (stripProgram q) N (stripFun fd) []) (S.at T D)))
-    have alone {q : Program} {n : Nat} {x : EvalM Result} {s : St} {t : Thunk (List Name)} {d : Nat} {p : Except Signal Result × Machine}
-        (e : x.solo (s.at t d) = p) (ends : p.1 ≠ .error (.error (.exited 0))) : runThreads q n x (s.at t d) = p := by
-      rw [runThreads_solo rfl rfl rfl (by rw [e]; exact ends), e]
+    change Alike (ended parts (runMainIn.runs n d q fd n system #[]))
+      (ended parts (runMainIn.runs N D (stripProgram q) (stripFun fd) N system #[]))
+    have alone {q : Program} {n d : Nat} {fd : FunDecl} {m : Machine} {p : Except Signal Result × Machine}
+        (start : m = ⟨#[], #[], d, Thunk.mk fun _ => trivialStructs q.structs, Option.none, [], some system, .ofStructs q.structs q.decorators, {}⟩)
+        (e : (callFun q n fd []).solo m = p) (ends : (∃ r, p.1 = .ok r ∧ NothingLeft p.2.system) ∨ ∃ e, p.1 = .error e ∧ Hard e) :
+        runMainIn.runs n d q fd n system #[] = p := by
+      subst start
+      have whole : p.1 ≠ .error (.error (.exited 0)) ∧ p.1 ≠ .error .restarted ∧ finishRun q n (n + 1) p = p := by
+        rcases ends with ⟨r, ok, left⟩ | ⟨e, err, hard⟩
+        · exact ⟨by rw [ok]; nofun, by rw [ok]; nofun, finishRun_none _ _ _ _ left⟩
+        · refine ⟨by rw [err]; rintro ⟨⟩; exact hard, by rw [err]; rintro ⟨⟩; exact hard, finishRun_broken _ _ _ ?_⟩
+          rw [err]
+          cases e with
+          | error e => cases e <;> first | rfl | exact hard.elim
+          | outside => rfl
+          | _ => exact hard.elim
+      exact runMainIn.runs_once (by rw [runThreads_solo rfl rfl rfl (by rw [e]; exact whole.1), e]; exact whole.2.2) whole.2.1
     generalize e₀ : (callFun q n fd []).solo (s.at t d) = p at sim
     cases sim with
-    | fuel => rw [alone e₀ nofun]; exact .budget
-    | stuck h => obtain ⟨w, M, e⟩ := h N D hN hD; rw [alone e nofun]; exact .stuck
-    | ok g _ h => rw [alone e₀ nofun, alone (h N D hN hD) nofun]; simp only [ended, St.at, runMainIn.outcome, g.output, g.system]; exact .same
+    | fuel =>
+      have run := alone rfl e₀
+      rw [run (.inr ⟨_, rfl, trivial⟩)]
+      exact .budget
+    | stuck h =>
+      obtain ⟨w, M, e⟩ := h N D hN hD
+      have run := alone rfl e
+      rw [run (.inr ⟨_, rfl, trivial⟩)]
+      exact .stuck
+    | ok g _ h =>
+      have run := alone rfl e₀
+      have run' := alone rfl (h N D hN hD)
+      rw [run (.inl ⟨_, rfl, St.noneLeft _⟩), run' (.inl ⟨_, rfl, St.noneLeft _⟩)]
+      simp only [ended, St.at, runMainIn.outcome, g.output, g.system]; exact .same
     | returned _ k => exact k.elim
     | @hard e _ k h =>
       obtain ⟨M, e', o, y⟩ := h N D hN hD
-      have ends : (.error e : Except Signal Result) ≠ .error (.error (.exited 0)) := by rintro ⟨⟩; exact k
-      rw [alone e₀ ends, alone e' ends]
+      have run := alone rfl e₀
+      have run' := alone rfl e'
+      rw [run (.inr ⟨_, rfl, k⟩), run' (.inr ⟨_, rfl, k⟩)]
       cases e <;> first | exact k.elim | (simp only [ended, runMainIn.outcome, o, y]; exact .same)
 
 /-- The elaboration of a program of the source, if it passes the check, runs as the program does
 as it was written, once that has fuel and depth enough. -/
 theorem elaborated_alike (p : SourceProgram) (good : Ended.program (elaborateSource p).core = true) (n d : Nat)
-    (system : System) (parts : List String → List String) :
+    (system : System) (fresh : system.foreign.atEnd = []) (parts : List String → List String) :
     ∃ K, ∀ N D, K ≤ N → K ≤ D →
       Alike (runMainIn (elaborateSource p).core system n d parts) (runMainIn p.core system N D parts) := by
-  have := run_alike good n d system parts
+  have := run_alike good n d system fresh parts
   rwa [stripProgram_elaborateSource] at this
 
 end MojoGrimoire.Soundness.Ended

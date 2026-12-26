@@ -103,13 +103,22 @@ theorem plainArgument {prog : Program} {s : Check.State} {P : List (Name × Ty)}
   | transferred q => simp [opArg, opExpr, fieldRead] at h
   | deref x e => simp [opArg, opExpr, fieldRead] at h
 
+/-- Whether the values in brackets of a callee fit it is read from the state. -/
+theorem checkOptionsReads (prog : Program) (f : Name) (args : List Expr) (s : Check.State) :
+    CheckReads (checkOptions prog f args) s (fun _ => True) :=
+  CheckReads.ofReadOnly (checkOptions_readonly prog f args) s
+
+/-- Neither a construction nor the call of a function takes a vector for an index. -/
+theorem callFit_noIndex (construct : Bool) (t : Ty) : indexFit (if construct then .init t else .call) = false := by
+  cases construct <;> rfl
+
 /-- Checking a forwarded place reads its fields from the caller's
 parameter and compares the resulting struct type with the callee's. -/
 theorem checkForwarded {prog : Program} {s : Check.State} {P : List (Name × Ty)}
     {a : Expr} {prm : Param} (plain : ∀ v ∈ s.vars, holdsPointer v.ty = false)
     (readOnly : ReadOnlyRoot P s.vars a) (param : structParam prog prm = true)
     (borrowed : forwardPlace prog P a = true) (fit : Fit) {f : Name} (ordinary : OrdinaryCallee f) (load : ArgLoad)
-    (rest : Option (CheckError → CheckM Unit)) :
+    (rest : Option (CheckError → CheckM Unit)) (taken : indexFit fit = false) :
     CheckReads (checkArg prog fit f prm load a rest) s (fun _ => Forwarded prog s.vars a prm) := by
   obtain ⟨p, x, t, S, rfl, root, named, typed⟩ := forwardPlace_parts borrowed
   obtain ⟨steps, path⟩ := fieldSteps_of_root root typed
@@ -137,7 +146,7 @@ theorem checkForwarded {prog : Program} {s : Check.State} {P : List (Name × Ty)
     rw [← type] at typed
     exact ⟨_, typed, pathTy_plain typed (plain v (List.mem_of_find?_eq_some found))⟩
   rintro _ ⟨⟨rfl, none⟩, -⟩
-  simp only [ScalarCheck.fixedTy, none, Bool.not_false]
+  exact ScalarCheck.fixedIn_call taken (by simp only [ScalarCheck.fixedTy, none, Bool.not_false])
 
 /-- Arguments typed at the fields of a fieldwise initializer are typed at
 the struct's fields. -/
@@ -164,7 +173,7 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
     {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (ordinary : OrdinaryCallee f)
     (sig : Signature)
     (locals : CallVars prog P s.vars args sig.params) (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
-    (fields : opActuals prog P args sig.params = true) (fit : Fit) (typing : CheckM Unit) (misfit : Option CheckError)
+    (fields : opActuals prog P args sig.params = true) (fit : Fit) (taken : indexFit fit = false) (typing : CheckM Unit) (misfit : Option CheckError)
     (asRef late : Bool) (noElemMut : NoMutableElement args sig.params)
     (argChecks : ∀ a ∈ args, opArg prog P a = true → ∀ k ref,
       CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a))
@@ -214,13 +223,13 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
             exact plainArgument (s := s1) field locals.varOrigins.plain locals.roots fun q i eq => by
               subst eq
               exact indexed _ ha field q i rfl ⟨true, s.deferred.size, s.standing⟩)) fit ordinary .call
-          (noElemMut _ _ mem) (fun k ref => argChecks a ha field k ref) rest).weaken
+          (noElemMut _ _ mem) (fun k ref => argChecks a ha field k ref) rest (.inl taken)).weaken
             fun _ ⟨typed, rest⟩ => ⟨fun _ => typed, rest⟩
       · obtain ⟨param, borrow⟩ := (paired a prm mem).resolve_left field
         have read := (passedByValue_struct param).2
         have immutable : prm.conv ≠ .mutable := by simp [read]
         have root := (locals.fields a prm mem).resolve_right (fun h => field h.1)
-        exact (checkForwarded (s := s1) locals.varOrigins.plain root param borrow fit ordinary .call rest).weaken fun _ forward =>
+        exact (checkForwarded (s := s1) locals.varOrigins.plain root param borrow fit ordinary .call rest taken).weaken fun _ forward =>
           ⟨fun no => absurd forward no, fun m => absurd m immutable, fun m => absurd m immutable⟩
   · rintro ks ⟨arity, each, exclusive⟩
     refine (ScalarCheck.finishReads (s := {s with slotFrom := s.deferred.size}) ⟨mode.phase, mode.quiet⟩ fragment

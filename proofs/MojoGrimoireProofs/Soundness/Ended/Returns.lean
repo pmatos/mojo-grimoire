@@ -26,7 +26,7 @@ theorem printStep {n : Nat} (O : OperandOk q n) {args : List Expr} {ls : List (O
   obtain ⟨w', ts'⟩ := r'
   cases e
   simp only [destroyWritten_flat fl, destroyWritten_flat fl', pure_bind]
-  refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.writeText g' fun _ _ => ⟨rfl, rfl⟩) fun _ _ s'' S'' g ⟨e, e'⟩ => ?_
+  refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.writeText g' fun _ _ _ => ⟨rfl, rfl⟩) fun _ _ s'' S'' g ⟨e, e'⟩ => ?_
   rw [← e, ← e'] at m
   exact .pure g (m.ended sc i f)
 
@@ -59,7 +59,7 @@ theorem effectEnds {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} {p : Place
     obtain ⟨g', full, acc, ds⟩ := place_twice kn k
     obtain ⟨_, _, _, -, -, -, -, -, same⟩ := place_ends acc
     have outer : explicitBuiltinCopy q env (.withDrops (.withDrops (.place p') a b c) pre early post) =
-      .withDrops (.withDrops (.place p') a b c) pre early post := rfl
+      .withDrops (.withDrops (.place p') a b c) pre early post := twice_explicit acc q env
     cases n with
     | zero => exact Sim.fuel
     | succ n =>
