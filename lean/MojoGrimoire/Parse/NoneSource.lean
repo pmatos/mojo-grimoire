@@ -24,7 +24,8 @@ struct NoneType(Defaultable, ImplicitlyCopyable, TrivialRegisterPassable, Writab
         writer._writeOne(\"None\")
 "
 
-/-- The struct that `NoneType` is. -/
-def noneDecl : Option StructDecl := fromSource [("NoneType", noneTy), ("Nothing", .noneType)] [] noneSource
+/-- The struct that `NoneType` is, under its name `s`. A function of the name, so that only a
+program that uses the type reads the text. -/
+def noneDecl (s : Name) : Option StructDecl := fromSource [("NoneType", .struct s), ("Nothing", .noneType)] [] noneSource
 
 end MojoGrimoire.Parse

@@ -76,7 +76,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
   | some "StaticString", [] => staticDecl
   | some "Codepoint", [] => codepointDecl
-  | some "NoneType", [] => noneDecl
+  | some "NoneType", [] => noneDecl s
   | some "TString", _ => templateDecl s
   | some "Hasher", [t] => hashDecl prog s t
   | some "Never", [] => some neverDecl
