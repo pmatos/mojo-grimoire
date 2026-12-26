@@ -377,4 +377,14 @@ def BodyScope.beside (sc : BodyScope) (test : Expr) (right : Bool) (e : Expr) : 
     pure (inferExpr sc.prog env t e).1
   | _ => pure e
 
+/-- The operand `e`, evaluated now, before the operands `later`. A comprehension in one of these may change
+a list, so an element of a list is found now too and read through a reference, which such a change ends. -/
+def BodyScope.hoistBefore (sc : BodyScope) (later : List Expr) (e : Expr) : LowerM Expr := do
+  let e ← sc.hoist e
+  let .place (.index p _) := e | return e
+  unless later.any (Expr.names compCall) && (← get).env.placeTy sc.prog p matches some (.list _) do return e
+  let h ← hiddenName
+  sc.emit (.refDecl h e)
+  pure (.place (.var h))
+
 end MojoGrimoire.Parse

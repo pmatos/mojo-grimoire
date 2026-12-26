@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.OriginMembers
 import MojoGrimoire.Check.InputCalls
 import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.ForeignSource
@@ -336,7 +337,8 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
     named "_CTimeSpec" false, named "stat_result" (imports.contains "stat_result" && !taken "stat_result"),
     named "ErrNo" (imports.contains "ErrNo" && error), named "IOError" (imports.contains "IOError" && !taken "IOError"),
     named "IOErrorKind" (imports.contains "IOErrorKind" && !taken "IOErrorKind")]
-  let stops := toks.any (fun t => [.ident stopName, .ident "Iterator", .ident "next", .ident "__next__"].contains t.tok) && !taken stopName
+  let stops := (boundsIterable toks ||
+    toks.any fun t => [.ident stopName, .ident "Iterator", .ident "next", .ident "__next__"].contains t.tok) && !taken stopName
   let files := opens || path || handle || !system.isEmpty
   let likePath := if imports.contains "PathLike" && !taken "PathLike" then pathSource.replace "Boolable):" "Boolable, PathLike):" else pathSource
   let sources := (if stops then [stopSource] else []) ++

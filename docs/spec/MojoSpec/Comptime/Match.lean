@@ -15,7 +15,7 @@ open MojoSpecSite
 and `n` for its parameters. With `comptime Q = P[3, _]`, so does `Q[n]`.
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.heldFunction MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.tupleParts? MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.ownerArguments? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.heldFunction MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.tupleParts? MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.iteratorType? MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.ownerArguments? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
@@ -28,7 +28,8 @@ argument's, and that of a list or an array, which converts to a view, too.
 `Tuple[*Ts]` beside the type of a tuple gives `Ts` the types of its elements, and `Variant[*Ts]` beside that
 of a variant those that it names. Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides. The elements of `[]` have no type
-and give none.
+and give none. The member `IteratorType` of what a loop walks is the type of the iterator
+over it, and `IteratorOwnedType` of the one that owns it.
 
 A constant with parameters stands for its value: with
 `comptime Q[k: Int] = P[k, k]`, the type `Q[n]` beside `P[3, 3]` gives `n` the
@@ -94,7 +95,12 @@ MojoGrimoire.Comptime.isOpened 4974265094577434042
 MojoGrimoire.Comptime.opensDefault 13993875737403640585
 
 MojoGrimoire.Comptime.Found.addToPack 16196662054763140563
+
 MojoGrimoire.Comptime.tupleParts? 11010351779638794182
+
 MojoGrimoire.Comptime.ownerArguments? 14982976131362073008
+
 MojoGrimoire.Comptime.heldFunction 11322663707301980766
+
+MojoGrimoire.Comptime.iteratorType? 15590427215235937825
 ```

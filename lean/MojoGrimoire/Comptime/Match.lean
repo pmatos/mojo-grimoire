@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Core.StaticTuple
+import MojoGrimoire.Parse.IteratorValues
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Parse.TypeConstants
 import MojoGrimoire.Core.Tuple
@@ -147,10 +148,20 @@ def tupleParts? (prog : Program) (t : Ty) : Option (List Ty) :=
   | .fn ps g _ => if (appliedGeneric? g).any packedGenerics.contains then some (ps.toList.map (·.2.2)) else none
   | _ => none
 
+/-- The type of the iterator over a value of the library's type `t`, one that takes the
+elements out if the iterator has the value for its own (`owned`). -/
+def iteratorType? (prog : Program) (t : Ty) (owned : Bool) : Option Ty := do
+  let declared := (((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) prog
+  let x := "$walked"
+  let env : TyEnv := { vars := [(x, t)], resolved := [] }
+  let e := if owned then Expr.call givenArgument [.transfer (.var x)] else .place (.var x)
+  return (← env.iteratorOver declared (!owned) t e).2
+
 /-- What the parameter `k` of the generic type of the library that `t` applies
 is, or the type of the pointer that a list keeps its elements by, or a flag of the
 type (#1224). A deque starts with room for 64 elements. The `Element` of an iterator of the
-library is the type of what it gives. -/
+library is the type of what it gives, and the `IteratorType` of what a loop walks that of
+its iterator. -/
 def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
   if let .list u := t then if k == "_PointerType" then return .type (elementPointer u)
   match t, k with
@@ -162,6 +173,8 @@ def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
   if k == "Element" && (isIteratorTy t || (rangeType? t).isSome) then
     let declared := (((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) st.out
     if let some u := iteratorElem? declared t then return .type u
+  if k == "IteratorType" || k == "IteratorOwnedType" then
+    if let some u := iteratorType? st.out t (k == "IteratorOwnedType") then return .type u
   if k == "Ts" then if let some ts := tupleParts? st.out t then return .types k ts []
   if k == "default_capacity" && genericIn? t == some "Deque" then return .value (.int 64) .int
   if Check.triviallyFlags.contains k then

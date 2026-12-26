@@ -10,10 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.pointerTo MojoGrimoire.Parse.TyEnv.pointingIterator MojoGrimoire.Parse.TyEnv.iteratorOver
+:::readable MojoGrimoire.Parse.TyEnv.pointerTo MojoGrimoire.Parse.copyableOnly MojoGrimoire.Parse.TyEnv.pointingIterator MojoGrimoire.Parse.TyEnv.iteratorOver
 *Rule: the iterator over an argument.* Over a place it holds a pointer to it, over a view the view, and over a value the
 elements themselves. So an iterator over `s.split()` owns the list, whose views name what they show. An iterator that a variable holds is copied when the variable gives it by name to the version that reads,
 and moved after `^`. The version that owns copies it only if its type can be copied implicitly. A struct that declares `Iterable` gives its own iterator.
+The elements of a list, an array and a view must be of a type that can be copied: with others the call is
+`violatedConstraint`. Of a type parameter that is not asked.
 :::
 
 :::readable MojoGrimoire.Parse.iteratorKinds MojoGrimoire.Parse.TyEnv.iteratorValue MojoGrimoire.Parse.TyEnv.unkeptValue
@@ -38,7 +40,8 @@ or from the `Optional` that it owns. A `zip` that copies one names it, so it liv
 *Rule: methods that make an iterator.* `d.keys()`, `d.values()` and `d.items()` give an iterator over the
 dictionary `d`, whose elements may change when `d` may. `d.values()` asks for values that can be copied:
 with others it is a `violatedConstraint`, or unproven for a type parameter. `r.__reversed__()` of a range is `reversed(r)`, and
-`s.__iter__()` of a view is `iter(s)`. The
+`s.__iter__()` of a view, an array, a dictionary, a set
+or an optional value is `iter(s)`. The
 iterator `reversed(r)` of a range of floating-point numbers has no bounds: to ask for them is
 `violatedConstraint`. So it is for the range itself. Both bounds of a range of integers are its length.
 :::
@@ -51,10 +54,17 @@ elements of a copy of `it`, where `T` is the type of the elements. An iterator t
 `Optional` walks it by `walkedSource`, where the copies and moves of its elements can be seen.
 :::
 
-```pins
-MojoGrimoire.Parse.TyEnv.pointingIterator 1956914506983025271
+:::readable MojoGrimoire.Parse.givesKeys
+*Rule: keys of a type parameter.* In a function with a parameter `T`, `List(e)` of a `Dict[T, V]`, of a `Set[T]` or of the
+iterator over the keys of one is `unprovenConstraint`, whatever traits bound `T`: that a key can be copied is
+known only of a `T` with the bound `KeyElement`, by that name. `d.items()`, `d.values()`,
+`enumerate(d.keys())` and a comprehension over the keys give lists.
+:::
 
-MojoGrimoire.Parse.TyEnv.iteratorOver 7193286170831764997
+```pins
+MojoGrimoire.Parse.TyEnv.pointingIterator 227409305634364045
+
+MojoGrimoire.Parse.TyEnv.iteratorOver 18158438117236389965
 
 MojoGrimoire.Parse.iteratorKinds 17033352169875297647
 
@@ -64,13 +74,13 @@ MojoGrimoire.Parse.unboundedRange 1890763754774463103
 
 MojoGrimoire.Parse.entriesMethods 8359637419769544974
 
-MojoGrimoire.Parse.TyEnv.entriesCall? 9943630967424932425
+MojoGrimoire.Parse.TyEnv.entriesCall? 9220829544153375182
 
 MojoGrimoire.Parse.walkedPlace 383376770327080640
 
 MojoGrimoire.Parse.iterCall 4599930450959354962
 
-MojoGrimoire.Parse.TyEnv.iterValue? 6842504382501224998
+MojoGrimoire.Parse.TyEnv.iterValue? 13898422910429090844
 
 MojoGrimoire.Parse.TyEnv.pointerTo 7730599194976946958
 
@@ -79,4 +89,8 @@ MojoGrimoire.Parse.TyEnv.givenIterator 13858738893573199544
 MojoGrimoire.Parse.givenIterators 4826943502849119376
 
 MojoGrimoire.Parse.TyEnv.unkeptValue 17912578843092343941
+
+MojoGrimoire.Parse.copyableOnly 16336514374894196331
+
+MojoGrimoire.Parse.givesKeys 2891986006109860183
 ```

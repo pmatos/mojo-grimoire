@@ -34,6 +34,3 @@ used as values), `field_named_*` and `deinit_*` (fields with the name of a metho
 - **The elements of `range(a, b)` are of the type of `a` and `b`**, and its
   length is an `Int`. A length above `Int.MAX` ends the program where the
   model stops (D-0008).
-
-`behind.json` lists what is left, a reversed range in a variable or a field
-(#1825).

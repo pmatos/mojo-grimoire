@@ -2,8 +2,6 @@
   "note": "Probes of tests/sweep/iterators/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "iterators/dl_iterv": 1592,
-    "iterators/en_ends_operand": 1825,
-    "iterators/en_ends_print": 1825,
     "iterators/mp_ref": 934
   }
 }

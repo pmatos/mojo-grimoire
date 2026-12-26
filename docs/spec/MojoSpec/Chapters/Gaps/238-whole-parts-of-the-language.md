@@ -71,6 +71,7 @@ be unrecognized.
   ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
 - Of a loop over a struct of the program with an iterator of its own: a
   `__next__` that raises another error than `StopIteration`
-  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)), and a loop over a value whose type
-  is a parameter that is `Iterable`
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
+  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).
+- In generic code, a variable with the iterator over an `Optional[T]`, or with `enumerate` of a
+  `List[T]`, where the bounds of `T` do not say that it can be copied
+  ([#1945](https://github.com/pmatos/mojo-grimoire/issues/1945)).
