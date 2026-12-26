@@ -22,11 +22,31 @@ theorem bare_discard {e : Expr} (k : discard q h e = some h') : Bare (stripExpr 
 
 /-- The value that a statement gives its variable `y`, beside the statement that reads it and the value alone. -/
 inductive Unmade (y : Name) : Stmt → Expr → Expr → Prop
-  | copy {e : Expr} : Unmade y (.discard e) (unmadeOf (.var y) e) e
-  | result {e : Expr} : Unmade y (.expr e) (unreadOf (.var y) e) e
+  | copy {e : Expr} : e.copied? = none → Unmade y (.discard e) (unmadeOf (.var y) e) e
+  | result {e : Expr} : e.copied? = none → Unmade y (.expr e) (unreadOf (.var y) e) e
+
+/-- A value that `T(copy=x)` does not make is read as it is. -/
+theorem uncopied_source {e : Expr} (bare : e.copied? = none) : e.copySource = e ∧ e.uncopied = e := by
+  have call {f : Name} {x : Expr} (bare : (Expr.call f [x]).copied? = none) : isCopyMaker f = false := by
+    cases maker : isCopyMaker f with
+    | false => rfl
+    | true => simp [Expr.copied?, maker] at bare
+  constructor
+  · fun_induction Expr.copySource e with
+    | case1 e pre early post ih => rw [Expr.copied?] at bare; rw [ih bare]
+    | case2 f x maker => simp [call bare] at maker
+    | case3 => rfl
+    | case4 => rfl
+  · unfold Expr.uncopied
+    split
+    · rw [Expr.copied?] at bare; simp [call bare]
+    · simp [call bare]
+    · rfl
 
 theorem Unmade.is {y : Name} {r : Stmt} {a e : Expr} (u : Unmade y r a e) : a.unmade? (.var y) = some r := by
-  cases u <;> simp [Expr.unmade?, unmadeOf, unreadOf, Place.samePath]
+  cases u with
+  | copy bare => simp [Expr.unmade?, unmadeOf, Place.samePath, uncopied_source bare]
+  | result bare => simp [Expr.unmade?, unreadOf, Place.samePath, uncopied_source bare]
 
 theorem Unmade.strip {y : Name} {r : Stmt} {a e : Expr} (u : Unmade y r a e) : stripExpr a = stripExpr e := by
   cases u <;> exact ends_strip
@@ -42,32 +62,37 @@ theorem Unmade.bare {y : Name} {r : Stmt} {a e : Expr} (u : Unmade y r a e) (k :
 theorem var_same {p : Place} {y : Name} (k : p.samePath (.var y) = true) : p = .var y := by
   cases p <;> simp_all [Place.samePath]
 
-theorem unmade_shape {st r st₂ : Stmt} {y : Name} (is : st.unmade? = some (.var y, r, st₂)) : ∃ a e, Unmade y r a e ∧
+theorem unmade_shape {st r st₂ : Stmt} {y : Name} (is : st.unmade? = some (.var y, r, st₂))
+    (plain : storesCopy st = false) : ∃ a e, Unmade y r a e ∧
     ((∃ ty, st = .decl y ty (some a) ∧ st₂ = .decl y ty none) ∨ (st = .assign (.var y) a ∧ st₂ = .pass) ∨ st = .ret (some a)) := by
-  have shape : ∀ {y : Name} {a : Expr} {r : Stmt}, a.unmade? (.var y) = some r → ∃ e, Unmade y r a e := by
-    intro y a r is
+  have shape : ∀ {y : Name} {a : Expr} {r : Stmt}, a.unmade? (.var y) = some r → a.copied?.isSome = false → ∃ e, Unmade y r a e := by
+    intro y a r is bare
+    replace bare : a.copied? = none := by simpa using bare
     unfold Expr.unmade? at is
     split at is <;> first
       | cases is; done
       | (split at is
          · rename_i k
            obtain ⟨rfl, rfl⟩ := (Bool.and_eq_true_iff.mp k).imp var_same var_same
+           rw [Expr.copied?] at bare
            cases is
-           first | exact ⟨_, .copy⟩ | exact ⟨_, .result⟩
+           first
+             | (rw [(uncopied_source bare).1]; exact ⟨_, .copy bare⟩)
+             | (rw [(uncopied_source bare).2]; exact ⟨_, .result bare⟩)
          · cases is)
   unfold Stmt.unmade? at is
   split at is
   · simp only [Option.map_eq_some_iff, Prod.mk.injEq, Place.var.injEq] at is
     obtain ⟨r', k, rfl, rfl, rfl⟩ := is
-    obtain ⟨e, u⟩ := shape k
+    obtain ⟨e, u⟩ := shape k plain
     exact ⟨_, e, u, .inl ⟨_, rfl, rfl⟩⟩
   · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at is
     obtain ⟨r', k, rfl, rfl, rfl⟩ := is
-    obtain ⟨e, u⟩ := shape k
+    obtain ⟨e, u⟩ := shape k plain
     exact ⟨_, e, u, .inr (.inl ⟨rfl, rfl⟩)⟩
   · simp only [Option.map_eq_some_iff, Prod.mk.injEq, Place.var.injEq] at is
     obtain ⟨r', k, rfl, rfl, rfl⟩ := is
-    obtain ⟨e, u⟩ := shape k
+    obtain ⟨e, u⟩ := shape k plain
     exact ⟨_, e, u, .inr (.inr rfl)⟩
   · cases is
 

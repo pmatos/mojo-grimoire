@@ -143,14 +143,6 @@ theorem flowThrow_run (err : CheckError) (s : State) :
   rw [k, Bool.and_true]
   split <;> rfl
 
-/-- Reading a place types it, then requires it readable. -/
-theorem readPlace_eq (prog : Program) (p : Place) :
-    readPlace prog p = (do
-      let t ← placeTy prog p
-      requireReadable prog p
-      pure t) := by
-  rw [readPlace]
-
 /-- A place of a variable that is no reference may be read once it is
 initialized. -/
 theorem requireReadable_plain (prog : Program) (p : Place) {s : State} {v : VarState}

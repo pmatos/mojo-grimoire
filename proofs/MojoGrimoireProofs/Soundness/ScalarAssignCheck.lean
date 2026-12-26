@@ -118,7 +118,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
   have mem := List.mem_of_find?_eq_some found
   obtain ⟨noView, noIter⟩ := plainTarget locals.access mem
   rw [bindOk _ (lookup_found found)] at run
-  simp only [noView, Bool.false_eq_true, ↓reduceIte] at run
+  simp only [noView, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at run
   split at run
   · next iter => simp [noIter] at iter
   have writable : old.access = .owned ∨ old.access = .mutable := by
