@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod?
+:::readable MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfValue? MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod?
 *Rule: `type_of(e)`.* It is the type that `e` has where it stands. `e` does not
 run, so it prints nothing and changes nothing, and it is not a use: a variable
 in it needs no value, and may have been moved away. In a signature, `e` may name
@@ -19,10 +19,12 @@ value of the program has. `type_of` takes one expression, or it is
 `arityMismatch`, and a method that is not called is `unsupportedBoundMethod`.
 :::
 
-:::readable MojoGrimoire.Comptime.errorOf
+:::readable MojoGrimoire.Comptime.unreadGetter MojoGrimoire.Comptime.errorOf
 *Rule: the errors of `e`.* `e` is checked as if it stood there alone: its names,
 the types of its operands, and what it may do to the variables that it names. Its error comes before those of
-the value beside it, as in `var y: type_of(e) = v`.
+the value beside it, as in `var y: type_of(e) = v`. When the types in the signatures of two
+methods `__getitem__` each need the other, as with a result `x[i]` in both, the error is
+`recursiveStruct`.
 :::
 
 :::readable MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.fieldTypes?
@@ -40,11 +42,15 @@ MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
-MojoGrimoire.Comptime.typeOfMeaning 12539027971075850838
+MojoGrimoire.Comptime.typeOfValue? 5480912328906925744
+
+MojoGrimoire.Comptime.typeOfMeaning 12422657563574464540
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 16930709031564667512
+MojoGrimoire.Comptime.unreadGetter 13934751624520274763
+
+MojoGrimoire.Comptime.errorOf 2994873968796069838
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 ```

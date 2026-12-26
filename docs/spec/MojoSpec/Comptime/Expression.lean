@@ -54,7 +54,7 @@ MojoGrimoire.Comptime.use 282993326815130322
 
 MojoGrimoire.Comptime.callOpen 5797441283148823556
 
-MojoGrimoire.Comptime.methodOpen 4361027722328110755
+MojoGrimoire.Comptime.methodOpen 9651622781538615385
 
 MojoGrimoire.Comptime.bracketChecks 17300495593147591410
 

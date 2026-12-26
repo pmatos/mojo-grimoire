@@ -149,6 +149,13 @@ def refuseDouble (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Unit := do
   if sd.trait then return
   if let some e := (← doubleDefaults sd).lookup m then reject sc e
 
+/-- Whether nothing can be transferred out of the place `p`: an element of a pack, or what
+starts with a member `.c` of the type that is expected (#1819), where no value lies in memory. -/
+def hasNoPlace (r : Reader) (sc : Scope) (p : Place) : M Bool := do
+  if placeStartsExpected p then return true
+  let .index q _ := p | return false
+  return (← r.known sc q) matches some (.pack ..)
+
 /-- Rejects a call of the method `m` with the arguments `args` of a variable at
 `p` whose type holds a member that a trait fixes: what the method asks of the
 elements is not known. -/

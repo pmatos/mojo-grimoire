@@ -80,7 +80,7 @@ MojoGrimoire.Comptime.meaningStep 6284296618447653352
 
 MojoGrimoire.Comptime.memberMeaning 5826728499830551504
 
-MojoGrimoire.Comptime.tyStep 9022466254284191575
+MojoGrimoire.Comptime.tyStep 17018275720994885110
 
 MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

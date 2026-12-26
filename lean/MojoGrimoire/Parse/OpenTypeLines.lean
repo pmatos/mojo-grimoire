@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Opened
+import MojoGrimoire.Parse.GenericCopies
 import MojoGrimoire.Parse.VariadicValues
 
 /-!
@@ -67,9 +68,13 @@ def appliesToExpression : List Token → Bool
     inner.contains (.ident "if") || inner.head?.any startsNoType || appliesToExpression ts
 
 /-- Whether a type that the program `prog`, of the tokens `toks`, writes is an expression that is no
-type in form (`typeOrExpression`), or an array whose length is no number. -/
+type in form (`typeOrExpression`), an array whose length is no number, or a member or a
+subscript of a variable or of a type parameter. -/
 def writesTypeExpression (prog : Program) (toks : List Token) : Bool :=
+  let isVariable (h : Name) : Bool := prog.generics.any (·.2.any (·.1 == h)) || (programBodies prog).any fun fd =>
+    fd.params.any (·.name == h) || ((Stmt.blockDeclared fd.body).lookup h).isSome
+  let ofVariable (x : Name) : Bool := (Comptime.nameParts x).any fun (h, _) => isVariable h
   appliesToExpression toks ||
-  (programTypes prog).any fun t => (Ty.structNames t).any fun x => isTypeExpression x || x.startsWith "Array["
+  (programTypes prog).any fun t => (Ty.structNames t).any fun x => isTypeExpression x || x.startsWith "Array[" || ofVariable x
 
 end MojoGrimoire.Parse

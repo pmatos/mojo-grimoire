@@ -56,6 +56,20 @@ def TyEnv.memberOfType (prog : Program) (env : TyEnv) (t : Ty) (c : Name) : Expr
     | .struct _ | .num _ | .bool | .string => (.place named, none)
     | _ => fault
 
+/-- What the question with the number in `args` finds, where the type `exp` is expected
+(`askedOfStart`). -/
+def askedStart (exp : Ty) (args : List Expr) : Expr × Option Ty :=
+  match exp with
+  | .unknown => (.call CaseFault.untyped.callee [], none)
+  | t => (.call memberQuestion (args ++ [.list t []]), some t)
+
+/-- The call of a function or a type of the library that takes a value of any type, where every
+argument is a member `.c`: no declaration of it fits. -/
+def openCall? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Option (Expr × Option Ty) := do
+  guard (["min", "max", "Optional", "List"].contains f && !args.isEmpty && args.all startsExpected)
+  guard ((env.lookup f).isNone && (findStruct prog f).isNone && !prog.funs.any (·.name == f))
+  pure (.call (noMatchName f) (args.map fun _ => .int 0), none)
+
 /-- The value that `.c`, the call of `f` with `args`, stands for, if it is one
 (`caseOfExpected`), where the type `exp` is expected; `.c(…)` calls the member.
 `typed` are the arguments inferred with no type expected, the name `c` first, and
@@ -64,7 +78,8 @@ place of a value has no type either (`declaredValue?`). -/
 def TyEnv.expectedMember (prog : Program) (env : TyEnv) (exp : Ty) (f : Name) (args : List Expr)
     (typed : Thunk (List (Expr × Option Ty))) (infer : List Param → List Expr) :
     Option (Expr × Option Ty) :=
-  if f != caseOfExpected true && f != caseOfExpected false then declaredValue? f args else
+  if f == askedOfStart then some (askedStart exp args) else
+  if f != caseOfExpected true && f != caseOfExpected false then declaredValue? f args <|> openCall? prog env f args else
   some <| match exp, args with
     | .unknown, _ | _, [] => (.call CaseFault.untyped.callee [], none)
     | t, .str c :: args =>

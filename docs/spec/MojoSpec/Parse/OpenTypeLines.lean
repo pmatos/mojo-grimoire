@@ -23,7 +23,8 @@ name, `Dict[V=Int, ...]`. So does a type that is a parameter of another value,
 :::readable MojoGrimoire.Parse.appliesToExpression MojoGrimoire.Parse.writesTypeExpression
 *Definition: types that an expression gives.* An expression in the place of a type,
 as in `x: Int if big else Bool` or `Optional[Int if big else Bool]()`, is compile-time
-code too, and so is the length of an array that is no literal.
+code too, and so is the length of an array that is no literal. So is a member or a subscript
+of a variable or of a type parameter, such as `y: x.E`.
 :::
 
 ```pins
