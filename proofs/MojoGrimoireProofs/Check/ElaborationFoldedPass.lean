@@ -80,13 +80,25 @@ theorem registerOrigins_weaker (prog : Program) (key : Name) (fd : FunDecl) (t u
   · simp only [le hu] at ok ⊢
     exact ok
 
+/-- What accepts ran a first step that accepts. -/
+theorem except_ok_bind {ε α β : Type} {x : Except ε α} {next : α → Except ε β} {b : β} (h : (x >>= next) = .ok b) :
+    ∃ a, x = .ok a ∧ next a = .ok b := by
+  cases x with
+  | error => cases h
+  | ok a => exact ⟨a, rfl, h⟩
+
+/-- Nothing is accepted once a part that is missing, or the error after it, is thrown. -/
+theorem partsPresent_throw (prog : Program) (fd : FunDecl) (e : CheckError) {α : Type} (a : α) :
+    (partsPresent prog fd *> throw e : Except CheckError α) ≠ .ok a := by
+  cases h : partsPresent prog fd <;> simp [SeqRight.seqRight, Except.bind, throw, throwThe, MonadExceptOf.throw]
+
 /-- An origin check that accepts keeps accepting when its resolution test
 holds less often. -/
 theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u.get = true → t.get = true)
     (key : Name) (ok : checkOrigin prog fd t key = .ok ()) : checkOrigin prog fd u key = .ok () := by
   let step (v : Thunk Bool) (o : Name) : Except CheckError Param := do
-    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
-    if prm.conv == .read && byValueIn prog prm.ty && v.get then throw (.escapingReference fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd o)
+    if prm.conv == .read && byValueIn prog prm.ty && v.get then partsPresent prog fd *> throw (.escapingReference fd.name)
     pure prm
   have each (o : Name) (prm : Param) (h : step t o = .ok prm) : step u o = .ok prm := by
     simp only [step] at h ⊢
@@ -97,9 +109,14 @@ theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u
       by_cases c : (q.conv == Conv.read && byValueIn prog q.ty) = true
       · cases hu : u.get
         · have : (q.conv == Conv.read && byValueIn prog q.ty && t.get) = true → False := by
-            intro hc; simp [hc] at h; cases h
+            intro hc
+            simp only [hc, ite_true] at h
+            obtain ⟨_, thrown, _⟩ := except_ok_bind h
+            exact partsPresent_throw _ _ _ _ thrown
           cases ht : t.get <;> simp_all
-        · simp [c, le hu] at h; cases h
+        · simp only [c, le hu, Bool.and_self, ite_true] at h
+          obtain ⟨_, thrown, _⟩ := except_ok_bind h
+          exact absurd thrown (partsPresent_throw _ _ _ _)
       · simp only [Bool.not_eq_true] at c
         simp_all
   have all (os : List Name) (prms : List Param) (h : os.mapM (step t) = .ok prms) : os.mapM (step u) = .ok prms := by
@@ -154,9 +171,13 @@ theorem originNames_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool)
       by_cases c : (q.conv == Conv.read && byValueIn prog q.ty) = true
       · cases hu : u.get
         · have rest : originNames prog fd t os = .ok () := by
-            cases ht : t.get <;> simp_all [bind, Except.bind]
+            cases ht : t.get
+            · simpa [ht] using ok
+            · simp only [c, ht, Bool.and_self, ite_true] at ok
+              cases h : partsPresent prog fd <;> simp [h, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at ok
           simpa [c, hu] using originNames_weaker prog fd t u le os rest
-        · simp [c, le hu, bind, Except.bind] at ok
+        · cases h : partsPresent prog fd <;>
+            simp [c, le hu, h, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at ok
       · simp only [Bool.not_eq_true] at c
         simp only [c, Bool.false_and, Bool.false_eq_true, ite_false] at ok ⊢
         simpa using originNames_weaker prog fd t u le os (by simpa using ok)

@@ -261,7 +261,8 @@ theorem ordinary_of_plainName {f : Name} (h : plainName f = true) (free : f ∉ 
       other (g := "$leaving") (by decide +kernel), other (g := rangeMore) (by decide +kernel),
       other (g := rangeNext) (by decide +kernel), other (g := stringWriteAll) (by decide +kernel),
       other (g := stringWritePart) (by decide +kernel), other (g := stringWriteRepr) (by decide +kernel),
-      other (g := stringWriteOpen) (by decide +kernel), other (g := stringWriteClose) (by decide +kernel)]
+      other (g := stringWriteOpen) (by decide +kernel), other (g := stringWriteClose) (by decide +kernel),
+      other (g := exponentCall) (by decide +kernel)]
   · simp [other (g := "$finally") (by decide +kernel), other (g := "$try") (by decide +kernel),
       other (g := "$cases") (by decide +kernel)]
   · simp [stringLiteralCall, literalOperatorCall, marked (p := "$StringLiteral$") (by decide +kernel),
@@ -290,6 +291,10 @@ theorem unfitSig_plain {f : Name} (h : plainName f = true) (other : f ∉ unfitN
   · exact absurd rfl other.2.2.2.2.2.2.2
   · simp [misfit]
 
+/-- A plain name takes no exponent of an in-place power. -/
+theorem exponentSig_plain {f : Name} (h : plainName f = true) : exponentSig f = none := by
+  simp [exponentSig, ne_unmarked (plainName_parts h).1 (g := exponentCall) (by decide +kernel)]
+
 /-- A call of a plain name that names no struct finds the function that the
 program declares under it, even when the standard library has one of the same
 name. -/
@@ -301,7 +306,8 @@ theorem callSig_plain {prog : Program} {f : Name} {fd : FunDecl} (h : plainName 
   have string : stringSig f = none := by simp [stringSig, a]
   replace v : vectorSig f = none := by simp [vectorSig, v]
   have struct : calleeStruct prog f = none := by simp [calleeStruct, n, noStruct]
-  simp only [callSig, string, b, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, z, y, Option.isSome_none, Bool.or_false, struct, findCallee, found, method, Bool.false_eq_true, ite_false]
+  have exponent := exponentSig_plain h
+  simp only [callSig, string, exponent, b, show (Option.none <|> Option.none : Option Signature) = Option.none from rfl, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, z, y, Option.isSome_none, Bool.or_false, struct, findCallee, found, method, Bool.false_eq_true, ite_false]
   rfl
 
 /-- A call of a plain name that the program declares neither for a struct nor
@@ -315,8 +321,9 @@ theorem callSig_undeclared {prog : Program} {f : Name} {sig : Signature} (h : pl
   have string : stringSig f = none := by simp [stringSig, a]
   replace v : vectorSig f = none := by simp [vectorSig, v]
   have struct : calleeStruct prog f = none := by simp [calleeStruct, n, noStruct]
+  have exponent := exponentSig_plain h
   refine Decidable.byContradiction fun other => ?_
-  simp only [callSig, string, b, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, z, y, Option.isSome_none, Bool.or_false, struct, findCallee, missing, method, unfitSig_plain h other,
+  simp only [callSig, string, exponent, b, show (Option.none <|> Option.none : Option Signature) = Option.none from rfl, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, z, y, Option.isSome_none, Bool.or_false, struct, findCallee, missing, method, unfitSig_plain h other,
     Bool.false_eq_true, ite_false] at accepted
   repeat' split at accepted
   all_goals first | cases accepted | (simp at accepted)

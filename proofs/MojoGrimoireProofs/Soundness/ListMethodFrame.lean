@@ -63,11 +63,11 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
         have noBytes (t : Option Ty) (r : Ref) : Interp.shownPointer t name r = pure none := by
           have other : (name != "unsafe_ptr") = true := by rcases plain with rfl | rfl <;> rfl
           simp only [Interp.shownPointer, other, Bool.true_or, ite_true]
-        have noElement (r : Ref) : elementPointer name r = pure none := by
-          unfold elementPointer
+        have noElement (r : Ref) : Interp.elementPointer name r = pure none := by
+          unfold Interp.elementPointer
           simp only [notBuffer, Bool.false_eq_true, ite_false]
         simp only [noElement, noBytes, pure_bind]
-        have notHeld : (name == Check.viewHeld || name == Check.heldShown) = false := by rcases plain with rfl | rfl <;> rfl
+        have notHeld : (Check.makesHeld name || name == Check.heldShown) = false := by rcases plain with rfl | rfl <;> rfl
         have notUnset : (name == Check.unsetResize) = false := by rcases plain with rfl | rfl <;> rfl
         simp only [notHeld, notUnset, Bool.false_eq_true, ite_false]
         apply (readListRoot slot).bindExec

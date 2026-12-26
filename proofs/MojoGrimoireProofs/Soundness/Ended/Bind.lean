@@ -107,6 +107,7 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
     have mt : (prm.conv == .mutable) = false := by rw [conv]; rfl
     have out : (prm.conv == .out) = false := by rw [conv]; rfl
     have own : (prm.conv == .owned) = false := by rw [conv]; rfl
+    have shown : shownWhole prm r = Pure.pure r := shownWhole_plain (by rw [ty]; exact nofun) r
     simp only [bindParams, out, Bool.false_and, Bool.false_eq_true, ite_false]
     refine (ih rest all nodup start sc).bind fun e E s' S' g ⟨eq, b'⟩ => ?_
     subst eq
@@ -138,7 +139,7 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
         | temp _ le => omega
     cases b with
     | temp path le =>
-      simp only [ty, noteArray, Bool.false_eq_true, ite_false, pure_bind]
+      simp only [shown, ty, noteArray, Bool.false_eq_true, ite_false, pure_bind]
       rw [← ty]
       exact .pure g ⟨rfl, done⟩
     | place =>
@@ -147,9 +148,9 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
       refine Sim.apart (b := (prm.name, ⟨r, false, prm.ty, false, prm.conv⟩) :: E) (S' := S')
         (P := fun e s'' => e = (prm.name, ⟨r, false, prm.ty, false, prm.conv⟩) :: E ∧ s'' = s')
         (Sure.own (st := s'.store) ?_) (Sure.det ?_) fun e st ⟨eq, eq'⟩ => ?_
-      · simp only [own, discard_eq, bind_assoc, pure_bind]
+      · simp only [shown, own, discard_eq, bind_assoc, pure_bind]
         exact (Has.readWhole ⟨v, a, part⟩ whole false).bind .pure
-      · simp only [own, discard_eq, bind_assoc, pure_bind]
+      · simp only [shown, own, discard_eq, bind_assoc, pure_bind]
         exact (Has.readWhole ⟨v, a', part⟩ whole false).bind .pure
       · have eq' : st = s'.store := congrArg St.store eq'
         subst eq eq'
@@ -164,6 +165,8 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
     have out : (prm.conv == .out) = false := by rw [conv]; rfl
     have own : (prm.conv == .owned) = false := by rw [conv]; rfl
     have mt : (prm.conv == .mutable) = true := by rw [conv]; rfl
+    have shown : shownWhole prm b.ref = Pure.pure b.ref :=
+      shownWhole_plain (by rcases (scalarParam_parts scalar).2 with h | h <;> rw [h] <;> exact nofun) _
     simp only [bindParams, out, Bool.false_and, Bool.false_eq_true, ite_false]
     refine (ih rest (fun x hx => all x (.tail _ hx)) (List.nodup_cons.mp nodup).2 start sc).bind
       fun e E s' S' g ⟨eq, b'⟩ => ?_
@@ -177,9 +180,9 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
     refine Sim.apart (b := (prm.name, ⟨b.ref, false, prm.ty, false, prm.conv⟩) :: E) (S' := S')
       (P := fun e s'' => e = (prm.name, ⟨b.ref, false, prm.ty, false, prm.conv⟩) :: E ∧ s'' = s')
       (Sure.own (st := s'.store) ?_) (Sure.det ?_) fun e st ⟨eq, eq'⟩ => ?_
-    · simp only [own, discard_eq, bind_assoc, pure_bind]
+    · simp only [shown, own, discard_eq, bind_assoc, pure_bind]
       exact (detRead path cell f.1 false).bind .pure
-    · simp only [own, discard_eq, bind_assoc, pure_bind]
+    · simp only [shown, own, discard_eq, bind_assoc, pure_bind]
       exact (detRead path cell' f.1 false).bind .pure
     · have eq' : st = s'.store := congrArg St.store eq'
       subst eq eq'
