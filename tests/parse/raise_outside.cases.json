@@ -1,0 +1,14 @@
+{"template": "program.template", "page": "conformance-parse-order.md", "rows": {
+
+}, "cases": [
+{"name": "raise_outside_prose_raise_1", "statements": ["raise Error(\n\ndef main():\n    print(1)"], "line": 3, "diagnostic": "expected '(' for argument list"},
+{"name": "raise_outside_prose_raise_9", "statements": ["@inline\nraise\n\ndef main():\n    print(1)"], "line": 2, "diagnostic": "'raise' statement does not support decorators; remove the decorator"},
+{"name": "raise_outside_prose_raise_10", "statements": ["raise; raise\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "unexpected token in expression"},
+{"name": "raise_outside_prose_raise_13", "statements": ["struct S:\n    raise 3 +\n\ndef main():\n    print(1)"], "line": 4, "diagnostic": "expected '(' for argument list"},
+{"name": "raise_outside_prose_raise_15", "statements": ["print(1)\nraise\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "raise_outside_prose_raise_19", "statements": ["struct S:\n    @staticmethod\n    raise\n\ndef main():\n    print(1)"], "line": 3, "diagnostic": "'raise' statement does not support decorators; remove the decorator"},
+{"name": "raise_outside_prose_raise_21", "statements": ["def f():\n    pass\nraise if\n\ndef main():\n    print(1)"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "raise_outside_prose_raise_22", "statements": ["struct S:\n    raise; var x: Int\n\ndef main():\n    print(1)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "raise_outside_prose_dots_13", "statements": ["def g[T: AnyType](x: T):\n    pass\n\ndef main() raises:\n    ... + 1"], "line": 5, "diagnostic": "statements must start at the beginning of a line"},
+{"name": "raise_outside_prose_dots_51", "statements": ["def main():\n    ... = 3"], "line": 2, "diagnostic": "statements must start at the beginning of a line"}
+]}

@@ -43,6 +43,8 @@ in their methods stay with the traits. A struct has the methods that its traits
 give it, besides its own (`withDefaults`). A function that writes to a parameter whose type is a type
 parameter with the bound `Writer` counts the bytes of its values before it writes
 them, whatever writer it is called with, as one that takes `Some[Writer]` does.
+In a list of traits, a constant that combines some stands for these, and any other
+constant for its value, which is an error there.
 :::
 
 :::readable MojoGrimoire.Comptime.usedMark
@@ -75,7 +77,7 @@ MojoGrimoire.Comptime.usedMark 12832077460282324239
 
 MojoGrimoire.Comptime.iterationTraits 1344058461706497540
 
-MojoGrimoire.Comptime.withNamedTraits 17270814532250547483
+MojoGrimoire.Comptime.withNamedTraits 17832104890367800888
 
 MojoGrimoire.Comptime.traitTypes 13708730240723291802
 ```

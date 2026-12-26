@@ -100,8 +100,7 @@ feature, whose issue is beside each in the `behind.json`:
 - `getter_a2`, `getter_a8`, `getter_b1` and `getter_b4`: a value that is no constant in the
   brackets of a getter's type (#1596);
 - four `order_c*` and `generated/error_type_mismatch_357`: a wrong value set through the
-  index of a list of structs (#1599);
-- `origin_two_lit_*`: a number as an origin, which the model does not read (#1600).
+  index of a list of structs (#1599).
 
 ## Folded issues
 

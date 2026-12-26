@@ -19,8 +19,8 @@ expected, so that an operator or a call of a struct in it is a call of
 the method it calls, and finds the fit from the forms of what results,
 as the checker finds it from the same forms (`TyEnv.leafTy`). A literal
 that fits then takes that type: inference gives each literal in it the
-type expected of it (`TyEnv.retype`), as it would have, had it expected
-that type from the start, without inferring the rest of it again.
+type expected of it (`TyEnv.retype`), as if it had expected
+that type from the start.
 A comparison with a literal that holds a place whose value is not
 implicitly copyable expects nothing of it (`TyEnv.heldCopy`), unless
 its fit decides its order. A literal passed to a `mut` or `ref` parameter
@@ -29,15 +29,14 @@ temporary (`literalArg`).
 
 Fresh inference and retyping share literal formation (`literalResult`):
 each supplies its own recursive conversion of the elements, while the
-expected element type, literal form and inferred result type are chosen
-here once.
+element type, the form and the result type are chosen here once.
 
 A literal compared with an array or a list is expected to have
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
 operand, and on the left, of a right operand that is no literal and
 whose comparison conforms, and beside a literal that has a type
-of its own, such as `List[u]()`, of that type. A comparison with a
+of its own, such as `List[u]()`, of that type. One with a
 literal that holds a place whose value is not implicitly copyable keeps
 the expectations that the checker's fit gives it
 (`MojoGrimoire.Check.keepsBefore`, #338): such a literal on the left
@@ -45,9 +44,8 @@ that fits is converted, also beside `List[u]()`, and one on the right,
 beside an operand that is no literal, that does not fit keeps no type.
 Beside a literal on the left, whose type is an array, the right one is
 expected to have none either way.
-The right operand of `==` or `!=` whose left operand is a list is
-expected to have the list's type unless it does not fit it, also when its
-fit is not known.
+The right operand of `==` or `!=` beside a list is expected to have
+its type unless it is known not to fit it.
 -/
 
 namespace MojoGrimoire.Parse
@@ -322,8 +320,10 @@ def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Ex
     | some false => e
     | none => if holdsEmpty e then (env.retype prog t e).1 else e
     | some true => (env.retype prog t e).1
-  | _, (e@(.call _ es), _) => if isUntypedBraces e then .call chainMisfit es else e
-  | _, (e, _) => e
+  -- `.c` has no type to be a member of, and is no value of the pack.
+  | _, (e, _) => if startsExpected e then .call chainMisfit [] else match e with
+    | .call _ es => if isUntypedBraces e then .call chainMisfit es else e
+    | e => e
 
 /-- The literal `lit`, inferred with no type expected, and its type, once
 it is compared by `op` with an operand of type `t`, on the left when

@@ -160,6 +160,7 @@ def unknownDecorator (declares : Name → Bool) (misfits : Decorator → Option 
   match names.find? (!declares ·), member with
   | some x, _ => .unknownVariable x
   | none, some (.level a) => .unknownAttribute (names.headD "") a
+  | none, some (.text _) => .missingMethod .string "__call__"
   | none, _ => (misfits d).getD (.invalidDecorator d.name)
 
 /-- Rejects the last of the decorators `ds` that the language does not know on
@@ -170,15 +171,25 @@ def checkUnknownDecorators (on : Decorated) (declares : Name → Bool) (misfits 
   | none => pure ()
   | some d => throw (unknownDecorator declares misfits d)
 
+/-- The error of the argument `a` of a decorator for a parameter of the type `t`, when a
+literal is of another. -/
+def misfitArg (t : Ty) : DecoratorArg → Option CheckError
+  | .text _ | .keyText .. => if t matches .num _ | .bool then some (.typeMismatch t .string) else none
+  | .number _ => if t == .string then some (.typeMismatch t .int) else none
+  | _ => none
+
 /-- The error of the call that the decorator `d` is, when it names the one function
-of its name in `prog` and its arguments do not bind. -/
+of its name in `prog` and its arguments do not bind or a literal among them does not fit,
+or a struct made from its fields, of which it gives another number. -/
 def misfitDecorator (prog : Program) (d : Decorator) : Option CheckError := do
   let args ← d.args
+  if let some sd := prog.structs.find? (·.name == d.name) then
+    return ← if sd.fieldwiseInit && args.length != sd.fields.length then some (.noMatchingInit (.struct sd.name)) else none
   let [fd] := prog.funs.filter (baseName ·.name == d.name) | none
   let ps := formals ((prog.markers.lookup fd.name).getD {}) ((prog.defaults.lookup fd.name).getD []) fd.params
   match bindArgs ps (args.map (·.key?)) with
   | .error why => some why.error
-  | .ok _ => none
+  | .ok filled => (fd.params.zip filled).findSome? fun (p, i) => (i.bind (args[·]?)).bind (misfitArg p.ty)
 
 /-- The name `x`, reversed, without the brackets that `depth` of its `]` have
 opened. -/

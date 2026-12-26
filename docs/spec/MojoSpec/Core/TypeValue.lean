@@ -107,7 +107,7 @@ MojoGrimoire.Core.openTypeValue? 16516564067559415731
 
 MojoGrimoire.Core.wholeTypeValue? 1693484005017389081
 
-MojoGrimoire.Core.genericMethods 16551704705193537450
+MojoGrimoire.Core.genericMethods 13296612881676556460
 
 MojoGrimoire.Core.libraryMethods 9395222255870994992
 

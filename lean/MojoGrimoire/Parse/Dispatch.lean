@@ -105,6 +105,8 @@ structure TyEnv where
   /-- What the names of the pattern of the case around the statement stand
   for (#1810). -/
   parts : List Part := []
+  /-- The type expected of the expression around, which starts with `.c`. -/
+  start : Ty := .unknown
   /-- Whether the statements are those of an instance of a generic function,
   which were checked before for every type (#1597). -/
   inInstance : Bool := false

@@ -181,7 +181,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let own (fd : FunDecl) := withSelf s fd (selfName env x)
   let bracketsOf (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
-  let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedField x sd f (← r.ty sc t))
+  let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedField x sd f (← readFieldTy (r.ty sc) f t))
   let fields := fields ++ (← repeatedFields sd (params.map (·.1)))
   let sd ← conditioned r x sd params
   let done : StructDecl := { sd with

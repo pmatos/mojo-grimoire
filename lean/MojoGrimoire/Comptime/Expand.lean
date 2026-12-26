@@ -38,9 +38,9 @@ def lateOrder (st : State) (terms : Program) : Program :=
       terms.order.filter (st.headCopies.contains ∘ name) }
 
 /-- The rejection that comes before `r`, the first one that `check` finds in the
-program `terms`. A function named as a type or as the target of an assignment has
-its signature and its default values read first (#1595), whose code of compile time
-the functions of which `isCheck` holds check. -/
+program `terms`. A function named as a type, in brackets too, or as the target of an
+assignment has its signature and its default values read first (#1595), whose code
+of compile time the functions of which `isCheck` holds check. -/
 def signatureFirst (isCheck : Name → Bool) (check : Program → Except Rejection Unit) (terms : Program) (r : Rejection) : Rejection :=
   let read (g : Name) : Rejection :=
     let isRead (d : Decl) : Bool := match d with
@@ -56,7 +56,7 @@ def signatureFirst (isCheck : Name → Bool) (check : Program → Except Rejecti
     | .error first => if first.decl == g then first else r
     | .ok () => r
   match r.error with
-  | .valueAsType g | .immutablePlace (.var g) => read g
+  | .valueAsType g | .immutablePlace (.var g) | .typeMismatch (.struct "AnyType") (.struct g) => read g
   | _ => r
 
 /-- The closure whose body, the declaration `d`, has an error at the variable

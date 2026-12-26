@@ -34,7 +34,8 @@ is ambiguous. A list literal with no type of its own has one when each of its
 elements, at any depth, but such a literal, has a type
 (`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` take part, and
 `[1, nope]` does not. A member with no type before it, `.c`, takes part too and fits
-each parameter equally well: `f(1, .MAX)` is decided by `1`. When an argument has no type, as one with an
+each parameter equally well, even if the type of one alone has a member $`c`:
+`f(1, .MAX)` is decided by `1`. When an argument has no type, as one with an
 error has, the call names the first declaration, and the argument's
 error comes first. An
 argument is inferred once: for the declaration chosen, a list literal
@@ -74,7 +75,7 @@ MojoGrimoire.Parse.TyEnv.resArg 9434667934184102485
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 15863403464923756362
 
-MojoGrimoire.Parse.TyEnv.overloadCall 18409118113684242613
+MojoGrimoire.Parse.TyEnv.overloadCall 10419043213203938637
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
 

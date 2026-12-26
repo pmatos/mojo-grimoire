@@ -90,6 +90,67 @@ struct InlineLevel(TrivialRegisterPassable, Equatable):
     comptime nodebug = Self(2)
     comptime never = Self(3)
 "
+  | "AddressSpace" => "
+struct AddressSpace(TrivialRegisterPassable, Equatable, Intable, Writable):
+    var _value: SIMDLength
+
+    def __init__(out self, value: Int):
+        self._value = SIMDLength(value)
+
+    comptime GENERIC = Self(0)
+    comptime GLOBAL = Self(1)
+    comptime SHARED = Self(3)
+    comptime CONSTANT = Self(4)
+    comptime LOCAL = Self(5)
+    comptime generic = Self(0)
+    comptime `global` = Self(1)
+    comptime shared = Self(3)
+    comptime constant = Self(4)
+    comptime local = Self(5)
+
+    def __int__(self) -> Int:
+        return Int(self._value)
+
+    def value(self) -> SIMDLength:
+        return self._value
+
+    def write_to(self, mut writer: Some[Writer]):
+        var v = Int(self._value)
+        if v == 0:
+            writer.write(\"AddressSpace.generic\")
+        elif v == 1:
+            writer.write(\"AddressSpace.global\")
+        elif v == 3:
+            writer.write(\"AddressSpace.shared\")
+        elif v == 4:
+            writer.write(\"AddressSpace.constant\")
+        elif v == 5:
+            writer.write(\"AddressSpace.local\")
+        else:
+            writer.write(\"AddressSpace(\", v, \")\")
+
+    def write_repr_to(self, mut writer: Some[Writer]):
+        self.write_to(writer)
+"
+  | "OriginSet" => "
+struct OriginSet(TrivialRegisterPassable):
+    pass
+"
+  | "RawFileDescriptor" => "
+struct RawFileDescriptor(TrivialRegisterPassable):
+    var _value: Int
+
+    def __init__(out self, value: Int = 0):
+        self._value = value
+"
+  | "CallingConvention" => "
+struct CallingConvention(TrivialRegisterPassable, Equatable):
+    var _value: Bool
+
+    @implicit
+    def __init__(out self, value: String):
+        self._value = True
+"
   | "platform_map" => "
 def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]() -> Int:
     comptime assert False

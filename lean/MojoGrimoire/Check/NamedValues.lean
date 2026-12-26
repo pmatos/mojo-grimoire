@@ -67,6 +67,13 @@ def genericParameters : List (Name × List Name) :=
   [("List", ["T"]), ("Dict", ["K", "V"]), ("Span", ["T", "origin", "mut"]),
    ("Pointer", ["T", "origin", "address_space"])]
 
+/-- The generic types of the library whose members are not known here, but `List`,
+some of whose methods are values. A file that does not import one of the last ones
+has another name in its place. -/
+def unlistedGenerics : List Name :=
+  (preludeGenerics.filter fun x => x != "List" && !openTypes.contains x) ++ collectionGenerics ++
+    ["ArcPointer", "Atomic", "DictEntry", "OwnedPointer", "StringDict", "Variant"]
+
 /-- The error of the member `m` of the type named `x` when that type lacks it
 (`lackedMember`): a struct of the program, or a type of the prelude, whose
 members are values only where nothing assigns to them (`typeMemberError?`). No
@@ -75,7 +82,9 @@ assignment changes a flag that every struct has (`triviallyFlags`). A subscript
 origins, which take theirs by name; a trait takes none at all (#1597). A function
 has no members and no parameters either, one of the library too, and one of
 several of a name is `ambiguousCall`. A parameter of a generic type
-has no value while nothing gives it one (`genericParameters`). A slice gives parameters as an index does. -/
+has no value while nothing gives it one (`genericParameters`). Any other member of
+`AddressSpace` is one that its machine lacks, a constraint. A slice gives parameters
+as an index does. -/
 def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
   let m := if (sliceOf m).isSome then typeSubscript else m
   if isAmbiguousName x then some (.ambiguousCall (markedBaseName x))
@@ -88,19 +97,20 @@ def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
       else if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)
   else if importsSingle prog x then some (if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)
   else if m == typeSubscript then
-    if (findStruct prog x).any (·.trait) || namesPreludeTrait prog x then some (.notAList (.struct x))
+    if nameKind prog x == .trait then some (.notAList (.struct x))
     else if (findStruct prog x).isSome || preludeTypes.contains x && x != "Never" || openOrigins.contains x
     then some (.arityMismatch x 0 1) else none
   else match (findStruct prog x).filter (!isLibraryDType ·) with
   | some sd =>
-    if !hasMember sd m then some (lackedMember x m)
+    if !hasMember sd m then
+      some (if x == "AddressSpace" && prog.imported.contains x then .violatedConstraint (.struct x) m else lackedMember x m)
     else if triviallyFlags.contains m && (fieldTy sd m).isNone then some (.immutablePlace (.field (.var x) m))
     else none
   | none => if x == "String" && m == "__len__" then some .ambiguousStringLength else match typeMemberError? prog x m with
     | some e => some e
     | none =>
       if (genericParameters.lookup x).any (·.contains m) then some (.arityMismatch x 1 0)
-      else if preludeFunctions.contains x || (typeKind? prog x m).isNone && (namesGeneric prog x || importsGeneric prog x) ||
+      else if (preludeFunctions ++ unlistedGenerics).contains x || (typeKind? prog x m).isNone && (namesGeneric prog x || importsGeneric prog x) ||
         namesPreludeTrait prog x then
         some (.unknownAttribute x m) else none
 where

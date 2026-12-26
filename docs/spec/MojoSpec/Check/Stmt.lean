@@ -98,6 +98,7 @@ statement.
 `immutablePlace` once the indices in the receiver have been checked.
 An element that is assigned is located after its index is evaluated, so the index may be a call that
 changes the list, as in `a[h(a)] = 5`.
+A loop target that is a part of a value just made, as in `for f().x in xs`, is `immutablePlace`.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).

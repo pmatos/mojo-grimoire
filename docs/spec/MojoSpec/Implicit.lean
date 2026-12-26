@@ -77,6 +77,7 @@ import MojoSpec.Parse.LoopElse
 import MojoSpec.Parse.LoopRounds
 import MojoSpec.Parse.RunsCall
 import MojoSpec.Parse.BareTypes
+import MojoSpec.Parse.TypeCounts
 import MojoSpec.Parse.InferStmt
 import MojoSpec.Parse.KeptTargets
 import MojoSpec.Parse.NestedPatterns
@@ -108,6 +109,7 @@ import MojoSpec.Parse.With
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.InferOne
 import MojoSpec.Parse.WriteTargets
+import MojoSpec.Parse.PowerInPlace
 import MojoSpec.Parse.NeverReturns
 import MojoSpec.Parse.StandingLiterals
 
@@ -235,6 +237,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.PowerInPlace "The exponent as it is typed" MojoSpec.Parse.PowerInPlace (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.StandingLiterals "Literals that give a value" MojoSpec.Parse.StandingLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BorrowedArgs "Transfers that a call borrows" MojoSpec.Parse.BorrowedArgs (level := 1)}
@@ -254,6 +258,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.LoopRounds "How long a loop needs its iterator" MojoSpec.Parse.LoopRounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BareTypes "Types written without parameters" MojoSpec.Parse.BareTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TypeCounts "How many arguments a type has in brackets" MojoSpec.Parse.TypeCounts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Gathered "A list of what an iterable gives" MojoSpec.Parse.Gathered (level := 1)}
 

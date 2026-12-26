@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
@@ -52,9 +53,9 @@ def indexPartText : IndexPart → String
   | .mention path => "len(" ++ ".".intercalate path ++ ")"
 
 /-- The place that an origin names, as Mojo writes it: any index stands for all
-those of a list or an array. -/
+those of a list or an array. A value there has a text of its own (`spelledText`). -/
 def originPartText (p : OriginPart) : String :=
-  p.root ++ String.join (p.steps.map fun
+  spelledText p.root ++ String.join (p.steps.map fun
     | .field f => "." ++ f
     | .element | .index => "[0]"
     | .indexBy parts => "[" ++ " + ".intercalate (parts.map indexPartText) ++ "]"
@@ -154,6 +155,7 @@ def tyText : Ty → String
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
+      if g.startsWith "." then fnParamsText none ps ++ g else
       if let some os := referencePlaces? g then "ref [" ++ ", ".intercalate (os.map originPartText) ++ "] " ++ fnParamsText none ps else
       if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
       else g ++ "[" ++ fnParamsText none ps ++ "]" else

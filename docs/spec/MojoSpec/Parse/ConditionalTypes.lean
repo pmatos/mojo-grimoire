@@ -52,6 +52,14 @@ Two pointers to one type of value give a pointer that may point to what either
 does, and can change its target only when both can.
 :::
 
+:::readable MojoGrimoire.Parse.armBeside
+*Rule: an arm that is a member of the expected type.* Where nothing is expected of the
+conditional, the arm `.a` is a member of the type of the other arm: in `var x = L.a if c else .b`
+it is `L.b`. A number written out has a type of its own here, which has no members, so
+`.a if c else 3` is an `unknownAttribute`. When both arms are of this form nothing gives them a
+type, and the program is rejected with `caseWithoutType`.
+:::
+
 :::readable MojoGrimoire.Parse.functionArm? MojoGrimoire.Parse.armsTy
 *Rule: functions as arms.* The name of a function has a type of its own, which tells the names and the default
 values of its parameters. It converts to a type `def(…) thin`, but no value of such a type converts to it. So
@@ -128,7 +136,9 @@ MojoGrimoire.Parse.mergedTy 11857615178747104700
 
 MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 
-MojoGrimoire.Parse.armExpected 5649253012597319230
+MojoGrimoire.Parse.armExpected 16873430603561125239
+
+MojoGrimoire.Parse.armBeside 8895381172902987305
 
 MojoGrimoire.Parse.truthTest 18319633557194169452
 
@@ -136,7 +146,7 @@ MojoGrimoire.Parse.TyEnv.namesStorage 4182632393019395239
 
 MojoGrimoire.Parse.TyEnv.picked 8164939392928784747
 
-MojoGrimoire.Parse.TyEnv.conditional 10640868401568340285
+MojoGrimoire.Parse.TyEnv.conditional 15940535943460014096
 
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 

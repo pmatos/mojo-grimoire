@@ -207,6 +207,9 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         let _ ← next
         let _ ← next
         return .array (typeArgument t) n
+      if let (some (.int n), some (.sym ",")) := (← peek, ← peek2) then
+        let ts ← typeArgs value argument fuel "]"
+        return if ts.length == 1 then .array (typeArgument t) n else appliedTy "Array" (typeArgument t :: ts)
       if (← get).locals.contains "Array" then fail "expected the size of an array"
       set st
       return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
@@ -278,7 +281,10 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
 expression (`typeOrExpression`). -/
 def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
   | 0 => fail "a type too deeply nested"
-  | fuel + 1 => typeOrExpression value (bareTy value argument fuel)
+  | fuel + 1 => typeOrExpression value do
+    let t ← bareTy value argument fuel
+    unless ← atSym "." do return t
+    memberOfType t <$> typeSuffix value (ty value argument fuel) fuel
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and
 up to its `]`, or the types of a tuple, up to its `)`, the symbol `close`:

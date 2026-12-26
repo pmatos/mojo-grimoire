@@ -74,7 +74,8 @@ where
 
 /-- A type that the program writes in full where a value stands, `List[Int]`, as
 the call `f` of `args` that the parser makes of it: the value that the name of a
-type is. One whose arguments are wrong is the error of its first wrong part. -/
+type is. One whose arguments are wrong is the error of its first wrong part, as in
+the type of a literal. -/
 def writtenTypeValue (prog : Program) (f : Name) (args : List Expr) : Expr × Option Ty :=
   match args with
   | [.list t []] => match typeNameError prog t with
@@ -83,7 +84,7 @@ def writtenTypeValue (prog : Program) (f : Name) (args : List Expr) : Expr × Op
       (.call x [], some (.struct x))
     | some (.unknownVariable x) => (.place (.var x), none)
     | some (.typeMismatch ..) => (.call chainMisfit [], none)
-    | some _ => (.call f args, none)
+    | some _ => (.list t [], none)
   | _ => (.call f args, none)
 
 /-- The name `x` passed to the parameter `prm`, a `mut` or a `ref` one: its place, or

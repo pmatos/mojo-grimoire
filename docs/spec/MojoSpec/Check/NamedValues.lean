@@ -29,7 +29,7 @@ parameters), and over any other value without the method
 `missingMethod`.
 :::
 
-:::readable MojoGrimoire.Check.typeSubscript MojoGrimoire.Check.genericParameters MojoGrimoire.Check.lackedError?
+:::readable MojoGrimoire.Check.typeSubscript MojoGrimoire.Check.genericParameters MojoGrimoire.Check.unlistedGenerics MojoGrimoire.Check.lackedError?
 *Rule: a member that a name lacks.* In $`S.m`, where $`S` names a struct and no
 variable in scope, a member $`m` that $`S` lacks is an unknown attribute of
 $`S`, or `notCopyable` for `copy`. A member that $`S` has leaves $`S` to be
@@ -37,7 +37,9 @@ looked up, which is `unknownVariable`. The names of the types of the prelude, of
 functions and of modules follow the same rule. A trait of the prelude has no member
 that its name gives, not even one that it asks for: `Writer.write` is
 `unknownAttribute`. A parameter of a generic type has no value while nothing gives it one, so
-`Optional.T` is `arityMismatch`. A subscript of a type's name
+`Optional.T` is `arityMismatch`; any other member of such a type is an unknown attribute, also of
+one that the file imports, such as `Set`. Which members `AddressSpace` has depends on the
+machine, so one that it lacks is `violatedConstraint`. A subscript of a type's name
 gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
 none, and `notAList` for a trait or a module. A slice there, $`S[0:1]`, is a subscript too. An
 origin such as `AnyOrigin` takes a parameter by its name, so its subscript is `arityMismatch` too,
@@ -70,6 +72,8 @@ declared several times has no form that fits, `noMatchingInit`.
 :::
 
 ```pins
+MojoGrimoire.Check.unlistedGenerics 1206099601833419627
+
 MojoGrimoire.Check.namesType 1151888783367964666
 
 MojoGrimoire.Check.overloadedFun 6861103713317005701

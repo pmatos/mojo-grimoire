@@ -69,5 +69,5 @@ and to a register-passable one, `some*` and `none` to an `Optional`.
 The model follows the rule; 600 random sets of two to four candidates with one to three
 arguments gave the same choice as the compiler. A `ref` parameter that is a view
 competes for a list literal, and the call has no matching function when it wins
-(`viewlit_ref_2`). `behind.json` lists what the model leaves out: parameters of the types `IntLiteral` and `StringLiteral`, and the
-type `NoneType` in a declaration (#1819).
+(`viewlit_ref_2`). `behind.json` lists what the model leaves out: parameters of the types `IntLiteral` and `StringLiteral` (#1946), and
+the type `NoneType` in a declaration (#1819).

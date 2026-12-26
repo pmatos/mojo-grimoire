@@ -69,6 +69,7 @@ import MojoSpec.Comptime.Reflection
 import MojoSpec.Comptime.Rebind
 import MojoSpec.Comptime.DefaultValues
 import MojoSpec.Comptime.Request
+import MojoSpec.Comptime.ExpectedConstants
 import MojoSpec.Comptime.Matching
 import MojoSpec.Comptime.PatternValues
 import MojoSpec.Comptime.TypeComparison
@@ -266,6 +267,8 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.Rebind "Rebinding a value of compile time" MojoSpec.Comptime.Rebind (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ExpectedConstants "Members that an expected type may name" MojoSpec.Comptime.ExpectedConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Matching "Patterns of compile-time code" MojoSpec.Comptime.Matching (level := 1)}
 

@@ -96,8 +96,9 @@ and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
    one belongs to the signature: after its types, before the receiver and a
    redefinition, and found by an earlier body that calls the function
    (`dc_o_call_before`, `dc_o_method_own_self`, `dc_q_free_dup_known`). An
-   unknown one on a function comes right before its body
-   (`dc_q_call_before_unknown`, `dc_q_main_unknown`). Those of a struct come at
+   unknown one on a function or a method comes right after its body, before the next
+   declaration (`dc_q_call_before_unknown`, `dc_q_main_unknown`, and `late_*` in
+   [decorator-arguments](../decorator-arguments/README.md)). Those of a struct come at
    the end of its own declaration (`dc_o_struct_field`, `dc_o_struct_method`),
    with the known ones of its initializers and destructor before them
    (`dc_o_init`, `dc_o_deinit`).

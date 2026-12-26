@@ -245,7 +245,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
       let value (u : Ty) := let r := inferExpr prog env u e; (t.bind (lengthAs? prog · r)).getD r
       let vectors := if (lanesOf (.place p', t)).isNone then none else
-        let (a, b) := balanced op (.place p', t) (rightOperand prog op t e value)
+        let (a, b) := if op == .pow then ((.place p', t), powerInPlace prog env e)
+          else balanced op (.place p', t) (rightOperand prog op t e value)
         vectorOperator op a b
       if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then
@@ -262,6 +263,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | some (.struct s) =>
         (.expr (inPlaceCall prog env s op (.place p') e), env)
       | _ =>
+        if op == .pow && t.any (·.isNum) then
+          (.assign p' (.binary op (.place p') (powerInPlace prog env e).1), env) else
         let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else besideMember prog op false t e
         let (_, rhs) := balanced op (.place p', t) (value u)
         -- `**=` has one method, unlike `**`, so an exponent that is no number misfits it.

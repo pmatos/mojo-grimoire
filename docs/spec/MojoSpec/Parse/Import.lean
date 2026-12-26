@@ -74,12 +74,18 @@ needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
 :::readable MojoGrimoire.Parse.withUnknownTypes
 *Rule: a library type without its import.* The name of a generic type that needs an
 import, such as `Deque`, names nothing in a file that has neither the import
-nor a declaration of its own of that name: `x: Deque` is `unknownVariable` there.
+nor a declaration of its own of that name: `x: Deque` is `unknownVariable` there,
+and so is `Deque.x`.
 :::
 
 :::readable MojoGrimoire.Parse.structNames
 *Definition: names that a handler takes for a type.* After `except`, a name alone
 is a type when a struct of the program, of the prelude or an imported `Set` has it.
+:::
+
+:::readable MojoGrimoire.Parse.literalName? MojoGrimoire.Parse.namesNoTraits
+*Definition: names of a file that are no traits.* These are the names of its structs and functions,
+and of its constants whose value is a literal.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -96,6 +102,11 @@ of test suites, of measurements and of the functions that hold a value back,
 and has a declaration of each. A call of
 `debug_assert` or `breakpoint` needs no import, nor does the type `InlineLevel`, and an import
 of one of the two functions without a call has no effect.
+:::
+
+:::readable MojoGrimoire.Parse.namedTypes
+*Rule: small types that every file has.* `AddressSpace`, `CallingConvention`,
+`RawFileDescriptor` and `OriginSet` need no import.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -128,7 +139,7 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 6691116071550359576
+MojoGrimoire.Parse.withBuildImports 17387507383482477300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
@@ -136,13 +147,17 @@ MojoGrimoire.Parse.modelled 11845183634542096412
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
-MojoGrimoire.Parse.withUnknownTypes 2689351581520842078
+MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 
 MojoGrimoire.Parse.structNames 15497095894489452394
 
+MojoGrimoire.Parse.namedTypes 12801999076296989128
 MojoGrimoire.Parse.computesLevel 4120895798242228585
-
 MojoGrimoire.Parse.namesLevels 8877634617384136104
 
 MojoGrimoire.Parse.memberGenerics 16845549266309967717
+
+MojoGrimoire.Parse.literalName? 15797598708261011805
+
+MojoGrimoire.Parse.namesNoTraits 7311443093159088134
 ```

@@ -40,6 +40,8 @@ a value, which converts to that type as an argument of a call does. The type may
 be `SIMDLength` or `DType`. The type of
 a pointer or of a struct with an origin parameter, written in brackets, names its origin:
 `f[Pointer[Int, origin_of(a)]]`. One that names none is `typeMismatch`.
+A conditional in brackets expects nothing of its arms, so `f[.a if c else .b]` is
+`caseWithoutType`.
 :::
 
 :::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.namedFunctionTy? MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.throughBounds MojoGrimoire.Comptime.bindParams
@@ -88,7 +90,7 @@ MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
 MojoGrimoire.Comptime.checkBounds 10237432485777966629
 
-MojoGrimoire.Comptime.argumentFor 17565723141421037212
+MojoGrimoire.Comptime.argumentFor 6823436101077149333
 
 MojoGrimoire.Comptime.bindParams 12359602071323257951
 

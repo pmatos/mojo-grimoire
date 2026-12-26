@@ -318,7 +318,7 @@ MojoGrimoire.Check.checkIndices 5897444827527414124
 
 MojoGrimoire.Check.indicesOf 18240012058862633515
 
-MojoGrimoire.Check.checkIndex 10344672067086548971
+MojoGrimoire.Check.checkIndex 1893929718014938976
 
 MojoGrimoire.Check.typePlace 12194300373221284431
 

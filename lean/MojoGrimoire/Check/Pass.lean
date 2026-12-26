@@ -123,6 +123,19 @@ def resultCopyLast (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty)
       if ← retry then expectArg fit t (← tryCatch (check true) fun _ => throw err)
     throw err)
 
+/-- Checks the index `i` of a number, given `check`, which checks it as a value
+(`false`) or by reference (`true`), and that it is an `Int`: a place of
+another type, or a literal of such places, is that misfit before it is a copy
+(#1596). -/
+def placeCopyLast (i : Expr) (check : Bool → CheckM Ty) : CheckM Unit := do
+  expect .int (← tryCatch (check false) fun err => do
+    if err matches .implicitCopy _ then
+      match i with
+      | .place _ => expect .int (← check true)
+      | .list _ es => if es.all (· matches .place _) then throw (.typeMismatch .int .unknown)
+      | _ => pure ()
+    throw err)
+
 /-- Whether `e` is a call that may return a reference, as its signature says.
 Only then can checking `e` by reference differ from checking it as a value
 (`refResult`), so a nested index is not checked again at each level (#356). -/
@@ -145,12 +158,6 @@ copy after its misfit, such as of a place or of a literal's element
 def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)
-
-/-- Reads the index `i` of a value that is no collection, given its `check`. The
-misfit of a place comes before its copy. -/
-def readIndex (i : Expr) (check : CheckM Ty) : CheckM Unit :=
-  let read := do expect .int (← check)
-  if i matches .place _ then copyLast read else read
 
 /-- Checks a range element or an integer lane `k[i]` passed to a `mut`
 or `ref` parameter (#222, #239). A range element cannot be passed `mut`.

@@ -92,7 +92,7 @@ passed there has already been destroyed. A statement that leaves the
 result unread may still make the call.
 :::
 
-:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst
+:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.placeCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst
 *Rule: a misfit before a copy.* Where a value of a type is expected, as
 an argument, an initial value, a returned value or an index, a call that
 returns a reference to a value that is not implicitly copyable reports a
@@ -103,7 +103,9 @@ signature says that it may return a reference (`returnsRef`, false for
 any expression that is no call): otherwise the check by reference finds
 the same error, and a nested index would be checked again at each level. An index's other errors, its other copies
 included, come before its misfit, and so do an argument's that
-is no place or literal. Any
+is no place or literal. The index of a number is the exception: a variable of another type, `k[xs]`,
+or a list literal of such variables, `k[[xs]]`,
+is `typeMismatch` though it could not be copied (`placeCopyLast`). Any
 other value whose check reports an implicit copy, a place or a literal's
 element, is checked again without the checks of copies (`copyLast`), so that its misfit comes first, and the copy only when it fits
 (`misfitFirst`), as an initial value is checked.
@@ -180,11 +182,6 @@ as it was.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
-:::readable MojoGrimoire.Check.readIndex
-*Definition: an index of a number.* It is an $`\mathsf{Int}`, and a place of another type misfits
-before it is copied.
-:::
-
 :::readable MojoGrimoire.Check.passedLocs
 *Rule: a reference from a subscript read late.* In `f(d[k], g(d))` the getter runs after `g`. So a change that
 `g` makes ends no reference that `d[k]` gives, and only the operands of the getter must still be readable then.
@@ -259,5 +256,5 @@ MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 
 MojoGrimoire.Check.shownAs 6992270082130963145
 
-MojoGrimoire.Check.readIndex 8737884291039568078
+MojoGrimoire.Check.placeCopyLast 13029895304681511805
 ```

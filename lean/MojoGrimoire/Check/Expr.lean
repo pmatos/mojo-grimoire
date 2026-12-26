@@ -7,7 +7,7 @@ The checking of expressions and of the arguments of calls.
 The recursion follows the operands from left to right. `Pass` has the rules
 for locations and references, `Transfer` for transfers, `Change` for late
 reads, `ValueCall` for names of functions as values and their calls, and
-`CallArms` for calls of undeclared names and of methods.
+`CallArms` for calls of other names and methods.
 `print` as a value has type `None`.
 -/
 
@@ -287,8 +287,8 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. That of a
 list, array or range is an argument of `__getitem__` (#377). The misfit of a list's or
-range's index (`listIndexOrder`), or of a place, comes first. A literal
-loads its elements' getters. -/
+range's index (`listIndexOrder`), or of a place (`placeCopyLast`), comes first. A literal
+loads its getters. -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := do
   if let .list t _ := i then rejectHiddenIndex prog t
   let m := "__getitem__"
@@ -300,7 +300,7 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
         if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
     else resultCopyLast i fit .int (checkExprAs prog · i) (returnsRef prog i)
     return
-  readIndex i (checkExprAs prog false i)
+  placeCopyLast i (checkExprAs prog · i)
   termination_by (sizeOf i, 4)
 
 /-- Type the place from its root out, checking each subscript and

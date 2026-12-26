@@ -375,7 +375,7 @@ def g[X: P & Int](x: X):
 def main():
     print(1)
 "
-  "missingMethod" "_X_g"
+  "missingMethod" "checks__v3"
 
 -- A parameter is inferred through a member that names it.
 #guard prints "struct S[Z: Copyable & Deinitable]:

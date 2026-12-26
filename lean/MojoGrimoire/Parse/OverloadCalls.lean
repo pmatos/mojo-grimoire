@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.MemoryResults
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.MemberOperands
@@ -108,7 +109,7 @@ def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : R
     | e => given e
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
-  let litFit := if isUntypedFault e then some fun _ => true else litFit
+  let litFit := if startsExpected e then some fun _ => true else litFit
   let wraps := fun u => t.any (viewable · u) ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
@@ -142,7 +143,7 @@ call of its getter, as with one declaration (`inferArg`, #1582).
 Keep the inferred expressions even for excess arguments (#1405). -/
 def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
-  List.zipWith (fun a (e, t) => (e, fun prm => if isUntypedFault e || isUntypedBraces e then none else match a, e with
+  List.zipWith (fun a (e, t) => (e, fun prm => if startsExpected e || isUntypedBraces e then none else match a, e with
     | .list .unknown _, .list .unknown _ =>
       some (literalArg prm (env.retype prog prm.ty e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
@@ -152,7 +153,7 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
       else if i matches .list .. | .withDrops .. | .temp .. then none
       else some (.place (.index p j))
     | .list .., _ | .withDrops .., _ | .temp .., _ => none
-    | _, _ =>
+    | _, _ => if startsExpected a then none else
       -- A place that holds a view stays that place, whose type names an origin (#1225).
       if prm.keepsPlace && isHeldView prm.ty && e matches .place _ then some e else
       let held := (heldTy? prog prm.ty).bind fun u => wrapped prm.ty u (e, t)
@@ -186,7 +187,8 @@ none fits or two fit equally well. `build` makes the call of a name.
 None when `f` is not overloaded, or when an argument has no type, as an
 argument with an error has, which the call then reports first: a list
 literal with no type of its own counts by its elements
-(`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` are chosen for. -/
+(`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` are chosen for, and a member
+`.c` of the type that is expected fits every parameter (`startsExpected`). -/
 def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) (method : Bool)
     (argsFor : List Param → List Expr) (build : Name → List Expr → Expr) :
@@ -195,10 +197,10 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
   if cands.length < 2 || args.get.any (fun (e, t) =>
       match untypedList e with
       | some es => !env.knownLeavesAll prog es
-      | none => t.isNone && !isUntypedFault e && !(isUntypedBraces e && env.knownBraces prog e)) then none else
+      | none => t.isNone && !startsExpected e && !(isUntypedBraces e && env.knownBraces prog e)) then none else
     let rest := if method then args.get.tail else args.get
     -- Which function is meant is asked before what a member with no type is.
-    let written := fun (e, _) => if isUntypedFault e || isUntypedBraces e then .int 0 else e
+    let written := fun (e, _) => if startsExpected e || isUntypedBraces e then .int 0 else e
     match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands method with
     | .one c =>
       let sig := funSig c.fd method
