@@ -64,7 +64,7 @@ several values that have no names, whatever they are.
 ```pins
 MojoGrimoire.Parse.defaultArray 14350221753083496373
 
-MojoGrimoire.Parse.TyEnv.newList 16377111856116076397
+MojoGrimoire.Parse.TyEnv.newList 7583141361936689198
 
 MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 

@@ -74,11 +74,11 @@ def newArg : Result → EvalM Pending
   | .value v => do Pure.pure (.arg (.temp (← alloc v)))
 
 theorem prepare_made (conv : prm.conv = .read) (reg : passedByValue prog prm = false) {c : Name} {args : List Expr} (is : Making a c args)
-    (named : Named c) :
+    (named : Named c) (same : a.asTransfer = a) :
     (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) = (do newArg (← result a)) := by
   have late := lateGetter_of_none prog named.1
   cases is <;>
-  · simp only [prepareArg, Param.viewsLiteral, conv, Expr.asTransfer, Expr.takenReceiver?, lateTemp, lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem,
+  · simp only [prepareArg, Param.viewsLiteral, conv, same, lateTemp, lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem,
       late, reg, Bool.false_eq_true, ite_false, Option.isSome_none, Bool.or_self, bind_assoc]
     congr 1; funext r
     cases r <;> simp [newArg, intElemArg]
@@ -160,8 +160,8 @@ theorem lendStep {n : Nat} (M : MadeOk q n) {c : Name} {p : Parts} (ty : prm.ty 
     · cases acc
   · obtain ⟨args, is, named, strip⟩ := made_shape acc
     have sim := M (t := t) (T := T) false false acc parts g sc
-    rw [prepare_made conv reg is named, strip]
-    simp only [prepare_made conv reg' .call named]
+    rw [prepare_made conv reg is named (made_same acc), strip]
+    simp only [prepare_made conv reg' .call named rfl]
     rw [strip] at sim
     refine sim.bind fun r r' s' S' g ⟨v, e, e', is, fits, m⟩ => ?_
     subst e e'

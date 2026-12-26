@@ -240,7 +240,7 @@ theorem InitializerSource.typed (source : InitializerSource prog name ps fresh e
         (opActuals_of_args (by
           rw [opArgs_eq_all, List.all_eq_true]
           exact fun a mem => opArg_of_expr (atoms a mem).choose_spec.operand) _)
-        _ _ _ false false (NoMutableElement.owned (by
+        _ (callFit_noIndex _ _) _ _ false false (NoMutableElement.owned (by
           intro prm mem
           obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
           rfl))

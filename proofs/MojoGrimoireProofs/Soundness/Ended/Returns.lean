@@ -59,7 +59,7 @@ theorem effectEnds {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} {p : Place
     obtain ⟨g', full, acc, ds⟩ := place_twice kn k
     obtain ⟨_, _, _, -, -, -, -, -, same⟩ := place_ends acc
     have outer : explicitBuiltinCopy q env (.withDrops (.withDrops (.place p') a b c) pre early post) =
-      .withDrops (.withDrops (.place p') a b c) pre early post := rfl
+      .withDrops (.withDrops (.place p') a b c) pre early post := twice_explicit acc q env
     cases n with
     | zero => exact Sim.fuel
     | succ n =>

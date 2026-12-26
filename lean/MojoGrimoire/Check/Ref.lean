@@ -79,6 +79,9 @@ def visitsPairs : Expr → Bool
   | .method (.var x) _ _ => x.startsWith visitedName
   | _ => false
 
+/-- Whether `e` gives the element of a list that the name of a loop stands for. -/
+def namesElement (e : Expr) : Bool := e matches .method (.var _) "$element" _
+
 /-- Install the origins and lifetime of an explicit binding or a call
 that supplies a place, without evaluating any operands. A reference that
 a call returns points to a part of its origins that only the callee knows
@@ -90,7 +93,8 @@ def bindReference (prog : Program) (x : Name) (e : Expr) (t : Ty) (origins : Lis
     else if isView t || iteratesViews t || cutsText e then viewShapes prog e shapes x
     else if returnsPart e then do
       let steps ← shownSteps prog false x e
-      pure (shapes.map fun (y, s) => (y, s ++ steps ++ [.part x]))
+      let part := if namesElement e then eachPart ++ x else x
+      pure (shapes.map fun (y, s) => (y, s ++ steps ++ [.part part]))
     else pure shapes
   -- A reference to a parameter that may not be given another view may not either.
   let fixed ← match e with
@@ -211,7 +215,7 @@ can name when a function or an initializer returns it: `Int`, `Bool` and a
 register-passable struct are returned in registers (#1594). -/
 def registerValue (prog : Program) : Ty → Bool
   | .num _ | .bool => true
-  | .struct s => isTemplateName s || (findStruct prog s).any passedInRegisters
+  | .struct s => (findStruct prog s).any passedInRegisters
   | _ => false
 
 /-- The type, origins and mutability of the reference that `e` names, in
@@ -274,7 +278,7 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     -- it: check the whole expression, then reject it. A register-passable
     -- value has no memory origin; any other is no reference.
     let t ← typeArg prog e (atOnce := true)
-    if registerValue prog t then throw (CheckError.escapingReference fn)
+    if registerValue prog t || isTemplateTy t then throw (CheckError.escapingReference fn)
     throw CheckError.notAReference
 
 /-- Whether `e` is an element that a pattern takes out of its tuple. -/

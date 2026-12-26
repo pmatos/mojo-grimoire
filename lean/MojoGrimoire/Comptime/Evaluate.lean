@@ -68,8 +68,6 @@ of it. The type `t` is expected of it, if it is known. Only the function that
 declares `askedVariable` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
-  -- A variable would hold the parts of a t-string, and an argument is its text.
-  if isTemplate e then return some (.struct templateName, e)
   let typed (e : Expr) :=
     inferWhere prog { within with name := askedVariable, origin := none, body := wrap [.decl askedVariable t (some e)] }
   let fd ← typed e
@@ -86,6 +84,7 @@ def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stm
 values is the application of the generic type again. -/
 def writtenTy (t : Ty) : Ty :=
   if t == staticText then staticString else
+  if t == noneTy then t else
   match t with
   | .struct s =>
     if !isAppliedName s then t else
@@ -152,6 +151,7 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
       else if let some (vs, u) := builtFrom? prog s fs then do
         let es ← reifyAll (fun v t => do pure (typed t (← reify prog make n v t))) vs [u]
         pure (if isStaticTupleName s then .list (.struct s) es else .call s es)
+      else if s == noneTypeName then pure (.call s [.call noneCall []])
       else if let some parts := libraryParts? prog (writtenTy t) t fs then do
         pure (parts.whole (← reifyAll (reify prog make n) (parts.values.map (·.1)) (parts.values.map (·.2))))
       else if isAppliedName s then do

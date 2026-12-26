@@ -57,10 +57,7 @@ theorem kept_copy (prog : Program) (env : Env) {e : Expr} (kept : ∀ op pre ear
         · exact .inl ⟨_, rfl⟩
     · right
       unfold Expr.asTransfer
-      split
-      · exact absurd rfl (kept _ _ _ _)
-      · exact absurd rfl (kept _ _ _ _)
-      · rfl
+      split <;> first | exact absurd rfl (kept _ _ _ _) | rfl
   rcases either with ⟨p, eq⟩ | eq <;> rw [eq]
   · exact ⟨nofun, nofun⟩
   · exact ⟨kept, single⟩
@@ -120,7 +117,10 @@ theorem PlainValue.moved {e : Expr} (plain : PlainValue e) (prog : Program) (fue
 /-- A value that the program writes reaches the variable declared with it as it is. -/
 theorem PlainValue.bound {e : Expr} (plain : PlainValue e) (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env)
     (x : Name) (v : Value) : Interp.bound prog fuel ev env x e v = pure v := by
-  simp only [Interp.bound, plain.moved, ite_self]
+  have made : e.isMovedIn = false := by
+    unfold Expr.isMovedIn
+    split <;> first | rfl | exact absurd rfl (plain.kept _ _ _ _)
+  simp only [Interp.bound, plain.moved, made, Bool.false_eq_true, ite_false, ite_self]
 
 /-- Stores the value `v` into `r`, then destroys with `destroy` the value
 that `r` held, if any, unless its end runs nothing in memory with addresses. -/
