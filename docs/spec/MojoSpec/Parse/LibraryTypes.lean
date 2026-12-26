@@ -40,7 +40,7 @@ MojoGrimoire.Parse.libraryParts 1774611541956387985
 
 MojoGrimoire.Parse.neverDecl 16350367474871061925
 
-MojoGrimoire.Parse.hasNoTypes 2975418829648017821
+MojoGrimoire.Parse.hasNoTypes 4424492672673599587
 
 MojoGrimoire.Parse.unfitDecl 9032259815189962894
 ```

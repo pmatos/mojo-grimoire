@@ -91,7 +91,7 @@ program cannot write. So `a.join(b).split()[0]` has another type than `a`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.sizeOf 16672518668857156394
+MojoGrimoire.Comptime.sizeOf 124798666718805365
 
 MojoGrimoire.Comptime.numberIn 648962548404121875
 

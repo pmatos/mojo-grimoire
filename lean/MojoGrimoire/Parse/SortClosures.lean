@@ -67,8 +67,9 @@ def sortsByClosure (toks : List Token) : Bool :=
   (closureSorts toks).any fun t => [closureSort false, closureSort true].any (t.tok == .ident ·)
 
 /-- The text of the sorts by a function with captures, for a list, an array and a view: the
-steps of `sortFunction?`, each generic over the elements and the function. -/
-def closureSortSource : String :=
+steps of `sortFunction?`, each generic over the elements and the function. A function, so that
+only a program that sorts this way makes the text. -/
+def closureSortSource (_ : Unit) : String :=
   let steps := [("sort", closureSort false), ("sort_stable", closureSort true), ("sort_part", "_sortPart"),
     ("sort_less", "_sortLess"), ("sort_swap", "_sortSwap"), ("sort_insert", "_sortInsert"), ("sort_merge", "_sortMerge")]
   let one (kind : String × String × String) (step : Name × Name) : String :=

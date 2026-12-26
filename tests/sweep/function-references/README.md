@@ -107,7 +107,6 @@ dies (`fm_el_x`, `fm_fld`, `fm_tup`, `fm_nested`). It cannot be changed
 | a function with a `ref` parameter as a default value | cannot implicitly convert ... in default argument | `rp_default` |
 | `ref` with no places in a function type | 'ref' result requires an origin specifier | `rr_ty_empty` |
 | a place in a signature that ends before the call does | origin in origin specifier must outlive the expression naming it | `rr_esc` |
-| a reference to a parameter of a type parameter's type | cannot return 'a's origin, because it might expand to a RegisterPassable type | `rr_generic` |
 
 The bound `F: def(ref q: S) -> Int`, or `F: def(q: S) -> Int`, given a function that returns
 `ref[q.n] Int` stops the compiler with an internal error, so no probe records it

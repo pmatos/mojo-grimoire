@@ -144,6 +144,8 @@ def optionalComparison (prog : Program) (op : BinOp) (a b : Expr × Option Ty) :
   if a.2 != some t && (declaredMethod prog a.2 (binaryMethod op)).isSome then none else
   let m := binaryMethod op
   let m := if a.2 == b.2 && (declaredMethod prog (some t) m).isSome then m else operatorNoMatch m
+  if a.2 == b.2 && unprovenMethod prog t (binaryMethod op) then
+    return (.call (unmetCallee true (binaryMethod op)) [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   pure (.call (methodCallee (typeName t) m) [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
 
 /-- `a or b` or `a and b` on the inferred operands, of which one is an optional value and the

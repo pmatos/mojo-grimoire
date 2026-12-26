@@ -1,12 +1,12 @@
 {
   "note": "Probes of tests/sweep/type-of/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "type-of/lt_i11": 1946,
-    "type-of/lt_j2": 1946,
-    "type-of/lt_j3": 1946,
-    "type-of/lt_j4": 1946,
-    "type-of/lt_k16": 1946,
-    "type-of/ta_closure_ty": 1946,
-    "type-of/ty_module": 1946
+    "type-of/lt_i11": 1598,
+    "type-of/lt_j2": 1598,
+    "type-of/lt_j3": 1598,
+    "type-of/lt_j4": 1598,
+    "type-of/lt_k16": 1598,
+    "type-of/mt_05": 2079,
+    "type-of/ta_closure_ty": 937
   }
 }

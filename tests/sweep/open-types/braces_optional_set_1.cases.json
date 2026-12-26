@@ -1,0 +1,18 @@
+{"template": "whole.template", "cases": [
+{"name": "ob_d_arg_list", "statements": ["def f(x: Optional[List[Int]]):\n    print(Bool(x))\ndef main():\n    f({1: 2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from dictionary literal to 'Optional[List[Int]]'"},
+{"name": "ob_d_arg_text", "statements": ["def f(x: Optional[String]):\n    print(Bool(x))\ndef main():\n    f({1: 2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from dictionary literal to 'Optional[String]'"},
+{"name": "ob_d_var_int", "statements": ["def main():\n    var o: Optional[Int] = {1: 2}\n    print(Bool(o))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ob_e_arg", "statements": ["def f(x: Optional[Int]):\n    print(Bool(x))\ndef main():\n    f({})"], "outcome": "finished", "stdout": ["False"]},
+{"name": "ob_e_ret", "statements": ["def g() -> Optional[Int]:\n    return {}\ndef main():\n    print(Bool(g()))"], "outcome": "finished", "stdout": ["False"]},
+{"name": "ob_e_var_int", "statements": ["def main():\n    var o: Optional[Int] = {}\n    print(Bool(o))"], "outcome": "finished", "stdout": ["False"]},
+{"name": "ob_l_arg", "statements": ["def f(x: Optional[Int]):\n    print(Bool(x))\ndef main():\n    f([3])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ob_l_dict", "statements": ["def main():\n    var o: Optional[Dict[Int, Int]] = []\n    print(Bool(o))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ob_l_empty", "statements": ["def main():\n    var o: Optional[List[Int]] = []\n    print(Bool(o))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ob_s_arg", "statements": ["def f(x: Optional[Int]):\n    print(Bool(x))\ndef main():\n    f({3})"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ob_s_kinds", "statements": ["def main():\n    var o: Optional[Int8] = {3}\n    print(o.value())\n    var a = 4\n    var p: Optional[Int] = {a}\n    print(p.value())"], "outcome": "finished", "stdout": ["3", "4"]},
+{"name": "ob_s_misfit", "statements": ["def f(x: Optional[String]):\n    print(1)\ndef main():\n    f({1})"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ob_s_open", "statements": ["def f(x: Optional):\n    print(Bool(x))\ndef main():\n    f({1})"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ob_s_text", "statements": ["def f(x: Optional[String]):\n    print(x.value())\ndef main():\n    f({\"a\"})"], "outcome": "finished", "stdout": ["a"]},
+{"name": "ob_s_two", "statements": ["def f(x: Optional[Int]):\n    print(1)\ndef main():\n    f({1, 2})"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ob_s_var", "statements": ["def main():\n    var o: Optional[Int] = {3}\n    print(Bool(o))"], "outcome": "finished", "stdout": ["True"]}
+]}

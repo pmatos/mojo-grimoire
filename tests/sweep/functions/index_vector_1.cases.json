@@ -1,0 +1,9 @@
+{"template": "whole.template", "cases": [
+{"name": "iv_array", "statements": ["def main():\n    var xs: Array[Int, 3] = [1, 2, 3]\n    print(xs[SIMD[DType.int32, 2](1, 2)])"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: cannot index using a non-scalar SIMD"},
+{"name": "iv_bound", "statements": ["def f[T: Indexer](x: T):\n    print(\"f\")\n\n\ndef main():\n    f(SIMD[DType.int32, 2](1, 2))"], "outcome": "finished", "stdout": ["f"]},
+{"name": "iv_float", "statements": ["def main():\n    print(index[Int32](7), index[Float64](7))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: cannot index using a floating point type"},
+{"name": "iv_list", "statements": ["def main():\n    var xs = [1, 2, 3]\n    print(xs[SIMD[DType.int32, 2](1, 2)])"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: cannot index using a non-scalar SIMD"},
+{"name": "iv_name", "statements": ["def main():\n    var i: List[Int] = [5]\n    var index = i.copy()\n    print(index[0], [index[0]][0])"], "outcome": "finished", "stdout": ["5 5"]},
+{"name": "iv_param", "statements": ["def f[T: Indexer](x: T) -> Int:\n    return index(x)\n\n\ndef main():\n    print(f(SIMD[DType.int32, 2](1, 2)))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: cannot index using a non-scalar SIMD"},
+{"name": "iv_set", "statements": ["def main():\n    var xs = [1, 2, 3]\n    xs[SIMD[DType.int32, 2](1, 2)] = 4\n    print(xs[0])"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: cannot index using a non-scalar SIMD"}
+]}

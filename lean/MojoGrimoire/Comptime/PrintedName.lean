@@ -68,11 +68,26 @@ def withLibraryTypes (prog : Program) (t : Ty) : Program × Ty :=
   ((((Ty.structNames t).map heldStruct).filter isAppliedName).foldl (declareTuple [] 64) prog, t)
 
 /-- Whether a value of the type `t` meets the bound `k` in the program `prog`
-(`conformsTo`). -/
-def meetsBound (prog : Program) (t : Ty) (k : Name) : Bool :=
+(`conformsTo`), where `declared` gives a type with those of the library that it names. -/
+def meetsBound (prog : Program) (t : Ty) (k : Name) (declared : Ty → Program × Ty := withLibraryTypes prog) : Bool :=
   (namedTraits k).all fun k => (traitParts k 64 t).any fun ts => ts.all fun t =>
-    let (prog, t) := withLibraryTypes prog t
+    let (prog, t) := declared t
     conformsTo prog t k
+
+/-- What `withLibraryTypes` gives for the type `t` in the program so far, as `tell`
+keeps it: the structs that the program has must be those of then. -/
+def State.told? (st : State) (t : Ty) : Option (Program × Ty) :=
+  (st.told.find? fun (u, sds, _) => u == t && (Parse.freshOnes Parse.sameShape sds st.out.structs).any (!·.contains true)
+    && sds.length == st.out.structs.length).map (·.2.2)
+
+/-- What `withLibraryTypes` gives for the type `t` in the program so far. -/
+def State.withLibrary (st : State) (t : Ty) : Program × Ty := (st.told? t).getD (withLibraryTypes st.out t)
+
+/-- Keeps what `withLibraryTypes` gives for the type `t`, about which several
+questions follow. It only saves time. -/
+def tell (t : Ty) : M Unit := modify fun st =>
+  if (Ty.structNames t).isEmpty || (st.told? t).isSome then st else
+  { st with told := (t, st.out.structs, withLibraryTypes st.out t) :: st.told.take 3 }
 
 /-- The name of the struct `s` with the parameters `params` as it writes itself,
 in the program `prog` that holds the structs these name; none for one that has a

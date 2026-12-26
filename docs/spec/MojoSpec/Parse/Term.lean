@@ -50,7 +50,7 @@ static tuple may be named, `fill=x`. Any other name is `noMatchingInit`.
 *Rule: arguments of a collection.* A deque or a linked list is made of its elements, or a deque
 and a dictionary by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
 A dictionary, a heap and a `BitSet[n]` take no positional argument. Any other argument is
-`noMatchingInit`. After the name of such a type, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
+`noMatchingInit`. After the name of such a type, of `Optional` or of `Set`, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCallee
@@ -155,7 +155,7 @@ MojoGrimoire.Parse.staticValues 6523938117059805805
 
 MojoGrimoire.Parse.collectionNames 11598741782179140922
 
-MojoGrimoire.Parse.memberTypes 1164153495687596158
+MojoGrimoire.Parse.memberTypes 2598904604055411599
 
 MojoGrimoire.Parse.collectionValue 13286511710954979711
 

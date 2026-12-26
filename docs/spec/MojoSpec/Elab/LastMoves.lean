@@ -42,7 +42,7 @@ whose copy copies its bits (`bitCopied`), $`x` would be copied and die
 first, and `del 1` would be printed before `in 1` and after it. Generic code
 copies a value whose type is a type parameter in the same way.
 
-:::readable MojoGrimoire.Elab.bindsAfter MojoGrimoire.Elab.movedCopy? MojoGrimoire.Elab.fuseMove MojoGrimoire.Elab.moveCond MojoGrimoire.Elab.moveStmt MojoGrimoire.Elab.moveBlock
+:::readable MojoGrimoire.Elab.bindsAfter MojoGrimoire.Elab.movedCopy? MojoGrimoire.Elab.silenced MojoGrimoire.Elab.fuseMove MojoGrimoire.Elab.moveCond MojoGrimoire.Elab.moveStmt MojoGrimoire.Elab.moveBlock
 *Rule: moves into bindings and assignments.* A `var` binding or an
 assignment whose value is a variable or a field that dies right after it moves
 that value, also when the old value of the target dies first, when it can move
@@ -50,10 +50,18 @@ and the assignment's target shares no part with it. So in
 `var k = h.t`, `h.t = h.u`, `h.u = k`, one after the other, nothing is copied.
 A copy that nothing reads is not made. A variable that a `ref` or a kept view
 needs in a literal, as in `var v = Span([x])`, moves into the literal too. Every statement of a block moves as these rules say,
-each with the types of the variables declared before it.
+each with the types of the variables declared before it. A declaration
+leaves out the moves that are not made (`silenced`).
 :::
 
-:::readable MojoGrimoire.Elab.stripStmt_movedCopy MojoGrimoire.Elab.stripBlock_fuseMove MojoGrimoire.Elab.wayOf_moveCond MojoGrimoire.Elab.stripExpr_moveCond MojoGrimoire.Elab.stripStmt_moveStmt MojoGrimoire.Elab.stripBlock_moveBlock
+:::readable MojoGrimoire.Elab.movedAside MojoGrimoire.Elab.movedAside.arg
+*Rule: an assignment that takes its own target.* In `a = f(a)`, where $`f` owns its
+parameter, $`a` moves out into a temporary first, and from there into the parameter. The value
+of the call is then built in $`a`. So it is for the receiver in `a = a.m()`. When $`f` may
+raise or returns a reference, $`a` moves right into the parameter.
+:::
+
+:::readable MojoGrimoire.Elab.stripStmt_movedCopy MojoGrimoire.Elab.stripBlock_silenced MojoGrimoire.Elab.stripBlock_fuseMove MojoGrimoire.Elab.stripExprs_apartArgs MojoGrimoire.Elab.stripExpr_movedAside MojoGrimoire.Elab.wayOf_moveCond MojoGrimoire.Elab.stripExpr_moveCond MojoGrimoire.Elab.stripStmt_moveStmt MojoGrimoire.Elab.stripBlock_moveBlock
 *Theorem: moves add only drops.* Erasing the drops of a block with its
 moves gives what erasing those of the block gives: a move is the value
 of the variable, with the variable dying as it is read.
@@ -78,13 +86,13 @@ is made and dies at once; the result of a `return` dies in the cleanup that it g
 :::
 
 ```pins
-MojoGrimoire.Elab.bindsAfter 8426316130643297200
+MojoGrimoire.Elab.bindsAfter 10817238769308285120
 
-MojoGrimoire.Elab.fuseMove 497316486841237083
+MojoGrimoire.Elab.fuseMove 4514185162644704895
 
-MojoGrimoire.Elab.moveStmt 10044569113744257331
+MojoGrimoire.Elab.moveStmt 5637507951175329318
 
-MojoGrimoire.Elab.moveBlock 15159014484337759841
+MojoGrimoire.Elab.moveBlock 1281672554389084478
 
 MojoGrimoire.Elab.stripBlock_fuseMove 5532099209918510877
 
@@ -94,7 +102,7 @@ MojoGrimoire.Elab.stripBlock_moveBlock 12188430661705104210
 
 MojoGrimoire.Elab.unmovePlace 5859435510218321384
 
-MojoGrimoire.Elab.unmoveExpr 2669457344131791125
+MojoGrimoire.Elab.unmoveExpr 12031663601763617650
 
 MojoGrimoire.Elab.unmoveExprs 17533104816173909996
 
@@ -125,4 +133,16 @@ MojoGrimoire.Elab.moveCond 3688212222176194690
 MojoGrimoire.Elab.wayOf_moveCond 5043305043938451983
 
 MojoGrimoire.Elab.stripExpr_moveCond 14025617317952186816
+
+MojoGrimoire.Elab.silenced 2471722888769235220
+
+MojoGrimoire.Elab.movedAside 2824578049682593988
+
+MojoGrimoire.Elab.movedAside.arg 13502830926473349886
+
+MojoGrimoire.Elab.stripBlock_silenced 3300850002242950306
+
+MojoGrimoire.Elab.stripExprs_apartArgs 5724406798187874046
+
+MojoGrimoire.Elab.stripExpr_movedAside 8302056668170502635
 ```

@@ -127,7 +127,7 @@ theorem finishCall_eq (prog : Program) (asRef late : Bool) {callee : Name} (sig 
       for q in takenArgs sig.params args do markMoved prog q
       leaveEdge
       let own ← changedArgs prog sig.params args
-      let reached ← reachedArgs prog sig.params args
+      let reached ← reachedByCall prog callee sig.params args
       settleSteps prog order loaded
       claimSlots prog
       for q in own ++ reached do changePlace prog q

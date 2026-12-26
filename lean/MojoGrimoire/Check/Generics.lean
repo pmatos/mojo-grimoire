@@ -91,7 +91,7 @@ where
   | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
   | .string | .str _ => stringTraits.contains k
-  | .struct s => match findStruct prog s with
+  | .struct s => k == "Indexer" && t.vector?.isSome || match findStruct prog s with
     | some sd => !sd.trait &&
       (givesBound prog sd k || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||

@@ -1,5 +1,5 @@
 import MojoGrimoire.Elab.OperandMoves
-import MojoGrimoire.Elab.UnreadCopies
+import MojoGrimoire.Elab.RaisedResults
 
 /-!
 Moves at a last use (#1594, rule 3 of `tests/sweep/transfers/README.md`).
@@ -30,9 +30,10 @@ namespace MojoGrimoire.Elab
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The type environment after the statement `s`: a declaration adds its
-variable. -/
-def bindsAfter (env : TyEnv) : Stmt → TyEnv
+variable, a `ref` one as such (`bindsRef`). -/
+def bindsAfter (prog : Program) (env : TyEnv) : Stmt → TyEnv
   | .decl x t _ => (x, t) :: env
+  | .refDecl x e => bindsRef prog env x e
   | _ => env
 
 /-- The variable or field that the declaration or assignment `s` copies, and the
@@ -44,6 +45,21 @@ def movedCopy? (s : Stmt) : Option (Place × Stmt) :=
     if !placeMeets q p then some (q, .assign p (movedOf q)) else none
   | _ => none
 
+/-- The statements `s :: rest` with the moves that are not made left out (`silentMove`): that
+of the value that `s` declares a variable with, or that a later statement gives the
+variable that `s` declares, the result of a call that may raise too (`declaredRaised`). In a loop, whose element `s` names, they are made. -/
+def silenced (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : List Stmt :=
+  match visited? s with
+  | some x => s :: loudBlock [x] rest
+  | none => match s with
+    | .decl y t (some e) => match movesOut? e with
+      | some p => .decl y t (some (if silentMove prog ((y, t) :: env) p y rest then silence e p else e)) :: rest
+      | none => .decl y t (some (declaredRaised prog env y e rest)) :: rest
+    | .decl y t none =>
+      if declaresInit prog false && !isTempName y then s :: lateRaised prog env y (silenceLate prog ((y, t) :: env) y rest)
+      else s :: rest
+    | s => s :: rest
+
 /-- The statement `s`, moved by `moveStmt`, before the rest of its block,
 `rest`: a declaration or an assignment of a variable that dies right after
 it moves the variable instead, as the operations of `moveOp` do, and the
@@ -52,8 +68,8 @@ store destroys the value it replaces, which a copy built in its place would
 def fuseMove (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : List Stmt :=
   match movedCopy? s with
   | some (x, moved) =>
-    if movable prog env x then ((withoutDrop x rest).map (moved :: ·)).getD (s :: rest) else s :: rest
-  | none => s :: rest
+    if movable prog env x then ((withoutDrop x rest).map (silenced prog env moved)).getD (s :: rest) else s :: rest
+  | none => silenced prog env s rest
 
 /-- The condition `c` of an `if` with its last copies turned into moves
 (`moveExpr`), which still names the way that `c` does. -/
@@ -72,12 +88,55 @@ theorem stripExpr_moveCond (prog : Program) (env : TyEnv) (c : Expr) :
   · exact stripExpr_moveExpr ..
   · rfl
 
+/-- The operation `e`, whose value `p` takes: when it takes `p` itself, at its last
+use, into a parameter that owns it, `p` moves into a temporary first (`movedApart`), so
+that the value is built in `p`. The call neither may raise nor returns a reference: such a
+value is built or copied elsewhere first. -/
+def movedAside (p : Place) : Expr → Expr
+  | .withDrops (.method q m es) (.transferred r :: pre) early post =>
+    .withDrops (.method q m (es.map arg)) (.transferred (if r.samePath p then .transferred r else r) :: pre) early post
+  | .withDrops (.call f es) pre early post => .withDrops (.call f (es.map arg)) pre early post
+  | .withDrops (.method q m es) pre early post => .withDrops (.method q m (es.map arg)) pre early post
+  | .call f es => .call f (es.map arg)
+  | .method q m es => .method q m (es.map arg)
+  | .callValue t c es => .callValue t c (es.map arg)
+  | e => e
+where
+  /-- The argument `e`, apart when it moves `p` out. -/
+  arg (e : Expr) : Expr := match e.moved? with
+    | some q => if q.samePath p then movedApart q else e
+    | none => e
+
+/-- Moving an argument apart leaves what erasing the drops leaves. -/
+theorem stripExprs_apartArgs (p : Place) (es : List Expr) : stripExprs (es.map (movedAside.arg p)) = stripExprs es := by
+  induction es with
+  | nil => rfl
+  | cons e es ih =>
+    have h : stripExpr (movedAside.arg p e) = stripExpr e := by
+      unfold movedAside.arg
+      split
+      · split
+        · rename_i q hq _
+          unfold Expr.moved? at hq
+          split at hq
+          · split at hq <;> cases hq
+            simp [movedApart, movedOf, stripExpr]
+          · cases hq
+        · rfl
+      · rfl
+    simp [stripExprs, h, ih]
+
+/-- So does moving those of an operation. -/
+theorem stripExpr_movedAside (p : Place) (e : Expr) : stripExpr (movedAside p e) = stripExpr e := by
+  unfold movedAside
+  split <;> simp [stripExpr, stripExprs_apartArgs]
+
 mutual
 /-- The statement `s` with its last copies turned into moves. -/
 def moveStmt (prog : Program) (env : TyEnv) : Stmt → Stmt
   | .decl x t init => .decl x t (init.map (moveExpr prog env))
   | .refDecl x e => .refDecl x (moveExpr prog env e)
-  | .assign p e => .assign p (moveExpr prog env e)
+  | .assign p e => .assign p (if raisesResult prog e || copiesFrom prog env e then moveExpr prog env e else movedAside p (moveExpr prog env e))
   | .expr e => .expr (moveExpr prog env e)
   | .discard e => .discard (moveExpr prog env e)
   | .print args => .print (moveExprs prog env args)
@@ -93,7 +152,7 @@ def moveBlock (prog : Program) (env : TyEnv) : List Stmt → List Stmt
   | [] => []
   | s :: rest =>
     let s' := moveStmt prog env s
-    let rest' := moveBlock prog (bindsAfter env s) rest
+    let rest' := moveBlock prog (bindsAfter prog env s) rest
     (unmadeCopy prog env s' rest').getD (fuseMove prog env s' rest')
 end
 
@@ -107,6 +166,24 @@ theorem stripStmt_movedCopy {s moved : Stmt} {x : Place} (h : movedCopy? s = som
   · split at h <;> cases h; simp [stripStmt, movedOf, stripExpr]
   · cases h
 
+/-- Leaving out moves leaves what erasing the drops leaves. -/
+theorem stripBlock_silenced (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+    stripBlock (silenced prog env s rest) = stripStmt s ++ stripBlock rest := by
+  unfold silenced
+  split
+  · simp [stripBlock, stripBlock_loudBlock]
+  · split
+    · split
+      · rename_i hp
+        split
+        · simp [stripBlock, stripStmt, stripExpr_silence hp]
+        · rfl
+      · simp [stripBlock, stripStmt, stripExpr_declaredRaised]
+    · split
+      · simp [stripBlock, stripBlock_lateRaised, stripBlock_silenceLate]
+      · rfl
+    · rfl
+
 /-- Fusing a declaration or an assignment with the drop after it erases
 to the two. -/
 theorem stripBlock_fuseMove (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
@@ -117,9 +194,9 @@ theorem stripBlock_fuseMove (prog : Program) (env : TyEnv) (s : Stmt) (rest : Li
     split
     · cases h : withoutDrop x rest with
       | none => simp [stripBlock]
-      | some rest' => simp [stripBlock, stripStmt_movedCopy hm, stripBlock_withoutDrop h]
+      | some rest' => simp [stripBlock_silenced, stripStmt_movedCopy hm, stripBlock_withoutDrop h]
     · simp [stripBlock]
-  · simp [stripBlock]
+  · exact stripBlock_silenced ..
 
 mutual
 /-- Turning copies into moves leaves what erasing the drops of a
@@ -130,7 +207,7 @@ theorem stripStmt_moveStmt (prog : Program) (env : TyEnv) (s : Stmt) :
   | .decl x t init =>
     cases init <;> simp [moveStmt, stripStmt, stripExpr_moveExpr]
   | .refDecl x e => simp [moveStmt, stripStmt, stripExpr_moveExpr]
-  | .assign p e => simp [moveStmt, stripStmt, stripExpr_moveExpr]
+  | .assign p e => simp only [moveStmt, stripStmt]; split <;> simp [stripExpr_movedAside, stripExpr_moveExpr]
   | .expr e => simp [moveStmt, stripStmt, stripExpr_moveExpr]
   | .discard e => simp [moveStmt, stripStmt, stripExpr_moveExpr]
   | .print args => simp [moveStmt, stripStmt, stripExprs_moveExprs]
@@ -149,8 +226,8 @@ theorem stripBlock_moveBlock (prog : Program) (env : TyEnv) (b : List Stmt) :
   | [] => rfl
   | s :: rest =>
     simp only [moveBlock, stripBlock]
-    rw [← stripStmt_moveStmt prog env s, ← stripBlock_moveBlock prog (bindsAfter env s) rest]
-    cases h : unmadeCopy prog env (moveStmt prog env s) (moveBlock prog (bindsAfter env s) rest) with
+    rw [← stripStmt_moveStmt prog env s, ← stripBlock_moveBlock prog (bindsAfter prog env s) rest]
+    cases h : unmadeCopy prog env (moveStmt prog env s) (moveBlock prog (bindsAfter prog env s) rest) with
     | none => simp [stripBlock_fuseMove]
     | some out => simp [stripBlock_unmadeCopy h]
 end
@@ -196,7 +273,11 @@ mark that it moves. A variable that dies at
 a copy among the operands of an operation dies once they are all read. -/
 def unmoveExpr : Expr → Expr
   | .withDrops (.withDrops e [] [] (_ :: _)) [] [] (_ :: _) => unmoveExpr e
-  | .withDrops (.withDrops (.place p) [q] [] []) [] [] [] => if p.samePath q then .transfer p else .place (unmovePlace p)
+  | .withDrops (.withDrops (.place p) [q] [] []) [] [] []
+  | .withDrops (.withDrops (.place p) [q] [] []) [] [_] [] => if p.samePath q then .transfer p else .place (unmovePlace p)
+  | .withDrops (.call f [.withDrops (.place p) [q] [] []]) [] [r] [] =>
+    let call := if p.samePath q then .call f [.transfer p] else .withDrops (.call f [.place (unmovePlace p)]) [q] [] []
+    if p.samePath r then call else dropsAround call [] [] [r] []
   | .withDrops (.method p m es) (.transferred q :: pre) early post =>
     if p.samePath q.taken then
       let op := dyingOnce (.method (.transferred p) m (unmoveExprs es)) (deathsAmong es)

@@ -77,6 +77,27 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | "$elements", _, .typeMismatch .. => rejectAfter typing err
   | _, _, _ => rejectStringMethod prog f args typing err
 
+/-- The type of the elements that the method `m` of the type `t` searches, if it is a search. -/
+def searchedElem? (prog : Program) (t : Ty) (m : Name) : Option Ty :=
+  if !searchMethods.contains (listMethodName m) then none else
+  match t with
+  | .list u => some u
+  | .array u _ => if m == "__contains__" then some u else none
+  | .struct s => do
+    guard (isSequenceTy t)
+    let fd ← (findStruct prog s).bind (findMethod · "append")
+    pure (← fd.params[1]?).ty
+  | _ => none
+
+/-- The error of a search for the one argument of `args` among elements that have no equality: a mismatch
+of types when it is no such element, and else that of the constraint (`constraintError`). Only an
+`Optional` takes a value of another type. -/
+def searchMisfit (prog : Program) (t : Ty) (m : Name) (args : List Expr) : CheckM (Option CheckError) := do
+  let (some u, [a]) := (searchedElem? prog t m, args) | return none
+  if equatable prog u || !(t matches .struct _) && !unprovenMethod prog t m then return none
+  let v := (← operandTy prog a).getD u
+  pure (some (if v == u || isOptionalTy u then constraintError prog t m else .typeMismatch u v))
+
 /-- The type of the method call `p.m(args)`, once `indices` has checked
 the indices of `p`. The initializer of a list `p.__init__(e)` takes its
 one source `e` as `source` checks it, at the type of the list's
@@ -102,6 +123,7 @@ def checkMethodCall (prog : Program) (asRef : Bool) (p : Place) (m : Name) (args
     pure (.list u)
   | none, _ => do
     checkOptions prog (methodCallee (typeName t) m) args
+    rejectMisfit (← searchMisfit prog t m args) typing
     let sig ← settledSig prog (← resolveMethodArgs prog t m args typing) p args
     let held ← match p with
       | .deref _ e => do pure !(← refCall prog e)

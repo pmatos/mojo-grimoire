@@ -28,7 +28,8 @@ alone, before and without any call, and that the concrete type matters
 only at the call and when the body runs.
 
 1. **A trait.** `trait K:` declares requirements: methods whose first
-   parameter is `self` (`a_required_no_self` is `invalidSelf`), or
+   parameter is `self` (`a_required_no_self` is `invalidSelf`, and so is a `self`
+   of the type of the trait itself, `a_self_typed_trait`, `sk_*`), or
    `@staticmethod` methods (`a_static`). A static method takes no
    receiver: `S.m(…)` calls it (`r_static_constructs`), with a function's
    argument count (`g_static_arity`), and a parameter named `self` is an
@@ -303,14 +304,7 @@ A struct's or a trait's method may be static, called through the struct
 or a type parameter; a static requirement is met by a static method only.
 A `Writer` parameter is a `String` (the subset's only `Writer`), and
 `print` writes a `Writable` struct with its own `write_to` or the
-default (points 2 to 5 of "Printing a struct"). Left behind are:
-
-- one found by generated programs (#1793), under #1600: `self: K` in a requirement is
-  `invalidSelf` (`a_self_typed_trait`);
-- a range as the argument of a type parameter (`sz_bound_range`), under #1814;
-- the default values the subset leaves out: a call or a string literal
-  (`d_default_evaluated_once`, `d_default_string`) and a trait's
-  (`d_default_trait_and_struct`), under #1689.
+default (points 2 to 5 of "Printing a struct"). `behind.json` lists what is left.
 
 `c_statement_before_ellipsis.mojo.held` is held: a statement before the
 `...` of a trait's method makes a body that lacks its `return`

@@ -61,6 +61,8 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
    `AnyStruct[Int]`, `type_of(K)` for a trait is `AnyTrait[K]` (`ty_int`,
    `ty_struct_in`, `ty_trait`, `use_type_of_type_of`). `type_of(x)` is itself
    a type, so it cannot be stored in a variable or printed (`use_print`).
+   A module has no type that a declaration can name: `type_of(m)` is
+   `valueAsType` there (`mt_*`, `ty_module`).
 8. **As a claim.** `type_of(x) == type_of(y)` and
    `conforms_to(type_of(x), K)` are known at compile time, and the second
    proves that `x` conforms to `K` as `conforms_to(X, K)` does for its type

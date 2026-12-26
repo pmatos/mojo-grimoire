@@ -29,7 +29,7 @@ private def errorLine (ls : List String) : Option Nat :=
 #guard same ["comptime N = 3", "comptime L: Int = N + 1", "comptime T = List[Int]",
   "comptime Twice[n: Int] = 2 * n", "comptime a, b = (1, 2)", "def main():", "    comptime K = N",
   "    print(K)"]
-#guard same ["trait K:", "    comptime N: Int", "    def m(self: K):", "        ...",
+#guard same ["trait K:", "    comptime N: Int", "    def m(self):", "        ...",
   "struct S(K):", "    comptime N: Int = 4", "    def m(self: S):", "        print(Self.N)",
   "def main():", "    print(S.N)"]
 

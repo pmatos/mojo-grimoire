@@ -38,10 +38,10 @@ is `T.a.m(x)`. Compile-time code is evaluated in this form.
 `.a(x)`, and braces with names, `{x=1}`, have the type that is expected where they stand.
 :::
 
-:::readable MojoGrimoire.Parse.memberQuestion
+:::readable MojoGrimoire.Parse.memberQuestion MojoGrimoire.Parse.askedOfStart
 *Definition: a member asked of a type.* A pattern `.a` that is no case of the type of
 the value is a member of that type, which compile-time code finds. It finds the type of
-braces with names in the same way.
+braces with names, and of what starts with `.a`, in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.inBraces MojoGrimoire.Parse.besideBraces
@@ -66,9 +66,9 @@ MojoGrimoire.Parse.casesOf? 7021417753564075047
 
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134
 
-MojoGrimoire.Parse.startsExpected 16454186005433640247
+MojoGrimoire.Parse.startsExpected 4724111777266636425
 MojoGrimoire.Parse.placeStartsExpected 13075052399512466166
-MojoGrimoire.Parse.startedBy 6905468664619668377
+MojoGrimoire.Parse.startedBy 16307426668128961316
 MojoGrimoire.Parse.placeStartedBy 4974667524829525275
 MojoGrimoire.Parse.besideBraces 3697317847325123826
 
@@ -78,8 +78,10 @@ MojoGrimoire.Parse.memberQuestion 13822863893756011388
 
 MojoGrimoire.Parse.declaredValue? 5180596525482967236
 
-MojoGrimoire.Parse.isUntypedMember 827884721347070273
+MojoGrimoire.Parse.isUntypedMember 14306560890107319658
 MojoGrimoire.Parse.lacksType 16363083333948265701
 MojoGrimoire.Parse.inBraces 1928425037945774073
 MojoGrimoire.Parse.calledCase 5073304323404273312
+
+MojoGrimoire.Parse.askedOfStart 11605363909187043264
 ```

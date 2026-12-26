@@ -61,7 +61,7 @@ def onReceiver (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     else
     let some fd := (findStruct prog s).bind (findMethod · m) | unsetMethod s m
     let some (self, ps) := methodParams fd args | stuck "a method with no self"
-    let rest ← ev.args (if s.startsWith typeMark then ps.map standing else ps) args
+    let rest ← ev.args (if s.startsWith typeMark then ps.map fun p => if p.conv == .mutable then p else standing p else ps) args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
     ev.call fd args (fun r as => fin 1 rest (Pure.pure r.owned) as) (raised 1 rest)
@@ -86,7 +86,7 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
       ∀ r v, Flat v → (∀ es cap, v ≠ .list es cap) → F r v = stuck "a method call on a value that is not a struct" := by
   have facts : boundRangeMethod m = false ∧ (m == "__init__") = false ∧ (m == "$takeFirst") = false ∧ (m == "$move_at") = false ∧
       (m == "$swap_at") = false ∧ (m == pointerMaker) = false ∧
-      ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m = false ∧ BinOp.ofMethod m = none ∧
+      ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span", "_storage_ptr", "_unsafe_next_uninit_ptr"].contains m = false ∧ BinOp.ofMethod m = none ∧
       (m != "unsafe_ptr") = true ∧ (m == viewHeld) = false ∧ (m == heldShown) = false ∧
       (m == unsetResize) = false := by
     rcases listMethod_cases is with ⟨rfl, -⟩ | ⟨rfl, -⟩
@@ -99,6 +99,11 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
   have writes : Interp.writesBack prog env (.method (.var x) m args) = false := by
     unfold Interp.writesBack
     simp only [place]
+  have dies : Interp.diesFirst prog env (.method (.var x) m args) = true := by
+    simp only [Interp.diesFirst, raisesAtTop, place, Bool.not_false]
+  have pointer (r : Ref) : elementPointer m r = Pure.pure Option.none := by
+    unfold elementPointer
+    simp only [f₈, Bool.false_eq_true, ite_false]
   have none := methodTemps_none (p := .var x) (m := m) temps
   have keep : post.filter (!((callTemps (.method (.var x) m args) post).filled ++ (callTemps
       (.method (.var x) m args) post).shown).flatten.contains ·) = post := by
@@ -110,7 +115,7 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
     (.method (.var x) m args) early [] post d hid
   refine ⟨hid, onReceiver prog env (n + 1) (evaluators prog (n + 1) env) ends (dropAll prog (n + 1) env pre) (.var x) m args, none, ?_, ?_, ?_⟩
   · rw [evalCall]
-    simp only [writes, keep, lateDrops, methodCallWith, receiverOf, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, g₁, g₂, g₃, shown, seq, Bool.false_eq_true, ite_false,
+    simp only [writes, dies, Bool.and_true, pointer, keep, lateDrops, methodCallWith, receiverOf, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, g₁, g₂, g₃, shown, seq, Bool.false_eq_true, ite_false,
       Bool.false_and, Bool.or_false, pure_bind, bind_assoc]
     rfl
   · intro r es cap
@@ -169,8 +174,10 @@ theorem evalCall_len {a : Expr} (plain : plainCallee prog "len" = true)
   have none₈ : Check.systemCall? "len" = none := by decide +kernel
   have none₉ : Check.foreignSig "len" = none := by decide +kernel
   have none₀ : atomicStep? "len" = none := by decide +kernel
+  have dies : Interp.diesFirst prog env (.call "len" [a]) = true := by
+    simp only [Interp.diesFirst, raisesAtTop, k, struct, Option.any_none, Bool.not_false]
   rw [evalCall]
-  simp only [writes, keep, lateDrops, callEnds, struct, callee, turns, builtinResult, none₁, none₂, none₃, none₄, none₅, none₆, none₇, none₈, none₉, none₀,
+  simp only [writes, dies, Bool.and_true, keep, lateDrops, callEnds, struct, callee, turns, builtinResult, none₁, none₂, none₃, none₄, none₅, none₆, none₇, none₈, none₉, none₀,
     Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   congr 1
   split

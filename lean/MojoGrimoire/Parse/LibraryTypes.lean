@@ -39,7 +39,7 @@ def neverDecl : StructDecl :=
 
 /-- Whether `s` is the name of a type of the library with brackets that hold no type. -/
 def hasNoTypes (s : Name) : Bool :=
-  [hasherName, anyHasherName, writerName, neverName, staticName, codepointName, noneTypeName, emptyDictName].contains s || isVectorName s || isTemplateName s
+  [hasherName, anyHasherName, writerName, neverName, staticName, codepointName, noneTypeName, emptyDictName, "Variant[]"].contains s || isVectorName s || isTemplateName s
 
 /-- The declaration of the type named `s`, the generic type of
 `MojoGrimoire.Core.libraryGenerics` applied to `ts`. An error names the first

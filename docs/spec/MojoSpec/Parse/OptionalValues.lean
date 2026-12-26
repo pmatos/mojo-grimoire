@@ -50,7 +50,7 @@ holds when both own the same value.
 :::readable MojoGrimoire.Parse.besideOptional MojoGrimoire.Parse.optionalComparison
 *Rule: `==` and `!=`.* An optional value compares with another of its type, or
 with a value of the type that it holds, which becomes optional first. When what they
-hold has no comparison, neither have they. A struct whose own method compares
+hold has no comparison, neither have they, and it is unproven where it has the type of a type parameter. A struct whose own method compares
 it with an optional value uses that method.
 :::
 
@@ -91,7 +91,7 @@ MojoGrimoire.Parse.identity 16146999895527559348
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525
 
-MojoGrimoire.Parse.optionalComparison 6029173483268922224
+MojoGrimoire.Parse.optionalComparison 17895286136166323356
 
 MojoGrimoire.Parse.eitherOptional 3896752477166488888
 

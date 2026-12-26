@@ -22,10 +22,10 @@ variable {prog : Program}
 /-- An expression statement that is neither a place nor `p^` keeps the
 scope and the postcondition of its value evaluation, because destroying
 that result changes no cell. -/
-theorem execExprStmt {prog : Program} {e refs env m fuel t} {P : Array Value → Prop}
+theorem execExprStmt {prog : Program} {e refs env m fuel} {P : Array Value → Prop}
     (place : ∀ p, e ≠ .place p) (transfer : ∀ p, e ≠ .transfer p)
     (evaluated : ∀ k < fuel, Executes (evalResult prog k env e true) m
-      (fun r store => Returns t r ∧ P store)) :
+      (fun r store => (∃ t, Returns t r) ∧ P store)) :
     Executes (execStmt prog fuel refs env (.expr e)) m (fun env' store => env' = env ∧ P store) := by
   cases fuel with
   | zero => exact Executes.out _ _
@@ -34,7 +34,7 @@ theorem execExprStmt {prog : Program} {e refs env m fuel t} {P : Array Value →
     apply Executes.nested 1
     apply (evaluated n (Nat.lt_succ_self n)).bind
     rintro r s ⟨returned, grown⟩
-    obtain ⟨v, rfl, typed⟩ := returned
+    obtain ⟨t, v, rfl, typed⟩ := returned
     simp only [Result.owned]
     apply (destroy_returned (r := .value v) ⟨v, rfl, typed⟩ prog n s).bind
     intro _ _ same
@@ -96,23 +96,26 @@ theorem placeRef_read {prog : Program} {strict : Prop} {vars : List VarState} {e
       exact ⟨b, lookup⟩
   exact placeRefRootRead prog fuel p x env m b root (name ▸ lookup)
 
+/-- Nothing is a result of the type of `None`. -/
+theorem returnsNone {r : Result} (none : r = .value .none) : ∃ t, Returns t r :=
+  ⟨.noneType, .none, none, .inl ⟨rfl, rfl⟩⟩
+
 /-- A call on a line of its own discards the result and keeps the
 effect of the call, including any writes to borrowed fields. -/
 theorem execDiscardedCall {prog : Program} {f : Name} {args : List Expr} {env m fuel}
     {P : Array Value → Prop}
     (discarded : ∀ k < fuel, Executes (evalCall prog k env (.call f args) [] [] [] true) m
-      (fun r store => r = .value .none ∧ P store)) :
+      (fun r store => (∃ t, Returns t r) ∧ P store)) :
     Executes (execStmt prog fuel false env (.expr (.call f args))) m
       (fun inner store => inner = env ∧ P store) := by
   have result : ∀ k < fuel, Executes (evalResult prog k env (.call f args) true) m
-      (fun r store => Returns .noneType r ∧ P store) := by
+      (fun r store => (∃ t, Returns t r) ∧ P store) := by
     intro k lt
     cases k with
     | zero => exact Executes.out _ _
     | succ k =>
       rw [evalResult]
-      exact ((discarded k (by omega)).weaken fun r _ ⟨hNone, grown⟩ =>
-        ⟨show Returns .noneType r from ⟨.none, hNone, .inl ⟨rfl, rfl⟩⟩, grown⟩).nested 1
+      exact (discarded k (by omega)).nested 1
   exact execExprStmt (refs := false) (place := fun p h => by cases h)
     (transfer := fun p h => by cases h) result
 
@@ -123,7 +126,7 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
   apply RunsStmt.ofExec
   intro fuel env m calls frame
   have discarded : ∀ k < fuel, Executes (evalCall prog k env (.call f args) [] [] [] true) m
-      (fun r store => r = .value .none ∧ Overwrites env m.store store) := by
+      (fun r store => (∃ t, Returns t r) ∧ Overwrites env m.store store) := by
     intro k lt
     cases typed with
     | call callee _ _ arity typedArgs places exclusive changeable =>
@@ -133,19 +136,19 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | len free builtin _ arg =>
       exact (evalCall_len true k free builtin lenOf_int fun j less => evalListArg_int j
-        (evalScalarTyped arg (.inl rfl)) (calls.mono (by omega)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+        (evalScalarTyped arg (.inl rfl)) (calls.mono (by omega)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨returnsNone (discarded rfl), grown⟩
     | lenList free builtin _ found access list init =>
       obtain ⟨_, es, cap, -, -, read⟩ := lenArg_list (prog := prog) frame found access list (init trivial)
       exact (evalCall_len (P := (· = .list es cap)) true k free builtin (lenOf_list es cap)
-        fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+        fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨returnsNone (discarded rfl), grown⟩
     | construct _ cons | initializer _ cons => simp [constructs_free free] at cons
     | print printFree builtin _ arity typedArgs scalar =>
-      exact evalCall_print true k printFree builtin (firstArg_typed arity typedArgs) arity
+      refine (evalCall_print true k printFree builtin (firstArg_typed arity typedArgs) arity
         (fun a t hm => evalScalarTyped (typedArgs a t hm) (by
           rcases scalar t (List.of_mem_zip hm).2 with h | h
           · exact Or.inl h
           · exact Or.inr (Or.inl h)))
-        scalar (calls.mono (Nat.le_of_lt lt)) frame
+        scalar (calls.mono (Nat.le_of_lt lt)) frame).weaken fun _ _ h => ⟨returnsNone h.1, h.2⟩
   apply (execDiscardedCall discarded).weaken
   rintro _ store ⟨same, grown⟩
   rw [same]
@@ -218,7 +221,7 @@ theorem RunsStmt.expr {prog : Program} {res : Ty} {vars : List VarState} {P : Li
     rw [evalEq k]
     exact (frame.eval (calls.mono (Nat.le_of_lt lt)) typed (typed.valueTy (opExpr_notConstruct expr))).result
   apply (execExprStmt (refs := false) place
-    (transfer := fun p h => transfer ⟨p, h⟩) result).weaken
+    (transfer := fun p h => transfer ⟨p, h⟩) fun k lt => (result k lt).weaken fun _ _ h => ⟨⟨_, h.1⟩, h.2⟩).weaken
   rintro _ _ ⟨rfl, grown⟩
   exact ScopePost.same (frame.overwrite grown) rfl (Confined.ofOverwrites grown)
 

@@ -1,0 +1,21 @@
+{"template": "whole.template", "cases": [
+{"name": "ln_00", "statements": ["from std.reflection import get_function_name\nfrom std.math import sqrt\ndef main():\n    print(get_function_name[sqrt]())"], "outcome": "finished", "stdout": ["sqrt"]},
+{"name": "ln_01", "statements": ["from std.reflection import get_function_name\nfrom std.math import floor\ndef main():\n    print(get_function_name[floor[Int]]())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "ln_02", "statements": ["from std.reflection import get_function_name\nfrom std.math import sqrt\ndef main():\n    print(get_function_name[sqrt[1]]())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "ln_04", "statements": ["from std.reflection import get_function_name\n\ndef main():\n    print(get_function_name[print]())"], "outcome": "finished", "stdout": ["print"]},
+{"name": "ln_05", "statements": ["from std.reflection import get_function_name\n\ndef main():\n    print(get_function_name[abs]())"], "outcome": "finished", "stdout": ["abs"]},
+{"name": "ln_06", "statements": ["from std.reflection import get_function_name\n\ndef main():\n    print(get_function_name[min]())"], "outcome": "finished", "stdout": ["min"]},
+{"name": "ln_07", "statements": ["from std.reflection import get_function_name\n\ndef main():\n    print(get_function_name[max]())"], "outcome": "finished", "stdout": ["max"]},
+{"name": "ln_08", "statements": ["from std.reflection import get_function_name\n\ndef main():\n    print(get_function_name[range]())"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'range'"},
+{"name": "ln_09", "statements": ["from std.reflection import get_function_name\n\ndef main():\n    print(get_function_name[hash]())"], "outcome": "finished", "stdout": ["hash"]},
+{"name": "ln_11", "statements": ["from std.reflection import get_function_name\n\ndef main():\n    print(get_function_name[print[Int]]())"], "outcome": "finished", "stdout": ["print"]},
+{"name": "ln_12", "statements": ["from std.reflection import get_function_name\nfrom std.math import gcd\ndef main():\n    print(get_function_name[gcd]())"], "outcome": "finished", "stdout": ["gcd"]},
+{"name": "ln_13", "statements": ["from std.reflection import get_function_name\nfrom std.random import seed\ndef main():\n    print(get_function_name[seed]())"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'seed'"},
+{"name": "ln_14", "statements": ["from std.reflection import get_function_name\nimport std.math\ndef main():\n    print(get_function_name[std.math.sqrt]())"], "outcome": "finished", "stdout": ["sqrt"]},
+{"name": "ln_15", "statements": ["from std.reflection import get_function_name\n\ndef main():\n    print(get_function_name[Int.__add__]())"], "outcome": "finished", "stdout": ["__add__"]},
+{"name": "ln_16", "statements": ["from std.reflection import get_function_name\n\ndef main():\n    print(get_function_name[Int]())"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'get_function_name': value passed to 'func' cannot be converted from 'AnyStruct[Int]' to 'FuncType'"},
+{"name": "ln_own_over", "statements": ["from std.reflection import get_function_name\ndef q(a: Int): pass\ndef q[k: Int](): pass\ndef main(): print(get_function_name[q[1]]())"], "outcome": "finished", "stdout": ["q"]},
+{"name": "ln_own_two", "statements": ["from std.reflection import get_function_name\ndef q[a: Int](): pass\ndef main(): print(get_function_name[q[1, 2]]())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "ln_sqrt_types", "statements": ["from std.reflection import get_function_name\nfrom std.math import sqrt\ndef main(): print(get_function_name[sqrt[DType.float64, 1]]())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "ln_sqrt_value", "statements": ["from std.math import sqrt\ndef main():\n    comptime f = sqrt[DType.float64, 1]\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"}
+]}

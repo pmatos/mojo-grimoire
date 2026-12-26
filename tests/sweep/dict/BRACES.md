@@ -26,8 +26,9 @@ braces too. The number of a rule continues the README's.
     - Both arguments are needed, by position or as `keys=` and `value=` (`ff_f02`, `ff_f14`,
       `bn_aa1`, `fi_i25`).
     - `xs` is a list, an array, a set, a dictionary, a range, an optional value or an iterator; a
-      tuple, a text and `enumerate(l)` are not (`ff_f04` to `ff_f07`, `fi_i11`, `fi_i16`, `ff_f21`,
-      `fi_i14`, `fi_i20`).
+      tuple and a text are not (`ff_f04` to `ff_f07`, `fi_i11`, `fi_i16`, `ff_f21`, `fi_i14`).
+      `enumerate(l)` and `d.items()` fit a `K` that is their element's type only (`fi_i20`, `fk_9`,
+      `fk_12`). An iterator in a variable is copied: it goes on where it was (`fk_3`).
     - An element must have the type `K` itself (`fi_i21`); `v` converts to `V` (`ff_f16`, `fi_i23`).
       `K` and `V` can be copied, or no call fits (`ff_f11`). Without the types in brackets the elements
       and `v` give them, whatever type is expected (`ff_f22`, `ff_f27`, `ff_f28`).
@@ -56,6 +57,5 @@ braces too. The number of a rule continues the README's.
 
 ## Status
 
-The model has these rules. Behind are: `fromkeys` from an iterator that a function makes, from an optional value and
-with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and `{capacity = n}` for a list; the error classes
+The model has these rules. Behind are: `fromkeys` with `_` for a type; `Dict.get(d, 1)` without types; `{copy = d}` and `{capacity = n}` for a list; the error classes
 of some wrong calls of `keep_if`; and `x.copy()` of a parameter `x: T` where `T` is `NoneType`.

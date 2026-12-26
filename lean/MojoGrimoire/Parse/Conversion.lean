@@ -245,6 +245,8 @@ where
   | .field (.var x) m => do
     if m == "length" && (env.lookup x).isNone then
       if let some n := writtenLength prog x then return (.num (.ofInt (.int .int) n), some .int)
+    if x == "FloatLiteral" && (env.lookup x).isNone && builtinName prog x then
+      return (← literalConstant m, some float64)
     -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with
       | some t => t.vector?
@@ -255,6 +257,7 @@ where
       if v.length != 1 then return (.int v.length, some .int)
     let bound ← numberBound v.lane m
     return if v.length == 1 then (bound, some v.ty) else filled v v.lane bound
+  | .field (.deref _ (.num (.literal _))) m => (literalConstant m).map (·, some float64)
   | .field p m => do caseOfEnum prog (← env.placeTy prog p) m
   | _ => none
 

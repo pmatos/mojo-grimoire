@@ -95,7 +95,8 @@ def assignArgs (g : Name) (ps : List CtParam) (args : List BracketArg) :
   let named := args.filterMap fun a => a.1.map (·, a.2)
   for (x, _) in named do
     match ps.find? (·.name == x) with
-    | none => throw (.unexpectedKeyword x)
+    -- What has no parameters at all is given too many.
+    | none => throw (if ps.isEmpty then .arityMismatch g 0 args.length else .unexpectedKeyword x)
     | some p => if p.kind == .positional || (slots.take plain.length).any (·.name == p.name) || named.countP (·.1 == x) > 1 then
         throw (.unexpectedKeyword x)
   let given (p : CtParam) : List Expr :=
