@@ -64,4 +64,16 @@ private def tracked (body : List String) : Option Outcome :=
 -- One that owns its elements has no `copy` (`x_iterown_copy`).
 #guard rejection ["var it = iter(xs^)", "var j = it.copy()"] matches some (.notCopyable _)
 
+-- `take_items()` takes a pair out with each step, and meets those added later (`tk_nextend`, `tk_grow`).
+#guard printed ["var d: Dict[Int, Int] = {1: 2, 3: 4}", "var it = d.take_items()", "print(len(d), next(it).key, len(d))",
+  "d[5] = 6", "for e in it: print(e.key, e.value)", "print(len(d))"] == some ["2 1 1", "3 4", "5 6", "0"]
+-- It counts places, so a new value for the dictionary hides the first ones (`tk_assignadd`).
+#guard printed ["var d: Dict[Int, Int] = {1: 2, 3: 4}", "var it = d.take_items()", "_ = next(it)", "d = {7: 8, 9: 10}",
+  "print(next(it).key, len(d))"] == some ["9 1"]
+-- To make the iterator changes the dictionary (`tk_ref`), and only `copy()` copies it (`tk_copyname`).
+#guard (rejection ["var d: Dict[Int, Int] = {1: 2, 3: 4}", "ref r = d[1]", "var it = d.take_items()", "print(r, next(it).key)"]) matches
+  some (.invalidatedReference ..)
+#guard (rejection ["var d: Dict[Int, Int] = {1: 2, 3: 4}", "var it = d.take_items()", "var jt = it", "print(next(jt).key)"]) matches
+  some (.implicitCopy ..)
+
 end MojoGrimoireTest.Parse.IteratorValues

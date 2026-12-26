@@ -180,9 +180,8 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      (`loop_made_*`, `loop_member_*`).
    - `for k in d^` moves the keys out: the value dies, the body runs, the
      key dies. The rest die when the loop is left, before the body of
-     an iteration that always leaves (`k_for_owned_ref`,
-     `k_for_owned_break`). `take_items()` moves the pairs out and empties
-     the dictionary (`k_take_items`).
+     an iteration that always leaves (`k_for_owned_*`). `take_items()` moves the pairs out
+     (`k_take_items`; [its iterator](../iterator-values/README.md)).
 8. **The table decides the order of deaths and copies.** When a
    dictionary dies, is replaced or is cleared, its pairs die in the order
    of their slots, key then value (`t_whole`, `t_dense`, `o_clear`).
@@ -191,15 +190,15 @@ table instead (point 8), and a dictionary literal copies each pair twice.
    - There are 16 slots at first. A pair goes to slot
      `hash mod slots`, or to the next one after it, round the end, that
      was never used; a slot whose pair was removed is not used again.
-   - An operation that may add a pair looks first whether 7/8 of the
-     slots have been used, removed pairs included. If so, it builds a new
-     table: of the same size when at most 7/16 of the slots hold a pair,
-     of twice the size otherwise (`t_half`, `t_half16`). Pairs enter it
-     in the order of the old slots.
-   - `clear()` and `take_items()` keep the size (`t_dense`,
-     `t_takeloop_order`). A dictionary literal, and `capacity=n`, start
-     with the fewest slots of which their pairs take up at most 7/8, and
-     at least 16 (`t_capctor`, `t_capacity`); a set literal starts with 16.
+   - An operation that may add a pair first looks if 7/8 of the
+     slots were used, removed pairs included. If more than 7/16 hold a
+     pair, all enter a table of twice the size, in the order of the old
+     slots (`t_half`). Else (`t_half16`) each slot in turn gives its pair
+     to the first slot from its hash without a settled pair, takes the
+     one there, and goes on with it (`ts_*`).
+   - `clear()` keeps the size (`t_dense`). A dictionary literal, and
+     `capacity=n`, start with the fewest slots, 16 or more, of which their
+     pairs take at most 7/8 (`t_cap*`); a set literal starts with 16.
 9. **The hash.** With `lo` and `hi` the halves of a 128-bit product,
    `fold(a, b) = lo(a·b) ^ hi(a·b)` on 64-bit numbers, all sums and
    products modulo 2⁶⁴. The state starts as `P0`, takes each part of the

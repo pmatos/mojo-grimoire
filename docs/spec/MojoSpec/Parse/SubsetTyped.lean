@@ -52,7 +52,8 @@ list that a loop makes of an iterable. A loop over a struct of the program
 is outside the subset where `TyEnv.ownWalkable` says so, and `enumerate`, `zip`,
 `map` and `filter` of such a struct are too when it conforms to `Iterable`, unless its iterator is one
 that an iterator function can hold (`programIterable?`). In a generic function the keys, the values
-and the pairs of a dictionary have no type here yet.
+and the pairs of a dictionary have no type here yet. A loop over the call of a method that a collection of the library does not
+have is inside the subset: the call is the error.
 :::
 
 :::readable MojoGrimoire.Parse.packLoops MojoGrimoire.Parse.packLoop MojoGrimoire.Parse.FunDecl.packsAsLists MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
@@ -100,7 +101,7 @@ MojoGrimoire.Parse.inferExpr 8897696756375830738
 
 MojoGrimoire.Parse.TypedScope.loopOutside 7232417925476409899
 
-MojoGrimoire.Parse.TypedScope.iterableOutside 14328994106011709620
+MojoGrimoire.Parse.TypedScope.iterableOutside 4011375475609079572
 
 MojoGrimoire.Parse.TypedScope.clausesOutside 2611317480885824912
 

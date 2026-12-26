@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Interp.encodeTable MojoGrimoire.Interp.decodeSlots MojoGrimoire.Interp.decodeTable
 *Definition: a table as a list.* The list has the number of slots, then two
 numbers for each slot, and then the numbers of the slots in the order in
-which their pairs were added. The two numbers say whether the slot is free,
+which their pairs were added, those emptied since included. The two numbers say whether the slot is free,
 was emptied or holds a pair, and give the hash of its key.
 :::
 
@@ -40,7 +40,7 @@ MojoGrimoire.Interp.positionOf 483079630753108624
 
 MojoGrimoire.Interp.slotAt 15167727253545818437
 
-MojoGrimoire.Interp.movesOf 3542057661591690779
+MojoGrimoire.Interp.movesOf 1246583397760311026
 
-MojoGrimoire.Interp.tableResult 13524581423384741807
+MojoGrimoire.Interp.tableResult 7288399689705862938
 ```

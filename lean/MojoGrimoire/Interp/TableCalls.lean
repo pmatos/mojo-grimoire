@@ -6,7 +6,7 @@ import MojoGrimoire.Check.TableCalls
 What the calls on hash tables and hashes give (#1770). A table is a list of
 `Int`s: its number of slots, then for each slot whether it is free (0), was
 emptied (1) or holds an entry (2), with the hash, and then the numbers of
-the slots in the order in which their entries were added. The entries
+the slots in the order in which their entries were added, some of them emptied since. The entries
 themselves are in a list of their own, in the order of the slots, so an
 entry is named by its position there.
 -/
@@ -48,7 +48,7 @@ taken. -/
 def movesOf (t : HashTable Unit) : List Nat :=
   let new := t.withRoom
   -- Both orders list the entries as they were added.
-  let source := (new.order.zip t.order)
+  let source := new.order.zip t.live
   let full := (List.range new.size).filter fun i => (new.entry? i).isSome
   let old := full.map fun i => positionOf t ((source.lookup i).getD 0)
   old.zipIdx.map fun (p, k) => p - (old.take k).countP (· < p)
@@ -62,6 +62,8 @@ def tableResult (f : Name) (args : List Value) : Option Value :=
   match f, args.map settledInt with
   | "$tableNew", [.int n] => some (ints (encodeTable (.empty n.toNat)))
   | "$tableCrowded", [.list vs _] => some (.bool (7 * (table vs).size ≤ 8 * (table vs).slots.countP (!·.isFree)))
+  | "$tableLoose", [.list vs _] => some (.bool (table vs).isLoose)
+  | "$tablePacked", [.list vs _] => some (ints (encodeTable (table vs).packed))
   | "$tableRebuilt", [.list vs _] => some (ints (encodeTable (table vs).withRoom))
   | "$tableMoves", [.list vs _] => some (ints ((movesOf (table vs)).map Int.ofNat))
   | "$tableFind", [.list vs _, .int h, .int n] =>
@@ -74,10 +76,17 @@ def tableResult (f : Name) (args : List Value) : Option Value :=
   | "$tableRemoved", [.list vs _, .int k] =>
     let t := table vs
     some (ints (encodeTable (t.remove (slotAt t k.toNat))))
+  | "$tablePopped", [.list vs _, .int k] =>
+    let t := table vs
+    some (ints (encodeTable (t.popped (slotAt t k.toNat))))
   | "$tableCleared", [.list vs _] => some (ints (encodeTable (table vs).cleared))
   | "$tableAt", [.list vs _, .int k] =>
     let t := table vs
-    some (.int (positionOf t (t.order.getD k.toNat 0)))
+    some (.int (positionOf t (t.live.getD k.toNat 0)))
+  | "$tableNext", [.list vs _, .int k] => some (.int ((table vs).nextPlace k.toNat))
+  | "$tablePlaced", [.list vs _, .int k] =>
+    let t := table vs
+    some (.int (t.order[k.toNat]?.elim (-1) fun i => positionOf t i))
   | "$tableHash", [.list vs _, .int k] =>
     let t := table vs
     some (.int ((((t.slots[slotAt t k.toNat]?).bind fun | .full h _ => some (ofWord h) | _ => none).getD 0)))

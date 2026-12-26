@@ -109,6 +109,29 @@ struct Walk:
         return self.items._next()
 "
 
+/-- What takes the pairs out of the dictionary that `items` points to: from the place `at` of its
+order on, in which those of removed pairs count (`MojoGrimoire.Core.HashTable.nextPlace`). -/
+def takenEntrySource : String := "
+struct Walk:
+    var items: P
+    var at: Int
+
+    def __init__(out self, items: P):
+        self.items = items
+        self.at = 0
+
+    def __next__(mut self) raises Stop -> K:
+        if len(self.items[]._entries) == 0:
+            STOP
+        self.at = _tableNext(self.items[]._table, self.at)
+        var i = _tablePlaced(self.items[]._table, self.at)
+        if i < 0:
+            STOP
+        self.at += 1
+        var taken = self.items[]._take(i)
+        return taken^
+"
+
 /-- What gives the value of a copy of an optional value. -/
 def optionalIterSource : String := "
 struct Walk:

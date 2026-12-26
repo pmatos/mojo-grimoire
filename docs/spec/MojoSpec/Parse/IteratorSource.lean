@@ -26,6 +26,27 @@ it. An `Optional` is walked like a list of one element or none: the iterator
 holds a copy of it, moved twice, or the `Optional` itself.
 :::
 
+:::readable MojoGrimoire.Parse.takenEntrySource
+*Rule: the iterator of `take_items`.* It holds a pointer to the dictionary and the number of a place in its
+order, 0 at first. `__next__` goes on to the next place that is not empty, takes the pair there out of the
+dictionary, and stands behind it. With no pair left in the dictionary, or none behind the place where it stands, it raises
+`StopIteration`. In the first case it stays where it is.
+
+So a pair added after the iterator was made is met. An operation that packs the order in between
+(`MojoGrimoire.Core.HashTable.withRoom`), or a new value for the dictionary, moves the pairs to earlier
+places, and the iterator misses those before the place where it stands:
+
+```
+def main() raises:
+    var d: Dict[Int, Int] = {1: 2, 3: 4}
+    var it = d.take_items()
+    _ = next(it)
+    d = {7: 8, 9: 10}
+    print(next(it).key)  # 9
+    print(len(d))  # 1
+```
+:::
+
 :::readable MojoGrimoire.Parse.reversedRangeSource MojoGrimoire.Parse.reversedFloatSource
 *Rule: `reversed` of a range.* The iterator has the fields `start`, `end` and
 `step`. For integers `start` is the next value, `end` the last one and `step` the
@@ -153,4 +174,6 @@ MojoGrimoire.Parse.functionInits 11113836919840349197
 MojoGrimoire.Parse.measuredIterSource 7897217096556228129
 
 MojoGrimoire.Parse.ZipPart 11412641514738166113
+
+MojoGrimoire.Parse.takenEntrySource 17136091569318939137
 ```

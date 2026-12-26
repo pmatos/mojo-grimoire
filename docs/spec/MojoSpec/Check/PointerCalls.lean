@@ -79,7 +79,7 @@ A move `t^` is a call unless the type is `RegisterPassable`.
 :::readable MojoGrimoire.Check.walksElements MojoGrimoire.Check.makesIterator MojoGrimoire.Check.reachedByCall
 *Rule: iterators.* An iterator over a list, an array or a view passes in registers, so its copies and moves are no calls, and to ask it for an
 element in a loop only reads the pointer that it holds. To make an iterator changes nothing either: after `e = enumerate(xs)` a reference
-to `xs[0]` is valid, and after `next(e)` it is not.
+to `xs[0]` is valid, and after `next(e)` it is not. The iterator of `d.take_items()` is the exception: making it changes `d`.
 :::
 
 :::readable MojoGrimoire.Check.readsOnly MojoGrimoire.Check.convertPointer
@@ -142,7 +142,7 @@ MojoGrimoire.Check.walksElements 4056259058429243328
 
 MojoGrimoire.Check.makesIterator 5153462712579367801
 
-MojoGrimoire.Check.reachedByCall 11209973242722405123
+MojoGrimoire.Check.reachedByCall 11199136243348709226
 
 MojoGrimoire.Check.fieldShape 5238616207482180165
 
