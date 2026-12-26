@@ -11,10 +11,10 @@ import MojoGrimoire.Parse.VectorTypes
 /-!
 Archetypes and instances of generic functions (#1333).
 
-Each type parameter of a generic function stands, in the function's
+Each type parameter of a generic function stands, in its
 declaration, for its archetype (`MojoGrimoire.Check.archetypeName`): a
 declaration with no fields, which has the parameter's bounds
-and has every method they require, inherit or default, as a requirement, with the
+and every method they require, inherit or default, as a requirement, with the
 operators that `Equatable` and `Comparable` promise. Its values copy implicitly under
 `ImplicitlyCopyable`, by `.copy()` under `Copyable`, or not at all. They stand just before their function, whose bounds are
 checked there.
@@ -135,16 +135,16 @@ def FunDecl.explicitCalls (prog : Program) (fd : FunDecl) : FunDecl :=
   FunDecl.mapIn id (explicitCall prog fun x => fd.params.any (·.name == x) || blockDeclares x fd.body) fd
 
 /-- The expression that makes a value of the type `t` with the arguments `args`,
-as `t(…)` written in the program does. -/
+as the program's `t(…)` does. -/
 def construct (t : Ty) (args : List Expr) : Expr :=
   match t with
+  | .noneType | .struct "NoneType[]" => .call "NoneType" args
   | .struct s => if s == staticName then .call "StaticString" args else
       if isTupleName s || isOptionalName s then .list t args
       else if s == heldStruct s then .call s args else .list t [.call (heldStruct s) args]
   | .list u => if args.isEmpty then .list t [] else .listInit u args
   | .bool => .call "Bool" args
   | .string => .call "String" args
-  | .noneType => .call "NoneType" args
   | .num .bool => .call NumTy.bool.name args
   | .num k => .call k.name args
   | .listIter _ (.pointer ..) => .list t args

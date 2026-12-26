@@ -1,9 +1,10 @@
 import MojoGrimoire.Core.ForeignNumbers
+import MojoGrimoire.Core.OpenFlags
 import MojoGrimoire.Interp.Memory
+import MojoGrimoire.Interp.OutputText
 
 /-!
-What the system does when a program calls it (#1907): files, memory by pages,
-and clocks.
+What the system does with files and with memory by pages when a program calls it (#1907).
 
 Each call gives a number, and an error as the negative of the error's own
 number. A C function of the same name gives -1 for all of them. A program may
@@ -62,19 +63,28 @@ def onDescriptor (d : Int) (act : Nat → System → Answer (Int × System)) : E
   | .ok n => pure n
   | .error e => pure (failing e.number)
 
-/-- `openat(directory, path, flags)` for reading only: the descriptor. -/
-def openAt (directory : Int) (path : Nat) (flags : Int) : EvalM Int := do
-  if flags != 0 && flags != 0x80000 then throw (.outside "a file that the system opens for more than reading")
+/-- `openat(directory, path, flags, rights)`: the descriptor. The file that it makes gets the
+`rights`, among which those to read and to write it have to be. -/
+def openAt (directory : Int) (path : Nat) (flags : Int) (rights : Option Int) : EvalM Int := do
+  let some access := openModeOfFlags (flags % 2 ^ 32).toNat | throw (.outside "flags of `open` that depend on the disk")
   if path < lowestAddress then return badAddress
   let some path := String.fromUTF8? (← readToZero path longestText) | throw (.outside "a path that is no text")
-  if directory != currentDirectory && path != "" && !path.startsWith "/" then
-    let target ← onDescriptor directory fun d s => match s.opened.lookup d with
-      | none => .failed .badDescriptor
-      | some f => if f.target == .directory then .outside "a path from an open directory" else .failed .notADirectory
-    return target
-  match ← askSystem (·.openFile path { reads := true }) with
-  | .ok d => pure d
-  | .error e => pure (failing e.number)
+  let opened (s : System) (at_ : FilePlace) : Answer (Nat × System) := do
+    let (d, new) ← { s with current := at_ }.openFile path access
+    if access.creates && s.files.size != new.files.size && !(rights.any fun n => n.toNat &&& 0o600 == 0o600) then
+      .outside "a new file that its owner may not read and write"
+    return (d, { new with current := s.current })
+  let r ← askSystem fun s =>
+    if directory == currentDirectory || path == "" || path.startsWith "/" then opened s s.current else
+    -- Standard output and error are no directories, and are not among the open files.
+    match if directory < 0 then none else some (s.opened.lookup directory.toNat) with
+    | some (some { target := .directory p, .. }) =>
+      if s.entry p == .directory then opened s p else .outside "a path from a directory that is removed"
+    | some (some _) => .failed .notADirectory
+    | _ => .failed (if directory == 1 || directory == 2 then .notADirectory else .badDescriptor)
+  pure (match r with
+    | .ok d => d
+    | .error e => failing e.number)
 
 /-- `close(d)`. -/
 def closeDescriptor (d : Int) : EvalM Int :=
@@ -94,6 +104,39 @@ def readDescriptor (d : Int) (to : Nat) (n : Int) : EvalM Int := do
   match ← askSystem (·.read d.toNat n.toNat) with
   | .ok bytes => do writeMemory to bytes; pure bytes.size
   | .error e => pure (failing e.number)
+
+/-- Writes `bytes` to the open file `d`, to the standard output (1) or to the standard error
+output (2), at once: how many it wrote. -/
+def writeOutput (d : Int) (bytes : ByteArray) : EvalM Int := do
+  if d == 1 || d == 2 then
+    putOutputBytes d.toNat bytes
+    return bytes.size
+  onDescriptor d fun d s => match s.write d bytes with
+    | .done s => .done (bytes.size, s)
+    | .failed e => .failed e
+    | .outside what => .outside what
+
+/-- `write(d, from, n)`: how many bytes it wrote. -/
+def writeDescriptor (d : Int) (from_ : Nat) (n : Int) : EvalM Int := do
+  let ready ← if d == 1 || d == 2 then pure 0 else writeOutput d .empty
+  if ready < 0 || n == 0 then return ready
+  if n < 0 || from_ < lowestAddress then return badAddress
+  if n > 2 ^ 32 then throw (.outside s!"{n} bytes of memory at once")
+  writeOutput d (← readMemory from_ n.toNat)
+
+/-- `pipe(to)`: the two ends of a new pipe, the one to read from first. -/
+def makePipe (to : Nat) : EvalM Int := do
+  let r ← askSystem fun s =>
+    let k := s.pipes.size
+    let add (s : System) (reads : Bool) : Nat × System :=
+      let d := s.freeDescriptor
+      (d, { s with opened := (d, { target := .pipe k reads, access := { reads, writes := !reads } }) :: s.opened })
+    let (one, s) := add { s with pipes := s.pipes.push .empty } true
+    let (other, s) := add s false
+    .done ((one, other), s)
+  let .ok (one, other) := r | return badArgument
+  writeMemory to ⟨((lowDigits 256 4 one ++ lowDigits 256 4 other).map UInt8.ofNat).toArray⟩
+  pure 0
 
 /-- `lseek(d, n, how)`: the new position. -/
 def seekIn (d n how : Int) : EvalM Int :=
@@ -131,10 +174,19 @@ def placeFor (at_ : Int) (size : Nat) (strict : Bool) : EvalM (Except Int (Optio
     return .ok (some start)
   pure (if strict then .error (failing FileError.alreadyThere.number) else .ok none)
 
+/-- Where `mmap` puts `size` bytes for a program that takes the memory at `at_` for them, whatever
+is there: at `at_`. The result is an error else. -/
+def fixedPlace (at_ : Int) (size : Nat) : Except Int Nat :=
+  if at_ % pageSize != 0 then .error badArgument
+  else if at_ < 0 || at_ + size > addressLimit then .error (failing 12)
+  else .ok at_.toNat
+
 /-- `mmap(at, n, protection, flags, d, offset)`: new memory, in pages, and
 where it starts. The memory is of zero bytes with the flag 0x20, and else of
-the bytes of the open file `d`. What depends on the machine, how much memory
-there is, is outside the subset. -/
+the bytes of the open file `d`, which has to be open to be read, and to be written too when what
+the program writes there goes to the file. What depends on the machine, how much memory
+there is, is outside the subset. With the flag 0x10 the memory takes the place of what is
+there. -/
 def mapMemory (at_ n protection flags d offset : Int) : EvalM Int := do
   let has (flag : Nat) : Bool := flags.toNat &&& flag != 0
   if offset % pageSize != 0 then return badArgument
@@ -146,21 +198,40 @@ def mapMemory (at_ n protection flags d offset : Int) : EvalM Int := do
   if n < 0 || n > addressLimit then return failing 12
   if offset < 0 then return failing 75
   let size := pageEnd n.toNat
-  if flags % 4 == 3 || !onlyFlags flags.toNat 0x12C023 then throw (.outside "a call of `mmap` of this form")
-  let place ← match ← placeFor at_ size (has 0x100000) with
-    | .ok place => pure place
-    | .error e => return e
+  if flags % 4 == 3 || !onlyFlags flags.toNat 0x12C033 then throw (.outside "a call of `mmap` of this form")
+  let fixed := has 0x10 && !has 0x100000
+  let place ← if fixed then
+      match fixedPlace at_ size with
+      | .ok start =>
+        if start < lowestAddress then throw (.outside "memory at an address that the system keeps free")
+        if start + size > firstAddress then throw (.outside "memory at an address that the model gives to values")
+        pure (some start)
+      | .error e => return e
+    else match ← placeFor at_ size (has 0x100000) with
+      | .ok place => pure place
+      | .error e => return e
   if flags % 4 == 0 then return badArgument
+  let shared := flags % 4 == 1
+  -- What a program may write, it may read here.
+  let writable := protection == 2 || protection == 3
+  if !writable && protection != 1 then throw (.outside "memory that a program may not read, or whose bytes it may run")
+  let makeRoom : EvalM Unit := do if let (true, some start) := (fixed, place) then release start (start + size)
   match file? with
   | none =>
-    if protection != 3 then throw (.outside "memory that a program may not both read and write")
     if (n > 2 ^ 32 && !has 0x4000) || n > 2 ^ 44 then throw (.outside s!"{n} bytes of memory")
-    reserve size none place
+    makeRoom
+    reserve size (if writable then none else some .empty) place (clears := if shared then .kept else .zeros)
   | some (f, bytes) =>
-    if !(f.target matches .file _) then return failing 19
+    if f.access.nameOnly then return failing FileError.badDescriptor.number
+    if !f.access.reads || (shared && writable && !f.access.writes) then return failing FileError.noAccess.number
+    let .file i := f.target | return failing 19
+    if shared && writable then throw (.outside "memory whose changes go to a file")
     let bytes := bytes.extract offset.toNat bytes.size
-    if protection != 1 || size > pageEnd bytes.size then throw (.outside "a file mapped to memory in this form")
-    reserve size (some (bytes.extract 0 size)) place
+    if size > pageEnd bytes.size then throw (.outside "memory after the end of a file")
+    makeRoom
+    -- The file must not change from now on, since the change would show here.
+    discard (askSystem fun s => .done ((), { s with mapped := i :: s.mapped }))
+    reserve size (some (bytes.extract 0 size)) place writable (if writable then .file else .zeros)
 
 /-- `munmap(at, n)`: gives back the pages with the `n` bytes from `at_`. -/
 def unmapMemory (at_ n : Int) : EvalM Int := do
@@ -185,76 +256,5 @@ def adviseMemory (at_ n what : Int) : EvalM Int := do
   if what == 23 && (book.within low high).any fun (_, e) => book.readOnly.contains e.home.loc then
     if all then return badArgument else throw (.outside "pages for memory of two kinds")
   pure (if all then 0 else failing 12)
-
-/-! # Clocks -/
-
-/-- The seconds between the start of 1970 and the start of the run on the
-model's clock of the date. -/
-def startDate : Nat := 1700000000
-
-/-- `clock_gettime(k, to)` for the date, the clock that never goes back and the
-one of the thread. The last two show the same: a program never waits for
-another. -/
-def readTime (k : Int) (to : Nat) : EvalM Int := do
-  if k == 2 || (3 < k && k < 10) || k == 11 || k < 0 then throw (.outside s!"the clock {k} of `clock_gettime`")
-  if k > 3 then return badArgument
-  let .ok now ← askSystem (.done ·.readClock) | return badArgument
-  let now := if k == 0 then now + startDate * 1000000000 else now
-  if to < lowestAddress then return badAddress
-  writeWords to [now / 1000000000, now % 1000000000]
-  pure 0
-
-/-- `getrusage(0, to)`: the time used, the most memory used in kilobytes, and
-nothing of the rest. -/
-def readUse (who : Int) (to : Nat) : EvalM Int := do
-  if who == 1 || who == -1 then throw (.outside "what a thread or a child has used")
-  if who != 0 then return badArgument
-  if to < lowestAddress then return badAddress
-  let .ok now ← askSystem (.done ·.readClock) | return badArgument
-  let memory := ((← get).book.free - firstAddress) / 1024 + 1
-  let used : List Int := [now / 1000000000, now % 1000000000 / 1000, 0, 0, memory]
-  writeWords to (used ++ List.replicate 13 0)
-  pure 0
-
-/-! # The table -/
-
-/-- `execve(path, arguments, variables)` where it fails: no file of the model
-is a program. The program itself, started again, is outside the subset. -/
-def executePath (path : Nat) : EvalM Int := do
-  if path < lowestAddress then return badAddress
-  let some path := String.fromUTF8? (← readToZero path longestText) | throw (.outside "a path that is no text")
-  let there ← askSystem fun s => match s.resolve path with
-    | .done p => if s.entry p == .missing then .failed .noSuchFile else .done ((), s)
-    | .failed e => .failed e
-    | .outside what => .outside what
-  pure (failing (match there with | .ok _ => 13 | .error e => e.number))
-
-/-- The number of the program among those that run. The machine gives it, and
-the model has always the same. -/
-def processNumber : Int := 1000
-
-/-- What the call of the system with the number `n` reads from the registers
-for arguments, and what it does, if the model has it. -/
-def systemCall (n : Int) : Option (List IntKind × (List Int → EvalM Int)) :=
-  let address (n : Int) : Nat := (n % 2 ^ 64).toNat
-  let entry (ks : List IntKind) (run : List Int → Option (EvalM Int)) : Option (List IntKind × (List Int → EvalM Int)) :=
-    some (ks, fun ns => (run ns).getD (stuck "a call of the system with too few arguments"))
-  match n with
-  | 0 => entry [.int32, .uint64, .int64] fun | [d, to, n] => readDescriptor d (address to) n | _ => none
-  | 3 => entry [.int32] fun | [d] => closeDescriptor d | _ => none
-  | 8 => entry [.int32, .int64, .int32] fun | [d, n, how] => seekIn d n how | _ => none
-  | 9 => entry [.int64, .int64, .int32, .int32, .int32, .int64] fun
-    | [at_, n, protection, flags, d, offset] => mapMemory at_ n protection flags d offset
-    | _ => none
-  | 11 => entry [.int64, .int64] fun | [at_, n] => unmapMemory at_ n | _ => none
-  | 28 => entry [.int64, .int64, .int32] fun | [at_, n, what] => adviseMemory at_ n what | _ => none
-  | 39 => entry [] fun _ => some (pure processNumber)
-  | 59 => entry [.uint64, .uint64, .uint64] fun | [path, _, _] => executePath (address path) | _ => none
-  | 98 => entry [.int32, .uint64] fun | [who, to] => readUse who (address to) | _ => none
-  | 228 => entry [.int32, .uint64] fun | [k, to] => readTime k (address to) | _ => none
-  | 257 => entry [.int32, .uint64, .int32] fun
-    | [directory, path, flags] => openAt directory (address path) flags
-    | _ => none
-  | _ => none
 
 end MojoGrimoire.Interp

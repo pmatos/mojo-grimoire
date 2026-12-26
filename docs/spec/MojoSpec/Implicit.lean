@@ -59,7 +59,6 @@ import MojoSpec.Parse.TextTypes
 import MojoSpec.Parse.TextLoops
 import MojoSpec.Parse.TextIters
 import MojoSpec.Parse.ViewTuples
-import MojoSpec.Parse.ViewRoots
 import MojoSpec.Parse.ShownBytes
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Implicit
@@ -234,8 +233,6 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.TextIters "Functions of an iterator over a text" MojoSpec.Parse.TextIters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ViewTuples "Loops over views side by side" MojoSpec.Parse.ViewTuples (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.ViewRoots "The origin of the views in a comprehension" MojoSpec.Parse.ViewRoots (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ShownBytes "Changes of bytes that a text shows" MojoSpec.Parse.ShownBytes (level := 1)}
 

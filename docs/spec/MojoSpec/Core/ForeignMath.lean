@@ -35,12 +35,21 @@ the second, or 0. `copysign` gives the first with the sign of the second.
 the result is rounded once.
 :::
 
-:::readable MojoGrimoire.Core.FloatNumber.rational? MojoGrimoire.Core.ScalarFloat.foreignPower?
-*Definition: powers.* The last digit of `pow` is the choice of the C library,
+:::readable MojoGrimoire.Core.FloatNumber.rational? MojoGrimoire.Core.nearestSurely MojoGrimoire.Core.domainError MojoGrimoire.Core.FloatNumber.specialPower? MojoGrimoire.Core.ScalarFloat.foreignPower? MojoGrimoire.Core.ScalarFloat.foreignHypotenuse?
+*Definition: powers and roots of sums.* The last digit of `pow` and of `hypot` is the choice of the C library,
 which only promises to be close. Where the exact result is not near the middle
 between two numbers, every such library gives the nearest one, and so does the
 model. Any other power is outside the subset, and so is one whose exponent is
 neither a whole number nor half of one.
+
+A power with an infinity, with 0 or with no number has one exact result. `pow(x, 0)`
+and `pow(1, y)` are 1 even when the other argument is no number. The power of a
+negative number to half of a number is no number, and the function notes the error 33. A result that
+is too large or too small is infinite or 0, and it notes the error 34, as it does for a
+negative power of 0.
+
+`hypot(x, y)` is the root of $`x^2 + y^2`. It is infinite when one of the two is, even
+when the other is no number.
 :::
 
 ```pins
@@ -62,5 +71,13 @@ MojoGrimoire.Core.ScalarFloat.timesPower 4892953948418596260
 
 MojoGrimoire.Core.FloatNumber.rational? 9255400619547715567
 
-MojoGrimoire.Core.ScalarFloat.foreignPower? 11893182962157888426
+MojoGrimoire.Core.ScalarFloat.foreignPower? 7145996397040319394
+
+MojoGrimoire.Core.nearestSurely 7446473856023833512
+
+MojoGrimoire.Core.domainError 11942006708191605057
+
+MojoGrimoire.Core.FloatNumber.specialPower? 14301761625614355741
+
+MojoGrimoire.Core.ScalarFloat.foreignHypotenuse? 13815234539727539297
 ```

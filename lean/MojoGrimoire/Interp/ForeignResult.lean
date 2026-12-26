@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.SystemCall
+import MojoGrimoire.Interp.SystemTable
 
 /-!
 What a C function gives to the program that calls it (#1907, #2086): numbers,
@@ -18,7 +18,7 @@ def given (k : IntKind) (n : Int) : ForeignResult := [.int (.ofInt k n)]
 
 /-- What the C library keeps between two calls. -/
 def foreignState : EvalM ForeignState := do
-  let some s := (← get).system | throw (.outside "a C function with a memory of its own, at compile time")
+  let some s := (← get).system | stuck "a call of a C function at compile time"
   pure s.foreign
 
 /-- Changes what the C library keeps between two calls. -/

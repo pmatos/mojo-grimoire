@@ -50,8 +50,8 @@ to it.
 `xs.unsafe_ptr()`, names the list as its origin, so it has another type and does not convert to this one.
 :::
 
-:::readable MojoGrimoire.Core.literalValueName MojoGrimoire.Core.isOriginGenerator
-The member `value` of a literal of a text, `"ab".value`, is a value of a type of its own too. A variable may hold it, a
+:::readable MojoGrimoire.Core.literalValueName MojoGrimoire.Core.originValueName MojoGrimoire.Core.isMemberValue MojoGrimoire.Core.isOriginGenerator
+The member `value` of a literal of a text, `"ab".value`, is a value of a type of its own too, and so is the member `origin` of a view of a text. A variable may hold it, a
 copy of it is implicit and a transfer leaves it in place, but it has no attributes and no operators. `String._InteriorOrigin`
 is an origin that takes parameters: it exists only at compile time, so a variable that would hold it
 is `notMaterializable`.
@@ -88,13 +88,13 @@ MojoGrimoire.Core.typeValueName 15499825122578721690
 
 MojoGrimoire.Core.typeValue? 18169193860081960350
 
-MojoGrimoire.Core.namedTy 12736243278602182729
+MojoGrimoire.Core.namedTy 12536845015655734894
 
-MojoGrimoire.Core.typeValueOf? 6684595749474480247
+MojoGrimoire.Core.typeValueOf? 17339236718876981187
 
 MojoGrimoire.Core.isTypeValueTy 3074415598271298816
 
-MojoGrimoire.Core.typeValueDecl 16178355150949496009
+MojoGrimoire.Core.typeValueDecl 1654357287215828500
 
 MojoGrimoire.Core.literalValueName 5402411766543592601
 
@@ -123,4 +123,8 @@ MojoGrimoire.Core.methodValue? 8084775366231148580
 MojoGrimoire.Core.heldMethod? 5827932860243462811
 
 MojoGrimoire.Core.elementPointer 7573859906177059041
+
+MojoGrimoire.Core.originValueName 8177529056560965037
+
+MojoGrimoire.Core.isMemberValue 9467371797226893844
 ```
