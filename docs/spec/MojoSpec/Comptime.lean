@@ -99,16 +99,11 @@ import MojoSpec.Comptime.Requirements
 import MojoSpec.Comptime.FunctionNames
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
-import MojoSpec.Comptime.ValueBrackets
 import MojoSpec.Comptime.OrderingValues
 import MojoSpec.Parse.CallPlaces
 import MojoSpec.Parse.Places
 import MojoSpec.Parse.AssertPlaces
 import MojoSpec.Parse.SmallCalls
-import MojoSpec.Parse.NumericSource
-import MojoSpec.Parse.SmallSource
-import MojoSpec.Parse.LoggerSource
-import MojoSpec.Parse.RandomSource
 import MojoSpec.Parse.IntrinsicSource
 import MojoSpec.Comptime.Instructions
 import MojoSpec.Parse.DTypeSource
@@ -338,14 +333,6 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.SmallSource "Small functions of the library" MojoSpec.Parse.SmallSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.NumericSource "Limits and parts of numbers" MojoSpec.Parse.NumericSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.RandomSource "Random numbers of the library" MojoSpec.Parse.RandomSource (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.SmallCalls "Calls that stand for an expression" MojoSpec.Parse.SmallCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Places "The place of a call" MojoSpec.Parse.Places (level := 1)}
@@ -354,8 +341,6 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Parse.AssertPlaces "The places of asserts" MojoSpec.Parse.AssertPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Globals "Constants that are places" MojoSpec.Comptime.Globals (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.ValueBrackets "Values in the brackets of library functions" MojoSpec.Comptime.ValueBrackets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.OrderingValues "Orderings that are computed" MojoSpec.Comptime.OrderingValues (level := 1)}
 
