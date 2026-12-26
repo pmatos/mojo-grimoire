@@ -3,10 +3,8 @@
   "behind": {
     "view-parameters/lo_lit_mw": 1820,
     "view-parameters/lo_lit_var_mw": 1820,
-    "view-parameters/rr_pf_asg": 1822,
     "view-parameters/rr_pf_m": 1822,
     "view-parameters/rr_pf_mw": 1822,
-    "view-parameters/rr_pf_v": 1822,
     "view-parameters/rt_s9": 1820,
     "view-parameters/rv_zip_refs": 1825
   }

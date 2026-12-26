@@ -65,9 +65,9 @@ two functions of one name, by what is given and by the two types (`ov_`; `S`, `M
 
 ## Left
 
-The model agrees with 513 probes. The others wait for:
+The model agrees with 515 probes. The others wait for:
 
 - `zip` over two `ref` views that the caller decides about (`rv_zip_refs`, #1825);
 - lists of views that change their elements (`lo_lit_*`, #1820);
-- `-> ref[s] Span[T, s.origin]` (`rr_pf_*`, #1822);
+- `-> ref[s] Span[T, s.origin]` of a call that is itself an argument that may be changed (`rr_pf_m`, `rr_pf_mw`, #1822);
 - views as arguments of `format` (`rt_s9`, #1820).
