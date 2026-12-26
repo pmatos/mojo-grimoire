@@ -16,10 +16,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.indexUses_exits MojoGrimoire.Elab.uses_exits MojoGrimoire.Elab.usesList_exits MojoGrimoire.Elab.locSlots_exits MojoGrimoire.Elab.originArgs_exits
+:::readable MojoGrimoire.Elab.indexUses_exits MojoGrimoire.Elab.uses_exits MojoGrimoire.Elab.usesList_exits MojoGrimoire.Elab.namedList_exits MojoGrimoire.Elab.passed_exits MojoGrimoire.Elab.discardUses_exits MojoGrimoire.Elab.locSlots_exits MojoGrimoire.Elab.originArgs_exits
 *Theorem.* Changing which slots are live at the destinations of `break`
 and `continue` leaves the slots an expression uses unchanged. This holds
-for indices and argument lists as well. A place or a reference result
+for indices and argument lists as well, for what a call given a pointer to any origin uses besides,
+and for `_ = e`. A place or a reference result
 still points into the same slots.
 :::
 
@@ -32,33 +33,39 @@ an error or a `return` goes, unchanged to the rest of the block.
 :::
 
 ```pins
-MojoGrimoire.Elab.openedBy_exits 13428817234114250151
+MojoGrimoire.Elab.openedBy_exits 17358891310716548906
 
 MojoGrimoire.Elab.scopeAfter_keeps_raising 17734268362844363435
 
-MojoGrimoire.Elab.indexUses_exits 4696473767783790281
+MojoGrimoire.Elab.indexUses_exits 3461005416136527000
 
-MojoGrimoire.Elab.uses_exits 8830491044282434399
+MojoGrimoire.Elab.uses_exits 15469482886620348626
 
-MojoGrimoire.Elab.usesList_exits 3215085661527409042
+MojoGrimoire.Elab.usesList_exits 10825360157169436691
 
-MojoGrimoire.Elab.locSlots_exits 6474796022295333306
+MojoGrimoire.Elab.locSlots_exits 4706597354270762693
 
-MojoGrimoire.Elab.originArgs_exits 16362903403773320832
+MojoGrimoire.Elab.originArgs_exits 327726572105396382
 
-MojoGrimoire.Elab.expandPlace_exits 13934190783458803812
+MojoGrimoire.Elab.expandPlace_exits 2104003474552938315
 
-MojoGrimoire.Elab.refPlaces_exits 16894387911803670680
+MojoGrimoire.Elab.refPlaces_exits 5018899153196811707
 
-MojoGrimoire.Elab.originPlaces_exits 10853824055631883963
+MojoGrimoire.Elab.originPlaces_exits 15859688907153200637
 
-MojoGrimoire.Elab.refSlots_exits 5073434717412492981
+MojoGrimoire.Elab.refSlots_exits 2656947021619570149
 
-MojoGrimoire.Elab.scopeAfter_exits 12148886231777893215
+MojoGrimoire.Elab.scopeAfter_exits 15759732360926538961
 
 MojoGrimoire.Elab.scopeAfter_keeps_exits 2803247940083462848
 
 MojoGrimoire.Elab.scopeAfter_keeps_returning 7555157470999986256
 
-MojoGrimoire.Elab.pointeeOrigins_exits 17444166479022121800
+MojoGrimoire.Elab.pointeeOrigins_exits 3166316562891899995
+
+MojoGrimoire.Elab.namedList_exits 9122406299176992796
+
+MojoGrimoire.Elab.passed_exits 17633515554039914724
+
+MojoGrimoire.Elab.discardUses_exits 112369372225243461
 ```

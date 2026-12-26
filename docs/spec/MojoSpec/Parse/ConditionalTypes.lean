@@ -42,7 +42,7 @@ their default type, so `1 if c else 2` alone is an `Int`, and any other
 conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A view that only reads and one
 that may change its elements give a view that only reads. A list literal
 in an arm takes the type expected of the conditional. So does a member with no type
-before it, `.a`, which takes the type of the other arm when none is expected. No
+before it, `.a`, and so do braces, `{1, 2}`, which take the type of the other arm when none is expected. No
 other arm is expected to have one.
 
 The conditional then converts to the type expected of it as any value of its
@@ -53,11 +53,11 @@ does, and can change its target only when both can.
 :::
 
 :::readable MojoGrimoire.Parse.armBeside
-*Rule: an arm that is a member of the expected type.* Where nothing is expected of the
+*Rule: an arm that takes the type of the other.* Where nothing is expected of the
 conditional, the arm `.a` is a member of the type of the other arm: in `var x = L.a if c else .b`
-it is `L.b`. A number written out has a type of its own here, which has no members, so
+it is `L.b`. Braces make a value of that type in the same way: `S(1, 2) if c else {3, 4}` is an `S`. A number written out has a type of its own here, which has no members, so
 `.a if c else 3` is an `unknownAttribute`. When both arms are of this form nothing gives them a
-type, and the program is rejected with `caseWithoutType`.
+type, and the program is rejected with `caseWithoutType`. Two arms in braces have the types that they have alone.
 :::
 
 :::readable MojoGrimoire.Parse.functionArm? MojoGrimoire.Parse.armsTy
@@ -120,7 +120,8 @@ the two places. Elsewhere it stays a conditional, with the type of its arms.
 
 :::readable MojoGrimoire.Parse.misfitArms
 *Rule: arms with nothing in common.* A conditional whose two arms have no common type is a
-`typeMismatch`. When both arms name types, neither is a value, which is `typeAsValue`.
+`typeMismatch`. One arm in braces that makes no value of the type of the other is `noMatchingInit`, as in
+`2 if c else {1}`, where the number written out has no initializer. When both arms name types, neither is a value, which is `typeAsValue`.
 :::
 
 ```pins
@@ -136,9 +137,9 @@ MojoGrimoire.Parse.mergedTy 11857615178747104700
 
 MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 
-MojoGrimoire.Parse.armExpected 16873430603561125239
+MojoGrimoire.Parse.armExpected 8346253402765215453
 
-MojoGrimoire.Parse.armBeside 8895381172902987305
+MojoGrimoire.Parse.armBeside 14425778419810200421
 
 MojoGrimoire.Parse.truthTest 18319633557194169452
 
@@ -162,7 +163,7 @@ MojoGrimoire.Parse.functionLiteral? 17201300883281367655
 
 MojoGrimoire.Parse.functionList? 2164729485574174744
 
-MojoGrimoire.Parse.misfitArms 5030408294630500797
+MojoGrimoire.Parse.misfitArms 12318397105088011605
 
 MojoGrimoire.Parse.joinViews 15207555502651112901
 ```

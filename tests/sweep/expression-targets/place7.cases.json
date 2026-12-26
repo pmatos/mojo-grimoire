@@ -1,0 +1,12 @@
+{"template": "place7.template", "cases": [
+{"name": "place7_a1", "statements": ["var xs = [1, 2]\n(var a, xs[a]) = (1, 2)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"},
+{"name": "place7_a2", "statements": ["var xs = [1, 2]\nvar a, xs[a] = (1, 2)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"},
+{"name": "place7_a3", "statements": ["(1, [1][0]) = (1, 2)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "place7_a4", "statements": ["var b = 1\nb, [1][0] = (1, 2)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "place7_a5", "statements": ["[1][0] = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "place7_a6", "statements": ["[1][0] = nosuch"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "place7_a7", "statements": ["(1, [1][0]) = nosuch"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "place7_a8", "statements": ["for [1][0] in [1]: pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in 'for' iterator expression"},
+{"name": "place7_a9", "statements": ["for {1}, [nosuch][0] in [(1, 2)]: pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "place7_b1", "statements": ["var a = 1\nfor a, {1: a} in [(1, 2)]: pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in 'for' iterator expression"}
+]}

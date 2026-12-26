@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.AnyOrigins
 import MojoGrimoire.Check.LoopReplay
 import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Evaluated
@@ -70,6 +71,21 @@ of the argument, which is there even in a handler that no error reaches (#1918).
 def registerParams (prog : Program) (fd : FunDecl) : List Name :=
   (fd.params.filter fun prm => prm.conv == .read && inRegister prog prm.ty).map (·.name)
 
+mutual
+/-- Whether the statement `s` holds a `for` whose pattern raises an error where none may be
+raised (`unraisedName`). -/
+def Stmt.unraised : Stmt → Bool
+  | .decl x .. => x.startsWith unraisedName
+  | .ifElse _ a b => blockUnraised a || blockUnraised b
+  | .whileLoop _ body => blockUnraised body
+  | _ => false
+
+/-- `Stmt.unraised` for a statement of the block `b`. -/
+def blockUnraised : List Stmt → Bool
+  | [] => false
+  | s :: rest => Stmt.unraised s || blockUnraised rest
+end
+
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
@@ -79,7 +95,8 @@ a caller that checks many bodies finds once (#880).
 When the body has a
 `break` or a `continue` outside any loop that can be reached, it gives
 that error (`notInLoop`, #276); otherwise, when it can reach its end and
-the function returns a result, it gives the missing return. The flow phase
+the function returns a result, it gives the missing return, and then `raisingCall` for
+a `for` that raises where it may not (`blockUnraised`). The flow phase
 reports either before its other errors (`checkFlow`). The type phase then checks the
 body at `place` of a function that the compiler evaluates itself (`checkEvaluated`).
 An `@unavailable` function has no body to check. Otherwise the state
@@ -102,6 +119,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
       if fd.result != Ty.noneType || fd.origin.isSome then return some (CheckError.missingReturn fd.name)
       checkExit prog
       return none).run start
+  let missing := missing <|> if phase == .flow && blockUnraised fd.body then some CheckError.raisingCall else none
   if phase == .type then checkEvaluated prog place fd missing.isSome
   pure (missing, s.events)
 
@@ -253,7 +271,8 @@ a method that redefines an earlier one of its name rejected there
 (`repeatedBefore`), with the struct's members (#360). The required strict
 order of a Comparable struct is checked after the source methods and
 before any supplied comparison uses it (#194). A trait holds no field:
-its first is `invalidType` (#1333). The copy initializer
+its first is `invalidType` (#1333). A field whose type names a pointer to any origin is the error where it
+stands among the members (`anyField`, #1822). The copy initializer
 that the compiler synthesizes is checked right after `__init__`, where a
 field that holds an `ImplicitlyCopyable` struct by value also meets the
 cycle that the search for trivial copies finds (`copyCycle`), field by
@@ -274,11 +293,13 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   let mut missing : List Rejection := []
   let ordered := orderedMembers sd ms
   for m in ordered do
+    atStruct (checkFieldsBefore sd ms m)
     atStruct (if suppliedMethod sd m then checkComparable prog sd else pure ())
-    if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
+    if let some n := repeatedBefore sd ordered m then repeatedMethod prog sd.name n
     if let some (where_, check) := memberCheck prog strict sd resolved m then
       missing := missing ++ (← located where_ (check .type .ends))
     if m == .init then checkCopying prog sd
+  if let some t := anyField sd ms then throw ⟨sd.name, .invalidType t⟩
   for (_, t) in sd.fields do
     if let some v := deinitCycle prog sd t then throw ⟨v, .recursiveStruct v⟩
   if sd.init.isNone then checkCopying prog sd

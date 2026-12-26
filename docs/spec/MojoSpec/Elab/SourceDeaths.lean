@@ -19,14 +19,22 @@ place of the operation that starts from it, a temporary that holds a call's
 value once where it is filled too.
 :::
 
-:::readable MojoGrimoire.Elab.owns MojoGrimoire.Elab.madeBefore MojoGrimoire.Elab.clearOf MojoGrimoire.Elab.allClearOf MojoGrimoire.Elab.copiesPart
+:::readable MojoGrimoire.Elab.pathName MojoGrimoire.Elab.refsInto MojoGrimoire.Elab.refersFrom
+*Definition: what a `ref` variable refers into.* After `ref r = h.t`, the variable $`r` may refer
+into the field `h.t`, and after any other `ref r = e` into each variable that $`e` names. When $`e`
+names another `ref` variable, $`r` may also refer into what that one refers into. While $`r` is
+still to be read, so are these.
+:::
+
+:::readable MojoGrimoire.Elab.owns MojoGrimoire.Elab.madeBefore MojoGrimoire.Elab.clearRoot MojoGrimoire.Elab.clearOf MojoGrimoire.Elab.allClearOf MojoGrimoire.Elab.copiesPart
 *Definition: operands that hold a part of a variable.* A parameter owns what
 it is given when it is a `var` or a `deinit` parameter. An operand copies a
 part of a variable $`x` when it is given to a parameter that owns it and is a
-place that starts from $`x`, or a call that returns a reference into $`x`. An
+place that starts from $`x` or from a `ref` variable that may refer into $`x`, or a call that
+returns a reference into $`x`. An
 operand is clear of $`x` when it holds no part of
 it once it is evaluated: a literal, an operator's result, a call that returns
-no reference, or a place of another variable that is no reference, or a
+no reference, or a place of another variable that is no `ref` into $`x`, or a
 reference that a call returns into such variables only.
 :::
 
@@ -37,6 +45,9 @@ copy, before the next operand is copied. This holds when every operand after
 it is clear of the variable, and so is every one before it that is only read,
 which is read once all copies are made.
 :::
+
+In `f(a, b[0], r)` after `ref r = a`, the variable `a` is copied and dies only after `r` is
+copied too, while `b` dies right after its copy.
 
 :::readable MojoGrimoire.Elab.foreignDeaths MojoGrimoire.Elab.earlierDeaths MojoGrimoire.Elab.earlierDeathsOf
 *Rule: a copy before a nested literal.* When a list literal, or a subscript
@@ -61,7 +72,7 @@ MojoGrimoire.Elab.owns 228893816168810342
 
 MojoGrimoire.Elab.madeBefore 13728390707250290315
 
-MojoGrimoire.Elab.clearOf 6974248609636192441
+MojoGrimoire.Elab.clearOf 15422161952914865447
 
 MojoGrimoire.Elab.allClearOf 9759449756859948430
 
@@ -75,5 +86,13 @@ MojoGrimoire.Elab.earlierDeathsOf 16315167562550466591
 
 MojoGrimoire.Elab.stripExprs_settleFrom 5804695719807035163
 
-MojoGrimoire.Elab.copiesPart 4290760407960294506
+MojoGrimoire.Elab.copiesPart 8011340542465910028
+
+MojoGrimoire.Elab.pathName 9224931881210471292
+
+MojoGrimoire.Elab.refsInto 9884622772041251656
+
+MojoGrimoire.Elab.refersFrom 7131965506320351267
+
+MojoGrimoire.Elab.clearRoot 10747691777783150232
 ```

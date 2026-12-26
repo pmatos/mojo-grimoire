@@ -80,7 +80,7 @@ binds its argument $`x` as any other call does.
 *Rule: `next(it)` and `iter(r)`.* When the operand is a struct of the program that
 conforms to `Iterator`, `next(it)` is the call `it.__next__()`, whose value it moves once more. The operand must be
 a place that may change. When it conforms to `Iterable`, `iter(r)` is
-`r.__iter__()`. A type parameter whose bounds include neither trait of a loop has none of
+`r.__iter__()`, also of a type parameter with that bound. A type parameter whose bounds include neither trait of a loop has none of
 these methods.
 :::
 
@@ -104,7 +104,7 @@ MojoGrimoire.Parse.bindCalled 4877276976576299761
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 7793122840494582335
+MojoGrimoire.Parse.bindCalls 15127499116379909475
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -120,9 +120,9 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 7023624352658948683
+MojoGrimoire.Parse.bindMade 17518136878457352333
 
-MojoGrimoire.Parse.ownIterable? 9990742250578899376
+MojoGrimoire.Parse.ownIterable? 1565399966359110655
 
 MojoGrimoire.Parse.iteratedPlace 9653897829747375087
 
@@ -133,6 +133,5 @@ MojoGrimoire.Parse.calledField 7421387775655761971
 MojoGrimoire.Parse.reversedBraces? 4189059839533715164
 
 MojoGrimoire.Parse.bracketedIterator? 13389440399789872374
-
 MojoGrimoire.Parse.bindPrefetch 15377882233093800185
 ```

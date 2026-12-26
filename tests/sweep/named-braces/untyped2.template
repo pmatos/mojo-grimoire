@@ -1,0 +1,10 @@
+@fieldwise_init
+struct R(ImplicitlyCopyable):
+    var n: Int
+    comptime A = R(5)
+
+
+def main() raises:
+#each
+    $body
+#end

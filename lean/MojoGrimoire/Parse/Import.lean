@@ -42,10 +42,11 @@ def modelled : List (String × List Name) :=
    ("std.collections.optional", ["EmptyOptionalError", "Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
    ("std.io", ["IOError", "IOErrorKind"]),
-   ("std.hash", ["Hashable", "Hasher", defaultHasher, "hash"]),
-   ("std.memory", Check.pointerNames.map (·.1) ++ importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++ stackFunctions ++
+   ("std.format.tstring", [templateTrait]),
+   ("std.hash", ["Hashable", "Hasher", defaultHasher, hashBuilder, "hash"]),
+   ("std.memory", Check.pointerNames.map (·.1) ++ importedOwners.erase managedOwner ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++ stackFunctions ++
      opaqueNames.map (·.1)),
-   ("std.memory.alloc", [allocationOwner, thinOwner, layoutOwner, bareAllocation] ++ allocationFunctions),
+   ("std.memory.alloc", [allocationOwner, thinOwner, managedOwner, layoutOwner, bareAllocation] ++ allocationFunctions),
    ("std.memory.arc_pointer", [sharedOwner]),
    ("std.memory.maybe_uninit", [maybeOwner]),
    ("std.memory.memory", blockFunctions),
@@ -54,7 +55,7 @@ def modelled : List (String × List Name) :=
    ("std.memory.stack_allocation", stackFunctions),
    ("std.memory.unsafe", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
-   ("std.hash.hasher", ["Hasher", defaultHasher]),
+   ("std.hash.hasher", ["Hasher", defaultHasher, hashBuilder]),
    ("std.reflection", ["reflect", "Reflected", "reflect_fn"]),
    ("std.sys", ["argv", "stderr", "stdin", "stdout"] ++ layoutFunctions ++ buildFunctions.filter (questionModule · == "std.sys") ++
      machineFunctions ++ exitFunctions ++ adviceFunctions),

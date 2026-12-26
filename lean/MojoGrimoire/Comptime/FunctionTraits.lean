@@ -36,6 +36,15 @@ def traitType? (k : Name) : Option Ty := do
   | .fn .. => some (Ty.substStructs [("Never", neverType)] t)
   | _ => none
 
+/-- Rejects the argument `e` in brackets, where it is a function type that is no type of a value, for the
+first name in it that nothing declares. -/
+def rejectUndeclaredIn (sc : Scope) (e : Expr) : M Unit := do
+  let k := match e with
+    | .place (.var k) | .call "$type" [.list (.struct k) []] => k
+    | _ => ""
+  let some x := (traitType? k).bind (unknownIn (← get)) | return
+  if (sc.names.lookup x).isNone then reject sc (.unknownVariable x)
+
 /-- The name in such a trait of the parameter `p`, the one at `i` of the function type. -/
 def traitParam (i : Nat) (p : Formal) : Name :=
   let x := if p.name == "" then s!"a{i}" else bareName p.name
@@ -143,7 +152,8 @@ def meets (st : State) (t : Ty) (k : Name) : Bool :=
       let held := (st.withLibrary t).2 matches .struct _
       meetsBound st.out t k st.withLibrary || (!held && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
         "RegisterPassable"].contains k) || ((appliedGeneric? r).isNone && k == "TrivialRegisterPassable")
-    | _ => meetsBound st.out t k st.withLibrary
+    -- A type that no declaration makes can be copied, moved and destroyed, and nothing more.
+    | _ => meetsBound st.out t k st.withLibrary || isFunctionType t && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "AnyType"].contains k
 
 /-- The function type whose trait bounds the parameter in brackets `p`. -/
 def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?

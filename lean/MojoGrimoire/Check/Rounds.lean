@@ -161,10 +161,11 @@ def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
     let ordered := turns.map (·.2)
     for (n, m) in turns do
       constants sd.name n
+      checkAt sd.name (checkFieldsBefore sd ms m)
       if let .method j := m then
         resolveMethod prog false sd j
         if sd.trait then ((sd.methods[j]?).map (·.name)).forM (resolveDefaults prog resolved sd ·)
-      if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
+      if let some n := repeatedBefore sd ordered m then repeatedMethod prog sd.name n
       if let some fd := memberBody sd m then
         if let some (who, _) := memberCheck prog false sd resolved m then
           resolveBody prog who fd fun fd =>

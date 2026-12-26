@@ -123,15 +123,17 @@ def headPieces (prog : Program) (t : Ty) (name : String) : List String :=
   | .array u n => sized "Array" u n
   | .struct s =>
     let args := (appliedArguments prog s).getD []
+    let held := args.filter (!isHashBuilder ·)
     match genericOf? s, args.map fun u => (u, typeNumber? u) with
     | some "StaticTuple", [(u, _), (_, some n)] => sized "StaticTuple" u n
     | some "IndexList", (_, some n) :: _ =>
       applied "IndexList" ["", toString n, ", ", ((indexType? s).elim (.int .int64) (·.2)).dtypeName]
     | some "BitSet", [(_, some n)] => applied "BitSet" ["", toString n]
-    | some "Set", [(u, _)] => applied "Set" ("" :: named u ++ ["", ", ", "Hasher", "=", "", hashBuilderText, ""])
+    | some "Set", (u, _) :: _ =>
+      applied "Set" ("" :: named u ++ ["", ", ", "Hasher", "=", "", builderText args (typeText (structText prog 64) 2), ""])
     | some g, _ =>
       let known := ["Optional", "Tuple", "Dict", "StringDict", "Deque", "LinkedList", "Counter", "Variant", sharedOwner, singleOwner]
-      if known.contains g then types g args else [name]
+      if known.contains g then types g held else [name]
     | none, _ => [name]
   | _ => [name]
 
@@ -141,14 +143,13 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
   let name ← reprHead prog t
   let head := headPieces prog t name
   let parts (ts : List Ty) := ts.zipIdx.map fun (u, k) =>
-    (s!"R{k}", Ty.struct (functionName reprWriter [Print.tyText u]))
+    (s!"R{k}", Ty.struct (functionName reprWriter [closedText u]))
   let plain := reprBody ["w._repr(x)"]
   match t with
   | .list u | .array u _ => pure (reprRowSource (head ++ ["(", "["]) none ["]", ")"], parts [u])
-  | .listIter u (.view .changing) | .listIter u (.view .reading) =>
-    if u == .struct "$text" then pure (reprBody ["w._repr(String(x))"], [])
-    else pure (reprRowSource (head ++ ["(", "["]) none ["]", ")"], parts [u])
-  | .listIter (.struct "$text") (.view _) => pure (reprBody ["w._repr(String(x))"], [])
+  | .listIter (.struct "$text") (.view _) | .listIter (.struct "$text") (.held ..) => pure (reprBody ["w._repr(String(x))"], [])
+  | .listIter u (.view .changing) | .listIter u (.view .reading) | .listIter u (.held ..) =>
+    pure (reprRowSource (head ++ ["(", "["]) none ["]", ")"], parts [u])
   | .struct s =>
     if let some v := VectorTy.ofName? s then
       let head := ["SIMD[", "DType.", v.lane.dtypeName, ", ", "", toString v.length, "]("]
@@ -160,7 +161,7 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
     else if let some ts := variantTypes? prog t then pure (reprVariantSource head ts.length, parts ts)
     else if isSequenceTy t then
       pure (reprRowSource (head ++ ["(", "["]) none ["]", ")"] "._entries", parts (← appliedArguments prog s))
-    else if isCounterTy t then pure (reprCounterSource head, parts (← appliedArguments prog s))
+    else if isCounterTy t then pure (reprCounterSource head, parts ((← appliedArguments prog s).take 1))
     else if isIndexListName s || isBitSetTy t then
       pure (reprBody (writeTexts (head ++ ["("]) ++ ["w._writeOne(x)"] ++ writeTexts [")"]), [])
     else if isStaticTupleName s then
@@ -171,9 +172,9 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
     else if isDictTy t then
       let args ← appliedArguments prog s
       pure (reprTableSource head ["R0(x._entries[j].key, w)", "w._writeOne(\": \")", "R1(x._entries[j].value, w)"],
-        parts (if isKeywordDictTy t then .string :: args else args))
-    else if genericOf? s == some "Set" then
-      pure (reprTableSource head ["w._writeOpen()", "R0(x._entries[j], w)", "w._writeClose()"], parts (← appliedArguments prog s))
+        parts (if isKeywordDictTy t then .string :: args else args.take 2))
+    else if isSetTy t then
+      pure (reprTableSource head ["w._writeOpen()", "R0(x._entries[j], w)", "w._writeClose()"], parts ((← appliedArguments prog s).take 1))
     else if ownsValue s then
       pure (reprPartsSource (head ++ ["("]) [([], some "[]")] [")"], parts (← appliedArguments prog s))
     else if isTupleName s then
@@ -192,11 +193,15 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
         ("L", Ty.struct (lacking "Writable")) :: parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
   | _ => pure (plain, [])
 
+/-- The text of `repr`, or of the function that writes what it gives (`reprWriter`), for a value of the
+type `t`, and what its names stand for beside `F` and `T`. -/
+def reprText (prog : Program) (t : Ty) (whole : Bool) : Option (String × List (Name × Ty)) :=
+  if whole then some (reprSource, [("R0", .struct (functionName reprWriter [closedText t]))]) else reprWriterSource prog t
+
 /-- The declaration of `repr`, or of the function that writes what it gives
 (`reprWriter`), named `f`, for a value of the type `t`. -/
 def reprDecl (prog : Program) (f : Name) (t : Ty) (whole : Bool) : Option FunDecl := do
-  let (text, names) ← if whole then some (reprSource, [("R0", Ty.struct (functionName reprWriter [Print.tyText t]))])
-    else reprWriterSource prog t
+  let (text, names) ← reprText prog t whole
   (← libraryText (("F", .struct f) :: ("T", t) :: names) text).funs.head?
 
 /-- Whether every part of a value of the type `t` has a representation here:
@@ -206,7 +211,7 @@ def representable (prog : Program) : Nat → Ty → Bool
   | 0, _ => false
   | fuel + 1, t => (reprHead prog t).isSome && match t with
     | .listIter (.struct "$text") _ => true
-    | .list u | .array u _ | .listIter u (.view .changing) | .listIter u (.view .reading) => representable prog fuel u
+    | .list u | .array u _ | .listIter u (.view .changing) | .listIter u (.view .reading) | .listIter u (.held ..) => representable prog fuel u
     | .struct s =>
       if t == errorTy prog || isVectorName s then true
       else if isAppliedName s then ((appliedArguments prog s).getD []).all fun u => (typeNumber? u).isSome || representable prog fuel u

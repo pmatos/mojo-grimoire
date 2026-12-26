@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.AllocationSource
 import MojoGrimoire.Parse.LayoutArguments
+import MojoGrimoire.Parse.ManagedMemory
 import MojoGrimoire.Parse.TupleTypes
 
 /-!
@@ -21,10 +22,11 @@ starts with, before the name of the type. -/
 def keyedMark : String := "$keyed "
 
 /-- The call of the owner `f` that the program imports with the arguments `args`,
-each given by its name. Without names an `OwnedPointer` takes one value, and the
+each given by its name. `ManagedAllocation` takes memory without one. Without names an `OwnedPointer` takes one value, and the
 others take nothing. -/
 def ownerCreation? (prog : Program) (f : Name) (args : List Expr) : Option Expr := do
-  guard ([allocationOwner, thinOwner, singleOwner].contains f && prog.imported.contains f)
+  guard ([allocationOwner, thinOwner, managedOwner, singleOwner].contains f && prog.imported.contains f)
+  if f == managedOwner && args.length == 1 then return .call (keyedMark ++ f) args
   let (names, values) := (args.map splitKeyword).unzip
   if !args.isEmpty && names.all (·.isSome) then return .call (keyedMark ++ f) args
   guard (f != singleOwner || names.any (·.isSome))
@@ -51,6 +53,11 @@ their names, make. -/
 def keyedOwner (prog : Program) (g : Name) (rs : List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
   let single (u : Ty) := appliedName singleOwner [Print.tyText u]
   match rs.map fun (e, t) => ((splitKeyword e).1, (splitKeyword e).2, t) with
+  | [(none, a, some u)] => do
+    guard (g == managedOwner)
+    let t ← ownedBy? prog allocationOwner u
+    guard (managed prog t)
+    pure (.call (typeName (managedTy t)) [borrowedTransfer a], some (managedTy t))
   | [(some "unsafe_owned_ptr", p, _), (some "layout", l, some u)] => do
     guard (g == allocationOwner)
     let t := allocationTy (← ownedBy? prog layoutOwner u)

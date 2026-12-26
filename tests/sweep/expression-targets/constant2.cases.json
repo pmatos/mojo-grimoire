@@ -1,0 +1,5 @@
+{"template": "constant2.template", "cases": [
+{"name": "constant2_a1", "statements": ["comptime a = 1\nvar xs = [1, 2]\nvar b = 0\nb, xs[a] = 5, 6\nprint(xs[1], b)"], "outcome": "finished", "stdout": ["6 5"]},
+{"name": "constant2_a2", "statements": ["comptime a = 1\nvar xs = [1, 2]\nxs[a], xs[a - 1] = 5, 6\nprint(xs[1])"], "outcome": "finished", "stdout": ["5"]},
+{"name": "constant2_a3", "statements": ["comptime a = 1\nvar xs = [1, 2]\n[xs[a], xs[a - 1]] = [5, 6]\nprint(xs[1])"], "outcome": "finished", "stdout": ["5"]}
+]}

@@ -122,6 +122,15 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
             let st ← get
             if let some sd := (findStruct st.out a).filter (·.archetype) then
               f := { f with hidden := (paramName x, hiddenBounds st.source sd m) :: f.hidden }
+    -- A call without a type has an error of its own, but for what has none by itself: `{}`, and
+    -- `{v=1}`, a call of an instance that is still being made.
+    else if e matches .call .. | .callValue .. then
+      if let some why ← r.wrong sc e then
+        let unmade := match why with
+          | .invalidType _ => true
+          | .unknownVariable x => isMadeInstance x
+          | _ => false
+        unless unmade do reject sc why
   pure f
 
 /-- What the default values that a call with the arguments `args` of the

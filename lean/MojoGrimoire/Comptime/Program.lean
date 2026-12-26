@@ -63,22 +63,38 @@ def traitTypes (p : Program) : List Name :=
     (fd.result :: fd.params.map (·.ty)).filterMap fun | .struct s => some s | _ => none
   (named.eraseDups.filter fun s => (findStruct p s).any fun sd => !sd.trait && (signature? p s).isNone)
 
+/-- Reads the bodies that wait, the next one first. Where one is rejected, an error that `earlier`
+finds in the bodies read before it comes first. -/
+def drain (r : Reader) (earlier : Program → Option Rejection) : Nat → M Unit
+  | 0 => outside "a program that never stops growing"
+  | n + 1 => do
+    let st ← get
+    let t :: rest := st.pending | return
+    let st := { st with pending := rest }
+    match (readTask r t).run st with
+    | .error (.rejected e) => throw (.rejected ((earlier st.out).getD e))
+    | .error stop => throw stop
+    | .ok ((), st) => set st
+    drain r earlier n
+
 /-- The program that runs, from the functions that `main` reaches and those
-that the program exports. -/
-def reached (r : Reader) : M Program := do
+that the program exports. `earlier` finds an error in the bodies read so far (`drain`). -/
+def reached (r : Reader) (earlier : Program → Option Rejection) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
       modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases } }
   requestPlain r "main"
+  -- Inference writes the call that `e.get_stack_trace()` stands for.
+  if source.funs.any (·.name == "$stackTrace") then requestPlain r "$stackTrace"
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
-  drain r 1000000
+  drain r earlier 1000000
   for (w, _) in exports source do requestExported r w
   -- An assert may hold a place whose type the program does not name.
   let places := if source.structs.any (·.name == hiddenLocation) then [hiddenLocation] else []
   for s in traitTypes source ++ places do let _ ← requestStruct r s []
-  drain r 1000000
-  settleConversions r [] (drain r 1000000) roundLimit
+  drain r earlier 1000000
+  settleConversions r [] (drain r earlier 1000000) roundLimit
   pure (← get).out
 
 /-- The program with `StaticString` for `StringLiteral` as the type of a

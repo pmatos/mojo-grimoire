@@ -28,11 +28,16 @@ change the elements but never the view.
    `__unsafe_is_trivially_*`, which are `True` for elements of any type
    (`vf_1`, `vf_2`). `_ = s.T` does nothing, `print(s.T)` is `notPrintable`
    and `var t = s.Immutable` is `typeAsValue` (`vf_4`, `vf_6`, `vf_7`).
+   `s.__init__(…)` makes a new view, with no elements where it has no argument, and leaves `s`
+   as it is. So does an `Optional` (`sn_init_d`, `init1_*`).
    `s.T` is a type like any other: `var x: s.T = 3`, `s.T(4)` (`so_T_1`,
    `vf_3`). `s.mut` says whether the view can change its elements (`vf_5`).
 3. **None of them can be assigned**: `immutablePlace` (`vb_set_*`, `vf_8`,
    `vf_9`, `vf_12`, `vf_13`). The two stored parts `_len` and `_data` can
-   (`vb_set__len`).
+   (`vb_set__len`), and the view is another one afterwards: `s._len = 1`
+   leaves one element, and `s._data = p` moves the view (`vp_n*`, `vp_d*`).
+   `s._len` is `len(s)`, `s._data` is `s.unsafe_ptr()`, and `s.as_ref()` is
+   the pointer to the first element, which an empty view gives too (`vp_r*`).
 4. **Any other name** is `unknownAttribute`, the methods of `List` included:
    `append`, `index`, `sort` (`vb_append`, `sn_sort`, `sq_17`). The names of
    `Span` are no names of `List` either: `l.as_imm()`,
@@ -82,20 +87,21 @@ change the elements but never the view.
 - `vb_NAME`: `_ = s.NAME`; `vb_set_NAME`: `s.NAME = 1`; `vb_print_NAME`.
 - `sn_NAME`: `s.NAME()` on a line of its own.
 - `so_`, `sq_`, `sr_`: what the methods do; `ss_`: loops; `vf_`: constants
-  and types.
+  and types; `vp_`: the parts `_len`, `_data` and `as_ref()` of a view;
+  `vk_`: the constant `mut`.
 
 The names of `vb_` were found by compiling `_ = s.NAME` for 716 names
 of the library.
 
 ## Status
 
-Steps 1 to 5 of the loop are done: the model agrees on 163 of the 202 probes.
+Steps 1 to 5 of the loop are done: the model agrees on 219 of the 254 probes.
 The others are in `behind.json`, each under the issue it waits for:
 
-- `as_ref`, `unsafe_origin_cast` and the stored parts `_len` and `_data`
-  (#1822);
+- `unsafe_origin_cast`, `as_ref` of an empty view, and the errors of wrong
+  arguments of `as_ref` and wrong values of `_len` (#1822);
 - `apply` and `count`, which take functions of vectors (#1813);
 - the constant `mut` of a view whose type does not say it, as that of `Span(xs)`, `device_type`
   as a call and `get_type_name` (#1822);
-- `__merge_with__` (#1753), `s.__init__()` (#1597), and the class of the error for
-  `unsafe_assume_init` (`vf_15`, #1596).
+- `__merge_with__` (#1753) and the class of the error for `unsafe_assume_init` (`vf_15`, #1596);
+- `__init__` called on a value of another type (`init1_b*`), under the issue of the type.

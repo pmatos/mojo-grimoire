@@ -4,7 +4,6 @@
     "memory-library/al_align_param": 1822,
     "memory-library/al_align_print": 1822,
     "memory-library/al_bytes_layout": 1822,
-    "memory-library/al_managed": 1822,
     "memory-library/al_storage_init": 1822,
     "memory-library/al_storage_write": 1822,
     "memory-library/cm_struct": 1822,

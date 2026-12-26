@@ -28,7 +28,9 @@ the caller, which the generic function cannot name.
 5. **A struct** `B[T]` at such a type is a struct with an origin parameter (`s_*`, `f_s_*`): a
    `B[Pointer[Int, origin_of(a)]]` keeps `a` alive, and dies as a struct that holds a pointer does.
    Its methods, static methods, `Self` and `B[Self.T]` have that origin. Origins that the
-   struct declares itself come first.
+   struct declares itself come first. `B[type_of(v)]` has the origin of the view or the pointer
+   `v`, also when `v` is written out, as in `type_of(Span(a))`, or is an element of a
+   tuple (`s_st_s`, `origin1_*`).
 6. **The traits** of a pointer do not depend on what it points to (`tp_*`, `ti_*`), and
    those of a view depend on its elements (`ts_*`, `tx_*`).
 

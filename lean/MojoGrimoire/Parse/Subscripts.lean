@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Parse.SliceChoice
 import MojoGrimoire.Parse.StoredFirst
+import MojoGrimoire.Parse.StoreTargets
 
 /-!
 The binding of the indices of a subscript to the parameters of the getter
@@ -77,7 +78,7 @@ def libraryIndex (t : Ty) (args : List Expr) : Option (Except Name Expr) :=
 /-- The place that the subscript of the text `q` by a unit is, whose one index
 `args` gives by keyword (#1820): what the method that gives the view of that
 part gives. No getter takes a step, and that of a `String` no
-slice of graphemes. -/
+slice of graphemes, and a method named without a call is no index. -/
 def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Option Place := do
   let [arg] := args | none
   let (some x, i) := splitKeyword arg | none
@@ -86,11 +87,14 @@ def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) 
   guard (textTy t || viewsText t)
   let part (m : Name) (vs : List Expr) := Place.deref "$refPart" (.method q m vs)
   let r := inferExpr prog env .unknown i
+  if isMethodRef r.1 then return part (noMatchName "__getitem__") []
   if unsettled r.1 then return .deref "$refPart" (unsettledElement r).1
   let item := part (textItemMethod unit) [intIndex .int (indexedBy prog "_one_index" (i, r.2), r.2)]
   let .call f vs := i | return item
   let some s := sliceOf f | return item
-  let ts := vs.map fun v => (inferExpr prog env .unknown v).2
+  let rs := vs.map (inferExpr prog env .unknown)
+  if rs.any fun r => isMethodRef r.1 then return part (noMatchName "__getitem__") []
+  let ts := rs.map (·.2)
   let bound : SlicePart → Option Ty → TextBound
     | .absent, _ => .absent
     | _, some .noneType => .none
@@ -114,6 +118,8 @@ standard library takes one, or nothing takes any; and otherwise of all of
 them (`indices`). An index that does not bind names the reason. -/
 def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Place :=
   if let some p := textSubscript prog env q args then p else
+  -- A text for C has no elements, whatever is in the brackets.
+  if (inferBase prog env q).ty.any isForeignText then .index q (.int 0) else
   let args := match (inferBase prog env q).ty with
     | some (.struct s) => slicesFor prog env s args
     | _ => args
@@ -256,6 +262,8 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
     | some (.struct s) => slicesFor prog env s args "__setitem__" e
     | _ => args
   let (names, values) := (args.map splitKeyword).unzip
+  if onlyStores prog env q then .expr (.place (.index q (values.headD e))) else
+  if storesInValue prog env q then .expr (bindMethod prog env q "__setitem__" (args ++ [e])) else
   match (inferBase prog env q).ty with
   | some t =>
     if !(libraryGetter t).isEmpty then match libraryIndex t args with
@@ -263,7 +271,7 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
       | _ => .assign (bindIndices prog env q args) e
     else match t with
     | .struct s =>
-      if let some f := unmetEntryMethod? prog t "__setitem__" then .expr (.call f (args ++ [e])) else
+      if let some f := unmetEntryMethod? prog t "__setitem__" then .expr (.call f ((args ++ [e]).map borrowedTransfer)) else
       let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
       if gets.isEmpty then .assign (if values.isEmpty then .index q e else bindIndices prog env q args) e else
       match misfit? gets sets names values e, sets, values with

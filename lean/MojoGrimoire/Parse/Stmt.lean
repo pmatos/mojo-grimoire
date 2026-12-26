@@ -302,8 +302,8 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := ((["Variant", "Atomic", "DictKeyError", "EmptyOptionalError", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
-            foreignTextName :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
+        imported := ((["Variant", "Atomic", "DictKeyError", "EmptyOptionalError", "Ordering", "fence", defaultHasher, hashBuilder] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
+            foreignTextName :: templateTrait :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
           opaqueImports st.imports declared
         cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog

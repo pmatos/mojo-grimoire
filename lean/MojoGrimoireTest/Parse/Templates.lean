@@ -23,6 +23,7 @@ private def outcome (body : List String) : Option Outcome :=
   match parseSubset ("\n".intercalate (noisy ++
     ["def main():", "    var x = 3", "    var s: String = \"ab\""] ++ body.map ("    " ++ ·)) ++ "\n") with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 private def prints (body out : List String) : Bool :=
@@ -68,8 +69,22 @@ private def rejects (body : List String) (e : CheckError → Bool) : Bool :=
 #guard rejects ["var t = t\"{x}\"", "t = t\"{x}\"", "print(t)"] (· matches .typeMismatch ..)
 #guard rejects ["var t = t\"{x}\"", "var u = t", "print(u)"] (· matches .implicitCopy ..)
 
--- A list or a tuple that holds one with a hole is outside the subset.
-#guard (outcome ["var l = (t\"{x}\", 1)", "x = 4", "print(l)"]).isNone
+-- What a list, a tuple or an argument holds is the same t-string.
+#guard prints ["var l = (t\"{x} {x + 1}\", 1)", "x = 4", "print(l)"] ["(4 4, 1)"]
 #guard prints ["print((t\"a\", 1))"] ["(a, 1)"]
+#guard prints ["var l = ((t\"<{x}>\", 1), 2)", "x = 5", "print(l[0][0])"] ["<5>"]
+#guard prints ["var l: List = [t\"<{x}>\"]", "x = 5", "print(l[0])"] ["<5>"]
+#guard prints ["var l = (t\"{P(1)}{P(2)}\", P(3))", "print(l[1].n)", "print(\"-\")"] ["3", "del 3", "del 2", "del 1", "-"]
+#guard prints ["var l = (t\"{s.strip()}\", 1)", "s += \"c\"", "print(l, s)"] ["(ab, 1) abc"]
+#guard prints ["var l = (1, Optional(t\"{x}\"))", "print(repr(l[1]))"] ["Optional[TString[{}, {}, {}, {}]](TString())"]
+#guard rejects ["var p = P(1)", "var l = (t\"{p}\", 1)", "var q = p^", "print(l[1])", "print(q.n)"]
+  (· matches .uninitializedUse ..)
+#guard rejects ["var xs: List[Int] = [1]", "var l = (t\"{xs[0]}\", 1)", "xs.append(2)", "print(l)"]
+  (· matches .invalidatedReference ..)
+#guard rejects ["var l: List = [t\"{x}\"]", "l.append(t\"{x}\")", "print(1)"] (· matches .typeMismatch ..)
+#guard rejects ["print(t\"{s.upper}\")"] (· matches .unsupportedBoundMethod ..)
+#guard rejects ["var t = t\"{Int}\""] (· matches .typeAsValue ..)
+#guard rejects ["print(String(t\"{Int}\"))"] (· matches .typeAsValue ..)
+#guard rejects ["_ = t\"{noisy}\""] (· matches .unknownVariable ..)
 
 end MojoGrimoireTest.Parse.Templates

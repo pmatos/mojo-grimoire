@@ -234,7 +234,7 @@ uses the same loading order and fills its hidden slot then. A literal
   destroys any other value $`e` gives, leaving a returned reference
   intact (`discardWith`). In `r[i][0]` with a range `r`, both indices
   run. The discarded integer requires no storage.
-  `print` writes its arguments separated by spaces (`writtenParts`). `if`,
+  `print` writes its arguments separated by spaces (`writtenLine`). `if`,
   `while` and `for` run their blocks in scopes of their own, each iteration of a
   loop in one (`loopTest`). `break` and `continue` leave the body of the
   innermost loop: the first ends the loop, and the second goes on to its
@@ -261,7 +261,7 @@ MojoGrimoire.Interp.advanceRange 3949150942939899021
 
 MojoGrimoire.Interp.rangeCall 4695334130908937855
 
-MojoGrimoire.Interp.builtinResult 5366439497636474350
+MojoGrimoire.Interp.builtinResult 13319030609117956339
 
 MojoGrimoire.Interp.destroy 3455714623644333356
 
@@ -271,13 +271,13 @@ MojoGrimoire.Interp.destroyOwned 388446568945153323
 
 MojoGrimoire.Interp.placeRef 5183450064320518477
 
-MojoGrimoire.Interp.evalExpr 17289295616726376048
+MojoGrimoire.Interp.evalExpr 4740005345831287962
 
 MojoGrimoire.Interp.evalResult 1215152040187017633
 
 MojoGrimoire.Interp.dropAll 14429407888186397248
 
-MojoGrimoire.Interp.evalOperand 7337900788352792527
+MojoGrimoire.Interp.evalOperand 7601476276734554972
 
 MojoGrimoire.Interp.loadOperand 11019393281648345785
 
@@ -289,11 +289,11 @@ MojoGrimoire.Interp.loadArg 8595968033702607881
 
 MojoGrimoire.Interp.evalLogic 12520126890713791872
 
-MojoGrimoire.Interp.evalArgs 9013943958594975111
+MojoGrimoire.Interp.evalArgs 7800956931586198608
 
 MojoGrimoire.Interp.callFun 8933163032649227455
 
-MojoGrimoire.Interp.evalCall 3832461707811488895
+MojoGrimoire.Interp.evalCall 4356470364386700330
 
 MojoGrimoire.Interp.evalListArg 16010487382337151689
 
@@ -321,7 +321,7 @@ MojoGrimoire.Interp.discardDeclWith 6243142015456426031
 
 MojoGrimoire.Interp.Result.read 11173268804495183915
 
-MojoGrimoire.Interp.writingResult 1880324777323814075
+MojoGrimoire.Interp.writingResult 3250074663283594161
 
 MojoGrimoire.Interp.stringResult 9086881216493710083
 

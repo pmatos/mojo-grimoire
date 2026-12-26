@@ -43,7 +43,7 @@ name of the pattern has the type of its part, or of the slice that it stands
 for after a `*`.
 :::
 
-:::readable MojoGrimoire.Parse.TypedScope.loopOutside MojoGrimoire.Parse.TypedScope.iterableOutside MojoGrimoire.Parse.TypedScope.clausesOutside MojoGrimoire.Parse.TypedScope.withoutComps MojoGrimoire.Parse.Stmt.compsOutside MojoGrimoire.Parse.TypedScope.headOutside MojoGrimoire.Parse.foundWithin
+:::readable MojoGrimoire.Parse.TypedScope.loopOutside MojoGrimoire.Parse.TypedScope.iterableOutside MojoGrimoire.Parse.TypedScope.elementsOutside MojoGrimoire.Parse.TypedScope.clausesOutside MojoGrimoire.Parse.TypedScope.withoutComps MojoGrimoire.Parse.Stmt.compsOutside MojoGrimoire.Parse.TypedScope.headOutside MojoGrimoire.Parse.foundWithin
 *Definition: in a comprehension.* A comprehension is walked before the statement
 that holds it, as the loops and tests that it abbreviates: the iterable of
 each `for` with what it may bind, each condition, and then the element, or
@@ -53,12 +53,6 @@ is outside the subset where `TyEnv.ownWalkable` says so, and `enumerate`, `zip`,
 `map` and `filter` of such a struct are too when it conforms to `Iterable`, unless its iterator is one
 that an iterator function can hold (`programIterable?`). In a generic function the keys, the values
 and the pairs of a dictionary have no type here yet.
-:::
-
-:::readable MojoGrimoire.Parse.outsideGathered MojoGrimoire.Parse.TypedScope.gathered MojoGrimoire.Parse.TypedScope.elementsOutside
-*Excluded comprehensions.* A comprehension whose elements are views must take them all from one
-place. A set or a dictionary of views, a list of lists of views, and a comprehension that takes
-its views from several texts are outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.packLoops MojoGrimoire.Parse.packLoop MojoGrimoire.Parse.FunDecl.packsAsLists MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
@@ -84,9 +78,9 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 1328565373949021822
+MojoGrimoire.Parse.Stmt.typedOutside 17069573347080503546
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 15026205346436750836
+MojoGrimoire.Parse.Stmt.blockTypedOutside 8682984448690101903
 
 MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
@@ -104,15 +98,15 @@ MojoGrimoire.Parse.TyEnv.rangeRead 16806346244926456857
 
 MojoGrimoire.Parse.inferExpr 8897696756375830738
 
-MojoGrimoire.Parse.TypedScope.loopOutside 14978843890038610724
+MojoGrimoire.Parse.TypedScope.loopOutside 9698945290501061330
 
-MojoGrimoire.Parse.TypedScope.iterableOutside 14760926107177180116
+MojoGrimoire.Parse.TypedScope.iterableOutside 14328994106011709620
 
-MojoGrimoire.Parse.TypedScope.clausesOutside 14986739107377276361
+MojoGrimoire.Parse.TypedScope.clausesOutside 2611317480885824912
 
 MojoGrimoire.Parse.TypedScope.withoutComps 15151651413569288012
 
-MojoGrimoire.Parse.Stmt.compsOutside 8931505460159640854
+MojoGrimoire.Parse.Stmt.compsOutside 10232926276139263162
 
 MojoGrimoire.Parse.TypedScope.headOutside 17496672018160483698
 
@@ -132,11 +126,7 @@ MojoGrimoire.Parse.TyEnv.matching 5196173549887697390
 
 MojoGrimoire.Parse.TyEnv.namedPart? 435933257422151744
 
-MojoGrimoire.Parse.outsideGathered 9024063253426254347
-
-MojoGrimoire.Parse.TypedScope.gathered 7847890096394566593
-
-MojoGrimoire.Parse.TypedScope.elementsOutside 6663143480518778547
+MojoGrimoire.Parse.TypedScope.elementsOutside 6678314672406818703
 
 MojoGrimoire.Parse.TypedScope.ownPattern 7157316221706931168
 ```

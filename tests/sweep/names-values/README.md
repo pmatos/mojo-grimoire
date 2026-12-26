@@ -92,7 +92,21 @@ This rule explains the recorded result of every probe of the grid.
      type arguments are the errors that they are in a call. Its name alone is
      accepted only by `_ =`; a variable, a list and a type parameter that would hold
      it are `arityMismatch`, and where a function type is expected it is
-     `typeMismatch`.
+     `typeMismatch`. So it is in `print(gen)`, `[gen]` and `gen[]`, while
+     `gen == gen` is `missingMethod`, `gen.copy()` and `gen.x` are `unknownAttribute`, and an argument of a call is an
+     error before the call's own (`unbound*`). A slice in the brackets, `gen[0:1]`, is
+     `typeMismatch` where the parameter is no `Slice` (`slices1_*`).
+   - A method with parameters is a function after its type and all its brackets,
+     `A.times[4]`, and the first of several methods that takes the brackets is meant. With no
+     brackets or too few it is `arityMismatch`, `ambiguousCall` when several have the
+     name. After a value, `a.times[4]` is `unsupportedBoundMethod` (`methods1_*`).
+   - A method of a value that is not called, `x.m` or `x.m[2]`, is `unsupportedBoundMethod` as the value
+     of a variable or in a list, `typeMismatch` as an argument, `noMatchingMethod` in `1 + x.m`,
+     `transferFromElement` in `x.m^` and `immutablePlace` as a target, before the errors of the value. It is so in
+     a struct with parameters too, whose instance may hold no such method yet (`methods2_*` to `methods7_*`).
+   - `comptime F = f` is a function too. Of a name that is declared several times it is
+     `ambiguousCall`, and for a constant that is a number, a truth value or a text any
+     function is `typeMismatch` (`constants1_*`).
    - Two functions have a common type in a conditional, or as the first two elements of a
      list, only when their types are the same, with the same parameter names. An instance
      `ident[Int]` beside another function has none. Both are `typeMismatch` (`merged_a*`).
@@ -134,8 +148,8 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,272 probes here the model agrees with
-1,238, all 210 of the grid among them. The others wait for another feature, whose
+Steps 1 to 5 of the loop are done. Of the 1,597 probes here the model agrees with
+1,549, all 210 of the grid among them. The others wait for another feature, whose
 issue is beside each in this folder's `behind.json`: a function or method of the
-library used as a value (`library_abs_*`, `library_chr_*`), and forms that
+library used as a value (`library_abs_*`, `library_chr_*`, `constants1_*`), and forms that
 the model does not read yet.

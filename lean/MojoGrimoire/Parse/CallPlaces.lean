@@ -29,18 +29,18 @@ open MojoGrimoire.Core
 /-- The function that tells the place of the call of the function it stands in. -/
 def callerFunction : Name := "call_location"
 
-/-- The columns, from 1, of each `(` of the line `s` that stands in no text and no
+/-- The columns, from 1 and counted in bytes, of each `(` of the line `s` that stands in no text and no
 comment. -/
 def openingColumns (s : String) : List Nat :=
   let rec go (quote : Option Char) (column : Nat) : List Char → List Nat
     | [] => []
-    | '\\' :: _ :: cs => go quote (column + 2) cs
+    | '\\' :: c :: cs => go quote (column + 1 + c.utf8Size) cs
     | c :: cs => match quote with
-      | some q => go (if c == q then none else quote) (column + 1) cs
+      | some q => go (if c == q then none else quote) (column + c.utf8Size) cs
       | none =>
         if c == '#' then [] else
         if c == '"' || c == '\'' then go (some c) (column + 1) cs else
-        if c == '(' then column :: go none (column + 1) cs else go none (column + 1) cs
+        if c == '(' then column :: go none (column + 1) cs else go none (column + c.utf8Size) cs
   go none 1 s.toList
 
 /-- Where a token stands: in the body of which function, by the place of its

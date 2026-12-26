@@ -206,13 +206,12 @@ input and use arguments, and predicted their output. It was right on
 1. The text methods that nearly every such program calls next, such as
    `split`, are a feature of their own.
 2. **What the model lacks:** a `write_to` that asks for the type of its writer (`fw_mt2`,
-   #2056), and what the compiler does with a line of input that is not UTF-8
+   #1329), and what the compiler does with a line of input that is not UTF-8
    (`in_badutf8`), which is a likely error of the compiler (#177). A program that aborts
    because a write failed is outside the subset. A list of more than one name in a directory
    and the size of a directory are too, since the file system decides them.
-3. An element of `argv()` is a `String` in the model, so it can be appended to a
-   list of them, which the compiler rejects (`ar_append_element`). It needs the
-   views of a string (#1820).
+3. An element of `argv()` is a `String` in the model and not a `StaticString`, so a variable
+   that holds one has `+=`, which the compiler rejects (`ar_add_to_element`, #1821).
 4. **Outside the subset for good:** a path that leads out of the directory of the
    run and of `/tmp`, but for the devices `/dev/null` and `/dev/stdin`. The rights to a file
    are not checked. A line of input that is not UTF-8, and a move in a

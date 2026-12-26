@@ -12,10 +12,10 @@ namespace MojoGrimoire.Core
 /-- Half the number of values of a type: a natural number below it is a
 value of the type, with the same bits. -/
 def IntKind.half : IntKind → Nat
-  | .int8 | .uint8 => 0x80
+  | .int8 | .uint8 | .cChar => 0x80
   | .int16 | .uint16 => 0x8000
   | .int32 | .uint32 => 0x80000000
-  | .int64 | .uint64 | .int | .uint => 0x8000000000000000
+  | .int64 | .uint64 | .int | .uint | .cLong | .cULong | .cLongLong | .cULongLong => 0x8000000000000000
   | .int128 | .uint128 => 0x80000000000000000000000000000000
   | .int256 | .uint256 | .param _ => 0x8000000000000000000000000000000000000000000000000000000000000000
 

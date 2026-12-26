@@ -1,0 +1,6 @@
+{"template": "order2.template", "cases": [
+{"name": "order2_a1", "statements": ["def f1(n: Int) -> ref[n] Int:\n    return n\n\n\ndef main():\n    pass"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in origin specifier"},
+{"name": "order2_a2", "statements": ["@no_inline()\ndef f1(n: Int) -> ref[n] Int:\n    return n\n\n\ndef main():\n    pass"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in origin specifier"},
+{"name": "order2_a3", "statements": ["@no_inline()\ndef f1(ref n: Int) -> ref[n] Int:\n    return n\n\n\ndef main():\n    pass"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "'@no_inline' cannot have arguments"},
+{"name": "order2_a4", "statements": ["@nosuch\ndef f1(n: Int) -> ref[n] Int:\n    return n\n\n\ndef main():\n    pass"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in origin specifier"}
+]}

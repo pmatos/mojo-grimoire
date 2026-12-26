@@ -228,6 +228,12 @@ def decoratorErrors (prog : Program) (on : Decorated) (key : Name) : Except Chec
   | [] => pure ()
   | ds => checkDecorators on (prog.generics.any (·.1 == key)) (declaresName prog) ds
 
+/-- Rejects the method `m` that the struct `s` declares again with the same signature, once its decorators
+fit (`decoratorErrors`, #1595). -/
+def repeatedMethod {α : Type} (prog : Program) (s m : Name) : Except Rejection α := do
+  (decoratorErrors prog .method (overloadName (s ++ "." ++ m) 1)).mapError (⟨s, ·⟩)
+  throw ⟨s, .duplicate m⟩
+
 /-- Checks that the language knows the decorators of the declaration under
 `key` (`checkUnknownDecorators`). -/
 def unknownDecorators (prog : Program) (on : Decorated) (key : Name) : Except CheckError Unit :=

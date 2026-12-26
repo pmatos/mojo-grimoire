@@ -1,0 +1,44 @@
+def gen[n: Int](u: Int) -> Int:
+    return n * u
+
+
+def pl(u: Int) -> Int:
+    return u
+
+
+def ov(u: Int) -> Int:
+    return u
+
+
+def ov(u: String) -> Int:
+    return 1
+
+
+def go[T: Writable](u: T) -> Int:
+    return 1
+
+
+struct A:
+    @staticmethod
+    def k[n: Int](u: Int) -> Int:
+        return n * u
+    @staticmethod
+    def t[T: Writable](u: T) -> Int:
+        return 1
+
+
+def ap(f: def(Int) thin -> Int) -> Int:
+    return f(2)
+
+
+def ag[F: def(Int) -> Int](f: F) -> Int:
+    return f(2)
+
+
+def show[T: Writable](x: T):
+    print(x)
+
+
+#each
+$body
+#end

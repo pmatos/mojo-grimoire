@@ -47,10 +47,11 @@ the $`T` that is stored. So `x: List[Int8] = [1]` is an error when $`x` is a
 
 `_: T = e` converts $`e` to $`T` and discards it. A tuple or a list of targets
 takes apart the value. A tuple has no operator such as `+=`, and a list of targets
-is a new value there, which cannot change: `immutablePlace`.
+is a new value there, which cannot change: `immutablePlace`. A list that is written out lies in no place, so after
+`ref x = [a, b]` the name $`x` holds it as a variable does.
 :::
 
-:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.ChainLink.takesElements MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.keepsIndex MojoGrimoire.Parse.hoistIndices MojoGrimoire.Parse.chainIndices
+:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.ChainLink.takesElements MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.ChainLink.hasElement MojoGrimoire.Parse.keepsIndex MojoGrimoire.Parse.hoistIndices MojoGrimoire.Parse.chainIndices
 *Rule: chains.* `a = b = e` is read from the right. It stores $`e` into $`b`,
 and then the value of $`b` into $`a`, as the statements `b = e` and `a = b`
 do. So `var a = b = 3` declares $`a` alone, and a value that cannot be copied
@@ -64,7 +65,8 @@ it is converted to the type after `_:`. A tuple of targets has a value that noth
 `uninitializedUse`.
 
 The indices in the targets are evaluated first, those of the first target before those of the
-second, and $`e` after them all.
+second, and $`e` after them all. A target that a getter gives is found right after its own
+indices, as the section on the places in a chain says.
 
 The value of a list pattern is what it took apart, so in `a = [b, c] = e` the variable
 $`a` takes the whole sequence.
@@ -107,7 +109,7 @@ MojoGrimoire.Parse.target 6526987947325604121
 
 MojoGrimoire.Parse.namesTarget 8809926285588789682
 
-MojoGrimoire.Parse.storeInto 14377649132343379361
+MojoGrimoire.Parse.storeInto 18048881634787820984
 
 MojoGrimoire.Parse.typeOnly 2393457933680640854
 
@@ -115,15 +117,15 @@ MojoGrimoire.Parse.typedName 1636993919966820155
 
 MojoGrimoire.Parse.takesContext 564433007769885507
 
-MojoGrimoire.Parse.chainStmts 13444975157640327319
+MojoGrimoire.Parse.chainStmts 1950954892518044990
 
-MojoGrimoire.Parse.linkValue 3528162328418068092
+MojoGrimoire.Parse.linkValue 1703206330662257245
 
 MojoGrimoire.Parse.lastTarget 17709750644658594862
 
 MojoGrimoire.Parse.targetRoot 8525670451697985976
 
-MojoGrimoire.Parse.assignment 4051876418830421888
+MojoGrimoire.Parse.assignment 16371887877745057685
 
 MojoGrimoire.Parse.ChainLink.placed 6437323435704166556
 
@@ -131,9 +133,9 @@ MojoGrimoire.Parse.hasElement 7317675265604868091
 
 MojoGrimoire.Parse.keepsIndex 7416968663200962949
 
-MojoGrimoire.Parse.hoistIndices 6402340115655368717
+MojoGrimoire.Parse.hoistIndices 15024555837196812362
 
-MojoGrimoire.Parse.chainIndices 11607950476162095708
+MojoGrimoire.Parse.chainIndices 7803477445726536739
 
 MojoGrimoire.Parse.firstName 534935182253559796
 
@@ -148,4 +150,6 @@ MojoGrimoire.Parse.unboundStmts 1473386199852920374
 MojoGrimoire.Parse.writtenTypes 8767899652477064044
 
 MojoGrimoire.Parse.partValues 16110374557513115959
+
+MojoGrimoire.Parse.ChainLink.hasElement 1615212210924585701
 ```

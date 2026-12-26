@@ -1,0 +1,22 @@
+{"template": "init1.template", "cases": [
+{"name": "init1_a1", "statements": ["var l: List[Int] = [10, 11, 12]\nvar s = Span(l)\nprint(len(s.__init__()))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "init1_a2", "statements": ["var l: List[Int] = [10, 11, 12]\nvar s = Span(l)\nvar t = s.__init__()\nprint(len(t), len(s))"], "outcome": "finished", "stdout": ["0 3"]},
+{"name": "init1_a3", "statements": ["var l: List[Int] = [10, 11, 12]\nvar s = Span(l)\ns.__init__(1)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__init__'"},
+{"name": "init1_a4", "statements": ["var l: List[Int] = [10, 11, 12]\nvar s = Span(l)\ns.__init__(s)\nprint(len(s))"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__init__'"},
+{"name": "init1_a5", "statements": ["var l: List[Int] = [10, 11, 12]\nvar s = Span(l)\nvar t = s.__init__(l)\nprint(len(t))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "init1_a6", "statements": ["var l: List[Int] = [10, 11, 12]\nvar s = Span(l)\ns.__init__(l, l)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__init__'"},
+{"name": "init1_a7", "statements": ["var o: Optional[Int] = 3\no.__init__(4)\nprint(o)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "init1_a8", "statements": ["var o: Optional[Int] = 3\nprint(o.__init__())"], "outcome": "finished", "stdout": ["None"]},
+{"name": "init1_a9", "statements": ["var o: Optional[Int] = 3\nprint(o.__init__(5))"], "outcome": "finished", "stdout": ["5"]},
+{"name": "init1_b1", "statements": ["var o: Optional[Int] = 3\no.__init__(\"a\")"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__init__'"},
+{"name": "init1_b2", "statements": ["var o = (1, 2)\no.__init__(3, 4)\nprint(o)"], "outcome": "finished", "stdout": ["(1, 2)"]},
+{"name": "init1_b3", "statements": ["var o = (1, 2)\nprint(o.__init__(3, 4))"], "outcome": "finished", "stdout": ["(3, 4)"]},
+{"name": "init1_b4", "statements": ["var o = Array[Int, 2](fill=1)\no.__init__(fill=2)\nprint(o[0])"], "outcome": "finished", "stdout": ["1"]},
+{"name": "init1_b5", "statements": ["var o = {1: 2}\no.__init__()\nprint(len(o))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "init1_b6", "statements": ["var x = 1\nvar p = Pointer(to=x)\np.__init__(to=x)\nprint(p[])"], "outcome": "finished", "stdout": ["1"]},
+{"name": "init1_b7", "statements": ["var l: List[Int] = [10, 11, 12]\nSpan(mk(l)).__init__()"], "outcome": "finished", "stdout": ["mk"]},
+{"name": "init1_b8", "statements": ["var x = \"abc\"\nprint(x.__init__(\"d\"))"], "outcome": "finished", "stdout": ["d"]},
+{"name": "init1_b9", "statements": ["var l: List[Int] = [10, 11, 12]\nvar s = Span(l)\nvar t: Span[Int, origin_of(l)] = s.__init__()\nprint(len(t))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Span[Int, origin_of(l[\"element\"])]' value to 'Span[Int, origin_of(l)]'"},
+{"name": "init1_c1", "statements": ["var l: List[Int] = [10, 11, 12]\nvar t = Span[Int, origin_of(l)]()\nprint(len(t))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "init1_c2", "statements": ["var o: Optional[Int] = 3\nvar u: Optional[Int] = {}\nvar v = Optional[Int]()\nprint(u, v)"], "outcome": "finished", "stdout": ["None None"]}
+]}

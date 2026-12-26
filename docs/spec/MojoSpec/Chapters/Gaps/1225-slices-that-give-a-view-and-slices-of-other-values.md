@@ -17,15 +17,13 @@ a program that holds one of these as outside the subset:
   or a view that a function returns, or when a list stands beside a
   variable of a view, which may show that list
   ([#1753](https://github.com/pmatos/mojo-grimoire/issues/1753)).
-- The members `apply`, `count` and `as_ref` of a view, and its private members
+- The members `apply` and `count` of a view, `as_ref` of an empty one, and its private members other than
+  `_len` and `_data`
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813),
   [#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
-- A dictionary whose values are views of a list
-  ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
 - The representation, `repr(s)`, of a parameter `s: Span[T, _]`, which tells
   whether the view that the caller gives may change its elements
-  ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
+  ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
 
 A contiguous positional slice of a stored String, read or assigned,
-gives `ambiguousStringSlice`. A strided read gives `noMatchingMethod`
-([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+gives `ambiguousStringSlice`. A strided read gives `noMatchingMethod`.

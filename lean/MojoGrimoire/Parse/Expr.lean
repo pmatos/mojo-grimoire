@@ -5,7 +5,6 @@ import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.TypeCounts
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.Term
-import MojoGrimoire.Core.TextTemplate
 import MojoGrimoire.Parse.ArgNames
 import MojoGrimoire.Parse.LayoutArguments
 import MojoGrimoire.Check.ConstantOperand
@@ -337,7 +336,7 @@ def primary (fuel : Nat) : P Term :=
       if let some m := Check.typedMethods.lookup x then
         if (← get).imports.contains x && (← bracketsFollow x) then
           return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
-      if x == "Span" && (← bracketsFollow x) then
+      if (viewName? x).isSome && (← bracketsFollow x) then
         if let some e ← viewFrom? applied (argList n) then return .expr e
       if let some e ← originCall? x (expr n) applied (argList n) n then return .expr e
       if isSimdName x && (← bracketsFollow x) then
@@ -364,7 +363,7 @@ def primary (fuel : Nat) : P Term :=
         return .expr e
       let _ ← next
       .expr <$> braces n [] []
-    | some (.sym "t\"") => .expr <$> .call templateCall <$> templateParts n ""
+    | some (.sym "t\"") => .expr <$> template (templateParts n "")
     | some (.indent _) => fail "a line at the column of no statement"
     | _ => fail "expected an expression"
 

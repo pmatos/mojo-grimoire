@@ -314,15 +314,14 @@ getter that the callee takes `ref` as an index and calls in its turn
 the arguments after it are evaluated; one that returns a reference gives
 that reference. If its preparation raises,
 what the arguments before it made, `made`, the last one first, dies
-(`dropPendingArg`) once the parameters have died (`defer`); with no argument before it,
-nothing needs to die. A variable or a field given at its last use to a `var` parameter that stands for `*xs`, or in a
+once the parameters have died (`deferMade`). A variable or a field given at its last use to a `var` parameter that stands for `*xs`, or in a
 call through a value, is moved into a place that the call makes (`standing`). Only a setter, or an argument passed `ref`, is
 taken in its turn (`takenInTurn`), so no other looks its callee up. A parameter that is a reference, or stands for `*xs`,
 is given the value that `T(copy=x)` makes, and any other one that of `x` (`argumentOf`). -/
 def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Expr)
     (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) (operand : Expr → EvalM Operand)
     (result copyResult : Expr → EvalM Result) (load : Pending → EvalM Arg)
-    (made : List Pending) (prm : Param) (a : Expr) :
+    (made : List (Pending × Expr)) (prm : Param) (a : Expr) :
     EvalM Pending :=
   let setter := setterCallee callee
   let a := if prm.conv == .ref || prm.conv == .mutable || standsForPack prm.name then a else argumentOf prog env a
@@ -338,7 +337,7 @@ def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Exp
       | .value v => do pure (.arg (.place (← alloc v)))
       | arg => pure (.arg arg)
     else pure arg
-  if made.isEmpty then prepare else releasing (made.forM (dropPendingArg defer)) prepare
+  if made.isEmpty then prepare else releasing (made.forM (deferMade env)) prepare
 
 /-- Whether a call whose parameters `prms` take the arguments `args` writes
 back: whether an argument that it passes `mut` is a subscript read late

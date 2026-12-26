@@ -1,15 +1,21 @@
 {
   "note": "Probes of tests/sweep/associated-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "associated-types/am_it": 1597,
-    "associated-types/am_ptr_t": 1597,
     "associated-types/at_child_default": 1596,
     "associated-types/fm_ctif": 1596,
     "associated-types/fm_late": 1596,
-    "associated-types/ig_iterable_loop": 2051,
-    "associated-types/ig_lib_kinds": 1825,
-    "associated-types/ih_07": 1825,
-    "associated-types/ih_17": 1825,
-    "associated-types/ih_18": 1825
+    "associated-types/ib_14": 1917,
+    "associated-types/ib_54": 1329,
+    "associated-types/ib_55": 1596,
+    "associated-types/ib_66": 1329,
+    "associated-types/ig_non_14": 1329,
+    "associated-types/ig_opt_13": 1596,
+    "associated-types/ig_opt_4": 1329,
+    "associated-types/library1_a6": 1224,
+    "associated-types/library1_b3": 1329,
+    "associated-types/library1_b9": 1224,
+    "associated-types/library2_a5": 1822,
+    "associated-types/library2_b4": 1822,
+    "associated-types/library2_b5": 1224
   }
 }

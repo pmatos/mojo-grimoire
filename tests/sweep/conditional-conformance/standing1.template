@@ -1,0 +1,16 @@
+trait Q:
+    def h(self) -> Int: return 7
+
+
+trait R:
+    def h(self) -> Int: ...
+
+
+@fieldwise_init
+struct SK(Copyable):
+    var n: Int
+
+
+#each
+$body
+#end

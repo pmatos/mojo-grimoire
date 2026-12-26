@@ -21,11 +21,21 @@ def TyEnv.pointerTo (prog : Program) (env : TyEnv) (reads : Bool) (e : Expr) : O
   let (made, t) := env.settle prog (made, some (.listIter .unknown (.pointer .inferred .open)))
   return (made, ← t)
 
+/-- The iterator `r` over elements of the type `u`, or the call of `iter` that fails for a
+type whose values cannot be copied: a list, an array and a view ask that of their elements
+where the program has the type. Generic code need not know it. -/
+def copyableOnly (prog : Program) (u : Ty) (r : Expr × Ty) : Expr × Ty :=
+  let isOpen := match u with
+    | .struct a => (findStruct prog a).any (·.archetype)
+    | _ => false
+  if u == .unknown || isOpen || copyingOf prog u != .none then r else (.call (unmetCallee false "iter") [r.1], r.2)
+
 /-- The iterator of the kind `g` that holds a pointer to what `e` gives (`TyEnv.pointerTo`). -/
 def TyEnv.pointingIterator (prog : Program) (env : TyEnv) (g : Name) (reads : Bool) (e : Expr) : Option (Expr × Ty) := do
   let (made, t) ← env.pointerTo prog reads e
   let t := iteratorOf g [t]
-  pure (construction t [made], t)
+  let r := (construction t [made], t)
+  pure (if g == "_ListIter" then copyableOnly prog ((iteratorElem? prog t).getD .unknown) r else r)
 
 /-- The iterator over the argument `a` of the type `t` that an iterator function
 takes, with its type. The version of the function that `taken` says owns it asks an iterator
@@ -39,19 +49,22 @@ def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a
       | .transfer p => .transferred p
       | a => .deref "$refIterator" a
     return (if a matches .place _ then (if taken then a else .copy p) else .method p (if taken then "$into" else "copy") [], t)
-  if let .listIter _ (.view _) := t then
+  if let .listIter elem (.view _) := t then
     let (e, u) := env.heldElement prog (a, some t)
     let u := iteratorOf "_ListIter" [← u]
-    return (construction u [e], u)
+    return copyableOnly prog (if isTextSpan t then .unknown else elem) (construction u [e], u)
   if let (.method p m [], .listIter _ .backward) := (a, t) then
     guard (["__reversed__", "$reverse"].contains m)
     return ← env.pointingIterator prog "_ReversedIter" reads (.place p)
   -- Whether the iterator owns what it walks: the call says so, or no place holds it.
-  let place := a matches .place _ || env.refResult prog a
+  let place := env.inPlace prog a t
   let (owns, e) := match a with
     | .call f [e] => if f == keptArgument then (false, e) else if f == givenArgument then (true, e) else (!place, a)
     | _ => (!place, a)
   let e := if e matches .list .unknown _ then (env.retype prog t e).1 else e
+  -- The views in a list or an array name what they show (#1820).
+  let (e, t) := if t matches .list (.listIter (.struct "$text") (.view _)) | .array (.listIter (.struct "$text") (.view _)) _ then
+    let (e, u) := env.heldElement prog (e, some t); (e, u.getD t) else (e, t)
   let holding (g : Name) (t : Ty) (e : Expr) : Option (Expr × Ty) :=
     let u := iteratorOf g [t]
     some (construction u [e], u)
@@ -236,7 +249,11 @@ def TyEnv.entriesCall? (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty
   if m == "__reversed__" && ((rangeType? t).isSome || backwardRange (.place p) t) && args.get.isEmpty then
     let e := match p with | .deref _ e => e | p => .place p
     return env.iteratorValue prog (← env.iteratorCall prog "reversed" [(e, some t)] fun _ => none)
-  if m == "__iter__" && t matches .listIter _ (.view _) && !isTextSpan t && args.get.isEmpty then
+  let walked := match t with
+    | .listIter _ (.view _) => !isTextSpan t
+    | .array .. => true
+    | _ => (collectionEntry? prog t).isSome || isOptionalTy t
+  if m == "__iter__" && walked && args.get.isEmpty then
     return (← env.iteratorOver prog false t (.place p)).map id some
   let g ← entriesMethods.lookup m
   guard ((isDictTy t || isCounterTy t) && args.get.isEmpty)
@@ -257,6 +274,20 @@ def walkedPlace : Expr → Place
 /-- The callee of the call that a loop over an optional value makes of `iter`,
 which no program can write. -/
 def iterCall : Name := "$iter"
+
+/-- Whether a loop over a value of the type `t`, a dictionary, a set or the iterator over its keys, gives keys of a
+type parameter. No bound but `KeyElement` tells that these can be copied into a list. -/
+def givesKeys (p : Program) (t : Ty) : Bool :=
+  let walked := match t with
+    | .struct s => if !s.startsWith "_KeyIter[" then some t else match appliedArguments p s with
+      | some (.listIter u _ :: _) => some u
+      | _ => none
+    | _ => none
+  match walked with
+  | some u@(.struct s) => (isDictTy u || isSetTy u) && match appliedArguments p s with
+    | some (.struct k :: _) => p.structs.any fun sd => sd.archetype && k == sd.name && !sd.conformances.contains "KeyElement"
+    | _ => false
+  | _ => false
 
 /-- The call `iter(x)` of the prelude on the inferred `x`, a list, an array or a
 view, and `List(x)`, `any(x)` and `all(x)` of an iterator that a variable holds, or
@@ -280,6 +311,7 @@ def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (Li
     guard (t matches .list _ | .array .. | .listIter _ (.view _) || (collectionEntry? prog t).isSome || isOptionalTy t)
     let some (e, t) := env.iteratorOver prog false t e | return (.call (iteratorCallee f) [e], none)
     return (e, some t)
+  if givesKeys prog t then return (.call (unprovenMark ++ "__init__") [borrowedTransfer e], none)
   let u ← iteratorElem? prog t <|> collectionElem? prog t
   guard (f == "List" || appliedName "List" [Print.tyText u] == f)
   -- One that cannot be copied is no iterable that a list is made of.

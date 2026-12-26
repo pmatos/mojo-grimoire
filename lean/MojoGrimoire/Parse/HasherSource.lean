@@ -45,6 +45,20 @@ def declaresHasher (prog : Program) : Bool :=
     prog.generics.any (·.2.any (·.2.contains "Hasher")) ||
     prog.signatures.any (·.2.params.any (·.bounds.contains "Hasher"))
 
+/-- Whether the tokens `toks` name the trait `Hasher` where it is no bound of a parameter
+in brackets and no import: as the type of an argument, as a value, or in a question. -/
+def namesHasher (toks : List Token) : Bool :=
+  let step (acc : Nat × Bool × Bool) (t : Token) : Nat × Bool × Bool :=
+    let (depth, imports, found) := acc
+    match t.tok with
+    | .sym "[" => (depth + 1, imports, found)
+    | .sym "]" => (depth - 1, imports, found)
+    | .ident "import" => (depth, true, found)
+    | .newline => (depth, false, found)
+    | .ident "Hasher" => (depth, imports, found || (depth == 0 && !imports))
+    | _ => acc
+  (toks.foldl step (0, false, false)).2.2
+
 /-- The expression `e` as a call of `hashWithName` if it is `hash[H](x)`, or as one of the
 names of `hash` (`hashNames`) if `H` is `DefaultHasher`. -/
 def hashWithCall (e : Expr) : Expr :=
@@ -58,7 +72,7 @@ def hashWithCall (e : Expr) : Expr :=
   | e => e
 
 /-- The program `prog`, parsed from the tokens `toks`, with the trait `Hasher` after its
-own declarations if it imports it and declares a hasher, and with the function `hash`
+own declarations if it imports it and declares a hasher or names the trait, and with the function `hash`
 in brackets if it calls it so. -/
 def withHasher (toks : List Token) (prog : Program) : Program :=
   let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++ prog.constants.map (·.name)
@@ -71,7 +85,7 @@ def withHasher (toks : List Token) (prog : Program) : Program :=
     | .error _ => prog
     | .ok lib => withDeclarations prog lib
   let calls := calls && prog.funs.any fun fd => (Stmt.blockCallNames fd.body).any (·.startsWith hashWithName)
-  let named := declaresHasher prog && (importsOf toks).contains "Hasher"
+  let named := (declaresHasher prog || namesHasher toks) && (importsOf toks).contains "Hasher"
   let prog := if (calls || named) && !own.contains "Hasher" then with_ hasherTraitSource prog else prog
   if calls then with_ hashWithSource prog else prog
 

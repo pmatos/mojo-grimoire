@@ -1,0 +1,11 @@
+{"template": "order5.template", "cases": [
+{"name": "order5_a1", "statements": ["match SS():\n    case [\"a\", a, _] | [\"b\", a, _]: print(\"x\", a)\n    case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(expression temporary)'"},
+{"name": "order5_a2", "statements": ["match SS():\n    case [\"a\", var a, _] | [\"b\", var a, _]: print(\"x\", a)\n    case _: print(\"no\")"], "outcome": "finished", "stdout": ["x a"]},
+{"name": "order5_a3", "statements": ["match SS():\n    case [\"a\", ref a, _] | [\"b\", ref a, _]: print(\"x\", a)\n    case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(expression temporary)'"},
+{"name": "order5_a4", "statements": ["match SI():\n    case [1, ref a, _] | [0, ref a, _]: print(\"x\", a)\n    case _: print(\"no\")"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "order5_a5", "statements": ["match SI():\n    case [1, a, _] | [0, a, _]: print(\"x\", a)\n    case _: print(\"no\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "cannot implicitly convert 'Int' value to '__mlir_type.`!lit<>`' in match binding"},
+{"name": "order5_a6", "statements": ["match SM():\n    case [a, _, _] | [_, a, _]: print(\"x\", a.n)\n    case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(expression temporary)'"},
+{"name": "order5_a7", "statements": ["match SM():\n    case [var a, _, _] | [_, var a, _]: print(\"x\", a.n)\n    case _: print(\"no\")"], "outcome": "finished", "stdout": ["x 0"]},
+{"name": "order5_a8", "statements": ["match SM():\n    case [M(n=1), M(n=a), _] | [M(n=0), M(n=a), _]: print(\"x\", a)\n    case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(expression temporary)'"},
+{"name": "order5_a9", "statements": ["match SI():\n    case [a, _, _] | [a, _, _]: pass\n    case _: print(\"no\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "cannot implicitly convert 'Int' value to '__mlir_type.`!lit<>`' in match binding"}
+]}

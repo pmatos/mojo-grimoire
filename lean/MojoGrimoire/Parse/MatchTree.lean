@@ -17,6 +17,9 @@ forgotten after it.
 Which case a value has is asked once for a group, and the answer kept in a
 hidden variable: the value may die before the choice.
 
+The errors of the tests are found in the same order: those of a group together, then those of
+the cases that they lead to. The literals that a text is compared with are no group (#1595).
+
 The result is a tree of `if` statements, which holds the statements of each
 case once. Where a case fails, by a test or by its `if` clause, the program
 goes on with the cases after its group: they are the second block of an `if`
@@ -77,6 +80,10 @@ def BodyScope.runTests (sc : BodyScope) (base : Name) : List PatternTest → Low
   | t :: ts => do sc.runTest base t; sc.runTests base ts
 end
 
+/-- Checks the tests `ts` together, before any of them runs. -/
+def BodyScope.checkTests (sc : BodyScope) (base : Name) (ts : List PatternTest) : LowerM Unit := do
+  addInferred (neverRun (← ts.mapM fun t => do pure (tried (← asBlock (sc.runTest base t)) [])))
+
 /-- Reads again what the tests `ts` read, without the tests. -/
 def BodyScope.runReads (sc : BodyScope) (base : Name) (ts : List PatternTest) : LowerM Unit :=
   ts.forM fun t => if t matches .reads .. then sc.runTest base t else pure ()
@@ -108,14 +115,14 @@ def CaseRow.tested (r : CaseRow) : CaseRow := { r with tests := r.tests.drop 1 }
 case where none matches, with the numbers of those that can run. When
 `certain` holds one of them matches: the last question is then
 asked, as a use of the subject, but not decided on. `fuel` bounds the number
-of tests and cases. -/
-def BodyScope.caseTree (sc : BodyScope) (base : Name) (certain : Bool) :
+of tests and cases. `written` gives a test as one of a literal subject, if the subject is one. -/
+def BodyScope.caseTree (sc : BodyScope) (base : Name) (written : Option (PatternTest → PatternTest)) (certain : Bool) :
     Nat → List CaseRow → LowerM (List Stmt × List Nat)
   | 0, _ | _, [] => pure ([nextCase], [])
   | fuel + 1, r :: rest => do
     let after (rest : List CaseRow) (a : List Stmt × List Nat) : LowerM (List Stmt × List Nat) := do
       if rest.isEmpty then return a
-      let b ← sc.caseTree base certain fuel rest
+      let b ← sc.caseTree base written certain fuel rest
       pure ([tried a.1 b.1], a.2 ++ b.2)
     if r.tests.isEmpty then
       let a ← r.run
@@ -129,6 +136,9 @@ def BodyScope.caseTree (sc : BodyScope) (base : Name) (certain : Bool) :
       let last := certain && others.isEmpty
       let outer ← get
       set { outer with done := [] }
+      let checked := fun (keys : List (TestKey × Expr)) => sc.checkTests base (keys.map fun (_, e) => (written.getD id) (.holds p none e))
+      let text := k matches .literal (.str _)
+      if !text && (keys.length ≥ 2 || written.isSome) then checked keys
       let keys ← match k, keys with
         | .case _, (_, e) :: _ => do
           if last && keys.length == 1 then pure keys else
@@ -143,8 +153,9 @@ def BodyScope.caseTree (sc : BodyScope) (base : Name) (certain : Bool) :
           let rows := group.filter fun q => q.shared?.any fun (_, k', _) => k' == k
           let outer ← get
           set { outer with done := [] }
+          if text && written.isSome then checked [(k, e)]
           let c ← sc.condition e
-          let yes ← sc.caseTree base last fuel (rows.map (·.tested))
+          let yes ← sc.caseTree base written last fuel (rows.map (·.tested))
           let (block, ran) ← if ks.isEmpty && last then pure (.discard c :: yes.1, yes.2) else do
             let no ← chain ks
             pure ([.ifElse c yes.1 no.1], yes.2 ++ no.2)
@@ -158,9 +169,11 @@ def BodyScope.caseTree (sc : BodyScope) (base : Name) (certain : Bool) :
       let mut ran := []
       let outer ← get
       set { outer with done := [] }
+      if let some written := written then
+        if r.tests.any (!· matches .reads ..) then sc.checkTests base ((r.tests.take 1).map written)
       let test := (r.tests.take 1).forM (sc.runTest base)
       if certain && rest.isEmpty && !(r.tests.head? matches some (.reads ..)) then addInferred (tried (← asBlock test) []) else test
-      let (block, n) ← sc.caseTree base (certain && rest.isEmpty) fuel [r.tested]
+      let (block, n) ← sc.caseTree base written (certain && rest.isEmpty) fuel [r.tested]
       ran := n
       let first := (← get).done.reverse
       set outer

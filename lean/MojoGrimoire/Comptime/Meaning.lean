@@ -26,7 +26,7 @@ any more, where the type `t` is expected. The bodies that it may run are read
 first. -/
 def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   -- No literal converts to a type of another kind.
-  let mismatch : Option Ty := match plainNorm e, e, t with
+  let mismatch : Option Ty := match plainNorm e, e, (if isStaticString t then .string else t) with
     | .bool _, _, .num _ | .bool _, _, .string => some .bool
     | .int none _, _, .bool | .int none _, _, .string => some .int
     | _, .str _, .num _ | _, .str _, .bool => some .string
@@ -54,7 +54,8 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     | none => match e with
       | .call f [] => if ((← get).table f).isSome then return .value e .string
       | _ => pure ()
-      reject sc (.typeMismatch t .string)
+  -- A call that gives one runs, as that of any function does.
+  let t := if isStaticString t then staticText else t
   if (← get).checking then return ← unknownValue sc t e
   drainFor r e 1000000
   settleConversionsOf r t e (drainFor r e 1000000)
@@ -193,7 +194,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
         | none, _ => pure none
   | .deref _ (.method q "__getitem__" []) => match ← r.known sc q with
     | some m@(.family ..) => some <$> applied r sc m []
-    | _ => pure none
+    | _ => methodApplied? r sc q []
   | .deref _ e => fieldTypes? r sc e
   | .field q k =>
     if let some x := appliedMember? q k then return ← r.known sc (.var x)
@@ -232,7 +233,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       else pure none
   | .index q i => match ← r.known sc q with
     | some m@(.family ..) | some m@(.question ..) | some m@(.fieldTypes _) | some m@(.types ..) => some <$> applied r sc m (indexArgs i)
-    | _ => pure none
+    | _ => methodApplied? r sc q (indexArgs i)
   | _ => pure none
 
 /-- One step of finding what an expression is at compile time, where the type
@@ -296,7 +297,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
           if let .error e := listedOperator source (binaryMethod op) t u then reject sc e
   | .place p => match ← r.known sc p with
     | some m@(.value v u) =>
-      if t == .unknown && u == .unknown then rejectSeveral library sc v
+      if u == .unknown then rejectFunction library sc t v
       if ← isCheck v then
         let st ← get
         -- An unknown value has nothing to check, and its type may not say how to destroy it.
@@ -306,13 +307,14 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       if (markIn? [v]).isSome then return m
       if isLiteralType u then reject sc (dynamicError (placeRoot p))
       if t == .unknown || t == u then return m
-    | some m@(.family ..) | some m@(.handle _) | some m@(.question ..) | some m@(.fieldTypes _) => return m
+    | some m@(.family ..) => rejectFunction library sc t e; return m
+    | some m@(.handle _) | some m@(.question ..) | some m@(.fieldTypes _) => return m
     | some .dynamic | some (.held _) | some (.pack ..) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
       | .var x =>
         if preludeTraits.contains x then return .traits [x]
         if (← headOf r sc x).isNone && (libraryParams? library x).isSome then return .family x [] []
-      | _ => pure ()
+      | p => rejectOpenMethod r sc p
   | _ => pure ()
   let (sc, e) ← constantMembers r sc t e
   valueOf r sc t (← r.expr sc e)
@@ -339,8 +341,8 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     | some (.traits (k :: _)) => pure (if isTypeExpression s then .struct k else t)
     | none => unnamedType r sc t s
     | _ => pure t
-  | .list u => .list <$> ordinaryType <$> elementTy r sc u
-  | .array u n => (.array · n) <$> ordinaryType <$> elementTy r sc u
+  | .list u => .list <$> elementType <$> elementTy r sc u
+  | .array u n => (.array · n) <$> elementType <$> elementTy r sc u
   | .listIter u k => (.listIter · k) <$> r.ty sc u
   | .fn ps u effect => do
     if let some e := tupleMisfit? t then reject sc e
@@ -353,7 +355,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
     if let some g := appliedGeneric? u then checkCount r sc g ps.types
     let raised ← ps.raised.mapM (r.ty sc)
-    let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
+    let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, elementType (← read t))
     -- A range has no such name.
     if (appliedGeneric? u).isSome && ps.any (rangeType? ·.2.2 |>.isSome) then outside "a range as the argument of a type"
     functionTy r sc raised ps u effect

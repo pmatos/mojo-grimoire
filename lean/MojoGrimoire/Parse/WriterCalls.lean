@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.EntryNeeds
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Parse.StructSlices
 import MojoGrimoire.Parse.TextIters
+import MojoGrimoire.Parse.ViewParts
 import MojoGrimoire.Check.WriteCalls
 
 /-!
@@ -33,7 +34,7 @@ def reprWrite (prog : Program) (t : Ty) (e w : Expr) : Option Expr := do
   if t == .noneType then return (writesTo w [.str "None"]).1
   guard (printable prog t)
   let known := representable prog (prog.structs.length + 64) t
-  return .call (if known then functionName reprWriter [Print.tyText t] else unnamedRepr) [borrowedTransfer e, borrowedTransfer w]
+  return .call (if known then functionName reprWriter [closedText t] else unnamedRepr) [borrowedTransfer e, borrowedTransfer w]
 
 /-- The call `x.m(args)` of `write_to` or `write_repr_to` on a value of the type `t` that
 writes nothing, when `t` declares no method of the name: what it is given is no writer, or `t`
@@ -50,7 +51,7 @@ def misfitWrite? (prog : Program) (t : Ty) (m : Name) (args : List (Expr × Opti
 /-- The method call `p.m(args)` of a place of type `t`, with its arguments
 inferred as `typed`, when it writes to a writer and the type declares no
 method of its own for it. A call that `byRef` says to return a reference, as a writer,
-is the place that this refers to. -/
+is the place that this refers to. A method named without a call cannot be written. -/
 def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
     (typed : Thunk (List (Expr × Option Ty))) (byRef : Expr → Bool := fun _ => false) : Option (Expr × Option Ty) := do
   let hidden := hiddenWrite? m
@@ -61,6 +62,11 @@ def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
   let writer (e : Expr) : Expr := match e with
     | .method .. | .call .. => if byRef e then .place (.deref "$refWriter" e) else e
     | e => e
+  let references := (typed.get.map (·.1)).filter isMethodRef
+  -- A hole of a t-string is a value by itself; what `write` of a String is given fits one of its forms.
+  if let (some _, e :: _) := (hidden, references) then return (.call "String" [e], none)
+  if m == "write" && t == some .string && !references.isEmpty then
+    return (.call (noMatchName stringWrite) [], none)
   if let some f := hidden then return writesTo (writer value) (typed.get.map (·.1)) f
   match m, typed.get with
   | "write", rs =>
@@ -85,12 +91,13 @@ def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
 /-- The method call `p.m(args)` of a place of type `t`, when it is the slice of a
 struct (`TyEnv.structSlice`), writes to a writer (`writingCall`), makes a
 dictionary from keys (`TyEnv.fromKeys?`), walks a dictionary (`TyEnv.entriesCall?`) or a text
-(`TyEnv.textIterator?`), or is a method of a dictionary or a set that destroys
+(`TyEnv.textIterator?`), gives the first element of a view (`TyEnv.viewReference?`), or is a method of a dictionary or a set that destroys
 what cannot be destroyed (`unmetEntryMethod?`). -/
 def TyEnv.earlyCall (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) (m : Name)
     (typed : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   env.structSlice prog p t m typed <|> writingCall prog p t m typed (env.refResult prog) <|>
     env.fromKeys? prog p t m typed <|> env.entriesCall? prog p t m typed <|> env.textIterator? prog p t m typed <|>
+    env.viewReference? prog p t m typed <|>
     (t.bind (unmetEntryMethod? prog · m)).map fun f => (.call f (typed.get.map (borrowedTransfer ·.1)), none)
 
 end MojoGrimoire.Parse

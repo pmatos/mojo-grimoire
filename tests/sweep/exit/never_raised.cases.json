@@ -1,0 +1,5 @@
+{"template": "never_raised.template", "cases": [
+{"name": "raise_never_alone", "statements": ["def main():\n    try:\n        raise stop()\n    except e:\n        print(\"no\")"], "outcome": "finished", "stdout": ["stop"]},
+{"name": "raise_never_finally", "statements": ["struct D:\n    var n: Int\n    def __init__(out self, n: Int):\n        self.n = n\n    def __deinit__(deinit self):\n        print(\"del\", self.n)\ndef f(x: Int) -> Int:\n    var d = D(x)\n    try:\n        if x > 1:\n            print(\"n\", d.n)\n            raise stop()\n        return d.n\n    except:\n        return 7\n    finally:\n        print(\"fin\")\ndef main():\n    print(f(1))\n    print(f(2))"], "outcome": "finished", "stdout": ["del 1", "fin", "1", "n 2", "stop"]},
+{"name": "raise_exit_in_try", "statements": ["def f(x: Int) -> Int:\n    try:\n        if x > 1:\n            raise exit(3)\n        return x\n    except:\n        return 7\ndef main():\n    print(f(1))\n    print(f(2))"], "outcome": "failed", "stdout": ["1"], "diagnostic": "exit 3"}
+]}

@@ -1,0 +1,10 @@
+{"template": "open2.template", "cases": [
+{"name": "open2_a1", "statements": ["def main():\n    try:\n        raise {x=1}\n    except e:\n        print(e)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit initializer list without a contextual type"},
+{"name": "open2_a2", "statements": ["def main():\n    try:\n        raise .bad.x\n    except e:\n        print(e)"], "outcome": "rejected", "class": "caseWithoutType", "diagnostic": "cannot resolve inferred member without a contextual type"},
+{"name": "open2_a3", "statements": ["def main():\n    try:\n        raise {}\n    except e:\n        print(e)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit initializer list without a contextual type"},
+{"name": "open2_a4", "statements": ["def main():\n    try:\n        raise []\n    except e:\n        print(e)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit an empty list without a contextual type"},
+{"name": "open2_a5", "statements": ["def main():\n    try:\n        raise .bad + 1\n    except e:\n        print(e)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'bad'"},
+{"name": "open2_a6", "statements": ["def main():\n    try:\n        raise .bad if True else .bad\n    except e:\n        print(e)"], "outcome": "rejected", "class": "caseWithoutType", "diagnostic": "cannot resolve inferred member without a contextual type"},
+{"name": "open2_a7", "statements": ["def main() raises:\n    raise .bad + 1"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'bad'"},
+{"name": "open2_a8", "statements": ["def main() raises:\n    raise .bad if True else .bad"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Error' value has no attribute 'bad'"}
+]}

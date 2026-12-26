@@ -1,7 +1,8 @@
-import MojoGrimoire.Parse.ChainValues
+import MojoGrimoire.Parse.ChainPlaces
 import MojoGrimoire.Parse.InferElements
 import MojoGrimoire.Parse.StructSlices
-import MojoGrimoire.Parse.Templates
+import MojoGrimoire.Parse.InferStmt
+import MojoGrimoire.Parse.TemplateParts
 import MojoGrimoire.Parse.UnreadPlaces
 import MojoGrimoire.Parse.WholeValues
 import MojoGrimoire.Parse.WrongTargets
@@ -149,6 +150,25 @@ def BodyScope.returned (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt :=
     if namesOut then [.ret (some e')] else [.assign (.var r) e', .ret none]
   | none => [.ret (some e')]
 
+/-- Infers the statement `s` with `simple`, or the statements that it stands for: those
+that find a moved value or read an element first. -/
+def BodyScope.inferAlone (sc : BodyScope) (env : TyEnv) (simple : TyEnv → Stmt → List Stmt × TyEnv)
+    (s : Stmt) : List Stmt × TyEnv :=
+  let named := match s with
+    | .expr (.place p) => namedPlace? sc.prog env p
+    | _ => none
+  match named, movedLines? sc.prog env env.vars.length s with
+  | some ss, _ => (ss.flatMap fun s => (simple env s).1, env)
+  | none, some ss => ss.foldl (init := ([], env)) fun (done, env) s =>
+    let (s', env) := simple env s
+    (done ++ s', env)
+  | none, none =>
+    if let some (read, store) := env.readElement s then
+      let (first, env) := simple env read
+      let (last, env) := simple env store
+      (first ++ last, env)
+    else simple env s
+
 /-- Infers the statement `s`, which holds no block, before the statements
 `rest` of its block: the statements that it stands for, and the types in
 scope after them. A target that finds no place, or finds it late, comes first
@@ -157,6 +177,8 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
     List Stmt × TyEnv :=
   match s with
   | .ret (some e) => (sc.returned env e, env)
+  -- A bare `return` gives the one value of `NoneType` (#1907).
+  | .ret none => (if sc.out.isNone && sc.result == noneTy then sc.returned env (.place (.var "None")) else [s], env)
   | s =>
     if let some ss := env.wrongTarget? sc.prog s rest then
       ss.foldl (init := ([], env)) fun (done, env) s =>
@@ -164,24 +186,21 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
         (done ++ [s'], env)
     else
     if let some r := env.testLength sc.prog sc.result s then r else
-    let s := env.takeElement sc.prog (chainLine sc.prog env s)
+    let (before, after) := placesAround s rest
+    let starts := !(chainPlaces (s :: rest)).isEmpty
+    let s := env.takeElement sc.prog (chainLine sc.prog env (env.linkedLine s))
     let simple (env : TyEnv) (s : Stmt) :=
       match inferWrites sc.prog sc.result env s rest sc.kept with
       | some r => r
       | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
-    let named := match s with
-      | .expr (.place p) => namedPlace? sc.prog env p
-      | _ => none
-    match named, movedLines? sc.prog env env.vars.length s with
-    | some ss, _ => (ss.flatMap fun s => (simple env s).1, env)
-    | none, some ss => ss.foldl (init := ([], env)) fun (done, env) s =>
+    let each (env : TyEnv) (ss : List Stmt) := ss.foldl (init := ([], env)) fun (done, env) s =>
       let (s', env) := simple env s
       (done ++ s', env)
-    | none, none =>
-      if let some (read, store) := env.readElement s then
-        let (first, env) := simple env read
-        let (last, env) := simple env store
-        (first ++ last, env)
-      else (env.templateLines sc.prog simple s).getD (simple env s)
+    let (first, env) := each env (env.linkLines sc.prog before)
+    let (own, env) := match if starts then env.firstStore? s else none with
+      | some s => simple env s
+      | none => sc.inferAlone env simple s
+    let (last, env) := each env (env.linkLines sc.prog after)
+    (first ++ own ++ last, env)
 
 end MojoGrimoire.Parse

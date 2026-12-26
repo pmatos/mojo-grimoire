@@ -71,7 +71,7 @@ MojoGrimoire.Elab.withoutDrop 17999205680192902051
 
 MojoGrimoire.Elab.unmadeCopy 4140602862060498386
 
-MojoGrimoire.Elab.buildsResult 18260102299065070115
+MojoGrimoire.Elab.buildsResult 424029034551762338
 
 MojoGrimoire.Elab.stripBlock_withoutDrop 10482088379847646443
 
@@ -81,7 +81,7 @@ MojoGrimoire.Elab.copiesItself 16734709289272506187
 
 MojoGrimoire.Elab.outlivesCopy 18165137722714255944
 
-MojoGrimoire.Elab.raisesResult 13530087377328888857
+MojoGrimoire.Elab.raisesResult 2988426502638485494
 
 MojoGrimoire.Elab.fillsStmt 7025368893375369558
 

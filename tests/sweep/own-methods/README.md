@@ -115,7 +115,12 @@ are functions, such as `len(a)`, need a trait as well.
      setter is only used by `=` (`ga_ref`, `ga_ref_set`, `gi_empty_ref`).
    - A getter alone that gives a value cannot be stored to:
      `immutablePlace` (`gt_getonly_set`). A setter alone is an error, even
-     to store (`gi_set_only`, `gt_setonly`).
+     to store (`gi_set_only`, `gt_setonly`), and also when the struct is an element that
+     another getter gives (`elem_e*`).
+   - In a chain, `a = r[g(1)] = q[g(2)] = f(5)`, a getter that returns a reference runs once
+     for its target, before the value and in the order of the text: `g(1)` and the getter of `r`,
+     `g(2)` and that of `q`, then `f` (`chain_c1`, `chain_c8`, `chain_c13`, `chain_w*`). A
+     target with a setter has the value `None` (`chain_c5`, `chain_c9`).
 6. **Conditions** need only the method (`bo_if_ok`), which may be `mut self`,
    raise, or return through `out` (`bo_mut`, `bo_raises`, `bo_out`). What was
    made for the condition dies after it, before the branch runs
@@ -155,10 +160,14 @@ are functions, such as `len(a)`, need a trait as well.
 8. **At compile time** all of this holds for a constant and for a parameter in brackets
    that stands for a value: its operators, calls, subscripts and conditions call the
    methods (`ct_op`, `iq_*`, `ir_*`).
+9. **A method named without a call** is no value (`nm_*`): `unsupportedBoundMethod`, or
+   `ambiguousCall` when the struct has several of that name. A struct with parameters does not
+   differ, nor do a type parameter, a static method and a method that a trait gives, such as
+   `copy`. An argument `s.m` is a `typeMismatch`, and `s.m = 3` an `immutablePlace`.
 
 ### Which error
 
-9. | The error | Class |
+10. | The error | Class |
    | --- | --- |
    | no `__call__`, no `__bool__` | `missingMethod` (`ca_none`, `bo_mlir`) |
    | no `__getitem__` and no `__setitem__` | `gi_none`, `gi_none_set` |
@@ -196,11 +205,11 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 593 of the 599 probes and [behind.json](behind.json) lists the
-other 6 under the issues that they wait for:
+The model agrees with 722 of the 729 probes and [behind.json](behind.json) lists the
+other 7 under the issues that they wait for:
 
-- a list sliced by a `ContiguousSlice` (`sl_contig_make`, #2079);
+- a list sliced by a `ContiguousSlice` (`sl_contig_make`, #1329);
 - the death of the two bounds of a `range` (`iq_places`, #1592: here each dies before the
   next is made);
-- `del` (`gi_del`, #1600);
+- `del` (`gi_del`) and a chain that takes the value of an element apart (`chain_k12`, #1600);
 - the class of some errors (`ct_for`, `ja_attr`, `ln_mut`, #1596).

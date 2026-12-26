@@ -101,6 +101,39 @@ def mapOrigins (f : PointerKind → PointerOrigin → PointerKind × PointerOrig
   | .listIter t k => .listIter (mapOrigins f t) k
   | t => t
 
+/-- Whether a value of the type `t` is one of the type `u`, which names origins, but for these: whether they agree is known
+only once a call has given the parameters among them. A text that the program holds from its start is a view of any
+origin's text here. -/
+def alikeButOrigins (t u : Ty) : Bool :=
+  let plain := mapOrigins fun _ _ => (.inferred, .open)
+  holdsPointer u && (plain t == plain u ||
+    (t matches .str _ || t == staticText) && u matches .listIter (.struct "$text") (.held ..))
+
+/-- Whether the type `t` of an argument and `u` of a parameter are types of views of elements of one type, one of which at
+least names the origin of what it shows, or types that hold such, or one struct whose origins `u` leaves open, as the type of
+`self` does. Whether the origins agree is found once an overload is chosen (#1820). -/
+def sameElements : Ty → Ty → Bool
+  | .listIter t (.held ..), .listIter u (.held ..) | .listIter t (.held ..), .listIter u (.view _)
+  | .listIter t (.view _), .listIter u (.held ..) => t == u
+  | .list t, .list u => sameElements t u
+  | .struct s, .struct t =>
+    let (name, origins) := heldParts t
+    !origins.isEmpty && (heldParts s).1 == name && origins.all fun (_, o) => o.places.any (isOpenRoot ·.root)
+  | _, _ => false
+
+/-- The type `t` of a parameter with each origin parameter in it left to the argument (`leavesOrigin`): only
+the call says what these are. -/
+def leftToArgument (t : Ty) : Ty :=
+  if !holdsPointer t then t else
+  mapOrigins (fun k o => if o.places.any (isOpenRoot ·.root) then (if k == .reading then k else .inferred, .open) else (k, o)) t
+
+/-- The type `t` with what is left open in it as the elements of a literal say, which has the type `u` with nothing
+expected of it. -/
+def fromElements : Ty → Ty → Ty
+  | .list t, .list u | .list t, .array u _ => .list (fromElements t u)
+  | .array t n, .list u | .array t n, .array u _ => .array (fromElements t u) n
+  | t, u => fillPointer t u
+
 /-- Whether the pointer type `t`, as a program writes it, leaves its origin to
 the value. -/
 def leavesOrigin : Ty → Bool
@@ -118,10 +151,18 @@ def originWithin : PointerOrigin → PointerOrigin → Bool
   | .parts ps, .parts qs => ps.all fun p => qs.any p.within
   | a, b => a == b
 
+/-- Whether the type `expected` is that of a view of any origin and `actual` that of one of the places that it names: a
+pointer may widen its origin so, but no view does. -/
+def widensView (actual expected : Ty) : Bool :=
+  match actual, expected with
+  | .listIter _ (.held _ (.parts _)), .listIter _ (.held _ .any) => true
+  | _, _ => false
+
 /-- Whether a pointer of type `u` may be made one of the pointer type `t` by
 writing `t` before it: a conversion that may widen the origin and give up
 changing at once. -/
 def pointerGiven (t u : Ty) : Bool :=
+  if widensView u t then false else
   match pointerTy? t, pointerTy? u with
   | some (a, k, o), some (b, l, q) => (a == b || b == .unknown) && originWithin q o && k.join l == k
   | none, none => match t, u with
@@ -140,7 +181,7 @@ def originConverts (k : PointerKind) (a : PointerOrigin) (l : PointerKind) (b : 
 origins. -/
 def pointerConverts (actual expected : Ty) : Bool :=
   match pointerTy? actual, pointerTy? expected with
-  | some (t, k, a), some (u, l, b) => t == u && originConverts k a l b
+  | some (t, k, a), some (u, l, b) => t == u && originConverts k a l b && !widensView actual expected
   | none, none => match actual, expected with
     | .struct s, .struct u => !(heldParts s).2.isEmpty && heldStruct s == heldStruct u &&
       ((heldParts s).2.zip (heldParts u).2).all fun ((k, a), (l, b)) => k == l && originWithin a b
@@ -160,7 +201,7 @@ def pointerCost (actual expected : Ty) : Option Nat :=
         | .reading => some (if k == .reading then 0 else 2)
         | _ => some 0
     else if actual == expected then some 0
-    else if t == u && originConverts k a l b then some 2
+    else if t == u && originConverts k a l b && !widensView actual expected then some 2
     else none
   | _, _ => none
 

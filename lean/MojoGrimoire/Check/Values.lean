@@ -36,19 +36,18 @@ def printedNames? : Expr → Option CheckError
 `print` can write. `print` reads a place by reference, so it copies
 nothing, and a call that returns a reference gives the value it points
 to, uncopied. What stands in the hole of a t-string (`hole`) is an argument
-of its initializer (#1820), and no name of a type (`typeAsValue`). -/
+of its initializer (#1820). -/
 def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
   match e with
   | .str _ => pure ()
   | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner hole
   | e =>
     if let some err := printedNames? e then throw err else
-    let open_ := unresolvedPrint e && !(hole && e matches .list (.struct "$unresolvedMethod") _)
-    if open_ || !hole && unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
+    if unresolvedPrint e || !hole && unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
-    if hole then if let .struct s := t then if let some x := typeValue? s then throw (.typeAsValue x)
+    if let some e := if hole then openNameError? t else none then throw e
     unless printable prog t do throw (if hole then .noMatchingInit t else .notPrintable t)
     checkWriters prog t
 
@@ -77,6 +76,18 @@ def argOwn (prog : Program) : Expr → CheckM Unit
     if !(← throughGetter prog p) || (← rangeIndexed prog p) then ownArgs prog [.place p]
     else rejectHiddenBase prog p
   | e => ownArgs prog [e]
+
+/-- Rejects a subscript read late (`lateGetter`) in a t-string among the arguments `args` of
+`print`, when it raises and nothing may raise there. A t-string is made where it stands, so that
+only what is wrong before the subscript, or in it, comes first (#1595). -/
+def rejectRaisingHole (prog : Program) (args : List Expr) : CheckM Unit := do
+  if (← get).raises then return
+  let raising (e : Expr) : Bool := match e with
+    | .call f _ | .withDrops (.call f _) .. => lateGetter prog f && (findCallee prog f).any (·.raises)
+    | _ => false
+  let some i := args.zipIdx.findIdx? fun (e, i) => isHole args i && raising e | return
+  (args.take (i + 1)).forM fun e => unless unsettled e do argOwn prog e
+  throw .raisingCall
 
 /-- Types the own expression of the value `e`, which the compiler types
 before it converts `e` to the type expected (#96 part 11): a literal with

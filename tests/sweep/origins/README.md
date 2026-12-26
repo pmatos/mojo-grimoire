@@ -211,9 +211,16 @@ or a reference may point into, and is a part of its type:
    each call that is given a value whose type names such an origin, is a use of
    every variable in scope that has a value there, declared before or after `p`
    (`an_inner`, `an_imm`, `an_st`). A variable that some path before it moved or left unset is not used: it dies as if
-   there were no pointer (`an_mv_a`, `an_un`). `p == p`, `_ = p`, `var q = p`,
-   `p.unsafe_offset(0)` and the declaration of `p` are no such uses
-   (`an_eq`, `an_disc`, `an_cpd`, `an_b_off`). The compiler rejects a field with such a type.
+   there were no pointer (`an_mv_a`, `an_un`).
+   - What only looks at the pointer is no such use: `p == q`, `p = q`, `var r = p`, `var r = p^`, `ref r = p`, `_ = p`,
+     a bare `p` and `p.unsafe_offset(0)`, and `_ = o` for an `Optional` or a tuple `o` that holds one
+     (`an_eq`, `an_disc`, `an_cpd`, `an_b_off`, `al_*`).
+   - Any call that is given it is one, also `print(p)`, `Int(p)`, `p.copy()`, `p.as_imm()`, `swap(p, q)`, `Optional(p)` and
+     `f(p.unsafe_offset(0))`, and so are `[p]`, `(p, 1)`, `len(l)`, `if o:` and a copy of an `Optional` that holds one.
+     In `f(g(p))` the values live until `f` is done.
+   - `t[1]` of a tuple `t` that holds one is a use that ends before the rest of the expression runs (`al_tup`).
+   - No struct may declare a field whose type names such a pointer, also as an argument, as in `List[P]` (`invalidType`,
+     `af_*`). The error comes at the place of the field among the members. A type parameter may stand for one (`af_box_p`).
 16. **Origins through owners** (`ow_*`). `origin_of(o[])` of an `OwnedPointer` is a part
    of `o`. That of an `ArcPointer` is `origin_of(o)`, and a pointer to
    what it shares can change it even when `o` is only read (`ow_sig_r4`). In a signature they mean

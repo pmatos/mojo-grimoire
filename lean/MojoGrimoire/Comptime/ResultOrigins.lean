@@ -67,8 +67,8 @@ def resultOrigin (sc : Scope) (h : NestedHead) (cs away : List Captured) : Optio
     if !outer.contains o.root then return o
     if away.any (·.name == o.root) then return { o with root := awayName o.root }
     let some v := cs.find? (·.name == o.root) | return o
-    if v.way != .imm then return { o with root := paramFor o.root }
-    return { root := paramFor o.root, steps := o.steps ++ [.mut false] }
+    if v.way != .imm then return { o with root := hiddenFor cs o.root }
+    return { root := hiddenFor cs o.root, steps := o.steps ++ [.mut false] }
 
 /-- The origins of the parameters for the variables `taken`. A variable has one
 whatever its type, unlike a `mut` parameter, unless the closure has its value alone. -/

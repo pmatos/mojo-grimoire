@@ -5,13 +5,14 @@ a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
 - A parameter of the type of one literal, `b: type_of(3)`, and `call_location()` where
-  no call of a function by its name stands, as in an operator or a conversion
-  ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
+  no call of a function by its name stands, as in a sign, a subscript or a conversion;
+  an operator with two operands has a place ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
   number of lanes ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
-- Of `Dict` the method `take_items()` anywhere but in the header of a loop, and
+- Of `Dict` the method `take_items()` anywhere but in the header of a loop
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)), and
   `fromkeys` from an iterator or an optional value whose elements print when they are
-  copied or moved ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+  copied or moved ([#1594](https://github.com/pmatos/mojo-grimoire/issues/1594)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
@@ -70,6 +71,7 @@ be unrecognized.
   ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
 - Of a loop over a struct of the program with an iterator of its own: a
   `__next__` that raises another error than `StopIteration`
-  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)), and a loop over a value whose type
-  is a parameter that is `Iterable`
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
+  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).
+- In generic code, a variable with the iterator over an `Optional[T]`, or with `enumerate` of a
+  `List[T]`, where the bounds of `T` do not say that it can be copied
+  ([#1945](https://github.com/pmatos/mojo-grimoire/issues/1945)).

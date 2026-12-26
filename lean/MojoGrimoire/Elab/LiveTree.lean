@@ -84,13 +84,13 @@ def stmtSum (sl : Slots) (s : Stmt) : LiveSum :=
     if sl.isSlot p then
       simple sl (union (uses sl e) (sl.above p)) (sl.defines p) (sl.defines p)
         (if (uses sl e).contains p then heldBy sl [p] [] else [])
-    else simple sl (union (uses sl e) (union (sl.of p) (indexUses sl p))) [] [] []
+    else simple sl (union (uses sl e) (union (sl.named p) (indexUses sl p))) [] [] []
   | .expr (.place p) => simple sl (locatedUses sl p) [] [] []
   | .expr e =>
     if raiseCall e && sl.raising == .out then
       ofPlaces (withHeld sl (union (uses sl e) sl.keptOut) sl.keptOut []) false
     else simple sl (uses sl e) [] [] []
-  | .discard e => simple sl (uses sl e) [] [] []
+  | .discard e => simple sl (discardUses sl e) [] [] []
   | .print args => simple sl (usesList sl args) [] [] []
   | .ret v =>
     let kept := if v.isSome then sl.kept.filter (!sl.returned.contains ·) else sl.kept
@@ -139,8 +139,8 @@ theorem stmtSum_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
     simp only [liveStmt, stmtSum]
     split
     · exact simple_mem sl _ _ _ _ (fun d => by simp only [contains_union, contains_diff]) q
-    · have h := simple_mem sl (union (uses sl e) (union (sl.of p) (indexUses sl p))) [] [] []
-        (live := union (uses sl e) (union (union (sl.of p) (indexUses sl p)) A)) (A := A)
+    · have h := simple_mem sl (union (uses sl e) (union (sl.named p) (indexUses sl p))) [] [] []
+        (live := union (uses sl e) (union (union (sl.named p) (indexUses sl p)) A)) (A := A)
         (fun d => by
           simp only [contains_union, List.contains_nil, Bool.not_false, Bool.and_true, Bool.or_assoc]) q
       rwa [contains_union_nil] at h

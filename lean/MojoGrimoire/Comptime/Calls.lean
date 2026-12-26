@@ -74,6 +74,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | none => f
   let args ← withLambdas (calleesOf called) args
   let args' := args.mapM (r.expr sc)
+  if let some g ← tableMaker? r sc f then return .call g (← args')
   if f != "Self" && baseName f == "Self" then
     -- An initializer that a case of the type calls (#1810).
     if let some (.type (.struct x)) ← r.known sc (.var "Self") then
@@ -123,28 +124,6 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     callOf r sc f (Print.exprText 0 e) (.value (.place (.var g)) t) (← args')
   | some m => callOf r sc f (Print.exprText 0 e) m (← args')
   | none => pure (.call (← vectorCallee r sc f) (← args'))
-
-/-- Calls the static method `m` of the struct `s`, whose own parameters the
-arguments `args` give: `Box.make(4)`. `call` is the text of the call. -/
-def staticOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (m call : Name) (brackets : List BracketArg)
-    (args : List Expr) :
-    M Expr := do
-  let some sd ← sourceStruct? s | outside "a struct that is not there"
-  let sig := (signature? (← get).source s).getD {}
-  let one (fd : FunDecl) : M Expr := do
-    let i := sd.methods.findIdx (· == fd)
-    let key := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
-    let given ← match filledBy (← get).source key fd.params args with
-      | .ok given => pure given
-      | .error why => reject sc (misfit m fd.params.length args.length why)
-    let params ← bindParams r sc s sig [] [] (start := start) fun f =>
-      inferFrom r sc (structScope s) given f >>= inferDefaults r key fd.params [] args
-    let x := heldStruct (← reachStruct r sc s params)
-    let m' ← methodOpen r sc x m call none brackets args
-    if m'.startsWith "$error" then return .call m' []
-    callMethod r (some x) m
-    pure (.method (.var x) m' args)
-  firstOf (reject sc (.unknownAttribute s m)) one (sd.methods.filter (·.name == m))
 
 /-- Reads a call of the method `m` of `p` with `brackets` after its name. A
 member of a type that is a type itself creates a value: `Self.T()`. A constant
@@ -200,6 +179,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       if m == danglingName && args.isEmpty && isPointer t then return danglingPointer t
       pure (.method (.var (Print.tyText t)) (← if isVariantMethod m && !brackets.isEmpty then typedCallee r sc m brackets else pure m) args)
   | _ =>
+    if let some t ← calledType? sc p m then return ← constructed r sc t call args
     let checking := (← get).checking
     -- The pass that computes nothing has refused a constant that is a literal.
     let q ← match ← r.place sc p with
@@ -252,7 +232,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
-    if ← callsForeign sc ((bracketed? p).elim (placeRoot p) (·.1)) then outside "a C function as a value"
+    let (g, brackets) := (bracketed? p).getD (placeRoot p, [])
+    if ← callsForeign sc g then return ← foreignFunction r sc brackets
     match ← r.known sc p with
     | some m =>
       let e ← use r sc (placeRoot p) m

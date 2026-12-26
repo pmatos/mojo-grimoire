@@ -52,7 +52,7 @@ the conventions of C. The name of a parameter matters only when it is
 keyword-only in the method or in the requirement: then both have the same
 name there, keyword-only in both (`keywordsAgree`). A parameter `*xs` of one is a
 parameter `*xs` of the other. Each parameter has the
-requirement's convention, or `read` where the requirement's is `mut` or
+requirement's convention, or `read` where the requirement's is `mut`, `ref` or
 `var`: a method that only reads its argument can stand in for one that
 changes or owns it, never the reverse. A result that either gives in an `out`
 parameter counts as what it returns. A default value does not make an
@@ -104,7 +104,7 @@ MojoGrimoire.Check.traitClosure 7202796651959273319
 
 MojoGrimoire.Check.conformedTraits 7503962618449200070
 
-MojoGrimoire.Check.convFits 12371108438776378521
+MojoGrimoire.Check.convFits 13007924099969529379
 
 MojoGrimoire.Check.fitsRequirement 1621897172174310950
 

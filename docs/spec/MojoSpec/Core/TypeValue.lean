@@ -50,8 +50,8 @@ to it.
 `xs.unsafe_ptr()`, names the list as its origin, so it has another type and does not convert to this one.
 :::
 
-:::readable MojoGrimoire.Core.literalValueName MojoGrimoire.Core.isOriginGenerator
-The member `value` of a literal of a text, `"ab".value`, is a value of a type of its own too. A variable may hold it, a
+:::readable MojoGrimoire.Core.literalValueName MojoGrimoire.Core.originValueName MojoGrimoire.Core.isMemberValue MojoGrimoire.Core.isOriginGenerator
+The member `value` of a literal of a text, `"ab".value`, is a value of a type of its own too, and so is the member `origin` of a view of a text. A variable may hold it, a
 copy of it is implicit and a transfer leaves it in place, but it has no attributes and no operators. `String._InteriorOrigin`
 is an origin that takes parameters: it exists only at compile time, so a variable that would hold it
 is `notMaterializable`.
@@ -64,6 +64,22 @@ complete. So it fits in fewer places: `List == List` is `invalidType`, where
 `List[Int] == List[Int]` is `True`, and `(List, 1)` is `typeAsValue`.
 A subscript gives a generic type its parameters, so `List[Int][0]`, which has
 them already, is `arityMismatch`.
+:::
+
+:::readable MojoGrimoire.Core.openFunctionName MojoGrimoire.Core.openFunction?
+*Rule: a function without its parameters as a value.* After `def f[n: Int](x: Int) -> Int`, `f[3]` is a
+function that a variable can keep. `f` alone is a value too, of a type of its own that has no
+traits, no methods and no members, and that converts to no other type. The error is that of what is done
+with it:
+
+- `var g = f`, `[f, f]` and `(f, 1)` would keep it, which is `arityMismatch`;
+- `apply(f)`, where `apply` takes a function or an `Int`, is `typeMismatch`;
+- `print(f)` is `notPrintable`, and `f + 1` and `if f:` are `missingMethod`;
+- `f.copy()` is `unknownAttribute`, and `f^` is `transferFromElement`;
+- `_ = f` and `f` as a statement are accepted.
+
+A method with parameters after its type, `S.m`, follows the same rule. A name that several functions
+have is `ambiguousCall` instead.
 :::
 
 :::readable MojoGrimoire.Core.genericMethods MojoGrimoire.Core.libraryMethods
@@ -88,13 +104,13 @@ MojoGrimoire.Core.typeValueName 15499825122578721690
 
 MojoGrimoire.Core.typeValue? 18169193860081960350
 
-MojoGrimoire.Core.namedTy 12736243278602182729
+MojoGrimoire.Core.namedTy 12536845015655734894
 
-MojoGrimoire.Core.typeValueOf? 6684595749474480247
+MojoGrimoire.Core.typeValueOf? 17339236718876981187
 
 MojoGrimoire.Core.isTypeValueTy 3074415598271298816
 
-MojoGrimoire.Core.typeValueDecl 16178355150949496009
+MojoGrimoire.Core.typeValueDecl 1654357287215828500
 
 MojoGrimoire.Core.literalValueName 5402411766543592601
 
@@ -123,4 +139,12 @@ MojoGrimoire.Core.methodValue? 8084775366231148580
 MojoGrimoire.Core.heldMethod? 5827932860243462811
 
 MojoGrimoire.Core.elementPointer 7573859906177059041
+
+MojoGrimoire.Core.originValueName 8177529056560965037
+
+MojoGrimoire.Core.isMemberValue 9467371797226893844
+
+MojoGrimoire.Core.openFunctionName 9558994944468531609
+
+MojoGrimoire.Core.openFunction? 14734903885452008379
 ```

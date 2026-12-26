@@ -104,7 +104,7 @@ def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
   | .withDrops e _ _ _ => locSlots prog sl env e
   | .temp x _ => sl.of (.var x)
   | .transfer p => sl.held p
-  | .list t es => if makesEmpty (.list t es) then [] else sl.pointed t
+  | .list t es => if makesEmpty (.list t es) then [] else if namesAny t then sl.inScope env else sl.pointed t
   | _ => []
 
 /-- The slots of the arguments `args` passed to the parameters named `os`
@@ -273,7 +273,7 @@ def heldSlots (sl : Slots) (t : Ty) (init : Option Expr) : List Place :=
 /-- The slots `sl` after the statement `s`, which declares the variables `new`, with the variables that hold no
 value then. -/
 def Slots.past (prog : Program) (env new : TyEnv) (sl : Slots) (s : Stmt) : Slots :=
-  { sl with anywhere := anyHolders new ++ sl.anywhere, unvalued := .mk fun _ => ((unvaluedAfter prog env sl.unvalued.get s).1).getD [] }
+  { sl with anywhere := anyHolders new ++ sl.anywhere, looked := anyPointers new ++ sl.looked, unvalued := .mk fun _ => ((unvaluedAfter prog env sl.unvalued.get s).1).getD [] }
 
 /-- The slots and types in scope after a statement. A declaration enters
 only the remainder of its own block. Each branch inherits the incoming
@@ -330,6 +330,7 @@ def slotsOf (fieldwise : List (Name × List Name)) (parts : List Place) (params 
   ({ own with
     aliases := own.pointers types
     anywhere := anyHolders types
+    looked := anyPointers types
     unvalued := .pure ((params.filter (·.conv == .out)).map (·.name))
     kept := paramSlots [.mutable] params ++ paramParts [.mutable] params parts } : Slots).reach types
 

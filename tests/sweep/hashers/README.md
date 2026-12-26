@@ -126,16 +126,45 @@ the hasher gives at the end.
 14. A view gives the number of its elements first and then the elements, so its hash is not that
     of the list (`lj1` to `lj8`, `lj14`). A view of a text gives its bytes alone (`lj9`).
 
+### Tables with a hasher of the program
+
+15. **`DefaultHashBuilder[H]`** is a value that makes hashers: `b.build_hasher()` is a new `H()`, and
+    `b.hash(x)` the hash of `x` by one. As the last parameter of `Dict`, `Set` or `Counter` it
+    hashes the keys, each with a new hasher: `H()`, `key.__hash__(h)`, `h.finish()`, and then `h` is
+    destroyed (`db_deaths`). That happens at the same operations, and as often, as with the library's
+    hasher (`dc_many_loud`, `dc_dict_ops_order`). A copy, `==`, an `update` from a table of the same type,
+    `popitem` and the `pop` of a set hash nothing.
+16. `DefaultHashBuilder[DefaultHasher]` is the default, so `Dict[K, V, DefaultHashBuilder[DefaultHasher]]`
+    is `Dict[K, V]` (`db_dict_same`). Tables with two hashers have two types and do not
+    convert (`dd_dict_types_differ*`). `H` must be `Defaultable`, a `Hasher` and `Deinitable`
+    (`db_builder_nohasher`, `db_nodefault`).
+17. The hash of a dictionary gives each entry, key and then value, to a new hasher of the dictionary's own type and
+    mixes the numbers as always (`dd_hash_dict_*`). The hash of a set uses the library's hasher
+    whatever its own is (`dd_hash_set_*`).
+
+### Parts without a hash
+
+18. A dictionary conforms to `Hashable` when its values do, also when they cannot be copied. Its hash goes
+    through the entries, so there it is `violatedConstraint` (`part_i5`, `part_i12`, `part_i14`).
+19. A struct that conforms to `Hashable` may have a field whose type has no hash, also a type of the library such as
+    `Dict[Int, X]`. Only a program that hashes a value of it is wrong, `violatedConstraint` (`part_o*`).
+    For a generic struct this is asked of each type that the program gives (`part_o11`, `part_o12`, `part_g*`).
+20. `Hasher` that a file imports is a name like any trait: a type of a parameter that nothing can be
+    given, a value that cannot be printed, and a trait to ask for in `conforms_to` (`trait_type_*`).
+
 ## In the model
 
-The model agrees with 363 of the 378 probes and [behind.json](behind.json) lists the
-other 15:
+The model agrees with 539 of the 563 probes and [behind.json](behind.json) lists the
+other 24:
 
-- `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`,
-  `ho_dict*`);
 - `__hash__` with the type of the hasher in brackets, on a type or as a value (`lh13`,
   `li10`, `li29`);
-- the class or the order of errors: a method that destroys entries as an operator
-  or after another error (`dg_or`, `dg_ior`, `dg_setitem`, `dg_copy`, `b1_g`, `b2_conc`),
-  a dictionary with values that cannot be copied (`o3_dict_nocopy`), and
-  `oh2_field_hash_nokey`, `hg_dict_generic`.
+- what else a dictionary has: `deinit_with` (`dg_copy`, #1596), its last parameter by name, `S=`
+  (`db_dict_kwS`), and a type of the program that makes hashers (`db_own_builder*`), which wait for #1329;
+- questions about the type of a writer or a hasher that the library gives (`writer_type_copyable`,
+  `hasher_type_traits`), and the name of the type of a table with a hasher of the program (`dc_name_set`), which wait for #1329;
+- the class of an error about a trait with parameters in brackets, as the type of a field or as a
+  constructor (`trait_type_6`, `trait_type_13`, #1596);
+- views in tables and lists, with any hasher: an `Optional` of a view as a value of a dictionary, a counter
+  of views, `Dict[_, Int]` as a parameter, and a list literal of views that is an argument or in another list
+  (`hv_*`, #1329), and pointers as values (`hv_h_ptr`, `hv_p_ptr`, #1822).

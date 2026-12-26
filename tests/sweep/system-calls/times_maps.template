@@ -1,0 +1,41 @@
+from std.sys import inlined_assembly
+
+
+def sc(n: Int, a: Int = 0, b: Int = 0, c: Int = 0, d: Int = 0, e: Int = 0, f: Int = 0) -> Int:
+    return inlined_assembly["syscall", Int, constraints="={rax},{rax},{rdi},{rsi},{rdx},{r10},{r8},{r9},~{rcx},~{r11},~{memory}"](n, a, b, c, d, e, f)
+
+
+def opened(path: String, flags: Int = 0, at: Int = -100, mode: Int = 0o644) -> Int:
+    var p = path.copy()
+    var fd = sc(257, at, Int(p.as_c_string_span().ptr()), flags, mode)
+    _ = p^
+    return fd
+
+
+def put(fd: Int, text: String) -> Int:
+    var t = text.copy()
+    var n = sc(1, fd, Int(t.as_c_string_span().ptr()), t.byte_length())
+    _ = t^
+    return n
+
+
+def got(fd: Int, n: Int = 40) -> String:
+    var b = List[UInt8](length=n, fill=0)
+    var k = sc(0, fd, Int(b.unsafe_ptr()), n)
+    var out = String(k) + ":"
+    for i in range(max(k, 0)): out += chr(Int(b[i]))
+    return out
+
+
+def made() raises:
+    from std.os import mkdir
+    with open("a.txt", "w") as f: f.write("hello, world\n")
+    mkdir("d")
+
+def at8(a: Int) -> Pointer[UInt8, MutUntrackedOrigin]:
+    return Pointer[UInt8, MutUntrackedOrigin](unsafe_from_address=a)
+
+
+#each
+$body
+#end

@@ -74,28 +74,6 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
     if seen.contains q.name then throw ⟨who, .duplicate q.name⟩
     resolveParams prog who (q.name :: seen) started qs
 
-/-- Resolves the structs whose declarations a free function's signature
-reaches, at the function's place among the declarations: each parameter in
-order (`resolveParams`), then the result, whose structs have their
-conformances checked (`resolveConformances`) and which resolves the struct
-that a list or an array of it reaches at any depth (`containerStruct`), or
-those among its type's arguments (`resolveArguments`). A
-parameter or a result of the struct's own type resolves nothing of its
-declaration, nor does a type in the body (#359). -/
-def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
-    Except Rejection (List Name) := do
-  (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
-  let started ← resolveParams prog fd.name [] started fd.params
-  if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
-  unless validResult prog fd do
-    throw ⟨fd.name, typeError prog fd.result⟩
-  let started ← resolveArguments prog started fd.result
-  if isView fd.result && fd.origin.isNone then throw ⟨fd.name, .invalidType fd.result⟩
-  resolveConformances prog (tyStructs fd.result)
-  let started ← resolveReached prog started (containerStruct fd.result)
-  (decoratorErrors prog .function fd.name).mapError (⟨fd.name, ·⟩)
-  pure started
-
 /-- Checks the names `os` of the origin of the function `fd` in their
 order, as `checkOrigin` does first: each names a parameter, and, when
 `byValue` holds, not a `read` one used by value (`escapingReference`). -/
@@ -109,6 +87,32 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
       partsPresent prog fd
       throw (.escapingReference fd.name)
     originNames prog fd byValue os
+
+/-- Resolves the structs whose declarations a free function's signature
+reaches, at the function's place among the declarations: each parameter in
+order (`resolveParams`), then the result, whose structs have their
+conformances checked (`resolveConformances`) and which resolves the struct
+that a list or an array of it reaches at any depth (`containerStruct`), or
+those among its type's arguments (`resolveArguments`). A
+parameter or a result of the struct's own type resolves nothing of its
+declaration, nor does a type in the body (#359). A decorator that does not fit is found after
+the names of the origin (#1595), which are parameters of the function as `written`: those of `fd`
+may be resolved already. -/
+def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) (written := fd) :
+    Except Rejection (List Name) := do
+  (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
+  let started ← resolveParams prog fd.name [] started fd.params
+  if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
+  unless validResult prog fd do
+    throw ⟨fd.name, typeError prog fd.result⟩
+  let started ← resolveArguments prog started fd.result
+  if isView fd.result && fd.origin.isNone then throw ⟨fd.name, .invalidType fd.result⟩
+  resolveConformances prog (tyStructs fd.result)
+  let started ← resolveReached prog started (containerStruct fd.result)
+  if let .error wrong := decoratorErrors prog .function fd.name then
+    (originNames prog written (.pure true) fd.originNames).mapError (⟨fd.name, ·⟩)
+    throw ⟨fd.name, wrong⟩
+  pure started
 
 /-- Checks the signature of the method `fd` of the struct `s`, in the
 order Mojo resolves it: the order inside function types, the parameters (`memberParams`),

@@ -46,6 +46,31 @@ def exprsMentions (x : Name) : List Expr → Nat
   | e :: es => exprMentions x e + exprsMentions x es
 end
 
+/-- The variable or field `p` as a program writes it. -/
+def pathName : Place → Name
+  | .field p f => pathName p ++ "." ++ f
+  | p => rootOf p
+
+/-- The `ref` variables that may refer into the variable or field `p` or hold it, as `env` lists
+them (`refersFrom`). -/
+def refsInto (env : TyEnv) (p : Place) : List Name :=
+  let path := "&&" ++ pathName p
+  env.filterMap fun (y, t) => match t with
+    | .struct r => if y == path || y.startsWith (path ++ ".") || y.startsWith "&&" && path.startsWith (y ++ ".") then some r else none
+    | _ => none
+
+/-- What `env` lists for the variable `r` after `ref r = e`: the field that `e` is, or else each
+variable that `e` names, may be what it refers into. So may what a `ref` variable in `e`
+refers into. -/
+def refersFrom (env : TyEnv) (r : Name) (e : Expr) : TyEnv :=
+  let field := match e with
+    | .place p@(.field ..) => if p.isPath && !env.any (·.1 == "&" ++ rootOf p) then some p else none
+    | _ => none
+  match field with
+  | some p => [("&&" ++ pathName p, .struct r)]
+  | none => env.filterMap fun (x, _) =>
+    if !x.startsWith "&" && (x :: refsInto env (.var x)).any (exprMentions · e != 0) then some ("&&" ++ x, .struct r) else none
+
 /-- Whether the parameter `prm` owns what it is given. -/
 def owns (prm : Param) : Bool := prm.conv == .owned || prm.conv == .deinit
 
@@ -60,16 +85,20 @@ def madeBefore (prog : Program) (env : TyEnv) : Expr → Bool
   | .list .. | .binary .. | .unary .. => true
   | _ => false
 
+/-- Whether the variable of the place `p` is known, and no `ref` variable that may refer into `x`. -/
+def clearRoot (env : TyEnv) (x : Name) (p : Place) : Bool :=
+  (env.lookup (rootOf p)).isSome && !(refsInto env (.var x)).contains (rootOf p)
+
 mutual
 /-- Whether the operand `e` holds no part of the variable `x` once the
 operands are evaluated: its value is made by then, or it reads variables
-other than `x`, or returns a reference into them, none of them a reference,
-which `env` does not hold. -/
+other than `x`, or returns a reference into them, none of them a `ref` variable that may refer
+into `x` (`refsInto`). -/
 def clearOf (prog : Program) (env : TyEnv) (x : Name) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ | .binary .. | .unary .. => true
-  | .place p | .transfer p => placeMentions x p == 0 && (env.lookup (rootOf p)).isSome
+  | .place p | .transfer p => placeMentions x p == 0 && clearRoot env x p
   | .call f es => madeBefore prog env (.call f []) || allClearOf prog env x es
-  | .method p m es => madeBefore prog env (.method p m es) || placeMentions x p == 0 && (env.lookup (rootOf p)).isSome && allClearOf prog env x es
+  | .method p m es => madeBefore prog env (.method p m es) || placeMentions x p == 0 && clearRoot env x p && allClearOf prog env x es
   | .list _ es => allClearOf prog env x es
   | .withDrops e .. => clearOf prog env x e
   | _ => false
@@ -81,14 +110,14 @@ def allClearOf (prog : Program) (env : TyEnv) (x : Name) : List Expr → Bool
 end
 
 /-- Whether the argument `a` copies a part of the variable `x`, or the whole,
-into `prm`, which owns it: `a` is a place of `x`, or a call that returns a
-reference into it, whatever dies with that call. -/
+into `prm`, which owns it: `a` is a place of `x` or of a `ref` variable that refers into it, or a call
+that returns a reference into it, whatever dies with that call. -/
 def copiesPart (prog : Program) (env : TyEnv) (prm : Param) (x : Name) (a : Expr) : Bool :=
   owns prm && match a with
-    | .place p => rootOf p == x
-    | .call f _ | .withDrops (.call f _) _ _ _ => exprMentions x a != 0 && !lateGetter prog f &&
+    | .place p => rootOf p == x || (refsInto env (.var x)).contains (rootOf p)
+    | .call f _ | .withDrops (.call f _) _ _ _ => (x :: refsInto env (.var x)).any (exprMentions · a != 0) && !lateGetter prog f &&
       (callSig prog f).toOption.any (·.origin.isSome)
-    | .method p m es | .withDrops (.method p m es) _ _ _ => exprMentions x a != 0 &&
+    | .method p m es | .withDrops (.method p m es) _ _ _ => (x :: refsInto env (.var x)).any (exprMentions · a != 0) &&
       (methodSigOn prog env p m es.length).any (·.origin.isSome)
     | _ => false
 

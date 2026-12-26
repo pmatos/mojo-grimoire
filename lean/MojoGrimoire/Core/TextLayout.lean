@@ -56,8 +56,8 @@ def TextLayout.outputMark (l : TextLayout) : Expr :=
   | e => e
 
 /-- The first argument, for the layout `l`, of a `print` that stands for `o.write(a, b)` on an
-output `o` of the program: the text of each value goes there before the next
-value writes its own (#1821). -/
+output `o` of the program: each piece of the text goes there as it is written
+(#1821, #2056). -/
 def TextLayout.directMark (l : TextLayout) : Expr :=
   match l.mark with
   | .funRef f => .funRef (f ++ " direct")
@@ -96,17 +96,22 @@ def splitLayout (args : List Expr) : Option TextLayout × List Expr :=
     | _ => (none, args)
   | _ => (none, args)
 
-/-- The text that the arguments write, where `parts` gives what each one
-writes and `l` which are `sep` and `end`; `sep` and `stop` stand for those
+/-- What a `print` or a `String` writes, in order, where `parts` are its
+arguments and `l` says which are `sep` and `end`; `sep` and `stop` stand for those
 that no argument gives. -/
-def TextLayout.text (l : TextLayout) (sep stop : String) (parts : List String) : String :=
+def TextLayout.order {α : Type} (l : TextLayout) (sep stop : α) (parts : List α) : List α :=
   let given (i : Option Nat) := i.bind (parts[·]?)
   let values := parts.zipIdx.foldr (init := []) fun (p, i) after =>
     if l.sep == some i || l.stop == some i then after
     else match after with
-      | q :: rest => if l.joined.contains (i + 1) then (p ++ q) :: rest else p :: q :: rest
-      | [] => [p]
-  ((given l.sep).getD sep).intercalate values ++ (given l.stop).getD stop
+      | q :: rest => if l.joined.contains (i + 1) then (p :: q) :: rest else [p] :: q :: rest
+      | [] => [[p]]
+  [(given l.sep).getD sep].intercalate values ++ [(given l.stop).getD stop]
+
+/-- The text that the arguments write, where `parts` gives what each one
+writes (`TextLayout.order`). -/
+def TextLayout.text (l : TextLayout) (sep stop : String) (parts : List String) : String :=
+  String.join (l.order sep stop parts)
 
 /-- Whether the arguments after the layout `l` are one t-string, which `String`
 writes once: it writes any other arguments twice, first to find how long the text

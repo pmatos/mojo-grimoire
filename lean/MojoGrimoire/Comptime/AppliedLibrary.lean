@@ -35,10 +35,12 @@ def mayHaveMember (t : Ty) (k : Name) : Bool :=
     | none => false
   | _ => false
 
-/-- Whether `k` is a method or a field of the list or the array type `t`. Neither is computed
-at compile time: a method is a value of its own (`methodValueOf`), and a field needs a value of `t`. -/
+/-- Whether `k` is a method, a field or the iterator type of the list or the array type `t`. None
+is computed at compile time: a method is a value of its own (`methodValueOf`), a field needs a
+value of `t`, and the type of an iterator lacks its origin. -/
 def uncomputedMember (t : Ty) (k : Name) : Bool :=
-  let named (ms : Members) := (ms.kind? k).any fun kind => kind.isMethod || kind == .field
+  let named (ms : Members) := ["IteratorType", "IteratorOwnedType"].contains k ||
+    (ms.kind? k).any fun kind => kind.isMethod || kind == .field
   match t with
   | .list _ => named listMembers
   | .array .. => named arrayMembers
@@ -74,6 +76,15 @@ def appliedLibrary (r : Reader) (sc : Scope) (x h : Name) (args : List BracketAr
   | "SIMD", args | "Scalar", args =>
     if (VectorTy.ofName? x).isSome then pure none else
     pure (some (Meaning.type (← vectorApplied r sc h args), rest))
+  | "Pointer", (_, t) :: os => do
+    unless rest matches .member _ :: _ do return none
+    let .type t ← r.meaning sc .unknown t | notType sc t
+    -- Only an origin that no place gives stands here without a value (#1597).
+    let kind : PointerKind ← match os, rest with
+      | [], .member "T" :: _ | [(none, .place (.var "MutUntrackedOrigin"))], _ => pure .changing
+      | [(none, .place (.var "ImmUntrackedOrigin"))], _ => pure .reading
+      | _, _ => outside "a member of a pointer type with this origin"
+    pure (some (.type (.listIter t (.pointer kind .untracked)), rest))
   | h, args => do
     unless memberedGenerics.contains h && (rest matches .member _ :: _) && args.all (·.1.isNone) do return none
     let ts ← args.mapM fun (_, e) => do

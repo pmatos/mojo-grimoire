@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.AtomicRules
 import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Print.Nested
 import MojoGrimoire.Print.Number
@@ -12,6 +13,12 @@ import MojoGrimoire.Check.PointerMethods
 namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
+
+/-- The type of the view `e` when it is one of no elements (`Parse.emptyView?`), with the origin named. -/
+def emptyViewTy? : Expr → Option Ty
+  | .method (.deref "$refPointer" (.list (.listIter u (.pointer k o)) [.call f _])) m [.int 0] =>
+    if f == Check.fromAddress && m == Check.spanMethod then some (.listIter u (.held k o)) else none
+  | _ => none
 
 /-- The text of the ordering whose number has the text `k`, or of any other expression (#2069). -/
 def orderingText (k : String) : String :=
@@ -44,7 +51,7 @@ def pairsText (args : List String) : String :=
 
 /-- The types of the library a construction of which fits no initializer as soon
 as it is read. -/
-def misfitNames : List Name := "Atomic" :: "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
+def misfitNames : List Name := "Set" :: "Counter" :: "Atomic" :: "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
 /-- The text of the callee `f`: the method of a struct whose origins the call gives has them in brackets,
 `V[origin_of(a)].make`. -/
@@ -60,7 +67,7 @@ def callText (f : Name) (args : List String) : String :=
   if f == Check.numberCallee "fence" (.int .int) then
     s!"fence[{orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
   match misfitNames.find? (noMatchName · == f) with
-  | some g => g ++ (if g == "Atomic" then "[Int](" else "(") ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
+  | some g => g ++ (if ["Atomic", "Set", "Counter"].contains g then " [Int](" else "(") ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
   | none =>
     let f := (shortNames.find? (noMatchName ·.1 == f)).elim (calleeText f) fun (g, t) => g ++ "[" ++ t ++ "]"
     f ++ "(" ++ ", ".intercalate args ++ ")"
@@ -78,14 +85,14 @@ def castText (m : Name) : Ty → String
 (`MojoGrimoire.Check.layoutMethods`), if it is one. -/
 def layoutName? (m : Name) : Option Name := (Check.layoutMethods.find? (·.2 == m)).map (·.1)
 
-/-- The text of a t-string with the arguments `args`, whose texts are `texts`:
+/-- The text of a t-string whose arguments have the texts `texts`, its number first:
 a brace of its own is written twice, and a hole that starts with one has a blank
 before it. -/
-def templateText (args : List Expr) (texts : List String) : String :=
+def templateText (texts : List String) : String :=
   let double (s : String) := s.foldl (fun acc c => if c == '{' || c == '}' then (acc.push c).push c else acc.push c) ""
-  let part : (Expr × String) × Nat → String
-    | ((_, s), i) => if i % 2 == 1 then (if s.startsWith "{" then "{ " else "{") ++ s ++ "}" else double ((s.drop 1).dropEnd 1).toString
-  "t\"" ++ String.join ((args.zip texts).zipIdx.map part) ++ "\""
+  let part : String × Nat → String
+    | (s, i) => if i % 2 == 1 then (if s.startsWith "{" then "{ " else "{") ++ s ++ "}" else double ((s.drop 1).dropEnd 1).toString
+  "t\"" ++ String.join ((texts.drop 1).zipIdx.map part) ++ "\""
 
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
@@ -104,7 +111,6 @@ def placeText : Place → String
   -- The point of a number would join the member's.
   | .deref _ (.int k) => "(" ++ intText k ++ ")"
   | .deref _ (.num x) => "(" ++ numberText 0 x ++ ")"
-  | .deref "$refNone" _ => "NoneType()"
   -- The dot after a number would be read as part of it.
   | .deref _ e => parenIf (e matches .int _ | .num _) (exprText 13 e)
 
@@ -143,6 +149,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
+    else if f == templateCall then templateText [exprText 0 a, exprText 0 b]
     else callText f [exprText 0 a, exprText 0 b]
   | .call "$slice" [a, b, c] => sliceText [exprText 0 a, exprText 0 b, exprText 0 c]
   | .call "$if" [c, a, b] =>
@@ -169,6 +176,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected" [.str x] => "." ++ x
   -- A number by itself stands for the ordering that a program names.
   | .call "$ordering" [e] => if e matches .int _ then "(" ++ exprText 0 e ++ ")" else exprText 0 e
+  | .call "$value" [e] => exprText ctx e
   | .call f args =>
     if let some t := makerText? f then t ++ argsText args ++ ")"
     else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
@@ -185,7 +193,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else if f == Parse.ellipsisType then "..."
-    else if f == templateCall then templateText args (argTexts args)
+    else if f == templateCall then templateText (argTexts args)
     else if let some t := anyLengthOf? f then
       (if args matches [.place _] then argsText args else "(" ++ argsText args ++ ")") ++ s!".cast[DType.{t.dtypeName}]()"
     else if fillingFunctions.contains f then
@@ -198,6 +206,7 @@ def exprText (ctx : Nat) : Expr → String
     | some f, .listIter u _ => s!"{f}[{tyText u}]()"
     | _, _ => methodText (placeText (.deref x (.list t es))) m []
   | .method (.deref x (.list t es)) m (n :: alignment) =>
+    if let some v := emptyViewTy? (.method (.deref x (.list t es)) m (n :: alignment)) then tyText v ++ "()" else
     let aligned := match alignment with
       | [a] => ", alignment=" ++ exprText 0 a
       | extra => String.join ((argTexts extra).map (", " ++ ·))
@@ -224,8 +233,11 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)
   -- Before inference only a literal leaves the type unknown.
   | .list .unknown es => "[" ++ argsText es ++ "]"
+  -- A view whose type is written before what it is made of (`Parse.heldView`).
+  | .list t [.method (.deref "$refHeld" (.call "Span" args)) "$hold" []] => tyText t ++ "(" ++ argsText args ++ ")"
   | .list t [.method p m []] =>
-    if Check.castMethods.contains m then s!"{placeText p}.{m}[{castText m t}]()"
+    if m == Check.viewHeld && (match p with | .deref _ e => (emptyViewTy? e).isSome | _ => false) then tyText t ++ "()"
+    else if Check.castMethods.contains m then s!"{placeText p}.{m}[{castText m t}]()"
     else tyText t ++ "(" ++ methodText (placeText p) m [] ++ ")"
   -- A call of an operation of the type `t` (`Parse.appliedCall`).
   | .list t [.call f args] =>
@@ -263,11 +275,7 @@ def compText : Expr → String × String
   | .call "$when" [c, e] =>
     let (element, clauses) := compText e
     (element, " if " ++ exprText 1 c ++ clauses)
-  | .call f [x, source, e] => Id.run do
-    -- A target that finds no place stands where the element would (`storedNowhere`).
-    if let .call "$each" [.list t [target]] := e then
-      if .list t [target] == storedNowhere target then
-        return ("0", " for " ++ exprText 0 target ++ " in " ++ exprText 1 source)
+  | .call f [x, source, e] =>
     let (element, clauses) := compText e
     let binding := ((loopBinding? f).map (·.keyword)).getD ""
     (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)

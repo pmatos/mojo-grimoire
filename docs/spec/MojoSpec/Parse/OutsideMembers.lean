@@ -24,8 +24,8 @@ attribute.
 
 :::readable MojoGrimoire.Parse.unmodelledViewMembers
 *Definition: unavailable members of views.* These members of a `Span` are not specified yet: `apply`
-and `count`, which take functions of vectors, `as_ref`, changes of the origin, names of types, niches,
-and the private members.
+and `count`, which take functions of vectors, `as_ref` with arguments, changes of the origin, names of types, niches,
+and the private members other than `_len` and `_data`.
 :::
 
 :::readable MojoGrimoire.Parse.compileTimeMember
@@ -49,17 +49,12 @@ are not specified yet are those listed: the operators called by name, such as
 operations on the lanes of a vector. The operators themselves are specified.
 :::
 
-:::readable MojoGrimoire.Parse.numberCallOutside MojoGrimoire.Parse.vectorMemberOutside
-*Definition: vectors.* A call of a number type with several values, such as
-`Int8(1, 2)`, is outside the subset. So are a member of a vector that the
+:::readable MojoGrimoire.Parse.writtenValue MojoGrimoire.Parse.numberCallOutside MojoGrimoire.Parse.vectorMemberOutside
+*Definition: vectors.* A call of a number type with several numbers that are written out, such as
+`Int8(1, 2)`, is outside the subset. With other values it has no initializer that fits. So are a member of a vector that the
 sections on vectors do not describe, and an operation whose
 result nothing fixes. So is a member written with a dot alone, `.uint32`, in a
 running program that has no `DType`.
-:::
-
-:::readable MojoGrimoire.Parse.viewCallOutside
-*Excluded calls with views.* `+`, `+=` and `*` on a list of views are outside the subset, and so is a call of a
-generic function whose result has the type of a parameter that takes a view.
 :::
 
 ```pins
@@ -71,11 +66,11 @@ MojoGrimoire.Parse.unmodelledNumberMembers 9089556892213023573
 
 MojoGrimoire.Parse.outsideNumberMember 13902433124534579941
 
-MojoGrimoire.Parse.numberCallOutside 12269250948869971670
+MojoGrimoire.Parse.numberCallOutside 9527626887230111182
 
 MojoGrimoire.Parse.vectorMemberOutside 13839327658246671811
 
-MojoGrimoire.Parse.viewCallOutside 3487639937285389406
-
 MojoGrimoire.Parse.unmodelledViewMembers 17043829443440541315
+
+MojoGrimoire.Parse.writtenValue 4763075413754417766
 ```

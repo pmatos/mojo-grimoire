@@ -4,7 +4,6 @@
     "destruction/e_if_test_last": 1592,
     "destruction/i1002": 1592,
     "destruction/i1141_1": 1592,
-    "destruction/s_alias": 1592,
     "destruction/u_const_if_typed": 1592,
     "destruction/u_print_param": 1592,
     "generated/error_implicit_copy_007": 937,
@@ -45,7 +44,6 @@
     "transfers/i1204": 1594,
     "transfers/i1303": 1594,
     "transfers/i1525": 1594,
-    "transfers/i758_2": 1594,
-    "transfers/rv_listlit": 1594
+    "transfers/i758_2": 1594
   }
 }

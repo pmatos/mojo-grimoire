@@ -21,12 +21,13 @@ print(t[1])    # t[1] is a call that is given t
 print(x)       # error: x is no longer valid
 ```
 
-:::readable MojoGrimoire.Check.reachedPlaces MojoGrimoire.Check.reachedBy MojoGrimoire.Check.reachThrough
+:::readable MojoGrimoire.Check.reachedPlaces MojoGrimoire.Check.fieldShape MojoGrimoire.Check.reachedBy MojoGrimoire.Check.reachThrough
 *Rule: what a call may change through a value.* The type of a value names the places that the
 pointers in it lead to. A call that is given the value changes each of these places as a whole,
 unless the pointer only reads. Such a change ends the references, the pointers and the views
 into the elements of a list in that place. A reference to the place itself, or to a field of it that lies in
-no list, stays valid.
+no list, stays valid. Where the pointers lead to a field of each element that a loop visits, the call changes
+that field of any element.
 
 A view counts as a pointer to the elements that it shows when these can hold
 a list themselves. So `len(s)` for a view $`s` of the list `xs` of lists ends a reference to
@@ -81,7 +82,7 @@ by a call, also where nothing is written, as in `var q: ImmPointer[T, o] = p`.
 
 :::readable MojoGrimoire.Check.heldValue
 *Rule: a value of a type that names its origins.* A pointer written with its type is made of a value
-that converts to that type, and so is a struct with origin parameters. For the name of
+that converts to that type, and so is a struct with origin parameters. The names in the type are checked before the value. For the name of
 a struct that names no origin this is `invalidType`, or `unknownVariable` when no such struct is declared.
 :::
 
@@ -96,11 +97,11 @@ MojoGrimoire.Check.reachedPlaces 13049058470760593691
 
 MojoGrimoire.Check.reachedBy 2113697851073097520
 
-MojoGrimoire.Check.reachThrough 12760601432158094865
+MojoGrimoire.Check.reachThrough 11536351382156551038
 
 MojoGrimoire.Check.reachedArgs 13347393392938546534
 
-MojoGrimoire.Check.looksOnly 9544932031700317997
+MojoGrimoire.Check.looksOnly 12252838905472961750
 
 MojoGrimoire.Check.reachedReceiver 10097039910222450645
 
@@ -128,11 +129,13 @@ MojoGrimoire.Check.prepareArgs 12243409060699079747
 
 MojoGrimoire.Check.reachWhen 16355106249752622572
 
-MojoGrimoire.Check.heldValue 16754995318819575594
+MojoGrimoire.Check.heldValue 5283936673530429796
 
 MojoGrimoire.Check.walksElements 4056259058429243328
 
 MojoGrimoire.Check.makesIterator 5153462712579367801
 
 MojoGrimoire.Check.reachedByCall 11209973242722405123
+
+MojoGrimoire.Check.fieldShape 5238616207482180165
 ```

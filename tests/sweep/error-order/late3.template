@@ -1,0 +1,47 @@
+def f(n: Int) raises -> Int:
+    return n
+
+
+struct S:
+    var n: Int
+    def __init__(out self):
+        self.n = 1
+    def __getitem__(self, i: Int) raises -> Int:
+        return i
+    def __setitem__(mut self, i: Int, v: Int) raises:
+        pass
+
+
+struct W:
+    var n: Int
+    def __init__(out self):
+        self.n = 1
+    def __getitem__(self, i: Int) -> Int:
+        return i
+    def __setitem__(mut self, i: Int, v: Int) raises:
+        pass
+
+
+struct V:
+    var n: Int
+    def __init__(out self):
+        self.n = 1
+    def __getitem__(self, i: Int) raises -> Int:
+        return i
+    def __setitem__(mut self, i: Int, v: Int):
+        pass
+
+
+struct A:
+    var n: Int
+    def __init__(out self):
+        self.n = 1
+    def __getattr__(self, x: StaticString) raises -> Int:
+        return 1
+    def __setattr__(mut self, x: StaticString, v: Int) raises:
+        pass
+
+
+#each
+$body
+#end

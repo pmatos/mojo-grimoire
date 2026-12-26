@@ -40,9 +40,15 @@ with the length 1, and a `Bool` is `Intable` and
 has only the traits that say how a value is copied, moved, passed and destroyed.
 :::
 
+:::readable MojoGrimoire.Check.openNameError?
+*Rule: names that nothing keeps.* A variable, a tuple, a list or a text `t"{…}"` that would take the name of
+a generic type alone is `typeAsValue`, and for a function without its parameters `arityMismatch`.
+:::
+
 :::readable MojoGrimoire.Check.lackedTrait
 *Rule: a type without the trait asked for.* It is `typeMismatch` of the trait and the type. The name
-of a generic type alone, `List`, gives a parameter no type at all, `typeAsValue`.
+of a generic type alone, `List`, gives a parameter no type at all, `typeAsValue`. That of a function without its parameters has a type, but
+one with no traits.
 :::
 
 :::readable MojoGrimoire.Check.valueLacks
@@ -69,5 +75,7 @@ MojoGrimoire.Check.neverTraits 4571406003567661497
 
 MojoGrimoire.Check.mathTraitNames 1523033894448283516
 
-MojoGrimoire.Check.lackedTrait 18164061492562926757
+MojoGrimoire.Check.lackedTrait 11633776908753499688
+
+MojoGrimoire.Check.openNameError? 12379418482646433860
 ```

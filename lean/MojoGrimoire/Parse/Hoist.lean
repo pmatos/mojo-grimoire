@@ -206,7 +206,7 @@ def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : Lis
     let a ← sc.loadLiteral a
     let h ← if a matches .place _ && prms[i]?.any (fun p => p.conv == .owned && !standsForPack p.name) then turnName else hiddenName
     if first.getD i false || turns.getD i false then
-      sc.emit (.decl h ((prms[i]?.map (·.ty)).getD .unknown) (some a))
+      sc.emit (.decl h (turnTy sc.prog ((prms[i]?.map (·.ty)).getD .unknown) a) (some a))
       sc.heldValue h
     else if i < first.length && env.latePart sc.prog a then
       sc.emit (.refDecl h a)
@@ -352,8 +352,9 @@ def BodyScope.ownsRight (sc : BodyScope) (env : TyEnv) (e : Expr) : Bool :=
 the first, by `compare`, and the last, once `e` is evaluated (#1819). A literal has no type
 of its own, and a getter that is read late runs for each. A comparison that takes a
 transfer `var` leaves nothing for the next one, and a list literal that is the
-`second` operand is an array for the next one. -/
+`second` operand is an array for the next one. Braces with names are the error of the first one. -/
 def BodyScope.twoUses (sc : BodyScope) (second : Bool) (compare : Expr → Expr) (e : Expr) : LowerM (Expr × Expr) := do
+  if isUntypedMember e && !startsExpected e then return (e, e)
   let e ← sc.hoist e
   let env := (← get).env
   match e with
@@ -375,5 +376,15 @@ def BodyScope.beside (sc : BodyScope) (test : Expr) (right : Bool) (e : Expr) : 
     let t := besideMember sc.prog op (!right) (inferExpr sc.prog env .unknown (if right then a else b)).2 e
     pure (inferExpr sc.prog env t e).1
   | _ => pure e
+
+/-- The operand `e`, evaluated now, before the operands `later`. A comprehension in one of these may change
+a list, so an element of a list is found now too and read through a reference, which such a change ends. -/
+def BodyScope.hoistBefore (sc : BodyScope) (later : List Expr) (e : Expr) : LowerM Expr := do
+  let e ← sc.hoist e
+  let .place (.index p _) := e | return e
+  unless later.any (Expr.names compCall) && (← get).env.placeTy sc.prog p matches some (.list _) do return e
+  let h ← hiddenName
+  sc.emit (.refDecl h e)
+  pure (.place (.var h))
 
 end MojoGrimoire.Parse

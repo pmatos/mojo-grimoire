@@ -177,14 +177,13 @@ arguments are matched again, `copyLast`), whether a
 temporary origin argument is rejected (`strictOrigins`), whether the test
 of an `Int` or a list is rejected, where a constant test makes code dead
 (`folds`, #346), whether the literal being checked
-initializes a value where it stands, so that it builds each literal among
-its elements in its turn (`standing`, #1397), whether the operand being
-checked is one of an operation that runs its late getters after all its
-operands (`slotted`), the changes of such getters that wait (`deferred`),
+initializes a value where it stands, and builds each literal in it
+in its turn (`standing`, #1397), whether the operand
+checked is one of an operation that runs its late getters last (`slotted`), whether such a getter raises where nothing may
+(`owed`), the changes of those that wait (`deferred`),
 innermost last, and where those of this operation start (`slotFrom`), what the
 instantiation phase records (`InstEvent`), and the structs that the
-declarations resolve in their order (`resolved`, `resolvedInOrder`), which
-the body never changes (#880). Inside a loop's body, `loop`
+declarations resolve in order (`resolved`, `resolvedInOrder`, #880). Inside a loop's body, `loop`
 holds how many variables are in scope outside it, and `breaks` and
 `continues` what its `break` and `continue` statements leave so far,
 joined (#276). `next` and `failures` do the same for a case of a `match`
@@ -205,6 +204,7 @@ structure State where
   strictOrigins : Bool := false
   standing : Bool := false
   slotted : Bool := false
+  owed : Bool := false
   deferred : Array (List Place) := #[]
   slotFrom : Nat := 0
   events : List InstEvent := []

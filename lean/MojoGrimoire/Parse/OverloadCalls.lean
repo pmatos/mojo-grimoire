@@ -60,6 +60,11 @@ def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
   | .callValue _ (.place p) _ => calledForReference prog (env.placeTy prog p)
   | _ => false
 
+/-- Whether a place holds what the inferred `e` of the type `t` gives: a list of views that a method makes is a
+value, though its views show what an argument holds (#1820). -/
+def TyEnv.inPlace (prog : Program) (env : TyEnv) (e : Expr) (t : Ty) : Bool :=
+  e matches .place _ || env.refResult prog e && !(t matches .list (.listIter (.struct "$text") (.view _)))
+
 /-- The receiver of `e` when it is a call of the getter of a struct that
 declares a setter too: a subscript that a `mut` parameter takes as a place,
 which the setter stores back (#1582). -/
@@ -133,7 +138,7 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
 
 /-- Whether each value in the braces with names `e` has a type, or is such braces too. -/
 def TyEnv.knownBraces (prog : Program) (env : TyEnv) : Expr → Bool
-  | e@(.call _ es) => if isUntypedBraces e then es.attach.all fun ⟨e, _⟩ => env.knownBraces prog e else (env.leafTy prog e).isSome
+  | e@(.call _ es) => if isUntypedBraces e then es.attach.all fun ⟨e, _⟩ => env.knownBraces prog e else e == openMember || (env.leafTy prog e).isSome
   | e => (env.leafTy prog e).isSome
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
@@ -146,7 +151,7 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
   List.zipWith (fun a (e, t) => (e, fun prm => if startsExpected e || isUntypedBraces e then none else match a, e with
     | .list .unknown _, .list .unknown _ =>
-      some (literalArg prm (env.retype prog prm.ty e).1)
+      some (literalArg prm (env.retype prog (t.elim id (fun u t => fromElements t u) (leftToArgument prm.ty)) e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
       if !prm.keepsPlace then some e
       else if prm.conv == .mutable &&

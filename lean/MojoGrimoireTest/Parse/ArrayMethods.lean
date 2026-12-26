@@ -109,17 +109,19 @@ private def ints : String := "var a = [1, 2, 3]"
 -- The members whose types the model lacks are outside the subset, on an
 -- array only; a struct's member of that name is checked as usual.
 #guard outsideAt [ints, "print(a.__len__())", "a._to_device_type()"] 4 "_to_device_type"
-#guard outsideAt [ints, "var b = [a.copy()]", "if True:", "    _ = b[0].__iter__()"] 5 "__iter__"
+#guard outsideAt [ints, "var b = [a.copy()]", "if True:", "    _ = b[0].__reversed__()"] 5 "__reversed__"
 #guard outsideAt [ints, "print(a._array)"] 3 "_array"
 #guard outsideAt ["var xs: List[Array[Int, 1]] = [[1]]", "print(xs[0].get_type_name())"] 3 "get_type_name"
 #guard runLines ["@fieldwise_init", "struct P(Copyable):", "    var x: Int",
   "    def write_to(self) -> Int:", "        return self.x",
   "def main():", "    var p = P(4)", "    print(p.write_to())"] == some (.finished ["4"])
+-- An iterator over an array is a value of its own (#1825).
+#guard prints [ints, "var it = a.__iter__()", "for x in it:", "    print(x)"] ["1", "2", "3"]
 -- A parameter and a field through `self` have their declared types.
-#guard match readLines ["def f(a: Array[Int, 2]):", "    _ = a.__iter__()",
+#guard match readLines ["def f(a: Array[Int, 2]):", "    _ = a.__reversed__()",
     "struct H(Movable):", "    var a: Array[Int, 2]", "    def __init__(out self):",
     "        self.a = [1, 2]", "    def go(self):", "        print(self.a._to_device_type())"] with
-  | .error (.outside o) => o == ⟨2, "the member `__iter__` of an array"⟩
+  | .error (.outside o) => o == ⟨2, "the member `__reversed__` of an array"⟩
   | _ => false
 #guard match readLines ["struct H(Movable):", "    var a: Array[Int, 2]",
     "    def __init__(out self):", "        self.a = [1, 2]", "    def go(self):",

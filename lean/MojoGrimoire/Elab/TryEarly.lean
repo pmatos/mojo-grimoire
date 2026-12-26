@@ -32,20 +32,15 @@ def callRaises (prog : Program) (f : Name) : Bool :=
 
 /-- Whether a call of the method `m` may raise: some struct declares a
 method `m` that raises, or `m` is a built-in one that does, the search of a
-list, the next number of a `range` and the exchange of two elements. -/
-def methodRaises (prog : Program) (m : Name) : Bool :=
-  prog.structs.any (·.methods.any fun fd => fd.name == m && fd.raises) ||
+list, the next number of a `range` and the exchange of two elements. A
+subscript without an index, `p[]` of a pointer, calls no method that takes one: `args` are the arguments. -/
+def methodRaises (prog : Program) (m : Name) (args : List Expr) : Bool :=
+  prog.structs.any (·.methods.any fun fd => fd.name == m && fd.raises &&
+    !(m == "__getitem__" && args.isEmpty && fd.params.length > 1)) ||
     listMethodName m == "index" || m == "__next__" || m == "swap_elements"
 
 /-- Whether a condition may raise: some struct declares a `__bool__` that does. -/
-def conditionRaises (prog : Program) : Bool := methodRaises prog "__bool__"
-
-/-- Whether a subscript may raise, or an attribute that a method answers: some
-struct declares a `__getitem__` or a `__setitem__` that does, or a
-`__getattr__` or a `__setattr__`. -/
-def subscriptRaises (prog : Program) : Bool :=
-  prog.structs.any (·.methods.any fun fd => fd.raises &&
-    ((setterFor (baseName fd.name)).isSome || (getterFor (baseName fd.name)).isSome))
+def conditionRaises (prog : Program) : Bool := methodRaises prog "__bool__" []
 
 /-- Whether an operator may raise: some struct declares a special method
 that does, other than those of a condition, a subscript, a loop or a `with`. -/
@@ -58,7 +53,7 @@ mutual
 /-- Whether evaluating `e` may raise. -/
 def exprRaises (prog : Program) : Expr → Bool
   | .call f args => callRaises prog f || exprsRaise prog args
-  | .method p m args => methodRaises prog m || placeRaises prog p || exprsRaise prog args
+  | .method p m args => methodRaises prog m args || placeRaises prog p || exprsRaise prog args
   | .callValue t c args =>
     (match t with | .fn .. => t.callRaises | _ => true) || exprRaises prog c || exprsRaise prog args
   | .unary _ a => operatorRaises prog || conditionRaises prog || exprRaises prog a
@@ -73,11 +68,12 @@ def exprsRaise (prog : Program) : List Expr → Bool
   | [] => false
   | e :: es => exprRaises prog e || exprsRaise prog es
 
-/-- Whether reaching the place `p` may raise. -/
+/-- Whether reaching the place `p` may raise. The subscript of a list, an array or a pointer does not: one
+that a struct declares is a call. -/
 def placeRaises (prog : Program) : Place → Bool
   | .var _ => false
   | .field b _ | .transferred b => placeRaises prog b
-  | .index b i => subscriptRaises prog || placeRaises prog b || exprRaises prog i
+  | .index b i => placeRaises prog b || exprRaises prog i
   | .deref _ e => exprRaises prog e
 end
 
