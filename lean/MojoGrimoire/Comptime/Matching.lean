@@ -137,7 +137,7 @@ value, so that a type may not fit it. -/
 def looksInside : Expr → Bool
   | .call "$or" [p, q] => looksInside p || looksInside q || !(patternNames p).isEmpty
   | .call "$as" [p, _] => looksInside p
-  | .call "$member" [.place (.field (.var x) _)] => x == "Optional"
+  | .call "$member" [.place (.field (.var x) _)] => x == "Optional" || x == "Bool"
   | .call f _ => ["$tuple", "$case", "$case()", "$struct", "$elements"].contains f
   | _ => false
 

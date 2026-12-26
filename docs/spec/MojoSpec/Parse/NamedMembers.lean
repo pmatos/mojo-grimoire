@@ -43,19 +43,34 @@ a fraction, but not the other functions.
 not have is an error.
 :::
 
+:::readable MojoGrimoire.Parse.namesGeneric MojoGrimoire.Parse.TyEnv.genericMethod
+*Rule: a method called through a generic type.* The name of a generic type $`T` of the library, with
+its arguments or without, is that of the type where the program declares no struct of that name and
+has imported it if it must. The call `T.m(x, e^*)` is then `x.m(e^*)` when the type of $`x` is
+$`T`, or is $`T` with some arguments where the name has none. A list literal has the type `List` in
+`List.m([1, 2])`, while an array is no `List`. An $`x` of another type is a `typeMismatch` where
+$`T` has one method $`m`, and fits none of them, `noMatchingInit`, where it has several.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.typeMemberCall
+*Rule: a call of a member that is no method.* For a list, an array or a view `s` of elements of the
+type `T`, `s.T(e)` is `T(e)`. A constant, such as `s.mut`, cannot be called.
+:::
+
 :::readable MojoGrimoire.Parse.bytesRead?
 *Rule: a number of given bytes.* `T.from_bytes(bs)`, for a type $`T` of numbers or of vectors, takes one
 array of bytes, or a literal of one, and the order of the bytes in brackets. The operation is on
 an array as long as the type of `bs` says, or the literal is.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.namedMember
+:::readable MojoGrimoire.Parse.TyEnv.namedMember MojoGrimoire.Parse.refusesCount
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
 not even used. A type of variants takes a type in brackets too (`chosenInit?`). `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
 `T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`. A value
 $`x` of another type is a `typeMismatch` when $`T` has the method $`m`, and so is the
-other operand of an operator.
+other operand of an operator. The number of arguments is looked at first:
+`String.upper(1, 2)` is an `arityMismatch`.
 `T.from_bytes(e)` for a type of numbers makes a number of the bytes `e`.
 :::
 
@@ -78,15 +93,23 @@ MojoGrimoire.Parse.namedFunction? 1239211265025883903
 
 MojoGrimoire.Parse.writtenNumber 166313804457964830
 
-MojoGrimoire.Parse.TyEnv.numberMethod 6372419538563934269
+MojoGrimoire.Parse.TyEnv.numberMethod 1991928227759611410
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 9578108684289312408
+MojoGrimoire.Parse.TyEnv.namedMember 4939786095220857110
+
+MojoGrimoire.Parse.namesGeneric 12731460062443603710
+
+MojoGrimoire.Parse.TyEnv.genericMethod 11483717616764207370
 
 MojoGrimoire.Parse.bytesRead? 2503729979399570507
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 
 MojoGrimoire.Parse.misfitOf 6329455615440548715
+
+MojoGrimoire.Parse.refusesCount 14393099281065204852
+
+MojoGrimoire.Parse.TyEnv.typeMemberCall 12312182110831973840
 ```

@@ -27,6 +27,11 @@ private def outcome (body : List String) : Option Outcome :=
   some (.finished ["4 4 ABC"])
 #guard outcome ["var x = 7", "print(x.__add__(\"a\"))"] matches some (.rejected ⟨_, .typeMismatch ..⟩)
 
+-- A method of a generic type is called through the type, with its arguments or without.
+#guard outcome ["var o = Optional(3)", "print(Optional.value(o), Optional[Int].value(o))"] == some (.finished ["3 3"])
+#guard outcome ["var xs: List[Int] = [1, 2]", "List.append(xs, 3)", "print(xs)"] == some (.finished ["[1, 2, 3]"])
+#guard outcome ["var xs = [1, 2]", "print(Optional.value(xs))"] matches some (.rejected ⟨_, .typeMismatch ..⟩)
+
 #guard outcome ["print(num(4).__rsub__(num(3)))"] == some (.finished ["num 4", "num 3", "-1"])
 
 -- A literal has few of the functions, and a method named on a type takes its values only.

@@ -3,9 +3,9 @@
   "behind": {
     "view-types/cv_ctor_empty": 1822,
     "view-types/rp_5": 1820,
+    "view-types/sb_03": 1600,
     "view-types/sl_cslice_value_i": 1225,
     "view-types/sl_cslice_value_ty": 1225,
-    "view-types/sl_fn_6": 1814,
     "view-types/sl_range": 1599,
     "view-types/sl_rg_1": 1599,
     "view-types/sl_rg_2": 1599,

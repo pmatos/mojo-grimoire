@@ -144,8 +144,9 @@ def textPointer (m : Name) : Option Signature :=
   | "as_c_string_span" => sig .mutable foreignText .reading [.element]
   | _ => none
 
-/-- The method of a text for C that gives a pointer to its first byte (#2086). -/
-def bytesMethod : Name := "$bytes"
+/-- The method of a text for C that gives a view of its bytes without the zero one, Mojo's
+`as_bytes` (#2086). -/
+def bytesMethod : Name := "$textBytes"
 
 /-- The method of a text for C that gives a view of it as `print` writes it
 (#2086). -/
@@ -189,7 +190,7 @@ def heldShown : Name := "$seen"
 
 /-- Whether the method `m` gives a place that a pointer names, or a view that
 starts there. -/
-def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == spanMethod || m == heldShown
+def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == spanMethod || m == bytesMethod || m == heldShown
 
 /-- Whether the method `m` of a pointer reads the pointer alone. Any other is a call that is given the
 pointer, and may reach what it points to. -/
@@ -240,7 +241,7 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
   if t == foreignText then
     match m with
     | "ptr" => some ⟨some read, [], .listIter foreignChar (readingOnly k), none, false⟩
-    | "$bytes" => some ⟨some read, [], .listIter (.num (.int .uint8)) k, none, false⟩
+    | "$textBytes" => some ⟨some read, [], .listIter (.num (.int .uint8)) (.view .reading), some ["self"], false⟩
     | "copy" => some ⟨some read, [], self, none, false⟩
     | "$shown" => some ⟨some read, [], .listIter (.struct "$text") (.view .reading), some ["self"], false⟩
     | _ => none

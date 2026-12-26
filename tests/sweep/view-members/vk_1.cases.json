@@ -1,0 +1,17 @@
+{"template": "whole.template", "cases": [
+{"name": "vk_01", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = Span(l)\n    print(s.mut)\n    var t = s.as_imm()\n    print(t.mut)"], "outcome": "finished", "stdout": ["True", "False"]},
+{"name": "vk_02", "statements": ["def f(l: List[Int]):\n    var s = Span(l)\n    print(s.mut)\ndef main():\n    f([1])"], "outcome": "finished", "stdout": ["False"]},
+{"name": "vk_03", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = l[0:2]\n    print(s.mut)\n    ref r = l\n    print(r[1:].mut)"], "outcome": "finished", "stdout": ["True", "True"]},
+{"name": "vk_04", "statements": ["def f(s: Span[Int, _]):\n    print(s[0])\n    print(s.mut)\ndef main():\n    var l: List[Int] = [10, 11, 12]\n    f(l)"], "outcome": "finished", "stdout": ["10", "True"]},
+{"name": "vk_05", "statements": ["def f(s: Span[mut=True, Int, _]):\n    print(s.mut)\ndef main():\n    var l: List[Int] = [10, 11, 12]\n    f(l)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "vk_06", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = Span(l)\n    print(s.T(4))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "vk_07", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = Span(l)\n    print(l.T(4), l.T())"], "outcome": "finished", "stdout": ["4 0"]},
+{"name": "vk_08", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = Span(l)\n    s.mut()"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Bool' does not implement the '__call__' method"},
+{"name": "vk_09", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = Span(l)\n    print(s.T(\"a\"))"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "vk_10", "statements": ["def main():\n    var a: Array[String, 2] = [\"a\", \"b\"]\n    print(a.T(\"c\"), a.T())"], "outcome": "finished", "stdout": ["c "]},
+{"name": "vk_11", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = Span(l)\n    print(s.as_imm().mut)"], "outcome": "finished", "stdout": ["False"]},
+{"name": "vk_12", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = Span(l)\n    print(s.T)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'AnyType' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "vk_13", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = Span(l)\n    s.origin()"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'MutOrigin' does not implement the '__call__' method"},
+{"name": "vk_14", "statements": ["def main():\n    var l: List[Int] = [10, 11, 12]\n    var s = Span(l)\n    var x: s.T = 3\n    print(x)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "vk_15", "statements": ["def f(s: Span):\n    print(len(s))\n    var x: List[s.T] = []\n    x^.deinit_with(lambda (var y): None)\ndef main():\n    pass"], "outcome": "rejected", "diagnostic": "invalid call to '__init__': lacking evidence to prove correctness, each candidate requires 1 implicit conversion, disambiguate with an explicit cast"}
+]}

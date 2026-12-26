@@ -213,7 +213,8 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
     (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
   let search (row t : Ty) : Option (Expr × Option Ty) :=
     if !equatable prog t then
-      some (.call (unmetCallee false "__contains__") [borrowedTransfer b.1, borrowedTransfer a.1], some .bool) else do
+      if (materialized a.1 a.2).any (· != t) && (heldTy? prog t).isNone && !(findStruct prog (typeName t)).any (!·.implicitInits.isEmpty) then some (.call chainMisfit [], none) else
+      some (.call (unmetCallee (unprovenMethod prog row "__contains__") "__contains__") [borrowedTransfer b.1, borrowedTransfer a.1], some .bool) else do
       let [a, b] := elements [t, row] | none
       if holdsPointer t then
         let p := match b.1 with | .place p => p | e => .deref "$refView" e
@@ -235,6 +236,8 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)
   | t => do
     if viewsText (some t) then return textIn a b
+    if isSequenceTy t then
+      return ← search t (← (← declaredMethod prog t "append").2.params[1]?).ty
     -- The name of a type is no value that has elements (#1596).
     if isTypeValueTy t && lackedMethod prog t "__contains__" matches .typeMismatch .. then
       return (.call chainMisfit [], none)

@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.heldError MojoGrimoire.Comptime.declaredFields MojoGrimoire.Comptime.possibleTraits MojoGrimoire.Comptime.declaredIteration
 *Rule: loops and fields.* `Iterable` promises `IteratorType` and asks for the method `__iter__`,
 `IterableOwned` for `IteratorOwnedType` and `__iter__`, and `Iterator` for
-`Element` and `__next__`. A field
+`Element` and `__next__`, which may raise no error but `StopIteration`. A field
 whose values cannot be destroyed makes a struct that does not opt out of
 `Deinitable` `recursiveStruct`, or, when it
 writes a destructor, `missingExplicitDestruction`. In a struct that is
@@ -71,7 +71,7 @@ MojoGrimoire.Comptime.declaredFields 13652879446763456145
 
 MojoGrimoire.Comptime.possibleTraits 14594148121082289976
 
-MojoGrimoire.Comptime.declaredIteration 6683793675361603718
+MojoGrimoire.Comptime.declaredIteration 8710849108306378711
 
 MojoGrimoire.Comptime.declareDoubles 4785315805550478634
 ```

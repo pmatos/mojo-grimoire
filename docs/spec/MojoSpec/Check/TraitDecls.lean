@@ -60,6 +60,12 @@ extra parameter optional. `Self` in a struct with origin parameters is
 the type with the struct's own origins, and fits `Self` in the trait.
 :::
 
+:::readable MojoGrimoire.Check.returnsOpenOrigin MojoGrimoire.Check.checkOpenOrigins
+*Rule: a reference into a value of an open type.* A function that returns `ref[x]` for a parameter `x: T` or
+`mut x: T`, where `T` is a type parameter, or `Self` in a trait, is `escapingReference`: a
+register-passable type would have no memory there. A `ref` parameter has.
+:::
+
 :::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
@@ -106,7 +112,7 @@ MojoGrimoire.Check.preludeRequirement 9673658613408488376
 
 MojoGrimoire.Check.unmetTrait 2984005883495985784
 
-MojoGrimoire.Check.checkTraitRequirements 13289309754754804988
+MojoGrimoire.Check.checkTraitRequirements 9574629499510513054
 
 MojoGrimoire.Check.methodMarkers 1962634437350394372
 
@@ -115,6 +121,7 @@ MojoGrimoire.Check.keywordsAgree 14909114609476276628
 MojoGrimoire.Check.ownInits 7867605602893106325
 
 MojoGrimoire.Core.StructDecl.requires 16949023070022521941
-
+MojoGrimoire.Check.returnsOpenOrigin 7720155788409568241
+MojoGrimoire.Check.checkOpenOrigins 10151821756659548175
 MojoGrimoire.Check.withResult 16408538584339071898
 ```

@@ -86,6 +86,7 @@ def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stm
 values is the application of the generic type again. -/
 def writtenTy (t : Ty) : Ty :=
   if t == staticText then staticString else
+  if t == noneTy then t else
   match t with
   | .struct s =>
     if !isAppliedName s then t else
@@ -152,6 +153,7 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
       else if let some (vs, u) := builtFrom? prog s fs then do
         let es ← reifyAll (fun v t => do pure (typed t (← reify prog make n v t))) vs [u]
         pure (if isStaticTupleName s then .list (.struct s) es else .call s es)
+      else if s == noneTypeName then pure (.call s [.call noneCall []])
       else if let some parts := libraryParts? prog (writtenTy t) t fs then do
         pure (parts.whole (← reifyAll (reify prog make n) (parts.values.map (·.1)) (parts.values.map (·.2))))
       else if isAppliedName s then do
@@ -228,6 +230,21 @@ a negative count or by one that is not less than the width of the type. -/
 def neverComputed (what : String) : Bool :=
   what.startsWith crashReport || what == "a shift by a count outside the width of its type"
 
+mutual
+/-- The statement `s` as it runs at compile time, where no output can be flushed: a
+`print` with `flush=True` stops the run. -/
+def Stmt.unflushed : Stmt → Stmt
+  | .print es => if (es.map splitKeyword).contains (some "flush", .bool true) then .expr (.call "$outside" [.str (crashReport ++ "a `flush` at compile time")]) else .print es
+  | .ifElse c a b => .ifElse c (Stmt.blockUnflushed a) (Stmt.blockUnflushed b)
+  | .whileLoop c body => .whileLoop c (Stmt.blockUnflushed body)
+  | s => s
+
+/-- The statements `ss`, each as `Stmt.unflushed` gives it. -/
+def Stmt.blockUnflushed : List Stmt → List Stmt
+  | [] => []
+  | s :: ss => Stmt.unflushed s :: Stmt.blockUnflushed ss
+end
+
 /-- The value of the expression `e`, of which the type `t` is expected, in
 the program `prog`, with its type. Its functions are read, and `e` holds
 nothing left to look up. What `e` does not need is left out, since
@@ -246,10 +263,12 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   | .str _, .unknown => return (e', u)
   | .int _, .int => return (typed .int e', u)
   | _, _ => pure ()
-  let whole (prog : Program) : Program := inferRaw { prog with
-    funs := prog.funs.filter (·.name != "main") ++
-      [main [.ret (some e)] (writtenTy u) askedVariable, main [.discard (.call askedVariable [])] .noneType "main"]
-    order := [] }
+  let whole (prog : Program) : Program :=
+    let prog := mapFuns prog fun fd => { fd with body := Stmt.blockUnflushed fd.body }
+    inferRaw { prog with
+      funs := prog.funs.filter (·.name != "main") ++
+        [main [.ret (some e)] (writtenTy u) askedVariable, main [.discard (.call askedVariable [])] .noneType "main"]
+      order := [] }
   let part := whole (neededBy prog t e)
   let checked := checkedElaboration part
   let (program, checked) := if checked.isOk then (part, checked) else

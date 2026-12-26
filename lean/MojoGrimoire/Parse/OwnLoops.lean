@@ -55,6 +55,12 @@ def notAsked? (sd : StructDecl) (t : Ty) (m : Name) : Option CheckError :=
     some (.arityMismatch m 0 1)
   else none
 
+/-- Whether a value of the type `u`, which `__iter__` returned, has no method `__next__`. -/
+def stepless (prog : Program) (u : Ty) : Bool :=
+  match ownIterable? prog u with
+  | some sd => (namedMethods sd "__next__").isEmpty
+  | none => lacksIter prog u || u matches .string | .list _ | .array ..
+
 /-- The statements that ask for the element `call` before each round, and those that
 bind it to the name `x` as `b` says, when `call` returns a reference to a value of the
 type `elem`: the variable `h` points to what it refers to. The result has the types in
@@ -124,10 +130,13 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
   let ask := if (exprErrors prog outer call).isEmpty then [.decl h elem (some call)] else
     [.decl h elem none, .ifElse (.call "$try" []) [.assign held call] [.loopExit .breakLoop]]
   let (ask, next, inner) := if byRef then outer.referredElement prog h y b call elem else (ask, next, inner)
-  let wrong := (notAsked? sd t "__iter__") <|> do notAsked? (← ownIterable? prog u) u "__next__"
-  let setup := match wrong with
+  let setup := match notAsked? sd t "__iter__" with
     | some err => [failing err]
-    | none => (if kept then [.decl root t (some source)] else []) ++ [.decl it u (some start)]
+    | none => (if kept then [.decl root t (some source)] else []) ++
+      if stepless prog u then [.discard start, failing (.missingMethod u "__next__")] else
+      match (ownIterable? prog u).bind (notAsked? · u "__next__") with
+      | some err => [failing err]
+      | none => [.decl it u (some start)]
   let loop := ⟨setup, .bool true, ask ++ next, inner, outer⟩
   return (x, if late then loop.renamed y x else loop)
 
@@ -151,16 +160,15 @@ def TyEnv.loopOver (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (b 
 /-- Whether the model covers the loop over `source`, of the type `t` of a struct of
 the program: what `__iter__` gives must be such a struct too, with a `__next__` that
 raises nothing but `StopIteration`. A loop that cannot call
-`__iter__` fails for that reason alone. -/
+`__iter__`, or whose iterator has no `__next__`, fails for that reason alone. -/
 def TyEnv.ownWalkable (env : TyEnv) (prog : Program) (source : Expr) (t : Ty) : Bool :=
   let iterator := (inferExpr prog env .unknown (bindMethod prog env (iteratedPlace "$ref" source) "__iter__" [])).2
   isIteratorTy t || ((ownIterable? prog t).bind (notAsked? · t "__iter__")).isSome ||
   match iterator.filter (· != .unknown) with
     | none => true
-    | some u => (ownIterable? prog u).any fun sd =>
+    | some u => stepless prog u || (ownIterable? prog u).any fun sd =>
       let env := env.push iteratorName u
       let call := (inferExpr prog env .unknown (bindMethod prog env (.var iteratorName) "__next__" [])).1
-      !(namedMethods sd "__next__").isEmpty && ((notAsked? sd u "__next__").isSome ||
-        (exprErrors prog env call).all (· == stopTy prog))
+      (notAsked? sd u "__next__").isSome || (exprErrors prog env call).all (· == stopTy prog)
 
 end MojoGrimoire.Parse

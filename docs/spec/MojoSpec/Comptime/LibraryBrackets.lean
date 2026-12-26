@@ -23,7 +23,7 @@ one that is not is a `violatedConstraint`, and one that the facts in scope leave
 The length of the result is the product of $`k` and the length of $`a`.
 :::
 
-:::readable MojoGrimoire.Comptime.libraryBrackets?
+:::readable MojoGrimoire.Comptime.typedCallee MojoGrimoire.Comptime.libraryBrackets?
 *Definition: constants in brackets.* The methods of a variant take types, and `get` of a static tuple takes a number. Each constant is replaced by
 its value.
 :::
@@ -48,7 +48,7 @@ MojoGrimoire.Comptime.repeatedLength 2946978842387913944
 
 MojoGrimoire.Comptime.repeatCall? 238457259026041507
 
-MojoGrimoire.Comptime.libraryBrackets? 15388999450972425316
+MojoGrimoire.Comptime.libraryBrackets? 4385960141655880366
 
 MojoGrimoire.Comptime.staticInit? 15661106575865465724
 
@@ -57,4 +57,6 @@ MojoGrimoire.Comptime.endingLambda 15197861210385795959
 MojoGrimoire.Comptime.arrayFrom? 7529689596949766232
 
 MojoGrimoire.Comptime.libraryCall? 4826740389043622118
+
+MojoGrimoire.Comptime.typedCallee 2215294998085624320
 ```

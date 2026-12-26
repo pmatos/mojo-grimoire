@@ -1,0 +1,20 @@
+{"template": "whole.template", "cases": [
+{"name": "sv_bare_first", "statements": ["struct S[*ns: Int]:\n    def __init__(out self): pass\ndef f(x: S):\n    print(x.ns[1])\ndef main():\n    f(S[1, 2, 3]())"], "outcome": "finished", "stdout": ["2"]},
+{"name": "sv_dots", "statements": ["struct S[*ns: Int]:\n    def __init__(out self): pass\ndef f(x: S[...]):\n    print(len(x.ns))\ndef main():\n    f(S[1, 2]())"], "outcome": "finished", "stdout": ["2"]},
+{"name": "sv_empty", "statements": ["struct S[*ns: Int]:\n    def __init__(out self): pass\ndef f(x: S):\n    print(len(x.ns))\ndef main():\n    f(S[]())\n    f(S())"], "outcome": "finished", "stdout": ["0", "0"]},
+{"name": "sv_loop", "statements": ["struct S[*ns: Int]:\n    def __init__(out self): pass\ndef f(x: S):\n    comptime for i in range(len(x.ns)):\n        print(x.ns[i])\ndef main():\n    f(S[7, 8]())"], "outcome": "finished", "stdout": ["7", "8"]},
+{"name": "sv_mixed", "statements": ["struct S[a: Int, *ns: Int]:\n    def __init__(out self): pass\ndef f(x: S):\n    print(x.a, len(x.ns))\ndef main():\n    f(S[7, 8, 9]())"], "outcome": "finished", "stdout": ["7 2"]},
+{"name": "sv_mixed_part", "statements": ["struct S[a: Int, *ns: Int]:\n    def __init__(out self): pass\ndef f(x: S[7, ...]):\n    print(x.a, len(x.ns))\ndef main():\n    f(S[7, 8, 9]())"], "outcome": "finished", "stdout": ["7 2"]},
+{"name": "sv_named", "statements": ["struct S[*ns: Int]:\n    def __init__(out self): pass\ndef f[*ns: Int](x: S[*ns]):\n    print(len(ns))\ndef main():\n    f(S[1, 2, 3]())"], "outcome": "finished", "stdout": ["3"]},
+{"name": "sv_named_brackets", "statements": ["struct S[*ns: Int]:\n    def __init__(out self): pass\ndef f[*ns: Int](x: S[*ns]):\n    print(len(ns))\ndef main():\n    f[1, 2, 3](S[1, 2, 3]())"], "outcome": "finished", "stdout": ["3"]},
+{"name": "sv_ns", "statements": ["struct S[*ns: Int]:\n    def __init__(out self): pass\ndef f[a: Int](x: S[a, 2]):\n    print(len(x.ns), a)\ndef main():\n    f(S[1, 2]())"], "outcome": "finished", "stdout": ["2 1"]},
+{"name": "sv_tuple", "statements": ["def f(x: Tuple):\n    print(len(x), x[0])\ndef main():\n    f((1, \"a\"))"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'x.Ts.values[SIMDLength(Int(0))]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "sv_tuple_T", "statements": ["def f(x: Tuple):\n    comptime for i in range(len(x)):\n        print(i)\ndef main():\n    f((1, \"a\"))\n    f((True, False, 2))"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in call argument"},
+{"name": "sv_tuple_dots", "statements": ["def f(x: Tuple[...]):\n    print(len(x))\ndef main():\n    f((1, \"a\"))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "sv_tuple_named", "statements": ["def f[*Ts: Movable](x: Tuple[*Ts]):\n    print(len(x))\ndef main():\n    f((1, \"a\"))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "sv_tuple_two", "statements": ["def f(x: Tuple[Int, _]):\n    print(x[0])\ndef main():\n    f((1, \"a\"))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unbound syntax (i.e. `_`) cannot be passed as a variadic parameter"},
+{"name": "sv_tuple_var", "statements": ["def main():\n    var x: Tuple = (1, \"a\")\n    print(x[1])"], "outcome": "finished", "stdout": ["a"]},
+{"name": "sv_two", "statements": ["struct S[*ns: Int]:\n    def __init__(out self): pass\ndef f(x: S, y: S):\n    print(len(x.ns), len(y.ns))\ndef main():\n    f(S[1, 2](), S[3]())"], "outcome": "finished", "stdout": ["2 1"]},
+{"name": "sv_types", "statements": ["struct S[*Ts: Writable]:\n    def __init__(out self): pass\ndef f(x: S):\n    print(len(x.Ts))\ndef main():\n    f(S[Int, String]())"], "outcome": "finished", "stdout": ["2"]},
+{"name": "sv_types_named", "statements": ["struct S[*Ts: Writable]:\n    def __init__(out self): pass\ndef f[*Ts: Writable](x: S[*Ts]):\n    print(len(Ts))\ndef main():\n    f(S[Int, String]())"], "outcome": "finished", "stdout": ["2"]}
+]}

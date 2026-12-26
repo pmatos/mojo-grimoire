@@ -1,0 +1,12 @@
+{"template": "moves.template", "cases": [
+{"name": "s_ptr", "statements": ["def main() raises:\n    var w = W(8)\n    var p = Pointer(to=w)\n    var y = W(1)\n    ownr(y, p[])"], "outcome": "finished", "stdout": ["new 8", "new 1", "move 1", "ownr 1 8", "del 1", "del 8"]},
+{"name": "s_mut", "statements": ["def main() raises:\n    var w = W(8)\n    ref r = w\n    var y = W(1)\n    ownm(y, r)"], "outcome": "finished", "stdout": ["new 8", "new 1", "move 1", "ownm 1 8", "del 1", "del 8"]},
+{"name": "s_mutvar", "statements": ["def main() raises:\n    var w = W(8)\n    var y = W(1)\n    ownm(y, w)"], "outcome": "finished", "stdout": ["new 8", "new 1", "ownm 1 8", "del 1", "del 8"]},
+{"name": "s_val", "statements": ["def main() raises:\n    var w = W(8)\n    ref r = w\n    var y = W(1)\n    var c = W(9)\n    ownr(y, c)\n    print(r.n)"], "outcome": "finished", "stdout": ["new 8", "new 1", "new 9", "ownr 1 9", "del 1", "del 9", "8", "del 8"]},
+{"name": "s_late", "statements": ["def main() raises:\n    var w = W(8)\n    ref r = w\n    var y = W(1)\n    var o = [own4(y, r.n)]\n    print(o[0])"], "outcome": "finished", "stdout": ["new 8", "new 1", "move 1", "del 8", "own4 1 8", "del 1", "8"]},
+{"name": "s_unary", "statements": ["def main() raises:\n    var b = True\n    ref r = b\n    var y = W(1)\n    ownb(y, not r)"], "outcome": "finished", "stdout": ["new 1", "ownb 1 False", "del 1"]},
+{"name": "s_ternref", "statements": ["def main() raises:\n    var c = num(W(3)) > 1\n    var w = W(8)\n    ref r = w\n    var y = W(1)\n    ownr(y, r if c else r)"], "outcome": "finished", "stdout": ["new 3", "del 3", "new 8", "new 1", "copy 8", "del 8", "ownr 1 108", "del 1", "del 108"]},
+{"name": "s_str", "statements": ["def main() raises:\n    var s = String(\"ab\")\n    ref r = s\n    var y = W(1)\n    owns(y, r)"], "outcome": "finished", "stdout": ["new 1", "move 1", "owns 1 ab", "del 1"]},
+{"name": "s_strlit", "statements": ["def main() raises:\n    var y = W(1)\n    owns(y, \"k\")"], "outcome": "finished", "stdout": ["new 1", "owns 1 k", "del 1"]},
+{"name": "s_binop", "statements": ["def main() raises:\n    var w = W(8)\n    ref r = w\n    var y = W(1)\n    print(W(1).n + own4(y, r.n))"], "outcome": "finished", "stdout": ["new 8", "new 1", "new 1", "move 1", "del 8", "own4 1 8", "del 1", "del 1", "9"]}
+]}

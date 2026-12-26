@@ -50,6 +50,19 @@ def machineIndexCall (e : Expr) : Expr :=
   | .call "Int" [a] => if (splitKeyword a).1 == some "mlir_value" then .call "_index_value" [(splitKeyword a).2] else e
   | e => e
 
+/-- What follows the `]` that closes the `depth` open brackets before the tokens. -/
+def afterBrackets : Nat → List Token → List Token
+  | 0, ts => ts
+  | _, [] => []
+  | depth + 1, t :: ts =>
+    afterBrackets (if t.tok == .sym "[" then depth + 2 else if t.tok == .sym "]" then depth else depth + 1) ts
+
+/-- Whether the tokens call `f` with brackets, as `index[Int](3)` does. -/
+def callsApplied (f : Name) : List Token → Bool
+  | a :: b :: ts => a.tok == .ident f && b.tok == .sym "[" && (afterBrackets 1 ts).head?.any (·.tok == .sym "(") ||
+      callsApplied f (b :: ts)
+  | _ => false
+
 /-- The program `prog`, parsed from the tokens `toks`, with the declarations of
 `indexerSource` and of `indexSource` after its own if it writes a name of theirs that it
 does not declare. -/
@@ -57,7 +70,7 @@ def withIndexer (toks : List Token) (prog : Program) : Program :=
   let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++
     prog.constants.map (·.name)
   let calls := !own.contains "index" && toks.any (·.tok == .ident "index") &&
-    prog.funs.any fun fd => (Stmt.blockCallNames fd.body).contains "index"
+    (callsApplied "index" toks || prog.funs.any fun fd => (Stmt.blockCallNames fd.body).contains "index")
   let named := toks.any fun t => t.tok == .ident "Indexer" || t.tok == .ident "__mlir_index__"
   if own.contains "Indexer" || !(calls || named) then prog else
   let prog := mapConstants (mapFuns prog (FunDecl.mapIn id machineIndexCall)) machineIndexCall

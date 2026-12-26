@@ -19,6 +19,11 @@ The type of a t-string that is an argument is that of its text with its values, 
 parameter that takes a `Writable` accepts.
 :::
 
+:::readable MojoGrimoire.Comptime.Stmt.unflushed MojoGrimoire.Comptime.Stmt.blockUnflushed
+*Rule: `flush` at compile time.* A `print` with `flush=True` is `failedEvaluation` when
+compile-time code runs it.
+:::
+
 :::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.withoutHeld MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.namedConstant MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
@@ -55,19 +60,18 @@ MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
 
 MojoGrimoire.Comptime.typeWhere 8975456147726348393
 
-MojoGrimoire.Comptime.writtenTy 2479177453717096174
+MojoGrimoire.Comptime.writtenTy 3216943013009342860
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
+MojoGrimoire.Comptime.evaluate 17662488169284123115
 MojoGrimoire.Comptime.withoutHeld 2109818153147108218
-
-MojoGrimoire.Comptime.evaluate 15579144071593115682
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 1930810711401093896
+MojoGrimoire.Comptime.reify 13186864469006153561
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
@@ -86,8 +90,8 @@ MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
 MojoGrimoire.Comptime.inferWhere 15976246319448015675
 
 MojoGrimoire.Comptime.neverComputed 8262868366368523180
-
+MojoGrimoire.Comptime.Stmt.unflushed 8402889055551549867
+MojoGrimoire.Comptime.Stmt.blockUnflushed 17490493985908115271
 MojoGrimoire.Comptime.calledFunction? 14340088236750525751
-
 MojoGrimoire.Comptime.namedConstant 7743704101541406906
 ```

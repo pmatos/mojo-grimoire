@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "sb_01", "statements": ["def num[k: Int](n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[0:1](3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'num': 'num' parameter 'k' has 'Int' type, but value has type 'ContiguousSlice'"},
+{"name": "sb_02", "statements": ["def num[k: Int](n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[:](3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'num': 'num' parameter 'k' has 'Int' type, but value has type 'ContiguousSlice'"},
+{"name": "sb_03", "statements": ["def num[k: Int, j: Int](n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[1, 0:1](3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'num': 'num' parameter 'j' has 'Int' type, but value has type 'ContiguousSlice'"},
+{"name": "sb_04", "statements": ["def num[T: AnyType](n: Int) -> Int:\n    return n\ndef main() raises:\n    print(num[0:1](3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'num': 'num' parameter 'T' has 'AnyType' type, but value has type 'ContiguousSlice'"},
+{"name": "sb_05", "statements": ["struct S[k: Int]:\n    var x: Int\n    def __init__(out self):\n        self.x = 1\ndef main() raises:\n    print(S[0:1]().x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'S' parameter 'k' has 'Int' type, but value has type 'ContiguousSlice'"}
+]}

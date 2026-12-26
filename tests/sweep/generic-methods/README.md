@@ -46,6 +46,9 @@ checked that of [traits](../traits/README.md).
 4. **A default may be generic**, and may use the members of the trait
    (`gm_default_body*`, `gm_assoc*`, `gm_struct_param_in_sig`). Its body is
    checked once (`gm_body_err_generic`).
+5. **A parameter that only a function's result tells** is inferred, for a
+   function as for a method: `mp(sq)` gives `U` for
+   `def mp[U: Copyable & Deinitable, F: def(Int) -> U](f: F)` (`fr_*`).
 
 ## Probes
 
@@ -53,5 +56,6 @@ checked that of [traits](../traits/README.md).
 `def m[U: Copyable & Deinitable](self, u: U) -> U`. `gi_*`: initializers.
 `bd_*`: default values of parameters in brackets, in the trait and in the struct.
 `sm_*`: `Some[...]` in a method of a trait.
+`fr_*`: a function type that names a parameter.
 `rp_*`: longer programs that use traits, their members and generic methods
 together.

@@ -40,11 +40,9 @@ holds the first probes on it. These ask in which places a type is expected.
 ## Where the model is behind
 
 - `.MAX.MIN`, a member of such a member, and `.c()` where the member is no call
-  (`mb_17`, `mb_18`, `na_18`).
-- A list literal compared with one that holds `.c` (`oa_68`), and tuples (`oa_93`).
-- `.c + q` where both `q` and the type of `.c` have a method for it (`oa_30`).
+  (`mb_17`, `na_18`).
+- A list literal compared with one that holds `.c` (`oa_68`).
 - Calls of library functions that no argument decides, and operators that a list or
-  text does not have: another error is found first (`mb_11`, `mc_16`, `me_12`, `me_21`,
-  `me_27`, `na_17`, `na_39`, `oa_85`, `oa_91`, `oa_92`, `oa_103`, `oa_106`, `oa_107`).
-- A default value of another type that no call uses (`ma_u6`), and one for a type
-  parameter (`ma_v5`). `Bool.MAX` as the pattern of a constant (`qa_4`).
+  text does not have: another error is found first (`mb_11`, `me_27`,
+  `na_17`, `na_39`, `oa_85`, `oa_91`, `oa_92`, `oa_103`, `oa_106`, `oa_107`).
+- A default value for a type parameter (`ma_v5`).

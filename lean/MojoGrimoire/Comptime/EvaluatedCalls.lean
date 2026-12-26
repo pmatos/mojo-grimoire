@@ -1,0 +1,118 @@
+import MojoGrimoire.Check.Evaluated
+import MojoGrimoire.Comptime.Members
+
+/-!
+Calls of functions that the compiler evaluates itself, in a type or a constant (#1814).
+
+A call in the length of an array stays as it is written, `Array[Int, f(1)]`, and equals only
+the same call. A function with `@always_inline("builtin")` stands for its body there, so
+`Array[Int, g(1)]` is `Array[Int, 3]` when `g(n)` returns `n + 2`
+(`tests/sweep/builtin-inline/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The value `v` in a place of the type `t`: an integer of another type than `Int` is
+converted. -/
+def placedAs (t : Ty) (v : Expr) : Expr :=
+  match t with
+  | .num (.int k) => .call k.name [v]
+  | _ => v
+
+/-- Whether the type `t` is that of an integer or a flag. -/
+def plainNumber : Ty → Bool
+  | .int | .bool | .num (.int _) => true
+  | _ => false
+
+/-- The value of each parameter in `ps`: what `args` give it by place or by name, or its
+default value. -/
+def boundValues (ps : List (Name × Ty)) (defaults : List (Name × Expr)) (args : List BracketArg) :
+    Option (List (Name × Expr)) := do
+  let (plain, named) := args.partition (·.1.isNone)
+  let rest := ps.drop plain.length
+  guard (plain.length ≤ ps.length && named.all fun (x, _) => rest.any fun p => some p.1 == x)
+  ps.zipIdx.mapM fun ((x, t), i) => do
+    let v ← (plain[i]?).map (·.2) <|> named.lookup (some x) <|> defaults.lookup x
+    guard (plainNumber t)
+    pure (x, placedAs t v)
+
+/-- The evaluated function that the call `f(…)`, `f[…](…)` or `S.f(…)` names, with the value of each of
+its parameters. These and its result are integers or flags. -/
+def evaluatedFunction? (prog : Program) : Expr → Option (FunDecl × List (Name × Expr))
+  | .call f args => match nameParts f with
+    | some (g, [.brackets given]) => free g given args
+    | _ => free f [] args
+  | .callValue _ (.place (.index (.var f) i)) args => free f (indexArgs i) args
+  | .method (.var s) m args => do
+    let sd ← findStruct prog s
+    let [(fd, k)] := sd.methods.zipIdx.filter (·.1.name == m) | none
+    guard (sd.staticAt k)
+    fits (signatureKey (some s) m 0) fd [] args
+  | _ => none
+where
+  /-- The function of the program named `f`. -/
+  free (f : Name) (given : List BracketArg) (args : List Expr) := do
+    let [fd] := prog.funs.filter (·.name == f) | none
+    fits f fd given args
+  /-- The declaration `fd` of the name `key`, if it is evaluated. -/
+  fits (key : Name) (fd : FunDecl) (given : List BracketArg) (args : List Expr) := do
+    guard (isEvaluated prog key && plainNumber fd.result)
+    let ps := ((signature? prog key).getD {}).params
+    let typed ← ps.mapM fun p => do
+      let t ← match p.ty, p.bounds with
+        | .unknown, ["Int"] => some .int
+        | .unknown, ["Bool"] => some .bool
+        | .unknown, [k] => (IntKind.ofName? k).map fun k => .num (.int k)
+        | t, _ => some t
+      pure (p.name, t)
+    let brackets ← boundValues typed (ps.filterMap fun p => p.default.map (p.name, ·)) given
+    let values ← boundValues (fd.params.map fun p => (p.name, p.ty)) ((prog.defaults.lookup key).getD []) (args.map splitKeyword)
+    pure (fd, brackets ++ values)
+
+/-- The expression `e` of the body of an evaluated function, where the names `σ` stand for
+their values, if it is made of operators, literals, conversions and calls of such functions. `fuel`
+bounds the calls and the depth. -/
+def evaluatedIn (prog : Program) : Nat → List (Name × Expr) → Expr → Option Expr
+  | 0, _, _ => none
+  | n + 1, σ, e =>
+    let called : Option Expr := do
+      let (fd, given) ← evaluatedFunction? prog e
+      let mut σ ← given.mapM fun (x, v) => (x, ·) <$> evaluatedIn prog n σ v
+      for s in fd.body.dropLast do
+        let .decl x t (some v) := s | none
+        σ := (x, placedAs t (← evaluatedIn prog n σ v)) :: σ
+      let some (.ret (some e)) := fd.body.getLast? | none
+      placedAs fd.result <$> evaluatedIn prog n σ e
+    called <|> match e with
+    -- A call without arguments stands for a constant whose value is not known.
+    | .int _ | .bool _ | .call _ [] => some e
+    | .place (.var x) => σ.lookup x
+    | .unary op a => .unary op <$> evaluatedIn prog n σ a
+    | .binary op a b => .binary op <$> evaluatedIn prog n σ a <*> evaluatedIn prog n σ b
+    | .call f args => do
+      guard (f == condCall || (IntKind.ofName? f).isSome)
+      .call f <$> args.mapM (evaluatedIn prog n σ)
+    | _ => none
+
+/-- The names that the expression `e` of the operators, conversions and arguments holds, each
+standing for itself. -/
+def namesIn : Nat → Expr → List (Name × Expr)
+  | 0, _ => []
+  | n + 1, e => match e with
+    | .place (.var x) => [(x, e)]
+    | .unary _ a => namesIn n a
+    | .binary _ a b => namesIn n a ++ namesIn n b
+    | .call _ args | .method _ _ args => args.flatMap (namesIn n)
+    | .callValue _ (.place (.index _ i)) args => (i :: args).flatMap (namesIn n)
+    | _ => []
+
+/-- The expression `e` with each call of an evaluated function, among operators, replaced by what its
+body returns. -/
+def evaluatedCalls (prog : Program) : Expr → Expr
+  | .unary op a => .unary op (evaluatedCalls prog a)
+  | .binary op a b => .binary op (evaluatedCalls prog a) (evaluatedCalls prog b)
+  | e => if (evaluatedFunction? prog e).isNone then e else (evaluatedIn prog 100 (namesIn 100 e) e).getD e
+
+end MojoGrimoire.Comptime

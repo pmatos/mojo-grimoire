@@ -22,7 +22,7 @@ is written, compared for equality, ordered and hashed when all of its elements
 are. It has a default value, and is passed in registers, when all of them have one or are so.
 :::
 
-:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
+:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments MojoGrimoire.Parse.Ty.namedNone MojoGrimoire.Parse.FnParams.namedNone
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
@@ -101,7 +101,11 @@ MojoGrimoire.Parse.FunDecl.withTuples 8352642326874072036
 
 MojoGrimoire.Parse.namesTuples 9217875235653978446
 
-MojoGrimoire.Parse.appliedArguments 3142552073139819225
+MojoGrimoire.Parse.appliedArguments 8062449044379941974
+
+MojoGrimoire.Parse.Ty.namedNone 4059153924465215556
+
+MojoGrimoire.Parse.FnParams.namedNone 873468203648944434
 
 MojoGrimoire.Parse.programTuples 5605269266777554010
 
@@ -111,7 +115,7 @@ MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 854644568539044115
+MojoGrimoire.Parse.structText 13219852589659048831
 
 MojoGrimoire.Parse.tableText 11849677309812516536
 

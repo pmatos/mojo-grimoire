@@ -39,8 +39,14 @@ the value of a parameter meets the bounds that it meets as the type of a
 variable, by what it holds (`traitParts`). So does the type of an iterator of the library that holds one of these.
 :::
 
+:::readable MojoGrimoire.Comptime.State.told? MojoGrimoire.Comptime.State.withLibrary MojoGrimoire.Comptime.tell
+*Definition: one answer for several questions.* A type is often asked for one trait after
+another. The declarations that it needs are then made once, and stay in use for as long
+as the structs of the program are the same. No answer depends on this.
+:::
+
 ```pins
-MojoGrimoire.Comptime.valueText 1845635650620741308
+MojoGrimoire.Comptime.valueText 14268093969626206039
 
 MojoGrimoire.Comptime.printedName 14787477923883827010
 
@@ -48,6 +54,12 @@ MojoGrimoire.Comptime.writesNoName 469397283117725036
 
 MojoGrimoire.Comptime.withLibraryTypes 3613664945581698405
 
-MojoGrimoire.Comptime.meetsBound 7003398108129392771
+MojoGrimoire.Comptime.meetsBound 15617649085828169430
 MojoGrimoire.Comptime.lengthText 8178280225905775468
+
+MojoGrimoire.Comptime.State.told? 17876876163712565817
+
+MojoGrimoire.Comptime.State.withLibrary 4686560270482659564
+
+MojoGrimoire.Comptime.tell 8647819046035824341
 ```

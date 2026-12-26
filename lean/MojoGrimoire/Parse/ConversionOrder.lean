@@ -26,8 +26,11 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- Whether the struct `sd` declares a conversion. That of the library's `NoneType` does nothing. -/
+def convertsImplicitly (sd : StructDecl) : Bool := !sd.implicitInits.isEmpty && sd.name != noneTypeName
+
 /-- Whether the program declares a conversion. -/
-def hasConversions (prog : Program) : Bool := prog.structs.any (!·.implicitInits.isEmpty)
+def hasConversions (prog : Program) : Bool := prog.structs.any convertsImplicitly
 
 /-- Whether inference made the argument `arg` from `raw` by converting it
 (`converted?`). -/
@@ -48,7 +51,7 @@ def constantTurns (turns : List Nat) (es : List Expr) : List Nat :=
 /-- Whether the program sees in which order the arguments of a call are copied,
 moved, converted and destroyed. -/
 def seesTurns (prog : Program) : Bool :=
-  prog.structs.any fun sd => !sd.implicitInits.isEmpty || sd.copyInit.isSome || sd.moveInit.isSome || sd.deinit.isSome
+  prog.structs.any fun sd => convertsImplicitly sd || sd.copyInit.isSome || sd.moveInit.isSome || sd.deinit.isSome
 
 /-- What an operation does with an operand, once every operand is evaluated: it
 is there already (`evaluated`), it is loaded in its turn, as a copy into a

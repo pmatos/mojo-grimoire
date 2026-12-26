@@ -170,7 +170,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
-      throw (if constrainedLookup (.struct s) m then constraintError prog (.struct s) m
+      throw (if constrainedMethod (.struct s) m then constraintError prog (.struct s) m
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
@@ -238,6 +238,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   let noMethod : Except CheckError Signature :=
     if m == "copy" && t matches .list _ | .array .. | .num _ | .bool | .string then pure (copySig t)
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
+    else if isForeignText t && (m == "__getitem__" || m == offsetPlace) then throw (.notAList t)
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else
@@ -271,7 +272,8 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if constrainedMethod t m then throw (constraintError prog t m)
-      if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
+      if (isLibraryName s && m == "get" || isVariantName s && m.startsWith "$set") && !isKeywordDictTy t then
+        throw (if unprovenMethod prog t m || lacksEvidence prog t m n then .unprovenConstraint m else .noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (if unprovenMethod prog t m then .unprovenConstraint m else uncopyable t)
       pure (copySig t)
@@ -311,7 +313,7 @@ def validTy (prog : Program) (t : Ty) (held := false) : Bool :=
   | .num _ | .bool | .string | .str _ | .noneType => true
   | .struct s =>
     Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
-  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
+  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) | .listIter (.struct "NoneType[]") (.pointer ..) => true
   | .list t | .listIter t _ | .array t _ => validTy prog t true && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && (held || !ps.toList.any (·.2.1 == .ref)) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&

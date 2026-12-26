@@ -114,6 +114,8 @@ standard library takes one, or nothing takes any; and otherwise of all of
 them (`indices`). An index that does not bind names the reason. -/
 def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Place :=
   if let some p := textSubscript prog env q args then p else
+  -- A text for C has no elements, whatever is in the brackets.
+  if (inferBase prog env q).ty.any isForeignText then .index q (.int 0) else
   let args := match (inferBase prog env q).ty with
     | some (.struct s) => slicesFor prog env s args
     | _ => args

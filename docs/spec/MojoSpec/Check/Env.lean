@@ -113,6 +113,7 @@ them, as Mojo does. A struct that cannot be copied has no
 methods. A method that the type lacks, and `copy` on `None` or a
 function value, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
+A text for C has no elements, so a subscript of one is `notAList`.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
 A list operation whose elements lack what it needs is `violatedConstraint`,
@@ -216,13 +217,13 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 7183956233342319421
+MojoGrimoire.Check.callSig 4348634545263192937
 
-MojoGrimoire.Check.methodSig 10483266045800602589
+MojoGrimoire.Check.methodSig 4082114109007452335
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 1576311244521475600
+MojoGrimoire.Check.validTy 10801021704046056960
 
 MojoGrimoire.Check.declarableTy 7892592470409425031
 

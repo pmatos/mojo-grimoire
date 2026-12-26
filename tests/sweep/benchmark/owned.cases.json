@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "bl_owned", "statements": ["from std.benchmark import Bench, BenchConfig, BenchId\n\n\ndef main() raises:\n    var s = String(\"a\")\n    var b = Bench(BenchConfig(max_iters=2))\n    def c() raises {var s^}:\n        print(s, end=\"\")\n    b.bench_function(c^, BenchId(\"x\"))\n    print()\n    print(b.info_vec[0].result.iters())"], "outcome": "finished", "stdout": ["Running x", "aaaaaaaaaaaa", "2"]}
+]}

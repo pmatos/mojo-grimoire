@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.Unread
 import MojoGrimoire.Core.Length
 import MojoGrimoire.Core.Vector
 
@@ -26,7 +26,9 @@ array and no vector of the program has, the same for equal values. `what`
 says what it is the size of. -/
 def sizeOf (e : Expr) (what : String := "the size of an array") : M Nat := do
   let st ← get
-  unless st.checking do outside what
+  unless st.checking do
+    readAll [.value e .unknown]
+    outside what
   let key := (norm st.table false e).key
   if let some k := st.sizes.lookup key then return k
   let k := unknownLength + st.sizes.length
@@ -80,7 +82,7 @@ def dtypeMember (sc : Scope) (k : Name) : M Expr := do
 that whose number the value of the running program has
 (`MojoGrimoire.Parse.dtypeField`). -/
 def knownMember? : Expr → Option (Name × Nat)
-  | .place (.var x) => (x.dropPrefix? "DType.").bind fun k => dtypeCodes.find? (·.1 == k.toString)
+  | .place (.var x) => (x.dropPrefix? "DType.").bind fun k => (memberCode? k.toString).map (k.toString, ·)
   | .call "DType" args => match args.getLast? with
     | some (.num x) => dtypeCodes.find? fun (_, n) => Number.ofInt (.int .uint8) n == x
     | _ => none

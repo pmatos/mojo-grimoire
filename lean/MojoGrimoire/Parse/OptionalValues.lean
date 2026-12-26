@@ -33,7 +33,7 @@ def optionalCreation (t u : Ty) (n : Nat) (infer : Ty → List (Expr × Option T
   if n == 0 then empty else
   match infer .unknown with
   | [(e, some s)] =>
-    if s == .noneType && u != .noneType then empty
+    if (s == .noneType && u != .noneType) || s == noneTy then (emptyFrom t u e s, some t)
     else if s == t then (e, some t)
     else if heldStruct (typeName s) == typeName t then (.list t [e], some t)
     else (holding t u ((infer u).map Prod.fst), some t)
@@ -144,6 +144,8 @@ def optionalComparison (prog : Program) (op : BinOp) (a b : Expr × Option Ty) :
   if a.2 != some t && (declaredMethod prog a.2 (binaryMethod op)).isSome then none else
   let m := binaryMethod op
   let m := if a.2 == b.2 && (declaredMethod prog (some t) m).isSome then m else operatorNoMatch m
+  if a.2 == b.2 && unprovenMethod prog t (binaryMethod op) then
+    return (.call (unmetCallee true (binaryMethod op)) [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   pure (.call (methodCallee (typeName t) m) [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
 
 /-- `a or b` or `a and b` on the inferred operands, of which one is an optional value and the

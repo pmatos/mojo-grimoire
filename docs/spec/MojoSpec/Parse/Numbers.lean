@@ -91,7 +91,7 @@ integer type, and converts to $`\mathsf{Int}`. That of a number, `x[i]`, is not
 converted: a number of another type than $`\mathsf{Int}` is `typeMismatch` there.
 :::
 
-:::readable MojoGrimoire.Parse.numberCallee? MojoGrimoire.Parse.numberBound (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Core.FloatFormat.maxFinite)
+:::readable MojoGrimoire.Parse.numberCallee? MojoGrimoire.Parse.numberBound MojoGrimoire.Parse.literalConstant (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Core.FloatFormat.maxFinite)
 *Definition: number types as names.* A name denotes a number type where the
 program has not taken the name for a struct or a function. `T.MIN` and
 `T.MAX`, also spelled `T.min` and `T.max`, are the least and the greatest
@@ -99,6 +99,8 @@ value of the type. Those of a floating-point type are its infinities, and
 a format without infinities has none (`violatedConstraint`).
 `T.MIN_FINITE` and `T.MAX_FINITE`, also in lower case, are the least and
 the greatest finite value. The special formats have no bounds.
+`FloatLiteral` has the constants `infinity`, `negative_infinity`, `nan` and `negative_zero`.
+A literal has them too, `(1.5).infinity`, and like it they become any floating-point type.
 :::
 
 ```pins
@@ -118,7 +120,7 @@ MojoGrimoire.Core.IntOp.evalLiteral 7366511904533364640
 
 MojoGrimoire.Parse.intIndex 17297394490627193765
 
-MojoGrimoire.Parse.numberCallee? 10889856087594581514
+MojoGrimoire.Parse.numberCallee? 2096736350361706900
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
@@ -159,6 +161,8 @@ MojoGrimoire.Parse.laneGiven 4109783016742841306
 MojoGrimoire.Parse.heldView 7037350830413873380
 
 MojoGrimoire.Parse.shownView 9590438256713581447
+
+MojoGrimoire.Parse.literalConstant 5106155604246816264
 
 MojoGrimoire.Parse.notViewed 10813893157069403303
 ```
