@@ -87,8 +87,8 @@ theorem markMoved_steady (prog : Program) {x : Name} {q : Place} (other : (split
 theorem givesValue_readonly (prog : Program) : ∀ e, ReadOnly (givesValue prog e)
   | .method .. => by unfold givesValue; keep_steps
   | .withDrops e .. | .temp _ e => by unfold givesValue; exact givesValue_readonly prog e
-  | .int _ | .num _ | .funRef _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .call .. | .callValue ..
-  | .list .. | .listInit .. => Preserves.pure _
+  | .callValue t .. => by cases t <;> exact Preserves.pure _
+  | .int _ | .num _ | .funRef _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .call .. | .list .. | .listInit .. => Preserves.pure _
 
 theorem fieldOfValue_readonly (prog : Program) : ∀ p, ReadOnly (fieldOfValue prog p)
   | .field p f => by
