@@ -180,10 +180,11 @@ theorem evalTypedAt {prog : Program} {ctx : EvalContext prog} {vars env e t} (ty
   | field found root param _ typed scalar =>
     exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
       (fieldRuns found root ⟨param.1.imp_right fun r => ⟨r.1, r.2 trivial⟩, param.2⟩ typed scalar)
-  | construct found cons noInit _ arity _ ih =>
+  | construct found cons noInit _ arity typed ih =>
     exact ⟨fun value => absurd rfl (valueNot value _), fun S eq => by
       cases eq
-      exact constructRuns found cons noInit arity fun _ _ mem => ih _ _ mem (steps.argument mem)⟩
+      exact constructRuns found cons noInit arity
+        (fun _ mem => let ⟨_, pair⟩ := zip_partner arity mem; (typed _ _ pair).uncopied) fun _ _ mem => ih _ _ mem (steps.argument mem)⟩
   | initializer found cons init eligible _ arity typed places exclusive changeable ih =>
     exact ⟨fun value => absurd rfl (valueNot value _), fun S eq => by
       cases eq

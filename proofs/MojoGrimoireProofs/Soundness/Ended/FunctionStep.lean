@@ -92,10 +92,11 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
   rw [params, Option.bind_some] at body
   have origin : fd.origin.isSome = false := by simpa using origin
   have noOut : fd.params.find? (·.conv == .out) = none := List.find?_eq_none.mpr fun prm hp => by simpa using params_ins params prm hp
-  have own : isGather fd.name = false := by simpa using own
-  have own' : isGather (stripFun fd).name = false := own
+  have own : isGather fd.name = false ∧ isCopyMaker fd.name = false := by simpa using own
+  have plain (as : List Arg) : (isGather fd.name || givesCopy fd as) = false := by simp [own.1, givesCopy_none own.2]
+  have plain' (as : List Arg) : (isGather (stripFun fd).name || givesCopy (stripFun fd) as) = false := plain as
   unfold callFun
-  simp only [own, own', Bool.false_eq_true, ite_false]
+  simp only [plain, plain', Bool.false_eq_true, ite_false]
   refine Sim.level (Sim.releasing ?_)
   refine Sim.bind (registerOk given params g ⟨rfl, rfl, rfl⟩) fun xs Xs s S _ ⟨e₀, e₁, e₂, given⟩ => ?_
   subst e₀ e₁ e₂
