@@ -28,7 +28,7 @@ def typeComparison (prog : Program) (op : BinOp) (a b : Expr) : Option (Expr × 
   let named (e : Expr) : Option Name := do
     let .call f [] := e | none
     let x ← typeValue? f
-    guard (!isModuleName x && x != literalValueName && !(findStruct prog x).any (·.trait) && !namesPreludeTrait prog x &&
+    guard (!isModuleName x && !isMemberValue x && !(findStruct prog x).any (·.trait) && !namesPreludeTrait prog x &&
       (openTypeValue? (.struct f)).isNone)
     pure x
   guard (op == .eq || op == .ne)

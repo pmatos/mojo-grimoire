@@ -97,7 +97,7 @@ MojoGrimoire.Parse.eitherOptional 3896752477166488888
 
 MojoGrimoire.Parse.mergedOptionals 8812449621984855420
 
-MojoGrimoire.Parse.libraryInit 765010192496331134
+MojoGrimoire.Parse.libraryInit 6127289340911395187
 
 MojoGrimoire.Parse.atomicConversion 1914860747532478170
 

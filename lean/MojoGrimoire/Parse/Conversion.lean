@@ -171,7 +171,7 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
   if let some r := referenceGiven? prog f args <|> env.unsettledCall? prog f args <|> foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
   let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
   let args := if hashNames.contains f || f == "repr" then
-      if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)
+      if args.get.any (·.2.any isForeignText) then args else args.map (·.map (ownText ∘ shownViews))
     else args.map fun args => walkedArgs prog f (lengthArgs prog f args)
   if let some r := iterFunction prog f args <|> env.iterValue? prog f args then some r else
   if let some r := vectorConversion prog f args <|> underivedInit? prog f args then some r else
@@ -193,7 +193,8 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
       if t == .float .float64 && (textTy u || viewsText u) then
         some (receiverCall u (textFunctionName "atof") e [])
       else some (numberConversion prog t e u)
-    | _ => none
+    -- Several numbers are lanes, and no number type has more than one.
+    | args => some (.call (noMatchName f) (args.map (·.1)), none)
   | none =>
     if f != "Bool" || !builtinName prog f then none else
     match args.get with

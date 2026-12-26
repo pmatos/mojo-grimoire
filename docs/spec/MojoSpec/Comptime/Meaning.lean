@@ -72,7 +72,7 @@ parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the typ
 :::
 
 ```pins
-MojoGrimoire.Comptime.valueOf 14573588854983813271
+MojoGrimoire.Comptime.valueOf 16081689102788387650
 
 MojoGrimoire.Comptime.headOf 18429911045074759612
 

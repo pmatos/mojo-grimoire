@@ -34,12 +34,12 @@ but a dictionary for an `Optional` that holds another type, `{1: 2}` for an `Opt
 :::readable MojoGrimoire.Parse.TyEnv.inferPassed
 *Rule: converted arguments.* The new value that a conversion makes is
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
-none. A `ref` parameter takes one only when it is made from a value passed in
+none, so a variable of the type `StaticString` is no argument for `mut x: String`, nor for `ref x: String`. A `ref` parameter takes one only when it is made from a value passed in
 registers (`TyEnv.inMemory`), such as a literal or the `Int` that a call
 returns, and not from a place, a tuple or what a function that raises gives. A value that two
 initializers would convert equally well is not converted. A member `.c` and
-braces, `{x=1}` or `{1, 2}`, get their type from the parameter whatever its convention is. Nothing
-converts to a view there but a string literal.
+braces, `{x=1}` or `{1, 2}`, get their type from the parameter whatever its convention is, and a list literal gets it from the
+parameter and its own elements (`leftToArgument`). Nothing converts to a view there but a string literal.
 A literal of a list or a dictionary is an argument like any other for a parameter of the type `Error`,
 which takes its text, unless the parameter is a reference: there it is `noMatchingInit`.
 :::

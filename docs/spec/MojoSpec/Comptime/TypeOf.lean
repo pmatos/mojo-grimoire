@@ -53,9 +53,9 @@ MojoGrimoire.Comptime.typeOfMeaning 2525163941168463061
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.unreadGetter 13934751624520274763
+MojoGrimoire.Comptime.errorOf 6186385073964407976
 
-MojoGrimoire.Comptime.errorOf 2994873968796069838
+MojoGrimoire.Comptime.unreadGetter 13934751624520274763
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 

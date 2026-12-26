@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.anyWriter MojoGrimoire.Parse.hasNoTypes MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.unfitDecl MojoGrimoire.Parse.libraryParts
 *Definition: the library types of a program.* A program declares each type
 of dictionaries that it uses, after the type of its pairs, each type of sets, and the
-type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type of shared
+type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type that holds views or pointers names their origins,
+and is declared once for all of these. A type of shared
 owners comes after that of what they share. `Allocation[T]` and `ThinAllocation[T]`, whose
 methods name each other, come after `Layout[T]`.
 It declares each type `Atomic[T]` that it uses too, and `NoneType`. A type of vectors is
@@ -36,7 +37,7 @@ MojoGrimoire.Parse.anyWriter 7316894492206864405
 
 MojoGrimoire.Parse.libraryDecl 5667143091956896217
 
-MojoGrimoire.Parse.libraryParts 1774611541956387985
+MojoGrimoire.Parse.libraryParts 3688583135230418252
 
 MojoGrimoire.Parse.neverDecl 16350367474871061925
 

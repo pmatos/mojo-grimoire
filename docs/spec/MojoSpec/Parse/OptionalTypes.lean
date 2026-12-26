@@ -81,7 +81,7 @@ MojoGrimoire.Parse.optionalDecl 17362813966795202972
 
 MojoGrimoire.Parse.construction 3532579878215618995
 
-MojoGrimoire.Parse.heldSlotsIn 14613594250199625988
+MojoGrimoire.Parse.heldSlotsIn 6401117618203593393
 
 MojoGrimoire.Parse.slotsOf 6416492894436254117
 

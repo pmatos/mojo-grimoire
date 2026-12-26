@@ -61,12 +61,13 @@ def misfitBraces (prog : Program) (t : Ty) (r : Expr × Option Ty) (alone : Thun
 
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
-passed in registers, or from a literal, but a member or braces with no type before them take that of
+passed in registers, or from a literal, and so no variable of a `StaticString` as a `String` (#1820), but a member or braces with no type before them take that of
 the parameter (`takesExpected`), and never to a view (#1225). One that two initializers would convert
 equally well is not converted (`ambiguousConversion?`). -/
 def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
+  let exp := if a matches .list .. then leftToArgument exp else exp
   if (prm.conv == .mutable || prm.conv == .ref) && isHeldView exp && a matches .place _ then infer .unknown else
   if (prm.conv == .mutable || prm.conv == .ref) && isView exp && !(a matches .str _) then infer .unknown else
   let generic := match exp with | .struct s => isArchetype prog s | _ => false
@@ -87,6 +88,9 @@ def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (i
     else if let some u := heldTy? prog exp then (wrapped exp u r).getD r
     -- A literal of a text becomes a view of it.
     else (converted exp r).getD (if r.2 matches some (.str _) then infer exp else r)
+  else if (prm.conv == .mutable || prm.conv == .ref) && exp == .string then
+    let r := infer .unknown
+    if r.2 == some staticText && env.inMemory prog r then r else infer exp
   else if exp == errorTy prog && prm.conv != .mutable && prm.conv != .ref &&
       !(isUntypedMember a || a matches .call "$setOf" _) then
     let r := infer .unknown

@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isSetTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.visitedName MojoGrimoire.Core.visitedPair MojoGrimoire.Core.tableField
 *Definition: a type of dictionaries.* `Dict[K, V]`, `StringDict[V]` and `Set[T]` are types like that of a
-struct, named by their text as a type of tuples is. A dictionary holds two
+struct, named by their text as a type of tuples is. Where the keys or the values are views or pointers, the type names
+their origins too. A dictionary holds two
 lists that no program can name: its pairs, in the order of the slots of its
 hash table, and the table. A reference that a method of the dictionary
 returns points into one of the pairs. A set holds its elements in the same way. A loop reaches the pairs
@@ -59,9 +60,9 @@ A deque or a linked list has `==`, `!=`, `in`, `count` and `index` only when its
 :::
 
 ```pins
-MojoGrimoire.Core.isSetTy 17471820557124029766
+MojoGrimoire.Core.isSetTy 6892298015554210491
 
-MojoGrimoire.Core.isDictTy 8129089159524071852
+MojoGrimoire.Core.isDictTy 4435691756827782007
 
 MojoGrimoire.Core.entriesField 13470830320684516676
 

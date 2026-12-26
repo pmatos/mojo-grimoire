@@ -38,8 +38,12 @@ function with nothing else in it, whose arguments are the variables that `e`
 names. They are values that it may take, but for a parameter that the function
 around only reads. -/
 def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
-  let xs := ((sc.names.filter fun (x, m) => m.isVariable && Expr.names x e).map (·.1)).eraseDups
-  let ps ← xs.mapM fun x => do
+  let variables := (sc.names.filter (·.2.isVariable)).map (·.1)
+  let xs := (variables.filter (Expr.names · e)).eraseDups
+  -- The types of these may name the places of others, which come first.
+  let origins ← xs.flatMapM fun x => do
+    pure (((← typeOf sc (.place (.var x))).elim [] originParts).map (·.root))
+  let ps ← ((variables.filter fun x => origins.contains x && !xs.contains x).eraseDups ++ xs).mapM fun x => do
     let conv := match sc.within.params.find? (·.name == x) with
       | some p => if p.conv == .read then Conv.read else .owned
       | none => .owned
@@ -124,7 +128,10 @@ def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
   if (← get).checking && !(e matches .place (.var _)) then
     if let some why ← errorOf sc e then reject sc why
   match ← typeOf sc e with
-  | some t => pure (some (settledTy t))
+  | some t =>
+    -- The type of a view of a text, or of a list of them, names the origin.
+    let held ← if t == textSpan || t == .list textSpan then typeOf sc (heldView e) else pure none
+    pure (some (settledTy (held.getD t)))
   | none =>
     if let .place (.var g) := e then if let some t ← outputTy? g then return some t
     if let some why ← errorOf sc e then reject sc why

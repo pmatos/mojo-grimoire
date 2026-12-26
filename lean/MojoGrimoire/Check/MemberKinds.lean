@@ -33,7 +33,7 @@ def numberLacks (t : NumTy) (m : Name) : Bool :=
 
 /-- What the member `m` of a String is, if it has one. -/
 def stringKind? (m : Name) : Option MemberKind :=
-  if m == "__len__" then some .method else if !stringHasMember m then none
+  if !stringHasMember m then none
   else if stringValueMembers.contains m then some .constant
   else if overloadedStringMembers.contains m then some .overloaded
   else some .method

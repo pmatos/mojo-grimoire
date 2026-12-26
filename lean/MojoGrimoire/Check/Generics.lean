@@ -93,7 +93,7 @@ where
   | .string | .str _ => stringTraits.contains k
   | .struct s => k == "Indexer" && t.vector?.isSome || match findStruct prog s with
     | some sd => !sd.trait &&
-      (givesBound prog sd k || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
+      (givesBound prog sd k || k == templateTrait && isTemplateTy t || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.optsOut k))
     | none => t == errorTy prog && errorTraits.contains k || t == neverType && neverTraits.contains k ||

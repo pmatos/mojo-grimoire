@@ -269,7 +269,7 @@ are in the two folders' `behind.json`, each under the issue it waits for:
 - conditional expressions with a slice of a slice as an arm, with a view beside a
   whole list in an operand, or whose condition is a conditional expression
   itself (`ct_19`, `ct_21`, `cn_7`, `co_9`, #1753);
-- `repr` of a view parameter with an open origin (`rp_5`, #1820);
+- `repr` of a view parameter with an open origin (`rp_5`, #1822);
 - which of two errors of one call comes first (`er_uninit_vs_inval`,
   `qd_uninit_vs_inval_ref`, #1596);
 - an arm whose type names a whole variable as its origin (`cn_3`, `co_5`, `co_6`),

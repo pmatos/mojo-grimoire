@@ -44,7 +44,8 @@ writes its arguments as often as that does.
 :::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.TyEnv.valueConversion MojoGrimoire.Parse.elementsConversion MojoGrimoire.Parse.TyEnv.listMade (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
-zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. A call that is an
+zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. With more than one argument it gives a vector, or has no
+initializer that fits: `noMatchingInit`. A call that is an
 operation on vectors comes first (`vectorConversion`), and `SIMD[t](x)` of one number
 converts it to the type of the lanes (`vectorOfAny`). `Bool(e)` is the truth
 value of a number, a String or a list, but not of a list literal (`valueOfList`). Text converts to and from

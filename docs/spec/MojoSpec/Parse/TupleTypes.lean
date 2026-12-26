@@ -31,7 +31,7 @@ value `None`. A trait is no type of an element. A pointer whose origin is
 or a view with an origin of places (`tupleOf`).
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
-one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
+one of dictionaries, `Set[K]` one of sets, also of views and pointers with an origin of places, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
 tuples, whose elements `staticElement` allows. `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
 `BitSet[n]` name types of the other collections, and a type of iterators the types of what it holds. The elements of a heap must be `ordered`. A $`K` that cannot be the type
 of a key (`keyTy`) is a `typeMismatch` wherever the type is written.
@@ -91,9 +91,9 @@ MojoGrimoire.Parse.tupleDecl 9892169148695384087
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 
-MojoGrimoire.Parse.elementTy 10155010422763182920
+MojoGrimoire.Parse.elementTy 8111547651552984390
 
-MojoGrimoire.Parse.Ty.withTuples 5188609724287175118
+MojoGrimoire.Parse.Ty.withTuples 15182618714339551290
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -107,7 +107,7 @@ MojoGrimoire.Parse.Ty.namedNone 4059153924465215556
 
 MojoGrimoire.Parse.FnParams.namedNone 873468203648944434
 
-MojoGrimoire.Parse.programTuples 5605269266777554010
+MojoGrimoire.Parse.programTuples 3461892286415205226
 
 MojoGrimoire.Parse.declareTuple 14900314010186833893
 
@@ -121,7 +121,7 @@ MojoGrimoire.Parse.tableText 11849677309812516536
 
 MojoGrimoire.Parse.hashBuilderText 16462957466411959587
 
-MojoGrimoire.Parse.undeclaredIn 15711901627822426281
+MojoGrimoire.Parse.undeclaredIn 2398174331950652361
 
 MojoGrimoire.Parse.keyGenerics 17576854195470455567
 

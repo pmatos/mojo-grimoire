@@ -28,6 +28,8 @@ import MojoSpec.Parse.NoneSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.LayoutArguments
 import MojoSpec.Parse.DictTypes
+import MojoSpec.Parse.HeldSource
+import MojoSpec.Parse.TupleSearch
 import MojoSpec.Parse.DictKeys
 import MojoSpec.Parse.KeepIf
 import MojoSpec.Parse.EntryNeeds
@@ -99,7 +101,11 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.CounterSource "The methods of counters" MojoSpec.Parse.CounterSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.HeldSource "Types of the library that hold views or pointers" MojoSpec.Parse.HeldSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TupleSearch "Which values `in` can look for among the elements of a tuple" MojoSpec.Parse.TupleSearch (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictKeys "Dictionaries from keys" MojoSpec.Parse.DictKeys (level := 1)}
 

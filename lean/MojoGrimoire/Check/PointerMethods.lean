@@ -210,6 +210,20 @@ def viewHeldSig (t : Ty) : Signature :=
   ⟨some ⟨.ref, "self", heldViewTy t⟩, [],
     .listIter t (.held (.same ["self"]) (.parts [⟨"self", []⟩])), none, false⟩
 
+/-- The method `viewHeld` of the list of views of a text that a method such as `split`
+gives: the type of its elements names what they show (#1820). -/
+def viewsHeldSig : Signature :=
+  ⟨some ⟨.ref, "self", .list textSpan⟩, [], .list (.listIter (.struct "$text") (.held .reading (.parts [⟨"self", []⟩]))), none, false⟩
+
+/-- The method `heldShown` of the list `t` of views whose types name their origins: the same list as one of
+views that do not (#1820). -/
+def viewsShownSig (t : Ty) : Signature := ⟨some ⟨.read, "self", t⟩, [], .list textSpan, none, false⟩
+
+/-- The signature of `viewHeld` or `heldShown` on a value of the type `t`, if that is a list of views of a text. -/
+def viewsSig? (t : Ty) (m : Name) : Option Signature :=
+  if m == viewHeld then if t == .list textSpan then some viewsHeldSig else none
+  else if m == heldShown && (t matches .list (.listIter (.struct "$text") (.held ..))) then some (viewsShownSig t) else none
+
 /-- The error of the method `m` of `spreadMoves` on a pointer of the kind `k` to a value of the type `t`, which has to be
 a number but no `Bool`, and one that may change where the method writes (#1822). -/
 def spreadError? (t : Ty) (k : ListTraversal) (m : Name) : Option CheckError := do

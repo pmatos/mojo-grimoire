@@ -16,6 +16,12 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The call of a function `m` of the type `Codepoint` that makes a character, named on the type or on a value of
+it: `ord` of a text, and `from_u32` of a number. -/
+def codepointMade (m : Name) (values : List Expr) : Option Expr :=
+  if m == "ord" then some (.call "Codepoint" values)
+  else if m == "from_u32" then some (.call (stringCallee (textFunctionName m)) values) else none
+
 /-- The call of the prelude's function `f` on the inferred arguments `args`,
 the first of them a text, or none when `f` is no such function. `ord` has
 several forms, so arguments that do not fit it are those of a call that no

@@ -1,0 +1,10 @@
+{"template": "plain_top.template", "cases": [
+{"name": "value_ord", "statements": ["def main():\n    var c = Codepoint(\"a\")\n    print(c.ord(\"b\"))"], "outcome": "finished", "stdout": ["b"]},
+{"name": "value_from_u32", "statements": ["def main():\n    var c = Codepoint(\"a\")\n    print(c.from_u32(67).value())"], "outcome": "finished", "stdout": ["C"]},
+{"name": "value_from_u32_none", "statements": ["def main():\n    var c = Codepoint(\"a\")\n    print(Bool(c.from_u32(1114112)))"], "outcome": "finished", "stdout": ["False"]},
+{"name": "value_from_u32_call", "statements": ["def main():\n    print(Codepoint(\"x\").from_u32(66).value())"], "outcome": "finished", "stdout": ["B"]},
+{"name": "value_from_u32_element", "statements": ["def main():\n    var l = [Codepoint(\"q\")]\n    print(l[0].from_u32(68).value())"], "outcome": "finished", "stdout": ["D"]},
+{"name": "value_from_u32_self", "statements": ["def main():\n    var c = Codepoint(\"a\")\n    print(c.from_u32(c.to_u32()).value())"], "outcome": "finished", "stdout": ["a"]},
+{"name": "value_ord_none", "statements": ["def main():\n    var c = Codepoint(\"a\")\n    print(c.ord())"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'ord'"},
+{"name": "value_from_u32_text", "statements": ["def main():\n    var c = Codepoint(\"a\")\n    print(c.from_u32(\"a\"))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'from_u32': value passed to 'codepoint' cannot be converted from 'StringLiteral[\"a\"]' to 'UInt32'"}
+]}

@@ -18,6 +18,7 @@ private def outcome (body before : List String) (raises : Bool) : Option Outcome
   match parseSubset ("\n".intercalate (before ++
     [main, "    var s: String = \" aé b,c \""] ++ body.map ("    " ++ ·)) ++ "\n") with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 private def prints (body out : List String) (before : List String := []) (raises := false) : Bool :=
@@ -50,6 +51,23 @@ private def counts := ["def f(l: List[StringSpan[_]]) -> Int:", "    return len(
 -- A view from a list of views is one of the same text.
 #guard prints ["var e = s.split()[0]", "var v = s.split(\",\")", "v = e.split(\"a\")", "print(v)"]
   ["[, é]"]
+
+-- A list of views is an ordinary list of views of one text.
+#guard prints ["var l = s.split(\",\")", "l.append(s.strip())", "l += s.split()", "l.reverse()", "print(l, len(l))"]
+  ["[b,c, aé, aé b,c, c ,  aé b] 5"]
+#guard prints ["print([x.strip() for x in s.split(\",\")], [x.split() for x in s.split(\",\")])"]
+  ["[aé b, c] [[aé, b], [c]]"]
+#guard rejects ["var l = s.split()", "l.append(\"x\")"] (· matches .typeMismatch ..)
+#guard rejects ["var t = s.copy()", "print(s.split() + t.split())"] (· matches .typeMismatch ..)
+#guard rejects ["var l = s.split()", "var m = l + s.split()", "s += \"x\"", "print(m)"] (· matches .invalidatedReference ..)
+#guard rejects ["var l = s.split()", "var e = l.pop()", "s += \"x\"", "print(e)"] (· matches .invalidatedReference ..)
+
+-- A new value of an element of a list ends the views of that element, not those that a loop over the list gives.
+#guard prints ["var ws: List[String] = [\"a \", \"b\"]", "var l = [w.strip() for w in ws]", "ws[0] = \"z\"", "print(l)"] ["[a, b]"]
+#guard rejects ["var ws: List[String] = [\"a \", \"b\"]", "var l: List = [ws[0].strip()]", "ws[0] = \"z\"", "print(l)"]
+  (· matches .invalidatedReference ..)
+#guard rejects ["var ws: List[String] = [\"a \", \"b\"]", "var l = [w.strip() for w in ws]", "ws.append(\"z\")", "print(l)"]
+  (· matches .invalidatedReference ..)
 
 -- Loops over the parts of a text.
 #guard prints ["for c in s.strip():", "    print(c)"] ["a", "é", " ", "b", ",", "c"]

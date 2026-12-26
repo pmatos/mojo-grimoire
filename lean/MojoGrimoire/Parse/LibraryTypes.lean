@@ -10,6 +10,7 @@ import MojoGrimoire.Parse.MaybeSource
 import MojoGrimoire.Parse.NoneSource
 import MojoGrimoire.Parse.OwnerSource
 import MojoGrimoire.Parse.StaticTupleTypes
+import MojoGrimoire.Parse.TemplateTypes
 import MojoGrimoire.Parse.TextTypes
 import MojoGrimoire.Parse.VariantTypes
 import MojoGrimoire.Parse.VectorTypes
@@ -39,7 +40,7 @@ def neverDecl : StructDecl :=
 
 /-- Whether `s` is the name of a type of the library with brackets that hold no type. -/
 def hasNoTypes (s : Name) : Bool :=
-  [hasherName, anyHasherName, writerName, neverName, staticName, codepointName, noneTypeName, emptyDictName, "Variant[]"].contains s || isVectorName s || isTemplateName s
+  [hasherName, anyHasherName, writerName, neverName, staticName, codepointName, noneTypeName, emptyDictName, "Variant[]"].contains s || isVectorName s
 
 /-- The declaration of the type named `s`, the generic type of
 `MojoGrimoire.Core.libraryGenerics` applied to `ts`. An error names the first
@@ -58,7 +59,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "MaybeUninit", [t] => maybeDecl prog s t
   | some "Set", [t] => setDecl prog s t held
   | some "Contains", [row, t] => containsDecl prog s row t
-  | some "SetLiteral", [.array t n] => setLiteralDecl s t n
+  | some "SetLiteral", [.array t n] => setLiteralDecl prog s t n
   | some "Variant", ts => variantDecl prog s ts
   | some "StaticTuple", [t, n] => (typeNumber? n).bind (staticTupleDecl prog s t)
   | some "IndexList", _ => (indexType? s).bind fun (n, t) => indexListDecl s n t
@@ -77,7 +78,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "StaticString", [] => staticDecl
   | some "Codepoint", [] => codepointDecl
   | some "NoneType", [] => noneDecl s
-  | some "TString", _ => templateDecl s
+  | some "_TString", _ :: ts => valueTemplateDecl s ts
   | some "Hasher", [t] => hashDecl prog s t
   | some "Never", [] => some neverDecl
   | some "EmptyDictError", [] => fromSource [("EmptyDictError", .struct s)] [] (emptyErrorSource "EmptyDictError()")
@@ -85,7 +86,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
     if isIteratorTy (.struct s) then iteratorDecl prog s ts else
     match g.filter emptyErrors.contains, ts with
     | some g, [_] =>
-      (fromSource [("EmptyDictError", holderTy s)] [] (emptyErrorSource s!"{g}[{held}]()")).map ({ · with name := s })
+      holdingSource prog s [("EmptyDictError", holderTy s)] [] (emptyErrorSource s!"{g}[{held}]()")
     | _, _ => none
 
 /-- Whether the types `ts` do not fit the type named `s`, which has no declaration then. -/
@@ -102,8 +103,8 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName
   | some "ThinAllocation", [t] => [layoutTy t, allocationTy t].map typeName
   | some "StringDict", [v] => dictParts .string v
-  | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
-  | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
+  | some "Set", [t] => [hasherName, typeName (optionalOf t)]
+  | some "SetLiteral", [.array t _] => [typeName (holdingTy (appliedName "Set") [t])]
   | some "IndexList", _ => ((indexType? s).map fun (n, _) => staticTupleName "Int" n).toList
   | some "Counter", [k] => counterParts k
   | some "LinkedList", [t] => [optionalName (Print.tyText t)]

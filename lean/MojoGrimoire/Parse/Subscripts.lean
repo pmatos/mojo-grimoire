@@ -77,7 +77,7 @@ def libraryIndex (t : Ty) (args : List Expr) : Option (Except Name Expr) :=
 /-- The place that the subscript of the text `q` by a unit is, whose one index
 `args` gives by keyword (#1820): what the method that gives the view of that
 part gives. No getter takes a step, and that of a `String` no
-slice of graphemes. -/
+slice of graphemes, and a method named without a call is no index. -/
 def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Option Place := do
   let [arg] := args | none
   let (some x, i) := splitKeyword arg | none
@@ -86,11 +86,14 @@ def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) 
   guard (textTy t || viewsText t)
   let part (m : Name) (vs : List Expr) := Place.deref "$refPart" (.method q m vs)
   let r := inferExpr prog env .unknown i
+  if isMethodRef r.1 then return part (noMatchName "__getitem__") []
   if unsettled r.1 then return .deref "$refPart" (unsettledElement r).1
   let item := part (textItemMethod unit) [intIndex .int (indexedBy prog "_one_index" (i, r.2), r.2)]
   let .call f vs := i | return item
   let some s := sliceOf f | return item
-  let ts := vs.map fun v => (inferExpr prog env .unknown v).2
+  let rs := vs.map (inferExpr prog env .unknown)
+  if rs.any fun r => isMethodRef r.1 then return part (noMatchName "__getitem__") []
+  let ts := rs.map (·.2)
   let bound : SlicePart → Option Ty → TextBound
     | .absent, _ => .absent
     | _, some .noneType => .none

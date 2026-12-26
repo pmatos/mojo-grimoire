@@ -44,7 +44,7 @@ def optionalCreation (t u : Ty) (n : Nat) (infer : Ty → List (Expr × Option T
 dictionaries, of their pairs or of sets that the program declares. -/
 def libraryInit (prog : Program) (t : Ty) : Option (List Param) :=
   match t with
-  | .struct s => if isLibraryName s then (callSig prog s).toOption.map (·.params) else none
+  | .struct s => if isLibraryName (heldStruct s) then (callSig prog (heldStruct s)).toOption.map (·.params) else none
   | _ => none
 
 /-- The variable declared with the bare type `Optional` from the inferred

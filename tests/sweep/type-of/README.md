@@ -101,7 +101,12 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
     - `f[n: IntLiteral]` takes a constant literal, of which `n` is the ordinary
       value (`lt_k35` to `lt_k40`).
     - `IntLiteral` alone is an open type, so it is none for a result, a field, a constant
-      or the elements of a list (`lt_k21`, `lt_k23`, `lt_k24`, `lt_k31`).
+      or the elements of a list (`lt_k21`, `lt_k23`, `lt_k24`, `lt_k31`), and
+      `invalidType` for a variable with no value (`lt_bare`).
+    - No value has it either, so `var x: IntLiteral = 3` is `typeMismatch`, as is
+      `IntLiteral[_]` (`lt_int`, `lt_open`), after the errors of the value itself
+      (`lt_error_first`). Only a conversion gives the parameter a value:
+      `var x: FloatLiteral = 1` is the literal `1.0` (`lt_float_of_int`).
 
 Points 3 to 5 were tested on random expressions: for 150 of them,
 `var y: type_of(e) = e` and `var y = e` behaved alike in all, 20 of which are

@@ -78,15 +78,14 @@ def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false
   (.call (viewedCallee callee views) ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
 
 /-- Whether a value of type `t` can be an argument of the writer of text
-`m`: `format` takes any value that can be written, and `join` a list or
-an array whose elements can be written and copied. A list literal of
+`m`: `format` takes any value that can be written, a `StaticString` too, and `join` a list, an array or a view of one whose elements can be written and copied. A list literal of
 list literals, whose elements have no type yet, fits no `join`
 (`string-literals/join_*`, `format_*`). -/
 def textWriterFits (prog : Program) (m : Name) (e : Expr) (t : Ty) : Bool :=
-  if m == "format" then printable prog t else
+  if m == "format" then printable prog t || t == staticText else
   match t with
-  | .list u | .array u _ =>
-    printable prog u && copyingOf prog u != .none && !(e matches .list _ (.list .. :: _))
+  | .list u | .array u _ | .listIter u (.view _) =>
+    t != textSpan && printable prog u && copyingOf prog u != .none && !(e matches .list _ (.list .. :: _))
   | _ => false
 
 /-- The method name of `m` on text with the arguments `args` of the
@@ -109,16 +108,51 @@ def isSeveralRef : Expr → Bool
   | .funRef f => isAmbiguousName f
   | _ => false
 
+/-- What stands for a use of `e`, the name of several functions, as a text: no view of one tells which is meant. -/
+def severalAsText (e : Expr) : Expr × Option Ty := (.call "String" [e], none)
+
+/-- Whether the inferred `e` is a method of a value, named without a call. -/
+def isMethodRef : Expr → Bool
+  | .funRef f => (referencedMethod? f).isSome
+  | _ => false
+
+/-- The method of a text that the name `m` of an operation on one stands for: `strip$chars` is `strip`. -/
+def textMethodName (m : Name) : Name := String.ofList (m.toList.takeWhile (· != '$'))
+
+/-- What stands for the call of the method `m` of a text, an operator of a literal when `operator`, with the arguments
+`args` of the types `ts`, one of which is a method named without a call: that fits the type of no parameter, and none of
+several methods of one name. An argument that has no type is an error before that, and so is one too many (#1820). -/
+def methodRefMisfit? (operator : Bool) (m : Name) (args : List Expr) (ts : List (Option Ty)) : Option (Expr × Option Ty) := do
+  guard (args.any isMethodRef)
+  let name := textMethodName m
+  let several := operator || overloadedStringMembers.contains name
+  let op := stringOp (stringCallee m)
+  guard (name == "write" || name == "join" || op.isSome)
+  if let some (e, _) := (args.zip ts).find? fun (e, t) => t.isNone && !isMethodRef e then return (.call "String" [e], none)
+  if !several && op.any (·.signature.params.length ≤ args.length) then return (.call (misboundCallee .extra) (args.filter (!isMethodRef ·)), none)
+  return (.call (if several then noMatchName (stringCallee name) else chainMisfit) [], none)
+
+/-- The first of the arguments `args` of the method `m` of a text, a literal when `literal`, that is the name of several functions and
+stands for a text. A parameter that takes only a literal has an error of its own (`StringOp.literalParam`). -/
+def severalText? (literal : Bool) (m : Name) (args : List Expr) : Option Expr := do
+  let op ← stringOp (if literal then stringLiteralCallee m else stringCallee m)
+  let (_, e) ← ((op.signature.params.drop 1).zip args).find? fun (prm, e) => prm.ty == .string && !op.literalParam prm.name && isSeveralRef e
+  pure e
+
 /-- A method of a receiver of type `t`, a text, with arguments of the types
 `ts`. The copy
 of a literal is a literal of the same text, and a slice of one is as
 ambiguous as a String's (#238). The `__hash__` of a String takes it into the
 hasher given (#1770). A method that gives a view gives a `StaticString` when
 the text is a literal or a `StaticString` itself, and one that cuts it a list
-of them (#1820). The name of several functions has no type that `format` could take. -/
+of them (#1820). The name of several functions has no type that `format` could take,
+and a method named without a call fits no parameter (`methodRefMisfit?`). -/
 def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     (operator := false) (ts : List (Option Ty) := []) : Expr × Option Ty :=
   if m == "format" && args.any isSeveralRef then (.call chainMisfit [], none) else
+  let literal := t matches some (.str _)
+  if let some r := methodRefMisfit? (operator && literal) m args ts then r else
+  if let some e := severalText? literal m args then severalAsText e else
   let rs := args.zip ts
   let formats := m.startsWith "format$"
   let formatted := if formats && ts.any (·.any isForeignText) then formattedForeign receiver rs else some (receiver, rs)
@@ -127,7 +161,9 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
   -- Each `repr` that was added is one more text.
   let m := if !formats then m else (textWriterMethod "" (List.replicate (rs.length - args.length) .string)).elim m fun codes =>
     m ++ (codes.drop 1).toString
-  let (args, ts) := if formats then (rs.map ownText).unzip else (args, ts)
+  -- An argument that is a `StaticString` was read as its text already.
+  let text (r : Expr × Option Ty) := if r.2 == some staticText then (r.1, some .string) else ownText r
+  let (args, ts) := if formats then (rs.map text).unzip else (args, ts)
   let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
   let lasting (r : Expr × Option Ty) :=
     if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r
@@ -167,6 +203,24 @@ def textIndex (t : Option Ty) (receiver i : Expr) : Expr × Option Ty :=
   if textTy t then stringCall "__getitem__" receiver [i]
   else (.call (noMatchName (stringCallee "__getitem__")) [receiver, i], none)
 
+/-- The inferred value `r` in a hole of a t-string, which is typed by itself: a method named without a call stays
+one, the name of several functions has no meaning, and the name of a type is no value (#1820). -/
+def TyEnv.holeValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr :=
+  match r with
+  | (e@(.place (.field ..)), _) => e
+  | (_, some (.struct s)) => match typeValue? s with
+    | some x => .list (indexErrorType (.typeAsValue x)) []
+    | none => env.printArg prog r
+  | r => env.printArg prog (unsettledElement r)
+
+/-- The arguments `args` of `print` or `String`, each as `TyEnv.printArg` or `TyEnv.holeValue` gives it. -/
+def TyEnv.printArgs (prog : Program) (env : TyEnv) (args : List (Expr × Option Ty)) : List Expr :=
+  let (l, values) := splitLayout (args.map (·.1))
+  let first := args.length - values.length
+  args.zipIdx.map fun (arg, i) =>
+    let hole := i ≥ first && l.any (·.holes.contains (i - first))
+    borrowedTransfer (if hole then env.holeValue prog arg else env.printArg prog arg)
+
 /-- The prelude String joins writable values. A conversion in the other
 direction is a method of its String operand. Resolve the name first so
 a declaration named `String`, `Int` or `Bool` takes precedence. -/
@@ -175,7 +229,7 @@ def TyEnv.stringConversion (prog : Program) (env : TyEnv) (f : Name)
   guard (f == "String" || f == "Int" || f == "Bool")
   guard (builtinName prog f)
   if f == "String" then
-    return (.call f (args.get.map fun arg => borrowedTransfer (env.printArg prog arg)), some .string)
+    return (.call f (env.printArgs prog args.get), some .string)
   let [(e, t)] := args.get | none
   if f == "Int" && t.any isPointer then
     let p := match e with

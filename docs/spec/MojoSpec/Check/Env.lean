@@ -25,7 +25,7 @@ read the signatures of calls here.
 :::readable MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames
 *Definition: the fields of a value.* `fieldOf` gives the type of the field
 $`f` of a value of type $`t`. A list has one accessible field, the
-`Int` named `_len`. A struct has its declared fields. Any other field
+`Int` named `_len`. A struct has its declared fields. A view of a text, and a `StaticString`, has only methods. Any other field
 is an unknown attribute of its type. An unknown struct is
 rejected as such. `fieldNames` gives the names of the fields of a struct
 type, and none for any other type.
@@ -134,13 +134,6 @@ operation `fieldEquality` compares the fields of a pair of struct values.
 It takes the two values by reference and gives a Boolean.
 :::
 
-:::readable MojoGrimoire.Check.operatorNoMatch MojoGrimoire.Check.failedOperator
-*Failure to select an overload.* If no overload fits a comparison
-operator, the method name is preserved and the diagnostic is
-`noMatchingMethod`. A static call through the struct name reports a
-function mismatch instead.
-:::
-
 :::readable MojoGrimoire.Check.declaredResult
 *Result of an ordinary call.* A resolved signature supplies the type of
 the result. The built-in `len` gives an `Int` without a declaration.
@@ -207,7 +200,7 @@ its convention.
 ```pins
 MojoGrimoire.Check.declaredResult 5992515401720121925
 
-MojoGrimoire.Check.fieldOf 15470316784652088399
+MojoGrimoire.Check.fieldOf 15408939610042262176
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
@@ -239,13 +232,9 @@ MojoGrimoire.Check.equatable 5611599341186046760
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 
-MojoGrimoire.Check.operatorNoMatch 10172505016072624333
-
-MojoGrimoire.Check.failedOperator 1040901672830759040
-
 MojoGrimoire.Check.validParams 12171187392191892223
 
-MojoGrimoire.Check.StringOp.signature 5735482396127963972
+MojoGrimoire.Check.StringOp.signature 1321921527827542605
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 

@@ -1,7 +1,8 @@
 import MojoGrimoire.Parse.ChainValues
 import MojoGrimoire.Parse.InferElements
 import MojoGrimoire.Parse.StructSlices
-import MojoGrimoire.Parse.Templates
+import MojoGrimoire.Parse.InferStmt
+import MojoGrimoire.Parse.TemplateParts
 import MojoGrimoire.Parse.UnreadPlaces
 import MojoGrimoire.Parse.WholeValues
 import MojoGrimoire.Parse.WrongTargets
@@ -184,6 +185,6 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
         let (first, env) := simple env read
         let (last, env) := simple env store
         (first ++ last, env)
-      else (env.templateLines sc.prog simple s).getD (simple env s)
+      else simple env s
 
 end MojoGrimoire.Parse

@@ -101,6 +101,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     if let some c := constName? x then
       return { out := [], scope := { sc with names := (← localConstant sc c t init) ++ sc.names } }
     if (sc.names.lookup x) matches some (.held _) then reject sc (.duplicate x)
+    if let (some e, some l) := (init, literalsIn? (← get).source t) then
+      if let some m := convertedLiteral? l e then return { out := [], scope := { sc with names := (x, m) :: sc.names } }
     let init := init.map (withTypes t)
     let t := expectedOf t init
     let init_ := init

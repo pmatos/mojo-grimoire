@@ -10,8 +10,10 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The number of methods that the struct type `t` declares under the name `f`. -/
+/-- The number of methods that the struct type `t` declares under the name `f`, or two for a method
+that a `StaticString` has several of. -/
 def methodsNamed (prog : Program) (t : Ty) (f : Name) : Nat :=
+  if t == staticText && overloadedSpanMembers.contains f then 2 else
   match t with
   | .struct s => (findStruct prog s).elim 0 (·.methods.countP (baseName ·.name == f))
   | _ => 0
@@ -25,8 +27,11 @@ def givenMethod (prog : Program) (t : Ty) (f : Name) : Bool :=
 
 /-- The error of the method `f` of a value of type `t` named without a call, if
 it is one: `unsupportedBoundMethod`, or `ambiguousCall` when it is overloaded
-(#935, #238, #1819), as `__init__` always is, but a String's length needs a unit. -/
+(#935, #238, #1819), as `__init__` always is, but the length of a text needs a unit. -/
 def boundMethod? (prog : Program) (t : Ty) (f : Name) : Option CheckError :=
+  if isTextSpan t || t == staticText then
+    if spanHasMember f && !spanValueMembers.contains f then some (boundSpanMember f) else none
+  else
   match memberKind? prog t f with
   | some k => k.unbound? t f
   | none =>
