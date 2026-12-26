@@ -150,9 +150,10 @@ def makesIterator : Expr → Bool
 
 /-- The places that the call of `callee` may change through the pointers in its arguments
 (`reachedArgs`). To make an iterator changes nothing through a pointer to what it walks and through
-an iterator below it that is made for it. -/
+an iterator below it that is made for it. The one that `take_items` gives is the exception: to make
+it is to change the dictionary. -/
 def reachedByCall (prog : Program) (callee : Name) (prms : List Param) (args : List Expr) : CheckM (List Place) :=
-  if !walksValues (.struct callee) then reachedArgs prog prms args else
+  if !walksValues (.struct callee) || callee.startsWith "_TakeEntryIter[" then reachedArgs prog prms args else
   let given := (prms.zip args).filter fun (prm, a) => !makesIterator a &&
     match prm.ty with
     | .listIter t (.pointer ..) => walksValues t

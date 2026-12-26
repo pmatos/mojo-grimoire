@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: what a loop visits.* A loop over $`d` or `d.keys()` visits the
 keys, one over `d.values()` the values, and one over `d.items()` the pairs,
 whose parts are `key` and `value`. `reversed` of any of them goes backwards.
-`d.take_items()` moves the pairs out of $`d`. A loop over a set visits its
+A loop over a set visits its
 elements, and does not go backwards. A loop over a counter visits what one over a dictionary does.
 One over a deque or a linked list visits the elements in order, and backwards for `reversed(d)` of a
 deque and `d.__reversed__()` of a linked list.
@@ -38,7 +38,7 @@ before the first round. A loop over `xs[f()].values()` calls $`f` once, and
 one over `xs[i]` stays on the same dictionary when $`i` changes. When a call
 gives the value that the dictionary lies in, as in `make().d.items()`, that
 value lives until the loop ends and cannot change, so a `ref` variable cannot
-change an element of it, and `take_items` is `immutablePlace`.
+change an element of it.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.dictLoop?
@@ -47,8 +47,7 @@ round. So does one over a transferred deque or linked list. A loop over `d^`, or
 gives, moves each key out before its round and destroys the value. The dictionary of a
 `**k` keeps all its pairs until such a loop ends, and `reversed` does not take its keys. The key
 dies when its round ends, and the pairs that are left die when the loop is
-left. `for e in d.take_items()` moves out whole pairs in the same way, and
-those that are left stay in $`d`. Other traversals of a dictionary that a
+left. A loop over `d.take_items()` walks an iterator (`MojoGrimoire.Parse.TyEnv.takenEntries?`). Other traversals of a dictionary that a
 call gives keep it whole until the loop ends. A loop that borrows a
 dictionary whose pairs cannot be copied is a `violatedConstraint`. In generic code, where it is
 the type of a type parameter that may have no copies, only two forms ask for them: `d.values()`
@@ -68,15 +67,15 @@ MojoGrimoire.Parse.DictPart 14727901286082798699
 
 MojoGrimoire.Parse.DictPart.ofMethod? 4327060682991840916
 
-MojoGrimoire.Parse.DictTraversal 13278305611962870651
+MojoGrimoire.Parse.DictTraversal 1938123925815326748
 
-MojoGrimoire.Parse.dictTraversal? 9395119626181700828
+MojoGrimoire.Parse.dictTraversal? 10626972350378408197
 
 MojoGrimoire.Parse.visited? 6844998186458706463
 
 MojoGrimoire.Parse.TyEnv.borrowedDictLoop 567532029483265890
 
-MojoGrimoire.Parse.TyEnv.dictLoop? 4372216678443865705
+MojoGrimoire.Parse.TyEnv.dictLoop? 17515006879112297882
 
 MojoGrimoire.Parse.callRoot? 7986090297152103722
 

@@ -238,6 +238,10 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
   match g, ts, elems with
   | "_OwnedIter", [.list u], _ => owning u (.list u) ownedIterSource "len(self.items)" .none
   | "_OwnedKeyIter", [t], _ => do owning (← collectionPart? prog "_KeyIter" t).1 t ownedKeySource "len(self.items._entries)" .none
+  | "_TakeEntryIter", [.listIter t (.pointer _ o)], _ => do
+    let sd ← read (← collectionPart? prog "_EntryIter" t).1 [("P", .listIter t (.pointer .changing o))] [("TAKEN", "self.__next__()"), ("LEAST", "0"), ("MOST", "-1")]
+      ([takenEntrySource, nextIterSource, boundsIterSource, takenIterSource] ++ walking .explicit)
+    pure { sd with copying := .explicit, conformances := (iteratorTraits .explicit).erase "IterableOwned" }
   | "_OptionalIter", [t], _ | "_OwnedOptionalIter", [t], _ => do
     owning (← collectionElem? prog t) t (if g == "_OptionalIter" then optionalIterSource else ownedOptionalSource) "(1 if self.items.__bool__() else 0)" (if copies.contains .none then .none else .explicit)
   | "_ReversedRange", [u], _ => do

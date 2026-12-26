@@ -233,6 +233,9 @@ def unboundedRange (prog : Program) (t : Ty) : Bool :=
     | .num (.int _) => false
     | _ => true
 
+/-- The call with `args` of such a method of the dictionary `p`, which takes none. -/
+def wrongEntriesCall (p : Place) (args : List (Expr × Option Ty)) : Expr := .method p "$size" (args.map (borrowedTransfer ·.1))
+
 /-- The iterator that the method `m` of the place `p` of the type `t` gives: over a
 dictionary for `keys`, `values` and `items`, over a range from its end for `__reversed__`, and over a
 view for `__iter__`. -/
@@ -256,7 +259,8 @@ def TyEnv.entriesCall? (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty
   if m == "__iter__" && walked && args.get.isEmpty then
     return (← env.iteratorOver prog false t (.place p)).map id some
   let g ← entriesMethods.lookup m
-  guard ((isDictTy t || isCounterTy t) && args.get.isEmpty)
+  guard (isDictTy t || isCounterTy t)
+  if !args.get.isEmpty then return (wrongEntriesCall p args.get, none)
   -- `values` asks for values that can be copied.
   if m == "values" && isDictTy t then
     let unproven := lacksEvidence prog t m 0

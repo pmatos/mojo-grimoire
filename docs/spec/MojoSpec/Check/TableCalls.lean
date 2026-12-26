@@ -20,7 +20,7 @@ when the function around it is instantiated.
 :::
 
 ```pins
-MojoGrimoire.Check.tableCalls 11182714768709432736
+MojoGrimoire.Check.tableCalls 5512202302792878729
 
 MojoGrimoire.Check.tableSig 9727464553859702798
 ```

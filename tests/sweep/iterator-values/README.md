@@ -120,6 +120,21 @@ copy has 100 more than its original.
     type `T`, or a dictionary with such keys (`re_1` to `re_4`). A literal in brackets stays ambiguous (`er_a7`, `re_8`). No function fits
     any other argument, a range included (`re_5` to `re_7`), and none of the other iterator functions takes a type there (`er_a2` to `er_a6`).
 
+15. **`d.take_items()`** (`tk_*`) gives an iterator that points to `d` and has the number of a place in its order.
+    - To make it takes nothing out (`tk_drop`), but counts as a change of `d`: references into `d` end (`tk_ref`), and a value or a parameter that is
+      only read is `immutablePlace` (`tk_made`, `tk_par`, `tk_deref`). Two of them in one `zip` are `argumentExclusivity` (`tk_ziptwo`).
+    - It copies only by `copy()` (`tk_copyname`), and is `Iterable` but not `IterableOwned` (`tk_generic`, `tk_owned`). Its bounds are 0 and none.
+      It has no `len`, `any`, `reversed`, `print` or truth value (`tk_len` to `tk_reversed`, `tk_if`, `tk_print`).
+    - `Set`, `Counter` and `**k` have no such method (`tk_set`, `tk_counter`, `tk_kw`), and it takes no argument (`tk_arg`).
+    - *Places.* A pair that is removed leaves an empty place in the order. `__next__` stops and stays where it is when `d` has no pair. Otherwise it goes over the
+      empty places, takes the next pair, and stands behind it. Past the last place it stops. So it meets pairs added later (`tk_grow`, `tk_endadd`).
+    - The empty places go when the table is built again, or when an operation that may add a pair finds more of them than pairs (`tk_growmid`,
+      `tk_bigpop`). `keep_if` takes them all out, and `popitem` those behind the last pair, with that of the pair. `clear()` and a new value start a new order.
+      The iterator keeps its number, so it can miss pairs then (`tk_clearadd`, `tk_assignadd`, `tk_popitem`, `tk_loopclear`).
+    - `__next__` moves an entry twice, and `next` once more (`tk_mdnext`, `tk_mnext`).
+
+    The rule for places agrees with the compiler on more than 7,500 random sequences of operations on a dictionary.
+
 ## What is left
 
 - Which of two errors is first: `next` of a value without a name, or that the value cannot be made (`g_revrevm`, `er_b3`), and `r_ty4` (#1329).
