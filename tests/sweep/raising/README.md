@@ -312,7 +312,8 @@ reads every program under `tests/`, would fail on it. It becomes a
 `e.get_stack_trace()` is an `Optional[String]`. It is `None` unless a variable
 of the environment turns traces on when the error is raised (`stack*`,
 `st_*`), so the model always gives `None`. An `Error` has no field of that kind
-(`st_field`).
+(`st_field`). `StackTrace.collect_if_enabled(depth=0)`, which a file imports from
+`std.builtin.error`, is an `Optional[StackTrace]` and as empty (`sx_*`).
 
 ## Programs left out
 

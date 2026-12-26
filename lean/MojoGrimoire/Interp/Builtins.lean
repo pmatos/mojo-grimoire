@@ -241,6 +241,7 @@ def builtinResult (prog : Program) (fuel : Nat) (call : GetterCall) (env : Env) 
     finish (← rangeStep env x (f == rangeNext))
   | _, _ =>
     if (libraryFunction? f).any (·.1 == reprWriter) then throw (.outside "a representation of a type without a name")
+    if f.startsWith (someBytes ++ ".") then throw (.outside "a number with bytes that are not defined")
     stuck s!"unknown function {f}"
 
 /-- The descriptor of the output that a `print` writes to: the value of

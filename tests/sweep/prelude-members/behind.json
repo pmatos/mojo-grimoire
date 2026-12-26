@@ -44,7 +44,7 @@
     "prelude-members/len_uint8_print": 1813,
     "prelude-members/len_uint8_printcall": 1813,
     "prelude-members/len_uint8_val": 1813,
-    "prelude-members/list_kgen_niched_field_name_read": 975,
+    "prelude-members/list_kgen_niched_field_name_read": 1903,
     "prelude-members/new_anyorigin_value": 1822,
     "prelude-members/new_immanyorigin_value": 1822,
     "prelude-members/new_immunsafeuntrackedorigin_value": 1822,
@@ -59,7 +59,6 @@
     "prelude-members/open_list_app_called1": 934,
     "prelude-members/open_opt_val_called1": 934,
     "prelude-members/open_simd_copy_called1": 934,
-    "prelude-members/slen_called1": 1820,
-    "prelude-members/slen_order": 1820
+    "prelude-members/slen_order": 1596
   }
 }

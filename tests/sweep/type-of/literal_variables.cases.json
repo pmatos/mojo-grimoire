@@ -1,0 +1,13 @@
+{"template": "whole.template", "cases": [
+{"name": "lt_int", "statements": ["def main():\n    var x: IntLiteral = 3\n    print(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'IntLiteral[_]'"},
+{"name": "lt_float", "statements": ["def main():\n    var x: FloatLiteral = 1.5\n    print(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'FloatLiteral[1.5]' value to 'FloatLiteral[_]'"},
+{"name": "lt_bare", "statements": ["def main():\n    var x: IntLiteral\n    print(1)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'IntLiteral[_]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "lt_result", "statements": ["def f() -> IntLiteral:\n    return 3\n\n\ndef main():\n    print(f())"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'IntLiteral[_]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "lt_value", "statements": ["def main():\n    var y = 2\n    var x: StringLiteral = y\n    print(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'StringLiteral[_]'"},
+{"name": "lt_open", "statements": ["def main():\n    var x: StringLiteral[_] = \"a\"\n    print(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"a\"]' value to 'StringLiteral[_]'"},
+{"name": "lt_in_list", "statements": ["def main():\n    var x: List[StringLiteral] = []\n    print(len(x))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'AnyStruct[StringLiteral[_]]'"},
+{"name": "lt_error_first", "statements": ["def main():\n    var x: IntLiteral = zz\n    print(x)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "lt_float_of_int", "statements": ["def main():\n    var x: FloatLiteral = 1\n    print(x)"], "outcome": "finished", "stdout": ["1.0"]},
+{"name": "lt_open_parameter", "statements": ["def f(x: IntLiteral[_]):\n    var y: Int8 = x\n    print(y)\n\n\ndef main():\n    f(3)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "lt_own_name", "statements": ["@fieldwise_init\nstruct IntLiteral:\n    var n: Int\n\n\ndef main():\n    var x: IntLiteral = IntLiteral(3)\n    print(x.n)"], "outcome": "finished", "stdout": ["3"]}
+]}

@@ -23,11 +23,6 @@ variable and later changes one of its bytes is outside the subset. A change of t
 whole, such as `b.append(65)`, is not: it makes the text invalid.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.usesShown MojoGrimoire.Parse.TyEnv.keepsViews
-*Excluded list literals.* `[s.strip(), t.strip()]` is an array of views. A block that keeps
-one in a variable, or loops over one, and later uses `s` or `t` is outside the subset.
-:::
-
 ```pins
 
 MojoGrimoire.Parse.Expr.someHolds 6239196135000423779
@@ -52,7 +47,4 @@ MojoGrimoire.Parse.outsideShownBytes 5418558044469588777
 
 MojoGrimoire.Parse.TyEnv.changedText 6175841784177474957
 
-MojoGrimoire.Parse.TyEnv.usesShown 14294648610396486531
-
-MojoGrimoire.Parse.TyEnv.keepsViews 955168848472583542
 ```

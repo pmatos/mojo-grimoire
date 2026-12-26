@@ -49,7 +49,9 @@ written.
      tuple, an `Optional` and a list of one (`tx_tuple`,
      `tx_optional`, `ts_list_same`).
    - The name `TString` must be imported from `std.format.tstring`
-     (`tx_annot*`, `tx_param_t`).
+     (`tx_annot*`, `tx_param_t`). It stands for the type of any t-string: of a parameter, as `Some[...]` of
+     a trait does, and of a variable. A `String` or a literal given for it is `typeMismatch`
+     (`named_*`).
 4. **A hole holds a reference**, as a `read` parameter does. When the t-string
    is made, its holes are evaluated from left to right, once:
    - A place (a variable, a field, an element) is *borrowed*, and read each
@@ -77,6 +79,15 @@ written.
    t-string never used is dropped at once, and still evaluates its holes
    (`tx_discard`, `ty_8`). `write_to` of a part runs each time the t-string
    is written (`ty_11`).
+   - What holds the t-string, a tuple, a list, an array, an `Optional` or an argument, is used as the t-string
+     is: later changes show in it, and a use of it is a use of every place
+     (`held_*`). The temporaries die after what holds the t-string.
+   - A view of a text in a hole is the text that it shows when the t-string is
+     made: `t"{s.strip()}"` stays valid after a change of `s`, and shows the
+     old text (`held_*view*`).
+   - `repr` of what holds a t-string has `TString()` for it, and
+     `TString[{}, {}, {}, {}]` for its type. A list of t-strings has none, since `repr` and `print` copy the elements of
+     a list: `violatedConstraint` (`held_*repr*`).
 6. **Changes and aliasing** follow the rule of a reference
    ([views](../views/README.md), points 7 and 8), as the t-string is one to
    each place.

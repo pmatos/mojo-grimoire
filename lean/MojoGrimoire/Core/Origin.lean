@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.IndexExpr
 import MojoGrimoire.Core.Number
 
 /-!
@@ -30,22 +31,11 @@ def sharedOrigin : String := "$shared"
 whatever is passed. -/
 def readsUntracked (os : List String) : Bool := os.contains "ImmUntrackedOrigin"
 
-/-- What an index in an origin, `xs[i + 1]`, takes from the program. The index is checked and never runs, so
-nothing else of it is kept. `value` is a variable or the field of one, `element` an element of one, and `result` what
-the function `function` of the program returns: each has to be a number. `mention` is a value of any type, as an
-argument of a function is. -/
-inductive IndexPart where
-  | value (path : List String)
-  | element (path : List String)
-  | result (function : String)
-  | mention (path : List String)
-  deriving DecidableEq, Repr
-
 /-- A step from a value to a part of it, as an origin names the part: a field,
 or an element of a list. A program may
 write four more, which the types of its variables replace by those
 (`MojoGrimoire.Check.OriginEnv`): `index` is a subscript of a list or an
-array by a number, `indexBy` one by an index with the parts `parts`, `pointee` the place that a pointer names, `p[]`,
+array by a number, `indexBy` one by any other index, `pointee` the place that a pointer names, `p[]`,
 and `origin` the origin of a pointer or a view, `p.origin`. `mut can` leads to no part: it is
 the same place, which may be changed only when `can` holds, as the bound of an
 origin parameter says (`Origin[mut=True]`). -/
@@ -53,7 +43,7 @@ inductive OriginStep where
   | field (name : String)
   | element
   | index
-  | indexBy (parts : List IndexPart)
+  | indexBy (index : IndexExpr)
   | pointee
   | origin
   | mut (can : Bool)

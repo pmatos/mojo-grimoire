@@ -47,11 +47,14 @@ def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a
     guard (["__reversed__", "$reverse"].contains m)
     return ← env.pointingIterator prog "_ReversedIter" reads (.place p)
   -- Whether the iterator owns what it walks: the call says so, or no place holds it.
-  let place := a matches .place _ || env.refResult prog a
+  let place := env.inPlace prog a t
   let (owns, e) := match a with
     | .call f [e] => if f == keptArgument then (false, e) else if f == givenArgument then (true, e) else (!place, a)
     | _ => (!place, a)
   let e := if e matches .list .unknown _ then (env.retype prog t e).1 else e
+  -- The views in a list or an array name what they show (#1820).
+  let (e, t) := if t matches .list (.listIter (.struct "$text") (.view _)) | .array (.listIter (.struct "$text") (.view _)) _ then
+    let (e, u) := env.heldElement prog (e, some t); (e, u.getD t) else (e, t)
   let holding (g : Name) (t : Ty) (e : Expr) : Option (Expr × Ty) :=
     let u := iteratorOf g [t]
     some (construction u [e], u)

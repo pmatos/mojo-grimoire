@@ -1,0 +1,7 @@
+{"template": "names.template", "cases": [
+{"name": "g1", "statements": ["def mk[T: Defaultable & Writable & Deinitable]():\n    print(T())\ndef main():\n    mk[NoneType]()"], "outcome": "finished", "stdout": ["None"]},
+{"name": "g2", "statements": ["def mk[T: Defaultable & Writable & Copyable & Deinitable](x: T):\n    var y = [x.copy(), T()]\n    print(repr(y))\ndef main():\n    mk(NoneType())"], "outcome": "finished", "stdout": ["Array[NoneType, 2]([None, None])"]},
+{"name": "g3", "statements": ["def main():\n    var t = (NoneType(), 1)\n    print(repr(t), repr(NoneType()))\n    var o = Optional(NoneType())\n    print(repr(o), repr([NoneType()]))\n    print(repr({1: NoneType()}))"], "outcome": "finished", "stdout": ["Tuple[NoneType, SIMD[DType.int, 1]](None, Int(1)) None", "Optional[NoneType](None) Array[NoneType, 1]([None])", "Dict[SIMD[DType.int, 1], NoneType]({Int(1): None})"]},
+{"name": "g4", "statements": ["from std.reflection import reflect\ndef main():\n    print(reflect[NoneType].name(), reflect[List[NoneType]].name(), reflect[NoneType].base_name())"], "outcome": "finished", "stdout": ["std.builtin.none.NoneType List[std.builtin.none.NoneType] NoneType"]},
+{"name": "g5", "statements": ["@fieldwise_init\nstruct B[T: Copyable & Writable & Deinitable](Copyable, Writable):\n    var x: Self.T\ndef main():\n    print(B(NoneType()), B[NoneType](None))\n    print(repr(B(NoneType())))"], "outcome": "finished", "stdout": ["B[std.builtin.none.NoneType](x=None) B[std.builtin.none.NoneType](x=None)", "B[std.builtin.none.NoneType](x=None)"]}
+]}
