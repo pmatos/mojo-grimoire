@@ -40,7 +40,11 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
    `ty_elem`, `use_eq_ref`). A type that holds an origin holds that of `e`:
    a `Pointer` to `z` is not of the type of a `Pointer` to `x`
    (`ty_ptr*`). A function has its own type, `def e(n: Int) thin -> Int`,
-   which another function of the same shape does not have (`ty_fn*`).
+   which another function of the same shape does not have (`ty_fn*`). So has a
+   function of the library that is declared once, under its name or that of its
+   module, `type_of(std.math.sqrt)`; the name of several functions is
+   `ambiguousCall` (`tf_*`). A variable of such a type is another name of the function,
+   which may have parameters in brackets (`tf_open`, `tf_chr`).
 6. **A literal keeps its literal type** (`lit_*`, `lv_*`):
    - `type_of(3)` is `IntLiteral[3]`, whose one value is `3`: `4` does not
      convert, and `y += 1` on such a variable is rejected. So with `1 + 2`,
@@ -57,6 +61,13 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
      `lit_int_arg`). In `conforms_to(type_of(3), Comparable)` and
      `type_of(3) == Int` it does not, so both are false (`ta_conf`,
      `ta_eq`).
+   - `None` has a type of its own too, which is not `NoneType`: only `None` and what
+     holds it convert to it, and it converts to `NoneType` (`no_*`). In
+     `List[type_of(None)]` it is `NoneType`.
+   - A type that no declaration makes, that of `None` or of one function, conforms to
+     no trait in `conforms_to`, not even to `AnyType`. But it fits a parameter whose
+     bounds are `Copyable`, `Movable`, `ImplicitlyCopyable`, `Deinitable` or `AnyType`
+     (`nb_*`). Its name is `std.builtin._stubs.__MLIRType[<unprintable>]`.
 7. **The type of a type** is one that no value has: `type_of(Int)` is
    `AnyStruct[Int]`, `type_of(K)` for a trait is `AnyTrait[K]` (`ty_int`,
    `ty_struct_in`, `ty_trait`, `use_type_of_type_of`). `type_of(x)` is itself

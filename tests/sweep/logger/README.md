@@ -85,6 +85,7 @@ This rule explains the recorded result of every probe in this folder.
    `std.logger.logger`, or used through the module (`lh_module`,
    `lh_module_as`, `lj_module_level_names`). A struct `Logger` of the program
    is its own (`li_name_own`).
+   A method named without a call is no value, as for any struct (`lr_*`, `lh_method_ref`).
 
 ## Not recorded
 

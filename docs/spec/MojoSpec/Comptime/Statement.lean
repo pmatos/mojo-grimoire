@@ -29,7 +29,8 @@ instance that is reached, or it is `violatedConstraint`. A constant is not a pla
 assign to it, also with an operator such as `+=`. A constant that is discarded, `_ = N`, is not made. A branch of an
 `if` whose condition is known is not reached. A tuple pattern of compile-time code is `invalidPattern`
 for a constant that is no tuple of its length. A variable of a literal type is
-a name for the literal: assigning it any other value is `typeMismatch`. A type
+a name for the literal: assigning it any other value is `typeMismatch`. A variable whose
+type is written as that of a function is a name for the function in the same way. A type
 alone does nothing as a statement, and printing one is `notPrintable`. A `def` in a block
 declares a plain function or makes a closure, and the error of an unknown decorator on it comes after its body. An `abi("C")` function that captures
 is outside the subset. What the closures in a statement refer to lives to
@@ -46,7 +47,7 @@ anything else in it.
 ```pins
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 15715512191518260523
+MojoGrimoire.Comptime.stmtStep 3983043803440575928
 
 MojoGrimoire.Comptime.nestedStep 14409176456743469353
 

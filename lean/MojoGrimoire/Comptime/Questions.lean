@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.PrintedName
 import MojoGrimoire.Comptime.VectorTypes
+import MojoGrimoire.Comptime.LiteralType
 import MojoGrimoire.Parse.DTypeSource
 import MojoGrimoire.Parse.TypeConstants
 
@@ -39,6 +40,8 @@ def conformsTrivially (t : Ty) (base m : Name) : M Expr := do
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
 whose bounds do not give the trait it is not known. -/
 def conforms (t : Ty) (ks : List Name) : M Expr := do
+  -- The type of one function has no declaration to name a trait.
+  if isFunctionType t then return .bool false
   let parts ← (ks.flatMap namedTraits).mapM fun k => do
     if let some (base, m) := triviallyTraits.lookup k then
       if !(← get).isOpenType t then return [← conformsTrivially t base m]

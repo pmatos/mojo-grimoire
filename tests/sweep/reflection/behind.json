@@ -2,10 +2,8 @@
   "note": "Probes of tests/sweep/reflection/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "reflection/cp_as_value": 177,
-    "reflection/cp_in_op": 2079,
     "reflection/cq_ctor_default": 1689,
     "reflection/cq_ctor_implicit": 1917,
-    "reflection/ln_15": 2079,
     "reflection/mx_count_param": 1596,
     "reflection/nm_span": 1822,
     "reflection/nm_std": 1820,
