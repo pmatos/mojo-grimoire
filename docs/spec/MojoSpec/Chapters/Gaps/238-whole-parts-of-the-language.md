@@ -70,9 +70,7 @@ be unrecognized.
   lost, and the specification does not say so, where a function borrows it and then enters a
   loop without end that never reads it
   ([#2051](https://github.com/pmatos/mojo-grimoire/issues/2051)).
-- Of `std.testing`, `discover_tests` of every function anywhere but in
-  `main`, and `assert_raises` with a type or a value of an error
-  ([#2053](https://github.com/pmatos/mojo-grimoire/issues/2053)); a call of
+- Of `std.algorithm` and `std.benchmark`, a call of
   `vectorize` that is not a line by itself or whose function is not a name
   ([#2054](https://github.com/pmatos/mojo-grimoire/issues/2054)); and
   `Bench.bench_function` of a closure that owns what it captured and takes no
