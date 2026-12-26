@@ -37,14 +37,22 @@ This rule explains the recorded result of every probe in this folder.
      `rf_gen_let`). It is copied with `copy()` only (`rf_gen_copy`,
      `rf_gen_implicit`) and works at compile time (`rf_comptime`,
      `rf_comptime_uni`).
-3. **`NormalRandom`** has the same arguments. `step_normal(mean=0, stddev=1)`
-   takes two steps with uniform values `u` and `v` and gives eight numbers:
-   `mean + stddev * sqrt(-2 log(1 - u[i])) * cos(2 pi v[i])` for the four `i`,
-   then `mean - stddev * sqrt(-2 log(1 - u[i])) * sin(2 pi v[i])`.
-   `step_normal_4` takes one step with the unbiased values `u` and gives
-   `sin(2 pi u[0]) r`, `cos(2 pi u[0]) r`, with `r = sqrt(-2 log(u[2]))`, and
-   the same for 1 and 3 (`rj_normal_generator_near`, `rf_gen_nr`,
-   `rf_gen_nr_mix`).
+3. **`NormalRandom`** has the same arguments and copies the same way
+   (`rs_normal_copy`). All its numbers are `Float32`s, and each operation below
+   rounds.
+   - `step_normal(mean=0, stddev=1)` takes two steps of `step_uniform`, `a`
+     and `b`, and gives eight numbers. With `u = 1 - a[i]`, `v = 1 - b[i]`,
+     `r = sqrt(-2 log(u))` and `t = 2 pi v`, the first four are
+     `r cos(t) * stddev + mean` for the four `i`, and the other four are
+     `r sin(t) * stddev + mean` (`rj_normal_generator_near`, `rf_gen_nr`,
+     `rs_normal`).
+   - `step_normal_4(mean=0, stddev=1)` takes one step of words `w`, in two
+     pairs. For `i` = 0 and 2, `u` is `w[i] * 2**-32 + 2**-33` and `t` is
+     `w[i + 1] * (2 pi * 2**-32) + 2 pi * 2**-33`, each with one rounding of the
+     sum. The numbers `i` and `i + 1` are `r sin(t)` and `r cos(t)`, times
+     `stddev` plus `mean` (`rf_gen_nr_mix`, `rs_normal_4`).
+   - The sine and the cosine are those of point 9 of
+     [math](../math/README.md), whose last digit is known in single precision.
 4. **The shared generator.** The functions below draw from one sequence of
    `UInt64`s that belongs to the program. After `seed(a)` it is made of the
    words of `B(a, 0)`, `B(a, 1)` and so on, two words to a number, the first
@@ -76,11 +84,14 @@ This rule explains the recorded result of every probe in this folder.
    results were as predicted.
 7. **`randn_float64(mean=0, standard_deviation=1)`** draws twice, `u` and
    `v` as in 6, and gives `mean + sd * sqrt(-2 log(u)) * cos(2 pi v)`
-   (`rj_normal_near`).
+   (`rj_normal_near`, `rs_randn_float`). The last digit of the cosine can be
+   open, and that of the result with it.
 8. **Filling.** `randint`, `rand` and `randn` fill a list, an array, a
    mutable view or `size` elements behind a pointer, from the first element
    on, with one result per element (`rf_ptr`, `rf_rand_array`,
-   `rf_randint_span`, `rf_randint_empty`).
+   `rf_randint_span`, `rf_randint_empty`, `rs_pointers`). The type of the
+   elements is a parameter, so they work in a function that has it as one
+   (`rs_generic`), and for every number type (`rs_types`).
    - `randint(xs, low, high)` draws as in 5, as `Int64`, or as `UInt64` when
      the elements are unsigned, and keeps the low bits of the result
      (`rf_randint`, `rg_randint_i8`, `rg_randint_u64`, `rf_randint_uneg`).
@@ -98,7 +109,8 @@ This rule explains the recorded result of every probe in this folder.
      `noMatchingInit` (`rf_rand_bool`).
    - `randn(xs, mean=0, standard_deviation=1)` draws as in 7 and converts, for
      an integer by dropping the fraction (`rj_normal_fill_near`,
-     `rf_randn_int`, `rg_f16n`).
+     `rf_randn_int`, `rg_f16n`). So the digits of a shorter type are known,
+     but for a result next to the middle of two of them.
 9. **`shuffle(xs)`** takes a mutable list: for `i` from the last index down to
    1 it draws `j` from 0 to `i` as in 5 and swaps the elements `i` and `j`
    (`ro_shuffle`, `rj_shuffle_many`, `rf_shuffle_two`). The elements must be
@@ -112,10 +124,14 @@ A program of 80 lines (`ran.py`, in the project's files) follows points 1 to
 `Random` with random keys and counters, and 4,800 integers from random ranges,
 every printed number was as predicted, at the default level and at `-O0`.
 
-The last digits of the normal numbers are open, as those of `log` and `cos`
-are ([math](../math/README.md), point 8): 1,169 of 1,200 were the same as with
-the C library, and the others differed in the last digit. So the probes
-compare them with a tolerance.
+The numbers of `NormalRandom` were as predicted to the last digit: 32,000 of
+`step_normal`, 16,000 with another mean and deviation, and 10,000 of
+`step_normal_4`. The last digits of `randn_float64` are open where that of a
+cosine is ([math](../math/README.md), point 9): 1,169 of 1,200 were the same as
+with the C library, and the others differed in the last digit.
+
+The model follows points 1 to 9. A program that prints a number of
+`randn_float64` whose last digit is open is outside it.
 
 The builds here use `--fp-mode contract=off`, as all reference builds do. With
 the compiler's default the last digit of 6 can differ, since the product and

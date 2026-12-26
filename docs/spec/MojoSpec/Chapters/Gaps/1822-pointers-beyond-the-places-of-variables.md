@@ -22,9 +22,8 @@ of these
 - Whether two texts have the same bytes in memory, as in
   `s.unsafe_ptr() == t.unsafe_ptr()` after `var t = s`. The specification gives
   each String its own bytes.
-- The types `MaybeUninit`, `ManagedAllocation` and `Alignment`, the methods of an
-  `Allocation` that fill it, and the methods of a pointer that gather a vector from
-  places apart, `strided_load` and `gather`.
+- The types `ManagedAllocation` and `Alignment`, and the methods of an
+  `Allocation` that fill it.
 - A value in the spare room of a list, behind its last element, as in
   `xs._unsafe_next_uninit_ptr()[] = 9`. The specification gives these places addresses
   but no values.

@@ -205,7 +205,7 @@ records one.
 
 The programs on which the model is behind are in `behind.json`. By cause:
 
-- `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`, #2060).
+- `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`, #1822).
 - A `for` over an array literal moves all its elements once more when the
   iterator dies, those that the loop has taken too (`lx_forlit`, #1594).
 - `List` of `map` is rejected with another class (`it_map`, #1825).

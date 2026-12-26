@@ -79,6 +79,14 @@ def toldExit (r : Reader) (inner : Scope) (m : Place) (body : List Stmt) : M (Li
       | _ => true
     return [.call onErrorCall [← if fits then pure call else erroneous inner (.noMatchingMethod "__exit__")]]
 
+/-- Whether the block `body` with the head `c` is a handler `except X:` for a generic
+struct without its parameters, a type that no error has. -/
+def isBareHandler (r : Reader) (sc : Scope) (c : Expr) (body : List Stmt) : M Bool :=
+  match c, body with
+  | .call "$except" _, .decl _ _ (some (.call "$caught" [])) :: _ => pure false
+  | .call "$except" [.list (.struct x) []], _ => return ((← r.known sc (.var x)) matches some (.family ..))
+  | _, _ => pure false
+
 /-- The expression `e` of a `with`, as read in the scope `sc`: with the variables that the
 closures in the manager refer to, which `__enter__` and `__exit__` take as any
 method does (`valueArgs`). -/
@@ -91,8 +99,11 @@ def withHeld (sc : Scope) (e : Expr) : M Expr := do
   | _ => pure e
 
 /-- The statement `s`, as read in the scope `sc`: with the `__exit__` for errors in its
-head when it is the scope of a manager (`toldExit`). -/
+head when it is the scope of a manager (`toldExit`). The name of a type is no manager,
+and stays a name there. -/
 def withErrorExit (r : Reader) (sc : Scope) (s : Stmt) : M Stmt := do
+  if let .ifElse (.call "$within" [.call f []]) ss [] := s then
+    return (typeValue? f).elim s fun x => .ifElse (.call "$within" [.place (.var x)]) ss []
   let .ifElse head@(.call "$within" (.place m :: held)) ss [] := s | return s
   let some (.ifElse (.call "$body" _) body _) := ss.getLast? | return s
   let inner := ss.dropLast.foldl Scope.after (sc.inside fun rest => .ifElse head rest [])

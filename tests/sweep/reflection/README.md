@@ -129,7 +129,8 @@ generic function printed as predicted in all; 15 are `random_*`.
 
 - `call_location()` in a function that is not always inlined, in `main` or
   with a count larger than the calls around it: the answer differs between
-  `-O0` and `-O3`, so no program may rely on it.
+  `-O0` and `-O3`, so no program may rely on it. One that never reads the answer may
+  ask (`cu_*`). In a default value the call has the place 0, 0 (`cu_default_named`).
 - The names of types that hold an origin, a hasher or an allocator are
   recorded where they came up (`nm_ptr`, `nm_span`, `nm_coll`), and not
   explained. They show how the library is built.

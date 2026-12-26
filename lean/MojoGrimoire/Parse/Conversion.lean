@@ -7,8 +7,9 @@ import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.SliceTypes
-import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.AssertCalls
 import MojoGrimoire.Parse.CaseValues
+import MojoGrimoire.Parse.ReferenceArguments
 import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Parse.TextIters
 import MojoGrimoire.Parse.TypeConstants
@@ -159,7 +160,7 @@ hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  if let some r := env.unsettledCall? prog f args <|> foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
+  if let some r := referenceGiven? prog f args <|> env.unsettledCall? prog f args <|> foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
   let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
   let args := if hashNames.contains f || f == "repr" then
       if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)
@@ -173,9 +174,10 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
   let held := args.map (·.map (env.heldElement prog))
   if let some r := tupleConversion prog f held <|> optionalConversion prog f held <|> ownerConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>
-      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
+      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|>
+      env.assertedCall prog f args <|> env.functionCall prog f args then some r else
   -- The arguments are inferred only for a conversion: any other call infers them itself.
-  if let some r := (anyLengthOf? f).bind fun _ => vectorOfAny f args.get then some r else
+  if let some r := (anyLengthOf? f).bind fun k => indexCast? k (args.get.map fun r => (borrowedTransfer r.1, r.2)) <|> vectorOfAny f args.get then some r else
   if f == "Scalar" && builtinName prog f then some (scalarOf args.get) else
   match numberCallee? prog f <|> anyLengthOf? f with
   | some t => if let some r := vectorToNumber t args.get then some r else match args.get with

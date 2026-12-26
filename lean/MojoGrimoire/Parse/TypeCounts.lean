@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Env
 import MojoGrimoire.Parse.Term
+import MojoGrimoire.Core.AtomicRules
 
 /-!
 Types with another number of arguments in brackets than they have parameters (#1600).
@@ -27,47 +28,48 @@ def dropEmptyBrackets (x : Name) : P Unit := do
   | _ => pure ()
 
 /-- How many types the application `t` of the generic type `x` of the library has, and how many
-it takes, if `t` is one. -/
+it takes, if `t` is one. The scope of an `Atomic` is no type. -/
 def typeCounts? (x : Name) (t : Ty) : Option (Nat × Nat) := do
   let .fn ps r _ := t | none
   let _ ← appliedGeneric? r
-  pure (ps.toList.length, if x == "Array" then 2 else (libraryArity x).getD 1)
+  pure ((ps.types.filter (!isAtomicScope ·)).length, if x == "Array" then 2 else (libraryArity x).getD 1)
 
 /-- Reads what follows the application `t` of the generic type `x` (`appliedTerm`). A call of
 one that has fewer types than it takes fits no initializer, but for an empty tuple, and one
 that has more is an error before the arguments of the call are looked at. -/
-def countedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
+def countedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Expr) : P Term := do
   if let some (given, taken) := typeCounts? x t then
     let short := given < taken && (x != "Tuple" || (← peek2) != some (.sym ")"))
     if short || given > taken && !["Tuple", "Variant"].contains x then
       if ← acceptSym "(" then
         let es ← args
         return .expr (if short then misfitCall x (es.map (splitKeyword · |>.2)) else .list t [])
-  appliedTerm x t values args
+  appliedTerm x t values args value
 
 /-- Reads an application of `Array` that has not two arguments, and what follows, if one is
 next; `applied` reads the type. -/
-def countedArray? (applied : P Ty) (values args : P (List Expr)) : P (Option Term) := do
+def countedArray? (applied : P Ty) (values args : P (List Expr)) (value : P Expr) : P (Option Term) := do
   let st ← get
   if let .ok (t@(.fn _ r _), after) := applied.run st then
     if appliedGeneric? r == some "Array" then
       set after
-      return some (← countedTerm "Array" t values args)
+      return some (← countedTerm "Array" t values args value)
   return none
 
 /-- Reads an expression that starts with the name `List`, no variable: `List[T]()`,
 `List[T](e₁, …, eₙ)`, the type alone, or the name `List` alone.
-`type` and `types` read one type and the rest of several, `values` and `args` as for
+`type` and `types` read one type and the rest of several, `values`, `args` and `value` as for
 `appliedTerm`. -/
-def listTerm (type : P Ty) (types : P (List Ty)) (values args : P (List Expr)) : P Term := do
+def listTerm (type : P Ty) (types : P (List Ty)) (values args : P (List Expr))
+    (value : P Expr) : P Term := do
   let _ ← next
   unless ← acceptSym "[" do
     return .place (.var "List")
-  if ← acceptSym "]" then return ← countedTerm "List" (appliedTy "List" []) values args
+  if ← acceptSym "]" then return ← countedTerm "List" (appliedTy "List" []) values args value
   let t := typeArgument (← heldType type)
   if ← acceptSym "," then
     let ts ← types
-    unless ts.isEmpty do return ← countedTerm "List" (appliedTy "List" (t :: ts)) values args
+    unless ts.isEmpty do return ← countedTerm "List" (appliedTy "List" (t :: ts)) values args value
   else expectSym "]"
   if ← atSym "." then return .place (.var (Print.tyText (.list t)))
   unless ← acceptSym "(" do return .expr (typeValue (.list t))

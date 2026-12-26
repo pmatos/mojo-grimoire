@@ -35,13 +35,14 @@ private def failure (xs call : String) : Option (List String) :=
   | some (.finished ls) => some ls
   | _ => none
 
-/-- The error of the checker for a program that imports `xs` from `m` and
-prints `e`. -/
+/-- The error of a program that imports `xs` from `m` and prints `e`, of the checker or of its
+compile-time code. -/
 private def rejection (m xs e : String) : Option CheckError :=
   match program m xs [s!"print({e})"] with
   | .ok prog => match checkProgram prog with
     | .error r => some r.error
     | .ok () => none
+  | .error (.rejected r) => some r.error
   | .error _ => none
 
 -- Exact functions of floating-point numbers, rounded once.
@@ -89,17 +90,22 @@ private def rejection (m xs e : String) : Option CheckError :=
 -- Asserts.
 #guard outcome "std.testing" "assert_equal, assert_true" ["assert_equal(1, 1)", "assert_true(\"a\")"] matches some (.finished [])
 #guard failure "assert_equal" "assert_equal(1, 2, \"why\")"
-  == some ["At ?: AssertionError: `left == right` comparison failed:", "   left: 1", "  right: 2", "  reason: why"]
+  == some ["At ?.mojo:4:21: AssertionError: `left == right` comparison failed:", "   left: 1", "  right: 2", "  reason: why"]
 #guard rejection "std.testing" "assert_false" "assert_false([1])" matches some (.typeMismatch ..)
-#guard failure "assert_false" "assert_false(1)" == some ["At ?: AssertionError: condition was unexpectedly True"]
+#guard failure "assert_false" "assert_false(1)" == some ["At ?.mojo:4:21: AssertionError: condition was unexpectedly True"]
 #guard failure "assert_almost_equal" "assert_almost_equal(0.5, 0.75)"
-  == some ["At ?: AssertionError: 0.5 is not close to 0.75 with a diff of 0.25"]
+  == some ["At ?.mojo:4:28: AssertionError: 0.5 is not close to 0.75 with a diff of 0.25"]
 -- A message by its name, and tolerances with and without one.
 #guard failure "assert_almost_equal" "assert_almost_equal(0.5, 0.75, atol=0.125, msg=\"m\")"
-  == some ["At ?: AssertionError: 0.5 is not close to 0.75 with a diff of 0.25 (m)"]
+  == some ["At ?.mojo:4:28: AssertionError: 0.5 is not close to 0.75 with a diff of 0.25 (m)"]
 #guard failure "assert_almost_equal" "assert_almost_equal(0.5, 0.75, \"\", rtol=0.125)"
-  == some ["At ?: AssertionError: 0.5 is not close to 0.75 with a diff of 0.25"]
-#guard failure "assert_true" "assert_true(msg=\"a\", val=False)" == some ["At ?: AssertionError: a"]
+  == some ["At ?.mojo:4:28: AssertionError: 0.5 is not close to 0.75 with a diff of 0.25"]
+#guard failure "assert_true" "assert_true(msg=\"a\", val=False)" == some ["At ?.mojo:4:20: AssertionError: a"]
+-- `None` is the place of the call. `assert_not_equal` has one declaration, `assert_equal` more.
+#guard failure "assert_true" "assert_true(False, location=None)" ==
+  some ["At ?.mojo:4:20: AssertionError: condition was unexpectedly False"]
+#guard rejection "std.testing" "assert_not_equal" "assert_not_equal(1, 2, location=3)" matches some (.typeMismatch ..)
+#guard rejection "std.testing" "assert_equal" "assert_equal(1, 1, location=3)" matches some (.noMatchingInit _)
 #guard rejection "std.testing" "assert_almost_equal" "assert_almost_equal(1.0, 1.1, 0.2)" matches some (.typeMismatch ..)
 #guard rejection "std.testing" "assert_equal" "assert_equal(\"a\", 1)" matches some (.noMatchingInit _)
 

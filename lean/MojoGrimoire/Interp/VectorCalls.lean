@@ -147,6 +147,10 @@ def pairResult? (c : VectorCall) (xs : List Value) (rest : List (List Value)) :
 result `t`, of the arguments `args`. -/
 def vectorResult (c : VectorCall) (t : Ty) (args : List Value) : EvalM Value := do
   if c.fn == "lanes" then return .ofLanes c.self (args.map fun x => ((x.number?.map .ofNumber).getD x))
+  let big := c.args.head? == some 1
+  if let ("from_bytes", [.list bs _]) := (c.fn, args) then
+    let some ys := (bs.toList.mapM Value.number?).bind (lanesOfBytes? big c.self) | stuck "bytes that are no numbers"
+    return .ofLanes c.self (ys.map .ofNumber)
   let some (xs :: rest) := args.mapM (·.lanes?) | stuck "an operation on a value that is no vector"
   match c.fn, args with
   | "lane", [_, i] => return (xs[← laneIndex xs.length i]?).getD .uninit
@@ -154,6 +158,9 @@ def vectorResult (c : VectorCall) (t : Ty) (args : List Value) : EvalM Value := 
     return .ofLanes c.self (xs.set (← laneIndex xs.length i) ((rest.getLastD []).headD .uninit))
   | "any", _ | "__bool__", _ => return .bool (xs.any laneHolds)
   | "all", _ => return .bool (xs.all laneHolds)
+  | "as_bytes", _ =>
+    let some bs := (xs.mapM Value.number?).bind (laneBytes? big) | stuck "lanes without bits"
+    return .packed (bs.map .ofNumber)
   | "__len__", _ => return .int xs.length
   | "reduce_bit_count", _ => return .int ((xs.map bitCount).sum : Nat)
   | "__contains__", _ => return .bool (← xs.anyM fun x => do asTruth (← binary .eq x (rest.flatten.headD .uninit)))

@@ -46,8 +46,8 @@ number, as in $`\mathsf{Int8}(v)`.
 
 :::readable MojoGrimoire.Parse.LaneArg MojoGrimoire.Parse.laneArg? MojoGrimoire.Parse.laneArgs? MojoGrimoire.Parse.laneArgAt MojoGrimoire.Parse.laneNumber MojoGrimoire.Parse.laneType
 *Definition: arguments in brackets.* An argument in the brackets of a method or
-a function on vectors is an integer or a member of `DType`, which may be written
-with a dot alone, `.int8`. It stands for the parameter at its position, or for
+a function on vectors is an integer, a member of `DType`, which may be written
+with a dot alone, `.int8`, or an order of bytes, `.big` or `.little`. It stands for the parameter at its position, or for
 the one that it names.
 :::
 
@@ -56,6 +56,14 @@ the one that it names.
 An argument of a method becomes a vector as the operand of an operator does. A
 literal that `insert` puts in a vector stays a literal. A method without an
 argument that it needs is `arityMismatch`.
+:::
+
+:::readable MojoGrimoire.Parse.greatestFirst?
+*Rule: the order of the bytes of a number.* `x.as_bytes()` and `T.from_bytes(bs)`, for a number or
+a vector, take the order of the bytes in brackets and by its name,
+`x.as_bytes[endian=.big]()`. Without brackets the least byte comes first. Neither is a
+method of a literal, nor of a `Bool`, and the bytes of boolean scalars, or an
+order that is a number, have no meaning here.
 :::
 
 :::readable MojoGrimoire.Parse.pointerHelper MojoGrimoire.Parse.pointerLanes
@@ -122,9 +130,9 @@ MojoGrimoire.Parse.vectorFilled 18405125786587401016
 
 MojoGrimoire.Parse.vectorToNumber 16043030201506442047
 
-MojoGrimoire.Parse.LaneArg 6801708735286578428
+MojoGrimoire.Parse.LaneArg 729436770910082211
 
-MojoGrimoire.Parse.laneArg? 15121099841850193431
+MojoGrimoire.Parse.laneArg? 8466081181089523575
 
 MojoGrimoire.Parse.laneArgs? 18391777008806289616
 
@@ -134,9 +142,9 @@ MojoGrimoire.Parse.laneNumber 15287690070938214763
 
 MojoGrimoire.Parse.laneType 10702785889952012171
 
-MojoGrimoire.Parse.vectorMethod 4675862555605271809
+MojoGrimoire.Parse.vectorMethod 16316283121121156946
 
-MojoGrimoire.Parse.vectorMethod.call? 10762700690064723386
+MojoGrimoire.Parse.vectorMethod.call? 14857976410310274322
 
 MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
 
@@ -147,6 +155,8 @@ MojoGrimoire.Parse.bitsFunction 3060602259539412351
 MojoGrimoire.Parse.vectorConversion 7374678174958534343
 
 MojoGrimoire.Parse.pointerHelper 18119539733241650527
+
+MojoGrimoire.Parse.greatestFirst? 13679684204847755816
 
 MojoGrimoire.Parse.scalarOf 6198561887716569813
 

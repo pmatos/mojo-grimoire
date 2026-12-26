@@ -68,6 +68,16 @@ def rejectUnknown (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
     if y != "None" && (sc.names.lookup y).isNone && (← r.known sc (.var y)).isNone then
       if let some y := unknownIn st (.struct y) then reject sc (.unknownVariable y)
 
+/-- Rejects the arguments `ts` of the generic type `g` of the library when there is one
+too many, once their names are resolved, whatever each one is (`typeSlots?`). An
+`IndexList` may have the type of its numbers after its size. -/
+def checkCount (r : Reader) (sc : Scope) (g : Name) (ts : List Ty) : M Unit := do
+  let some slots := typeSlots? g | return
+  if ts.length ≤ (if g == "IndexList" then 2 else slots.length) then return
+  for t in ts do
+    if let .struct s := t then rejectUnknown r sc (.place (.var s))
+  reject sc (.arityMismatch g slots.length ts.length)
+
 /-- Rejects the constant, the parameter in brackets or the expression named `x` as
 an argument in brackets that must be a type, if it is a value: with the error of the
 value, if it has one, or of a name in it that nothing declares. -/

@@ -221,7 +221,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     let (recv, t) := inferExpr prog env .unknown (.place p)
     match if t == some staticText then some .string else t with
     | some (.struct s) =>
-      if let some e := writeText? prog env s p m names values then e else
+      if let some e := fileMethod? prog env s p m names values then e else
       if plain && m == "write" && conformsTo prog (.struct s) "Writer" && (declaredMethod prog t m).isNone then
         env.writerCall p (.struct s) m args else
       if s == "Error" && m == "get_stack_trace" then .call "$stackTrace" (.place p :: values) else
@@ -250,8 +250,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       | .noneFit => .method p (noMatchName m) values
       | .ambiguous => .method p (ambiguousName m) values
     | some t =>
-      if isPointer t && m == "unsafe_write" && (names == [some "copy"] || names == [some "init_with"]) then
-        .method p (if names == [some "copy"] then "$writeCopy" else "$writeMade") values else
+      if let some g := if isPointer t then pointerKeywords? m names else none then .method p g values else
       let short := args.isEmpty && lacksArguments p t m
       if plain && !short then (if textTy t then env.writerCall p t m args else .method p m args) else
       if lacksMember t m then .method p m values else

@@ -47,7 +47,7 @@ def edgeTo (s : State) (n : Nat) : LoopEdge :=
 /-- Leaves by the error edge of the operation that `checkRaises` marked,
 if it can be reached: the edge joins what the edges to the innermost
 clause leave so far; outside every `try` and `finally` it leaves the
-function, and a `mut` parameter left without its value is a use of an
+function, and a parameter left without its value (`State.keptParams`) is a use of an
 uninitialized value there. From a handler that no error reaches only the
 clause learns of it, and no error is there to wait for a cleanup
 whose error leaves the function (#1918). -/
@@ -62,10 +62,9 @@ def leaveEdge : CheckM Unit := do
     if s.phantom then return ← set { phantomOf s with raising := false, tries := { c with phantom := true } :: rest }
     set { s with raising := false,
                  tries := { c with raised := addError c.raised s.errorKind (edgeTo s c.depth) } :: rest }
-  | [] => unless s.phantom do flowCheck do
-    for v in s.vars.reverse do
-      if v.access == .mutable then
-        if let some u := v.uninit.head? then throw (.uninitializedUse (partPlace v.name u))
+  | [] => flowCheck do
+    for v in s.keptParams do
+      if let some u := v.uninit.head? then throw (.uninitializedUse (partPlace v.name u))
 
 /-- Joins the edge of a `return` in the state `s` to what reaches the
 innermost cleanup among `tries`, with how many variables are in scope
@@ -109,7 +108,7 @@ def reachingEdges (es : List (Ty × LoopEdge)) : List (Ty × LoopEdge) :=
 /-- The state `s` once a handler has declared the variable at the head of its
 scope with the current error: it has no value when none is there (`phantomOf`). -/
 def State.holding (s : State) : State :=
-  if s.phantom then { s with vars := s.vars.modifyHead phantomState } else s
+  if s.phantom then { s with vars := s.vars.modifyHead (phantomState s.kept) } else s
 
 /-- Restrict reachability without hiding names or suppressing type checks. A
 branch that a test of the type of the current error takes starts from what the

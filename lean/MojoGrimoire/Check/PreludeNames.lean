@@ -101,7 +101,8 @@ def preludeGenerics : List Name :=
 prelude there. In a file that does not, the parser gives their names a mark,
 so that they are of nothing. -/
 def collectionGenerics : List Name :=
-  ["BinaryHeap", "BitSet", "Counter", "Deque", "IndexList", "LinkedList", "Set", "StaticTuple", "Variant"]
+  ["BinaryHeap", "BitSet", "Counter", "Deque", "DictKeyError", "EmptyOptionalError", "IndexList", "LinkedList", "Set",
+   "StaticTuple", "Variant"]
 
 /-- The names of the prelude's types that are structs of their own. The others,
 such as `Int` and `StringSlice`, are other names for a type. Only these name a
@@ -112,6 +113,11 @@ def preludeStructs : List Name :=
    "Origin", "ParameterList", "Pointer", "RawFileDescriptor", "SIMD", "SIMDLength", "Slice", "Span",
    "StopIteration", "String", "StringLiteral", "StringSpan", "Tuple", "TypeList", "VariadicList",
    "VariadicPack"]
+
+/-- The names of the library's structs that a file must import, which name a type
+there too. -/
+def importedStructs : List Name :=
+  collectionGenerics ++ ["Atomic", "EmptyDictError", "IOError", "Path"]
 
 /-- The names of `preludeNonTraits` that are compile-time values but no
 function: the origins, `SomeTypeList` and the package `std`. Each is

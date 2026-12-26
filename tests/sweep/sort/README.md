@@ -15,7 +15,9 @@ This rule explains the recorded result of every probe in this folder.
    that says whether its first argument goes before its second, a nested
    function or a lambda with captures included (`so_kwcmp`, `so_closure`,
    `so_lambda`, `so_lam_cap`). The parameters are `span` and `cmp_fn`
-   (`so_kw2`). `sort[stable=True](xs)` keeps equal elements in order
+   (`so_kw2`). A function with captures sorts by the same steps (`sc_steps`,
+   `sc_kinds`, `sc_def_twice`), and has to fit in the same way (`sc_misfit`,
+   `sc_one`, `sc_result`, `sc_raises`). `sort[stable=True](xs)` keeps equal elements in order
    (`so_stable`, `so_stable_cmp`). The brackets take `stable`, a `Bool`, and
    `T`, the type of the elements, by keyword only (`ns_s4` to `ns_s11`).
    - `xs` is a list, an array, a `Span` or a slice that can change: a

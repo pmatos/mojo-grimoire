@@ -125,5 +125,5 @@ The probes that print a report take the path and the times out of it first
 
 Each name is declared by a text in the language itself
 ([semantics-testing.md](../../../docs/decisions/semantics-testing.md)). The
-model lets each test take one microsecond and writes `?` for the path. What it
-does not do yet is in `behind.json`: `location=` (`ts_location`).
+model lets each test take one microsecond and writes `?` for the path. It
+agrees with every program here.

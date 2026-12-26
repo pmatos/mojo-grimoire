@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Core.System.isThere
 *Definition: whether a file is there.* A path leads to something when there is a
-file or a directory at its end. A path to a file must not end in `/`.
+file, a device or a directory at its end. A path to a file must not end in `/`.
 :::
 
 :::readable MojoGrimoire.Core.openModeOf
@@ -28,7 +28,7 @@ a message. A number that no error has gets a message that says so.
 :::
 
 ```pins
-MojoGrimoire.Core.System.isThere 7749421341228191763
+MojoGrimoire.Core.System.isThere 11576500883533871582
 
 MojoGrimoire.Core.openModeOf 11863850118626065080
 

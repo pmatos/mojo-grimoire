@@ -35,10 +35,6 @@ def optionalStart (x : Name) : Formal := ⟨x, .regular, some (.int 0)⟩
 with no value. -/
 def uninitLength : Name := "unsafe_uninit_length"
 
-/-- The parameters that the model does not cover: the place in the program that an
-assert reports instead of its own. -/
-def unmodelledParameters : List Name := ["location"]
-
 /-- The parameters of the names `xs`, which only a keyword reaches and a call
 may leave out. -/
 def keywordOnly (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, some (.bool false)⟩
@@ -50,11 +46,13 @@ def formNamed (x : Name) : List Formal := [⟨x, .keyword, none⟩]
 
 /-- The parameters of the function `f` of `std.math`, by which it is called. -/
 def mathParameters : Name → List (List Formal)
-  | "sqrt" | "modf" | "frexp" | "exp" | "log" | "sin" | "cos" => [required ["x"]]
+  | "sqrt" | "modf" | "frexp" | "log" | "sin" | "cos" => [required ["x"]]
+  | "exp" => [required ["x"], required ["x"]]
   | "floor" | "ceil" | "trunc" => [required ["value"]]
   | "isnan" | "isinf" | "isfinite" => [required ["val"]]
   | "copysign" => [required ["magnitude", "sign"]]
   | "remainder" => [required ["x", "y"]]
+  | "nextafter" => [required ["arg0", "arg1"]]
   | "fma" => [required ["a", "b", "c"]]
   | "clamp" => [required ["val", "lower_bound", "upper_bound"]]
   | "ceildiv" => [required ["numerator", "denominator"], required ["numerator", "denominator"]]
@@ -65,15 +63,17 @@ def mathParameters : Name → List (List Formal)
   | "factorial" => [required ["n"]]
   | "comb" => [required ["n", "k"]]
   | "perm" => [required ["n"] ++ [optional "k"]]
-  | _ => []
+  | "atan2" => [required ["y", "x"]]
+  | f => if knownPairFunctions.contains f then [required ["arg0", "arg1"]]
+    else if knownFunctions.contains f then [required ["x"]] else []
 
 /-- The parameters of the assert `f` of `std.testing`. -/
 def assertParameters : Name → List (List Formal)
-  | "assert_equal" | "assert_not_equal" =>
-    List.replicate 2 (required ["lhs", "rhs"] ++ [optional "msg"])
-  | "assert_true" | "assert_false" => [required ["val"] ++ [optional "msg"]]
+  | "assert_equal" => List.replicate 2 (required ["lhs", "rhs"] ++ [optional "msg"] ++ keywordOnly ["location"])
+  | "assert_not_equal" => [required ["lhs", "rhs"] ++ [optional "msg"] ++ keywordOnly ["location"]]
+  | "assert_true" | "assert_false" => [required ["val"] ++ [optional "msg"] ++ keywordOnly ["location"]]
   | "assert_almost_equal" =>
-    [required ["lhs", "rhs"] ++ [optional "msg"] ++ keywordOnly ["rtol", "atol", "equal_nan"]]
+    [required ["lhs", "rhs"] ++ [optional "msg"] ++ keywordOnly ["rtol", "atol", "equal_nan", "location"]]
   | _ => []
 
 /-- The parameters of the function `f` of `std.bit`, `std.os` or
@@ -180,8 +180,16 @@ def listParameters : Name → List (List Formal)
 def arrayParameters : Name → List (List Formal)
   | "__contains__" => [required ["value"]]
   | "__eq__" => [required ["other"]]
+  | "concat" => [required ["rhs"]]
   | "unsafe_get" => [required ["idx"]]
   | "__getitem__" => [required ["idx"], unnamed ["slice"]]
+  | _ => []
+
+/-- The overloads of the method `m` of a tuple that makes another one, each by its
+parameters (#1332). -/
+def tupleParameters : Name → List (List Formal)
+  | "reverse" => [[]]
+  | "concat" => [required ["other"]]
   | _ => []
 
 /-- The overloads of the method `m` of a view, each by its parameters. Those
@@ -246,7 +254,7 @@ name them. -/
 def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
   let writes := m == "write_repr_to" || m == "write_to" && !(t matches .struct _)
   if writes && !(t matches .fn .. | .unknown) then [required ["writer"]] else
-  if m == "__hash__" && !(t matches .struct _ | .fn .. | .unknown) then [required ["hasher"]] else
+  if m == "__hash__" then [required ["hasher"]] else
   match t with
   | .list _ => listParameters m
   | .array .. => arrayParameters m
@@ -256,7 +264,7 @@ def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
   | .str _ => textParameters true m
   | .bool => numberParameters true m
   | .int | .num _ => numberParameters false m
-  | _ => []
+  | t => if isTupleTy t then tupleParameters m else if isOptionalTy t && m == "map" then [required ["mapper"]] else []
 
 /-- The overloads of the getter of a subscript of a value of the type `t` of
 the standard library, each by its parameters; none for any other type. -/

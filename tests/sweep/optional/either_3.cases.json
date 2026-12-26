@@ -1,0 +1,14 @@
+{"template": "either.template", "cases": [
+{"name": "ei_f3", "statements": ["def main():\n    var o: Optional[String] = None\n    var s = String(\"q\")\n    print(s or o, \"\" or o, \"z\" and o, \"\" and o)\n    print(s)"], "outcome": "finished", "stdout": ["q None None ", "q"]},
+{"name": "ei_f4", "statements": ["def main():\n    print(e(0) or oe(4), e(1) or oe(5), e(0) and oe(6), e(1) and oe(7))"], "outcome": "finished", "stdout": ["e 0", "oe 4", "e 1", "e 0", "e 1", "oe 7", "4 1 0 7"]},
+{"name": "ei_f5", "statements": ["def main():\n    var o: Optional[Bool] = None\n    print(True or o, False or o, True and o, False and o)"], "outcome": "finished", "stdout": ["True None None False"]},
+{"name": "ei_f6", "statements": ["def main():\n    var xs: List[Optional[Int]] = [Optional(1), None]\n    for x in xs:\n        print(x or 9, x and 8)\n    print(xs[1] or xs[0] or 4)"], "outcome": "finished", "stdout": ["1 8", "9 None", "1"]},
+{"name": "ei_f7", "statements": ["def main():\n    var d = {\"a\": 1}\n    print(d.get(\"b\") or 5, (d.get(\"a\") or 5).value() + 1)"], "outcome": "finished", "stdout": ["5 2"]},
+{"name": "ei_f8", "statements": ["def main():\n    var o: Optional[Int] = None\n    var c = 5\n    ref r = (o or c).value()\n    print(r)\n    var i = (o or 4) == 4\n    print(i, (o or 4) is None)"], "outcome": "finished", "stdout": ["5", "True False"]},
+{"name": "ei_g1", "statements": ["def main():\n    var o: Optional[Int] = None\n    var x = e(1) or o or e(2)\n    print(x)"], "outcome": "finished", "stdout": ["e 1", "1"]},
+{"name": "ei_g2", "statements": ["def main():\n    var o: Optional[Int] = None\n    var b = True and o\n    print(b)\n    var c = (1 < 2) and o\n    print(c)"], "outcome": "finished", "stdout": ["False", "False"]},
+{"name": "ei_g3", "statements": ["def f(o: Optional[String], d: String) -> String:\n    return (o or d).value()\ndef main():\n    print(f(None, \"x\"), f(String(\"y\"), \"x\"))"], "outcome": "finished", "stdout": ["x y"]},
+{"name": "ei_g4", "statements": ["def main():\n    var o: Optional[Int] = 4\n    var x = (o or 5)\n    x.value() += 1\n    print(x, o)"], "outcome": "finished", "stdout": ["5 4"]},
+{"name": "ei_g5", "statements": ["def main():\n    var o: Optional[Int] = None\n    print((o or 7).or_else(8), Bool(o or 0), len([o or 1, o]))"], "outcome": "finished", "stdout": ["7 True 2"]},
+{"name": "ei_g6", "statements": ["def main():\n    var o: Optional[Int] = None\n    assert (o or 7) == 7\n    print(o and o or 6)"], "outcome": "finished", "stdout": ["6"]}
+]}

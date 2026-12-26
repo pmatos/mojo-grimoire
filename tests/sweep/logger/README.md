@@ -27,6 +27,10 @@ This rule explains the recorded result of every probe in this folder.
      (`li_level_max`, `li_level_sort`). A number is not a `Level` in one
      (`lh_level_compare_err`). A `Level` is copied implicitly
      (`li_level_copy`) and has no hash (`lh_level_hash`).
+   - `v.color()` is the color of its head on a terminal: green for `trace` and
+     `debug`, yellow for `info`, blue for `warning`, magenta for `error`, red
+     for `critical`, and `none` for any other. It prints as nothing elsewhere,
+     and its `repr` is `Color.yellow` (`lg_color`, `ll_color`).
    - It is written as its lower-case name, or as nothing when the number is
      none of the seven (`lg_level_print`, `lg_level_make`). Its `repr` is
      `Level(_value=Int(30))` (`lg_level_print`).
@@ -59,9 +63,9 @@ This rule explains the recorded result of every probe in this folder.
      name of the method when the prefix is empty (`lh_prefix`,
      `lh_prefix_empty`, `lh_sep_end`, `lh_order_print`).
    - So the arguments are what `print` takes: any number of `Writable` values,
-     t-strings and packs included (`li_tstring`, `li_pack`, `lh_error_obj`).
-     What a `write_to` prints itself comes out before the message
-     (`lh_write_logs`). `sep` and `end` must be literals: a `String` or a view
+     t-strings and packs included (`li_tstring`, `li_pack`, `lh_error_obj`,
+     `ll_pack`, `ll_generic`). What a `write_to` prints itself comes out before
+     the message (`lh_write_logs`, `ll_many`). `sep` and `end` must be literals: a `String` or a view
      of one is `typeMismatch`, as is a number (`lh_sep_kinds`, `lh_sep_span`,
      `lh_sep_int`). Another keyword is `unexpectedKeyword` (`lg_kw_err`).
    - The arguments are evaluated and destroyed in the same way whether or
@@ -87,7 +91,7 @@ This rule explains the recorded result of every probe in this folder.
 | What | Result |
 | --- | --- |
 | `critical` in any form | the message, if enabled, then the program ends with an illegal instruction and a dump of its stack, which changes from run to run (#172); `try` does not catch it |
-| `Logger[v](source_location=True)` | `[FILE:LINE:COLUMN] ` stands between the head and the first value, with the place of the call's opening parenthesis and the full path of the file; `location=` replaces the place, and does nothing without `source_location` (`lh_loc_given`) |
+| `Logger[v](source_location=True)` | `[FILE:LINE:COLUMN] ` stands between the head and the first value, with the place of the call's opening parenthesis and the full path of the file; `location=` replaces the place (`lk_given`), and does nothing without `source_location` (`lh_loc_given`) |
 | a build with `-D LOGGING_LEVEL=info` | sets `default_level`, upper or lower case alike; any other text gives `notset`. A variable of the environment with this name does nothing, at build or run time (`lj_env`) |
 | output to a terminal | the head is colored |
 | an argument that is not `Writable` | rejected with a message that has no class |

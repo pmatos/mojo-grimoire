@@ -68,7 +68,7 @@ keeps only the branch for its value.
 *Rule: a handler that no error reaches.* When the body raises errors, but none
 of a type that this handler takes, the handler is examined as if nothing had a
 value in it: not its own error, nor any variable from outside, but for a
-borrowed parameter that is passed by value. A value that it makes itself
+`read` parameter that is passed in a register. A value that it makes itself
 lasts up to the next call that may raise, or the next point where two ways meet,
 such as the end of an `if`. Each use of anything else is `uninitializedUse`:
 
@@ -82,6 +82,12 @@ except EB:
     use(y)  # uninitializedUse
 ```
 
+The caller keeps every other `read`, `mut` and `ref` parameter, so the way out of
+the function needs a value in each of them. So with a parameter `t: String` a
+`return` in such a handler is `uninitializedAtExit`, and a `raise` or a call that
+raises is `uninitializedUse` of `t`, the first such parameter; with only `n: Int`
+both are fine.
+
 What it leaves adds nothing where the paths join after the `try`. When
 it stands in a `finally`, in a function that raises, with no other handler
 around, an error that it sends out is `uninitializedUse` and a result
@@ -90,7 +96,7 @@ around, an error that it sends out is `uninitializedUse` and a result
 ```pins
 MojoGrimoire.Check.onEdge 15746674816358881541
 
-MojoGrimoire.Check.leaveEdge 1991658255271002044
+MojoGrimoire.Check.leaveEdge 11826852474105185788
 
 MojoGrimoire.Check.joinTries 2680665653181062618
 
@@ -110,5 +116,5 @@ MojoGrimoire.Check.State.taking 2147271488811476209
 
 MojoGrimoire.Check.reachingEdges 11200620042101235555
 
-MojoGrimoire.Check.State.holding 2965028403101811669
+MojoGrimoire.Check.State.holding 6616081424451465881
 ```

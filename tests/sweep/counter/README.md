@@ -17,7 +17,11 @@ or negative while its key is there.
 1. `Counter[T](a, b, …)` counts its arguments, `Counter(xs)` the elements of
    a list, `Counter[T].fromkeys(xs, n)` gives each `n`. The arguments are
    keys: `Counter("abca")` counts one string, not its letters (`co_args`,
-   `co_infer`, `co_list*`, `co_str*`, `co_fromkeys`). `T` must be a key of a
+   `co_infer`, `co_list*`, `co_str*`, `co_fromkeys`). `Counter(x)` counts
+   what a loop over a collection `x` gives: the elements of an array, a set, a
+   deque, a linked list or a range, and the keys of a dictionary or a counter
+   (`co_dict_arg`, `mo_f_c*`, `mo_q_q*`). An argument is copied implicitly, so
+   two lists as keys are an error (`mo_f_c14`). `T` must be a key of a
    dictionary (`co_unkey`).
 2. `c[k]` is `n(c, k)`, a copy, and adds nothing; `c[k] = n` and
    `c[k] += n` set it (`co_set`, `co_getmissing_noinsert`, `co_ref`). So do

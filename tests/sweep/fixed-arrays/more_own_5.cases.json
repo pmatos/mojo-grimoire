@@ -1,0 +1,20 @@
+{"template": "more_own.template", "cases": [
+{"name": "mo_d_n20", "statements": ["def main():\n    print(Array[Int, 1].repeat[2]([1]))"], "outcome": "finished", "stdout": ["[1, 1]"]},
+{"name": "mo_d_n21", "statements": ["def main():\n    var a: Array[Int, 1] = [1]\n    var b: Array[Int, 1] = [2]\n    print(Array.concat(a^, b^))"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "mo_d_n22", "statements": ["def main():\n    print([1, 2].repeat[2]())"], "outcome": "finished", "stdout": ["[1, 2, 1, 2]"]},
+{"name": "mo_d_n23", "statements": ["def main():\n    var a: Array[Array[Int, 1], 1] = [[1]]\n    print(a^.repeat[2]())"], "outcome": "finished", "stdout": ["[[1], [1]]"]},
+{"name": "mo_d_n24", "statements": ["def main():\n    var a: Array[Int, 2] = [1, 2]\n    var b: Array[Int, 2] = [1, 2]\n    b = a^.repeat[1]()\n    print(b)"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "mo_e_hashset", "statements": ["from std.collections import Set\n\n\ndef main():\n    var d = Set[Int](1, 2)\n    print(hash(d) == hash(d))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "mo_e_hashil", "statements": ["from std.utils import Index\n\n\ndef main():\n    print(hash(Index(4, 5)) == hash((4, 5)), hash(Index(4, 5)) == hash(Index(5, 4)), hash(Index(4)) == hash(4))"], "outcome": "finished", "stdout": ["True False True"]},
+{"name": "mo_e_hashil2", "statements": ["from std.utils import Index\n\n\ndef main():\n    var xs: Array[Int, 2] = [4, 5]\n    print(hash(Index(4, 5)) == hash(xs), hash(Index(4, 5)) == hash([4, 5]))"], "outcome": "finished", "stdout": ["True True"]},
+{"name": "mo_e_hashil3", "statements": ["from std.utils import Index\n\n\ndef main():\n    var d = {Index(1, 2): 3}\n    print(d[Index(1, 2)])"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "mo_e_refdict", "statements": ["def main() raises:\n    var d = {1: 2}\n    ref r = d[1]\n    d[3] = 4\n    print(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'd[\"value\"]'"},
+{"name": "mo_e_reflist", "statements": ["def main() raises:\n    var d = [1, 2]\n    ref r = d[1]\n    d.append(4)\n    print(r)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Array[Int, Int(2)]' value has no attribute 'append'"},
+{"name": "mo_f_h3", "statements": ["def main():\n    print(hash(List[Int](1, 2)))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "mo_f_i1", "statements": ["from std.utils import Index\n\n\ndef main():\n    var t = Index(1.5, 1)"], "outcome": "finished"},
+{"name": "mo_f_i2", "statements": ["from std.utils import Index\n\n\ndef main():\n    var t = Index(True, 1)\n    print(t)"], "outcome": "finished", "stdout": ["(1, 1)"]},
+{"name": "mo_f_i3", "statements": ["from std.utils import Index\n\n\ndef main():\n    var t = Index(UInt8(3), 1)\n    print(t)"], "outcome": "finished", "stdout": ["(3, 1)"]},
+{"name": "mo_f_i4", "statements": ["from std.utils import Index\n\n\ndef main():\n    var t = Index(1, \"a\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'Index': an element of 'args' with type 'String' does not conform to trait 'Intable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "mo_f_i5", "statements": ["from std.utils import Index\n\n\ndef main():\n    var t = Index()\n    print(t)"], "outcome": "finished", "stdout": ["()"]},
+{"name": "mo_f_i6", "statements": ["from std.utils import Index\n\n\ndef main():\n    var x = 1.5\n    var t = Index(x)\n    print(t)"], "outcome": "finished", "stdout": ["(1,)"]}
+]}

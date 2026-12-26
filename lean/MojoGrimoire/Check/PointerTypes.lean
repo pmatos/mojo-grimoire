@@ -204,12 +204,14 @@ def _root_.MojoGrimoire.Core.PointerOrigin.withoutEntries : PointerOrigin → Po
   | o => o
 
 /-- The list or array that the place `p` takes the next element of, when it is
-what the name of a `for ref` stands for, and the dictionary when it stands for a pair of one, its key or its value. -/
+what the name of a `for ref` stands for, and the dictionary when it stands for a pair of one, its key or its value.
+The pair may be a hidden variable (`visitedPair`), which stands for the dictionary itself. -/
 def loopedOver? (p : Place) : Option Place :=
   match p with
   | .index q (.call rangeNext _) | .index q (.binary .sub _ (.call rangeNext _)) => some q
   | .index (.field q _) (.call "$tableAt" [_, .call rangeNext _])
   | .field (.index (.field q _) (.call "$tableAt" [_, .call rangeNext _])) _ => some q
+  | .field (.var y) _ => if y.startsWith visitedPair then some (.var y) else none
   | _ => none
 
 end MojoGrimoire.Check
