@@ -35,7 +35,7 @@ front, and `index` raises when no element is equal. A linked list is written as 
 :::
 
 ```pins
-MojoGrimoire.Parse.linkedListSource 16827073543561823514
+MojoGrimoire.Parse.linkedListSource 13310254407117175957
 
 MojoGrimoire.Parse.copiedLinkedListSource 6643992311201423008
 

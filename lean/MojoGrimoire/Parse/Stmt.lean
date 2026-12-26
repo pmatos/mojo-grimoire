@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.EllipsisValues
 import MojoGrimoire.Parse.StructMembers
 import MojoGrimoire.Parse.FunDecl
 import MojoGrimoire.Parse.SmallCalls
+import MojoGrimoire.Parse.SortClosures
 import MojoGrimoire.Parse.FileScope
 import MojoGrimoire.Parse.OriginMembers
 import MojoGrimoire.Parse.SuiteTokens
@@ -298,7 +299,7 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := ((["Variant", "Atomic", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
+        imported := ((["Variant", "Atomic", "DictKeyError", "EmptyOptionalError", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
             foreignTextName :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
           opaqueImports st.imports declared
         cases := st.caseTypes }
@@ -320,7 +321,7 @@ def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let toks := withEllipsisValues (setCalls (withoutOrigins toks))
   let imports := importsOf toks
-  let toks ← smallCalls imports toks
+  let toks := smallCalls imports (closureSorts toks)
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withUnknownTypes imports (withConstants imports (← vectorizeTokens imports (← suiteTokens imports (afterModuleDocstring toks)))), lines := [], bodies := [], imports
       structs := structNames imports toks, noTraits := namesNoTraits toks, originNames := originConstants (toks.map (·.tok))

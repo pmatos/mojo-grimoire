@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.IteratorSource
 import MojoGrimoire.Parse.TextIterSource
+import MojoGrimoire.Parse.TruthTests
 import MojoGrimoire.Parse.PointerOrigins
 
 /-!
@@ -204,7 +205,7 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
       prog.markers ++ [(s, { refs := (slotsOf s).map fun o => (o, [⟨openRoot o, []⟩]) })] }
     pure { sd with init := sd.init.map (FunDecl.origins all), methods := sd.methods.map (FunDecl.origins all) }
   let walking (copying : Copying) := if copying == .none then [movedIterSource] else [copiedIterSource, listedIterSource]
-  let tested (elem : Ty) := if elem == .bool then [testedIterSource] else []
+  let tested (elem : Ty) := if isBoolable prog elem then [testedIterSource] else []
   let walk (i : Ty) (elem : Ty) (more : List (Name × Ty)) (texts : List (String × String)) (source : String)
       (bound : String × String) (inits? : Option (String → String) := none) : Option StructDecl := do
     let values := optionals (("I", i) :: more)

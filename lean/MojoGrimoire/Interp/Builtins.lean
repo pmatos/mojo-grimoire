@@ -163,9 +163,12 @@ def atomicStep (step : Name) (load : EvalM (List Int)) : EvalM Unit := do
     if kind == 1 then noteAccess place .atomicRead
     withRaces fun s =>
       (none, { (if kind == 1 then s.acquire place acquires else s) with atomic := some place })
-  else if kind > 0 then
-    noteAccess place .atomicWrite
-    withRaces fun s => (none, s.release place releases (kind == 2))
+  else
+    -- The ordering of a `compare_exchange` depends on what it found.
+    if kind != 1 then withRaces fun s => (none, s.acquire place acquires)
+    if kind > 0 then
+      noteAccess place .atomicWrite
+      withRaces fun s => (none, s.release place releases (kind == 2))
 
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
@@ -249,14 +252,14 @@ def outputNumber (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
 
 /-- Writes the line of a `print` with the arguments `args` to the output that
 they name, and gives the temporaries that die after it. The values of a
-`write` on an output (`TextLayout.directMark`) go there one by one. -/
+`write` on an output (`TextLayout.directMark`) go there piece by piece. -/
 def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (args : List Expr) (call : GetterCall) : EvalM (List Value) := do
   turn
   let (given, output) := splitOutput args
   let d ← outputNumber operand load output
   if writesDirectly args then
-    return (← writtenParts operand load given call .buffer (send := writeText d)).2
+    return (← writtenParts operand load given call (.output d)).2
   let (written, temps) ← writtenParts operand load given call .buffer
   writeText d (written " " "\n")
   return temps
@@ -275,6 +278,7 @@ def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand 
     if f == Check.stringWriteOpen then openWriter r
     else if f == Check.stringWriteClose then closeWriter r
     else if f == Check.stringWriteRepr then vs'.forM fun v => putPieces call r v.reprPieces
+    else if f == Check.stringWritePart then vs'.forM (writePart call r)
     else writeValues call r vs' (f == Check.stringWriteAll || f == Check.stringWrite && vs.length > 1)
     destroyWritten call (writtenTemps vs)
     drop

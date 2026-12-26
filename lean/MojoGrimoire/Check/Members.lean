@@ -91,7 +91,7 @@ iterator that owns the elements of a list (#1825). -/
 def uncopyable (t : Ty) : CheckError :=
   if t == .struct hasherName then .notCopyable t else
   match t with
-  | .struct s => if isAppliedName (heldStruct s) && !ownsValue s && genericOf? s != some "_OwnedIter" then .violatedConstraint t "Copyable" else .notCopyable t
+  | .struct s => if isAppliedName (heldStruct s) && !ownsValue s && genericOf? s != some "_OwnedIter" && genericOf? s != some "Atomic" then .violatedConstraint t "Copyable" else .notCopyable t
   | _ => .notCopyable t
 
 /-- The error of the member `m`, used on the name of the struct `s`, which

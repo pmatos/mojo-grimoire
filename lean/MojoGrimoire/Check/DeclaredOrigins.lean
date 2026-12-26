@@ -22,8 +22,10 @@ def partsPresent (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
     let _ ← o.steps.foldlM (init := prm.ty) fun t s => match s, t with
       | .field f, t => fieldOf prog t f
       | .element, .list t => pure t
-      | .indexBy parts, _ => throw ((indexError prog (fun x => (fd.params.find? (·.name == x)).map (·.ty)) parts).getD
-          (.noMatchingMethod "__getitem__"))
+      | .index, t | .indexBy _, t =>
+        match subscriptError prog (fun x => (fd.params.find? (·.name == x)).map (·.ty)) (some t) [s] with
+        | some e => throw e
+        | none => return (← subscripted prog t).2
       | .mut _, t => pure t
       | .pointee, .list _ => throw (.noMatchingMethod "__getitem__")
       | _, _ => throw (.escapingReference fd.name)

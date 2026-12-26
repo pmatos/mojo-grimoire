@@ -1,0 +1,20 @@
+{"template": "list_hash.template", "cases": [
+{"name": "lh1", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H()\n    xs.__hash__(h)\n    print(h.n)\n    print(h^.finish())"], "outcome": "finished", "stdout": ["simd 1", "simd 2", "simd 3", "3", "3"]},
+{"name": "lh2", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = DefaultHasher()\n    xs.__hash__(h)\n    print(h^.finish() == hash(xs))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "lh3", "statements": ["def main():\n    var xs: List[K] = [K(1), K(2)]\n    var h = H()\n    xs.__hash__(h)\n    print(h.n)"], "outcome": "finished", "stdout": ["hash 1", "bytes 1", "hash 2", "bytes 1", "200"]},
+{"name": "lh4", "statements": ["def main():\n    var xs: List[N] = [N(1), N(2)]\n    var h = H()\n    xs.__hash__(h)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__hash__': violated constraint"},
+{"name": "lh5", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    xs.__hash__()"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__hash__': missing required argument: 'hasher'"},
+{"name": "lh6", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    xs.__hash__(0)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__hash__': value passed to mutable argument 'hasher' must be mutable"},
+{"name": "lh7", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    xs.__hash__(H())"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__hash__': value passed to mutable argument 'hasher' must be mutable"},
+{"name": "lh8", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H()\n    xs.__hash__(h, h)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__hash__': unexpected argument"},
+{"name": "lh9", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H()\n    xs.__hash__(hasher=h)\n    print(h.n)"], "outcome": "finished", "stdout": ["simd 1", "simd 2", "simd 3", "3"]},
+{"name": "lh10", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H()\n    xs.__hash__(h=h)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__hash__': missing required argument: 'hasher'"},
+{"name": "lh11", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var f = xs.__hash__"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call '__hash__'"},
+{"name": "lh12", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    xs.__hash__"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call '__hash__'"},
+{"name": "lh13", "statements": ["def main():\n    var xs: List[Int] = [1, 2, 3]\n    var h = H()\n    xs.__hash__[H](h)\n    print(h.n)"], "outcome": "finished", "stdout": ["simd 1", "simd 2", "simd 3", "3"]},
+{"name": "lh14", "statements": ["def main():\n    var xs: List[Int] = []\n    var h = H()\n    xs.__hash__(h)\n    print(h.n)"], "outcome": "finished", "stdout": ["0"]},
+{"name": "lh15", "statements": ["def main():\n    var xs: List[List[Int]] = [[1], [], [2, 3]]\n    var h = H()\n    xs.__hash__(h)\n    print(h.n)"], "outcome": "finished", "stdout": ["simd 1", "simd 2", "simd 3", "3"]},
+{"name": "lh16", "statements": ["def main():\n    var xs: List[String] = [\"ab\", \"\", \"cde\"]\n    var h = H()\n    xs.__hash__(h)\n    print(h.n)"], "outcome": "finished", "stdout": ["bytes 2", "bytes 0", "bytes 3", "300"]},
+{"name": "lh17", "statements": ["def main():\n    var h = H()\n    [1, 2].__hash__(h)\n    print(h.n)"], "outcome": "finished", "stdout": ["simd 1", "simd 2", "2"]},
+{"name": "lh18", "statements": ["def main():\n    var h = H()\n    List[Int](1, 2).__hash__(h)\n    print(h.n)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

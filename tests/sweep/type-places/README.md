@@ -104,5 +104,5 @@ two brackets (`va_p_em`, `va_p_two`), `List[x.MAX]` (`va_p_lsm`), a conditional 
 name in an arm beside other errors (`c_order_4`), methods of generic types
 as values or with their receiver as an argument (`b_*`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
 `mb_set_add`, `mb_span_len`), brackets before a member or keyword arguments (`br_40`, `br_55`), a call of
-`Scalar`, `Counter` or a number with empty brackets (`br_68`, `br_81`), and a type that a `for` or an `if` takes
+a name with empty brackets (`br_81`), and a type that a `for` or an `if` takes
 (`n_list_for`, `n_list_if`).

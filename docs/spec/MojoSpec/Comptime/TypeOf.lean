@@ -10,12 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfValue? MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod?
+:::readable MojoGrimoire.Comptime.outputTy? MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfValue? MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod?
 *Rule: `type_of(e)`.* It is the type that `e` has where it stands. `e` does not
 run, so it prints nothing and changes nothing, and it is not a use: a variable
 in it needs no value, and may have been moved away. In a signature, `e` may name
 the parameters before it. The type of a type, `type_of(Int)`, is one that no
-value of the program has. `type_of` takes one expression, or it is
+value of the program has. `type_of(stdout)` is the type of the outputs and of the input
+of the program. `type_of` takes one expression, or it is
 `arityMismatch`, and a method that is not called is `unsupportedBoundMethod`.
 :::
 
@@ -53,4 +54,6 @@ MojoGrimoire.Comptime.unreadGetter 13934751624520274763
 MojoGrimoire.Comptime.errorOf 2994873968796069838
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
+
+MojoGrimoire.Comptime.outputTy? 14766449249548981074
 ```

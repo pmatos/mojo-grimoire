@@ -1,0 +1,14 @@
+{"template": "members_u.template", "cases": [
+{"name": "tn_l1", "statements": ["def main():\n    var xs = [1, 2]\n    print(xs[])"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__getitem_param__'"},
+{"name": "tn_l2", "statements": ["def main():\n    var xs = [1, 2]\n    print(xs[0, 1])"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__getitem_param__'"},
+{"name": "tn_l3", "statements": ["def main():\n    var t = (1, 2)\n    t[] = 3"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem_param__': failed to infer parameter 'idx'"},
+{"name": "tn_l4", "statements": ["def main():\n    var t = (1, 2)\n    t[0, 1] = 3"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem_param__': unexpected parameter"},
+{"name": "tn_l5", "statements": ["def main():\n    print((1, 2)[0, 1])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem_param__': unexpected parameter"},
+{"name": "tn_l6", "statements": ["struct T(Movable):\n    var n: Int\n    def __init__(out self, n: Int): self.n = n\ndef main():\n    var t = (T(1), 2)\n    print(T(1) in t)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__contains__': value passed to 'value' cannot be converted from 'T' to 'T', argument type 'T' does not conform to trait 'Equatable'"},
+{"name": "tn_l7", "statements": ["struct T(Movable):\n    var n: Int\n    def __init__(out self, n: Int): self.n = n\ndef main():\n    var t = (T(1), 2)\n    print(2 in t)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "tn_l8", "statements": ["def main():\n    var t = (1, 2)\n    print(t[1, 0, 1])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem_param__': unexpected parameter"},
+{"name": "tn_l9", "statements": ["def main():\n    var t = (1, 2)\n    print(t[5, 0])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem_param__': unexpected parameter"},
+{"name": "tn_l10", "statements": ["def main():\n    var t = (\"a\", None)\n    print(\"a\" in t, None in t)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__contains__': value passed to 'value' cannot be converted from 'None' to 'T'"},
+{"name": "tn_l11", "statements": ["def main():\n    var t = (1, [1, 2])\n    print([1, 2] in t, [3] in t)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"},
+{"name": "tn_l12", "statements": ["def main():\n    var t = (1, \"a\")\n    var s: StaticString = \"a\"\n    print(s in t)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"}
+]}

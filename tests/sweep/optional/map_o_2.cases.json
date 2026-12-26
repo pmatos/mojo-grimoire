@@ -1,0 +1,10 @@
+{"template": "map_o.template", "cases": [
+{"name": "mo_m19", "statements": ["def main():\n    var o: Optional[M] = M(3)\n    def g(var m: M) -> M: return m^\n    var p = o^.map(g)\n    print(p.value().n)"], "outcome": "finished", "stdout": ["3", "delm 3"]},
+{"name": "mo_m20", "statements": ["def main():\n    var o: Optional[Int] = 3\n    var f = o.map(dbl).value() + 1\n    print(f)"], "outcome": "finished", "stdout": ["7"]},
+{"name": "mo_e1", "statements": ["def f[T: Copyable](o: Optional[T], var x: T) -> T:\n    return o.copy().or_else(x^)\ndef main():\n    var o: Optional[Int] = 3\n    print(f(o, 4))"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'or_else': lacking evidence to prove correctness"},
+{"name": "mo_e2", "statements": ["def f[T: Copyable & Deinitable](o: Optional[T], var x: T) -> T:\n    return o.copy().or_else(x^)\ndef main():\n    var o: Optional[Int] = 3\n    print(f(o, 4))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "mo_e3", "statements": ["def f[T: Copyable & Deinitable](v: Optional[T]) -> Bool:\n    return v == v\ndef main():\n    pass"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to '__eq__': lacking evidence to prove correctness"},
+{"name": "mo_e4", "statements": ["def f[T: Copyable & Deinitable](v: Optional[T]) -> Bool:\n    return v != v\ndef main():\n    pass"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to '__ne__': lacking evidence to prove correctness"},
+{"name": "mo_e5", "statements": ["def f[T: Copyable & Deinitable](v: Optional[T]) -> Bool:\n    return v == None\ndef main():\n    var o: Optional[Int] = 3\n    print(f(o))"], "outcome": "finished", "stdout": ["False"]},
+{"name": "mo_e7", "statements": ["def main():\n    var v: Optional[T] = T(1)\n    print(v == v)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__eq__'"}
+]}

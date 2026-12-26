@@ -29,7 +29,8 @@ $$`\begin{array}{lcl}
 A function
 without a result returns $`\mathsf{None}`. The effects `raises` and `abi(s)`
 are written as in a function type, but never `thin`, and are part of the
-function's type. A type after `raises` is that of the errors, `Error` when none is
+function's type. An `abi(e)` whose value has to be computed stands among the decorators
+of the function until it is known. A type after `raises` is that of the errors, `Error` when none is
 written. A call that may raise requires a surrounding handler or a
 function that declares `raises`. A result `ref [a, b] T` is a reference with the origins of the
 parameters named, or of parts of them, such as `ref [a.x]`; it names at least one. In either kind of result,
@@ -49,8 +50,9 @@ program records them with the function, or with the method's struct. Other
 parameters in brackets and a claim after `where` are recorded in the same way
 (`addSignature`).
 A parameter of type `Some[Writer]`, or of a type parameter bounded by
-`Writer` alone, is a `String` parameter, as `String` is the subset's only
-`Writer`, and such a type parameter makes no function generic
+`Writer` alone, takes any writer, and such a type parameter makes no function
+generic unless the body names it. In the methods `write_to` and `write_repr_to` it
+never does: what prints a value gives them their writer, whose type stays unknown
 (`someType`, `writerParams`, `writerMisused`).
 Each function is recorded with the lines where the statements of its
 body start, the struct it belongs to, the line of its `def` and whether it declares
@@ -120,7 +122,7 @@ method, and recorded with it once the method is read.
 :::
 
 ```pins
-MojoGrimoire.Parse.funDecl 14686691923301146674
+MojoGrimoire.Parse.funDecl 14274299793708581278
 
 MojoGrimoire.Parse.sharedParams 1086528929780609681
 
@@ -134,7 +136,7 @@ MojoGrimoire.Parse.takeOrigins 4007202715278478917
 
 MojoGrimoire.Parse.receiverFirst 14137160256349256647
 
-MojoGrimoire.Parse.raising 1212513667881140219
+MojoGrimoire.Parse.raising 17059223111077109352
 
 MojoGrimoire.Parse.withPlaces 11261994065177769789
 

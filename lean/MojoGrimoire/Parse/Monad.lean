@@ -216,6 +216,10 @@ def expectKw (k : String) : P Unit := do
 /-- The error of what stands after a statement that is complete. -/
 def notAtEnd : String := "expected the end of the line"
 
+/-- The message of the syntax error where what follows the block of a `try` is
+neither an `except` nor a `finally`. -/
+def noHandler : String := "expected 'except' or 'finally' block"
+
 /-- Reads the end of a logical line, or fails. -/
 def expectNewline : P Unit := do
   unless (← peek) == some .newline do fail notAtEnd

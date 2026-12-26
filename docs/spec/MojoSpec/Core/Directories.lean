@@ -14,6 +14,7 @@ open MojoSpecSite
 *Rule: removing a file.* The path must lead to a file or to a link, not to a
 directory. Of a link, the link goes. Of a file, the name goes. When it was the
 last, no path leads to the file, but what is open on it still reads and writes it.
+A program that removes a device is outside the subset.
 :::
 
 :::readable MojoGrimoire.Core.withoutSlashes MojoGrimoire.Core.directoryRights MojoGrimoire.Core.usualRights MojoGrimoire.Core.System.makeDirectory
@@ -34,12 +35,12 @@ directory with more than one name in it is outside the subset.
 :::
 
 :::readable MojoGrimoire.Core.System.fileSize
-*Definition: the size of a file.* It is the number of its bytes. The size of a
+*Definition: the size of a file.* It is the number of its bytes, and 0 for a device. The size of a
 directory depends on the disk, and is outside the subset.
 :::
 
 ```pins
-MojoGrimoire.Core.System.removeFile 8403058447846331310
+MojoGrimoire.Core.System.removeFile 17083806327801856323
 
 MojoGrimoire.Core.withoutSlashes 4740282261482376711
 
@@ -47,11 +48,11 @@ MojoGrimoire.Core.System.makeDirectory 14670114281552377491
 
 MojoGrimoire.Core.System.namesIn 9325190696242588058
 
-MojoGrimoire.Core.System.removeDirectory 4368655208766421716
+MojoGrimoire.Core.System.removeDirectory 18261878320784253061
 
-MojoGrimoire.Core.System.listDirectory 11004263986074650756
+MojoGrimoire.Core.System.listDirectory 3380412987922104190
 
-MojoGrimoire.Core.System.fileSize 11048977125697462906
+MojoGrimoire.Core.System.fileSize 6341931539574436352
 
 MojoGrimoire.Core.System.resolveName 14872383812350650588
 

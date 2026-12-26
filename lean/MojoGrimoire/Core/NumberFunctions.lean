@@ -73,6 +73,17 @@ def FloatNumber.nearestRemainder (x y : FloatNumber) : FloatNumber :=
 def floatPairFunctions : List (Name × (FloatNumber → FloatNumber → FloatNumber)) :=
   [("copysign", .copySign), ("remainder", .nearestRemainder)]
 
+/-- The number of the type of `x` after `x` on the way to `y`: `y` itself where they
+are equal, and the least number of its sign after zero. A NaN leads to a NaN. -/
+def ScalarFloat.next (x y : ScalarFloat) : ScalarFloat :=
+  match x.value.order? y.value with
+  | none => .round x.format .nan
+  | some .eq => y
+  | some way =>
+    if x.magnitude == 0 then x.format.pack (way == .gt) 1
+    -- The bits of a number of greater magnitude are a greater number.
+    else x.format.pack x.negative (if (way == .gt) == x.negative then x.magnitude + 1 else x.magnitude - 1)
+
 /-- `x` times two to the power of `e`. The power is the number whose bits are
 those of the exponent `e`, which wrap outside the exponents that `x`'s type
 has. -/

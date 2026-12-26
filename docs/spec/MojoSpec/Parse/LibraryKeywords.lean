@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.leading MojoGrimoire.Parse.bindLibrary
+:::readable MojoGrimoire.Parse.leading MojoGrimoire.Parse.bindParameters
 *Rule: functions and methods.* The arguments bind to the parameters of the one
 overload that takes them. When the function has one form and they do not bind to
 it, the reason is the error; when it has several, no form matches. The names are
@@ -29,6 +29,11 @@ form of `resize` that adds elements without a value.
 :::readable MojoGrimoire.Parse.unboundValues
 *Rule: a method that nothing declares.* The names of its arguments bind to nothing. `fromkeys` of
 a dictionary takes `keys` and `value`, by position or by name.
+:::
+
+:::readable MojoGrimoire.Parse.bindLibrary MojoGrimoire.Parse.placedCallee
+*Definition: a call with a place.* The place of an assert (`placeAsserts`) fills no
+parameter, and goes with the name of the function. The other arguments bind as if it were not there.
 :::
 
 :::readable MojoGrimoire.Parse.Filler
@@ -76,7 +81,7 @@ MojoGrimoire.Parse.lacksArguments 14372640814551313464
 
 MojoGrimoire.Parse.leading 10698552636184227038
 
-MojoGrimoire.Parse.bindLibrary 7062904714556896496
+MojoGrimoire.Parse.bindLibrary 13558855881298842807
 
 MojoGrimoire.Parse.bindText 16806680468061201172
 
@@ -91,4 +96,8 @@ MojoGrimoire.Parse.inTextOrder 14094360062463005344
 MojoGrimoire.Parse.staticBytes 7298404620516485471
 
 MojoGrimoire.Parse.unboundValues 8124515464392365243
+
+MojoGrimoire.Parse.bindParameters 6029594654167390652
+
+MojoGrimoire.Parse.placedCallee 12768778780526038529
 ```
