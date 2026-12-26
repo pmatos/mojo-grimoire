@@ -5,31 +5,33 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "The loop over an iterator" =>
+#doc (Manual) "Loops over the iterators of a variable" =>
 
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.namedElement MojoGrimoire.Parse.TyEnv.anyLoop MojoGrimoire.Parse.TyEnv.forLoop
-*Rule: the name of an element.* What the iterator gives belongs to the round.
-A plain name is that value, with no further move when the body reads the name
-itself, and cannot change it. The
-names of a pattern refer to the parts of the tuple. `for var` gives variables
-that may change.
+:::readable MojoGrimoire.Parse.TyEnv.walkedExpr MojoGrimoire.Parse.walksValue MojoGrimoire.Parse.TyEnv.walkedSource MojoGrimoire.Parse.TyEnv.askedSource
+*Definition: what a loop walks.* The head of a loop may make an iterator of other
+iterables. When one of these is an iterator that a variable holds, a collection or an `Optional`, the
+loop walks the iterator as a value. Otherwise it takes the steps of the iterators itself, with
+the same effects. A loop over an `Optional` walks `iter` of it.
 :::
 
-:::readable MojoGrimoire.Parse.ForLoop.plain
-*Rule: a loop over views without `var`.* No assignment can change the name of the loop. For a character or
-a byte that the text is cut into, the loop holds the value in a variable that the program cannot name, and gives it
-to the name from there.
+:::readable MojoGrimoire.Parse.TyEnv.referenceLoop?
+*Rule: a loop over references.* A loop over `it` walks a copy of the iterator, which leaves `it` where it was, and one
+over `it^` the iterator itself. When it gives references, a plain name reads the element in its place, `for ref`
+may change it if the list may change, and `for var` makes a copy.
 :::
 
 ```pins
-MojoGrimoire.Parse.namedElement 1040071708660889007
 
-MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
+MojoGrimoire.Parse.TyEnv.walkedExpr 15808109145781908718
 
-MojoGrimoire.Parse.TyEnv.anyLoop 13764133816663012531
+MojoGrimoire.Parse.walksValue 11944736071078529387
 
-MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
+MojoGrimoire.Parse.TyEnv.walkedSource 9777193177080101954
+
+MojoGrimoire.Parse.TyEnv.askedSource 8377953845224147826
+
+MojoGrimoire.Parse.TyEnv.referenceLoop? 4418737975559117978
 ```

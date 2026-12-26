@@ -44,7 +44,7 @@ import MojoSpec.Parse.Unsettled
 import MojoSpec.Parse.UnsettledArguments
 import MojoSpec.Parse.VariantValues
 import MojoSpec.Parse.Iterators
-import MojoSpec.Parse.IteratorLoops
+import MojoSpec.Parse.LoopElements
 import MojoSpec.Parse.IteratorCalls
 import MojoSpec.Parse.ListSource
 import MojoSpec.Parse.ListCalls
@@ -182,7 +182,7 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.Iterators "Loops over iterators of iterators" MojoSpec.Parse.Iterators (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.IteratorLoops "The loop over an iterator" MojoSpec.Parse.IteratorLoops (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.LoopElements "The loop over an iterator" MojoSpec.Parse.LoopElements (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IteratorCalls "Calls that make iterators" MojoSpec.Parse.IteratorCalls (level := 1)}
 

@@ -1,60 +1,73 @@
-import MojoGrimoire.Parse.Iterators
+import MojoGrimoire.Parse.InferExpr
 
 /-!
-The loop that a `for` over an iterable becomes (#1825): what it does before each
-round, how it finds its next element, and the name that this element gets. The steps
-of an iterator are in `MojoGrimoire.Parse.Iterators`.
+Loops over the iterators that a variable holds (#1825).
+
+A loop walks a copy of the iterator, or the iterator itself after `^`. One over
+a list, an array or a view gives references to the elements, and does not ask
+whether the list has changed. Any other is a loop as over an iterator of the
+program (`MojoGrimoire.Parse.TyEnv.ownLoop?`).
 -/
 
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The statements that give the element `e` of the type `t`, which the loop
-made, to the name `x`, as `b` says, by way of the variable `h`. A plain name
-takes it as it is, and may not change; `ref` names a value that nothing else holds. -/
-def namedElement (h : Name) (b : LoopBinding) (x : Name) (t : Ty) (e : Expr) : List Stmt :=
-  if b == .plain && !x.startsWith (unusedName "") && x != "_" then
-    [.decl h t (some e),
-      .decl x t (some (.method (.transferred (.var h)) "$takeFirst" []))]
-  else ownElement h (if b == .ref then .var else b) x t e
+/-- The iterator that `e` makes as the head of a loop, inferred, with what it
+walks written out (`TyEnv.iteratorCall`), `fuel` iterators deep at most. -/
+def TyEnv.walkedExpr (prog : Program) (env : TyEnv) : Nat → Expr → Expr × Option Ty
+  | 0, e => inferExpr prog env .unknown e
+  | fuel + 1, e => match e with
+    | .call "$turned" [e, _] => env.walkedExpr prog fuel e
+    | .call f args =>
+      let g := (givenNames f).2
+      if (env.lookup f).isNone && ("reversed" :: iteratorFunctions ++ iterationFunctions).contains g && libraryNames prog g then
+        (env.functionCall prog f (Thunk.mk fun _ => walkedArgs prog f (args.map (env.walkedExpr prog fuel)) true) true).getD
+          (inferExpr prog env .unknown e)
+      else inferExpr prog env .unknown e
+    | e => inferExpr prog env .unknown e
 
-/-- The loop `loop`, whose plain name `x` no assignment changes when it stands
-for a view or for a value that a text was cut into (#1820). -/
-def ForLoop.plain (loop : ForLoop) (h x : Name) : ForLoop :=
-  match loop.next with
-  | [.decl y t (some e@(.method _ "$element" _))] => { loop with next := namedElement h .plain y t e }
-  | _ =>
-    if (loop.inner.lookup x).any isView then { loop with inner := { loop.inner with loopViews := x :: loop.inner.loopViews } }
-    else loop
+/-- Whether the iterator that a loop over `e` walks holds one that a variable
+could hold, or walks what is no list, array, range or view. -/
+def walksValue (prog : Program) : Nat → Expr → Bool
+  | 0, _ => false
+  | fuel + 1, .call _ args => args.any fun
+    | .callValue t a [] => isIteratorTy t || (collectionElem? prog t).isSome || walksValue prog fuel a
+    | _ => false
+  | _, _ => false
 
-/-- What a `for` does before each round and to find its next element, as
-`containerLoop` says, also over an iterator that another makes: the loop then
-owns what each round takes. Before one over a place that two arguments share
-(`TyEnv.clash`) stands what no program may do either, and
-before one over a value with no `__iter__` the call of that method. -/
-def TyEnv.anyLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
-    (b : LoopBinding := .plain) : ForLoop :=
-  if lacksIter prog t || source matches .funRef _ then
-    let loop := env.valueLoop prog x source t b
-    { loop with setup := [.expr (.call (missingIter (Print.tyText t)) [source])] }
-  else match (iteratorElement? prog t).bind fun _ => env.steps prog 64 [] source t with
-  | none =>
-    let loop := env.valueLoop prog x source t b
-    if b == .plain && x != "_" then loop.plain env.elementName x else loop
-  | some s =>
-    let inner := s.names.reverse.foldl (init := s.env) fun env (y, u) => env.push y u
-    ⟨env.clash prog source ++ s.setup, s.more, s.take ++ namedElement s.env.elementName b x s.elem s.got,
-      if b == .plain then { inner.push x s.elem with fixed := x :: inner.fixed } else inner.push x s.elem, s.env⟩
+/-- What a loop over `e` walks, with its type: the iterables below the calls of
+iterator functions, unless one of them is an iterator that a variable holds, or
+the steps of the loop do not have the call (`TyEnv.steps`). -/
+def TyEnv.walkedSource (prog : Program) (env : TyEnv) (e : Expr) : Expr × Option Ty :=
+  let r := env.walkedExpr prog 64 e
+  let valued := walksValue prog 64 r.1 || match r with
+    | (.call f _, some t) => (iteratorCallee? f).isSome && (env.steps prog 64 [] r.1 t).isNone
+    | _ => false
+  if valued then inferExpr prog env .unknown e else r
 
-/-- What a `for` does, as `anyLoop` says. An element for a name that only a
-part of the body uses that may not run (`lateName`) is made first and then
-moved into its variable, as one that nothing uses is. -/
-def TyEnv.forLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
-    (b : LoopBinding := .plain) : ForLoop :=
-  if x.startsWith (lateName "") then
-    let y := (x.drop (lateName "").length).toString
-    (env.anyLoop prog (unusedName y) source t b).renamed (unusedName y) y
-  else env.anyLoop prog x source t b
+/-- What a loop over `e` asks for its iterator: `e`, but `iter(e)` for an optional
+value. -/
+def TyEnv.askedSource (prog : Program) (env : TyEnv) (e : Expr) : Expr :=
+  if (inferExpr prog env .unknown e).2.any isOptionalTy then .call iterCall [e] else e
+
+/-- The loop over the iterator `source` of the type `t`, when it gives references
+to the elements, each with the name `x` as `b` says. -/
+def TyEnv.referenceLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty) (b : LoopBinding) :
+    Option ForLoop := do
+  guard (givesReferences t)
+  let elem ← iteratorElem? prog t
+  let suffix := toString env.vars.length
+  let it := "$walk" ++ suffix
+  let outer := env.push it t
+  let show' := Expr.method (.var it) (if b == .ref then "$show" else "$read") []
+  let free := (originsIn t).all (·.1 != .reading)
+  let next := if x == "_" then Stmt.discard show'
+    else if b == .var then .decl x elem (some (.method (.var it) "$take" []))
+    else .refDecl x show'
+  let fixed := if b == .ref && free then outer.fixed else x :: outer.fixed
+  let inner := if x == "_" then outer else if b == .var then outer.push x elem else
+    { outer.push x elem with fixed, localRefs := x :: outer.localRefs }
+  pure ⟨[.decl it t (some source)], .method (.var it) "$more" [], [next], inner, outer⟩
 
 end MojoGrimoire.Parse
