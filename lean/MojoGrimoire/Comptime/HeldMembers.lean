@@ -41,7 +41,7 @@ def refuseKept (r : Reader) (slot : Slot) (names : List (Name × Meaning)) (fd :
   unless (← get).checking do return
   let owned := (fd.params.filter (·.conv == .owned)).map fun p => (p.name, p.ty)
   let sc : Scope := { names, within := { fd with body := [] } }
-  for (x, t) in owned ++ Stmt.blockDeclared fd.body do
+  for (x, t) in owned ++ Parse.Stmt.blockDeclared fd.body do
     if anyGivesAway x fd.body then continue
     if ← holdsFixed r sc t then
       return ← modify fun st => { st with late := st.late ++ [⟨slot.place st.out, .missingExplicitDestruction x⟩] }

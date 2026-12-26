@@ -32,7 +32,7 @@ MojoGrimoire.Comptime.moves 1312868438173211331
 
 MojoGrimoire.Comptime.givesAway 4633666919687299478
 
-MojoGrimoire.Comptime.refuseKept 7661337391549412830
+MojoGrimoire.Comptime.refuseKept 18114876638650861152
 
 MojoGrimoire.Comptime.sourceOf 5770287054818659684
 

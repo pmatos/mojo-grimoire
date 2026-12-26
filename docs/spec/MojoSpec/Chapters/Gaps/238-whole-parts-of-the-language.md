@@ -59,8 +59,8 @@ be unrecognized.
 - Type arguments in a call of a method and a member of `s[i, j]`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
-  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): a function
-  with `*xs` or `**k` used as a value, all the arguments for `*xs: *Ts` given to a
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): an overloaded function
+  with `*xs` or `**k` used as a value, `*a: *Ts` in a function type, all the arguments for `*xs: *Ts` given to a
   function as one value, and the private members of a `StringDict`.
 - A conversion by an `@implicit` initializer with parameters of its own in brackets,
   `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct

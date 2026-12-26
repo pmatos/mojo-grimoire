@@ -37,8 +37,8 @@ outside the subset:
 - some uses of a function of the program as a value, by the ruling of
   2026-11-30 on #197 (#409), which the ruling of 2026-12-10 on #418
   narrows: its name with `^`, a subscript, a field or a method, tracked
-  by #932 and #933, and the value of a function that has an
-  overload, a `ref` parameter or a reference result (`thinValue`). Its
+  by #932 and #933, and the value of a function that is overloaded with
+  a reference result (`thinValue`). Its
   bare name is the function as a value, and an assignment's target is
   `immutablePlace` (#431). `List[T](…)` of a function type `T`, with
   arguments, is outside too: Mojo gives its elements a type that the
@@ -113,19 +113,11 @@ def funValue (prog : Program) (vs : List Name) (x : Name) : Bool :=
   !vs.contains x && (MojoGrimoire.Check.findFun prog x).isSome
 
 /-- Whether the function `x` of the program, used as a value, has a value
-of a function type that the subset covers: it has no `ref` parameter, and
-returns no reference. Which of several functions of a name it is follows from
-the type expected of it. -/
+of a function type that the subset covers: it is not overloaded if it
+returns a reference (`isNamedValue`). Which of several
+functions of a name it is follows from the type expected of it. -/
 def thinValue (prog : Program) (x : Name) : Bool :=
-  (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone && fd.params.all (·.conv != .ref)
-
-/-- Whether `e` is a call of an element, `fs[0](x)`, and no instance of a
-generic function of the program or of the library, `alloc[Int](…)`, and no call that gives a function its
-origins, `f[origin_of(a)](a)`. -/
-def callsElement (prog : Program) : Expr → Bool
-  | .callValue _ (.place (.index (.var g) _)) _ =>
-    (prog.generics.lookup g).isNone && !prog.imported.contains g && (Check.refOrigins prog g).isEmpty
-  | _ => false
+  (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone || fd.params.any (·.conv == .ref) || isNamedValue prog fd
 
 mutual
 /-- The first construct outside the subset in the place `p`, where the
@@ -135,7 +127,7 @@ def Place.outside (prog : Program) (vs : List Name) : Place → Option String
   | .field p _ => Place.outside prog vs p
   | .index p i => Place.outside prog vs p <|> Expr.outside prog vs i
   | .transferred p => Place.outside prog vs p
-  | .deref _ e => (if callsElement prog e then some outsideValueCall else none) <|> Expr.outside prog vs e
+  | .deref _ e => Expr.outside prog vs e
 
 /-- The target `p` of an assignment: a name is none, since the checker
 rejects a declaration there; another place as usual. -/

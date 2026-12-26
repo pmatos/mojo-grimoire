@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeImplicitly MojoGrimoire.Comptime.use
+:::readable MojoGrimoire.Comptime.use
 *Rule: using a constant in the running program.* A use of a constant makes a
 fresh value of it where it stands. Only a value of a type that is copied
-implicitly is made so. For any other type, such as a list, the use is
+implicitly is made so. For any other type the use is
 `notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
 time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there. A constant that
@@ -50,8 +50,6 @@ if one condition says more than the other.
 :::
 
 ```pins
-MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
-
 MojoGrimoire.Comptime.use 282993326815130322
 
 MojoGrimoire.Comptime.callOpen 5797441283148823556

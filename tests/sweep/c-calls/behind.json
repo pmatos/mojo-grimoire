@@ -33,8 +33,6 @@
     "c-calls/pp_x": 1907,
     "c-calls/result_none_print": 1907,
     "c-calls/result_none_return": 1907,
-    "c-calls/ret_struct": 1907,
-    "c-calls/ret_struct_mem": 1907,
     "c-calls/value": 1907
   }
 }

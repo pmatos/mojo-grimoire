@@ -13,17 +13,23 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 /-- Reads the convention of a parameter of a function type, if one is
-next: `mut`, `var` or `imm`. As in a declaration, `read` is an error. The
-model reads no other convention there: `ref` makes the type parametric,
-and the compiler rejects `out` beside a result and `deinit` (#418). -/
+next: `mut`, `var`, `imm` or `ref`. As in a declaration, `read` is an error.
+A parameter that is `ref` makes the type one with parameters in brackets (#934), and
+cannot take any number of arguments, `ref *a`. The
+model reads no other convention there: the compiler rejects `out` beside a
+result and `deinit` (#418). -/
 def fnConv : P (Option Conv) := do
   match ← peek with
   | some (.ident "read") => fail "`read` was removed; use `imm`"
   | some (.ident "imm") => let _ ← next; pure (some .read)
   | some (.ident "mut") => let _ ← next; pure (some .mutable)
   | some (.ident "var") => let _ ← next; pure (some .owned)
+  | some (.ident "ref") =>
+    let _ ← next
+    if (← peek) == some (.sym "*") then fail "variadic isn't supported with this convention"
+    pure (some .ref)
   | some (.ident k) =>
-    if ["ref", "out", "deinit"].contains k then fail s!"a function type with a `{k}` parameter"
+    if ["out", "deinit"].contains k then fail s!"a function type with a `{k}` parameter"
     else pure none
   | _ => pure none
 
@@ -32,7 +38,7 @@ its convention and a `*` or `**`. -/
 def atNamed : P Bool := do
   let toks := ((← get).toks.take 4).map (·.tok)
   let toks := match toks with
-    | .ident k :: rest => if ["imm", "mut", "var"].contains k && rest.head? != some (Tok.sym ":") then rest else toks
+    | .ident k :: rest => if ["imm", "mut", "var", "ref"].contains k && rest.head? != some (Tok.sym ":") then rest else toks
     | _ => toks
   let toks := match toks with
     | .sym s :: rest => if s == "*" || s == "**" then rest else toks

@@ -263,4 +263,11 @@ def askTypes (r : Reader) (sc : Scope) (t : Ty) (m : Name) (brackets : List Brac
       else outside "the fields of a type of the library"
   | _, _, _ => reject sc (.unknownAttribute "TypeList" m)
 
+/-- Whether `e` is the name of a type that `reflect` gives, a `StaticString`. -/
+def isText (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
+  match e with
+  | .method p m _ => pure ((m == "name" || m == "base_name") && (← r.known sc p) matches some (.handle _))
+  | .place (.var x) => pure (sc.texts.contains x)
+  | _ => pure false
+
 end MojoGrimoire.Comptime

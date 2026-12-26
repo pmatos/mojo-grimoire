@@ -14,6 +14,13 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- Whether `k` is a method of the collection `t`, which may be called without a value
+of the type, as in `Dict[K, V].fromkeys(xs, 1)`. -/
+def collectionMethod (t : Ty) (k : Name) : Bool :=
+  match t with
+  | .fn _ g _ => ((appliedGeneric? g).bind Check.collectionMembers?).any (·.methods.contains k)
+  | _ => false
+
 /-- Whether the generic type `t` of the library has a member `k`, or its members are
 not known here. -/
 def mayHaveMember (t : Ty) (k : Name) : Bool :=
@@ -24,7 +31,7 @@ def mayHaveMember (t : Ty) (k : Name) : Bool :=
   | .fn _ g _ => match appliedGeneric? g with
     | some "Optional" => has optionalMembers
     | some "Tuple" => has tupleMembers
-    | some _ => true
+    | some g => !collectionMethod t k && (Check.collectionMembers? g).all has
     | none => false
   | _ => false
 

@@ -55,7 +55,7 @@ def keptIndex (prog : Program) (env : TyEnv) (kept : Name) : Expr → List Stmt 
     else if hasIndex prog env p then ([.refDecl kept (.place p)], .place (.var kept))
     else ([], .place p)
   | .call f es =>
-    if f == boundIndicesCall then let (ss, es) := keptIndices prog env kept es; (ss, .call f es)
+    if isBoundIndices f then let (ss, es) := keptIndices prog env kept es; (ss, .call f es)
     else if (attribute? (.call f es)).isSome then ([], .call f es)
     else ([.decl kept .unknown (some (.call f es))], .place (.var kept))
   | i => ([.decl kept .unknown (some i)], .place (.var kept))

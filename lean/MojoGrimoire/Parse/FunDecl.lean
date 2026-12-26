@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Binding
 import MojoGrimoire.Parse.UnfitBody
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
@@ -17,7 +18,7 @@ may have that name (#406, #770).
 
 namespace MojoGrimoire.Parse
 
-open MojoGrimoire.Core
+open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The name of an initializer whose parameters after `out self` are
 keyword-only, `ps`: `copyInitName` for the copy initializer, `*, copy: Self`,
@@ -231,13 +232,15 @@ def markStatic : P Unit :=
 
 /-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
 holds, where the method is no `__init__` that one positional argument can
-call. -/
+call: some parameter takes one, `*xs` among them, and any other has a default
+value or takes any number of arguments (#1917). -/
 def checkImplicit (implicit : Bool) (fd : FunDecl) : P Unit := do
   unless implicit do return
   unless fd.name == "__init__" do fail "'@implicit' may only be applied to '__init__' methods"
-  let defaults := (← get).paramDefaults
-  let required := fd.params.tail.filter fun p => p.conv != .out && !defaults.any (·.1 == p.name)
-  unless fd.params.length ≥ 2 && required.length ≤ 1 do
+  let st ← get
+  let ps := formals ((st.declared.head?.map (·.markers)).getD {}) st.paramDefaults fd.params
+  let required := ps.filter fun p => p.default.isNone && !(p.kind matches .variadic | .keywords)
+  unless ps.any (!·.kind matches .keyword | .keywords) && required.length ≤ 1 && required.all (·.kind != .keyword) do
     fail "'@implicit' initializers must accept a single positional argument value"
 
 end MojoGrimoire.Parse

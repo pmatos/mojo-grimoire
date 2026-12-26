@@ -66,7 +66,6 @@ makes. As a target it is no place, whatever the names in it are.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.unpackPart 6233885443087014337
 
 MojoGrimoire.Parse.unpackPart? 12578709570838182157

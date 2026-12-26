@@ -268,4 +268,17 @@ private def twoDestructors (n : String) (a b : String) : List String :=
   "    return 2", "def main():", "    var s = S()", "    print(s.f(), f())"] ==
   some (.finished ["1 2"])
 
+/-- What `f(4)` runs where one of two functions that fit equally well may raise,
+both with the result `e` of the type `t` (#1917). -/
+private def raisingRuns (t e : String) : Option Outcome :=
+  runLines [s!"def f(n: Int) raises -> {t}:", "    print(1)", s!"    return {e}",
+    s!"def f(k: Int, *, z: Bool = False) -> {t}:", "    print(2)", s!"    return {e}",
+    "def main() raises:", "    _ = f(4)"]
+
+-- `raises` counts only where the result is returned in registers.
+#guard raisingRuns "Int" "3" == some (.finished ["2"])
+#guard raisingRuns "Optional[Int]" "3" == some (.finished ["2"])
+#guard raisingRuns "String" "\"a\"" matches some (.rejected ⟨_, .ambiguousCall ..⟩)
+#guard raisingRuns "List[Int]" "[3]" matches some (.rejected ⟨_, .ambiguousCall ..⟩)
+
 end MojoGrimoireTest.Parse.Overloads

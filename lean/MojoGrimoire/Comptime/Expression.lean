@@ -2,6 +2,7 @@ import MojoGrimoire.Comptime.ParameterParts
 import MojoGrimoire.Comptime.Apply
 import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.MadeStructs
+import MojoGrimoire.Comptime.ImplicitConstants
 import MojoGrimoire.Comptime.Questions
 
 /-!
@@ -17,21 +18,6 @@ type that is copied implicitly is made so: any other needs
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- Whether a value of the type `t` is made from a constant wherever the
-constant is used. -/
-def madeImplicitly (prog : Program) : Ty → Bool
-  | .list _ | .array .. | .listIter .. => false
-  | .struct s => match findStruct prog s with
-    | some sd => sd.copying == .implicit
-    | none => match writtenTy (.struct s) with
-      | .fn ps _ _ => ps.toList.all fun (_, _, t) => !(t matches .list _ | .array ..)
-      | _ => true
-  | .fn ps r _ => (appliedGeneric? r).isNone || ps.toList.all fun (_, _, t) => match t with
-    | .list _ | .array .. => false
-    | .struct s => (findStruct prog s).all (·.copying == .implicit)
-    | _ => true
-  | _ => true
 
 /-- The expression that a use of `m`, named `x`, is in the scope `sc`. A
 constant that holds a type or a trait stands for its name, as the handle of a

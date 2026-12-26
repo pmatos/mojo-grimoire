@@ -18,7 +18,7 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. A parameter of the struct around is `Self.x` and never `x`,
@@ -32,6 +32,7 @@ be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
 A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
+A method after a type, `S.m`, is a function (`methodConstant?`).
 The `length` of an array type is its size, and so is that of an array, `a.length`,
 also where `a` itself has no value at compile time. In the running program, an array
 that a call or a subscript finds is found first, and its length is read then.
@@ -73,7 +74,7 @@ MojoGrimoire.Comptime.valueOf 14573588854983813271
 
 MojoGrimoire.Comptime.headOf 18429911045074759612
 
-MojoGrimoire.Comptime.knownStep 5407803914785928451
+MojoGrimoire.Comptime.knownStep 413831653353972987
 
 
 MojoGrimoire.Comptime.memberMeaning 11535352830703639808
@@ -81,8 +82,6 @@ MojoGrimoire.Comptime.memberMeaning 11535352830703639808
 MojoGrimoire.Comptime.meaningStep 12883278047307933967
 
 MojoGrimoire.Comptime.tyStep 9022466254284191575
-
-MojoGrimoire.Comptime.memberKey 13573109357443811778
 
 MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Params
 import MojoGrimoire.Core.Closure
+import MojoGrimoire.Parse.PointerSyntax
 
 /-!
 The parsing of the heads of functions inside functions (#937).
@@ -103,7 +104,7 @@ def nestedRest (value : Nat → P Expr) (type : Nat → P Ty) (h : NestedHead) (
   unless ← acceptSym "->" do return h
   let origin ← if ← acceptKw "ref" then
       expectSym "["
-      some <$> originNames [] n
+      some <$> refPlaces [] n
     else pure none
   let result ← withLocals (h.params.map (bareName ·.name)) (type n)
   pure { h with origin, result }

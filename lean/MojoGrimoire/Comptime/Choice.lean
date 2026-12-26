@@ -23,13 +23,15 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- A declaration that a call may run: its place among those of its name, its
 name in `Program.defaults`, its parameters but the receiver, and its signature
 in brackets. `skipped` counts the parameters before these, which are the value
-that an initializer makes. -/
+that an initializer makes. `implicit` says that it is an initializer declared
+`@implicit`. -/
 structure Rival where
   index : Nat
   key : Name
   params : List Param
   sig : CtSig
   skipped : Nat := 0
+  implicit : Bool := false
 
 /-- Those of the rivals `cs` that the call of the method `m` of `receiver` runs. A call
 through a trait takes the default of the trait beside a method that does not stand
@@ -65,7 +67,8 @@ def Rival.markers (st : State) (c : Rival) (bound : List (Name × Meaning)) : Ma
     star := m.star.map (· - c.skipped)
     brackets := (c.sig.params.map fun q => if q.kind == .variadic then 2 else 1).sum + c.params.countP (opensDefault c.sig.params ·.ty)
     generic := (c.params.filter any).map (·.name)
-    literals := (c.params.filter fun p => (literalParam? p.ty).isSome).map (·.name) }
+    literals := (c.params.filter fun p => (literalParam? p.ty).isSome).map (·.name)
+    implicit := c.implicit }
 
 /-- The rival that the call with the arguments `args` runs, or the callee that
 stands for the error of none or of more than one. `bind` gives a rival's

@@ -1,0 +1,36 @@
+struct S(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def me(ref self) -> Int:
+        return self.n
+
+
+def f(ref s: S) -> Int:
+    return s.n
+
+
+def f2(ref s: S) -> Int:
+    return s.n + 100
+
+
+def fi(ref a: Int) -> Int:
+    return a + 1
+
+
+def fr(ref s: S) -> ref[s.n] Int:
+    return s.n
+
+
+def fw[o: ImmOrigin](ref[o] s: S) -> Int:
+    return s.n
+
+
+#each
+$body
+#end

@@ -98,7 +98,7 @@ MojoGrimoire.Parse.BodyScope.loadKept 10170081699583521170
 
 MojoGrimoire.Parse.BodyScope.keepMethod 12724316252239018290
 
-MojoGrimoire.Parse.BodyScope.hoist 141644570294010361
+MojoGrimoire.Parse.BodyScope.hoist 11056487276662410840
 
 MojoGrimoire.Parse.BodyScope.hoistAll 15250866209090071352
 

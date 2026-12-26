@@ -19,7 +19,7 @@ comes before `None` that lacks a trait.
 A function given by its name has a type of its own, which has the traits that describe
 its calls. So two different functions are `typeMismatch` for two parameters of one
 type `G: def(Int) -> Int`, and so is a variable that holds a function: its type is a
-function type, which many functions share.
+function type, which many functions share (`boundConversionError?`).
 :::
 
 :::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
@@ -47,7 +47,7 @@ MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
-MojoGrimoire.Comptime.inferFrom 6491278407333562256
+MojoGrimoire.Comptime.inferFrom 15676581887402992299
 
 MojoGrimoire.Comptime.inferDefaults 6534868791822217242
 

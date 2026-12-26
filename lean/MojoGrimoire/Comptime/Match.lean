@@ -21,13 +21,15 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- What inference knows: the parameters that are open, and the values found
 for them. An argument tells the number of lanes of its type only to the parameters
 `lengths`, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
-of the type of a parameter's argument that the argument has not (`hiddenBounds`). `filled` are the types of the parameters that the arguments
+of the type of a parameter's argument that the argument has not (`hiddenBounds`). `held` are the parameters whose argument is a
+place that holds a function (`holdsThinFunction`). `filled` are the types of the parameters that the arguments
 fill. -/
 structure Found where
   names : List Name
   lengths : List Name := []
   misfit : Bool := false
   hidden : List (Name × List Name) := []
+  held : List Name := []
   filled : List Ty := []
   got : List (Name × Meaning) := []
 

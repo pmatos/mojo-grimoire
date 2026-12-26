@@ -88,24 +88,22 @@ def chooseArm (r : Reader) (sc : Scope) : List Arm × List Stmt → M (List Stmt
       let (chosen, others) ← chooseArm r sc (arms, last)
       pure (chosen, if known.isSome then others else body :: others)
 
-/-- Whether `e` is the name of a type that `reflect` gives, a `StaticString`. -/
-def isText (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
-  match e with
-  | .method p m _ => pure ((m == "name" || m == "base_name") && (← r.known sc p) matches some (.handle _))
-  | .place (.var x) => pure (sc.texts.contains x)
-  | _ => pure false
-
 /-- Reads the `def` with the head `h` and the body `body` inside the function
 around `sc`: a plain function with no capture list, and else the statements
 that make a closure. The error of an unknown decorator comes after it
 (`placedHead`). -/
 def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M Read := do
   let (h, fault) ← placedHead sc (← openedHead sc h)
-  match h.captures with
-  | none | some [] =>
+  knownOrigins sc h
+  match h.captures.getD [] with
+  | [] =>
+    -- A variable of the function around it is out of reach for its result too.
+    if !(outerNames sc h).isEmpty then return ← closed h fault []
     let g ← declarePlain r sc h (.inl body)
     pure { out := fault, scope := { sc with names := (h.name, .nested g) :: sc.names } }
-  | some list => do
+  | list => closed h fault list
+where
+  closed (h : NestedHead) (fault : List Stmt) (list : List Capture) : M Read := do
     let done ← makeClosure r sc h list body
     pure { done with out := done.out ++ fault }
 

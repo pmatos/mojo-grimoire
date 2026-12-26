@@ -3,6 +3,7 @@ import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.FunctionTypes
 import MojoGrimoire.Comptime.TypeOf
 import MojoGrimoire.Comptime.AppliedLibrary
+import MojoGrimoire.Comptime.MethodConstants
 import MojoGrimoire.Comptime.TypeExpressions
 import MojoGrimoire.Comptime.UnknownValues
 
@@ -84,14 +85,6 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
   let open_ := applied && cs.any fun (_, _, sig) => sig != {}
   if !open_ && cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
   return some (.family x [] [])
-
-/-- The declaration of the member `k` of the type `t`, whatever the arguments of
-the type are. -/
-def memberKey (t : Ty) (k : Name) : M Name := do
-  let s := match t with
-    | .struct i => i
-    | t => Print.tyText t
-  pure s!"{(((← get).structs.lookup s).map (·.1)).getD s}.{k}"
 
 /-- What the member `k` of `m` is, if that is known at compile time. -/
 def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Meaning) := do
@@ -183,6 +176,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
           match ← memberMeaning r sc m k with
           | some m => some <$> asPromised r sc h k m
           | none =>
+            if let .type t := m then if collectionMethod t k then return none
             -- A call that needs a member of its type finds that a
             -- trait asks for one not there.
             if let some (.type (.struct x)) := if h == "Self" then none else sc.names.lookup h then
@@ -218,6 +212,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       | none => pure none
     | some m => do
       let found ← memberMeaning r sc m k
+      if found.isNone && m matches .type _ then return ← methodConstant? r m k
       if found.isNone && m matches .family .. then
         if !(← get).source.structs.any fun sd => sd.methods.any (·.name == k) then reject sc (.unknownAttribute (placeRoot q) k)
       match q with
