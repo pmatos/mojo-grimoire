@@ -48,6 +48,16 @@ it is `arityMismatch`, and `ambiguousCall` when several have the name. After a v
 constant that is such a method without its brackets, `comptime w = A.times`, is not covered.
 :::
 
+:::readable MojoGrimoire.Comptime.uncalledReference?
+*Rule: a method of a value that is not called.* Such a method is a name without a value, whether it or its struct
+has parameters or not. For `x.m` and `x.m[2]` the error depends on where the name stands: `unsupportedBoundMethod` for
+the value of a variable or an element of a list, `typeMismatch` for an argument, and `noMatchingMethod` for the
+right operand of `1 + x.m`. One of several methods without its brackets is `ambiguousCall` where the only one is
+`unsupportedBoundMethod`. `x.m = e` is `immutablePlace` before the errors of `e`, and `x.m^` is
+`transferFromElement`. Brackets after a method that takes none are `arityMismatch`. An unknown name in the brackets
+comes before all these.
+:::
+
 ```pins
 MojoGrimoire.Comptime.methodConstant? 13497550409832670900
 ```

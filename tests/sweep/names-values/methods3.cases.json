@@ -1,0 +1,14 @@
+{"template": "methods3.template", "cases": [
+{"name": "methods3_a1", "statements": ["def main():\n    var a = A()\n    print(a.im[3])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods3_a2", "statements": ["def main():\n    var a = A()\n    print(a.im)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
+{"name": "methods3_a3", "statements": ["def main():\n    var a = A()\n    h(a.im[3])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'h': value passed to 'x' cannot be converted from unknown overload to 'T'"},
+{"name": "methods3_a4", "statements": ["def main():\n    var a = A()\n    h(a.im)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'h': value passed to 'x' cannot be converted from unknown overload to 'T'"},
+{"name": "methods3_a5", "statements": ["def main():\n    var a = A()\n    var f = a.im[3]"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'im'"},
+{"name": "methods3_a6", "statements": ["def main():\n    var a = A()\n    var f = a.__call__[3]"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call '__call__'"},
+{"name": "methods3_a7", "statements": ["def main():\n    var a = A()\n    print(a.__add__[3](1))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "methods3_a8", "statements": ["def main():\n    var a = A()\n    print(a.__call__[3](1))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "methods3_a9", "statements": ["def main():\n    var a = A()\n    print(a.im[3](1))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "methods3_b1", "statements": ["def main():\n    var a = A()\n    var x = a.im[3] + 1"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'im'"},
+{"name": "methods3_b2", "statements": ["def main():\n    var a = A()\n    var x = [a.im[3]]"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'im'"},
+{"name": "methods3_b3", "statements": ["def main():\n    var a = A()\n    var x = 1 + a.im"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__add__'"}
+]}

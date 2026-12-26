@@ -99,8 +99,10 @@ def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr)
     let running := sc.names.any fun (x, m) => m.isVariable && Expr.names x i
     some <$> erroneous sc (if running then .valueAsType (placeRoot q) else .notPrintable t)
 
-/-- The call of the method with parameters in brackets that reads the place `p`, if one does. -/
+/-- The call of the method with parameters in brackets that reads the place `p`, if one does, or what `p`
+stands for when it is a method that nothing calls (`uncalledReference?`). -/
 def readPart? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
+  unless sc.static do if let some e ← uncalledReference? r sc p then return some e
   if let some e ← parameterPart? r sc p then return some (← r.expr sc e)
   if let some e ← numberDType? sc p then return some (← runningDType r e)
   if let .index (.field (.var "DType") k) _ := p then
@@ -121,10 +123,10 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some m => heldPlaceOf (← use r sc (placeRoot p) m)
   | none => do
     if let some e ← readPart? r sc p then return ← heldPlaceOf e
-    if let some why ← openMethodError? r sc p then
-      return ← heldPlaceOf (← match why with
-        | .arityMismatch f 1 0 => if sc.static then erroneous sc why else pure (.call (typeValueName (openFunctionName f)) [])
-        | _ => erroneous sc why)
+    match ← openMethodError? r sc p, sc.static with
+    | none, _ => pure ()
+    | some (.arityMismatch f 1 0), false => return ← heldPlaceOf (.call (typeValueName (openFunctionName f)) [])
+    | some why, _ => return ← heldPlaceOf (← erroneous sc why)
     match p with
     | .var x => do
       if let some (h, parts) := nameParts x then

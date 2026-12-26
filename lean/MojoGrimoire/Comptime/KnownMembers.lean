@@ -170,12 +170,12 @@ def namesOpenFunction (r : Reader) (sc : Scope) (p : Place) : M Bool := do
   | _, _ => return false
 
 /-- Whether nothing can be transferred out of the place `p`: an element of a pack, a function without its
-parameters, or what starts with a member `.c` of the type that is expected (#1819), where no value lies in
+parameters, a method that nothing calls, or what starts with a member `.c` of the type that is expected (#1819), where no value lies in
 memory. -/
 def hasNoPlace (r : Reader) (sc : Scope) (p : Place) : M Bool := do
   if placeStartsExpected p || (← namesOpenFunction r sc p) then return true
-  let .index q _ := p | return false
-  return (← r.known sc q) matches some (.pack ..)
+  if let .index q _ := p then if (← r.known sc q) matches some (.pack ..) then return true
+  return (← uncalledReference? r sc p).isSome
 
 /-- Rejects a call of the method `m` with the arguments `args` of a variable at
 `p` whose type holds a member that a trait fixes: what the method asks of the

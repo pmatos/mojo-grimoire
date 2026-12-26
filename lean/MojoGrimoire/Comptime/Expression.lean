@@ -188,9 +188,12 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
           if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
           modify fun st => { st with fresh := st.fresh + 1 }
     -- What the brackets name is looked up before the arguments, and fits its parameter after them.
-    if e matches .valueAsType _ | .typeMismatch .. | .arityMismatch .. && brackets.all (isWritten ·.2) then
+    if e matches .valueAsType _ | .typeMismatch .. | .arityMismatch .. && !brackets.isEmpty && brackets.all (isWritten ·.2) then
       for a in args do
-        unless startsExpected a do addExtra (.discard (splitKeyword a).2)
+        let a := (splitKeyword a).2
+        -- What lacks only the type that its parameter gives is no error of its own.
+        let lacksType := (← r.wrong sc a) matches some (.invalidType ..) | some (.unsupportedBoundMethod _) | some (.ambiguousCall _)
+        unless startsExpected a || lacksType do addExtra (.discard a)
     erroneous sc e
 
 /-- The method `m` of the struct `x` of the program that a call with `args` and

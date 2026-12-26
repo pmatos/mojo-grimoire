@@ -99,6 +99,10 @@ This rule explains the recorded result of every probe of the grid.
      `A.times[4]`, and the first of several methods that takes the brackets is meant. With no
      brackets or too few it is `arityMismatch`, `ambiguousCall` when several have the
      name. After a value, `a.times[4]` is `unsupportedBoundMethod` (`methods1_*`).
+   - A method of a value that is not called, `x.m` or `x.m[2]`, is `unsupportedBoundMethod` as the value
+     of a variable or in a list, `typeMismatch` as an argument, `noMatchingMethod` in `1 + x.m`,
+     `transferFromElement` in `x.m^` and `immutablePlace` as a target, before the errors of the value. It is so in
+     a struct with parameters too, whose instance may hold no such method yet (`methods2_*` to `methods7_*`).
    - `comptime F = f` is a function too. Of a name that is declared several times it is
      `ambiguousCall`, and for a constant that is a number, a truth value or a text any
      function is `typeMismatch` (`constants1_*`).
@@ -143,8 +147,8 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,489 probes here the model agrees with
-1,429, all 210 of the grid among them. The others wait for another feature, whose
+Steps 1 to 5 of the loop are done. Of the 1,587 probes here the model agrees with
+1,522, all 210 of the grid among them. The others wait for another feature, whose
 issue is beside each in this folder's `behind.json`: the type `NoneType`, which is not the type of
 `None` but takes its value, and can be printed (`none2_*`, #2079), a function or method of the
 library used as a value (`library_abs_*`, `library_chr_*`, `constants1_*`), and forms that

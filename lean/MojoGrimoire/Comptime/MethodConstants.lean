@@ -105,6 +105,30 @@ def openMethodError? (r : Reader) (sc : Scope) (p : Place) : M (Option CheckErro
     return (← openMethods? x m).map fun _ => .unsupportedBoundMethod m
   | _ => return none
 
+/-- What the place `p` stands for in the running program when it names a method of a value, `x.m` or `x.m[2]`,
+that the struct of the value holds only once something calls it: one with parameters in brackets, or one of a
+struct with parameters. It is a name whose error depends on where it stands (`methodReference`), or what is wrong
+with the brackets. No statement can write it (`writes`). -/
+def uncalledReference? (r : Reader) (sc : Scope) (p : Place) (writes : Bool := false) : M (Option Expr) := do
+  let some (q, m, i) := (match p with
+    | .field q m => some (q, m, none)
+    | .index (.field q m) i => some (q, m, some i)
+    | _ => none) | return none
+  let waits (st : State) (x : Option Name) : Nat := st.uncalled.countP fun (y, n, _) => n == m && x.all (· == y)
+  unless q matches .deref .. || waits (← get) none > 0 || (← isOpenMethod m) do return none
+  unless (← r.known sc q) matches none | some .dynamic | some (.held _) do return none
+  let some (.struct x) ← typeOf sc (.place (← r.place sc q)) | return none
+  if ((findStruct (← get).out x).bind (·.fields.lookup m)).isSome then return none
+  let opened ← openMethods? x m
+  let count := opened.elim (waits (← get) x) (·.length)
+  if count == 0 then return none
+  for i in (i.map fun i => (indices? i).getD [i]).getD [] do
+    if let some why@(.unknownVariable _) ← r.wrong sc i then return some (← erroneous sc why)
+  if writes then return some (← erroneous sc (.immutablePlace p))
+  if i.isSome then
+    if opened.isNone then return some (← erroneous sc (.arityMismatch m 0 1))
+  pure (some (.funRef (methodReference (i.isSome || count == 1) (.struct x) m)))
+
 /-- Rejects the place `p`, the value of a constant, when it is a method with parameters in brackets that
 several declarations have. One that a single declaration has is not modelled. -/
 def rejectOpenMethod (r : Reader) (sc : Scope) (p : Place) : M Unit := do

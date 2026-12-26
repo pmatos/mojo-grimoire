@@ -156,6 +156,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     | some (.family ..) | some (.pack ..) => reject sc (.immutablePlace p)
     | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
+    if let some e ← uncalledReference? r sc p true then return simple (.expr e)
     if let some part ← openPart? r sc p true then
       return simple (.expr (← partCall r sc part (Print.exprText 0 (.place p)) (some e)))
     let p ← writtenPlace r sc p
@@ -181,7 +182,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       -- A type is no variable, so nothing changes it.
       | some m => unless m.isVariable do
         return simple (.expr (.call f [.place (← r.place sc p), ← r.expr sc e]))
-      | none => if (← numberDType? sc p).isSome then return simple (.expr (← erroneous sc (.immutablePlace p)))
+      | none =>
+        if let some e ← uncalledReference? r sc p true then return simple (.expr e)
+        if (← numberDType? sc p).isSome then return simple (.expr (← erroneous sc (.immutablePlace p)))
       if let some out ← updateStep r sc f p e then return { out, scope := out.foldl Scope.after sc }
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e@(.place p) => do

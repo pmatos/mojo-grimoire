@@ -218,7 +218,7 @@ compile-time code does what the same code would do at run time.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 629 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 644 probes.
 The model does not see that a part is destroyed out of the
 middle of a value in a function with parameters that is never called
 (`par_part_uncalled`, found by the program generator, #2046).

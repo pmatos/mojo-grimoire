@@ -42,7 +42,8 @@ that has no value, and before a claim that does not hold.
 The errors of `f[k](x)` come in this order: a name in the brackets that nothing declares, and what must be computed
 there, as `k + 1`; the errors that `x` has by itself; the number of arguments; and at last a value in the
 brackets that does not fit its parameter, such as a variable, a text for an `Int`, or one value too many. So
-`f[k](nada)` is `unknownVariable`, and `f[k](1)` with a variable `k` is `valueAsType`.
+`f[k](nada)` is `unknownVariable`, and `f[k](1)` with a variable `k` is `valueAsType`. An argument that lacks
+only the type that its parameter gives, as `[]` does, has no error by itself.
 
 A pointer whose origin is not within the one that the brackets name is `typeMismatch`.
 :::
