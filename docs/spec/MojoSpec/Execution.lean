@@ -1,6 +1,7 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Core.Philox
+import MojoSpec.Core.SystemPlaces
 import MojoSpec.Core.System
 import MojoSpec.Core.ThreadOrder
 import MojoSpec.Core.Directories
@@ -27,7 +28,9 @@ import MojoSpec.Interp.Foreign
 import MojoSpec.Interp.ForeignValues
 import MojoSpec.Interp.ForeignMemory
 import MojoSpec.Core.SystemCall
+import MojoSpec.Core.OpenFlags
 import MojoSpec.Interp.SystemCall
+import MojoSpec.Interp.SystemTable
 import MojoSpec.Core.ForeignNumbers
 import MojoSpec.Core.ForeignState
 import MojoSpec.Interp.ForeignResult
@@ -40,6 +43,7 @@ import MojoSpec.Interp.ForeignSort
 import MojoSpec.Core.ForeignFormat
 import MojoSpec.Interp.ForeignOutput
 import MojoSpec.Core.SystemFiles
+import MojoSpec.Interp.Environment
 import MojoSpec.Interp.ForeignFiles
 import MojoSpec.Core.ForeignMath
 import MojoSpec.Interp.ForeignMath
@@ -80,6 +84,7 @@ import MojoSpec.Interp.Invert
 import MojoSpec.Interp.Loop
 import MojoSpec.Interp.StructCall
 import MojoSpec.Interp.Eval
+import MojoSpec.Interp.AtEnd
 import MojoSpec.Interp.Run
 
 open Verso.Genre Manual
@@ -101,6 +106,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Value "Values" MojoSpec.Interp.Value (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Philox "Random numbers" MojoSpec.Core.Philox (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.SystemPlaces "Places in the file system" MojoSpec.Core.SystemPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.System "What surrounds a run" MojoSpec.Core.System (level := 1)}
 
@@ -149,7 +156,11 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Core.SystemCall "Calls of the system" MojoSpec.Core.SystemCall (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.OpenFlags "The flags of `open`" MojoSpec.Core.OpenFlags (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.SystemCall "What the system does" MojoSpec.Interp.SystemCall (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.SystemTable "The calls of the system by their numbers" MojoSpec.Interp.SystemTable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.ForeignNumbers "Numbers that C functions compute" MojoSpec.Core.ForeignNumbers (level := 1)}
 
@@ -174,6 +185,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.ForeignOutput "C functions that write" MojoSpec.Interp.ForeignOutput (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.SystemFiles "Files and errors of the system" MojoSpec.Core.SystemFiles (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Environment "Variables in the memory of the program" MojoSpec.Interp.Environment (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ForeignFiles "C functions on files and the system" MojoSpec.Interp.ForeignFiles (level := 1)}
 
@@ -254,5 +267,7 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Eval "Evaluation" MojoSpec.Interp.Eval (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Threads "Several threads" MojoSpec.Interp.Threads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.AtEnd "The end of a program" MojoSpec.Interp.AtEnd (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Run "Running a program" MojoSpec.Interp.Run (level := 1)}

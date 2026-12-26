@@ -25,7 +25,7 @@ that a `__hash__` takes is one, which a program may import as `DefaultHasher`, a
 any writer is another. A third, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
 brackets, as for a type of tuples. The types of t-strings are named so too, with
-numbers in the brackets, which no program can write.
+the number of the t-string and the types of its parts in the brackets, which no program can write.
 :::
 
 :::readable MojoGrimoire.Core.neverName MojoGrimoire.Core.foreverName
@@ -64,7 +64,7 @@ types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them. Another turns the `flush` of a `print` into
-an empty text, and one is the `prefetch` that announces a write. The methods of the reflected
+an empty text, and one is the `prefetch` that announces a write. `x in (a, b)` looks for $`x` with a function of this kind. The methods of the reflected
 operators of numbers, such as `__rsub__`, are declared so too. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
@@ -85,13 +85,15 @@ that imports `Logger` but not `Level`, `source_location` but not
 The type of `...` as a value and that of the times which `stat` gives are hidden in every program.
 :::
 
-:::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
+:::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.originFunctions MojoGrimoire.Core.searchFunction MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
 *Definition: the functions on lists.* The constructors, operators and
 methods of a list that are made of its other methods are functions that a
 text in the language declares too, once for each type of the elements. A
 call of one whose elements lack what it needs has a name of its own, which
 gives the error, and another name when the elements are of a type parameter
-whose bounds do not give it.
+whose bounds do not give it. A sum, a product or a filled list of elements whose type names an
+origin, such as views of a text, is a list of elements with the same origin. `x in t`, where
+the tuple `t` holds such elements, looks for the value with a function of the same kind.
 :::
 
 :::readable MojoGrimoire.Core.toArrayName MojoGrimoire.Core.toArrayLength?
@@ -176,9 +178,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 15673339571822433889
+MojoGrimoire.Core.libraryGenerics 12800313155694303105
 
-MojoGrimoire.Core.isLibraryName 16714409696056444918
+MojoGrimoire.Core.isLibraryName 16363478403012859994
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -188,7 +190,7 @@ MojoGrimoire.Core.libraryFunctions 9734851522574458767
 
 MojoGrimoire.Core.libraryFunction? 12458694034851208515
 
-MojoGrimoire.Core.libraryHelpers 17026461915949238402
+MojoGrimoire.Core.libraryHelpers 1772374923271845813
 
 MojoGrimoire.Core.mathFunctions 15063513151380821638
 
@@ -280,14 +282,13 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
-MojoGrimoire.Core.libraryTakes 15742770469502716935
+MojoGrimoire.Core.libraryTakes 14849966360113203315
 
 MojoGrimoire.Core.orderings 18274635318381213109
 
 MojoGrimoire.Core.orderedForm 2970131445786515002
 
 MojoGrimoire.Core.orderedForm? 12348010419780051706
-
 
 MojoGrimoire.Core.crashReport 6986266872778612960
 
@@ -298,6 +299,10 @@ MojoGrimoire.Core.hiddenFile? 10387431718742942482
 MojoGrimoire.Core.maybeOwner 13912592389651231588
 
 MojoGrimoire.Core.reflectedMethods 12345523177287171409
+
+MojoGrimoire.Core.originFunctions 4194663067281703521
+
+MojoGrimoire.Core.searchFunction 10164430988654751253
 
 MojoGrimoire.Core.writingAdvice 17917598179560530087
 ```

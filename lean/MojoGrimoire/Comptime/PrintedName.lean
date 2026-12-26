@@ -32,7 +32,8 @@ def valueText (prog : Program) : Nat → Ty → Expr → Option String
     | .num k, .num x => numberParameter k x
     | .num (.int k), .int n => numberParameter (.int k) (.int (.ofInt k n))
     | .bool, .bool b => some (if b then "True" else "False")
-    | .struct "DType", .place _ => (knownMember? e).map fun (k, _) => "DType." ++ k
+    | .struct "DType", .place _ => (knownMember? e).map fun (k, _) =>
+      "DType." ++ (NumTy.ofDType? k).elim k (·.settled.dtypeName)
     | .string, .call "String" [.str s] => valueText prog fuel .string (.str s)
     | .string, .str s => do
       let size ← lengthText s.utf8ByteSize

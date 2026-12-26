@@ -60,7 +60,8 @@ is the end of the list, as if it were not given.
 :::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindReceiver
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
-arguments. So does `Codepoint.from_u32(n)`. A method called on its struct takes its receiver as an argument like
+arguments. So does `Codepoint.from_u32(n)`. On a value of the type, `c.from_u32(n)` and `c.ord(s)` are the same calls, and
+`c.ord()` with no argument has no form that fits. A method called on its struct takes its receiver as an argument like
 any other, by position or as `self=x`. A static method called on a value is
 called on the value's struct, once the value is found. A struct that a call names with its origins keeps them. Static and other methods
 of one name compete in the same call. A construction of a vector takes no
@@ -98,7 +99,7 @@ MojoGrimoire.Parse.bindCall 10566665627576362162
 
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.bindMethod 2470617215729542162
+MojoGrimoire.Parse.bindMethod 4517182297682203597
 
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 

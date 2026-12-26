@@ -71,6 +71,8 @@ def reached (r : Reader) : M Program := do
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
       modules := source.modules, shown := source.shown, imported := importedByLanes source.imported, cases := source.cases } }
   requestPlain r "main"
+  -- Inference writes the call that `e.get_stack_trace()` stands for.
+  if source.funs.any (·.name == "$stackTrace") then requestPlain r "$stackTrace"
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w

@@ -29,7 +29,8 @@ callee that is a place is read after them. The arguments are passed by
 the type's conventions, and the call gives a value of the type's result.
 Its late getters wait for it, as those of an ordinary call do.
 When the callee is a C function, the kinds of what the call passes and takes
-are noted.
+are noted. It takes every argument by reference, a number too, so no other argument may be a
+pointer that can change that number (`argumentExclusivity`).
 A callee of a function type other than the recorded one is a type
 mismatch; a callee of any other type has no `__call__`: once its
 arguments are typed, the call is `missingMethod`.
@@ -61,7 +62,7 @@ MojoGrimoire.Check.checkErrorCall 13412876126701914829
 
 MojoGrimoire.Check.valueCallee 9713667108084618772
 
-MojoGrimoire.Check.checkValueCall 5208520488178307264
+MojoGrimoire.Check.checkValueCall 6786757163674055044
 
 MojoGrimoire.Check.leaveRaise 9517848967961059635
 

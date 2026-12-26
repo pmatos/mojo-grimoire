@@ -27,10 +27,10 @@ as `b` is one of `UInt8`. An iterator, such as `reversed(b)`, fits
 neither keyword, `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.codepointConversion
+:::readable MojoGrimoire.Parse.codepointConversion MojoGrimoire.Parse.codepointMade
 *Rule: `Codepoint`.* `Codepoint(t)` is the codepoint of a text that holds one, and raises as
 `ord` does when it holds another number of them. `Codepoint(n)` takes a `UInt8`.
-`Codepoint.ord(t)` is `Codepoint(t)`.
+`Codepoint.ord(t)` is `Codepoint(t)`. A value `c` of the type gives the same with `c.ord(t)` and `c.from_u32(n)`.
 :::
 
 :::readable MojoGrimoire.Parse.textConstant? MojoGrimoire.Parse.TyEnv.textMember
@@ -55,4 +55,6 @@ MojoGrimoire.Parse.textConversion 6195212689300180468
 MojoGrimoire.Parse.lastingBytes 5141324979436884193
 
 MojoGrimoire.Parse.TyEnv.decodedText 15686191967204243088
+
+MojoGrimoire.Parse.codepointMade 10238744704622333173
 ```

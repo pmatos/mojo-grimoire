@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.WrittenOrigins
 import MojoGrimoire.Check.Env
+import MojoGrimoire.Check.PointerMethods
 
 /-!
 The origin of a place, and the types of what calls give, once each origin in
@@ -40,7 +41,8 @@ loop goes through a list with has the origin of the list, and so has the
 element that it gives. -/
 def Located.element (l : Located) : Option Located :=
   match l.ty with
-  | .list t => some (l.below .element t)
+  -- What a list of views of a text shows is the text, as each of them does.
+  | .list t => some (if isTextSpan t then { l with ty := t } else l.below .element t)
   | .array t _ => some { l with ty := t }
   | .listIter t (.pointer k o) => some ⟨t, o, k⟩
   | .listIter t (.held k o) => some ⟨heldViewTy t, o, k⟩
@@ -99,15 +101,6 @@ def referred (sig : Signature) (os : List OriginPart) (passed : List PassedOrigi
     let l := ls.foldl .join l
     some (if (originRoots os).contains sharedOrigin then { l with kind := .changing } else l)
 
-/-- The view of the type `t` that an operation on the text `a` gives: of the bytes of
-a `String`, or of what a view shows, and of memory that never ends when no
-place holds the text, which a literal does not need. A view of a `String`
-may only read. -/
-def _root_.MojoGrimoire.Check.PassedOrigin.viewed (a : PassedOrigin) (t : Ty) : Located :=
-  let origin : PointerOrigin := if a.places.isEmpty then .static
-    else .of (if isView a.ty then a.places else a.places.map fun p => { p with steps := p.steps ++ [.element] })
-  ⟨t, origin, .reading⟩
-
 /-- The type of the part of a value of the type `t` to which `steps` lead. -/
 def partAt (prog : Program) (t : Ty) : List OriginStep → Option Ty
   | [] => some t
@@ -117,12 +110,33 @@ def partAt (prog : Program) (t : Ty) : List OriginStep → Option Ty
     | _ => none
   | _ => none
 
+/-- What the name of the part starts with that the name of a loop over a list stands for (`ShapeStep.part`). -/
+def eachPart : Name := "$each "
+
+/-- The step to the bytes of the text to which `steps` lead from the variable with the type `t`: to its elements,
+or, when the name of a loop stands for an element of the list that they lead to, to a part of that list that
+no element of it is, so that a new value of an element ends no view of the bytes (#1820). -/
+def bytesStep (prog : Program) (t : Option Ty) (steps : List OriginStep) : OriginStep :=
+  match t.bind (partAt prog · steps) with
+  | some (.list .string) => .field bytesMethod
+  | _ => .element
+
+/-- The view of the type `t` that an operation on the text `a` gives: of the bytes of
+a `String`, or of what a view shows, and of memory that never ends when no
+place holds the text, which a literal does not need. A view of a text
+or a text for C may only read, and one of the bytes of a `String` that may change does what the text allows. -/
+def _root_.MojoGrimoire.Check.PassedOrigin.viewed (prog : Program) (env : OriginEnv) (a : PassedOrigin) (t : Ty) : Located :=
+  let origin : PointerOrigin := if a.places.isEmpty then .static
+    else .of (if isView a.ty then a.places else a.places.map fun p =>
+      { p with steps := p.steps ++ [bytesStep prog ((env p.root).map (·.ty)) p.steps] })
+  ⟨t, origin, if isTextSpan t || isForeignText t || a.places.isEmpty then .reading else a.kind⟩
+
 /-- The receiver `l` of a method with a result of the type `t`. Where `t` is that of a
 pointer, or of a view whose type names its origin, and `l` is a view of a text, a part that
 is a `String` stands for its bytes (#1822). -/
 def Located.givenTo (prog : Program) (env : OriginEnv) (l : Located) (t : Ty) : Located :=
   let l := l.owned
-  if !(isTextSpan l.ty && t matches .listIter _ (.held ..) | .listIter _ (.pointer ..)) then l else
+  if !(isTextSpan l.ty && t matches .listIter _ (.held ..) | .listIter _ (.pointer ..)) && l.ty != .list textSpan then l else
   { l with origin := match l.origin with
     | .parts ps => .parts (ps.map fun q =>
         if ((env q.root).bind fun v => partAt prog v.ty q.steps) == some .string then { q with steps := q.steps ++ [.element] } else q)
@@ -169,7 +183,7 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let sig ← (callSig prog f).toOption
     let os ← sig.origin
     let passed := passedArgs prog env sig.params args
-    if (stringOp f).isSome && isView sig.result then return ← passed.head?.map (·.viewed sig.result)
+    if (stringOp f).isSome && isView sig.result then return ← passed.head?.map (·.viewed prog env sig.result)
     let l ← referred sig os passed
     -- A view of the bytes of a text shows them, as one of a list shows its elements.
     let whole := passed.any fun a => (originRoots os).contains a.name && a.ty == .string
@@ -179,6 +193,7 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let sig ← (methodSig prog l.ty m args.length).toOption
     let os ← sig.origin
     if isPointer l.ty && pointeeMethod m then return { (← l.element) with ty := sig.result }
+    if let (true, .list (.listIter _ (.held k o))) := (m == heldShown, l.ty) then return ⟨sig.result, o, k⟩
     if isIterator sig.result then
       let shown := if isView sig.result && !isIterator l.ty then l.shown sig.result else l
       return { shown with ty := sig.result, kind := if sig.result matches .listIter _ (.view .reading) then .reading else shown.kind }
@@ -187,6 +202,10 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let passed := ⟨self.name, l.ty, given.origin, passedKind self.conv (some l)⟩ ::
       passedArgs prog env sig.params args
     referred sig os passed
+  -- A list of the views that a call gives shows what they do (#1820).
+  | .listInit t args => match passedArgs prog env [⟨.read, "views", .list t⟩] args, args with
+    | [a], [.call ..] => if isTextSpan t && !a.places.isEmpty then some ⟨.list t, a.origin, .reading⟩ else none
+    | _, _ => none
   | _ => none
 
 /-- The type of the value that `e` gives, if a signature or the type of a
@@ -271,21 +290,25 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
     params := sig.params.map (fun p => { p with ty := own p.ty })
     result := substOrigins sig.allParams passed sig.result }
 
-/-- What the reference names that the method `__getitem__` of a struct, called on the place `l` with `n` arguments,
-returns, such as that of the owner of a value or of a dictionary. -/
-def Located.got (prog : Program) (l : Located) (n : Nat) : Option Located := do
-  let sig ← (methodSig prog l.ty "__getitem__" n).toOption
+/-- What the reference names that the method `m` of a struct, by default `__getitem__`, returns when it is called on the
+place `l`, such as that of the owner of a value or of a dictionary. -/
+def Located.got (prog : Program) (l : Located) (m : Name := "__getitem__") : Option Located := do
+  let sig ← (methodSig prog l.ty m 1).toOption
   referred sig (← sig.origin) [⟨(← sig.self).name, l.ty, (l.held prog).origin, passedKind .ref (some l)⟩]
 
 /-- What `p[]` gives for the place `l`, as an origin names it: the target of a pointer, or what the
 owner of a value gives (`Located.got`). -/
 def Located.pointee (prog : Program) (l : Located) : Option Located :=
-  if isPointer l.ty then l.element else l.got prog 0
+  if isPointer l.ty then l.element else (getterForm prog l.ty []).toOption.bind (l.got prog ·.name)
 
-/-- What the subscript `l[i]` with the parts `parts` of its index gives, as an origin names it. -/
-def Located.subscript (prog : Program) (look : Name → Option Ty) (l : Located) (parts : List IndexPart) : Option Located :=
-  if (subscriptError prog look (some l.ty) [.indexBy parts]).isSome then none
-  else if l.ty matches .struct _ then l.got prog 1 else l.element
+/-- What the subscript `l[i]` gives, as an origin names it, where `env` holds the names in scope. -/
+def Located.subscript (prog : Program) (env : OriginEnv) (l : Located) (i : IndexExpr) : Option Located :=
+  let scope : IndexScope := fun x => (env x).map fun v => (v.ty, v.kind == .changing)
+  match subscripted prog scope l.ty i with
+  | .error _ => none
+  | .ok (.part n t) => some (l.below (.field (toString n)) t)
+  | .ok (.got m _) => l.got prog m
+  | .ok (.element _) => l.element
 
 /-- What the origin part `p`, as a program writes it, names: a place, or
 the origin of a pointer or of an origin parameter. -/
@@ -293,8 +316,8 @@ def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEn
   if isOpenRoot p.root then none else
   (env p.root).bind fun l => p.steps.foldlM (init := l) fun l s => match s with
     | .field f => (fieldOf prog l.ty f).toOption.map (l.below s)
-    | .index => l.subscript prog (fun x => (env x).map (·.ty)) []
-    | .indexBy parts => l.subscript prog (fun x => (env x).map (·.ty)) parts
+    | .index => l.subscript prog env (.number "0")
+    | .indexBy i => l.subscript prog env i
     | .origin => if isPointer l.ty then l.element else if isView l.ty then some l else none
     | .pointee => l.pointee prog
     | .mut can => some { l with kind := if can then l.kind else .reading }

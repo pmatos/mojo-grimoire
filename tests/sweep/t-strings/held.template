@@ -1,0 +1,38 @@
+struct P(Writable, ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write("P(", self.n, ")")
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def made() -> String:
+    return "made"
+
+
+def given(x: Int, s: String):
+    var t = (t"{x} {s}", 1)
+    print(t)
+
+
+def both(m: Some[Writable], x: Int):
+    print(m, x)
+
+
+def twice[W: Writable](m: W) -> String:
+    return String(m, m)
+
+
+def main() raises:
+    var n = 1
+    var s: String = "ab"
+    var l: List[Int] = [7, 8]
+#each
+    $body
+#end

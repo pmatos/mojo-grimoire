@@ -144,8 +144,9 @@ def textPointer (m : Name) : Option Signature :=
   | "as_c_string_span" => sig .mutable foreignText .reading [.element]
   | _ => none
 
-/-- The method of a text for C that gives a pointer to its first byte (#2086). -/
-def bytesMethod : Name := "$bytes"
+/-- The method of a text for C that gives a view of its bytes without the zero one, Mojo's
+`as_bytes` (#2086). -/
+def bytesMethod : Name := "$textBytes"
 
 /-- The method of a text for C that gives a view of it as `print` writes it
 (#2086). -/
@@ -189,7 +190,7 @@ def heldShown : Name := "$seen"
 
 /-- Whether the method `m` gives a place that a pointer names, or a view that
 starts there. -/
-def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == spanMethod || m == heldShown
+def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == spanMethod || m == bytesMethod || m == heldShown
 
 /-- Whether the method `m` of a pointer reads the pointer alone. Any other is a call that is given the
 pointer, and may reach what it points to. -/
@@ -208,6 +209,20 @@ def makesHeld (m : Name) : Bool := m == viewHeld || m == viewMade
 def viewHeldSig (t : Ty) : Signature :=
   ⟨some ⟨.ref, "self", heldViewTy t⟩, [],
     .listIter t (.held (.same ["self"]) (.parts [⟨"self", []⟩])), none, false⟩
+
+/-- The method `viewHeld` of the list of views of a text that a method such as `split`
+gives: the type of its elements names what they show (#1820). -/
+def viewsHeldSig : Signature :=
+  ⟨some ⟨.ref, "self", .list textSpan⟩, [], .list (.listIter (.struct "$text") (.held .reading (.parts [⟨"self", []⟩]))), none, false⟩
+
+/-- The method `heldShown` of the list `t` of views whose types name their origins: the same list as one of
+views that do not (#1820). -/
+def viewsShownSig (t : Ty) : Signature := ⟨some ⟨.read, "self", t⟩, [], .list textSpan, none, false⟩
+
+/-- The signature of `viewHeld` or `heldShown` on a value of the type `t`, if that is a list of views of a text. -/
+def viewsSig? (t : Ty) (m : Name) : Option Signature :=
+  if m == viewHeld then if t == .list textSpan then some viewsHeldSig else none
+  else if m == heldShown && (t matches .list (.listIter (.struct "$text") (.held ..))) then some (viewsShownSig t) else none
 
 /-- The error of the method `m` of `spreadMoves` on a pointer of the kind `k` to a value of the type `t`, which has to be
 a number but no `Bool`, and one that may change where the method writes (#1822). -/
@@ -240,7 +255,7 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
   if t == foreignText then
     match m with
     | "ptr" => some ⟨some read, [], .listIter foreignChar (readingOnly k), none, false⟩
-    | "$bytes" => some ⟨some read, [], .listIter (.num (.int .uint8)) k, none, false⟩
+    | "$textBytes" => some ⟨some read, [], .listIter (.num (.int .uint8)) (.view .reading), some ["self"], false⟩
     | "copy" => some ⟨some read, [], self, none, false⟩
     | "$shown" => some ⟨some read, [], .listIter (.struct "$text") (.view .reading), some ["self"], false⟩
     | _ => none

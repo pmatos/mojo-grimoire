@@ -21,10 +21,11 @@ def pageSize : Nat := 4096
 def pageEnd (n : Nat) : Nat := (n + (pageSize - 1)) / pageSize * pageSize
 
 /-- New memory of `size` bytes, a multiple of a page's size, which holds the
-bytes `bytes`, if they are given, and else zeros. A program may only read the
-bytes that are given. It is at the address `place`, if that is given, where all
+bytes `bytes`, if they are given, and else zeros. A program may only read memory whose bytes are
+given, unless `writable` holds. It is at the address `place`, if that is given, where all
 of it is free. Gives its address. -/
-def reserve (size : Nat) (bytes : Option ByteArray := none) (place : Option Nat := none) : EvalM Nat := do
+def reserve (size : Nat) (bytes : Option ByteArray := none) (place : Option Nat := none)
+    (writable := false) (clears : Clearing := .zeros) : EvalM Nat := do
   let home ← alloc .uninit
   let i ← modifyGet fun m =>
     let (book, i) := match place with
@@ -35,7 +36,7 @@ def reserve (size : Nat) (bytes : Option ByteArray := none) (place : Option Nat 
         ({ book with free := pageEnd book.free }, i)
     (i, { m with book := { book with
       places := book.places.insert home.loc i
-      entries := book.entries.modify i ({ · with reserved := true }) } })
+      entries := book.entries.modify i ({ · with reserved := true, clears }) } })
   let start ← entryStart i
   if let some bytes := bytes then
     let byte (n : UInt8) : Value := .num (.int (.ofInt .uint8 n.toNat))
@@ -45,7 +46,7 @@ def reserve (size : Nat) (bytes : Option ByteArray := none) (place : Option Nat 
     let ty : Ty := .array (.num (.int .uint8)) size
     modify fun m => { m with book := { m.book with
       entries := m.book.entries.modify i ({ · with ty }), arrays := m.book.arrays.insert home.loc ty
-      readOnly := home.loc :: m.book.readOnly } }
+      readOnly := if writable then m.book.readOnly else home.loc :: m.book.readOnly } }
   pure start
 
 /-- The parts of the memory from `low` on and before `high` that are not among
@@ -107,7 +108,8 @@ memory that a program asked for. -/
 def clear (low high : Nat) : EvalM Unit := do
   for (i, e) in (← get).book.within low high do
     if e.block then throw (.outside "advice to the system about memory of `malloc`")
-    if e.ty == .unknown || (← get).book.readOnly.contains e.home.loc then pure ()
+    if e.ty == .unknown || e.clears == .kept || (← get).book.readOnly.contains e.home.loc then pure ()
+    else if e.clears == .file then throw (.outside "reading the bytes of a file into memory again")
     else if low ≤ e.start && e.start + e.size ≤ high then
       -- All of it is as it was at first.
       modify fun m => { m with book := { m.book with entries := m.book.entries.set! i { e with ty := .unknown } } }

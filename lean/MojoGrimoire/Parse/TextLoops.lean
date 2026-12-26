@@ -15,9 +15,8 @@ open MojoGrimoire.Core MojoGrimoire.Check
 def pairsParts : Nat → Expr → Bool
   | 0, _ => false
   | fuel + 1, .call f args => args.any fun
-    | .callValue (.list u) (.call g _) [] =>
-      u == textSpan && (stringOp g).any (· matches .pieces (.units ..) _) &&
-        (["enumerate", "zip", "product"].map iteratorCallee).contains f
+    | .callValue (.list u) _ [] | .callValue (.array u _) _ [] =>
+      u matches .listIter (.struct "$text") _ && (["enumerate", "zip", "product"].map iteratorCallee).contains f
     | .callValue _ a [] => pairsParts fuel a
     | _ => false
   | _, _ => false

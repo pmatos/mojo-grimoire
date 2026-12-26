@@ -70,7 +70,8 @@ not even used. A type of variants takes a type in brackets too (`chosenInit?`). 
 `T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`. A value
 $`x` of another type is a `typeMismatch` when $`T` has the method $`m`, and so is the
 other operand of an operator. The number of arguments is looked at first:
-`String.upper(1, 2)` is an `arityMismatch`.
+`String.upper(1, 2)` is an `arityMismatch`. A literal of a text given to a method of `String` that a literal lacks, as
+in `String.__len__("ab")`, becomes a `String`.
 `T.from_bytes(e)` for a type of numbers makes a number of the bytes `e`.
 :::
 
@@ -97,7 +98,7 @@ MojoGrimoire.Parse.TyEnv.numberMethod 1991928227759611410
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 4939786095220857110
+MojoGrimoire.Parse.TyEnv.namedMember 12001111640177059802
 
 MojoGrimoire.Parse.namesGeneric 12731460062443603710
 

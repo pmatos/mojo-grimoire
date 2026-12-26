@@ -18,7 +18,7 @@ is the only one: the text ends at the first.
    - `s.as_c_string_span()` on a string literal, on a `StaticString`, and on
      a `String` that may change, whose bytes get a zero byte after them. A
      part of a text, a `StringSpan`, has no such method: `typeMismatch`
-     (`span_c`). A value that no variable holds may not change:
+     (`span_c`, `span_*`). A value that no variable holds may not change:
      `immutablePlace` (`temp_owner`).
    - `CStringSpan(unsafe_from_ptr=p)`, where `p` is a `Pointer[c_char]`.
      Anything else is `noMatchingInit`: a pointer to `UInt8` or `Int8`, an
@@ -57,16 +57,20 @@ is the only one: the text ends at the first.
      `noMatchingMethod` (`eq_string`).
    - It is copied where a value is, as a pointer is, and by `p.copy()`
      (`copy`).
-   - `p.as_bytes()` gives the bytes before the zero byte as a view, for
-     `String(from_utf8=…)` and its two siblings (`from_utf8`). `p.ptr()`
+   - `p.as_bytes()` gives the bytes before the zero byte as a view that may
+     only read, for a loop, a subscript, `len`, `String(from_utf8=…)` and its two
+     siblings (`from_utf8`, `cstr_m2`, `bytes_*`). It refers to what `p` does.
+     `p.ptr()`
      gives a pointer that may only read: an assignment through it is
      `immutablePlace` (`mutspan`, `set_via_unsafe`).
    - `String(unsafe_from_utf8_ptr=q)` reads up to the zero byte at a pointer
      `q` to `c_char` or `UInt8` (`utf8_ptr`), and takes no other text or
-     address: `noMatchingInit`.
-5. **What it cannot do.** `p[i]` is `notAList` (`getitem_byte`), `p < q`, a
+     address: `noMatchingInit`. `StringSpan` and `StaticString` have no such
+     argument (`utf8_ptr3`, `span_from_*`, `static_*`).
+5. **What it cannot do.** `p[i]` is `notAList`, whatever is in the brackets
+   (`getitem_*`, `setitem_byte`), `p < q`, a
    loop over it and `if p` are `missingMethod` (`lt`, `iter`, `boolean`),
-   `hash(p)` is `typeMismatch`, and any other member is `unknownAttribute`
+   `hash(p)` is `typeMismatch` (`hash_alone`), and any other member is `unknownAttribute`
    (`members`, `bytelen`).
 6. **A zero byte in a `String`** ends the text for C there, and not the
    `String` (`nul_inside`, `cstr_embedded`).
@@ -78,9 +82,9 @@ is the only one: the text ends at the first.
 
 - Text whose bytes are not UTF-8, printed as it is. Making a `String` of it
   with `from_utf8=` raises `invalid UTF-8 at byte index 1`.
-- `CStringSpan` of memory that has no zero byte, which nothing bounds.
+- `CStringSpan` of memory that has no zero byte, which nothing bounds, and that
+  of a part of a `StaticString`, which goes on after the part.
 
 ## Status
 
-Steps 1 to 3 are done. The model has a text for C only to pass it to a C
-function, and `behind.json` lists what it does not agree on.
+All steps are done, and `behind.json` lists what the model does not agree on.

@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.Implicit
+import MojoGrimoire.Parse.PointerInfer
 
 /-!
 The constructors, operators and methods of a list that a text of the
@@ -38,7 +39,7 @@ elements have what the function named `m` needs of them. -/
 def TyEnv.listFunction (prog : Program) (env : TyEnv) (g m : Name) (t : Ty) (more : List Ty)
     (needs : Bool) (u : Ty) (rs : List (Bool × Ty × TypedArg)) : Expr × Option Ty :=
   if needs then
-    (.call (functionName g ((t :: more).map Print.tyText))
+    (.call (functionName g ((closedTypes (t :: more)).map Print.tyText))
       (rs.map fun (owned, u, r) => env.listArgument prog owned u r), some u)
   else
     let unproven := match innermost t with
@@ -51,6 +52,8 @@ one is a list, or, when `inPlace` holds, `xs += ys` or `xs *= n`: it copies
 elements, and `*` destroys them too, which a type parameter must allow. -/
 def TyEnv.listOperation (prog : Program) (env : TyEnv) (inPlace : Bool) (op : BinOp)
     (left right : TypedArg) : Option (Expr × Option Ty) := do
+  let (left, right) := if [left, right].any (·.2 == some (.list textSpan)) then
+      (if inPlace then left else env.heldElement prog left, env.heldElement prog right) else (left, right)
   let (_, some (.list t)) := left | none
   let copies := copyingOf prog t != .none && (op != .mul || !lacksBound prog (innermost t) "Deinitable")
   let u := if inPlace then .noneType else Ty.list t

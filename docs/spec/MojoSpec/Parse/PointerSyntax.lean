@@ -145,7 +145,7 @@ MojoGrimoire.Parse.untrackedName? 4602820757689260484
 
 MojoGrimoire.Parse.pointerCast 11143356371588834118
 
-MojoGrimoire.Parse.foreignPointer? 8775039136595647737
+MojoGrimoire.Parse.foreignPointer? 10657427560421546882
 
 MojoGrimoire.Parse.bracketsFollow 2261783017131079770
 

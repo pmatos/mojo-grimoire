@@ -35,11 +35,15 @@ def referenceGiven? (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
 
 /-- What stands for the operation `op` of `left`, a value of a type of the
 language, on `right`, a method named without a call: a call that fits no form of
-the operator. The arms of `and` and `or` are tested, so they are looked at alone. -/
+the operator, or not the only one, as that of `+` and `*` on a String (#1820). The arms of `and` and `or` are tested, so they are looked at alone. -/
 def referenceOperand? (op : BinOp) (left right : Expr × Option Ty) : Option (Expr × Option Ty) := do
   guard (isReference right && op != .and && op != .or)
   let t ← left.2
   guard !(t matches .struct _)
+  -- A text has no other operators.
+  if t matches .string | .str _ then
+    unless compares op || op == .add || op == .mul do return (.binary op left.1 (.int 0), none)
+  if t == .string && (op == .add || op == .mul) then return (.call chainMisfit [], none)
   return (.call (methodCallee (typeName t) (operatorNoMatch (binaryMethod op))) [], none)
 
 end MojoGrimoire.Parse

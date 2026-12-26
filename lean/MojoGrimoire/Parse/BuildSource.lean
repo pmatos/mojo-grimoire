@@ -236,6 +236,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       cases := prog.cases ++ own.cases
       constants := prog.constants ++ own.constants.map fun c =>
         if c.owner.isNone then { c with before := c.before + prog.order.length } else c
-      signatures := prog.signatures ++ own.signatures }
+      signatures := prog.signatures ++ own.signatures
+      shown := prog.shown ++ (own.structs.filter fun sd => (typeModules.lookup sd.name).isSome).map fun sd => (sd.name, sd.name) }
 
 end MojoGrimoire.Parse

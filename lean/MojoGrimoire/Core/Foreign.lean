@@ -40,14 +40,13 @@ def foreignCallee? : Expr → Option Name
   | .funRef x => foreignFunction? x
   | _ => none
 
-/-- The types of C that are number types of Mojo under another name. The last
-five are types of their own in Mojo, with the values and the operations of the
-type given here. -/
+/-- The types of C that are number types of Mojo. The last five are types of their
+own, and the others types of Mojo under another name. -/
 def foreignTypes : List (Name × NumTy) :=
   [("c_short", .int .int16), ("c_ushort", .int .uint16), ("c_int", .int .int32), ("c_uint", .int .uint32),
    ("c_uchar", .int .uint8), ("c_size_t", .int .uint), ("c_ssize_t", .int .int), ("c_pid_t", .int .int32),
-   ("c_float", .float .float32), ("c_double", .float .float64), ("c_char", .int .int8), ("c_long", .int .int64),
-   ("c_ulong", .int .uint64), ("c_long_long", .int .int64), ("c_ulong_long", .int .uint64)]
+   ("c_float", .float .float32), ("c_double", .float .float64), ("c_char", .int .cChar), ("c_long", .int .cLong),
+   ("c_ulong", .int .cULong), ("c_long_long", .int .cLongLong), ("c_ulong_long", .int .cULongLong)]
 
 /-- What a text for C, Mojo's `CStringSpan`, points to: bytes with a zero byte
 after them (#1907). A text for C is a pointer to it in the model. No source can
@@ -55,7 +54,7 @@ write the name, which has a space. -/
 def foreignText : Ty := .struct "C text"
 
 /-- The type of the characters of a text for C, Mojo's `c_char`. -/
-def foreignChar : Ty := .num (.int .int8)
+def foreignChar : Ty := .num (.int .cChar)
 
 /-- The name of the type of a text for C in the library (#2086). -/
 def foreignTextName : Name := "CStringSpan"
@@ -108,7 +107,8 @@ inductive ForeignKind where
   deriving DecidableEq
 
 /-- The kinds that a number of the type `t` passes, if the model has them. -/
-def NumTy.foreignKind? : NumTy → Option ForeignKind
+def NumTy.foreignKind? (t : NumTy) : Option ForeignKind :=
+  match t.settled with
   | .int .int | .int .uint | .int .int64 | .int .uint64 => some .word
   | .int .int32 | .int .uint32 => some .half
   | .int .int16 => some .int16

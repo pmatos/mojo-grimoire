@@ -98,6 +98,17 @@ This rule explains the recorded result of every probe in this folder.
    - The messages name what is wrong: the first character, the last one, or
      anything between (`nm_float`, `fl_suffix`).
 
+10. **Number types with too many arguments.** `Int("ff", 16)`, `Bool(1, 2)`, `Int8(1, "a")` and
+    `Int("12", base=16)` are `noMatchingInit`, once the names in the arguments are known
+    (`num_*`). `Int()` is 0 (`num_none`).
+11. **`ord` and `from_u32` named on a value**, `c.ord("b")`, do what they do on the type,
+    without the value (`value_*`). `c.ord()` is `noMatchingMethod`, `Codepoint.ord()`
+    `noMatchingInit`.
+12. **A function as an argument of a text's method.** The name of an overloaded function
+    is `ambiguousCall`, wherever a text could stand: `s.find(ko)`, `s + ko`, `ko in s`,
+    `String(ko)`. Where a number is expected, or for a function with one declaration, it is
+    `typeMismatch` (`fn_*`).
+
 ## Rejections with no class
 
 These programs are left out of the probes, as their diagnostic has no class:

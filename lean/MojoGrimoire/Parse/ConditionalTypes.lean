@@ -203,23 +203,27 @@ def functionList? (prog : Program) (t exp : Ty) (es : List Expr) (infer : List T
   else none
 
 /-- The declaration of the variable `h` that is the error of a conditional whose
-inferred arms have no type in common: two names of types are no values at all. -/
-def misfitArms (h : Name) : List (Expr × Option Ty) → Stmt
-  | [(e, some t), (_, some u)] =>
-    if isTypeValueTy t && isTypeValueTy u then .decl h t (some e) else .decl h .noneType (some (.int 0))
-  | _ => .decl h .noneType (some (.int 0))
+inferred arms have no type in common: two names of types are no values at all, and braces that
+make no value of the type of the other arm keep their own error. -/
+def misfitArms (h : Name) (a b : Expr) (infer : Expr → Expr × Option Ty) : Stmt :=
+  match infer a, infer b with
+  | (e, some t), (_, some u) =>
+    if isTypeValueTy t && isTypeValueTy u then .decl h t (some e)
+    else .decl h .noneType (some (if inBraces a != inBraces b then .call "$setOf" [] else .int 0))
+  | _, _ => .decl h .noneType (some (.int 0))
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
 expected of: that type for a list literal and for an arm that takes its type from its place
-(`lacksType`), and nothing otherwise. -/
+(`takesExpected`), and nothing otherwise. -/
 def armExpected (exp : Ty) (a : Expr) : Ty :=
-  if a matches .list .unknown _ || lacksType a then exp else .unknown
+  if a matches .list .unknown _ || takesExpected a then exp else .unknown
 
 /-- The type expected of the arm `a` beside the arm `b` (`armExpected`). Where nothing
-is expected of the conditional, `.c` is a member of the type of `b`, which `infer` gives. A
+is expected of the conditional, `.c` is a member of the type of `b`, which `infer` gives, and
+braces make a value of that type. A
 literal has a type of its own, without the members of the one that it gets by default. -/
 def armBeside (exp : Ty) (a b : Expr) (infer : Expr → Expr × Option Ty) : Ty :=
-  if exp != .unknown || !lacksType a || lacksType b then armExpected exp a else
+  if exp != .unknown || !takesExpected a || takesExpected b then armExpected exp a else
   match armTy? (infer b) with
   | some (.integer _) => .struct "IntLiteral"
   | some (.float _) => .struct "FloatLiteral"

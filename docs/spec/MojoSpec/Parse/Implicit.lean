@@ -23,16 +23,25 @@ places a boolean scalar becomes a $`\mathsf{Bool}`. A value that can be written 
 `var e: Error = [1]` is `noMatchingInit`.
 :::
 
+:::readable MojoGrimoire.Parse.misfitBraces
+*Rule: braces that do not fit a parameter.* An argument in braces that makes no value of the type of
+its parameter is a `typeMismatch`, where the same braces for a variable are `noMatchingInit`. It is `noMatchingInit`
+too when an `@implicit` initializer of that type takes the set or the dictionary that the braces are by themselves. An
+`Optional` and an `Error` can be made of any value, so there it is `noMatchingInit` for an argument too,
+but a dictionary for an `Optional` that holds another type, `{1: 2}` for an `Optional[Int]`, is a `typeMismatch`.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.inferPassed
 *Rule: converted arguments.* The new value that a conversion makes is
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
-none. A `ref` parameter takes one only when it is made from a value passed in
+none, so a variable of the type `StaticString` is no argument for `mut x: String`, nor for `ref x: String`. A `ref` parameter takes one only when it is made from a value passed in
 registers (`TyEnv.inMemory`), such as a literal or the `Int` that a call
 returns, and not from a place, a tuple or what a function that raises gives. A value that two
 initializers would convert equally well is not converted. A member `.c` and
-braces with names, `{x=1}`, get their type from the parameter whatever its convention is. Nothing
-converts to a view there but a string literal.
-A literal of a list is an argument like any other for a parameter of the type `Error`.
+braces, `{x=1}` or `{1, 2}`, get their type from the parameter whatever its convention is, and a list literal gets it from the
+parameter and its own elements (`leftToArgument`). Nothing converts to a view there but a string literal.
+A literal of a list or a dictionary is an argument like any other for a parameter of the type `Error`,
+which takes its text, unless the parameter is a reference: there it is `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.fitsParam MojoGrimoire.Parse.operandFor
@@ -55,9 +64,11 @@ is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins
-MojoGrimoire.Parse.inferConverted 12630998036272986223
+MojoGrimoire.Parse.misfitBraces 809650867358633182
 
-MojoGrimoire.Parse.TyEnv.inferPassed 608616841012180111
+MojoGrimoire.Parse.inferConverted 6227356258672163071
+
+MojoGrimoire.Parse.TyEnv.inferPassed 12350867657552095468
 
 MojoGrimoire.Parse.fitsParam 12792659099893244828
 

@@ -1,0 +1,22 @@
+struct S(Copyable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 1
+
+    def m(self) -> Int:
+        return 1
+
+    def n(self) -> Int:
+        return 1
+
+    def n(self, x: Int) -> Int:
+        return 1
+
+
+def main() raises:
+    var s = S()
+    var t = String("a")
+#each
+    $body
+#end

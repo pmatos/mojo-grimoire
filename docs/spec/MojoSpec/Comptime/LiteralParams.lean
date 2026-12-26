@@ -23,6 +23,13 @@ constant declared with no type: `f(3)`, `f(1 + 2)`. `3` fits a `FloatLiteral` to
 value is `typeMismatch`, a variable that holds `3` among them.
 :::
 
+:::readable MojoGrimoire.Comptime.convertedLiteral?
+*Rule: a variable of an open type of literals.* No value has the type of all literals,
+so `var x: IntLiteral = 3` is `typeMismatch`, after the errors of the value itself, and
+`var x: IntLiteral` alone is `invalidType`. Only a conversion gives the parameter:
+`var x: FloatLiteral = 1` makes `x` the literal `1.0`.
+:::
+
 :::readable MojoGrimoire.Comptime.appliedLiteral? MojoGrimoire.Comptime.takenType MojoGrimoire.Comptime.literalNamed?
 *Rule: the parameter is the literal.* In the body `a` is a name for the literal of
 the call. After `f(300)`, `var x: Int8 = a` gives `44`, as `var x: Int8 = 300` does.
@@ -39,7 +46,7 @@ MojoGrimoire.Comptime.namesLiterals 1515351461258591211
 
 MojoGrimoire.Comptime.literalParam? 14876787587369555804
 
-MojoGrimoire.Comptime.literalsIn? 17704999056454181613
+MojoGrimoire.Comptime.literalsIn? 17315658179900099293
 
 MojoGrimoire.Comptime.ordinaryOf 6390169758838850369
 
@@ -52,6 +59,8 @@ MojoGrimoire.Comptime.anyLiteral 5190259535165167177
 MojoGrimoire.Comptime.appliedLiteral? 8071795134131052921
 
 MojoGrimoire.Comptime.takenType 10316272288051970215
+
+MojoGrimoire.Comptime.convertedLiteral? 5483671850422734195
 
 MojoGrimoire.Comptime.literalNamed? 10822624844798467477
 ```

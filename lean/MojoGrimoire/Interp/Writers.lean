@@ -97,7 +97,7 @@ def Value.reprPieces (v : Value) : List String :=
   let named (name : String) := name :: "(" :: numberPieces v.show ++ [")"]
   match v with
   | .int _ | .intLit _ => named "Int"
-  | .num x => named (if x.ty == .bool then x.ty.simdName else x.ty.name)
+  | .num x => named (if x.ty == .bool then x.ty.simdName else x.ty.settled.name)
   | .string text => textReprPieces text
   | v => [v.show]
 

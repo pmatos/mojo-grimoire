@@ -1,0 +1,6 @@
+from std.ffi import external_call, c_int, c_size_t, c_char, get_errno, set_errno
+
+
+#each
+$body
+#end

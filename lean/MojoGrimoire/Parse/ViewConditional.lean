@@ -120,6 +120,32 @@ def TyEnv.viewArms? (prog : Program) (env : TyEnv) (a b : Expr) : Option (ViewAr
   guard (env.picked prog a b).isNone
   env.pairedArms? prog a b (env.viewArm? prog a) (env.viewArm? prog b)
 
+/-- The types of the arms `a` and `b` of a conditional, when both are lists of views, as types that name what
+their views show (#1820). -/
+def TyEnv.listArms? (prog : Program) (env : TyEnv) (a b : Expr) : List (Option Ty) :=
+  let arms := [a, b].map fun e => (env.heldElement prog (inferExpr prog env .unknown e)).2
+  if arms.all (· matches some (.list (.listIter _ (.held ..)))) then arms else []
+
+/-- The type of the conditional with the arms `a` and `b`, two views of texts or two of elements of one type,
+when no slice of one place stands for it: a view whose type names what either arm shows (#1820). -/
+def TyEnv.eitherView? (prog : Program) (env : TyEnv) (a b : Expr) : Option Ty := do
+  guard ((env.picked prog a b).isNone && (env.viewArms? prog a b).isNone)
+  let arms := (leaves a ++ leaves b).map (inferExpr prog env .unknown)
+  if let [some l, some m] := env.listArms? prog a b then return ← if l == m then some l else none
+  let shown (t : Ty) : Option Ty := match t with
+    | .listIter u (.view _) | .listIter u (.held ..) => some u
+    | t => if t == staticText then some (.struct "$text") else none
+  let some x := (arms.head?.bind (·.2)).bind shown | none
+  guard (arms.all fun r => r.2.bind shown == some x)
+  let held ← ((env.heldTogether prog (arms.filter (·.2.any isView))).head?.bind (·.2))
+  guard (held matches .listIter _ (.held ..))
+  pure held
+where
+  /-- The arms of the conditional `e`, with those of one in an arm, or `e` alone. -/
+  leaves : Expr → List Expr
+    | .call "$if" [_, x, y] => leaves x ++ leaves y
+    | e => [e]
+
 /-- Whether it is known what the conditional with the arms `a` and `b`, one of
 them a view, gives: a reference to one of two variables, a view
 (`TyEnv.viewArms?`), or no value, when the elements differ in type or only one of
@@ -138,7 +164,8 @@ def TyEnv.knownViews (prog : Program) (env : TyEnv) (a b : Expr) : Bool :=
       listed w && (env.viewArm? prog v).any (·.bases.all fun p => !(env.placeTy prog p).any isView))
   let elem (e : Expr) : Option Ty := (env.viewArm? prog e).bind (·.bases.head?.bind (env.shownElem? prog))
   let unlike := (elem a).any fun t => (elem b).any (t != ·)
-  unlike || (env.picked prog a b).isSome || (env.viewArms? prog a b).isSome || alone a b || alone b a
+  unlike || (env.picked prog a b).isSome || (env.viewArms? prog a b).isSome || (env.eitherView? prog a b).isSome ||
+    !(env.listArms? prog a b).isEmpty || alone a b || alone b a
 
 /-- Whether the inferred `e` is a conditional of which it is known that it gives no
 value, as its arms, one of them a view, have no type in common. -/

@@ -1,0 +1,12 @@
+{"template": "named.template", "cases": [
+{"name": "named_variable", "statements": ["var m: TString = t\"<{n}>\"", "n = 5", "print(m)"], "outcome": "finished", "stdout": ["<5>"]},
+{"name": "named_tuple", "statements": ["var t: Tuple[TString, Int] = (t\"<{n}>\", 2)", "print(t)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Tuple' parameter 'Ts' has 'AnyType' type, but value has type 'AnyStruct[TString[_, _]]'"},
+{"name": "named_argument", "statements": ["print(shown(t\"<{n}{s}>\"))"], "outcome": "finished", "stdout": ["<1ab>", "1"]},
+{"name": "named_argument_held", "statements": ["var m = t\"<{n}>\"", "n = 5", "print(shown(m))"], "outcome": "finished", "stdout": ["<5>", "1"]},
+{"name": "named_argument_text", "statements": ["print(shown(s))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'shown': value passed to 'm' cannot be converted from 'String' to 'TString[m.origins, m.array_origin]', it depends on an unresolved parameter 'origin_of(m.origins)'"},
+{"name": "named_argument_literal", "statements": ["print(shown(\"a\"))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'shown': value passed to 'm' cannot be converted from 'StringLiteral[\"a\"]' to 'TString[m.origins, m.array_origin]', it depends on an unresolved parameter 'origin_of(m.origins)'"},
+{"name": "named_variable_text", "statements": ["var m: TString = s", "print(m)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'String' value to 'TString[_, _]'"},
+{"name": "named_variable_other", "statements": ["var m: TString = t\"<{n}>\"", "m = t\"<{n}>\"", "print(m)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'TString[origin_of(n), origin_of(__call_result_tmp__)]' value to 'TString[origin_of(n), origin_of(__call_result_tmp__)]'"},
+{"name": "named_two", "statements": ["both(t\"<{n}>\", t\"[{s}]\")"], "outcome": "finished", "stdout": ["<1> [ab]"]},
+{"name": "named_changed", "statements": ["var m: TString = t\"<{s}>\"", "s += \"c\"", "print(shown(m), m)"], "outcome": "finished", "stdout": ["<abc>", "1 <abc>"]}
+]}

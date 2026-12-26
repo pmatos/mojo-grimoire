@@ -10,8 +10,10 @@ import MojoSpec.Check.TextArgCode
 import MojoSpec.Check.SpanMembers
 import MojoSpec.Check.String
 import MojoSpec.Check.ForeignTexts
+import MojoSpec.Parse.TemplateHoles
 import MojoSpec.Parse.TemplateParts
-import MojoSpec.Parse.Templates
+import MojoSpec.Parse.TemplateTypes
+import MojoSpec.Parse.TemplateValues
 import MojoSpec.Core.TextTemplate
 import MojoSpec.Core.TextSplit
 import MojoSpec.Core.TextConstants
@@ -66,7 +68,11 @@ one takes, and the type of its result.
 
 {includeReadable "." MojoGrimoire.Parse.TemplateParts "What a t-string writes" MojoSpec.Parse.TemplateParts (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.Templates "T-strings that a variable holds" MojoSpec.Parse.Templates (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.TemplateTypes "The types of t-strings" MojoSpec.Parse.TemplateTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TemplateValues "T-strings as values" MojoSpec.Parse.TemplateValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TemplateHoles "Values that a t-string refers to" MojoSpec.Parse.TemplateHoles (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextTemplate "T-strings" MojoSpec.Core.TextTemplate (level := 1)}
 

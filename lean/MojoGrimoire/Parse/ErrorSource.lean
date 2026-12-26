@@ -70,12 +70,17 @@ def _ioError(e: Error) -> IOError:
 a key of a dictionary, or what an optional value holds. -/
 def emptyErrors : List Name := ["DictKeyError", "EmptyOptionalError"]
 
-/-- The modules of the library that declare its types of errors, and those of files and
-paths, by the name of the type. -/
+/-- The modules of the library that declare its types of errors, those of files and
+paths, and its small types without parameters, by the name of the type. -/
 def typeModules : List (Name × String) :=
   [("DictKeyError", "std.collections.dict"), ("EmptyDictError", "std.collections.dict"),
    ("EmptyOptionalError", "std.collections.optional"), ("IOError", "std.io.error"), ("IOErrorKind", "std.io.error"),
-   ("StopIteration", "std.iter.__init__"),
+   ("StopIteration", "std.iter.__init__"), ("StackTrace", "std.builtin.error"),
+   ("InlineLevel", "std.builtin.inline_level"), ("CallingConvention", "std.builtin.calling_convention"),
+   ("AddressSpace", "std.memory.address_space"), ("Ordering", "std.atomic.atomic"),
+   ("PrefetchOptions", "std.sys.intrinsics"), ("SourceLocation", "std.reflection.location"),
+   ("Level", "std.logger.logger"), ("TestSuite", "std.testing.suite"), ("Bench", "std.benchmark.bencher"),
+   ("BenchConfig", "std.benchmark.bencher"), ("BenchId", "std.benchmark.bencher"), ("BenchMetric", "std.benchmark.bencher"),
    ("FileHandle", "std.io.file"), ("BorrowedFileDescriptor", "std.io.file_descriptor"), ("Path", "std.pathlib.path"),
    ("NamedTemporaryFile", "std.tempfile.tempfile"), ("TemporaryDirectory", "std.tempfile.tempfile")]
 

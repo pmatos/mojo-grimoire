@@ -27,14 +27,16 @@ def TyEnv.textIterator? (prog : Program) (env : TyEnv) (p : Place) (t : Option T
 /-- The text that the iterator `e` of the type `t` walks and the method that made it,
 when `e` makes one (`TyEnv.textIterator?`). -/
 def textWalked? (e : Expr) (t : Ty) : Option ((Expr × Option Ty) × Name) := do
-  let (m, _) ← textIterKinds.find? fun (_, g) => genericOf? (typeName t) == some g
+  let (m, g) ← textIterKinds.find? fun (_, g) => genericOf? (typeName t) == some g
   let .list _ [.call _ [held]] := e | none
   let text := match held with
     | .method (.deref _ (.call f [e])) "$hold" _ =>
       if f == stringCallee wholeText then (e, some .string) else (.call f [e], some textSpan)
     | .method (.deref _ e) "$hold" _ => (e, some textSpan)
     | .method p "$hold" _ => (.place p, some textSpan)
-    | e => textOf (e, some staticText)
+    | e =>
+      if t == iteratorOf g [staticText] then textOf (e, some staticText)
+      else (.method (match e with | .place p => p | e => .deref "$refHeld" e) heldShown [], some textSpan)
   pure (text, m)
 
 /-- The list of the parts that the iterator `r` gives, when `r` makes one over a

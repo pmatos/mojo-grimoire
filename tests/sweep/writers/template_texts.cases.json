@@ -1,0 +1,13 @@
+{"template": "mixed_main.template", "cases": [
+{"name": "template_empty", "statements": ["var b = Buf()\nb.write(t\"\", \"a\")\nb.write(t\"{1}\")\nprint(b.s)"], "outcome": "finished", "stdout": ["[][a][][][1][]"]},
+{"name": "template_adjacent", "statements": ["var b = Buf()\nb.write(t\"{1}{2}x{Q(3)}{e(4)}\")\nprint(b.s)"], "outcome": "finished", "stdout": ["e 4", "[][][1][][][2][x][<][][3][>][][][4][]"]},
+{"name": "template_variable", "statements": ["var b = Buf()\nvar t = t\"{1}x{2}{3}\"\nb.write(t)\nb.write(t, \"y\", t)\nprint(b.s)"], "outcome": "finished", "stdout": ["[][][1][x][][2][][][3][][][][1][x][][2][][][3][][y][][][1][x][][2][][][3][]"]},
+{"name": "template_nested", "statements": ["var b = Buf()\nb.write(t\"{t\"a{1}\"}\", Q(3))\nprint(b.s)"], "outcome": "finished", "stdout": ["[][a][][1][][][<][][3][>]"]},
+{"name": "template_nested_variable", "statements": ["var b = Buf()\nvar t = t\"{1}\"\nb.write(t\"{t}|{t}\")\nprint(b.s)"], "outcome": "finished", "stdout": ["[][][][1][][|][][][1][][]"]},
+{"name": "template_in_tuple", "statements": ["var b = Buf()\nb.write((t\"{1}\", 2))\nprint(b.s)"], "outcome": "finished", "stdout": ["[(][][][][1][][, ][][2][][)]"]},
+{"name": "template_in_optional", "statements": ["var b = Buf()\nb.write(Optional(t\"{1}{2}\"))\nprint(b.s)"], "outcome": "finished", "stdout": ["[][][1][][][2][]"]},
+{"name": "template_transferred", "statements": ["var b = Buf()\nvar t = t\"{1}\"\nb.write(t^)\nprint(b.s)"], "outcome": "finished", "stdout": ["[][][1][]"]},
+{"name": "template_print", "statements": ["var b = Buf()\nvar t = t\"{1}\"\nt.write_to(b)\nprint(b.s)"], "outcome": "finished", "stdout": ["[][][1][]"]},
+{"name": "template_no_holes", "statements": ["var b = Buf()\nb.write(t\"abc\")\nvar t = t\"q\"\nb.write(t)\nprint(b.s)"], "outcome": "finished", "stdout": ["[abc][q]"]},
+{"name": "template_string", "statements": ["var s: String = \"k\"\ns.write(t\"{1}{2}\")\nvar t = t\"{s}!\"\nprint(s, t, String(t), String(t, t))"], "outcome": "finished", "stdout": ["k12 k12! k12! k12!k12!"]}
+]}

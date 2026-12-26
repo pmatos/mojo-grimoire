@@ -24,14 +24,15 @@ holds counts only up to the first such byte. A value that crosses in memory take
 register, so `labs((1, 2, 3), -5)` gives 5.
 :::
 
-:::readable MojoGrimoire.Interp.resultRegisters MojoGrimoire.Interp.foreignValue MojoGrimoire.Interp.foreignResult
+:::readable MojoGrimoire.Interp.resultRegisters MojoGrimoire.Interp.foreignValue MojoGrimoire.Interp.widerResult MojoGrimoire.Interp.foreignResult
 *Rule: what a program gets.* A C function leaves its results in registers, words and
 floating-point numbers apart. The program takes the bytes that its type has there. So it takes the
 low bits of a result that is wider than the type it asks for, and for `Bool` the lowest bit. A pair
 of `Int32` takes both halves of one word, and an array or a struct takes a number for each of its parts. An
 `Optional` of a pointer holds nothing when the address is 0, and any other one when its flag is
-0. A program
-that takes a byte which the function does not give is outside the subset.
+0. An integer that has more bytes than the function gives misses the others: a program may take it and
+leave it unused, but one that reads it is outside the subset. So is a program that takes such a byte
+as a part of any other value.
 :::
 
 ```pins
@@ -50,5 +51,7 @@ MojoGrimoire.Interp.resultRegisters 15590622882504802589
 
 MojoGrimoire.Interp.foreignValue 13518053592393920347
 
-MojoGrimoire.Interp.foreignResult 17487040706237198015
+MojoGrimoire.Interp.foreignResult 5043517916778885992
+
+MojoGrimoire.Interp.widerResult 1814155530931599994
 ```

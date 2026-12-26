@@ -119,6 +119,12 @@ of which only `Writer` is known.
     `print(a, b)` checks the types of all its arguments before it writes any
     (`eo_print_two`, `eo_print_moved`, `eo_print_uninit`).
 
+### T-strings given to a writer
+
+19. **A t-string writes a text before each hole and after the last one**, also an empty one: `w.write(t"{1}")` calls
+    `write_string` with an empty text, `1` and an empty text (`template_empty`, `template_adjacent`). So does a
+    t-string in a hole, and a variable that holds one (`template_nested`, `template_nested_variable`).
+
 ## Left out
 
 - `ArcPointer`, references held by a writer and loops over characters are the

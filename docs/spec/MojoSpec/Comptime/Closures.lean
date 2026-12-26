@@ -83,7 +83,8 @@ MojoGrimoire.Comptime.declarePlain 13066947931315509708
 
 MojoGrimoire.Comptime.closureInit 18195121895709906784
 
-MojoGrimoire.Comptime.declareClosure 5316966690958098139
+MojoGrimoire.Comptime.declareClosure 2185850088646640232
+
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 

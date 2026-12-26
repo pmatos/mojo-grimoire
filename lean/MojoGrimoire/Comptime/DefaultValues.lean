@@ -30,6 +30,8 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   if (literalGiven? p.ty e).isSome then return e
   if literalDefault p.ty e then return e
   let read (t : Ty) : M Expr := do
+    -- A view of any text shows one that the program holds from its start.
+    let t := if isTextSpan t then staticText else t
     match ← r.meaning sc t e with
     -- A `DType` or a number of lanes is made for the running program, as each use of one is.
     | .value e' u => if u == dtypeTy then r.expr sc e else if u == lengthTy then pure (.call "SIMDLength" [e']) else pure e'
@@ -54,11 +56,11 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   modify fun st => { st with extra := [] }
   let e ← caught (do
     let t ← r.ty sc p.ty
-    if !isOpen && !(Ty.structNames t).any (isArchetype out) then return ← read t
+    if !isOpen && !isTextSpan t && !(Ty.structNames t).any (isArchetype out) then return ← read t
     -- Whether it is a value of a type that a parameter in brackets gives is
-    -- known where that has a value.
-    let _ ← read (if t matches .struct _ then .unknown else t)
-    symbolFor (.other s!"{sc.within.name} {p.name}") t) fun e => do
+    -- known where that has a value. The origin of a view is such a parameter.
+    let _ ← read (if t matches .struct _ || isTextSpan t then .unknown else t)
+    symbolFor (.other s!"{sc.within.name} {p.name}") (if isTextSpan t then staticText else t)) fun e => do
       let x ← marked e
       addExtra (.expr (.call x []))
       pure (.call x [])

@@ -25,6 +25,7 @@ section on the declarations of tuple types gives it.
 - A list or an array is the name of its type, then `([`, the
   representations of its elements separated by `, `, and `])`. A view is written so
   too.
+- A view of a text is written as its text.
 - A vector is the name of its type, then in parentheses its lanes as they are
   printed: `SIMD[DType.int32, 2](1, 2)`. A type of vectors has its name
   everywhere.
@@ -56,7 +57,7 @@ in braces, the greatest count first. A deque and a linked list are represented a
 `print` writes, in parentheses after the name.
 :::
 
-:::readable MojoGrimoire.Parse.reprSource MojoGrimoire.Parse.reprDecl MojoGrimoire.Parse.representable MojoGrimoire.Parse.unnamedRepr
+:::readable MojoGrimoire.Parse.reprSource MojoGrimoire.Parse.reprText MojoGrimoire.Parse.reprDecl MojoGrimoire.Parse.representable MojoGrimoire.Parse.unnamedRepr
 *Definition: the declarations of `repr`.* `repr(x)` writes to a new `String`. What
 writes is a function of its own, which `x.write_repr_to(w)` calls too, and
 `format` for a field with `!r`. A program declares both once for
@@ -85,9 +86,9 @@ MojoGrimoire.Parse.reprPartsSource 6439379013287290516
 
 MojoGrimoire.Parse.reprSource 9888651788516257516
 
-MojoGrimoire.Parse.reprDecl 6239063345037525013
+MojoGrimoire.Parse.reprDecl 14903169848944259372
 
-MojoGrimoire.Parse.representable 16186746343323253077
+MojoGrimoire.Parse.representable 16831266456025674546
 
 MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 
@@ -99,7 +100,7 @@ MojoGrimoire.Parse.reprRowSource 4042749113359313855
 
 MojoGrimoire.Parse.headPieces 8717998047475445552
 
-MojoGrimoire.Parse.reprWriterSource 13016646430686760088
+MojoGrimoire.Parse.reprWriterSource 12207345873380425113
 
 MojoGrimoire.Parse.packHead 15315667468061630206
 
@@ -110,4 +111,6 @@ MojoGrimoire.Parse.reprTableSource 9032148616892765006
 MojoGrimoire.Parse.reprVariantSource 15571227800382290895
 
 MojoGrimoire.Parse.reprCounterSource 11520284656010430523
+
+MojoGrimoire.Parse.reprText 14070590998129605233
 ```

@@ -321,7 +321,7 @@ def opaqueImports (imports : List Name) (declared : Name → Bool) : List Name :
 has in brackets, if it has one, when the file imports `s` (#2086). -/
 def foreignPointer? (s : Name) (fuel : Nat) : P (Option Ty) := do
   let shape := if s == foreignTextName then some (foreignText, PointerKind.reading) else
-    (opaqueNames.lookup s).map (.noneType, ·)
+    (opaqueNames.lookup s).map (noneTy, ·)
   let some (t, written) := shape | return none
   if !(← get).imports.contains s && !(← get).library then return none
   let (kind, o) ← if ← acceptSym "[" then do

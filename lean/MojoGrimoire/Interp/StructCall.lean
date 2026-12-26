@@ -315,7 +315,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   if makesHeld m || m == heldShown then
     let v ← readRef r
-    return ← give (← if makesHeld m then pure (.value v) else do pure (.ref (← alloc v)))
+    return ← give (← if makesHeld m || (placeTy prog env p) matches some (.list _) then pure (.value v) else do pure (.ref (← alloc v)))
   let t := placeTy prog env p
   let move := if ownsInits prog false then some (movedElement prog fuel ev t) else none
   if m == unsetResize then

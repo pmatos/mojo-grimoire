@@ -63,12 +63,14 @@ filled in:
    `def(mut s: S) thin -> ref[s.n] Int`. The places are told by the position of
    the parameter and the part of it, so the parameter's name does not matter
    (`rr_ty_othername`), nor does the order of several places (`rr_two_ty_swap`),
-   nor which element of a list it is (`rr_ty_elem2`). A `ref` without places is
+   nor which element of a list or an array it is, whatever the index
+   (`rr_ty_elem2`, `el_*`). A `ref` without places is
    an error (`rr_ty_empty`).
 3. **It converts to a type with more places.** `ref[s.n]` converts to `ref[s]`,
    and `ref[a]` to `ref[a, b]`, never the other way (`rr_ty_wider`,
    `rr_two_from_one`, `rr_wide_to_narrow`, `rr_one_from_two`). An element of a
-   list is no part of the list here (`rr_ty_elem_whole`). What a call then
+   list is no part of the list here (`rr_ty_elem_whole`, `el_list_whole`), but one
+   of an array is a part of the array (`el_array_whole`). What a call then
    borrows is what the type says (`rr_wide_excl_ty`). The
    parameters that the function's reference points into must have equal conventions
    (`rr_imm_to_mut`, `rr_mut_to_imm`, `rc_*_ref_*`, `rc_*_wide_*`). Any other parameter

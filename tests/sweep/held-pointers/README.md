@@ -111,16 +111,14 @@ hold a pointer, a view, or a struct with an origin parameter.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 11. It agrees on 1,320 of the 1,361
-probes. The other 41 are in `behind.json` under #1822:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 11. It agrees on 1,330 of the 1,361
+probes. The other 31 are in `behind.json` under #1822:
 
-- views as the elements of a list literal, of a set, or as keys (`cq_spans`, `hv_set`), and the hash of a struct with
-  an origin parameter (`hv_field`);
-- `+` and `+=` of lists of pointers (`cm_sum`, `cm_iadd`);
+- the hash of a struct with an origin parameter (`hv_field`);
 - a loop over an optional value (`n4_o_it`), `None`
   as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`), and a pointer
   to the variable of a comprehension (`f_enu`);
-- pointers and views that a closure takes from the scope around it (`n3_cl_*`, `n2_u_cap`);
+- pointers and views that a closure takes from the scope around it (`n3_cl_cp`);
 - operations that the model lacks, such as `unsafe_get` and `as_imm` of a view, `Bool(s)`, `s.copy()`,
   `List[Pointer[…]](capacity=…)`, and `reversed` and `enumerate` of a view;
 - another class of error for a pointer compared with itself, where the compiler names the two

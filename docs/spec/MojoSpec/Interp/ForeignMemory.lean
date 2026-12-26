@@ -48,7 +48,7 @@ subset.
 
 :::readable MojoGrimoire.Interp.memoryFunctions MojoGrimoire.Interp.runOnMemory
 *Definition: the table.* The table says what each of these functions takes.
-`open`, `read`, `clock_gettime` and `getrusage` call the system and give -1 for
+`read`, `clock_gettime` and `getrusage` call the system and give -1 for
 each of its errors.
 `strtoull` stores the address where the number ends, unless the address for it
 is 0. `malloc_trim` finds no memory to give back. The functions for the
@@ -71,9 +71,9 @@ MojoGrimoire.Interp.sleepFor 14470255089545801168
 
 MojoGrimoire.Interp.joinThread 18190122475975043157
 
-MojoGrimoire.Interp.memoryFunctions 4864009773023106236
+MojoGrimoire.Interp.memoryFunctions 11468219949153002094
 
-MojoGrimoire.Interp.runOnMemory 15778740366430321137
+MojoGrimoire.Interp.runOnMemory 2473056326201308595
 
 MojoGrimoire.Interp.unended 13510521016707366619
 ```

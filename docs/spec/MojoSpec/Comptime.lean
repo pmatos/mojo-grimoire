@@ -89,6 +89,7 @@ import MojoSpec.Comptime.RepeatedNames
 import MojoSpec.Comptime.Declaration
 import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Expand
+import MojoSpec.Comptime.NamedMethods
 import MojoSpec.Comptime.Program
 import MojoSpec.Comptime.Conformance
 import MojoSpec.Comptime.Requirements
@@ -97,6 +98,7 @@ import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
 import MojoSpec.Comptime.OrderingValues
 import MojoSpec.Parse.CallPlaces
+import MojoSpec.Parse.OperatorPlaces
 import MojoSpec.Parse.Places
 import MojoSpec.Parse.AssertPlaces
 import MojoSpec.Parse.SmallCalls
@@ -315,6 +317,8 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.NamedMethods "Methods named without a call" MojoSpec.Comptime.NamedMethods (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Expand "The program without compile-time code" MojoSpec.Comptime.Expand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Program "The program that runs" MojoSpec.Comptime.Program (level := 1)}
@@ -325,6 +329,8 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Parse.Places "The place of a call" MojoSpec.Parse.Places (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.CallPlaces "The place of the caller" MojoSpec.Parse.CallPlaces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OperatorPlaces "The place of an operator" MojoSpec.Parse.OperatorPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.AssertPlaces "The places of asserts" MojoSpec.Parse.AssertPlaces (level := 1)}
 

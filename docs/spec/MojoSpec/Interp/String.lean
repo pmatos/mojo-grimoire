@@ -76,8 +76,7 @@ runs. Bytes that are not checked and spell no text give no value here.
 :::
 
 :::readable MojoGrimoire.Interp.gatherValue
-*Lists of views.* A view that is added comes after the others. `v in l` compares the texts that
-the views show.
+*Lists of views.* `v in l` compares the texts that the views show.
 :::
 
 :::readable MojoGrimoire.Interp.stringValue (pin := MojoGrimoire.Core.stringUpper) (pin := MojoGrimoire.Core.stringLower) (pin := MojoGrimoire.Core.stringAffixMatches) (pin := MojoGrimoire.Core.integerOfText)
@@ -106,7 +105,7 @@ MojoGrimoire.Interp.Arg.read 15426421189072208981
 
 MojoGrimoire.Interp.Arg.text 13680594262740157317
 
-MojoGrimoire.Interp.stringValue 10963702937954198002
+MojoGrimoire.Interp.stringValue 5623051418599643337
 
 MojoGrimoire.Core.stringUpper 13762860404100406425
 
@@ -160,11 +159,11 @@ MojoGrimoire.Core.floatOfText 5922401261535300332
 
 MojoGrimoire.Interp.Arg.operand 2056265402362332585
 
-MojoGrimoire.Interp.reprCall 4473847425358714340
+MojoGrimoire.Interp.reprCall 13758113303255654027
 
 MojoGrimoire.Interp.writtenRepr 12150372335072149260
 
 MojoGrimoire.Interp.heldText 10514289291460738106
 
-MojoGrimoire.Interp.gatherValue 8250843536777894930
+MojoGrimoire.Interp.gatherValue 13531077374320390838
 ```

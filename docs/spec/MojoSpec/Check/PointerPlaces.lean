@@ -42,10 +42,15 @@ $`T`, and $`o` is the origin of that view. A generic parameter `ref x: T` given 
 a parameter.
 :::
 
-:::readable MojoGrimoire.Check.PassedOrigin.viewed MojoGrimoire.Check.partAt MojoGrimoire.Check.Located.givenTo
+:::readable MojoGrimoire.Check.eachPart MojoGrimoire.Check.bytesStep MojoGrimoire.Check.PassedOrigin.viewed MojoGrimoire.Check.partAt MojoGrimoire.Check.Located.givenTo
 *Rule: the origin of a view of a text.* A view of a `String` has the bytes of the
-text as its origin, and can only read them. A part of a view has the origin of
+text as its origin, and can only read them. The view of the bytes themselves, `s.as_bytes()`, has the same origin,
+and can change them where the program can change $`s`. A part of a view has the origin of
 that view. The same holds for a pointer to the bytes that a view of a text shows. A view of a literal has the static origin, which never ends.
+In `[w.strip() for w in words]` the name $`w` stands for every element of `words`, and the views have
+the origin `words["bytes"]`: a change of the list ends them, and `words[0] = "z"` does not. A view of
+`words[0]` itself has the origin `words["element"]["bytes"]`, which the assignment ends. A program
+cannot use a view with one of these origins where the other is expected.
 :::
 
 :::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.ownOrigins MojoGrimoire.Check.Signature.settled
@@ -82,7 +87,7 @@ MojoGrimoire.Check.OriginEnv 11596591183919807194
 
 MojoGrimoire.Check.Located.below 14509759448455072853
 
-MojoGrimoire.Check.Located.element 4538183386072834139
+MojoGrimoire.Check.Located.element 8926804580186848712
 
 MojoGrimoire.Check.Located.held 8401701068392790915
 
@@ -92,7 +97,7 @@ MojoGrimoire.Check.Located.join 2515578781658185622
 
 MojoGrimoire.Check.placeAt 4761738339058802045
 
-MojoGrimoire.Check.exprAt 1906149782238779528
+MojoGrimoire.Check.exprAt 2761133203322884933
 
 MojoGrimoire.Check.exprTyAt 17107837134950058855
 
@@ -106,7 +111,7 @@ MojoGrimoire.Check.referred 9952606184077978756
 
 MojoGrimoire.Check.Signature.settled 17869259719999775469
 
-MojoGrimoire.Core.OriginPart.resolve 6723162917291022728
+MojoGrimoire.Core.OriginPart.resolve 11589980601608532354
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
 
@@ -114,13 +119,13 @@ MojoGrimoire.Check.Located.shown 5936936558128737847
 
 MojoGrimoire.Check.Located.owned 8355683315601536628
 
-MojoGrimoire.Check.PassedOrigin.viewed 11045625731139599760
+MojoGrimoire.Check.PassedOrigin.viewed 8026649469074559289
 
 MojoGrimoire.Check.partAt 10238747113167944497
 
-MojoGrimoire.Check.Located.givenTo 7063966435239946915
+MojoGrimoire.Check.Located.givenTo 11245984199133326551
 
-MojoGrimoire.Check.Located.pointee 13854916752193326348
+MojoGrimoire.Check.Located.pointee 16600218771543712250
 
 MojoGrimoire.Check.Located.passedTy 6159099546671323286
 
@@ -128,7 +133,11 @@ MojoGrimoire.Check.argTyAt 11546138470215446910
 
 MojoGrimoire.Check.ownOrigins 10364720629350017377
 
-MojoGrimoire.Check.Located.got 1588331612045790276
+MojoGrimoire.Check.Located.got 2201494654436270614
 
-MojoGrimoire.Check.Located.subscript 6635119945634891291
+MojoGrimoire.Check.eachPart 731065527482652232
+
+MojoGrimoire.Check.bytesStep 5208285533271166412
+
+MojoGrimoire.Check.Located.subscript 7851828559892078603
 ```

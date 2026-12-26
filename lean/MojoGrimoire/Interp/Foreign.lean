@@ -38,6 +38,16 @@ def shiftLetter (first to : Int) (c : Int) : EvalM ForeignResult := do
   if c ≤ -2 && c ≥ -128 then return given .int32 (c + 256)
   pure (given .int32 (if first ≤ c && c < first + 26 then c - first + to else c))
 
+/-- Runs the call `n` of the system, whose arguments `argument` gives by their places. One that
+is not there, or too short, makes a call that reads it leave the subset. -/
+def callSystem (n : Int) (argument : Nat → Option Number) : EvalM Int := do
+  let some (ks, call) := systemCall n | throw (.outside s!"the system call {n}")
+  let some ns := ks.zipIdx.mapM fun (k, i) => (argument i).bind (foreignInt k)
+    | throw (.outside s!"the system call {n} with fewer arguments, or shorter ones, than the system reads")
+  -- The rights to a new file, which only some calls give.
+  let more := if n == 257 then ((argument 3).bind (foreignInt .uint32)).toList else []
+  call (ns ++ more)
+
 /-- Runs a call of the system with the numbers `args` for the registers
 `registers`, and gives its result. A call that reads a register which the
 program does not set is outside the subset. -/
@@ -45,10 +55,7 @@ def runSystemCall (registers : List String) (args : List Number) : EvalM Foreign
   let set := registers.zip args
   let some n := (set.lookup "rax").bind (foreignInt .int32)
     | throw (.outside "a call of the system whose number is of less than 32 bits")
-  let some (ks, call) := systemCall n | throw (.outside s!"the system call {n}")
-  let some ns := (systemRegisters.tail.zip ks).mapM fun (r, k) => (set.lookup r).bind (foreignInt k)
-    | throw (.outside s!"the system call {n} with fewer arguments, or shorter ones, than the system reads")
-  return given .int64 (← call ns)
+  return given .int64 (← callSystem n fun k => (set.lookup (systemRegisters.getD (k + 1) "")))
 
 /-- The C functions that work on memory, by what they take: an address is a
 `UInt64`. -/
@@ -67,6 +74,8 @@ def runForeign (f : Name) (args : List Number) (fixed : Option Nat := none) : Ev
     let some ns := (ks.zip words).mapM fun (k, x) => foreignInt k x
       | throw (.outside s!"an argument of the C function `{f}` that is not what C declares")
     pure ns
+  -- The rights to a new file, if the call gives them in the place `k`.
+  let rights (k : Nat) : Option Int := words[k]?.bind (foreignInt .uint32)
   if let some registers := callRegisters? f then return ← runSystemCall registers args
   match f with
   | "abs" => return magnitude .int32 ((← take [.int32]).headD 0)
@@ -83,6 +92,19 @@ def runForeign (f : Name) (args : List Number) (fixed : Option Nat := none) : Ev
     if b == 0 || (b == -1 && a == IntKind.int64.bounds.lower) then throw (.outside "a division by 0 or out of range in C")
     return given .int64 (a.tdiv b) ++ given .int64 (a.tmod b)
   | "usleep" => do waitFor (((← take [.uint32]).headD 0).toNat * 1000); return given .int32 0
+  | "syscall" =>
+    let number :: arguments := words | throw (.outside "a call of `syscall` without a number")
+    let some n := foreignInt .int64 number | throw (.outside "a call of `syscall` whose number is no `long`")
+    return given .int64 (← settle (← callSystem n (arguments[·]?)))
+  | "open" =>
+    let [path, flags] ← take [.uint64, .int32] | return []
+    return given .int32 (← settle (← openAt currentDirectory path.toNat flags (rights 2)))
+  | "openat" =>
+    let [directory, path, flags] ← take [.int32, .uint64, .int32] | return []
+    return given .int32 (← settle (← openAt directory path.toNat flags (rights 3)))
+  | "creat" =>
+    let [path, mode] ← take [.uint64, .uint32] | return []
+    return given .int32 (← settle (← openAt currentDirectory path.toNat 0x241 (some mode)))
   | "close" => return given .int32 (← settle (← closeDescriptor ((← take [.int32]).headD 0)))
   | "lseek" =>
     let [d, n, how] ← take [.int32, .int64, .int32] | return []
@@ -195,6 +217,11 @@ def callForeign (prog : Program) (call : FunDecl → List Arg → EvalM Result) 
     let some ns := (← numbers (all.eraseIdx i)).mapM (foreignInt .uint64) | outside
     pure (fd, ns.map Int.toNat)
   let rs ← match f, given? with
+    | "atexit", some 0 => do
+      let (fd, []) ← withFunction | outside
+      if fd.raises || !fd.params.isEmpty then outside
+      changeForeign fun s => { s with atEnd := fd.name :: s.atEnd }
+      pure (given .int32 0)
     | "pthread_create", some 2 => do
       let (fd, [tid, _, x]) ← withFunction | outside
       startThread prog tid fd x

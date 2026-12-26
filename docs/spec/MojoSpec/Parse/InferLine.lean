@@ -51,7 +51,8 @@ is the view itself, and a function may return a reference to it, `ref [x] T`.
 apart and one that writes stand for several statements, each in the scope of
 those before it. A place alone stands for what runs to name it, as the
 section on statements that only name a place says. One that gives a variable
-`f(e^*)^` stands for the lines of the section on transfers of whole values. Any other stands for itself.
+`f(e^*)^` stands for the lines of the section on transfers of whole values. A bare `return` in a function
+with the result `NoneType` gives its one value. Any other stands for itself.
 :::
 
 ```pins
@@ -67,7 +68,7 @@ MojoGrimoire.Parse.bindTargets 5628596798465479353
 
 MojoGrimoire.Parse.BodyScope.returned 2008637586353391402
 
-MojoGrimoire.Parse.BodyScope.inferLine 6148342693149704042
+MojoGrimoire.Parse.BodyScope.inferLine 17058217042221533785
 
 MojoGrimoire.Parse.bindWrites 16273566265606892049
 

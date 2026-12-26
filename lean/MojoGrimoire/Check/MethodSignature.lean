@@ -29,7 +29,8 @@ def seqElem : Ty → Bool
 hold when they are lists or arrays too, are views of a text, whose own `__ne__`
 compares them (#1820), or pointers (#1822). -/
 def holdsCompared : Ty → Bool
-  | .list u | .array u _ => holdsCompared u || isTextSpan u || (u matches .listIter _ (.pointer ..))
+  | .list u | .array u _ => holdsCompared u || isTextSpan u ||
+    (u matches .listIter _ (.pointer ..) | .listIter (.struct "$text") (.held ..))
   | _ => false
 
 /-- Whether the type `t` is one of arrays of pointers, or of arrays of them, which have an order (#1822). -/

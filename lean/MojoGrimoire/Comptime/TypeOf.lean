@@ -38,8 +38,12 @@ function with nothing else in it, whose arguments are the variables that `e`
 names. They are values that it may take, but for a parameter that the function
 around only reads. -/
 def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
-  let xs := ((sc.names.filter fun (x, m) => m.isVariable && Expr.names x e).map (·.1)).eraseDups
-  let ps ← xs.mapM fun x => do
+  let variables := (sc.names.filter (·.2.isVariable)).map (·.1)
+  let xs := (variables.filter (Expr.names · e)).eraseDups
+  -- The types of these may name the places of others, which come first.
+  let origins ← xs.flatMapM fun x => do
+    pure (((← typeOf sc (.place (.var x))).elim [] originParts).map (·.root))
+  let ps ← ((variables.filter fun x => origins.contains x && !xs.contains x).eraseDups ++ xs).mapM fun x => do
     let conv := match sc.within.params.find? (·.name == x) with
       | some p => if p.conv == .read then Conv.read else .owned
       | none => .owned
@@ -86,11 +90,27 @@ def outputTy? (x : Name) : M (Option Ty) := do
   let t := Ty.struct (appliedName "BorrowedFileDescriptor" [])
   pure (((findFun (← get).source ("$" ++ x)).map (·.result)).filter (· == t))
 
+/-- The type of the function that the name `g` alone stands for in the scope `sc`: one of
+the program, or of the library that is declared once. One that is declared several
+times has no type. -/
+def namedFunction? (sc : Scope) (g : Name) : M (Option Ty) := do
+  if (sc.names.lookup g).isSome then return none
+  let p := (← get).source
+  match p.funs.filter (·.name == g) with
+  | [_] => pure (some (functionType g))
+  | _ :: _ => pure none
+  | [] => match libraryHandle? p g [] with
+    | some (.ok _) => pure (some (functionType g))
+    | some (.error why) => reject sc why
+    | none => pure none
+
 /-- The type that the expression `e` has where the scope `sc` ends, if it is known.
 An error of `e` is one there. -/
 def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
   let sc := { sc with static := false }
-  if e == .place (.var "None") then return some .noneType
+  if let .place (.var g) := e then
+    if hasTypeOfNone sc e then return some typeOfNone
+    if let some t ← namedFunction? sc g then return some t
   match ← typeOrTraits? r sc e with
   | some (.type t) => return some (← unknownType s!"AnyStruct[{Print.tyText t}]")
   | some (.traits ks) => return some (← unknownType s!"AnyTrait[{" & ".intercalate ks}]")
@@ -108,7 +128,10 @@ def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
   if (← get).checking && !(e matches .place (.var _)) then
     if let some why ← errorOf sc e then reject sc why
   match ← typeOf sc e with
-  | some t => pure (some (settledTy t))
+  | some t =>
+    -- The type of a view of a text, or of a list of them, names the origin.
+    let held ← if t == textSpan || t == .list textSpan then typeOf sc (heldView e) else pure none
+    pure (some (settledTy (held.getD t)))
   | none =>
     if let .place (.var g) := e then if let some t ← outputTy? g then return some t
     if let some why ← errorOf sc e then reject sc why

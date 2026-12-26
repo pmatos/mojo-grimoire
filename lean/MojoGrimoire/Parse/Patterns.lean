@@ -181,7 +181,7 @@ def loopTarget (b : LoopBinding) (bound : Expr) (h : Name := unpackName) : Name 
   | .place p =>
     let mark := if h == unpackName then "" else h
     let e := match p with
-      | .deref x e => if x.startsWith "$ref" && x != "$refNone" then e else .place p
+      | .deref x e => if x.startsWith "$ref" then e else .place p
       | p => .place p
     (targetName ++ mark, storeTarget e mark)
   | .call "$elements" ps =>

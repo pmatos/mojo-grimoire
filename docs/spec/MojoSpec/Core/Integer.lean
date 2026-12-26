@@ -13,14 +13,16 @@ open MojoSpecSite
 An integer scalar is one lane. Its type determines how many bits it
 holds and what value those bits represent.
 
-:::readable MojoGrimoire.Core.IntKind MojoGrimoire.Core.IntKind.width MojoGrimoire.Core.IntKind.signed MojoGrimoire.Core.IntKind.name MojoGrimoire.Core.IntKind.isParam MojoGrimoire.Core.numberParamMark MojoGrimoire.Core.IntKind.all MojoGrimoire.Core.IntKind.ofName?
+:::readable MojoGrimoire.Core.IntKind MojoGrimoire.Core.IntKind.width MojoGrimoire.Core.IntKind.signed MojoGrimoire.Core.IntKind.settled MojoGrimoire.Core.IntKind.foreign MojoGrimoire.Core.IntKind.unwritten MojoGrimoire.Core.settledNames MojoGrimoire.Core.IntKind.name MojoGrimoire.Core.IntKind.isParam MojoGrimoire.Core.numberParamMark MojoGrimoire.Core.IntKind.all MojoGrimoire.Core.IntKind.ofName?
 The signed types `Int8`, `Int16`, `Int32` and `Int64` have widths
 8, 16, 32 and 64 bits, and `Int128` and `Int256` have 128 and 256. The
 corresponding unsigned types are `UInt8`, `UInt16`, `UInt32`, `UInt64`,
 `UInt128` and `UInt256`. The machine-sized types `Int` and
 `UInt` are signed and unsigned respectively. Both have 64 bits on the
 reference target. `Int` and `Int64` are distinct types, as are `UInt`
-and `UInt64`. One more kind stands for a number type that is a parameter, while
+and `UInt64`. Five types of C, such as `c_long`, are types of their own as well. Each of them
+has the values and the operations of another type, `Int64` for `c_long`, and turns into that
+type once the program is checked. One more kind stands for a number type that is a parameter, while
 a declaration is checked for all of them.
 :::
 
@@ -50,19 +52,19 @@ $`-1`, while `Int16(UInt8(-1))` is $`255`. Converting the largest
 :::
 
 ```pins
-MojoGrimoire.Core.IntKind 8421904139608728273
+MojoGrimoire.Core.IntKind 15011197172260232647
 
-MojoGrimoire.Core.IntKind.width 3161502578893315509
+MojoGrimoire.Core.IntKind.width 4239603823089254774
 
-MojoGrimoire.Core.IntKind.signed 17426817736479646240
+MojoGrimoire.Core.IntKind.signed 8418571398775359591
 
-MojoGrimoire.Core.IntKind.name 15110424221821919216
+MojoGrimoire.Core.IntKind.name 14541495219101256760
 
 MojoGrimoire.Core.IntKind.all 2611176748517667428
 
-MojoGrimoire.Core.IntKind.ofName? 10221245174874417171
+MojoGrimoire.Core.IntKind.ofName? 6137993131004951106
 
-MojoGrimoire.Core.IntKind.ofDType? 8962077295182083065
+MojoGrimoire.Core.IntKind.ofDType? 16163084870124595850
 
 MojoGrimoire.Core.ScalarInt 3202245971167529006
 
@@ -75,4 +77,12 @@ MojoGrimoire.Core.ScalarInt.cast 18333279859197106093
 MojoGrimoire.Core.IntKind.isParam 13006649576733751161
 
 MojoGrimoire.Core.numberParamMark 15563528771267670860
+
+MojoGrimoire.Core.IntKind.settled 3317455585187954571
+
+MojoGrimoire.Core.IntKind.foreign 15403055843626491657
+
+MojoGrimoire.Core.IntKind.unwritten 10357685913333073085
+
+MojoGrimoire.Core.settledNames 15389827604333801858
 ```

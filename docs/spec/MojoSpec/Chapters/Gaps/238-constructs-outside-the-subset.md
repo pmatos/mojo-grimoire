@@ -50,19 +50,15 @@ def main():
 - A call of a member of `String` that the specification does not define
   yet, such as `s.resize(8)`. A method named
   without a call is rejected. A name that
-  `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
-  ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
+  `String` lacks, such as `s.nosuch()`, is `unknownAttribute`. The same
   holds for a member of a quoted literal, such as `"ab".as_string_slice()`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A t-string with a hole that a list, a tuple or an Optional holds, or that `raise`
-  gives inside a `try`; an import of `TString`.
-  Of the views of a text: a change or a copy of a list of them, a list literal of them
-  followed by a use of their text, one in a tuple that is not taken apart at once, in a set or in a
-  dictionary, the result of a generic function that gives one back, one as a value of a
-  conditional expression, and one of bytes that are not UTF-8 or that change while it is in use.
+  ([#2079](https://github.com/pmatos/mojo-grimoire/issues/2079)).
+- A `raise` of a t-string in a `try`
+  ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
+- Of the views of a text: one of bytes that are not UTF-8 or that change while it is in use.
   Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
-  ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
+  ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
 - The private fields `s._ptr_or_data`, `s._len_or_data` and `s._capacity_or_data` of a `String`, which
   depend on where its bytes lie ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)); one of the numbers of
   `String` named on a value that no variable holds, such as `f().INLINE_CAPACITY`
@@ -71,7 +67,7 @@ def main():
   with a byte past ASCII, however the fill is written. It would pad with
   that byte alone, giving text that is not UTF-8. When no padding is
   needed, the fill is unused
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+  ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
 - A transfer out of a field or an element of a value that no variable
   holds, such as `f().x^`, and two transfers in a row, `f()^^`. The
   value itself is in the subset, `f()^`

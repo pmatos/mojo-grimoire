@@ -29,21 +29,28 @@ def overloadedSpanMembers : List Name :=
 /-- Whether a view of a text has the operation of the method `m`: all but
 those that change the text, and the copy, which is another view. -/
 def onView (m : Name) : Bool :=
-  m == "split" || match StringOp.ofMethod m with
+  m == "split" || (textWriterBase m).isSome || match StringOp.ofMethod m with
   | none | some .append | some .copy | some (.change _) => false
   | _ => true
 
 /-- Whether a view of a text has the member `m`. -/
 def spanHasMember (m : Name) : Bool :=
-  onView m || m == "__iter__" || givesParts m || m == "unsafe_ptr" || (textWriterBase m).isSome || unmodelledSpanMembers.contains m || overloadedSpanMembers.contains m
+  onView m || m == "__iter__" || m == "__len__" || givesParts m || m == "unsafe_ptr" || (textWriterBase m).isSome || unmodelledSpanMembers.contains m || overloadedSpanMembers.contains m
 
 /-- The error of the member `m` of a view of a text, named without a call:
 a reference to an overloaded declaration is `ambiguousCall`, and any other
-method is a closure, `unsupportedBoundMethod` (`bs_*`). -/
+method is a closure, `unsupportedBoundMethod` (`bs_*`). The `__len__` of a text cannot be used in any way. -/
 def boundSpanMember (m : Name) : CheckError :=
   if !spanHasMember m then .unknownAttribute "StringSpan" m
+  else if m == "__len__" then .ambiguousStringLength
   else if overloadedSpanMembers.contains m then .ambiguousCall m
   else .unsupportedBoundMethod m
+
+/-- The error of the call of the method `m` with `n` arguments, which a view of a text lacks or has only to say
+that a text has several lengths (`tests/sweep/string-members/length_method.cases.json`). -/
+def lackedSpanMethod (m : Name) (n : Nat) : CheckError :=
+  if m != "__len__" then .unknownAttribute "StringSpan" m
+  else if n == 0 then .ambiguousStringLength else .arityMismatch m 0 n
 
 /-- Whether a use of the member `m` of a view of a text, called when `call`,
 is outside the subset. -/

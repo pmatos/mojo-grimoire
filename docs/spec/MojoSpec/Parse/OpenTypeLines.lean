@@ -20,7 +20,7 @@ So does a type with `_` in its brackets, and a type of the library that has
 parameters where they are not written, `x: SIMD`, `x: Tuple`, `x: Variant`, `List[Array]`, or written by
 name, `Dict[V=Int, ...]`. A struct or a function of the program with parameters by name,
 `f[n=1]()`, does too. So does a type that is a parameter of another value,
-`x.T`.
+`x.T`, and the type of literals of a variable with a value, `var x: IntLiteral = 3`.
 :::
 
 :::readable MojoGrimoire.Parse.appliesToExpression MojoGrimoire.Parse.writesTypeExpression
@@ -33,7 +33,7 @@ of a variable or of a type parameter, such as `y: x.E`.
 ```pins
 MojoGrimoire.Parse.openVectorLine 3002322603381054255
 
-MojoGrimoire.Parse.openTypeLine 13073049811363152686
+MojoGrimoire.Parse.openTypeLine 11462438296962875442
 
 MojoGrimoire.Parse.appliesToExpression 4432821150678484095
 

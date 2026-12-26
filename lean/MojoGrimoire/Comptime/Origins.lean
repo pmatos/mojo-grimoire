@@ -22,18 +22,26 @@ open MojoGrimoire.Core MojoGrimoire.Check
 brings. -/
 def broughtName (x : Name) (k : Nat) : Name := s!"{x}_origin{k}"
 
+/-- The types `ts` with an origin parameter in the place of each origin, which `name` names, from the number `k`
+on through all of them. -/
+def closedPack (name : Nat → Name) (k : Nat) : List Ty → List Ty
+  | [] => []
+  | t :: ts => closedTy name k t :: closedPack name (k + (originsIn t).length) ts
+
 /-- The values `params` of the parameters of a declaration, as its copy knows
 them: with origin parameters in the place of origins, named after `owner`,
-which is `Self.` for a struct. -/
+which is `Self.` for a struct. The types of a parameter such as `*Ts` have theirs in turn. -/
 def closedParams (owner : String) (params : List (Name × Meaning)) : List (Name × Meaning) :=
   params.map fun (x, m) => match m with
     | .type t => (x, if (originsIn t).isEmpty then m else .type (closedTy (fun k => owner ++ broughtName x k) 0 t))
+    | .types y ts texts => (x, .types y (closedPack (fun k => owner ++ broughtName x k) 0 ts) texts)
     | _ => (x, m)
 
 /-- The origins in the types among the values `params`. -/
 def paramOrigins (params : List (Name × Meaning)) : List HeldOrigin :=
   params.flatMap fun
     | (_, .type t) => originsIn t
+    | (_, .types _ ts _) => ts.flatMap originsIn
     | _ => []
 
 /-- The type `Self` in the struct `x` of the program: it names the origin

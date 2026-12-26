@@ -99,9 +99,10 @@ theorem Ctx.plain_eq (ctx : Ctx) (h : ctx.standing = false) : ctx.plain = ctx :=
   simp [Ctx.plain, h]
 
 /-- Whether the element `e` of a literal in the context `ctx` is a literal
-built in its turn (`Ctx.standing`). -/
+built in its turn (`Ctx.standing`). A value of a struct that names origins is made by a call of its type
+(`isWrittenLiteral`). -/
 def Ctx.inTurn (ctx : Ctx) (e : Expr) : Bool :=
-  ctx.standing && e matches .list ..
+  ctx.standing && isWrittenLiteral e
 
 /-- The slot moved out by a method on a transferred receiver with `var self`.
 With `partsOnly`, find the enclosing slot when the receiver is a proper part. -/

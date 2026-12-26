@@ -1,0 +1,12 @@
+{"template": "cut.template", "cases": [
+{"name": "cut_field", "statements": ["var x = mk().path.split()", "print(\"mid\")", "print(x)", "print(\"end\")"], "outcome": "finished", "stdout": ["mid", "[a, b]", "del a b", "end"]},
+{"name": "cut_field_lines", "statements": ["var x = mk().path.splitlines()", "print(\"mid\")", "print(x)"], "outcome": "finished", "stdout": ["mid", "[a b]", "del a b"]},
+{"name": "cut_field_print", "statements": ["print(mk().path.split())", "print(\"end\")"], "outcome": "finished", "stdout": ["[a, b]", "del a b", "end"]},
+{"name": "cut_field_loop", "statements": ["for w in mk().path.split():", "    print(w)", "print(\"end\")"], "outcome": "finished", "stdout": ["a", "b", "del a b", "end"]},
+{"name": "cut_field_element", "statements": ["var x = mk().path.split()[0]", "print(\"mid\")", "print(x)", "print(\"end\")"], "outcome": "finished", "stdout": ["mid", "a", "del a b", "end"]},
+{"name": "cut_field_view", "statements": ["var x = mk().path.strip()", "print(\"mid\")", "print(x)", "print(\"end\")"], "outcome": "finished", "stdout": ["mid", "a b", "del a b", "end"]},
+{"name": "cut_element", "statements": ["var x = many()[1].split()", "print(\"mid\")", "print(x)"], "outcome": "finished", "stdout": ["mid", "[b, c]"]},
+{"name": "cut_changed", "statements": ["var x = mk().path.split()", "var y = mk()", "y.path += \"c\"", "print(x, y.path)"], "outcome": "finished", "stdout": ["[a, b] a bc", "del a bc", "del a b"]},
+{"name": "cut_list_length", "statements": ["var n = len(mk().path.split())", "print(\"mid\", n)"], "outcome": "finished", "stdout": ["del a b", "mid 2"]},
+{"name": "cut_argument", "statements": ["var x = mk().path.split(\"b\")", "print(x)"], "outcome": "finished", "stdout": ["[a , ]", "del a b"]}
+]}

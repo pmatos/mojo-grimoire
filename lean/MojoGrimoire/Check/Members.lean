@@ -142,4 +142,15 @@ initializers repeats the synthesized one (`repeatsFieldwise`). The one of an
 def repeatedFieldwise (sd : StructDecl) : Bool :=
   sd.fieldwiseInit && !sd.fields.any (·.1 == tagField) && (sd.replacedInits ++ sd.init.toList).any (repeatsFieldwise sd)
 
+/-- An operator lowered to a function call is still a method call when
+no overload fits. Distinguish that case from the static call `S.m(...)`,
+whose overload resolution reports a function error. -/
+def operatorNoMatch (m : Name) : Name := "$operator" ++ noMatchName m
+
+/-- The method named in a failed operator lookup. -/
+def failedOperator (f : Name) : Option Name := do
+  let (_, m, _) ← calleeMethod f
+  guard (m.startsWith "$operator" && isNoMatchName m)
+  return markedBaseName (m.drop "$operator".length).toString
+
 end MojoGrimoire.Check

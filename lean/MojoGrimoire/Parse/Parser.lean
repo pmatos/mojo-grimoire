@@ -37,16 +37,6 @@ def typeArgument : Ty → Ty
   | .noneType => .unknown
   | t => t
 
-/-- Reads a type argument with `p`. One that is the type of a view is
-outside the model, which does not follow what a view shows through a value
-that holds it (#1225), but for the views of a text in a list when `listed`
-(#1820), and for the types that a function of the library takes. -/
-def heldType (p : P Ty) (listed := false) : P Ty := do
-  if let some x ← bareTextView [.sym "]", .sym ","] then return .struct x
-  let t ← p
-  if t matches .listIter _ (.view _) && !(listed && isTextSpan t) && !(← get).library then fail "a type whose values hold views"
-  pure t
-
 /-- Reads `abi("…")` if it is next, and gives its text (#1907), or `abi(.x)`, a
 member of `CallingConvention`, which gives `.x`. Any other constant is read with
 `value`, where that is given: the compile-time pass finds which one it is. -/
@@ -207,7 +197,9 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     | "List" => do
       if let some s ← writtenParams then return .struct ("List" ++ s)
       if ← acceptSym "]" then return appliedTy "List" []
-      let t ← argument "List" (heldType (ty value argument fuel) true)
+      let t ← argument "List" (insideHolder true (heldType (ty value argument fuel) true))
+      -- The library's own text means a view that names no origin.
+      let t := if (← get).library then plainViews t else t
       if ← acceptSym "," then
         let ts ← typeArgs value argument fuel "]"
         return if ts.isEmpty then .list (typeArgument t) else appliedTy "List" (typeArgument t :: ts)
@@ -291,7 +283,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         if s == "Atomic" then if ← acceptSym "[" then
           return appliedTy s (← atomicArguments (typeArgument <$> ty value argument fuel) (typeArgs value argument fuel "]"))
         if ← acceptSym "[" then
-          return appliedTy s (← insideHolder (["Tuple", "Optional"].contains s) (typeArgs value argument fuel "]"))
+          return appliedTy s (← insideHolder (["Tuple", "Optional", "Set", "Dict"].contains s) (typeArgs value argument fuel "]"))
       if isSimdName s && (← atSym "[") then
         match (simdArguments s).run (← get) with
         | .ok (v, st) => set st; return v.ty

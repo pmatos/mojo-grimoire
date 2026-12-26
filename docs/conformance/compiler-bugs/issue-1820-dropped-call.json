@@ -1,0 +1,38 @@
+{
+  "issue": 1820,
+  "title": "a call that leaves out an argument never runs when the default is a new value converted to a type with an unbound origin",
+  "ruled": "2026-12-25",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Box:\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n\nstruct View[origin: ImmOrigin]:\n    var p: Pointer[Box, Self.origin]\n\n    @implicit\n    def __init__(out self, ref[Self.origin] b: Box):\n        self.p = Pointer(to=b)\n\n\ndef f(x: View = Box(4)):\n    print(\"in f\", x.p[].n)\n\n\ndef main():\n    f()\n    f(Box(5))\n    print(\"end\")\n",
+  "compiler": "accepts it without a message and prints only `in f 5` and `end`: the call `f()` does nothing, at the default level and with -O0, and the exit code is 0",
+  "fixed": "proposed, not ruled: prints `in f 4`, `in f 5` and `end`, or rejects the default",
+  "model": "such a default is outside the subset; no probe records it",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A call that leaves out an argument is silently dropped when the default is converted to a type with an unbound origin\n\n### Bug description\n\nA parameter has a type with an unbound origin, `x: View`, and its default is a new value of another type that an `@implicit` initializer converts to it by reference: `x: View = Box(4)`. A call that leaves the argument out compiles without a message and never runs. A call that passes the same expression runs.\n\n### Steps to reproduce\n\n```mojo\nstruct Box:\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n\nstruct View[origin: ImmOrigin]:\n    var p: Pointer[Box, Self.origin]\n\n    @implicit\n    def __init__(out self, ref[Self.origin] b: Box):\n        self.p = Pointer(to=b)\n\n\ndef f(x: View = Box(4)):\n    print(\"in f\", x.p[].n)\n\n\ndef main():\n    f()\n    f(Box(5))\n    print(\"end\")\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nEither\n\n```\nin f 4\nin f 5\nend\n```\n\nor an error that the default cannot be used, as `mojo` gives for a default such as `String(\"abcd\").strip()`.\n\n### Actual behavior\n\n```\nin f 5\nend\n```\n\nThe call `f()` leaves no trace, at the default level and with `-O0`, and the exit code is 0. When `f` gives a result, the later uses of that result vanish too. The library's own types show it: with `def f(x: StringSpan = String(\"abcd\"))`, `f()` does nothing, while with `x: StaticString = String(\"abcd\")` it runs.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-25: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-25, checked read-only: a web search of modular/modular's issues for default arguments, implicit conversion and dropped calls finds no report of it. The nearest, #7543, is about a default of the type `PythonObject` that is evaluated at compile time, with a build error."
+  },
+  "notes": [
+    "2026-12-25: the human's rule of 2026-12-22 has likely compiler bugs that the threads find reported under #177. So this has a draft and no decision-log entry. Found while probing views of texts as defaults of parameters.",
+    "2026-12-25: with a result, `var n = f()`, the later statements that use `n` vanish as well."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: a call that compiles must run"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-25",
+    "reproduces": true,
+    "result": "the call is dropped, at the default level and with -O0; no newer nightly was run"
+  }
+}

@@ -1,3 +1,4 @@
+import MojoGrimoire.Interp.AtEnd
 import MojoGrimoire.Interp.Threads
 import MojoGrimoire.Check.Instantiate
 import MojoGrimoire.Elab.Program
@@ -48,17 +49,25 @@ that it leaves. -/
 def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := maxDepth)
     (parts : List String → List String := printedLines) : Outcome × System :=
   let prog := prog.indexed
-  let m : Machine :=
-    ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system, .ofStructs prog.structs prog.decorators, {}⟩
   match findFun prog "main" with
   | none => (.failed (.stuck "no main") [], system)
   | some fd =>
-    let (result, m') := runThreads prog fuel (callFun prog fuel fd []) m
+    let (result, m') := runs prog fd fuel system #[]
     let s := m'.system.getD {}
     -- What C still keeps of its output comes out at the end.
     let last := (String.fromUTF8? s.foreign.output).getD ""
     (outcome result (parts (m'.output.toList ++ if last.isEmpty then [] else [last])), s)
 where
+  /-- Runs `main`, the function `fd`, after the output `output`, and again as often as the program
+  starts itself, at most `n` times. -/
+  runs (prog : Program) (fd : FunDecl) : (n : Nat) → System → Array String → Except Signal Result × Machine
+    | n, system, output =>
+      let m : Machine :=
+        ⟨#[], output, depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system, .ofStructs prog.structs prog.decorators, {}⟩
+      let (result, m) := finishRun prog fuel (fuel + 1) (runThreads prog fuel (callFun prog fuel fd []) m)
+      match n, result with
+      | n + 1, .error .restarted => runs prog fd n (m.system.getD {}) m.output
+      | _, _ => (result, m)
   /-- How a run ends whose output is `output`. -/
   outcome (result : Except Signal Result) (output : List String) : Outcome :=
     match result with
@@ -69,7 +78,22 @@ where
     | .error (.error (.exited code)) => if code % 256 == 0 then .finished output else .failed (.exited code) output
     | .error (.error e) => .failed e output
     | .error (.returned _) => .failed (.stuck "a return outside a call") output
+    | .error .restarted => .failed .outOfFuel output
     | .error (.exited _) => .failed (.stuck "a loop exit outside a loop") output
+
+/-- A run that does not start the program again is one run. -/
+theorem runMainIn.runs_once {fuel depth : Nat} {prog : Program} {fd : FunDecl} {n : Nat} {system : System}
+    {output : Array String} {r : Except Signal Result × Machine}
+    (one : finishRun prog fuel (fuel + 1) (runThreads prog fuel (callFun prog fuel fd [])
+      ⟨#[], output, depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system,
+        .ofStructs prog.structs prog.decorators, {}⟩) = r)
+    (ends : r.1 ≠ .error .restarted) : runMainIn.runs fuel depth prog fd n system output = r := by
+  unfold runMainIn.runs
+  dsimp only
+  rw [one]
+  split
+  · next h => exact absurd h ends
+  · rfl
 
 /-- Runs `main` of an elaborated program with nothing around it. -/
 def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=

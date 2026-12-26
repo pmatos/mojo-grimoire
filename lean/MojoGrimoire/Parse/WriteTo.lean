@@ -41,8 +41,11 @@ def someBounds? (s : Name) : Option (List Name) :=
 
 /-- Reads `Some[K & L]` where a parameter's type starts, if it is next: any
 writer (`writerTy`) for `Some[Writer]`, a hasher for
-`Some[Hasher]`, and the type `someName` for other traits. -/
+`Some[Hasher]`, and the type `someName` for other traits. `TString` alone is that of any t-string, when the file imports it. -/
 def someType : P (Option Ty) := do
+  if (← peek) == some (.ident templateTrait) && (← peek2) != some (.sym "[") && (← get).imports.contains templateTrait then
+    let _ ← next
+    return some (.struct (someName [templateTrait]))
   unless (← peek) == some (.ident "Some") && (← peek2) == some (.sym "[") do return none
   let _ ← next
   let _ ← next

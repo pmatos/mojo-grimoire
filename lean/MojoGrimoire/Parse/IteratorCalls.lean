@@ -40,7 +40,7 @@ def TyEnv.iterableCost (prog : Program) (env : TyEnv) (e : Expr) (t : Ty) : Iter
     if owns then ⟨none, some 0⟩ else if isIteratorTy t && e matches .place _ then ⟨some 0, some 2⟩ else ⟨some 1, some 0⟩
   | none =>
     -- A slice is a value, which refers to the elements.
-    let (reads, owns) := if e matches .place _ || env.refResult prog e && !(t matches .listIter _ (.view _)) then (0, 2) else (1, 0)
+    let (reads, owns) := if env.inPlace prog e t && !(t matches .listIter _ (.view _) && !(e matches .place _)) then (0, 2) else (1, 0)
     ⟨some reads, if (programIterable? prog t).isSome then none else some owns⟩
 
 /-- The sum of the costs `cs`, if each argument has one. -/
@@ -72,7 +72,7 @@ def TyEnv.productOwned (prog : Program) (env : TyEnv) (rs : List (Expr × Ty)) :
 /-- The argument `e` of the type `t` as the version that `owns` or reads
 takes it. -/
 def TyEnv.iterableFor (prog : Program) (env : TyEnv) (owns : Bool) (e : Expr) (t : Ty) : Expr :=
-  let place := e matches .place _ || env.refResult prog e
+  let place := env.inPlace prog e t
   let plain := (rangeType? t).isSome || (iteratorElement? prog t).isSome || t matches .listIter ..
   typedArgument t (if plain || place != owns then e else if owns then .call givenArgument [e] else match borrowedTransfer e with
     | .place p => .place p
@@ -84,7 +84,7 @@ does not, whichever version takes it. -/
 def TyEnv.ownsIterable (prog : Program) (env : TyEnv) : Expr × Ty → Bool
   | (e, t) => match iteratorElement? prog t with
     | some (owns, _) => owns
-    | none => !((rangeType? t).isSome || t matches .listIter .. || isView t || e matches .place _ || env.refResult prog e)
+    | none => !((rangeType? t).isSome || t matches .listIter .. || isView t || env.inPlace prog e t)
 
 /-- The type of the elements of the deques or linked lists of the type `t`, if
 the program declares it. -/

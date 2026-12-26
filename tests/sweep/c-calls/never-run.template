@@ -1,0 +1,12 @@
+from std.ffi import external_call, c_int
+
+def good() -> Int:
+    return external_call["labs", Int](Int(-5))
+
+def bad() -> Int:
+    return external_call["labs", Int](Int32(-5))
+
+
+#each
+$body
+#end

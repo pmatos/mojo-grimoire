@@ -55,7 +55,7 @@ which set marks and jump to them, do not work there either.
 
 ```pins
 
-MojoGrimoire.Comptime.processorBody 4073793804669973075
+MojoGrimoire.Comptime.processorBody 17760511831084215992
 
 MojoGrimoire.Comptime.bytesOf 7927292698931009644
 
@@ -65,7 +65,7 @@ MojoGrimoire.Comptime.statementsOf 1378295043295008210
 
 MojoGrimoire.Comptime.needsProcessor 12711030957646045487
 
-MojoGrimoire.Comptime.takesMark 6398689311693120836
+MojoGrimoire.Comptime.takesMark 17768625326636230233
 
 MojoGrimoire.Comptime.misusesMark 17151221068008772064
 ```

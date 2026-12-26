@@ -101,6 +101,39 @@ def mapOrigins (f : PointerKind → PointerOrigin → PointerKind × PointerOrig
   | .listIter t k => .listIter (mapOrigins f t) k
   | t => t
 
+/-- Whether a value of the type `t` is one of the type `u`, which names origins, but for these: whether they agree is known
+only once a call has given the parameters among them. A text that the program holds from its start is a view of any
+origin's text here. -/
+def alikeButOrigins (t u : Ty) : Bool :=
+  let plain := mapOrigins fun _ _ => (.inferred, .open)
+  holdsPointer u && (plain t == plain u ||
+    (t matches .str _ || t == staticText) && u matches .listIter (.struct "$text") (.held ..))
+
+/-- Whether the type `t` of an argument and `u` of a parameter are types of views of elements of one type, one of which at
+least names the origin of what it shows, or types that hold such, or one struct whose origins `u` leaves open, as the type of
+`self` does. Whether the origins agree is found once an overload is chosen (#1820). -/
+def sameElements : Ty → Ty → Bool
+  | .listIter t (.held ..), .listIter u (.held ..) | .listIter t (.held ..), .listIter u (.view _)
+  | .listIter t (.view _), .listIter u (.held ..) => t == u
+  | .list t, .list u => sameElements t u
+  | .struct s, .struct t =>
+    let (name, origins) := heldParts t
+    !origins.isEmpty && (heldParts s).1 == name && origins.all fun (_, o) => o.places.any (isOpenRoot ·.root)
+  | _, _ => false
+
+/-- The type `t` of a parameter with each origin parameter in it left to the argument (`leavesOrigin`): only
+the call says what these are. -/
+def leftToArgument (t : Ty) : Ty :=
+  if !holdsPointer t then t else
+  mapOrigins (fun k o => if o.places.any (isOpenRoot ·.root) then (if k == .reading then k else .inferred, .open) else (k, o)) t
+
+/-- The type `t` with what is left open in it as the elements of a literal say, which has the type `u` with nothing
+expected of it. -/
+def fromElements : Ty → Ty → Ty
+  | .list t, .list u | .list t, .array u _ => .list (fromElements t u)
+  | .array t n, .list u | .array t n, .array u _ => .array (fromElements t u) n
+  | t, u => fillPointer t u
+
 /-- Whether the pointer type `t`, as a program writes it, leaves its origin to
 the value. -/
 def leavesOrigin : Ty → Bool

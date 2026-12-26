@@ -1,0 +1,4 @@
+{"template": "brace_implicit.template", "cases": [
+{"name": "bi_17", "statements": ["struct S(Copyable):\n    var v: Int\n    def __init__(out self, x: Int):\n        self.v = 1\n\ndef f(s: S): print(s.v)\ndef main():\n    f({1: 2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 's' cannot be converted from dictionary literal to 'S'"},
+{"name": "bi_18", "statements": ["struct S(Copyable):\n    var v: Int\n    def __init__(out self, x: Int):\n        self.v = 1\n\ndef f(s: S): print(s.v)\ndef main():\n    f({1, 2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 's' cannot be converted from initializer list or set literal to 'S'"}
+]}

@@ -18,6 +18,7 @@ def System.newName (s : System) (path : String) : Answer FilePlace := do
   let p ← s.resolve (if (withoutSlashes path).isEmpty then path else withoutSlashes path) false
   if s.entry p != .missing then .failed .alreadyThere
   if path.endsWith "/" then .failed .noSuchFile
+  if inRoot p then .outside "a new name in the root of the file system"
   return p
 
 /-- Makes the link `path`, which holds the path `target`. -/
@@ -58,13 +59,14 @@ def System.status (s : System) (path : String) (last : Bool) : Answer FileStatus
   | .device .null => .done ⟨0o020666, some 0, some 1⟩
   | .device _ => .outside "what the system says about standard input"
   | .directory =>
-    if p == [deviceRoot] then .outside "the rights to the directory of the devices"
+    if inRoot p then .outside "what the system says about the root of the file system" else
     if p == [temporaryRoot] then .outside "the rights to the directory for temporary files"
     else .done { mode := 0o40000 + (s.rights.lookup p).getD (directoryRights usualRights) }
 
 /-- The path from the root of the file system to `p`. -/
 def System.absolute (s : System) (p : FilePlace) : String :=
-  "/".intercalate (if [some temporaryRoot, some deviceRoot].contains p.head? then p else s.home :: p)
+  "/".intercalate (if p == [rootName] then ["", ""] else if inRoot p then "" :: p.tail
+    else if p.head? == some temporaryRoot then p else s.home :: p)
 
 /-- The path from the root to what `path` leads to, which must be there. -/
 def System.realPath (s : System) (path : String) : Answer String := do
@@ -90,7 +92,7 @@ def System.removeTree (s : System) (path : String) : Answer System := do
   | .missing => .failed .noSuchFile
   | .file _ | .link _ | .device _ => .failed .notADirectory
   | .directory =>
-    if outermost p || p.isPrefixOf s.current then .outside "the removal of the working directory"
+    if outermost p || inRoot p || p.isPrefixOf s.current then .outside "the removal of the working directory"
     let inside := (s.files.toList.map (·.1) ++ s.names.map (·.1) ++ s.links.map (·.1)).filter p.isPrefixOf
     .done ((inside.foldl (·.removeName ·) s).dropDirectories (s.directories.filter p.isPrefixOf))
 

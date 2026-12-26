@@ -1,0 +1,20 @@
+{"template": "error_braces.template", "cases": [
+{"name": "eb_01", "statements": ["def main():\n    try:\n        raise {1, 2}\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["{1, 2}"]},
+{"name": "eb_02", "statements": ["def main():\n    try:\n        raise {}\n    except e:\n        print(e, 5)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit initializer list without a contextual type"},
+{"name": "eb_03", "statements": ["def main() raises:\n    raise {1: 2}"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "eb_04", "statements": ["def main() raises:\n    raise [1, 2]"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "eb_05", "statements": ["def f() raises Int:\n    raise {4}\ndef main():\n    try:\n        f()\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "eb_06", "statements": ["@fieldwise_init\nstruct S(Copyable):\n    var a: Int\n    var b: Int\ndef f() raises S:\n    raise {4, 5}\ndef main():\n    try:\n        f()\n    except e:\n        print(e.a, e.b)"], "outcome": "finished", "stdout": ["4 5"]},
+{"name": "eb_07", "statements": ["def main():\n    try:\n        raise {[1], 2}\n    except e:\n        print(e)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Array[Int, Int(1)]' is not compatible with value of type 'IntLiteral[2]'"},
+{"name": "eb_08", "statements": ["from std.collections import Set\ndef p(x: Set[Int]): print(\"set\")\ndef p(e: Error): print(e)\ndef main():\n    p({1, 2})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'p'"},
+{"name": "eb_09", "statements": ["from std.collections import Set\ndef p(e: Error): print(e)\ndef p(x: Set[Int]): print(\"set\")\ndef main():\n    p({1, 2})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'p'"},
+{"name": "eb_10", "statements": ["def p(x: String): print(\"str\")\ndef p(e: Error): print(e)\ndef main():\n    p({1, 2})"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'p'"},
+{"name": "eb_11", "statements": ["def main():\n    var x: Error = {[1], 2}\n    print(x)"], "outcome": "finished", "stdout": ["[1]2"]},
+{"name": "eb_12", "statements": ["def main():\n    var x: Error = {{1}, 2}\n    print(x)"], "outcome": "finished", "stdout": ["{1}2"]},
+{"name": "eb_13", "statements": ["def main():\n    var x: Error = {None}\n    print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "eb_14", "statements": ["struct S: pass\ndef f(s: S):\n    var x: Error = {s, 1}\n    print(x)\ndef main(): pass"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "eb_15", "statements": ["def f(s: Error):\n    var x: Error = {s, 1}\n    print(x)\ndef main():\n    f(Error(\"a\"))"], "outcome": "finished", "stdout": ["a1"]},
+{"name": "eb_16", "statements": ["def f(s: Error):\n    var x: Error = {s}\n    print(x)\ndef main():\n    f(Error(\"a\"))"], "outcome": "finished", "stdout": ["a"]},
+{"name": "eb_17", "statements": ["def f(var s: Error):\n    var x: Error = {s^}\n    print(x)\ndef main():\n    f(Error(\"a\"))"], "outcome": "finished", "stdout": ["a"]},
+{"name": "eb_18", "statements": ["def g(n: Int) -> Int:\n    print(\"g\", n)\n    return n\ndef main():\n    var x: Error = {g(1), g(2), g(3)}\n    print(x)"], "outcome": "finished", "stdout": ["g 1", "g 2", "g 3", "123"]}
+]}

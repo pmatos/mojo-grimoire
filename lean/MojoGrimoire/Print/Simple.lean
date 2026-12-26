@@ -103,7 +103,7 @@ def patternText (kind : PatternKind) (ms : List Stmt) (inner : Bool := false) : 
           if isUnpacked x || isHeldSequence x then patternText kind ms true fuel x else partMark kind s ++ x
         | .refDecl x _ => partMark kind s ++ x
         | .assign (.deref _ (.call "$late" [e])) _ => partMark kind s ++ exprText 0 e
-        | .assign (.deref x e) _ => if isHeldSequence h && x != "$refNone" then exprText 0 e else placeText (.deref x e)
+        | .assign (.deref x e) _ => if isHeldSequence h then exprText 0 e else placeText (.deref x e)
         | .assign p _ => placeText p
         | s => partMark kind s ++ "_"
     if isHeldSequence h then "[" ++ ", ".intercalate (withSkipped h ms parts) ++ "]" else

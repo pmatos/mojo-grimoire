@@ -37,7 +37,7 @@ copies nothing.
 
 :::readable MojoGrimoire.Interp.Value.reprPieces
 *Definition: the pieces of a representation.* A number gives the name of its
-type, `(`, its own pieces and `)`. A text gives a piece for each character that
+type, which is `Int64` for a `c_long`, `(`, its own pieces and `)`. A text gives a piece for each character that
 stands for itself or as an escape, as its definition says.
 :::
 
@@ -88,7 +88,7 @@ MojoGrimoire.Interp.openWriter 15091468971069423889
 
 MojoGrimoire.Interp.closeWriter 11633153125269545573
 
-MojoGrimoire.Interp.Value.reprPieces 4121318123437046972
+MojoGrimoire.Interp.Value.reprPieces 9200303072957253572
 
 MojoGrimoire.Interp.collected 372861876791504
 

@@ -18,14 +18,35 @@ def Access.canChange : Access → Bool
   | _ => true
 
 /-- The steps `s` from a value of the type `t` without the last one, which leads
-to the bytes of a text: a variable that is a view of a text stands for the text
-itself (#1820). A type that names the origin of the view, or of a pointer into it,
-leads to the bytes (`Located.givenTo`). -/
+to the bytes of a text, and without those to an element that the name of a loop stands
+for: a variable that is a view of a text stands for the text itself (#1820). A type
+that names the origin of the view, or of a pointer into it, leads to the bytes
+(`Located.givenTo`). -/
 def textSteps (prog : Program) (t : Ty) : List ShapeStep → List ShapeStep
   | [.listElem] => if t matches .list _ then [.listElem] else []
-  | .listElem :: s => .listElem :: textSteps prog (match t with | .list u => u | _ => .unknown) s
+  | .listElem :: .part x :: s =>
+    let rest := textSteps prog (elem t) s
+    if x.startsWith eachPart then rest else .listElem :: .part x :: rest
+  | .part x :: s =>
+    if x.startsWith eachPart then textSteps prog (elem t) s
+    -- What a loop goes through is all of the list.
+    else .part x :: textSteps prog (if x.startsWith "$items" then t else .unknown) s
+  | .listElem :: s => .listElem :: textSteps prog (elem t) s
   | .field f :: s => .field f :: textSteps prog ((fieldOf prog t f).toOption.getD .unknown) s
   | st :: s => st :: textSteps prog .unknown s
+  | [] => []
+where
+  /-- The type of an element of a value of the type `t`. -/
+  elem (t : Ty) : Ty := match t with
+    | .list u => u
+    | _ => .unknown
+
+/-- The steps `s` without those from a list to an element that the name of a loop stands for, which has the
+origin of the whole list. -/
+def unlooped : List ShapeStep → List ShapeStep
+  | .listElem :: .part x :: s => if x.startsWith eachPart then unlooped s else .listElem :: .part x :: unlooped s
+  | .part x :: s => if x.startsWith eachPart then unlooped s else .part x :: unlooped s
+  | st :: s => st :: unlooped s
   | [] => []
 
 /-- The steps `s` to a place, where the hidden list of the pairs of a dictionary is the
@@ -53,13 +74,17 @@ def scopeOrigins (prog : Program) (vars : List VarState) : OriginEnv := fun x =>
       | .field f => [.field f]
       | .listElem => [.element]
       | .arrayElem | .intElem | .part _ => []
-    let shown (y : Name) (s : List ShapeStep) : List ShapeStep :=
-      if isTextSpan v.ty || v.ty == .list textSpan then
-        textSteps prog ((vars.find? (·.name == y)).elim .unknown (·.ty)) s
-      else s
+    let shown (y : Name) (s : List ShapeStep) : List OriginStep :=
+      let root := (vars.find? (·.name == y)).map (·.ty)
+      let short := unlooped s
+      if !(isTextSpan v.ty || v.ty == .list textSpan) then short.flatMap steps
+      else
+        let text := (textSteps prog (root.getD .unknown) s).flatMap steps
+        -- The bytes of a text that the name of a loop leads to (`bytesStep`).
+        if short.length == s.length then text else text ++ [bytesStep prog root text]
     -- What memory that no variable holds has there is no place.
     if ss.isEmpty && !temporary then some ⟨v.ty, .untracked, kind⟩ else
-    some ⟨v.ty, .of (ss.map fun (y, s) => ⟨y, wholePairs ((shown y s).flatMap steps)⟩), kind⟩
+    some ⟨v.ty, .of (ss.map fun (y, s) => ⟨y, wholePairs (shown y s)⟩), kind⟩
   | _ => some ⟨v.ty, own, .changing⟩
 where
   /-- Whether the caller decides whether the variable `y` may change. -/

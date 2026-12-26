@@ -24,6 +24,9 @@ def isTextSpan : Ty → Bool
   | .listIter (.struct "$text") (.view _) => true
   | _ => false
 
+/-- Whether `t` is the type of a view of a text that names its origin, as the elements of a list are. -/
+def isHeldText (t : Ty) : Bool := t matches .listIter (.struct "$text") (.held ..)
+
 /-- The type of a view of elements of type `t`, once it is read from one whose type
 names its origin: a view of a text only reads. -/
 def heldViewTy (t : Ty) : Ty := if t == .struct "$text" then textSpan else .listIter t (.view .inferred)
@@ -54,6 +57,12 @@ def codepointName : Name := "Codepoint[]"
 
 /-- The type `Codepoint`, a number that Unicode gives a character. -/
 def codepointTy : Ty := .struct codepointName
+
+/-- The name of the struct that `NoneType` is (#1907), which no program can write. -/
+def noneTypeName : Name := "NoneType[]"
+
+/-- The type `NoneType`, to which `None` converts. -/
+def noneTy : Ty := .struct noneTypeName
 
 /-- The type of the views of the bytes of a text, `Span[UInt8, _]`. -/
 def byteSpan : Ty := .listIter (.num (.int .uint8)) (.view .inferred)

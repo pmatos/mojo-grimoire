@@ -280,7 +280,7 @@ A `mapper` that gives nothing leaves `None` as a value, when `nothing` holds. -/
 def optionalMappedSource (nothing : Bool) : String :=
   "\ndef F(var this: T, mapper: T2) -> T1:\n" ++ (if nothing then "    var result: T1 = None\n" else "") ++
   "    if this:\n        var value = this._held._take(0)\n        var given = value^\n" ++ (if nothing then
-      "        mapper(given^)\n        result._held.append(NoneType())\n    return result^\n"
+      "        result._held.append(mapper(given^))\n    return result^\n"
     else "        return mapper(given^)\n    return None\n")
 
 /-- The function that gives `value` in an optional value when it tests true, or when it

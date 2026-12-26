@@ -1,6 +1,7 @@
 {
   "note": "Probes of tests/sweep/function-references/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "function-references/el_array_whole": 934,
     "function-references/gk_ref_fr": 934,
     "function-references/gx_ann_opt": 934,
     "function-references/rp_var_origin": 934,

@@ -7,6 +7,7 @@ import MojoGrimoire.Parse.IteratorValues
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.VariantValues
+import MojoGrimoire.Parse.VariableUses
 import MojoGrimoire.Core.TypeValue
 
 /-!
@@ -213,7 +214,13 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     if t == .noneType then return (.str "None", some .string)
     let t := (rs.head?.map (env.shownTy prog · t)).getD t
     let rs := if isView t then rs.map fun r => (r.1, some t) else rs
-    if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
+    -- The representation of a view tells whether it may change what it shows, which only the caller knows of a parameter.
+    let unknown (x : Name) := env.lookup x matches some (.listIter _ (.view .inferred)) && rs.any (Expr.names x ·.1)
+    let named := (t matches .list _ | .array ..) || (t matches .listIter _ (.view .inferred)) && !isTextSpan t && !env.readParams.any unknown
+    let rs := if named then rs.map (env.heldElement prog) else rs
+    let t := if named then (rs.head?.bind (·.2)).getD t else t
+    if representable prog (prog.structs.length + 64) t then
+      return (.call (functionName f [closedText t]) [← argumentFor prog env t (← rs.head?)], some .string)
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
   | "exit", 1 =>
     if number || t == .bool || conformsTo prog t "Intable" then callFor prog env f [t] rs (.struct neverName) else none

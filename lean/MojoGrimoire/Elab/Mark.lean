@@ -76,7 +76,7 @@ def markExpr (prog : Program) (env : TyEnv) (late standing : Bool) : Expr → Ex
     .binary op (markExpr prog env late false a) (markExpr prog env late false b)
   | .unary op a => .unary op (markExpr prog env false false a)
   | .list t es =>
-    if standing then .list t (markArgs prog env [] (es.map (· matches .list ..)) es)
+    if standing then .list t (markArgs prog env [] (es.map isWrittenLiteral) es)
     else .list t (markArgs prog env (es.map fun _ => !t.isNum || late) [] es)
   | .listInit u es => .listInit u (markArgs prog env [] [] es)
   | .withDrops e pre early post => .withDrops (markExpr prog env late standing e) pre early post

@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.TraitClauses
 import MojoGrimoire.Comptime.Hashers
+import MojoGrimoire.Comptime.NamedMethods
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -167,7 +168,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)
     checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
       if declares source ((dotParts w).headD "") then ends.abandonedAt w <|> held.findSome? (keptIn w) else none
-  let checked : Except Rejection Unit := match checks st terms with
+  let verdict (terms : Program) : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with
         | some c =>
@@ -178,6 +179,15 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
         | none => .error r
       | _ => .error (signatureFirst (fun f => st.checks.turns.any (·.1 == f)) (fun p => (checks st p).mapError (unmarked st)) terms (unmarked st r))
     | .ok () => .ok ()
+  let checked := verdict terms
+  -- Only an error can be that of a method that the struct has, but nothing calls.
+  let checked := match checked with
+    | .error r => match withNamedMethods st prog r with
+      | some prog => match verdict (inferRaw (withStrings prog)) with
+        | .ok () => checked
+        | e => e
+      | none => checked
+    | .ok () => checked
   checked.mapError fun r => closureError st (lackingWhere st (unmarked st r))
   pure st
 

@@ -13,7 +13,7 @@ open MojoGrimoire.Core
 
 /-- The functions besides those of one or two numbers. -/
 def otherFloatFunctions : List Name :=
-  ["pow", "ldexp", "scalbn", "frexp", "modf", "lround", "llround", "lrint", "llrint", "isnan", "isinf", "finite"]
+  ["pow", "hypot", "ldexp", "scalbn", "frexp", "modf", "lround", "llround", "lrint", "llrint", "isnan", "isinf", "finite"]
 
 /-- The function that `f` names, for which format, if it is one of this file. -/
 def floatFunction? (f : Name) : Option (Name × FloatFormat) :=
@@ -43,7 +43,7 @@ def runOnFloats (f : Name) (fmt : FloatFormat) (floats words : List Number) : Ev
   let .float x :: rest := floats | outside
   if x.format != fmt then outside
   if let some g := foreignFloatFunctions.lookup f then
-    if f == "sqrt" && x.negative && x.value.toBool && !x.value.isNaN then noteError 33
+    if f == "sqrt" && x.negative && x.value.toBool && !x.value.isNaN then noteError domainError
     return one (g x.value)
   if let some g := foreignFloatPairs.lookup f then
     let .float y :: _ := rest | outside
@@ -52,9 +52,11 @@ def runOnFloats (f : Name) (fmt : FloatFormat) (floats words : List Number) : Ev
     if (f == "fmax" || f == "fmin") && !x.value.toBool && !y.value.toBool && x.negative != y.negative then outside
     return one (g x.value y.value)
   match f, rest, words with
-  | "pow", .float y :: _, _ =>
+  | "pow", .float y :: _, _ | "hypot", .float y :: _, _ =>
     if y.format != fmt then outside
-    let some z := x.foreignPower? y | throw (.outside "a call of `pow` whose last digit the library chooses")
+    let some (z, e) := if f == "pow" then x.foreignPower? y else x.foreignHypotenuse? y
+      | throw (.outside s!"a call of `{f}` whose last digit the library chooses")
+    if let some e := e then noteError e
     return [.float z]
   | "ldexp", _, .int e :: _ | "scalbn", _, .int e :: _ =>
     if e.kind.width < 32 then outside

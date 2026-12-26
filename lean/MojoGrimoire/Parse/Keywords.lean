@@ -192,10 +192,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
   let unbound := match p with
     | .var x => if (env.lookup x).isNone then (findStruct prog x).map fun (sd : StructDecl) => if Core.heldParts x matches (_, []) then sd.name else x else none
     | _ => none
-  if p == .var "Codepoint" && m == "ord" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
-    .call "Codepoint" values else
-  if p == .var "Codepoint" && m == "from_u32" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
-    .call (stringCallee (textFunctionName m)) values else
+  let onType := p == .var "Codepoint" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint"
+  if let some e := if onType then codepointMade m values else none then e else
   match unbound with
   | some s =>
     let cs := viewCallees prog views s m
@@ -219,6 +217,9 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       let cs := throughValue (viewCallees prog views s m)
       let static := fun g => cs.any fun c => c.cand.static && c.cand.name == (g.takeWhile (· != '*')).toString
       let found := fun e => if foundFreely p then e else .call throughValueCall [.place p, e]
+      -- `ord` takes one text; a value has it as a method.
+      if s == codepointName && m == "ord" && values.length != 1 then .method p (noMatchName m) values else
+      if let some e := if s == codepointName then codepointMade m values else none then found e else
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length && !cs.any (·.cand.static) then .method p m args else
       if plain && !marked cs && cs.length == 1 && held.isEmpty then found (.call (namedCallee s m) args) else

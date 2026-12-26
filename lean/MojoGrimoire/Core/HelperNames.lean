@@ -48,7 +48,7 @@ def smallNames : List (Name × String) :=
    ("InlineLevel", "std.builtin.inline_level"), ("CallingConvention", "std.builtin.calling_convention"),
    ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"), ("RawFileDescriptor", "std.io"),
    ("Ordering", "std.atomic"), ("PrefetchOptions", "std.sys.intrinsics"), ("time_function", "std.time"),
-   ("platform_map", "std.sys.info"),
+   ("platform_map", "std.sys.info"), ("StackTrace", "std.builtin.error"),
    ("get_defined_string", "std.sys"), ("get_defined_dtype", "std.sys"),
    ("num_logical_cores", "std.sys"), ("num_physical_cores", "std.sys"), ("num_performance_cores", "std.sys"),
    ("optimization_level", "std.sys.compile"), ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),

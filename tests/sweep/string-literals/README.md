@@ -70,9 +70,11 @@ The rule that explains every recorded probe:
    (`copy_index_store`, `print_bound_copy`); `print` of a method named
    without a call is a `typeMismatch` (`print_bound_lit`). A
    parenthesized operator expression may be the receiver of a member
-   (`concat_receiver`). A write into it, a subscript of it and its
-   transfer are outside the subset (`binop_field_store`,
-   `binop_var_index`, `binop_transfer`).
+   (`concat_receiver`), and it can be written no more than the result of a call:
+   a member that its type lacks is `unknownAttribute`, and any other write
+   into it is `immutablePlace`. A `List` operator takes its left operand by
+   value, so the `implicitCopy` of a list there comes first (`write_*`,
+   `binop_field_store`, `binop_index_store`).
 5. **A literal is not a place.** Passing it to a `mut` parameter gives
    `immutablePlace` (`arg_to_mut_string`).
 6. **Escapes.** The escapes `\t`, `\n`, `\"`, `\\` and `\xHH` give their
@@ -100,7 +102,8 @@ The rule that explains every recorded probe:
    a list or an array with its type, an `Int` element being
    `SIMD[DType.int, 1]` (`repr_str`, `repr_list`, `repr_mixed`,
    `format_conv_r`). An argument that cannot be written is
-   `notPrintable` (`format_none_arg`, `format_struct`).
+   `notPrintable` (`format_none_arg`, `format_struct`). A `StaticString` is written as a text
+   (`sf_*`, in `format_static.cases.json`).
 
 9. **Members that are values.** The programs are in `constants.cases.json`.
    `"ab".value` has a type of its own, which only the compiler can
@@ -113,6 +116,22 @@ The rule that explains every recorded probe:
    may be discarded, and a call `"ab"._From()` fits no initializer (`from_call`). The three flags
    such as `__unsafe_is_trivially_copyable` are `True` for a literal, a
    `StaticString` and a view (`trivial_flags`, `trivial_flags_static`).
+10. **Parameters of the type `StringLiteral`.** The programs are in `parameters.cases.json`.
+   `def f(name: StringLiteral)` takes only a literal: one that the call writes, a sum of literals, a constant whose
+   type is that of a literal, or another such parameter (`sl_print`, `sl_joined`, `sl_comptime`, `sl_pass_on`).
+   A `String`, a `StaticString`, a constant of the type `String`, a conditional of two literals and a number are
+   `typeMismatch` (`sl_string`, `sl_static`, `sl_comptime_string`, `sl_conditional`, `sl_int`). The text is a
+   parameter that the argument gives, as the length of `v: SIMD` is, so each literal has a copy of the function of its
+   own, and the function is no value that a variable holds (`sl_function_value`, `arityMismatch`). In the function
+   the name has the members of a literal, and converts to a `String`, a `StaticString` and a view as one does
+   (`sl_to_string`, `sl_to_static`, `sl_length`, `sl_plus`, `sl_local`). Among overloads that need as many conversions it is the best fit
+   for a literal, whatever the conventions are (`sl_overload_*`, `ol_owned`, `ol_both_owned`; the programs `ol_*` are in
+   `literal_overloads.cases.json`). A `String` takes a literal with no conversion, so `g("a", 1)` runs
+   `(String, Int)` and not `(StringLiteral, Float64)` (`ol_crossed_number`), and `(String, StringLiteral)` beside
+   `(StringLiteral, String)` is `ambiguousCall` (`ol_crossed`). `__getattr__(self, name: StringLiteral)` gets the name of the attribute
+   (`sl_getattr_*`, `sl_equal_chain`). A result or a field cannot leave the text open, `invalidType`
+   (`sl_return`, `sl_field`), and `var x: StringLiteral = "ab"` is `typeMismatch` (`sl_var_annotation`,
+   `sl_list`).
 
 The members that the model lacks for both types, such as `find` and
 `split`, are outside the subset by the ruling of 2026-12-17 on #243;

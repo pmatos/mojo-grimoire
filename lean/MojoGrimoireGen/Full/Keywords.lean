@@ -98,7 +98,8 @@ def nameExpr : Expr → Naming Expr
   | .method p m es => do
     let p ← namePlace p
     let es ← nameExprs es
-    let library := libraryForm (textParameters false m) es.length
+    -- Only a list is appended to, and it does not name its argument as a text does.
+    let library := if m == "append" then none else libraryForm (textParameters false m) es.length
     pure (.method p m (← draw (nameArgs ((← read).methods.lookup m <|> library) es)))
   | .unary op a => do pure (.unary op (← nameExpr a))
   | .binary op a b => do pure (.binary op (← nameExpr a) (← nameExpr b))

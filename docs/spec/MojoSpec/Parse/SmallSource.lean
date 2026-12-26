@@ -22,6 +22,8 @@ about the build describes, so `optimization_level` is 3,
 hold one, for a decorator `@inline(e)`. `getuid()` is the number of the user, 0.
 `PathLike` is the trait of the values that stand for a path: it has one method,
 `__fspath__(self) -> String`.
+`StackTrace.collect_if_enabled(depth)` gives an empty `Optional[StackTrace]`, as no error has a
+trace here.
 An `AddressSpace` holds a number, which `value()` gives as a `SIMDLength`, and prints as its name,
 such as `AddressSpace.shared`, or as `AddressSpace(7)`. A
 `CallingConvention` is the type of what a function says in `abi("C")`. It has two members, `c` and
@@ -68,7 +70,7 @@ where the program is. This semantics leaves it open, and writes `?.mojo`. That o
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 12033484225766358399
+MojoGrimoire.Parse.smallSource 8072186242246196552
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 

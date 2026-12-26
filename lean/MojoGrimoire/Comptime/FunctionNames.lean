@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Arguments
 import MojoGrimoire.Comptime.AppliedLibrary
 import MojoGrimoire.Comptime.Questions
+import MojoGrimoire.Check.TypeMembers
 
 /-!
 What a program asks of a function with `reflect_fn[f]` (#1946).
@@ -66,6 +67,19 @@ def libraryHandle? (p : Program) (g : Name) (brackets : List BracketArg) : Optio
   guard (from_ singleFunctions)
   return .ok (.handle (.struct (functionHandlePrefix ++ g)))
 
+/-- What the member `m` of the type `t` of the library, which the program `p` writes as
+`x`, is as the argument of `reflect_fn`: the handle of a method that the type declares
+once. A member that is no method has no value there. -/
+def libraryMethod? (p : Program) (t : Ty) (x m : Name) : Option (Except CheckError Meaning) :=
+  let kind (m : Name) := libraryKind? t m <|> memberKind? p t m
+  if m == "__init__" && (kind "copy").isSome then some (.error (.ambiguousCall m)) else
+  if m == "__len__" && t == .string then some (.error .ambiguousStringLength) else
+  match kind m with
+  | some .overloaded => some (.error (.ambiguousCall m))
+  | some .method | some .constrained => some (.ok (.handle (.struct s!"{functionHandlePrefix}{x}.{m}")))
+  | some _ => none
+  | none => if (kind "copy").isSome then some (.error (.unknownAttribute x m)) else none
+
 /-- What `reflect_fn` is with the arguments `args` in brackets: the handle of the
 one function that they name. A method is named after its struct. -/
 def reflectedFunction (r : Reader) (sc : Scope) (args : List BracketArg) : M Meaning := do
@@ -75,10 +89,25 @@ def reflectedFunction (r : Reader) (sc : Scope) (args : List BracketArg) : M Mea
     | [] => other
     | [_] => pure (handle g)
     | _ => reject sc (.ambiguousCall g)
+  let orReject (h : Except CheckError Meaning) : M Meaning := match h with
+    | .ok m => pure m
+    | .error why => reject sc why
   let value : M Meaning := do
     -- A static method of a struct with parameters.
     if let .place (.field q m) := e then
       if let some (.type (.struct x)) ← r.known sc q then return handle s!"{x}.{m}"
+      let source := (← get).source
+      let head? := match q with
+        | .var s => if openTypes.contains (genericHead s) && (sc.names.lookup s).isNone &&
+            (findStruct source (genericHead s)).isNone then some (genericHead s) else none
+        | _ => none
+      let t ← match head? with
+        | some s => pure (some (.struct s))
+        | none => match ← typeOrTraits? r sc (.place q) with
+          | some (.type t) => pure (some t)
+          | _ => pure none
+      if let some h := t.bind (libraryMethod? source · (Print.tyText (t.getD .unknown)) m) then
+        return ← orReject h
     match ← r.meaning { sc with static := true } .unknown e with
     | .value (.place (.var g)) _ => return handle (methodNamed ((← get).structs.map (·.1)) g)
     -- The function that a parameter holds is not known before the calls are.
@@ -87,9 +116,6 @@ def reflectedFunction (r : Reader) (sc : Scope) (args : List BracketArg) : M Mea
     | .value _ t => if (← get).isOpenType t then pure (handle "$unknown") else reject sc .failedEvaluation
     | .type t => reject sc (.typeMismatch .unknown t)
     | _ => outside "the name of this function"
-  let orReject (h : Except CheckError Meaning) : M Meaning := match h with
-    | .ok m => pure m
-    | .error why => reject sc why
   match e with
   | .place (.field (.var s) m) => match ← sourceStruct? s with
     | some sd =>

@@ -158,6 +158,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
     else if t == p.ty || (openTrait? p.ty).any a.hasTrait then some 0
     else if let some n := textConversions? t p.ty then if p.conv matches .mutable | .out then none else some n
     else if isPointer t && isPointer p.ty then pointerCost t p.ty
+    else if sameElements t p.ty then some 0
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ .plain, .fn _ _ .mayRaise) then some 1 else some 0
     else if a.wraps p.ty || a.initializes p.ty then
@@ -184,9 +185,9 @@ def memoryMismatches (reg : Bool) (a : ResArg) : Nat :=
   | _ => if reg && !a.constant then 2 else 1
 
 /-- The convention mismatches of the argument `a` passed to the parameter
-`p`, which are more for one taken in memory (`memoryMismatches`), such as a `*xs`, and none when it cannot be passed to it: a `mut` parameter takes only
+`p`, which are more for one taken in memory (`memoryMismatches`) and none when it cannot be passed to it: a `mut` parameter takes only
 a place that may change, and no `out` parameter is a caller's. Some constants that are
-no literals, such as `True` or `Int(3)`, are copied for a `var` parameter, as a variable
+no literals, as `True` is, are copied for a `var` parameter, as a variable
 is. A list literal is no value of a view, so a `ref` view takes it at the cost of one more. -/
 def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let reg := inRegister prog p.ty

@@ -120,7 +120,7 @@ MojoGrimoire.Parse.BodyScope.lowerOperands 17272846114302600513
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 
-MojoGrimoire.Parse.BodyScope.loadFirst 5233905186893301811
+MojoGrimoire.Parse.BodyScope.loadFirst 13522593823283160467
 
 MojoGrimoire.Parse.BodyScope.loadElems 11130960099935484265
 

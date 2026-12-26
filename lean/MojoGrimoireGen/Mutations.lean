@@ -53,12 +53,14 @@ def comptimeCode : List (String × (Program → Program)) := [
     { params := [intParam "n" (some (.int 1)), intParam "m"] })]
 
 /-- The calls of C functions that make the program rejected with each class
-that only such calls have (#1907). -/
+that only such calls have (#1907). They start `main`, since they count only where they
+can run, and what `main` does may always end it early. -/
 def foreignCode : List (String × (Program → Program)) := [
   ("conflictingSignature", fun p =>
     let call (n : Expr) : Stmt := .print [.call "external_call[\"labs\", Int]" [n]]
     let p := { p with constants := (foreignImport? externalCall).toList ++ p.constants }
-    atEnd p [call (.int 1), call (.call "Int32" [.int 1])])]
+    { p with funs := p.funs.map fun fd =>
+        if fd.name == "main" then { fd with body := [call (.int 1), call (.call "Int32" [.int 1])] ++ fd.body } else fd })]
 
 /-- Every mutation, with the class of the rejection it makes. -/
 def mutations : List (String × (Program → Program)) :=

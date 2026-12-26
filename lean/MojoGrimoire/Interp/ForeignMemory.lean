@@ -113,7 +113,7 @@ def memoryFunctions : List (Name × List IntKind) :=
    ("__gmpz_sizeinbase", [.uint64, .int32]),
    ("__gmpz_mul", binary), ("__gmpz_gcd", binary), ("__gmpz_tdiv_q", binary), ("__gmpz_tdiv_r", binary),
    ("__gmpz_pow_ui", binary), ("__gmpz_ui_pow_ui", binary),
-   ("open", [.uint64, .int32]), ("read", [.int32, .uint64, .int64]),
+   ("read", [.int32, .uint64, .int64]),
    ("clock_gettime", [.int32, .uint64]), ("nanosleep", [.uint64, .uint64]), ("getrusage", [.int32, .uint64]),
    ("malloc_trim", []),
    ("pthread_attr_init", [.uint64]), ("pthread_attr_setstacksize", [.uint64, .uint64]),
@@ -124,7 +124,6 @@ def runOnMemory (f : Name) (args : List Int) : EvalM ForeignResult := do
   let address (k : Nat) : Nat := (args.getD k 0).toNat
   let number (k : Nat) : Int := args.getD k 0
   match f with
-  | "open" => return given .int32 (← settle (← openAt currentDirectory (address 0) (number 1)))
   | "read" => return given .int64 (← settle (← readDescriptor (number 0) (address 1) (number 2)))
   | "clock_gettime" => return given .int32 (← settle (← readTime (number 0) (address 1)))
   | "nanosleep" => return given .int32 (← sleepFor (address 0) (address 1))

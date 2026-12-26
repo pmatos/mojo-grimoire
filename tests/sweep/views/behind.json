@@ -1,13 +1,7 @@
 {
   "note": "Probes of tests/sweep/views/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "views/cn_3": 1822,
     "views/cn_7": 1753,
-    "views/co_5": 1822,
-    "views/co_6": 1822,
-    "views/co_9": 1753,
-    "views/ct_19": 1753,
-    "views/ct_21": 1753,
     "views/er_uninit_vs_inval": 1596,
     "views/qd_ret_elem_span_self": 1822,
     "views/qd_uninit_vs_inval_ref": 1596

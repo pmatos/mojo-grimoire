@@ -158,6 +158,7 @@ state tells where the variables stand that it refers to. The origin of its
 result names `away` too, which it does not refer to. -/
 def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt ⊕ Expr) (cs : List Captured)
     (owned : Bool) (away : List Captured := []) : M Name := do
+  let cs := cs.map (·.within)
   let named := body matches .inl _
   let c ← nameInFile sc (closureStart ++ toString (← nextNumber))
   let key := c ++ ".__call__"

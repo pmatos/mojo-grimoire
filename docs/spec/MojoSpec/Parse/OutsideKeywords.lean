@@ -33,11 +33,9 @@ function value whose arguments have effects and stand in another order than
 that of the parameters.
 :::
 
-:::readable MojoGrimoire.Parse.foreignOutside MojoGrimoire.Parse.resultUnused
+:::readable MojoGrimoire.Parse.foreignOutside
 *Limit: calls of C functions.* A call of a C function is outside the subset
-when it passes or takes a value whose kinds are not specified. So is a use of a
-result of the type `NoneType`. A statement that calls the function for nothing
-is no use of it.
+when it passes or takes a value whose kinds are not specified.
 :::
 
 :::readable MojoGrimoire.Parse.indicesOutside
@@ -47,9 +45,7 @@ have effects in another order than that of the parameters.
 :::
 
 ```pins
-MojoGrimoire.Parse.resultUnused 14011089129997185233
-
-MojoGrimoire.Parse.foreignOutside 9555491898209228473
+MojoGrimoire.Parse.foreignOutside 10413666569313610930
 
 MojoGrimoire.Parse.outsideKeyword 8959849993281521316
 
@@ -58,5 +54,4 @@ MojoGrimoire.Parse.functionValueOutside 839045195643722116
 MojoGrimoire.Parse.turnsOutside 16684007284834167248
 
 MojoGrimoire.Parse.indicesOutside 14397153796154368182
-
 ```

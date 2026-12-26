@@ -1,0 +1,58 @@
+struct G:
+    var xs: List[Int]
+
+    def __init__(out self):
+        self.xs = [5, 6, 7]
+
+    def __getitem__(ref self, i: Int, j: Int) -> ref[self.xs[0]] Int:
+        return self.xs[i + j]
+
+
+struct K:
+    var xs: List[Int]
+
+    def __init__(out self):
+        self.xs = [5, 6, 7]
+
+    def __getitem__(ref self, i: Int, *, by: String = "") -> ref[self.xs[0]] Int:
+        return self.xs[i]
+
+
+struct M:
+    var xs: List[Int]
+    var ys: List[String]
+
+    def __init__(out self):
+        self.xs = [5, 6, 7]
+        self.ys = ["p", "q"]
+
+    def __getitem__(ref self, i: Int) -> ref[self.xs[0]] Int:
+        return self.xs[i]
+
+    def __getitem__(ref self, i: String) -> ref[self.ys[0]] String:
+        return self.ys[1]
+
+
+struct H:
+    var t: Tuple[Int, Int]
+
+    def __init__(out self):
+        self.t = (3, 4)
+
+
+def main() raises:
+    var g = G()
+    var k = K()
+    var m = M()
+    var h = H()
+    var i = 1
+    var s = String("abc")
+    var t = (1, 2)
+    var u = (1, "a", [8, 9])
+    var v = ((1, 2), 3)
+    var l = [(1, 2), (3, 4)]
+#each
+    var p: Pointer[
+        $body
+    print(p[])
+#end

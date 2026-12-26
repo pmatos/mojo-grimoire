@@ -1,0 +1,106 @@
+struct R(ImplicitlyCopyable):
+    var n: Int
+    var q: Int
+
+    def __init__(out self, n: Int = 0, *, q: Int = 1):
+        self.n = n
+        self.q = q
+
+    def __init__(out self, n: String):
+        self.n = 0
+        self.q = 0
+
+    def __getitem__(self, i: Int) -> Int:
+        return i
+
+    def __add__(self, o: Int) -> Int:
+        return o
+
+    def __radd__(self, o: Int) -> Int:
+        return o
+
+    def __mul__(self, o: Self) -> Self:
+        return self
+
+    def __eq__(self, o: Self) -> Bool:
+        return True
+
+    def __lt__(self, o: Int) -> Int:
+        return 0
+
+    def __neg__(self) -> Int:
+        return 0
+
+    def __bool__(self) -> Bool:
+        return True
+
+    def __len__(self) -> Int:
+        return 1
+
+    def __int__(self) -> Int:
+        return 1
+
+    def two(self, i: Int) -> Int:
+        return i
+
+    def two(self, i: String) -> String:
+        return i
+
+    def low(self, i: Int = 0, *, j: Int = 1) -> Int:
+        return i
+
+    @staticmethod
+    def make(i: Int) -> Int:
+        return i
+
+
+struct N(ImplicitlyCopyable):
+    var r: R
+
+    def __init__(out self):
+        self.r = R()
+
+
+def g(i: Int) -> Int:
+    return i
+
+
+def g(i: String) -> Int:
+    return 0
+
+
+def h(i: Int, /, j: Int = 1, *, l: Int = 2) -> Int:
+    return i
+
+
+def p(*xs: Int) -> Int:
+    return 0
+
+
+def u(mut i: Int) -> Int:
+    return i
+
+
+def s(i: Float64) -> Float64:
+    return i
+
+
+def f(
+    ref xs: List[Int], i: Int, t: String, r: R, n: N, d: Dict[String, Int], w: List[List[Int]]
+) raises -> ref [
+    xs[
+#each
+        $body
+#end
+    ]
+] Int:
+    return xs[1]
+
+
+def main() raises:
+    var xs: List[Int] = [1, 2]
+    var w: List[List[Int]] = [[1]]
+    var d: Dict[String, Int] = {"a": 1}
+    ref v = f(xs, 1, "a", R(), N(), d, w)
+    v = 5
+    print(xs[1])

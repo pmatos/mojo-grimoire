@@ -22,11 +22,17 @@ def placePart? : Expr → Option OriginPart
   | _ => none
 where
   /-- The part that the place `p` names, before the steps `ss`. A type with its
-  arguments, `Array[Int, 2]`, is no variable. -/
+  arguments, `Array[Int, 2]`, is no variable. An index that is neither a number
+  nor a name stands for any. -/
   steps : Place → List OriginStep → Option OriginPart
     | .var x, ss => if x == "None" || x.contains '[' then none else some ⟨x, ss⟩
     | .field p f, ss => steps p (.field f :: ss)
-    | .index p _, ss => steps p (.index :: ss)
+    | .index p i, ss =>
+      let index : IndexExpr := match i with
+        | .int n => .number (toString n)
+        | .place (.var x) => .var x
+        | _ => .number "0"
+      steps p (.indexBy index :: ss)
     | _, _ => none
 
 /-- The names in the text `ts` of a value or a type, but those of members, after a

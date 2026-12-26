@@ -72,7 +72,7 @@ assignment takes it: a variable at its last use moves, and any other place
 is copied. This holds also where the conditional is only borrowed. The value
 that a call or an operation makes in an arm, and one that converts, is moved
 once into the value of the conditional.
-A pointer in an arm takes the type of the conditional, which may point to more.
+A pointer in an arm takes the type of the conditional, which may point to more, and so does a view.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.armsTy MojoGrimoire.Parse.BodyScope.dropArm
@@ -100,6 +100,11 @@ The clauses nest in the order of the text. An element, a key or a value `[]` is
 of a conditional and the element of another comprehension expect no type.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.elementTy
+*Rule: a comprehension of views.* When $`e` is a view, or a list or an array of them, the list, the set or
+the dictionary holds views whose type names the origin that $`e` has.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
@@ -124,7 +129,7 @@ MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
 
 MojoGrimoire.Parse.elementsOf 4948928353019047182
 
-MojoGrimoire.Parse.BodyScope.giveArm 8002034599662676794
+MojoGrimoire.Parse.BodyScope.giveArm 18326076638992301336
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
 
@@ -136,7 +141,7 @@ MojoGrimoire.Parse.dryRun 4306499214311671483
 
 MojoGrimoire.Parse.BodyScope.assignTo 15105818386524008525
 
-MojoGrimoire.Parse.valueConditional? 4881533056832782459
+MojoGrimoire.Parse.valueConditional? 5051112216447248637
 
 MojoGrimoire.Parse.BodyScope.typeInPlace? 7438687268286378183
 
@@ -151,6 +156,8 @@ MojoGrimoire.Parse.BodyScope.chooseView 9947567723176753735
 MojoGrimoire.Parse.TyEnv.findsForStatic 5632103682097991013
 
 MojoGrimoire.Parse.BodyScope.find 4698377265774001563
+
+MojoGrimoire.Parse.BodyScope.elementTy 8291002424703423700
 
 MojoGrimoire.Parse.ChosenArm 341117735198545607
 

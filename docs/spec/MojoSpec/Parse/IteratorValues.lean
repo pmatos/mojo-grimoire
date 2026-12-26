@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.TyEnv.pointerTo MojoGrimoire.Parse.TyEnv.pointingIterator MojoGrimoire.Parse.TyEnv.iteratorOver
 *Rule: the iterator over an argument.* Over a place it holds a pointer to it, over a view the view, and over a value the
-elements themselves. An iterator that a variable holds is copied when the variable gives it by name to the version that reads,
+elements themselves. So an iterator over `s.split()` owns the list, whose views name what they show. An iterator that a variable holds is copied when the variable gives it by name to the version that reads,
 and moved after `^`. The version that owns copies it only if its type can be copied implicitly. A struct that declares `Iterable` gives its own iterator.
 :::
 
@@ -54,7 +54,7 @@ elements of a copy of `it`, where `T` is the type of the elements. An iterator t
 ```pins
 MojoGrimoire.Parse.TyEnv.pointingIterator 1956914506983025271
 
-MojoGrimoire.Parse.TyEnv.iteratorOver 5514918786565280043
+MojoGrimoire.Parse.TyEnv.iteratorOver 7193286170831764997
 
 MojoGrimoire.Parse.iteratorKinds 17033352169875297647
 

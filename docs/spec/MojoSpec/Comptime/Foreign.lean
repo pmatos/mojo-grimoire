@@ -38,14 +38,22 @@ an argument of the call comes before an error in the brackets, unless that one
 is a name that stands for nothing.
 :::
 
+:::readable MojoGrimoire.Comptime.foreignFunction
+*Rule: a C function that is not called.* What a C function takes is known only from its call. So
+`external_call["abs", c_int]` without one is a function that takes nothing. A variable may
+hold it, but no call of the variable may give it an argument (`arityMismatch`).
+:::
+
 ```pins
 MojoGrimoire.Comptime.foreignCall 2781862430299143629
 
-MojoGrimoire.Comptime.foreignResult 16632973761167058744
+MojoGrimoire.Comptime.foreignResult 8548124587272838882
 
-MojoGrimoire.Comptime.fitsRegisters 14936306627902096131
+MojoGrimoire.Comptime.fitsRegisters 12500573811709863426
 
 MojoGrimoire.Comptime.foreignCallee 15041613855062641744
 
 MojoGrimoire.Comptime.callsForeign 15140194807474662389
+
+MojoGrimoire.Comptime.foreignFunction 9681331646507090046
 ```

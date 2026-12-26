@@ -6,15 +6,23 @@ These rules go on from those in [README.md](README.md), which says how they were
    literal, a function or `None` is `typeMismatch`, a name that nothing has `unknownVariable`, and a
    variable that is no origin `valueAsType`. In `origin_of(…)` a type, a literal and a function are
    `escapingReference`. The error is the same in a signature, in the type of a variable and in a call.
-19. **An index in an origin** (`ix_*`, `oi_*`), `origin_of(xs[i + 1])`. The index never runs, and the origin is that
-   of every element, as for a number. Its value must have a type that an index may have, a number of any type
-   (`oi_r_div`, `oi_r_conv`), and any other is `noMatchingMethod` (`oi_r_cmp`, `oi_r_fns`). Its names
-   must be known (`unknownVariable`), also in the arguments of a call (`oi_r_lenz`), and so must its fields (`unknownAttribute`).
-   A slice has no origin there: `escapingReference` (`oi_r_slice`).
+19. **An index in an origin** (`ix_*`, `oi_*`, `ir_*`, `im_*`, `iv_*`, `is_*`, `ip_*`), `origin_of(xs[i + 1])`. The index never
+   runs, and the origin is that of every element, as for a number. It is checked as an expression is in that place, with
+   its own error (`ir_adt`, `is_twob`). A call that may raise needs no `raises` (`ir_ra`), and `(1, 2)[5]` is no error
+   (`ir_t5`). A parameter `ref xs` has no `xs.pop()` (`ir_mpop`), but a `mut` one and a variable do (`im_mpop`, `iv_mpop`).
+   Its value must have a type that an index may have, a number of any type (`oi_r_div`, `oi_r_conv`) or a list or a set of
+   numbers (`ir_l2`, `is_set`), and any other is `noMatchingMethod` (`oi_r_cmp`, `oi_r_fns`).
+   A slice has no origin there: `escapingReference` (`oi_r_slice`). `len`, `Int`, `Bool` and `String` ask for the trait and
+   not for the method (`is_len`, `is_int`).
    For a dictionary the index is a key, and for a struct what its `__getitem__` takes. A value of another type, even
    of another type of integers, is `typeMismatch` (`ws_di_i8`), and no key has to be there (`ws_d_missing`). The
    origin is that of the reference that the method returns, `d["value"]`. A method that returns a value and a subscript
    of a number are `escapingReference` (`ws_g_val`, `ws_q_num`), and a type without the method is `notAList` (`ws_q_set`).
+   Several arguments, some by name, bind as in a call and pick one of several methods (`ip_kwji`, `ip_m_t`).
+   Each element of a tuple is a place of its own (`ip_t0`). Its index must be known before the run: operators,
+   conditions and `Int` on literals are computed (`ip_te`, `ip_tcond`), a variable is `valueAsType` (`ip_tv`), a call that
+   may raise `raisingCall` (`ip_tints`). The result of another function is not computed, so `t[min(1, 2)]` is no
+   `t[1]` (`ip_tmin`). A part of a text is `escapingReference` with `byte=` or `codepoint=` (`ip_ss`).
 20. **Methods called on a struct with origins** (`st_*`, `sm_*`). In `V[origin_of(a)].make(p)` the
    origin is `Self.o` in the types of the parameters and of the result, so a pointer to `b` is
    `typeMismatch` (`st_makeb`, `st_ofb`), and `V[origin_of(a, b)].make(Pointer(to=a))` has the type

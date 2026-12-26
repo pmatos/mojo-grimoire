@@ -11,7 +11,7 @@ open MojoGrimoire.Core
 
 /-- The code of a type `t` that a writer of text takes (`join`,
 `format`): a number, a `Bool`, text, a struct of the program, and a
-list or an array of one of these. A literal type is written as a
+list or an array of one of these, or a view of one. A literal type is written as a
 String. The code names the type in the callee, as `byte_length$N` names
 a stride, so that every pass reads the same signature. -/
 def textArgCode : Ty → Option String
@@ -23,6 +23,7 @@ def textArgCode : Ty → Option String
   | .list (.struct s) => some ("LS" ++ s ++ ";")
   | .list u => (textArgCode u).map ("L" ++ ·)
   | .array u n => (textArgCode u).map (s!"A{n}," ++ ·)
+  | .listIter u (.view _) => (textArgCode u).map ("W" ++ ·)
   | _ => none
 
 /-- The type whose code starts the characters `cs`, and the characters
@@ -39,6 +40,7 @@ def decodeTextArg : Nat → List Char → Option (Ty × List Char)
     | ';' :: rest => some (.struct (String.ofList (r.takeWhile (· != ';'))), rest)
     | _ => none
   | n + 1, 'L' :: r => (decodeTextArg n r).map fun (u, rest) => (.list u, rest)
+  | n + 1, 'W' :: r => (decodeTextArg n r).map fun (u, rest) => (.listIter u (.view .reading), rest)
   | n + 1, 'A' :: r => match r.dropWhile Char.isDigit with
     | ',' :: rest => do
       let k ← (String.ofList (r.takeWhile Char.isDigit)).toNat?

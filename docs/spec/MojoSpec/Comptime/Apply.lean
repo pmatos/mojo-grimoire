@@ -96,5 +96,5 @@ MojoGrimoire.Comptime.noMember 8781508317868036910
 
 MojoGrimoire.Comptime.rejectSeveral 11895952563749384444
 
-MojoGrimoire.Comptime.unnamedType 6452704839495904939
+MojoGrimoire.Comptime.unnamedType 1405945018403139135
 ```

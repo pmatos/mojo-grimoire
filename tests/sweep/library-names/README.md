@@ -128,6 +128,8 @@ This rule explains the recorded result of every probe in this folder.
       and can be compared (`nt_cc_*`). `RawFileDescriptor(n)` holds the number of a
       file and shows nothing of it (`nt_fd_*`), and `OriginSet` can only be named
       (`nt_os_*`).
+12. **The full name of a type of the library** that reflection gives names the module that declares
+    it, not one that offers it: `Level` of `std.logger` is `std.logger.logger.Level` (`tn_*`).
 
 ## Not recorded
 

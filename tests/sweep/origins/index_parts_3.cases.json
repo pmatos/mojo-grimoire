@@ -1,0 +1,22 @@
+{"template": "index_parts.template", "cases": [
+{"name": "ip_u2", "statements": ["Int, origin_of(u[2][0])] = Pointer(to=u[2][1])"], "outcome": "finished", "stdout": ["9"]},
+{"name": "ip_u2w", "statements": ["List[Int], origin_of(u[2])] = Pointer(to=u[2])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[Array[Int, Int(2)], origin_of(u[2])]' value to 'Pointer[List[Int], origin_of(u[2])]'"},
+{"name": "ip_u0", "statements": ["Int, origin_of(u[0])] = Pointer(to=u[0])"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ip_u2b", "statements": ["Int, origin_of(u[0][0])] = Pointer(to=u[2][1])"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in origin specifier"},
+{"name": "ip_v01", "statements": ["Int, origin_of(v[0][1])] = Pointer(to=v[0][1])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ip_v00", "statements": ["Int, origin_of(v[0][0])] = Pointer(to=v[0][1])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[Int, origin_of(v[0][1])]' value to 'Pointer[Int, origin_of(v[0][0])]'"},
+{"name": "ip_v0", "statements": ["Int, origin_of(v[0])] = Pointer(to=v[0][1])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ip_v1", "statements": ["Int, origin_of(v[1])] = Pointer(to=v[1])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ip_l0", "statements": ["Int, origin_of(l[0][1])] = Pointer(to=l[1][1])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ip_l1", "statements": ["Int, origin_of(l[0][0])] = Pointer(to=l[1][1])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[Int, origin_of(l[1])]' value to 'Pointer[Int, origin_of(l[0])]'"},
+{"name": "ip_l", "statements": ["Tuple[Int, Int], origin_of(l[0])] = Pointer(to=l[1])"], "outcome": "finished", "stdout": ["(3, 4)"]},
+{"name": "ip_h1", "statements": ["Int, origin_of(h.t[1])] = Pointer(to=h.t[1])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "ip_h0", "statements": ["Int, origin_of(h.t[0])] = Pointer(to=h.t[1])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[Int, origin_of(h.t[1])]' value to 'Pointer[Int, origin_of(h.t[0])]'"},
+{"name": "ip_s1", "statements": ["String, origin_of(s[byte=1])] = Pointer(to=s)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'StringSpan[origin_of(s[\"bytes\"])]' doesn't have a memory origin in origin specifier"},
+{"name": "ip_sv", "statements": ["String, origin_of(s[byte=i])] = Pointer(to=s)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'StringSpan[origin_of(s[\"bytes\"])]' doesn't have a memory origin in origin specifier"},
+{"name": "ip_st", "statements": ["String, origin_of(s[byte=\"a\"])] = Pointer(to=s)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__getitem__'"},
+{"name": "ip_sx", "statements": ["String, origin_of(s[x=1])] = Pointer(to=s)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__getitem__'"},
+{"name": "ip_sp", "statements": ["String, origin_of(s[1])] = Pointer(to=s)"], "outcome": "rejected", "class": "ambiguousStringIndex", "diagnostic": "String does not support direct positional indexing like `s[i]` because Mojo strings are UTF-8 encoded, and the same position can mean three different things. Use one of: `s[byte=i]` for a raw UTF-8 byte, `s[codepoint=i]` for a Unicode code point, or `s[grapheme=i]` for a user-visible character (grapheme cluster)."},
+{"name": "ip_sc", "statements": ["String, origin_of(s[codepoint=1])] = Pointer(to=s)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'StringSpan[origin_of(s[\"bytes\"])]' doesn't have a memory origin in origin specifier"},
+{"name": "ip_ss", "statements": ["String, origin_of(s[byte=0:1])] = Pointer(to=s)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'StringSpan[origin_of(s[\"bytes\"])]' doesn't have a memory origin in origin specifier"}
+]}
