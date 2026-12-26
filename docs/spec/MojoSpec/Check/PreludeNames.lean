@@ -127,7 +127,7 @@ rejected against them.
 destroyed, written, compared and made an integer, whatever it points to. A view can be
 copied, moved and destroyed, has a truth value and can be made without arguments. A
 `Span` has a length and can be iterated, and can be written, compared or hashed when its
-elements can. A `StringSpan` can be written, compared and hashed.
+elements can. A `StringSpan` can be written, compared and hashed, and is a `PathLike`.
 :::
 
 ```pins
@@ -159,7 +159,7 @@ MojoGrimoire.Check.collectionGenerics 8087544174306024662
 
 MojoGrimoire.Check.preludeStructs 1666528748339634203
 
-MojoGrimoire.Check.refConforms 11045132964411736363
+MojoGrimoire.Check.refConforms 4143547856014171381
 
 MojoGrimoire.Check.importedStructs 720764476144486123
 

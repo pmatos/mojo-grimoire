@@ -107,6 +107,10 @@ code that uses it is ordinary compile-time code
     keyword gives its name and a `:` in front. The result and an `out` parameter
     are not told. `reflect_fn[f]` has both, as `display_name()` and
     `linkage_name()` (`np_handles`). All need an import.
+    A function of the library answers alike when the library declares it once or
+    all its declarations have brackets, and is `ambiguousCall` otherwise
+    (`ln_*`, `ff_name_lib`). Brackets on the name are checked first: too many are
+    `arityMismatch`. A type is no function (`ln_16`).
 
 ### Places in the text
 
@@ -121,6 +125,12 @@ code that uses it is ordinary compile-time code
     where the operator stands (`cp_col_*`, `cp_in_op`). A call in the value of a constant or
     in a default value has the place 0, 0 (`cp_const_call`, `cp_default_arg`).
     A call through a variable that holds the function has the variable's place (`cp_as_value`).
+    Functions that share the name of one that asks answer as they do without it, and an
+    initializer may ask as well: `Z()` has the place of its `(` (`cp_over`,
+    `cp_in_ctor`, `cq_over_*`, `cq_ctor_*`). An argument in brackets by place is
+    `arityMismatch`, and one with another name `unexpectedKeyword`
+    (`cp_pos_count`, `cq_pos_*`, `cq_kw_other`). The path of a file depends
+    on the machine, so the model gives `?` for it (`cq_name_*`).
 
 Points 2 to 7 were tested on 120 random structs, whose fields and values a
 generic function printed as predicted in all; 15 are `random_*`.
@@ -151,7 +161,7 @@ These are recorded without a class, until the model step gives them one.
 ## Probes
 
 `nm_*`, `qb_*`: names; `ct_*`, `fn_*`, `ft_*`, `fd_*`, `of_*`: fields;
-`fr_*`: `field_ref`; `ff_*`: functions; `sl_*`, `cl_*`, `cp_*`: places in the text;
+`fr_*`: `field_ref`; `ff_*`: functions; `sl_*`, `cl_*`, `cp_*`, `cq_*`: places in the text;
 `np_*`: names of more types and functions;
 `mx_*`: several together, as real programs use them; `a_*`: a first look.
 The file's name in a recorded answer is the probe's.

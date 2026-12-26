@@ -214,7 +214,7 @@ def refConforms (u : Ty) (l : ListTraversal) (elements : Bool) (k : Name) : Bool
   match l with
   | .pointer .. => (copied ++ ["Writable", "Equatable", "Comparable", "Intable"]).contains k
   | .view _ | .held .. => (copied ++ ["Boolable", "Defaultable"]).contains k ||
-    if u == .struct "$text" then compared.contains k else
+    if u == .struct "$text" then ("PathLike" :: compared).contains k else
       ["Sized", "Iterable"].contains k || (compared.contains k && elements)
   | _ => false
 

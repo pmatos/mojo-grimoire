@@ -206,10 +206,12 @@ records one.
 The programs on which the model is behind are in `behind.json`. By cause:
 
 - `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`, #1822).
-- A `for` over an array literal moves all its elements once more when the
-  iterator dies, those that the loop has taken too (`lx_forlit`, #1594).
-- `List` of `map` is rejected with another class (`it_map`, #1825).
-- `List(d.keys())` runs in a generic function, where the compiler rejects it
-  (`it_generic`, #1945).
+- A `for` over an array literal, or over `a^`, moves the array whole into the
+  iterator, and all its elements once more when the iterator dies, those that
+  the loop has taken too (`lx_forlit`, `lx_for_*`, #1594).
+- `List` of `map` is rejected with another class (`it_map`), and
+  `List(d.keys())` runs in a generic function, where the compiler rejects it
+  (`it_generic`, both #1825).
 - A keyword given twice is an error of the syntax that has no class
   (`ci_dup`, #1600).
+- The private name `_PointerType` of a list's type (`lp_make`, #1597).

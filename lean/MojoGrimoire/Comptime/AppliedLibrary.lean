@@ -57,11 +57,18 @@ def appliedMember? (q : Place) (k : Name) : Option Name := do
   guard (memberedGenerics.contains h && (!lists.isEmpty || typeMemberNamed k))
   s!"{g}.{k}"
 
+/-- The functions of `std.math` whose parameters follow from their arguments. -/
+def unboundFunctions : List Name :=
+  ["sqrt", "floor", "ceil", "trunc", "factorial", "log", "log2", "log10", "sin", "cos", "tan", "asin", "acos", "atan",
+   "atan2", "sinh", "cosh", "tanh", "hypot", "fma", "copysign", "clamp", "align_up", "align_down", "cbrt", "erf",
+   "exp2", "expm1", "log1p"]
+
 /-- What the generic type `h` of the library with the arguments `args` is, whose
 text is `x` with the suffixes `rest` after it, if it must be known here: a type with a size, a
-vector, or one before a member. -/
+vector, or one before a member. A function of `std.math` takes nothing in brackets. -/
 def appliedLibrary (r : Reader) (sc : Scope) (x h : Name) (args : List BracketArg) (rest : List Suffix) :
     M (Option (Meaning × List Suffix)) := do
+  if unboundFunctions.contains h && (← get).source.imported.contains h then reject sc (.arityMismatch h 0 args.length)
   if let some t ← sizedType? r sc h args then return some (.type t, rest)
   match h, args with
   | "SIMD", args | "Scalar", args =>

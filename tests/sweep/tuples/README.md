@@ -55,7 +55,12 @@ an element of a list does, and unpacking has rules of its own.
      `b_param`, `b_loop_index`, `b_len_index`, `b_elem_index`), reading
      and storing alike (`b_store_var`, `b_aug_var`). A function
      can be called there on constants: it runs when the program is
-     compiled, so what it prints is not printed (`b_call`). An index of another type
+     compiled, so what it prints is not printed (`b_call`). The type of the
+     element is then known only if all elements have one type. Else nothing can
+     be done with it: it is `notPrintable`, no value fits it and it has no
+     members (`ti_01`, `ti_07`, `ti_21`), and a function that raises is
+     `raisingCall` (`ti_04`). A conditional expression on a literal chooses its
+     operand and calls nothing (`ti_09`). An index of another type
      is `typeMismatch` (`b_bool`, `b_string`, `b_slice`).
    - An index is one argument: `t[]` and `t[0, 1]` are `arityMismatch`
      (`b_none_index`, `b_two`, `tn_l3` to `tn_l5`, `tn_l8`), and an index by keyword
@@ -242,9 +247,8 @@ a name never declared, `a, b = (1, 2)`
 ## Status
 
 The model has tuple types, literals, elements, comparisons, printing,
-unpacking and the methods. It agrees on 672 of the 678 probes, all but the ones that
+unpacking and the methods. It agrees on 698 of the 710 probes, all but the ones that
 `behind.json` lists, and on 2,200 more random functions, whose
 output the rules here predict, and on 2,000 programs that mix tuples with
-[Optional](../optional/README.md). The rest wait for compile-time code in the index of a
-tuple (#1814): a call (`b_call`, `tm_ix1`, `tm_ix7`) and a conditional expression
-(`b_cond_index`, `tm_ix8`, `tm_ix11`).
+[Optional](../optional/README.md). The rest use an element whose index calls a function
+in another way than to print it: the model names every such error `notPrintable` (#1599).

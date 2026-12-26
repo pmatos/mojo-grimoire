@@ -51,7 +51,8 @@ everywhere, and a program may declare the name itself.
 *Rule: `Path`.* A path is its text, and a `String`, a view of one or a literal
 converts to one. Paths compare, order and hash as their texts do, and an empty one is
 false. `p / q` and `p.joinpath(q)` put one `/` between the two texts, unless the
-first ends with one. `p /= q` takes a text and no path. `expanduser` puts the
+first ends with one. `p / q` also takes a view of a text. `p /= q` takes a text and no
+path. A path is a `PathLike` in a file that imports that trait. `expanduser` puts the
 home directory in the place of a `~`, `Path.home()` is the home directory, and
 `Path.devnull()` is `/dev/null`. `exists`, `is_file` and
 `is_dir` ask what the path leads to, and `listdir` gives the names in it.
@@ -93,7 +94,7 @@ same in the value of a constant.
 
 :::readable MojoGrimoire.Parse.unmodelledFileMember
 *Definition: members outside the subset.* These are the number that the system knows an open file by, and the fields of what
-`stat` gives that tell the time, the owner or the disk.
+`stat` gives that belong to the disk.
 :::
 
 ```pins
@@ -103,7 +104,7 @@ MojoGrimoire.Parse.handleSource 889803363269953075
 
 MojoGrimoire.Parse.openSource 12188989998018804260
 
-MojoGrimoire.Parse.pathSource 16981963515429093343
+MojoGrimoire.Parse.pathSource 4039807986320997602
 
 MojoGrimoire.Parse.inputSource 4286310652506799905
 
@@ -121,11 +122,11 @@ MojoGrimoire.Parse.callsName 12615211201118067544
 
 MojoGrimoire.Parse.withDeclarations 10395390793109570839
 
-MojoGrimoire.Parse.inputLibrary 14689407559563179724
+MojoGrimoire.Parse.inputLibrary 2231114016760388533
 
 MojoGrimoire.Parse.withInput 11232222982224940647
 
-MojoGrimoire.Parse.unmodelledFileMember 9219459968184317292
+MojoGrimoire.Parse.unmodelledFileMember 14191533804315579914
 
 MojoGrimoire.Parse.mapConstants 7701408871155203000
 

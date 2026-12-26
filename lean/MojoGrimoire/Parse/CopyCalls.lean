@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Parse.WholeValues
@@ -41,7 +42,7 @@ def TyEnv.copyOrMove (prog : Program) (env : TyEnv) (t : Option Ty) (x : Name) (
   -- The parameter of `T(copy=x^)` only reads `x`, which `^` then does not end.
   let e : Expr := match x, e with
     | "copy", .transfer p =>
-      if p.isPath && !(seenMoving t && trivialType (trivialStructs prog.structs) t) then .place p else e
+      if p.isPath && !(seenMoving t && trivialType (quietStructs prog.structs) t) then .place p else e
     | _, e => e
   match x, e with
   | _, .transfer p => if whole p then some (if seenMoving t then made e else e) else none

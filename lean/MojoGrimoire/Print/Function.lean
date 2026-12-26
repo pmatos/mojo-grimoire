@@ -186,15 +186,26 @@ def refPartText (o : OriginPart) : String :=
   | some x => if o.bare.steps.isEmpty then x else x ++ ".origin"
   | none => originPartText o
 
+/-- Whether the type of the parameter `p`, the `self` that an initializer makes, only says which
+parameters give it its origins, as `ref [Self.o] r` does, by `refs`. Without the type it is the same. -/
+def impliedSelf (refs : List (Name × List OriginPart)) (p : Param) : Bool :=
+  let own (o : OriginPart) := (originName? o.root).any (·.startsWith "Self.")
+  p.conv == .out && p.name == "self" && match p.ty with
+    | .struct s =>
+      let places := (heldParts s).2.flatMap (·.2.places)
+      places.any (refs.lookup ·.root |>.isSome) && places.all fun q => own q || (refs.lookup q.root).any (·.any own)
+    | _ => false
+
 /-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
 `deinit` or `read` is written with `imm` to distinguish its name
 from a convention (including the removed `read`). A missing annotation on a later method parameter
-stays absent so that it remains an invalid type. One whose reference has an origin of its own, in `refs`, is written
+stays absent so that it remains an invalid type, and one that says nothing new (`impliedSelf`) is not written. One whose reference has an origin of its own, in `refs`, is written
 `ref [o] x: T`. -/
 def paramText (refs : List (Name × List OriginPart)) (p : Param) : String :=
   let own := if p.conv matches .ref | .mutable then refs.lookup p.name else none
   (own.elim (paramConvText p.conv p.name) fun os =>
-    "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
+    "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++
+    (if p.ty == .unknown || impliedSelf refs p then "" else ": " ++ tyText p.ty)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, `-> Span[T, o.origin]` for one that returns a

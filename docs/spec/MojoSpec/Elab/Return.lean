@@ -61,8 +61,10 @@ moves any variable.
 :::readable MojoGrimoire.Elab.movable
 *Definition: a value that can move.* A variable, or a field of one, can move at
 its last use unless the variable is hidden, its copy is a bit copy of a struct
-that is not register-passable, its declared type is a type parameter, or its type needs no
-destruction, where a copy and a move cannot be told apart.
+that is not register-passable, its declared type is a type parameter, or a copy of
+it cannot be told from a move (`quietStructs`). A type that has a move or a copy initializer
+of its own moves even when it has no destructor. A value that is not `Deinitable` is copied, so
+that its last use does not end it (`lacksBound`).
 :::
 
 :::readable MojoGrimoire.Elab.elabReturn
@@ -118,7 +120,7 @@ MojoGrimoire.Elab.refOperands 4963611756762969320
 
 MojoGrimoire.Elab.elabReturn 11632533025642592955
 
-MojoGrimoire.Elab.copiedVar 2090850050764043301
+MojoGrimoire.Elab.copiedVar 12143123967324468245
 
 MojoGrimoire.Elab.copiesFrom 5953963861725506498
 
@@ -128,7 +130,7 @@ MojoGrimoire.Elab.copyUnread 1529437912094796249
 
 MojoGrimoire.Elab.dyingLast 1645208324149406385
 
-MojoGrimoire.Elab.movable 15933916731372130297
+MojoGrimoire.Elab.movable 15533021112514492885
 
 MojoGrimoire.Elab.copiedAt 13576005313707326241
 ```

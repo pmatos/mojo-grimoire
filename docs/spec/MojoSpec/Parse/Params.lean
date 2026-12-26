@@ -55,6 +55,11 @@ parameter list has at most one of each, `/` first. It does not start with `/`
 or end with `*`.
 :::
 
+:::readable MojoGrimoire.Parse.namesOwnSelf
+*Rule: the type of `self` in a trait.* A method of the trait `K` may write `self: Self`, but not
+`self: K`, which is `invalidSelf`: `K` names no type.
+:::
+
 ```pins
 MojoGrimoire.Parse.conv 14001180501247976811
 
@@ -65,4 +70,6 @@ MojoGrimoire.Parse.refConv 7418547740799878558
 MojoGrimoire.Parse.marker 7921185387501102432
 
 MojoGrimoire.Parse.paramName 15947305709109362317
+
+MojoGrimoire.Parse.namesOwnSelf 12662286995193547485
 ```
