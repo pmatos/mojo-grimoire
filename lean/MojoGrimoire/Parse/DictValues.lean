@@ -131,7 +131,7 @@ def openCreation? (prog : Program) (exp : Ty) (n : Nat) (elements : List Ty → 
 type `exp` is expected: a value of that type, made as a call of it is, or a
 set whose elements take one type together. Those that cannot, among them
 tuples of different types, are an error as in a list, and empty braces of no
-expected type have none, as an empty list has. -/
+expected type have none, as an empty list has. Where a list is expected they are an empty one. -/
 def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   if let some u := setType? prog exp then
@@ -142,7 +142,7 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
   else if let some r := openCreation? prog exp n elements then r
   else if let some sig := initParams? prog exp then (.call (typeName exp) ((elements (sig.map (·.ty))).map Prod.fst), some exp)
   else if n == 0 then
-    if (dictTypes? prog exp).isSome then (.call (typeName exp) [], some exp) else (.list .unknown [], none)
+    if exp matches .list _ then (.list exp [], some exp) else if (dictTypes? prog exp).isSome then (.call (typeName exp) [], some exp) else (.list .unknown [], none)
   else if exp != .unknown then (.call setCall ((elements []).map Prod.fst), none)
   else
     let es := (mergedElems (elements (List.replicate n .unknown))).map unsettledElement
@@ -158,7 +158,7 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
 `__contains__` of a struct, a search among the elements of a list, an array, a
 view or a tuple, or for a text in another. A number holds itself alone. The
 elements must be comparable, which the comparison of `b` with itself
-tests. -/
+tests. One of pointers calls the method of the list or the array. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
   let [a, b] := elements [] | none
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
@@ -170,6 +170,9 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   let search (row t : Ty) : Option (Expr × Option Ty) :=
     if !equatable prog t then some (.binary .eq b.1 b.1, some .bool) else do
       let [a, b] := elements [t, row] | none
+      if holdsPointer t then
+        let p := match b.1 with | .place p => p | e => .deref "$refView" e
+        return (.method p "__contains__" [borrowedTransfer a.1], some .bool)
       some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
         [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   match ← materialized b.1 b.2 with

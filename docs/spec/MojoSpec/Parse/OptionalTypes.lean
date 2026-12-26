@@ -50,8 +50,8 @@ A full one is written as what it holds, and an empty one as `None`.
 
 :::readable MojoGrimoire.Parse.optionalDecl
 *Definition: the declaration of `Optional[T]`.* It has the members above. It
-is copied, moved and destroyed as a $`T` is, compares when a $`T` does, and can
-be written when a $`T` can. It has `or_else`, which destroys one of two values,
+is copied, moved and destroyed as a $`T` is, compares when a $`T` does, can
+be written when a $`T` can, and is `RegisterPassable` when $`T` is. It has `or_else`, which destroys one of two values,
 when a $`T` can be destroyed.
 Whatever it holds, it is `Boolable`, `Defaultable` and `Iterable`.
 :::
@@ -73,7 +73,7 @@ MojoGrimoire.Parse.optionalEquality 77486347592978869
 
 MojoGrimoire.Parse.optionalWriter 4816744800892868248
 
-MojoGrimoire.Parse.optionalDecl 17145150095530251547
+MojoGrimoire.Parse.optionalDecl 15207339610876543415
 
 MojoGrimoire.Parse.construction 3532579878215618995
 

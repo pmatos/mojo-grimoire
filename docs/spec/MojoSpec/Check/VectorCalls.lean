@@ -33,7 +33,8 @@ operation is called on.
   gives one.
 - `join` and `interleave` give a vector with twice as many lanes. `split` and
   `deinterleave` give a tuple of two with half as many, and `divmod` a tuple of
-  the quotients and the remainders.
+  the quotients and the remainders. When the number is not known, the result has
+  the one that stands for twice or half of it.
 - `min`, `max`, `clamp` and `fma` take vectors of the type $`v` and give one.
 - A function of numbers that is not defined on the type of the lanes takes and
   gives what the table of these functions says.
@@ -82,7 +83,7 @@ MojoGrimoire.Check.maskMethods 1760574319312090387
 
 MojoGrimoire.Check.reductions 14272022073462347570
 
-MojoGrimoire.Core.VectorCall.types 6576961824117519210
+MojoGrimoire.Core.VectorCall.types 548155942451921884
 
 MojoGrimoire.Check.vectorSig 7936694817901754369
 

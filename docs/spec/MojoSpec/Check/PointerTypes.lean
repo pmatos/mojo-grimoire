@@ -46,9 +46,9 @@ origin has that origin too.
 the list `xs`. A use of the view is a use of the list.
 :::
 
-:::readable MojoGrimoire.Check.loopedOver?
+:::readable MojoGrimoire.Check.loopedOver? MojoGrimoire.Core.PointerOrigin.withoutEntries
 *Rule: the origin of a loop variable.* The variable of a loop over a list stands
-for an element, but its origin is that of the whole list. So a pointer to it has
+for an element, but its origin is that of the whole list. So it is for a loop over a dictionary. So a pointer to it has
 the type `Pointer[T, origin_of(xs)]`, and a pointer to `xs[0]` is of another type.
 With `for ref`, an assignment to the variable, or a call that takes it as `mut`,
 is a change of the whole list, which invalidates every other reference, pointer and view into the list, but not
@@ -134,7 +134,7 @@ MojoGrimoire.Core.OriginPart.viewed 13089532790299610602
 
 MojoGrimoire.Check.pointedPlaces 9495768056216251036
 
-MojoGrimoire.Check.loopedOver? 17544898329277141717
+MojoGrimoire.Check.loopedOver? 12809744752140924619
 
 MojoGrimoire.Check.narrowsHeld 11308263947732733152
 
@@ -145,4 +145,6 @@ MojoGrimoire.Check.callerRoot 14279799183146303299
 MojoGrimoire.Check.callerRoot? 16886081252960546896
 
 MojoGrimoire.Core.PointerOrigin.below 8304294071694547141
+
+MojoGrimoire.Core.PointerOrigin.withoutEntries 194859860867666214
 ```

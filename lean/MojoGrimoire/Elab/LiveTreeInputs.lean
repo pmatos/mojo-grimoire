@@ -75,14 +75,14 @@ theorem treeBlock_yesArm (prog : Program) (sl : Slots) (env : TyEnv) (c : Expr) 
 
 /-- The slots before a loop that may end by its test, with both exits bound on each iteration. -/
 theorem loop_live (prog : Program) (sl : Slots) (env : TyEnv) (c : Expr) (body : List Stmt) (A : List Place)
-    (hc : canTake c false = true) :
+    (ht : canTake c true = true) (hc : canTake c false = true) :
     liveStmt prog sl env (.whileLoop c body) A =
       (let step := fun X => liveBlock prog (sl.atLoop A X) env body X
        let start := union (uses sl c) A
        let held := heldBy sl (union (diff (union start (step start)) (step start))
          (diff (union start (step start)) A)) []
        union (union start held) (step (union start held))) := by
-  simp only [liveStmt, hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  simp only [liveStmt, ht, hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   split
   · next h => rw [h]; simp [union]
   · rfl
@@ -170,10 +170,14 @@ theorem treeStmt_inputs (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
      · exact he .raised (by simp [hw]) hjump d
      · exact he .returned (by simp [hw]) hjump d
      · exact he .around (by simp [hw]) hjump d
+    cases ht : canTake c true
+    · simp only [liveStmt, ht, Bool.not_false, ↓reduceIte, contains_union, orSum_mem, ofPlaces_mem, hj,
+        Bool.false_and, Bool.or_false]
     cases hc : canTake c false
-    · simp only [liveStmt, hc, Bool.not_false, ↓reduceIte, Bool.false_eq_true]
+    · simp only [liveStmt, ht, hc, Bool.not_false, Bool.not_true, ↓reduceIte, Bool.false_eq_true]
       exact foreverSum_mem _ _ (fun Y => liveBlock prog (sl.atLoop X Y) env body Y) B j hb q
-    · rw [loop_live _ _ _ _ _ _ hc]
+    · rw [loop_live _ _ _ _ _ _ ht hc]
+      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       exact loopSum_mem sl _ _ (fun Y => liveBlock prog (sl.atLoop X Y) env body Y) B X j hj hb q
   | .expr e =>
     by_cases hj : jumpsOut sl (.expr e) = true

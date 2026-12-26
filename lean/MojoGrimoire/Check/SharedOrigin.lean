@@ -56,7 +56,7 @@ def sharedLocs (prog : Program) (key : Name) (sig : Signature) (self : Option Pl
     | some (s, m, false) => heldStruct s ++ "." ++ m
     | _ => key)
   if refs.isEmpty then return []
-  let env := scopeOrigins (← get).vars
+  let env := scopeOrigins prog (← get).vars
   let recv := match sig.self, self.bind (placeAt prog env) with
     | some s, some l => [⟨s.name, l.ty, l.origin, passedKind s.conv (some l)⟩]
     | _, _ => []

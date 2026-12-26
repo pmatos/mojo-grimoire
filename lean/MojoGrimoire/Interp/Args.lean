@@ -177,6 +177,11 @@ def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) 
     | none => blank
   pure ((x, ⟨← allocAs t v.narrow, true, t, false, none⟩) :: env)
 
+/-- Whether the result of the expression statement `e` dies before the temporaries that `e` made:
+a call that may raise gives its result only once it is done, after they died. -/
+def diesFirst (prog : Program) (env : Env) (e : Expr) : Bool :=
+  !raisesAtTop prog (placeTy prog env) e
+
 /-- Runs `_ = e`. A place runs its indices without requesting storage for
 a computed result, and what dies after it is destroyed then. Any other expression gives a value to destroy or a
 reference to leave intact (#250). -/

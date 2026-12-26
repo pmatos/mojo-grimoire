@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.misboundIndices MojoGrimoire.Parse.oneIndex MojoGrimoire.Parse.indexCallees
+:::readable MojoGrimoire.Parse.misboundIndices MojoGrimoire.Parse.oneIndex
 *Rule: the indices.* The indices of a subscript bind to the parameters of the
 getter, and in an assignment to those of the setter but the last, which takes the
 assigned value, also where the others are `*xs`. An index of that last parameter's name is an unexpected
@@ -28,18 +28,14 @@ keyword.
 *Rule: reading.* A subscript that is read calls the getter with its indices, as
 a subscript with one index does. With a setter, it is read as late as that one is.
 A pointer names its index `unsafe_offset`. An attribute that a method answers is
-read in the same way, with its name as the one index.
+read in the same way, with its name as the one index. A tuple has one index, a
+number, and a variant one, a type: a second index is `arityMismatch`, and an index of
+a tuple by keyword is `unexpectedKeyword`.
 :::
 
 :::readable MojoGrimoire.Parse.elementIndex
 *Rule: an element at an index of the program's type.* `xs[i]` of a list, an array or a view takes
 a value $`i` of a type that conforms to `Indexer` as the `Int` that it stands for.
-:::
-
-:::readable MojoGrimoire.Parse.slicePart? MojoGrimoire.Parse.slicesFor MojoGrimoire.Parse.sliceSubscript? MojoGrimoire.Parse.sliceTarget
-*Rule: slices among the indices.* A slice is an index as any other: it binds to a parameter of
-the getter or the setter, by its position or by its name, and chooses among several of them.
-So a struct may have one `__getitem__` for an `Int` and another for a `Slice`.
 :::
 
 :::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices MojoGrimoire.Parse.isSliceIndex MojoGrimoire.Parse.evaluatedIndices
@@ -67,13 +63,15 @@ indices; else an error of `v`; and else that the setter does not take them.
 stored by the same rules, and `s[i, j]^` is no transfer. This holds when
 the getter and the setter take the same indices, neither takes any number of them
 (`*i`), and no index that has an
-effect stands before one of an earlier parameter.
+effect stands before one of an earlier parameter. It holds too when the struct has several
+getters or setters: the indices choose the one that is called.
 :::
 
 :::readable MojoGrimoire.Parse.storeIndices
 *Rule: assignment.* `s[i, j] = v` binds the indices to the getter first, which the
 struct must have, and then to the setter, which it calls with the indices and
-`v`.
+`v`. Of several setters the one that fits the indices and `v` is called, also when their
+last parameters are keyword-only and have different names.
 :::
 
 :::readable MojoGrimoire.Parse.augmentIndices
@@ -82,32 +80,30 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 `s[i] += v`.
 :::
 
+:::readable MojoGrimoire.Parse.manyParts?
+*Definition: a choice of getters.* An augmented assignment to `q[…]` has a choice when the
+struct of `q` has several getters or several setters, or when neither takes an index. A
+getter that returns a reference needs no setter, and what it refers to is changed.
+:::
+
 ```pins
+MojoGrimoire.Parse.manyParts? 4694770002762431056
+
 MojoGrimoire.Parse.isSliceIndex 6521140111082153897
-
-MojoGrimoire.Parse.slicePart? 7910016034908695950
-
-MojoGrimoire.Parse.slicesFor 14186096873725416743
-
-MojoGrimoire.Parse.sliceSubscript? 569447626856523152
-
-MojoGrimoire.Parse.sliceTarget 11053416760531543399
 
 MojoGrimoire.Parse.misboundIndices 11444672455829320467
 
-MojoGrimoire.Parse.oneIndex 10970714050377553163
+MojoGrimoire.Parse.oneIndex 4188561613009822065
 
-MojoGrimoire.Parse.indexCallees 10458569549554172605
-
-MojoGrimoire.Parse.bindIndices 1397466073345916254
+MojoGrimoire.Parse.bindIndices 1588990609868748920
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 4022280614607093753
+MojoGrimoire.Parse.storeIndices 7112162320943766375
 
-MojoGrimoire.Parse.augmentIndices 1810811926123648079
+MojoGrimoire.Parse.augmentIndices 17059485388396108782
 
-MojoGrimoire.Parse.readAttribute 1809149760689276699
+MojoGrimoire.Parse.readAttribute 15849955059389264716
 
 MojoGrimoire.Parse.libraryIndex 3146582609131042189
 
@@ -117,7 +113,7 @@ MojoGrimoire.Parse.misfit? 14788257245804677979
 
 MojoGrimoire.Parse.textSubscript 16556946649993309039
 
-MojoGrimoire.Parse.memberBase 4753015773752151957
+MojoGrimoire.Parse.memberBase 10711211448688954730
 
 MojoGrimoire.Parse.elementIndex 6282274894065153831
 

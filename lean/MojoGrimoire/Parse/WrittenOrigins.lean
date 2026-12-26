@@ -41,16 +41,69 @@ def indexFields : Nat → P (List Name)
     unless ← acceptSym "." do return []
     return (← memberName) :: (← indexFields fuel)
 
-/-- Reads the index in an origin, `xs[i]`, up to its `]`: a number, or a variable or a field of one. The origin of an
-element is the same for each index. -/
+/-- The operators between the numbers of an index in an origin. Each gives a number. -/
+def indexOperators : List String := ["+", "-", "*", "/", "//", "%", "**", "<<", ">>", "&", "|", "^"]
+
+/-- What gives a value that is no number between the numbers of an index: a `Bool`, or the tuple of two values. -/
+def indexJoins : List Tok :=
+  (["==", "!=", "<", "<=", ">", ">=", ","].map Tok.sym) ++ ["and", "or", "in", "is"].map Tok.ident
+
+/-- The functions of the library that an index in an origin may call: each gives a number, whatever number, text
+or collection it is given. -/
+def indexFunctions : List Name := ["len", "abs", "min", "max", "Int"]
+
+/-- What a call takes of the part `p` of an argument: a value of any type. -/
+def argumentPart : IndexPart → IndexPart
+  | .value path => .mention path
+  | p => p
+
+/-- Reads an index in an origin up to its `]` or `)`, as the parts of it that the program declares: `i + 1`,
+`xs[i]`, `len(xs)`. In the arguments of a call, where `called` holds, a comma parts two of them. -/
+def indexParts (called : Bool) : Nat → P (List IndexPart)
+  | 0 => fail "an index too long"
+  | fuel + 1 => do
+    let first ← match ← next with
+      | .int _ | .float _ => pure []
+      | .str _ => pure [.value ["\"\""]]
+      | .sym "-" | .sym "+" => return ← indexParts called fuel
+      | .sym "(" => do
+        let ps ← indexParts false fuel
+        expectSym ")"
+        pure ps
+      | .ident x => do
+        if ← acceptSym "(" then
+          let args ← if ← atSym ")" then pure [] else indexParts true fuel
+          expectSym ")"
+          let args := args.map argumentPart
+          if indexFunctions.contains x then pure args
+          else if Check.preludeNames.contains x then fail s!"a call of `{x}` in the index of an origin"
+          else pure (.result x :: args)
+        else
+          let path := x :: (← indexFields fuel)
+          if ← acceptSym "[" then
+            let ps ← indexParts false fuel
+            expectSym "]"
+            pure (.element path :: ps)
+          else pure [.value path]
+      | _ => fail "an origin with an index that is no name"
+    if ← acceptKw "if" then
+      -- Of a conditional value only the test may be no number.
+      let test ← indexParts false fuel
+      expectKw "else"
+      return first ++ test.map argumentPart ++ (← indexParts called fuel)
+    let some t ← peek | return first
+    if indexOperators.any (t == .sym ·) || called && t == .sym "," then
+      let _ ← next
+      return first ++ (← indexParts called fuel)
+    if indexJoins.contains t then
+      let _ ← next
+      return first ++ (← indexParts called fuel) ++ [.value ["True"]]
+    return first
+
+/-- Reads the index in an origin, `xs[i + 1]`, up to its `]`. The origin of an element is the same for each index. -/
 def originIndex (fuel : Nat) : P OriginStep := do
-  let minus ← acceptSym "-"
-  let step ← match ← next with
-    | .int _ => pure .index
-    | .ident x => if minus then fail "an origin with an index that is no name" else do
-      pure (.indexBy (x :: (← indexFields fuel)))
-    | _ => fail "an origin with an index that is no name"
+  let parts ← indexParts false fuel
   expectSym "]"
-  return step
+  return if parts.isEmpty then .index else .indexBy parts
 
 end MojoGrimoire.Parse

@@ -15,7 +15,8 @@ open MojoSpecSite
 getter returns a reference, the operator changes what it refers to. When it gives
 a value, a setter must stand beside it, and it is `immutablePlace` otherwise. The index is
 evaluated first and once, then $`e`, then the getter gives the value, the operator changes
-it, and the setter takes it. `q.x op= e` is the same with the name $`x` as a text.
+it, and the setter takes it. `q.x op= e` is the same with the name $`x` as a text. Where
+`__getitem_param__` or `__getattr_param__` answers, it returns a reference, which is changed.
 :::
 
 :::readable MojoGrimoire.Comptime.readsAnyTime MojoGrimoire.Comptime.heldOperands
@@ -27,7 +28,7 @@ in the order of the text.
 ```pins
 MojoGrimoire.Comptime.OpenPart.kind 8975944412171933914
 
-MojoGrimoire.Comptime.updateStep 10893042097931534800
+MojoGrimoire.Comptime.updateStep 5795958578976903030
 
 MojoGrimoire.Comptime.readsAnyTime 11979866404275758704
 

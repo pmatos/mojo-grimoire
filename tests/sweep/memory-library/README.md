@@ -72,6 +72,10 @@ module has which name.
 9. **The origin of a declared pointer** (`dm_*`). `var p: Pointer[T, origin_of(a, b)] = …`
    uses every place that the origin names. After `a` has been moved it is
    `partiallyDestroyed`, or `uninitializedUse` when `p[]` is read later.
+10. **A value put into other memory** (`pv_*`). `p.unsafe_write(v)` puts any value, such
+    as a list or a struct with a `String`, at an address in memory from the system, or in
+    the bytes of a list or an array that has room for it. The bytes beside it stay as
+    they are. The value is read and changed there as any other.
 
 ## Not recorded
 
@@ -83,7 +87,7 @@ module has which name.
 - `alloc_1`: names and imports, `unsafe_alloc`, `ThinAllocation`. `bytes_*`: rules 4 and
   5, and memory of the function that runs (`sa_*`). `owned_1` and `owned_3`: `OwnedPointer`.
   `methods_1`: sizes, the methods of a pointer, and rule 9. `owned_2`: references to the value of an owner,
-  and the order in which `p[] = v` ends the old value.
+  and the order in which `p[] = v` ends the old value. `placed`: rule 10.
 - [behind.json](behind.json) lists those that the model does not run: the storage of an
   `Allocation`, `ManagedAllocation`, `Alignment`, `MaybeUninit`, the methods `strided_load`
   and `gather`, and a few errors, such as `dm_moved`, whose class is another one in the model.

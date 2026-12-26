@@ -107,6 +107,8 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "CountTuple", [k] => [heldCountName k]
   | some "Atomic", [_] => [hasherName]
   | some "Hasher", [t] => hasherName :: anyHasherName :: (hashPart t).map typeName
+  -- What it makes of an `Optional` that it is given.
+  | some "_ZipIterator", ts => (ts.filterMap borrowedIterator?).map typeName
   | _, _ => []
 
 end MojoGrimoire.Parse

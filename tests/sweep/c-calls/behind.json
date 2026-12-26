@@ -20,7 +20,6 @@
     "c-calls/agg_true": 1907,
     "c-calls/arg_fn": 1907,
     "c-calls/clong_mixed": 1907,
-    "c-calls/dead_and": 1907,
     "c-calls/dead_fnval": 1907,
     "c-calls/dead_len": 1907,
     "c-calls/dead_try2": 1907,

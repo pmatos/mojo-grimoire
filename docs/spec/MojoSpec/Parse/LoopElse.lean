@@ -19,7 +19,7 @@ and 2 for a `continue`, and a `break` stands in its place. The failure of a case
 of a `match` in the block is no jump of a loop.
 :::
 
-:::readable MojoGrimoire.Parse.iteratorName MojoGrimoire.Parse.asksIterator
+:::readable MojoGrimoire.Parse.asksIterator
 *Definition: the iterator of the program.* A `for` over a struct of the program
 keeps the iterator that `__iter__` gave in a hidden variable, and asks it for each
 element.
@@ -99,8 +99,6 @@ MojoGrimoire.Parse.joinLoopElses 6267525978716403
 MojoGrimoire.Parse.ownNames 5964624355703511148
 
 MojoGrimoire.Parse.asksFirst? 3875085395986749903
-
-MojoGrimoire.Parse.iteratorName 18080496040994640222
 
 MojoGrimoire.Parse.asksIterator 9793200744991547357
 

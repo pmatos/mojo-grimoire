@@ -25,7 +25,8 @@ to every number type and to a floating-point literal, which converts to an
 integer literal in turn. A list literal converts to a list whose elements
 have the type of its own, and to an array of as many. A literal of a number and
 a number of the type of the lanes convert to a vector. A value converts to
-another type as it does in a call. Each converts to the `Optional` of what
+another type as it does in a call, and a `SIMDLength` to a number type, which an integer literal
+beside it does not ask for. Each converts to the `Optional` of what
 it is, and `None` to every `Optional`.
 :::
 
@@ -120,7 +121,7 @@ MojoGrimoire.Parse.ArmTy.ty 17064295628604679330
 
 MojoGrimoire.Parse.armTy? 1616070531722816545
 
-MojoGrimoire.Parse.ArmTy.converts 10946826730650493768
+MojoGrimoire.Parse.ArmTy.converts 588870803045639063
 
 MojoGrimoire.Parse.mergedTy 4083314106988511630
 
