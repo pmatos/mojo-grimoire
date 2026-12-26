@@ -165,9 +165,6 @@ jobs:
   lean:
     name: Lean suite
     runs-on: ubuntu-26.04
-    outputs:
-      # Full suite reads it: success only when the spec hook ran and passed.
-      spec: ${{ steps.spec.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -199,7 +196,6 @@ jobs:
       # Verso's build lives in docs/spec/.lake/packages; docs/spec/.lake/build
       # is never cached.
       - name: Restore the Lean toolchain and Verso build
-        id: lean-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -239,22 +235,6 @@ jobs:
         run: uvx pre-commit@4.6.2 run probes --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run appendix --all-files --hook-stage manual --verbose --show-diff-on-failure
-      # Only in the merge queue: it takes about ten minutes.
-      - id: spec
-        if: ${{ !cancelled() && env.FULL_SUITE == 'true' }}
-        run: uvx pre-commit@4.6.2 run spec --all-files --hook-stage manual --verbose --show-diff-on-failure
-      # Saved once per key, by the first run that built Verso, when every
-      # hook passed. Only a run that rendered the spec has Verso's build. A
-      # queue run saves for its own branch alone; pages.yml saves for main,
-      # whose caches every branch reads.
-      - name: Save the Lean toolchain and Verso build
-        if: success() && steps.spec.outcome == 'success' && steps.lean-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.elan/toolchains
-            docs/spec/.lake/packages
-          key: ${{ steps.lean-cache.outputs.cache-primary-key }}
       - name: Share conformance results with the reporting step
         if: ${{ !cancelled() && env.REPORT_TESTS == 'true' }}
         continue-on-error: true
@@ -263,6 +243,77 @@ jobs:
           name: junit-conformance-${{ github.run_attempt }}
           path: ${{ runner.temp }}/junit/*.xml
           retention-days: 1
+
+  # Renders the spec beside the Lean suite, not after it: the suite's checks
+  # and the rendering take a quarter of an hour each, and neither needs the
+  # other. On a pull request and on main every step is skipped and the job
+  # passes at once, so that the gate can need it; Full suite checks that the
+  # hook ran. A version or key here is the same as in the job lean.
+  spec:
+    name: Spec
+    runs-on: ubuntu-26.04
+    outputs:
+      # Full suite reads it: success only when the spec hook ran and passed.
+      rendered: ${{ steps.render.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.FULL_SUITE == 'true'
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: env.FULL_SUITE == 'true'
+      - name: Restore the elan installer
+        if: env.FULL_SUITE == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          ELAN_VERSION: v4.2.4
+          ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
+        with:
+          path: ${{ runner.temp }}/elan.tar.gz
+          key: elan-installer-${{ runner.os }}-${{ env.ELAN_VERSION }}-${{ env.ELAN_SHA256 }}
+      - name: Install elan
+        if: env.FULL_SUITE == 'true'
+        env:
+          ELAN_VERSION: v4.2.4
+          ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
+        run: scripts/ci-install.sh elan
+      - name: Restore the Lean toolchain and Verso build
+        if: env.FULL_SUITE == 'true'
+        id: lean-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.elan/toolchains
+            docs/spec/.lake/packages
+          key: lean-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'docs/spec/lake-manifest.json') }}
+      - name: Install the Lean toolchain
+        if: env.FULL_SUITE == 'true'
+        run: elan toolchain install "$(cat lean/lean-toolchain)"
+      - name: Restore the Lean build from main
+        if: env.FULL_SUITE == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          KEY: lean-build-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lake*') }}-
+        with:
+          path: lean/.lake/build
+          key: ${{ env.KEY }}
+          restore-keys: ${{ env.KEY }}
+      # Lake first builds what the model changed (scripts/build-spec.sh).
+      - id: render
+        if: env.FULL_SUITE == 'true'
+        run: uvx pre-commit@4.6.2 run spec --all-files --hook-stage manual --verbose --show-diff-on-failure
+      # Saved once per key, by the first run that built Verso, when the
+      # spec rendered. Only a run that rendered the spec has Verso's build. A
+      # queue run saves for its own branch alone; pages.yml saves for main,
+      # whose caches every branch reads.
+      - name: Save the Lean toolchain and Verso build
+        if: success() && steps.render.outcome == 'success' && steps.lean-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.elan/toolchains
+            docs/spec/.lake/packages
+          key: ${{ steps.lean-cache.outputs.cache-primary-key }}
 
   # The required status check (ADR-2026-11-15-1900). It always runs, and
   # passes only when every suite passed: a suite that failed, was cancelled
@@ -273,7 +324,7 @@ jobs:
     # Only this job can request an ID token. It never checks out PR code.
     permissions:
       id-token: write
-    needs: [static, lean]
+    needs: [static, lean, spec]
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     steps:
@@ -309,7 +360,7 @@ jobs:
   # it. The ci-hooks hook checks that it needs every suite job.
   full-suite:
     name: Full suite
-    needs: [static, lean]
+    needs: [static, lean, spec]
     if: ${{ always() && startsWith(github.head_ref, 'mergify/merge-queue/') }}
     runs-on: ubuntu-26.04
     steps:
@@ -318,6 +369,6 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
-          jq -r '"spec: \(.lean.outputs.spec // "missing")"' <<<"$NEEDS"
+          jq -r '"spec: \(.spec.outputs.rendered // "missing")"' <<<"$NEEDS"
           jq -e 'length > 0 and all(.[]; .result == "success")
-            and .lean.outputs.spec == "success"' <<<"$NEEDS" >/dev/null
+            and .spec.outputs.rendered == "success"' <<<"$NEEDS" >/dev/null
