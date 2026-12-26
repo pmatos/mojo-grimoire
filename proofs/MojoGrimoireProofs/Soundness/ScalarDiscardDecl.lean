@@ -185,22 +185,22 @@ theorem checkedDiscardDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog s
   rcases (opStmt_decl scalar).2 with ⟨_, literal | blank⟩ | ⟨_, ty, expr⟩
   · obtain ⟨u, es, rfl, rfl, elem, avoid, fields⟩ := opListInit_parts literal
     exact finish (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) rfl
-      (list_visible prog elem) (list_declarable prog elem)
+      (list_visible prog elem) (list_declarable prog elem false)
       (by rintro _ ⟨⟩; exact checkedListInitValue mode fragment locals.noTemps locals.access elem fields avoid true)
       fun strict typed => RunsStmt.discardList elem fun e mem => (typed _ rfl e mem).strict strict
   · obtain ⟨u, rfl, rfl, elem⟩ := opBlankListDecl_parts blank
-    exact finish (Q := fun _ => True) rfl (list_visible prog elem) (list_declarable prog elem) (by rintro _ ⟨⟩)
+    exact finish (Q := fun _ => True) rfl (list_visible prog elem) (list_declarable prog elem false) (by rintro _ ⟨⟩)
       fun _ _ => RunsStmt.discardBlank prog res _ s.vars
   · have known : (t == .unknown) = false := by rcases ty with rfl | rfl <;> rfl
     have visible := scalar_visible prog ty
     have declarable := scalar_declarable prog ty
     cases init with
     | none =>
-      exact finish (Q := fun _ => True) known visible declarable (by rintro _ ⟨⟩)
+      exact finish (Q := fun _ => True) known visible (declarable false) (by rintro _ ⟨⟩)
         fun _ _ => RunsStmt.discardBlank prog res _ s.vars
     | some e =>
       rcases expr e rfl with plain | pop
-      · refine finish (Q := fun e => ScalarTypedAs prog (Strict s) s.vars e t) known visible declarable
+      · refine finish (Q := fun e => ScalarTypedAs prog (Strict s) s.vars e t) known visible (declarable false)
           (fun _ eq => by
             cases eq
             exact checkedScalarInitValue t mode fragment locals.noTemps locals.access plain.1 plain.2 true) ?_
@@ -218,7 +218,7 @@ theorem checkedDiscardDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog s
           · exact RunsStmt.discardPlace typed fun q i eq => elemP ⟨q, i, eq⟩
         · exact RunsStmt.discardExpr typed plain.1 fun q hq => place ⟨q, hq⟩
       · obtain ⟨recv, args, rfl, -, -⟩ := opListPop_args pop
-        exact finish (Q := fun e => ListMutation prog (Strict s) s.vars e t) known visible declarable
+        exact finish (Q := fun e => ListMutation prog (Strict s) s.vars e t) known visible (declarable false)
           (by
             rintro _ ⟨⟩
             exact checkedListMutationInit t (checkedOpListPop (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals pop true)

@@ -33,7 +33,7 @@ This prints `[2, 3, 1]`.
 :::
 
 ```pins
-MojoGrimoire.Parse.closureSortSource 6679325518643567443
+MojoGrimoire.Parse.closureSortSource 8727758270115198082
 
 MojoGrimoire.Parse.closureSort 6191246247918705089
 

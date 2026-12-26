@@ -128,11 +128,13 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
   have list : reachesNothing (.list u) = true := by simp [reachesNothing, holdsPointer, element]
   have reached := reachedCall_plain prog list name ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩
     leads rfl (.var x) args
+  have pointed (e : Expr) : pointerLocs prog ⟨.mutable, "self", .list u⟩ e = pure [] :=
+    pointerLocs_plain prog (reachesNothing_plain list) e
   unfold methodCall
-  simp only [key, boundFit_plain unbound, sharedLocs_plain ((originKey_other noMethod).symm ▸ unbound), structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, plain.equality, Bool.and_false, got, view, kept, copied,
+  simp only [key, pointed, ite_self, boundFit_plain unbound, sharedLocs_plain ((originKey_other noMethod).symm ▸ unbound), structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, plain.equality, Bool.and_false, got, view, kept, copied,
     refResult_none prog ref args (sig := ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩) rfl,
     evaluated, whole, again, target, forM_checkArgLiteralDrops_other prog args noDrops, rejectMisfit, pure_bind, reached,
-    prepareArgs_plain prog (fun p mem => reachesNothing_plain (leads p mem)), ite_self, List.append_nil,
+    prepareArgs_plain prog (fun p mem => reachesNothing_plain (leads p mem)), List.append_nil,
     Option.isNone_none, Option.isSome_none, Bool.false_and, Bool.or_false, Bool.true_or,
     Bool.true_and, Bool.and_self, Bool.not_true, Bool.false_eq_true, ite_false, ite_true, List.forIn_nil,
     List.cons_append, List.nil_append, bind_assoc]
