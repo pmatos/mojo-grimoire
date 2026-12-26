@@ -199,7 +199,7 @@ Errors that have no class yet:
 The model agrees with 593 of the 599 probes and [behind.json](behind.json) lists the
 other 6 under the issues that they wait for:
 
-- a list sliced by a `ContiguousSlice` (`sl_contig_make`, #1225);
+- a list sliced by a `ContiguousSlice` (`sl_contig_make`, #2079);
 - the death of the two bounds of a `range` (`iq_places`, #1825: here each dies before the
   next is made);
 - `del` (`gi_del`, #1600);

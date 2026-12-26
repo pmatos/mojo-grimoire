@@ -47,7 +47,7 @@
     "prelude-members/len_uint8_val": 1813,
     "prelude-members/list_capacity_called1": 934,
     "prelude-members/list_classify_niche_called1": 934,
-    "prelude-members/list_kgen_niched_field_name_read": 975,
+    "prelude-members/list_kgen_niched_field_name_read": 1903,
     "prelude-members/listm_called_append": 934,
     "prelude-members/listm_called_copy": 934,
     "prelude-members/listm_called_list": 934,
