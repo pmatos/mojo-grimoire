@@ -35,12 +35,13 @@ def mayHaveMember (t : Ty) (k : Name) : Bool :=
     | none => false
   | _ => false
 
-/-- Whether `k` is a method of the list or the array type `t`, which a program may keep as a
-value (`methodValueOf`). -/
-def keptMethod (t : Ty) (k : Name) : Bool :=
+/-- Whether `k` is a method or a field of the list or the array type `t`. Neither is computed
+at compile time: a method is a value of its own (`methodValueOf`), and a field needs a value of `t`. -/
+def uncomputedMember (t : Ty) (k : Name) : Bool :=
+  let named (ms : Members) := (ms.kind? k).any fun kind => kind.isMethod || kind == .field
   match t with
-  | .list _ => (listMembers.kind? k).any (·.isMethod)
-  | .array .. => (arrayMembers.kind? k).any (·.isMethod)
+  | .list _ => named listMembers
+  | .array .. => named arrayMembers
   | _ => false
 
 /-- Whether the member `k` of the generic type `h` of the library needs the arguments

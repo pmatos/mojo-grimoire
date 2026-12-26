@@ -96,7 +96,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   if let some m ← laneMember? t k then return some m
   if m matches .type _ then
     if let some m := libraryMember? (← get) t k then return some m
-    if mayHaveMember t k && !keptMethod t k then outside s!"the compile-time member `{k}`"
+    if mayHaveMember t k && !uncomputedMember t k then outside s!"the compile-time member `{k}`"
   match m with
   | .types x .. => match k, ← packSize? m with
     | "length", some n => pure (some (.value n .int))
@@ -176,7 +176,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
           match ← memberMeaning r sc m k with
           | some m => some <$> asPromised r sc h k m
           | none =>
-            if let .type t := m then if collectionMethod t k then return none
+            if let .type t := m then if collectionMethod t k || uncomputedMember t k then return none
             -- A call that needs a member of its type finds that a
             -- trait asks for one not there.
             if let some (.type (.struct x)) := if h == "Self" then none else sc.names.lookup h then
