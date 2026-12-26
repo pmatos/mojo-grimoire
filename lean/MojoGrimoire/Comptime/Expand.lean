@@ -1,4 +1,6 @@
+import MojoGrimoire.Comptime.TraitClauses
 import MojoGrimoire.Comptime.Hashers
+import MojoGrimoire.Comptime.NamedMethods
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -107,7 +109,13 @@ def lackingWhere (st : State) (r : Rejection) : Rejection :=
   | .missingMethod (.struct x) m | .unknownAttribute x m => lacks x [m]
   | .notCopyable (.struct x) => lacks x ["copy"]
   | .noMatchingInit (.struct x) => unmade x "copy"
-  | .arityMismatch x _ 0 => unmade x "__init__"
+  | .arityMismatch x _ n =>
+    -- A method that a trait would give is one more that the call does not fit.
+    let given (y m : Name) := ((st.structs.lookup y).bind fun (s, _) => findStruct st.source s).any fun sd =>
+      (conditionsOf st.source sd).any fun (k, _) => (givenBy st.source k).contains m
+    match st.missing.find? fun (y, m, _) => m == x && given y m && !st.source.funs.any (·.name == m) with
+    | some (_, m, _) => { r with error := .noMatchingMethod m }
+    | none => if n == 0 then unmade x "__init__" else r
   | .notAList (.struct x) => lacks x ["__getitem__", "__len__", "__setitem__"]
   | .notPrintable (.struct x) =>
     if writtenByFields st x then { r with error := .violatedConstraint (.struct "write_to") "where" } else r
@@ -153,14 +161,14 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     -- A member that a trait declares again with another type comes last.
     let (held, late) := st.late.partition (·.error matches .missingExplicitDestruction _)
     let (again, late) := late.partition (·.error matches .duplicate _)
-    if let some r := (late ++ again).head? then throw r
+    if let some r := (late ++ clausedMethods source ++ openResults source ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
     let defaults := source.defaults.map fun (key, ds) => (key, ds.map fun (_, e) => Stmt.expr e)
     let (reached, kept) := flowPart (lateOrder st terms) (st.unchosen ++ defaults)
     let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)
     checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
       if declares source ((dotParts w).headD "") then ends.abandonedAt w <|> held.findSome? (keptIn w) else none
-  let checked : Except Rejection Unit := match checks st terms with
+  let verdict (terms : Program) : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with
         | some c =>
@@ -171,6 +179,15 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
         | none => .error r
       | _ => .error (signatureFirst (fun f => st.checks.turns.any (·.1 == f)) (fun p => (checks st p).mapError (unmarked st)) terms (unmarked st r))
     | .ok () => .ok ()
+  let checked := verdict terms
+  -- Only an error can be that of a method that the struct has, but nothing calls.
+  let checked := match checked with
+    | .error r => match withNamedMethods st prog r with
+      | some prog => match verdict (inferRaw (withStrings prog)) with
+        | .ok () => checked
+        | e => e
+      | none => checked
+    | .ok () => checked
   checked.mapError fun r => closureError st (lackingWhere st (unmarked st r))
   pure st
 
@@ -178,7 +195,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
 have, as `checkDeclared` finds it, but for a missing constant that a trait
 promises, which comes after all of them. -/
 def declaredTypeError (uncovered : Program → Option String) (source : Program) : Option Rejection :=
-  match (declared (reader readerFuel)).run { checkedState (withNamedTraits (withLiteralTexts (numbered source))) with cut := true } with
+  match (declared (reader readerFuel)).run { checkedState (withNamedTraits (withLiteralTexts (numbered (withIteratorTrait source)))) with cut := true } with
   | .error _ => none
   | .ok (prog, st) =>
     let prog := withConventions computedEffect prog
@@ -187,12 +204,32 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
     | .error r => some (lackingWhere st (unmarked st r))
     | .ok _ => none
 
+/-- Whether `x` is a variable or a parameter of the function `f` of the program `prog` that holds a number. -/
+def holdsNumber (prog : Program) (f x : Name) : Bool :=
+  let types (fd : FunDecl) : List (Name × Ty) := declaredTypes fd.body ++ fd.params.map fun p => (p.name, p.ty)
+  let named := prog.funs.filter (·.name == f) ++ prog.structs.flatMap fun sd => sd.methods.filter (methodCallee sd.name ·.name == f)
+  named.any fun fd => (types fd).lookup x matches some (.num _)
+
+/-- The first index of the program `prog` that is known to lie outside its array, a tuple or a list, if
+it has no other error. It is an error of the function that it stands in, as a failing
+`comptime assert` is, so the function that is read first tells its own first (#1595). An index of a
+number is none: only the run finds it. -/
+def indexError? (prog : Program) : Option Rejection :=
+  let prog := inferRaw (withStrings (withConventions computedEffect prog))
+  match checkProgram prog with
+  | .error r => match r.error with
+    | .constantIndexOutOfBounds (.index p _) | .negativeIndex (.index p _) => match p with
+      | .var x => if holdsNumber prog r.decl x then none else some r
+      | _ => some r
+    | _ => none
+  | .ok () => none
+
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := withNamedTraits (withLiteralTexts (numbered source))
+  let source := withNamedTraits (withLiteralTexts (numbered (withIteratorTrait source)))
   let found ← checkDeclared uncovered source
-  let (prog, st) ← (reached (reader readerFuel)).run
+  let (prog, st) ← (reached (reader readerFuel) indexError?).run
     { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
   let prog := withStrings (withConventions computedEffect prog)

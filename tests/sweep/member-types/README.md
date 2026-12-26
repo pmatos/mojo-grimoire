@@ -35,16 +35,20 @@ holds the first probes on it. These ask in which places a type is expected.
 8. **As a pattern of a type with cases**, an `enum` or `Bool`, `.c` is only a case. Another
    member is `unknownAttribute`, with the type before it too (`md_13`, `qa_*`).
 
+9. **Where no type can be found**, what is wrong around `.c` comes first (`oa_85` to `oa_107`, and
+   `untyped*` in [expected-names](../expected-names/README.md)). An operator that the type on the left lacks is
+   `missingMethod`, and one of several methods, as that of a literal, `noMatchingMethod`. A function of the library that is
+   declared several times is `noMatchingInit`, one declared once `arityMismatch`, and `String(.c)`, `Bool(.c)` and
+   `repr(.c)` look `c` up in one of their types: `unknownAttribute`. `raise .c` expects an `Error`, and
+   nothing in a `try`, where it is `caseWithoutType` (`open*` in [typed-errors](../typed-errors/README.md)).
+
 `Bool.MAX` is `True` and `Bool.MIN` is `False` (`na_2`, `pa_*`).
 
 ## Where the model is behind
 
 - `.MAX.MIN`, a member of such a member, and `.c()` where the member is no call
-  (`mb_17`, `mb_18`, `na_18`).
-- A list literal compared with one that holds `.c` (`oa_68`), and tuples (`oa_93`).
+  (`mb_17`, `na_18`).
 - `.c + q` where both `q` and the type of `.c` have a method for it (`oa_30`).
 - Calls of library functions that no argument decides, and operators that a list or
-  text does not have: another error is found first (`mb_11`, `mc_16`, `me_12`, `me_21`,
-  `me_27`, `na_17`, `na_39`, `oa_85`, `oa_91`, `oa_92`, `oa_103`, `oa_106`, `oa_107`).
-- A default value of another type that no call uses (`ma_u6`), and one for a type
-  parameter (`ma_v5`). `Bool.MAX` as the pattern of a constant (`qa_4`).
+  text does not have: another error is found first (`me_27`).
+- A default value for a type parameter (`ma_v5`).

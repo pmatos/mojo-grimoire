@@ -110,6 +110,14 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
       and the last digit is the library's own: `cbrt(27)` is
       3.0000000000000004. They are what `std.math` gives for the same
       argument, where it has them.
+    - `pow(x, 0)` and `pow(1, y)` are 1, also for a `nan`. For a `y` that is no
+      whole number and `x` below 0 it is `nan`, with `errno` 33. `pow(0, y)` for
+      `y` below 0 is an infinity, and for an infinite `y` only the magnitude of
+      `x` counts. A result past the largest, or 0 for an exact one that is not,
+      sets `errno` to 34 (`pow_special`, `pow_errors`).
+    - `hypot(x, y)` is the root of `x * x + y * y` with no step out of range. An
+      infinity counts more than a `nan` (`hypot_*`).
+    - `nan(text)` is a `nan` for any text.
 
 **A function of the program.**
 
@@ -145,7 +153,9 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
     when `replace` is 0. `unsetenv(name)` removes it. They give 0, or -1 for a
     name that is empty or has a `=`. `putenv(text)` takes `NAME=value`, and
     the environment then holds this very memory: a later change of it changes
-    the value (`putenv`).
+    the value, or the name (`putenv`, `putenv_name`). `setenv` that replaces the
+    value ends that (`putenv_setenv`). `getenv` gives an address in the text
+    `NAME=value` (`putenv_same_block`).
 
 **Writing.**
 
@@ -193,6 +203,14 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
       `rewind(f)` sets it to 0. `feof(f)` is 1 once a read came to the end,
       until the position is set.
     - `fclose(f)` gives 0. What was written is in the file after it.
+    - `open(path, flags, rights)`, `openat` and `creat(path, rights)` take the
+      flags of [the system](../system-calls/README.md), point 7. They give -1 and
+      set `errno` where that gives an error (`openat`). `syscall(n, …)` makes the
+      call `n` in the same way.
+    - `pipe(to)` stores two numbers, `Int32`, at `to`: what is written to the
+      second is read from the first, in order. A read gives what is there, and 0
+      once it is empty and the second is closed. The ends have no position:
+      `lseek` sets `errno` to 29 (`pipe`, `pipe_forms`).
     - `unlink(path)`, `remove(path)`, `mkdir(path, mode)`, `rmdir(path)` and
       `access(path, how)` give 0, or -1 and set `errno`.
 
@@ -201,6 +219,15 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
 20. `srand(n)` starts the numbers of `rand()`, and a program that does not call
     it starts as after `srand(1)`: 1804289383, 846930886 (`rand`,
     `rand_unseeded`). `random()` gives the same ones.
+    - **`atexit(f)`** gives 0, and `f`, a function of the program with no
+      parameters, is called when the program ends: after `main` returns or
+      raises, and at `exit`. The last one that was given is called first, and one
+      given twice is called twice (`atexit`, `at_end_order`, `at_end_raises`). One
+      that is given in such a call comes next (`at_end_nested`). What `print`
+      and C wrote is there before the program ends (`at_end_c_output`).
+    - `exit(n)` of C ends the program as Mojo's `exit` does. `_exit(n)` and
+      `_Exit(n)` end it at once: nothing is called, and what C still keeps is
+      lost (`at_end_c_exit_fast`, `exit_now`).
 21. `gethostname`, `getentropy`, `getpid`, `sysconf`, `gettimeofday` and
     `pthread_mutex_*` give 0 or a number of the machine. The probes print only
     what every machine gives.
@@ -218,7 +245,8 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
   record of a file that is none. A pointer from `malloc` must go to `free` and
   not to `unsafe_free`, which ends the program.
 - `snprintf` with a `Float64` and no `num_fixed_args`.
-- What `errno` is after `pow` or `exp`, where the compiler may compute the call.
+- What `errno` is after `exp`, or after `pow` where the compiler may compute the
+  call, as it does for the power -1.
 - Two calls of one function with results of different kinds, such as an `Int`
   and a pointer, which are `conflictingSignature` (c-calls).
 

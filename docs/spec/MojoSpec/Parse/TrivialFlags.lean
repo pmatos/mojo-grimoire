@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.triviallyFlag
 *Definition: trivial copies, moves and destructions.* Each of the three is trivial
-for a number, a `Bool`, a literal of a text and a view. A `String`, a list and an `Error` have a trivial move
+for a number, a `Bool`, `None`, a literal of a text and a view, whether or not its type names the origin. A `String`, a list and an `Error` have a trivial move
 only. For an array it is trivial when it is for the elements, and for a struct when it is for
 every field, unless the struct declares its own copy initializer, move initializer or
 `__deinit__`. So with
@@ -27,5 +27,5 @@ struct S(Copyable):
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 8641691721118235610
+MojoGrimoire.Parse.triviallyFlag 6085145050728083915
 ```

@@ -1,0 +1,25 @@
+def show[T: Writable](a: T):
+    print(a)
+
+
+def cp[T: Copyable](a: T): print("c")
+
+
+def nn() -> NoneType: return None
+
+
+def no() -> None: pass
+
+
+def none(): pass
+
+
+@fieldwise_init
+struct S(Copyable, Movable):
+    var n: NoneType
+
+
+def main() raises:
+#each
+    $body
+#end

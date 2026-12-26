@@ -4,10 +4,10 @@
     "string-members/bound_s_capacity_or_data": 1903,
     "string-members/bound_s_len_or_data": 1903,
     "string-members/bound_s_ptr_or_data": 1903,
-    "string-members/const_array_size": 1814,
+    "string-members/cn_06": 1596,
+    "string-members/cn_07": 1596,
     "string-members/const_call": 1599,
     "string-members/const_element": 1599,
-    "string-members/join_own_element": 238,
-    "string-members/just_copy_fill": 238
+    "string-members/just_copy_fill": 1903
   }
 }

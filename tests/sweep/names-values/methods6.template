@@ -1,0 +1,19 @@
+@fieldwise_init
+struct V[a: Int](Copyable):
+    var n: Int
+    def p(self, o: Int) -> Int:
+        return 1
+    def q[k: Int](self, o: Int) -> Int:
+        return 1
+
+
+@fieldwise_init
+struct U(Copyable):
+    var n: Int
+    def p(self, o: Int) -> Int:
+        return 1
+
+
+#each
+$body
+#end

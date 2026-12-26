@@ -54,7 +54,8 @@ value. A parameter that has none of them is `arityMismatch`, or `typeMismatch` w
 the type of an argument names it: `3` is no `F[k]`. A parameter before `//`
 may also come from the type of the value of a later one: `f[Float64(2.2)]()` gives
 `dt` for `def f[dt: DType, //, v: Scalar[dt]]()`, and `f[g]()`, where `g` is a function, gives its
-type for `T` in `def f[T: AnyType, //, h: T]()`. An argument of the call whose type is that of a function with a `ref`
+type for `T` in `def f[T: AnyType, //, h: T]()`. In a call of a function so may any parameter that the brackets
+do not give: `f[_, 3]()` and `f[h=3]()` tell `T` in `def f[T: AnyType, h: T]()`. An argument of the call whose type is that of a function with a `ref`
 parameter gives a type only to a parameter with a function type as its bound; for any other it is `arityMismatch`. Such a bound also refuses some functions whose type fits it (`boundConversionError?`).
 A value may also come from the function
 type that bounds a later parameter: with `[Q: AnyType, G: def(Int) raises Q -> Int](g: G)`
@@ -66,9 +67,14 @@ the type of an argument, `conforms_to(type_of(x), K)`. A
 claim that does not hold is `violatedConstraint`.
 
 A parameter `*ns: Int` or `*Ts: K` takes all the arguments in brackets that the
-others leave, and there may be none. In `g[*ns]` it takes what a parameter of that
+others leave, and there may be none. When the brackets give none, the arguments may: `f(S[1, 2]())`
+gives `ns` both values for `def f[*ns: Int](x: S[*ns])`. In `g[*ns]` it takes what a parameter of that
 kind stands for where the call is. This must then be all: `g[5, *ns]` is
 `badUnpack`, and so is `*ns` for a single parameter.
+
+A function type that bounds a parameter tells those that it names. For
+`def f[U: Copyable, F: def(Int) -> U](g: F)`, a function that returns a `String` gives
+`U` that type.
 :::
 
 ```pins
@@ -84,11 +90,11 @@ MojoGrimoire.Comptime.paramTy 2428666818391390236
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
-MojoGrimoire.Comptime.checkBounds 10237432485777966629
+MojoGrimoire.Comptime.checkBounds 11771657905744423702
 
-MojoGrimoire.Comptime.argumentFor 15260199868897583242
+MojoGrimoire.Comptime.argumentFor 16220616710236064037
 
-MojoGrimoire.Comptime.bindParams 12359602071323257951
+MojoGrimoire.Comptime.bindParams 16782494827850411388
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 
@@ -98,7 +104,7 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
-MojoGrimoire.Comptime.givenValues 11987711711310968626
+MojoGrimoire.Comptime.givenValues 4537478749351421362
 
 MojoGrimoire.Comptime.noBrackets 16671860234782589311
 

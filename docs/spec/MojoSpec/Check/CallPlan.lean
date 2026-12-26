@@ -68,7 +68,7 @@ MojoGrimoire.Check.Probe.Node.pass 11266203887388287384
 
 MojoGrimoire.Check.Probe.Node.pass_eq 16995647905046547897
 
-MojoGrimoire.Check.Probe.Node.cons 12518558352207404815
+MojoGrimoire.Check.Probe.Node.cons 1145448544835534306
 
 MojoGrimoire.Check.Probe.Args.finish 6504370744931338091
 
@@ -84,7 +84,7 @@ MojoGrimoire.Check.Probe.Args.loc_eq 980057891015948704
 
 MojoGrimoire.Check.Probe.Args.node 13528001151042478893
 
-MojoGrimoire.Check.Probe.Node.unary 13447728635602378813
+MojoGrimoire.Check.Probe.Node.unary 11133875914313474134
 
 MojoGrimoire.Check.Probe.Node.binary 14246388851567357345
 

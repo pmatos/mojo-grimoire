@@ -50,6 +50,7 @@ def System.makeDirectory (s : System) (path : String) (mode : Nat := usualRights
   let p ← s.resolve (if withoutSlashes path == "" then path else withoutSlashes path) false
   match s.entry p with
   | .missing =>
+    if inRoot p then .outside "a new name in the root of the file system" else
     .done { s with
       directories := p :: s.directories
       rights := if directoryRights mode == directoryRights usualRights then s.rights
@@ -77,6 +78,7 @@ def System.removeDirectory (s : System) (path : String) : Answer System := do
   | .directory =>
     let last := ((withoutSlashes path).splitOn "/").getLast?
     if last == some "." then .failed .invalidArgument
+    else if inRoot p then .outside "the removal of a directory in the root of the file system"
     else if last == some ".." || !(s.namesIn p).isEmpty then .failed .notEmpty
     else if outermost p || p.isPrefixOf s.current then .outside "the removal of the working directory"
     else .done (s.dropDirectories [p])
@@ -89,7 +91,7 @@ def System.listDirectory (s : System) (path : String) : Answer (List String) := 
   | .missing => .failed .noSuchFile
   | .file _ | .link _ | .device _ => .failed .notADirectory
   | .directory =>
-    if p == [deviceRoot] then .outside "the names in the directory of the devices" else
+    if inRoot p then .outside "the names in the root of the file system" else
     if p == [temporaryRoot] then .outside "the names in the directory for temporary files" else
     match s.namesIn p with
     | [] => .done []

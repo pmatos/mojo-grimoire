@@ -306,6 +306,8 @@ named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresol
 names are no value that can be printed. -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Expr :=
   let arg := shownForeign arg
+  -- `.c` has no type to be a member of, and is no value of the pack.
+  if startsExpected arg.1 then .call chainMisfit [] else
   match methodName? arg.1, arg with
   | some (p, m), (e, _) =>
     let t : Option Ty := if let .deref _ (.str s) := p then some (.str s) else env.placeTy prog p
@@ -320,8 +322,7 @@ def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Ex
     | some false => e
     | none => if holdsEmpty e then (env.retype prog t e).1 else e
     | some true => (env.retype prog t e).1
-  -- `.c` has no type to be a member of, and is no value of the pack.
-  | _, (e, _) => if startsExpected e then .call chainMisfit [] else match e with
+  | _, (e, _) => match e with
     | .call _ es => if isUntypedBraces e then .call chainMisfit es else e
     | e => e
 

@@ -1,0 +1,11 @@
+{"template": "late4.template", "cases": [
+{"name": "late4_a1", "statements": ["def main():\n    var x = t\"{1} {zz}\""], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "late4_a2", "statements": ["def main():\n    var s = V()\n    var x = t\"{s[1]} {zz}\"\n    print(x)"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "late4_a3", "statements": ["def main():\n    var s = V()\n    var x = t\"{s[1]}\""], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "late4_a4", "statements": ["def main():\n    var s = V()\n    var x = String(t\"{s[1]}\", zz)"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "late4_a5", "statements": ["def main():\n    var s = V()\n    var x = String(t\"{s[1]} {zz}\")"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "late4_a6", "statements": ["def main():\n    var s = V()\n    var x = String(s[1], t\"{zz}\")"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "late4_a7", "statements": ["def main():\n    var s = V()\n    print(s[1], t\"{zz}\")"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "late4_a8", "statements": ["def main():\n    var s = V()\n    print(t\"{s[1]} {1 + 'a'}\")"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "late4_a9", "statements": ["def main() raises:\n    var s = V()\n    var x = t\"{s[1]} {zz}\""], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"}
+]}

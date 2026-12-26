@@ -21,7 +21,12 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         if t == .unknown || t == fd.result then return .value e fd.result
   addExtra (checks t)
   modify fun st => { st with fresh := st.fresh + 1 }
-  if markIn? [e] |>.isSome then return .value (.call (← marked .failedEvaluation) []) t
+  -- A value made of one that has an error has that error (#1595).
+  if let some m := markIn? [e] then
+    let why := match m with
+      | .call m _ => (st.marks.lookup m).getD .failedEvaluation
+      | _ => .failedEvaluation
+    return .value (.call (← marked why) []) t
   match ← typeWhere st.out (declScope sc.within.name) id t e with
   | none => pure (.value (.call (← marked .failedEvaluation) []) t)
   | some (u, _) =>

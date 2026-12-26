@@ -2,14 +2,16 @@
   "note": "Probes of tests/sweep/match/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "match/int_wrap": 177,
-    "match/li_7": 1814,
-    "match/li_user_lit": 1814,
-    "match/ln_shallower_case": 1600,
+    "match/li_7": 1917,
+    "match/li_user_lit": 1917,
+    "match/order4_c1": 1594,
+    "match/order5_a2": 1594,
+    "match/order5_a7": 1594,
+    "match/order7_a9": 1819,
+    "match/order7_b1": 1819,
     "match/rs_reassign_field_other": 1593,
     "match/rs_ret_ref": 1822,
-    "match/trace_lit_eq": 1814,
-    "match/type_list_pattern": 1596,
-    "match/z_two_err_guard_pat": 1595,
-    "match/z_two_err_or": 1595
+    "match/trace_lit_eq": 1917,
+    "match/type_list_pattern": 1596
   }
 }

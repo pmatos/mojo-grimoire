@@ -31,8 +31,14 @@ that page has the evidence.
 - `__iter__` and `__next__` may have overloads. A receiver that is `r^` or the
   value of a call counts as given away when they are compared.
 
-Left for later: `enumerate`, `zip` and `List(r)` over such a struct, and loops in a function whose type parameter is
-`Iterable`.
+- **`List(r)`** is the loop too, before the statement that holds the call (`BodyScope.gatherOwn`), after a first
+  `__iter__` whose result is dropped. The two moves on the way to the list are written only for a type whose move initializer the
+  program can see. Rejected: a constructor of the library written in Mojo, since the model has no functions over any `Iterable` yet (#2057).
+- **`comptime IteratorType[…, o: Origin[…]] = It[o]`** is read as `= It` when the program never asks for the member
+  (`openMember?`). A member with an origin for its parameter would need types that depend on one (#2057).
+
+Left for later: `enumerate` and `zip` over such a struct, and loops in a function whose type parameter is
+`Iterable` (#2057).
 
 A `__next__` that raises anything but `StopIteration` is outside the subset, since
 the compiler destroys an error that was never made

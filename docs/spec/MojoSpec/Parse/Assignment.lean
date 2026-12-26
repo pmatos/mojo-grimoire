@@ -47,7 +47,8 @@ the $`T` that is stored. So `x: List[Int8] = [1]` is an error when $`x` is a
 
 `_: T = e` converts $`e` to $`T` and discards it. A tuple or a list of targets
 takes apart the value. A tuple has no operator such as `+=`, and a list of targets
-is a new value there, which cannot change: `immutablePlace`.
+is a new value there, which cannot change: `immutablePlace`. A list that is written out lies in no place, so after
+`ref x = [a, b]` the name $`x` holds it as a variable does.
 :::
 
 :::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.ChainLink.takesElements MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.keepsIndex MojoGrimoire.Parse.hoistIndices MojoGrimoire.Parse.chainIndices
@@ -107,7 +108,7 @@ MojoGrimoire.Parse.target 6526987947325604121
 
 MojoGrimoire.Parse.namesTarget 8809926285588789682
 
-MojoGrimoire.Parse.storeInto 14377649132343379361
+MojoGrimoire.Parse.storeInto 18048881634787820984
 
 MojoGrimoire.Parse.typeOnly 2393457933680640854
 

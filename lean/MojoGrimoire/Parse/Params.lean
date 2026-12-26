@@ -149,4 +149,12 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
       expectSym ")"
       pure [p]
 
+/-- Whether the function of the trait `k` whose tokens after `def` are `ts` gives its `self`
+the type `k` by name. -/
+def namesOwnSelf (k : Name) (ts : List Token) : Bool :=
+  match ts.dropWhile (·.tok != .sym "(") with
+  | _ :: ⟨.ident "self", _⟩ :: ⟨.sym ":", _⟩ :: ⟨.ident t, _⟩ :: _
+  | _ :: _ :: ⟨.ident "self", _⟩ :: ⟨.sym ":", _⟩ :: ⟨.ident t, _⟩ :: _ => t == k
+  | _ => false
+
 end MojoGrimoire.Parse

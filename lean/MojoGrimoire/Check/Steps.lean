@@ -287,9 +287,15 @@ def claimSlots (prog : Program) : CheckM Unit := do
     for ps in ds do
       for q in ps do changePlace prog q
 
-/-- Checks the steps of the operation of order `order` on the operands
-`es` (`settleSteps`), then makes the changes of their late getters. -/
+/-- Rejects a late getter among the operands checked that raises where nothing may (`owed`). -/
+def rejectOwed : CheckM Unit := do
+  if (← get).owed then throw .raisingCall
+
+/-- Calls the late getters among the operands `es` of the operation of order
+`order`: one may not raise where nothing may (`rejectOwed`). Then checks the steps of the
+operation (`settleSteps`), and makes the changes of the getters. -/
 def settleOperands (prog : Program) (order : LoadOrder) (es : List Expr) : CheckM Unit := do
+  rejectOwed
   settleSteps prog order es
   claimSlots prog
 
@@ -301,6 +307,8 @@ its own late getters deferred; any other call makes them, after those
 that its own late getters deferred to it. -/
 def recordCall (prog : Program) (late : Bool) (callee : Name) (pending : List Expr)
     (order : LoadOrder) (own : List Place) : CheckM Unit := do
+  let s ← get
+  unless lateGetter prog callee && s.slotted do rejectOwed
   settleSteps prog order pending
   let s ← get
   if late && lateGetter prog callee && s.slotted && !s.standing then

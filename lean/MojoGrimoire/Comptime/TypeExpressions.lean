@@ -1,5 +1,4 @@
-import MojoGrimoire.Comptime.TypeOf
-import MojoGrimoire.Parse.TypeExpression
+import MojoGrimoire.Comptime.VariableTypes
 import MojoGrimoire.Check.Resolve
 
 /-!
@@ -18,12 +17,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The expression whose text in parentheses is `x`. -/
-def writtenExpression? (x : Name) : Option Expr := do
-  let toks ← (lex x).toOption
-  let (e, _) ← ((expr (10 * toks.length + 100)).run (textState x toks)).toOption
-  pure e
-
 /-- Rejects the value `v` that stands for an error, with that error, and gives whether
 it stands for one that a statement of its own shows. -/
 def rejectMarked (sc : Scope) (v : Expr) : M Bool := do
@@ -36,12 +29,21 @@ def rejectMarked (sc : Scope) (v : Expr) : M Bool := do
   | some .failedEvaluation => pure true
   | some why => reject sc why
 
+/-- Rejects a name in the expression `e` that nothing declares. -/
+def rejectUnknown (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
+  let st ← get
+  for y in argNames e do
+    if y != "None" && (sc.names.lookup y).isNone && (← r.known sc (.var y)).isNone then
+      if let some y := unknownIn st (.struct y) then reject sc (.unknownVariable y)
+
 /-- What the expression named `x` is in the scope `sc`. -/
 def typeExpression (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
   let some e := writtenExpression? x | outside "an expression in the place of a type that cannot be read"
   let sc := { sc with static := true }
   if e matches .call "$var" _ | .call "$ref" _ then reject sc (.invalidType .unknown)
-  let .call "$if" [c, a, b] := e | r.meaning sc .unknown e
+  let .call "$if" [c, a, b] := e | do
+    if ← needsVariable r sc e then rejectVariable r sc e
+    r.meaning sc .unknown e
   -- The condition comes first, of any type that a condition may have.
   let .value v _ ← r.meaning sc .bool (.call condCall [c, .bool true, .bool false]) | reject sc (.typeMismatch .bool .unknown)
   let _ ← rejectMarked sc v
@@ -57,16 +59,10 @@ def typeExpression (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
       if truth false || !(← get).checking then return second
     let st ← get
     return .type (← unknownType s!"{Print.exprText 0 v} if {Print.tyText t} else {Print.tyText u}" (preludeTraits.filter fun k => meets st t k && meets st u k))
-  | .type _, _ => notType sc b
-  | _, .type _ => notType sc a
+  -- A name that the condition lacks comes before an arm that is no type (#1595).
+  | .type _, _ => rejectUnknown r sc c; notType sc b
+  | _, .type _ => rejectUnknown r sc c; notType sc a
   | _, _ => r.meaning sc .unknown e
-
-/-- Rejects a name in the expression `e` that nothing declares. -/
-def rejectUnknown (r : Reader) (sc : Scope) (e : Expr) : M Unit := do
-  let st ← get
-  for y in argNames e do
-    if y != "None" && (sc.names.lookup y).isNone && (← r.known sc (.var y)).isNone then
-      if let some y := unknownIn st (.struct y) then reject sc (.unknownVariable y)
 
 /-- Rejects the arguments `ts` of the generic type `g` of the library when there is one
 too many, once their names are resolved, whatever each one is (`typeSlots?`). An
@@ -96,6 +92,8 @@ def elementTy (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     unless s.startsWith "$" do rejectValue r sc s
     if s == "_" || (libraryParams? (← get).source (openedName s)).isSome || !s.startsWith "$" && ((← r.known sc (.var s)) matches some (.family ..)) then
       reject sc (.typeMismatch (.struct "AnyType") t)
-  r.ty sc t
+  let t ← r.ty sc t
+  readAll [.type t]
+  pure t
 
 end MojoGrimoire.Comptime

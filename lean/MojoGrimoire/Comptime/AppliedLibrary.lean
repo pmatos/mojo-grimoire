@@ -35,10 +35,12 @@ def mayHaveMember (t : Ty) (k : Name) : Bool :=
     | none => false
   | _ => false
 
-/-- Whether `k` is a method or a field of the list or the array type `t`. Neither is computed
-at compile time: a method is a value of its own (`methodValueOf`), and a field needs a value of `t`. -/
+/-- Whether `k` is a method, a field or the iterator type of the list or the array type `t`. None
+is computed at compile time: a method is a value of its own (`methodValueOf`), a field needs a
+value of `t`, and the type of an iterator lacks its origin. -/
 def uncomputedMember (t : Ty) (k : Name) : Bool :=
-  let named (ms : Members) := (ms.kind? k).any fun kind => kind.isMethod || kind == .field
+  let named (ms : Members) := ["IteratorType", "IteratorOwnedType"].contains k ||
+    (ms.kind? k).any fun kind => kind.isMethod || kind == .field
   match t with
   | .list _ => named listMembers
   | .array .. => named arrayMembers
@@ -57,16 +59,32 @@ def appliedMember? (q : Place) (k : Name) : Option Name := do
   guard (memberedGenerics.contains h && (!lists.isEmpty || typeMemberNamed k))
   s!"{g}.{k}"
 
+/-- The functions of `std.math` whose parameters follow from their arguments. -/
+def unboundFunctions : List Name :=
+  ["sqrt", "floor", "ceil", "trunc", "factorial", "log", "log2", "log10", "sin", "cos", "tan", "asin", "acos", "atan",
+   "atan2", "sinh", "cosh", "tanh", "hypot", "fma", "copysign", "clamp", "align_up", "align_down", "cbrt", "erf",
+   "exp2", "expm1", "log1p"]
+
 /-- What the generic type `h` of the library with the arguments `args` is, whose
 text is `x` with the suffixes `rest` after it, if it must be known here: a type with a size, a
-vector, or one before a member. -/
+vector, or one before a member. A function of `std.math` takes nothing in brackets. -/
 def appliedLibrary (r : Reader) (sc : Scope) (x h : Name) (args : List BracketArg) (rest : List Suffix) :
     M (Option (Meaning × List Suffix)) := do
+  if unboundFunctions.contains h && (← get).source.imported.contains h then reject sc (.arityMismatch h 0 args.length)
   if let some t ← sizedType? r sc h args then return some (.type t, rest)
   match h, args with
   | "SIMD", args | "Scalar", args =>
     if (VectorTy.ofName? x).isSome then pure none else
     pure (some (Meaning.type (← vectorApplied r sc h args), rest))
+  | "Pointer", (_, t) :: os => do
+    unless rest matches .member _ :: _ do return none
+    let .type t ← r.meaning sc .unknown t | notType sc t
+    -- Only an origin that no place gives stands here without a value (#1597).
+    let kind : PointerKind ← match os, rest with
+      | [], .member "T" :: _ | [(none, .place (.var "MutUntrackedOrigin"))], _ => pure .changing
+      | [(none, .place (.var "ImmUntrackedOrigin"))], _ => pure .reading
+      | _, _ => outside "a member of a pointer type with this origin"
+    pure (some (.type (.listIter t (.pointer kind .untracked)), rest))
   | h, args => do
     unless memberedGenerics.contains h && (rest matches .member _ :: _) && args.all (·.1.isNone) do return none
     let ts ← args.mapM fun (_, e) => do

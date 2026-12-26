@@ -52,9 +52,14 @@ before converts (#1397), a function of the program named as a value as
 literal inside converts its own elements the same way, and is then built
 (`copyElems`). Where `u` takes
 no literal, or is an array of another length, it fits no initializer of
-`u` once its own elements are typed. -/
+`u` once its own elements are typed. A type written before what a value of it is made of, a pointer or a
+struct that holds one, is no literal. -/
 def convertElems (prog : Program) (u : Ty) : List Expr → CheckM Unit
   | [] => pure ()
+  | e@(.list (.struct _) _) :: es | e@(.list (.listIter ..) _) :: es
+  | e@(.withDrops (.list (.struct _) _) ..) :: es | e@(.withDrops (.list (.listIter ..) _) ..) :: es => do
+    expectArg .call u (← typeElem prog e)
+    convertElems prog u es
   | .list _ inner :: es | .withDrops (.list _ inner) .. :: es => do
     match literalElemTarget u with
     | some v =>

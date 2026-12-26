@@ -10,41 +10,35 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.namesNoPlace MojoGrimoire.Check.noOriginError
+:::readable MojoGrimoire.Check.noOriginError
 *Rule: what is no origin.* A type, a literal or a function has no origin. Written where an origin is expected, as in
 `Pointer[Int, Int]` or `V[3](p)`, it is `typeMismatch`. As an argument of `origin_of`, which takes places, it is
 `escapingReference`: `origin_of(3)`. A name that nothing in scope has is `unknownVariable` in both.
 :::
 
-:::readable MojoGrimoire.Check.subscripted MojoGrimoire.Check.indexError MojoGrimoire.Check.indexPathType MojoGrimoire.Check.countedElem MojoGrimoire.Check.subscriptError
-*Rule: the index in an origin.* The origin of `xs[i + 1]` is that of every element of `xs`, whichever number the index
-gives. The index never runs, so `origin_of(d["none"])` is valid for a dictionary without that key. But its names and
-its types count, as those of the argument of `__getitem__` do:
-
-- A list, an array and a view need a number. A dictionary needs a key, and a struct of the program what its method
-  takes. A variable, a field, an element, a literal and the result of a function of the program must each have that
-  type, but a literal number fits any type of number. Otherwise the error is `noMatchingMethod` for a list, an array and a
-  view, and `typeMismatch` for the others.
-- An argument of a call may have any type, as in `origin_of(xs[len(ys)])`.
-- A name that nothing in scope has is `unknownVariable`, also in an argument, and a missing field is `unknownAttribute`.
-
-The method has to return a reference, whose origin is then the one written: `origin_of(d[k])` is that of every value of
-the dictionary `d`. One that returns a value is `escapingReference`, as is a subscript of a number. A type without the
-method is `notAList`.
+:::readable MojoGrimoire.Check.subscripted MojoGrimoire.Check.Subscripted MojoGrimoire.Check.Subscripted.ty MojoGrimoire.Check.subscriptError MojoGrimoire.Check.emptySubscript MojoGrimoire.Check.paramScope
+*Rule: a subscript in an origin.* The index in `origin_of(d[k])` must fit the value that is subscripted. A list, an array
+and a view need a number. A dictionary needs a key, and a struct of the program what its method `__getitem__` takes, which
+may be several arguments, some by their names. Of several such methods the arguments pick the one that is called. The
+method has to return a reference, whose origin is then the one written: `origin_of(d[k])` is that of every value of the
+dictionary `d`. One that returns a value is `escapingReference`, as is a subscript of a number. A type without the method
+is `notAList`. Each element of a tuple is a place of its own, so `origin_of(t[0])` is not `origin_of(t[1])`. A part of a
+text, `s[byte=1]`, is a view and not a place, so it is `escapingReference`.
 :::
 
 ```pins
-MojoGrimoire.Check.namesNoPlace 15903649225318924030
 
 MojoGrimoire.Check.noOriginError 11399725429777234026
 
-MojoGrimoire.Check.indexError 8217188727213467576
+MojoGrimoire.Check.subscripted 1235084368151594949
 
-MojoGrimoire.Check.indexPathType 2739031823021734439
+MojoGrimoire.Check.subscriptError 2419146693184551395
 
-MojoGrimoire.Check.countedElem 11235468636208158383
+MojoGrimoire.Check.Subscripted 5978917393054907640
 
-MojoGrimoire.Check.subscripted 10526588236525553085
+MojoGrimoire.Check.Subscripted.ty 3682688751743306911
 
-MojoGrimoire.Check.subscriptError 14051199409189404858
+MojoGrimoire.Check.emptySubscript 6127323947541573758
+
+MojoGrimoire.Check.paramScope 8095413914163532713
 ```

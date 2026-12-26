@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.MethodConstants
 import MojoGrimoire.Comptime.Construct
 import MojoGrimoire.Comptime.DefaultMethods
 import MojoGrimoire.Comptime.Promises
@@ -21,6 +22,15 @@ also after it was stored in a variable
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The type that the member `m` of the library type of the value `p` is, so that a call
+of it makes a value: `xs.T(4)` on a list `xs` (#1597). -/
+def calledType? (sc : Scope) (p : Place) (m : Name) : M (Option Ty) := do
+  unless typeMemberNamed m do return none
+  let some t ← typeOf sc (.place p) | return none
+  match libraryMember? (← get) t m with
+  | some (.type u) => pure (some u)
+  | _ => pure none
 
 /-- The type that a trait gives the member that `t` names, as `T.E`, where `T` is
 a type parameter, or `Self` in a trait. -/
@@ -61,8 +71,9 @@ that a trait fixes, or holds one: a literal of a number does not convert to it,
 and to make a list or an `Optional` of values needs what is not known. -/
 def refuseFixed (r : Reader) (sc : Scope) : Ty → Expr → M Unit
   | .list (.list t), .list _ es => es.forM (refuseFixed r sc (.list t))
-  | .list t, .list _ [] => do
-    if (← fixedMember? r sc t).isSome then reject sc (.unprovenConstraint "__init__")
+  | .list t, .list u [] => do
+    -- `List[T.E]()` is no literal.
+    if u != .list t && (← fixedMember? r sc t).isSome then reject sc (.unprovenConstraint "__init__")
   | .list t, .list _ es => es.forM (element t)
   | .array t _, .list _ es => es.forM (element t)
   | .fn ps g _, e => do
@@ -84,6 +95,7 @@ where
     -- What is known at compile time is no value of the running program here.
     let known ← match e with
       | .bool _ => pure true
+      | .call "Int" [a] => pure (Print.tyText u == "Int" && (literalType? a).isSome)
       | .place p => pure ((← r.known sc p) matches some (.value ..))
       | _ => pure false
     if known then reject sc (.typeAsValue "")
@@ -149,10 +161,35 @@ def refuseDouble (r : Reader) (sc : Scope) (p : Place) (m : Name) : M Unit := do
   if sd.trait then return
   if let some e := (← doubleDefaults sd).lookup m then reject sc e
 
+/-- Whether the place `p` names one function that lacks its parameters in brackets, or one such method
+after its type. -/
+def namesOpenFunction (r : Reader) (sc : Scope) (p : Place) : M Bool := do
+  match p, ← r.known sc p with
+  | .var _, some (.family g ..) => return (← get).source.funs.countP (·.name == g) == 1
+  | .field .., none => return ((← openMethodError? r sc p) matches some (.arityMismatch ..))
+  | _, _ => return false
+
+/-- Whether nothing can be transferred out of the place `p`: an element of a pack, a function without its
+parameters, a method that nothing calls, or what starts with a member `.c` of the type that is expected (#1819), where no value lies in
+memory. -/
+def hasNoPlace (r : Reader) (sc : Scope) (p : Place) : M Bool := do
+  if placeStartsExpected p || (← namesOpenFunction r sc p) then return true
+  if let .index q _ := p then if (← r.known sc q) matches some (.pack ..) then return true
+  return (← uncalledReference? r sc p).isSome
+
 /-- Rejects a call of the method `m` with the arguments `args` of a variable at
 `p` whose type holds a member that a trait fixes: what the method asks of the
-elements is not known. -/
+elements is not known. A function without its parameters has no methods, and a
+type without them does not copy itself. -/
 def refuseHeld (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr) : M Unit := do
+  if ← namesOpenFunction r sc p then
+    if (sliceOf m).isSome then
+      for a in args do
+        if let some why@(.unknownVariable _) ← r.wrong sc a then reject sc why
+      reject sc (.typeMismatch .int .unknown)
+    reject sc (if m == "__getitem__" then .arityMismatch (placeRoot p) 1 0 else .unknownAttribute (placeRoot p) m)
+  if m == "copy" then if let some (.family g ..) ← r.known sc p then if let some sd ← sourceStruct? g then
+    reject sc (if sd.copying == .none then uncopyable (.struct g) else .arityMismatch g 1 0)
   refuseDouble r sc p m
   let .var x := p | return
   unless (← get).checking do return

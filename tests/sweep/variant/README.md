@@ -115,7 +115,8 @@ Below, `V` is `Variant[A, B]`, `T` a type and *held* is the value in `v`.
     types to choose from, so `Variant(3)`, `Variant[](3)` and
     `var v: Variant = 3` fail as a type that is no member does (`vb_b01`,
     `vb_b03`). Elsewhere the bare name is no type (`vb_b04`, `vb_b07`,
-    `vb_b08`).
+    `vb_b08`), but `Variant[]` is one, a variant that holds nothing, wherever a
+    type stands (`ve_*`).
 18. **A function that makes the value.** The `f` of `init_with=f` takes
     nothing, does not raise and gives a member; its result reaches the place
     without a move. Another function, or a value, fits no initializer
@@ -175,7 +176,6 @@ a variant inside other expressions and types.
 
 ## Status
 
-The model agrees on 532 of the 557 programs. The others are in `behind.json`
-under the issue that each waits for: functions with a parameter of the bare type
-(#2052), the type of `None` and of a literal (#1598), fields of the library's
-struct (#1599), and single programs of six more issues.
+The model agrees on 575 of the 588 programs. The others are in `behind.json`
+under the issue that each waits for: fields of the library's struct (#1599),
+the type of a literal (#1598), and single programs of #937, #1594, #1596 and #1822.

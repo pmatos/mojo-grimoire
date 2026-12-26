@@ -103,6 +103,8 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
     pure (elementStmts .assign (← namedParts unpackDepth ps) l.ty v)
   | .names .ref (.place (.var "_")), none => pure [.discard v]
   | .names .ref (.place (.var x)), none =>
+    -- A list written out lies nowhere before, so the name holds it as a variable does (#1594).
+    if v matches .list .. then pure [.decl x l.ty (some v)] else
     pure [.refDecl x (if l.ty == .unknown then v else .call typedRefCall [.list l.ty [], v])]
   | .names kind (.call "$tuple" ps), none =>
     match starredName? (.call tupleCall ps) with
@@ -127,8 +129,7 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
   | .value (.call "$tuple" ps), none =>
     pure (unpackStmts .assign (← namedParts unpackDepth ps) l.ty v)
   | .value (.call "$tuple" ps), some op =>
-    -- A tuple has no such operator, whether it is written in place or not.
-    pure (typeOnly l.ty ++ [.expr (.binary op (.call tupleCall ps) v)])
+    pure (typeOnly l.ty ++ [.expr (.call (augCallee op) [.place (← callPlace (.call tupleCall ps)), v])])
   | .value (.call "$elements" ps), some op | .value (.list .unknown ps), some op =>
     -- A list literal is a new value, which nothing changes in place.
     pure (typeOnly l.ty ++ [.expr (.call (augCallee op) [.place (← callPlace (.list .unknown ps)), v])])

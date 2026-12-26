@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.NamedCalls
 import MojoGrimoire.Parse.Range
+import MojoGrimoire.Parse.UntypedArguments
 
 /-!
 A member of the type that is expected, `.name` (#1819).
@@ -56,6 +57,26 @@ def TyEnv.memberOfType (prog : Program) (env : TyEnv) (t : Ty) (c : Name) : Expr
     | .struct _ | .num _ | .bool | .string => (.place named, none)
     | _ => fault
 
+/-- What the question with the number in `args` finds, where the type `exp` is expected
+(`askedOfStart`). -/
+def askedStart (exp : Ty) (args : List Expr) : Expr × Option Ty :=
+  match exp with
+  | .unknown => (.call CaseFault.untyped.callee [], none)
+  | t => (.call memberQuestion (args ++ [.list t []]), some t)
+
+/-- The call of a function or a type of the library with an argument, `typed` once it is inferred,
+that has no type of its own: what is wrong with it (`memberArgument?`, `bracesArgument?`). `min`,
+`max`, `Optional` and `List` have no type for it where no argument has one. -/
+def openCall? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) (typed : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  let holds := fun a => lacksType a || f == "len" && (untypedList a).any fun es => !es.isEmpty && es.all lacksType
+  guard (args.any holds && (!["min", "max", "Optional", "List"].contains f || args.all lacksType))
+  guard ((env.lookup f).isNone && (findStruct prog f).isNone && !prog.funs.any (·.name == f))
+  let (a, e, _) ← (args.zip typed.get).find? (holds ·.1)
+  match e with
+  | .call _ es => if isUntypedBraces e then pure (← bracesArgument? f es, none) else pure (← memberArgument? f a, none)
+  | _ => pure (← memberArgument? f a, none)
+
 /-- The value that `.c`, the call of `f` with `args`, stands for, if it is one
 (`caseOfExpected`), where the type `exp` is expected; `.c(…)` calls the member.
 `typed` are the arguments inferred with no type expected, the name `c` first, and
@@ -64,7 +85,8 @@ place of a value has no type either (`declaredValue?`). -/
 def TyEnv.expectedMember (prog : Program) (env : TyEnv) (exp : Ty) (f : Name) (args : List Expr)
     (typed : Thunk (List (Expr × Option Ty))) (infer : List Param → List Expr) :
     Option (Expr × Option Ty) :=
-  if f != caseOfExpected true && f != caseOfExpected false then declaredValue? f args else
+  if f == askedOfStart then some (askedStart exp args) else
+  if f != caseOfExpected true && f != caseOfExpected false then declaredValue? f args <|> openCall? prog env f args typed else
   some <| match exp, args with
     | .unknown, _ | _, [] => (.call CaseFault.untyped.callee [], none)
     | t, .str c :: args =>

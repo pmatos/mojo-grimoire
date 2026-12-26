@@ -206,7 +206,7 @@ def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : Lis
     let a ← sc.loadLiteral a
     let h ← if a matches .place _ && prms[i]?.any (fun p => p.conv == .owned && !standsForPack p.name) then turnName else hiddenName
     if first.getD i false || turns.getD i false then
-      sc.emit (.decl h ((prms[i]?.map (·.ty)).getD .unknown) (some a))
+      sc.emit (.decl h (turnTy sc.prog ((prms[i]?.map (·.ty)).getD .unknown) a) (some a))
       sc.heldValue h
     else if i < first.length && env.latePart sc.prog a then
       sc.emit (.refDecl h a)
@@ -352,8 +352,9 @@ def BodyScope.ownsRight (sc : BodyScope) (env : TyEnv) (e : Expr) : Bool :=
 the first, by `compare`, and the last, once `e` is evaluated (#1819). A literal has no type
 of its own, and a getter that is read late runs for each. A comparison that takes a
 transfer `var` leaves nothing for the next one, and a list literal that is the
-`second` operand is an array for the next one. -/
+`second` operand is an array for the next one. Braces with names are the error of the first one. -/
 def BodyScope.twoUses (sc : BodyScope) (second : Bool) (compare : Expr → Expr) (e : Expr) : LowerM (Expr × Expr) := do
+  if isUntypedMember e && !startsExpected e then return (e, e)
   let e ← sc.hoist e
   let env := (← get).env
   match e with

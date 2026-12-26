@@ -48,6 +48,16 @@ def innerPattern? : Stmt → Option Name
   | .decl x .. | .refDecl x _ => if isUnpacked x || isHeldSequence x then some x else none
   | _ => none
 
+/-- The first name that the pattern of the statements `ms` declares for a part of the
+tuple `h`, `_` where it takes one so. `fuel` bounds how deep it nests. -/
+def firstDeclared? (ms : List Stmt) : Nat → Name → Option Name
+  | 0, _ => none
+  | fuel + 1, h => (partsOf h ms).findSome? fun
+    | .decl x .. => if isUnpacked x then firstDeclared? ms fuel x else some x
+    | .refDecl x _ => some x
+    | .discard _ => if assigns ms then none else some "_"
+    | _ => none
+
 /-- The names and the patterns in the pattern of the statements `ms` that takes
 the tuple `h` of the type `t` apart, without what is in its sequences, and
 whether a sequence, or in a tuple that is `owned` a name that stands for its part, is among them or

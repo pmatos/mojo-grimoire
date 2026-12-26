@@ -101,7 +101,9 @@ and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
    [decorator-arguments](../decorator-arguments/README.md)). Those of a struct come at
    the end of its own declaration (`dc_o_struct_field`, `dc_o_struct_method`),
    with the known ones of its initializers and destructor before them
-   (`dc_o_init`, `dc_o_deinit`).
+   (`dc_o_init`, `dc_o_deinit`). A name in the origin of the result comes before the
+   decorators of the function (`dc_q_fun_conv_known`, `order1_*`, `order2_*`), and the decorators of the second
+   of two methods of one name before the `duplicate` (`dc_o_method_dup`).
 5. **Recursion.** An always inlined function that reaches itself through such
    functions alone is an error (`i_rec`, `i_rec_mutual`), also a generic one, an
    initializer, an operator, a destructor and a default of a trait
@@ -226,8 +228,6 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 `take(x, xs[1])`, which moves `x` once more (#1594). What it leaves out:
 
 - `(a, b) := …` (`wb_unpack`);
-- `pop` on a list whose type a parameter leaves open, a constraint that nothing
-  proves (`p_mut_clear`).
 
 `print(n += 1)` is an error of syntax, so its program is in `tests/parse/`.
 
@@ -238,6 +238,5 @@ On decorators it is behind on purpose:
   model (`nest_c_builtin`), and the class of `nest_n_use_self`;
 - a decorator where the text allows none, before a field, `var` or `if`, dotted,
   or on the line of its `def`, which it reports as a syntax error;
-- three orders of errors in rule 4: the second of two methods of one name
-  (`dc_o_method_dup`), a struct that a body before it constructs
-  (`dc_o_make_before*`), and an unknown origin (`dc_q_fun_conv_known`).
+- two orders of errors in rule 4: a struct that a body before it constructs
+  (`dc_o_make_before*`), and an unknown origin in the type of a view (`order1_b9`, `order1_c1`).

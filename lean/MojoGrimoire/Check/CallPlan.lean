@@ -126,10 +126,10 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
         if let .transfer q := e then
           let c := if prm.conv == .owned then .mutable else prm.conv
           return (← passedPlace prog c q) :: rest
-        if passedByValue prog prm && !isView prm.ty then return rest
+        if passedByValue prog prm && !takesView prm then return rest
         if let .place q := e then
           if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog q) then return rest
-          let found ← if isView prm.ty then (do pure ((← heldLoc prog q) <|> (← p.probeLoc))) else pure none
+          let found ← if takesView prm then (do pure ((← heldLoc prog q) <|> (← p.probeLoc))) else pure none
           return (← passedPlace prog prm.conv q).asView prm (← get).vars found :: rest
         if let .withDrops (.place q) _ _ _ := e then
           if ← intElemBool prog q then return rest
@@ -233,7 +233,7 @@ def Args.node (s : State) (a : Args prog args) (f : Name) : Node prog (.call f a
 
 def Node.unary {a : Expr} (op : UnOp) (arg : Node prog a) : Node prog (.unary op a) :=
   { loc := fun _ => pure none
-    run := fun _ _ _ _ _ => do
+    run := fun _ _ _ _ _ => withSlotted false do
       rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
         discard (typeArg prog a)
         literalArgs prog a true

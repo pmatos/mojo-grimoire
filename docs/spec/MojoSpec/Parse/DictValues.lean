@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
+:::readable MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
 *Rule: the type of a dictionary literal.* Where a type of dictionaries is
 expected, each key and each value takes its type from it. Where none is
 expected, or a type parameter is, the first pair alone gives the types, each as a variable declared
@@ -19,10 +19,10 @@ is no `Tuple[Float64, Int]`. A list literal has as many elements as an array typ
 cannot be that of a key, and one that cannot be copied leave the literal
 without a type, which is `noMatchingInit`. Where a struct is expected that has no
 initializer, the literal is the call of it with an argument missing, `arityMismatch`.
-:::
 
-:::readable MojoGrimoire.Parse.counterKey?
-*Definition: the keys of a counter.* They have the type that the first field of its pairs has.
+Where no type is expected, views among the keys all have the type that names what any of them shows, and so do
+those among the values. So `{a.strip(): 1, b.strip(): 2}` holds views of `a` and of `b`, and ends when
+either changes.
 :::
 
 :::readable MojoGrimoire.Parse.setType? MojoGrimoire.Parse.setValue MojoGrimoire.Parse.listLiteral MojoGrimoire.Parse.setCreation MojoGrimoire.Parse.setOfType?
@@ -45,9 +45,10 @@ value with room for $`n` elements.
 :::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
 element takes its type from it. Where a struct of the program is expected,
-or a number, the braces are a call of that type. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
+or a number, the braces are a call of that type, which may leave out the arguments that have a default value.
+Where a tuple is expected, they hold its elements. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
 the type itself. Where no type is expected,
-the elements take one type together, as those of a list literal do.
+the elements take one type together, as those of a list literal do, and views the origins of all of them.
 Literals of integers and of other numbers do not, and neither do tuples of
 different types, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
@@ -63,11 +64,12 @@ literal of the constant's type (`dictOfCall`).
 :::readable MojoGrimoire.Parse.containsCall
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
 first, and it has the type that the method returns. $`a` becomes a value of the
-type of the parameter, unless that is a tuple. In a list, an array, a view or a
-tuple it is a search among the elements, which must be comparable, and so must $`a`:
-`typeMismatch` otherwise. A tuple with no element of the type of $`a` is a `violatedConstraint`. The types of the elements are
-compared with that of $`a` from the first on, and a type parameter met before they agree is an `unprovenConstraint`. In a
-string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
+type of the parameter, unless that is a tuple. In a list, an array, a view, a deque, a linked
+list or a tuple it is a search among the elements, which must be comparable, and so must $`a`:
+`typeMismatch` otherwise, before the constraint is one. A tuple with no element of the type of $`a` is a `violatedConstraint`. The types of the elements are
+compared with that of $`a` from the first on, and a type parameter met before they agree is an `unprovenConstraint`. In a tuple a view is sought among the views of
+the same elements, whatever they show. In a
+string or a view of one it looks for a part equal to $`a`. A method named without a call, `v.m in s`, is no text (`typeMismatch`). A quoted literal $`a` takes the type of the
 parameter of `__contains__`, such as `StaticString`. A number holds only itself.
 Anything else is `missingMethod`, but the name of a type whose values can be searched, as in
 `1 in List[Int]`, is `typeMismatch`.
@@ -81,42 +83,45 @@ initializer's parameters when it is a type of dictionaries. The arguments of an 
 memory may have names (`ownerOf?`).
 :::
 
-```pins
-MojoGrimoire.Parse.dictTypes? 12027233280921246451
+:::readable MojoGrimoire.Parse.untypedSought?
+*Rule: seeking what has no type.* In `.c in s` for a text `s`, a view of any origin is expected, so
+the type of `.c` stays open, `arityMismatch`. Braces with names are no number and no text, `typeMismatch`.
+:::
 
+```pins
 MojoGrimoire.Parse.TyEnv.fitAll 17346400832545409781
 
-MojoGrimoire.Parse.dictLiteral 3199793587013759731
+MojoGrimoire.Parse.dictLiteral 8193873010636638267
 
-MojoGrimoire.Parse.appliedCreation 9826052512396850268
+MojoGrimoire.Parse.appliedCreation 4967108019077146262
 
-MojoGrimoire.Parse.bracesValue 6838646081648195827
+MojoGrimoire.Parse.bracesValue 9384657274258375653
 
-MojoGrimoire.Parse.setType? 13153885405681951882
+MojoGrimoire.Parse.setType? 7636120669998823260
 
-MojoGrimoire.Parse.setValue 16208322554577025637
+MojoGrimoire.Parse.setValue 15615408949294594397
 
 MojoGrimoire.Parse.setCreation 10766276634088462651
 
 MojoGrimoire.Parse.setOfType? 12611222406642129392
 
-MojoGrimoire.Parse.setOf? 9889155470005826579
+MojoGrimoire.Parse.setOf? 8065789072041570328
 
 MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 4086546790209382443
+MojoGrimoire.Parse.setLiteral 17229024471427733601
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 12169787148539507726
-
-MojoGrimoire.Parse.counterKey? 769670091716018275
+MojoGrimoire.Parse.containsCall 1251432706554416372
 
 MojoGrimoire.Parse.listLiteral 11428585960388642433
 
 MojoGrimoire.Parse.sizedBraces? 17669241847726559825
 
 MojoGrimoire.Parse.dictOfCall 3400885536291340482
+
+MojoGrimoire.Parse.untypedSought? 10406929566896249555
 ```

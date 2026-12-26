@@ -1,0 +1,32 @@
+def a1[T: AnyType, //, n: Int](x: T) -> Int:
+    return n
+
+
+def a2[T: AnyType, //, n: Int, R: TrivialRegisterPassable](x: T) -> Int:
+    return n
+
+
+def a3[T: AnyType, //, n: Int, R: TrivialRegisterPassable, *Ts: AnyType, b: Bool = True](x: T) -> Int:
+    return n
+
+
+def a4[T: AnyType, //, n: Int, R: TrivialRegisterPassable, *Ts: AnyType, b: Bool = True](x: T) -> R:
+    while True:
+        pass
+
+
+def a5[T: AnyType, //, n: StaticString](x: T) -> Int:
+    return 1
+
+
+def one(a: Int) -> Int:
+    return a
+
+
+def f[n: Int](x: Int) -> Int:
+    return n
+
+
+#each
+$body
+#end

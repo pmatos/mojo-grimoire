@@ -58,7 +58,11 @@ the last part of one that a `&` joins to a trait. -/
 def typeOrExpression (value : P Expr) (type : P Ty) (joined : Bool := false) : P Ty := do
   if (← peek).any startsNoType then return ← expressionAsType value
   let st ← get
-  let t ← type
+  -- What begins as a type may be another expression, `x[0:1]`.
+  let t ← try type catch err =>
+    set st
+    let t ← try expressionAsType value catch _ => throw err
+    return t
   unless (← peek).any fun u => goesOnAfterType u && !(joined && u == .sym "&") do return t
   set st
   expressionAsType value

@@ -268,7 +268,7 @@ a rejected cycle that its copy finds gives way to the misfit.
 ```pins
 MojoGrimoire.Check.checkLogicTemps 16942364303734403370
 
-MojoGrimoire.Check.checkBinaryTemps 2118317045208886780
+MojoGrimoire.Check.checkBinaryTemps 4116829935593953965
 
 MojoGrimoire.Check.heldLeft 11605002146842920104
 

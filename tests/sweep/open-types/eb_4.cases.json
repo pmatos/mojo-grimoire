@@ -1,0 +1,5 @@
+{"template": "whole.template", "cases": [
+{"name": "eb_173", "statements": ["def f[T: Copyable & Deinitable](mut v: Dict[Int, T]) raises:\n    _ = v.pop(1)\n\ndef main():\n    pass"], "outcome": "finished"},
+{"name": "eb_174", "statements": ["def f[T: Copyable & Deinitable](mut v: Dict[Int, T]) raises:\n    _ = v.get(1)\n\ndef main():\n    pass"], "outcome": "finished"},
+{"name": "eb_175", "statements": ["def f[T: Copyable & Deinitable](mut v: Dict[Int, T]) raises:\n    _ = v.keys()\n\ndef main():\n    pass"], "outcome": "finished"}
+]}

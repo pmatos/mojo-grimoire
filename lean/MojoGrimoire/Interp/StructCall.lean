@@ -149,11 +149,13 @@ def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (e : E
 /-- The value `v` of `e` as the variable `x` holds it once it is declared
 (`movedFrom`). A hidden variable that stands for a parameter (`turnMark`), for the
 whole of what a case takes apart, or for a variable that a pattern in `[…]` takes
-apart, takes it with no move of its own. -/
+apart, takes it with no move of its own, and so does a variable whose move is not
+made (`silentOf`). -/
 def bound (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (x : Name) (e : Expr) (v : Value) :
     EvalM Value :=
   let whole := isHeldSequence x && e.asTransfer matches .transfer (.var _)
-  if isTakenWhole x || whole || x.startsWith turnMark then pure v else movedFrom prog fuel ev env e v
+  if isTakenWhole x || whole || x.startsWith turnMark || e.silent?.isSome then pure v
+  else if e.isMovedIn then moved prog fuel ev none v else movedFrom prog fuel ev env e v
 
 /-- Whether the operation at the top of `e` runs while `p` holds its value:
 values die between it and the store (`beforeStore` of the elaboration), `p`
@@ -187,7 +189,7 @@ def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : 
   unless old.empty || (← keepsBytes r old) do ev.destroy old
   let refers := refersAtTop prog (placeTy prog env) e
   let t := placeTy prog env p
-  if ownsInits prog false && (takesValue e || !old.empty || !isNextElement p e &&
+  if ownsInits prog false && e.silent?.isNone && !e.isBuiltIn && (takesValue e || !old.empty || !isNextElement p e &&
       (heldAtTop p refers e || !refers && raisesAtTop prog (placeTy prog env) e)) && !(refers && t.any (bitCopied prog)) then
     writeRef r (← moved prog fuel ev t (← take r))
 
@@ -313,7 +315,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   if makesHeld m || m == heldShown then
     let v ← readRef r
-    return ← give (← if makesHeld m then pure (.value v) else do pure (.ref (← alloc v)))
+    return ← give (← if makesHeld m || (placeTy prog env p) matches some (.list _) then pure (.value v) else do pure (.ref (← alloc v)))
   let t := placeTy prog env p
   let move := if ownsInits prog false then some (movedElement prog fuel ev t) else none
   if m == unsetResize then

@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.SystemFiles
+import MojoGrimoire.Interp.Environment
 import MojoGrimoire.Interp.ForeignHeap
 import MojoGrimoire.Interp.ForeignMemory
 import MojoGrimoire.Interp.ForeignOutput
@@ -101,12 +102,12 @@ def fileFunctions : List (Name × List IntKind) :=
   [("fopen", two), ("fclose", one), ("fgets", [.uint64, .int32, .uint64]), ("fgetc", one), ("getc", one),
    ("fread", block), ("fwrite", block), ("fputs", two), ("fputc", [.int32, .uint64]), ("putc", [.int32, .uint64]),
    ("ftell", one), ("fseek", [.uint64, .int64, .int32]), ("rewind", one), ("feof", one), ("ferror", one),
-   ("fflush", one), ("fileno", one), ("puts", one), ("putchar", [.int32]), ("write", [.int32, .uint64, .uint64]),
+   ("fflush", one), ("fileno", one), ("puts", one), ("putchar", [.int32]), ("write", [.int32, .uint64, .int64]), ("pipe", one),
    ("unlink", one), ("remove", one), ("rmdir", one), ("mkdir", [.uint64, .int32]), ("access", [.uint64, .int32])]
 
 /-- Writes `bytes` to the file `f`, and gives whether it could. -/
 def writeStream (f : OpenStream) (bytes : List UInt8) : EvalM Bool := do
-  let r ← writeDescriptor f.descriptor ⟨bytes.toArray⟩
+  let r ← settle (← writeOutput f.descriptor ⟨bytes.toArray⟩)
   if r < 0 then changeStream f ({ · with failed := true })
   pure (r ≥ 0)
 
@@ -169,7 +170,8 @@ def runOnFiles (g : Name) (args : List Int) : EvalM ForeignResult := do
     let byte := (a % 256).toNat
     bufferOutput [UInt8.ofNat byte]
     return half byte
-  | "write" => return given .int64 (← writeDescriptor a ⟨(← bytesOf b.toNat c).toArray⟩)
+  | "write" => return given .int64 (← settle (← writeDescriptor a b.toNat c))
+  | "pipe" => return given .int32 (← settle (← makePipe a.toNat))
   | "unlink" => let p ← pathAt a; return half (← settled (·.removeFile p))
   | "rmdir" => let p ← pathAt a; return half (← settled (·.removeDirectory p))
   | "remove" =>
@@ -201,7 +203,7 @@ def libraryFunctions : List (Name × List IntKind) :=
   [("strdup", [.uint64]), ("strndup", [.uint64, .uint64]), ("strerror", [.int32]), ("getenv", [.uint64]),
    ("setenv", [.uint64, .uint64, .int32]), ("unsetenv", [.uint64]), ("putenv", [.uint64]), ("srand", [.uint32]), ("srandom", [.uint32]),
    ("rand", []), ("random", []), ("time", [.uint64]), ("gettimeofday", [.uint64, .uint64]), ("sleep", [.uint32]),
-   ("isatty", [.int32]), ("getpid", []), ("getppid", []), ("getuid", []), ("geteuid", []), ("getgid", []),
+   ("isatty", [.int32]), ("nan", [.uint64]), ("nanf", [.uint64]), ("exit", [.int32]), ("_exit", [.int32]), ("_Exit", [.int32]), ("getpid", []), ("getppid", []), ("getuid", []), ("geteuid", []), ("getgid", []),
    ("getegid", []), ("getpagesize", []), ("sysconf", [.int32]), ("gethostname", [.uint64, .uint64]),
    ("getentropy", [.uint64, .uint64]), ("pthread_self", []), ("pthread_mutex_init", [.uint64, .uint64]),
    ("pthread_mutex_lock", [.uint64]), ("pthread_mutex_trylock", [.uint64]), ("pthread_mutex_unlock", [.uint64]),
@@ -216,6 +218,8 @@ def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
     return given .int32 (← settled fun s => match act s with
       | some s => .done s
       | none => .failed .invalidArgument)
+  let isSet (x : String) : EvalM Bool := do return ((← get).system.bind (·.variable? x)).isSome
+  if ["getenv", "setenv", "unsetenv", "putenv"].contains g then readVariables
   let name : EvalM String := do programText (← textAt a.toNat) "a name"
   if g.startsWith "pthread_" && (← get).threads.others > 0 then throw (.outside s!"`{g}` with several threads")
   match g with
@@ -226,18 +230,21 @@ def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
     let x ← name
     let some s := (← get).system | throw (.outside "what surrounds a run, at compile time")
     let some v := s.variable? x | return given .uint64 0
-    return given .uint64 (← newText v.toUTF8.toList)
+    if ((← foreignState).variables.lookup x).isNone then
+      keepVariable x (← newText s!"{x}={v}".toUTF8.toList)
+    let some address := (← foreignState).variables.lookup x | return given .uint64 0
+    return given .uint64 (address + x.utf8ByteSize + 1)
   | "setenv" =>
     let x ← name
     let v ← programText (← textAt b.toNat) "a value"
+    if args.getD 2 0 != 0 || !(← isSet x) then releaseVariable x
     changed (·.setVariable x v (args.getD 2 0 != 0))
   | "putenv" =>
     let text ← name
-    match text.splitOn "=" with
-    | [_] => changed (·.unsetVariable text)
-    | x :: vs => changed (·.setVariable x ("=".intercalate vs) true)
-    | [] => return given .int32 0
-  | "unsetenv" => let x ← name; changed (·.unsetVariable x)
+    match variableOf text with
+    | none => do releaseVariable text; changed (·.unsetVariable text)
+    | some (x, v) => do keepVariable x a.toNat; changed (·.setVariable x v true)
+  | "unsetenv" => do let x ← name; releaseVariable x; changed (·.unsetVariable x)
   | "srand" | "srandom" => do changeForeign fun s => { s with random := randomFrom a.toNat }; return []
   | "rand" | "random" =>
     let (n, ns) := nextRandom (← foreignState).random
@@ -257,6 +264,14 @@ def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
     waitFor (a.toNat * 1000000000)
     return given .uint32 0
   | "isatty" => return given .int32 0
+  | "nan" | "nanf" =>
+    if !(← textAt a.toNat).isEmpty then throw (.outside "a NaN with bits of its own")
+    return [.float (.round (if g == "nan" then .float64 else .float32) .nan)]
+  | "exit" => fail (.exited a)
+  | "_exit" | "_Exit" => do
+    -- The program ends at once: nothing is called or written any more.
+    changeForeign fun s => { s with atEnd := [], output := .empty }
+    fail (.exited a)
   | "getpid" => return given .int32 processNumber
   | "getppid" => return given .int32 1
   | "getuid" | "geteuid" | "getgid" | "getegid" => return given .int32 processNumber

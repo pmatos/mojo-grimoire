@@ -1,0 +1,8 @@
+{"template": "brackets1.template", "cases": [
+{"name": "brackets1_a1", "statements": ["def main():\n    var u = foo(x=1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'foo'"},
+{"name": "brackets1_a2", "statements": ["def main():\n    var u = foo[Int](x=1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'foo'"},
+{"name": "brackets1_a3", "statements": ["def main():\n    var u = foo[1](x=1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'foo'"},
+{"name": "brackets1_a4", "statements": ["def main():\n    var u = Set[1](x=1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Set'; did you mean to import it from 'std.collections'? Add 'from std.collections import Set'"},
+{"name": "brackets1_a5", "statements": ["def main():\n    var u = foo[Int](x=zz)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'foo'"},
+{"name": "brackets1_a6", "statements": ["def main():\n    var u = foo[Int](x=1)[0].b"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'foo'"}
+]}

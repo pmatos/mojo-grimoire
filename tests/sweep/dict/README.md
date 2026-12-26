@@ -48,7 +48,9 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      `Tuple[Float64, Int]` (`tk_conv_t_annot`, `tk_conv_t_in`), and a set of
      `(1.0, 2)` and `(1, 2)` is `typeMismatch` (`tk_conv_t_setelems`).
    - `Dict({…})` takes its parameters from the literal (`l_ctor_bare`),
-     and `Dict[K, V](capacity=n)` is empty (`so_capacity`). There is no
+     and `Dict[K, V](capacity=n)` is empty (`so_capacity`). No initializer of
+     `Set` or `Counter` has a name for an argument, so `Set[Int](capacity=4)` is
+     `noMatchingInit` once its arguments are typed (`names1_*`). There is no
      initializer from a list of pairs (`so_ctor_items`).
    - A key given twice keeps its first place and its last value
      (`l_dict_dup`).
@@ -165,6 +167,10 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      (`so_items_unpack`, `typeMismatch`), and none of these has a `len`
      or can be printed (`so_iter_*`). `reversed` takes `d`, `d.values()`
      and `d.items()`, but not `d.keys()` (`loop_index_keys_rev`).
+   - In generic code, where nothing says that the values can be copied, a loop may still visit
+     `d`, `d.keys()` and `d.items()`, or a deque or a linked list of them: only a run with a type
+     that has no copies fails. `d.values()` says at once that it needs them
+     (`unprovenConstraint`), and `reversed(d)` is no match, for a deque too (`gl_*`).
    - The loop finds its dictionary once, before the first round. So a
      call or an index in `xs[f()].values()` runs once, and the loop stays
      on that dictionary when `i` changes in `for k in xs[i]`

@@ -1,0 +1,7 @@
+def show(x: Int): print(x)
+
+
+def main() raises:
+#each
+    $body
+#end

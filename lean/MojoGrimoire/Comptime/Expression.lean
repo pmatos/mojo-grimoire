@@ -39,7 +39,9 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .family g .. =>
     let source := (← get).source
     if source.structs.any (·.name == g) && !source.cases.any (·.name == g) then named (openTypeName g) else
-      erroneous sc (if source.funs.countP (·.name == g) > 1 then .ambiguousCall g else .arityMismatch g 0 0)
+    let several := source.funs.countP (·.name == g)
+    if several == 1 && !sc.static then named (openFunctionName g) else
+      erroneous sc (if several > 1 then .ambiguousCall g else .arityMismatch g 0 0)
   | .handle t => if (handledFunction? t).isSome then erroneous sc (.valueAsType x) else named s!"Reflected[{Print.tyText t}]"
   | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
@@ -48,6 +50,10 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .held p => if sc.static then erroneous sc (dynamicError x) else pure (.place p)
   | .uncaptured => erroneous sc (.notCaptured x)
   | .nested g => outside s!"the function `{g}`"
+
+/-- Whether the argument `e` in brackets is a name, a type or a literal, which nothing computes. -/
+def isWritten (e : Expr) : Bool :=
+  (literalType? e).isSome || e matches .bool _ | .funRef _ | .place (.var _) | .call "$type" _
 
 /-- Whether the argument `a` of the type `v` cannot be passed as the type `u`:
 instances of one generic type that differ, or types of which none converts to
@@ -145,7 +151,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
       | .error why => reject sc (misfit g fd.params.length args.length why)
     let own : Scope := { names := (← envOf g).names, within := declScope g }
     let params ← bindParams r sc g sig [] brackets (start := start) (ps := fd.params) fun f =>
-      inferFrom r sc own given f >>= inferDefaults r (key i) fd.params [] args
+      inferFrom r sc own (telling given) f >>= inferDefaults r (key i) fd.params [] args
     fitsOpened r sc fd.params (params ++ own.names) given
     pure params
   let run (i : Nat) (params : List (Name × Meaning)) : M Expr := do
@@ -166,7 +172,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
       let some (i, fd) := of c | reject sc (.unknownVariable g)
       bound i fd c.sig
     match ← chosenRival r sc g call (rivals.map (·.1)) [] args bind with
-    | .error f => return .call f args
+    | .error f => return misfitCall f args
     | .ok c =>
       let some (i, _) := of c | reject sc (.unknownVariable g)
       return ← caught (do run i (← bind c)) (erroneous sc)
@@ -181,6 +187,13 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
         for (t, a) in taken do
           if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
           modify fun st => { st with fresh := st.fresh + 1 }
+    -- What the brackets name is looked up before the arguments, and fits its parameter after them.
+    if e matches .valueAsType _ | .typeMismatch .. | .arityMismatch .. && !brackets.isEmpty && brackets.all (isWritten ·.2) then
+      for a in args do
+        let a := (splitKeyword a).2
+        -- What lacks only the type that its parameter gives is no error of its own.
+        let lacksType := (← r.wrong sc a) matches some (.invalidType ..) | some (.unsupportedBoundMethod _) | some (.ambiguousCall _)
+        unless startsExpected a || lacksType do addExtra (.discard a)
     erroneous sc e
 
 /-- The method `m` of the struct `x` of the program that a call with `args` and
@@ -212,7 +225,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
     let params ← bindParams r sc m sig names brackets (ps := ps) fun f =>
-      inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r (key i) ps names args
+      inferFrom r sc { names, within := declScope s } (telling given) f >>= inferDefaults r (key i) ps names args
     fitsOpened r sc fd.params (params ++ names) given
     pure params
   let [(i, fd, sig)] := all | do

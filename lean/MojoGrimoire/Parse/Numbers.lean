@@ -99,6 +99,10 @@ def laneGiven (t : NumTy) (r : Expr × Option Ty) : Expr × Option Ty :=
 /-- The view `r` as one whose type names its origin. -/
 def heldView (r : Expr) : Expr :=
   match r with
+  -- A view that was read from one whose type names its origin is that one.
+  | .method (.deref _ e@(.method _ held [])) shown [] =>
+    if shown == heldShown && held == viewHeld then e else .method (.deref "$refHeld" r) viewHeld []
+  | .method p shown [] => if shown == heldShown then .place p else .method (.deref "$refHeld" r) viewHeld []
   | .place p => .method p viewHeld []
   | e => .method (.deref "$refHeld" e) viewHeld []
 
@@ -107,6 +111,13 @@ def shownView (r : Expr × Option Ty) : Expr × Option Ty :=
   match r with
   | (e, some (.listIter u (.held ..))) =>
     (.method (match e with | .place p => p | e => .deref "$refHeld" e) heldShown [], some (heldViewTy u))
+  | r => r
+
+/-- The inferred `r` as a list of views that do not name their origins, when it is one of views that do. -/
+def shownViews (r : Expr × Option Ty) : Expr × Option Ty :=
+  match r with
+  | (e, some (.list (.listIter (.struct "$text") (.held ..)))) =>
+    (.method (match e with | .place p | .transfer p => p | e => .deref "$refHeld" e) heldShown [], some (.list textSpan))
   | r => r
 
 /-- The inferred expression `r`, with its type, where the type `exp` is
@@ -128,6 +139,16 @@ def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
       (.method (.deref "$refHeld" (wholeView e)) (if t matches .list _ then viewMade else viewHeld) [],
         some (.listIter u (.held k o)))
     else if isView t then held e else r
+  | .list (.listIter _ (.view _)), _ => if (shownViews r).2 == some exp then shownViews r else r
+  | .list (.listIter u (.held k o)), (e, some t) =>
+    let views := Ty.list (heldViewTy u)
+    if t == views then
+      -- `List([a, b])` holds the views of its literal.
+      let e := match e with
+        | .listInit _ [.list _ es] => .listInit (.listIter u (.held k o)) [.list exp (es.map heldView)]
+        | e => heldView e
+      (e, some exp)
+    else (givenText views r).elim r fun r => (heldView r.1, some (.list (.listIter u (.held k o))))
   | .int, (.num (.literal _), _) => laneGiven (.int .int) r
   | .int, _ => r
   | .struct _, (.list .unknown es, some (.array u _)) =>
@@ -240,10 +261,16 @@ def intIndex (exp : Ty) (r : Expr × Option Ty) (t : Option Ty := none) : Expr :
   else r.1
 
 /-- The number type that a call of `f` converts to, by a name of the
-prelude, by the parameters of `SIMD`, or as the parameter that it is. -/
+prelude, by the parameters of `SIMD`, or as the parameter or the type of C that it is. -/
 def numberCallee? (prog : Program) (f : Name) : Option NumTy :=
-  if let some (.param i) := IntKind.ofName? f then some (.int (.param i)) else if f.contains '[' then NumTy.all.find? fun t => t.simdName == f || t.name == f
+  if let some k := (IntKind.ofName? f).filter (·.unwritten) then some (.int k) else if f.contains '[' then NumTy.all.find? fun t => t.simdName == f || t.name == f
   else (NumTy.ofPrelude? f).filter fun _ => builtinName prog f
+
+/-- The constant `m` of `FloatLiteral`, for which no literal is written: an infinity, a NaN or
+the zero with a sign. -/
+def literalConstant (m : Name) : Option Expr :=
+  ([("infinity", .infinity false), ("negative_infinity", .infinity true), ("nan", .nan),
+    ("negative_zero", .negativeZero)].lookup m).map fun x => .num (.literal x)
 
 /-- The bound that the member `m` of the number type `t` is: its least
 value for `MIN` and `min`, and its greatest for `MAX` and `max`, which are

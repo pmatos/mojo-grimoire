@@ -35,6 +35,14 @@ Any other program stays as it is.
 brackets takes a string literal. Inside, it is used as a `StaticString` is.
 :::
 
+:::readable MojoGrimoire.Comptime.drain
+*Rule: which function tells its error first.* The bodies that wait are read
+until none is left, the function that is called last in a body before those
+called earlier. So the errors that only the values known before the program runs
+show come in that order: first those of `main`, then those of the function
+that it calls last, with what that one calls, and so on.
+:::
+
 :::readable MojoGrimoire.Comptime.traitTypes MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withAnyWriters MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached MojoGrimoire.Comptime.withNamedTraits
 *Definition: the program that runs.* The program that runs holds `main` and
 the instances that are reached from it, by a conversion too, then each exported function and method
@@ -55,13 +63,13 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 12923177914275142363
+MojoGrimoire.Comptime.reader 17761890826927087429
 
 MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 7965045035948406958
+MojoGrimoire.Comptime.usesComptime 14539693018036219432
 
 MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
 
@@ -69,7 +77,7 @@ MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
 MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
-MojoGrimoire.Comptime.reached 5440081851897545381
+MojoGrimoire.Comptime.reached 14757976560526708406
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 
@@ -80,4 +88,6 @@ MojoGrimoire.Comptime.iterationTraits 1344058461706497540
 MojoGrimoire.Comptime.withNamedTraits 17832104890367800888
 
 MojoGrimoire.Comptime.traitTypes 13708730240723291802
+
+MojoGrimoire.Comptime.drain 5131171903337195131
 ```

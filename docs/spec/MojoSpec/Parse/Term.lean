@@ -50,7 +50,7 @@ static tuple may be named, `fill=x`. Any other name is `noMatchingInit`.
 *Rule: arguments of a collection.* A deque or a linked list is made of its elements, or a deque
 and a dictionary by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
 A dictionary, a heap and a `BitSet[n]` take no positional argument. Any other argument is
-`noMatchingInit`. After the name of such a type, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
+`noMatchingInit`. After the name of such a type, of `Optional` or of `Set`, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCallee
@@ -96,7 +96,8 @@ the dot.
 :::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.misfitCall MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone? MojoGrimoire.Parse.indexList
 *Definition: making a value of a generic type of the library.* `Counter(xs)`,
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
-types in brackets. No initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). With brackets, as in
+types in brackets. No initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). None of `Set` and `Counter`
+has a name for an argument, but for `copy` and `move`, so `Set[Int](capacity=4)` is `noMatchingInit` too. With brackets, as in
 `Variant[Int, String](x)`, the call makes a value of that type. A type with
 no call after it stands for itself: in `v[List[Int]]` it is the
 index of a variant, and in `print(List[Int])` a value.
@@ -155,17 +156,18 @@ MojoGrimoire.Parse.staticValues 6523938117059805805
 
 MojoGrimoire.Parse.collectionNames 11598741782179140922
 
-MojoGrimoire.Parse.memberTypes 1164153495687596158
+MojoGrimoire.Parse.memberTypes 2598904604055411599
 
 MojoGrimoire.Parse.collectionValue 13286511710954979711
 
-MojoGrimoire.Parse.openCollection? 14411038833496894679
+MojoGrimoire.Parse.openCollection? 9451016870854459132
 
-MojoGrimoire.Parse.appliedTerm 5886629199364813411
+MojoGrimoire.Parse.appliedTerm 13851180115076556065
 
 MojoGrimoire.Parse.misfitCall 17293650282564878296
 
 MojoGrimoire.Parse.takesBrackets 2007178866187194015
+
 
 MojoGrimoire.Parse.originCall? 1365861005613769723
 

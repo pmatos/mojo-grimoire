@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.writtenExpression? MojoGrimoire.Comptime.typeExpression
+:::readable MojoGrimoire.Comptime.typeExpression
 *Rule: a conditional type.* `A if c else B` is the type `A` when `c` holds at
 compile time, and else `B`. The names in `c` are looked up first, then
 those in `A`, then those in `B`. Both must be types: `Int if True else 2` is
@@ -43,14 +43,11 @@ second argument by position is one too many there too.
 :::
 
 ```pins
+MojoGrimoire.Comptime.elementTy 15599406188894412237
 MojoGrimoire.Comptime.checkCount 6830528207109488270
 
-MojoGrimoire.Comptime.elementTy 9098375524565624853
 
-
-MojoGrimoire.Comptime.writtenExpression? 4584673815444171027
-
-MojoGrimoire.Comptime.typeExpression 6924982689583698674
+MojoGrimoire.Comptime.typeExpression 16758974127501552574
 
 MojoGrimoire.Comptime.rejectMarked 10144932764341046669
 

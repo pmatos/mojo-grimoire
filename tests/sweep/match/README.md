@@ -149,6 +149,10 @@ apart, which moves what `var a = part` would copy.
    `_` says which (`type_*`): a literal has the error of `T == 3`, a name is
    `typeAsValue`, `ref x` an `escapingReference`, and a tuple or a struct
    pattern `invalidPattern`. A `guard` looks at the type first.
+10. **Lines.** Each `case` may stand less deep than the one before it, down to the
+   column of the `match`, and none deeper (`ln_shallower_case`, `syntax/ln_*`). The body of a
+   case is a block as any other, deeper than its `case`. No other statement may do this:
+   not an `else`, an `except`, a case of an `enum` or a member of a struct.
 
 ## Left out
 
@@ -225,6 +229,15 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 - `z_*`: values after `==`, generic functions, loops, two errors.
 - `r_*`: the random functions.
 
+### Which error comes first
+
+The tests are checked in the order in which they run, not in that of the text. Cases that test one
+number are chosen from together, so a test of the wrong type comes before the body of a case above it
+(`order1_*`, `order2_*`). The literals of a text are compared one by one, each before the guard and
+the body of its case (`order3_*`, `order7_*`). The names of the alternatives of a pattern are compared once
+their tests are checked (`z_two_err_or`, `order4_*`), and a case that nothing reaches is checked last. A plain name in an alternative for a value that is
+made anew is an `invalidPattern` (`da_orwhole`, `order5_*`).
+
 ## Status
 
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
@@ -237,9 +250,9 @@ another feature, whose issue the list names. [list-targets](../list-targets/READ
 their own lists.
 
 - A literal that is compared by a program's own `__eq__` with a parameter of a
-  literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1814).
-- Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`, `da_orwhole`, #1595),
-  also when one is an unknown decorator (`sa_1`, `sa_2`, `sa_15`, #1819).
+  literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1917).
+- Which of two errors comes first when one is an unknown decorator (`sa_1`, `sa_2`, `sa_15`, #1819).
+- `var a` in each alternative of a pattern for a sequence of the program's own (`order4_c1`, `order5_*`, #1594).
 - An `enum` declared in a function or a struct (`en_in_fn`, `en_in_struct`, #1600).
 - A list pattern for a type (`type_list_pattern`, #1596).
 - The order of literals, a likely bug of the compiler (`int_wrap`, #177), and a name of a part
@@ -247,8 +260,6 @@ their own lists.
 - A field that nothing reads again before it is assigned in a case dies before the
   case starts, as in the body of an `if` (`rs_reassign_field_other`, #1593). The
   model keeps it up to the assignment, in the body of a `while` too.
-- A later `case` less deep than the first but deeper than its `match`
-  (`ln_shallower_case`, #1600).
 
 The random programs of the predictors were also run by the model: 12,000
 that match values and 16,000 that call `__eq__`. It printed what the

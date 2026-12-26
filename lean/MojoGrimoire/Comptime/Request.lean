@@ -31,7 +31,9 @@ def addTask (t : Task) : M Unit := do
   let t ← if !((machineFunctions ++ layoutQuestions).contains f && st.source.imported.contains f) then pure t else
     match processorBody st t.source t.names <|> systemCallBody? t.source t.names with
     | some body => pure { t with source := { t.source with body } }
-    | none => outside s!"a call of `{f}` that is reached"
+    | none =>
+      if misusesMark t.source t.names then throw (.rejected ⟨st.current, .violatedConstraint .unknown f⟩)
+      outside s!"a call of `{f}` that is reached"
   modify fun st => { st with pending := t :: st.pending }
 
 /-- The signature of the function `fd`, called `key` (`stub`), with a parameter
@@ -191,7 +193,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
   setStruct i { done with init, replacedInits }
   tellOpenInits x written
-  let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
+  -- The library's `Iterator` has a `bounds`, which `List(r)` calls.
+  let promised := (conformedTraits source sd).flatMap (·.methods.map (·.name)) ++
+    if sd.conformances.contains "Iterator" then ["bounds"] else []
   let st ← get
   let kept (k : Nat) := (st.keptMethods.lookup (x, k)).isSome
   let known (m : Name) := !st.waiting.any fun (y, n, _) => y == x && n == m
@@ -303,16 +307,6 @@ def readTask (r : Reader) (t : Task) : M Unit := do
   let body ← r.block { sc with names } ss
   modify fun st' => { st' with
     out := setBody st'.out t.slot body, reading := st'.reading.erase t.slot, places, refs := st.refs, kept := st.kept, current }
-
-/-- Reads the bodies that wait, the next one first. -/
-def drain (r : Reader) : Nat → M Unit
-  | 0 => outside "a program that never stops growing"
-  | n + 1 => do
-    let st ← get
-    let t :: rest := st.pending | return
-    set { st with pending := rest }
-    readTask r t
-    drain r n
 
 /-- Reads the bodies that a run of the expression `e` may reach. One that is
 still being read cannot run, but its function may be named as a value. -/

@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "lr_a1", "statements": ["from std.logger import Logger, Level\ndef main() raises:\n    var l = Logger[Level.info]()\n    var f = l.info"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'info'"},
+{"name": "lr_a2", "statements": ["from std.logger import Logger, Level\ndef main() raises:\n    var l = Logger[Level.info]()\n    l.foo"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Logger[Level.info]' value has no attribute 'foo'"},
+{"name": "lr_b1", "statements": ["from std.logger import Logger, Level\ndef main() raises:\n    var l = Logger[Level.info]()\n    l.info = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "lr_b2", "statements": ["from std.logger import Logger, Level\ndef main() raises:\n    var l = Logger[Level.info]()\n    l.log"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Logger[Level.info]' value has no attribute 'log'"},
+{"name": "lr_b4", "statements": ["from std.logger import Logger, Level\ndef main() raises:\n    Logger[Level.info]().info"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'info'"}
+]}

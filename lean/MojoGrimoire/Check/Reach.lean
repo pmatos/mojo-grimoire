@@ -75,9 +75,14 @@ def shortCircuit (op : BinOp) (a : Expr) : Bool :=
 
 /-- Checks that a call of the function `fd`, if there is one, may raise if it
 does (`checkRaises`). In a handler that no error reaches its result has no
-value (`State.phantom`). -/
-def checkCallee (prog : Program) (fd : Option FunDecl) : CheckM Unit :=
+value (`State.phantom`). The call of a subscript read `late`, an operand, is made with the
+operation that takes it, whose own errors come first (`owed`, #1595). -/
+def checkCallee (prog : Program) (fd : Option FunDecl) (late := false) : CheckM Unit :=
   fd.forM fun fd => do
+    let s ← get
+    if late && s.slotted && fd.raises && !s.raises then
+      set { s with owed := true }
+      return
     checkRaises fd.raises (errorKind prog (raisedTy prog fd))
     if fd.raises && (← get).phantom && (← get).live && (fd.result != .noneType || fd.params.any (·.conv == .out)) then
       flowThrow (.uninitializedUse (.var "(expression temporary)"))

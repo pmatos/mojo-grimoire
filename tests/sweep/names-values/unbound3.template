@@ -1,0 +1,17 @@
+def gen[n: Int](u: Int) -> Int:
+    return n * u
+
+
+struct Box[T: AnyType]:
+    var n: Int
+
+
+struct A:
+    @staticmethod
+    def k[n: Int](u: Int) -> Int:
+        return n * u
+
+
+#each
+$body
+#end

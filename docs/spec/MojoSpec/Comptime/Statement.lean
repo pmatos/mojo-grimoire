@@ -29,7 +29,8 @@ instance that is reached, or it is `violatedConstraint`. A constant is not a pla
 assign to it, also with an operator such as `+=`. A constant that is discarded, `_ = N`, is not made. A branch of an
 `if` whose condition is known is not reached. A tuple pattern of compile-time code is `invalidPattern`
 for a constant that is no tuple of its length. A variable of a literal type is
-a name for the literal: assigning it any other value is `typeMismatch`. A type
+a name for the literal: assigning it any other value is `typeMismatch`. A variable whose
+type is written as that of a function is a name for the function in the same way. A type
 alone does nothing as a statement, and printing one is `notPrintable`. A `def` in a block
 declares a plain function or makes a closure, and the error of an unknown decorator on it comes after its body. An `abi("C")` function that captures
 is outside the subset. What the closures in a statement refer to lives to
@@ -39,21 +40,14 @@ A handler takes its error, of the common type of the errors in the body before i
 anything else in it.
 :::
 
-:::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.matchOfType? MojoGrimoire.Comptime.blockStep
-*Rule: after the end of a path.* What follows a `return` or a `raise` is not
-reached. When the `return` stands in the chosen branch of a `comptime if`, the
-calls that follow are not reached, but each `comptime assert`, condition,
-constant and `comptime (e)` that follows is.
+:::readable MojoGrimoire.Comptime.matchOfType?
+*Definition: a `match` of a type.* It is a chain of `comptime if`, as a type has no value.
 :::
 
 ```pins
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 1063006139183559808
-
-MojoGrimoire.Comptime.computeRest 7040466751694481741
-
-MojoGrimoire.Comptime.blockStep 1867397767212454739
+MojoGrimoire.Comptime.stmtStep 7869502250956795677
 
 MojoGrimoire.Comptime.nestedStep 14409176456743469353
 

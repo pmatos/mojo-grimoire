@@ -109,4 +109,32 @@ private def two : List String :=
 -- `min` and `max` take the type of the other argument.
 #guard prints ["var x = 5", "x = min(x, .MAX)", "print(x, max(3, .MIN), min(.MAX, 3))"] ["5 3 3"]
 
+-- Named arguments, parameters in brackets, and methods that every type has.
+#guard prints ["var x: L = .m(n=3)", "print(x.v, g(.m(n=4)))"] ["3 4"]
+#guard prints ["var xs: List[L] = [.m(n=3), .b]", "xs[1] = .copy(L.a)", "print(xs[0].v, xs[1].v)"] ["3 0"]
+#guard prints ["var x: Int = .__init__(3)", "print(x, g(.m(.MIN.__add__(1).__abs__())))"] ["3 9223372036854775807"]
+#guard rejects ["var x: L = .m(1, z=3)"] "unexpectedKeyword"
+#guard rejects ["var x: L = .m[3](1)"] "arityMismatch"
+private def sized : List String :=
+  ["struct K(Copyable):", "    var v: Int", "    def __init__(out self, v: Int):", "        self.v = v",
+    "    @staticmethod", "    def p[k: Int](n: Int = 0) -> K:", "        return K(k + n)"]
+#guard prints ["var x: K = .p[4]()", "x = .p[k=5](n=2)", "print(x.v)"] ["7"] sized
+#guard rejects ["var x: K = .p()"] "arityMismatch" sized
+
+-- What gives an element no type, and what a value without a place cannot do.
+#guard rejects ["var xs: List[L] = [.a for _ in range(2)]"] "caseWithoutType"
+#guard rejects ["for x in [.a, L.b]:", "    print(x.v)"] "caseWithoutType"
+#guard rejects ["var x, y = L.a, .b"] "noMatchingInit"
+#guard rejects ["var x: L = .a^"] "transferFromElement"
+#guard rejects ["ref x: L = .a"] "escapingReference"
+
+-- A type parameter that only such members would tell has no value.
+private def generic : List String :=
+  ["def p[T: Copyable](x: T, y: T):", "    print(1)", "def q[T: Copyable](x: T, n: Int):", "    print(n)",
+    "def q[T: Copyable](x: T, n: L):", "    print(n.v)"]
+#guard rejects ["p(.a, .b)"] "arityMismatch" generic
+#guard rejects ["q(.a, 3)"] "noMatchingInit" generic
+#guard rejects ["q(L.a, .b)"] "ambiguousCall" generic
+#guard rejects ["print(min(.MAX, .MIN))"] "noMatchingInit"
+
 end MojoGrimoireTest.Parse.ExpectedMembers

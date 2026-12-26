@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "run_flush_empty", "statements": ["def f() -> Int:\n    print(flush=True)\n    return 3\ncomptime N = f()\ndef main():\n    print(N)"], "outcome": "rejected", "class": "failedEvaluation", "diagnostic": "function instantiation failed: failed to compile-time evaluate function call"},
+{"name": "run_flush_false", "statements": ["def f() -> Int:\n    print(\"a\", flush=False)\n    return 3\ncomptime N = f()\ndef main():\n    print(N)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "run_flush_not_run", "statements": ["def f(i: Int) -> Int:\n    if i > 1:\n        print(\"a\", flush=True)\n    return 3\ncomptime N = f(1)\ndef main():\n    print(N)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "run_flush_true", "statements": ["def f() -> Int:\n    print(\"a\", flush=True)\n    return 3\ncomptime N = f()\ndef main():\n    print(N)"], "outcome": "rejected", "class": "failedEvaluation", "diagnostic": "function instantiation failed: failed to compile-time evaluate function call"}
+]}

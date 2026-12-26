@@ -15,7 +15,8 @@ open MojoSpecSite
 is meant, the argument is a `typeMismatch`. Where there are several functions `f`, or `f` is a type or a
 function of the library with several forms, such as `len` or `min`, none of them fits
 (`noMatchingInit` for a struct). An operator between a number or a text and `v.m` has no
-form that fits either.
+form that fits either, but `+` and `*` of a String have a single form, and `s + v.m` is a `typeMismatch`.
+In a hole of a t-string `v.m` is a value by itself, with the error of its own.
 :::
 
 ```pins
@@ -23,7 +24,7 @@ MojoGrimoire.Parse.isReference 7188111816975162083
 
 MojoGrimoire.Parse.severalForms 9723696944673525737
 
-MojoGrimoire.Parse.referenceGiven? 3768495351973991138
+MojoGrimoire.Parse.referenceGiven? 5306592964956816349
 
-MojoGrimoire.Parse.referenceOperand? 18312272493426633321
+MojoGrimoire.Parse.referenceOperand? 3101481502854973855
 ```
