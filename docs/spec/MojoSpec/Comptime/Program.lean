@@ -27,7 +27,7 @@ build or a name of `helperNames`, whose text has such parameters, has a value
 of `DType`, or names a small function or type of the library, a function of `std.bit` or `prefetch`. So does one with a trait that has a default method, an initializer or a
 method whose types hold a part of `Self`, and one where two traits of a type have
 a method of one name, one where a trait asks for an `__exit__` and a struct has several, and one
-with braces in a function that calls a generic one: `f({1, 2})` tells what the type parameter of `f` is.
+with braces in an argument of a generic function: `f({1, 2})` tells what the type parameter of `f` is.
 Any other program stays as it is.
 :::
 
@@ -90,7 +90,7 @@ MojoGrimoire.Comptime.traitTypes 13708730240723291802
 
 MojoGrimoire.Comptime.drain 5131171903337195131
 
-MojoGrimoire.Comptime.bracedMark 1234567
+MojoGrimoire.Comptime.bracedMark 5838510482997211438
 
-MojoGrimoire.Comptime.bracesForGenerics 13152911922618567287
+MojoGrimoire.Comptime.bracesForGenerics 5307869757768834330
 ```
