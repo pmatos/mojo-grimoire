@@ -26,7 +26,7 @@ any more, where the type `t` is expected. The bodies that it may run are read
 first. -/
 def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   -- No literal converts to a type of another kind.
-  let mismatch : Option Ty := match plainNorm e, e, t with
+  let mismatch : Option Ty := match plainNorm e, e, (if isStaticString t then .string else t) with
     | .bool _, _, .num _ | .bool _, _, .string => some .bool
     | .int none _, _, .bool | .int none _, _, .string => some .int
     | _, .str _, .num _ | _, .str _, .bool => some .string
@@ -54,7 +54,8 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     | none => match e with
       | .call f [] => if ((← get).table f).isSome then return .value e .string
       | _ => pure ()
-      reject sc (.typeMismatch t .string)
+  -- A call that gives one runs, as that of any function does.
+  let t := if isStaticString t then staticText else t
   if (← get).checking then return ← unknownValue sc t e
   drainFor r e 1000000
   settleConversionsOf r t e (drainFor r e 1000000)
@@ -339,8 +340,8 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     | some (.traits (k :: _)) => pure (if isTypeExpression s then .struct k else t)
     | none => unnamedType r sc t s
     | _ => pure t
-  | .list u => .list <$> ordinaryType <$> elementTy r sc u
-  | .array u n => (.array · n) <$> ordinaryType <$> elementTy r sc u
+  | .list u => .list <$> elementType <$> elementTy r sc u
+  | .array u n => (.array · n) <$> elementType <$> elementTy r sc u
   | .listIter u k => (.listIter · k) <$> r.ty sc u
   | .fn ps u effect => do
     if let some e := tupleMisfit? t then reject sc e
@@ -353,7 +354,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
     if let some g := appliedGeneric? u then checkCount r sc g ps.types
     let raised ← ps.raised.mapM (r.ty sc)
-    let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
+    let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, elementType (← read t))
     -- A range has no such name.
     if (appliedGeneric? u).isSome && ps.any (rangeType? ·.2.2 |>.isSome) then outside "a range as the argument of a type"
     functionTy r sc raised ps u effect

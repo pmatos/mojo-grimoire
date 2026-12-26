@@ -84,17 +84,6 @@ def findCallee (prog : Program) (f : Name) : Option FunDecl :=
       turnedDecl (calleeTurns f).1 (asCallee fd reflected)
   | none, none => none
 
-/-- An operator lowered to a function call is still a method call when
-no overload fits. Distinguish that case from the static call `S.m(...)`,
-whose overload resolution reports a function error. -/
-def operatorNoMatch (m : Name) : Name := "$operator" ++ noMatchName m
-
-/-- The method named in a failed operator lookup. -/
-def failedOperator (f : Name) : Option Name := do
-  let (_, m, _) ← calleeMethod f
-  guard (m.startsWith "$operator" && isNoMatchName m)
-  return markedBaseName (m.drop "$operator".length).toString
-
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
@@ -238,11 +227,13 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   let noMethod : Except CheckError Signature :=
     if m == "copy" && t matches .list _ | .array .. | .num _ | .bool | .string then pure (copySig t)
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
+    else if isForeignText t && (m == "__getitem__" || m == offsetPlace) then throw (.notAList t)
+    else if isTextSpan t then throw (lackedSpanMethod m n)
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else
   if let some u := heldFrom? t m then pure (viewHeldSig u) else
-  if let some sig := if t == .string then textPointer m else elementsPointer t m then pure sig else
+  if let some sig := viewsSig? t m <|> (if t == .string then textPointer m else elementsPointer t m) then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
@@ -271,6 +262,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if constrainedMethod t m then throw (constraintError prog t m)
+      if t == staticText && m != "copy" then throw (lackedSpanMethod m n)
       if (isLibraryName s && m == "get" || isVariantName s && m.startsWith "$set") && !isKeywordDictTy t then
         throw (if unprovenMethod prog t m || lacksEvidence prog t m n then .unprovenConstraint m else .noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
@@ -281,12 +273,13 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   | _ => noMethod
 
 /-- The type of the field `f` of a value of type `t`. A list exposes its
-integer length. Struct fields have their declared types. A view of a text
-has methods alone (`boundSpanMember`). -/
+integer length. Struct fields have their declared types. A view of a text, a
+`StaticString` too, has methods alone (`boundSpanMember`). -/
 def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
+    if t == staticText && f != staticField then throw (boundSpanMember f)
     let some sd := dataStruct prog s | throw (missingMember prog s f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure (inHeld prog sd.name t ft)
@@ -312,7 +305,7 @@ def validTy (prog : Program) (t : Ty) (held := false) : Bool :=
   | .num _ | .bool | .string | .str _ | .noneType => true
   | .struct s =>
     Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
-  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
+  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) | .listIter (.struct "NoneType[]") (.pointer ..) => true
   | .list t | .listIter t _ | .array t _ => validTy prog t true && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && (held || !ps.toList.any (·.2.1 == .ref)) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&

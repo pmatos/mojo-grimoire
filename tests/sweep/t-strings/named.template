@@ -1,0 +1,18 @@
+from std.format.tstring import TString
+
+
+def shown(m: TString) -> Int:
+    print(m)
+    return 1
+
+
+def both(m: TString, k: TString):
+    print(m, k)
+
+
+def main() raises:
+    var n = 1
+    var s: String = "ab"
+#each
+    $body
+#end

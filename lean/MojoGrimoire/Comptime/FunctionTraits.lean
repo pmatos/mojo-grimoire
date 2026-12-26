@@ -143,7 +143,8 @@ def meets (st : State) (t : Ty) (k : Name) : Bool :=
       let held := (st.withLibrary t).2 matches .struct _
       meetsBound st.out t k st.withLibrary || (!held && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
         "RegisterPassable"].contains k) || ((appliedGeneric? r).isNone && k == "TrivialRegisterPassable")
-    | _ => meetsBound st.out t k st.withLibrary
+    -- A type that no declaration makes can be copied, moved and destroyed, and nothing more.
+    | _ => meetsBound st.out t k st.withLibrary || isFunctionType t && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "AnyType"].contains k
 
 /-- The function type whose trait bounds the parameter in brackets `p`. -/
 def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?

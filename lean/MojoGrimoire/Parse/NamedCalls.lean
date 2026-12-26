@@ -21,6 +21,8 @@ own, but stand for a type parameter that has: in an instance their copy is the
 value itself (#1597). -/
 def TyEnv.copyOf (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty) : Expr × Option Ty :=
   if let some e := env.stringGetter prog p then stringCall "copy" e [] else
+  -- A view whose type names its origin keeps that in a copy.
+  if t matches some (.listIter _ (.held ..)) then (.place p, t) else
   if textTy t then receiverCall t "copy" (stringReceiver p) [] else
   match t.bind fun t => (fieldOf prog t "copy").toOption with
   | some ft =>

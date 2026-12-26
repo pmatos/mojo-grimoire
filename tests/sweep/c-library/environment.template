@@ -1,0 +1,15 @@
+from std.os import getenv, setenv, unsetenv
+from std.ffi import external_call, c_int, c_char, CStringSpan
+
+
+def kept(mut s: String) -> Pointer[c_char, MutUntrackedOrigin]:
+    return external_call["strdup", Pointer[c_char, MutUntrackedOrigin]](s.as_c_string_span())
+
+
+def put(p: Pointer[c_char, MutUntrackedOrigin]) -> c_int:
+    return external_call["putenv", c_int](p)
+
+
+#each
+$body
+#end

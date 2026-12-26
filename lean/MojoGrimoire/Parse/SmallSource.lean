@@ -105,6 +105,17 @@ def abort{ps} -> Never:
 def getuid() -> Int:
     return 0
 "
+  | "StackTrace" => "
+struct StackTrace(ImplicitlyCopyable, Writable):
+    var _data: Int
+    def __init__(out self, *, unsafe_from_raw_pointer: Int):
+        self._data = unsafe_from_raw_pointer
+    @staticmethod
+    def collect_if_enabled(depth: Int = 0) -> Optional[StackTrace]:
+        return None
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(\"\")
+"
   | "PathLike" => "
 trait PathLike:
     def __fspath__(self) -> String:
