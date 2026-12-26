@@ -70,7 +70,8 @@ one that can.
 *Definition: the `__exit__` for errors.* It is chosen before the type of the
 error is known: it is the only `__exit__` that can be called with one
 argument by position, whatever type its parameter has. One that takes the
-error `mut` or by keyword only, or that needs another argument, is none. When
+error `mut` or by keyword only, or that needs another argument, is none. The variables that
+it takes for a function in the manager do not count. When
 two of them fit, neither is called, and the plain one runs on an error too. One
 with parameters in brackets fits when the type of its error is one of them, `Q`,
 and asks for nothing but to be moved, copied or destroyed. A bound such as
@@ -121,7 +122,7 @@ MojoGrimoire.Parse.structOf 3922571004299944146
 
 MojoGrimoire.Parse.TyEnv.notEntered? 6955207649305585179
 
-MojoGrimoire.Parse.TyEnv.entering 5116823566838558410
+MojoGrimoire.Parse.TyEnv.entering 7127126210835714828
 
 MojoGrimoire.Parse.TyEnv.entersInRegisters 12620092634404651065
 
@@ -129,19 +130,19 @@ MojoGrimoire.Parse.BodyScope.implied 12857048396532229025
 
 MojoGrimoire.Parse.BodyScope.within 13057371821866484162
 
-MojoGrimoire.Parse.BodyScope.leaving 1671895479734767081
+MojoGrimoire.Parse.BodyScope.leaving 4928222339868825547
 
-MojoGrimoire.Parse.errorExit? 14391715405181341635
+MojoGrimoire.Parse.errorExit? 9333483015595327812
 
-MojoGrimoire.Parse.takesError 3481262158758721032
+MojoGrimoire.Parse.takesError 12658150989977286228
 
-MojoGrimoire.Parse.BodyScope.errorHandler 10994453494365836009
+MojoGrimoire.Parse.BodyScope.errorHandler 12127836536481268867
 
 MojoGrimoire.Parse.TyEnv.wrongExit? 6817846801368830424
 
 MojoGrimoire.Parse.TyEnv.enteringBody 15042516936857195038
 
-MojoGrimoire.Parse.TyEnv.errorExitAt? 14150912543313815987
+MojoGrimoire.Parse.TyEnv.errorExitAt? 14542554548344852035
 
 MojoGrimoire.Parse.exitErrorTy 15972726744668572487
 

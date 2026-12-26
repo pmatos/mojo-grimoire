@@ -111,7 +111,9 @@ def main():
 #guard prints (instruction "llvm.x86.sse.movmsk.ps" "Int32" "SIMD[DType.float32, 4](-1, 1, -0.0, 2)") ["5"]
 -- The widths do not fit, or the model lacks the instruction.
 #guard fails (instruction "llvm.uadd.sat" "UInt8" "UInt8(1), UInt16(1)") "a call of `llvm_intrinsic` that is reached"
-#guard fails (instruction "llvm.sqrt" "Float64" "Float64(4)") "a call of `llvm_intrinsic` that is reached"
+#guard prints (instruction "llvm.sqrt" "Float64" "Float64(4)") ["2.0"]
+#guard prints (instruction "llvm.roundeven" "Float64" "Float64(2.5)") ["2.0"]
+#guard fails (instruction "llvm.sin" "Float64" "Float64(4)") "a call of `llvm_intrinsic` that is reached"
 
 -- A program that declares the name itself has its own function.
 #guard prints "def inlined_assembly[n: Int]() -> Int:

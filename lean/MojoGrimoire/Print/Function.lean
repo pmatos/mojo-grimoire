@@ -192,7 +192,8 @@ from a convention (including the removed `read`). A missing annotation on a late
 stays absent so that it remains an invalid type. One whose reference has an origin of its own, in `refs`, is written
 `ref [o] x: T`. -/
 def paramText (refs : List (Name × List OriginPart)) (p : Param) : String :=
-  ((refs.lookup p.name).elim (paramConvText p.conv p.name) fun os =>
+  let own := if p.conv matches .ref | .mutable then refs.lookup p.name else none
+  (own.elim (paramConvText p.conv p.name) fun os =>
     "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that

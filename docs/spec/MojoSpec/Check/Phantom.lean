@@ -30,8 +30,16 @@ except EB:  # never reached
 ```
 :::
 
+:::readable MojoGrimoire.Check.State.keptParams
+*Definition: the parameters that a function must give back.* The caller goes on using a
+`mut` parameter, so it must have a value where the function is left. In a handler that no
+error reaches a `ref` parameter, and a `read` one that is not in a register, must have one too.
+:::
+
 ```pins
 MojoGrimoire.Check.phantomState 16742778606282374355
 
 MojoGrimoire.Check.phantomOf 5441847053027487474
+
+MojoGrimoire.Check.State.keptParams 11021715372451990271
 ```

@@ -21,6 +21,11 @@ a type lacks or a claim that does not hold, it is `noMatchingInit`. `S(copy=x)`
 copies `x` when no initializer has a parameter of this name. A literal type has one value.
 :::
 
+:::readable MojoGrimoire.Comptime.memberMade?
+*Rule: constructing a member of a library type.* A member of a library type that is a
+type is constructed as that type is: `List[Int].T(4)` is `Int(4)`.
+:::
+
 :::readable MojoGrimoire.Comptime.callOf
 *Rule: calling a constant.* A constant that holds a type creates a value where
 it is called. An array's type is constructed by its own constructors, which take no
@@ -56,4 +61,6 @@ MojoGrimoire.Comptime.constructOpen 1398778028929779682
 MojoGrimoire.Comptime.structScope 4262812064832458511
 
 MojoGrimoire.Comptime.givenInits 7576949656544247563
+
+MojoGrimoire.Comptime.memberMade? 16275778397843832078
 ```

@@ -38,12 +38,13 @@ This program calls `f[4](0)`, `f[4](4)` and `f[1](8)`.
   error.
 :::
 
-:::readable MojoGrimoire.Parse.groupArity MojoGrimoire.Parse.misfitsVectorize
+:::readable MojoGrimoire.Parse.groupArity MojoGrimoire.Parse.headerArity MojoGrimoire.Parse.misfitsVectorize
 *Rule: the function.* It has one parameter in brackets and one or two arguments,
 all of the type `Int`, and it neither raises nor gives a result. Their names
 do not matter. The arguments of `vectorize` have the names `size` and
-`closure`, and $`W` has none. Any other call is a `noMatchingInit`. A function
-that is not given by its name is outside the subset.
+`closure`, and $`W` has none. What stands in the brackets is known when the program is
+compiled, and the size is an `Int`. Any other call is a `noMatchingInit`. A `lambda` is a
+function that is declared just before the call and reads what it captures.
 :::
 
 :::readable MojoGrimoire.Parse.vectorizeTokens MojoGrimoire.Parse.withoutVectorize MojoGrimoire.Parse.vectorizeCall
@@ -58,11 +59,13 @@ argument.
 
 ```pins
 
-MojoGrimoire.Parse.vectorizeLines 9953500439059022098
+MojoGrimoire.Parse.headerArity 9574178646116852992
 
-MojoGrimoire.Parse.groupArity 17312976294914149883
+MojoGrimoire.Parse.vectorizeLines 18045063195397135473
 
-MojoGrimoire.Parse.misfitsVectorize 11229498084759836958
+MojoGrimoire.Parse.groupArity 17575498415564238391
+
+MojoGrimoire.Parse.misfitsVectorize 17396618166431255586
 
 MojoGrimoire.Parse.vectorizeTokens 10375157437137438923
 

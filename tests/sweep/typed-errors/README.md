@@ -207,6 +207,8 @@ rejections. A sample is recorded as `random_*`.
       copies implicitly. None has `==`, a hash or a field (`le_dk_eq`, `le_hashit`). The
       argument may be left out where it is known (`le_make_noarg_type`): nowhere else,
       so `DictKeyError()` alone and `except DictKeyError as e` are rejected (`oe_*`).
+      Without its import such a name, like `Set()` or `Deque()`, is not declared at all,
+      and that is then the error (`nb_*`).
     - Two different ones in a `try` have the common type `Error` (`le_two_types`).
 
 17. **When the program is compiled** a function that raises can be called

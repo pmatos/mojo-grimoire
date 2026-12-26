@@ -29,6 +29,12 @@ generic function `g`, is its instance as a value (`instanceValue?`).
 `None`, which nothing can hide but a variable, is the value of its type.
 :::
 
+:::readable MojoGrimoire.Parse.passedName
+*Rule: a name passed `mut` or `ref`.* It stays the place that it names, but for the name
+that a loop gives to a view with no `var`: a `mut` parameter is given a view that may not
+be changed, so `for v in s.split(): f(v)` is `immutablePlace` where `f` takes its view `mut`.
+:::
+
 :::readable MojoGrimoire.Parse.writtenTypeValue
 *Definition: a type with parameters as a value.* `List[Int]` alone, with no call
 after it, is the value of the name of that type, of a type of its own. It can be compared, `List[Int] ==
@@ -53,6 +59,8 @@ the value has a function type or declares `__call__`.
 :::
 
 ```pins
+MojoGrimoire.Parse.passedName 1804236771214211553
+
 MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953
@@ -61,5 +69,5 @@ MojoGrimoire.Parse.nameValue 1019093087441710205
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 
-MojoGrimoire.Parse.writtenTypeValue 6896643177286437554
+MojoGrimoire.Parse.writtenTypeValue 6683517379920704078
 ```

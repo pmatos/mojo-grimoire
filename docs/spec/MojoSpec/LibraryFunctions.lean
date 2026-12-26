@@ -16,6 +16,8 @@ import MojoSpec.Parse.BitSource
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.OutputNames
+import MojoSpec.Check.LibraryForeign
+import MojoSpec.Check.MathTypes
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -67,3 +69,7 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.FunctionDefaults "Default values of the library's parameters" MojoSpec.Parse.FunctionDefaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutputNames "The names of the output streams" MojoSpec.Parse.OutputNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LibraryForeign "C functions that the library calls" MojoSpec.Check.LibraryForeign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MathTypes "Types of the functions of numbers" MojoSpec.Check.MathTypes (level := 1)}

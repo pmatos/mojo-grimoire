@@ -25,7 +25,8 @@ text, and a field `Span[T, Self.o]` one of elements.
 
 :::readable MojoGrimoire.Core.plainViews
 *Definition: a view with an open origin.* A type that leaves the origin of a view open
-says no more than that it is a view.
+says no more than that it is a view, and whether the view may change its elements, where
+the type says it.
 :::
 
 ```pins
@@ -48,5 +49,5 @@ MojoGrimoire.Core.codepointTy 5517970770969953040
 
 MojoGrimoire.Core.heldViewTy 16569168651830801882
 
-MojoGrimoire.Core.plainViews 2962449637383004195
+MojoGrimoire.Core.plainViews 6670736307885214725
 ```

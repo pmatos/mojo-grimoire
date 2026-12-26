@@ -23,10 +23,12 @@ def endsBroken : Name := "$broken"
 
 /-- Whether the call of `f` with `n` arguments lacks the parameters in brackets of the
 generic type `f`: with no argument nothing around the call gives them, not even a
-variable with the full type, and the errors of the library take none (#1918). -/
-def lacksBrackets (f : Name) (n : Nat) : Bool :=
-  ["DictKeyError", "EmptyOptionalError"].contains f ||
-    n == 0 && (["Array", "Dict", "Optional", "Span", setTypeCall, counterCall] ++ collectionGenerics).contains f
+variable with the full type, and the errors of the library take none (#1918). A type that
+no file imports has no name. -/
+def lacksBrackets (prog : Program) (f : Name) (n : Nat) : Bool :=
+  n == 0 && ["Array", "Dict", "Optional", "Span", setTypeCall, counterCall].contains f ||
+    collectionGenerics.contains f && prog.imported.contains f &&
+      (n == 0 || ["DictKeyError", "EmptyOptionalError"].contains f)
 
 /-- The type of a call of `f` with the arguments `args`, a name that the
 program does not declare, whose lookup failed with `err`: the current
@@ -67,7 +69,7 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | rangeNext, [.place (.var x)], .unknownVariable _ =>
     checkCursor prog x (f == rangeNext)
   | g, _, .unknownVariable _ =>
-    if lacksBrackets g args.length then rejectAfter typing (.noMatchingInit .unknown)
+    if lacksBrackets prog g args.length then rejectAfter typing (.noMatchingInit .unknown)
     else rejectStringMethod prog f args typing err
   | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
   | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack | _, _, .invalidType .. | "$chainmisfit", _ :: _, _ =>

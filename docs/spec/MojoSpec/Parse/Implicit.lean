@@ -30,7 +30,8 @@ none. A `ref` parameter takes one only when it is made from a value passed in
 registers (`TyEnv.inMemory`), such as a literal or the `Int` that a call
 returns, and not from a place, a tuple or what a function that raises gives. A value that two
 initializers would convert equally well is not converted. A member `.c` and
-braces with names, `{x=1}`, get their type from the parameter whatever its convention is.
+braces with names, `{x=1}`, get their type from the parameter whatever its convention is. Nothing
+converts to a view there but a string literal.
 A literal of a list is an argument like any other for a parameter of the type `Error`.
 :::
 
@@ -56,7 +57,7 @@ is that of any function value, so `[f, f, g]` is a list.
 ```pins
 MojoGrimoire.Parse.inferConverted 12630998036272986223
 
-MojoGrimoire.Parse.TyEnv.inferPassed 17791006158800309756
+MojoGrimoire.Parse.TyEnv.inferPassed 608616841012180111
 
 MojoGrimoire.Parse.fitsParam 12792659099893244828
 

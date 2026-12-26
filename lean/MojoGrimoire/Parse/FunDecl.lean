@@ -150,7 +150,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let ctps ← takeOrigins ctps
   if let some tps := plainTypeParams? ctps then modify fun s => { s with typeParams := tps }
   expectSym "("
-  let ps ← params expr annotation selfTy (f == "__init__") fuel true
+  -- `__new__` has no receiver, so a `self` of it needs a type, as any parameter does.
+  let ps ← params expr annotation (if f == "__new__" then none else selfTy) (f == "__init__") fuel true
   -- What prints a value gives it a writer of the library, whose type stays unknown.
   let toks := (← get).toks
   let body := if selfTy.isSome && ["write_to", "write_repr_to"].contains f then [] else bodyTokens 0 toks
@@ -181,7 +182,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
           expectSym "["
-          pure (some (← refPlaces (ps.filterMap fun p => if p.ty matches .listIter _ (.view _) then some p.name else none) fuel))
+          pure (some (← writtenOrigin (expr fuel) (ps.filterMap fun p => if p.ty matches .listIter _ (.view _) then some p.name else none) fuel))
         else pure none
       -- A result starting with `lambda:` requires an expression after
       -- the colon. Report the first token of that expression (#1012).

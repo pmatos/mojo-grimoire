@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/static-methods/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "static-methods/b_init": 1819,
-    "static-methods/b_init_var": 1819,
     "static-methods/r_gen_meth": 1917,
     "static-methods/r_gen_static": 1917
   }

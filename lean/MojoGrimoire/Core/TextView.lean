@@ -29,9 +29,12 @@ names its origin: a view of a text only reads. -/
 def heldViewTy (t : Ty) : Ty := if t == .struct "$text" then textSpan else .listIter t (.view .inferred)
 
 /-- The type `t` with each view whose origin is left open as one with no origin
-in its type. -/
+in its type. A view keeps what its type says that it may do to its elements. -/
 def plainViews : Ty → Ty
-  | .listIter t (.held _ .open) => heldViewTy t
+  | .listIter t (.held k .open) => match heldViewTy t, k with
+    | .listIter t (.view .inferred), .changing => .listIter t (.view .changing)
+    | .listIter t (.view .inferred), .reading => .listIter t (.view .reading)
+    | t, _ => t
   | .list t => .list (plainViews t)
   | .array t n => .array (plainViews t) n
   | t => t

@@ -1,0 +1,550 @@
+{
+  "template": "whole.template",
+  "cases": [
+    {
+      "name": "kept_f_copy_again",
+      "statements": [
+        "def main():\n    var a = Float64.copy\n    var b = a\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_f_copy_twice",
+      "statements": [
+        "def main():\n    var a = Float64.copy\n    a = Float64.copy\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_f_copy_print",
+      "statements": [
+        "def main():\n    var a = Float64.copy\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def(self: Float64) thin -> Float64' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "kept_f_copy_other",
+      "statements": [
+        "def main():\n    var a = Float64.copy\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'def(self: Float64) thin -> Float64' in assignment"
+    },
+    {
+      "name": "kept_f_copy_call0",
+      "statements": [
+        "def main():\n    var a = Float64.copy\n    a()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: missing required argument: 'self'"
+    },
+    {
+      "name": "kept_f_copy_called",
+      "statements": [
+        "def main():\n    var a = Float64.copy\n    print(a(1.5))"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1.5"
+      ]
+    },
+    {
+      "name": "kept_f_copy_calledmis",
+      "statements": [
+        "def main():\n    var a = Float64.copy\n    print(a([1], [2], [3]))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: unexpected argument"
+    },
+    {
+      "name": "kept_cp_again",
+      "statements": [
+        "def main():\n    var a = Codepoint.to_u32\n    var b = a\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_cp_twice",
+      "statements": [
+        "def main():\n    var a = Codepoint.to_u32\n    a = Codepoint.to_u32\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_cp_print",
+      "statements": [
+        "def main():\n    var a = Codepoint.to_u32\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def(self: Codepoint) thin -> UInt32' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "kept_cp_other",
+      "statements": [
+        "def main():\n    var a = Codepoint.to_u32\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'def(self: Codepoint) thin -> UInt32' in assignment"
+    },
+    {
+      "name": "kept_cp_call0",
+      "statements": [
+        "def main():\n    var a = Codepoint.to_u32\n    a()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: missing required argument: 'self'"
+    },
+    {
+      "name": "kept_cp_called",
+      "statements": [
+        "def main():\n    var a = Codepoint.to_u32\n    print(a(Codepoint(65)))"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "65"
+      ]
+    },
+    {
+      "name": "kept_cp_calledmis",
+      "statements": [
+        "def main():\n    var a = Codepoint.to_u32\n    print(a([1], [2], [3]))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: unexpected argument"
+    },
+    {
+      "name": "kept_err_again",
+      "statements": [
+        "def main():\n    var a = Error.copy\n    var b = a\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_err_twice",
+      "statements": [
+        "def main():\n    var a = Error.copy\n    a = Error.copy\n    print(1)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "1"
+      ]
+    },
+    {
+      "name": "kept_err_print",
+      "statements": [
+        "def main():\n    var a = Error.copy\n    print(a)"
+      ],
+      "outcome": "rejected",
+      "class": "notPrintable",
+      "diagnostic": "invalid call to 'print': an element of 'values' with type 'def(self: Error) thin -> Error' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+    },
+    {
+      "name": "kept_err_other",
+      "statements": [
+        "def main():\n    var a = Error.copy\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'def(self: Error) thin -> Error' in assignment"
+    },
+    {
+      "name": "kept_err_call0",
+      "statements": [
+        "def main():\n    var a = Error.copy\n    a()"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: missing required argument: 'self'"
+    },
+    {
+      "name": "kept_err_called",
+      "statements": [
+        "def main():\n    var a = Error.copy\n    print(a(Error(\"x\")))"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "x"
+      ]
+    },
+    {
+      "name": "kept_err_calledmis",
+      "statements": [
+        "def main():\n    var a = Error.copy\n    print(a([1], [2], [3]))"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid indirect call: unexpected argument"
+    },
+    {
+      "name": "open_list_app_typed",
+      "statements": [
+        "def main():\n    var a: Int = List.append"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def append[T: AnyType, //](mut self: List[T], var value: T, /) thin -> None where conforms_to(T, Movable) __accesses(\"__unsafe_nested_origins_read_only\")' value to 'Int'"
+    },
+    {
+      "name": "open_list_app_arg",
+      "statements": [
+        "def main():\n    print(len(List.append))"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'len'"
+    },
+    {
+      "name": "open_list_app_intlist",
+      "statements": [
+        "def main():\n    var a = [List.append]\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_list_app_tuple",
+      "statements": [
+        "def main():\n    var a = (List.append, 1)\n    print(a[1])"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_list_app_if",
+      "statements": [
+        "def main():\n    if List.append:\n        print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'def append[T: AnyType, //](mut self: List[T], var value: T, /) thin -> None where conforms_to(T, Movable) __accesses(\"__unsafe_nested_origins_read_only\")' does not implement the '__bool__' method"
+    },
+    {
+      "name": "open_list_app_ret",
+      "statements": [
+        "def main():\n    return List.append"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def append[T: AnyType, //](mut self: List[T], var value: T, /) thin -> None where conforms_to(T, Movable) __accesses(\"__unsafe_nested_origins_read_only\")' value to 'None' in return value"
+    },
+    {
+      "name": "open_list_app_other",
+      "statements": [
+        "def main():\n    var a = List.append\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_list_app_called1",
+      "statements": [
+        "def main():\n    List.append(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "invalid call to 'append': missing required argument: 'value'"
+    },
+    {
+      "name": "open_list_app_assign",
+      "statements": [
+        "def main():\n    List.append = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "open_list_app_aug",
+      "statements": [
+        "def main():\n    List.append += 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable for in-place operator destination"
+    },
+    {
+      "name": "open_list_app_member",
+      "statements": [
+        "def main():\n    print(List.append.q)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def append[T: AnyType, //](mut self: List[T], var value: T, /) thin -> None where conforms_to(T, Movable) __accesses(\"__unsafe_nested_origins_read_only\")' has no attributes"
+    },
+    {
+      "name": "open_list_app_subread",
+      "statements": [
+        "def main():\n    print(List.append[0])"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "unexpected parameter"
+    },
+    {
+      "name": "open_list_app_arg2",
+      "statements": [
+        "def f(x: Int):\n    pass\ndef main():\n    f(List.append)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'def append[T: AnyType, //](mut self: List[T], var value: T, /) thin -> None where conforms_to(T, Movable) __accesses(\"__unsafe_nested_origins_read_only\")' to 'Int'"
+    },
+    {
+      "name": "open_opt_val_typed",
+      "statements": [
+        "def main():\n    var a: Int = Optional.value"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def value[T: AnyType, //](ref[_] self: Optional[T]) thin -> ref[_[\"value\"]] T' value to 'Int'"
+    },
+    {
+      "name": "open_opt_val_arg",
+      "statements": [
+        "def main():\n    print(len(Optional.value))"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'len'"
+    },
+    {
+      "name": "open_opt_val_intlist",
+      "statements": [
+        "def main():\n    var a = [Optional.value]\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_opt_val_tuple",
+      "statements": [
+        "def main():\n    var a = (Optional.value, 1)\n    print(a[1])"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_opt_val_if",
+      "statements": [
+        "def main():\n    if Optional.value:\n        print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'def value[T: AnyType, //](ref[_] self: Optional[T]) thin -> ref[_[\"value\"]] T' does not implement the '__bool__' method"
+    },
+    {
+      "name": "open_opt_val_ret",
+      "statements": [
+        "def main():\n    return Optional.value"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def value[T: AnyType, //](ref[_] self: Optional[T]) thin -> ref[_[\"value\"]] T' value to 'None' in return value"
+    },
+    {
+      "name": "open_opt_val_other",
+      "statements": [
+        "def main():\n    var a = Optional.value\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_opt_val_called1",
+      "statements": [
+        "def main():\n    Optional.value(1)"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "open_opt_val_assign",
+      "statements": [
+        "def main():\n    Optional.value = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "open_opt_val_aug",
+      "statements": [
+        "def main():\n    Optional.value += 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable for in-place operator destination"
+    },
+    {
+      "name": "open_opt_val_member",
+      "statements": [
+        "def main():\n    print(Optional.value.q)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def value[T: AnyType, //](ref[_] self: Optional[T]) thin -> ref[_[\"value\"]] T' has no attributes"
+    },
+    {
+      "name": "open_opt_val_subread",
+      "statements": [
+        "def main():\n    print(Optional.value[0])"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "unexpected parameter"
+    },
+    {
+      "name": "open_opt_val_arg2",
+      "statements": [
+        "def f(x: Int):\n    pass\ndef main():\n    f(Optional.value)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'def value[T: AnyType, //](ref[_] self: Optional[T]) thin -> ref[_[\"value\"]] T' to 'Int'"
+    },
+    {
+      "name": "open_simd_copy_typed",
+      "statements": [
+        "def main():\n    var a: Int = SIMD.copy"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def copy[dtype: DType, length: SIMDLength, //](self: SIMD[dtype, length]) thin -> SIMD[dtype, length]' value to 'Int'"
+    },
+    {
+      "name": "open_simd_copy_arg",
+      "statements": [
+        "def main():\n    print(len(SIMD.copy))"
+      ],
+      "outcome": "rejected",
+      "class": "noMatchingInit",
+      "diagnostic": "no matching function in call to 'len'"
+    },
+    {
+      "name": "open_simd_copy_intlist",
+      "statements": [
+        "def main():\n    var a = [SIMD.copy]\n    print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_simd_copy_tuple",
+      "statements": [
+        "def main():\n    var a = (SIMD.copy, 1)\n    print(a[1])"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_simd_copy_if",
+      "statements": [
+        "def main():\n    if SIMD.copy:\n        print(1)"
+      ],
+      "outcome": "rejected",
+      "class": "missingMethod",
+      "diagnostic": "'def copy[dtype: DType, length: SIMDLength, //](self: SIMD[dtype, length]) thin -> SIMD[dtype, length]' does not implement the '__bool__' method"
+    },
+    {
+      "name": "open_simd_copy_ret",
+      "statements": [
+        "def main():\n    return SIMD.copy"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "cannot implicitly convert 'def copy[dtype: DType, length: SIMDLength, //](self: SIMD[dtype, length]) thin -> SIMD[dtype, length]' value to 'None' in return value"
+    },
+    {
+      "name": "open_simd_copy_other",
+      "statements": [
+        "def main():\n    var a = SIMD.copy\n    a = 1"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "cannot use parametric function as a runtime closure"
+    },
+    {
+      "name": "open_simd_copy_called1",
+      "statements": [
+        "def main():\n    SIMD.copy(1)"
+      ],
+      "outcome": "finished"
+    },
+    {
+      "name": "open_simd_copy_assign",
+      "statements": [
+        "def main():\n    SIMD.copy = 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable in assignment"
+    },
+    {
+      "name": "open_simd_copy_aug",
+      "statements": [
+        "def main():\n    SIMD.copy += 1"
+      ],
+      "outcome": "rejected",
+      "class": "immutablePlace",
+      "diagnostic": "expression must be mutable for in-place operator destination"
+    },
+    {
+      "name": "open_simd_copy_member",
+      "statements": [
+        "def main():\n    print(SIMD.copy.q)"
+      ],
+      "outcome": "rejected",
+      "class": "unknownAttribute",
+      "diagnostic": "'def copy[dtype: DType, length: SIMDLength, //](self: SIMD[dtype, length]) thin -> SIMD[dtype, length]' has no attributes"
+    },
+    {
+      "name": "open_simd_copy_subread",
+      "statements": [
+        "def main():\n    print(SIMD.copy[0])"
+      ],
+      "outcome": "rejected",
+      "class": "arityMismatch",
+      "diagnostic": "unexpected parameter"
+    },
+    {
+      "name": "open_simd_copy_arg2",
+      "statements": [
+        "def f(x: Int):\n    pass\ndef main():\n    f(SIMD.copy)"
+      ],
+      "outcome": "rejected",
+      "class": "typeMismatch",
+      "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'def copy[dtype: DType, length: SIMDLength, //](self: SIMD[dtype, length]) thin -> SIMD[dtype, length]' to 'Int'"
+    }
+  ]
+}

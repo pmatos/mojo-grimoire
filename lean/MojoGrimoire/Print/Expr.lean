@@ -4,7 +4,6 @@ import MojoGrimoire.Print.Number
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Dict
-import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.PointerMethods
 
@@ -13,20 +12,6 @@ import MojoGrimoire.Check.PointerMethods
 namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
-
-/-- The text between the brackets of a slice whose parts are `ps` and
-whose written ones have the texts `args`. -/
-def partTexts : List SlicePart → List String → List String
-  | [], _ => []
-  | .absent :: ps, args => "" :: partTexts ps args
-  | _ :: ps, a :: args => a :: partTexts ps args
-  | _ :: ps, [] => "" :: partTexts ps []
-
-/-- The text of a slice that stands beside other indices, whose parts have the texts
-`ps`, `None` for one that is not written. -/
-def sliceText (ps : List String) : String :=
-  let shown := ps.map fun p => if p == "None" then "" else p
-  ":".intercalate (if shown.getLast? == some "" then shown.dropLast else shown)
 
 /-- The text of the ordering whose number has the text `k`. -/
 def orderingText (k : String) : String :=
@@ -38,7 +23,7 @@ assignment to one, which the program does not keep, as `None`. -/
 def methodText (r : String) (m : Name) (args : List String) : String :=
   if let some m := orderedForm? m then
     s!"{r}.{m}[ordering={orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
-  let slice (s : Slice) := r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
+  let slice (s : Slice) := indexedText r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
   match sliceOf m, storeOf m with
   | some s, _ => slice s
   | _, some s => slice s ++ " = None"
@@ -62,11 +47,14 @@ def calleeText (f : Name) : String :=
   | _ => f
 
 /-- The text of the call `f` with arguments of the texts `args`. A construction
-that fits no initializer is written with keywords that no initializer has. -/
+that fits no initializer is written with keywords that no initializer has, or with too few
+arguments in brackets. -/
 def callText (f : Name) (args : List String) : String :=
   match misfitNames.find? (noMatchName · == f) with
   | some g => g ++ "(" ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
-  | none => calleeText f ++ "(" ++ ", ".intercalate args ++ ")"
+  | none =>
+    let f := (shortNames.find? (noMatchName ·.1 == f)).elim (calleeText f) fun (g, t) => g ++ "[" ++ t ++ "]"
+    f ++ "(" ++ ", ".intercalate args ++ ")"
 
 /-- What the cast `m` of a pointer has in its brackets when it makes one of
 the type `t` (`MojoGrimoire.Parse.pointerCast`). -/
@@ -100,7 +88,7 @@ def placeText : Place → String
   -- space after one such as `Set` keeps it from needing its import (`usesGeneric`).
   | .index (.var "List") (.list t@(.list _) [])
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
-  | .index p i => placeText p ++ (match p with
+  | .index p i => indexedText (placeText p) ++ (match p with
       | .var g => if Parse.importedGenerics.contains g then " " else ""
       | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
@@ -188,6 +176,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
+    else if f == Parse.ellipsisType then "..."
     else if f == templateCall then templateText args (argTexts args)
     else if let some t := anyLengthOf? f then
       (if args matches [.place _] then argsText args else "(" ++ argsText args ++ ")") ++ s!".cast[DType.{t.dtypeName}]()"
@@ -289,10 +278,11 @@ def argTexts : List Expr → List String
 end
 
 /-- The text of an expression that stands on a line of its own. The
-printer keeps parentheses around a leading `-` or `not`, and around a
-string literal that would otherwise be a docstring. -/
+printer keeps parentheses around a leading `-` or `not`, around a string
+literal that would otherwise be a docstring, and around a `...` that would be
+a `pass`. -/
 def exprStmtText (e : Expr) : String :=
   let s := exprText 0 e
-  parenIf (s.startsWith "-" || s.startsWith "not " || e matches .str _) s
+  parenIf (s == "..." || s.startsWith "-" || s.startsWith "not " || e matches .str _) s
 
 end MojoGrimoire.Print

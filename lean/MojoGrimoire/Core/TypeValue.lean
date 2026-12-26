@@ -20,6 +20,10 @@ def typeValueName (x : Name) : Name := "AnyStruct[" ++ x ++ "]"
 def typeValue? (s : Name) : Option Name :=
   if s.startsWith "AnyStruct[" && s.endsWith "]" then some ((s.drop 10).dropEnd 1).toString else none
 
+/-- The type `List[t]._PointerType`, of the pointer that a list keeps its elements
+by (#1224). No place gives such a pointer: its origin is not tracked. -/
+def elementPointer (t : Ty) : Ty := .listIter t (.pointer .changing .untracked)
+
 /-- What names the type of the member `value` of a literal of a text (#238): it is no value of a type's name,
 and no program can write it. -/
 def literalValueName : Name := "!kgen.string"
@@ -38,8 +42,23 @@ def typeValueOf? : Ty → Option Ty
   | .struct s => ((typeValue? s).filter (· != literalValueName)).map namedTy
   | _ => none
 
+/-- The name that stands for the method `m` of the library's type `x` where a value
+is expected (`typeValueName`). Unlike the name of a type, a method is a value that a
+variable keeps, as a function is. No module of the library is named `method`. -/
+def methodValueOf (x m : Name) : Name := "method." ++ x ++ "." ++ m
+
+/-- The method that the name `x` stands for, if it is one of `methodValueOf`. -/
+def methodValue? (x : Name) : Option Name :=
+  if x.startsWith "method." then some (x.drop 7).toString else none
+
+/-- The method of a type of the library whose value has the type `t`, if there is one
+(`methodValueOf`). -/
+def heldMethod? : Ty → Option Name
+  | .struct s => (typeValue? s).bind methodValue?
+  | _ => none
+
 /-- Whether `t` is the type of the value that the name of a type is. -/
-def isTypeValueTy (t : Ty) : Bool := (typeValueOf? t).isSome
+def isTypeValueTy (t : Ty) : Bool := (typeValueOf? t).isSome && (heldMethod? t).isNone
 
 /-- The text of the generic type `g` with none of its parameters given, which
 the name `g` alone stands for as a value. -/
@@ -64,8 +83,9 @@ and whether a `for` goes through them, for the uses of the name of such a type
 as a value. -/
 def genericMethods : List (Name × List Name) :=
   let arithmetic := ["__add__", "__sub__", "__mul__", "__truediv__", "__floordiv__", "__mod__", "__pow__", "__neg__", "__bool__"]
-  [("List", ["__bool__", "__add__", "__mul__", "__iter__"]), ("Optional", ["__bool__", "__iter__"]),
-   ("Array", ["__iter__"]), ("Dict", ["__bool__", "__or__", "__iter__"]), ("SIMD", arithmetic),
+  [("List", ["__bool__", "__add__", "__mul__", "__iter__", "__contains__"]), ("Optional", ["__bool__", "__iter__"]),
+   ("Array", ["__iter__", "__contains__"]), ("Dict", ["__bool__", "__or__", "__iter__", "__contains__"]),
+   ("Set", ["__contains__"]), ("Tuple", ["__contains__"]), ("SIMD", arithmetic),
    ("Counter", ["__bool__", "__add__", "__sub__", "__neg__", "__iter__"])]
 
 /-- Those of them that the type `x` of the library has, all of whose parameters
@@ -94,9 +114,10 @@ def isOriginGenerator (t : Ty) : Bool :=
   | _ => false
 
 /-- The struct that declares the type of the value that the name of the type
-`x` is. The member `value` of a literal is copied as a number is, and used by value. -/
+`x` is. That of a method (`methodValueOf`) has the traits of a function. The member
+`value` of a literal is copied as a number is, and used by value. -/
 def typeValueDecl (x : Name) : StructDecl :=
-  let value := x == literalValueName
+  let value := x == literalValueName || (methodValue? x).isSome
   { name := typeValueName x, fields := [], copying := if value then .implicit else .none, fieldwiseInit := true
     conformances := if value then ["TrivialRegisterPassable"] else []
     registerPassable := value, init := none, deinit := none, methods := [] }

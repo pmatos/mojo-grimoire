@@ -70,6 +70,25 @@ In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
    (`ta_paren_comma`, `ta_two`, `ta_empty`). `type_of` is a word of the
    language: only a method may have that name (`tn_method`). `reflect` is an
    ordinary name (`tn_reflect`).
+10. **A parameter of the type of a literal**, `def f(a: IntLiteral)`, with
+    `FloatLiteral` and `StringLiteral` alike, stands for the literal that the call
+    gives (`lt_*`):
+    - In the body `a` is that literal: `var x: Int8 = a` rounds it as it would
+      `300`, `a + 1` is exact, and it can be passed on to another such parameter
+      (`lt_i10`, `lt_k9`). But it is a variable, so `comptime k = a` is `dynamicError`
+      (`lt_k13`, `lt_k14`), and only the same literal can be assigned (`lt_k12`).
+    - A literal, an operation on literals and an untyped constant fit
+      (`lt_k20`, `lt_k22`), and a literal is the default value too (`lt_k10`). A value of
+      the run, or a literal of another kind, is `typeMismatch` (`lt_i4`, `lt_i9`,
+      `lt_i12`, `lt_k6`, `lt_k33`); only `3` becomes a `FloatLiteral` (`lt_k7`).
+    - Among overloads, `f(3)` picks `a: IntLiteral` before `a: Int` when the other
+      arguments fit both with the same conversions (`lt_i7`, `lt_k1` to `lt_k5`, and
+      `litint_*`, `littext_*` in [overload-conversions](../overload-conversions/)):
+      that `3` becomes an `Int` counts less than any other conversion.
+    - `f[n: IntLiteral]` takes a constant literal, of which `n` is the ordinary
+      value (`lt_k35` to `lt_k40`).
+    - `IntLiteral` alone is an open type, so it is none for a result, a field, a constant
+      or the elements of a list (`lt_k21`, `lt_k23`, `lt_k24`, `lt_k31`).
 
 Points 3 to 5 were tested on random expressions: for 150 of them,
 `var y: type_of(e) = e` and `var y = e` behaved alike in all, 20 of which are
@@ -93,5 +112,5 @@ without types are errors of syntax (`ta_noparen`, `ta_star`, `ta_walrus`,
 
 `use_*`: where it stands and what `e` may be; `ev_*`: what does not
 happen; `lit_*`, `lv_*`, `ta_*`: literals and forms; `ty_*`: which type;
-`tn_*`: the name.
+`lt_*`: parameters of the types of literals; `tn_*`: the name.
 Most name their types with [reflection](../reflection/README.md).

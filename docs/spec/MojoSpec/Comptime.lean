@@ -11,6 +11,7 @@ import MojoSpec.Comptime.DefaultMethods
 import MojoSpec.Comptime.Promises
 import MojoSpec.Comptime.CopiedPlaces
 import MojoSpec.Comptime.KnownMembers
+import MojoSpec.Comptime.HeldMembers
 import MojoSpec.Comptime.MemberValues
 import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
@@ -23,6 +24,8 @@ import MojoSpec.Core.StaticTuple
 import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Match
 import MojoSpec.Comptime.TypeArguments
+import MojoSpec.Comptime.AppliedLibrary
+import MojoSpec.Comptime.StructNeeds
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Inferred
 import MojoSpec.Comptime.Called
@@ -62,6 +65,7 @@ import MojoSpec.Comptime.PrintedName
 import MojoSpec.Comptime.Levels
 import MojoSpec.Comptime.Conditions
 import MojoSpec.Comptime.LiteralType
+import MojoSpec.Comptime.LiteralParams
 import MojoSpec.Comptime.TypeExpressions
 import MojoSpec.Comptime.LocalConstants
 import MojoSpec.Comptime.TypeOf
@@ -69,6 +73,7 @@ import MojoSpec.Comptime.Reflection
 import MojoSpec.Comptime.Rebind
 import MojoSpec.Comptime.DefaultValues
 import MojoSpec.Comptime.Request
+import MojoSpec.Comptime.ExpectedConstants
 import MojoSpec.Comptime.Matching
 import MojoSpec.Comptime.PatternValues
 import MojoSpec.Comptime.TypeComparison
@@ -80,6 +85,7 @@ import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.ErrorExit
 import MojoSpec.Comptime.ErrorMarks
 import MojoSpec.Comptime.Misfits
+import MojoSpec.Comptime.Arms
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Rounds
 import MojoSpec.Comptime.Parameters
@@ -91,8 +97,10 @@ import MojoSpec.Comptime.Expand
 import MojoSpec.Comptime.Program
 import MojoSpec.Comptime.Conformance
 import MojoSpec.Comptime.Requirements
+import MojoSpec.Comptime.FunctionNames
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
+import MojoSpec.Parse.CallPlaces
 import MojoSpec.Parse.Places
 import MojoSpec.Parse.SmallCalls
 import MojoSpec.Parse.SmallSource
@@ -156,6 +164,8 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.KnownMembers "Members that a trait fixes" MojoSpec.Comptime.KnownMembers (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.HeldMembers "Lists of members that a trait fixes" MojoSpec.Comptime.HeldMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.MemberValues "Members where the struct is known" MojoSpec.Comptime.MemberValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Turns "Checks of compile-time code and their turns" MojoSpec.Comptime.Turns (level := 1)}
@@ -177,6 +187,8 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.TypeArguments "Types as arguments" MojoSpec.Comptime.TypeArguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.StaticTuple "The types of static tuples" MojoSpec.Core.StaticTuple (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.StructNeeds "A struct in its own parameters" MojoSpec.Comptime.StructNeeds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
 
@@ -243,6 +255,8 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.AppliedLibrary "Library types with their arguments" MojoSpec.Comptime.AppliedLibrary (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.UnknownValues "Values that are not known" MojoSpec.Comptime.UnknownValues (level := 1)}
@@ -259,15 +273,20 @@ struct of the program, as the next chapter says.
 
 {includeReadable "." MojoGrimoire.Comptime.LiteralType "Types with one value" MojoSpec.Comptime.LiteralType (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.LiteralParams "Parameters that are literals" MojoSpec.Comptime.LiteralParams (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.TypeOf "The type of an expression" MojoSpec.Comptime.TypeOf (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TypeExpressions "Types that an expression picks" MojoSpec.Comptime.TypeExpressions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Reflection "The members of `reflect[T]`" MojoSpec.Comptime.Reflection (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.FunctionNames "The names of functions" MojoSpec.Comptime.FunctionNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Rebind "Rebinding a value of compile time" MojoSpec.Comptime.Rebind (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ExpectedConstants "Members that an expected type may name" MojoSpec.Comptime.ExpectedConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Matching "Patterns of compile-time code" MojoSpec.Comptime.Matching (level := 1)}
 
@@ -292,6 +311,8 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.Misfits "Constants of another type" MojoSpec.Comptime.Misfits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.LocalConstants "Constants of a block" MojoSpec.Comptime.LocalConstants (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Arms "The branch that a condition chooses" MojoSpec.Comptime.Arms (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
 
@@ -325,6 +346,7 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Parse.SmallCalls "Calls that stand for an expression" MojoSpec.Parse.SmallCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Places "The place of a call" MojoSpec.Parse.Places (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.CallPlaces "The place of the caller" MojoSpec.Parse.CallPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Globals "Constants that are places" MojoSpec.Comptime.Globals (level := 1)}
 

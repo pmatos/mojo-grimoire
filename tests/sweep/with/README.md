@@ -110,6 +110,8 @@ exit. The probes kept that and added two things: a manager with no
    - In a generic function the bound's methods count, so an `__exit__` for
      errors that only the type has is not called (`gen_trait_err`,
      `go_trait_*`).
+   - A manager may hold a function that captures variables. They are used, and
+     so stay alive, until the last method that runs (`wc_*`).
 5. **An `__exit__` for errors**, `def __exit__(self, e: Error) -> Bool`, is
    called in place of the plain one when the body raises (`e_reraise`), and
    not on another way out (`e_ok`, `p_ret_E`).

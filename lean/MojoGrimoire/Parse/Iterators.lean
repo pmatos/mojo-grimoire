@@ -11,7 +11,7 @@ The functions of the prelude that make an iterator of others (#1825):
 
 An iterator that a `for` loop walks is not a value here. The loop takes each
 element from the lists, arrays and ranges below the calls by its own steps:
-it copies the element of a list that it borrows, moves it out of one that it
+it copies the element of a list that it borrows, moves it out of one it
 owns, and then moves it as many times as the iterators hand it on.
 -/
 
@@ -19,14 +19,15 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- What `containerLoop` says, also over `reversed` of a view, and of a value that
-no place holds, which a variable of its own then keeps. -/
+/-- What `containerLoop` gives, also for `reversed` of a view, and of a value that
+no place holds, which a variable of its own keeps. -/
 def TyEnv.valueLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
   match source with
   | .call f [.callValue u a []] =>
     if f == reversedArgument && u matches .listIter .. then
-      env.listLoop x (match u with | .listIter e _ => e | u => u) u (iteratorOrigin true a) b
+      let (walked, u) := viewWalked b a u
+      env.listLoop x (match u with | .listIter e _ => e | u => u) u walked b
         (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog a) (mirrored := true)
     else if f == reversedArgument then
       let kept := "$iterable" ++ toString env.vars.length
@@ -35,7 +36,7 @@ def TyEnv.valueLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t
     else env.containerLoop prog x source t (env.refResult prog source) b
   | _ => env.containerLoop prog x source t (env.refResult prog source) b
 
-/-- The steps that take an element out of the iterable `e` of the type `t`,
+/-- The steps that take an element of the iterable `e` of the type `t`,
 which no iterator function gives, by those of a loop over it
 (`containerLoop`). The element of an iterable that is borrowed is copied. -/
 def TyEnv.leafSteps (prog : Program) (env : TyEnv) (used : List (Name × Ty)) (e : Expr) (t elem : Ty) : Steps :=

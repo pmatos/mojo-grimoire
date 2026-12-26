@@ -28,7 +28,7 @@ or `deinit self` on `q^` consumes `q`, and so does a call whose `var` or
 `deinit` argument is `q^`, after the arguments' getters, so nothing
 destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.ownedAfter MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.stored MojoGrimoire.Elab.Ctx.bound MojoGrimoire.Elab.Ctx.valueOf_sl MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.ownedAfter MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.stored MojoGrimoire.Elab.Ctx.bound MojoGrimoire.Elab.Ctx.valueOf_sl MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalLeaves MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -51,7 +51,8 @@ are evaluated and until it is built: a place's slot, also where the place is tra
 that returns a reference points into, those that the getter of a
 subscript read late reads, those that a marked element of an `Int` reads
 through its base and its index, and those that a literal among the
-elements reads, at any depth (`leaves`). A literal of which a list
+elements reads, at any depth (`leaves`). So does a literal that fills a hidden
+variable (`literalLeaves`). A literal of which a list
 or an array type is expected, as the value of a declaration, a
 typed discard, an assignment or a `return` (`Ctx.valueOf`), builds each literal among its
 elements in its turn instead (`Ctx.inTurn`), $`[e]_{\mathsf{Int}}`
@@ -154,9 +155,9 @@ MojoGrimoire.Elab.leaves 13481042077148391863
 
 MojoGrimoire.Elab.leavesList 508832804206510711
 
-MojoGrimoire.Elab.literalReads 12760977458871503720
+MojoGrimoire.Elab.literalLeaves 11671113684860714284
 
-MojoGrimoire.Elab.wrapLiteral 10824903917001714970
+MojoGrimoire.Elab.literalReads 12394136027073361467
 
 MojoGrimoire.Elab.directOf 14488826858152209500
 

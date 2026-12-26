@@ -4,12 +4,11 @@ import MojoGrimoire.Check.TypePhase
 /-!
 Which error of a program is the first (#1597).
 
-A program with several errors shows one, the first in the order in which its
+A program shows the first of its errors in the order in which its
 declarations are resolved. A declaration is resolved where something first
 needs it (`Need`), and otherwise at its own turn (`MojoGrimoire.Check.Rounds`).
-This module tells what is resolved of a declaration that something needs. A
-declaration that needs itself is a cycle, reported where it is entered for the
-second time.
+This module tells what is resolved of a declaration that is needed. A
+declaration that needs itself is a cycle, reported where it is entered again.
 -/
 
 namespace MojoGrimoire.Check
@@ -17,14 +16,14 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- When a function of the program that only checks compile-time code has its
-turn. Such code is checked once, by a function of its own that each use calls;
-a use needs what that function checks, beyond its signature.
+turn. Such code is checked once, by a function of its own that each use calls
+and needs, body and all.
 
-One of the file has its turn where it stands among the declarations (`file`).
+One of the file comes where it stands (`file`).
 One of the struct or trait `s` comes after `before` of its members (`member`),
 and a constant of the body at `who` that nothing uses comes after all bodies
 of its kind (`unused`). `repeated` holds a name declared twice in the file, and
-`twice` one that the trait `s`, or one of the struct `s`, declares twice, at
+`twice` one that the trait `s`, or one of the struct `s`, has twice, at
 least once for a constant;
 `promised` what the traits of the struct `s` promise, and `used` has no turn. -/
 inductive Turn where
@@ -37,9 +36,9 @@ inductive Turn where
   | used
   deriving BEq
 
-/-- A declaration whose types and default values may need compile-time code: a
-free function by index; a method of a struct by index; an initializer of a
-struct, the last one 0 and those before it from 1; or the fields of a struct. -/
+/-- A declaration whose types and defaults may need compile-time code: a
+free function by index; a method of a struct by index; an initializer of
+one, the last 0 and those before it from 1; or the fields of a struct. -/
 inductive Site where
   | func (i : Nat)
   | method (s : Name) (j : Nat)
@@ -283,9 +282,10 @@ def resolveUses (prog : Program) (signature : Nat → ResolveM Unit) (who : Name
     | [] =>
       if (Ty.struct u.name).hidden.isNone && .struct u.name != builtinErrorType then
         if nameKind prog u.name == .unknown then
-          if let some (x, e) := needlessBrackets prog u.name then
-            resolveTraits prog x
-            throw ⟨who, e⟩
+          let some (x, e) := needlessBrackets prog u.name |
+            throw ⟨who, (nameError prog (u.depth ≥ 1 && !u.inFn) u.name).getD (.unknownVariable u.name)⟩
+          resolveTraits prog x
+          throw ⟨who, e⟩
         if let some (.unknownVariable x) := nameError prog false u.name then throw ⟨who, .unknownVariable x⟩
       resolveTraits prog u.name
       let least := if u.inFn then some 1 else least
@@ -329,6 +329,7 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
       resolveUses prog (resolveFun prog true fuel) fd.name (leastDepth p) (usesIn prog p.ty)
       let structs ← resolveParams prog fd.name seen (← get).structs [p]
       modify ({ · with structs })
+      own (refPresent prog fd.name fd p.name)
       seen := p.name :: seen
       runNeeded (.func i) (defaultPart p.name)
     runNeeded (.func i) ""
@@ -341,6 +342,7 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
       own (refsPresent prog fd.name fd)
       own (originNames prog fd (Thunk.pure true) fd.originNames)
       own (registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames)
+      own (checkSpecialFunction fd)
     modify fun st => { st with funs := (i, true) :: st.funs }
 
 /-- Resolves the signature of a free function that something uses. -/
@@ -385,13 +387,13 @@ def resolveMethodIn (prog : Program) : Nat → Bool → StructDecl → Nat → R
     getters (fd.params.take k) p.ty
     runNeeded (.method sd.name j) p.name
     resolveUses prog (resolveUsed prog) who (leastDepth p) (usesIn prog p.ty)
-    if wrong p then checkAt who (methodSignature prog sd.name fd (Thunk.pure false))
+    if wrong p then checkAt who (methodHead prog sd.name fd (Thunk.pure false))
     runNeeded (.method sd.name j) (defaultPart p.name)
   getters fd.params fd.result
   runNeeded (.method sd.name j) ""
   resolveUses prog (resolveUsed prog) who (some 1) (usesIn prog fd.result)
   let byValue := Thunk.mk fun _ => used || resolvesBefore prog (some sd.name, fd.name)
-  checkAt who (methodSignature prog sd.name fd byValue)
+  checkAt who (methodHead prog sd.name fd byValue)
   modify fun st => { st with entered := st.entered.erase (sd.name, j) }
 
 @[inherit_doc resolveMethodIn]

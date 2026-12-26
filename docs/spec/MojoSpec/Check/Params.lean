@@ -18,7 +18,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 How a function holds each parameter when its body starts.
 
-:::readable MojoGrimoire.Check.paramState
+:::readable MojoGrimoire.Check.refPart MojoGrimoire.Check.paramState
 *Definition: parameters on entry.* A `read` parameter is read-only, a
 `ref` parameter held as one, read-only too, a `mut` parameter mutable, a `var` parameter owned, and the
 `self` of `__deinit__` dying. An `out` parameter is constructing.
@@ -29,9 +29,13 @@ built from its fields. Every convention other than `out` starts with
 a whole value.
 A parameter that is a view is a reference to the elements that it shows, in
 a place outside the function. It can change them when its type or its
-convention, `mut`, says so.
+convention, `mut`, says so. A `var` or `mut` one may be assigned another view, and a
+`read` or `ref` one may not. A `ref` one has a place in memory, so it shows a part of
+what it names (`refPart`), as a reference that a call returns does.
 :::
 
 ```pins
-MojoGrimoire.Check.paramState 3535001565583093790
+MojoGrimoire.Check.refPart 15702186107570295399
+
+MojoGrimoire.Check.paramState 3472886807437956290
 ```

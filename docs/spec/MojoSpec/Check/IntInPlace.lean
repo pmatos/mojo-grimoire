@@ -20,7 +20,7 @@ whose method has an `i` before the operation: `<<=` calls `__ilshift__`.
 *Definition: in-place operators of numbers.* The in-place operator of a
 number type takes the number it changes `mut` and the other operand, and
 gives nothing. The other operand has the same type, but the exponent of
-`**=` has an integer type of its own. `s[i] += v` through the getter of a
+`**=` is an `Int`. `s[i] += v` through the getter of a
 struct calls the operator with the getter's call as its first operand: a
 getter that returns a mutable reference gives the element itself, which the
 operator changes, and a getter that returns a value gives a temporary that

@@ -134,7 +134,7 @@ whose body holds `...` is a requirement; the others are default bodies.
 
 MojoGrimoire.Parse.members 6927626808428259394
 
-MojoGrimoire.Parse.structDecl 4610114152769686281
+MojoGrimoire.Parse.structDecl 11720811784407418040
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 
@@ -146,11 +146,11 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 1718885969809196420
 
-MojoGrimoire.Parse.decls 15708606251301227261
+MojoGrimoire.Parse.decls 9534539481912431071
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 8931837279863089793
+MojoGrimoire.Parse.parseTokens 9381877335148914516
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 

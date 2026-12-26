@@ -130,8 +130,8 @@ def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
     if fd.name == "main" then
       checkAt "main" (checkSignature prog fd)
       unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
-    checkAt fd.name (unknownDecorators prog .function fd.name)
     resolveBody prog fd.name fd (checkFun prog false .type .ends · resolved)
+    checkAt fd.name (unknownDecorators prog .function fd.name)
     if (laterDecl prog fd.name).isSome then
       ((overloadsOf prog fd.name)[1]?).forM (resolveFun prog false (prog.funs.length + 1))
     laterDecls prog (← get).structs fd.name
@@ -171,6 +171,7 @@ def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
             match memberCheck prog false (withMemberBody sd m fd) resolved m with
             | some (_, check) => check .type .ends
             | none => pure (none, [])
+          if m matches .method _ then checkAt who (unknownDecorators prog .method (sd.name ++ "." ++ fd.name))
       if m == .init then checkCopying prog sd
     constants sd.name ms.length
     if sd.trait then

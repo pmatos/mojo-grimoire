@@ -1,26 +1,15 @@
 {
   "note": "Probes of tests/sweep/views/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "views/er_excl_vs_imm": 1225,
-    "views/er_uninit_vs_inval": 1225,
-    "views/lf_temp_stmt": 1225,
-    "views/li_late": 1225,
-    "views/li_late_before": 1225,
-    "views/li_late_elem": 1225,
-    "views/li_late_field": 1225,
-    "views/li_late_moved": 1225,
-    "views/li_late_nested": 1225,
-    "views/li_late_op": 1225,
-    "views/li_late_text": 1225,
-    "views/li_late_twice": 1225,
-    "views/li_ref": 1225,
-    "views/li_ref_list": 1225,
-    "views/mx_xfer_recv": 1225,
-    "views/qd_ret_elem_span_self": 1225,
-    "views/qd_uninit_vs_inval_ref": 1225,
-    "views/tn_life_loop": 1225,
-    "views/tn_nested": 1225,
-    "views/vg_u1": 1225,
-    "views/vg_u8": 1225
+    "views/cn_3": 1822,
+    "views/cn_7": 1753,
+    "views/co_5": 1822,
+    "views/co_6": 1822,
+    "views/co_9": 1753,
+    "views/ct_19": 1753,
+    "views/ct_21": 1753,
+    "views/er_uninit_vs_inval": 1596,
+    "views/qd_ret_elem_span_self": 1822,
+    "views/qd_uninit_vs_inval_ref": 1596
   }
 }

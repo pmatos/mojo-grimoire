@@ -5,6 +5,7 @@ import MojoSpec.Parse.CaseTypes
 import MojoSpec.Parse.CaseMethods
 import MojoSpec.Parse.CaseErrors
 import MojoSpec.Parse.CaseValues
+import MojoSpec.Parse.ExpectedMembers
 import MojoSpec.Parse.MemberOperands
 import MojoSpec.Parse.NamedBraces
 import MojoSpec.Parse.ListPatterns
@@ -49,6 +50,8 @@ is stored as the values of a `union` are.
 {includeReadable "." MojoGrimoire.Parse.CaseErrors "Valid declarations of an enum and a union" MojoSpec.Parse.CaseErrors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.CaseValues "Naming a case" MojoSpec.Parse.CaseValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ExpectedMembers "A member of the expected type" MojoSpec.Parse.ExpectedMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MemberOperands "Members beside operators and in calls" MojoSpec.Parse.MemberOperands (level := 1)}
 

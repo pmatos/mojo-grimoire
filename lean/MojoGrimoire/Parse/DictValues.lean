@@ -235,6 +235,9 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)
   | t => do
     if viewsText (some t) then return textIn a b
+    -- The name of a type is no value that has elements (#1596).
+    if isTypeValueTy t && lackedMethod prog t "__contains__" matches .typeMismatch .. then
+      return (.call chainMisfit [], none)
     guard (isTupleTy t)
     let u ← materialized a.1 a.2
     let [a, b] := elements [u, t] | none

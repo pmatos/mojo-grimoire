@@ -67,6 +67,12 @@ def Slice.marks (s : Slice) : String :=
 /-- The method that the slice `s` calls. -/
 def Slice.name (s : Slice) : Name := "__getitem__" ++ s.marks
 
+/-- The slice that a list becomes where it is assigned to a variable that holds
+a view (#1225): that of the whole, whose start is `None`. A program writes no
+such slice, since the parser drops a literal `None`, so an assignment knows
+the converted list from the slice `xs[:]`, which has an error of its own. -/
+def convertedSlice : Slice := ⟨.noneTyped, .absent, .absent⟩
+
 /-- The method that stands for an assignment to the slice `s`. -/
 def Slice.storeName (s : Slice) : Name := "__setitem__" ++ s.marks
 

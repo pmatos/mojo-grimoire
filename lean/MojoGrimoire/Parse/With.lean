@@ -72,11 +72,12 @@ def paramsAfterSelf (fd : FunDecl) : List Param :=
 
 /-- Whether the method `fd`, whose defaults and markers have the key `key`, can be
 called with one positional argument of a type that is not known yet: not one that
-changes it. Each other parameter must have a default. -/
-def takesError (prog : Program) (key : Name) (fd : FunDecl) : Bool :=
+changes it. Each other parameter must have a default, but for the last `more` ones,
+which every call gives (`toldArgs`). -/
+def takesError (prog : Program) (key : Name) (fd : FunDecl) (more : Nat := 0) : Bool :=
   let defaults := (prog.defaults.lookup key).getD []
   let own := paramsAfterSelf fd
-  match own with
+  match own.take (own.length - more) with
   | e :: rest => e.conv != .mutable && e.conv != .out &&
       ((prog.markers.lookup key).getD {}).star != some (fd.params.length - own.length) &&
       rest.all fun p => (defaults.lookup p.name).isSome
@@ -84,10 +85,11 @@ def takesError (prog : Program) (key : Name) (fd : FunDecl) : Bool :=
 
 /-- The `__exit__` that takes the error of the body of a `with`, among the
 declarations `ds` of the struct `s`: the one that can be called with an
-argument of a type that is not known yet (`takesError`). Two such cancel each
+argument of a type that is not known yet, beside the last `more` ones
+(`takesError`). Two such cancel each
 other, but for a static one beside one with a receiver. -/
-def errorExit? (prog : Program) (s : Name) (ds : List FunDecl) : Option FunDecl :=
-  let fit := ds.filter fun fd => takesError prog (s ++ "." ++ fd.name) fd
+def errorExit? (prog : Program) (s : Name) (ds : List FunDecl) (more : Nat) : Option FunDecl :=
+  let fit := ds.filter fun fd => takesError prog (s ++ "." ++ fd.name) fd more
   match fit.filter (·.params.head?.any (·.name == "self")), fit with
   | [fd], _ | [], [fd] => some fd
   | _, _ => none
@@ -116,7 +118,7 @@ def TyEnv.errorExitAt? (prog : Program) (env : TyEnv) (m : Place) (told : List E
   match toldExit? told with
   | some (some (.method _ f _)) => (findStruct prog s).bind (·.methods.find? (·.name == f))
   | some _ => none
-  | none => errorExit? prog s (env.managerMethods prog m "__exit__")
+  | none => errorExit? prog s (env.managerMethods prog m "__exit__") (toldArgs told).length
 
 /-- The scope of the body of a `with` in the scope `env` of its manager. An error
 that goes to an `__exit__` for errors is made in the type that this one takes, as
@@ -165,19 +167,19 @@ no variable is to own it: a manager that is a place or that a returned
 reference names, and a returned reference that the program gives no name. -/
 def TyEnv.entering (prog : Program) (env : TyEnv) (s : Stmt) : Stmt :=
   let entered (bind : Expr → Stmt) : Expr → Stmt
-    | .call "$enter" [.place m] => match env.notEntered? prog m with
+    | .call "$enter" (.place m :: args) => match env.notEntered? prog m with
       | some err => failing err
-      | none => bind (env.managerCall m "__enter__" (env.managerMethods prog m "__enter__") [])
+      | none => bind (env.managerCall m "__enter__" (env.managerMethods prog m "__enter__") args)
     -- The name of a type, which the pass of compile-time code has read.
     | e@(.call "$enter" [.call f []]) => (typeValue? f).elim (bind e) fun x => failing (.typeAsValue x)
     | e => bind e
   match s with
-  | .assign p (.call "$stored" [.call "$enter" [.place m], .place stored]) =>
+  | .assign p (.call "$stored" [.call "$enter" (.place m :: args), .place stored]) =>
     if env.entersInRegisters prog m || (env.notEntered? prog m).isSome then .assign p (.transfer stored)
-    else entered (.assign p) (enterCall m)
+    else entered (.assign p) (enterCall m args)
   | .decl x t (some e) =>
     if x.startsWith storedName && !(match e with
-        | .call _ [.place m] => env.entersInRegisters prog m || (env.notEntered? prog m).isSome
+        | .call _ (.place m :: _) => env.entersInRegisters prog m || (env.notEntered? prog m).isSome
         | _ => true) then .pass else entered (fun e =>
     let place := x.startsWith managerName && match e with
       | .place (.index q i) =>
@@ -204,10 +206,10 @@ def BodyScope.raisedAgain (sc : BodyScope) (env : TyEnv) : List Stmt :=
 
 /-- What the handler of the errors of the body of a `with` does, given the
 error in the variable that `env` says (`ErrorScope.caught`) and the `__exit__`
-for errors `fd`: it stops the error when the result is true, and raises it again
-otherwise. -/
-def BodyScope.errorHandler (sc : BodyScope) (env : TyEnv) (m : Place) (fd : FunDecl) : List Stmt :=
-  let (first, env, c) := sc.lowerHead env (bindExpr sc.prog env (env.managerCall m fd.name [fd] [.place (.var leavingErrorName)]))
+for errors `fd`, which takes `args` too: it stops the error when the result is true,
+and raises it again otherwise. -/
+def BodyScope.errorHandler (sc : BodyScope) (env : TyEnv) (m : Place) (fd : FunDecl) (args : List Expr) : List Stmt :=
+  let (first, env, c) := sc.lowerHead env (bindExpr sc.prog env (env.managerCall m fd.name [fd] (.place (.var leavingErrorName) :: args)))
   first ++ [.ifElse (inferCond sc.prog env c) [] (sc.raisedAgain env)]
 
 /-- The body `body` of a `with` that no `__exit__` for errors leaves, in the scope
@@ -251,7 +253,7 @@ def BodyScope.leaving (sc : BodyScope) (env inner : TyEnv) (m : Place) (told : L
       if exits.any (·.params.length == 1) && !env.errors.allowed then
         (sc.implied env (.expr (.method m "__exit__" [.place m]))).1
       else [failing (.arityMismatch "__exit__" 0 1)]
-    else (sc.implied env (.expr (env.managerCall m "__exit__" (exits.filter (!isStatic ·)) []))).1
+    else (sc.implied env (.expr (env.managerCall m "__exit__" (exits.filter (!isStatic ·)) (toldArgs told)))).1
   let x := leavingErrorName
   let handled (t : Ty) (handler : TyEnv → List Stmt) : List Stmt :=
     match handledTry sc.prog inner body none [⟨some t, some x, handler⟩] with
@@ -273,7 +275,7 @@ def BodyScope.leaving (sc : BodyScope) (env inner : TyEnv) (m : Place) (told : L
     else match env.wrongExit? sc.prog fd with
     | some err => [.ifElse (.call "$finally" []) body [failing err]]
     | none => handled (exitErrorTy fd) fun e =>
-      sc.errorHandler { env.push x ((e.lookup x).getD .unknown) with errors := e.errors } m fd
+      sc.errorHandler { env.push x ((e.lookup x).getD .unknown) with errors := e.errors } m fd (toldArgs told)
 
 /-- The statements of the scope in which the manager at the place `m` has
 been entered, with its body, the last one, as `BodyScope.leaving` gives it. The

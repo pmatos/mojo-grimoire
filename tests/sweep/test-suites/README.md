@@ -33,7 +33,10 @@ wrong signature stops the whole suite before any test runs**.
      `ts_nonraising`, `ts_nonraise_txt`, `ts_tuplebad`).
    - A function other than `main` cannot call
      `discover_tests[__functions_in_module()]`: it is in the tuple itself, and
-     the compiler gives up (`ts_helperdisc`, `ts_testdisc`).
+     the compiler gives up (`ts_helperdisc`, `ts_testdisc`), unless `main` never
+     reaches that function (`tl_unreached`).
+   - The tuple has every other use of a tuple of functions too (`tl_listed`,
+     `tl_values`).
 2. **By hand.** `suite.test[f]()` adds a function of any name, again if it is
    there already (`ts_manual`, `ts_reg_in_loop`). One that does not raise
    fits here (`ts_nonraise_manual`), and so do a nested function, a static
@@ -46,7 +49,9 @@ wrong signature stops the whole suite before any test runs**.
    The arguments of the program choose too: `--only a b`, `--skip a b` or
    `--skip-all`. `cli_args=` replaces those arguments. Its first element is
    the name of the program, and everything after the flag is a name
-   (`ts_cli_*`, `ts_oe1`, `ts_oe2`). `skip` wins over `--only`
+   (`ts_cli_*`, `ts_oe1`, `ts_oe2`). It is an `Optional` of a list, `None` when it
+   is left out (`ts_clinone`, `tl_args`), so a written list does not fit
+   (`tl_args_literal`). `skip` wins over `--only`
    (`ts_cli_onlyskip`).
 4. **Before the first test,** `run()` and `generate_report()` check, and
    raise the first of these errors (`ts_order_err3`, `ts_order_err4`):
@@ -93,7 +98,8 @@ wrong signature stops the whole suite before any test runs**.
    `missingExplicitDestruction`: a suite that is never run, one before a
    statement that may raise, and a call of `discover_tests` whose result is
    not used (`ts_implicit_destroy`, `ts_raisebefore`, `ts_rep_simple`,
-   `ts_notcalled`). `s.run()` without `^` is `implicitCopy`
+   `ts_notcalled`, `tl_one_branch`). An error that a `try` handles leaves the
+   suite as it was (`tl_try`). `s.run()` without `^` is `implicitCopy`
    (`ts_run_notransfer`). A suite can move (`ts_copy`), and is not `Writable`
    (`ts_printsuite`).
 8. **`with assert_raises():`** ends the error that leaves its block. What the
@@ -105,7 +111,10 @@ wrong signature stops the whole suite before any test runs**.
      error whose text does not hold it goes on unchanged (`ar_contains`).
    - `assert_raises[E]()`, `error=` and `check=` are for a typed error, that
      which the block raises: a block that raises an `Error` does not fit `E`
-     (`ar_type`, `ar_error`).
+     (`ar_type`, `ar_error`). `Error` in the brackets fits no other type
+     (`tl_raises_error`). `error=` asks for an equal error, whose type is
+     `Equatable` (`tl_raises_unequal`), and `check=` for one for which the
+     function holds, which may capture (`tl_raises_forms`).
    - The function must be able to raise (`ar_noraise`), or the statement
      stands in a `try` (`ar_noraise2`).
 
@@ -117,12 +126,4 @@ The probes that print a report take the path and the times out of it first
 Each name is declared by a text in the language itself
 ([semantics-testing.md](../../../docs/decisions/semantics-testing.md)). The
 model lets each test take one microsecond and writes `?` for the path. What it
-does not do yet is in `behind.json`:
-
-- Rule 7: it accepts a suite that is neither run nor abandoned (`ts_notcalled`).
-- `discover_tests[__functions_in_module()]` outside `main` (`ts_helperdisc`), a
-  tuple of functions with another use (`ts_mainlen`), and `cli_args=None`
-  (`ts_clinone`).
-- A test that raises a type of its own (`ts_typed`).
-- `assert_raises[E]()`, `error=`, `check=` and `location=` (`ar_type`,
-  `ar_error`, `ts_location`).
+does not do yet is in `behind.json`: `location=` (`ts_location`).

@@ -47,17 +47,16 @@ def viewable (t exp : Ty) : Bool :=
   | _, _ => false
 
 /-- Whether an argument passed to `prm`, a `mut` or a `ref` parameter, stays
-the place that it names. A view is converted to first, whatever its origin
-says (#1225). -/
+the place that it names, also a view where the type names its origin (#1225). -/
 def _root_.MojoGrimoire.Core.Param.keepsPlace (prm : Param) : Bool :=
-  prm.conv == .mutable || prm.conv == .ref && !(prm.ty matches .listIter _ (.view _) | .listIter _ (.held ..))
+  prm.conv == .mutable || prm.conv == .ref
 
 /-- The method that the slice `r[:]` calls. -/
 def wholeSlice : Name := Slice.name ⟨.absent, .absent, .absent⟩
 
 /-- The view of the whole of the value `r`, the slice `r[:]`, when it is a
-place or a reference that a call returns, and a view of its elements is
-expected. -/
+place, also a transferred one, which the view borrows, or a reference that a
+call returns, and a view of its elements is expected. -/
 def wholeView (r : Expr) : Expr :=
   match r with
   | .place p => .method p wholeSlice []
@@ -124,7 +123,11 @@ def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   | .listIter u (.held k o), (e, some t) =>
     let held (e : Expr) := (heldView e, some (Ty.listIter u (.held k o)))
     if let some (e, _) := givenText (heldViewTy u) (e, some t) then held e
-    else if viewable t exp && !notViewed .inferred e then held (wholeView e) else if isView t then held e else r
+    else if viewable t exp && !notViewed .inferred e then
+      -- The initializer that makes a view of a list has an error of its own (`misfitOf`).
+      (.method (.deref "$refHeld" (wholeView e)) (if t matches .list _ then viewMade else viewHeld) [],
+        some (.listIter u (.held k o)))
+    else if isView t then held e else r
   | .int, (.num (.literal _), _) => laneGiven (.int .int) r
   | .int, _ => r
   | .struct _, (.list .unknown es, some (.array u _)) =>
@@ -165,7 +168,11 @@ def balanced (op : BinOp) (a b : Expr × Option Ty) :
   | some _, none => (given (b.2.getD .unknown) a, b)
   | none, none =>
     if op == .and || op == .or then (a, b)
-    else (given (b.2.getD .unknown) a, given (a.2.getD .unknown) b)
+    else
+      -- A list beside a view stays a list: no operator but `==` takes the two (#1225).
+      let beside (r other : Expr × Option Ty) := if other.2.any isView && r.2.any fun t => t matches .list _ | .array ..
+        then r else given (other.2.getD .unknown) r
+      (beside a b, beside b a)
 
 /-- The elements of a literal that no type is expected of, where the
 literals of numbers take the type of the first number among them that has

@@ -140,7 +140,7 @@ MojoGrimoire.Check.overloadsOf 9257732507489863685
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 
-MojoGrimoire.Check.resolveUses 6266827085103445394
+MojoGrimoire.Check.resolveUses 17410114222198719582
 
 MojoGrimoire.Check.resolveTraitsIn 143055442406775112
 
@@ -150,7 +150,7 @@ MojoGrimoire.Check.resolveContentsIn 4216483239768553298
 
 MojoGrimoire.Check.resolveContents 14162497242980738882
 
-MojoGrimoire.Check.resolveFun 8393790513645922785
+MojoGrimoire.Check.resolveFun 16256232236223657792
 
 MojoGrimoire.Check.resolveUsed 17820666499320447801
 
@@ -190,7 +190,7 @@ MojoGrimoire.Check.resolveParts 17468455914488501182
 
 MojoGrimoire.Check.resolvePart 12937400349043706774
 
-MojoGrimoire.Check.resolveMethodIn 13682650187255321678
+MojoGrimoire.Check.resolveMethodIn 9669773302868180281
 
 MojoGrimoire.Check.traitsPart 10403935057673324871
 
