@@ -43,6 +43,15 @@ a fraction, but not the other functions.
 not have is an error.
 :::
 
+:::readable MojoGrimoire.Parse.namesGeneric MojoGrimoire.Parse.TyEnv.genericMethod
+*Rule: a method called through a generic type.* The name of a generic type $`T` of the library, with
+its arguments or without, is that of the type where the program declares no struct of that name and
+has imported it if it must. The call `T.m(x, e^*)` is then `x.m(e^*)` when the type of $`x` is
+$`T`, or is $`T` with some arguments where the name has none. A list literal has the type `List` in
+`List.m([1, 2])`, while an array is no `List`. An $`x` of another type is a `typeMismatch` where
+$`T` has one method $`m`, and fits none of them, `noMatchingInit`, where it has several.
+:::
+
 :::readable MojoGrimoire.Parse.bytesRead?
 *Rule: a number of given bytes.* `T.from_bytes(bs)`, for a type $`T` of numbers or of vectors, takes one
 array of bytes, or a literal of one, and the order of the bytes in brackets. The operation is on
@@ -84,6 +93,10 @@ MojoGrimoire.Parse.TyEnv.numberMethod 6372419538563934269
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
 MojoGrimoire.Parse.TyEnv.namedMember 9036192139982852784
+
+MojoGrimoire.Parse.namesGeneric 12731460062443603710
+
+MojoGrimoire.Parse.TyEnv.genericMethod 11483717616764207370
 
 MojoGrimoire.Parse.bytesRead? 2503729979399570507
 

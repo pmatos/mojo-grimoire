@@ -23,7 +23,8 @@ that an `import` made reachable through this name.
 that two imports give to different things, and an import where none may stand
 are errors of the class `invalidImport`. A name declared twice is a
 `duplicate`. A `from` import that leads back to itself is a `recursive`
-reference. A `raise` outside every function is a `raisingCall`. The name of a module is a value of a type of its own, which has no
+reference. A `raise` outside every function is a `raisingCall`, and the
+argument of an import's `@stable` can be an `invalidDecorator`. The name of a module is a value of a type of its own, which has no
 operation, so what a program does with it is no error of imports.
 Each error has the file and the line where it stands. It is a cycle, and no
 error yet, while the lookup may still find another meaning (`Stop`).
@@ -60,7 +61,7 @@ that imports itself.
 *Rule: reading a file.* A file is read when a name is first looked up in it.
 `import a` alone does not read `a.mojo`. Reading a file checks its items in
 the order of the text: an unknown module in an `import`, a name bound twice,
-and an error at file scope. Then the files of its star imports are read, the
+and an error at file scope. An `invalidDecorator` comes before all of them. Then the files of its star imports are read, the
 last one first. What is wrong with a `from` import is found only when its
 name is needed.
 :::
@@ -101,7 +102,7 @@ is nothing but an import of itself is an error.
 ```pins
 MojoGrimoire.Parse.Entity 759021075290926928
 
-MojoGrimoire.Parse.LinkErrorKind 7447241090179960910
+MojoGrimoire.Parse.LinkErrorKind 12736134889554166876
 
 MojoGrimoire.Parse.LinkError 5961322583471633106
 
@@ -129,7 +130,7 @@ MojoGrimoire.Parse.locate 12046492098779920113
 
 MojoGrimoire.Parse.readModule 3120183441051028457
 
-MojoGrimoire.Parse.checkItems 6162037992157701363
+MojoGrimoire.Parse.checkItems 18153009951305172538
 
 MojoGrimoire.Parse.lookupName 5671914149831902153
 

@@ -10,7 +10,7 @@ Members of a type called by their names (#1284, #1331, #1459).
 only says which type is meant, and is not even used. `P.__init__(a)` is the same.
 A method of a built-in type named on the type, `Int.__add__(a, b)`, is that method
 of its first argument, `a.__add__(b)`, and the methods of the operators of a number
-are the operators.
+are the operators. So is a method of a generic type, `Optional.value(a)`.
 -/
 
 namespace MojoGrimoire.Parse
@@ -148,6 +148,29 @@ def TyEnv.numberArgs (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args
   | some (g, vs, []) => if g == m then vs else args
   | _ => args
 
+/-- Whether the name `x` is that of a generic type of the library, `List` or `Optional[Int]`, that the
+file knows. -/
+def namesGeneric (prog : Program) (x : Name) : Bool :=
+  let g := genericHead x
+  (openTypes.contains g || g == "Tuple" || (libraryArity g).isSome && (!importedGenerics.contains g || prog.imported.contains g)) &&
+    (findStruct prog g).isNone
+
+/-- What the call `x.m(r, …)` of a method of the generic type `x` of the library is, with the arguments
+after `r` in `rest`: the method `m` of `r`, when the type of `r` is `x`, or `x` with some arguments when
+it has none. A list literal is a `List` there. An array is none, and any other `r` is a `typeMismatch`,
+or fits none of several methods `m`. -/
+def TyEnv.genericMethod (prog : Program) (env : TyEnv) (x m : Name) (r : Expr) (rest : List Expr) : Option Expr := do
+  let u ← (inferExpr prog env .unknown r).2
+  let (r, u) : Expr × Ty := match r, u with
+    | .list .., .array t _ => if genericHead x == "List" then ((inferExpr prog env (.list t) r).1, .list t) else (r, u)
+    | _, _ => (r, u)
+  let text := Print.tyText u
+  if x == text || x == genericHead text then
+    return bindMethod prog env (match r with | .place q => q | r => .deref "$ref" r) m rest
+  let kind ← typeKind? prog x m
+  guard kind.isMethod
+  pure (if kind == .overloaded then .call (noMatchName m) (r :: rest.map (splitKeyword · |>.2)) else misfitOf (.struct "AnyType") (some u))
+
 /-- The call `T.from_bytes(bs)` for the type `t` of numbers, named `m` with its
 brackets, on the bound arguments `args`: an operation on an array of bytes, as
 long as the type of `bs` or the literal is. -/
@@ -211,6 +234,13 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
         pure ((env.numberMethod prog q m rest).getD (bindMethod prog env q m rest))
     | [] => none
   | none =>
+    let generic := match p, args with
+      | .var x, r :: rest =>
+        if m != "__init__" && (env.lookup x).isNone && namesGeneric prog x && (splitKeyword r).1.isNone then
+          env.genericMethod prog x m r rest
+        else none
+      | _, _ => none
+    if generic.isSome then generic else
     if m == "__init__" then do
       guard p.isPath
       env.construction prog (← (inferPlace prog env p).ty) args

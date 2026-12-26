@@ -25,6 +25,14 @@ def typeOfOperands (x : Name) : Option (List Expr) := do
   let (es, _) ← ((typeOfArgs (expr n) (annotation n) n).run { toks := toks.drop 2, lines := [], bodies := [] }).toOption
   pure es
 
+/-- The error `why` of an expression, unless it is that a struct has no `__getitem__` while the
+types in the signature of its `__getitem__` are not read yet: these need one another then. -/
+def unreadGetter (why : CheckError) : M CheckError := do
+  let st ← get
+  let .notAList (.struct s) := why | pure why
+  let has (p : Program) := (findStruct p s).any (·.methods.any (·.name == "__getitem__"))
+  pure (if st.checking && has st.source && !has st.out then .recursiveStruct s else why)
+
 /-- The first error of the expression `e` where the scope `sc` ends: that of a
 function with nothing else in it, whose arguments are the variables that `e`
 names. They are values that it may take, but for a parameter that the function
@@ -51,7 +59,7 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
   let terms := inferRaw prog
   let check : Except Rejection Unit := do checkFlow terms false (← checkTypes terms false)
   match check with
-  | .error r => pure (if r.decl == askedVariable then some r.error else none)
+  | .error r => if r.decl == askedVariable then some <$> unreadGetter r.error else pure none
   | .ok _ => pure none
 
 /-- The method that the place `p` names without calling it, if it is one of a
@@ -78,34 +86,41 @@ def outputTy? (x : Name) : M (Option Ty) := do
   let t := Ty.struct (appliedName "BorrowedFileDescriptor" [])
   pure (((findFun (← get).source ("$" ++ x)).map (·.result)).filter (· == t))
 
-/-- The type that the text `x`, `type_of(e)`, names in the scope `sc`. -/
-def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
-  let some es := typeOfOperands x | outside "`type_of` of an expression that cannot be read"
-  let [e] := es | reject sc (.arityMismatch typeOfWord 1 es.length)
+/-- The type that the expression `e` has where the scope `sc` ends, if it is known.
+An error of `e` is one there. -/
+def typeOfValue? (r : Reader) (sc : Scope) (e : Expr) : M (Option Ty) := do
   let sc := { sc with static := false }
-  if e == .place (.var "None") then return .type .noneType
+  if e == .place (.var "None") then return some .noneType
   match ← typeOrTraits? r sc e with
-  | some (.type t) => return .type (← unknownType s!"AnyStruct[{Print.tyText t}]")
-  | some (.traits ks) => return .type (← unknownType s!"AnyTrait[{" & ".intercalate ks}]")
+  | some (.type t) => return some (← unknownType s!"AnyStruct[{Print.tyText t}]")
+  | some (.traits ks) => return some (← unknownType s!"AnyTrait[{" & ".intercalate ks}]")
   | _ => pure ()
   let e ← r.expr sc e
   if let some m := markIn? [e] then
     if let .call m _ := m then if let some why := (← get).marks.lookup m then reject sc why
-  if let some t := literalType? e then return .type t
+  if let some t := literalType? e then return some t
   if let .place (.var g) := e then
-    if sc.texts.contains g then return .type (.struct "StaticString")
-    if (sc.names.lookup g).isNone && (findFun (← get).out g).isSome then return .type (functionType g)
+    if sc.texts.contains g then return some (.struct "StaticString")
+    if (sc.names.lookup g).isNone && (findFun (← get).out g).isSome then return some (functionType g)
   if let .place p := e then
     if let some m ← boundMethod? sc p then reject sc (.unsupportedBoundMethod m)
-    if let some t ← literalPlace? sc p then return .type t
+    if let some t ← literalPlace? sc p then return some t
   if (← get).checking && !(e matches .place (.var _)) then
     if let some why ← errorOf sc e then reject sc why
   match ← typeOf sc e with
-  | some t => pure (.type (settledTy t))
+  | some t => pure (some (settledTy t))
   | none =>
-    if let .place (.var g) := e then if let some t ← outputTy? g then return .type t
+    if let .place (.var g) := e then if let some t ← outputTy? g then return some t
     if let some why ← errorOf sc e then reject sc why
-    outside "`type_of` of an expression whose type is not known"
+    pure none
+
+/-- The type that the text `x`, `type_of(e)`, names in the scope `sc`. -/
+def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
+  let some es := typeOfOperands x | outside "`type_of` of an expression that cannot be read"
+  let [e] := es | reject sc (.arityMismatch typeOfWord 1 es.length)
+  match ← typeOfValue? r sc e with
+  | some t => pure (.type t)
+  | none => outside "`type_of` of an expression whose type is not known"
 
 /-- The type of the place `p`, whose members may be known at compile time. That of
 an argument of the declaration around `sc` may name parameters. -/

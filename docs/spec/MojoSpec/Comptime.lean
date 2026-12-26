@@ -68,6 +68,7 @@ import MojoSpec.Comptime.Conditions
 import MojoSpec.Comptime.LiteralType
 import MojoSpec.Comptime.LiteralParams
 import MojoSpec.Comptime.TypeExpressions
+import MojoSpec.Comptime.VariableTypes
 import MojoSpec.Comptime.LocalConstants
 import MojoSpec.Comptime.TypeOf
 import MojoSpec.Comptime.Reflection
@@ -280,6 +281,8 @@ struct of the program, as the next chapter says.
 {includeReadable "." MojoGrimoire.Comptime.TypeOf "The type of an expression" MojoSpec.Comptime.TypeOf (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TypeExpressions "Types that an expression picks" MojoSpec.Comptime.TypeExpressions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.VariableTypes "Variables where a type stands" MojoSpec.Comptime.VariableTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Reflection "The members of `reflect[T]`" MojoSpec.Comptime.Reflection (level := 1)}
 {includeReadable "." MojoGrimoire.Comptime.FunctionNames "The names of functions" MojoSpec.Comptime.FunctionNames (level := 1)}

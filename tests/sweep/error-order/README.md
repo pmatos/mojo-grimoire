@@ -97,8 +97,8 @@ feature, whose issue is beside each in the `behind.json`:
 
 - three `i1429_*`, two `operand_*` and four `generated/error_implicit_copy_*`: a function
   where a value of another function type is expected, which the compiler rejects late (#937);
-- `getter_a2`, `getter_a8`, `getter_b1` and `getter_b4`: a value that is no constant in the
-  brackets of a getter's type (#1596);
+- `getter_a2` and `getter_a8`: a value that is no constant in the brackets of the type of a
+  getter, beside a parameter named `List` (#1596);
 - four `order_c*` and `generated/error_type_mismatch_357`: a wrong value set through the
   index of a list of structs (#1599).
 

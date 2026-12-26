@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.AssertPlaces
+import MojoGrimoire.Parse.OpenBlocks
 
 /-!
 The layout: which lines go on with a statement, and which blocks they form
@@ -107,17 +108,6 @@ inductive Bracket where
   | list
   deriving DecidableEq, Repr
 
-/-- A block that is open: its column, the column of its header, whether it
-holds the members of a type, and its `limit`, the column of the innermost
-`if`, `try` or declaration around it, or of a branch of one. The compiler
-finds where the block of one of these ends before it reads it, so a line that
-goes on with a statement in it stands right of the limit. -/
-structure OpenBlock where
-  column : Nat
-  header : Nat
-  members : Bool := false
-  limit : Option Nat := none
-
 /-- What the layout knows between two tokens. -/
 structure Layout where
   /-- The blocks that are open, the innermost first, and last the file. -/
@@ -130,6 +120,8 @@ structure Layout where
   (`OpenBlock.limit`), and whether the header sets that of its block. -/
   limit : Option Nat := none
   limits : Bool := false
+  /-- Whether the statement is a `match`, whose block holds cases. -/
+  cases : Bool := false
   head : Head := .plain
   /-- Whether the header of a block still waits for its `:`. -/
   waits : Bool := false
@@ -253,18 +245,6 @@ def docstringLine : List Token → Option (Option Nat)
     | _ => some none
   | _ => none
 
-/-- The tokens that lead from the innermost block to a statement at the
-column `c`, on the line `n`, and the blocks that are open then. A column
-between two blocks opens two at once, which no rule reads. -/
-def closeBlocks (c n : Nat) (blocks : List OpenBlock) : List Token × List OpenBlock :=
-  let left := blocks.takeWhile fun b => b.column > c && b.header ≥ c
-  let kept := blocks.drop left.length
-  let out : List Token := left.map fun _ => ⟨.dedent, n⟩
-  match kept with
-  | [] => (out, [{ column := c, header := c }])
-  | b :: _ => if b.column == c then (out, kept) else
-      (out ++ [⟨.indent c, n⟩, ⟨.indent c, n⟩], { column := c, header := c } :: { column := c, header := c } :: kept)
-
 /-- The start of a statement at the column `c` on the line `n`, whose tokens
 are `ts`. -/
 def Layout.newLine (st : Layout) (c n : Nat) (ts : List Token) : List Token × Layout :=
@@ -272,6 +252,7 @@ def Layout.newLine (st : Layout) (c n : Nat) (ts : List Token) : List Token × L
     { blocks, column := c, limit := (blocks.head?.map (·.limit)).getD none }
   let doc := docstringLine ts
   let top := (st.blocks.head?.map (·.column)).getD 0
+  let around := caseColumn (ts.head?.any (·.tok == .ident "case")) c st.blocks
   match st.opened with
   | some h =>
     if c > st.column then
@@ -280,10 +261,10 @@ def Layout.newLine (st : Layout) (c n : Nat) (ts : List Token) : List Token × L
         | true, some (some d) => if d > st.column then d else c
         | _, _ => c
       let limit := if st.limits then some st.column else st.limit
-      ([⟨.indent c, n⟩], { fresh (⟨c, st.column, h == .type, limit⟩ :: st.blocks) c with
+      ([⟨.indent c, n⟩], { fresh ({ column := c, header := st.column, members := h == .type, cases := st.cases, limit } :: st.blocks) c with
         docstring := (h == .function || h == .type) && doc.isSome })
     else
-      let (out, blocks) := closeBlocks c n st.blocks
+      let (out, blocks) := closeBlocks c n around
       (out, fresh blocks c)
   | none =>
     let documents := st.constant && doc.isSome && st.last != .sym ";"
@@ -295,7 +276,7 @@ def Layout.newLine (st : Layout) (c n : Nat) (ts : List Token) : List Token × L
       -- An `indent` that nothing closes marks it (`plainLines`).
       ([⟨.indent c, n⟩], { fresh st.blocks st.column with oneLine := true, member := true, limit := st.limit })
     else
-      let (out, blocks) := closeBlocks c n st.blocks
+      let (out, blocks) := closeBlocks c n around
       (out, fresh blocks c)
 
 /-- The layout after the token `t`, before the tokens `ts`. -/
@@ -312,6 +293,7 @@ def Layout.step (st : Layout) (t : Tok) (ts : List Token) : Layout :=
       let whole := h == .function || h == .type || st.blocks.head?.any (·.members) ||
         h == .constant && st.blocks.length == 1
       { st with start := false, head := h, waits := [Head.clause, .function, .type].contains h, limits,
+                cases := t == .ident "match" || t == .ident "comptime" && next == some (.ident "match")
                 limit := if whole && !st.oneLine then some st.column else st.limit
                 constant := [Tok.ident "var", .ident "case", .ident "comptime"].contains t, conditions := if t == .ident "guard" || t == .ident "comptime" && next == some (.ident "guard") then 1 else 0,
                 target := t == .ident "for" || t == .ident "comptime" && next == some (.ident "for") }
@@ -366,7 +348,7 @@ def layoutLines (last : Nat) (st : Layout) : List Token → List Token
       | some h, some (some d) =>
         if (h == .function || h == .type) && d > st.column then
           ⟨.newline, t.line⟩ :: ⟨.indent d, t.line⟩ :: t ::
-            layoutLines last { blocks := ⟨d, st.column, h == .type, st.column⟩ :: st.blocks, column := d
+            layoutLines last { blocks := { column := d, header := st.column, members := h == .type, limit := st.column } :: st.blocks, column := d
                                start := false, docstring := true, last := t.tok } ts
         else t :: layoutLines last st' ts
       | _, _ => t :: layoutLines last st' ts

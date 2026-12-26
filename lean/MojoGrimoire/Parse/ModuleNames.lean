@@ -49,7 +49,7 @@ inductive Entity where
 
 /-- What is wrong with a program of several files: an error of a class of
 its own, `invalidImport`, a name declared twice, a name that needs itself, a
-module called, a `raise` outside every function, a syntax error, or a construct
+module called, a `raise` outside every function, a decorator that an import cannot have, a syntax error, or a construct
 that the model lacks. -/
 inductive LinkErrorKind where
   | invalidImport
@@ -57,6 +57,7 @@ inductive LinkErrorKind where
   | recursive
   | moduleCall
   | raisingCall
+  | invalidDecorator
   | syntax
   | outside
   deriving DecidableEq, Repr
@@ -229,7 +230,8 @@ def checkItems (fuel : Nat) (r : ReadModule) (text : FileItems) : Link Unit :=
   | fuel + 1 => do
     let file := r.found.file
     let broken (e : SyntaxError) : Link Unit := linkFail file e.line e.message
-      (if e.message == raiseOutside then .raisingCall else .syntax)
+      (if e.message == raiseOutside then .raisingCall else if e.message == notRecursive then .invalidDecorator else .syntax)
+    if let some e := text.error then if e.message == notRecursive then broken e
     let mut seen : Std.HashMap Name Binder := {}
     for i in r.items do
       if let some e := text.error then if e.line ≤ i.line then broken e
