@@ -160,6 +160,10 @@ theorem Stays.same {d : Bool} {w : Value} (f : Flat w) : Stays d w w := ⟨f, fu
 theorem Stays.dropped {d : Bool} {w : Value} (f : Flat w) : Stays d (if d then .none else w) w := by
   cases d <;> simp [Stays, Flat, f]
 
+/-- A call that may raise gives its result even where nothing reads it. -/
+theorem Stays.kept {d b : Bool} {w : Value} (f : Flat w) : Stays d (if d && b then .none else w) w := by
+  cases d <;> cases b <;> simp [Stays, Flat, f]
+
 /-- What each run gives where it may drop the result at once: the explicit run if `d`, the other if `D`. -/
 abbrev DropQ (d D : Bool) (h h' : Held) (env : Env) (s S : St) : Post Result Result := fun r r' s' S' =>
   ∃ v v' w, r = .value v ∧ r' = .value v' ∧ Stays d v w ∧ Stays D v' w ∧ Flat w ∧ Moves h h' env s.store S.store s'.store S'.store

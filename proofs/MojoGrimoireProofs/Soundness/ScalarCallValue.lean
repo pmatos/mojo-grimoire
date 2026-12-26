@@ -93,13 +93,13 @@ of arguments of their types, when every function is safe to call with less fuel,
 evaluates its arguments, which overwrite the store for the caller's
 variables as any expression does. The call itself then changes only the
 cells of the variables it passes `mut` (`callFun_mut`). It gives back a
-value of the function's result type, or nothing when it is discarded,
-once it destroys that value. -/
+value of the function's result type. When it is discarded, it destroys that
+value and gives nothing, unless it may raise. -/
 theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Expr} (discard : Bool)
     (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
     (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
     Executes (evalCall prog fuel env (.call f args) [] [] [] discard) m (fun r store =>
-      (discard = true → r = .value .none) ∧ (discard = false → Returns fd.result r) ∧
+      (discard = true → ∃ t, Returns t r) ∧ (discard = false → Returns fd.result r) ∧
         Overwrites env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
@@ -149,20 +149,31 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
           have := pending prm p hp
           constructor <;> rintro rfl <;> exact this
         refine (callEnd_temps frame.noDeinit each (fun i q hi => ?_) tempNodup noBackArgs
-          fun eq => ?_).weaken fun _ store ⟨size, kept⟩ =>
+          fun _ => destroy_returned typed prog j t).weaken fun _ store ⟨size, kept⟩ =>
             e3.past size _ (fun l mem => (tempHigh l mem).1) kept
-        · obtain ⟨prm, hp⟩ := exists_zip_of_mem len (List.mem_of_getElem? hi)
-          obtain ⟨-, root, -, -⟩ := pending prm _ hp
-          refine ⟨root, temps q.loc (temp_mem_tempLocs (k := i) ?_)⟩
-          simp [hi, pendingValue]
-        · subst eq
-          exact destroy_returned typed prog j t
+        obtain ⟨prm, hp⟩ := exists_zip_of_mem len (List.mem_of_getElem? hi)
+        obtain ⟨-, root, -, -⟩ := pending prm _ hp
+        refine ⟨root, temps q.loc (temp_mem_tempLocs (k := i) ?_)⟩
+        simp [hi, pendingValue]
       · rintro r s' ⟨typed, e3⟩
         exact ⟨typed, e3⟩
     · rintro r s ⟨⟨v, rfl, hv⟩, grown⟩
       cases discard
       · exact ⟨nofun, fun _ => ⟨v, rfl, hv⟩, grown⟩
-      · exact ⟨fun _ => rfl, nofun, grown⟩
+      · refine ⟨fun _ => ?_, nofun, grown⟩
+        generalize diesFirst prog env (.call f args) = dies
+        cases dies
+        · exact ⟨_, v, rfl, hv⟩
+        · exact ⟨.noneType, .none, rfl, .inl ⟨rfl, rfl⟩⟩
+
+/-- A function of the library does not raise, so nothing keeps a result that no one reads. -/
+theorem diesFirst_library {prog : Program} {f : Name} (ordinary : Check.OrdinaryCallee f) (free : structFree prog f = true)
+    (builtin : findCallee prog f = none) (env : Env) (args : List Expr) : diesFirst prog env (.call f args) = true := by
+  have found : findFun prog f = none := by
+    cases found : findFun prog f with
+    | none => rfl
+    | some fd => simp [findCallee, found] at builtin
+  simp [diesFirst, raisesAtTop, found, ordinary.struct, findStruct_free ordinary free]
 
 /-- A call of the library that made nothing ends with no change: a
 discarded result, a scalar or `None`, dies with no call. -/
