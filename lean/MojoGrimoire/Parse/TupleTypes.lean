@@ -140,6 +140,20 @@ def namesTuples (prog : Program) : Program :=
     defaults := prog.defaults.map fun (key, ds) =>
       (key, ds.map fun (x, e) => (x, Expr.mapIn (Ty.withTuples prog) id e)) }
 
+mutual
+/-- The type `t` in the name of an applied type, with the type of `None` where that name has
+`None`, which reads as a value there. -/
+def Ty.namedNone : Ty → Ty
+  | .unknown => .noneType
+  | .fn ps r effect => if (appliedGeneric? r).isSome then .fn (FnParams.namedNone ps) r effect else .fn ps r effect
+  | t => t
+
+/-- The parameters `ps` with their types as `Ty.namedNone` gives them. -/
+def FnParams.namedNone : FnParams → FnParams
+  | .nil => .nil
+  | .cons x c t ps => .cons x c (Ty.namedNone t) (FnParams.namedNone ps)
+end
+
 /-- The arguments of the applied type named `s`, such as the types of the
 elements of a tuple, read from the text of the name as from a program's. -/
 def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
@@ -153,10 +167,7 @@ def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
     { textState s toks with library := true, originParams := slots, ownOrigins := slots, heldStructs := taking }
   let (.fn ps r _, _) ← read.toOption | none
   guard (appliedGeneric? r).isSome
-  -- `None` is a value where a program writes a type, and the type of an
-  -- element that is one.
-  let ts := ps.types.map fun t => if t == .unknown then .noneType else t
-  let ts := ts.map fun t => Ty.withTuples prog (Ty.bindBuiltin prog t)
+  let ts := ps.types.map fun t => Ty.withTuples prog (Ty.bindBuiltin prog (Ty.namedNone t))
   pure (if slots.isEmpty then ts else (closedTypes ts).map (openedTy s))
 
 /-- The function that hashes the keys of a dictionary or the elements of a set,
@@ -183,6 +194,7 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
   | 0, _, _ => none
   | fuel + 1, depth, s =>
     if isVectorName s then some s else
+    if s == noneTypeName then some (namedInModule depth "std.builtin.none" "NoneType") else
     if isTupleName s && depth ≥ 1 then
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
     else if isVariantName s && depth ≥ 1 then

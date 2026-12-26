@@ -168,9 +168,10 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
     destroyRef (← pointee t target) steps.destroy
     pure (.value .none)
   | "unsafe_mut_cast", [] => pure (.value (.pointer target))
-  | "unsafe_bitcast", [] | "unsafe_origin_cast", [] => do
+  -- The bytes of a text are characters of C at `ptr()`.
+  | "unsafe_bitcast", [] | "unsafe_origin_cast", [] | "ptr", [] => do
     pure (.value (.pointer (.address (addressWord (← target.number t)))))
-  | "as_imm", [] | "copy", [] | "ptr", [] | "$cText", [] | "$bytesAt", [] => pure (.value (.pointer target))
+  | "as_imm", [] | "copy", [] | "$cText", [] | "$bytesAt", [] => pure (.value (.pointer target))
   | "$shown", [] => do
     let bytes ← readToZero (← target.number t).toNat longestText
     pure (.ref (← alloc (.string (← programText bytes.toList "a text for C"))))

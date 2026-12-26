@@ -21,8 +21,7 @@ The conversions that a program writes as calls of a type: `T(x)` for a
 number type `T`, `Bool(x)` and `String(x)` (#1331, #238).
 
 `T(x)` of a number or a `Bool` gives its value wrapped or rounded to `T`,
-and of a literal of a number it is a constant. `T()` is zero, and `NoneType()`
-is `None`. `Bool` of a number is a value too, not a test that the compiler
+and of a literal of a number it is a constant. `T()` is zero. `Bool` of a number is a value too, not a test that the compiler
 knows. A list literal
 of one value converts as the value does (`valueOfList`). A struct that conforms
 to `Intable` is converted by its `__int__`, to `Float64` by its
@@ -35,6 +34,15 @@ number type, but the text that `Int` reads. The bounds of a number type,
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The call `NoneType()` or `NoneType(None)` of the type of the library (#1907). No other
+argument makes one. -/
+def noneConversion? (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
+  guard (f == "NoneType" && builtinName prog f)
+  match args.get with
+  | [] => pure (.call noneTypeName [.call noneCall []], some noneTy)
+  | [(e, some .noneType)] => pure (.call noneTypeName [e], some noneTy)
+  | rs => pure (.call (noMatchName "NoneType") (rs.map (borrowedTransfer ·.1)), some noneTy)
 
 /-- The call of the method `m` that converts the value `e` of type `t`,
 when that is a struct that conforms to the trait `k`, or to `kRaising`, whose
@@ -167,8 +175,7 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
     else args.map fun args => walkedArgs prog f (lengthArgs prog f args)
   if let some r := iterFunction prog f args <|> env.iterValue? prog f args then some r else
   if let some r := vectorConversion prog f args <|> underivedInit? prog f args then some r else
-  -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
-  if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
+  if let some r := noneConversion? prog f args then some r else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> env.typedSpanOf prog f args <|>
       heldSpanOf prog f args <|> sliceCreation prog f args then some r else
   let held := args.map (·.map (env.heldElement prog))
@@ -188,7 +195,6 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
       else some (numberConversion prog t e u)
     | _ => none
   | none =>
-    if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.call noneCall [], some .noneType) else
     if f != "Bool" || !builtinName prog f then none else
     match args.get with
     | [] => some (.bool false, some .bool)

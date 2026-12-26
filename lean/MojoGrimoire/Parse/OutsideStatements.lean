@@ -46,7 +46,7 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
     if augOps.any (·.1 == f) then
       writeOutside p <|> Expr.typedOutside sc env (.call f (.place (sc.assigned env p) :: rest))
     else Expr.typedOutside sc env e
-  | .expr e | .discard e => env.pointerValueOutside e <|> used (resultUnused e)
+  | .expr e | .discard e => env.pointerValueOutside e <|> used e
   | .assign p e =>
     writeOutside p <|> env.pointerAssignOutside p e <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|>
       if p matches .var _ && (env.placeTy sc.prog p).isNone then used e else Expr.typedOutside sc env e

@@ -10,12 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.textSpan MojoGrimoire.Core.isTextSpan MojoGrimoire.Core.staticName MojoGrimoire.Core.staticText MojoGrimoire.Core.staticField MojoGrimoire.Core.byteSpan MojoGrimoire.Core.codepointName MojoGrimoire.Core.codepointTy
+:::readable MojoGrimoire.Core.textSpan MojoGrimoire.Core.isTextSpan MojoGrimoire.Core.staticName MojoGrimoire.Core.staticText MojoGrimoire.Core.staticField MojoGrimoire.Core.byteSpan MojoGrimoire.Core.codepointName MojoGrimoire.Core.codepointTy MojoGrimoire.Core.noneTypeName MojoGrimoire.Core.noneTy
 *Definition: views of a text.* A `StringSpan` is a view of a text, or of a part of
 it: it refers to the text and holds no copy. `StringSlice` is another name for it.
 A `StaticString` is a view of a literal, which never dies, so it is a value that
 refers to no variable. The view of the bytes of a text is a `Span[UInt8, _]`.
-A `Codepoint` is the number that Unicode gives a character.
+A `Codepoint` is the number that Unicode gives a character. `NoneType` is a type of the
+library too, with one value.
 :::
 
 :::readable MojoGrimoire.Core.heldViewTy
@@ -50,4 +51,8 @@ MojoGrimoire.Core.codepointTy 5517970770969953040
 MojoGrimoire.Core.heldViewTy 16569168651830801882
 
 MojoGrimoire.Core.plainViews 6670736307885214725
+
+MojoGrimoire.Core.noneTypeName 6313979146609051805
+
+MojoGrimoire.Core.noneTy 10343635745810651421
 ```

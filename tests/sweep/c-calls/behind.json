@@ -1,23 +1,4 @@
 {
   "note": "Probes of tests/sweep/c-calls/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "c-calls/clong_mixed": 1907,
-    "c-calls/dead_fnval": 1907,
-    "c-calls/dead_len": 1907,
-    "c-calls/dead_try2": 1907,
-    "c-calls/dead_var": 1907,
-    "c-calls/none_ret_chain": 1907,
-    "c-calls/none_ret_print": 1907,
-    "c-calls/none_var": 1907,
-    "c-calls/noprint_close": 1907,
-    "c-calls/noret_use": 1907,
-    "c-calls/own_char": 1907,
-    "c-calls/own_longlong": 1907,
-    "c-calls/own_ulong": 1907,
-    "c-calls/own_ulonglong": 1907,
-    "c-calls/pp_x": 1907,
-    "c-calls/result_none_print": 1907,
-    "c-calls/result_none_return": 1907,
-    "c-calls/value": 1907
-  }
+  "behind": {}
 }

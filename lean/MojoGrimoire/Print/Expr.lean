@@ -104,7 +104,6 @@ def placeText : Place → String
   -- The point of a number would join the member's.
   | .deref _ (.int k) => "(" ++ intText k ++ ")"
   | .deref _ (.num x) => "(" ++ numberText 0 x ++ ")"
-  | .deref "$refNone" _ => "NoneType()"
   -- The dot after a number would be read as part of it.
   | .deref _ e => parenIf (e matches .int _ | .num _) (exprText 13 e)
 

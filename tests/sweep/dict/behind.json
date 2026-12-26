@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/dict/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "dict/bs_s34": 1770,
-    "dict/bs_s35": 1770,
     "dict/bs_s36": 1770,
     "dict/bu_u17": 1225,
     "dict/cm_c11": 1597,

@@ -187,7 +187,7 @@ MojoGrimoire.Check.ownTraits 3147627028983206089
 
 MojoGrimoire.Check.typeTextTy 3982664231271805056
 
-MojoGrimoire.Check.typeNameTy 15986738342623107956
+MojoGrimoire.Check.typeNameTy 7289674874261998335
 
-MojoGrimoire.Check.typeNameTy.preludeTy 13393248491383759235
+MojoGrimoire.Check.typeNameTy.preludeTy 9933100512566937803
 ```

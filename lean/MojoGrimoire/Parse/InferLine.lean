@@ -157,6 +157,8 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
     List Stmt × TyEnv :=
   match s with
   | .ret (some e) => (sc.returned env e, env)
+  -- A bare `return` gives the one value of `NoneType` (#1907).
+  | .ret none => (if sc.out.isNone && sc.result == noneTy then sc.returned env (.place (.var "None")) else [s], env)
   | s =>
     if let some ss := env.wrongTarget? sc.prog s rest then
       ss.foldl (init := ([], env)) fun (done, env) s =>

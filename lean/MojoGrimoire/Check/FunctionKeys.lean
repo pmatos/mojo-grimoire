@@ -38,6 +38,10 @@ the type as Mojo writes it, or `?` when that does not say all of it. -/
 def functionKey (t : Ty) : String :=
   if t matches .fn .. && saysAll t then Print.tyText t else "?"
 
+/-- What stands for the type of `None` as a type argument of an instance. No program can
+write it. -/
+def noneKey : String := "$None"
+
 /-- The name of the type `t` as a type argument of an instance, which
 holds a `?` for a type that no instance takes. -/
 def tyKey : Ty → String
@@ -49,7 +53,7 @@ def tyKey : Ty → String
   | .array t n => s!"Array[{tyKey t}, {n}]"
   | t@(.listIter u (.view _)) =>
     if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
-  | .noneType => "NoneType"
+  | .noneType => noneKey
   | t => functionKey t
 
 /-- The characters of `cs` before the `)` that closes the bracket they stand in,

@@ -111,13 +111,13 @@ def tyText : Ty → String
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
-  | .noneType => "NoneType"
-  | .unknown => "None"
+  | .noneType | .unknown => "None"
   | .struct "Hasher[]" => "DefaultHasher"
   | .struct "Writer[]" => "Some[Writer]"
   | .struct "SomeHasher[]" => "Some[Hasher]"
   | .struct "Slice[]" => "Slice"
   | .struct "Never[]" => "Never"
+  | .struct "NoneType[]" => "NoneType"
   | .struct "StaticString[]" => "StaticString"
   | .struct "StringSlice[]" => "StringSlice"
   | .struct "Codepoint[]" => "Codepoint"
@@ -129,7 +129,7 @@ def tyText : Ty → String
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
   | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"
   | .listIter (.struct "C text") (.pointer k o) => s!"CStringSpan[{originText k o}]"
-  | .listIter .noneType (.pointer k o) =>
+  | .listIter (.struct "NoneType[]") (.pointer k o) =>
     (match k with
       | .changing => "Mut"
       | .reading => "Imm"
