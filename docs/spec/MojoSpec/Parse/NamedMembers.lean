@@ -59,6 +59,11 @@ other operand of an operator.
 `T.from_bytes(e)` for a type of numbers makes a number of the bytes `e`.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.viewInit?
+*Rule: `__init__` on a view.* `s.__init__(…)` makes a new view and leaves `s` as it is. With no argument the
+new view has no elements, and with a list or an array it is `Span(…)` of it.
+:::
+
 ```pins
 MojoGrimoire.Parse.TyEnv.namesType? 12916688420832839545
 

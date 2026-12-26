@@ -175,6 +175,11 @@ end comes after the body's uses and what it leaves at a return.
 Last, `main` must be declared.
 :::
 
+:::readable MojoGrimoire.Check.Stmt.unraised MojoGrimoire.Check.blockUnraised
+*Rule: a loop that may raise where nothing may.* A `for` whose pattern tests the length of a sequence is a
+`raisingCall` in a function without `raises`. That comes after every other error of the function's body.
+:::
+
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 

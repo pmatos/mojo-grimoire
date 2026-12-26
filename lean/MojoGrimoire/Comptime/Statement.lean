@@ -145,6 +145,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     refuseAssigned r sc p e
     let known ← r.known sc p
     if let some (.value v t) := known then
+      -- A part of a pattern that names a constant stays one, a target that finds no place.
+      if (Parse.unpackPart? e).isSome then
+        return simple (.assign (.deref "" (← erroneous sc (.immutablePlace p))) e)
       if isLiteralType t then
         unless isValueOf (← r.expr sc e) t do reject sc (.typeMismatch t .unknown)
         return { out := [], scope := sc }
@@ -157,6 +160,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       return simple (.expr (← partCall r sc part (Print.exprText 0 (.place p)) (some e)))
     let p ← writtenPlace r sc p
     let e ← r.expr sc e
+    if (Parse.unpackPart? e).isSome && (← literalPlace? sc p).isSome then
+      return simple (.assign (.deref "" (← erroneous sc (.immutablePlace p))) e)
     if let some t ← literalPlace? sc p then unless isValueOf e t do reject sc (.typeMismatch t .unknown)
     pure (simple (.assign p e))
   | .expr (.call "$ctassert" (c :: _)) => do

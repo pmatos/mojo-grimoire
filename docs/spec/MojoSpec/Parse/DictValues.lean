@@ -81,6 +81,11 @@ initializer's parameters when it is a type of dictionaries. The arguments of an 
 memory may have names (`ownerOf?`).
 :::
 
+:::readable MojoGrimoire.Parse.untypedSought?
+*Rule: seeking what has no type.* In `.c in s` for a text `s`, a view of any origin is expected, so
+the type of `.c` stays open, `arityMismatch`. Braces with names are no number and no text, `typeMismatch`.
+:::
+
 ```pins
 MojoGrimoire.Parse.dictTypes? 12027233280921246451
 

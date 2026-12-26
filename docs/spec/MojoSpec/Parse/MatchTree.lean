@@ -41,6 +41,18 @@ the first with 3. When the cases together cover the type, the last question is
 not needed: the subject is used for it, but it decides nothing.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.checkTests
+*Rule: which error of a test comes first.* Tests that are chosen from together, as the numbers of several cases,
+are checked together, before the statements that they lead to. The tests of a text are checked one by one, each
+before its case:
+
+```
+match n:
+    case 1: print(nosuch)
+    case "a": pass          # typeMismatch comes first
+```
+:::
+
 ```pins
 MojoGrimoire.Parse.CaseRow 6968398094176667292
 

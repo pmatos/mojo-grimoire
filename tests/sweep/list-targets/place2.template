@@ -1,0 +1,6 @@
+def r() raises: pass
+
+
+#each
+$body
+#end

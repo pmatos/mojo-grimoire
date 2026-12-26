@@ -217,10 +217,13 @@ def armExpected (exp : Ty) (a : Expr) : Ty :=
 
 /-- The type expected of the arm `a` beside the arm `b` (`armExpected`). Where nothing
 is expected of the conditional, `.c` is a member of the type of `b`, which `infer` gives. A
-literal has a type of its own, without the members of the one that it gets by default. -/
+literal has a type of its own, without the members of the one that it gets by default, and that no call
+makes. -/
 def armBeside (exp : Ty) (a b : Expr) (infer : Expr → Expr × Option Ty) : Ty :=
   if exp != .unknown || !lacksType a || lacksType b then armExpected exp a else
-  match armTy? (infer b) with
+  let r := armTy? (infer b)
+  if !startsExpected a && r matches some (.integer _) | some (.float _) | some (.text _) then .unknown else
+  match r with
   | some (.integer _) => .struct "IntLiteral"
   | some (.float _) => .struct "FloatLiteral"
   | some (.text _) => .struct "StringLiteral"

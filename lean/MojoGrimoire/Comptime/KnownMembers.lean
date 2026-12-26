@@ -22,6 +22,15 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- The type that the member `m` of the library type of the value `p` is, so that a call
+of it makes a value: `xs.T(4)` on a list `xs` (#1597). -/
+def calledType? (sc : Scope) (p : Place) (m : Name) : M (Option Ty) := do
+  unless typeMemberNamed m do return none
+  let some t ← typeOf sc (.place p) | return none
+  match libraryMember? (← get) t m with
+  | some (.type u) => pure (some u)
+  | _ => pure none
+
 /-- The type that a trait gives the member that `t` names, as `T.E`, where `T` is
 a type parameter, or `Self` in a trait. -/
 def fixedMember? (r : Reader) (sc : Scope) (t : Ty) : M (Option Ty) := do

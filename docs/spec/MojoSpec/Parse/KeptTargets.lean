@@ -35,6 +35,12 @@ the element when it assigns the value. So with a range, `f` is called once more 
 there are values, but the getter is not.
 :::
 
+:::readable MojoGrimoire.Parse.fieldOfCall? MojoGrimoire.Parse.TyEnv.findsNone
+*Definition: a target that finds no place.* `1`, `a + 1`, a call that returns a
+value, and a field of what such a call returns are values of their own. Nothing
+can be stored into them, and nothing of them is kept.
+:::
+
 ```pins
 MojoGrimoire.Parse.keptTargets 10040974918292933859
 

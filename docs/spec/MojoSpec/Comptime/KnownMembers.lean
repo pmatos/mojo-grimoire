@@ -51,6 +51,11 @@ trait fixes `E` as the type of a number. A member that a trait asks for as a
 function cannot be called through the type parameter: `noMatchingMethod`.
 :::
 
+:::readable MojoGrimoire.Comptime.calledType?
+*Rule: a type that a value names.* A member of the type of a value may be a type itself, as `T` of a list. A call
+of it, `xs.T(4)`, makes a value of that type.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.fixedMember? 3352600907689455275

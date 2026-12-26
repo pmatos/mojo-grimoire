@@ -188,8 +188,8 @@ def repeatedConstants : M Unit := do
       seen := (x, constant) :: seen
 
 /-- Reads the statements of a block that is checked as it is declared. Each
-error stands where its statement does, and what follows a `return` is read
-too. -/
+error stands where its statement does, that of a target in its place in the pattern, and
+what follows a `return` is read too. -/
 def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
@@ -211,9 +211,16 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
             addHeadCopy sc [error]
             pure []
           | _ => pure []
-        pure { out := [error], scope := sc.dynamics bound }
+        let out := match s, patternOwner? s, error with
+          | .assign _ v, some _, .expr e => .assign (.deref "" e) v
+          | _, _, error => error
+        pure { out := [out], scope := sc.dynamics bound }
     let extra ← takeExtra
-    pure (before ++ extra ++ places ++ read.out ++ (← declaredBlock r read.scope rest))
+    let after ← declaredBlock r read.scope rest
+    if (patternOwner? s).isNone then return before ++ extra ++ places ++ read.out ++ after
+    -- The statements of a pattern stay together: what its targets need is checked after them.
+    let (parts, after) := patternSplit (read.out ++ after)
+    pure (parts ++ before ++ extra ++ places ++ after)
 
 /-- The claims that hold in the types of a signature: `facts`, and those of its
 own `where` in `sig`, the signature of the declaration `key` (`names` are in scope). One with an

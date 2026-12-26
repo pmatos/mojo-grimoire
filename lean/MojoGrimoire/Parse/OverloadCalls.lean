@@ -133,7 +133,7 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
 
 /-- Whether each value in the braces with names `e` has a type, or is such braces too. -/
 def TyEnv.knownBraces (prog : Program) (env : TyEnv) : Expr → Bool
-  | e@(.call _ es) => if isUntypedBraces e then es.attach.all fun ⟨e, _⟩ => env.knownBraces prog e else (env.leafTy prog e).isSome
+  | e@(.call _ es) => if isUntypedBraces e then es.attach.all fun ⟨e, _⟩ => env.knownBraces prog e else e == openMember || (env.leafTy prog e).isSome
   | e => (env.leafTy prog e).isSome
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype

@@ -74,21 +74,6 @@ def withType (x : Name) (e : Expr) : Expr :=
   | .call _ args => .call x args
   | e => e
 
-mutual
-/-- The name of the member that the expression starts with, and whether it is called. -/
-def startName? : Expr → Option (Name × Bool)
-  | .call f (.str c :: _) => some (c, f == caseOfExpected true)
-  | .place p | .transfer p | .copy p | .method p _ _ => placeStartName? p
-  | .callValue _ c _ => startName? c
-  | _ => none
-
-/-- `startName?` for a place. -/
-def placeStartName? : Place → Option (Name × Bool)
-  | .deref _ e => startName? e
-  | .field p _ | .index p _ | .transferred p => placeStartName? p
-  | .var _ => none
-end
-
 /-- Whether a struct of the program has a method `c` that a value of `.c` or a call
 `.c(…)` needs the type for: any where nothing calls it and it is no constant and no case, and
 one with parameters in brackets where something does. -/

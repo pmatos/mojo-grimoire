@@ -28,12 +28,6 @@ key and the value $`e`, but not in its own iterable. A part of a pattern may be 
 place that exists already, as in `[1 for a[0] in xs]`, which each round assigns to.
 :::
 
-:::readable MojoGrimoire.Parse.placelessCall MojoGrimoire.Parse.placelessTarget? MojoGrimoire.Parse.placelessPart? MojoGrimoire.Parse.storedNowhere
-*Rule: a target that finds no place.* A target that is an expression with a value of
-its own, as `1` in `[a for (a, 1) in xs]`, is read as a value after the iterable. Then
-the program is rejected with `immutablePlace`.
-:::
-
 ```pins
 MojoGrimoire.Parse.compClauses 2571284415612181801
 

@@ -76,10 +76,13 @@ def BodyScope.armsTy (sc : BodyScope) (env : TyEnv) (exp : Ty) (a b : Expr) : Ty
   if startsExpected a then armBeside exp a b fun _ => infer b else armBeside exp b a fun _ => infer a
 
 /-- Evaluates the arm `e` of a conditional whose arms `a` and `b` have no common type, for
-the errors in it (`discardedArm`). The type `t` is expected of `.c`. -/
+the errors in it (`discardedArm`). The type `t` is expected of `.c`. Braces with names
+beside a literal are no value of its type. -/
 def BodyScope.dropArm (sc : BodyScope) (t : Ty) (a b e : Expr) : LowerM Unit := do
   let env := (← get).env
   sc.emit (if startsExpected e then .discard (inferExpr sc.prog env t e).1 else
+    if namesValues e && namesValues a != namesValues b then
+      .discard (.call (noMatchName condCall) (bracedValues (inferExpr sc.prog env .unknown e).1)) else
     discardedArm (inferExpr sc.prog env .unknown) a b e)
 
 /-- Whether the inferred arm `e` is a value that a call or an operation

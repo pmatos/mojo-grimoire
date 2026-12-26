@@ -24,7 +24,10 @@ and then takes them in its steps. The changes that the late getters among
 its operands make wait for it (`settleSteps`): each is made once the
 operation is done, after those of the operations nested in its operands
 and before what an enclosing operation locates after it. No change waits
-past the end of a statement, of a branch or of a loop's body.
+past the end of a statement, of a branch or of a loop's body. A late
+getter that raises where nothing may is an error no later than at the end
+of the outermost operation. The operand of `-`, `~` and `not`, the two sides of
+`and` and `or`, and the index of a list are not such operands: a getter there is called at once.
 :::
 
 :::readable MojoGrimoire.Check.turnLiteral

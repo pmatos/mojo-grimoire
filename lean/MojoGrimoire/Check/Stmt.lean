@@ -91,7 +91,7 @@ first; then errors in the initializer take their ordinary place among the
 duplicate-name and invalid-type diagnostics. -/
 def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   rejectTypeName prog t
-  if init.isNone && leavesOrigin t then throw (CheckError.invalidType t)
+  if init.isNone && (t == .unknown || leavesOrigin t) then throw (CheckError.invalidType t)
   -- A constant and an argument in brackets are checked as variables of such a name.
   if let some e := init then
     if x.startsWith "check__" && takesReference t then return ← checkConstantFunction prog t e (checkExpr prog e)
@@ -299,6 +299,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     deadValue prog e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
+    rejectRaisingHole prog args
     operation (deferMatch? (some fun _ => pure ())
         ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
       (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do

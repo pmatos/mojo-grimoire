@@ -78,6 +78,18 @@ def argOwn (prog : Program) : Expr → CheckM Unit
     else rejectHiddenBase prog p
   | e => ownArgs prog [e]
 
+/-- Rejects a subscript read late (`lateGetter`) in a t-string among the arguments `args` of
+`print`, when it raises and nothing may raise there. A t-string is made where it stands, so that
+only what is wrong before the subscript, or in it, comes first (#1595). -/
+def rejectRaisingHole (prog : Program) (args : List Expr) : CheckM Unit := do
+  if (← get).raises then return
+  let raising (e : Expr) : Bool := match e with
+    | .call f _ | .withDrops (.call f _) .. => lateGetter prog f && (findCallee prog f).any (·.raises)
+    | _ => false
+  let some i := args.zipIdx.findIdx? fun (e, i) => isHole args i && raising e | return
+  (args.take (i + 1)).forM fun e => unless unsettled e do argOwn prog e
+  throw .raisingCall
+
 /-- Types the own expression of the value `e`, which the compiler types
 before it converts `e` to the type expected (#96 part 11): a literal with
 no type expected in full, since its own elements give its type, a call by

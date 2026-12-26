@@ -189,7 +189,9 @@ behaved alike. The `random_*` probes of `comptime-if/` and
       `reach_ret_recursion`). But `comptime assert`, the conditions of
       `comptime if` and constants written there still are
       (`reach_ret_assert`, `reach_ret_ctif`, `reach_ret_const`). With `else:` around the rest, they are not.
-11. **The first error.** All errors of checking come before any of this kind,
+11. **The first error.** A constant with an error of its own gives that error also where a condition
+    or a type needs its value (`order1_*`). In `T if c else U` as a type, a name that `c` lacks comes before
+    an arm that is no type (`c_order_4` in [type-places](../type-places/README.md)). All errors of checking come before any of this kind,
     in every function of the file (`reach_order_flow_other_fn`). Among these,
     a function's own errors come before those of the functions it calls, in
     the order of the text (`reach_order_two_asserts`,

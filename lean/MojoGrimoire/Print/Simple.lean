@@ -78,7 +78,7 @@ the part `*_`, for which no statement stands, where the statements `ms` of the
 pattern say that there is one. -/
 def withSkipped (h : Name) (ms : List Stmt) (parts : List String) : List String :=
   let opened := ms.any fun
-    | .expr (.call "$length" [.place (.var x), _, .bool more]) => x == h && more
+    | .expr (.call "$length" (.place (.var x) :: _ :: .bool more :: _)) => x == h && more
     | _ => false
   let own := ms.filter (patternOwner? · == some h)
   if !opened || own.any takesRest then parts else
@@ -103,7 +103,10 @@ def patternText (kind : PatternKind) (ms : List Stmt) (inner : Bool := false) : 
           if isUnpacked x || isHeldSequence x then patternText kind ms true fuel x else partMark kind s ++ x
         | .refDecl x _ => partMark kind s ++ x
         | .assign (.deref _ (.call "$late" [e])) _ => partMark kind s ++ exprText 0 e
-        | .assign (.deref x e) _ => if isHeldSequence h && x != "$refNone" then exprText 0 e else placeText (.deref x e)
+        | .assign (.deref x e) _ =>
+          if isHeldSequence h && x != "$refNone" then
+            (if e matches .call "$operator" _ then "ref " else "") ++ exprText 0 e
+          else placeText (.deref x e)
         | .assign p _ => placeText p
         | s => partMark kind s ++ "_"
     if isHeldSequence h then "[" ++ ", ".intercalate (withSkipped h ms parts) ++ "]" else

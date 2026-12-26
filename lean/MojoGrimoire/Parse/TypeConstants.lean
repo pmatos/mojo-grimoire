@@ -29,6 +29,9 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .list u, "_PointerType" => named (Print.tyText (elementPointer u))
     | .array .., "IteratorType" | .array .., "IteratorOwnedType"
     | .list _, "IteratorType" | .list _, "IteratorOwnedType" | .list _, "_InteriorOrigin" => named (Print.tyText t ++ "." ++ m)
+    | .listIter u (.pointer ..), "T" => named (Print.tyText u)
+    | .listIter _ (.pointer .changing _), "mut" => some (.bool true, some .bool)
+    | .listIter _ (.pointer .reading _), "mut" => some (.bool false, some .bool)
     | .listIter u (.view _), _ =>
       if isTextSpan t then none else if m == "T" then named (Print.tyText u)
       else if viewMembers.types.contains m then named (Print.tyText t ++ "." ++ m) else none

@@ -23,7 +23,7 @@ and its three companion pages, put in two sentences:
    that an expression gives no reference (`notAReference`), in a `ref`
    binding and where a field, subscript or method needs a place.
 
-Ten points follow from the two, each found with the probes below:
+Eleven points follow from the two, each found with the probes below:
 
 - **An assignment to a name.** `z = e`, where nothing declares `z`, and `None = e`
   report the errors of `e` first, those of the implicit copies inside it too. A
@@ -61,6 +61,13 @@ Ten points follow from the two, each found with the probes below:
   `duplicate`, and only then what keeping the value needs: its conversion to a written
   type, the use of a variable without a value, and a method without a call, as in
   `var f = s.upper` (`again_*`).
+- **A subscript that may not raise.** A subscript `s[1]` that is an operand calls its
+  getter with the operation that takes it. Where nothing may raise and the getter raises,
+  `raisingCall` therefore comes after the errors of the later operands and of the
+  operation, as in `two(s[1], zz)`, `print(s[1], zz)` and `s[1] + zz`. The getter is called
+  at once, and its error comes first, in a t-string, as the operand of `-`, `~` or `not`, on
+  either side of `and` or `or`, and as the index of a list. Any other call that raises is an
+  error in its turn (`late*`).
 
 Before part 2 was applied to references, 1,909 of the 1,994 agreed; after
 it, 1,933, and the conformance suite still agrees on every program
@@ -87,11 +94,11 @@ together: `operand_*`, `order_*`, `getter_*` and `fixed_*`.
 `random_pairs` is a check of the finished rule on programs that it was not made from: 600
 random programs, each with two errors, of which 54 are kept here. The model named the
 compiler's error in 599. The other one, `r126`, led to the 48 `again_*` probes and the
-last point above; all 600 agree since.
+point about a name declared again; all 600 agree since. The 159 `late*` probes fitted the last point.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 616 of the 629 probes here and
+Steps 1 to 5 of the loop are done. The model agrees with 767 of the 788 probes here and
 with all but five of the `generated/error_*` programs. The others wait for another
 feature, whose issue is beside each in the `behind.json`:
 
@@ -100,7 +107,11 @@ feature, whose issue is beside each in the `behind.json`:
 - `getter_a2` and `getter_a8`: a value that is no constant in the brackets of the type of a
   getter, beside a parameter named `List` (#1596);
 - four `order_c*` and `generated/error_type_mismatch_357`: a wrong value set through the
-  index of a list of structs (#1599).
+  index of a list of structs (#1599);
+- `late2_d3` and `late3_a2`: two targets with an index, `s[1], s[2] = s[1], zz` (#1599);
+- `late3_e5`, a number made from two values, `Int(s[1], zz)` (#1596);
+- six `late*` programs with two errors in a t-string (#1820), and `late3_e9`, a text sought in a list
+  of numbers (#1770).
 
 ## Folded issues
 

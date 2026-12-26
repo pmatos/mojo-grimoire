@@ -198,6 +198,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | none, t => pure (if m == danglingName && args.isEmpty && isPointer t then danglingPointer t else
       .method (.var (Print.tyText t)) m args)
   | _ =>
+    if let some t ← calledType? sc p m then return ← constructed r sc t call args
     let checking := (← get).checking
     -- The pass that computes nothing has refused a constant that is a literal.
     let q ← match ← r.place sc p with

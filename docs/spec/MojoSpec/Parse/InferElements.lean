@@ -37,6 +37,12 @@ is read first, then the index of its place is evaluated, and then the element is
 stored. The next element is read after that.
 :::
 
+:::readable MojoGrimoire.Parse.loopedName MojoGrimoire.Parse.TyEnv.valuePart
+*Rule: a name for what a getter gives.* When the getter of a struct gives a value, that value has no
+place, so `ref a` in a pattern for the struct is `escapingReference`. A name in a `for` without `ref` may
+stand for such a value.
+:::
+
 ```pins
 MojoGrimoire.Parse.lengthError 9659905167323383814
 

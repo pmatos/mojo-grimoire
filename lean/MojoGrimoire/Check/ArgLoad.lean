@@ -118,4 +118,18 @@ theorem lex_of_le {a b m n : Nat} (h : a ≤ b) (k : m < n) :
   · exact Prod.Lex.left _ _ h
   · subst h; exact Prod.Lex.right _ k
 
+/-- The type of an operand, the call of `f`, before the operation is matched, by
+`check`. For a subscript read late (`lateGetter`), unless it is read `atOnce`, what
+its match makes in the tier of copies (`copyTier`) waits for the match of
+the operation that takes it, after its arguments are typed by `args` (#1398). That it raises where
+nothing may is no error yet (`owed`). -/
+def typeGetter (prog : Program) (f : Name) (atOnce : Bool) (args : CheckM Unit)
+    (check : CheckM Ty) : CheckM Ty := do
+  unless lateGetter prog f do return ← check
+  let s ← get
+  modify ({ · with slotted := true })
+  let t ← if !atOnce && s.copyChecks then do args; withoutCopies check else check
+  modify ({ · with slotted := s.slotted, owed := s.owed })
+  pure t
+
 end MojoGrimoire.Check

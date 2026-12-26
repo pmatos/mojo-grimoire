@@ -352,8 +352,9 @@ def BodyScope.ownsRight (sc : BodyScope) (env : TyEnv) (e : Expr) : Bool :=
 the first, by `compare`, and the last, once `e` is evaluated (#1819). A literal has no type
 of its own, and a getter that is read late runs for each. A comparison that takes a
 transfer `var` leaves nothing for the next one, and a list literal that is the
-`second` operand is an array for the next one. -/
+`second` operand is an array for the next one. Braces with names are the error of the first one. -/
 def BodyScope.twoUses (sc : BodyScope) (second : Bool) (compare : Expr → Expr) (e : Expr) : LowerM (Expr × Expr) := do
+  if isUntypedMember e && !startsExpected e then return (e, e)
   let e ← sc.hoist e
   let env := (← get).env
   match e with

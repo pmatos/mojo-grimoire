@@ -100,8 +100,7 @@ are in `tests/parse/type_places.cases.json`.
 The model follows these points (`Parse/TypeExpression.lean`,
 `Comptime/TypeExpressions.lean`, `Comptime/VariableTypes.lean`, `Check/NamedValues.lean`, `Check/TypeMembers.lean`). `behind.json` lists what it differs on:
 a member of a parameter in brackets or of `*x` (`va_m_*`, `va_tp_nm`), a number with empty or
-two brackets (`va_p_em`, `va_p_two`), `List[x.MAX]` (`va_p_lsm`), a conditional type that is called (`t_expr_if_ctor`), and an unknown
-name in an arm beside other errors (`c_order_4`), methods of generic types
+two brackets (`va_p_em`, `va_p_two`), `List[x.MAX]` (`va_p_lsm`), a conditional type that is called (`t_expr_if_ctor`), methods of generic types
 as values or with their receiver as an argument (`b_*`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
 `mb_set_add`, `mb_span_len`), brackets before a member or keyword arguments (`br_40`, `br_55`), a call of
 a name with empty brackets (`br_81`), and a type that a `for` or an `if` takes

@@ -339,7 +339,9 @@ def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) :
   unless ← appliesHere x do return none
   if x == "Variant" then return some (← bareVariant <$> read args)
   if x == "StaticTuple" || x == "IndexList" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
-  if x == "Counter" then return some (.call counterCall (← read values))
+  if x == "Counter" then
+    let (names, es) := ((← read args).map splitKeyword).unzip
+    return some (.call (if names.all (·.isNone) then counterCall else noMatchName x) es)
   some <$> (do collectionValue x none (← read args))
 
 /-- Whether `p` names a type of variants. -/
@@ -382,6 +384,9 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) (value : P Exp
   if x == "Variant" && (t matches .fn .nil ..) then return .expr (bareVariant (← given))
   if x == "Variant" && !copies then return .expr (.list t (← variantValues (← given)))
   if collectionNames.contains x && !copies then return .expr (← collectionValue x t (← given))
+  if (x == "Set" || x == "Counter") && !copies then
+    let (names, es) := ((← given).map splitKeyword).unzip
+    return .expr (if names.all (·.isNone) then .list t es else .call (noMatchName x) es)
   .expr <$> appliedCall t values args value
 
 /-- Reads `.c` or `.c(…)`, a case or another member of the type that is

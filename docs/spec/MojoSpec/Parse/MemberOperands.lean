@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.memberMethods MojoGrimoire.Parse.besideMember MojoGrimoire.Parse.memberOperation
+:::readable MojoGrimoire.Parse.memberMethods MojoGrimoire.Parse.declaredMethods MojoGrimoire.Parse.besideMember MojoGrimoire.Parse.memberOperation
 *Rule: a member beside an operator.* `q + .c` is the call `q.__add__(.c)`, so the
 type expected of `.c` is that of the method's parameter:
 
@@ -29,13 +29,12 @@ method: `.c + q` is `q.__radd__(.c)`, and `.c < q` is `q.__gt__(.c)`. When there
 such method, or more than one, the member has no type.
 
 Beside a value of any other type, `.c` has the type of that value, but after `s *`
-for a text `s` it is an `Int`, and in `.c + s` it has no type. `and` and `or` expect no type of either side.
+for a text `s` it is an `Int`, and in `.c + s` it has no type. Nor has `.c` before an array, or added to a list.
+Braces with names on the left have the type of a parameter only. `and` and `or` expect no type of either side.
 :::
 
-:::readable MojoGrimoire.Parse.leftOperandTy MojoGrimoire.Parse.rightOperand
-*Rule: what an operator expects of its operands.* Members have the types given above. A right
-operand in braces beside a dictionary, a set or a vector takes its type; one that does not fit keeps a
-type of its own, which the operator does not take. A left operand in braces takes the type of a
+:::readable MojoGrimoire.Parse.leftOperandTy
+*Rule: what an operator expects of its left operand.* Members have the types given above. A left operand in braces takes the type of a
 vector on the right, and in a comparison also that of a dictionary or a set.
 :::
 

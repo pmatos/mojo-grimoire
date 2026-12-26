@@ -65,6 +65,11 @@ after $`e`. Such a target carries a mark until its place is found.
 makes. As a target it is no place, whatever the names in it are.
 :::
 
+:::readable MojoGrimoire.Parse.loopTest
+*Rule: a length that a `for` tests.* The length of a pattern in brackets is tested in each round of the
+loop. A `for` with `ref` binds its names to places, and one without may name a value.
+:::
+
 ```pins
 MojoGrimoire.Parse.unpackPart 6233885443087014337
 

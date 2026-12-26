@@ -3,7 +3,7 @@ import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.VariantCreation
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
-import MojoGrimoire.Parse.OverloadCalls
+import MojoGrimoire.Parse.UntypedOperands
 import MojoGrimoire.Parse.PointerInfer
 
 /-!
@@ -197,6 +197,16 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     | some (t, u) => setValue prog t u (elements (List.replicate n u))
     | none => (.call setCall ((elements []).map Prod.fst), none)
 
+/-- What `a in b` is where `a` has no type of its own and `b` has one: a text takes a view of any origin, and
+braces with names are no number and no text (#1595). -/
+def untypedSought? (a b : Expr × Option Ty) : Option Expr := do
+  let t ← b.2
+  if startsExpected a.1 then
+    guard (textTy (some t) || viewsText (some t))
+    return .call (CaseFault.unbound "__contains__").callee []
+  guard (isUntypedBraces a.1 && !(t matches .struct _ | .list (.struct _) | .array (.struct _) _ | .listIter (.struct _) _))
+  return .call chainMisfit (bracedValues a.1)
+
 /-- `a in b` on the operands that `elements` gives: the method
 `__contains__` of a struct, a search among the elements of a list, an array, a
 view or a tuple, or for a text in another. A number holds itself alone. The
@@ -207,8 +217,10 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   if b matches (.list .unknown [], _) then return (.call (CaseFault.type "_").callee [], none)
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
     let expected := ((fd.params[1]?).map (·.ty)).getD .unknown
+    if isUntypedBraces a.1 && !(expected matches .struct _) then return (.call chainMisfit (bracedValues a.1), none)
     let a := if isTupleTy expected then a else (elements [expected]).headD a
     return (.call (methodCallee s "__contains__" true) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
+  if let some e := untypedSought? a b then return (e, none)
   let textIn (a b : Expr × Option Ty) : Expr × Option Ty :=
     (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
   let search (row t : Ty) : Option (Expr × Option Ty) :=
@@ -283,6 +295,8 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
   else if f == notInCall then (containsCall prog elements).map fun (e, t) => (.unary .not e, t)
   else if f == setTypeCall then
     let es := elements []
+    if es.any fun r => (splitKeyword r.1).1.any (!["copy", "move"].contains ·) then
+      some (.call (noMatchName "Set") (es.map fun r => (splitKeyword r.1).2), none) else
     match n, es.head?.bind fun r => r.2.filter fun t => !(t matches .array ..) || listLiteral r.1 with
     | 1, some (.list u) => some (setCreation prog (.struct (appliedName "Set" [Print.tyText u])) u n elements)
     | 1, some (.array u _) =>

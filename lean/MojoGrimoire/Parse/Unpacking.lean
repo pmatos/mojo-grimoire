@@ -128,6 +128,12 @@ holds. -/
 def lengthTest (h : Name) (n : Nat) (more : Bool) : Stmt :=
   .expr (.call "$length" [.place (.var h), .int n, .bool more])
 
+/-- The statement `s` of a pattern in a `for`: a test of a length there says so, and
+whether the `for` is `plain`, without `ref`. -/
+def loopTest (plain : Bool) : Stmt → Stmt
+  | .expr (.call "$length" args) => .expr (.call "$length" (args ++ [.bool plain]))
+  | s => s
+
 /-- The place of the `*` among the parts `ps` of a pattern in brackets. -/
 def starIndex (ps : List Expr) : Option Nat := ps.findIdx? (· matches .call "$star" _)
 

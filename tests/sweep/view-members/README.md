@@ -28,6 +28,8 @@ change the elements but never the view.
    `__unsafe_is_trivially_*`, which are `True` for elements of any type
    (`vf_1`, `vf_2`). `_ = s.T` does nothing, `print(s.T)` is `notPrintable`
    and `var t = s.Immutable` is `typeAsValue` (`vf_4`, `vf_6`, `vf_7`).
+   `s.__init__(…)` makes a new view, with no elements where it has no argument, and leaves `s`
+   as it is. So does an `Optional` (`sn_init_d`, `init1_*`).
    `s.T` is a type like any other: `var x: s.T = 3`, `s.T(4)` (`so_T_1`,
    `vf_3`). `s.mut` says whether the view can change its elements (`vf_5`).
 3. **None of them can be assigned**: `immutablePlace` (`vb_set_*`, `vf_8`,
@@ -89,13 +91,12 @@ of the library.
 
 ## Status
 
-Steps 1 to 5 of the loop are done: the model agrees on 148 of the 187 probes.
+Steps 1 to 5 of the loop are done: the model agrees on 165 of the 207 probes.
 The others are in `behind.json`, each under the issue it waits for:
 
 - `as_ref`, `unsafe_origin_cast` and the stored parts `_len` and `_data`
   (#1822);
 - `apply` and `count`, which take functions of vectors (#1813);
 - the constants `T`, `mut` and `device_type` in expressions (#1814);
-- `get_type_name` (#1946), `__merge_with__` (#1753), `s.__init__()` (#1597),
-  `unsafe_assume_init` (#2060), an iterator that no one uses (#1825), and a
+- `get_type_name` (#1946), `__merge_with__` (#1753), `unsafe_assume_init` (#2060), an iterator that no one uses (#1825), and a
   function given in brackets (#934).

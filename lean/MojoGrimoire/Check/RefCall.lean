@@ -84,7 +84,7 @@ result or any other call that returns a value is held in a temporary,
 whose members are named like a place's (#238, #1599). -/
 def checkDeref (prog : Program) (key : Name) (e : Expr) (check : CheckM Ty) : CheckM Unit := do
   let value := (e matches .str _ | .binary ..) || (← searchReceiver prog e) || !(← refCall prog e)
-  discard check
+  withSlotted false (discard check)
   unless value || (← locOf prog e).isSome do throw (CheckError.notAPlace (calleeOf e))
   modify fun s => { s with stale := s.stale.erase key }
 

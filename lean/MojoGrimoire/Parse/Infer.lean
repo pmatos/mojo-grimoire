@@ -53,7 +53,8 @@ def BodyScope.inferStmt (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
 its `body`, when it takes the tuple `x` apart (`keptTargets`, #1819), and what is in
 scope after them. The first one marks them (`placeName`). -/
 def loopKept (prog : Program) (result : Ty) (env : TyEnv) (x : Name) (body : List Stmt) : List Stmt × TyEnv :=
-  let kept := if isUnpacked x then keptTargets prog env (patternSplit body).1 else []
+  let ms := (patternSplit body).1
+  let kept := if isUnpacked x && !env.isLoopValue prog ms unpackDepth x then keptTargets prog env ms else []
   if kept.isEmpty then ([], env) else
   let mark := Stmt.decl (placeName ++ toString env.vars.length) .bool (some (.bool true))
   (mark :: kept).foldl (init := ([], env)) fun (ss, env) s =>

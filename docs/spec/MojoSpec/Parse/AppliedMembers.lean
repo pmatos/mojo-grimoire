@@ -28,6 +28,11 @@ A member that is no type by its name, such as `List[Int].pop`, is an error where
 argument. Before any other token it is the start of a call that makes a value of it.
 :::
 
+:::readable MojoGrimoire.Parse.callsMember
+*Rule: a type called through a value.* `xs.T(4)` on a list `xs` of `Int` is `Int(4)`: the member is a type, and a
+call of it makes a value.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.memberedGenerics 7274291395199923590

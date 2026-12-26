@@ -127,8 +127,7 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
   | .value (.call "$tuple" ps), none =>
     pure (unpackStmts .assign (← namedParts unpackDepth ps) l.ty v)
   | .value (.call "$tuple" ps), some op =>
-    -- A tuple has no such operator, whether it is written in place or not.
-    pure (typeOnly l.ty ++ [.expr (.binary op (.call tupleCall ps) v)])
+    pure (typeOnly l.ty ++ [.expr (.call (augCallee op) [.place (← callPlace (.call tupleCall ps)), v])])
   | .value (.call "$elements" ps), some op | .value (.list .unknown ps), some op =>
     -- A list literal is a new value, which nothing changes in place.
     pure (typeOnly l.ty ++ [.expr (.call (augCallee op) [.place (← callPlace (.list .unknown ps)), v])])

@@ -63,10 +63,15 @@ where
       expectSym ")"
       pure p
     else if ← atSym "[" then
+      let start ← get
       let line ← curLine
       let _ ← next
       let ps ← elements n
       expectSym "]"
+      -- An element of a list, or a member of it, is no pattern.
+      if (← atSym "[") || (← atSym ".") then
+        set start
+        return ← whole
       if (ps.filter (· matches .call "$star" _)).length > 1 then
         throw ⟨line, "multiple starred expressions in list pattern"⟩
       pure (.call elementsPart ps)
@@ -96,6 +101,12 @@ where
     | n + 1 => do
       if ← atSym "]" then return []
       let p ← if ← acceptSym "*" then pure (.call starPart [← part n]) else inBrackets n
+      -- After a `var` or `ref` of its own, `*b` is an expression.
+      let p ← match p with
+        | .call f [.place (.var x)] =>
+          if f != starPart && x.startsWith "*" then pure (.place (← callPlace (.call noOperator [.place (.var (x.drop 1).toString)])))
+          else pure p
+        | p => pure p
       if ← acceptSym "," then return p :: (← elements n)
       return [p]
 
@@ -188,11 +199,11 @@ def loopTarget (b : LoopBinding) (bound : Expr) (h : Name := unpackName) : Name 
     let h := nestedName sequenceName h 0
     -- A view of the elements that `*` takes is a value of its own.
     (h, (elementsInto (if b == .var then .var else .ref) unpackDepth h ps).map fun
-      | .refDecl x e => if e matches .place (.index _ (.call "$rest" _)) then .decl x .unknown (some e) else .refDecl x e
-      | s => s)
+      | .refDecl x e => if b != .ref && e matches .place (.index _ (.call "$rest" _)) then .decl x .unknown (some e) else .refDecl x e
+      | s => loopTest (b != .ref) s)
   | .call "$value" [e] =>
     (targetName, [.discard e, .decl "_" (Check.indexErrorType (.immutablePlace (.var targetName))) none])
-  | .call _ ps => (h, unpackInto (if b == .var then .var else .ref) unpackDepth h ps)
+  | .call _ ps => (h, (unpackInto (if b == .var then .var else .ref) unpackDepth h ps).map (loopTest (b != .ref)))
   | _ => ("_", [])
 
 /-- The names that the statements `ss` of a line bind, the last first. -/

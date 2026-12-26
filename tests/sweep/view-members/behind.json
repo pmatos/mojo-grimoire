@@ -1,6 +1,10 @@
 {
   "note": "Probes of tests/sweep/view-members/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "view-members/init1_b1": 1332,
+    "view-members/init1_b4": 2060,
+    "view-members/init1_b6": 1822,
+    "view-members/init1_c1": 1822,
     "view-members/sn_T": 1814,
     "view-members/sn_apply": 1813,
     "view-members/sn_as_ref": 1822,
@@ -8,7 +12,6 @@
     "view-members/sn_data_d": 1822,
     "view-members/sn_device_type": 1814,
     "view-members/sn_get_type_name": 1946,
-    "view-members/sn_init_d": 1597,
     "view-members/sn_len_d": 1822,
     "view-members/sn_merge_with_d": 1753,
     "view-members/sn_mut": 1814,

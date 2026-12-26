@@ -142,6 +142,11 @@ is, or the type of the pointer that a list keeps its elements by, or a flag of t
 type (#1224). A deque starts with room for 64 elements. -/
 def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
   if let .list u := t then if k == "_PointerType" then return .type (elementPointer u)
+  match t, k with
+  | .listIter u (.pointer ..), "T" => return .type u
+  | .listIter _ (.pointer .changing _), "mut" => return .value (.bool true) .bool
+  | .listIter _ (.pointer .reading _), "mut" => return .value (.bool false) .bool
+  | _, _ => pure ()
   if k == "default_capacity" && genericIn? t == some "Deque" then return .value (.int 64) .int
   if Check.triviallyFlags.contains k then
     return .value (.bool (← triviallyFlag st.out k (st.out.structs.length + 20) t)) .bool

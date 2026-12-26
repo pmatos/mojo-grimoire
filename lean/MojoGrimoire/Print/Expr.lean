@@ -169,6 +169,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected" [.str x] => "." ++ x
   -- A number by itself stands for the ordering that a program names.
   | .call "$ordering" [e] => if e matches .int _ then "(" ++ exprText 0 e ++ ")" else exprText 0 e
+  | .call "$value" [e] => exprText ctx e
   | .call f args =>
     if let some t := makerText? f then t ++ argsText args ++ ")"
     else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
@@ -263,11 +264,7 @@ def compText : Expr → String × String
   | .call "$when" [c, e] =>
     let (element, clauses) := compText e
     (element, " if " ++ exprText 1 c ++ clauses)
-  | .call f [x, source, e] => Id.run do
-    -- A target that finds no place stands where the element would (`storedNowhere`).
-    if let .call "$each" [.list t [target]] := e then
-      if .list t [target] == storedNowhere target then
-        return ("0", " for " ++ exprText 0 target ++ " in " ++ exprText 1 source)
+  | .call f [x, source, e] =>
     let (element, clauses) := compText e
     let binding := ((loopBinding? f).map (·.keyword)).getD ""
     (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)

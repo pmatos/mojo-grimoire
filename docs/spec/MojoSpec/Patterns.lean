@@ -55,6 +55,10 @@ is stored as the values of a `union` are.
 
 {includeReadable "." MojoGrimoire.Parse.MemberOperands "Members beside operators and in calls" MojoSpec.Parse.MemberOperands (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.UntypedOperands "Operands with no type of their own" MojoSpec.Parse.UntypedOperands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UntypedArguments "Arguments with no type of their own" MojoSpec.Parse.UntypedArguments (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.NamedBraces "Braces with names" MojoSpec.Parse.NamedBraces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ListPatterns "The parts of a list pattern" MojoSpec.Parse.ListPatterns (level := 1)}

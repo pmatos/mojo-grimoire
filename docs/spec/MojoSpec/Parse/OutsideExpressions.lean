@@ -96,7 +96,8 @@ quoted literal is that of its literal type.
 Each argument is examined with its parameter
 before the next one. Calling a compile-time flag on a String
 also lies outside the subset, and so does a call of a number type with
-several values (`numberCallOutside`).
+several values (`numberCallOutside`). A call of a name that nothing declares or imports, also with types in brackets,
+is `unknownVariable`, whatever its arguments are, and not outside the subset.
 An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
 :::

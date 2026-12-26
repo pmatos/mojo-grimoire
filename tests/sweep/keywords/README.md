@@ -245,11 +245,10 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,239 of the 1,246 probes. This folder's own `behind.json`
+The model agrees with 1,240 of the 1,246 probes. This folder's own `behind.json`
 lists the others under #1740, by cause:
 
-- a member of a `String` that it lacks (`lb_string_more`), `Set[Int](copy=d)`
-  without an import of `Set` (`lk_cp_set`), and `next`, which may raise
+- a member of a `String` that it lacks (`lb_string_more`), and `next`, which may raise
   (`lk_it_next`);
 - a setter called by its name, with its value before its index, when the
   getter gives another type than the setter takes (`mx_lib_s1`);

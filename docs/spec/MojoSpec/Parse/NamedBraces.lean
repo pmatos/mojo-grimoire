@@ -33,6 +33,11 @@ values of these types. How well the values fit does not count, so two such
 parameters make the call ambiguous.
 :::
 
+:::readable MojoGrimoire.Parse.openMember
+*Definition: a member inside braces.* In `{x=.c}` with no type expected of the braces, `.c` fits the
+parameter of any initializer. What is wrong with the braces comes first.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.bracesWithNames 3734029459682057575

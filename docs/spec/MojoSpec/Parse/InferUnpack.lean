@@ -58,7 +58,7 @@ in the result of a call, is found then too. The value $`e` comes next, and
 the stores last, from left to right. So `a, b = b, a` swaps two variables.
 :::
 
-:::readable MojoGrimoire.Parse.starred MojoGrimoire.Parse.unpackError MojoGrimoire.Parse.misfitsShared MojoGrimoire.Parse.loopMisfit
+:::readable MojoGrimoire.Parse.starred MojoGrimoire.Parse.unpackError MojoGrimoire.Parse.misfitsShared
 *Rule: a pattern that does not fit.* With `var` or in a `for`, a tuple with
 another number of elements than the pattern has names gives the names no
 type, `invalidType`. A value that is no tuple is a `typeMismatch`, and so is
