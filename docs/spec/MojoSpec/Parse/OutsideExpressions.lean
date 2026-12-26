@@ -138,7 +138,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 5420443197802540458
 
-MojoGrimoire.Parse.primary 18282802513027740672
+MojoGrimoire.Parse.primary 16474258392278152217
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 

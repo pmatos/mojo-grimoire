@@ -39,6 +39,13 @@ of $`x` when nothing is left. It is $`x` when only $`y` is infinite, and a NaN
 when $`x` is infinite, $`y` is 0 or one of them is a NaN.
 :::
 
+:::readable MojoGrimoire.Core.ScalarFloat.next
+*Definition: the next number.* $`\mathit{nextafter}(x, y)` is the number of the
+type of $`x` that comes after $`x` on the way to $`y`. It is $`y` when the two are
+equal, the least number with the sign of $`y` when $`x` is zero, the greatest finite
+one after an infinity, and a NaN when one of them is a NaN.
+:::
+
 :::readable MojoGrimoire.Core.ScalarFloat.scaleBy
 *Definition: a number times a power of two.* The result is
 $`x \cdot 2^e`, rounded. The power is itself a number of the type of
@@ -97,4 +104,6 @@ MojoGrimoire.Core.ScalarInt.powMod? 2505616781868140001
 MojoGrimoire.Core.ScalarInt.powMod?.inverse 9250773041937817393
 
 MojoGrimoire.Core.ScalarInt.powMod?.bezout 10567240575705267169
+
+MojoGrimoire.Core.ScalarFloat.next 17195565241544208248
 ```

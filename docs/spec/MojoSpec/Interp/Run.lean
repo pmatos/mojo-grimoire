@@ -37,7 +37,7 @@ is evaluated and its value is destroyed. A reference returned by a
 call belongs to the values it points into and is left alone.
 :::
 
-:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMainIn MojoGrimoire.Interp.runMainIn.outcome MojoGrimoire.Interp.runMain MojoGrimoire.Interp.runIn MojoGrimoire.Interp.run
+:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMainIn MojoGrimoire.Interp.runMainIn.outcome MojoGrimoire.Interp.runMain MojoGrimoire.Interp.wholeOutput MojoGrimoire.Interp.runIn MojoGrimoire.Interp.run
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
 and gives turns to the threads that it makes,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
@@ -46,7 +46,8 @@ ends the run with the reason for that limit. A run that `exit` stops has finishe
 when the last eight bits of the code are 0, and has failed otherwise. A run starts in some
 surroundings, and leaves them as the program changed them. Unless the caller
 gives others, nothing surrounds it. What C functions wrote to the output and C
-still holds comes out at the end of the run.
+still holds comes out at the end of the run. An output that ends inside a character
+is no text, and is outside the subset.
 :::
 
 :::readable MojoGrimoire.Interp.printedLines MojoGrimoire.Interp.printedText MojoGrimoire.Interp.runText
@@ -87,7 +88,9 @@ MojoGrimoire.Interp.runMainIn 7785144490478492796
 
 MojoGrimoire.Interp.runMainIn.outcome 14594059823940208007
 
-MojoGrimoire.Interp.runIn 3582741148529472722
+MojoGrimoire.Interp.runIn 12580353526514759875
 
 MojoGrimoire.Interp.printedText 6900508209796822279
+
+MojoGrimoire.Interp.wholeOutput 4183258235741217381
 ```

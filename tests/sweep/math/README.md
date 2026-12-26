@@ -65,7 +65,8 @@ last point says what no rule covers yet.
    - `gcd` of two or more numbers is not negative, and `gcd(0, 0)` is 0
      (`ma_gcd`). It takes one number, which it gives back even if negative
      (`ma_gcd_many`, reported as `modular/modular#8148`), several, or a
-     list, but no list literal (`ma_gcd_list`, `ma_gcd_arr`). `lcm` takes
+     list, an array or a view, but no list literal (`ma_gcd_list`, `ma_gcd_arr`,
+     `fl_gcd_views`). `lcm` takes
      the same (`ma_lcm`). Without an argument, `gcd()` is 0 and `lcm()` is 1
      (`me_gcdn`, `ms_z0`).
    - `factorial(n)` is right from 0 to 20 (`ma_fact`). `comb(n, k)` and
@@ -78,7 +79,9 @@ last point says what no rule covers yet.
    float too (`ma_frexp`), `ldexp(x, n)` is `x * 2 ** n` (`ma_ldexp`).
    `isnan`, `isinf`, `isfinite`, `inf` and `nan` are what they say
    (`ma_isnan`, `ma_inf`). `pi`, `tau` and `e` are float literals
-   (`ma_consts`, `ma_const_ty`).
+   (`ma_consts`, `ma_const_ty`). They cannot change (`me_pix`, `me_pi_plus`,
+   `me_pi_mut`, `me_pi_late`), and a variable or a parameter of that name
+   hides them (`me_pi_other`, `me_e_named`).
 8. **`exp` and `log`** are the two halves of a power with a fractional
    exponent (`FloatPower` in the model), with the same steps and roundings. In
    half precision they are computed in single precision. They take floats alone: an integer is `noMatchingInit` for `exp`
@@ -90,6 +93,12 @@ last point says what no rule covers yet.
    computed in single precision. So the result is certain when the true value
    is further from the middle than that, for about 94 of 100 doubles and 86 of
    100 singles.
+   - For a single from -120 to 120 the steps themselves are known. The number
+     is taken modulo half of pi in double precision, a polynomial gives the
+     result there, and that is rounded once. This gave every digit of the
+     library's result on all 2,246,049,792 singles from 0 to 120, with fused
+     operations and without, but for 17 for which these two differ
+     (`ms_sine32`).
 10. **Open: the last digits of the other functions.** `log10`, `tan`, `atan`,
    `cbrt`, `log1p`, `expm1`, `sinh`, `cosh`, `tanh`, `hypot`, `atan2`, `exp2`
    and `log2` are close to the true value, but not always the float nearest to
@@ -105,11 +114,31 @@ last point says what no rule covers yet.
    | `exp2` | 359 |
    | `log2` | right to about 9 digits (`modular/modular#7095`) |
 
+   Where the true value is a number of the type, the result is that number
+   (`ma_exact`, `mk_powers`): `exp2` of a whole number whose power is no subnormal
+   number, `log2` of a power of 2, `log10` of a power of 10 from 1 on, `cbrt` of a
+   cube, and `hypot` of two sides of a right triangle with whole sides. The
+   angles of the axes and halfway between them are the numbers nearest to the
+   multiples of pi / 4, with the sign of a zero telling the side
+   (`mk_angles`). So are the limits at zero and infinity, and NaN outside of
+   what the function takes (`mk_limits`, `mk_nans`). Five results are not:
+   - `tanh(nan)` is 1.0 and `exp2(nan)` is `inf`;
+   - in `Float32`, `exp2` takes a number above 126 as 126 and one below -126 as
+     -126, so `exp2(Float32(10000))` is finite, and `acos` takes one above 1 or a
+     NaN as 1;
+   - `log2` of a subnormal number is a NaN.
+
+   All take floats alone, and an integer is `violatedConstraint` (`mk_int`,
+   `mk_pair_int`). The parameter is `x`; those of `atan2` are `y` and `x`, and
+   those of `hypot` have no names worth using, `arg0` and `arg1` (`mk_name`,
+   `mk_pair_name`, `mk_convert`).
+
 ## In the model
 
-The model follows points 1 to 9. Where point 9 leaves the last digit of a sine
-open, the program is outside it (`ma_s_close`). It does not have the functions of
-point 10, `inf` and `nan`, a function of `std.math` used as a value, `import std.math`, or a
+The model follows points 1 to 9, and point 10 where the result is a number that the
+rule gives. Any other result there ends the run outside the subset, and so do the
+five that are wrong. Where point 9 leaves the last digit of a sine
+open, the program is outside it (`ma_s_close`). It does not have a function of `std.math` used as a value, or a
 struct with a `floor` of its own. Where a result is not recorded because it is not predictable, such as
 `factorial(21)`, the model ends the program. The list is in `behind.json`.
 

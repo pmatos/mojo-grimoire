@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.ForeignFormat
 import MojoGrimoire.Interp.ForeignResult
+import MojoGrimoire.Interp.OutputText
 
 /-!
 C functions that write a text by a format, and the output of C (#2086).
@@ -17,7 +18,7 @@ open MojoGrimoire.Core
 
 /-- Writes `bytes` to the standard output at once. -/
 def emitBytes (bytes : ByteArray) : EvalM Unit := do
-  if bytes.size != 0 then emit (← programText bytes.toList "a text on standard output")
+  if bytes.size != 0 then putOutputBytes 1 bytes
 
 /-- Writes what the buffer of the output holds. -/
 def flushOutput : EvalM Unit := do
@@ -152,8 +153,7 @@ def writeDescriptor (d : Int) (bytes : ByteArray) : EvalM Int := do
     emitBytes bytes
     return bytes.size
   if d == 2 then
-    let text ← programText bytes.toList "a text on standard error"
-    modify fun m => { m with system := m.system.map fun s => { s with errorOutput := s.errorOutput.push text } }
+    putOutputBytes 2 bytes
     return bytes.size
   match ← onSystem (fun s => match s.write d.toNat bytes with
       | .done s => .done ((), s)

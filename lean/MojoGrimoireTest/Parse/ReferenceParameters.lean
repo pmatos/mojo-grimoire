@@ -55,6 +55,8 @@ private def mismatch : CheckError → Bool := (· matches .typeMismatch ..)
 #guard prints ["comptime h: def(ref s: S) thin -> Int = f", "print(h(s))"] ["5"]
 #guard prints ["comptime h = S.me", "print(h(s))"] ["5"]
 #guard prints ["comptime h = S.mm", "print(h(s), s.n)"] ["6 6"]
+-- The struct has the method once, also beside a call by its name.
+#guard prints ["comptime h = S.me", "print(h(s), S.me(s), s.me())"] ["5 5 5"]
 -- A bound with `ref` takes `ref` and read parameters, one with `mut` no `ref` one.
 #guard prints ["bound(f)", "bound(fread)", "bound(S.me)"] ["3", "13", "3"]
 #guard rejects ["bound(fmut)"] mismatch

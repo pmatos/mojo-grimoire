@@ -1,0 +1,20 @@
+{"template": "sized_misfit.template", "cases": [
+{"name": "sz_i1", "statements": ["def f(d: IndexList[2, DType.int32]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sz_i2", "statements": ["def f(d: IndexList[size=2, element_type=DType.int32]): pass\ndef main(): print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "sz_i3", "statements": ["def f(d: IndexList[DType.int32]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'IndexList' parameter 'size' has 'Int' type, but value has type 'DType'"},
+{"name": "sz_i4", "statements": ["def f(d: IndexList[2, element_type=Int]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'IndexList' parameter 'element_type' has 'DType' type, but value has type 'AnyStruct[Int]'"},
+{"name": "sz_i5", "statements": ["def f(d: IndexList[True]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'IndexList' parameter 'size' has 'Int' type, but value has type 'Bool'"},
+{"name": "sz_i6", "statements": ["def f(d: IndexList[-1]): pass\ndef main(): print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "sz_i7", "statements": ["def f(d: IndexList[\"a\"]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'IndexList' parameter 'size' has 'Int' type, but value has type 'StringLiteral[\"a\"]'"},
+{"name": "sz_b1", "statements": ["def f(d: BitSet[True]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'BitSet' parameter 'size' has 'Int' type, but value has type 'Bool'"},
+{"name": "sz_b2", "statements": ["def f(d: BitSet[\"a\"]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'BitSet' parameter 'size' has 'Int' type, but value has type 'StringLiteral[\"a\"]'"},
+{"name": "sz_b3", "statements": ["def f(d: BitSet[2.5]): pass\ndef main(): print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "sz_b4", "statements": ["def f(d: BitSet[size=3]): pass\ndef main(): print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "sz_b5", "statements": ["def f(d: BitSet[n=3]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "unexpected keyword parameter 'n'"},
+{"name": "sz_b6", "statements": ["def f(d: BitSet[]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'BitSet' failed to infer parameter 'size', specify the parameter or use '_' or '...' to unbind the parameter explicitly"},
+{"name": "sz_b7", "statements": ["def f(d: BitSet[Foo]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Foo'"},
+{"name": "sz_b8", "statements": ["def f(d: BitSet[List[Int]]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'BitSet' parameter 'size' has 'Int' type, but value has type 'AnyStruct[List[Int]]'"},
+{"name": "sz_b9", "statements": ["def f(d: BitSet[3, 4]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "sz_s1", "statements": ["def f(d: StaticTuple[3, Int]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'StaticTuple' parameter 'T' has 'RegisterPassable & ImplicitlyCopyable & Deinitable' type, but value has type 'IntLiteral[3]'"},
+{"name": "sz_s2", "statements": ["def f(d: StaticTuple[Int, 2, 3]): pass\ndef main(): print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"}
+]}

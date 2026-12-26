@@ -4,7 +4,7 @@ import MojoGrimoire.Comptime.NestedDecorators
 import MojoGrimoire.Comptime.Rounds
 import MojoGrimoire.Comptime.LocalConstants
 import MojoGrimoire.Comptime.ErrorExit
-import MojoGrimoire.Comptime.PartsRead
+import MojoGrimoire.Comptime.Misfits
 import MojoGrimoire.Comptime.Updates
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.ExpectedMembers
@@ -48,6 +48,7 @@ def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M
   | list => closed h fault list
 where
   closed (h : NestedHead) (fault : List Stmt) (list : List Capture) : M Read := do
+    if h.raises == .abiC && !list.isEmpty then outside "an `abi(\"C\")` function that captures variables"
     let done ← makeClosure r sc h list body
     pure { done with out := done.out ++ fault }
 
@@ -234,17 +235,19 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let some h := NestedHead.ofExprs? head | outside "a function with a head that no text gives"
     nestedStep r sc h body
   | .ifElse (.call "$at" [.int n, .call "$ctif" [c]]) a b => do
-    let (chosen, others) ← chooseArm r sc (armsOf 10000 n.toNat c a b)
+    let (arms, last) := armsOf 10000 n.toNat c a b
+    let (chosen, others) ← chooseArm r sc (arms, last)
     let body ← r.block (sc.inside fun rest => .ifElse (.bool true) rest []) chosen
     -- Another branch may go on where the chosen one does not.
     let uses ← othersOf r sc chosen others
-    if body.isEmpty && uses.isEmpty then return { out := [], scope := sc }
+    let marks ← armMarks r sc (arms.map (·.2.2) ++ [last])
+    if body.isEmpty && uses.isEmpty then return { out := marks, scope := sc }
     let s : Stmt := if uses.isEmpty then .ifElse (.bool true) body [] else
       .ifElse neverTaken (uses ++ stubBody) (if body.isEmpty then [.pass] else body)
-    pure { out := [s], scope := sc.after s, goesOn := !(ends 100 [s]) }
+    pure { out := marks ++ [s], scope := sc.after s, goesOn := !(ends 100 [s]) }
   | .ifElse c a b => do
     let (n, c) := numberOf c
-    let c' ← r.expr sc c
+    let c' ← if ← isBareHandler r sc c a then pure c else r.expr sc c
     let block (cond : Expr) (ss : List Stmt) (around : List Stmt → Stmt := (.ifElse cond · [])) : M (List Stmt) := do
       if ss.isEmpty then return []
       let ss ← r.block (sc.inside around) ss
@@ -332,8 +335,9 @@ def blockStep (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
     if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
+    refuseMisfit r sc s
     let (read, places) ← withPlaces (keeping sc (withMembers r (stmtStep r) { sc with next := rest ++ sc.next } s))
-    let read := { read with out := places ++ read.out }
+    let read := { read with out := (← boundMarks r sc s) ++ places ++ read.out }
     if read.goesOn then return read.out ++ (← blockStep r { read.scope with next := sc.next } rest)
     if s matches .ifElse (.call "$at" [_, .call "$ctif" _]) .. then computeRest r 10000 read.scope rest
     pure read.out

@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Core.Program
+import MojoGrimoire.Parse.AssertSource
 
 /-!
 The text of the test suites of `std.testing` and of `assert_raises` (#2053),
@@ -251,21 +252,33 @@ struct TestSuite(Movable, not Deinitable):
         pass
 " ++ more
 
+/-- The parameters of a form of `assert_raises` for its place: that of the call, and with
+`located` also the one that `location=` gives. -/
+def placeParameters (located : Bool) : String :=
+  (if located then "location: Optional[SourceLocation] = None, " else "") ++ "_call_place: StaticString = \"\""
+
+/-- An expression for the text of the place of a block that raises nothing. -/
+def raisedPlace (located : Bool) : String :=
+  let own := "String(\"?\", \".mojo:\" if _call_place else \"\", _call_place)"
+  if located then spotText own else own
+
 /-- One of the forms of `assert_raises`: the struct `name` with the parameters `params`,
 whose field `field` of the type `type` is given by the keyword `key`, if any. An error
 that is raised under it ends there if it has the type `X` and `fits` holds. -/
-def assertRaisesForm (name params field type key fits : String) : String := "
+def assertRaisesForm (located : Bool) (name params field type key fits : String) : String := "
 struct " ++ name ++ "[" ++ params ++ "](Movable):
     var " ++ field ++ ": " ++ type ++ "
+    var _place: String
 
-    def __init__(out self, *, var " ++ key ++ ": " ++ type ++ "):
+    def __init__(out self, *, var " ++ key ++ ": " ++ type ++ ", " ++ placeParameters located ++ "):
         self." ++ field ++ " = " ++ key ++ "^
+        self._place = " ++ raisedPlace located ++ "
 
     def __enter__(self):
         pass
 
     def __exit__(self) raises:
-        raise Error(\"AssertionError: Didn't raise at ?\")
+        raise Error(String(\"AssertionError: Didn't raise at \", self._place))
 
     def __exit__[Raised: AnyType](self, error: Raised) -> Bool:
         comptime if Raised == Self.X:
@@ -278,44 +291,49 @@ struct " ++ name ++ "[" ++ params ++ "](Movable):
 when that is given. Another error goes on. With a type in brackets the error has to be of
 that type, with `error=` equal to that one, and with `check=` the function has to hold for
 it: a call with one of these is a call of `typeForm`, `errorForm`,
-`checkForm` or `typedCheckForm` (`suiteTokens`). -/
-def assertRaisesSource : String := "
+`checkForm` or `typedCheckForm` (`suiteTokens`). Each takes a place too when `located` holds. -/
+def assertRaisesSource (located : Bool) : String := "
 struct assert_raises:
     var _part: String
+    var _place: String
 
-    def __init__(out self):
+    def __init__(out self, *, " ++ placeParameters located ++ "):
         self._part = \"\"
+        self._place = " ++ raisedPlace located ++ "
 
-    def __init__(out self, *, contains: String):
+    def __init__(out self, *, contains: String, " ++ placeParameters located ++ "):
         self._part = contains
+        self._place = " ++ raisedPlace located ++ "
 
     def __enter__(self):
         pass
 
     def __exit__(self) raises:
-        raise Error(\"AssertionError: Didn't raise at ?\")
+        raise Error(String(\"AssertionError: Didn't raise at \", self._place))
 
     def __exit__(self, error: Error) -> Bool:
         return Bool(String(error).find(self._part))
 
 struct " ++ typeForm ++ "[X: AnyType]:
-    def __init__(out self):
-        pass
+    var _place: String
+
+    def __init__(out self, *, " ++ placeParameters located ++ "):
+        self._place = " ++ raisedPlace located ++ "
 
     def __enter__(self):
         pass
 
     def __exit__(self) raises:
-        raise Error(\"AssertionError: Didn't raise at ?\")
+        raise Error(String(\"AssertionError: Didn't raise at \", self._place))
 
     def __exit__[Raised: AnyType](self, error: Raised) -> Bool:
         return Raised == Self.X
 
-def " ++ typedCheckForm ++ "[X: AnyType, F: def(X) -> Bool](*, var check: F) -> " ++ checkForm ++ "[X, F]:
-    return " ++ checkForm ++ "[X, F](check=check^)
-" ++ assertRaisesForm errorForm "X: Equatable & Deinitable & Movable" "_error" "Self.X" "error"
+def " ++ typedCheckForm ++ "[X: AnyType, F: def(X) -> Bool](*, var check: F, " ++ placeParameters located ++ ") -> " ++ checkForm ++ "[X, F]:
+    return " ++ checkForm ++ "[X, F](check=check^, " ++ (if located then "location=location, " else "") ++ "_call_place=_call_place)
+" ++ assertRaisesForm located errorForm "X: Equatable & Deinitable & Movable" "_error" "Self.X" "error"
       "rebind[Self.X](error) == self._error" ++
-  assertRaisesForm checkForm "X: AnyType, F: def(X) -> Bool" "_check" "Self.F" "check"
+  assertRaisesForm located checkForm "X: AnyType, F: def(X) -> Bool" "_check" "Self.F" "check"
       "self._check(rebind[Self.X](error))"
 
 /-- `keep`, `black_box` or `clobber_memory`, which do nothing that a program

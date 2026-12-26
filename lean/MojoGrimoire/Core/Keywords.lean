@@ -85,6 +85,28 @@ def givenNames (f : Name) : List Name × Name :=
   | [xs, g] => (xs.splitOn ",", g)
   | _ => ([], f)
 
+/-- The parameter that holds the place of the call of an assert, which no assert of the
+library declares: `MojoGrimoire.Parse.placeAsserts` gives it. -/
+def placeKeyword : Name := "_call_place"
+
+/-- The start of what stands for the place of a call among the names of `givenCallee`, and
+in the name of the function that the call runs. -/
+def placeMark : String := "@"
+
+/-- The end of the name of the function that an assert calls which is given a place, as its
+last argument. -/
+def spotMark : String := "+"
+
+/-- The name of `SourceLocation` in a program that does not import it, which it cannot
+write. -/
+def hiddenLocation : Name := "SourceLocation[]"
+
+/-- The place in the name `f` of a function that an assert at a place calls, or `?`, and the
+name without it and without `spotMark`. -/
+def placeOf (f : Name) : String × Name := match (f.dropSuffix spotMark).toString.splitOn placeMark with
+  | [g, place] => ("?.mojo:" ++ place, g)
+  | _ => ("?", f)
+
 /-- The callee that stands for the indices of a subscript, when they are
 several or one is given by keyword. -/
 def indicesCall : Name := "$indices"

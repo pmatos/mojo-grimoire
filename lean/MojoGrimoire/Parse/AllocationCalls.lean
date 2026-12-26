@@ -83,11 +83,18 @@ inferred arguments `args` make, when they have names. -/
 def ownerOf? (prog : Program) (t : Ty) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
   let .struct s := t | none
   let g ← genericOf? s
-  guard ([allocationOwner, thinOwner, singleOwner].contains g)
+  guard ([allocationOwner, thinOwner, singleOwner, maybeOwner].contains g)
   let rs := args.get
   guard (rs.any fun r => (splitKeyword r.1).1.isSome)
   pure (((keyedOwner prog g rs).filter (·.2 == some t)).getD
     (.call (noMatchName g) (rs.map fun r => (splitKeyword r.1).2), some t))
+
+/-- The value `MaybeUninit[T]()` of the type `t`, made by the first of its two initializers from no arguments: a
+place with no value in it. -/
+def emptyPlace? (t : Ty) (n : Nat) : Option (Expr × Option Ty) := do
+  let .struct s := t | none
+  guard (genericOf? s == some maybeOwner && n == 0)
+  return (.call (overloadName s 1) [], some t)
 
 /-- The view `p.unsafe_span()` of all the places of the memory `p` of the type `t`. -/
 def memoryView (prog : Program) (p : Place) (t : Option Ty) (m : Name) : Option Expr := do

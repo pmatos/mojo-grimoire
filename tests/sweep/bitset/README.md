@@ -15,7 +15,9 @@ In one sentence: `BitSet[n]` is a set of numbers from 0 to `n - 1`.
 2. `set(i)`, `clear(i)`, `toggle(i)` and `test(i)` change or ask for one
    number; `set_all`, `clear_all` and `toggle_all` change all `n`
    (`bs_all*`). `b.test_range[v, lo=i, hi=j]()` is true if `test(k)` is `v`
-   for each `k` from `i` up to `j`, by default for all (`bs_range`). A number
+   for each `k` from `i` up to `j`, by default for all (`bs_range`); with
+   `i < 0`, `j <= i` or `j > n` the instantiation fails, `lo` and `hi` need
+   their names, and `v` is a `Bool` (`mo_g_*`). A number
    outside stops the program, also when it is a constant (`bs_oob*`), and a
    text is no number (`bs_bad_arg`). `n` may be a parameter (`bs_param`), and
    `bs_sieve` is a longer use.

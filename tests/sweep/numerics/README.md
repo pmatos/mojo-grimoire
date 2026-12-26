@@ -22,7 +22,8 @@ This rule explains the recorded result of every probe in this folder.
    `nu_max_int2`, `nu_max_int3`, `nu_max_small`, `nu_max_bool`,
    `nu_max_type`).
    - `dt` is a constant (`nu_max_var`), written with its dot alone if one likes
-     (`nu_max_dot`), or a parameter (`nu_max_generic`). It is a `DType` and no
+     (`nu_max_dot`), or a parameter (`nu_max_generic`, `nu_max_param`, `nu_inf_param`,
+     `nu_inf_param_int`). It is a `DType` and no
      type (`nu_max_typearg`), and must be given (`nu_max_noparam`).
 3. **`max_or_inf[dt]()`, `min_or_neg_inf[dt]()`** are the infinities for
    floats and the ends of the range for integers (`nu_maxinf`,
@@ -36,7 +37,8 @@ This rule explains the recorded result of every probe in this folder.
 5. **`nextafter(x, y)`** is the next `Float32` or `Float64` after `x` on the
    way to `y`: `y` if they are equal, the least positive number after 0, the
    greatest finite one before an infinity, and a NaN if either is one
-   (`nu_next`, `nu_next2`, `nu_next_inf`). Both have one type (`nu_next_mixed`,
+   (`nu_next`, `nu_next2`, `nu_next_inf`, `nu_next_zero`), and so in each lane
+   (`nu_next_lanes`). Both have one type (`nu_next_mixed`,
    `nu_next_mixed2`), and another float type is `violatedConstraint`
    (`nu_next_f16`).
 6. **`get_accum_type[dt]()`** is `float32` for `float16` and `bfloat16`, and
@@ -44,4 +46,8 @@ This rule explains the recorded result of every probe in this folder.
    `float16` stays (`nu_accum`).
 7. **`FPUtils[dt]`** has the parts of a float as static methods: the number of
    bits of the fraction and of the exponent, the bias, and for a value its
-   exponent, fraction and sign as they are stored (`nu_fpu`, `nu_fpu2`).
+   exponent, fraction and sign as they are stored (`nu_fpu`, `nu_fpu2`), and
+   the masks of the parts (`nu_fpu_masks`). All are `Int`s. The bits of a value are
+   read as a signed integer of their width, and `get_exponent` keeps the bits
+   above them: it is -384 for `Float32(-2.5)`, where `get_exponent_biased` is
+   128 (`nu_fpu_values`). Another type is `violatedConstraint` (`nu_fpu_int`).

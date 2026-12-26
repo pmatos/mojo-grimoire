@@ -78,4 +78,13 @@ private def rejection (body : List String) : Option CheckError :=
 #guard runMain ["var x = T(1)", "two(x, x)"] ==
   some (.finished ["copy 1", "two 101 1", "del 1", "del 101"])
 
+-- `reverse` and `concat` take the tuples and give one of their elements.
+#guard runMain ["var t = (1, True, 3)", "print(t.reverse())"] == some (.finished ["(3, True, 1)"])
+#guard runMain ["var t = (1, 2)", "var u = (True, T(3))", "print(t.concat(u^))"] ==
+  some (.finished ["(1, 2, True, T3)", "del 3"])
+#guard runMain ["var t = (T(1), 2)", "var u = t.reverse()", "print(u, t[1])"] ==
+  some (.finished ["copy 1", "(2, T101) 2", "del 101", "del 1"])
+#guard (rejection ["var t = (1, 2)", "print(t.reverse(1))"]) matches some (.arityMismatch ..)
+#guard (rejection ["var t = (1, 2)", "print(t.concat())"]) matches some (.arityMismatch ..)
+
 end MojoGrimoireTest.Parse.Tuples

@@ -91,7 +91,7 @@ def islink(path: Path) -> Bool:
 "),
   ("lexists", "
 def lexists(path: Path) -> Bool:
-    return _pathIsFile(path.path) or _pathIsDirectory(path.path) or _pathIsLink(path.path)
+    return _pathIsThere(path.path) or _pathIsLink(path.path)
 "),
   ("realpath", "
 def realpath(path: Path) raises -> String:
@@ -242,8 +242,8 @@ struct NamedTemporaryFile(Movable):
     def write(mut self, text: String):
         _fileWrite(self._file, text)
 
-    def write_string(mut self, string: String):
-        _fileWrite(self._file, string)
+    def write_bytes(mut self, bytes: Span[UInt8, _]):
+        _fileWriteBytes(self._file, List(bytes))
 
     def _print(self, text: String):
         _fileWrite(self._file, text)

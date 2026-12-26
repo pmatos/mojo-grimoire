@@ -91,6 +91,7 @@ place, so that the order of its declarations is the same.
 among the declarations of that name, and a call of a struct's name among its
 initializers when it has several. An `enum` or a `union` always makes this
 choice, since a program does not see the initializer that its cases use.
+A name that already says which initializer it is chooses among none.
 :::
 
 ```pins
@@ -122,5 +123,5 @@ MojoGrimoire.Parse.renameDecls 2936343014872744319
 
 MojoGrimoire.Parse.renameOverloads 2273372508780619059
 
-MojoGrimoire.Parse.callCandidates 3282194245808817376
+MojoGrimoire.Parse.callCandidates 6231691473266668766
 ```

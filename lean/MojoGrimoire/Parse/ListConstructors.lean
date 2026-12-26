@@ -84,6 +84,7 @@ def defaultArray (prog : Program) (f : Name) : Option Expr := do
   guard (f.startsWith "Array[")
   let [.array t n] ← appliedArguments prog (tupleName [f]) | none
   guard ((Ty.structNames t).all fun s => (findStruct prog s).isSome)
+  if n ≥ negativeLength then return otherType .int
   pure (if !conformsTo prog t "Defaultable" then .call (noMatchName f) []
     else .call (functionName (if n ≥ unknownLength then "arrayMade" else "arrayDefault") [Print.tyText (.array t n)]) [])
 
@@ -124,6 +125,8 @@ def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option 
       guard (ps.types == [.int] && u == t)
       pure (made "arrayBuilt" [e])
     | _, _ => none
+  let filled := if ((appliedArguments prog (tupleName [f])).any fun | [.array _ n] => n ≥ negativeLength | _ => false) then
+    filled.map fun _ => otherType .int else filled
   pure (filled.getD (.call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))))
 
 /-- The call of `f` with the arguments `args`, whose own calls are bound: a

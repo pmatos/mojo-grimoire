@@ -13,7 +13,7 @@ namespace MojoGrimoire.Core
 
 /-- An argument of a decorator: a string literal; an integer; a member of
 `InlineLevel`, `.never`; an expression in `@inline`, whose value at compile time is
-one (#2048); or, by name, a string, a truth value or the name of a
+one (#2048), or in `abi(…)`; or, by name, a string, a truth value or the name of a
 declaration. Any other expression is kept as the names in it, and by name as no
 more than that. -/
 inductive DecoratorArg where
@@ -50,6 +50,11 @@ def expressionDecorator : Name := "$expression"
 /-- The name in place of `expressionDecorator` for a call `x.f(…)` and for a constant alone,
 which a function may have too. -/
 def calledDecorator : Name := "$called"
+
+/-- The name of what stands among the decorators of a function for the value of its `abi(…)`, an
+expression of the type `CallingConvention`, and then for the member that this is (#1907). No program
+can write it. -/
+def abiDecorator : Name := "$abi"
 
 /-- How much a function is inlined into its callers: as the compiler sees
 fit; always; always, and without a trace for a debugger; always, by evaluating it

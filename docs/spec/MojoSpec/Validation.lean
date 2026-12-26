@@ -48,6 +48,7 @@ import MojoSpec.Check.InstCalls
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.OperandTy
+import MojoSpec.Check.MethodReference
 import MojoSpec.Check.FunValue
 import MojoSpec.Check.SetterIndex
 import MojoSpec.Check.OperatorNames
@@ -95,6 +96,7 @@ import MojoSpec.Check.Invocation
 import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
+import MojoSpec.Check.Phantom
 import MojoSpec.Check.Exit
 import MojoSpec.Check.ErrorEdge
 import MojoSpec.Check.Cleanup
@@ -240,6 +242,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.OperandTy "The type of an operand" MojoSpec.Check.OperandTy (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.MethodReference "Methods named without a call" MojoSpec.Check.MethodReference (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.FunValue "Functions as values" MojoSpec.Check.FunValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ForeignKinds "What C functions pass" MojoSpec.Check.ForeignKinds (level := 1)}
@@ -329,6 +333,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Reach "Literal conditions and reachable paths" MojoSpec.Check.Reach (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Phantom "Handlers that no error reaches" MojoSpec.Check.Phantom (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
 

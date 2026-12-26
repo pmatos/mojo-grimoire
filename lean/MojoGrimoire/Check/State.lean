@@ -147,8 +147,8 @@ theorem ChangeLog.drop_eq (c : ChangeLog) (k : Nat) :
   simp [drop]
 
 /-- What a `break`, a `continue` or the failure of a case leaves for the
-point it goes to: the variables in scope outside the body it leaves, and the references that are
-invalidated (`State`). -/
+point it goes to: the variables in scope outside the body it leaves, and the
+invalidated references (`State`). -/
 abbrev LoopEdge := List VarState × List Name
 
 /-- What leaves the body of a `try` or a `finally` so far: how many
@@ -169,7 +169,7 @@ structure Clause where
   deriving BEq
 
 /-- The checker's state: the variables in scope, innermost first, whether
-the current point can be reached, the references bound with `ref` that are
+the point can be reached, the references bound with `ref` that are
 invalidated, and the places changed as a whole so far in the current
 statement, in order, the phase and the stage of the flow phase, whether implicit
 copies are checked (`copyChecks`, cleared only while a value or a call's
@@ -192,8 +192,8 @@ and the jumps from it to the cases after it (#1810). `tries` holds what leaves t
 `finally` around the point, innermost first (`Clause`), `raising` marks an
 operation whose edge has not left yet (#1593), of the type `errorKind`,
 `caught` holds the edges to the innermost handler (#1918), `phantom` holds
-where no error reaches it, and `path` is the way for which a cleanup is
-checked, `none` for the normal end (#1460). -/
+where no error reaches it, where of the parameters `kept` have a value, and
+`path` is the way for which a cleanup is checked, `none` at the end (#1460). -/
 structure State where
   vars : List VarState
   live : Bool
@@ -221,6 +221,7 @@ structure State where
   errorKind : Ty := builtinErrorType
   caught : List (Ty × LoopEdge) := []
   phantom : Bool := false
+  kept : List Name := []
   path : Option Way := none
   deriving BEq
 

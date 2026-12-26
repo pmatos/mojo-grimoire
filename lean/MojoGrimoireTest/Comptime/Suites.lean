@@ -91,7 +91,23 @@ def main():
             print(\"body\")
     except e:
         print(e)
-" ["next", "cat", "body", "AssertionError: Didn't raise at ?"]
+" ["next", "cat", "body", "AssertionError: Didn't raise at ?.mojo:12:27"]
+
+-- An assert that is given a place has that one in its error.
+#guard prints "from std.testing import assert_equal, assert_raises
+from std.reflection import SourceLocation
+def main():
+    try:
+        assert_equal(1, 2, location=SourceLocation(3, 4, \"a.txt\"))
+    except e:
+        print(e)
+    try:
+        with assert_raises(location=SourceLocation(5, 6, \"\")):
+            pass
+    except e:
+        print(e)
+" ["At a.txt:3:4: AssertionError: `left == right` comparison failed:", "   left: 1", "  right: 2",
+   "AssertionError: Didn't raise at :5:6"]
 
 -- The arguments of the program choose among the tests.
 private def chosen : String := "from std.testing import TestSuite

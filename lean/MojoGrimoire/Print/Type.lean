@@ -4,6 +4,7 @@ import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.ReferenceResult
 import MojoGrimoire.Core.Raising
+import MojoGrimoire.Core.StaticTuple
 
 /-! Printing types, strings, the conventions of parameters and the names of atomic operations. -/
 
@@ -77,12 +78,14 @@ def originText (kind : PointerKind) : PointerOrigin → String
     else s!"origin_of({originPartText ⟨x, steps⟩})"
   | .parts ps => s!"origin_of({", ".intercalate (ps.map originPartText)})"
 
-/-- An effect as Mojo writes it, after a space. -/
+/-- An effect as Mojo writes it, after a space. What stands after `$` in the text of an `abi` is
+written as it is. -/
 def effectText : Effect → String
   | .plain => ""
   | .mayRaise => " raises"
   | .abiC => " abi(\"C\")"
-  | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
+  | .abi text => if text.startsWith "$" then (text.drop 1).toString else
+      " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
 
 /-- The type of a value of the struct `s` with the origins `os`, each as Mojo
 writes it: the origins stand before the other arguments of `s`, as in the
@@ -218,5 +221,10 @@ def indexedText (s : String) : String := if s.endsWith "^" then "(" ++ s ++ ")" 
 def operationName (m : Name) : Name :=
   let written (m : Name) : Name := if m.startsWith "$" then (m.drop 1).toString else m
   ((orderedForm? m).map (orderedForm <| written ·)).getD (written m)
+
+/-- The callee of a call that makes a value of the type `t` of the values `es`: the type, but
+`Index` where a value is converted as an argument of `Index(…)` is (`asIndexCall`). -/
+def madeText (t : Ty) (es : List Expr) : String :=
+  if es.any (match · with | .call f _ => f == asIndexCall | _ => false) then "Index" else tyText t
 
 end MojoGrimoire.Print

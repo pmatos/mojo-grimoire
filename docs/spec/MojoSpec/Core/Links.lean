@@ -21,7 +21,7 @@ can have a further name. One for a link is outside the subset.
 the rights to it, which are always the usual ones. That of a directory has the
 rights that it was made with. A link has the length of its path as its size. The
 size of a directory, and how many names it has, depend on the disk and are
-outside the subset.
+outside the subset. The device `/dev/null` has the size 0.
 :::
 
 :::readable MojoGrimoire.Core.System.absolute MojoGrimoire.Core.System.realPath MojoGrimoire.Core.System.changeDirectory
@@ -47,19 +47,19 @@ MojoGrimoire.Core.System.newName 17428197310939043495
 
 MojoGrimoire.Core.System.makeLink 17798540599064795361
 
-MojoGrimoire.Core.System.addName 16339472186249588082
+MojoGrimoire.Core.System.addName 9874748949007378090
 
 MojoGrimoire.Core.FileStatus 11264123052871706567
 
-MojoGrimoire.Core.System.status 17015983957988604573
+MojoGrimoire.Core.System.status 2862347604187177032
 
-MojoGrimoire.Core.System.absolute 9531947543611176751
+MojoGrimoire.Core.System.absolute 9213353213915318628
 
-MojoGrimoire.Core.System.realPath 2191068585359213000
+MojoGrimoire.Core.System.realPath 11111221882665236046
 
 MojoGrimoire.Core.System.changeDirectory 10105357311005281536
 
-MojoGrimoire.Core.System.removeTree 1404026425161664837
+MojoGrimoire.Core.System.removeTree 16937505559935584213
 
 MojoGrimoire.Core.temporaryCharacters 8988361535763551604
 

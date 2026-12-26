@@ -37,9 +37,9 @@ This rule explains the recorded result of every probe in this folder.
      constant, `none` or `safe`, by position too (`da_mode_pos`,
      `da_mode_bad`, `da_mode_var`).
    - `c` is a `Bool` or a function that gives one, called only when the assert
-     is on (`da_closure`). Nothing converts to it: a number, a list or a text
+     is on (`da_closure`, `da_fn_safe`, `da_fn_type`). Nothing converts to it: a number, a list or a text
      is `noMatchingInit` (`da_type`, `da_list`, `da_str`). The messages are
-     `Writable` (`da_msg_bad`). There are keywords `cond` and `location`
+     `Writable` (`da_msg_bad`), also a t-string (`da_tstring`). There are keywords `cond` and `location`
      (`da_kw`, `da_kw2`, `da_loc`).
    - It works at compile time (`da_const`, `da_const_safe`), where one that
      fails is `failedEvaluation` (`da_const_safe_bad`). It may be declared
@@ -81,7 +81,16 @@ This rule explains the recorded result of every probe in this folder.
    `en_comptime`). It is written `Endian.big` (`en_cases`), can be compared and
    be a key (`en_hash`), and is no number (`en_int`). `x.as_bytes[endian=e]()`
    and `T.from_bytes[endian=e](bytes)` of a number take it, with the native
-   order as the default (`en_bytes`, `en_bytes2`, `en_from`).
+   order as the default (`en_bytes`, `en_bytes2`, `en_from`), and so do they of a
+   vector, lane by lane (`en_lanes`).
+   - The order has its name only (`en_pos`). It is a constant or a parameter
+     (`en_param`, `en_param_const`) of the type `Endian` (`en_param_bad`).
+   - The greatest byte first is for integers only: `violatedConstraint` for a
+     float (`en_generic`, `en_generic_float`, `en_float_big`,
+     `en_float_from_big`), whose bytes in the native order are fine
+     (`en_float_little`, `en_float_from`).
+   - `from_bytes` takes as many bytes as the type has, `violatedConstraint`
+     otherwise (`en_from_short`). A `Bool` has no `as_bytes` (`en_bool`).
 8. **`platform_map`**, `get_defined_string`, `get_defined_dtype`,
    `optimization_level`, `debug_level` and `sanitize_address` follow
    [build-questions](../build-questions/README.md). Here:
