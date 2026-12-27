@@ -222,6 +222,10 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
   obtain ⟨_, _, h⟩ := except_bind h
   obtain ⟨last, loop, h⟩ := except_bind h
   obtain ⟨out, structs, h⟩ := except_bind h
+  dsimp only at h
+  split at h
+  · obtain ⟨_, bad, _⟩ := except_bind h
+    cases bad
   cases h
   have members {xs : List (StructDecl × List Member)} {first last : List Rejection}
       (h : (forIn xs first fun x missing => do
