@@ -24,7 +24,6 @@ conflict_resolvers:
     strategy: json
 
 merge_queue:
-  mode: serial
   max_parallel_checks: 2
 
 queue_rules:
