@@ -113,14 +113,15 @@ theorem copiedReferent_exits (e : Expr) : copiedReferent (ctx.withExits x) e = c
   simp only [copiedReferent, withExits_sl, refPlaces_exits]
   rfl
 
-theorem diesFirst_exits (p : Place) (e : Expr) (qs : List Place) :
-    diesFirst (ctx.withExits x) p e qs = diesFirst ctx p e qs := by
+theorem diesFirst_exits (p : Place) (e : Expr) (qs : List Place) (copied : Bool) :
+    diesFirst (ctx.withExits x) p e qs copied = diesFirst ctx p e qs copied := by
   simp only [diesFirst, replacePlaces, withExits_sl, expandPlace_exits]
   rfl
 
 theorem buildInPlace_exits (p : Place) (e e' : Expr) :
     buildInPlace (ctx.withExits x) p e e' = buildInPlace ctx p e e' := by
   simp only [buildInPlace, buildPlaces_exits, copiedReferent_exits, diesFirst_exits]
+  rfl
 
 theorem keptSlots_exits : keptSlots (ctx.withExits x) = keptSlots ctx := by
   funext e

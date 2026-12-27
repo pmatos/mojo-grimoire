@@ -132,7 +132,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     let held := e matches .withDrops _ [] [] []
     let t ← checkCleanup prog e late target pre (if held then post else early ++ post) (checkExprAs prog asRef e ·
       target false (if e matches .call .. | .method .. then project else id))
-    if held then early.forM (checkDrop prog · true)
+    if held then endHeld prog early t target
     pure t
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true

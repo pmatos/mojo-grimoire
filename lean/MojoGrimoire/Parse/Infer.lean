@@ -276,8 +276,9 @@ def inferWithTuples (prog : Program) : Program × Program :=
 
 /-- Infers inside every declaration of a program (`inferWithTuples`), and then
 writes out what its calls that never return use (`withNever`), and notes what
-its generic functions copy (`withGenericCopies`). -/
-def inferProgram (prog : Program) : Program := withGenericCopies (withNever (inferWithTuples prog).2)
+its generic functions copy (`withGenericCopies`), and a `ref` to a new value (`withHeldCopies`). -/
+def inferProgram (prog : Program) : Program :=
+  withHeldCopies prog (withGenericCopies (withNever (inferWithTuples prog).2))
 
 /-- The program `raw`, as parsed, before the origins in its signatures are
 found: the types that a variable hides are marked (`markHidden`), once each

@@ -86,6 +86,15 @@ def raisedGone (env : TyEnv) (b : List Stmt) : List Place :=
     | b => b
   (raiseDropsBlock b).filter fun p => (env.lookup (rootOf p)).isSome
 
+/-- The slots `ctx.owned` in the order they die where a way out of the test `c` starts: first
+those that `c` reads last, which are not `live` on any way, and then those that another way
+reads. A test that is an operation has destroyed the first by then, and one that is a place
+destroys nothing itself (#1592). -/
+def testOrder (ctx : Ctx) (c : Expr) (live : List Place) : List Place :=
+  let read := uses ctx.sl c
+  let last p := read.contains p && !live.contains p
+  ctx.owned.filter last ++ ctx.owned.filter (!last ·)
+
 /-- Completes an `if` from its two block traversals, the second first: the
 first takes where the ways out of a protected body go (`Slots.armExits`).
 Under `$try`, an error goes to the slots live at the start of the handler;
@@ -129,8 +138,8 @@ def elabIfWith (ctx : Ctx) (c : Expr) (run : Bool × Bool) (ways : List Way) (af
         (fun _ => true)
       .ifElse c'.out body.2 (onError ++ no.2) :: drops ctx.owned done (fun _ => true)
     else [.ifElse c'.out
-    (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
-    (drops ctx.owned (if c == casesHead then [] else diff avail no.1) (fun _ => true) ++ no.2)])
+    (drops (testOrder ctx c branches) (diff avail yes.1) (fun _ => true) ++ yes.2)
+    (drops (testOrder ctx c branches) (if c == casesHead then [] else diff avail no.1) (fun _ => true) ++ no.2)])
 
 /-- Completes a loop from its entry liveness and recursive body traversal.
 Removes condition temporaries from the head, installs the loop's own exit
@@ -149,7 +158,8 @@ def elabLoopWith (ctx : Ctx) (c : Expr) (entry after : List Place)
   let gone := c'.dropped ++ consumedIn ctx c
   let held := union origins (diff (tempsIn c) (diff (tempsIn c) loop.1))
   let avail := (diff (diff (union head held) (moves sl c)) gone).filter (!underAny gone ·)
-  (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
-    drops ctx.owned (diff avail after) (fun _ => true))
+  let order := testOrder ctx c (union loop.1 after)
+  (entry, .whileLoop c'.out (drops order (diff avail loop.1) (fun _ => true) ++ loop.2) ::
+    drops order (diff avail after) (fun _ => true))
 
 end MojoGrimoire.Elab

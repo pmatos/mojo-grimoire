@@ -31,14 +31,24 @@ after a call, as in `make()^`, and after a field of its value, as in `make().par
    `vt_w_mu`).
 8. **An element is no field**: of a tuple, an Optional, a list or an array it has no
    origin of its own, so `^` is `transferFromElement` (`vt_tup_`, `vt_opt_`, `vt_l`).
-   So is `^` on a literal (`vt_v14`, `vt_v21`).
+   So is `^` on a literal in brackets or braces (`vt_v14`, `vt_v21`, `r_*`, `s_*`),
+   an empty one too, whatever type is expected (`em_*`).
+9. **A tuple stands for places when each element is one that may change**: a variable,
+   a field, an element, also of a tuple (`u_l`), what a call returns as a reference to such a
+   place (`u_p`), a `mut` or `var` parameter, or such a tuple (`t_y`). Then `(x, y)^`, and `()^`
+   too, is `transferFromElement`. With any other element, such as a constant, a call that
+   returns a value, a
+   `read` parameter or the variable of a loop that borrows, the tuple is a value, and `^`
+   changes nothing. This is the line that [argument-order](../argument-order/README.md),
+   rule 2, draws too.
 
 ## Probes
 
 The templates have a struct `T` that prints when it is made, copied, moved and
-destroyed, structs that hold one, and functions that return them.
+destroyed, structs that hold one, and functions that return them. `literals` puts `^`
+after lists, sets, dictionaries, tuples and texts, wherever a value can stand.
 
 ## Status
 
-The model agrees with 134 of the 135 probes. The other one is in `behind.json`: `^` on
-what an Optional holds is rejected with another error (`vt_opt_sub`).
+The model agrees with 242 of the 243 probes. `vt_opt_sub` is listed under #1594: `^` on what
+an Optional holds is rejected with another error.

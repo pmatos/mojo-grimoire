@@ -229,6 +229,34 @@ def refusesCount (prog : Program) (t : Ty) (m : Name) (n : Nat) : Bool :=
   | .error (.arityMismatch ..) => true
   | .error _ => false
 
+/-- Whether an initializer of the type `t` takes the bound arguments `args`, so far as their
+types are known. One that takes any number of arguments counts as such, and so do those that
+copy or move a value and those of the library's generic types. -/
+def TyEnv.initTakes (prog : Program) (env : TyEnv) (t : Ty) (args : List Expr) : Bool :=
+  let cs := match t with
+    | .struct s => if isAppliedName s then [] else (findStruct prog s).elim [] (initCallees prog)
+    | _ => []
+  let (names, values) := (args.map splitKeyword).unzip
+  let known := Thunk.mk fun _ => values.map (env.knownArg prog)
+  cs.isEmpty || names == [some "copy"] || names == [some "move"] || cs.any fun c => c.size.isSome || match bindArgs (c.params.map (·.2)) names with
+    | .error _ => false
+    | .ok filled =>
+      let given := (c.params.zip filled).filterMap fun ((prm, f), i) => match i with
+        | some i => (known.get[i]?).map fun a => (prm, c.argFor f.name a)
+        | none => some (prm, defaultArg prm)
+      (scoreArgs prog (given.map (·.1)) (given.map (·.2))).isSome
+
+/-- The call `p.__init__(args)` through the value `p`: a new value of its type, once `p` is found
+(`throughValueCall`). Arguments that no initializer takes fit no method. -/
+def TyEnv.madeThrough (prog : Program) (env : TyEnv) (p : Place) (args : List Expr) : Option Expr := do
+  let t ← (inferBase prog env p).ty
+  let e ← match isOptionalTy t, args with
+    | true, [] => some (inferExpr prog env t (.place (.var "None"))).1
+    | true, [a] => some (inferExpr prog env t a).1
+    | _, _ => env.construction prog t args
+  if !env.initTakes prog t args then return .method p (noMatchName "__init__") (args.map (splitKeyword · |>.2))
+  pure (if foundFreely p then e else .call throughValueCall [.place p, e])
+
 /-- What the call `p.m(args)` of a member by its name is instead: a new value for
 `__init__`, the method of the first argument when `p` names a built-in type, a copy
 for the `copy` of a struct, and an operator for its method on a number. A method
@@ -275,9 +303,8 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
         else none
       | _, _ => none
     if generic.isSome then generic else
-    if m == "__init__" then do
-      let t ← (inferPlace prog env p).ty
-      env.viewInit? prog t p args <|> do guard p.isPath; env.construction prog t args
+    if m == "__init__" then
+      ((inferPlace prog env p).ty.bind (env.viewInit? prog · p args)) <|> env.madeThrough prog p args
     else env.typeMemberCall prog p m args <|> env.numberMethod prog p m args
 
 end MojoGrimoire.Parse

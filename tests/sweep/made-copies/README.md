@@ -48,7 +48,8 @@ names that they and other functions take are in
 6. **What nothing reads is not made** (`st_*`). A statement `T(copy=x)` is
    `_ = x`. A variable that is given `T(copy=x)` and never read
    takes nothing: `x` is neither copied nor moved, and dies at its last use
-   (`rg_un`, `rg_un_live`).
+   (`rg_un`, `rg_un_live`). When `x` is itself such a copy, it is made and dies at once
+   (`q_live_unread`, `dd_*`).
 7. **`T(copy=x^)` does not end `x`.** The parameter only reads `x`, so `x` may be
    used afterwards, and `T(copy=x^)` then copies it (`xf_*`, `rg_moved`).
    `x^` must still be the transfer of a variable or a field
@@ -62,7 +63,8 @@ places of rules 4 to 6, `functions` and `results` the same places with the funct
 rule 1 written in the program, `marked` rule 7, `registers` values that are
 passed in registers, and `types`, `whole` and `no_destructor` other types.
 
+`nested` holds copies of copies.
+
 ## Left
 
-The model agrees with 291 of the 292 probes. `behind.json` lists the other, a
-copy of a copy that nothing reads (`q_live_unread`).
+The model agrees with all 303 probes.

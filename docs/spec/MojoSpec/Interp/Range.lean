@@ -60,7 +60,7 @@ outside the subset. A later count after taking an element can fit
 even if the original range was larger.
 :::
 
-:::readable MojoGrimoire.Interp.rangeCall (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.rangeLength)
+:::readable MojoGrimoire.Interp.rangeCall MojoGrimoire.Interp.rangeReceiver (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.rangeLength)
 *Methods.* The call `r.__iter__()` returns a copy.
 The call `r.__len__()` gives the remaining length.
 The call `r.__next__()` takes an element from `r`.
@@ -68,6 +68,7 @@ The call `r.__getitem__(i)` reads the range after evaluating `i`.
 Calling `__init__` makes a new range of the receiver's type, leaving
 the receiver unchanged. The strided form accepts a fourth argument
 giving `idx`. Calling `__deinit__` on a range leaves its value intact.
+The receiver may be a range that a call has just made, as in `range(10)[2]`.
 :::
 
 :::readable MojoGrimoire.Interp.noneLeft MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition MojoGrimoire.Interp.writeIdx MojoGrimoire.Interp.floatRangeHasNext (pin := MojoGrimoire.Core.FloatRange.count?) (pin := MojoGrimoire.Core.FloatRange.element) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntBounds.position)
@@ -195,4 +196,6 @@ MojoGrimoire.Interp.rangeState 12023782327815882788
 MojoGrimoire.Core.FloatRange.index 11257594788495636286
 
 MojoGrimoire.Interp.noneLeft 14501281883473178861
+
+MojoGrimoire.Interp.rangeReceiver 16798506211568422376
 ```

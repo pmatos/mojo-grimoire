@@ -121,6 +121,14 @@ def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
 def keptTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
   (exprTyAt prog (fun x => (env.lookup x).map (⟨·, .parts [⟨x, []⟩], .changing⟩)) e).filter showsEnd
 
+/-- For each argument of a `print` statement, the type of a temporary that
+gets a hidden variable: all that the statement makes, and what is last used
+in it, die in one order once the line is written, as at a call. The value of
+a lone argument has nothing beside it, and gets one when it may stay (`keep`). Beside a
+literal nothing gets one, as the literal is built when the line is written. -/
+def printTemps (prog : Program) (env : TyEnv) (args : List Expr) (keep : Bool) : List (Option Ty) :=
+  if keep || args.length > 1 && !args.any (· matches .list .. | .listInit ..) then args.map (keptTy prog env) else []
+
 /-- The temporaries made so far in a statement: the number of the next one,
 and the number and type of each, the last made first. -/
 abbrev Temps := Nat × List (Nat × Ty)
@@ -299,7 +307,7 @@ def tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) (keep : Bool :=
     let r := tempUnused prog env e r.1 r.2 keep
     withTemps (.discard r.1) r.2
   | .print args =>
-    let r := tempArgs prog env (if keep then args.map (keptTy prog env) else []) (k, []) args keep
+    let r := tempArgs prog env (printTemps prog env args keep) (k, []) args keep
     withTemps (.print r.1) r.2
   | .ret (some e) => let r := tempExpr prog env (k, []) e keep; withTemps (.ret (some r.1)) r.2
   | .ifElse c a b =>

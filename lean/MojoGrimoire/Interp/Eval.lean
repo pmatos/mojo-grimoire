@@ -9,7 +9,7 @@ import MojoGrimoire.Interp.StructCall
 Big-step evaluation of elaborated code.
 
 A method callee `S.m` takes its receiver first (#191). `and`/`or`
-give the deciding operand, and `not`/`truth` destroy a tested temporary. See `semantics-interpreter.md`.
+give the deciding operand, and `not`/`truth` destroy a tested temporary.
 -/
 
 namespace MojoGrimoire.Interp
@@ -34,7 +34,7 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
     | .list es _ => endElements (destroy prog n) es
     | _ => pure ()
 
-/-- Runs a body from `env`; `refs` gives a reference, and a `return` its levels. -/
+/-- Runs a body from `env`; `refs` gives a reference. -/
 def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List Stmt) :
     EvalM Result :=
   match fuel with
@@ -62,8 +62,7 @@ def placeResult (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Re
   | n + 1 => nested 1 <|
     placePart prog env (placeResult prog n env) (evalExpr prog n env) (evalResult prog n env) p
 
-/-- The reference that `p` names, its index checked (#127). A computed
-element gets a cell. -/
+/-- The reference that `p` names, in bounds (#127). A computed element gets a cell. -/
 def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -71,9 +70,8 @@ def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :
     let r ← placePart prog env (placeResult prog n env) (evalExpr prog n env) (evalResult prog n env) p
     r.location
 
-/-- The value of `e`; a call returning a reference gives its target. A
-literal initializing a value, `standing`, builds the literals among
-its elements in their turn (`standingOperand`, #1397). -/
+/-- The value of `e`, or what the reference that it gives refers to. The
+elements of a `standing` literal are built in their turn (`standingOperand`). -/
 def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := false) :
     EvalM Value :=
   match fuel with
@@ -198,9 +196,8 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
   | n + 1 => nested 2 do
     let as ← loadArgs prog n env args
     dropAll prog n env pre
-    let r ← releasing (dropAll prog n env (early ++ post)) <| callFun prog n fd as fun _ as => do
-      dropAll prog n env early
-      dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 ⟨[], []⟩ args)
+    let r ← releasing (dropAll prog n env (early ++ post)) <| callFun prog n fd as fun r =>
+      finishCall (destroy prog n) (dropAll prog n env) early [] false ⟨[], []⟩ [] 0 args (pure r.owned)
     dropAll prog n env post
     pure r
 

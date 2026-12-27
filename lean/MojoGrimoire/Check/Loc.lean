@@ -345,7 +345,7 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
   | prm :: prms, a :: args => do
     let rest := (← pointerLocs prog prm a) ++ (← locationArgs prog prms args)
     if let .transfer p := a then
-      let c := if prm.conv == .owned then .mutable else prm.conv
+      let c := if prm.conv == .owned || prm.conv == .deinit then .mutable else prm.conv
       return (← passedPlace prog c p) :: rest
     if passedByValue prog prm && !takesView prm then return rest
     if let .place p := a then

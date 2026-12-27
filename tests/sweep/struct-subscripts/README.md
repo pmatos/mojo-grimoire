@@ -59,6 +59,10 @@ a setter.
   element, `v`, `r` or `i` for a getter that gives a value, a reference, or one
   that may not change, `1` or `0` for a setter or none, and the number of
   indices.
+- `tmp_*` and `par_*`: a part of a subscript of a value that a call gives, and of one of
+  a `read` parameter, where the struct has a getter that returns a reference and a setter
+  (`getters_of_values.template`). The next letter is `c`, `i` or `m` for an element that is
+  `Copyable`, `ImplicitlyCopyable` or `Movable`, and the last one says what is done with it.
 - `wy_*`: a whole `s[i]` or `s[i, j]` beside other operands
   (`whole.template`).
 - `xs_*` and `xo_*`: what an assigned value is converted to, and which getter
@@ -98,9 +102,13 @@ a setter.
 
 ## Status
 
-The model agrees with all but 21 of the 1,685 probes, which `behind.json` lists. It reads and changes a part of a late subscript as rules 4 and 5
+The model agrees with all but 10 of the 1,733 probes, which `behind.json` lists. It reads and changes a part of a late subscript as rules 4 and 5
 of members-places say, with one index or several, and stores as the rules above
 say. Some wait for `-> ref [self.f]`.
+Three are a form of the compiler bug
+[D-0034](../../../docs/conformance/compiler-bugs/d0034.json) (#177): `swap(q[1].n, q[1].xs[0])`,
+two `mut` parts of what a getter with `-> ref [self]` returns, which may be the
+same place, is accepted (`wd_n_m2`, `wd_r_m2`, `wd_r_sw`).
 A few are rare forms of rule 5: a pattern that
 assigns to an element of a list in a late subscript, a `for` whose target is
 a part of one, and a tuple literal inside another. Of the rules above, those of

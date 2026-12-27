@@ -102,7 +102,7 @@ MojoGrimoire.Parse.bindCalled 9014557242897860319
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 10338925894566472467
+MojoGrimoire.Parse.bindCalls 9026293240284378170
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 

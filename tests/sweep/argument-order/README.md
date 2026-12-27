@@ -48,11 +48,14 @@ the first half. The second is wrong: a copy, a list and a tuple wait too.
      moving one moves each value in it (`mo_*`, `mr_*`, `ms_*`, `mv_t`). A
      `List` moves as a whole (`ml_*`).
 6. **Deaths** follow [implicit](../implicit/README.md), rule 7: the last made
-   dies first.
+   dies first. `print` is such a call: what its arguments make lives until the
+   line is written, and dies with the variables that are last read there, `var` parameters
+   before all others (`pt_*`). What a call inside an argument takes dies with that
+   call (`pt_4`, `pt_6`).
 
 ## Probes
 
-All names start with `ao_`. A name that ends in `_d` uses its variables for the
+All names but those of `printed` start with `ao_`. A name that ends in `_d` uses its variables for the
 last time in the call, and one in `_k` uses them again.
 
 - `arguments`: one to three arguments that are places, tuples, lists,
@@ -63,6 +66,7 @@ last time in the call, and one in `_k` uses them again.
   and literals whose type is expected.
 - `lists`: list literals as arguments, with conversions in them.
 - `returns`: tuples in a `return`, and lists inside tuples.
+- `printed`: `print` and functions like it, with temporaries, variables and parameters.
 - `borrowed`: arguments that are parameters of each kind, `self`, references
   and loop variables.
 

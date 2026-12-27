@@ -89,7 +89,7 @@ MojoGrimoire.Parse.takesWriter 7026104810037315942
 
 MojoGrimoire.Parse.writesToAny 11488736267813682546
 
-MojoGrimoire.Parse.instanceOf 3533211490298559241
+MojoGrimoire.Parse.instanceOf 18235332703101906954
 
 MojoGrimoire.Parse.Place.mapIn 12986724277117548330
 

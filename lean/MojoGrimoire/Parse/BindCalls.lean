@@ -330,7 +330,7 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
         storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
       | none, binds =>
         let base := memberBase prog env (bindPlace prog env q)
-        if !(binds || slicesApart prog env q || severalSetters prog env base || lacksStore prog env q) then
+        if !(binds || slicesApart prog env q || severalSetters prog env base || listMisfit prog env q i || lacksStore prog env q) then
           .assign (bindPlace prog env p) (bindGiven prog env e)
         else
         let args := storedSlices prog env q [i] e

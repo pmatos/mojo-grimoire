@@ -281,6 +281,7 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
       if let some f := unmetEntryMethod? prog t "__setitem__" then .expr (.call f ((args ++ [e]).map borrowedTransfer)) else
       let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
       if gets.isEmpty then .assign (if values.isEmpty then .index q e else bindIndices prog env q args) e else
+      if listMisfits prog env gets args then .expr (.method q "__getitem__" args) else
       match misfit? gets sets names values e, sets, values with
       | some call, _, _ => .expr call
       | none, [c], values =>

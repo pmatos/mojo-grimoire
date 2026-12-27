@@ -37,7 +37,7 @@ declaration of the type promises, whatever the bounds of the values that it hold
 its `self`, or by a field of a library type that it names.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.originless MojoGrimoire.Check.givesValue MojoGrimoire.Check.fieldOfValue MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace MojoGrimoire.Check.requireStorable
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.unownedPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.originless MojoGrimoire.Check.givesValue MojoGrimoire.Check.fieldOfValue MojoGrimoire.Check.fieldOfSubscript MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace MojoGrimoire.Check.requireStorable
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`); a struct copied so must lead to
@@ -86,6 +86,10 @@ tuple, is a part of a temporary (`fieldOfValue`). Where it is borrowed,
 without `^`. Where the value would be taken, the temporary would be left in
 part, which is $`\mathsf{partiallyDestroyed}`, found with the other errors
 of what dies at the end.
+
+A subscript `s[i]` that a getter reads and a setter writes is neither a value nor a place in memory.
+So `s[i].part^` is $`\mathsf{transferFromElement}`, also where the field would only be
+borrowed. With no setter, `s[i]` is a value that a call gives.
 :::
 
 :::readable MojoGrimoire.Check.usePlace
@@ -110,11 +114,11 @@ MojoGrimoire.Check.copyLast 3655150698442419146
 
 MojoGrimoire.Check.copyPlace 3917276739886927738
 
-MojoGrimoire.Check.noOwnOrigin 5970196264549616832
+MojoGrimoire.Check.noOwnOrigin 16411715380558339810
 
-MojoGrimoire.Check.requireMovable 3657763920387788076
+MojoGrimoire.Check.requireMovable 6379374331640137610
 
-MojoGrimoire.Check.requireTransferable 4544466626350061205
+MojoGrimoire.Check.requireTransferable 2103890061871891128
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
@@ -143,4 +147,8 @@ MojoGrimoire.Check.isLibraryTy 16992510156173610793
 MojoGrimoire.Check.inLibraryMethod 10875532605987221622
 
 MojoGrimoire.Check.inLibraryValue 3936136112052047994
+
+MojoGrimoire.Check.unownedPlace 180948599096746387
+
+MojoGrimoire.Check.fieldOfSubscript 10926119768627799199
 ```

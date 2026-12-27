@@ -32,7 +32,7 @@ def TyEnv.valueTemporary (prog : Program) (env : TyEnv) (e : Expr) : Option Ty â
   | some t =>
     (rangeType? t).isNone && !isTypeValueTy t && !env.refResult prog e && match e with
     | .copy _ => true
-    | .list u _ => walksValues u
+    | .list u _ => walksValues u || !(registerValue prog t || isTemplateTy t || isTemplateTy u)
     | .call f _ =>
       !registerValue prog t || isTupleName f || isOptionalName f || (makerText? f).isSome || (prog.generics.lookup f).isSome || isInstance prog f || env.resultInMemory prog e
     | .method p m _ =>

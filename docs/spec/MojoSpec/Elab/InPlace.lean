@@ -48,8 +48,9 @@ value when the new one is stored. So does an operation declared `raises`
 that returns a reference, $`l[0] = x.get()`, the value is copied into its
 place from where the reference points, once the call is done. The old value
 dies between the two: after the body of the call has run, and before the
-copy. That is so unless the reference may point into a place that overlaps
-the one assigned to, or the call may raise.
+copy, whether or not the call is declared `raises`. That is so unless the reference may
+point into a place that overlaps the one assigned to. When the call raises, nothing is
+copied and the old value stays.
 :::
 
 ```pins
@@ -67,9 +68,9 @@ MojoGrimoire.Elab.addPre 13144252935158037920
 
 MojoGrimoire.Elab.replacePlaces 13684895432040998870
 
-MojoGrimoire.Elab.buildInPlace 12830561475263880205
+MojoGrimoire.Elab.buildInPlace 12055419831438889240
 
-MojoGrimoire.Elab.diesFirst 4178783626447462470
+MojoGrimoire.Elab.diesFirst 1053838523965034187
 
 MojoGrimoire.Elab.addPost 1238948930910663628
 

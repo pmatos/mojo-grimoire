@@ -113,7 +113,7 @@ destructor may have any name too.
 that a call with one positional argument can run: some parameter after
 `out self` takes it, which may be `*xs`, and any other has a default value or
 takes any number of arguments. One that can be given only by keyword needs a
-default value. Before any other method it is a decorator that does not fit.
+default value. Before any other method it is a decorator that does not fit, and converts nothing.
 :::
 
 :::readable MojoGrimoire.Parse.markStatic
@@ -147,4 +147,5 @@ MojoGrimoire.Parse.markStatic 16182648551522817378
 MojoGrimoire.Parse.madeOrigins 6540637027611214978
 
 MojoGrimoire.Parse.convertsBy 6565685097857093458
+
 ```

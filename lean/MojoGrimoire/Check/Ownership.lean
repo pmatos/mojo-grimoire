@@ -163,6 +163,14 @@ def endDrops (prog : Program) (ps : List Place) (t : Ty) (target : Option Place 
     else checkDrop prog p false target
   pure t
 
+/-- Checks the ends of the places `ps` that may be gone (`endAt`). The value that an assignment replaces,
+`target`, ends through the reference that it assigns to (`endDrops`). -/
+def endHeld (prog : Program) (ps : List Place) (t : Ty) (target : Option Place) : CheckM Unit :=
+  ps.forM fun p => do
+    if target == some p && (← lookup (splitPlace p).1).access matches .alias .. then
+      discard (endDrops prog [p] t target)
+    else checkDrop prog p true target
+
 /-- The source locations retained by an already evaluated operand. -/
 def readCaptured (prog : Program) (e : Expr) : CheckM Unit := do
   let ps ← match e with
@@ -247,6 +255,7 @@ def checkGetterLoad (prog : Program) (prm : Option Param) (moves : List Place) :
       checkGetterLoads prog args (callLoadOrder prog f sig.params) (some f)
       args.forM (checkArgLiteralDrops prog)
       checkPreCall prog (.call f args) pre
+      backDrops prog sig.params args
       let _ ← endDrops prog (early ++ post) .noneType
     else readCaptured prog (.call f args)
   | .call f args => do
@@ -254,6 +263,7 @@ def checkGetterLoad (prog : Program) (prm : Option Param) (moves : List Place) :
       let sig ← lift (callSig prog f)
       checkGetterLoads prog args (callLoadOrder prog f sig.params) (some f)
       args.forM (checkArgLiteralDrops prog)
+      backDrops prog sig.params args
     else readCaptured prog (.call f args)
   | .withDrops (.place (.index q i)) pre early post => do
     readCaptured prog (.place q)
@@ -294,6 +304,20 @@ def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder)
       i := i + 1
   if let .arguments params false _ := order then readBorrowingArgs prog params es []
 termination_by (sizeOf es, 1)
+
+/-- Reads the operands of the arguments `args` stored back once a call is
+done (`loadsBack`), which their loads skipped, and performs their cleanups,
+the last argument first (#1582): each reads its index again, with the
+getters in it, and releases what it last uses then. A getter read late does so once it is called. -/
+def backDrops (prog : Program) : List Param → List Expr → CheckM Unit
+  | prm :: prms, a :: args => do
+    backDrops prog prms args
+    if loadsBack prog (some prm) a then
+      if let .withDrops (.place (.index _ i)) .. := a then
+        if i matches .withDrops (.call ..) .. then checkGetterLoad prog none [] i
+      checkGetterLoad prog none [] a
+  | _, _ => pure ()
+termination_by _ es => (sizeOf es, 1)
 end
 
 /-- When cleanup or a deferred scalar fill is due, validate captured
@@ -346,19 +370,6 @@ theorem forM_checkArgLiteralDrops_other (prog : Program) (es : List Expr)
     simp only [List.forM_eq_forM, List.forM_cons, ha, pure_bind] at ih ⊢
     exact ih fun e m inner pre early post => h e (List.mem_cons_of_mem a m) inner pre early post
 
-/-- Reads the operands of the arguments `args` stored back once a call is
-done (`loadsBack`), which their loads skipped, and performs their cleanups,
-the last argument first (#1582): each reads its index again, with the
-getters in it, and releases what it last uses then. -/
-def backDrops (prog : Program) : List Param → List Expr → CheckM Unit
-  | prm :: prms, a :: args => do
-    backDrops prog prms args
-    if loadsBack prog (some prm) a then
-      if let .withDrops (.place (.index _ i)) .. := a then
-        if i matches .withDrops (.call ..) .. then checkGetterLoad prog none [] i
-      checkGetterLoad prog none [] a
-  | _, _ => pure ()
-
 /-- Rechecks captured arguments, but one built in its turn
 (`loadedArgs`), whose steps are checked then, then performs any getter cleanups that become due as a
 call loads them, then takes the places that a `var`
@@ -384,7 +395,7 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
   leaveEdge
   recordCall prog late callee loaded order ((← changed) ++ (← reachedByCall prog callee sig.params args))
   recheckIntElemArgs prog sig.params args marks
-  backDrops prog sig.params args
+  unless late && lateGetter prog callee do backDrops prog sig.params args
   instCall prog callee
   refResult prog asRef sig args
 

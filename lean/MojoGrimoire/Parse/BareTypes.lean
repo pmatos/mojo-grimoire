@@ -104,14 +104,27 @@ def standsAlone (prog : Program) (t u : Ty) : Bool :=
   | .struct s => (findStruct prog s).isNone && standsFor (openedName s) u
   | _ => false
 
+/-- The type written for the reference to the value `e`, with the value of that type that `e`
+converts to: a new one, which the reference then holds as a variable does. One that lives in
+a register has no storage to refer to. `infer` infers for an expected type. -/
+def convertedRef (prog : Program) (infer : Ty → Expr → Expr × Option Ty) (written : Option Ty) (e : Expr) :
+    Option (Ty × Expr) := do
+  let t ← written
+  guard (t != .unknown && (isOptionalTy t || !registerValue prog t))
+  let (plain, u) := infer .unknown e
+  guard (materialized plain u != some t)
+  let (made, v) := infer t e
+  guard (v == some t && !(made matches .place _ | .transfer _))
+  pure (t, made)
+
 /-- The type written for the reference to the value `e`, with that value, when
-its own type is another one. No conversion happens, for it would make a new
-value. A literal has no storage to refer to, whatever the type. -/
+its own type is another one that does not convert to it (`convertedRef`). A literal of a type that
+lives in a register has no storage to refer to, whatever its own type. -/
 def misfitRef (prog : Program) (infer : Expr → Expr × Option Ty) (written : Option Ty) (e : Expr) :
     Option (Ty × Expr) := do
   let t ← written
   let (e, u) := infer e
-  guard !constantArg e
+  guard (!constantArg e || !registerValue prog t)
   let u ← materialized e u
   guard (t != u && !standsAlone prog t u)
   pure (t, borrowedTransfer e)

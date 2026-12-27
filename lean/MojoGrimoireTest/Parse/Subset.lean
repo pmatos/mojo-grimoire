@@ -59,11 +59,11 @@ private def inMain (body : List String) : List String :=
 #guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: print(String(1).resize(2))"]) 8
   (outsideStringMember "resize")
 #guard outside (inMain ["for i in len(3).x: pass"]) 7 outsideFor
-#guard outside (inMain ["for i in range(3).end: pass"]) 7 outsideBuiltinValue
 -- A value that no loop can go over is an error of the program (#1597), after
 -- one within it.
 #guard runLines (inMain ["for i in f(\"a\"): pass"]) matches some (.rejected ⟨"main", .typeMismatch ..⟩)
 #guard runLines (inMain ["for i in P(3).x: pass"]) matches some (.rejected ⟨"main", .missingMethod ..⟩)
+#guard runLines (inMain ["for i in range(3).end: pass"]) matches some (.rejected ⟨"main", .missingMethod ..⟩)
 #guard runLines (inMain ["var n = P(3).x", "for i in n: pass"]) matches
   some (.rejected ⟨"main", .missingMethod ..⟩)
 #guard runLines (inMain ["for i in range(P(3).x): print(i)"]) == some (.finished ["0", "1", "2"])

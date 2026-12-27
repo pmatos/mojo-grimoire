@@ -10,7 +10,10 @@ runs of `s[i]` on a line of its own.
    beside its `__getitem__`**, and the getter's error is not raised (`np_raise_`,
    `np_e_raises`). `s[i].field` alone is the same (`np_mem`), and so are
    parentheses (`np_paren`). A `Dict` is such a struct (`np_dict`).
-2. **What the indices compute still runs**, the container's own indices first: an
+   Several indices, `s[i, j]`, are no different (`np_two`, `np_u2`), and neither is a
+   chain of such subscripts (`np_ch`).
+2. **What the indices compute still runs**, the container's own indices first and
+   several in their order: an
    operation is evaluated, and its value dies before the next one runs (`np_call`,
    `np_dtmp`).
 3. **A variable, a constant, a transfer, or another such subscript in the index is
@@ -31,6 +34,4 @@ errors or values that are missing.
 
 ## Status
 
-The model agrees with 95 of the 103 probes. The others are in `behind.json`: a
-subscript with several indices is no place in the model yet (`np_two`, `np_u2*`),
-nor is a chain of such subscripts (`np_ch`).
+The model agrees with all 103 probes.

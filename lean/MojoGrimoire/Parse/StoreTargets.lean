@@ -3,11 +3,11 @@ import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.SliceChoice
 
 /-!
-Values whose subscripts nothing can be stored into (#2047, #2056).
+Subscripts that nothing can be stored into (#2047, #2056).
 
 `q[i] = v` needs a getter and a setter, and a `q` that can change. A struct with a setter
 alone, a dictionary whose entries cannot be destroyed and a new value that a getter gives have
-no such place.
+no such place. Nor has a list's literal as an index that takes plain values, when it holds a struct (#1753).
 -/
 
 namespace MojoGrimoire.Parse
@@ -41,5 +41,23 @@ that alone (`onlyStores`), or what it changes is no place (`storesInValue`). -/
 def lacksStore (prog : Program) (env : TyEnv) (q : Place) : Bool :=
   ((inferBase prog env q).ty.bind (unmetEntryMethod? prog · "__setitem__")).isSome || onlyStores prog env q ||
     storesInValue prog env q
+
+/-- Whether the index `i` is a literal of a list that holds a struct of the program, where the one getter
+takes plain values. Its error is first (#1753). -/
+def listMisfits (prog : Program) (env : TyEnv) (gets : List Callee) (i : List Expr) : Bool :=
+  match gets, i with
+  | [g], [.list _ es] => match g.params.head?.map (·.1.ty) with
+    | some (Ty.list t) => (t matches .int | .num _ | .bool | .string) && es.any fun e =>
+      (inferExpr prog env t e).2.any fun
+        | .struct s => (findStruct prog s).isSome && !isLibraryName s
+        | _ => false
+    | _ => false
+  | _, _ => false
+
+/-- Whether the index `i` of the subscript `q[i]` is such a literal, for the getter of `q` (`listMisfits`). -/
+def listMisfit (prog : Program) (env : TyEnv) (q : Place) (i : Expr) : Bool :=
+  i matches .list .. && match (inferBase prog env q).ty with
+    | some (.struct s) => listMisfits prog env (indexCallees prog s "__getitem__") [i]
+    | _ => false
 
 end MojoGrimoire.Parse

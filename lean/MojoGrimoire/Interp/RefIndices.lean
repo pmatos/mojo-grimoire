@@ -39,25 +39,54 @@ def byRef : Pending → Pending
   | .load o@(.getter ..) => .temp o
   | a => a
 
+mutual
+/-- The pending index `a` of a getter, written `e`, that its setter takes `mut`: a `plainIndex` is
+passed as a reference (`byRef`), and a subscript that is read late itself, and gives a value, is kept
+with its own setter, which stores back what the outer setter changes in it (`Pending.mutLate`). -/
+def changedIndex (prog : Program) : Expr → Pending → Pending
+  | .withDrops e _ _ _, a => changedIndex prog e a
+  | .call f (q :: es), .load (.getter fd (r :: as) pre early post) =>
+    if plainIndex prog (.call f (q :: es)) then byRef (.load (.getter fd (r :: as) pre early post)) else
+    match if refGetter prog (.call f (q :: es)) then none else lateSetter prog f with
+    | some set => .mutLate (.getter fd (r :: refIndices prog set.params.tail es as) pre early post) (some set)
+    | none => .load (.getter fd (r :: as) pre early post)
+  | e, a => if plainIndex prog e then byRef a else a
+
 /-- The pending indices `as` of a getter, written `es`, each one that the
-setter takes `mut`, for `prms`, and that is a `plainIndex`, passed as a
-reference (`byRef`). -/
+setter takes `mut`, for `prms`, as `changedIndex` says. -/
 def refIndices (prog : Program) : List Param → List Expr → List Pending → List Pending
   | p :: ps, e :: es, a :: as =>
-    (if p.conv == .mutable && plainIndex prog e then byRef a else a) :: refIndices prog ps es as
+    (if p.conv == .mutable then changedIndex prog e a else a) :: refIndices prog ps es as
   | _, _, as => as
+end
 
 /-- The getter `o` of a subscript read late passed `mut`, written with the
 receiver and indices `es`, whose setter `set` stores it back: an index
 that the setter takes `mut` is passed to the getter, and so to the
 setter, as a reference into the place it names, so that what the setter
-changes there changes the place, as Mojo does (#1582). An index that
+changes there changes the place, as Mojo does (#1582). An index that is a subscript with a
+setter of its own is stored back by it (`changedIndex`). Any other index that
 makes a temporary is passed by value, and what the setter changes there is
 seen nowhere else. -/
 def byRefIndices (prog : Program) : Option FunDecl → List Expr → Operand → Operand
   | some set, _ :: es, .getter fd (r :: as) pre early post =>
     .getter fd (r :: refIndices prog set.params.tail es as) pre early post
   | _, _, o => o
+
+mutual
+/-- The operand `o` with each index that is kept with its setter (`changedIndex`) only read, at any
+depth: a getter that takes it by value stores nothing back. -/
+def readIndices : Operand → Operand
+  | .getter fd args pre early post => .getter fd (readArgs fd.params args) pre early post
+  | o => o
+
+/-- The arguments `args` of a getter, for its parameters `prms`, as `readIndices` says. -/
+def readArgs : List Param → List Pending → List Pending
+  | p :: ps, a :: as => (match a with
+    | .mutLate o set => if p.conv == .mutable then .mutLate o set else .load (readIndices o)
+    | a => a) :: readArgs ps as
+  | _, as => as
+end
 
 /-- Locate an element, retaining its reference when it has one.
 A nested access through a range getter, such as `r[i][0]`, uses

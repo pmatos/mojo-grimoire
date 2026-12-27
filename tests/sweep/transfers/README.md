@@ -41,7 +41,9 @@ getter's result. A *transfer* is a place followed by `^`.
    destination borrows it as a temporary, which lives until the
    destination's last use (`ic_rb_mk`, i124). It cannot be passed `mut`
    (`immutablePlace`, `ic_mu_mk`). The temporary of a `ref` binding may
-   change (i124, `rv_cmut`). A `ref` binding cannot hold a value of a
+   change (i124, `rv_cmut`). It stays a reference: an owning destination that is given
+   its name, or a part of it, gets a copy even at the last use, and then the
+   temporary dies (`rf_*`, `rg_*`). A `ref` binding cannot hold a value of a
    register-passable type, `Int`, `Bool` or a register-passable struct,
    that a function, a method or an initializer returns, the program's or
    a built-in one, nor a literal or an operator's result
@@ -102,7 +104,7 @@ getter's result. A *transfer* is a place followed by `^`.
    when nothing uses it later, before the next operand is copied
    (`cr_arg`, `cr_tuple`). Stored in an element or through a `ref`, the
    old value there dies between the call and the copy (`cr_elem`,
-   `cr_ref`), whether or not the call may raise (`cr_raises`), or last of
+   `cr_ref`); if the call raises, it stays (`cr_raises`). It dies last of
    all when the reference may point into the same list
    (`cr_elem_overlap`). A whole variable or a field gives up its old
    value before the call, when nothing reads it (`cr_set`, `cr_field`).
@@ -284,16 +286,12 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,431 of the 1,439 recorded probes here. The others are
+The model agrees with 1,464 of the 1,469 recorded probes here. The others are
 listed in `behind.json` files under #1594, by cause:
 
-- The old value of an element that a call's reference replaces, when the
-  call may raise or the reference may point into the same list: the model
-  ends it when the new one is stored (`cr_raises`).
-- `deinit` arguments: `dn_*_take_self`, which the model runs into an
-  uninitialized value instead of rejecting (#658).
-- The folded issues' probes still listed before this family: i1187,
-  i1204, i1303, i1525, i758_2.
+- A generic copy at the last use of a reference that another overload with the same
+  variable name copies: the model copies in both (`rg_12`).
+- The folded issues' probes still listed before this family: i1204, i1303, i1525, i758_2.
 
 ## Folded issues
 

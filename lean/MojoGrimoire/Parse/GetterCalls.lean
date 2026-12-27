@@ -104,14 +104,18 @@ def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty)
 /-- The call of the getter that reads the place of the struct `t`'s value `q` at
 the index `i`, with its result and its declaration: the overload that fits
 best, the instance of a generic one, or the one declaration. `infer` infers the
-index for an expected type. None when the struct has no getter. -/
+index for an expected type. None when the struct has no getter. A literal of one `Int`
+stays one where the setter takes the index `mut`, too: it is a value built for the setter
+(`MojoGrimoire.Check.requireMutableIndex`, #1582). -/
 def TyEnv.getterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
     (infer : Ty → Expr × Option Ty) : Option (Expr × Option Ty × FunDecl) := do
   let m := getterOf i
   let (s, fd) ← declaredMethod prog t m
+  let changed := ((setterFor m).bind (declaredMethod prog t ·)).any fun (_, set) => (set.params[1]?).any (·.conv == .mutable)
   let arg := fun (prm : Option Param) =>
     let own := env.getterArgument prog i infer
-    indexArg prm i (prm.elim (own .unknown) (env.inferPassed prog · i own)).1
+    let taken := if changed then prm.map ({ · with conv := .mutable }) else prm
+    indexArg taken i (prm.elim (own .unknown) (env.inferPassed prog · i own)).1
   let build := env.getterBuild prog q s fd
   let typed := Thunk.mk fun _ => env.getterArgument prog i infer .unknown
   match (genericMethod prog t m).bind fun g => genericCall prog g [typed.get.2] with
@@ -128,12 +132,15 @@ the getter first: where that is a `ref` parameter, the index converts to its typ
 as an argument of the getter does, and a `var` parameter of the setter then
 copies what the conversion made (#1770). A getter in the index is called before the
 value that is stored. A literal of a list, a set or a
-dictionary is copied in the same way. -/
+dictionary is copied in the same way. An element of an `Int` is no place that a reference
+can name, so it is a value built for a setter that takes the index `mut` (#1582). -/
 def TyEnv.storedIndex (prog : Program) (env : TyEnv) (get set : Option Param) (i stored : Expr)
     (infer : Ty → Expr × Option Ty) : Expr :=
   match get.filter (·.conv == .ref) with
   | none => indexArg get (indexValue i) stored
   | some p =>
+    let lane := match i with | .place q => env.intElemPlace prog q | _ => false
+    if lane && set.any (·.conv == .mutable) then .list .int [stored] else
     let own := env.getterArgument prog i infer
     let literal := match i with
       | .list t _ => t == .unknown

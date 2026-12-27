@@ -146,7 +146,7 @@ def TyEnv.loopValue (env : TyEnv) (prog : Program) (ms : List Stmt) : Nat → Na
       match s with
       | .decl x .. => if isUnpacked x then loopValue env prog ms fuel x else []
       | _ => []
-    if env.isLoopValue prog ms unpackDepth h then parts ++ [placeless]
+    if env.isLoopValue prog ms unpackDepth h then parts ++ [Parse.placeless]
     else if (partsOf h ms).any fun s => (partName? s).any (· != "_") then [.expr (.call (noMatchName tupleCall) [])]
     else parts
 

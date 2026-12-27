@@ -87,7 +87,7 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : Exits) (he : SameExits ct
     simp only [withExits_sl, withExits_prog, withExits_env, elabExpr_exits, consumedIn_exits, moves_exits,
       locSlots_exits, edgesLive_exits] at hl hl2 expr hentry hh ⊢
     rw [hl2, expr]
-    exact ⟨hentry, loop_out_congr _ _ _ (by same_members) (by same_members)⟩
+    exact ⟨hentry, loop_out_congr _ _ _ _ _ (by same_members) (by same_members) (by same_members)⟩
   | .loopExit _ | .ret _ | .pass | .drop _ | .dropIfPresent _ | .decl .. | .refDecl .. | .assign ..
   | .expr _ | .discard _ | .print _ =>
     simp only [elabStmtTree]

@@ -134,6 +134,10 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
     unless env.ownWalkable sc.prog raw (t.getD .unknown) do throw .loopHeader
     foundWithin (Expr.typedOutside sc env source)
     return (env.loopOver sc.prog x raw b []).2.inner
+  -- The call of a method that a collection does not have, or not with these arguments, fails by itself.
+  if let .method p m _ := source then
+    if t.isNone && ((inferExpr sc.prog env .unknown (.place p)).2.bind fun u => collectionEntry? sc.prog u *> Check.findStruct sc.prog (Check.typeName u)).any
+        fun sd => (Check.findMethod sd m).isNone then return env.push x .unknown
   sc.loopOutside env x b source (t.getD .unknown)
 
 /-- Walks the elements `es` that a comprehension gathers. The comprehensions in them are walked by `walk`. -/

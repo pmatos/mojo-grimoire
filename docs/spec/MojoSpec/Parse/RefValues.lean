@@ -29,12 +29,12 @@ held as any other value.
 :::readable MojoGrimoire.Parse.TyEnv.valueTemporary
 *Rule: values that a reference holds.* A `ref` binding holds as a
 temporary an explicit copy, also `T(copy=x)` and `T(move=x^)`, or the result of a call or a method call
-that returns a value whose type is known and is not a range. So `ref it = s.codepoints()` holds the iterator. A
+that returns a value whose type is known and is not a range. It holds a list literal and a tuple, too, but no t-string. So `ref it = s.codepoints()` holds the iterator. A
 register-passable result is held only when it is the result of a
 generic function or of another call that gives it in memory, or a tuple or an `Optional` that is written out. A call that returns a reference and an element that a
 list's method takes out follow the rules of references.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.valueTemporary 12356860764181945713
+MojoGrimoire.Parse.TyEnv.valueTemporary 6911437984305958206
 ```

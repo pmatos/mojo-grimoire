@@ -28,6 +28,12 @@ the one that a call gives: with `W` in the place of `T`, `b` would take the valu
 `a`. A value of a struct with parameters, such as `Box[T]`, moves too.
 :::
 
+:::readable MojoGrimoire.Comptime.copiesBounded
+*Rule: a copy that stands alone.* In generic code the statement `T(copy=value)` makes a
+copy, which dies at once. For a type that the code knows, as in `W(copy=value)`, the same
+statement makes nothing.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.isBounded 13139968264306577487
@@ -37,4 +43,6 @@ MojoGrimoire.Comptime.noteCopied 12152050438915638837
 MojoGrimoire.Comptime.noteDeclared 16686509234508281957
 
 MojoGrimoire.Comptime.noteOwn 3269448225420547383
+
+MojoGrimoire.Comptime.copiesBounded 1989135829243815577
 ```

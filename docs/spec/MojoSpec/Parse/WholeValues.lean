@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: a value needs no transfer.* The value of a call that returns no reference
 is in a temporary that nothing else names, so `f(e^*)^` is `f(e^*)`. A
 subscript `s[i]` is such a call when the struct of $`s` has a `__getitem__` that
-returns a value, and no `__setitem__`. A conditional expression is no such call.
+returns a value, and no `__setitem__`. A conditional expression is no such call, and
+neither is a tuple of places.
 :::
 
 :::readable MojoGrimoire.Parse.movedValue MojoGrimoire.Parse.movedLines?
@@ -27,7 +28,7 @@ nothing. An assignment through a
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.wholeValue? 6309985178786866424
+MojoGrimoire.Parse.TyEnv.wholeValue? 2259468256450652754
 
 MojoGrimoire.Parse.movedValue 14708054743219392446
 

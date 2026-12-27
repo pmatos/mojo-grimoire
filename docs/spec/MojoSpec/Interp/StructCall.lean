@@ -85,6 +85,8 @@ then, and never moves.
 What only an error of an operation still needed dies once the operation has
 its result, before that result is stored (`endHeld`). A path may have moved
 such a value away or never made it: then nothing dies.
+So dies the old value of a place that takes a copy of what a call refers to,
+when the call may raise: after the call, and before the copy.
 
 A value that $`e` takes out of a place always moves. In `a = a`, `a = a^`,
 `h.k = h.k` and `h.k = h.k^` nothing is copied or destroyed: the value moves
@@ -168,7 +170,7 @@ MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
 MojoGrimoire.Interp.methodCallWith 11452608556529435038
 
-MojoGrimoire.Interp.heldAtTop 13221813929047171075
+MojoGrimoire.Interp.heldAtTop 11942145099398578452
 
 MojoGrimoire.Interp.heldAtTop.given 6345484114529851653
 

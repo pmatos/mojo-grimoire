@@ -139,6 +139,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .refDecl x e =>
     let (written, e) := typedRef e
     let written := written.map (env.collectionType prog false)
+    if let some (t, e) := convertedRef prog (inferExpr prog env) written e then
+      (.decl x t (some e), { env with localRefs := x :: env.localRefs }.push x t) else
     if let some (t, e) := misfitRef prog (inferExpr prog env .unknown) written e then
       (.decl x t (some e), env.push x t) else
     -- A subscript of a struct binds what the getter gives, as a call of it

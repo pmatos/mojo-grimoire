@@ -99,6 +99,12 @@ def madeByCall (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   | .place _ | .transfer _ => false
   | e => !constantArg e && !env.refResult prog e
 
+/-- The arm `e` of a conditional, without the mark of a place that gives its value, which an
+arm of `x or y` has. -/
+def Expr.givenPlace : Expr → Expr
+  | .withDrops (.place p) [] [] [] => .place p
+  | e => e
+
 /-- Gives the value of the arm `e` of a conditional of the type `t` to
 `put`: at once when it is a place, and otherwise once it is made, or
 converted by an initializer, in a variable of its own (`Expr.given`), also when it names the variable `target`, which `put`
@@ -106,6 +112,7 @@ changes. -/
 def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Option Name) (t : Ty)
     (e : Expr) : LowerM Unit := do
   let env := (← get).env
+  let e := Expr.givenPlace e
   let (e', u) := inferExpr sc.prog env .unknown e
   let own := target.any fun x => Expr.names x e
   -- A pointer in an arm may point to less than the conditional.
@@ -280,12 +287,18 @@ def TyEnv.findsForStatic (env : TyEnv) (prog : Program) (p : Place) (m : Name) (
     (bindMethod prog env p m es) matches .call "$static" _
 
 /-- Runs what finding the place `p` runs, and uses nothing else of it (#1819):
-its subscripts, and the calls that give values, which end at once. -/
+its subscripts, its transfers, and the calls that give values, which end at once. A transfer only reads
+what it names, but it is one that a reference may be bound to. -/
 def BodyScope.find (sc : BodyScope) : Place → LowerM Unit
   | .var _ => pure ()
   | .field p _ => sc.find p
   | .transferred (.index p i) => sc.emit (.expr (.transfer (.index p i)))
-  | .transferred p => sc.find p
+  | .transferred p => do
+    let env := (← get).env
+    if !foundFreely p then
+      if storesDirectly sc.prog env p then sc.emit (.expr (.transfer p)) else sc.find p
+    else if (env.placeTy sc.prog p).any (registerValue sc.prog) then sc.emit (.discard (.place p))
+    else sc.emit (.refDecl (← hiddenName) (.transfer p))
   | .deref _ e => sc.emit (exprStmt e)
   | p => sc.emit (.expr (.place p))
 

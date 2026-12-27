@@ -115,10 +115,12 @@ where
     | _ => none
 
 /-- The statement `s` with a number for each expression of its own that
-`takesType`, and these expressions as written. -/
+`takesType`, and these expressions as written. Braces under a `^` keep
+their form, which is an error for any type (`MojoGrimoire.Parse.TyEnv.placeless`). -/
 def numberMembers (s : Stmt) : Stmt × List Expr :=
   (Stmt.visit (m := StateM (List Expr)) (fun e =>
-    if !takesType e then none else some do
+    let given := match e with | .transfer (.deref _ b) => isBraces b | _ => false
+    if given then some (pure e) else if !takesType e then none else some do
       let seen ← get
       set (seen ++ [e])
       pure (askedAs seen.length e)) s).run []

@@ -1,0 +1,23 @@
+{"template": "through_transfers.template", "cases": [
+{"name": "mt_init_a", "statements": ["def main():\n    var s = S(5)\n    print(10)\n    var n = s^.__init__(1)\n    print(11, n.id)"], "outcome": "finished", "stdout": ["10", "del 5", "11 1", "del 1"]},
+{"name": "mt_init_b", "statements": ["def main():\n    var s = S(5)\n    print(10)\n    var n = s^.__init__(1)\n    print(s.id, n.id)"], "outcome": "finished", "stdout": ["10", "5 1", "del 1", "del 5"]},
+{"name": "mt_init_c", "statements": ["def main():\n    var s: S\n    var n = s^.__init__(1)\n    print(n.id)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 's'"},
+{"name": "mt_init_d", "statements": ["def main():\n    var h = H(5)\n    print(10)\n    var n = h.t^.__init__(1)\n    print(11, n.id)"], "outcome": "finished", "stdout": ["10", "del 5", "11 1", "del 1"]},
+{"name": "mt_init_e", "statements": ["def main():\n    var h = H(5)\n    print(10)\n    var n = h^.t.__init__(1)\n    print(11, n.id)"], "outcome": "finished", "stdout": ["10", "del 5", "11 1", "del 1"]},
+{"name": "mt_init_g", "statements": ["def f(s: S):\n    _ = s^.__init__(1)\n    print(\"in\")\n\n\ndef main():\n    f(S(3))"], "outcome": "rejected", "class": "transferFromBorrowed", "diagnostic": "cannot transfer out of immutable reference"},
+{"name": "mt_init_h", "statements": ["def main():\n    var s = S(5)\n    print(10)\n    _ = s^.__init__(1)\n    print(11)"], "outcome": "finished", "stdout": ["10", "del 5", "del 1", "11"]},
+{"name": "mt_init_i", "statements": ["def main():\n    var s = S(5)\n    var u = s^\n    _ = s^.__init__(1)\n    print(11, u.id)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 's'"},
+{"name": "mt_init_j", "statements": ["def main():\n    var xs: List[S] = [S(5)]\n    _ = xs[0]^.__init__(1)\n    print(11)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not designate a value with an origin"},
+{"name": "mt_init_k", "statements": ["def main():\n    var o: Optional[Int] = 3\n    var p = o^.__init__(4)\n    print(p.value(), o.value())"], "outcome": "finished", "stdout": ["4 3"]},
+{"name": "mt_init_k2", "statements": ["def main():\n    var o: Optional[Int] = 3\n    var p = o.__init__(4)\n    print(p.value(), o.value())"], "outcome": "finished", "stdout": ["4 3"]},
+{"name": "mt_init_l", "statements": ["def main():\n    var o: Dict[Int, Int]\n    var p = o^.__init__()\n    print(len(p))"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'o'"},
+{"name": "mt_init_m", "statements": ["def main():\n    var o: String\n    var p = o^.__init__()\n    print(len(p.bytes()))"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'o'"},
+{"name": "mt_init_n", "statements": ["def main():\n    var s: S\n    _ = s.__init__(1)\n    print(1)"], "outcome": "finished", "stdout": ["del 1", "1"]},
+{"name": "mt_static_a", "statements": ["def main():\n    var s = S(5)\n    print(10)\n    var n = s^.st(1)\n    print(11, n)"], "outcome": "finished", "stdout": ["10", "del 5", "st 1", "11 1"]},
+{"name": "mt_static_a2", "statements": ["def main():\n    var s = S(5)\n    print(10)\n    var n = s^.st(arg(1))\n    print(11, n)"], "outcome": "finished", "stdout": ["10", "del 5", "arg 1", "st 1", "11 1"]},
+{"name": "mt_static_b", "statements": ["def main():\n    var s = S(5)\n    print(10)\n    var n = s^.st(1)\n    print(s.id, n)"], "outcome": "finished", "stdout": ["10", "st 1", "5 1", "del 5"]},
+{"name": "mt_static_c", "statements": ["def main():\n    var s: S\n    var n = s^.st(1)\n    print(n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 's'"},
+{"name": "mt_static_c2", "statements": ["def main():\n    var s: S\n    var n = s.st(1)\n    print(n)"], "outcome": "finished", "stdout": ["st 1", "1"]},
+{"name": "mt_static_d", "statements": ["def main():\n    var h = H(5)\n    print(10)\n    var n = h.t^.st(1)\n    print(11, n)"], "outcome": "finished", "stdout": ["10", "del 5", "st 1", "11 1"]},
+{"name": "mt_static_i", "statements": ["def main():\n    var s = S(5)\n    var u = s^\n    _ = s^.st(1)\n    print(11, u.id)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 's'"}
+]}

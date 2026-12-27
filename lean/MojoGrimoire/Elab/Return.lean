@@ -51,9 +51,10 @@ def elabPrintArgs (ctx : Ctx) (args : List Expr) (after : List Place) : List Exp
 
 /-- Whether a last use copies the variable or field `p`, and destroys it then,
 rather than moving it: its copy is a bit copy (`bitCopied`), or its type is a type
-parameter where the program declares it (`Program.copied`). -/
+parameter where the program declares it, or it lies in a value that a `ref` holds
+(`Program.copied`). -/
 def copiedAt (prog : Program) (env : TyEnv) (p : Place) : Bool :=
-  prog.copied.any (·.2 == p) || (placeTyOf prog env p).any (bitCopied prog)
+  prog.copied.any (fun (_, q) => q == p || q == .var (rootOf p)) || (placeTyOf prog env p).any (bitCopied prog)
 
 /-- Whether `return p` copies the variable `p` and destroys it once it is
 read (`copiedAt`), or would if anything but a call could destroy it (`lacksBound`). -/

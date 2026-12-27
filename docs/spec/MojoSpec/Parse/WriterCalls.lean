@@ -20,7 +20,7 @@ A call that returns a reference to a writer is such a place. A struct's own meth
 `Some[Writer]` has the methods that `Writer` promises and no others. Each call
 is one of the operations that write, which differ in how often a `String` is given the
 text (the section on writers in the chapter on execution). `d.keys()`, `d.values()` and `d.items()` are no such calls and
-make an iterator (`TyEnv.entriesCall?`), as do `s.codepoints()` and the other methods that give the parts of a text
+make an iterator (`TyEnv.entriesCall?`), as do `d.take_items()` (`TyEnv.takenEntries?`), `s.codepoints()` and the other methods that give the parts of a text
 (`TyEnv.textIterator?`), and `d.fromkeys(ks, v)` makes a dictionary (`TyEnv.fromKeys?`).
 `s.as_ref()` points to the first element of a view (`TyEnv.viewReference?`).
 :::
@@ -39,7 +39,7 @@ MojoGrimoire.Parse.isWriter 16898343086913091754
 
 MojoGrimoire.Parse.writesTo 2612152518303476561
 
-MojoGrimoire.Parse.TyEnv.earlyCall 8290168020456135687
+MojoGrimoire.Parse.TyEnv.earlyCall 16381027951939661995
 
 MojoGrimoire.Parse.reprWrite 10549058313634072267
 

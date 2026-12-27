@@ -67,7 +67,7 @@ another subscript, its getter comes before that of `s`, and the field is read
 when the operator runs.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.callChanging MojoGrimoire.Parse.BodyScope.readFirst MojoGrimoire.Parse.TyEnv.writesPart MojoGrimoire.Parse.TyEnv.changesPart MojoGrimoire.Parse.TyEnv.operands MojoGrimoire.Parse.TyEnv.converts MojoGrimoire.Parse.TyEnv.wholeLate MojoGrimoire.Parse.TyEnv.libraryPart MojoGrimoire.Parse.TyEnv.textWriter MojoGrimoire.Parse.fixedElement
+:::readable MojoGrimoire.Parse.BodyScope.callChanging MojoGrimoire.Parse.BodyScope.readFirst MojoGrimoire.Parse.TyEnv.writesPart MojoGrimoire.Parse.TyEnv.changesSubscript MojoGrimoire.Parse.TyEnv.changesPart MojoGrimoire.Parse.TyEnv.operands MojoGrimoire.Parse.TyEnv.converts MojoGrimoire.Parse.TyEnv.wholeLate MojoGrimoire.Parse.TyEnv.libraryPart MojoGrimoire.Parse.TyEnv.textWriter MojoGrimoire.Parse.fixedElement
 *Rule: a call that changes a part.* A part `s[i].f` may be given to a `mut`
 parameter, or be the receiver of a method that changes it. The call first takes
 the operands that it does not change: it converts them, copies those of `var`
@@ -80,6 +80,13 @@ a whole `s[i]` follows this rule when the getter gives a value of the library, s
 list in `s[i].append(v)`. The methods `write` and `write_string` of a `String` change it.
 :::
 
+:::readable MojoGrimoire.Parse.fixedCopy MojoGrimoire.Parse.TyEnv.changedCopy MojoGrimoire.Parse.BodyScope.storesBack
+*Rule: a part of a subscript of a value.* A change of a part of `make()[i]`, by an assignment, by an
+operator or by a call that changes its argument, is an error when the struct has a setter
+beside a getter that returns a reference. It is `implicitCopy` when the value that the
+getter names cannot be copied implicitly, and else `immutablePlace`.
+:::
+
 :::readable MojoGrimoire.Parse.Place.splits MojoGrimoire.Parse.Expr.splits MojoGrimoire.Parse.Expr.listSplits
 *Definition: what holds a conditional.* An expression makes the value of a
 conditional when it is one, or when one of its parts is, unless the
@@ -90,7 +97,8 @@ that can see the order of its copies and moves,
 and so is a call that gives a pointer to a value that no variable holds, or that
 changes a part of a subscript, one of the library whose arguments run in
 another order than that of its parameters, and a list that a loop makes
-(`TyEnv.gathers`). A chain of comparisons makes its value in the same way.
+(`TyEnv.gathers`). A `^` after a tuple of places or after braces is an error and
+evaluates nothing (`TyEnv.placeless`). A chain of comparisons makes its value in the same way.
 :::
 
 ```pins
@@ -140,9 +148,17 @@ MojoGrimoire.Parse.BodyScope.readIndexFirst 12398231185100884054
 
 MojoGrimoire.Parse.Place.splits 11925069291733630814
 
-MojoGrimoire.Parse.Expr.splits 7436307891361080579
+MojoGrimoire.Parse.Expr.splits 13896329096260725376
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
 MojoGrimoire.Parse.BodyScope.lateNow 17961426880735222032
+
+MojoGrimoire.Parse.TyEnv.changesSubscript 1734878326488391836
+
+MojoGrimoire.Parse.fixedCopy 8258015111645334012
+
+MojoGrimoire.Parse.TyEnv.changedCopy 9504446964843109229
+
+MojoGrimoire.Parse.BodyScope.storesBack 10371238026451192287
 ```
