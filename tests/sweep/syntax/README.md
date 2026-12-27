@@ -331,7 +331,7 @@ Steps 1 to 3 of the loop are done, with 1,343 probes here and 728 in
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 7 of the probes here, listed in `behind.json` here and in
+The model disagrees with 6 of the probes here, listed in `behind.json` here and in
 `tests/sweep`. In `tests/parse/` it differs on purpose from the programs marked
 `excused`: point 4's dropped text, and the line of a few syntax errors.
 
