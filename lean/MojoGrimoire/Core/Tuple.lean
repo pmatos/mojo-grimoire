@@ -111,4 +111,8 @@ def isTakenWhole (x : Name) : Bool := x.startsWith (takenMark ++ "*")
 of them is then a part of its own, as the field of a struct is. -/
 def movesApart (x : Name) : Bool := x.endsWith "^" && (isUnpacked x || x.startsWith takenMark)
 
+/-- Whether a value of the struct `s` may end when some of its parts have moved out: a tuple, and an entry of
+a dictionary, which `movesApart` in the function that ends the dictionary (#2051). -/
+def losesParts (s : Name) : Bool := isTupleName s || s.startsWith "DictEntry["
+
 end MojoGrimoire.Core

@@ -32,6 +32,11 @@ struct's type, may be `deinit` (`checkMethodShape`). A free function's
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
+:::readable MojoGrimoire.Check.endsArgument
+*Definition: a function of the library that ends its argument.* The function that stands for `c^.deinit_with(f)` with a
+closure `f` has a `deinit` parameter, though it is no method: it takes the parts of $`c` out one by one.
+:::
+
 :::readable MojoGrimoire.Check.specialFunction MojoGrimoire.Check.checkSpecialFunction (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: a free function with a special name.* A free function may have the
 name of an operator that changes its left operand, such as `__iadd__`, or the name
@@ -98,11 +103,11 @@ MojoGrimoire.Check.checkFunctionName 2678162256995129973
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Check.checkConventions 6960344558851238152
+MojoGrimoire.Check.checkConventions 6838406917484266579
 
 MojoGrimoire.Check.checkParamOrder 9849725628267514875
 
-MojoGrimoire.Check.memberParam 4269431684837777108
+MojoGrimoire.Check.memberParam 1039613952482523223
 
 MojoGrimoire.Check.memberParams 7867842345021935132
 
@@ -125,4 +130,6 @@ MojoGrimoire.Check.specialFunction 11072715475691652894
 MojoGrimoire.Check.checkSpecialFunction 14826207898878227808
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
+
+MojoGrimoire.Check.endsArgument 13437621326272462552
 ```

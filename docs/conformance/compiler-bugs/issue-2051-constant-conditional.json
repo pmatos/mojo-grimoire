@@ -1,0 +1,32 @@
+{
+  "issue": 2051,
+  "title": "with a condition known at compile time, `ArcPointer(..) if True else ArcPointer(..)` is destroyed before it is used",
+  "ruled": "2026-12-27",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.memory import ArcPointer\n\n\nstruct Tracer(Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"del\", self.n)\n\n\ndef main():\n    var p = ArcPointer(Tracer(1)) if True else ArcPointer(Tracer(2))\n    print(\"alive\", p[].n)\n",
+  "compiler": "prints `del 1` and then `alive 1`, at the default level and with `-O0`: the value dies as soon as it is made, and is read after that. An `Allocation` made so is rejected, since it dies without a call; conditionals of list literals are rejected or crash the compiler",
+  "fixed": "prints `alive 1` and then `del 1`, as it does when the running program computes the condition",
+  "model": "prints `alive 1` and then `del 1`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `ArcPointer(...) if True else ArcPointer(...)` is freed before it is used\n\n### Bug description\n\nWhen the condition of a conditional expression is known at compile time and its branches make an `ArcPointer` or an `OwnedPointer`, the value of the expression is destroyed as soon as it is made. The variable that it is stored in is then read after its memory was freed. There is no error, only the warning that the other branch is dead.\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\nfrom std.memory import ArcPointer\n\n\nstruct Tracer(Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"del\", self.n)\n\n\ndef main():\n    var p = ArcPointer(Tracer(1)) if True else ArcPointer(Tracer(2))\n    print(\"alive\", p[].n)\n```\n\n`mojo run repro.mojo`, at the default level and with `-O0`, prints:\n\n```text\ndel 1\nalive 1\n```\n\nThe value is destroyed before `print` reads it through `p`.\n\n### Further observations\n\n- `var p = OwnedPointer(41) if True else OwnedPointer(42)` followed by `print(p[])` prints `0`.\n- An `Allocation` made in this way, `var a = alloc(l) if True else alloc(l)`, is rejected: \"'(call result)' abandoned without being explicitly destroyed\", though `dealloc(a^)` follows.\n- With list literals, `[String(\"a\")] if False else [String(\"b\")]` is rejected with \"use of uninitialized value '(expression temporary)'\", and `[String(\"a\")] if True else [String(\"b\")]` crashes the compiler. So does `x if True else ArcPointer(...)` for a variable `x`.\n- `if False` does the same to the value of the other branch.\n- With `var c = True` and `if c`, every one of these programs is right. So are structs of the program, `Deque` and `String`, with either condition.\n\n### Expected behavior\n\n```text\nalive 1\ndel 1\n```\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-27: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The issues of modular/modular were not searched for it yet."
+  },
+  "notes": [
+    "2026-12-27: found by the programs on values that must be destroyed by a call (#2051), whose probe allocations/an_cond shows it with an `Allocation`. It was run on the pin only, not on a newer nightly.",
+    "issue-1598-constant-conditional is a neighbour: there the branch that is not taken changes the type of a number."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  }
+}

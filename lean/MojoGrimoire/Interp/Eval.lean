@@ -17,14 +17,14 @@ namespace MojoGrimoire.Interp
 open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
-/-- Destroys `v`, or what is left of a tuple. -/
+/-- Destroys `v`, or what is left of it (`losesParts`). -/
 def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => if v.empty && !v.settled then stuck "destroying an uninitialized value" else nested 3 do
     match v with
     | .struct s fs => do
-      unless v.settled || isTupleName s do stuck s!"destroying a partly built {s}"
+      unless v.settled || losesParts s do stuck s!"destroying a partly built {s}"
       let some sd := dataStruct prog s | endUnset s
       match sd.deinit with
       | some body => do

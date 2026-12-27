@@ -39,7 +39,7 @@ there (`checkConformances`). Each parameter is checked whole before the
 next: its type, a type that no declaration names being the error at the
 function, then the conformances of the structs it names, an unknown trait
 being the error at the struct, then a `deinit` convention, which only a
-method's receiver may have, then its struct, then a name repeated from an
+method's receiver may have (and a function of the library, `endsArgument`), then its struct, then a name repeated from an
 earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
 type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
 `def g(x: Int, x: List[Pair])` is `Pair`'s cycle when
@@ -138,9 +138,9 @@ MojoGrimoire.Check.resolveReached 3205681743779236478
 
 MojoGrimoire.Check.resolveConformances 4925080503002273990
 
-MojoGrimoire.Check.resolveParams 7858928629437743796
+MojoGrimoire.Check.resolveParams 1383269050196151704
 
-MojoGrimoire.Check.resolveSignature 4162235841703666346
+MojoGrimoire.Check.resolveSignature 12030340301752888328
 
 MojoGrimoire.Check.originNames 9412542553696051543
 

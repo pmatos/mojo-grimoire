@@ -24,7 +24,12 @@ element keeps the type that it has on its own, and these types make the
 type of the tuple: `(1, "a")` is a `Tuple[Int, String]`. An element with no
 type leaves the literal without one. A member `.a` has no type here, and the literal then fits no
 initializer, `noMatchingInit`. No tuple holds the name of several
-functions: it fits no initializer.
+functions: it fits no initializer. Nor does a value that is not `Movable`.
+:::
+
+:::readable MojoGrimoire.Parse.unmoved
+*Rule: a value that cannot move fits no tuple.* `(1, x^)` with a value of a type that is not `Movable` is a call that no
+initializer fits, and not an error of the transfer `x^`. The same holds of `deinit(x^)`.
 :::
 
 :::readable MojoGrimoire.Parse.eagerValue
@@ -81,7 +86,7 @@ have one type.
 ```pins
 MojoGrimoire.Parse.bracedElements? 4739302430371764603
 
-MojoGrimoire.Parse.tupleLiteral 8725650727864443539
+MojoGrimoire.Parse.tupleLiteral 17932263849894749414
 
 MojoGrimoire.Parse.fitsElement 15196590554618663583
 
@@ -98,4 +103,6 @@ MojoGrimoire.Parse.defaultElement 12078129609326136751
 MojoGrimoire.Parse.tupleConversion 3298605651704240051
 
 MojoGrimoire.Parse.tupleElement 2319694049411305526
+
+MojoGrimoire.Parse.unmoved 4671460955390758360
 ```

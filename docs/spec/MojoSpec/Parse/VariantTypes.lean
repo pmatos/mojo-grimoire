@@ -28,7 +28,7 @@ open MojoSpecSite
 
 `unwrap`, `deinit_with` and `replace` stop the program when the variant holds a value of another
 type, before that value dies. A variant with a type that is not `Deinitable` is not so either, and has no
-`set`. A type that is listed twice counts at its first place.
+`set`. Of a type parameter whose bounds do not say that it is `Movable`, only `isa` is there. A type that is listed twice counts at its first place.
 :::
 
 :::readable MojoGrimoire.Parse.equalVariantSource MojoGrimoire.Parse.writtenVariantSource
@@ -48,11 +48,11 @@ not compared or hashed.
 ```pins
 MojoGrimoire.Parse.textLines 16415654370613544172
 
-MojoGrimoire.Parse.variantSource 2386140706146213431
+MojoGrimoire.Parse.variantSource 1637096843492857090
 
 MojoGrimoire.Parse.equalVariantSource 949070270077386563
 
 MojoGrimoire.Parse.writtenVariantSource 14631479000730416790
 
-MojoGrimoire.Parse.variantDecl 12620181108033671028
+MojoGrimoire.Parse.variantDecl 11958374428519023388
 ```

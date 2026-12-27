@@ -47,7 +47,7 @@ types of the fields of $`T`.
 ```pins
 MojoGrimoire.Comptime.namedFunction? 16409203121283448968
 
-MojoGrimoire.Comptime.placeTy 9757456465056725437
+MojoGrimoire.Comptime.placeTy 37888587085247923
 
 MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 

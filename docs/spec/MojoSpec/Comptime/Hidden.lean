@@ -24,8 +24,8 @@ each variable that the closure `f` refers to: one that is read for `imm`, and a
 them on. So the rules of the arguments of a call hold between these variables and
 the arguments that are written: when `f` captures `x` by `mut`, `f(x)` is
 `argumentExclusivity` where the parameter takes `x` by reference, and so is
-passing two closures that both change `x`. The `deinit_with` of a list, which hands each
-element to the closure that it is given, takes the variables of that closure as well, and so does the
+passing two closures that both change `x`. The `deinit_with` of a type of the library, which hands each
+value that it holds to the closure that it is given, takes the variables of that closure as well, and so does the
 `binary_search_by` of a view.
 :::
 
@@ -50,7 +50,7 @@ MojoGrimoire.Comptime.hiddenRefs 8192554778430397302
 
 MojoGrimoire.Comptime.hiddenArgs 2376698776486335595
 
-MojoGrimoire.Comptime.methodPasses 17237582494952463997
+MojoGrimoire.Comptime.methodPasses 17557447829131789099
 
 MojoGrimoire.Comptime.valueArgs 11813955119151315938
 

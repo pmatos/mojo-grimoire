@@ -164,7 +164,7 @@ MojoGrimoire.Parse.FunDecl.collectionTypes 1396795604736013775
 
 MojoGrimoire.Parse.FnParams.markHidden 5993336193864856924
 
-MojoGrimoire.Check.hiddenTypeError 14390621729370783018
+MojoGrimoire.Check.hiddenTypeError 6955283956180167342
 
 MojoGrimoire.Check.checkValueCall 6786757163674055044
 

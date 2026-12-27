@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Check.ProvenTypes
 import MojoGrimoire.Check.Places
 import MojoGrimoire.Check.Decorators
 
@@ -48,6 +49,10 @@ convention `out`: a function has one result. -/
 def checkOuts (fn : Name) (params : List Param) : Except CheckError Unit :=
   if (params.filter (·.conv == .out)).length > 1 then throw (.invalidConvention fn) else pure ()
 
+/-- Whether `fn` is a function of the library that ends its first argument, as a method with `deinit self` ends
+its receiver: `deinit_with` with a closure (#2051). -/
+def endsArgument (fn : Name) : Bool := fn.startsWith "$ownerEachClosure"
+
 /-- Rejects a parameter list in which a parameter has the convention
 `deinit`, or more than one has `out` (`checkOuts`), which only the `self` of
 `__init__`/`__deinit__` and the result of a function or a method may have.
@@ -57,7 +62,7 @@ is checked by its own shape. -/
 def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit := do
   checkOuts fn params
   for prm in params do
-    if prm.conv == .deinit then throw (.invalidConvention fn)
+    if prm.conv == .deinit && !endsArgument fn then throw (.invalidConvention fn)
 
 /-- What rejects a signature before its names resolve: an `abi` that names no
 conventions (#1907), and then an unnamed parameter after a named one in any
@@ -71,7 +76,7 @@ def checkParamOrder (fd : FunDecl) : Except CheckError Unit := do
 /-- Resolve a member parameter's type before checking that a `deinit`
 parameter has the enclosing struct's type (#1019), which no `*xs` has. -/
 def memberParam (prog : Program) (s fn : Name) (q : Param) : Except CheckError Unit := do
-  unless validParam prog q (isAppliedName s) do throw (typeError prog q.ty)
+  unless validParam prog q (isAppliedName s) || onlyUnproven prog q.ty do throw (typeError prog q.ty)
   if q.conv == .deinit && (!isOwn s q.ty || standsForPack q.name) then throw (.invalidSelf fn)
 
 /-- A method or destructor resolves each parameter before checking its

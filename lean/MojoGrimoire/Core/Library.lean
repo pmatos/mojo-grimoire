@@ -311,7 +311,7 @@ def libraryHelpers : List Name :=
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
   ["listFilled", "listReserved", "listUnset", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "listEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
+   "listFind", "listEach", "listEachRead", "listEachClosure", "ownerEachClosure", "viewSearch", "viewSearchClosure", "listWalked", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
    "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "arrayRepeated", "arrayJoined", "listOf", "indexCast", "tupleReversed", "tupleJoined", "optionalMapped", "optionalKept", "optionalPassed", "dictOf", "dictOfOwn"]
 

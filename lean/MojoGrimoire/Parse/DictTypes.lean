@@ -32,10 +32,19 @@ them, and destroys its own. -/
 def literalEntry (prog : Program) (t : Ty) : Bool :=
   copyingOf prog t != .none && !lacksBound prog t "Deinitable"
 
+/-- The name among those that write themselves (`Program.shown`) that says that the text of the program has the
+name `deinit_with`. -/
+def endsNamed : Name := "$deinit_with"
+
+/-- Whether the text of the program has the name `deinit_with`. Without it, no dictionary and no set needs that
+method, whose text would take time to read. -/
+def _root_.MojoGrimoire.Core.Program.namesEnds (prog : Program) : Bool := (prog.shown.lookup endsNamed).isSome
+
 /-- The struct of the pairs of a key of the type `k` and a value of the
 type `v`, named `s`. -/
 def entryDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
-  let sd ← holdingSource prog s [("K", k), ("V", v), ("Entry", holderTy s)] [] entrySource
+  let read := holdingSource prog s [("K", k), ("V", v), ("Entry", holderTy s)] []
+  let sd ← joined ((read entrySource).toList ++ if prog.namesEnds then (read endedEntrySource).toList else [])
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   -- No constant holds a view, so a pair of views is never made from its fields.
   let methods := callableEnds v (if (slotsOf s).isEmpty then sd.methods else sd.methods.filter (·.name != "$whole"))
@@ -72,7 +81,8 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Boo
   let sd ← joined ((read dictSource).toList ++ (if copyingOf prog v != .none then (read lookedUpDictSource).toList else []) ++
     (if copies then (read copiedDictSource).toList else []) ++
     (if equal then (read equalDictSource).toList else []) ++
-    (if writes then (read writtenDictSource).toList else []))
+    (if writes then (read writtenDictSource).toList else []) ++
+    (if prog.namesEnds then (read endedDictSource).toList else []))
   -- No function converts to a type with a `ref` parameter, so a literal of such values has none (#934).
   let methods := (callableEnds v sd.methods).map fun fd => if fd.name == "$literal" && v matches .fn .. && !Check.validTy prog v
     then { fd with body := [.ret (some (.call s []))] } else fd.inLists
@@ -80,7 +90,8 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Boo
     copying := if copies then .explicit else .none
     methods := if dies then methods else
       methods.filter fun fd =>
-        !(["$store", "$literal"] ++ destroyingDictMethods).contains fd.name
+        !(["$store", "$literal"] ++ destroyingDictMethods).contains fd.name ||
+          fd.name == "pop" && fd.params.length == 2 && !lacksBound prog k "Deinitable"
     statics := if dies then sd.statics else sd.statics.filter (· != "$literal")
     conformances := ownTraits prog [k, v] ++ ["Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) ++
@@ -111,9 +122,11 @@ def counterDecl (prog : Program) (s : Name) (k : Ty) (held : String) : Option St
   let kept := dict.methods.filter fun fd =>
     !own.methods.any (·.name == fd.name) && fd.name != "deinit_with" && !fd.name.startsWith readEndMethod
   pure { dict with
-    methods := kept ++ own.methods
+    -- One that cannot be destroyed is no result of an operator.
+    methods := (kept ++ own.methods).filter fun fd => !(isBareKey (typeName k) && countingOperators.contains fd.name)
     statics := dict.statics ++ own.statics
-    conformances := dict.conformances.filter (· != "Hashable") }
+    conformances := (dict.conformances.filter (· != "Hashable")).map fun c =>
+      if c == "Deinitable" && isBareKey (typeName k) then "not Deinitable" else c }
 
 /-- The struct, named `s`, whose static method makes the counter of `n` keys
 of the type `k`, which it copies, with the hasher of `builder`. -/
@@ -148,12 +161,16 @@ def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option Struct
     ("Hasher", .struct hasherName)]
   let read := holdingSource prog s σ [("KEY", held)]
   let dies := !lacksBound prog t "Deinitable"
-  let copies := dies && copyingOf prog t != .none && !(match t with | .struct x => isOpenedName x | _ => false)
+  let copies := copyingOf prog t != .none && !(match t with | .struct x => isOpenedName x | _ => false)
   let writes := printable prog t
   let sd ← joined ((read setSource).toList ++ (if copies then (read copiedSetSource).toList else []) ++
-    (if writes then (read writtenSetSource).toList else []))
+    (if writes then (read writtenSetSource).toList else []) ++
+    (if prog.namesEnds then (read endedSetSource).toList else []))
   pure { sd with
-    methods := if dies then sd.methods else sd.methods.filter fun fd => !["add", "clear"].contains fd.name
+    methods := if dies then sd.methods else
+      -- `union` is a word of the language, so the name of the method stands in backticks.
+      sd.methods.filter fun fd => !("$chosen" :: "$from" :: "`union`" :: destroyingSetMethods).contains fd.name
+    statics := if dies then sd.statics else sd.statics.filter (· != "$from")
     copying := if copies then .explicit else .none
     conformances := ownTraits prog [t] ++ ["Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"] ++
       (if copies then ["Equatable", "Comparable", "Hashable"] else []) ++ if writes then ["Writable"] else [] }

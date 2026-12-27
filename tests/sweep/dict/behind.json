@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/dict/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "dict/bg_03": 1329,
-    "dict/bj_12": 2051,
     "dict/bk_il_lst_v": 1329,
     "dict/bk_il_three_v": 1329,
     "dict/bk_ovl": 1329,
@@ -17,8 +16,6 @@
     "dict/fi_i31": 1599,
     "dict/fk_15": 1594,
     "dict/fk_16": 1594,
-    "dict/gl_29": 1329,
-    "dict/gl_30": 1329,
     "dict/ki_g03": 1329,
     "dict/ki_g08": 1329,
     "dict/ki_g09": 1329,

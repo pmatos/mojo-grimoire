@@ -159,9 +159,9 @@ takes the variables `held` that it refers to, by name (`heldVars`). -/
 def eachClosureSource (held : List (Bool × Name × Ty)) : String :=
   let (params, args) := heldTexts held
   s!"
-def F(var this: List[T], deinit_func: M{params}):
-    while len(this) > 0:
-        deinit_func.__call__(this._takeFirst(){args})
+def F(var _this: List[T], deinit_func: M{params}):
+    while len(_this) > 0:
+        deinit_func.__call__(_this._takeFirst(){args})
 "
 
 /-- `s.binary_search_by(f)` of a view (#1225), with the closure `f` whose variables are `held`, or else

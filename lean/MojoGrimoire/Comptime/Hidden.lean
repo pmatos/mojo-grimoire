@@ -78,9 +78,10 @@ def hiddenArgs (key : Name) : M (List Expr) := do
   pure args
 
 /-- The arguments that a call `p.m(args)` of the method `m` of a value of the struct `x` passes beside the
-written ones. `deinit_with` of a list and `binary_search_by` of a view, which are of no struct, pass
+written ones. `deinit_with` of a type of the library and `binary_search_by` of a view pass
 those of the closure on. -/
 def methodPasses (sc : Scope) (x m : Name) (args : List Expr) : M (List Expr) := do
+  let (x, m) := if m.startsWith "deinit_with" && (← sourceStruct? x).isNone then ("", "deinit_with") else (x, m)
   match x, m, args with
   | "", "deinit_with", [f@(.place _)] | "", "binary_search_by", [f@(.place _)] => match ← typeOf sc f with
     | some (.struct s) => pure ((← hiddenArgs (s ++ ".__call__")).map (splitKeyword · |>.2))

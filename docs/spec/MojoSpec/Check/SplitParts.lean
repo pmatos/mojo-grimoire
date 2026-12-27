@@ -33,7 +33,7 @@ anything, so they never cross; any other struct counts, even one with no
 destructor to run.
 :::
 
-:::readable MojoGrimoire.Check.splitStmt MojoGrimoire.Check.splitBlock MojoGrimoire.Check.splitPart
+:::readable MojoGrimoire.Check.splitStmt MojoGrimoire.Check.splitBlock MojoGrimoire.Check.assignsWithin MojoGrimoire.Check.splitPart
 *Rule: a part that dies on its own where paths split.* A program with two
 paths that cross at the point where they split is `partiallyDestroyed`.
 Paths split
@@ -76,9 +76,11 @@ MojoGrimoire.Check.splitStmt 11874840514705219676
 
 MojoGrimoire.Check.splitBlock 10198355061213979312
 
-MojoGrimoire.Check.splitPart 11835293598487014663
+MojoGrimoire.Check.splitPart 6790613286879570529
 
 MojoGrimoire.Check.checkSplitParts 17858258902464583576
 
 MojoGrimoire.Check.sourceBodies 11681716854190856473
+
+MojoGrimoire.Check.assignsWithin 13468134677658845321
 ```

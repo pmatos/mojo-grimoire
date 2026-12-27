@@ -134,6 +134,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   let args ← match ← methodTargets m with
     | none => writtenArgs r sc args
     | targets => spreadPacks r sc targets args
+  if m == "deinit_with" then if ← endsByConstant r sc p args then return ← erroneous sc (.typeMismatch .bool .unknown)
   let args ← if m == "deinit_with" then endingLambda r sc p args else pure args
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
   let brackets ← withTraitBrackets r sc p m brackets

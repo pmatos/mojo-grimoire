@@ -209,6 +209,20 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     `Equatable` (`es_*`): they are unproven for a `T`, and `violatedConstraint` for a type
     that lacks it. A value of another type is a `typeMismatch` before that:
     `1 in xs` with `xs: List[T]`.
+    `d.pop(k)` gives the value and destroys only the key, so it needs `Deinitable` of `K` alone, and the value
+    that it gives needs it when nothing takes it; `d.pop(k, v)` needs it of both (`po_*`, `ne_e*`, `eb_125`).
+    The methods of a `Set` that compare it need nothing more than `Copyable` (`ne_h*`, `bj_12` in
+    [dict](../dict/README.md)). A `Variant[Int, T]` can be asked for its type and its `Int` whatever `T` is
+    (`eb_141`, `eb_142`, `ne_f*`). A bare collection as the type of a parameter says of no element that it can be
+    destroyed, a `Counter` neither, while `Counter[_]` does (`lb_co_var`, `ne_c*`).
+    So `c + c`, `+c` and `c.copy()`, which make another counter, are unproven for a bare `Counter` (`ok_*` in
+    [counter](../counter/README.md)).
+    **A signature proves what its types ask.** `Dict[K, V]` asks that a `K` can be moved, compared and hashed and that
+    a `V` can be moved; `Set[T]`, `Deque[T]`, `LinkedList[T]`, `Counter[T]` and `BinaryHeap[T]` ask for something too. In the type
+    of a parameter or a result, inside another type and in a function type as well, a `T` whose bounds and `where` do not give
+    it is `unprovenConstraint` (`sg_*`, `ne_d*`, `ne_e00`, `eb_149`). Every other error of the signature comes
+    first: an unknown name later on, a repeated name, a `deinit` (`sg_a3b`, `sg_b0b`, `sg_b4b`). In a body and in a field it is a
+    `typeMismatch` (`sg_a7`, `sg_b4`).
 
 ### With `reflect`, `type_of` and `where`
 
@@ -272,10 +286,6 @@ for a variadic parameter (`va_tuple_part`,
 
 The probes in [behind.json](behind.json) need:
 
-- the weak bounds of rule 22 where a parameter itself, `var c: Counter`, must be
-  destroyed (`lb_co_var`, #2051), and in a few calls of a `Dict`,
-  a `Deque` or a `Variant`;
-- a bound of the program that does not imply the library's own (`co_co_infer`);
 - `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`, #1329);
 - another class of the error (`ar_self_typed_open`,
   `io_not_only_bad`), or a class at all where the model finds

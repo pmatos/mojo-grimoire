@@ -10,13 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.entrySource
+:::readable MojoGrimoire.Parse.entrySource MojoGrimoire.Parse.endedEntrySource
 *Definition: a pair.* A pair of a dictionary has the fields `key` and
 `value`. `p^.reap_key()` and `p^.reap_value()` take one of them out and
-destroy the other.
+destroy the other. The methods that end a pair are declared only in a program
+that names `deinit_with` (`endedEntrySource`).
 :::
 
-:::readable MojoGrimoire.Parse.dictSource
+:::readable MojoGrimoire.Parse.dictSource MojoGrimoire.Parse.endedDictSource
 *Rule: what every dictionary has.* A key and its value move into a pair, and the pair into the
 dictionary. A pair that is taken out moves once. When the
 table is built anew, every pair in it moves twice, in the order of the slots.
@@ -37,7 +38,7 @@ table is built anew, every pair in it moves twice, in the order of the slots.
 - `d.insert(k, v)` stores a pair and gives the old one of $`k`, if any.
 - `d.clear()` destroys every pair and keeps the size of the table.
 - `d^.deinit_with(f)` ends $`d` and calls `f(k, v)` with each pair, in the order of the
-  places in the table. The key moves once and then the value. What `f` only borrows dies after its call.
+  places in the table. The key moves once and then the value. What `f` only borrows dies after its call, the value before the key.
 - `Dict[K, V](capacity=n)` is empty, with a table for $`n` pairs.
 - A loop that owns $`d` takes out the pair whose key was stored first, or
   only its key.
@@ -65,9 +66,9 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 :::
 
 ```pins
-MojoGrimoire.Parse.entrySource 10222295133199339274
+MojoGrimoire.Parse.entrySource 13068891848783469381
 
-MojoGrimoire.Parse.dictSource 4517742550115673837
+MojoGrimoire.Parse.dictSource 9903717736637711486
 
 MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 
@@ -80,4 +81,8 @@ MojoGrimoire.Parse.writtenDictSource 2367244883311065986
 MojoGrimoire.Parse.keywordDictSource 13288030749277554300
 
 MojoGrimoire.Parse.foundKeywordSource 310301676681757874
+
+MojoGrimoire.Parse.endedEntrySource 14696635728470751627
+
+MojoGrimoire.Parse.endedDictSource 14990447395708560305
 ```

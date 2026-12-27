@@ -38,6 +38,8 @@ import MojoSpec.Parse.EntryNeeds
 import MojoSpec.Parse.StaticTupleTypes
 import MojoSpec.Parse.DequeSource
 import MojoSpec.Parse.LinkedListSource
+import MojoSpec.Parse.EndsSource
+import MojoSpec.Parse.ClosureEnds
 import MojoSpec.Parse.TupleMembers
 import MojoSpec.Parse.OptionalMembers
 import MojoSpec.Parse.HeapSource
@@ -87,6 +89,10 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.HasherSource "The trait Hasher and hash with a hasher" MojoSpec.Parse.HasherSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.OwnedEnds "How owners of values end" MojoSpec.Check.OwnedEnds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.EndsSource "Closures that end what a value holds" MojoSpec.Parse.EndsSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ClosureEnds "Which closures end a value" MojoSpec.Parse.ClosureEnds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ArcSource "Shared owners" MojoSpec.Parse.ArcSource (level := 1)}
 

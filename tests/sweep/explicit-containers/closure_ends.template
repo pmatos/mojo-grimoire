@@ -1,0 +1,11 @@
+from std.collections import Deque, Set, LinkedList
+from std.memory import ArcPointer, OwnedPointer
+from std.utils import Variant
+@fieldwise_init
+struct L(Copyable, Hashable, Equatable, not Deinitable):
+    var n: Int
+    def close(deinit self): print("close", self.n)
+def sink(var s: String): print("sink", s)
+#each
+$body
+#end

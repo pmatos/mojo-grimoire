@@ -6,6 +6,7 @@ import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.IndexErrors
 import MojoSpec.Check.TypeNames
+import MojoSpec.Check.ProvenTypes
 import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
 import MojoSpec.Check.IntInPlace
@@ -159,6 +160,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.IndexErrors "Errors of a subscript in a type" MojoSpec.Check.IndexErrors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ProvenTypes "What a signature proves of its types" MojoSpec.Check.ProvenTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.BitCopies "Copies that copy bits" MojoSpec.Check.BitCopies (level := 1)}
 
