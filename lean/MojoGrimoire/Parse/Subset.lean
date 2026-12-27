@@ -268,6 +268,8 @@ def withLibrary (toks : List Token) (raw : Program) (bodies : List (Declared × 
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let (whole, bodies) := withLibraryValues toks (withInput toks raw bodies)
   let whole := withEllipsisType toks (withSliceKinds toks (withMathTraits toks (withLength toks (withIndexer toks (withHasher toks (withDType toks whole))))))
+  let whole := if !toks.any (·.tok == .ident "deinit_with") then whole else
+    { whole with shown := (endsNamed, endsNamed) :: whole.shown }
   (whole, bodies, (names whole).filter (!(names raw).contains ·))
 
 /-- The construct outside the subset of the program `p`, which stands for one

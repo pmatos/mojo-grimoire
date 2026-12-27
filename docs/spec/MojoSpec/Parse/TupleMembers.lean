@@ -23,10 +23,11 @@ first, and `t.concat(u)` those of $`t` and then those of $`u`. Both take the tup
 copied first, `implicitCopy` where it cannot be, and `t^` gives it away. Then each element moves
 once, in the order of the result. `reverse` takes no argument and `concat` one tuple. An index in
 brackets is one argument too, so `t[]` is an `arityMismatch`.
+No function that has a type of its own fits `t^.deinit_with(f)`: it is a `typeMismatch`.
 :::
 
 ```pins
 MojoGrimoire.Parse.takenReceiver 7693691587267870398
 
-MojoGrimoire.Parse.tupleCall? 3939411599576275943
+MojoGrimoire.Parse.tupleCall? 2374790398623356269
 ```

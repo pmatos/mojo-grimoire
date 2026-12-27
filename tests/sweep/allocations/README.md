@@ -90,6 +90,10 @@ itself, and the two owning pointers.
   [issue-1822-arc-reference.json](../../../docs/conformance/compiler-bugs/issue-1822-arc-reference.json).
   An element of a list in it, `ref r = a[][0]`, stays valid when the list grows
   through a second owner; that needs a check at run time, and is listed there.
+- **Another likely compiler bug.** With a condition known at compile time, the value of
+  `alloc(l) if True else alloc(l)` dies when it is made, so the program is `missingExplicitDestruction`
+  (`an_cond`, `kc_*`), and one with an `ArcPointer` or an `OwnedPointer` reads freed memory. The record is
+  [issue-2051-constant-conditional.json](../../../docs/conformance/compiler-bugs/issue-2051-constant-conditional.json).
 - A negative `length` ends the program: "`length` must be >= 0". An address
   written as `0` is rejected with "function instantiation failed", with no
   class.

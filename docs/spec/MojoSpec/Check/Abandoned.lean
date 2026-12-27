@@ -139,7 +139,7 @@ MojoGrimoire.Check.BodyEnds.abandonedAt 1859514457704106066
 
 MojoGrimoire.Check.takenBodies 15331106335324100099
 
-MojoGrimoire.Check.uncheckedEnds 14411587280017418527
+MojoGrimoire.Check.uncheckedEnds 9928131282021959407
 
 MojoGrimoire.Check.endsUnread 17121586900957131649
 

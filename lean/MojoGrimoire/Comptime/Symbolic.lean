@@ -80,7 +80,7 @@ def declared (r : Reader) : M Program := do
   let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
   let funs := ownSignatures source none source.funs
   modify fun st => { st with out :=
-    { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported
+    { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, shown := source.shown, imported := source.imported
       cases := source.cases, decorators := source.decorators.filter fun (k, _) =>
         k.startsWith constantKeyStart || source.structs.any fun sd => sd.trait && sd.name == k } }
   -- The structs with no parameters, which those of an earlier one may name.

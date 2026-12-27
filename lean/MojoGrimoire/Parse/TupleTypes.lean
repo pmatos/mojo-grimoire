@@ -117,9 +117,9 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       let builders := if (typeSlots? g).any (·.contains .builder) then ps.types.drop ((libraryArity g).getD 1) else []
       if !builders.all isHashBuilder || g == hashBuilder && !ps.types.all (makesHasher prog) then
         hiddenTy "$indexType"
-      else if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(keys || !known && ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
+      else if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(keys || !known && ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then unfitArgument prog ps.types
       else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
-        hiddenTy "$indexType"
+        unfitArgument prog ps.types
       else if g.startsWith "_" then iteratorOf g ps.types
       else if ["Dict", "DictEntry", "Set"].contains g then holdingTy (appliedName g) ps.types
       else .struct (appliedName g (ps.types.map Print.tyText))

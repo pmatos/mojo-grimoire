@@ -29,7 +29,7 @@ copied, and `v == w` and `v != w` values that can be compared, which for a dicti
 a set must be copyable too. Where a set leaves the type of its elements open, as in `def f(s: Set)`, nothing
 proves that they are copied, so `s == s` and `s <= s` are unproven. A search, `x in v`, `v.count(x)` or `v.index(x)`, compares as well.
 A method that may destroy an entry, such as `d[k] = w`, `|` or `pop`, needs keys and
-values that are `Deinitable`. When a type that is no type parameter lacks this, the
+values that are `Deinitable`, and so does one of a set that may destroy an element. When a type that is no type parameter lacks this, the
 call is a `violatedConstraint`, or a `notCopyable` where the type has no such method. When only type parameters lack
 it, their bounds do not prove what the call needs, which is an `unprovenConstraint`. So in
 `def f[T: Movable & Deinitable](v: Variant[Int, T])` the call `v.copy()` is unproven, and
@@ -41,6 +41,12 @@ enough for the methods of `MaybeUninit[T]` that need more of it, so these are un
 *Rule: comparing optional values.* `==` of two optional values has several declarations, so
 where the held type cannot be compared none fits, `noMatchingMethod`. When only type parameters lack
 equality, the comparison is an `unprovenConstraint`.
+:::
+
+:::readable MojoGrimoire.Check.isBareKey
+*Rule: the bare `Counter` cannot be destroyed.* In `def f(var c: Counter)`, and with `Counter[...]`, nothing says that $`c` is
+`Deinitable`, so a call must end it, and `c.copy()`, `c + c` and the like, which make another counter, are an `unprovenConstraint`.
+With `Counter[_]` it can be destroyed and copied, as with every `Counter[K]`.
 :::
 
 :::readable MojoGrimoire.Check.isOpenedName MojoGrimoire.Check.askedTrait? MojoGrimoire.Check.lacksEvidence
@@ -68,7 +74,7 @@ def g[T: Movable](mut xs: List[T]):
 ```pins
 MojoGrimoire.Check.heldTypes 9482857521671022808
 
-MojoGrimoire.Check.lacksForMethod 10569708774800269293
+MojoGrimoire.Check.lacksForMethod 5364240871605347441
 
 MojoGrimoire.Check.declaredParts 13863544023163269247
 
@@ -80,9 +86,11 @@ MojoGrimoire.Check.isOpenedName 9614055623188804342
 
 MojoGrimoire.Check.askedTrait? 11546414558087198200
 
-MojoGrimoire.Check.lacksEvidence 2295886600319544162
+MojoGrimoire.Check.lacksEvidence 176729623318886842
 
 MojoGrimoire.Check.operatorError 8985394853959376100
 
 MojoGrimoire.Check.placeOfParameter 3652422545734817333
+
+MojoGrimoire.Check.isBareKey 5417007643514238278
 ```

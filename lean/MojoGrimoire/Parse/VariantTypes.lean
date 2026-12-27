@@ -27,17 +27,19 @@ def textLines (n : Nat) (ls : List String) : String :=
 /-- The text of what each variant of `n` types has: `T0`, `T1` and so on
 stand for its types, and `V` for the variant. Only the types with the numbers
 `ks`, the first of each, have an initializer and methods. What a function gives, after
-`init_with=`, goes into the variant without a move, once the old value is destroyed. -/
-def variantSource (n : Nat) (ks : List Nat) : String :=
+`init_with=`, goes into the variant without a move, once the old value is destroyed. Of a value of the types `still`,
+which nothing says can be moved, the variant only knows whether it holds one. -/
+def variantSource (n : Nat) (ks : List Nat) (still : List Nat := []) : String :=
   let all := List.range n
   let made (k : Nat) :=
     textLines 1 [s!"def __init__(out self, *, init_with: def() thin -> T{k}):"] ++
     textLines 2 (all.map (fun i => s!"self._held{i} = List[T{i}]()") ++ [s!"self._held{k}._put(0, init_with())"])
+  let asks (k : Nat) :=
+    textLines 1 [s!"def _isa{k}(self) -> Bool:"] ++ textLines 2 [s!"return len(self._held{k}) != 0"]
   let one (k : Nat) :=
     textLines 1 ["@implicit", s!"def __init__(out self, var value: T{k}):"] ++
     textLines 2 (all.map fun i => s!"self._held{i} = " ++ if i == k then "[value^]" else s!"List[T{i}]()") ++
-    textLines 1 [s!"def _isa{k}(self) -> Bool:"] ++ textLines 2 [s!"return len(self._held{k}) != 0"] ++
-    textLines 1 [s!"def _set{k}(mut self, var value: T{k}):"] ++
+    asks k ++ textLines 1 [s!"def _set{k}(mut self, var value: T{k}):"] ++
     textLines 2 (all.map (fun i => s!"self._held{i}.clear()") ++ [s!"self._held{k}.append(value^)"]) ++
     textLines 1 [s!"def _setWith{k}(mut self, init_with: def() thin -> T{k}):"] ++
     textLines 2 (all.map (fun i => s!"self._held{i}.clear()") ++ [s!"self._held{k}._put(0, init_with())"]) ++
@@ -49,11 +51,13 @@ def variantSource (n : Nat) (ks : List Nat) : String :=
     -- The value of another type outlives the failure to take one of this type.
     textLines 2 ([s!"ref held = self._held{k}[0]"] ++
       (all.filter (· != k)).map (fun i => s!"_ = len(self._held{i})") ++ [s!"return self._held{k}._takeFirst()"])
+  let moved := ks.filter (!still.contains ·)
   let two (i o : Nat) :=
     textLines 1 [s!"def _replace{i}_{o}(mut self, var value: T{i}) -> T{o}:"] ++
     textLines 2 [s!"var old = self._held{o}._takeFirst()", s!"self._held{i}.append(value^)", "return old^"]
   "struct V:\n" ++ textLines 1 (if n == 0 then ["pass"] else all.map fun k => s!"var _held{k}: List[T{k}]") ++
-    String.join (ks.map made) ++ String.join (ks.map one) ++ String.join (ks.flatMap fun i => ks.map (two i))
+    String.join (moved.map made) ++ String.join (ks.map fun k => if still.contains k then asks k else one k) ++
+    String.join (moved.flatMap fun i => moved.map (two i))
 
 /-- The comparison of two variants of `n` types: they are equal when both
 hold a value of the same type and these are. -/
@@ -84,7 +88,8 @@ def variantDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   let equal := ts.all fun t => t != .noneType && equatable prog t
   let writes := ts.all fun t => t == .noneType || printable prog t
   let dies := !ts.any (lacksBound prog · "Deinitable")
-  let sd ← joined ((read (variantSource n firsts)).toList ++
+  let still := firsts.filter fun k => ts[k]?.any fun t => isArchetype prog (typeName t) && lacksBound prog t "Movable"
+  let sd ← joined ((read (variantSource n firsts still)).toList ++
     (if equal then (read (equalVariantSource n)).toList else []) ++
     (if writes then (read (writtenVariantSource ts)).toList else []))
   pure { sd with

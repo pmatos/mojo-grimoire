@@ -66,9 +66,9 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
     List Param → Except Rejection (List Name)
   | [] => pure started
   | q :: qs => do
-    unless validParam prog q do throw ⟨who, typeError prog q.ty⟩
+    unless validParam prog q || onlyUnproven prog q.ty do throw ⟨who, typeError prog q.ty⟩
     resolveConformances prog (tyStructs q.ty)
-    if q.conv == .deinit then throw ⟨who, .invalidConvention who⟩
+    if q.conv == .deinit && !endsArgument who then throw ⟨who, .invalidConvention who⟩
     let started ← resolveReached prog started (paramStruct q)
     let started ← if q.conv matches .mutable | .ref then pure started else resolveArguments prog started q.ty
     if seen.contains q.name then throw ⟨who, .duplicate q.name⟩
@@ -103,12 +103,13 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) (writ
   (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
   let started ← resolveParams prog fd.name [] started fd.params
   if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
-  unless validResult prog fd do
+  unless validResult prog fd || onlyUnproven prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
   let started ← resolveArguments prog started fd.result
   if isView fd.result && fd.origin.isNone then throw ⟨fd.name, .invalidType fd.result⟩
   resolveConformances prog (tyStructs fd.result)
   let started ← resolveReached prog started (containerStruct fd.result)
+  (provenTypes prog (fd.params.map (·.ty) ++ [fd.result])).mapError (⟨fd.name, ·⟩)
   if let .error wrong := decoratorErrors prog .function fd.name then
     (originNames prog written (.pure true) fd.originNames).mapError (⟨fd.name, ·⟩)
     throw ⟨fd.name, wrong⟩

@@ -71,7 +71,7 @@ start with a second `$`, which no source identifier can contain. A type
 value has no type in the core calculus, so its actual type is `unknown`. -/
 def hiddenTypeError (x : Name) : CheckError :=
   match x with
-  | "$indexType" => .typeMismatch .int .unknown
+  | "$indexType" | "$indexBound" => .typeMismatch .int .unknown
   | "$indexPair" => .arityMismatch "__getitem__" 1 2
   | "$indexList" => .noMatchingMethod "__getitem__"
   | "$indexString" => .ambiguousStringIndex

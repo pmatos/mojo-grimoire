@@ -49,6 +49,11 @@ do the parts of a value that a case of a `match` takes apart. `[a, *b] = e` hold
 the sequence in a hidden variable in the same way, and its elements stay in it.
 :::
 
+:::readable MojoGrimoire.Core.losesParts
+*Definition: values that may end in part.* A tuple may, and so may an entry of a dictionary that ends by a call: a closure that
+takes only the key over leaves the value, which dies after the call.
+:::
+
 :::readable MojoGrimoire.Core.takenMark MojoGrimoire.Core.takenWhole MojoGrimoire.Core.takenName MojoGrimoire.Core.isTakenWhole
 *Definition: a value that a case takes apart.* The value stands in a hidden
 variable, to which it did not move, since it is the same value under another
@@ -107,4 +112,6 @@ MojoGrimoire.Core.isHeldSequence 15040219940942788433
 MojoGrimoire.Core.nestedName 7563225151889119389
 
 MojoGrimoire.Core.unraisedName 14747737510847503891
+
+MojoGrimoire.Core.losesParts 11878370348574755447
 ```

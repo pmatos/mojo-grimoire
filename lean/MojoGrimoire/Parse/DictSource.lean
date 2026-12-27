@@ -27,7 +27,11 @@ struct Entry:
 
     def reap_value(deinit self) -> V:
         return self.value^
+"
 
+/-- What a pair has too in a program that calls `deinit_with` (`namesEnds`). -/
+def endedEntrySource : String := "
+struct Entry:
     def _end(deinit self, f: def(var K, var V) thin -> None):
         f(self.key^, self.value^)
 
@@ -43,6 +47,10 @@ struct Entry:
     def _endReadValue(deinit self, f: def(var K, V) thin -> None):
         f(self.key^, self.value)
         _ = self.value^
+
+    def _endLost(deinit self):
+        _ = self.value^
+        _ = self.key^
 "
 
 /-- What every dictionary has. -/
@@ -189,6 +197,32 @@ struct Pairs:
         self._entries.clear()
         self._table = _tableCleared(self._table)
 
+    def _size(self) -> Int:
+        return len(self._entries)
+
+    def _at(self, i: Int) -> Int:
+        return _tableAt(self._table, i)
+
+    def _remove(mut self, i: Int):
+        var k = _tableAt(self._table, i)
+        self._table = _tableRemoved(self._table, k)
+        _ = self._entries._take(k)
+
+    def _pack(mut self):
+        self._table = _tablePacked(self._table)
+
+    def _next(mut self) -> K:
+        var taken = self._take(_tableAt(self._table, 0))
+        var entry = taken^
+        return entry^.reap_key()
+
+    def _changed(mut self) -> Int:
+        return 0
+"
+
+/-- What a dictionary has too in a program that calls `deinit_with` (`namesEnds`). -/
+def endedDictSource : String := "
+struct Pairs:
     def deinit_with(deinit self, _ends: def(var K, var V) thin -> None):
         for _ in range(len(self._entries)):
             var entry = self._entries._take(0)
@@ -212,28 +246,6 @@ struct Pairs:
             var entry = self._entries._take(0)
             var taken = entry^
             taken^._endReadValue(_ends)
-
-    def _size(self) -> Int:
-        return len(self._entries)
-
-    def _at(self, i: Int) -> Int:
-        return _tableAt(self._table, i)
-
-    def _remove(mut self, i: Int):
-        var k = _tableAt(self._table, i)
-        self._table = _tableRemoved(self._table, k)
-        _ = self._entries._take(k)
-
-    def _pack(mut self):
-        self._table = _tablePacked(self._table)
-
-    def _next(mut self) -> K:
-        var taken = self._take(_tableAt(self._table, 0))
-        var entry = taken^
-        return entry^.reap_key()
-
-    def _changed(mut self) -> Int:
-        return 0
 "
 
 /-- What the dictionary of a function's `**k` has in another way (#1917): its keys

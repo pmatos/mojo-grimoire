@@ -25,7 +25,7 @@ arguments `typed`, looked at only when `m` makes a tuple of its elements. -/
 def tupleCall? (prog : Program) (p : Place) (t : Ty) (m : Name) (typed : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   let ts ← tupleTypes? prog t
-  guard (["reverse", "concat", "__getitem__"].contains m)
+  guard (["reverse", "concat", "__getitem__", "deinit_with"].contains m)
   -- The name of the function says how many elements each tuple has, by a type of arrays.
   let made (f : Name) (given : List Ty) (result : Ty) (ns : List Nat) (es : List Expr) : Expr × Option Ty :=
     (.call (functionName f ((given ++ [result] ++ ns.map (Ty.array .int ·)).map Print.tyText)) (takenReceiver p :: es), some result)
@@ -36,6 +36,9 @@ def tupleCall? (prog : Program) (p : Place) (t : Ty) (m : Name) (typed : Thunk (
   | "__getitem__", [] => some (.call (misboundCallee (.missing "idx")) [], none)
   | "concat", [] => some (.call (misboundCallee (.missing "other")) [], none)
   | "concat", _ :: _ :: _ => some (.call (misboundCallee .extra) (args.map (·.1)), none)
+  -- Only a function that is generic over the position of an element fits, which has no type on its own.
+  | "deinit_with", [] => some (.call (misboundCallee (.missing "deinit_func")) [], none)
+  | "deinit_with", [(e, some _)] => some (.call chainMisfit [e], none)
   | "reverse", [] => some (made "tupleReversed" [t] (tupleOf ts.reverse) [ts.length] [])
   | "concat", [(e, some u)] => match tupleTypes? prog u with
     | some us => some (made "tupleJoined" [t, u] (tupleOf (ts ++ us)) [ts.length, us.length] [e])

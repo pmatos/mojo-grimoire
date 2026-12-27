@@ -33,7 +33,7 @@ expects does not count.
   one type. `pow` of two numbers is the operator `**` on an `Int` where the first is a
   whole number that is written out.
 - `swap` takes two places of one type that is `Movable`.
-- `deinit` takes one value of a type that is `Deinitable`, and destroys it.
+- `deinit` takes one value of a type that is `Deinitable`, and destroys it. Any other value is a `typeMismatch`.
 - `any` and `all` take a range, a list, an array, a view, a collection or an optional
   whose elements can be tested for truth, or one number. Of a dictionary they are the keys.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
@@ -115,7 +115,7 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 7501654274413520077
+MojoGrimoire.Parse.TyEnv.fittingCall 13432312506691070031
 
 MojoGrimoire.Parse.TyEnv.functionCall 1592393357557204323
 

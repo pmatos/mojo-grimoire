@@ -137,12 +137,15 @@ def splitBlock (prog : Program) (env : TyEnv) (target : List Place) (b : List St
   | s :: b => splitStmt prog env target s b <|> splitBlock prog env target b
 end
 
-/-- The first such part in the explicit body of the function `fd`. Only a body
-that assigns both a field of a variable and a part of that field can hold
-one, so no other is read. -/
-def splitPart (prog : Program) (fd : FunDecl) : Option Place :=
+/-- Whether the body of the function `fd` assigns both a field of a variable and a part of that field. -/
+def assignsWithin (fd : FunDecl) : Bool :=
   let assigned := assignedPlaces fd.body
-  if assigned.any fun f => fieldPlace f && assigned.any (strictlyBelow f) then
+  assigned.any fun f => fieldPlace f && assigned.any (strictlyBelow f)
+
+/-- The first such part in the explicit body of the function `fd`. Only a body that `assignsWithin` finds
+can hold one, so no other is read. -/
+def splitPart (prog : Program) (fd : FunDecl) : Option Place :=
+  if assignsWithin fd then
     splitBlock prog (fd.params.map (fun p => (p.name, p.ty)) ++ declaredTypes fd.body) [] fd.body
   else none
 

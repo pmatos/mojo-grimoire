@@ -29,7 +29,8 @@ declaration is valid for all values of its parameters, each part of it with the 
 hold there (`claimedViews`; a type of the library that no claim is about is the
 same everywhere), no computation at compile time fails in reached code, and each claim and each `comptime assert` that is
 reached holds. All errors of the first kind come before the others, and those of
-types among them can come before a syntax error. Such a
+types among them can come before a syntax error. So a function with parameters that nothing calls may not destroy a
+part out of the middle of a value either (`checkSplitParts`). Such a
 program runs as the program does that expansion gives, which has no
 compile-time code. A `StaticString` keeps its type there and in the check for all values,
 also as a field, a result or an argument that is passed on. A function whose
@@ -112,7 +113,7 @@ MojoGrimoire.Comptime.signatureFirst 10841746882827466532
 
 MojoGrimoire.Comptime.keptIn 2346567072734601565
 
-MojoGrimoire.Comptime.checkMade 16465284859555103322
+MojoGrimoire.Comptime.checkMade 14875942942662417213
 
 MojoGrimoire.Comptime.viewedProgram 18048904860390030668
 

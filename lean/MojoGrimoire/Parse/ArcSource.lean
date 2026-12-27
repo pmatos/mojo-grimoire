@@ -26,13 +26,6 @@ struct Cell:
     var value: T
 "
 
-/-- What this has whose value can move out of it. -/
-def openCellSource : String := "
-struct Cell:
-    def _open(deinit self) -> T:
-        return self.value^
-"
-
 /-- A shared owner of a value of the type `T`. -/
 def sharedOwnerSource : String := "
 struct Owner:
@@ -86,12 +79,12 @@ struct Owner:
 
     def deinit_with(deinit self, f: def(var T) thin -> None):
         if self._last():
-            f(self._cell._take()._open())
+            f(Pointer(to=self._cell[].value)._take())
             self._cell._free()
 
     def _deinitRead(deinit self, f: def(T) thin -> None):
         if self._last():
-            f(self._cell._take()._open())
+            f(Pointer(to=self._cell[].value)._take())
             self._cell._free()
 "
 
@@ -124,7 +117,7 @@ struct Owner:
 def sharedCellDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
   let read := fromSource [("T", t), ("Cell", .struct s)] []
   let moves := !lacksBound prog t "Movable"
-  let sd ← joined ((read sharedCellSource).toList ++ (if moves then (read openCellSource).toList else []))
+  let sd ← read sharedCellSource
   pure { sd with fieldwiseInit := moves, copying := copyingOf prog t,
                  conformances := [if moves then "Movable" else "not Movable", heldEnd prog t] }
 

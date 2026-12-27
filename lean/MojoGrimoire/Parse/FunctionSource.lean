@@ -7,6 +7,7 @@ import MojoGrimoire.Parse.MathSource
 import MojoGrimoire.Parse.VectorSource
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.ArraySource
+import MojoGrimoire.Parse.EndsSource
 import MojoGrimoire.Parse.ListSource
 import MojoGrimoire.Parse.SortSource
 
@@ -308,6 +309,9 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
   | "listEachClosure", _ :: _ :: held => some (eachClosureSource (heldVars held))
+  | "ownerEachClosure", t :: _ :: held =>
+    let (k, n) := match held.reverse with | .array _ n :: .array _ k :: _ => (k, n) | _ => (0, 0)
+    endedSource t k n (heldVars held)
   | "viewSearchClosure", _ :: _ :: held => some (searchSource (some (heldVars held)))
   | "listWalked", [t, _] => some (walkedSource (isOptionalTy t))
   | "arrayFilled", [.array _ n] => some (filledArraySource n)
@@ -356,7 +360,7 @@ def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
   if let some (names, source) := vectorSourceOf g ts then
     return (← (← libraryText (("F", .struct f) :: names) source).funs.head?)
-  let apart := [("Whole", unpackName), ("More", nestedName unpackName unpackName 1)].map fun (x, h) => (x, Ty.struct (ownedUnpack h))
+  let apart := [("Whole", unpackName), ("More", nestedName unpackName unpackName 1), ("Opened", takenMark)].map fun (x, h) => (x, Ty.struct (ownedUnpack h))
   let prog ← libraryText (("F", .struct f) :: ("T", t) :: apart ++ codepointNames t ++ functionNames ts) (← functionSource g ts)
   prog.funs.head?.map (FunDecl.origins prog)
 

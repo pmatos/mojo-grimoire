@@ -58,6 +58,8 @@ or negative while its key is there.
    | `c & d` | the less | every key of both, also at 0 and below |
 
    `+c` keeps the counts above 0, `-c` the negative ones, negated (`co_neg`).
+   For the bare type `Counter` of a parameter nothing says that a counter can be destroyed, so these operators and
+   `copy` are `unprovenConstraint` there, and allowed for `Counter[_]` (`ok_*`).
 8. `c \|= d` raises the count of each `k` of `d` with `n(d, k) > 0` to
    `n(d, k)` if it is less, and removes nothing (`ct_ior_*`).
 9. `c += d` is `c.update(d)` and `c -= d` is `c.subtract(d)`, each followed by

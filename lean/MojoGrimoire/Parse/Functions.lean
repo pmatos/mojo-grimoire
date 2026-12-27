@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.IteratorValues
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.OptionalValues
+import MojoGrimoire.Parse.TupleValues
 import MojoGrimoire.Parse.VariantValues
 import MojoGrimoire.Parse.VariableUses
 import MojoGrimoire.Core.TypeValue
@@ -195,8 +196,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     guard (!lacksBound prog t "Movable")
     pure (.call (functionName f [Print.tyText t]) (rs.map (borrowedTransfer ·.1)), some .noneType)
   | "deinit", 1 => do
-    guard (conformsTo prog t "Deinitable" || t matches .num _ | .bool | .string)
-    pure (.call (functionName f [Print.tyText t]) (rs.map (·.1)), some .noneType)
+    let ends := conformsTo prog t "Deinitable" || t matches .num _ | .bool | .string
+    pure (if ends then .call (functionName f [Print.tyText t]) (rs.map (·.1)) else .call chainMisfit (unmoved prog rs), some .noneType)
   | "chr", 1 => if t == .int then callFor prog env f [t] rs .string else none
   | "any", 1 | "all", 1 =>
     if number then callFor prog env f [t] rs .bool else do

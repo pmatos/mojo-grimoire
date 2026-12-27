@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.setSource
+:::readable MojoGrimoire.Parse.setSource MojoGrimoire.Parse.endedSetSource
 *Rule: what every set has.* An element moves twice on its way into the set. One that is taken out moves once.
 When the table is built anew, every element moves twice, in the order of the places.
 
@@ -58,7 +58,7 @@ were first stored, and its elements are written as those of a list are.
 :::
 
 ```pins
-MojoGrimoire.Parse.setSource 12418522180108857532
+MojoGrimoire.Parse.setSource 16631165531423252319
 
 MojoGrimoire.Parse.copiedSetSource 2186450422028905084
 
@@ -67,4 +67,6 @@ MojoGrimoire.Parse.setLiteralSource 14476571327285061249
 MojoGrimoire.Parse.containsSource 2309572377752742552
 
 MojoGrimoire.Parse.writtenSetSource 15566527671572502866
+
+MojoGrimoire.Parse.endedSetSource 9916714639169607657
 ```
