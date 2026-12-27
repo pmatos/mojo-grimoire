@@ -325,10 +325,25 @@ theorem Tri.loadOrRelease {rank : α → Nat} {dl : Nat → α → β → EvalM 
     | cons x xs ih =>
       refine .skip ?_ (ih fun x hx => ranks x (.tail _ hx))
       rcases ranks x (.head _) with e | e <;> simp [e]
+  have zeroth : Walk Step (rank · == 0) xs i i := by
+    clear first second third start now each
+    induction xs with
+    | nil => exact .nil
+    | cons x xs ih =>
+      refine .skip ?_ (ih fun x hx => ranks x (.tail _ hx))
+      rcases ranks x (.head _) with e | e <;> simp [e]
   unfold Interp.loadOrRelease
   have order : inTurn [] xs.zipIdx = xs.zipIdx := rfl
   simp only [order, List.forIn_cons, List.forIn_nil, bind_assoc, pure_bind]
-  refine (Tri.pass each ?_ ?_ first (by rfl) ⟨by simp, fun m x hx lt => ?_⟩ start).bind ?_
+  refine (Tri.pass each ?_ ?_ zeroth (by rfl) ⟨by simp, fun m x hx lt => ?_⟩ start).bind ?_
+  · intro x hx e n st none s P h
+    rcases ranks x hx with e' | e' <;> omega
+  · intro x hx e n st none N
+    have e : (rank x == 0) = false := by simpa using e
+    simp [e]
+  · omega
+  rintro st s ⟨none, read, start⟩
+  refine (Tri.pass each ?_ ?_ first none read start).bind ?_
   · intro x hx e n st none s P h
     simp only [e, now x hx e, beq_self_eq_true, Bool.and_self, ite_true]
     refine (Tri.releasing (.pure (P := fun a s' => a = Option.none ∧ s' = s) ⟨rfl, rfl⟩)).bind ?_
@@ -337,7 +352,6 @@ theorem Tri.loadOrRelease {rank : α → Nat} {dl : Nat → α → β → EvalM 
   · intro x hx e n st none N
     have e : (rank x == 1) = false := by simpa using e
     simp [e]
-  · rcases ranks x (List.mem_of_getElem? hx) with e | e <;> omega
   rintro st s ⟨none, read, start⟩
   refine (Tri.pass each ?_ ?_ second none read start).bind ?_
   · intro x hx e n st none s P h

@@ -1,6 +1,7 @@
 import MojoGrimoireProofs.Soundness.ScalarLocCheck
 import MojoGrimoireProofs.Check.BareLocations
 import MojoGrimoireProofs.Check.ChangeRecords
+import MojoGrimoireProofs.Check.KeepReads
 import MojoGrimoireProofs.Check.LocationReads
 import MojoGrimoireProofs.Soundness.ArgumentReads
 import MojoGrimoireProofs.Soundness.CheckerReads
@@ -40,7 +41,7 @@ theorem recheckIntElemArgsReads (prog : Program) {P : List (Name × Ty)} (s : Ch
   | prm :: prms, a :: args, (locs, k) :: marks, fields => by
     have later := recheckIntElemArgsReads prog (P := P) s prms args marks fun b mem => fields b (.tail _ mem)
     have back (p : Place) : CheckReads (recheckBack prog (.place p) locs k) s (fun _ => True) :=
-      CheckReads.forM (fun q =>
+      CheckReads.bind (CheckReads.ofReadOnly (Check.Untouched.requireMutable_readonly p .call) s) fun _ _ => CheckReads.forM (fun q =>
         CheckReads.bind (CheckReads.ofReadOnly (TypeCleanup.readable_readonly prog q) s) fun _ _ =>
           (CheckReads.ofReadOnly (Check.requireUnchanged_readonly prog q k) s).weaken fun _ _ => trivial) locs
     have stored : CheckReads (do if ← storedBack prog a then recheckBack prog a locs k) s (fun _ => True) := by

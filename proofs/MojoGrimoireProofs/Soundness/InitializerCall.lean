@@ -201,7 +201,7 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
     let self : Ref := ⟨m.store.size, []⟩
     let all := Pending.arg (.place self) :: ps
     have noTemp : ∀ p ∈ all, NoPendingTemp p := by
-      intro p hp o num
+      intro p hp o num _
       rcases List.mem_cons.mp hp with rfl | mem
       · exact ⟨nofun, nofun⟩
       constructor <;> rintro rfl <;> exact loads _ mem

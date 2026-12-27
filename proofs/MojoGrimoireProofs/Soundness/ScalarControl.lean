@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.DecidedTests
 import MojoGrimoireProofs.Soundness.ScalarScope
 
 /-!
@@ -55,19 +56,12 @@ theorem scalarCondition {prog vars env m c fuel} {ret : Result → Array Value �
     (condition : ScalarTyped prog vars c .bool) :
     Executes (evalExpr prog fuel env c) m
       (fun v store => (∃ b, v = .bool b ∧ canTake c b = true) ∧ Overwrites env m.store store) ret := by
-  have unknown (free : ∀ b, canTake c b = true) : Executes (evalExpr prog fuel env c) m
-      (fun v store => (∃ b, v = .bool b ∧ canTake c b = true) ∧ Overwrites env m.store store) ret :=
-    (frame.eval calls condition (.inr (.inl rfl))).value.mono
+  rcases decidedTest condition with free | ⟨b, takes, runs⟩
+  · exact (frame.eval calls condition (.inr (.inl rfl))).value.mono
       (fun _ _ ⟨typed, grown⟩ => ⟨typed.bool.imp fun b eq => ⟨eq, free b⟩, grown⟩) (fun _ _ h => h.elim)
-  cases known : flowLiteral c with
-  | none => exact unknown fun b => by simp [canTake, known]
-  | some x =>
-    cases x with
-    | integer n => exact unknown fun b => by simp [canTake, known]
-    | boolean t =>
-      apply (literalRuns m c _ known fuel).1.executes.mono _ (fun _ _ h => h)
-      rintro _ _ ⟨rfl, rfl⟩
-      exact ⟨⟨t, rfl, by simp [canTake, known]⟩, .refl _ _⟩
+  · apply (runs env m fuel).1.executes.mono _ (fun _ _ h => h)
+    rintro _ _ ⟨rfl, rfl⟩
+    exact ⟨⟨b, rfl, takes⟩, .refl _ _⟩
 
 /-- Running a branch's block from the store a condition leaves keeps the
 frame it started with, and the cells it was confined to. -/

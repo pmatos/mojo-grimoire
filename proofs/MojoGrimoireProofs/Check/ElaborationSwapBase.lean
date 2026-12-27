@@ -39,8 +39,8 @@ theorem boundNames_eq (p : Program) : ∀ n ks, boundNames (elabProgram p) n ks 
     | some sd => simp only [Option.map_some, elabStruct, boundNames_eq p n]
 
 /-- Elaboration keeps the traits that a struct names, and so what they give it. -/
-theorem givesBound_eq (p : Program) (sd : StructDecl) (k : Name) :
-    givesBound (elabProgram p) (elabStruct p sd) k = givesBound p sd k := by
+theorem givesBound_eq (p q : Program) (sd : StructDecl) (k : Name) :
+    givesBound (elabProgram p) (elabStruct q sd) k = givesBound p sd k := by
   have length : (elabProgram p).structs.length = p.structs.length := List.length_map _
   simp only [givesBound, length, boundNames_eq]
   rfl

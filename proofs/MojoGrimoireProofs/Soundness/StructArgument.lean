@@ -110,7 +110,7 @@ theorem requireMutableArg_direct (prog : Program) {p : Place} (fit : Fit) (notIn
       | rfl
       | exact absurd rfl (notIndex _ _)
       | exact absurd rfl (notTransferred _)
-  unfold requireMutableArg
+  unfold requireMutableArg requireLane
   rw [base]
   rfl
 
@@ -136,7 +136,7 @@ theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check
     (fit : Fit) (callee : Name) (load : ArgLoad) (rest : Option (CheckError → CheckM Unit)) :
     CheckReads (checkArg prog fit callee prm load (.place (.field q f)) rest) s (fun _ => False) := by
   obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
-  rw [Check.checkArg_place]
+  rw [Check.checkArg_placeNow _ _ _ _ _ (.field q f) _ (.inr nofun)]
   apply CheckReads.bind (checkIndicesFields prog s path)
   intro _ _
   apply CheckReads.deferMatch?
@@ -218,7 +218,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
     · obtain ⟨p, rfl⟩ := isPlace
       cases p with
       | var x =>
-        rw [Check.checkArg_place]
+        rw [Check.checkArg_placeNow _ _ _ _ _ (.var x) _ (.inr nofun)]
         apply CheckReads.bind (P := fun _ => True) (by rw [Check.checkIndices_var]; exact CheckReads.pure _ trivial)
         intro _ _
         apply CheckReads.deferMatch?

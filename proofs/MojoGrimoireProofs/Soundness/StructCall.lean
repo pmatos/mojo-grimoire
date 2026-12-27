@@ -116,7 +116,7 @@ theorem tempLocs_inj : ∀ {as : List Arg}, (tempLocs as).Nodup → ∀ {i j : N
 
 /-- An evaluated argument that is no operand waiting to fill a temporary:
 the call makes a temporary only for an argument it passes as one. -/
-def NoPendingTemp (p : Pending) : Prop := ∀ o n, p ≠ .temp o ∧ p ≠ .literal o n
+def NoPendingTemp (p : Pending) : Prop := ∀ o n r, p ≠ .temp o r ∧ p ≠ .literal o n r
 
 /-- What a call makes, for evaluated arguments none of which waits to fill
 a temporary, is the temporaries among them, each once. -/
@@ -136,8 +136,8 @@ theorem madeBy_temps {ps : List Pending} (each : ∀ p ∈ ps, NoPendingTemp p) 
     | some p =>
       have plain := each p (List.mem_of_getElem? held)
       cases p with
-      | temp o => exact absurd rfl (plain o none).1
-      | literal o x => exact absurd rfl (plain o x).2
+      | temp o r => exact absurd rfl (plain o none r).1
+      | literal o x r => exact absurd rfl (plain o x r).2
       | _ => simp
   simp only [List.length_nil, Nat.zero_max, List.getElem?_nil, Option.getD_none,
     List.map_nil, List.nil_append, Nat.add_zero]

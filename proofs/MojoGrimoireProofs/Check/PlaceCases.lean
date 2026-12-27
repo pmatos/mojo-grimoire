@@ -280,6 +280,9 @@ theorem typePlace_transferred (prog : Program) (p : Place) :
       requireMovable prog p) := by
   simp only [typePlace]
 
+/-- A look at the state that nothing uses changes no check. -/
+theorem get_unused {α : Type} (x : CheckM α) : (do let _ ← get; x) = x := rfl
+
 /-- The indices of a subscript are those of the place it indexes, then, when
 it is typed, the type of that place, which can be indexed, then its own
 index. A receiver whose type has a setter and no getter is rejected first.
@@ -301,7 +304,7 @@ theorem indicesOf_index (prog : Program) (typed : Bool) (p : Place) (i : Expr) :
       subscript prog p k
       checkConstantIndex prog p i base
       reachedElement prog base p) := by
-  simp only [indicesOf]
+  simp only [indicesOf, Bool.false_and, get_unused]
 
 /-- The indices of a transferred place: it needs an origin of its own, its
 indices are checked, and its value must be transferable. -/

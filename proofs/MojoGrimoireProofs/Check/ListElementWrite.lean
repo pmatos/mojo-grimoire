@@ -117,6 +117,9 @@ theorem bareIntElemIndices_list {prog : Program} {s : State} {x : Name} {v : Var
   rw [bind_value typed]
   rfl
 
+/-- A variable names no method. -/
+theorem namesMethod_var (prog : Program) (x : Name) : namesMethod prog (.var x) = pure false := rfl
+
 /-- A subscript of a variable in scope is no subscript of a prelude name,
 so rejecting it as an assignment target passes. -/
 theorem rejectSubscriptTarget_found {prog : Program} {s : State} {x : Name} {v : VarState} (i : Expr)
@@ -125,7 +128,7 @@ theorem rejectSubscriptTarget_found {prog : Program} {s : State} {x : Name} {v :
   have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
   have root : indexRoot (.index (.var x) i) = some x := by simp [indexRoot]
   unfold rejectSubscriptTarget
-  simp only [root]
+  simp only [root, namesMethod_var, pure_bind, Bool.false_eq_true, ite_false]
   split
   · rw [bind_value find, found]
     rfl
@@ -210,7 +213,7 @@ theorem checkSimple_listElemMissing {prog : Program} {s : State} {x : Name}
   have target : (∃ err, (rejectSubscriptTarget prog (.index (.var x) i)).run s = .error err) ∨
       (rejectSubscriptTarget prog (.index (.var x) i)).run s = .ok ((), s) := by
     unfold rejectSubscriptTarget
-    simp only [root]
+    simp only [root, namesMethod_var, pure_bind, Bool.false_eq_true, ite_false]
     split
     rotate_left
     rcases rejectLackedMember_cases prog s x typeSubscript with ⟨err, h⟩ | h
@@ -218,7 +221,7 @@ theorem checkSimple_listElemMissing {prog : Program} {s : State} {x : Name}
     rw [bind_value h]
     all_goals
       rw [bind_value find]
-      simp only [Option.isNone_none, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
+      simp only [Option.isNone_none, Bool.true_and]
       split
       · left
         cases unsubscriptablePreludeNames.lookup x with

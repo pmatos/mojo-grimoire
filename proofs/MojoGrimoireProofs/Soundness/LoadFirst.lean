@@ -97,14 +97,14 @@ theorem fillPass_get {α β : Type} (rank : α → Nat) (g : α → β) (r : Nat
         have ne : k ≠ i := Ne.symm here
         by_cases hr : rank x = r <;> simp [ge, ge', hr, ne]
 
-/-- After the three passes, the array holds the value of every element, when
+/-- After the four passes, the array holds the value of every element, when
 the rank of each is one of the passes. -/
 theorem passes_fill {α β : Type} (rank : α → Nat) (g : α → β) (xs : List α)
-    (ranks : ∀ x ∈ xs, 1 ≤ rank x ∧ rank x ≤ 3) :
+    (ranks : ∀ x ∈ xs, rank x ≤ 3) :
     List.filterMap id (List.foldl (fun s r => fillPass rank g r s xs.zipIdx)
-      (xs.toArray.map fun _ => none) [1, 2, 3]).toList = xs.map g := by
+      (xs.toArray.map fun _ => none) [0, 1, 2, 3]).toList = xs.map g := by
     have each : ∀ i : Nat, (List.foldl (fun s r => fillPass rank g r s xs.zipIdx)
-        (xs.toArray.map fun _ => none) [1, 2, 3]).toList[i]? = (xs.map fun x => some (g x))[i]? := by
+        (xs.toArray.map fun _ => none) [0, 1, 2, 3]).toList[i]? = (xs.map fun x => some (g x))[i]? := by
       intro i
       simp only [List.foldl_cons, List.foldl_nil, Array.getElem?_toList, fillPass_get,
         fillPass_size, Array.size_map, List.size_toArray, Nat.zero_le, ite_true, Nat.sub_zero,
@@ -114,8 +114,8 @@ theorem passes_fill {α β : Type} (rank : α → Nat) (g : α → β) (xs : Lis
       | some x =>
         have mem : x ∈ xs := List.mem_of_getElem? hi
         have lt : i < xs.length := (List.getElem?_eq_some_iff.mp hi).1
-        obtain ⟨low, high⟩ := ranks x mem
-        rcases (by omega : rank x = 1 ∨ rank x = 2 ∨ rank x = 3) with h | h | h <;> simp [h, lt]
+        have high := ranks x mem
+        rcases (by omega : rank x = 0 ∨ rank x = 1 ∨ rank x = 2 ∨ rank x = 3) with h | h | h | h <;> simp [h, lt]
     rw [List.ext_getElem? each]
     simp [List.filterMap_map]
 
@@ -137,7 +137,7 @@ theorem foldl_fst {α σ τ : Type} (f : σ → α → σ) (t : τ) : ∀ (xs : 
 values that the reads give, when no read of the first pass is put off. -/
 theorem loadFirst_staged {α β : Type} (rank : α → Nat) (load : α → EvalM β) (g : α → β)
     (xs : List α) (m : Machine) (stage : α → EvalM (Option α)) (each : ∀ x ∈ xs, ReadOnly (load x) m (g x))
-    (ranks : ∀ x ∈ xs, 1 ≤ rank x ∧ rank x ≤ 3) (now : ∀ x ∈ xs, stage x = pure none) :
+    (ranks : ∀ x ∈ xs, rank x ≤ 3) (now : ∀ x ∈ xs, stage x = pure none) :
     ReadOnly (loadFirst rank load xs (stage := stage)) m (xs.map g) := by
   unfold loadFirst
   split
@@ -147,9 +147,9 @@ theorem loadFirst_staged {α β : Type} (rank : α → Nat) (load : α → EvalM
     simp only [order]
     let waits (s : Array (Option β) × Array (Option α)) : Prop := s.2 = xs.toArray.map fun _ => none
     refine ReadOnly.bind (a := ((List.foldl (fun s r => fillPass rank g r s xs.zipIdx)
-      (xs.toArray.map fun _ => none) [1, 2, 3]), xs.toArray.map fun _ => none)) ?_ ?_
+      (xs.toArray.map fun _ => none) [0, 1, 2, 3]), xs.toArray.map fun _ => none)) ?_ ?_
     · rw [← foldl_fst (fun s r => fillPass rank g r s xs.zipIdx)]
-      refine ReadOnly.forInKeeping waits [1, 2, 3] _ _ (fun r s => (fillPass rank g r s.1 xs.zipIdx, s.2)) m rfl
+      refine ReadOnly.forInKeeping waits [0, 1, 2, 3] _ _ (fun r s => (fillPass rank g r s.1 xs.zipIdx, s.2)) m rfl
         fun r _ s wait => ⟨?_, wait⟩
       refine ReadOnly.bind (a := (fillPass rank g r s.1 xs.zipIdx, s.2)) ?_ (ReadOnly.pure _ m)
       unfold fillPass
@@ -188,7 +188,7 @@ theorem loadFirst_staged {α β : Type} (rank : α → Nat) (load : α → EvalM
 values that the reads give. -/
 theorem loadFirst_read {α β : Type} (rank : α → Nat) (load : α → EvalM β) (g : α → β)
     (xs : List α) (m : Machine) (each : ∀ x ∈ xs, ReadOnly (load x) m (g x))
-    (ranks : ∀ x ∈ xs, 1 ≤ rank x ∧ rank x ≤ 3) :
+    (ranks : ∀ x ∈ xs, rank x ≤ 3) :
     ReadOnly (loadFirst rank load xs) m (xs.map g) :=
   loadFirst_staged rank load g xs m _ each ranks fun _ _ => rfl
 
@@ -219,7 +219,7 @@ when no read of the first pass is put off. -/
 theorem loadOrRelease_read {α β : Type} (rank : α → Nat) (load : α → EvalM β) (g : α → β)
     (dropLoaded : α → β → EvalM Unit) (dropPending : α → EvalM Unit)
     (xs : List α) (m : Machine) (stage : α → EvalM (Option α)) (each : ∀ x ∈ xs, ReadOnly (load x) m (g x))
-    (ranks : ∀ x ∈ xs, 1 ≤ rank x ∧ rank x ≤ 3) (now : ∀ x ∈ xs, stage x = pure none) :
+    (ranks : ∀ x ∈ xs, rank x ≤ 3) (now : ∀ x ∈ xs, stage x = pure none) :
     ReadOnly (loadOrRelease rank load dropLoaded dropPending xs (stage := stage)) m (xs.map g) := by
   unfold loadOrRelease
   have order : inTurn [] xs.zipIdx = xs.zipIdx := rfl
@@ -239,8 +239,8 @@ theorem loadOrRelease_read {α β : Type} (rank : α → Nat) (load : α → Eva
     induction ps with
     | nil => exact fun _ h => h
     | cons p ps ih => exact fun s h => ih _ h
-  refine ReadOnly.bind (a := [1, 2, 3].foldl (fun s r => pass r s) start) ?_ ?_
-  · refine ReadOnly.forInKeeping waits [1, 2, 3] _ _ pass m rfl fun r _ s wait => ⟨?_, kept r _ s wait⟩
+  refine ReadOnly.bind (a := [0, 1, 2, 3].foldl (fun s r => pass r s) start) ?_ ?_
+  · refine ReadOnly.forInKeeping waits [0, 1, 2, 3] _ _ pass m rfl fun r _ s wait => ⟨?_, kept r _ s wait⟩
     refine ReadOnly.bind (a := pass r s) ?_ (ReadOnly.pure _ m)
     refine ReadOnly.forInKeeping waits xs.zipIdx _ _ (step r) m wait fun p mem s wait => ⟨?_, wait⟩
     obtain ⟨x, i⟩ := p
@@ -270,8 +270,8 @@ theorem loadOrRelease_read {α β : Type} (rank : α → Nat) (load : α → Eva
         · exact ReadOnly.pure _ m
       · simp only [second, Bool.false_eq_true, ite_false]
         exact ReadOnly.pure _ m
-  · have final : ([1, 2, 3].foldl (fun s r => pass r s) start).1 =
-        [1, 2, 3].foldl (fun s r => fillPass rank g r s xs.zipIdx) (xs.toArray.map fun _ => none) :=
+  · have final : ([0, 1, 2, 3].foldl (fun s r => pass r s) start).1 =
+        [0, 1, 2, 3].foldl (fun s r => fillPass rank g r s xs.zipIdx) (xs.toArray.map fun _ => none) :=
       foldl_first _ (fun s r => pass r s) (fun s r => foldl_first _ (fun s p => step r p s) (fun _ _ => rfl) _ s) _ start
     rw [final, passes_fill rank g xs ranks]
     exact ReadOnly.pure _ m

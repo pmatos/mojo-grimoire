@@ -107,11 +107,11 @@ theorem wholeFields_zip_narrow {prog : Program} :
     .cons (each (v, (x, t)) (.head _)).narrow (wholeFields_zip_narrow ds vs (by simpa using len)
       fun p mem => each p (.tail _ mem))
 
-/-- An operand is read in one of the three rounds. -/
+/-- An operand is read in one of the rounds. -/
 theorem fieldRank_range (prog : Program) (trivial : Thunk (List Name)) (s : Name) (o : Operand) (t : Ty) :
-    1 ≤ fieldRank prog trivial s o t ∧ fieldRank prog trivial s o t ≤ 3 := by
-  have copy : 1 ≤ o.copyRank ∧ o.copyRank ≤ 3 := by cases o <;> simp [Operand.copyRank, Operand.rank]
-  have read : 1 ≤ o.rank ∧ o.rank ≤ 3 := by cases o <;> simp [Operand.rank]
+    fieldRank prog trivial s o t ≤ 3 := by
+  have copy : o.copyRank ≤ 3 := by cases o <;> simp [Operand.copyRank, Operand.rank]
+  have read : o.rank ≤ 3 := by cases o <;> simp [Operand.rank]
   unfold fieldRank
   generalize (isTupleName s && _) = first
   cases first
@@ -159,7 +159,7 @@ theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : 
       (os.zip (sd.fields.map (·.2))).map mark := by
     simp only [List.zip, List.map_zipWith, mark, List.zipWith_map_right]
   have entry : ∀ x ∈ (os.zip (sd.fields.map (·.2))).map mark,
-      ∃ t, FieldReads prog n env t x.1 m ∧ 1 ≤ x.2.1 ∧ x.2.1 ≤ 3 := by
+      ∃ t, FieldReads prog n env t x.1 m ∧ x.2.1 ≤ 3 := by
     intro x mem
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp mem
     exact ⟨p.2, values p hp, fieldRank_range _ _ _ _ _⟩

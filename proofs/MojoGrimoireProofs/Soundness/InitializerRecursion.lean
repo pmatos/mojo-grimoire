@@ -49,7 +49,7 @@ theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : 
       let w := {v with uninit := [[]]}
       let vars := ps.reverse.map paramState ++ [w]
       have reset : ReceiverFrame sd.name ps {s with vars} w :=
-        ⟨rfl, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
+        ⟨rfl, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare, frame.still⟩
       have ready : ReceiverPathReady prog (.struct sd.name) [[]] left :=
         ReceiverPathReady.blank (ended.typed input.ready.typed)
       have slot : state.store[loc]? = some left := by

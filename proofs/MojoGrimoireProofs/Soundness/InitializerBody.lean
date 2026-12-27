@@ -159,7 +159,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
     have assigned : PartsLinked prog 0 w :=
       assigned_linked ok setting.structs.named linked read
     obtain ⟨ends, u, final, endLinked, paths, run⟩ :=
-      ih ((frame.reset _).set (w := w) rfl rfl rfl update) assigned later
+      ih ((frame.reset _).set (w := w) rfl rfl rfl (receiverAssigned_still frame.still) update) assigned later
     have active : mid.live = s.live := by rw [update]
     have within : PendingWithin v.uninit w.uninit := fun _ mem => initPart_covered mem
     simp only [initBody]
@@ -226,7 +226,7 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
     (List.nodup_cons.mp (List.nodup_cons.mp unique).2).1 (eq ▸ List.mem_map_of_mem mem)
   have frame : ReceiverFrame sd.name params (funStart prog fd .flow) v := by
     refine ⟨?_, rfl, rfl, rfl, rfl, rfl, unique, rfl,
-      fun p mem => ⟨fun u k eq => ?_, plainParam (each p mem)⟩, holdsPointer_struct found.2⟩
+      fun p mem => ⟨fun u k eq => ?_, plainParam (each p mem)⟩, holdsPointer_struct found.2, rfl⟩
     rotate_left
     · rcases each p mem with scalar | struct
       · rcases (scalarParam_parts scalar).2 with h | h <;> rw [h] at eq <;> cases eq
