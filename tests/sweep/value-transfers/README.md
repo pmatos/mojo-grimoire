@@ -41,14 +41,18 @@ after a call, as in `make()^`, and after a field of its value, as in `make().par
    `read` parameter or the variable of a loop that borrows, the tuple is a value, and `^`
    changes nothing. This is the line that [argument-order](../argument-order/README.md),
    rule 2, draws too.
+10. **A part of a literal is a part of a temporary too**: `[x^][0].n` builds the list, and `x`
+   is uninitialized from then on, in the same statement and after it (`vt_held_*`).
+   A list made of another value, `List[T](xs)[0].n`, is held so too, and dies where the value of a
+   call would (`vt_made_*`).
 
 ## Probes
 
 The templates have a struct `T` that prints when it is made, copied, moved and
 destroyed, structs that hold one, and functions that return them. `literals` puts `^`
 after lists, sets, dictionaries, tuples and texts, wherever a value can stand.
+`held` reads parts of literals, and the variable that was moved into one (`_u`), and `made` parts of `List[T](…)`.
 
 ## Status
 
-The model agrees with 242 of the 243 probes. `vt_opt_sub` is listed under #1594: `^` on what
-an Optional holds is rejected with another error.
+The model agrees with all 302 probes.

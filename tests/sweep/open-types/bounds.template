@@ -1,0 +1,12 @@
+from std.collections import BinaryHeap, Counter, Deque, LinkedList, Set
+from std.memory import ArcPointer, OwnedPointer
+from std.utils import StaticTuple
+
+
+#each
+$body
+#end
+
+
+def main():
+    print(1)

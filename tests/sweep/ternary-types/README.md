@@ -10,6 +10,9 @@ rule, the names of the probes and the state of the model are described there.
 - `lt_*`: two literals of one kind, equal or not, where a type is expected
   and where none is.
 - `st_*`: a conditional that is stored through a subscript, by a setter of a
-  struct, of a vector or of a `Dict`. The model lacks `st_unpacked`, where
-  the store is one of `x, s[1] = 3, 4`.
+  struct, of a vector or of a `Dict`, also as one of `x, s[1] = 3, 4` (`st_unpacked`).
+- `su_*`: a pattern that assigns subscripts of a struct with a setter. The tuple on the right has
+  the types that the getters give, so its literals take them, and each element is then passed to the
+  setter, which converts nothing more (`su_a1`, `su_a2`).
+- `la_*`: a list literal in an arm beside a value of another type.
 - `tr_SEED_N`: random nestings of these.

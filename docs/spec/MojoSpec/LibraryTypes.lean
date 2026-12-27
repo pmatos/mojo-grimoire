@@ -20,6 +20,7 @@ import MojoSpec.Parse.HashTypes
 import MojoSpec.Parse.HasherSource
 import MojoSpec.Parse.AllocationCalls
 import MojoSpec.Parse.AllocationSource
+import MojoSpec.Check.OwnedEnds
 import MojoSpec.Parse.ArcSource
 import MojoSpec.Parse.MaybeSource
 import MojoSpec.Parse.OwnerSource
@@ -84,6 +85,8 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.HashTypes "The types of hashers" MojoSpec.Parse.HashTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.HasherSource "The trait Hasher and hash with a hasher" MojoSpec.Parse.HasherSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.OwnedEnds "How owners of values end" MojoSpec.Check.OwnedEnds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ArcSource "Shared owners" MojoSpec.Parse.ArcSource (level := 1)}
 

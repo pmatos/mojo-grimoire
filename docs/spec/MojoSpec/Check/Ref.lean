@@ -94,7 +94,7 @@ growth, annotation and teardown methods give results without a memory
 origin. Binding such a result by reference gives
 `escapingReference` once the call and its arguments have been checked.
 Any other $`e` left bound by reference is a value: one of a
-register-passable type has no memory origin, $`\mathsf{escapingReference}`
+register-passable type, or `None`, has no memory origin, $`\mathsf{escapingReference}`
 (`registerValue`), as a `read` parameter that takes a view has none (`noMemoryOrigin`), as is a conditional whose arms are values of such a
 type, and any other gives no reference,
 $`\mathsf{notAReference}`, but only after $`e` itself is checked whole: its own errors, of its callee,
@@ -239,7 +239,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.returnsPart 8520168600208928654
 
-MojoGrimoire.Check.registerValue 7489020698177068489
+MojoGrimoire.Check.registerValue 8115261704146619035
 
 MojoGrimoire.Check.returnsHeld 12875574370223737325
 

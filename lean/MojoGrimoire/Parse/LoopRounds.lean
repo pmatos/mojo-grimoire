@@ -25,23 +25,69 @@ loop. -/
 def runsOnce (body : List Stmt) : Bool :=
   leavesBlock body && !blockOwnJump (· == .continueLoop) body
 
-/-- The loop `loop`, which gives a reference to each element, when its `body` never names the
+/-- The condition `c` without a right operand that a literal on the left always skips. -/
+def reachedCond (c : Expr) : Expr :=
+  match c with
+  | .binary op a _ => if shortCircuit op a then a else c
+  | _ => c
+
+mutual
+/-- The statement `s` without the parts that never run: the branches that a literal condition does not
+take. -/
+def reachedStmt : Stmt → Stmt
+  | .ifElse c a b =>
+    .ifElse (reachedCond c) (if canTake c true then reachedBlock a else []) (if canTake c false then reachedBlock b else [])
+  | .whileLoop c body => .whileLoop (reachedCond c) (if canTake c true then reachedBlock body else [])
+  | s => s
+
+/-- The block `ss` without the parts that never run: those of its statements, and what stands after one
+that always leaves the block. -/
+def reachedBlock : List Stmt → List Stmt
+  | [] => []
+  | s :: ss => reachedStmt s :: if leavesBlock [s] then [] else reachedBlock ss
+end
+
+mutual
+/-- Whether the statement `s` has an assignment to `x` or to a part of it. -/
+def assignsTo (x : Name) : Stmt → Bool
+  | .assign p _ => (splitPlace p).1 == x
+  | .ifElse _ a b => blockAssignsTo x a || blockAssignsTo x b
+  | .whileLoop _ body => blockAssignsTo x body
+  | _ => false
+
+/-- `assignsTo` for some statement of the block `ss`. -/
+def blockAssignsTo (x : Name) : List Stmt → Bool
+  | [] => false
+  | s :: ss => assignsTo x s || blockAssignsTo x ss
+end
+
+/-- Whether the `body` of the loop `loop` needs the element `x`: a part of it that may run names `x`, or
+any part assigns to an `x` that may not change, which is an error there too. -/
+def ForLoop.needs (loop : ForLoop) (x : Name) (body : List Stmt) : Bool :=
+  Stmt.blockNames x (reachedBlock body) || loop.inner.fixed.contains x && blockAssignsTo x body
+
+/-- The declaration of the element `x` for a `body` that names it only in parts that never
+run. It has no value. -/
+def ForLoop.unread (loop : ForLoop) (x : Name) (body : List Stmt) : List Stmt :=
+  if Stmt.blockNames x body then ((loop.inner.lookup x).map (.decl x · none)).toList else []
+
+/-- The loop `loop`, which gives a reference to each element, when its `body` does not need the
 element `x`: one that only counts them, over a list, a view, or an iterator over one. An array
 stays, and so do an element that the program calls `_` and a list of views, whose type says what
 they show. -/
 def ForLoop.counting (loop : ForLoop) (x : Name) (body : List Stmt) : ForLoop :=
-  if x == "_" || Stmt.blockNames x body || (loop.inner.lookup x).any isView then loop else
+  if x == "_" || loop.needs x body || (loop.inner.lookup x).any isView then loop else
   match loop.next, loop.setup.reverse with
   | [.refDecl y _], .decl cursor _ (some (.method _ "$positions" [])) :: .refDecl _ source :: _ =>
     if y != x || source matches .method _ "$iterate" _ | .method _ "$reverse" _ then loop else
-    { loop with next := [.discard (.call rangeNext [.place (.var cursor)])] }
+    { loop with next := .discard (.call rangeNext [.place (.var cursor)]) :: loop.unread x body }
   | [.refDecl y _], .decl it t _ :: _ =>
     if y != x || !walksElements t then loop else
     let left := "$left" ++ toString loop.outer.vars.length
     { loop with
       setup := loop.setup ++ [.decl left .int (some (.method (.var it) "$least" []))]
       more := .binary .gt (.place (.var left)) (.int 0)
-      next := [.assign (.var left) (.binary .sub (.place (.var left)) (.int 1))]
+      next := .assign (.var left) (.binary .sub (.place (.var left)) (.int 1)) :: loop.unread x body
       inner := loop.inner.push left .int, outer := loop.outer.push left .int }
   | _, _ => loop
 

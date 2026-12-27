@@ -110,8 +110,9 @@ built in place, and an argument may borrow from `p`, when the call can raise
 (`callCanRaise`) or takes `p`, or what holds it, as an argument of its own
 (`wholeArgs`).
 A call that builds its result in place also changes each place that it
-takes by `q^`, as an argument or as its receiver (#1272). Other calls
-move those places without that (`changedArgs`). -/
+takes by `q^`, as an argument or as its receiver (#1272), and a list literal
+each that is an element of it (#1303). Other calls move those places without
+that (`changedArgs`). -/
 def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let builds (sig : Signature) := sig.origin.isNone && (sig.generic || !byValueIn prog sig.result)
   let changed ← match e with
@@ -133,6 +134,7 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
         if builds sig then
           (· ++ consumed) <$> changedArgs prog (operands.1 sig) operands.2 else pure []
       | .error _ => pure []
+    | .list _ es => pure (es.filterMap fun | .transfer q => some q | _ => none)
     | .listInit u [a] => changedArgs prog [⟨.ref, "iterable", .list u⟩] [a]
     | _ => pure []
   let borrowed ← match e with

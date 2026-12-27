@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.StandingLiterals
 import MojoGrimoire.Parse.RefValues
 import MojoGrimoire.Parse.TextLoops
+import MojoGrimoire.Parse.UnkeptRefs
 
 /-!
 Type inference for a statement that holds no block: the type of a variable
@@ -282,8 +283,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let (e', t) := env.unkeptValue prog (inferExpr prog env .unknown e)
     let view := t.any isView
     match e' with
-    | .method _ m _ => if view || m == arrayGetName then (.discard e', env) else (.expr e', env)
-    | .call .. => (if view then .discard e' else .expr (writtenSetter prog env (unkeptPieces e')), env)
+    | .method _ m _ => if view || m == arrayGetName || env.keepsNoValue prog e' then (.discard e', env) else (.expr e', env)
+    | .call .. => (if view || env.keepsNoValue prog e' then .discard e' else .expr (writtenSetter prog env (unkeptPieces e')), env)
     | _ => (.expr (writtenSetter prog env (unkeptPieces e')), env)
   | .discard (.call "print" args) =>
     match inferPrint prog env args with

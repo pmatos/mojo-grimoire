@@ -123,6 +123,7 @@ value, and a left operand of any other type has no such operator,
 `missingMethod`.
 The methods of a pointer have the signatures that the section on them gives, and
 `Pointer(to=p)` that of a method of `p` which gives the pointer.
+The view that `__merge_with__` of a view merges with is a parameter that no argument gives, so a call without it is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.namesOneOf MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
@@ -212,7 +213,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.callSig 3091052131098020962
 
-MojoGrimoire.Check.methodSig 219069029815172139
+MojoGrimoire.Check.methodSig 4988842613240548497
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 

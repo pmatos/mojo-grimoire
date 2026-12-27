@@ -3,8 +3,7 @@
 ```
 def main():
     var xs: List[Int] = [1, 2, 3]
-    var s = Span(xs)
-    print((s if len(xs) > 2 else xs)[1])   # an element of a view or of the list
+    print((xs[0:][1:] if len(xs) > 2 else xs)[1])   # an element of a view or of the list
 ```
 
 The specification defines the strided slice of a list, `xs[0:3:2]`, the view
@@ -12,11 +11,9 @@ that a contiguous slice of a list, array or view gives, and the call
 that a slice of a struct is. It marks
 a program that holds one of these as outside the subset:
 
-- A conditional expression that gives a view, when an arm is no slice of a
-  variable or a field and no variable of a view, such as a slice of a slice
-  or a view that a function returns, or when a list stands beside a
-  variable of a view, which may show that list
-  ([#1753](https://github.com/pmatos/mojo-grimoire/issues/1753)).
+- A conditional expression with a list beside a view, when the type of the view does not say
+  which variable it shows, as with a slice of a slice or a view that a function returns: it may show that list
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - The members `apply` and `count` of a view, `as_ref` of an empty one, and its private members other than
   `_len` and `_data`
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813),

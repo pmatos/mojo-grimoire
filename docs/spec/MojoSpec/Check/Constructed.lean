@@ -74,7 +74,7 @@ parameter (`consumedArgs`), and a receiver `q^` whose `self` is `var`
 or `deinit` (`consumedReceiver`). So `cs[0] = take(cs^)` fails with
 `argumentExclusivity` on `cs`, and `h.cs[0] = h^.done()` fails on `h`
 when `self` is `deinit`. An operator calls a method, so the same holds
-for its operands. A `^` that a borrowing parameter or `self` receives
+for its operands, and a list literal takes each element so: `x.ys[0] = [x^]` fails. A `^` that a borrowing parameter or `self` receives
 moves nothing, but borrows the place, so `cs[0] = look(cs^)` fails too.
 There is no conflict when no result is built in `p`,
 as for the inner call of `cs[0] = wrap(take(cs^))`.
@@ -118,7 +118,7 @@ MojoGrimoire.Check.refShapes 15359694170865038692
 
 MojoGrimoire.Check.shapesOverlap 7776769054144881637
 
-MojoGrimoire.Check.checkConstructed 1205951835317680777
+MojoGrimoire.Check.checkConstructed 17858925873271702411
 
 MojoGrimoire.Check.borrowingArgs 3749414395298291138
 

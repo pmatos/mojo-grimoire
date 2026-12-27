@@ -31,6 +31,11 @@ written by `__setitem__`. An attribute that a method answers is read by
 and a setter that take `*i`, for the same number of indices.
 :::
 
+:::readable MojoGrimoire.Core.laterName
+*Definition: the name of a conversion that waits.* A conversion of an index that is made when its
+getter runs is a method of this name, which a program cannot write.
+:::
+
 :::readable MojoGrimoire.Core.pairedCallee MojoGrimoire.Core.setterCallee
 *Definition: a call of a setter.* The call that `q[i] = e` or `q.x = e` makes
 names the setter of the struct of $`q` as its callee. A call of the setter
@@ -52,7 +57,7 @@ MojoGrimoire.Core.getterOf 5949366735810471844
 
 MojoGrimoire.Core.setterOf 2242628446876043284
 
-MojoGrimoire.Core.setterFor 6396227260030677432
+MojoGrimoire.Core.setterFor 381161726415741514
 
 MojoGrimoire.Core.getterFor 16206062451645746410
 
@@ -69,4 +74,6 @@ MojoGrimoire.Core.indexTurns 1341738820760068757
 MojoGrimoire.Core.withoutTurns 16372322122134488629
 
 MojoGrimoire.Core.otherCopy 16775891810222091024
+
+MojoGrimoire.Core.laterName 12826734060454433139
 ```

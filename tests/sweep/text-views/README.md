@@ -137,7 +137,8 @@ This rule explains the recorded result of every probe in this folder.
 21. **A conditional expression of two views** gives a view that may show either text: its
     type names both origins, and a change of either text ends it (`if_two`,
     `if_ends_*`, `if_bytes_two`), also with a conditional in an arm (`if_nested`). A view
-    and a `StaticString` go together too (`if_static`). A view does not go with a `String`, a
+    and a `StaticString` go together too, to a view that may show either (`if_static`, `sa_*`). A
+    `StaticString` and a `String` make a `String`, and one and a literal a `StaticString`. A view does not go with a `String`, a
     literal or a number: `typeMismatch` (`if_literal`, `if_string`, `if_number`). Tuples and lists
     of views go together only when their types name the same origins (`if_tuple`, `if_list`).
 22. **A `StaticString` where a `String` is wanted by reference.** A parameter `ref` or
@@ -163,6 +164,6 @@ programs below.
 [behind.json](behind.json) lists the probes on which the model is behind:
 
 - `held_split_split`, a list of views of a text that no variable holds (#1594);
-- `if_static`, a conditional of a view and a `StaticString` whose type names both (#1753);
+- `sa_t9`, a conditional in an arm of another one, with a `StaticString` in each (#1329);
 - `empty_deque`, a `Deque` of views (#1329);
 - `repr_view_optional_array`, the `repr` of arrays of views (#1329).

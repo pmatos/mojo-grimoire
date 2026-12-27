@@ -26,11 +26,12 @@ integer literal in turn. A list literal converts to a list whose elements
 have the type of its own, and to an array of as many. A literal of a number and
 a number of the type of the lanes convert to a vector. A value converts to
 another type as it does in a call, and a `SIMDLength` to a number type, which an integer literal
-beside it does not ask for. Each converts to the `Optional` of what
+beside it does not ask for. A `StaticString` converts to a `String`, and a string literal to
+a `StaticString`. Each converts to the `Optional` of what
 it is, and `None` to every `Optional`.
 :::
 
-:::readable MojoGrimoire.Parse.mergedTy MojoGrimoire.Parse.ArmTy.alike MojoGrimoire.Parse.armExpected MojoGrimoire.Parse.joinViews
+:::readable MojoGrimoire.Parse.mergedTy MojoGrimoire.Parse.ArmTy.alike MojoGrimoire.Parse.armExpected MojoGrimoire.Parse.joinViews MojoGrimoire.Parse.noList
 *Rule: the type of a conditional.* Two arms that bring the same have the
 type of either. Two literals bring the same when their values are equal, so
 `1 if c else 1` is an `Int`. When exactly one arm converts
@@ -41,7 +42,8 @@ as in `var o: Optional[Int] = 1 if c else None` and in
 their default type, so `1 if c else 2` alone is an `Int`, and any other
 conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A view that only reads and one
 that may change its elements give a view that only reads. A list literal
-in an arm takes the type expected of the conditional. So does a member with no type
+in an arm takes the type expected of the conditional, and where that is a text, a `Bool` or a struct that the
+program declares, the conditional has no type. So does a member with no type
 before it, `.a`, and so do braces, `{1, 2}`, which take the type of the other arm when none is expected. No
 other arm is expected to have one.
 
@@ -121,7 +123,9 @@ the two places. Elsewhere it stays a conditional, with the type of its arms.
 :::readable MojoGrimoire.Parse.misfitArms
 *Rule: arms with nothing in common.* A conditional whose two arms have no common type is a
 `typeMismatch`. One arm in braces that makes no value of the type of the other is `noMatchingInit`, as in
-`2 if c else {1}`, where the number written out has no initializer. When both arms name types, neither is a value, which is `typeAsValue`.
+`2 if c else {1}`, where the number written out has no initializer. So is a list literal that would have to
+become a value of a type other than a list or an array, the one expected or else that of the other arm, `"a" if c else [1]`,
+whichever arm runs. When both arms name types, neither is a value, which is `typeAsValue`.
 :::
 
 :::readable MojoGrimoire.Parse.unchosen MojoGrimoire.Parse.unchosenArm? MojoGrimoire.Parse.TyEnv.namesSeveral
@@ -137,9 +141,9 @@ MojoGrimoire.Parse.ArmTy.ty 17064295628604679330
 
 MojoGrimoire.Parse.armTy? 1616070531722816545
 
-MojoGrimoire.Parse.ArmTy.converts 588870803045639063
+MojoGrimoire.Parse.ArmTy.converts 17038309318954542869
 
-MojoGrimoire.Parse.mergedTy 11857615178747104700
+MojoGrimoire.Parse.mergedTy 3517879806272975599
 
 MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 
@@ -169,7 +173,7 @@ MojoGrimoire.Parse.functionLiteral? 17201300883281367655
 
 MojoGrimoire.Parse.functionList? 2164729485574174744
 
-MojoGrimoire.Parse.misfitArms 9901976428286451173
+MojoGrimoire.Parse.misfitArms 15104159118267121827
 
 MojoGrimoire.Parse.unchosen 16536813859015393420
 
@@ -178,4 +182,6 @@ MojoGrimoire.Parse.unchosenArm? 844324639830778494
 MojoGrimoire.Parse.TyEnv.namesSeveral 5692448740143138653
 
 MojoGrimoire.Parse.joinViews 15207555502651112901
+
+MojoGrimoire.Parse.noList 11668630072446524860
 ```

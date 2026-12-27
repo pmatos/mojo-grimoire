@@ -35,11 +35,21 @@ def getterOperand (prog : Program) : Expr → Bool
   | e => getterCall prog e
 
 /-- Whether the getter `f` returns a reference through a `mut` or `ref`
-`self`: an operation that takes its result `mut` changes the element
-through that reference, and no setter stores it back. -/
+`self`, and into no index. -/
+def selfElement (prog : Program) (f : Name) : Bool :=
+  (findCallee prog f).any fun fd => fd.origin.any fun os =>
+    fd.params.head?.any (·.conv matches .mutable | .ref) && !fd.params.tail.any ((originRoots os).contains ·.name)
+
+/-- What marks the name of a getter whose result is a reference into the
+arguments of the call, such as `ref [i]`, when each argument that its origin
+names may change. -/
+def changingMark : Name := "#ref#"
+
+/-- Whether an operation that takes the result of the getter `f` `mut` changes
+the element through the reference that `f` returns, and no setter stores it
+back: `f` returns a part of `self` (`selfElement`), or a call that has the mark. -/
 def refElement (prog : Program) (f : Name) : Bool :=
-  (findCallee prog f).any fun fd =>
-    fd.origin.isSome && fd.params.head?.any (·.conv matches .mutable | .ref)
+  f.startsWith changingMark || selfElement prog f
 
 /-- Whether `e` is the call of a late getter whose setter stores its result
 back, passed `mut`: one that returns no reference through a `mut` or

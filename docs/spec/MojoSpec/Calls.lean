@@ -37,6 +37,7 @@ import MojoSpec.Parse.MethodBrackets
 import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.DefaultInits
 import MojoSpec.Parse.OpenConversions
+import MojoSpec.Parse.LateConversions
 import MojoSpec.Parse.MethodValues
 import MojoSpec.Parse.NamedMethods
 import MojoSpec.Core.Conventions
@@ -135,6 +136,7 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.DefaultInits "The initializer that `Defaultable` gives" MojoSpec.Parse.DefaultInits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OpenConversions "Conversions by initializers with brackets" MojoSpec.Parse.OpenConversions (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.LateConversions "Indices converted late" MojoSpec.Parse.LateConversions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MethodValues "Methods by their names" MojoSpec.Parse.MethodValues (level := 1)}
 

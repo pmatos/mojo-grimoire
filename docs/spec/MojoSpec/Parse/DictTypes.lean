@@ -15,6 +15,11 @@ open MojoSpecSite
 equality.
 :::
 
+:::readable MojoGrimoire.Parse.literalEntry
+*Rule: what a literal can hold.* `{k: v}` and `{x}` copy what they hold and destroy their own, so its
+types are `Copyable` and `Deinitable`. With any other type the literal is a `noMatchingInit`.
+:::
+
 :::readable MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
@@ -69,11 +74,11 @@ with the origins that the type of the dictionary names.
 ```pins
 MojoGrimoire.Parse.keyTy 14265593682279689883
 
-MojoGrimoire.Parse.entryDecl 5654239735764642887
+MojoGrimoire.Parse.entryDecl 958376743482352905
 
 MojoGrimoire.Parse.dictParts 15419832536421014390
 
-MojoGrimoire.Parse.dictDecl 2988522961631587019
+MojoGrimoire.Parse.dictDecl 17238729338111081564
 
 MojoGrimoire.Parse.setDecl 9893957063468929185
 
@@ -87,7 +92,7 @@ MojoGrimoire.Parse.counterParts 13145806054125322305
 
 MojoGrimoire.Parse.countedDecl 7864122418494775641
 
-MojoGrimoire.Parse.counterDecl 4625636579927391500
+MojoGrimoire.Parse.counterDecl 7420984530805722802
 
 MojoGrimoire.Parse.counterLiteralDecl 2777110831978280120
 
@@ -104,4 +109,6 @@ MojoGrimoire.Parse.counterKey? 769670091716018275
 MojoGrimoire.Parse.hashedBy 8710691154394582448
 
 MojoGrimoire.Parse.setType? 7636120669998823260
+
+MojoGrimoire.Parse.literalEntry 10104885951225906011
 ```

@@ -10,10 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.sequenceDecl MojoGrimoire.Parse.dequeDecl MojoGrimoire.Parse.linkedListDecl
+:::readable MojoGrimoire.Parse.destroyingDequeMethods MojoGrimoire.Parse.sequenceDecl MojoGrimoire.Parse.dequeDecl MojoGrimoire.Parse.linkedListDecl
 *Definition: the declarations of `Deque[T]` and `LinkedList[T]`.* Each has the
 members that the sections above give to every value of the type, and those that copy, compare or
 write the elements only when they can be copied, compared or written. Neither is copied implicitly.
+A deque whose elements must be destroyed by a call has no method that adds, removes or destroys elements but
+`pop` and `popleft`, and such a linked list has all but `clear`.
 :::
 
 :::readable MojoGrimoire.Parse.heapDecl MojoGrimoire.Parse.bitSetDecl
@@ -23,13 +25,15 @@ of a heap have an order and can be copied. Neither type is copied implicitly, an
 
 ```pins
 
-MojoGrimoire.Parse.sequenceDecl 11472070365112872290
+MojoGrimoire.Parse.sequenceDecl 2235306455461264031
 
-MojoGrimoire.Parse.dequeDecl 994795695400470441
+MojoGrimoire.Parse.dequeDecl 371433215615160415
 
-MojoGrimoire.Parse.linkedListDecl 4097025420945047351
+MojoGrimoire.Parse.linkedListDecl 5302040501488373850
 
 MojoGrimoire.Parse.heapDecl 17194936799553553090
 
 MojoGrimoire.Parse.bitSetDecl 13338590075703622081
+
+MojoGrimoire.Parse.destroyingDequeMethods 6235028670590468561
 ```

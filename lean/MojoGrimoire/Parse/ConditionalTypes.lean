@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.Conversion
+import MojoGrimoire.Parse.DeadArms
 import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.Implicit
 
@@ -86,9 +87,9 @@ def ArmTy.converts (prog : Program) (a b : ArmTy) : Bool :=
   | .sequence n u _, .value (.array v m) => n == m && fits u v
   | .sequence .., .value t => t.isNum
   | .sequence .., .integer _ | .sequence .., .float _ => true
-  | .text _, .value t => t == .string || heldTy? prog t == some .string
+  | .text _, .value t => t == .string || t == staticText || heldTy? prog t == some .string
   | .value t, .value u =>
-    MojoGrimoire.Check.converts t u || (t == .bool && u == .num .bool) || (u.lanes?).any (t == .num ·.lane) ||
+    MojoGrimoire.Check.converts t u || (t == staticText && u == .string) || (t == .bool && u == .num .bool) || (u.lanes?).any (t == .num ·.lane) ||
       (heldTy? prog u).any fun held => t == held || t == .noneType
   | _, _ => false
 where
@@ -110,10 +111,17 @@ def joinViews (t u : Ty) : Option Ty :=
     if e == e' && !isTextSpan t && !isTextSpan u then some (.listIter e (.view .reading)) else none
   | _, _ => none
 
+/-- Whether no list literal makes a value of the type `t`: a text, a `Bool` or a struct of the program. -/
+def noList : Ty → Bool
+  | .string | .bool => true
+  | .struct s => !isLibraryName s && !s.startsWith "$"
+  | _ => false
+
 /-- The type of the conditional whose arms are `a` and `b` where the type
 `exp` is expected, `unknown` when none is; `none` when they have no type in
 common. -/
 def mergedTy (prog : Program) (exp : Ty) (a b : ArmTy) : Option Ty :=
+  if noList exp && (a matches .sequence .. || b matches .sequence ..) then none else
   if a == b then some a.ty else
   if let some t := joinPointers a.ty b.ty <|> joinViews a.ty b.ty then some t else
   match a.converts prog b, b.converts prog a with
@@ -214,16 +222,23 @@ def unchosenArm? (arms : List (Expr × Option Ty)) : Option (Expr × Option Ty) 
 
 /-- The declaration of the variable `h` that is the error of a conditional, of which the type `exp` is expected, whose
 arms, inferred by `infer`, have no type in common: two names of types are no values at all, a name of
-several functions says of none which it is, and braces that make no value of the type of the other arm
+several functions says of none which it is, a list literal makes no value of the other arm's type, and braces that make no value of the type of the other arm
 keep their own error. -/
 def misfitArms (h : Name) (exp : Ty) (a b : Expr) (infer : Expr → Expr × Option Ty) : Stmt :=
   let (r, s) := (infer a, infer b)
   if let some u := unchosenArm? [r, s] then .decl h exp (some u.1) else
+  if literalMisfits a b s.2 || literalMisfits b a r.2 then .discard (.call (noMatchName condCall) []) else
   match r, s with
   | (e, some t), (_, some u) =>
     if isTypeValueTy t && isTypeValueTy u then .decl h t (some e)
     else .decl h .noneType (some (if inBraces a != inBraces b then .call "$setOf" [] else .int 0))
   | _, _ => .decl h .noneType (some (.int 0))
+where
+  /-- Whether the arm `e` is a list literal that makes no value of the type expected or, where none is, of the
+  type `t` of the other arm. -/
+  literalMisfits (e other : Expr) (t : Option Ty) : Bool :=
+    let given := if exp != .unknown then some exp else if other matches .list .unknown _ then none else t
+    (e matches .list .unknown _) && given.any fun t => !(t matches .list _ | .array .. | .unknown)
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
 expected of: that type for a list literal and for an arm that takes its type from its place

@@ -32,7 +32,8 @@ fit, and `a` is then a view of it as any other.
 In `p op= a if c else b`, the calls that find `p` run before the condition, and so
 they do in `p = e` when `e` needs statements and is not a conditional made in place. When `s[i, j]` is a
 number, `s[i, j] += v` calls the getter once and then the setter once, and an index that
-a getter gives is read again for each of them, as it is in `s[r[k].n] += v`. A
+a getter gives is read again for each of them, as it is in `s[r[k].n] += v`. So it is for one index that is
+converted: `s[1] += v` converts `1` for the getter, and once more for the setter, after the sum is made. A
 store whose setter converts makes its value first too (see storing a
 converted value), and so does a `raise` of a conditional with a literal of a list in an
 arm. In `s[i, j] = v`, where `v` first takes the type that the getter
@@ -56,13 +57,13 @@ statement. One in the condition of a `while` is evaluated before each round.
 ```pins
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 13196427239319631145
+MojoGrimoire.Parse.BodyScope.lowerStmt 7057666991916444688
 
 MojoGrimoire.Parse.BodyScope.inferSimple 11794441653498469682
 
 MojoGrimoire.Parse.Stmt.splits 10921092897983057153
 
-MojoGrimoire.Parse.BodyScope.lowerHead 11308247594678583798
+MojoGrimoire.Parse.BodyScope.lowerHead 6768929789072275431
 
 MojoGrimoire.Parse.storedAs? 11325818640762875611
 
@@ -72,7 +73,7 @@ MojoGrimoire.Parse.BodyScope.elementsInTurn 3416649732857756931
 
 MojoGrimoire.Parse.BodyScope.emitPlain 3846476454065973422
 
-MojoGrimoire.Parse.TyEnv.storesNumber 7205863791798721974
+MojoGrimoire.Parse.TyEnv.storesNumber 12977652384533293388
 
 MojoGrimoire.Parse.declaredView? 17227390957239487160
 ```

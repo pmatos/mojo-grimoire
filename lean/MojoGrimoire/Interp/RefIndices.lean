@@ -88,6 +88,19 @@ def readArgs : List Param → List Pending → List Pending
   | _, as => as
 end
 
+/-- The arguments of the setter `set` that stores back the temporary `r` of a subscript read late, from
+those of its getter, `args`: the receiver as a place, and what a `var` parameter takes as a value that moves
+out of the temporary that the getter read (#1582). -/
+def setterArgs (set : FunDecl) (args : List Pending) (r : Ref) : EvalM (List Pending) := do
+  let args := match args with
+    | .load (.loc q) :: rest => .arg (.place q) :: rest
+    | args => args
+  (args ++ [.arg (.temp r)]).zipIdx.mapM fun (a, i) =>
+    if i == 0 || !(set.params[i]?).any (·.conv == .owned) then pure a else match a with
+    | .arg (.temp q) => do pure (.arg (.value (← take q)))
+    | .temp o => pure (.load o)
+    | a => pure a
+
 /-- Locate an element, retaining its reference when it has one.
 A nested access through a range getter, such as `r[i][0]`, uses
 the computed integer directly. A sum of literals is an `Int` there. -/

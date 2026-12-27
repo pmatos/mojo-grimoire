@@ -235,14 +235,8 @@ def loadMutLate (load : Operand → EvalM Value) (getter : GetterCall)
     | .value v => do pure (.temp (← alloc v.narrow))
   | .getter fd args pre early post, some set => do
     let v ← getter fd (Pending.undroppedAll (readArgs fd.params args)) [] [] []
-    let self := match args with
-      | .load (.loc r) :: rest => .arg (.place r) :: rest
-      | args => args
     let r ← alloc (← v.read).narrow
-    pure (.tempWith r (do
-      let value ← if set.params.getLast?.any (·.conv == .owned) then do pure (Arg.value (← take r))
-        else pure (.temp r)
-      discard (getter set (self ++ [.arg value]) pre early post)) (Pending.tempsAll args))
+    pure (.tempWith r (do discard (getter set (← setterArgs set args r) pre early post)) (Pending.tempsAll args))
   | o, _ => do pure (.temp (← alloc (← load o).narrow))
 
 /-- The argument that the pending argument `p` gives once it is read, given

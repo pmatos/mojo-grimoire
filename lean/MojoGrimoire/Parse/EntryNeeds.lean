@@ -1,8 +1,10 @@
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.OwnedEnds
+import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.TupleTypes
 
 /-!
-What the methods of a dictionary, a set and an optional value need of the types of their entries
+What the methods of a dictionary, a set, a deque, a linked list and an optional value need of the types of their entries
 (#1332, #2051, #2056), beyond what the types `Dict[K, V]` and `Set[T]` ask of them.
 -/
 
@@ -10,14 +12,38 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The callee of a call of the method `m` of a dictionary, a set or an optional value of the type
-`t` that may destroy a key or a value, when one of these cannot be destroyed: it has a `where`
+/-- The callee of a call of the method `m` of a dictionary, a set, a deque, a linked list or an optional value
+of the type `t` that may destroy a key, a value or an element, when one of these cannot be destroyed: it has a `where`
 that does not hold, or, for a type parameter, is not known to (#2051). -/
 def unmetEntryMethod? (prog : Program) (t : Ty) (m : Name) : Option Name := do
   let .struct s := t | none
-  let destroys ← [("Dict", destroyingDictMethods), ("Set", ["add", "clear"]), ("Optional", ["or_else"])].lookup (← genericOf? s)
+  let destroys ← [("Dict", destroyingDictMethods), ("Set", ["add", "clear"]), ("Optional", ["or_else"]),
+    ("Deque", ["append", "appendleft", "extend", "extendleft", "insert", "clear"]), ("LinkedList", ["clear"])].lookup (← genericOf? s)
   guard (destroys.contains m)
   let u ← (← appliedArguments prog s).find? (lacksBound prog · "Deinitable")
   pure (unmetCallee (isArchetype prog (typeName u)) m)
+
+/-- The call of the method `m` that `unmetEntryMethod?` names, on the arguments `args`. Where nothing is
+known of a type of `t`, an argument that is no value of it, or that is an error itself, comes first. -/
+def unmetEntryCall? (prog : Program) (p : Place) (t : Ty) (m : Name) (typed : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  let f ← unmetEntryMethod? prog t m
+  let args := typed.get
+  let .struct s := t | none
+  let held := (appliedArguments prog s).getD []
+  let values := args.map (·.1)
+  if held.any (isArchetype prog <| typeName ·) && !["extend", "extendleft", "insert", "update"].contains m then
+    if let some (e, _) := args.find? fun (e, u) => (u.isNone && e matches .method .. | .copy _) ||
+        (u.any (lacksBound prog · "Copyable") && e matches .copy _ | .method _ "copy" _) then return (e, none)
+    if args.any fun (_, u) => u.any fun u => u != .unknown && !held.contains u then
+      return (if m == "pop" then .method p (noMatchName m) values else .call chainMisfit values, none)
+  pure (.call f (values.map borrowedTransfer), none)
+
+/-- `x^.deinit_with(f)` where `f` is a variable: only the name of a function, or a closure, fits
+its parameter. -/
+def endedByValue? (t : Ty) (m : Name) (typed : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
+  guard (m == "deinit_with" && (t matches .list _ | .array .. || endsWithRead t || isOptionalTy t))
+  let [(e@(.place _), some (.fn ..))] := typed.get | none
+  pure (.call chainMisfit [e], none)
 
 end MojoGrimoire.Parse

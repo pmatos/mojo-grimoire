@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Check.OwnedEnds
 
 /-!
 The shared owner of a value (#1822), Mojo's `ArcPointer`, from its text in the
@@ -23,6 +24,13 @@ def sharedCellSource : String := "
 struct Cell:
     var _count: UInt64
     var value: T
+"
+
+/-- What this has whose value can move out of it. -/
+def openCellSource : String := "
+struct Cell:
+    def _open(deinit self) -> T:
+        return self.value^
 "
 
 /-- A shared owner of a value of the type `T`. -/
@@ -65,6 +73,28 @@ struct Owner:
         return self._cell == other._cell
 "
 
+/-- What an owner has whose value can move: a program can end it with a function that
+takes the value of the last owner (#2051). -/
+def endedOwnerSource : String := "
+struct Owner:
+    def _last(self) -> Bool:
+        Enter(3, 1, self._cell[]._count)
+        self._cell[]._count -= 1
+        var left = self._cell[]._count
+        Leave(3, 2, self._cell[]._count)
+        return left == 0
+
+    def deinit_with(deinit self, f: def(var T) thin -> None):
+        if self._last():
+            f(self._cell._take()._open())
+            self._cell._free()
+
+    def _deinitRead(deinit self, f: def(T) thin -> None):
+        if self._last():
+            f(self._cell._take()._open())
+            self._cell._free()
+"
+
 /-- What an owner has whose value can be compared. -/
 def equalOwnerSource : String := "
 struct Owner:
@@ -92,8 +122,11 @@ struct Owner:
 /-- The struct of what the owners of a value of the type `t` share, named
 `s`. -/
 def sharedCellDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
-  let sd ← fromSource [("T", t), ("Cell", .struct s)] [] sharedCellSource
-  pure { sd with copying := copyingOf prog t, conformances := ["Movable", "Deinitable"] }
+  let read := fromSource [("T", t), ("Cell", .struct s)] []
+  let moves := !lacksBound prog t "Movable"
+  let sd ← joined ((read sharedCellSource).toList ++ (if moves then (read openCellSource).toList else []))
+  pure { sd with fieldwiseInit := moves, copying := copyingOf prog t,
+                 conformances := [if moves then "Movable" else "not Movable", heldEnd prog t] }
 
 /-- The struct of the shared owners of a value of the type `t`, named `s`. -/
 def sharedOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
@@ -103,11 +136,15 @@ def sharedOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := 
   let equal := t != .noneType && equatable prog t
   let hashes := hashable prog t
   let writes := printable prog t
-  let sd ← joined ((read sharedOwnerSource).toList ++ (if equal then (read equalOwnerSource).toList else []) ++
+  let moves := !lacksBound prog t "Movable"
+  let sd ← joined ((read sharedOwnerSource).toList ++ (if moves then (read endedOwnerSource).toList else []) ++
+    (if equal then (read equalOwnerSource).toList else []) ++
     (if hashes then (read hashedOwnerSource).toList else []) ++ (if writes then (read writtenOwnerSource).toList else []))
   pure { sd with
+    init := if moves then sd.init else none
     copying := .implicit
-    conformances := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable"] ++
+    deinit := heldDeinit prog t sd.deinit
+    conformances := ["Movable", "Copyable", "ImplicitlyCopyable", heldEnd prog t, "RegisterPassable"] ++
       (if equal then ["Equatable"] else []) ++ (if hashes then ["Hashable"] else []) ++ (if writes then ["Writable"] else []) }
 
 /-- The call `ArcPointer(x)`, `OwnedPointer(x)` or `MaybeUninit(x)` of the name that the program

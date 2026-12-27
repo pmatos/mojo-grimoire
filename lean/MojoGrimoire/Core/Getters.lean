@@ -73,13 +73,19 @@ def indexValues : Expr → List Expr
 def getterOf (i : Expr) : Name :=
   if (attribute? i).isSome then "__getattr__" else ((boundPair? i).map (·.1)).getD "__getitem__"
 
+/-- The method of a struct that converts an index once the getter of a subscript read late is
+called: a conversion that a getter takes by value is read as late as the subscript (#1582). It
+stands for an `@implicit` initializer. -/
+def laterName : Name := "__later__"
+
 /-- The method that writes what the method of the name `m` reads, if `m` is one
-that reads a part of a value; for a copy of `__getitem__(*i)` for so many indices
+that reads a part of a value, or `m` itself for a conversion (`laterName`), which nothing writes; for a copy of `__getitem__(*i)` for so many indices
 (`packCopy`), that of `__setitem__(*i, v)` for as many. -/
 def setterFor (m : Name) : Option Name :=
   match m with
   | "__getitem__" => some "__setitem__"
   | "__getattr__" => some "__setattr__"
+  | "__later__" => some "__later__"
   | _ => otherCopy "__getitem__" "__setitem__" m
 
 /-- The method that reads what the method of the name `m` writes

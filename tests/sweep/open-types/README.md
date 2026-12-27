@@ -272,10 +272,8 @@ for a variadic parameter (`va_tuple_part`,
 
 The probes in [behind.json](behind.json) need:
 
-- the class of the error when none of several setters fits
-  (`setter_several_getter`, #1329);
-- the weak bounds of rule 22 where a parameter itself, `var d: Deque`, must be
-  destroyed (#2051), and in a few calls of a `Dict`,
+- the weak bounds of rule 22 where a parameter itself, `var c: Counter`, must be
+  destroyed (`lb_co_var`, #2051), and in a few calls of a `Dict`,
   a `Deque` or a `Variant`;
 - a bound of the program that does not imply the library's own (`co_co_infer`);
 - `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`, #1329);

@@ -143,7 +143,7 @@ MojoGrimoire.Parse.unlocated 540926946809526528
 
 MojoGrimoire.Parse.parse 12017452527819454013
 
-MojoGrimoire.Parse.supplied 12686551972514329629
+MojoGrimoire.Parse.supplied 14225153016888988271
 
 MojoGrimoire.Parse.inferDeclared 8777576270754594278
 
@@ -155,7 +155,7 @@ MojoGrimoire.Parse.inferHandlers 3847062977018956429
 
 MojoGrimoire.Parse.inferCases 9207745486848029040
 
-MojoGrimoire.Parse.BodyScope.inferStmt 3459346805577936194
+MojoGrimoire.Parse.BodyScope.inferStmt 14481536187947328967
 
 MojoGrimoire.Parse.loopKept 6584674414241674276
 

@@ -132,9 +132,10 @@ def unsettledSubscript? (prog : Program) (env : TyEnv) (q : Place) (t : Option T
 
 /-- The statement that shows the errors of `e`, one of the arms `a` and `b` of a
 conditional whose arms have no type in common. An arm that names several
-functions has no error of its own when the other has a type; a method that is not
+functions has no error of its own when the other has a type, nor has an empty list literal beside no other; a method that is not
 called has one. -/
 def discardedArm (infer : Expr → Expr × Option Ty) (a b e : Expr) : Stmt :=
+  if e matches .list .unknown [] && !(a matches .list .. && b matches .list ..) then .pass else
   let arms := [a, b].map infer
   if arms.any (·.2.isSome) && arms.any (unsettled ·.1) && (unsettledName? (infer e).1).isSome then .pass else .discard e
 

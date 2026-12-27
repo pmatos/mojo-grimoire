@@ -24,7 +24,7 @@ that holds it, or the operation may raise.
 :::readable MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.replacePlaces MojoGrimoire.Elab.opRaises MojoGrimoire.Elab.diesFirst MojoGrimoire.Elab.buildInPlace
 *Definition: values built in place.* Mojo builds the value of a call or
 of a copy in the place it is assigned to. For an element, $`l[i] = e`, and
-through a reference bound with `ref`, $`r = e`, when $`e` builds a dropped
+through a reference bound with `ref`, $`r = e` and $`r.x = e`, when $`e` builds a dropped
 value in place, as a call, a method call, an initializer or a copy does,
 the old value there dies once the operands that $`e` reads are read,
 before it runs, after what else dies then: the operation gets the place
@@ -66,7 +66,7 @@ MojoGrimoire.Elab.buildPlaces 2226503236895111989
 
 MojoGrimoire.Elab.addPre 13144252935158037920
 
-MojoGrimoire.Elab.replacePlaces 13684895432040998870
+MojoGrimoire.Elab.replacePlaces 6921134221320546964
 
 MojoGrimoire.Elab.buildInPlace 12055419831438889240
 

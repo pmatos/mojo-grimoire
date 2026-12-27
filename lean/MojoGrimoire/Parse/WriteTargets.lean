@@ -1,6 +1,5 @@
 import MojoGrimoire.Parse.HeldIndices
 import MojoGrimoire.Parse.RefCalls
-import MojoGrimoire.Parse.RunsCall
 import MojoGrimoire.Parse.PowerInPlace
 
 /-!
@@ -23,7 +22,7 @@ a literal of one `Int`, which is read after the value, and the value
 inferred on its own, so that only the operator of the `Int` applies
 (`lateStore`).
 So does every index of a target with an error, unless a call in the
-target returns a reference, so that the assignment has the same error as without a call.
+target returns a reference: the error is then the one without a call.
 -/
 
 namespace MojoGrimoire.Parse
@@ -289,7 +288,7 @@ def inPlaceThrough (prog : Program) (env : TyEnv) (s getter : Name) (t : Option 
     | _ => none
   match subscript with
   | some (q, is) =>
-    let g := Expr.call (methodCallee s getter) (.place q :: is)
+    let g := Expr.call (env.changingGetter prog (methodCallee s getter) (.place q :: is)) (.place q :: is)
     if env.refResult prog g && !env.mutableAt prog g && t.any (copyingOf prog · != .implicit) then
       .decl "$item" .unknown (some g) else
     if let some r := env.listOperation prog true op (g, t) (inferExpr prog env .unknown e) then .expr r.1 else
@@ -310,7 +309,7 @@ def inPlaceThrough (prog : Program) (env : TyEnv) (s getter : Name) (t : Option 
   | none => st
 
 /-- The declaration that saves the value of the augmented assignment `s`, and
-`s` with the saved value: when the destination is an element read late
+`s` with it: when the destination is an element read late
 (`lateElement`) of another number type than `Int`, and the value runs a call
 (#1813). -/
 def savedValue (prog : Program) (env : TyEnv) : Stmt → Option (Stmt × Stmt)
@@ -356,6 +355,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     let p := if through.isNone && writesThrough prog env p
       then writtenCalls prog env (toString env.vars.length) p else p
     if (p.refCalls []).head?.any fun (_, e) => !(e matches .call "$if" _) && !env.refResult prog e then none
+    if let some (bs, q) := heldForRef? prog env late (toString env.vars.length) p then return (bs, store q, after)
     let key := match (p.refCalls []).head? with
       | some (x, _) => some x
       | none => if savesIndices prog env late p then some (toString env.vars.length) else none
@@ -363,7 +363,6 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     | none => if late || through.isSome then pure ([], store p, after) else none
     | some key =>
       let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
-      if let some (bs, q) := heldForRef? prog env late key p then return (bs, store q, after)
       let (bindings, q, _) := saveDestination key generic (inElement prog env)
         (indexStays prog env) (lateBase prog env) (lateSave prog env) (writtenCalls prog env key p)
       pure (bindings, store q, after)

@@ -1,5 +1,7 @@
+import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Implicit
+import MojoGrimoire.Parse.LateConversions
 import MojoGrimoire.Parse.PointerInfer
 
 /-!
@@ -75,6 +77,15 @@ def TyEnv.getterSelf (prog : Program) (env : TyEnv) (q : Place) (fd : FunDecl) :
   | .deref _ e, { conv := .owned, .. } :: _ => if env.refResult prog e then .place q else e
   | _, _ => .place q
 
+/-- The name `f` of a getter called with the arguments `args`, with the mark that an
+operation changes the element through the reference that the getter returns: the
+struct has a setter too, and all that the reference may point into may change, such
+as the index `k` in `ref [k]` (`MojoGrimoire.Check.refElement`, #1582). A setter stores
+back what a reference into anything else gives, as it does for a value. -/
+def TyEnv.changingGetter (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Name :=
+  if (findCallee prog f).any (·.origin.isSome) && !selfElement prog f && lateGetter prog f &&
+      env.mutableAt prog (.call f args) then changingMark ++ f else f
+
 /-- The call of the getter `n` of the struct `s` with the receiver `q` and the
 arguments `as`: written out with the struct's name, so that it is read late, but
 the call of a method where no overload fits, whose error is a method's. A static one takes
@@ -83,7 +94,9 @@ def TyEnv.getterBuild (prog : Program) (env : TyEnv) (q : Place) (s : Name) (fd 
     (as : List Expr) : Expr :=
   if isNoMatchName n then .method q n as else
   if (findStruct prog s).any (·.statics.contains n) then .call (methodCallee s n) as
-  else .call (methodCallee s n) (env.getterSelf prog q fd :: as)
+  else
+    let args := env.getterSelf prog q fd :: as
+    .call (env.changingGetter prog (methodCallee s n) args) args
 
 /-- The call of the getter that reads the place of the struct `t`'s value `q` at
 the several indices `i`, which `infer` infers for its parameters and `typed` with nothing
@@ -95,6 +108,8 @@ def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty)
   let m := getterOf i
   let (s, fd) ← declaredMethod prog t m
   let build := env.getterBuild prog q s fd
+  let infer := fun prms =>
+    if (declaredMethod prog t (setterOf i)).isSome then laterIndices prog prms (typed.get.map (·.2)) (infer prms) else infer prms
   match methodCandidates prog (.struct s) m with
   | cs@(_ :: _ :: _) =>
     let (e, r) ← env.overloadCall prog cs m (Thunk.mk fun _ => (.place q, t) :: typed.get) true infer build
@@ -112,12 +127,17 @@ def TyEnv.getterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) 
   let m := getterOf i
   let (s, fd) ← declaredMethod prog t m
   let changed := ((setterFor m).bind (declaredMethod prog t ·)).any fun (_, set) => (set.params[1]?).any (·.conv == .mutable)
+  let stored := ((setterFor m).bind (declaredMethod prog t ·)).isSome
+  let own := env.getterArgument prog i infer
+  -- Inferred at most once: an index may hold another subscript, and so on.
+  let typed := Thunk.mk fun _ => own .unknown
   let arg := fun (prm : Option Param) =>
-    let own := env.getterArgument prog i infer
     let taken := if changed then prm.map ({ · with conv := .mutable }) else prm
-    indexArg taken i (prm.elim (own .unknown) (env.inferPassed prog · i own)).1
+    let given := match prm with
+      | none => typed.get.1
+      | some p => (env.inferPassed prog p i own).1
+    indexArg taken i (if stored then laterIndex prog prm typed.get.2 given else given)
   let build := env.getterBuild prog q s fd
-  let typed := Thunk.mk fun _ => env.getterArgument prog i infer .unknown
   match (genericMethod prog t m).bind fun g => genericCall prog g [typed.get.2] with
   | some (g, ps, r) => return (build g [arg ps.head?], some r, { fd with name := g, result := r })
   | none =>

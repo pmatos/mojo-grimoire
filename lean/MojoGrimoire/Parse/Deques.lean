@@ -30,7 +30,7 @@ def sequenceOf (prog : Program) (env : TyEnv) (t u : Ty) (n : Nat) (typed : List
 the elements, `Deque(elements=xs)`, whose list does, and
 `BitSet[n](resized_from=b)`, which reads the entries of `b`. A capacity that is no
 `Int`, or another argument by keyword that does not have its type, fits no
-initializer. -/
+initializer. Nor does any argument by keyword where the elements cannot be destroyed (#2051). -/
 def sequenceCall? (prog : Program) (env : TyEnv) (f : Name) (n : Nat) (typed : List Ty → List TypedArg) :
     Option (Expr × Option Ty) := do
   if f == dequeCall || f == linkedListCall then
@@ -42,6 +42,7 @@ def sequenceCall? (prog : Program) (env : TyEnv) (f : Name) (n : Nat) (typed : L
     let es := typed []
     let .list u ← (← es.head?).2 | none
     let s := appliedName "Deque" [Print.tyText u]
+    if lacksBound prog u "Deinitable" then return (.call (noMatchName (methodCallee s "__init__")) (es.map (borrowedTransfer ·.1)), none)
     return (.call (methodCallee s "$holding") (es.map (·.1)), some (.struct s))
   if f == bitSetCall then
     let es := typed []
@@ -51,7 +52,8 @@ def sequenceCall? (prog : Program) (env : TyEnv) (f : Name) (n : Nat) (typed : L
     let ts := (sizeKeywords ((genericOf? s).getD "")).map fun (_, e) => if e matches .bool _ then Ty.bool else .int
     guard (ts.length == n)
     let es := typed ts
-    guard ((es.zip ts).any fun ((_, u), t) => u.any (· != t))
+    let undying := genericOf? s == some "Deque" && ((appliedArguments prog s).getD []).any (lacksBound prog · "Deinitable")
+    guard (undying || (es.zip ts).any fun ((_, u), t) => u.any (· != t))
     return (.call (noMatchName (methodCallee s "__init__")) (es.map (borrowedTransfer ·.1)), some (.struct s))
   guard (m == "$from")
   guard (genericOf? s == some "BitSet")

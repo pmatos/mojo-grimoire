@@ -26,7 +26,9 @@ it.
    value dies before the move.
 3. **A value that `e` makes is built in `p`**, with no move, when the old
    value of `p` is gone by then (`av_own_new`, `av_var_new`, `av_same_n`,
-   `mp_nested_new`, `av_other_elem`).
+   `mp_nested_new`, `av_other_elem`). It is so too for a field of what a call, a getter or
+   `ref r` refers to: in `f(h).t = mk(3)` the old value of `h.t` dies after `f(h)` and before
+   `mk(3)` (`sr_fn_field`, `sr_get_field`, `sr_me_field`, `sr_ref_field`).
 4. **It is built apart and moves into `p`** when the operation at the top of
    `e` ran while `p` held its value:
    - it reads `p`, or something that may lie in the same list, where it is:
@@ -138,18 +140,18 @@ destructor that print, `H`, with one field of each, and `ix(i)`, which prints
   case or a loop (`first_turn.template`).
 - `rf_*`: `ref r = f(p, l)`, `_ = f(p, l)` and `f(p, l)` with a parameter
   `var p` and with a variable (`binds.template`).
+- `sr_*`: a store through what a call, a method, a getter or `ref r` refers to, to the
+  whole value or to a field of it (`through.template`).
 
 ## Status
 
-The model agrees with 612 of the 620 probes. The other 8 are in
+The model agrees with 643 of the 650 probes. The other 7 are in
 `behind.json`, by cause:
 
 - A value that a `while True` destroys each time it starts again, and then reads: the
   likely bug of rule 10 (`co_4`, `co_6`, `co_9`, `wb_continue_before`, #177).
 - A field that is assigned after a `continue`, in a variable read after the loop, dies
   before the loop. The model destroys it in the loop (`co_8`, #1592).
-- A conditional value is made before the index of the target is evaluated
-  (`av_ternary`, #1753).
 - `ref r` of a part of what a call returns, or of a call with a temporary
   beside the last use of a `var` parameter, when nothing reads `r`: the two die
   in the other order (`rf_p_ref_field_d`, `rf_p_ref_tmp_d`).
