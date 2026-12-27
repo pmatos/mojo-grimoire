@@ -136,9 +136,10 @@ theorem RunsStmt.assignElem {prog : Program} {res : Ty} {vars : List VarState} {
       have named : ∃ b ∈ named env, b.2.ref.loc = loc := ⟨_, frame.bound (List.mem_of_find?_eq_some found) lookup, rfl⟩
       have updated := ScalarFrame.writeSame (frame.overwrite grown) (name.symm ▸ found) lookup writable
         (cell.replaceList (cap' := cap) list elem (counted.set j w.narrow) newList)
-      refine Executes.unlessKeptOver (fun ⟨s, fs, eq⟩ => absurd eq old.ne_struct) ?_
-      simp only [nonempty, Bool.false_eq_true, ite_false]
-      exact (destroyScalar old prog k s1).executes.weaken fun _ _ ⟨_, same⟩ => same ▸ ⟨written.symm ▸ updated,
+      have done : ScalarFrame prog s1.store vars env ∧ Confined env env m.store s1.store := ⟨written.symm ▸ updated,
         (Confined.ofOverwrites grown).trans (written.symm ▸ Confined.set _ named fun _ _ eq => by rw [now] at eq; cases eq)⟩
+      refine Executes.unlessKeptOver (fun _ => done) ?_
+      simp only [nonempty, Bool.false_eq_true, ite_false]
+      exact (destroyScalar old prog k s1).executes.weaken fun _ _ ⟨_, same⟩ => same ▸ done
 
 end MojoGrimoire.Soundness

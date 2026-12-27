@@ -27,6 +27,18 @@ theorem except_bind {ε α β : Type} {a : Except ε α} {f : α → Except ε �
   | error e => cases h
   | ok x => exact ⟨x, rfl, h⟩
 
+/-- What a list literal moves is checked beside the flow of a program, which passes its own check. -/
+theorem withLiteralMoves_ok {prog : Program} {check : Except Rejection Unit} (h : withLiteralMoves prog check = .ok ()) :
+    check = .ok () := by
+  cases check with
+  | ok => rfl
+  | error r =>
+    simp only [withLiteralMoves] at h
+    split at h
+    · obtain ⟨_, _, h⟩ := except_bind h
+      cases h
+    · cases h
+
 /-- Acceptance of a program of one file supplies successful results from both
 the ordinary type and flow phases. -/
 theorem accepted_phases {prog : Program} (plain : PlainStructs prog) (h : checkProgram prog = .ok ()) :
@@ -40,7 +52,7 @@ theorem accepted_phases {prog : Program} (plain : PlainStructs prog) (h : checkP
   obtain ⟨⟨⟩, flow, -⟩ := except_bind rest
   have all : missing.filter (fun _ => true) = missing := List.filter_eq_self.mpr fun _ _ => rfl
   simp only [all] at flow
-  refine ⟨missing, _, ?_, flow⟩
+  refine ⟨missing, _, ?_, withLiteralMoves_ok flow⟩
   simp only [checkDecls] at decls
   split at decls
   · next types =>

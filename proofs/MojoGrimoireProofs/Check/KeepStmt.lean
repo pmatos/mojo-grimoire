@@ -126,8 +126,20 @@ theorem fieldOfSubscript_readonly (prog : Program) (p : Place) : ReadOnly (field
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (fieldOfSubscript_readonly _ _).observed)
 
+theorem heldByValue_readonly (prog : Program) (p : Place) : ReadOnly (heldByValue prog p) := by
+  unfold heldByValue
+  split
+  case h_3 => exact Preserves.pure _
+  all_goals
+    refine (givesValue_readonly prog _).bind fun _ => ?_
+    split
+    · exact Preserves.pure _
+    · exact askType_readonly prog _ _
+
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (heldByValue_readonly _ _).observed)
+
 theorem requireTransferable_readonly (prog : Program) (p : Place) : ReadOnly (requireTransferable prog p) := by
-  unfold requireTransferable
+  unfold requireTransferable rejectOriginless
   keep_steps
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (requireTransferable_readonly _ _).observed)
