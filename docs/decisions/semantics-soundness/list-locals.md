@@ -4,8 +4,8 @@ The first step of #36 proved the fragment of list locals sound. That
 fragment is now its first version, `ListFunctions.v1`: `ListFunctions`
 has since been widened to `ListFunctions.v2`
 ([reading and changing list elements](list-elements.md)), and
-`soundListFunctions : SoundOnSource ListFunctions` is
-`soundListFunctionsV2`. Every program of the first version is one of
+`soundListFunctions` is `soundListFunctionsV2`,
+[under the conditions of the main theorems](covered-programs.md). Every program of the first version is one of
 `ListFunctions` (`ListFunctions.v1.included`), so `soundListFunctions`
 covers it. `runOpFunctions` proves soundness, at every fuel and stack
 depth, for a wider fragment that contains the first version

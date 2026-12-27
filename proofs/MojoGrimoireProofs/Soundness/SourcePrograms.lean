@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.ScalarFunctions
+import MojoGrimoireProofs.Soundness.Source
 import MojoGrimoireProofs.Soundness.SourceFragments
 import MojoGrimoireProofs.Soundness.ListFunctionsV2
 import MojoGrimoireProofs.Soundness.StructFunctionsV1Proof
@@ -67,5 +68,39 @@ theorem StructFunctions.v1.elaborated (fragment : StructFunctions.v1 p.core) (so
     (accepted : checkProgram p.core = .ok ()) (ends : Ended.program (elaborateSource p).core = true) (fuel depth : Nat) :
     Allowed (runMain (elaborateSource p).core fuel depth) :=
   allowed_elaborated ends (fragment.written source accepted) fuel depth
+
+/-- Every accepted program with one scalar `main` that meets the conditions of
+`SourceShape`, and whose ends pass the check of `Ended.program`, is sound. -/
+theorem soundScalarMain : SoundOnSource fun prog =>
+    ScalarMain prog ∧ SourceShape prog ∧ Ended.program (elabProgram prog) = true :=
+  fun _ ⟨fragment, source, ends⟩ accepted fuel => fragment.functions.elaborated source accepted ends fuel _
+
+/-- Every accepted program of scalar functions that meets the same conditions
+is sound. -/
+theorem soundScalarFunctions : SoundOnSource fun prog =>
+    ScalarFunctions prog ∧ SourceShape prog ∧ Ended.program (elabProgram prog) = true :=
+  fun _ ⟨fragment, source, ends⟩ accepted fuel => fragment.elaborated source accepted ends fuel _
+
+/-- Every accepted program of functions with local lists that meets the same
+conditions is sound. -/
+theorem soundListFunctionsV2 : SoundOnSource fun prog =>
+    ListFunctions.v2 prog ∧ SourceShape prog ∧ Ended.program (elabProgram prog) = true :=
+  fun _ ⟨fragment, source, ends⟩ accepted fuel => ListFunctions.v2.elaborated fragment source accepted ends fuel _
+
+/-- The same of the fragment of functions with local lists. -/
+theorem soundListFunctions : SoundOnSource fun prog =>
+    ListFunctions prog ∧ SourceShape prog ∧ Ended.program (elabProgram prog) = true :=
+  soundListFunctionsV2
+
+/-- Every accepted program of functions with struct parameters that meets the
+same conditions is sound. -/
+theorem soundStructFunctionsV1 : SoundOnSource fun prog =>
+    StructFunctions.v1 prog ∧ SourceShape prog ∧ Ended.program (elabProgram prog) = true :=
+  fun _ ⟨fragment, source, ends⟩ accepted fuel => StructFunctions.v1.elaborated fragment source accepted ends fuel _
+
+/-- The same of the fragment of functions with struct parameters. -/
+theorem soundStructFunctions : SoundOnSource fun prog =>
+    StructFunctions prog ∧ SourceShape prog ∧ Ended.program (elabProgram prog) = true :=
+  soundStructFunctionsV1
 
 end MojoGrimoire.Soundness
