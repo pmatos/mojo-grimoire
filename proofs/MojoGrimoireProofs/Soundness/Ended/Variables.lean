@@ -99,14 +99,18 @@ theorem Scope.at1 {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.f
   obtain ⟨v, f, a, a'⟩ := sc.same _ (hc rfl)
   exact ⟨b, v, ⟨look, path, f, a'⟩, a⟩
 
+/-- Ends in a row are done in turn. -/
+theorem drops_append (a b : List Place) (h : Held) : drops (a ++ b) h = (drops a h).bind (drops b) := List.foldlM_append
+
 /-- A variable that the explicit run reads, with ends around the read. -/
-theorem ownEnds (sc : Scope s.store S.store h env) {x : Name} {pre post : List Place}
-    (k : (drops pre h >>= Ended.read x >>= drops post) = some h') {b : Binding} (at1 : At1 S.store env x b v) (n m : Nat)
+theorem ownEnds (sc : Scope s.store S.store h env) {x : Name} {pre early post : List Place}
+    (k : (drops pre h >>= Ended.read x >>= drops (early ++ post)) = some h') {b : Binding} (at1 : At1 S.store env x b v) (n m : Nat)
     (ev : Evaluators) :
     Own t (do
       let r ← placeResult prog n env (.var x)
       dropAll prog m env pre
       let v ← (do copied prog m ev (← r.read) : EvalM Value)
+      dropAll prog m env early
       dropAll prog m env post
       Pure.pure (Result.value v)) s fun w s' => w = .value v ∧ Fewer h h' env S.store s.store s'.store := by
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at k
@@ -131,8 +135,11 @@ theorem ownEnds (sc : Scope s.store S.store h env) {x : Name} {pre post : List P
     obtain ⟨rfl, eq⟩ := eq
     have eq : st' = st := congrArg St.store eq
     subst eq
-    refine ((ownDropAll (s := { s with store := st' }) f.scope k'' m)).and fun _ st'' f' => ?_
-    exact .pure ⟨rfl, f.trans f'⟩
+    rw [drops_append, Option.bind_eq_some_iff] at k''
+    obtain ⟨g₁, first, last⟩ := k''
+    refine ((ownDropAll (s := { s with store := st' }) f.scope first m)).and fun _ st₁ f₁ => ?_
+    refine ((ownDropAll (s := { s with store := st₁ }) f₁.scope last m)).and fun _ st₂ f₂ => ?_
+    exact .pure ⟨rfl, (f.trans f₁).trans f₂⟩
 
 /-- The other run reads the value with no parts that a variable holds. -/
 theorem detFlat {x : Name} {b : Binding} (look : env.lookup x = some b) (path : b.ref.path = []) (fl : Flat v)

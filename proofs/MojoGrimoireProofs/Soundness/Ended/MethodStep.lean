@@ -10,8 +10,6 @@ open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
 variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
-theorem drops_append (a b : List Place) (h : Held) : drops (a ++ b) h = (drops a h).bind (drops b) := List.foldlM_append
-
 /-- The value that `len` gives, or none when it stops the run. -/
 theorem lenOf_flat (f : Flat v) : ∃ k, (∀ x, Interp.lenOf x = x >>= k) ∧ ((∃ e, Hard (.error e) ∧ k v = fail e) ∨ ∃ w, Flat w ∧ k v = Pure.pure w) := by
   refine ⟨_, fun _ => rfl, ?_⟩

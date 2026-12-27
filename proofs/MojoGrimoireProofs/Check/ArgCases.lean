@@ -200,7 +200,7 @@ theorem locationArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a 
     locationArgs prog (prm :: prms) (a :: args) = (do
       let rest ← locationArgs prog prms args
       if let .transfer p := a then
-        let c := if prm.conv == .owned then .mutable else prm.conv
+        let c := if prm.conv == .owned || prm.conv == .deinit then .mutable else prm.conv
         return (← passedPlace prog c p) :: rest
       if passedByValue prog prm then return rest
       if let .place p := a then
@@ -223,7 +223,7 @@ theorem locationArgs_joined (prog : Program) (prm : Param) (prms : List Param) (
     locationArgs prog (prm :: prms) (a :: args) = (do
       let rest ← locationArgs prog prms args
       if let .transfer p := a then
-        let c := if prm.conv == .owned then .mutable else prm.conv
+        let c := if prm.conv == .owned || prm.conv == .deinit then .mutable else prm.conv
         return (← passedPlace prog c p) :: rest
       if let .place p := a then
         if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
