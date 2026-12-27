@@ -31,13 +31,13 @@ theorem refAssign_entry {prog : Program} {s out : State} {r y : Name} {v : VarSt
     (valueMode : checkExprAs prog false e false (some (.var r)) = checkExpr prog e)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none)
     (fixed : ∀ t, Q t → fixedTy t = true)
-    (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) Q)
+    (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩) Q)
     (ok : (checkAssign prog (.var r) e).run s = .ok ((), out)) :
     out = {s with changes := out.changes} ∧ Q v.ty ∧
       (out.live = true → out.phase = .flow →
         ∃ w, s.vars.find? (·.name == y) = some w ∧ initialized w.uninit [] = true) := by
   obtain ⟨-, mid, c, value, built, rest⟩ := checkAssign_refVar found access noView noIter ok
-  have target : CheckReads (placeTy prog (.var r)) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩)
+  have target : CheckReads (placeTy prog (.var r)) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩)
       (· = v.ty) :=
     CheckReads.ofRun (fun c => typeOf_var (s := {s with changes := c, standing := standingLiteral e}) found) rfl
   unfold assignValue at value

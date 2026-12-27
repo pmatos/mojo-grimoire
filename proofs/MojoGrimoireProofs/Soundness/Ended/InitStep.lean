@@ -169,15 +169,17 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
   have body₂ : (initReturns (stripFun fd)).body = stripBlock fd.body := initBody_bare [] bare'
   have origin₁ : (initReturns fd).origin.isSome = false := origin
   have origin₂ : (initReturns (stripFun fd)).origin.isSome = false := origin
-  have other : isGather fd.name = false ∧ isCopyMaker fd.name = false := by simpa using other
-  have other₁ (as : List Arg) : (isGather (initReturns fd).name || givesCopy (initReturns fd) as) = false := by
-    simp [show (initReturns fd).name = fd.name from rfl, other.1, givesCopy_none (fd := initReturns fd) other.2]
-  have other₂ (as : List Arg) : (isGather (initReturns (stripFun fd)).name || givesCopy (initReturns (stripFun fd)) as) = false :=
+  have ⟨⟨gather, maker⟩, constant⟩ : (isGather fd.name = false ∧ isCopyMaker fd.name = false) ∧
+      isConstantMaker fd.name = false := by simpa using other
+  have other₁ (as : List Arg) : (isGather fd.name || givesCopy (initReturns fd) as) = false := by
+    simp [gather, givesCopy_none (fd := initReturns fd) maker]
+  have other₂ (as : List Arg) : (isGather fd.name || givesCopy (initReturns (stripFun fd)) as) = false :=
     other₁ as
   have head : self = ⟨.out, "self", self.ty⟩ := by cases self; cases conv; cases name; rfl
   unfold callFun
   simp only [other₁, other₂, Bool.false_eq_true, ite_false, registerReceiver (params₁.trans (congrArg (· :: ps) head)),
-    registerReceiver (params₂.trans (congrArg (· :: ps) head)), params₁, params₂, body₁, body₂, origin₁, origin₂, bind_assoc, pure_bind]
+    registerReceiver (params₂.trans (congrArg (· :: ps) head)), params₁, params₂, body₁, body₂, bodyProgram,
+    show (initReturns fd).name = fd.name from rfl, show (initReturns (stripFun fd)).name = fd.name from rfl, constant, origin₁, origin₂, bind_assoc, pure_bind]
   refine Sim.level (Sim.releasing ?_)
   refine Sim.bind (registerOk (fd := {initReturns fd with params := ps}) given params g ⟨rfl, rfl, rfl⟩) fun xs Xs s S _ ⟨e₀, e₁, e₂, passed⟩ => ?_
   subst e₀ e₁ e₂

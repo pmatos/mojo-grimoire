@@ -217,5 +217,5 @@ The programs on which the model is behind are in `behind.json`. By cause:
   the loop has taken too: a likely compiler bug,
   `docs/conformance/compiler-bugs/issue-2060-array-owned-loop.json` (`lx_for_*`, #177).
 - A list of keys of the type `T: KeyElement` that nothing destroys (`lk_i1`, #1329).
-- A keyword given twice is an error of the syntax that has no class
-  (`ci_dup`, #1600).
+
+A keyword given twice is a syntax error (`ci_dup` in `tests/parse`).

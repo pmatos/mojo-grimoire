@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.Ended.LateReads
+import MojoGrimoireProofs.Soundness.Runs
 
 /-!
 A variable that is read with ends around it.
@@ -63,6 +64,11 @@ theorem Sim.through {x : EvalM α} {y : Nat → EvalM β} {f : EvalM α → Eval
     refine .hard k fun N D hN hD => ?_
     obtain ⟨M, e, rest⟩ := h N D hN hD
     exact ⟨M, hg e no, rest⟩
+
+/-- What ends as each run does, unless that run raises, may stand for it. -/
+theorem Sim.unraised {x x' : EvalM α} {y y' : Nat → EvalM β} (h : Sim t T x y s S Q R) (left : Unraised x x')
+    (right : ∀ N, Unraised (y N) (y' N)) : Sim t T x' y' s S Q R :=
+  h.through (f := fun _ => x') (g := fun N _ => y' N) (left · ·) (right _ · ·)
 
 /-- What an error releases of what each run made so far. -/
 theorem Sim.framed {x : EvalM α} {y : Nat → EvalM β} (i j : Bool) {a : EvalM Unit} {b : Nat → EvalM Unit} (h : Sim t T x y s S Q R) :

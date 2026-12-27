@@ -84,7 +84,7 @@ theorem ordinary_of_plain {f : Name} (dollar : f.splitOn "$" = [f]) (dot : f.spl
       !(f == inCall || f == notInCall) && !(f == chainMisfit) && !(f == fallsCall) && (lackedTrait? f).isNone && !f.startsWith "#" &&
       (stringMethod f).isNone &&
       !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f && !isGather f && !isCopyMaker f && !f.endsWith "}" && (pickArg? f).isNone &&
-      !(libraryFunction? f).any (·.1 == reprWriter)) = true) :
+      !(libraryFunction? f).any (·.1 == reprWriter) && !isConstantMaker f) = true) :
     OrdinaryCallee f := by
   have inPlace : numInPlaceSig f = none := by simp [numInPlaceSig, numInPlaceOp, dollar]
   rw [← String.contains_char_eq] at bracket

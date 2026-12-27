@@ -30,7 +30,7 @@ theorem exclusiveGo {s out : Check.State} {locs : List PassedLoc} (vars : List V
     have atX : locs = pre ++ mutLoc vars x :: (mid ++ right) := by
       rw [split, pos, List.append_assoc, List.cons_append]
     exact Check.RefFacts.checkExclusive_same ok atX
-      (List.mem_append_right _ (List.mem_append_right _ other)) rfl
+      (List.mem_append_right _ (List.mem_append_right _ other)) rfl rfl
       (a := .var (varRoot vars x)) (b := .var (varRoot vars y)) (y := varRoot vars x)
       (.head _) (by rw [← eq]; exact .head _) rfl
 

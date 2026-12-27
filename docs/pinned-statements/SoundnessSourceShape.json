@@ -1,0 +1,113 @@
+{
+  "pinned": {
+    "MojoGrimoire.Check.Declares": [
+      {
+        "fingerprint": "15097582604584242085",
+        "source": "/-- The program declares the struct `sd` under the name `s`. A name that\nselects one of several initializers (`overloadIndex`) declares nothing,\nthough `findStruct` finds the struct with that initializer. Nor does the name\nof a type that names origins, which ends in a brace. -/\ndef Declares (prog : Program) (s : Name) (sd : StructDecl) : Prop :=\n  prog.structs.find? (·.name == s) = some sd ∧ s.endsWith \"}\" = false"
+      }
+    ],
+    "MojoGrimoire.Check.PlainErrors": [
+      {
+        "fingerprint": "5764397413019991652",
+        "source": "/-- No function, initializer or method of the program names the type of its errors\n(`raises X`). -/\ndef PlainErrors (prog : Program) : Prop :=\n  (∀ fd ∈ prog.funs, namesNoError fd.raises = true) ∧\n    ∀ sd ∈ prog.structs, sd.init.all (namesNoError ·.raises) = true ∧ ∀ fd ∈ sd.methods, namesNoError fd.raises = true"
+      }
+    ],
+    "MojoGrimoire.Check.PlainOrigins": [
+      {
+        "fingerprint": "7437394557710509720",
+        "source": "/-- No parameter of the program has an origin of its own, `ref [o] x: T`. -/\ndef PlainOrigins (prog : Program) : Prop :=\n  ∀ m ∈ prog.markers, m.2.refs.isEmpty = true"
+      }
+    ],
+    "MojoGrimoire.Check.PlainStructs": [
+      {
+        "fingerprint": "1577261774653001220",
+        "source": "/-- No struct of the program is a tuple type, and none has a second\ninitializer, which only a name with an index reaches. No parameter has the\nname of the mark that a body puts in front of its variables. The program is\none file and declares no generic function, no copy initializer and no move\ninitializer. A field of a struct type holds a struct of the program, and no\nstruct has a name that names origins, origin parameters or a field that holds a\npointer. No function or initializer is `@unavailable`: the checker skips the body\nof one. -/\nstructure PlainStructs (prog : Program) : Prop where\n  untupled : ∀ sd ∈ prog.structs, isTupleName sd.name = false\n  single : ∀ sd ∈ prog.structs, ∀ k, sd.variant k = none\n  unmarkedFun : ∀ fd ∈ prog.funs, ∀ p ∈ fd.params, p.name ≠ Interp.frameMark.1\n  unmarkedInit : ∀ sd ∈ prog.structs, ∀ fd, sd.init = some fd → ∀ p ∈ fd.params, p.name ≠ Interp.frameMark.1\n  oneFile : prog.mark = \"\"\n  concrete : prog.generics = []\n  noInits : ∀ sd ∈ prog.structs, sd.copyInit = none ∧ sd.moveInit = none\n  known : ∀ sd ∈ prog.structs, ∀ f s, (f, .struct s) ∈ sd.fields → ∃ nested, Declares prog s nested\n  named : ∀ sd ∈ prog.structs, sd.name.endsWith \"}\" = false\n  unheld : ∀ sd ∈ prog.structs, refOrigins prog sd.name = []\n  bare : ∀ sd ∈ prog.structs, ∀ d ∈ sd.fields, holdsPointer d.2 = false\n  available : ∀ fd ∈ prog.funs, isUnavailable prog fd.name = false\n  availableInit : ∀ sd ∈ prog.structs, ∀ fd, sd.init = some fd → isUnavailable prog (methodCallee sd.name fd.name) = false"
+      }
+    ],
+    "MojoGrimoire.Check.namesNoError": [
+      {
+        "fingerprint": "17929852212194731767",
+        "source": "/-- Whether a function declared so names no type of errors: it raises none, or\nthose of Mojo's `Error`. -/\ndef namesNoError : Raising → Bool\n  | .error t => t == neverType\n  | _ => true"
+      }
+    ],
+    "MojoGrimoire.Check.noCast": [
+      {
+        "fingerprint": "16659775808763578982",
+        "source": "/-- Whether a unary operator is one of `-`, `+`, `~` and `not`, or the test of\na condition: every one but the conversion to a named number type. -/\ndef noCast : UnOp → Bool\n  | .cast _ => false\n  | _ => true"
+      }
+    ],
+    "MojoGrimoire.Check.plainName": [
+      {
+        "fingerprint": "8727939764509033250",
+        "source": "/-- Whether `f` is a name that a program can give a function: it does not\nstart with the mark of an operation of the model or of a call's turns, and it\nnames no method of a struct and no origins. The index of an overload, as in `f$1`, is no\nmark. -/\ndef plainName (f : Name) : Bool :=\n  !f.startsWith \"$\" && !f.startsWith \"#\" && (calleeMethod f).isNone && !f.endsWith \"}\""
+      }
+    ],
+    "MojoGrimoire.Check.takenNames": [
+      {
+        "fingerprint": "17981979359014893381",
+        "source": "/-- The names of the standard library that the checker and the interpreter take\nbefore they look for a function of the program. -/\ndef takenNames : List Name := [\"String\", \"range\", \"iter\", \"next\", \"Error\"]"
+      }
+    ],
+    "MojoGrimoire.Soundness.SourceShape": [
+      {
+        "fingerprint": "9488527266234776303",
+        "source": "/-- The conditions on a program beside the grammar of its fragment: its structs\nare plain ones, whose names and fields are no form of a type of the standard\nlibrary, its calls name what a program can write, no parameter of an\ninitializer has the name of a struct, no function names the type of its\nerrors, and no parameter has an origin of its own or a type that names one. -/\nstructure SourceShape (prog : Program) : Prop where\n  plain : PlainStructs prog\n  members : ∀ sd ∈ prog.structs, ownMembers sd.name = false\n  fields : ∀ sd ∈ prog.structs, ∀ d ∈ sd.fields, isElementField d.1 = false\n  funs : ∀ fd ∈ prog.funs, sourceBlock prog fd.body = true\n  inits : ∀ sd ∈ prog.structs, ∀ fd, sd.init = some fd →\n    sourceBlock prog fd.body = true ∧ ∀ p ∈ fd.params, findStruct prog p.name = none\n  errors : PlainErrors prog\n  origins : PlainOrigins prog\n  types : ∀ fd ∈ prog.funs, ∀ p ∈ fd.params, ownType p.ty = true\n  initTypes : ∀ sd ∈ prog.structs, ∀ fd, sd.init = some fd → ∀ p ∈ fd.params, ownType p.ty = true"
+      }
+    ],
+    "MojoGrimoire.Soundness.ownMembers": [
+      {
+        "fingerprint": "13181794445812454725",
+        "source": "/-- Whether `s` is the name of a struct with members of its own beside its\nfields, a type of optional values or the type of a range, the type of the\nvalue that the name of a type is, or a type that names origins. -/\ndef ownMembers (s : Name) : Bool :=\n  isOptionalName s || s == codepointName || (rangeType? (.struct s)).isSome || (typeValue? s).isSome ||\n    s.endsWith \"}\""
+      }
+    ],
+    "MojoGrimoire.Soundness.ownType": [
+      {
+        "fingerprint": "5893100316210004094",
+        "source": "/-- Whether `t` is no type of a struct that names origins. -/\ndef ownType : Ty → Bool\n  | .struct s => !s.endsWith \"}\"\n  | _ => true"
+      }
+    ],
+    "MojoGrimoire.Soundness.sourceBlock": [
+      {
+        "fingerprint": "10875905808293702284",
+        "source": "/-- Whether `sourceStmt` holds of each statement of a block. -/\ndef sourceBlock (prog : Program) : List Stmt → Bool\n  | [] => true\n  | s :: rest => sourceStmt prog s && sourceBlock prog rest"
+      }
+    ],
+    "MojoGrimoire.Soundness.sourceCallee": [
+      {
+        "fingerprint": "4002337180961612472",
+        "source": "/-- Whether a call may name `f`: a plain name that the standard library does not\ntake first, which is a function of the program, one of its structs, or the\nstandard library's `len` or `print`. A struct that is built is neither passed in\nregisters nor one that can be printed, and has no members but its own, and its\nname is not `len`. -/\ndef sourceCallee (prog : Program) (f : Name) : Bool :=\n  plainName f && !takenNames.contains f && match findStruct prog f with\n    | some sd => f != \"len\" && !sd.registerPassable && !printable prog (.struct f) && !ownMembers f\n    | none => f == \"len\" || f == \"print\" || (findCallee prog f).isSome"
+      }
+    ],
+    "MojoGrimoire.Soundness.sourceExpr": [
+      {
+        "fingerprint": "11506656784350718920",
+        "source": "/-- Whether each call in the expression `e` has a callee that a program can\nwrite (`sourceCallee`), and no operand is converted to a named number type. -/\ndef sourceExpr (prog : Program) : Expr → Bool\n  | .call f args => sourceCallee prog f && sourceExprs prog args\n  | .unary op a => noCast op && sourceExpr prog a\n  | .binary _ a b => sourceExpr prog a && sourceExpr prog b\n  | .place (.index _ i) => sourceExpr prog i\n  | .method _ _ args => sourceExprs prog args\n  | .list _ es => sourceExprs prog es\n  | _ => true"
+      }
+    ],
+    "MojoGrimoire.Soundness.sourceExprs": [
+      {
+        "fingerprint": "4298110266340296102",
+        "source": "/-- Whether `sourceExpr` holds of each expression. -/\ndef sourceExprs (prog : Program) : List Expr → Bool\n  | [] => true\n  | e :: rest => sourceExpr prog e && sourceExprs prog rest"
+      }
+    ]
+  },
+  "unpinned": [
+    "MojoGrimoire.Check.holdsPointer",
+    "MojoGrimoire.Check.isUnavailable",
+    "MojoGrimoire.Check.printable",
+    "MojoGrimoire.Check.refOrigins",
+    "MojoGrimoire.Core.StructDecl.copyInit",
+    "MojoGrimoire.Core.StructDecl.moveInit",
+    "MojoGrimoire.Core.StructDecl.variant",
+    "MojoGrimoire.Core.codepointName",
+    "MojoGrimoire.Core.isElementField",
+    "MojoGrimoire.Core.isOptionalName",
+    "MojoGrimoire.Core.isTupleName",
+    "MojoGrimoire.Core.methodCallee",
+    "MojoGrimoire.Core.neverType",
+    "MojoGrimoire.Core.rangeType?",
+    "MojoGrimoire.Core.typeValue?",
+    "MojoGrimoire.Interp.frameMark",
+    "MojoGrimoire.Soundness.Ended.program"
+  ]
+}

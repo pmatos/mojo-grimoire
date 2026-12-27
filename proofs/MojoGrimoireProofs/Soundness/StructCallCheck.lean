@@ -1,5 +1,6 @@
 import MojoGrimoireProofs.Soundness.StructArgument
 import MojoGrimoireProofs.Soundness.ScalarExclusive
+import MojoGrimoireProofs.Check.BareLocations
 import MojoGrimoireProofs.Soundness.CallFinish
 
 /-!
@@ -181,7 +182,7 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
       ScalarCheck.PlainPlace prog (booked s k) (.index q i)) :
     CheckReads (do
       let locs ← locationArgs prog sig.params args
-      Check.callOrder typing misfit locs
+      Check.callOrder typing misfit (callLocations f sig.params locs)
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
         (finishCall prog asRef late f sig args)) s
       (fun t => t = sig.result ∧ args.length = sig.params.length ∧
@@ -195,8 +196,8 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
     simpa [opArg, opExpr] using fieldsAll _ mem
   apply CheckReads.bind (ScalarCheck.scalarLocationArgs fragment sig.params args params fieldsAll)
   intro locs hlocs
-  rw [Check.callOrder_eq]
-  let s1 : Check.State := {s with slotted := true, slotFrom := s.deferred.size}
+  rw [Check.callOrder_eq, checkExclusive_call ordinary.noMethod fun p mem => (params p mem).2.2.2]
+  let s1 : Check.State := {s with slotted := true, slotFrom := s.deferred.size, owed := false}
   refine CheckReads.operation (P := fun _ => args.length = sig.params.length ∧
       (∀ a prm, (a, prm) ∈ args.zip sig.params → (¬ Forwarded prog s.vars a prm → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
         (prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧ MutArgChangeable s.vars a prm) ∧
@@ -222,7 +223,7 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
             subst eq
             exact plainArgument (s := s1) field locals.varOrigins.plain locals.roots fun q i eq => by
               subst eq
-              exact indexed _ ha field q i rfl ⟨true, s.deferred.size, s.standing⟩)) fit ordinary .call
+              exact indexed _ ha field q i rfl ⟨true, s.deferred.size, s.standing, false⟩)) fit ordinary .call
           (noElemMut _ _ mem) (fun k ref => argChecks a ha field k ref) rest (.inl taken)).weaken
             fun _ ⟨typed, rest⟩ => ⟨fun _ => typed, rest⟩
       · obtain ⟨param, borrow⟩ := (paired a prm mem).resolve_left field
@@ -232,7 +233,7 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
         exact (checkForwarded (s := s1) locals.varOrigins.plain root param borrow fit ordinary .call rest taken).weaken fun _ forward =>
           ⟨fun no => absurd forward no, fun m => absurd m immutable, fun m => absurd m immutable⟩
   · rintro ks ⟨arity, each, exclusive⟩
-    refine (ScalarCheck.finishReads (s := {s with slotFrom := s.deferred.size}) ⟨mode.phase, mode.quiet⟩ fragment
+    refine (ScalarCheck.finishReads (s := {s with slotFrom := s.deferred.size, owed := false}) ⟨mode.phase, mode.quiet⟩ fragment
       ordinary sig locals.shape locals.varOrigins origin params fields (Nat.le_refl _) asRef late
       (fun a prm mem => (each a prm mem).2.1) ks).weaken ?_
     rintro _ rfl

@@ -162,7 +162,7 @@ theorem nonPlaceLoc {prog : Program} {P : List (Name × Ty)} {s : Check.State} (
     CheckReads (do
       let some (o :: os, _) ← locOf prog a | pure rest
       let shapes ← (o :: os).mapM (placeShape prog)
-      pure ({ conv := prm.conv, place := o, places := o :: os, shapes } :: rest)) s (· = rest) := by
+      pure ({ conv := prm.conv, place := o, places := o :: os, shapes, param := prm.name } :: rest)) s (· = rest) := by
   apply CheckReads.bind (scalarLocOf fragment h notPlace)
   rintro _ (rfl | rfl) <;> exact CheckReads.pure _ rfl
 

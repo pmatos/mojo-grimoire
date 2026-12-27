@@ -52,7 +52,7 @@ def standardCall (f : Name) : Bool :=
 /-- A callee that is no internal name of an operation of the model: not an
 operation on strings, numbers, hashes, tables or vectors, not a tuple, a
 set, a `None`, an `in` or an `is` call, not what gathers the arguments of a `*xs`, not what `T(copy=x)` stands for, not a chain of comparisons with no common type, not an operation of a pattern, not the use of a trait that a type lacks, not a call with a misbound keyword, not one whose arguments
-have turns, not the name of a type that names origins, not a choice between two places, not the head of a guarded block (`try`, `finally`, `match`), and not what writes the `repr` of a list. Nor is it a
+have turns, not the name of a type that names origins, not a choice between two places, not the head of a guarded block (`try`, `finally`, `match`), not what makes a constant, and not what writes the `repr` of a list. Nor is it a
 function of the standard library but `len` and `print` (`standardCall`). -/
 structure OrdinaryCallee (f : Name) : Prop where
   string : stringOp f = none
@@ -84,6 +84,7 @@ structure OrdinaryCallee (f : Name) : Prop where
   unheld : f.endsWith "}" = false
   pick : pickArg? f = Option.none
   writer : (libraryFunction? f).any (·.1 == reprWriter) = false
+  constant : isConstantMaker f = false
 
 /-- Whether `f` is no internal name of an operation of the model
 (`OrdinaryCallee`). -/
@@ -95,13 +96,13 @@ def ordinaryName (f : Name) : Bool :=
     !(f == fallsCall) && (lackedTrait? f).isNone && (caseFault? f).isNone && !f.startsWith "#" &&
     (calleeMethod f).isNone && (stringMethod f).isNone &&
     !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f && !isGather f && !isCopyMaker f && !f.endsWith "}" &&
-    (pickArg? f).isNone && !(libraryFunction? f).any (·.1 == reprWriter)
+    (pickArg? f).isNone && !(libraryFunction? f).any (·.1 == reprWriter) && !isConstantMaker f
 
 /-- A name of no internal operation is an ordinary callee. -/
 theorem ordinaryName_callee {f : Name} (h : ordinaryName f = true) : OrdinaryCallee f := by
   simp only [ordinaryName, Bool.and_eq_true, Bool.not_eq_true', Option.isNone_iff_eq_none] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a, b⟩, c⟩, d⟩, ad⟩, e⟩, f⟩, g⟩, h⟩, i⟩, j⟩, k⟩, s⟩, w⟩, t⟩, x⟩, z⟩, y⟩, l⟩, n⟩, o⟩, p⟩, m⟩, q⟩, r⟩, cm⟩, u⟩, pk⟩, rw⟩ := h
-  exact ⟨a, b, c, d, ad, e, f, g, h, i, j, k, s, w, t, x, z, y, l, n, o, p, m, q, r, cm, u, pk, rw⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a, b⟩, c⟩, d⟩, ad⟩, e⟩, f⟩, g⟩, h⟩, i⟩, j⟩, k⟩, s⟩, w⟩, t⟩, x⟩, z⟩, y⟩, l⟩, n⟩, o⟩, p⟩, m⟩, q⟩, r⟩, cm⟩, u⟩, pk⟩, rw⟩, ct⟩ := h
+  exact ⟨a, b, c, d, ad, e, f, g, h, i, j, k, s, w, t, x, z, y, l, n, o, p, m, q, r, cm, u, pk, rw, ct⟩
 
 /-- A call of a function that is not what `T(copy=x)` stands for makes no copy that an argument takes apart. -/
 theorem uncopied_call {f : Name} (other : isCopyMaker f = false) (args : List Expr) : (Expr.call f args).copied? = none := by
@@ -127,7 +128,7 @@ def noCast : UnOp → Bool
 /-- An ordinary callee has a name of no internal operation. -/
 theorem OrdinaryCallee.named {f : Name} (h : OrdinaryCallee f) : ordinaryName f = true := by
   simp only [ordinaryName, h.string, h.inPlace, h.library, h.tuple, h.address, h.none, h.vectorCall, h.isNone, h.isNotNone, h.bound, h.method,
-    h.met, h.set, h.within, h.chain, h.falls, h.lacks, h.fault, h.turns, h.noMethod, h.text, h.standard, h.block, h.notLiteral, h.gather, h.maker, h.unheld, h.pick, h.writer]
+    h.met, h.set, h.within, h.chain, h.falls, h.lacks, h.fault, h.turns, h.noMethod, h.text, h.standard, h.block, h.notLiteral, h.gather, h.maker, h.unheld, h.pick, h.writer, h.constant]
   rfl
 
 /-- An ordinary callee is no operation on vectors. -/
@@ -169,7 +170,11 @@ theorem ofTypeName_none {t : Ty} (plain : ofTypeName t = false) :
       | some x =>
         have := plain x value
         simp only [isMemberValue, Bool.not_eq_true', Bool.not_eq_false, Bool.or_eq_true, beq_iff_eq] at this
-        rcases this with rfl | rfl <;> decide +kernel
+        rcases this with (rfl | rfl) | origin
+        · decide +kernel
+        · decide +kernel
+        · have none : ∀ y ∈ originValues, methodValue? y = Option.none := by decide +kernel
+          exact none x (List.contains_iff_mem.mp origin)
     · rfl
   simp [openMember?, held]
 
@@ -191,8 +196,8 @@ theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinar
   have each : ∀ d ∈ sd.fields, openTypeValue? d.2 = none ∧ openMember? d.2 = none ∧ isTypeValueTy d.2 = false := by
     rw [List.any_eq_false] at values
     exact fun d mem => ofTypeName_none (by simpa using values d mem)
-  have opens : (sd.fields.any fun (_, t) => (openTypeValue? t).isSome) = false :=
-    List.any_eq_false.mpr fun d mem => by simp [(each d mem).1]
+  have opens : sd.fields.findSome? (openNameError? ·.2) = none :=
+    List.findSome?_eq_none_iff.mpr fun d mem => by simp [openNameError?, openFunction?, (each d mem).1]
   have members : sd.fields.findSome? (openMember? ·.2) = none :=
     List.findSome?_eq_none_iff.mpr fun d mem => (each d mem).2.1
   have values : sd.fields.any (isTypeValueTy ·.2) = false :=

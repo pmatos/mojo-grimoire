@@ -143,7 +143,8 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
         fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨returnsNone (discarded rfl), grown⟩
     | construct _ cons | initializer _ cons => simp [constructs_free free] at cons
     | print printFree builtin _ arity typedArgs scalar =>
-      refine (evalCall_print true k printFree builtin (firstArg_typed arity typedArgs) arity
+      refine (evalCall_print true k printFree builtin (firstArg_typed arity typedArgs)
+        (tempsList_fills fun a mem => have ⟨t, among⟩ := zip_partner arity.symm mem; (typedArgs a t among).fills) arity
         (fun a t hm => evalScalarTyped (typedArgs a t hm) (by
           rcases scalar t (List.of_mem_zip hm).2 with h | h
           · exact Or.inl h

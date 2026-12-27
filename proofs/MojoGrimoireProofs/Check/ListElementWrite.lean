@@ -26,6 +26,8 @@ theorem listAssignmentPath {prog : Program} {s : State} {x : Name} {v : VarState
   dsimp only
   constructor
   · rw [rejectSetterOnly, rejectSetterOnly, pure_bind, StateT.run_bind, tried]
+    change (rejectMisfit (missingGetter prog i s.resolved (some (.list u))) _).run s = _
+    rw [missingGetter_list]
     rfl
   constructor
   · have tried : (tryCatch (placeTy prog (.var x)) fun err => do typePlace prog (.var x); throw err).run s =

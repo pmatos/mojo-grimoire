@@ -16,19 +16,11 @@ theorem printStep {n : Nat} (O : OperandOk q n) {args : List Expr} {ls : List (O
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.print args)) (fun N => execStmt (stripProgram q) (N + 1) false env (.print (stripExprs args))) s S
       (Left κ (some h'') env s.store S.store) (Back κ s.store S.store) := by
-  simp only [execStmt, Stmt.unmade?, printStmt, printLine_unmarked (written_unmarked k).1,
-    printLine_unmarked (written_unmarked k).2, bind_assoc, pure_bind]
+  simp only [execStmt, Stmt.unmade?, printStmt]
   refine Sim.level (Sim.noReturn ?_)
-  refine Sim.bind (Sim.turn g) fun _ _ _ _ _ ⟨e, e'⟩ => ?_
-  subst e e'
-  refine Sim.bind (writtenStep O k k' g sc _ _) fun r r' s' S' g' ⟨e, fl, fl', m⟩ => ?_
-  obtain ⟨w, ts⟩ := r
-  obtain ⟨w', ts'⟩ := r'
-  cases e
+  refine Sim.bind (printLineStep O k k' g sc _ _) fun r r' s' S' g' ⟨fl, fl', m⟩ => ?_
   simp only [destroyWritten_flat fl, destroyWritten_flat fl', pure_bind]
-  refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.writeText g' fun _ _ _ => ⟨rfl, rfl⟩) fun _ _ s'' S'' g ⟨e, e'⟩ => ?_
-  rw [← e, ← e'] at m
-  exact .pure g (m.ended sc i f)
+  exact .pure g' (m.ended sc i f)
 
 theorem expr_effect {prog : Program} {n : Nat} {e : Expr} (a : ∀ p, e ≠ .place p) (b : ∀ p, e ≠ .transfer p) :
     execStmt prog (n + 1) false env (.expr e) = nested 1 (do destroy prog n (← evalResult prog n env e true).owned; Pure.pure env) := by

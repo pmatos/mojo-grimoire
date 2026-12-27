@@ -233,8 +233,8 @@ The messages of names used as values are in
   `Deinitable` when the file's name sorts before `std`. The model needs a
   meaning for the first two only, and point 1 is the one proposed: a local
   `comptime` sees what is declared before it.
-- Syntax errors, such as `def f(_: Int)` or a `struct` in a function, which
-  belong to #1600.
+- Syntax errors, such as `def f(_: Int)` or a `struct` in a function: the
+  rules of [syntax](../syntax/README.md), with the programs in `tests/parse`.
 - Nested functions and their captures ([closures](../closures/README.md)).
 - Three forms that the model reads but does not print back as the same
   program, which the Lean build checks for every program here. The model step

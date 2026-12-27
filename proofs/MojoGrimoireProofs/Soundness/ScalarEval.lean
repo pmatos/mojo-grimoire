@@ -143,7 +143,7 @@ theorem evalTypedAt {prog : Program} {ctx : EvalContext prog} {vars env e t} (ty
         · exact (run true).nested 1
       · exact arithmeticStep ihl ihr sa sb ⟨fun h => logic (.inl h), fun h => logic (.inr h)⟩
           notMat checked n m calls frame
-  | @short op a b t left' lc decided ih =>
+  | @short op a b t left' lc decided _ ih =>
     have value := left'.valueTy lc
     have ih : ScalarRunsAt prog ctx vars env a t := (ih (steps.below .left)).1 value
     obtain ⟨isOr, known, x, literal, truth⟩ : ∃ isOr, op = (if isOr then .or else .and) ∧
@@ -193,7 +193,8 @@ theorem evalTypedAt {prog : Program} {ctx : EvalContext prog} {vars env e t} (ty
         ⟨arity, typed, fun _ _ mem notF => ih _ _ mem notF (steps.argument mem), places, exclusive, changeable⟩⟩
   | print free builtin _ arity typed scalar ih =>
     refine scalarOnly (by simp) fun {_} fuel m calls frame => ?_
-    exact ScalarEvaluation.print free builtin (firstArg_typed arity typed) arity
+    exact ScalarEvaluation.print free builtin (firstArg_typed arity typed)
+      (tempsList_fills fun a mem => have ⟨t, among⟩ := zip_partner arity.symm mem; (typed a t among).fills) arity
       (fun a t hm => (ih a t hm (steps.argument hm)).1 (by
         rcases scalar t (List.of_mem_zip hm).2 with h | h
         · exact Or.inl h

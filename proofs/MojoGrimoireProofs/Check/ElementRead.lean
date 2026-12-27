@@ -81,10 +81,10 @@ list and the test of a constant index change nothing more. -/
 theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarState} {u : Ty} {i : Expr}
     (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u) (plain : holdsPointer u = false)
     (phase : s.phase ≠ .inst)
-    (keeps : ∀ mid, (checkIndex prog (some (.list u)) i).run s = .ok ((), mid) →
+    (keeps : ∀ mid, (withSlotted false (checkIndex prog (some (.list u)) i)).run s = .ok ((), mid) →
       visible x mid = visible x s ∧ mid.phase = s.phase)
     (ok : (checkIndices prog (.index (.var x) i)).run s = .ok ((), s')) :
-    (checkIndex prog (some (.list u)) i).run s = .ok ((), s') := by
+    (withSlotted false (checkIndex prog (some (.list u)) i)).run s = .ok ((), s') := by
   rw [checkIndices_eq] at ok
   obtain ⟨g, s1, tg, ok⟩ := bind_success ok
   have caught : (tryCatch (placeTy prog (.var x)) (fun _ => pure Ty.unknown) : CheckM Ty).run s =
@@ -99,10 +99,10 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
   obtain ⟨_, s2, typedRun, ok⟩ := bind_success ok
   have typedOk : ((do
       let t ← placeTy prog (.var x)
-      rejectMissingGetter prog (some t)
+      rejectMissingGetter prog i (some t)
       checkSubscriptType prog t i (typeArg prog i)) : CheckM Unit).run s = .ok ((), s) := by
     rw [StateT.run_bind, placeTy_found found, list]
-    show ((do rejectMissingGetter prog (some (.list u)); checkSubscriptType prog (.list u) i (typeArg prog i)) :
+    show ((do rejectMissingGetter prog i (some (.list u)); checkSubscriptType prog (.list u) i (typeArg prog i)) :
       CheckM Unit).run s = _
     rw [rejectMissingGetter_list]
     rfl

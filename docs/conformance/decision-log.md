@@ -226,11 +226,12 @@ compiler destroys it whole on the other path and runs `__deinit__`; the
 model destroys its fields one by one.
 [The entry](decision-log-d0023.md).
 
-### D-0024: a further-indented line after a one-line `if`, `elif` or `else` is skipped (provisional)
+### D-0024: text after a one-line block is dropped (provisional)
 
-Compiler bug, ruled on 2026-12-10 (#930), provisional: a line indented
-further than a one-line `if`, `elif` or `else` block is accepted and never
-run; the model rejects it, as the compiler does after a one-line `while`.
+Compiler bug, ruled on 2026-12-10 for deeper lines after `if` (#930) and on
+2026-12-26 for all of it (#1600), provisional: what follows a one-line `if`,
+`try`, `case` or nested `def`, on its line or on deeper ones, is accepted and
+never run; the model rejects it, as the compiler does after a one-line `while`.
 [The entry](decision-log-d0024.md).
 
 ### D-0025: move the pin to the nightly 1.4.0.dev2026121305

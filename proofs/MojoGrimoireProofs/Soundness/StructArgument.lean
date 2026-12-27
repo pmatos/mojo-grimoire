@@ -53,7 +53,7 @@ theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
   exact passExprMut ordinary fit _ _ rest notStr
     (fun g args eq => (opArg_ordinary (eq ▸ h)).notLate prog) noDrops noTemp isMut noView
     (scalarLocOfGet fragment h notPlace _) (fun _ => typed_fixedIn taken)
-    fun b ref => value ⟨s.slotted, s.slotFrom, b⟩ ref
+    fun b ref => value ⟨s.slotted, s.slotFrom, b, s.owed⟩ ref
 
 /-- An argument of the fragment that is no place, passed to a parameter
 that does not take it `mut`, is typed at the parameter's type. -/
@@ -68,7 +68,7 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
   obtain ⟨notStr, notFun, -⟩ := opArg_forms h
   rw [checkArg_expr h notPlace]
   exact passExprReads ordinary fit _ _ _ rest notStr notFun conv noView (fun _ => typed_fixedIn taken)
-    fun b ref => value ⟨s.slotted, s.slotFrom, b⟩ ref
+    fun b ref => value ⟨s.slotted, s.slotFrom, b, s.owed⟩ ref
 
 /-- A place passed to a parameter that takes a value or borrows one reads
 the state when its own check does, and has the parameter's type. -/
@@ -211,7 +211,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
       (fun _ => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧
         (prm.conv = .mutable → ∃ x, b = .place (.var x)) ∧ MutArgChangeable s.vars b prm) := by
   have here (ref : Bool) : CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b) :=
-    value ⟨s.slotted, s.slotFrom, s.standing⟩ ref
+    value ⟨s.slotted, s.slotFrom, s.standing, s.owed⟩ ref
   have conv := param.1
   by_cases isMut : prm.conv = .mutable
   · by_cases isPlace : ∃ p, b = .place p

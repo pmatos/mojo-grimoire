@@ -58,19 +58,18 @@ theorem evalCall_fun {f : Name} {args : List Expr} {fd : FunDecl} (plain : plain
 
 omit [NoCopies prog] in
 /-- What a call of `print` does. -/
-theorem evalCall_print {args : List Expr} (plain : plainCallee prog "print" = true) (unmarked : Unmarked args)
+theorem evalCall_print {args : List Expr} (plain : plainCallee prog "print" = true)
     (pre early post : List Place)
-    (temps : tempsList args = [] ∨ post = [])
+    (fills : tempsList args = [])
     (k : findFun prog "print" = none) (d : Bool) (n : Nat) :
     ∃ hid, NoTemps hid ∧ evalCall prog (n + 1) env (.call "print" args) pre early post d = nested 1 (do
-      turn
-      let w ← writtenParts (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env) .buffer
-      writeText 1 (w.1 " " "\n")
-      destroyWritten (loadGetter prog n env) w.2
+      let vs ← printLine env (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env)
+      destroyWritten (loadGetter prog n env) (writtenTemps vs)
       dropAll prog n env pre
       Interp.finishCall (destroy prog n) (dropAll prog n env) early [] d hid [] 0 [] (Pure.pure .none) []
       dropAll prog n env post
       Pure.pure (.value .none)) := by
+  have temps : tempsList args = [] ∨ post = [] := .inl fills
   simp only [plainCallee, Bool.and_eq_true] at plain
   have struct : calleeStruct prog "print" = none := by simpa using plain.1.1.1.1
   have method : calleeMethod "print" = none := by simpa using plain.1.1.1.2.1
@@ -89,7 +88,7 @@ theorem evalCall_print {args : List Expr} (plain : plainCallee prog "print" = tr
   have dies : Interp.diesFirst prog env (.call "print" args) = true := by
     simp only [Interp.diesFirst, raisesAtTop, k, struct, Option.any_none, Bool.not_false]
   rw [evalCall]
-  simp only [writes, dies, Bool.and_true, keep, lateDrops, callEnds, struct, callee, turns, writingResult, noWrite, noString, printLine_unmarked unmarked,
+  simp only [writes, dies, Bool.and_true, keep, lateDrops, callEnds, struct, callee, turns, writingResult, endWritten_plain fills, noWrite, noString,
     Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   congr 1
   funext r

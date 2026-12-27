@@ -31,7 +31,9 @@ theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
         simp [StateT.bind, StateT.run, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure,
           Except.pure, bind, Except.bind] at valid
         split at valid
-        · split at valid <;> cases valid
+        · split at valid
+          · cases valid
+          · split at valid <;> cases valid
         · cases valid
 
 end MojoGrimoire.Check.FunctionExitPreservation

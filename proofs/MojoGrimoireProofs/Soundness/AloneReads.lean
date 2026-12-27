@@ -45,7 +45,7 @@ state, reads the state. -/
 theorem typeElementReads {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
     {x : Name} {i : Expr} (locals : LocalVars L R P s.vars) (inL : x ∈ L) (notP : P.lookup x = none)
     (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a) (plain : NotConstruct prog i)
-    (index : ∀ ref, CheckReads (checkExprAs prog ref i) s (ScalarTypedAs prog (Strict s) s.vars i)) :
+    (index : ∀ k ref, CheckReads (checkExprAs prog ref i) (booked s k) (ScalarTypedAs prog (Strict s) s.vars i)) :
     CheckReads (typePlace prog (.index (.var x) i)) s (fun _ => True) := by
   rw [typePlace_index, typePlace_var]
   apply CheckReads.bind (lackedMemberReads prog _ _ s)
@@ -70,7 +70,8 @@ theorem typeElementReads {prog : Program} {s : Check.State} {L R : List Name} {P
     rintro _ rfl
     have fits : checkSubscriptType prog (.list u) i (typeArg prog i) = pure () := rfl
     rw [rejectMissingGetter_list, fits, pure_bind, pure_bind]
-    exact CheckReads.bind (listIndexReads u list str (fun _ h => typed_fixedIn (.inr plain) h) index) fun _ _ =>
+    exact CheckReads.bind (CheckReads.slotted false (listIndexReads u list str (fun _ h => typed_fixedIn (.inr plain) h)
+        (index ⟨false, s.slotFrom, s.standing, s.owed⟩))) fun _ _ =>
       CheckReads.bind (placeTyReads prog s _) fun _ _ => CheckReads.pure _ trivial
 
 /-- Checking a value of the fragment alone reads the state. -/
@@ -94,7 +95,7 @@ theorem aloneReads {prog : Program} {s : Check.State} {e : Expr} {L R : List Nam
         simp only [opListUses, Bool.and_eq_true, List.contains_iff_mem] at avoid
         exact typeElementReads locals avoid.1 h.1 (fun t es eq => by subst i; simp [opExpr] at h)
           (fun str eq => by subst i; simp [opExpr] at h) (opExpr_notConstruct h.2)
-          (checkedScalarExpr mode fragment noTemps locals h.2 avoid.2)
+          (fun k => checkedScalarExpr (s := booked s k) ⟨mode.phase, mode.quiet⟩ fragment noTemps locals h.2 avoid.2)
       | _ => simp [opExpr, fieldRead] at h
     | transferred q => simp [opExpr, fieldRead] at h
     | deref q => simp [opExpr, fieldRead] at h

@@ -63,6 +63,9 @@ theorem checkCallee_ok {prog : Program} {callee : Option FunDecl} {s out : State
   cases callee with
   | none => cases ok; exact ⟨s.raising, rfl⟩
   | some fd =>
+    obtain ⟨_, s1, read, ok⟩ := bind_success (act := get) ok
+    cases read
+    simp only [Bool.false_and, Bool.false_eq_true, ite_false] at ok
     obtain ⟨_, s1, marked, ok⟩ := bind_success (act := checkRaises fd.raises (errorKind prog (raisedTy prog fd))) ok
     have same : s1 = {s with raising := fd.raises.any || s.raising} := by
       rw [checkRaises_ok marked]
