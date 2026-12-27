@@ -268,9 +268,9 @@ commands until it succeeds. Start agents in another worktree with
   one more; a PR of its own then repairs it or moves it to
   [`proofs-broken/`](proofs-broken/README.md). No module of `lean/`
   imports `proofs/`.
-- Until the main soundness theorems hold again, CI runs no pinned-statement
-  check and no fragment widens. The other rules for pinned statements hold
-  unchecked ([proof trust](docs/decisions/lean-model-trust.md#pinned-statements),
+- Only the nightly proofs run checks that the soundness statements read as
+  approved. The rules for pinned statements hold for every PR
+  ([proof trust](docs/decisions/lean-model-trust.md#pinned-statements),
   ADR-2026-12-05-0915, ADR-2026-12-07-1250): a PR that changes only the
   manifest in `docs/pinned-statements/` lands before the Lean that changes a
   pinned statement, and an approval given in chat does not replace it.

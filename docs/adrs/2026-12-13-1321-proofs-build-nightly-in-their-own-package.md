@@ -24,13 +24,16 @@ Tier: direction; area: lean-model
 - A model change never edits `proofs/` to keep it building. A PR of its own
   repairs a proof that broke, or moves it to `proofs-broken/` with what
   rests on it.
-- No CI job runs the pinned-statement check until the main soundness
-  theorems hold again (ADR-2026-12-05-0915).
+- The same nightly run checks that the soundness statements still read as
+  the human approved them. No pull request runs a pinned-statement check
+  (ADR-2026-12-05-0915).
 - The spec documents the model alone. The proofs' sections of the spec are
   on `main` at e9b67a3, for when the proofs come back.
 
 The human ruled this on 2026-12-13 (ADR-2026-12-13-1320). On 2026-12-23
-they ruled that the proofs resume beside the features, the easiest first.
+they ruled that the proofs resume beside the features, the easiest first,
+and on 2026-12-27, once the main soundness theorems held again, that the
+nightly run checks their statements.
 
 ## Why
 

@@ -1,4 +1,4 @@
-import MojoGrimoireCheckImports
+import MojoGrimoireProofsCheckImports
 
 /-!
 The facts that the pinned-statement check compares with its manifest
@@ -15,9 +15,10 @@ are either `null`, for a name that is not a declaration, or an object with:
 * `refs`: the definitions of the package that it refers to (`refs`), each
   of which must be pinned or listed as deliberately unpinned.
 
+It runs from `proofs/`, after a build of the proofs and the model.
 `scripts/check-pinned-statements.sh` runs the copy of this file that the
-base commit holds, from `lean/` after `scripts/build-lean.sh`, so that a PR
-that changes this file is judged by the base's copy.
+base commit holds, so that a PR that changes this file is judged by the
+base's copy, and `scripts/build-proofs.sh` runs this copy.
 
 The fingerprint hashes Lean's terms, so that no custom syntax can hide a
 change; the spec's pins hash a definition's source text instead
@@ -146,7 +147,8 @@ open PinnedStatements Elab Command in
         | throwError "{n} is declared in no module"
       let some mod := env.header.moduleNames[idx.toNat]?
         | throwError "{n} has no module name"
-      let path := "lean/" ++ "/".intercalate (mod.components.map (·.toString)) ++ ".lean"
+      let pkg := if mod.getRoot == `MojoGrimoireProofs then "proofs/" else "lean/"
+      let path := pkg ++ "/".intercalate (mod.components.map (·.toString)) ++ ".lean"
       let some ranges ← findDeclarationRanges? n
         | throwError "{n} has no declaration range"
       let some ci := env.find? n | throwError "{n} is not a declaration"

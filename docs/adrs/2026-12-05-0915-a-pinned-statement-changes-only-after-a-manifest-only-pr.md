@@ -15,9 +15,9 @@ Tier: direction; area: lean-model
   quantify over, `checkProgram`, `checkElaborated`, `elaborateSource`,
   `elabProgram`, `elabStruct`, `runMain` and `run`: the conformance suite
   judges them.
-- The `pinned-statements` hook judges a change by the base commit's copies
-  of its scripts and manifest, and fails a change that allows more and
-  changes any other file.
+- `scripts/check-pinned-statements.sh` judges a change by the base commit's
+  copies of its scripts and manifest, and fails a change that allows more
+  and changes any other file.
 - So a pinned statement changes in two PRs: one that changes only the
   manifest, which the human approves knowing what it allows, then the one
   that changes the Lean.
@@ -27,10 +27,11 @@ Tier: direction; area: lean-model
 The human ruled this on 2026-12-05 (#578) and, for the queueing, on
 2026-12-07.
 
-No CI job runs the check since 2026-12-13, when the proofs left the PR gate
-(ADR-2026-12-13-1321), and none will until the main soundness theorems
-hold again: the check needs them to build. A pinned statement still changes
-only with the human's approval.
+No pull request runs the check since 2026-12-13, when the proofs left the
+PR gate (ADR-2026-12-13-1321): it needs them to build. On 2026-12-27 the
+human ruled that the nightly run of the proofs checks the texts of the
+soundness statements instead. A pinned statement still changes only with
+the human's approval.
 
 ## Why
 
