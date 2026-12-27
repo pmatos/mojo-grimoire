@@ -203,7 +203,7 @@ theorem checkSimple_methodExpr {prog : Program} {s : State} {x name : Name} {arg
     (list : ∀ v, s.vars.find? (·.name == x) = some v → ∃ u sig, v.ty = .list u ∧
       methodSig prog (.list u) name args.length = .ok sig ∧ sig.origin = none) :
     (checkSimple prog fd (.expr (.method (.var x) name args))).run s = (do
-      let _ ← checkExprAs prog false (.method (.var x) name args)
+      let _ ← checkExprAs prog true (.method (.var x) name args)
       if ← tempOrigin prog false (.method (.var x) name args) then
         throw (CheckError.notAPlace name)).run s := by
   have dead : (deadCall prog (.method (.var x) name args)).run s = .ok (none, s) := by

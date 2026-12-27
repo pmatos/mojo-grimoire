@@ -108,6 +108,24 @@ theorem fieldOfValue_readonly (prog : Program) : ∀ p, ReadOnly (fieldOfValue p
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (fieldOfValue_readonly _ _).observed)
 
+/-- Asking for the type of a place, and then going back, changes nothing. -/
+theorem askType_readonly {α : Type} (prog : Program) (q : Place) (f : Ty → α) :
+    ReadOnly (do let s ← get; let t ← placeTy prog q; set s; pure (f t) : CheckM α) := by
+  intro s out b run
+  obtain ⟨_, _, got, run⟩ := bind_success run
+  cases got
+  obtain ⟨t, mid, -, run⟩ := bind_success run
+  cases run
+  rfl
+
+theorem fieldOfSubscript_readonly (prog : Program) (p : Place) : ReadOnly (fieldOfSubscript prog p) := by
+  fun_induction fieldOfSubscript prog p with
+  | case1 | case2 | case3 => exact askType_readonly prog _ _
+  | case4 | case6 => exact Preserves.pure _
+  | case5 => assumption
+
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (fieldOfSubscript_readonly _ _).observed)
+
 theorem requireTransferable_readonly (prog : Program) (p : Place) : ReadOnly (requireTransferable prog p) := by
   unfold requireTransferable
   keep_steps

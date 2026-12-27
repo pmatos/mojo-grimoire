@@ -28,13 +28,22 @@ theorem use_readonly (p : Program) (asRef : Bool) (q : Place) : ReadOnly (usePla
   · exact (read_readonly p q).bind fun t => (readonly_implicit p t).bind fun _ => Preserves.pure t
   · exact read_readonly p q
 
-theorem noOwn_readonly (q : Place) : ReadOnly (noOwnOrigin q) :=
-  (readonly_lookup _).bind fun _ => Preserves.pure _
+theorem noOwn_readonly (q : Place) : ReadOnly (noOwnOrigin q) := by
+  unfold noOwnOrigin
+  split
+  · exact Preserves.pure _
+  · exact (readonly_lookup _).bind fun _ => Preserves.pure _
 
 /-- Whether a place has no origin of its own reads only its root's access
 mode. -/
 theorem noOwn_lowered {s lowered : State} (same : Same s lowered) (q : Place) {b : Bool} {mid : State}
     (run : (noOwnOrigin q).run s = .ok (b,mid)) : mid = s ∧ (noOwnOrigin q).run lowered = .ok (b,lowered) := by
+  unfold noOwnOrigin at run ⊢
+  split at run
+  · cases run
+    exact ⟨rfl,rfl⟩
+  split
+  · next e => cases e
   obtain ⟨v,u,found,done⟩ := bind_success run
   obtain ⟨seen,rfl⟩ := lookup_source _ s u v found
   obtain ⟨w,look,_,access⟩ := same.fwd _ v seen
