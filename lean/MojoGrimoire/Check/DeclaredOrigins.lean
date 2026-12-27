@@ -72,7 +72,7 @@ def registerOrigins (prog : Program) (key : Name) (fd : FunDecl) (byValue : Thun
     && byValue.get then throw (.escapingReference fd.name)
 
 /-- Rejects a function whose origin is not made of its parameters
-(`originNameError`), or of one not passed `read`, `mut`, `ref` or `var`
+(`originNameError`), or of one not passed `read`, `mut`, `ref`, `var` or `deinit`
 (`registerOrigins`, #888). A reference of type
 `None` is declared as any other, and its body rejected (#835).
 When `byValue` holds, a `read` parameter of a type used by value
@@ -90,7 +90,7 @@ def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (key : Na
     pure prm
   registerOrigins prog key fd byValue os
   unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref ||
-      prm.conv == .owned do
+      prm.conv == .owned || prm.conv == .deinit do
     throw (.invalidOrigin fd.name)
 
 end MojoGrimoire.Check

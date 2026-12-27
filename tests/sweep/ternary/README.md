@@ -45,6 +45,8 @@ do not count (rule 3).
      `var x: Float64 = 1 if c else 2` (`lt_*`);
    - otherwise two literals of one kind have their default type:
      `1 if c else 2` is an `Int` (`lt_int`, `lt_arg`, `lt_Of`);
+   - a list literal must become a value of the type expected, or else of the other arm's type. Where that
+     is no list, array or number it is `noMatchingInit`, whichever arm runs (`la_*`);
    - otherwise it is `typeMismatch`: an "ambiguous merge" when each arm
      converts to the type of the other, as `1` and `2.5` do (`tw_i_f`,
      `tn_mutual`), "not compatible" when neither does (`tw_vi_vf`), even
@@ -142,6 +144,8 @@ do not count (rule 3).
      element that it goes to. The old value of an element dies between the
      making of an arm's value and its move (`mn_store_elem`,
      `so_elem_copy`).
+   - An element whose index is a call is found first, once, then the condition runs, and the
+     arm's value goes into the element as it does with a constant index (`ix_*`).
    - Assigned to a variable that an arm itself names, the chosen arm's
      value is made elsewhere when it comes from that variable, and then
      moved in: `x = x if c else mk()` moves twice when `c` holds
@@ -162,7 +166,9 @@ do not count (rule 3).
    raising: a value that an arm moved into the result dies on the error
    edge of a later operand (`ra_xfer`).
 
-8. **A literal condition.** `True` or `False` as the condition skips the
+8. **A condition known when the program is compiled.** A number made there from a text, `Int("1")`
+   or `Float64(s)`, is `ambiguousCall` in the arm that never runs, at any depth, though it is fine
+   in one that may run (`kn_*`). `True` or `False` as the condition skips the
    other arm for the checks of the whole body: an arm that is never chosen
    may read an uninitialized variable, and moves nothing (`dc_uninit_*`,
    `dc_move`). The types of both arms still have to merge (`dc_merge`,
@@ -288,11 +294,12 @@ probes alone.
 
 ## The model
 
-The model follows this rule. Of the 771 probes here and in
+The model follows this rule. Of the 892 probes here and in
 `ternary-types/`, it misses those that `behind.json` lists:
 
 - `or` on what two calls' references refer to: the model copies nothing
   (`op_6`, #1594).
 - `h.a = h.a or h.b`: the model makes the copy first and moves it into the
   field, and the compiler copies into the field (`op_14`, #1594).
-- `x, s[1] = 3, 4` with a setter that takes another type than `Int` (`st_unpacked`, #1753).
+- `Int("1")` in the branch of a `comptime if` that is not chosen is `ambiguousCall` too (`kn_j9`, #1329).
+- `for x, s[1] in …`, whose target may only be names: the model reports the type first (`su_a6`, #1329).

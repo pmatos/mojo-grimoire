@@ -27,6 +27,22 @@ struct Entry:
 
     def reap_value(deinit self) -> V:
         return self.value^
+
+    def _end(deinit self, f: def(var K, var V) thin -> None):
+        f(self.key^, self.value^)
+
+    def _endRead(deinit self, f: def(K, V) thin -> None):
+        f(self.key, self.value)
+        _ = self.value^
+        _ = self.key^
+
+    def _endReadKey(deinit self, f: def(K, var V) thin -> None):
+        f(self.key, self.value^)
+        _ = self.key^
+
+    def _endReadValue(deinit self, f: def(var K, V) thin -> None):
+        f(self.key^, self.value)
+        _ = self.value^
 "
 
 /-- What every dictionary has. -/
@@ -164,6 +180,30 @@ struct Pairs:
     def clear(mut self):
         self._entries.clear()
         self._table = _tableCleared(self._table)
+
+    def deinit_with(deinit self, _ends: def(var K, var V) thin -> None):
+        for _ in range(len(self._entries)):
+            var entry = self._entries._take(0)
+            var taken = entry^
+            taken^._end(_ends)
+
+    def _deinitRead(deinit self, _ends: def(K, V) thin -> None):
+        for _ in range(len(self._entries)):
+            var entry = self._entries._take(0)
+            var taken = entry^
+            taken^._endRead(_ends)
+
+    def _deinitReadKey(deinit self, _ends: def(K, var V) thin -> None):
+        for _ in range(len(self._entries)):
+            var entry = self._entries._take(0)
+            var taken = entry^
+            taken^._endReadKey(_ends)
+
+    def _deinitReadValue(deinit self, _ends: def(var K, V) thin -> None):
+        for _ in range(len(self._entries)):
+            var entry = self._entries._take(0)
+            var taken = entry^
+            taken^._endReadValue(_ends)
 
     def _size(self) -> Int:
         return len(self._entries)

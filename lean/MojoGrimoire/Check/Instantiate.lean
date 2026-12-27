@@ -5,6 +5,7 @@ import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Check.Abandoned
 import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Check.KnownTests
+import MojoGrimoire.Check.LiteralMoves
 import MojoGrimoire.Check.ReachedBodies
 import MojoGrimoire.Check.Inlining
 
@@ -341,7 +342,8 @@ def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
   checkInstBodies prog (elabProgram prog) strict
 
 /-- Runs the type and flow checks on the supplied terms, the last of them on
-their explicit bodies (`checkSplitParts`). Only their success forces the
+their explicit bodies (`checkSplitParts`), after what the literals among the
+arguments of calls move (`withLiteralMoves`). Only their success forces the
 explicit bodies for instantiation. A struct that does not meet a
 requirement of a trait it conforms to is reported between the two, once
 every body has been through the type phase (#1333). Of a program of several
@@ -352,7 +354,7 @@ def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) (edged
     Except Rejection Unit := do
   let missing ← checkDecls terms strict
   let (reached, kept) := flowPart terms
-  checkFlow reached strict (missing.filter (kept ·.decl)) (bodyEnds terms edged).abandonedAt
+  withLiteralMoves terms (checkFlow reached strict (missing.filter (kept ·.decl)) (bodyEnds terms edged).abandonedAt)
   checkSplitParts bodies.get
   checkInstBodies terms bodies.get strict
 

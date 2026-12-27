@@ -139,6 +139,9 @@ order of the steps.
   as that index, `r_ref_getter_index_origin_mut` a getter returning a
   reference passed `mut`, and `r_lit_elem_*` a literal of one element of
   a list beside a getter that changes the list.
+- `ri_*`: a getter that returns a reference into its index, `ref [i]`, passed `mut`, with an `op=`, and beside other
+  operands: with an index that may change and one that may not, two indices, `ref [self, i]`, a list, a value with a
+  destructor, a part of the element, several getters, and a generic struct (`ref_index.cases.json`).
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,
   `op`) or on its own, as the value of a `var` (`var`) or of an assignment

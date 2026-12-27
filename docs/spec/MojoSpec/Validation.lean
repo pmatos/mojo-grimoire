@@ -12,9 +12,7 @@ import MojoSpec.Check.IntInPlace
 import MojoSpec.Check.Exponent
 import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
-import MojoSpec.Check.InputCalls
 import MojoSpec.Check.TableCalls
-import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Builtins
 import MojoSpec.Check.Env
@@ -73,6 +71,7 @@ import MojoSpec.Check.Decorators
 import MojoSpec.Check.Evaluated
 import MojoSpec.Parse.UnfitBody
 import MojoSpec.Check.Inlining
+import MojoSpec.Check.LiteralMoves
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
@@ -169,11 +168,7 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.HashCalls "Signatures of the hash operations" MojoSpec.Check.HashCalls (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.NumberCalls "Signatures of the functions of numbers" MojoSpec.Check.NumberCalls (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.InputCalls "Signatures of the calls on files, input and arguments" MojoSpec.Check.InputCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TableCalls "Signatures of the table operations" MojoSpec.Check.TableCalls (level := 1)}
 
@@ -398,6 +393,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Rounds "The rounds" MojoSpec.Check.Rounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SplitParts "Parts that die where paths split" MojoSpec.Check.SplitParts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LiteralMoves "What literals among arguments move" MojoSpec.Check.LiteralMoves (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.MayRaise "Expressions that may raise" MojoSpec.Check.MayRaise (level := 1)}
 

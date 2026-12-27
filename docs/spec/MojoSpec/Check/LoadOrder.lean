@@ -14,10 +14,12 @@ open MojoSpecSite
 An operand with a deferred getter, or a marked element of an `Int`, is loaded after every operand is evaluated, and so is a literal that contains one. A literal is built then too, and reads its elements' places then. A literal of one `Int` is its element, and is loaded as that element is.
 :::
 
-:::readable MojoGrimoire.Check.refElement
+:::readable MojoGrimoire.Check.selfElement MojoGrimoire.Check.changingMark MojoGrimoire.Check.refElement
 A getter that returns a reference through a `mut` or `ref` `self` gives
 the element itself to an operation that takes its result `mut`: the
 operation changes it through the reference, and no setter stores it back.
+So does a getter that returns a reference into its index, such as `ref [k]`, when all that
+its origin names may change. The call of such a getter is marked when its types are inferred (`changingGetter`).
 :::
 
 :::readable MojoGrimoire.Check.copiedField
@@ -104,7 +106,7 @@ MojoGrimoire.Check.LoadOrder.step 12746471000364449078
 
 MojoGrimoire.Check.copiedField 13902251506028452572
 
-MojoGrimoire.Check.refElement 584049194122678409
+MojoGrimoire.Check.refElement 15432949809608439029
 
 MojoGrimoire.Check.getterCall 5747933740036637947
 
@@ -145,4 +147,8 @@ MojoGrimoire.Check.builtTurn 10790128046573202978
 MojoGrimoire.Check.builtTurn_eq 16143639477156305640
 
 MojoGrimoire.Check.LoadOrder.turns 16489664084334928802
+
+MojoGrimoire.Check.selfElement 7114285299223209708
+
+MojoGrimoire.Check.changingMark 3486285000578347904
 ```

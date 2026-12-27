@@ -36,7 +36,7 @@ MojoGrimoire.Check.overloadedSpanMembers 9537744531430973939
 
 MojoGrimoire.Check.boundSpanMember 7961187009231775564
 
-MojoGrimoire.Check.spanMemberOutside 7337033399001449088
+MojoGrimoire.Check.spanMemberOutside 5341697956739946103
 
-MojoGrimoire.Check.lackedSpanMethod 6736233188453146468
+MojoGrimoire.Check.lackedSpanMethod 10784483769880025778
 ```

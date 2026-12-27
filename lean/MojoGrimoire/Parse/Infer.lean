@@ -47,7 +47,7 @@ of its block, once the calls in it are bound (`bindCalls`, #1740). -/
 def BodyScope.inferStmt (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
     List Stmt × TyEnv :=
   (sc.caseStmt env s rest).getD
-    (sc.inferSimple env (env.takeElement sc.prog (bindCalls sc.prog env (env.entering sc.prog s))) rest)
+    (sc.inferSimple env (env.takeElement sc.prog (bindCalls sc.prog env (env.entering sc.prog (markedStmt s)))) rest)
 
 /-- The statements that find the places in the target of a `for`, whose statements start
 its `body`, when it takes the tuple `x` apart (`keptTargets`, #1819), and what is in
@@ -248,9 +248,10 @@ def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : Stru
 names (`renameOverloads`), then with the methods of traits
 (`supplyTraitMethods`) and each comparison default (`supplyComparisons`)
 supplied, and with a copy of each function with `*xs` for each number of
-arguments, and of each with `**k` for the names of those (`withPacks`, `withKeywords`), so that each declaration of one name stands alone. -/
+arguments, and of each with `**k` for the names of those (`withPacks`, `withKeywords`), and the conversions that a
+subscript may make late (`withLater`), so that each declaration of one name stands alone. -/
 def supplied (prog : Program) : Program :=
-  withPacks (withKeywords (supplyComparisons (supplyTraitMethods (renameInits (supplyDefaultInits (renameOverloads prog))))))
+  withLater (withPacks (withKeywords (supplyComparisons (supplyTraitMethods (renameInits (supplyDefaultInits (renameOverloads prog)))))))
 
 /-- Infers inside every declaration of a program (`supplied`), so that
 each call of an overloaded name names the declaration it runs. The structs that the declarations

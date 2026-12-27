@@ -18,18 +18,17 @@ of each call and method call; a call of an overloaded name names the declaration
 that fits its arguments best (`TyEnv.overloadCall`, #417). A variable takes the
 type of its initial value, `None` for a call that gives nothing, unless
 it declares one. A literal takes the type expected there: that of
-its variable, the place assigned to, the function's result
-when it is returned, the parameter it is passed to, or the elements of what
+its variable, the place assigned to, the function's result,
+the parameter it is passed to, or the elements of what
 holds it. A literal `[e]` of one `Int` element where an
 `Int` is expected is an `Int`, the value of `e`, read as the operand `e`
-is: a place in it once every operand of the operation is evaluated. So inference
+is: a place in it once every operand is evaluated. So inference
 puts `e` there, unless `e` is made only of literals and operators: that
 literal stays, typed `Int`, since Mojo computes no index that holds it at
 compile time. Passed `mut` or `ref`, the literal is a temporary and stays too
 (`inferArg`), and a function that returns a reference expects no `Int` of what
 it returns, which must be a place. A literal of any other length where an `Int`
-is expected is typed `Int` too, and so is each of its elements; the checker
-rejects it. An `Int` is also expected by a list, array or `Int`
+is expected is typed `Int` too, and so is each of its elements, an error. An `Int` is also expected by a list, array or `Int`
 index, and by either operand of an operator other than `and` and `or` whose
 other operand is an `Int`, but for a literal on the left of a comparison
 or arithmetic operation that holds a place whose value is not implicitly
@@ -139,6 +138,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none => let r := inferPlace prog env (.index q i); env.copyOf prog r.place r.ty
     | p => let r := inferPlace prog env p; env.copyOf prog r.place r.ty
   | .call "$turned" [e, _] => inferExpr prog env exp e
+  | .call "$dead" [e] => deadText (inferExpr prog env exp e)
   | .call f args =>
     let typed := Thunk.mk fun _ => inferList prog env (sameTypeMembers prog f args (inferList prog env [] args)) args
     if f == typeCall then writtenTypeValue prog f args else

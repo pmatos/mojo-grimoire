@@ -101,6 +101,17 @@ references in it (`g_l_*_lit_*`, `g_l_*_xim_*`). A store `s[I] = V` takes
 its index as the getter of `s` takes it, whatever its setter takes
 (`r_set_conv_*`, `r_set_ref_lit*`).
 
+An index that an `@implicit` initializer converts is converted by the call of
+the getter, when the getter takes it by value. So in `d[1] + five()`, `five` runs
+first, then `1` is converted, the getter runs and the converted value dies, and
+the setter that stores the element back converts `1` once more (`conv_*`). The
+index itself is read then too: `d[i] + inc(i)` converts the changed `i`
+(`conv_var_*`), while a call in it runs in step 1 (`conv_call_*`). A getter that
+takes its index `ref` needs a place, so there the index is converted in its
+turn, once, also for `op=` and for a store, and dies after the setter
+(`conv_rv_*`, `conv_rr_*`). A value that the program itself makes, `d[U(1)]`, is
+made once, in step 1 (`conv_made_*`).
+
 When a late getter passed `mut` is stored back, each index that its
 setter takes `mut` must be a place that may change, or a reference into
 one. A read-only place is `immutablePlace`, and so is a value built in
@@ -111,7 +122,8 @@ back through its own setter, so only its receiver must be able to change
 index, a getter's too, at any depth: `print(m[g[k]])`, where the getter of `m` changes its index,
 stores the change through the setter of `g` (`back_*`). A getter that returns a reference into
 its index, not into `self`, changes what the index names, and no setter runs, unless the index
-may not change (`back_into_*`). An index that is a variable, an element
+may not change (`back_into_*`, `ri_*`). Where the origin names several places, all of them must be able to
+change, or the setter runs (`ri_both*`, `ri_two*`). An index that is a variable, an element
 of a list or what a getter returning a reference gives is changed through
 that place when the setter changes it (`r_set_conv_mut_index_*`), and a
 literal of one `Int` is a value built for the setter, so it is

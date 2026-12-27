@@ -102,7 +102,7 @@ a setter.
 
 ## Status
 
-The model agrees with all but 10 of the 1,733 probes, which `behind.json` lists. It reads and changes a part of a late subscript as rules 4 and 5
+The model agrees with all but 7 of the 1,733 probes, which `behind.json` lists. It reads and changes a part of a late subscript as rules 4 and 5
 of members-places say, with one index or several, and stores as the rules above
 say. Some wait for `-> ref [self.f]`.
 Three are a form of the compiler bug

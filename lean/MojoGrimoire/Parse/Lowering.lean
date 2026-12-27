@@ -125,6 +125,28 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
     sc.emit (.decl h t (some e.given))
     put (.transfer (.var h))
 
+/-- Declares the variable of a conditional whose arms are views of texts, of the type `t` that `known` gives for
+what an arm that is a `StaticString` shows, if there is one, and how an arm gives its value to it. The
+text of a `StaticString` is held in a variable of its own, for the view to show (#1753). -/
+def BodyScope.eitherText (sc : BodyScope) (known : TyEnv → List (Expr × Option Ty) → Option Ty) (t : Ty) (static : Bool) :
+    LowerM (Name × Ty × (Expr → LowerM Unit)) := do
+  if !static then
+    let h ← hiddenName
+    sc.emit (.decl h t none)
+    return (h, t, fun e => sc.emit (.assign (.var h) e))
+  let text ← hiddenName
+  sc.emit (.decl text .string (some (.str "")))
+  let whole := wholeTextOf (.place (.var text))
+  let env := (← get).env
+  let t := (known env [inferExpr sc.prog env .unknown whole.1]).getD t
+  let h ← hiddenName
+  sc.emit (.decl h t none)
+  pure (h, t, fun e => do
+    if sc.typeOf (← get).env .unknown e == some staticText then
+      sc.emit (.assign (.var text) (.call "String" [e]))
+      sc.emit (.assign (.var h) whole.1)
+    else sc.emit (.assign (.var h) e))
+
 /-- What `m` gives, with nothing that it adds kept. -/
 def dryRun {α : Type} (m : LowerM α) : LowerM α := do
   let before ← get
@@ -170,17 +192,21 @@ inductive ChosenArm where
   | either (flag : Name) (test : Expr) (yes no : ChosenArm)
 
 /-- The arm `arm`, with the hidden variables of its conditionals declared. Unless `alike` holds, each
-place that is no view yet is first a view of all its elements. -/
-def BodyScope.chosen (sc : BodyScope) (alike : Bool) : ViewArm → LowerM ChosenArm
+place that is no view yet is first a view of all its elements, one that only `reads` where another
+place holds such a view. -/
+def BodyScope.chosen (sc : BodyScope) (alike reads : Bool) : ViewArm → LowerM ChosenArm
   | .shown p start stop _ => do
-    if alike || ((← get).env.placeTy sc.prog p) matches some (.listIter ..) then return .shown p start stop
+    let t := (← get).env.placeTy sc.prog p
+    if alike || (if reads then t matches some (.listIter _ (.view .reading)) else t matches some (.listIter ..)) then
+      return .shown p start stop
     let h ← hiddenName
-    sc.emit (.decl h .unknown (some (sliceCall p none none none)))
+    let whole := sliceCall p none none none
+    sc.emit (.decl h .unknown (some (if reads then .method (.deref "$refReading" whole) "as_imm" [] else whole)))
     pure (.shown (.var h) start stop)
   | .either test a b => do
     let flag ← hiddenName
     sc.emit (.decl flag .bool (some (.bool true)))
-    pure (.either flag test (← sc.chosen alike a) (← sc.chosen alike b))
+    pure (.either flag test (← sc.chosen alike reads a) (← sc.chosen alike reads b))
 
 /-- Evaluates the bounds of the arm into the variables `start` and `stop`, where there are any,
 and what its conditionals ask before them. -/
@@ -217,8 +243,9 @@ def BodyScope.chooseView (sc : BodyScope) (test : Expr) (x y : ViewArm) : LowerM
   let nested := x matches .either .. || y matches .either ..
   let types := (x.bases ++ y.bases).map (env.placeTy sc.prog)
   let alike := !nested && types.all (· == types.head?.join)
-  let a ← sc.chosen alike x
-  let b ← sc.chosen alike y
+  let reads := types.any (· matches some (.listIter _ (.view .reading)))
+  let a ← sc.chosen alike reads x
+  let b ← sc.chosen alike reads y
   let first ← hiddenName
   sc.emit (.decl first .bool none)
   let declared (written : Bool) : LowerM (Option Name) := do
@@ -259,13 +286,15 @@ def BodyScope.typeInPlace? (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) 
 
 /-- Whether an assignment to the place `p` stores into it directly: it is a
 variable, what a returned reference points to, or a field or an element of
-one that no setter writes, whose index runs no call. -/
-def storesDirectly (prog : Program) (env : TyEnv) : Place → Bool
+one that no setter writes, whose index runs no call, or any index when what finds the
+place has run before (`found`). -/
+def storesDirectly (prog : Program) (env : TyEnv) (p : Place) (found := false) : Bool :=
+  match p with
   | .var _ => true
-  | .field p _ => storesDirectly prog env p
-  | .index p i => storesDirectly prog env p && !lateBase prog env p (getterOf i) &&
+  | .field p _ => storesDirectly prog env p found
+  | .index p i => storesDirectly prog env p found && !lateBase prog env p (getterOf i) &&
       (declaredMethod prog (env.placeTy prog p) (getterOf i)).isNone &&
-      !exprRunsCall (inferExpr prog env .unknown i).1
+      (found || !exprRunsCall (inferExpr prog env .unknown i).1)
   | .deref _ e => env.refResult prog (inferExpr prog env .unknown e).1
   | _ => false
 

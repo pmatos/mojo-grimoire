@@ -3,15 +3,12 @@
 The probes on which the model is behind the compiler, for the rule in
 [README.md](README.md).
 
-The model agrees on 665 of the 682 probes. It is behind on 17, which step 4
+The model agrees on 764 of the 777 probes. It is behind on 13, which step 4
 of the loop is to model:
 
-- `back_into_*`, `r_ref_getter_index_origin_mut` and
-  `r_set_conv_store_readonly_ref`: a getter that returns a reference into
-  its index, not into its receiver (`-> ref[i] Int`). What takes the
-  element `mut` changes the index in place, and no setter runs. The model
-  stores the element through the setter, or rejects the program as
-  `immutablePlace` where the receiver is only read.
+- `ri_list_r`, `ri_dies_lit` and `ri_part_lit`: `f(g[D(1)])` with a `mut` parameter, where the getter of `g`
+  returns a reference to its index, which may not change. The compiler copies the element into the temporary
+  that the setter stores, so a list is `implicitCopy`; the model copies nothing.
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
   with two arguments. The model reads it in step 1, before the call
   beside it changes `k`.

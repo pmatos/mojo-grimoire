@@ -157,7 +157,7 @@ the result keeps the slots it can denote alive.
 ```pins
 MojoGrimoire.Elab.TyEnv 16700108291627664362
 
-MojoGrimoire.Elab.placeTyOf 6661332522192461651
+MojoGrimoire.Elab.placeTyOf 9430147291210163756
 
 MojoGrimoire.Elab.refCallee 2838935187779579922
 

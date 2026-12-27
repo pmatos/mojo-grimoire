@@ -81,16 +81,17 @@ def renamedTy (f : String → String) : Ty → Ty
 their parameters: the traits that bound a type, or the type of a value. -/
 def openLibrary : List (Name × List (Name × List Name)) :=
   let any := ["AnyType"]
+  let element := ["Movable", "Equatable", "Hashable"]
   let key := ["Copyable", "Deinitable", "Equatable", "Hashable"]
-  [("List", [("T", any)]), ("Optional", [("T", ["Movable", "Deinitable"])]), ("Set", [("T", key)]),
-    ("Dict", [("K", key), ("V", ["Copyable", "Deinitable"])]), ("Array", [("T", any), ("length", ["Int"])]),
+  [("List", [("T", any)]), ("Optional", [("T", any)]), ("Set", [("T", element)]),
+    ("Dict", [("K", element), ("V", ["Movable"])]), ("Array", [("T", any), ("length", ["Int"])]),
     ("SIMD", [("dtype", ["DType"]), ("length", ["SIMDLength"])]), ("Scalar", [("dtype", ["DType"])]),
     ("StaticTuple", [("T", ["ImplicitlyCopyable", "RegisterPassable", "Deinitable"]), ("size", ["Int"])]), ("IndexList", [("size", ["Int"])]),
-    ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Movable", "Deinitable"])]),
-    ("LinkedList", [("ElementType", ["Movable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
+    ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Movable"])]),
+    ("LinkedList", [("ElementType", ["Movable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
     ("DictKeyError", [("K", key)]), ("EmptyOptionalError", [("T", ["AnyType"])]),
     (hashBuilder, [("H", ["Defaultable", "Hasher", "Deinitable"])]),
-    ("Atomic", [("T", ["Copyable", "Deinitable"])]), (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])]),
+    ("Atomic", [("T", ["Copyable", "Deinitable"])]), (sharedOwner, [("T", any)]), (singleOwner, [("T", any)]),
     (maybeOwner, [("T", [])])]
 
 /-- The generic types of the library with a number among their parameters:
@@ -147,7 +148,11 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
       if t == .struct "_" then
         let x := s!"{pre}_{i}"
         (.struct x, [{ kind := .inferred, name := x, bounds := bound.2 }])
-      else openTy p owner n false s!"{pre}_{i}" t
+      else
+        let (u, qs) := openTy p owner n false s!"{pre}_{i}" t
+        -- An optional value can only do what its own value can.
+        let held := match t with | .fn _ r _ => appliedGeneric? r == some "Optional" | _ => false
+        (u, if held then qs.map fun q => if q.bounds == ["AnyType"] then { q with bounds := bound.2 } else q else qs)
     -- `Tuple` alone takes any types, and so does `Variant`.
     if let some g := packedGenerics.find? fun g => top && t == .struct g && !p.structs.any (·.name == g) then
       (appliedTy g [packTy (pre ++ "_Ts")], [{ kind := .variadic, name := pre ++ "_Ts", bounds := ["Movable"] }]) else

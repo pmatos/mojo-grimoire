@@ -79,13 +79,14 @@ convert, both conversions come before the value of `N` is made, and that value
 dies first.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.storedAs
+:::readable MojoGrimoire.Parse.TyEnv.storedAs MojoGrimoire.Parse.TyEnv.convertsIndex
 *Rule: storing a converted value.* In `q[i] = v`, where a struct has a getter
 and a setter, `v` first takes the type that the getter gives. Then the setter
 is called, which converts its arguments in order. When both give and take a
 struct `C`, `v` is converted before `i`, and before each of several indices. When the getter gives an
 $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
-`q[i] = C(4)` is then $`\mathsf{typeMismatch}`.
+`q[i] = C(4)` is then $`\mathsf{typeMismatch}`. An index that the getter takes by `ref` is different: it is
+converted in its turn, before `v`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.bracesHold? MojoGrimoire.Parse.holdsBraces
@@ -105,7 +106,7 @@ MojoGrimoire.Parse.hasConversions 8390402896031042719
 
 MojoGrimoire.Parse.convertsImplicitly 8482793574556429847
 
-MojoGrimoire.Parse.TyEnv.storedAs 4606910266396919486
+MojoGrimoire.Parse.TyEnv.storedAs 2452951204790154506
 
 MojoGrimoire.Parse.constantTurns 5316265460817126126
 
@@ -144,4 +145,6 @@ MojoGrimoire.Parse.turnsBefore 10864709380014259511
 MojoGrimoire.Parse.TyEnv.bracesHold? 6613019979212173373
 
 MojoGrimoire.Parse.holdsBraces 15774544106268592364
+
+MojoGrimoire.Parse.TyEnv.convertsIndex 15414140978243133012
 ```

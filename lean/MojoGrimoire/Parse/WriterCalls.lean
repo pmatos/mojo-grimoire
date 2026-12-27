@@ -91,13 +91,14 @@ def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
 /-- The method call `p.m(args)` of a place of type `t`, when it is the slice of a
 struct (`TyEnv.structSlice`), writes to a writer (`writingCall`), makes a
 dictionary from keys (`TyEnv.fromKeys?`), walks a dictionary (`TyEnv.entriesCall?`) or a text
-(`TyEnv.textIterator?`), gives the first element of a view (`TyEnv.viewReference?`), or is a method of a dictionary or a set that destroys
-what cannot be destroyed (`unmetEntryMethod?`). -/
+(`TyEnv.textIterator?`), gives the first element of a view (`TyEnv.viewReference?`), or is a method of a
+dictionary or a set that destroys
+what cannot be destroyed (`unmetEntryCall?`), or a `deinit_with` that is given a variable (`endedByValue?`). -/
 def TyEnv.earlyCall (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) (m : Name)
     (typed : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   env.structSlice prog p t m typed <|> writingCall prog p t m typed (env.refResult prog) <|>
     env.fromKeys? prog p t m typed <|> env.entriesCall? prog p t m typed <|> env.textIterator? prog p t m typed <|>
     env.viewReference? prog p t m typed <|>
-    (t.bind (unmetEntryMethod? prog · m)).map fun f => (.call f (typed.get.map (borrowedTransfer ·.1)), none)
+    (do unmetEntryCall? prog p (← t) m typed) <|> (do endedByValue? (← t) m typed)
 
 end MojoGrimoire.Parse

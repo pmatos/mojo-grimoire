@@ -155,6 +155,12 @@ getter's result. A *transfer* is a place followed by `^`.
    destination (`ic_va_eT`, `ic_rd_rT`, `ic_rb_rcT`), and so is `^` on a
    value, such as a late getter's result (`sb_ic_lg_vaT`), or on a
    subscript of a struct whose getter returns a reference (`sb_ic_rg_vaT`).
+   What an `Optional` that a call gives holds, `f()[]^`, is
+   `transferFromBorrowed` instead (`uk_c_fopt`, `uk_c_fvar`).
+7. A call on a line of its own that returns a reference copies nothing. It may
+   refer to a value that only this line makes, or to a part of one: a lane of a
+   number, a field of what a call gives, or what a method of such a value refers
+   to. The value then dies after the line (`uk_s*`, `uk_b_st*`, i1525).
 
 **One place, two operands.** While a call runs, a place that one argument
 borrows mutably (`mut`, a mutable `ref`, or `mut self`) cannot also be
@@ -168,6 +174,8 @@ are accepted, the copy taken before the move (`al_ic_mv_xx`,
 field, a reference and the place it points into (`al_ic_mr_xrc`,
 `al_ic_mr_xr`), or any two elements of one list (`al_ic_mm_ee`).
 Different fields of one value do not (`al_ic_mm_tu_n`, `al_ic_self_tu`).
+What a call or a list literal makes for an element is built there, so neither may
+take the value that holds the element: `x.xs[0].xs = [x^]` (`in_*`, i1303).
 
 **Consumed arguments.** A `deinit` argument and a `deinit self` receiver
 are given as to a `var` parameter: a place is copied (`dn_ic_take_x`,
@@ -266,11 +274,9 @@ read again; every value's destructor prints `del N`. A copy is a second
 - `mt_*`: a variable given to several owning destinations of one operation.
 - `fr_*`: the last use of a field that the program assigns, or does not,
   before it reads it again, with a `V` whose copy and move initializers
-  print. Found while probing [conditional expressions](../ternary/README.md)
-  (#1753).
+  print.
 - `cu_*`: a copy into a variable that nothing uses, with a `T` whose copy
-  initializer prints. Found while probing [tuples](../tuples/README.md)
-  (#1332).
+  initializer prints.
 - `cf_*`: a field that is replaced after its last use, or before any use,
   with `T`, `H` and the functions of `fields.template`. Found while
   probing [members](../members-places/README.md) (#1599).
@@ -283,15 +289,15 @@ read again; every value's destructor prints `del N`. A copy is a second
   kind of destination. Both found with random programs over
   [Optional](../optional/README.md) (#1332).
 - `bp_*`: parts of a transfer in parentheses.
+- `in_*`: a new value for an element of the value that is given away (`inside.template`).
+- `uk_*`: with `unkept.template`, calls that return a reference which nothing uses (`uk_s*`,
+  `uk_b_*`), and `^` on what a call's result holds (`uk_c_*`, `uk_t*`).
 
 ## Disagreements with the model
 
-The model agrees with 1,464 of the 1,469 recorded probes here. The others are
-listed in `behind.json` files under #1594, by cause:
-
-- A generic copy at the last use of a reference that another overload with the same
-  variable name copies: the model copies in both (`rg_12`).
-- The folded issues' probes still listed before this family: i1204, i1303, i1525, i758_2.
+The model agrees with all but one of the recorded probes here. `rg_12` is listed under #1594:
+a generic copy at the last use of a reference that another overload with the same
+variable name copies is made in both.
 
 ## Folded issues
 

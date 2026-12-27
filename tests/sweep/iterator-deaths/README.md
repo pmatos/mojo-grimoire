@@ -37,6 +37,9 @@ copy has 100 more than its original.
      (`fr_d1` to `fr_d5`, `fr_d7`, `fr_a6`, `fr_a11`, `fr_a14`). The body may then give the variable another list (`fr_d8`).
    - `_` is no such name, and neither is a pattern: with them the list lives until the loop ends (`fr_d10`, `fr_d11`, `fr_d12`).
    - A later use of the list, in the body or in a loop around it, keeps it, and so does `_ = p` (`fr_a4`, `fr_a8`, `fr_a15`, `fr_a16`, `fr_a17`, `fr_d9`).
+   - A use of the name that never runs is no use: under `if False`, in the `else` of `if True`, in `while False`, after `False and`,
+     after a `continue`, in the part of a conditional that is never chosen, and in an `except` that nothing reaches (`fr_n_*`,
+     `fr_d15`). It is checked all the same: `p.n = 3` there is `immutablePlace` (`fr_n_asg2`).
 4. **A body that always leaves the loop** (`br_*`), as `print(x.n); break` does. The loop needs its iterator for one element alone.
    - First the element makes all its moves. Then what the iterator still holds dies, before the body: for `zip` in the order of its arguments,
      and for `product` first the element that it keeps, then its iterators from the last to the first, an inner
@@ -65,5 +68,6 @@ copy has 100 more than its original.
 
 ## What is left
 
-- `fr_d15`: a use under `if False:` does not keep the list (#1592).
+- `fr_n_tern` and `fr_n_tryy`: a use in the part of a conditional that is never chosen, and in an `except` that
+  nothing reaches, still keeps the list (#1592).
 - `rf_m3` and `rf_m9`: a `product` made beside another over the same list, which nothing asks for an element (#1329).

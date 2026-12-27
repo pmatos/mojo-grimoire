@@ -271,4 +271,4 @@ design is in
 [semantics-typed-errors.md](../../../docs/decisions/semantics-typed-errors.md).
 
 Left: a call where a type stands, as after `raises` (`ty_call`), which is a part of
-[syntax](../syntax/README.md), and the class of four rejections (`wt_genc`, `r_typ_cond`, `ec_len`, `er_len`).
+[syntax](../syntax/README.md), and the class of three rejections (`wt_genc`, `ec_len`, `er_len`).

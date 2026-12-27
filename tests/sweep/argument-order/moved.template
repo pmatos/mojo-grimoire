@@ -1,0 +1,166 @@
+struct T(ImplicitlyCopyable, Equatable):
+    var n: Int
+    var t: String
+
+    def __init__(out self, n: Int):
+        self.n = n
+        self.t = "t"
+
+    def __eq__(self, o: T) -> Bool:
+        return self.n == o.n
+
+    def f(self, q: List[T]):
+        print("f", len(q), self.n)
+
+    def g(var self, q: List[T]):
+        print("g", len(q), self.n)
+
+    def h(mut self, q: List[T]):
+        print("h", len(q), self.n)
+
+
+struct G:
+    var t: T
+
+    def __init__(out self, n: Int):
+        self.t = T(n)
+
+    def __getitem__(ref self, i: Int) -> ref[self.t] T:
+        print("get", i)
+        return self.t
+
+    def r(ref self) -> ref[self.t] T:
+        return self.t
+
+
+struct H:
+    def __init__(out self):
+        pass
+
+    def m(self, q: List[T], r: T):
+        print("m", len(q), r.n)
+
+    def __getitem__(self, q: List[T], r: T) -> Int:
+        return len(q) + r.n
+
+
+struct C:
+    var n: Int
+
+    def __init__(out self, q: List[T], r: T):
+        self.n = len(q) + r.n
+
+
+def li(q: List[T], n: Int):
+    print(len(q), n)
+
+
+def il(n: Int, q: List[T]):
+    print(len(q), n)
+
+
+def ls(q: List[T], s: String):
+    print(len(q), s)
+
+
+def lm(q: List[T], mut r: T):
+    print(len(q), r.n)
+
+
+def lr(q: List[T], ref r: T):
+    print(len(q), r.n)
+
+
+def lt(q: List[T], r: T):
+    print(len(q), r.n)
+
+
+def lo(q: List[T], var r: T):
+    print(len(q), r.n)
+
+
+def ll(q: List[T], r: List[T]):
+    print(len(q), len(r))
+
+
+def ln(q: List[List[T]], r: T):
+    print(len(q), r.n)
+
+
+def ld(q: Dict[Int, T], r: T):
+    print(len(q), r.n)
+
+
+def la(q: Array[T, 1], r: T):
+    print(q[0].n, r.n)
+
+
+def num(t: T) -> Int:
+    print("num", t.n)
+    return t.n
+
+
+def idt(ref t: T) -> ref[t] T:
+    print("id", t.n)
+    return t
+
+
+def mk() -> List[T]:
+    return [T(5)]
+
+
+def lix(q: List[T], r: List[Int]):
+    print(len(q), len(r))
+
+
+def ll3(n: Int, q: List[T]) -> Int:
+    return n + len(q)
+
+
+def ltt(q: List[T], r: Tuple[Int, Int]):
+    print(len(q), r[0])
+
+
+def lop(q: List[T], r: Optional[Int]):
+    print(len(q), r.value())
+
+
+@fieldwise_init
+struct FN(Movable):
+    var n: Int
+    var q: List[T]
+
+
+@fieldwise_init
+struct NF(Movable):
+    var q: List[T]
+    var n: Int
+
+
+@fieldwise_init
+struct FT(Movable):
+    var n: T
+    var q: List[T]
+
+
+@fieldwise_init
+struct TF(Movable):
+    var q: List[T]
+    var n: T
+
+
+def gen[U: Copyable](q: List[U], r: U):
+    print(len(q))
+
+
+def vari(*q: List[T]):
+    print(len(q))
+
+
+def takes(*q: T):
+    print(len(q))
+
+
+#each
+$body
+#end

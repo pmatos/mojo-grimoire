@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.ForLoop.counting
+:::readable MojoGrimoire.Parse.ForLoop.counting MojoGrimoire.Parse.ForLoop.unread MojoGrimoire.Parse.ForLoop.needs
 *Rule: a loop that only counts.* When the body never uses the name of the loop, nothing refers to the elements. A list that
 nothing else needs dies before the first round, and the body may give its variable another list:
 
@@ -21,6 +21,19 @@ for x in xs:     # xs dies here
 
 So it is with `iter(xs)`, `reversed(xs)`, a slice and an iterator that a variable holds. The name `_` and a pattern keep the
 list until the loop ends, and so does an array.
+
+A use in a part of the body that never runs does not count. It is checked all the same, so that to assign to a name
+that may not change is an error there too.
+:::
+
+:::readable MojoGrimoire.Parse.reachedCond MojoGrimoire.Parse.reachedStmt MojoGrimoire.Parse.reachedBlock
+*Definition: the parts of a body that run.* A branch that a literal condition does not take never runs, nor does the body of
+`while False`, the right operand of `False and` and of `True or`, or what stands after a `break`, a `continue` or a
+`return`.
+:::
+
+:::readable MojoGrimoire.Parse.assignsTo MojoGrimoire.Parse.blockAssignsTo
+*Definition: assignments to a name.* `x = v`, `x.f = v` and `x[i] = v` assign to `x`, in any branch.
 :::
 
 :::readable MojoGrimoire.Parse.runsOnce
@@ -36,11 +49,25 @@ with one move less than in a loop that goes on, when the body uses it.
 :::
 
 ```pins
-MojoGrimoire.Parse.ForLoop.counting 15808143772881766723
+MojoGrimoire.Parse.ForLoop.counting 15397637905645107906
 
 MojoGrimoire.Parse.runsOnce 16605441671825815999
 
 MojoGrimoire.Parse.heldUses 6355148359714654769
 
 MojoGrimoire.Parse.ForLoop.asking 11757152376766165843
+
+MojoGrimoire.Parse.ForLoop.unread 15995718747896172641
+
+MojoGrimoire.Parse.ForLoop.needs 17098356586770465881
+
+MojoGrimoire.Parse.reachedCond 11781762830442540466
+
+MojoGrimoire.Parse.reachedStmt 5877897210246794196
+
+MojoGrimoire.Parse.reachedBlock 5428400135336301356
+
+MojoGrimoire.Parse.assignsTo 5617672254979359881
+
+MojoGrimoire.Parse.blockAssignsTo 1901190005753875398
 ```

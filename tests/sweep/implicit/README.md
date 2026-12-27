@@ -99,7 +99,8 @@ call: they are all evaluated before the first of them is converted
      what the conversion makes (`refbind`, `vref`, `vref2`, `ra_1`, `rb_12`), like a value
      of the type itself (`ra_9`, `ra_11`). It takes nothing that lies in no memory: a
      value of `Int`, `Float64` or another type that is kept in registers is
-     `escapingReference` (`ra_3`, `ra_5`, `rb_1`), while an `Optional`, a `String`, a list and
+     `escapingReference` (`ra_3`, `ra_5`, `rb_1`), and so is `None`, written, given by a call or
+     by a conditional (`rb_17`, `rf_*`), while an `Optional`, a `String`, a list and
      a tuple literal are fine, with a type written or not (`ra_6`, `ra_14`, `rb_2`,
      `rb_5`). A tuple that a function returns is not (`rb_13`). A value that does not
      convert is `typeMismatch` (`ra_4`, `ra_13`, `rb_19`).
@@ -147,5 +148,4 @@ such as a misplaced decorator. `bindings.template` is for `ref` variables, `ra_*
 
 ## The model
 
-The model follows this rule on every probe but `rb_17`, `ref r = None`, which it accepts
-(#1753).
+The model follows this rule on every probe.

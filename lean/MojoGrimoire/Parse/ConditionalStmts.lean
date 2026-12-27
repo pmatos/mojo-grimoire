@@ -38,9 +38,15 @@ def storedAs? (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Option (Pl
 
 /-- Whether `p op= e` calls the getter once, and stores what the operator gives
 with one call of the setter: `p` is a number that a getter reads and a setter
-writes (`lateElement`), with several indices or with one that a getter gives. -/
+writes (`lateElement`), with several indices or with one that a getter gives or that the setter converts
+again (`TyEnv.convertsIndex`). -/
 def TyEnv.storesNumber (prog : Program) (env : TyEnv) (p : Place) : Bool :=
-  ((if let .index _ i := p then severalIndices i else false) || env.lateIndex prog p) && lateElement prog env p
+  lateElement prog env p && (env.lateIndex prog p || match p with
+    | .index q i => severalIndices i || hasConversions prog &&
+        match declaredMethod prog (env.placeTy prog q) (getterOf i), declaredMethod prog (env.placeTy prog q) (setterOf i) with
+        | some (_, getter), some (_, setter) => env.convertsIndex prog getter setter (indexValues i) []
+        | _, _ => false
+    | _ => false)
 
 /-- The type of the variable that a declaration with the type `t` and a value makes, where
 `t` is a view of what a variable in scope holds: the value has the type `t`, and
@@ -122,8 +128,9 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.emit (.assign p f.start)
       sc.fill p f
       return []
-    match (if storesDirectly prog env p then sc.madeInPlace? env exp e else none) with
+    match (if storesDirectly prog env p true then sc.madeInPlace? env exp e else none) with
     | some (u, c, a, b) =>
+      let p ← if storesDirectly prog env p then pure p else sc.hoistPlace (← sc.lowerPlace p)
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
       pure []
     | none =>
@@ -279,6 +286,7 @@ of `e`. -/
 def BodyScope.lowerHead (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt × TyEnv × Expr :=
   let (held, e) := env.eitherIn sc.prog e
   if !Expr.splits sc.prog env e then ([], env, e) else
+  let e := Id.run (Expr.visit (markedConditional 8) e)
   let e := if Expr.names compCall e then ((Expr.visit (freshTargets clauseDepth) e).run env.vars.length).1 else e
   let (e, st) := (do held.forM sc.emit; sc.lower .unknown e).run { env }
   (st.done.reverse, st.env, e)

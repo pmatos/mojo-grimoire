@@ -125,6 +125,8 @@ blanks the slot before running the destructor. Conditional cleanup skips
 a wholly empty slot. An attempt to destroy a partly built struct is stuck.
 In memory with addresses, the end of a struct with trivial destruction changes nothing: its
 bytes stay, and memory that no store has filled needs no value to end.
+So do those of a number, a field for example, that dies in a variable whose address is known: a pointer
+made of that address still reads it.
 :::
 
 :::readable MojoGrimoire.Interp.nested
@@ -277,7 +279,7 @@ MojoGrimoire.Interp.StepM 2952041507264651794
 
 MojoGrimoire.Interp.goneAt 10112762572135303879
 
-MojoGrimoire.Interp.keepsBytes 8303010233386789414
+MojoGrimoire.Interp.keepsBytes 5673478252607676673
 
 MojoGrimoire.Interp.noteArray 5066616175964640631
 

@@ -27,6 +27,8 @@ import MojoSpec.Parse.SmallSource
 import MojoSpec.Parse.NumericSource
 import MojoSpec.Parse.LoggerSource
 import MojoSpec.Parse.RandomSource
+import MojoSpec.Check.SystemCalls
+import MojoSpec.Check.InputCalls
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -100,3 +102,7 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.RandomSource "Random numbers of the library" MojoSpec.Parse.RandomSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.InputCalls "Signatures of the calls on files, input and arguments" MojoSpec.Check.InputCalls (level := 1)}

@@ -8,7 +8,7 @@ An assignment of a value that a call, a method call, an initializer or a
 copy builds in place ends the value it replaces once the operation's
 operands are read, before it runs: the compiler builds the new value
 there. For an element of a list or an array, that is the old element; for
-`r = e` through a reference bound with `ref`, the value `r` points to. That
+`r = e` through a reference bound with `ref`, the value `r` points to, and for `r.x = e` its field. That
 is so unless the operation reads by reference a place that overlaps the old
 value, or a place that holds it, which keeps it alive to the store; then
 the old value dies when the new one is stored. So it does when the
@@ -99,14 +99,14 @@ def opRaises (prog : Program) (env : TyEnv) : Expr → Bool
   | _ => false
 
 /-- The places that an assignment to `p` replaces the value of: those a
-reference bound with `ref` may point into, or the places an element names,
-each reference among them replaced by the places it may point into. Any
-other place is a whole slot, which the assignment defines, or a field,
+reference bound with `ref` may point into, or the places that an element or a
+field of what a reference points to names, each reference among them replaced by the places it may point into. Any
+other place is a whole slot, which the assignment defines, or a field of a variable,
 whose old value dies where `elabAssign` places it. -/
 def replacePlaces (ctx : Ctx) (p : Place) : Option (List Place) :=
   match p with
   | .var x => (ctx.sl.binds.lookup x).map (·.map (·.place))
-  | p => if splitPlace.indexed p then some ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place)) else none
+  | p => if splitPlace.indexed p || (ctx.sl.binds.lookup (splitPlace p).1).isSome then some ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place)) else none
 
 /-- Whether the old value in the place `p` dies before `e` builds the new one
 there from the places `qs`: no place that `p` replaces overlaps one of `qs`, and `e` cannot

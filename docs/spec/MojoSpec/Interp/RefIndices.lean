@@ -29,6 +29,12 @@ stored by a setter, is stored back by that setter once the outer one has changed
 for the call, and the setter changes only that copy.
 :::
 
+:::readable MojoGrimoire.Interp.setterArgs
+*Definition: the arguments of the setter.* The setter that stores back what a call changed takes the index
+that the getter read. A `var` parameter takes it for good: the index dies when the setter ends. A
+value that is made anew for the setter is not kept anywhere else either.
+:::
+
 :::readable MojoGrimoire.Interp.indexedRef (pin := MojoGrimoire.Interp.Result.read)
 *An indexed place.* A list or array index locates the element at
 that position. The one lane of an `Int` shares its location, and that of a
@@ -60,4 +66,6 @@ MojoGrimoire.Interp.changedIndex 2240165312785173819
 MojoGrimoire.Interp.readIndices 12782152819519314630
 
 MojoGrimoire.Interp.readArgs 8598925322671314997
+
+MojoGrimoire.Interp.setterArgs 13173942569275913043
 ```

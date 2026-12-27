@@ -144,7 +144,7 @@ element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 :::
 
 ```pins
-MojoGrimoire.Parse.bindTarget 7128128299913640079
+MojoGrimoire.Parse.bindTarget 2620935167206880608
 
 MojoGrimoire.Parse.savesIndices 12069769460793380870
 
@@ -182,7 +182,7 @@ MojoGrimoire.Parse.movedPlace 6898935761014254275
 
 MojoGrimoire.Parse.inPlaceStruct 1886211704370168373
 
-MojoGrimoire.Parse.inPlaceThrough 1888544836474958626
+MojoGrimoire.Parse.inPlaceThrough 12125839982435074169
 
 MojoGrimoire.Parse.inPlaceCall 3495695606813325179
 

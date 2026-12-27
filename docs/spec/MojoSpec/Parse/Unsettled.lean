@@ -47,7 +47,7 @@ arguments there instead (`genericValue?`).
 have no type in common, each arm's own errors come first. The name of several
 functions has none of its own beside an arm that has a type, so
 `ko if b else 1` is the error of the two arms. A method named without a call has an
-error of its own there.
+error of its own there, and the list literal `[]` has none.
 :::
 
 :::readable MojoGrimoire.Parse.settledRight
@@ -70,7 +70,7 @@ MojoGrimoire.Parse.functionSubscript? 10408575250054376561
 
 MojoGrimoire.Parse.unsettledSubscript? 4183807725396580140
 
-MojoGrimoire.Parse.discardedArm 11244734943029720178
+MojoGrimoire.Parse.discardedArm 580101868510199388
 
 MojoGrimoire.Parse.updateValue 14649464891417522763
 

@@ -22,6 +22,8 @@ When the table is built anew, every element moves twice, in the order of the pla
 - `s.pop()` moves out the element that was stored last, and raises when
   there is none.
 - `s.clear()` destroys every element and keeps the size of the table.
+- `s^.deinit_with(f)` ends $`s` and calls `f` with each element, which moves once, in the order of
+  the places in the table. An element that `f` only borrows dies after its call.
 - `len(s)` is the number of elements, $`s` is true when it has one, and
   `x in s` looks for an element that equals $`x`.
 :::
@@ -56,7 +58,7 @@ were first stored, and its elements are written as those of a list are.
 :::
 
 ```pins
-MojoGrimoire.Parse.setSource 16631165531423252319
+MojoGrimoire.Parse.setSource 12418522180108857532
 
 MojoGrimoire.Parse.copiedSetSource 2186450422028905084
 

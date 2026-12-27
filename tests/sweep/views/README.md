@@ -92,8 +92,9 @@ The probes named `cv_*`, `op_*`, `mb_*`, `sl_*` and `mt_ty_*` are in `view-types
    - `xs[a:b] if c else ys[d:e]` is a view with both origins, and only the
      bounds of the chosen arm run, after `c` (`mx_ternary_views_*`,
      `tn_bounds*`). A list is an arm beside a view of the same list, as the
-     view of all of it (`mx_ternary_list_view`, `tn_same_list_last`), but
-     beside a view of another list it is `typeMismatch` (`tn_other_list*`).
+     view of all of it (`mx_ternary_list_view`, `tn_same_list_last`), also where that view is
+     in a variable (`cv_x*`, `cv_v*`), but beside a view of another list, or moved with `^`, it
+     is `typeMismatch` (`tn_other_list*`, `cv_v1`, `cv_x6`).
    - An arm may be such an expression itself, on either side and as deep as
      one likes: the view has the origins of all the arms, and only the
      conditions and bounds on the way to the chosen arm run (`tn_nested`,
@@ -260,14 +261,12 @@ copy and `M` can only move.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 1,242 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 1,360 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 1,213 of them. The others
+each result. The model has the rule: it agrees on 1,337 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:
 
 - a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #1329);
-- a conditional expression with a view beside a whole list in an operand
-  (`cn_7`, #1753);
 - `repr` of a view parameter with an open origin (`rp_5`, #1329);
 - which of two errors of one call comes first (`er_uninit_vs_inval`,
   `qd_uninit_vs_inval_ref`, #1329);
