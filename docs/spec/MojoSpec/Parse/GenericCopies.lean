@@ -45,7 +45,8 @@ ref r = make()
 take(r)
 ```
 
-the first call moves its value and the second one copies it.
+the first call moves its value and the second one copies it. Functions of one name are told apart, so a `ref r` in one says nothing of a variable `r`
+in another.
 :::
 
 ```pins
@@ -68,5 +69,5 @@ MojoGrimoire.Parse.Stmt.blockRefNames 3259763903068495790
 
 MojoGrimoire.Parse.FunDecl.refNames 16049493076293066513
 
-MojoGrimoire.Parse.withHeldCopies 4633760735971285352
+MojoGrimoire.Parse.withHeldCopies 12491369959063329688
 ```

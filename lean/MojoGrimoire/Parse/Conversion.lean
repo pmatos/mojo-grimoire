@@ -205,6 +205,7 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
     | [(.int n, _)] => some (.unary .truth (.num (.bool (n != 0))), some .bool)
     | [(.num (.literal x), _)] => some (.unary .truth (.num (.bool x.literalBool)), some .bool)
     -- Not even the call `Bool(True)` is a constant.
+    | [(e@(.num (.int x)), _)] => some (.unary .truth (.unary (.cast (.int x.kind)) e), some .bool)
     | [(e, some .bool)] =>
       some (.unary .truth (if (Expr.folding e).test.isSome then .unary (.cast .bool) e else borrowedTransfer e), some .bool)
     | [(e, u)] =>
@@ -231,6 +232,11 @@ def writtenLength (prog : Program) (x : Name) : Option Int := do
   let [.array _ n] ← appliedArguments prog (tupleName [x]) | none
   pure n
 
+/-- The bound `m` that every value of the vector or number type `v` has (`numberBound`). -/
+def laneBound? (v : VectorTy) (m : Name) : Option (Expr × Option Ty) := do
+  let bound ← numberBound v.lane m
+  return if v.length == 1 then (bound, some v.ty) else filled v v.lane bound
+
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
 is a number, which its type alone gives, the length of an array's type
@@ -241,7 +247,7 @@ def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr �
   let case := match p with
     | .field (.var x) m => caseOfEnum prog ((env.lookup x).getD (.struct x)) m
     | _ => none
-  env.textMember prog p <|> case <|> env.typeConstant prog p <|> methodNamed prog (fun x => (env.lookup x).isSome) p <|> bound <|>
+  env.textMember prog p <|> case <|> env.typeConstant prog p <|> env.parametricValue prog p <|> methodNamed prog (fun x => (env.lookup x).isSome) p <|> bound <|>
     env.typeMemberValue prog p
 where
   /-- The bound or the length of a type of numbers, and the case of a field. -/
@@ -259,8 +265,7 @@ where
       if (findStruct prog "SIMDLength").any isLibraryLength then
         return (.call "SIMDLength" [.int v.length], some lengthTy)
       if v.length != 1 then return (.int v.length, some .int)
-    let bound ← numberBound v.lane m
-    return if v.length == 1 then (bound, some v.ty) else filled v v.lane bound
+    laneBound? v m
   | .field (.deref _ (.num (.literal _))) m => (literalConstant m).map (·, some float64)
   | .field p m => do caseOfEnum prog (← env.placeTy prog p) m
   | _ => none

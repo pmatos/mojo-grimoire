@@ -113,12 +113,14 @@ and [enums](../enums/README.md) the types with cases, point 9.
      nothing. What is read is kept until its last use, and what a failed case has
      read dies before the next case, the last first. `p | q` reads its elements
      again on each side, and they are gone after it, so a name in it for a new
-     value is `uninitializedUse` (`da_*`). `p as a` reads once.
+     value is `uninitializedUse` (`da_*`). But `var a` in each side is one variable, which the side that reads the element
+     fills (`chosen_elements*`). `p as a` reads once.
    - `var a` for such an element is the value itself, with no copy, but moves out of
      it when the case has an `if` (`ce_*`, `db_*`). `ref a` for one that is passed
      in registers is `escapingReference`, and a new tuple or `Optional` of such
      values can be looked at only once (`da_*`). A getter that returns a reference
-     is called once for each part.
+     is called once for each part, and a name in `p | q` stands for the reference that its side got. The model asks for it
+     once more there (`chosen_elements*`, `chosen_references*`, #1329).
    - After a name with `*`, `len` is asked again and the slice is made by
      `__getitem__` of a `Slice`, whose end is `None` when nothing follows (`cr_*`).
    - A tuple or list pattern may stand left of an assignment and in a

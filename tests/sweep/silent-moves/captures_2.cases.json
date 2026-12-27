@@ -1,0 +1,4 @@
+{"template": "captures.template", "cases": [
+{"name": "cap_w4_40", "statements": ["def main():\n    var w = T(8)\n    def g() {imm w}:\n        print(\"g\", w.n)\n    var y = T(1)\n    def h() {var y, imm g}:\n        g()\n        print(y.n)\n    h()\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 8", "new 1", "copy 1", "del 1", "g 8", "101", "del 101", "del 8", "end"]},
+{"name": "cap_w4_41", "statements": ["struct Q:\n    var w: T\n    def __init__(out self):\n        self.w = T(8)\n    def go(self):\n        def f() {imm}:\n            var y = T(1)\n            ownr(y, self.w)\n        f()\ndef main():\n    Q().go()\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 8", "new 1", "move 1", "ownr 1 8", "del 1", "del 8", "end"]}
+]}

@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "P 2 3",
+    "mlget 2",
+    "get 2",
+    "mlset [7, 1]",
+    "3 0",
+    "2 2 1 1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

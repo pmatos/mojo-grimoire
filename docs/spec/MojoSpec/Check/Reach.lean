@@ -14,6 +14,11 @@ open MojoSpecSite
 A Boolean literal, an integer literal, arithmetic on integer literals, comparisons of two such integers or two Booleans, and a sign, negation or a truth test of one of these values can decide a path. Arithmetic keeps the exact integer until conversion. For example, `2 + 3 < 4` rules out a branch. A test of a variable leaves both paths possible, even when its initial value is a literal.
 :::
 
+:::readable MojoGrimoire.Check.scalarLike MojoGrimoire.Check.scalarFlow MojoGrimoire.Check.scalarLiteral
+Numbers of one integer type decide a path in the same way: `UInt32(1) + 1 == 2`, `~UInt8(7) > 0` or `True ^ False`. The arithmetic is that of the type, so it wraps around. A division, a remainder,
+a power, a conversion of a value, a bound such as `Int.MAX` and an operation on floating-point numbers are calls, and leave both paths possible.
+:::
+
 :::readable MojoGrimoire.Check.canTake
 A literal condition keeps only the edge for its value. No inner test can reopen an unreachable path. Names and types are still required along every path.
 :::
@@ -39,6 +44,12 @@ so that it may not raise is reported after the errors of that operation (`reject
 :::
 
 ```pins
+MojoGrimoire.Check.scalarLike 17355370830509831680
+
+MojoGrimoire.Check.scalarFlow 9994681705298720799
+
+MojoGrimoire.Check.scalarLiteral 13719891494325576543
+
 MojoGrimoire.Check.FlowLiteral 16601176972134882798
 
 MojoGrimoire.Check.FlowLiteral.truth 5520459582159077229
@@ -51,7 +62,7 @@ MojoGrimoire.Check.FlowLiteral.binary 7944979259846879009
 
 MojoGrimoire.Check.flowLiteral 6067727566268822519
 
-MojoGrimoire.Check.canTake 1204952262743461286
+MojoGrimoire.Check.canTake 744450024230921119
 
 MojoGrimoire.Check.shortCircuit 18196642858729402467
 

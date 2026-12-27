@@ -250,10 +250,9 @@ another feature, whose issue the list names. [list-targets](../list-targets/READ
 their own lists.
 
 - Which of two errors comes first when one is an unknown decorator (`sa_1`, `sa_2`, `sa_15`, #1329).
-- `var a` in each alternative of a pattern for a sequence of the program's own (`order4_c1`, `order5_*`, #1594).
 - A list pattern for a type (`type_list_pattern`, #1329).
 - The order of literals, a likely bug of the compiler (`int_wrap`, #177), and a name of a part
-  returned or set as a reference (`rs_ret_ref`, #1592, and `db_refsetor`, #1329).
+  returned or set as a reference (`rs_ret_ref` and `db_refsetor`, #1329).
 
 The random programs of the predictors were also run by the model: 12,000
 that match values and 16,000 that call `__eq__`. It printed what the

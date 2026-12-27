@@ -130,6 +130,20 @@ theorem deathsAmong_source (es : List Expr) (h : sourceOperands es = true) : dea
     simp only [deathsAmong] at this
     simp [deathsAmong, he, this]
 
+/-- An operand of source has no drops. -/
+theorem bareElement_source (e : Expr) (h : e.sourceSyntax = true) : bareElement e = (e, []) := by
+  cases e <;> first | rfl | simp [Expr.sourceSyntax] at h
+
+/-- No variable dies at an element read late among the operands of source. -/
+theorem lateDeaths_source (es : List Expr) (h : sourceOperands es = true) : lateDeaths es = [] := by
+  induction es with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [sourceOperands, Bool.and_eq_true] at h
+    have := ih h.2
+    simp only [lateDeaths] at this
+    simp [lateDeaths, bareElement_source e h.1, this]
+
 mutual
 /-- Reading moves as transfers preserves every place occurring in source. -/
 theorem unmovePlace_source (p : Place) (h : p.sourceSyntax = true) : unmovePlace p = p := by
@@ -148,7 +162,8 @@ theorem unmoveExpr_source (e : Expr) (h : e.sourceSyntax = true) : unmoveExpr e 
   | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .method .. | .call ..
     | .list .. | .listInit .. | .callValue .. =>
     simp [Expr.sourceSyntax] at h
-    simp [unmoveExpr, unmovePlace_source, unmoveExpr_source, unmoveExprs_source, deathsAmong_source, dyingOnce, *]
+    simp [unmoveExpr, unmovePlace_source, unmoveExpr_source, unmoveExprs_source, deathsAmong_source, dyingOnce, lateDeaths_source,
+      bareElement_source, sourceOperands, *]
 termination_by structural e
 
 /-- So does it every operand in a source argument list. -/
@@ -157,9 +172,25 @@ theorem unmoveExprs_source (es : List Expr) (h : sourceOperands es = true) : unm
   | [] => rfl
   | _ :: _ =>
     simp [sourceOperands] at h
-    simp [unmoveExprs, unmoveExpr_source, unmoveExprs_source, *]
+    simp [unmoveExprs, unmoveExpr_source, unmoveExprs_source, bareElement_source, *]
 termination_by structural es
 end
+
+/-- The target of an assignment in source has no drops. -/
+theorem bareTarget_source (p : Place) (h : p.sourceSyntax = true) : bareTarget p = (p, []) := by
+  unfold bareTarget
+  split
+  · simp [Place.sourceSyntax, Expr.sourceSyntax] at h
+  · rfl
+
+/-- No variable dies at an element that a statement of source reads late. -/
+theorem lateDeathsOf_source (s : Stmt) (h : s.sourceSyntax = true) : lateDeathsOf s = [] := by
+  cases s with
+  | print es => exact lateDeaths_source es (by simpa [Stmt.sourceSyntax] using h)
+  | assign p e =>
+    simp [Stmt.sourceSyntax] at h
+    simp [lateDeathsOf, unmovePlace_source p h.1, bareTarget_source p h.1]
+  | _ => rfl
 
 /-- A source expression holds no copy that is not made. -/
 theorem unmade_source_expr (y : Place) {e : Expr} (h : e.sourceSyntax = true) : e.unmade? y = none := by
@@ -193,7 +224,7 @@ theorem unmoveStmt_source (s : Stmt) (h : s.sourceSyntax = true) : unmoveStmt s 
     | .ifElse .. | .whileLoop .. =>
     simp [Stmt.sourceSyntax] at h
     simp [unmoveStmt, unmovePlace_source, unmoveExpr_source, unmoveExprs_source,
-      unmoveBlock_source, *]
+      unmoveBlock_source, bareTarget_source, *]
 termination_by structural s
 
 /-- So does it every block of source statements. -/
@@ -202,7 +233,7 @@ theorem unmoveBlock_source (b : List Stmt) (h : sourceBlock b = true) : unmoveBl
   | [] => rfl
   | _ :: _ =>
     simp [sourceBlock] at h
-    simp [unmoveBlock, unmade_source, unmoveStmt_source, unmoveBlock_source, *]
+    simp [unmoveBlock, unmade_source, lateDeathsOf_source, unmoveStmt_source, unmoveBlock_source, *]
 termination_by structural b
 end
 

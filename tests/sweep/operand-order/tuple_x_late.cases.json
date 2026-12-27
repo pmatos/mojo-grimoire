@@ -1,0 +1,19 @@
+{"template": "late.template", "cases": [
+{"name": "t_tuple_x_00", "statements": ["    var t: Tuple[Int, Int] = (i, k[i])\n    print(t[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "2", "end"]},
+{"name": "t_tuple_x_01", "statements": ["    ft((i, k[i]))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'ft'"},
+{"name": "t_tuple_x_02", "statements": ["    print(rt(i, k)[0])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'rt'"},
+{"name": "t_tuple_x_03", "statements": ["    var t = (1, 2)\n    t = (i, k[i])\n    print(t[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "2", "end"]},
+{"name": "t_tuple_x_04", "statements": ["    var t = Tuple[Int, Int](i, k[i])\n    print(t[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1", "end"]},
+{"name": "t_tuple_x_05", "statements": ["    var t = ((i, 1), k[i])\n    print(t[0][0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1", "end"]},
+{"name": "t_tuple_x_06", "statements": ["    var t = (i, k[i], i)\n    print(t[0], t[2])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1 2", "end"]},
+{"name": "t_tuple_x_07", "statements": ["    var b = 1.5\n    var t = (b, k[i])\n    print(t[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1.5", "end"]},
+{"name": "t_tuple_x_08", "statements": ["    var f = FW(i, k[i])\n    print(f.a)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'FW'"},
+{"name": "t_tuple_x_09", "statements": ["    print((i, k[i])[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1", "end"]},
+{"name": "t_tuple_x_10", "statements": ["    var x, y = (i, k[i])\n    print(x, y)"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1 2", "end"]},
+{"name": "t_tuple_x_11", "statements": ["    var x, y = i, k[i]\n    print(x, y)"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1 2", "end"]},
+{"name": "t_tuple_x_12", "statements": ["    for q in [(i, k[i])]:\n        print(q[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1", "end"]},
+{"name": "t_tuple_x_13", "statements": ["    var l = [(i, k[i])]\n    print(l[0][0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1", "end"]},
+{"name": "t_tuple_x_14", "statements": ["    print((i, k[i]) == (1, 2))"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "True", "end"]},
+{"name": "t_tuple_x_15", "statements": ["    var t: Tuple[Int, String] = (i, String(k[i]))\n    print(t[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "2", "end"]},
+{"name": "t_tuple_x_16", "statements": ["    var o2 = Optional[Tuple[Int, Int]]((i, k[i]))\n    print(o2.value()[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1", "end"]}
+]}

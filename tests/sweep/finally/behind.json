@@ -1,8 +1,0 @@
-{
-  "note": "Probes of tests/sweep/finally/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "finally/q_deinit_assigns": 1592,
-    "finally/q_deinit_moved_field": 1592,
-    "finally/q_deinit_whole_moved": 1592
-  }
-}

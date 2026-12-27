@@ -19,18 +19,21 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment evaluates the indices of its target, then its value, and
 stores the value; the drops that end a statement follow it.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.mayRefer MojoGrimoire.Elab.copiesLast MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.replacesField MojoGrimoire.Elab.dropsLast MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.indexTemps MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.mayRefer MojoGrimoire.Elab.copiesLast MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.replacesField MojoGrimoire.Elab.dropsLast MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.dropsFirst MojoGrimoire.Elab.writeBack MojoGrimoire.Elab.writeTarget MojoGrimoire.Elab.indexTemps MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. An index into an $`\mathsf{Int}`, which the setter
 reads after $`e`, keeps what it reads alive until the store
 (`lateIndexSlots`). So in `k[w.n] = f()` and in `k[w.n][0] = f()`, $`w` dies
 after the store. So does a temporary made in such an index (`indexTemps`),
-unless a call that never returns keeps it. When $`p` has one such index, a getter read late in it
+unless a call that never returns keeps it. A getter read late in such an index
 is called after $`e` too, and destroys what it last uses itself once its
-arguments are read, before it is called, but what the store reads of
-$`e`: `n[t[d.v]] = p(1)` destroys $`d` after `p` and before the getter of
-$`t`, and `n[t[d.v]] = d.v` after that getter.
+arguments are read, before it is called, but not what the store reads of
+$`e`, what another such index reads, or what a reference that it returns may
+point into: `n[t[d.v]] = p(1)` destroys $`d` after `p` and before the getter
+of $`t`, and `n[t[d.v]] = d.v` after that getter. When $`p` is an element of an
+$`\mathsf{Int}`, a call in $`e` destroys what it last uses itself too, once it is
+done.
 
 A value that Mojo passes in registers, such as an $`\mathsf{Int}`, is stored
 once it is there. What dies at the statement then dies in this order,
@@ -42,6 +45,15 @@ however it is declared (`dropGroups`):
    reference that a call returns may point into (`storedSlots`);
 4. what the other indices into an $`\mathsf{Int}` read, from the outside in;
 5. the variable that holds $`p`.
+
+An element of an element of an $`\mathsf{Int}`, `n[i][j]`, is written back: `n[i]` is read
+into a temporary, which takes the value, and is then stored in $`n`. A getter
+read late in $`i` is called once to read it, and called again for that. What
+the first three groups hold, and what the indices between $`j` and $`i` read, dies
+before the second call (`writeBack`, `writeTarget`), and what the getter last
+uses dies at that call (`dropsFirst`). So `k[t[v.n]][w.n] = u.n` calls the
+getter of $`t`, destroys $`w`, $`u` and $`v`, calls the getter again and destroys
+$`t`. What the getter reads too dies after the store.
 
 So `d.k[w.n] = u.n` destroys $`w`, $`u` and then $`d`, and
 `k[v.n][w.n] = u.n` destroys $`w`, $`u` and then $`v`. A literal of one
@@ -160,13 +172,19 @@ MojoGrimoire.Elab.oldKept 12232253906782848437
 
 MojoGrimoire.Elab.indexTemps 5009111194628056575
 
-MojoGrimoire.Elab.elabAssignWith 17867423281361789868
+MojoGrimoire.Elab.elabAssignWith 15815315529109150352
 
 MojoGrimoire.Elab.elabAssign 10561204056110601240
 
-MojoGrimoire.Elab.lateIndexSlots 13442576175144661399
+MojoGrimoire.Elab.lateIndexSlots 10664155774380241999
 
 MojoGrimoire.Elab.storedSlots 2771574936613472632
+
+MojoGrimoire.Elab.dropsFirst 3697746866822182814
+
+MojoGrimoire.Elab.writeBack 1914191193157890254
+
+MojoGrimoire.Elab.writeTarget 5318910763784728917
 
 MojoGrimoire.Elab.dropGroups 13447897717813883277
 

@@ -131,7 +131,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
     match (if storesDirectly prog env p true then sc.madeInPlace? env exp e else none) with
     | some (u, c, a, b) =>
       let p ← if storesDirectly prog env p then pure p else sc.hoistPlace (← sc.lowerPlace p)
-      sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
+      sc.choose (fun e => sc.emit (.assign p e)) (some p) u c a b
       pure []
     | none =>
       -- What locates the place runs before the value.
@@ -262,7 +262,7 @@ def BodyScope.lowerPattern (sc : BodyScope) (h : Name) (t : Ty) (e : Expr) (rest
 
 /-- Infers the statement `s`, which holds no block, before the statements
 `rest` of its block, with the values of the conditionals in it made first. -/
-def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+def BodyScope.inferMade (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
     List Stmt × TyEnv :=
   let (held, s) := env.eitherInStmt sc.prog s
   if !Stmt.splits sc.prog env s then sc.inferLine env s rest else
@@ -279,6 +279,18 @@ def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List
   left.foldl (init := (st.done.reverse, st.env)) fun (ss, env) s =>
     let (here, env) := sc.inferLine env s rest
     (ss ++ here, env)
+
+/-- `BodyScope.inferMade`, after a reference that the first operand of an `or` or an `and` returns is bound to a hidden
+variable (`TyEnv.referredIn`). -/
+def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) : List Stmt × TyEnv :=
+  match env.referredIn sc.prog s with
+  | none => sc.inferMade env s rest
+  | some (r, put) =>
+    let h := condMark ++ toString env.vars.length
+    let s := put (.place (.var h))
+    let (ss, env) := sc.inferMade env (.refDecl h r) (s :: rest)
+    let (ss', env) := sc.inferMade env s rest
+    (ss ++ ss', env)
 
 /-- The statements that make the values of the conditionals in `e`, what a
 block evaluates first, with the types in scope after them and what is left

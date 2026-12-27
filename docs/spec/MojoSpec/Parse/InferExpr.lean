@@ -302,7 +302,7 @@ MojoGrimoire.Parse.inferLenLiteral 1943380828222684140
 
 MojoGrimoire.Parse.inferList 16089848212949863722
 
-MojoGrimoire.Parse.inferArgsWith 3788003327926189668
+MojoGrimoire.Parse.inferArgsWith 3043253518644955999
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
@@ -322,7 +322,7 @@ MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.getterSubscript 15838576977470050346
 
-MojoGrimoire.Parse.inferOwn 14322095399636463041
+MojoGrimoire.Parse.inferOwn 10499018643721920412
 
 MojoGrimoire.Parse.inferBase 2539385982984178505
 

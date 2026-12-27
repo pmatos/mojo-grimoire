@@ -1,0 +1,43 @@
+@fieldwise_init
+struct V(Copyable, Movable):
+    var n: Int
+    var s: String
+    def __deinit__(deinit self):
+        print("del", self.n)
+    def get(self) -> Int:
+        return self.n
+    def rf(ref self) -> ref[self.n] Int:
+        return self.n
+def h[S: Intable](x: S):
+    print("h", Int(x))
+def hc[S: Intable & ImplicitlyCopyable](x: S):
+    print("hc", Int(x))
+def ha[S: AnyType](x: S):
+    print("ha")
+def ho[S: Intable & Movable & Deinitable](var x: S):
+    print("ho", Int(x))
+def hr[S: Intable](x: S) -> Int:
+    return Int(x)
+def hl[S: Copyable](x: List[S]):
+    print("hl", len(x))
+def two[S: Intable](x: S, y: Int):
+    print("two", Int(x), y)
+def g(x: Int):
+    print("g", x)
+def hs[S: Writable](x: S):
+    print("hs", x)
+@fieldwise_init
+struct M(Movable):
+    var k: Int
+    def m[S: Intable](self, x: S):
+        print("m", Int(x))
+@fieldwise_init
+struct Gx[S: Intable & ImplicitlyCopyable & Deinitable](Movable):
+    var v: Self.S
+    def e(self, x: Self.S):
+        print("e", Int(x))
+def mk(n: Int) -> V:
+    return V(n, "q")
+#each
+$body
+#end

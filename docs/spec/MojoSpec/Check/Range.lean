@@ -130,7 +130,7 @@ MojoGrimoire.Check.iterationResult 12211267176712237581
 
 MojoGrimoire.Check.checkIteration 17562961071132990193
 
-MojoGrimoire.Check.passIntElem 10712395266683458033
+MojoGrimoire.Check.passIntElem 11343079909468088520
 
 MojoGrimoire.Check.passPlace 16574815206412652420
 
@@ -158,7 +158,7 @@ MojoGrimoire.Check.checkRange 3651805458039784012
 
 MojoGrimoire.Check.checkCursor 3909706673569149902
 
-MojoGrimoire.Check.requireMutableArg 81686143620044043
+MojoGrimoire.Check.requireMutableArg 5768506084584153655
 
 MojoGrimoire.Check.settleOperands 6514795425526002059
 

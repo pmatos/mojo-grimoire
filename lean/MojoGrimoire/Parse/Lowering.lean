@@ -105,16 +105,22 @@ def Expr.givenPlace : Expr → Expr
   | .withDrops (.place p) [] [] [] => .place p
   | e => e
 
+/-- Whether `e` is a part of a variable that shares nothing with the part `p` of it. -/
+def apartFrom (p : Place) (e : Expr) : Bool :=
+  match e with
+  | .place q => p.isPath && q.isPath && !overlaps p q
+  | _ => false
+
 /-- Gives the value of the arm `e` of a conditional of the type `t` to
 `put`: at once when it is a place, and otherwise once it is made, or
-converted by an initializer, in a variable of its own (`Expr.given`), also when it names the variable `target`, which `put`
-changes. -/
-def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Option Name) (t : Ty)
+converted by an initializer, in a variable of its own (`Expr.given`), also when it names the variable of the place `target`,
+which `put` changes, but for another field of it (`apartFrom`). -/
+def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Option Place) (t : Ty)
     (e : Expr) : LowerM Unit := do
   let env := (← get).env
   let e := Expr.givenPlace e
   let (e', u) := inferExpr sc.prog env .unknown e
-  let own := target.any fun x => Expr.names x e
+  let own := target.any fun p => Expr.names (splitPlace p).1 e && !apartFrom p e
   -- A pointer in an arm may point to less than the conditional.
   if t matches .listIter _ (.held ..) | .list (.listIter _ (.held ..)) then return ← put e
   if isPointer t && u != some t then return ← put (.list t [e])

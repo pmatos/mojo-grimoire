@@ -26,10 +26,10 @@ A use in a part of the body that never runs does not count. It is checked all th
 that may not change is an error there too.
 :::
 
-:::readable MojoGrimoire.Parse.reachedCond MojoGrimoire.Parse.reachedStmt MojoGrimoire.Parse.reachedBlock
+:::readable MojoGrimoire.Parse.reachedArm MojoGrimoire.Parse.raisesByType MojoGrimoire.Parse.neverRaises MojoGrimoire.Parse.reachedCond MojoGrimoire.Parse.reachedStmt MojoGrimoire.Parse.reachedBlock
 *Definition: the parts of a body that run.* A branch that a literal condition does not take never runs, nor does the body of
 `while False`, the right operand of `False and` and of `True or`, or what stands after a `break`, a `continue` or a
-`return`.
+`return`. Nor does the arm of a conditional expression that a literal condition does not choose, or the handler of a `try` whose statements cannot raise.
 :::
 
 :::readable MojoGrimoire.Parse.assignsTo MojoGrimoire.Parse.blockAssignsTo
@@ -49,7 +49,13 @@ with one move less than in a loop that goes on, when the body uses it.
 :::
 
 ```pins
-MojoGrimoire.Parse.ForLoop.counting 15397637905645107906
+MojoGrimoire.Parse.reachedArm 4212260952022162227
+
+MojoGrimoire.Parse.raisesByType 303513160309469978
+
+MojoGrimoire.Parse.neverRaises 3615116213726457421
+
+MojoGrimoire.Parse.ForLoop.counting 4413996248584435708
 
 MojoGrimoire.Parse.runsOnce 16605441671825815999
 
@@ -59,13 +65,13 @@ MojoGrimoire.Parse.ForLoop.asking 11757152376766165843
 
 MojoGrimoire.Parse.ForLoop.unread 15995718747896172641
 
-MojoGrimoire.Parse.ForLoop.needs 17098356586770465881
+MojoGrimoire.Parse.ForLoop.needs 18291173446157360347
 
-MojoGrimoire.Parse.reachedCond 11781762830442540466
+MojoGrimoire.Parse.reachedCond 15267428326310727018
 
-MojoGrimoire.Parse.reachedStmt 5877897210246794196
+MojoGrimoire.Parse.reachedStmt 14786877496851033100
 
-MojoGrimoire.Parse.reachedBlock 5428400135336301356
+MojoGrimoire.Parse.reachedBlock 5247509883488815047
 
 MojoGrimoire.Parse.assignsTo 5617672254979359881
 

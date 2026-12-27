@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.CollectionMembers
 import MojoGrimoire.Check.MemberNames
+import MojoGrimoire.Check.ParametricMethods
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Core.DType
@@ -104,18 +105,29 @@ parameters of that type: of a list, the constants need none. -/
 def lacksParameters (x : Name) (k : MemberKind) : Bool :=
   openTypes.contains x && !k.isMethod && !(x == "List" && k == .constant)
 
+/-- What the member `m` of the generic type of the library is that `x` names with its arguments, as
+in `Dict[Int, String]`. -/
+def appliedKind? (x m : Name) : Option MemberKind := do
+  guard (x.contains '[')
+  let g := genericHead x
+  (← if g == "Tuple" then some tupleMembers else collectionMembers? g).kind? m
+
 /-- The error of keeping a value of the type `t`, where `t` is that of a method named on
-a generic type without its parameters, `Optional.copy`: the method lacks them too. -/
+a generic type without its parameters, `Optional.copy`, which the method lacks too, or of a method with
+parameters of its own (`parametricMethods`). A part that such a name stands for has no copy. -/
 def openMember? (t : Ty) : Option CheckError := do
-  let [x, _] := (← heldMethod? t).splitOn "." | none
-  guard (openTypes.contains x)
+  let parts := (← heldMethod? t).splitOn "."
+  let m ← parts.getLast?
+  let x := ".".intercalate parts.dropLast
+  if appliedKind? x m == some .field then return .implicitCopy (.struct (x ++ "." ++ m))
+  guard (openTypes.contains x || x.contains '[' && (parametricMethods (genericHead x)).contains m)
   some (.arityMismatch x 1 0)
 
 /-- What the member `m` of the type that the name `x` of the prelude names is, if
 the type has it. -/
 def typeKind? (prog : Program) (x m : Name) : Option MemberKind :=
   if preludeTypes.contains x || openTypes.contains x then memberKind? prog (namedTy x) m
-  else if openTypes.contains (genericHead x) then memberKind? prog (.struct (genericHead x)) m else none
+  else if openTypes.contains (genericHead x) then memberKind? prog (.struct (genericHead x)) m else appliedKind? x m
 
 /-- The error of the member `m` of the name `x` of a type or a trait of the prelude,
 where an assignment names it: every other use of a member that there is, is

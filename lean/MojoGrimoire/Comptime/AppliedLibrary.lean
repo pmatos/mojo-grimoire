@@ -35,7 +35,7 @@ def mayHaveMember (t : Ty) (k : Name) : Bool :=
     | none => false
   | _ => false
 
-/-- Whether `k` is a method, a field or the iterator type of the list or the array type `t`. None
+/-- Whether `k` is a method, a field or the iterator type of the generic type `t` of the library. None
 is computed at compile time: a method is a value of its own (`methodValueOf`), a field needs a
 value of `t`, and the type of an iterator lacks its origin. -/
 def uncomputedMember (t : Ty) (k : Name) : Bool :=
@@ -44,6 +44,8 @@ def uncomputedMember (t : Ty) (k : Name) : Bool :=
   match t with
   | .list _ => named listMembers
   | .array .. => named arrayMembers
+  | .fn _ g _ => (appliedGeneric? g).any fun g =>
+    (if g == "Optional" then some Check.optionalMembers else if g == "Tuple" then some Check.tupleMembers else Check.collectionMembers? g).any named
   | _ => false
 
 /-- Whether the member `k` of the generic type `h` of the library needs the arguments

@@ -46,14 +46,15 @@ must remain valid through the other elements. The literal reads them
 before the getter releases its operands.
 :::
 
-:::readable MojoGrimoire.Check.checkArrayLiteral
+:::readable MojoGrimoire.Check.checkArrayLiteral MojoGrimoire.Check.movesLater
 Such a literal of $`n` elements whose first element has the type $`u` has
 the type of an array of $`n` elements of type $`u`, which must be a type
 that can be declared; a literal that starts with the name of a type is
 `noMatchingInit`, and one that starts with a method of a generic type without its
 parameters is `arityMismatch`. Its other elements are checked as passed at that
 type, its first element's late reads are checked again, and the literal
-is then loaded.
+is then loaded. What its elements transfer moves last (`movesLater`), so
+`[s^, s]` copies `s` before it moves.
 :::
 
 :::readable MojoGrimoire.Check.checkIterableElems
@@ -103,5 +104,7 @@ MojoGrimoire.Check.operation 14275394822768336588
 
 MojoGrimoire.Check.settleOperands 6514795425526002059
 
-MojoGrimoire.Check.checkArrayLiteral 4935582574229832613
+MojoGrimoire.Check.checkArrayLiteral 4715472804791515231
+
+MojoGrimoire.Check.movesLater 11856188672508230340
 ```

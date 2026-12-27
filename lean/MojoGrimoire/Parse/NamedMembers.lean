@@ -50,7 +50,7 @@ def TyEnv.construction (prog : Program) (env : TyEnv) (t : Ty) (args : List Expr
     let fits := args.all fun a => (inferExpr prog env .unknown (splitKeyword a).2).2.any (!makesNoNumber ·)
     if fits then call (Print.tyText t) else none
   | .list _ => if args.isEmpty then some (.list t []) else none
-  | .array .. => if args.isEmpty then defaultArray prog (Print.tyText t) else none
+  | .array .. => if args.isEmpty then defaultArray prog (Print.tyText t) else call (Print.tyText t)
   | _ => none
 
 /-- The view that the call `p.__init__(args)` makes of a view `p` of the type `t`, which stays as
@@ -246,6 +246,30 @@ def TyEnv.initTakes (prog : Program) (env : TyEnv) (t : Ty) (args : List Expr) :
         | none => some (prm, defaultArg prm)
       (scoreArgs prog (given.map (·.1)) (given.map (·.2))).isSome
 
+/-- Whether the value `a`, of the type `u` when nothing is expected, is a number, a Boolean or a text that is no value
+of the type which the optional type `t` holds, and that nothing converts. -/
+def misheld (prog : Program) (t : Ty) (a : Expr) (u : Option Ty) : Bool :=
+  let plain (t : Ty) : Bool := t.isNum || t == .bool || textTy (some t)
+  match (appliedArguments prog (typeName t)).bind (·.head?), u with
+  | some held, some u => plain held && plain u && held != u && !(textTy (some held) && textTy (some u)) && !(held.isNum && writtenNumber a)
+  | _, _ => false
+
+/-- The value that the place `p` is where a type alone gives it and finding `p` runs something, as in `xs[0].MAX`
+or `make().MAX`: the constant, once the value is found (`throughValueCall`). -/
+def TyEnv.constantFound? (prog : Program) (env : TyEnv) : Place → Option Expr
+  | .field p m => do
+    guard (!runsNothing p)
+    let t ← (inferBase prog env p).ty
+    let (e, _) ← typeConstant? prog t m <|> t.vector?.bind (laneBound? · m)
+    some (.call throughValueCall [.place p, e])
+  | _ => none
+
+/-- The call `p.__deinit__()` of a number or a Boolean: nothing happens, once `p` is found. -/
+def TyEnv.endedNumber (prog : Program) (env : TyEnv) (p : Place) : Option Expr := do
+  let t ← (inferBase prog env p).ty
+  guard (t.isNum || t == .bool)
+  some (.call throughValueCall [.place p, .call noneCall []])
+
 /-- The call `p.__init__(args)` through the value `p`: a new value of its type, once `p` is found
 (`throughValueCall`). Arguments that no initializer takes fit no method. -/
 def TyEnv.madeThrough (prog : Program) (env : TyEnv) (p : Place) (args : List Expr) : Option Expr := do
@@ -254,7 +278,12 @@ def TyEnv.madeThrough (prog : Program) (env : TyEnv) (p : Place) (args : List Ex
     | true, [] => some (inferExpr prog env t (.place (.var "None"))).1
     | true, [a] => some (inferExpr prog env t a).1
     | _, _ => env.construction prog t args
-  if !env.initTakes prog t args then return .method p (noMatchName "__init__") (args.map (splitKeyword · |>.2))
+  let misfits := match args with
+    | [a] =>
+      if isOptionalTy t then misheld prog t a (inferExpr prog env .unknown a).2
+      else t matches .array .. && (splitKeyword a).1 != some "fill"
+    | _ => !args.isEmpty && (isOptionalTy t || t matches .array ..)
+  if misfits || !env.initTakes prog t args then return .method p (noMatchName "__init__") (args.map (splitKeyword · |>.2))
   pure (if foundFreely p then e else .call throughValueCall [.place p, e])
 
 /-- What the call `p.m(args)` of a member by its name is instead: a new value for
@@ -305,6 +334,7 @@ def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (arg
     if generic.isSome then generic else
     if m == "__init__" then
       ((inferPlace prog env p).ty.bind (env.viewInit? prog · p args)) <|> env.madeThrough prog p args
+    else if m == "__deinit__" && args.isEmpty then env.endedNumber prog p
     else env.typeMemberCall prog p m args <|> env.numberMethod prog p m args
 
 end MojoGrimoire.Parse

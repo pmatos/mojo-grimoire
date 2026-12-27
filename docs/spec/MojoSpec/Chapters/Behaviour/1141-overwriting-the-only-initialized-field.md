@@ -11,6 +11,6 @@ def main():
 ```
 
 The compiler destroys `Tok(5)` and then a field that never held a value,
-printing an unpredictable number before `6 8`. The specification prints
-`drop 5` and gets stuck destroying the uninitialized value
+printing an unpredictable number before `6 8`. The specification
+rejects the program as `partiallyDestroyed`, since `q` would die with only one of its fields
 ([#1141](https://github.com/pmatos/mojo-grimoire/issues/1141)).

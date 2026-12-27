@@ -187,15 +187,16 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (reach : 
     let y ← reach.alternative prog (← patternMeaning prog env p t reach b)
     -- Names that differ are an error once the tests are read (#1595).
     if let .error fault := sameNames x.names y.names then
-      return { x with tests := [.either none x.tests y.tests, .holds p none (.call fault.callee [])] }
+      return { x with tests := eitherOf none x.tests y.tests ++ [.holds p none (.call fault.callee [])] }
+    let y := x.beside y
     let matched := .either x.matched y.matched
     let binds := (x.names ++ y.names).any fun c => !c.parts.isEmpty
     if !binds then
-      return { tests := if x.tests.isEmpty then [] else [.either none x.tests y.tests], matched }
+      return { tests := if x.tests.isEmpty then [] else eitherOf none x.tests y.tests, matched }
     let n ← get
     set (n + 1)
     let chosen (b : Bool) (c : PartChoice) : PartChoice := { c with chosen := (n, b) :: c.chosen }
-    pure { tests := [.either (some n) x.tests y.tests], matched
+    pure { tests := eitherOf (some n) x.tests y.tests, matched
            names := x.names.map (chosen true) ++ y.names.map (chosen false) }
   | .call "$as" [a, b] => do
     let m ← patternMeaning prog env p t reach a

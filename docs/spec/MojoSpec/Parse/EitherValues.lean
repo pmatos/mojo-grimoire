@@ -29,6 +29,12 @@ with `implicitCopy`, once both operands are free of other errors. A chain of `Bo
 `a or b and c`, stays as it is, since no program sees a `Bool` move.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.referredFirst MojoGrimoire.Parse.TyEnv.referredIn
+*Rule: a left operand that is a reference.* When the first thing that a statement evaluates is such an operation and its left operand is a call
+that returns a reference, the reference is taken once, for the test and for the result. The result is then a copy of
+what it refers to.
+:::
+
 :::readable MojoGrimoire.Parse.Expr.joins MojoGrimoire.Parse.heldDecls MojoGrimoire.Parse.TyEnv.eitherIn MojoGrimoire.Parse.TyEnv.eitherInStmt
 *Definition: the operations of a statement.* Each `or` and `and` in the expressions of a
 statement, or in the head of a block, is replaced in this way before the
@@ -37,6 +43,10 @@ statement.
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.referredFirst 12474737881897735646
+
+MojoGrimoire.Parse.TyEnv.referredIn 7618729303619353490
+
 
 MojoGrimoire.Parse.armOf 12666944486300409310
 

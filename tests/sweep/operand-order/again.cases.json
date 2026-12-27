@@ -1,0 +1,23 @@
+{"template": "again.template", "cases": [
+{"name": "t_again_ref", "statements": ["    var w = W(1)\n    var h = H()\n    k[h[w.n]] = 3"], "outcome": "finished", "stdout": ["del W 1", "hget", "del H", "3"]},
+{"name": "t_again_ref_const", "statements": ["    var w = W(1)\n    var h = H()\n    k[h[w.n]][0] = 3"], "outcome": "finished", "stdout": ["hget", "del W 1", "hget", "del H", "3"]},
+{"name": "t_again_ref_place", "statements": ["    var w = W(1)\n    var h = H()\n    var x = W(3)\n    k[h[w.n]][x.n] = 3"], "outcome": "finished", "stdout": ["hget", "del W 3", "del W 1", "hget", "del H", "3"]},
+{"name": "t_again_val_ref", "statements": ["    var w = W(1)\n    var v = W(2)\n    var h = H()\n    var t = T()\n    k[t[v.n]][h[w.n]] = 3"], "outcome": "finished", "stdout": ["del W 1", "hget", "tget", "del H", "del W 2", "tget", "del T", "3"]},
+{"name": "t_again_ref_val", "statements": ["    var w = W(1)\n    var v = W(2)\n    var h = H()\n    var t = T()\n    k[h[w.n]][t[v.n]] = 3"], "outcome": "finished", "stdout": ["del W 2", "tget", "del T", "hget", "del W 1", "hget", "del H", "3"]},
+{"name": "t_again_val_got", "statements": ["    var w = W(1)\n    var v = W(2)\n    var g = G()\n    var t = T()\n    k[t[v.n]][g[w.n]] = 3"], "outcome": "finished", "stdout": ["del W 1", "gget", "tget", "del G", "del W 2", "tget", "del T", "3"]},
+{"name": "t_again_got_val", "statements": ["    var w = W(1)\n    var v = W(2)\n    var g = G()\n    var t = T()\n    k[g[w.n]][t[v.n]] = 3"], "outcome": "finished", "stdout": ["del W 1", "gget", "del W 2", "tget", "del T", "del G", "3"]},
+{"name": "t_again_val_place", "statements": ["    var v = W(2)\n    var t = T()\n    var x = W(3)\n    k[t[v.n]][x.n] = 3"], "outcome": "finished", "stdout": ["tget", "del W 3", "del W 2", "tget", "del T", "3"]},
+{"name": "t_again_place_val", "statements": ["    var v = W(2)\n    var t = T()\n    var x = W(3)\n    k[x.n][t[v.n]] = 3"], "outcome": "finished", "stdout": ["del W 2", "tget", "del T", "del W 3", "3"]},
+{"name": "t_again_val_call", "statements": ["    var v = W(2)\n    var t = T()\n    var x = W(3)\n    k[t[v.n]][0] = num(x)"], "outcome": "finished", "stdout": ["num", "del W 3", "tget", "del W 2", "tget", "del T", "1"]},
+{"name": "t_again_val_read", "statements": ["    var v = W(2)\n    var t = T()\n    var x = W(3)\n    k[t[v.n]][0] = x.n"], "outcome": "finished", "stdout": ["tget", "del W 3", "del W 2", "tget", "del T", "0"]},
+{"name": "t_again_three_places", "statements": ["    var v = W(2)\n    var t = T()\n    var x = W(3)\n    var y = W(4)\n    k[t[v.n]][x.n][y.n] = 3"], "outcome": "finished", "stdout": ["tget", "del W 4", "tget", "del W 3", "del W 2", "tget", "del T", "3"]},
+{"name": "t_again_three_vals", "statements": ["    var v = W(2)\n    var t = T()\n    var x = W(3)\n    var u = T()\n    var z = W(5)\n    k[t[v.n]][u[z.n]][x.n] = 3"], "outcome": "finished", "stdout": ["tget", "tget", "del W 3", "del W 5", "tget", "del T", "tget", "del W 2", "tget", "del T", "3"]},
+{"name": "t_again_add_read", "statements": ["    var v = W(2)\n    var t = T()\n    var x = W(3)\n    k[t[v.n]][0] += x.n"], "outcome": "finished", "stdout": ["tget", "del W 3", "tget", "del W 2", "tget", "del T", "5"]},
+{"name": "t_again_add_place", "statements": ["    var v = W(2)\n    var t = T()\n    var x = W(3)\n    k[t[v.n]][x.n] += 2"], "outcome": "finished", "stdout": ["tget", "tget", "del W 3", "del W 2", "tget", "del T", "7"]},
+{"name": "t_again_same_arg", "statements": ["    var v = W(2)\n    var t = T()\n    k[t[v.n]][v.n] = 3"], "outcome": "finished", "stdout": ["tget", "del W 2", "tget", "del T", "3"]},
+{"name": "t_again_same_base", "statements": ["    var v = W(2)\n    var t = T()\n    k[t[v.n]][t[0]] = 3"], "outcome": "finished", "stdout": ["tget", "tget", "del W 2", "tget", "del T", "3"]},
+{"name": "t_again_same_read", "statements": ["    var v = W(2)\n    var t = T()\n    k[t[v.n]][0] = v.n"], "outcome": "finished", "stdout": ["tget", "del W 2", "tget", "del T", "0"]},
+{"name": "t_again_val_elem", "statements": ["    var w = W(1)\n    var v = W(2)\n    var t = T()\n    var m = 0\n    k[t[v.n]][m[w.n]] = 3"], "outcome": "finished", "stdout": ["del W 1", "tget", "del W 2", "tget", "del T", "3"]},
+{"name": "t_again_elem_val", "statements": ["    var w = W(1)\n    var v = W(2)\n    var t = T()\n    var m = 0\n    k[m[w.n]][t[v.n]] = 3"], "outcome": "finished", "stdout": ["del W 2", "tget", "del T", "del W 1", "3"]},
+{"name": "t_again_val_sum", "statements": ["    var w = W(1)\n    var v = W(2)\n    var t = T()\n    k[t[v.n]][k[w.n] - k] = 3"], "outcome": "finished", "stdout": ["del W 1", "tget", "del W 2", "tget", "del T", "3"]}
+]}

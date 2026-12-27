@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.plainRank MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.getterFirst MojoGrimoire.Elab.firstLoadUses MojoGrimoire.Elab.secondLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.lateUses MojoGrimoire.Elab.getterKeeps
+:::readable MojoGrimoire.Elab.plainRank MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.getterFirst MojoGrimoire.Elab.firstLoadUses MojoGrimoire.Elab.secondLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.lateUses MojoGrimoire.Elab.getterKeeps MojoGrimoire.Elab.referents
 *Definition: the order of the reads.* `loadRank` orders the reads of an
 operation's operands: the getters and the literals first, in
 operand order, the other operands next, and the transfers last. A
@@ -26,7 +26,9 @@ lives until then; so is it before a literal of one $`\mathsf{Int}`, whose
 element then keeps only what it reads itself. The places read by the getters called after a getter,
 and by the literals built after it, live through its call (`lateUses`).
 When the getter returns a reference, what the reference points into
-lives until the operation is done (`getterKeeps`).
+lives until the operation is done (`getterKeeps`). An index that returns a reference
+is read at once, so what the reference points into dies then (`referents`): in
+`xs[at(w)] = f(v)` the value `w` dies before `f` is called.
 :::
 
 :::readable MojoGrimoire.Elab.mutUse MojoGrimoire.Elab.mutHeld MojoGrimoire.Elab.backArg MojoGrimoire.Elab.writesBack MojoGrimoire.Elab.rereads MojoGrimoire.Elab.rereadIndices MojoGrimoire.Elab.rereadsList MojoGrimoire.Elab.backReads MojoGrimoire.Elab.backUses MojoGrimoire.Elab.backLive
@@ -125,4 +127,6 @@ MojoGrimoire.Elab.OperandOrder.assigns 15574917368383642266
 MojoGrimoire.Elab.OperandOrder.past 8104065501292217351
 
 MojoGrimoire.Elab.OperandOrder.live 18372143463585879591
+
+MojoGrimoire.Elab.referents 8785764844408642931
 ```

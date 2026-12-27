@@ -1,0 +1,19 @@
+{"template": "stores.template", "cases": [
+{"name": "t_store_00", "statements": ["    n[s[d.v]][0] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del E 1", "del DS", "del DL", "sget 0", "del D", "sget 0", "3", "end"]},
+{"name": "t_store_01", "statements": ["    n[s[e.v]][0] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "sget 0", "del E 1", "sget 0", "3", "end"]},
+{"name": "t_store_02", "statements": ["    n[t[e.v]][0] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "tget 0", "del E 1", "tget 0", "3", "end"]},
+{"name": "t_store_03", "statements": ["    n[u[e.v]][0] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "uget 0", "uget 0", "del E 1", "3", "end"]},
+{"name": "t_store_04", "statements": ["    n[v[ds.s]][0] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del E 1", "del DL", "vget a long text that does not fit in the small buffer of a String1", "vget a long text that does not fit in the small buffer of a String1", "del DS", "3", "end"]},
+{"name": "t_store_05", "statements": ["    n[s[dl.xs[0]]][0] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del E 1", "del DS", "sget 0", "del DL", "sget 0", "3", "end"]},
+{"name": "t_store_06", "statements": ["    n[s[dl.xs[0]]] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del E 1", "del DS", "del DL", "sget 0", "3", "end"]},
+{"name": "t_store_07", "statements": ["    n[s[e.v]] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "del E 1", "sget 0", "3", "end"]},
+{"name": "t_store_08", "statements": ["    n[s[e.v]] += 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "sget 0", "del E 1", "sget 0", "8", "end"]},
+{"name": "t_store_09", "statements": ["    n[s[e.v]][0] += 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "sget 0", "sget 0", "del E 1", "sget 0", "8", "end"]},
+{"name": "t_store_10", "statements": ["    n[0][s[e.v]] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "del E 1", "sget 0", "3", "end"]},
+{"name": "t_store_11", "statements": ["    n[s[e.v]][s[d.v]] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del DS", "del DL", "del D", "sget 0", "sget 0", "del E 1", "sget 0", "3", "end"]},
+{"name": "t_store_12", "statements": ["    n[s[e.v]][0][0] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "sget 0", "sget 0", "del E 1", "sget 0", "3", "end"]},
+{"name": "t_store_13", "statements": ["    n[s[e.v] + s[d.v]][0] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del DS", "del DL", "del E 1", "sget 0", "del D", "sget 0", "3", "end"]},
+{"name": "t_store_14", "statements": ["    s[s[e.v]] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "del E 1", "sget 0", "sset 0 3", "5", "end"]},
+{"name": "t_store_15", "statements": ["    s[s[e.v]] += 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "sget 0", "sget 0", "del E 1", "sget 0", "sset 0 3", "5", "end"]},
+{"name": "t_store_16", "statements": ["    n[s[s[e.v]]][0] = 3\n    print(n)"], "outcome": "finished", "stdout": ["del D", "del DS", "del DL", "sget 0", "sget 0", "del E 1", "sget 0", "sget 0", "3", "end"]}
+]}

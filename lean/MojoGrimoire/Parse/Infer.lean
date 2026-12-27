@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.WholeDeaths
 import MojoGrimoire.Parse.GenericCopies
 import MojoGrimoire.Parse.DefaultInits
 import MojoGrimoire.Parse.ConditionalStmts
@@ -235,13 +236,14 @@ def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.collectionTypes prog fd
   let (result, out, env) := FunDecl.inferStart prog resolved fd
   let body := inferBlock prog result out env fd.body
-  { fd with body := numberedViews (if fd.origin.isSome then borrowReturnedIn body else body) }
+  { fd with body := withWholeDeaths prog fd.params (numberedViews (if fd.origin.isSome then borrowReturnedIn body else body)) }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/
 def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
-    deinit := sd.deinit.map (fun b => numberedViews (inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } b))
+    deinit := sd.deinit.map (fun b => withWholeDeaths prog [⟨.deinit, "self", .struct sd.name⟩] <|
+      numberedViews (inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } b))
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- The program `prog` with its supported overload sets under their internal

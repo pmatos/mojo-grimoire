@@ -91,6 +91,14 @@ theorem rejectDeclaration_fails (prog : Program) (x : Name) (e : Expr) (s : Stat
   intro same
   cases same
 
+/-- Whether the place `q` names a method of a struct of the program, on a variable or on the struct: no
+subscript of it is assigned to, whatever its index is (#1599). -/
+def namesMethod (prog : Program) (q : Place) : CheckM Bool := do
+  let .field (.var x) m := q | return false
+  let t := ((← findVar x).map (·.ty)).getD (.struct x)
+  let .struct s := t | return false
+  return (findStruct prog s).any (!isLibraryDType ·) && (boundMethod? prog t m).isSome
+
 /-- Rejects the place `p`, assigned to, when it is a subscript of a type
 (`rejectLackedMember`), or of a function of the program or another prelude name whose root no variable in scope hides: `notAList` at once for a value
 whose type has no subscript (`unsubscriptablePreludeNames`), as the
@@ -98,11 +106,14 @@ compiler reports "'T' is not subscriptable" before the indices; otherwise,
 after each index expression's own error, `immutablePlace`. A subscript of a
 subscript of a function reads the inner one first, which has the error of
 any subscript of a function (`lackedError?`). A member named on a type of the library
-has the error of `lackedTarget?`. -/
+has the error of `lackedTarget?`, and a method of a struct is no place (`namesMethod`). -/
 def rejectSubscriptTarget (prog : Program) (p : Place) : CheckM Unit := do
   match p with
   | .field (.var x) m => rejectNamed (some (x, lackedTarget? prog x m false))
   | .index q _ => do
+    if ← namesMethod prog q then
+      checkIndexExprs prog p
+      throw (CheckError.immutablePlace p)
     if let .field (.var x) m := q then rejectNamed (some (x, lackedTarget? prog x m true))
     let function := match q with
       | .var x => (findFun prog x).isSome

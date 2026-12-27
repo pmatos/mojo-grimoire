@@ -126,7 +126,7 @@ the argument.
 ```pins
 MojoGrimoire.Check.checkWriter 9869519657410772012
 
-MojoGrimoire.Check.requireMutableArg 81686143620044043
+MojoGrimoire.Check.requireMutableArg 5768506084584153655
 
 MojoGrimoire.Check.checkExclusive 4999431548155915247
 
@@ -140,7 +140,7 @@ MojoGrimoire.Check.checkWriting 7656806633224357636
 
 MojoGrimoire.Check.printable 16998723516152850837
 
-MojoGrimoire.Check.finishPrint 6443430222214691104
+MojoGrimoire.Check.finishPrint 11554550925035764735
 
 MojoGrimoire.Check.checkSubscriptType 3379370073859829010
 

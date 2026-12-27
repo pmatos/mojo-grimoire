@@ -58,7 +58,7 @@ another parameter is `badUnpack`.
 ```pins
 MojoGrimoire.Check.formals 13509476857689341272
 
-MojoGrimoire.Check.bindArgs 5708724677047582221
+MojoGrimoire.Check.bindArgs 4170750569762921761
 
 MojoGrimoire.Check.spreadFormals 2846835696266622834
 

@@ -74,7 +74,7 @@ logical operator has no cleanup of its own. For an
 ordinary binary operation the cleanups follow its operands. A wrapped
 literal releases its own places at the binary operation's load, after
 any getters in the literal have been loaded, and after the getter of a
-subscript read late on its right. The references that the getters of
+subscript read late on its right. What the getters move and change counts from then on. The references that the getters of
 its operands invalidate are checked in the steps of the operation
 (`settleSteps`): `print(m[xs] + xs[0])` is rejected when the getter of
 `m` takes `xs` `mut`.
@@ -268,7 +268,7 @@ a rejected cycle that its copy finds gives way to the misfit.
 ```pins
 MojoGrimoire.Check.checkLogicTemps 16942364303734403370
 
-MojoGrimoire.Check.checkBinaryTemps 4116829935593953965
+MojoGrimoire.Check.checkBinaryTemps 12585085060408229244
 
 MojoGrimoire.Check.heldLeft 11605002146842920104
 

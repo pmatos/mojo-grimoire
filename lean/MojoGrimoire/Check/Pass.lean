@@ -163,17 +163,15 @@ def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
 or `ref` parameter (#222, #239). A range element cannot be passed `mut`.
 For an integer lane the compiler passes a
 temporary, which it reads with `__getitem__`: the value is initialized and
-has the parameter's type. A `mut` temporary is always mutable, so `p`
-itself must be, for the `__setitem__` that writes the temporary back; and
-it is read again once every argument is evaluated, and once more after the
-call's own changes, since it holds a reference into the `Int`'s base
-location. A `ref` temporary is an immutable copy, and no location. -/
+has the parameter's type. `p` itself must be mutable only when `__setitem__` writes a `mut` temporary
+back (`recheckBack`); it is read again once every argument is evaluated, and after the
+call's changes, since it holds a reference into the `Int`'s base. A `ref` temporary is an immutable copy, and no location. -/
 def passIntElem (prog : Program) (fit : Fit) (prm : Param) (p : Place) :
     CheckM (List Place × Nat) := do
   let actual ← readPlace prog p
   let checkType := expectArg fit prm.ty actual
   if prm.conv == .mutable then do
-    requireMutableArg prog p fit checkType
+    requireLane prog p fit checkType
     pure ([p], ← mark)
   else do
     checkType
@@ -189,18 +187,19 @@ def storedBack (prog : Program) : Expr → CheckM Bool
   | _ => pure false
 
 /-- The step of `recheckIntElemArgs` for a `mut` argument `a` stored back,
-read from `locs` once `k` changes were recorded. A subscript read late
-whose receiver `q` is immutable, or an index that its setter takes `mut`
+read from `locs` once `k` changes were recorded. The element of an `Int` that is
+immutable, a late subscript whose receiver `q` is, or one that its setter takes `mut`
 and may not change (`requireMutableIndices`), is rejected only
-now, when its setter is called, once the whole call matched (#1582). Then
-each place it reads again must still be readable, neither moved by the
-call nor invalidated by a change of its own arguments. -/
+when its setter is called, once the call matches (#1582). Then
+what it reads again must be readable, not moved by the
+call or invalidated by a change of its own arguments. -/
 def recheckBack (prog : Program) (a : Expr) (locs : List Place) (k : Nat) : CheckM Unit := do
   match a with
   | .call g as@(.place q :: _) | .withDrops (.call g as@(.place q :: _)) .. =>
     requireMutableArg prog q .call
     if let some (s, gps, sps) := setterParams? prog g then
       requireMutableIndices prog g s gps.tail sps.tail as.tail
+  | .place p => requireMutable p
   | _ => pure ()
   locs.forM fun p => do
     requireReadable prog p
@@ -235,18 +234,19 @@ theorem recheckIntElemArgs_args_nil (prog : Program) (prm : Param) (prms : List 
 theorem recheckIntElemArgs_marks_nil (prog : Program) (prm : Param) (prms : List Param)
     (a : Expr) (args : List Expr) : recheckIntElemArgs prog (prm :: prms) (a :: args) [] = pure () := rfl
 
-/-- The step of the re-check for a place argument: what a `mut` element of
-an `Int` read must not have changed since its mark. -/
+/-- The step of the re-check for a place argument: a `mut` element of
+an `Int` must be able to change, and what it read must not have changed since its mark. -/
 theorem recheckIntElemArgs_place (prog : Program) (prm : Param) (prms : List Param) (p : Place)
     (loc : List Place) (k : Nat) (args : List Expr) (marks : List (List Place × Nat)) :
     recheckIntElemArgs prog (prm :: prms) (.place p :: args) ((loc, k) :: marks) = (do
       if prm.conv == .mutable then
         if ← intElemBool prog p then
+          requireMutable p
           loc.forM fun q => do
             requireReadable prog q
             requireUnchanged prog q k
       recheckIntElemArgs prog prms args marks) := by
-  simp only [recheckIntElemArgs, storedBack, recheckBack]
+  simp only [recheckIntElemArgs, storedBack, recheckBack, bind_assoc]
 
 /-- The step of the re-check for an argument that is neither a place nor a
 call, wrapped or not. -/

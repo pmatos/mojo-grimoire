@@ -1,10 +1,11 @@
+import MojoGrimoire.Elab.CapturedNames
 import MojoGrimoire.Elab.SourceDeaths
 
 /-!
 Which operands an operation reads through a reference (#1594,
 `tests/sweep/silent-moves/README.md`).
 
-A `ref` variable that a statement declares, an element of a list, of an array or of a
+A `ref` variable that a statement declares, what a closure captured by reference, in its body, an element of a list, of an array or of a
 tuple, and what a call returns by reference are read through a reference. A variable, a
 field of one and a parameter are not, whatever the parameter's convention, and a
 view that a call returns is a value.
@@ -21,9 +22,6 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- Whether elaboration or the parser made the variable `x`, which no program names. -/
 def isHiddenName (x : Name) : Bool := isTempName x || x.startsWith "$"
 
-/-- The name under which the types of the variables say that `x` is a `ref` variable. -/
-def refMark (x : Name) : Name := "&" ++ x
-
 /-- The types of the variables after `ref x = e`, where `env` gives them before, with the
 variables that `x` may refer into (`refersFrom`). -/
 def bindsRef (prog : Program) (env : TyEnv) (x : Name) (e : Expr) : TyEnv :=
@@ -35,6 +33,10 @@ def bindsRef (prog : Program) (env : TyEnv) (x : Name) (e : Expr) : TyEnv :=
 /-- Whether `x` is a `ref` variable that a statement declares (`bindsRef`). -/
 def isRefVariable (env : TyEnv) (x : Name) : Bool :=
   !isHiddenName x && env.any (·.1 == refMark x)
+
+/-- Whether the closure that a call of `f` makes captures by reference what is itself read through a reference. -/
+def capturesThrough (prog : Program) (env : TyEnv) (f : Name) : Bool :=
+  (heldNames prog f).any fun x => isRefVariable env x || x == "self" && isRefVariable env "self__c" || isRefVariable env (capturedName x)
 
 /-- Whether the field `f` of `p` is an element of a tuple that a program names. -/
 def isTupleElement (p : Place) (f : Name) : Bool := f.all Char.isDigit && !isHiddenName (rootOf p)

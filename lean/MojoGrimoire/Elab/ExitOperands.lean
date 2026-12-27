@@ -67,12 +67,12 @@ theorem slots_exits (prog : Program) (env : TyEnv) :
   · intro es
     induction es using placeSlots.induct
       (motive_2 := fun e => argSlots prog {sl with exits := x} env e = argSlots prog sl env e) with
-    | case4 e h₁ h₂ h₃ => rw [argSlots.eq_4 _ _ _ _ h₁ h₂ h₃, argSlots.eq_4 _ _ _ _ h₁ h₂ h₃, locSlots_exits]
+    | case5 e h₁ h₂ h₃ h₄ => rw [argSlots.eq_5 _ _ _ _ h₁ h₂ h₃ h₄, argSlots.eq_5 _ _ _ _ h₁ h₂ h₃ h₄, locSlots_exits]
     | _ => simp only [placeSlots, argSlots, locSlots_exits, *] <;> rfl
   · intro e
     induction e using argSlots.induct
       (motive_1 := fun es => placeSlots prog {sl with exits := x} env es = placeSlots prog sl env es) with
-    | case4 e h₁ h₂ h₃ => rw [argSlots.eq_4 _ _ _ _ h₁ h₂ h₃, argSlots.eq_4 _ _ _ _ h₁ h₂ h₃, locSlots_exits]
+    | case5 e h₁ h₂ h₃ h₄ => rw [argSlots.eq_5 _ _ _ _ h₁ h₂ h₃ h₄, argSlots.eq_5 _ _ _ _ h₁ h₂ h₃ h₄, locSlots_exits]
     | _ => simp only [placeSlots, argSlots, locSlots_exits, *] <;> rfl
 
 theorem placeSlots_exits (prog : Program) (env : TyEnv) (es : List Expr) :

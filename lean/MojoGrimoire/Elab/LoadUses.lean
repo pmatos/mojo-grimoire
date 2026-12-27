@@ -211,4 +211,11 @@ lives. -/
 def assigned (order : OperandOrder) (e : Expr) (rest : List Expr) : Bool :=
   order.assigns && rest.isEmpty && standingLiteral e
 
+/-- The owned slots, but those of `kept`, that the reference which the index `e` of a place returns may point
+into: the index is read at once, so they die then (#1594). -/
+def referents (ctx : Ctx) (e : Expr) (kept : List Place) : List Place :=
+  if returnsRef ctx.prog ctx.env e then
+    outerOnly (ctx.owned.filter fun s => (locSlots ctx.prog ctx.sl ctx.env e).contains s && !kept.contains s)
+  else []
+
 end MojoGrimoire.Elab

@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "P 2 3",
+    "get 2",
+    "slset [0, 1]",
+    "0 3",
+    "1 2 1 1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -6,8 +6,6 @@
     "string-members/bound_s_ptr_or_data": 1329,
     "string-members/cn_06": 1329,
     "string-members/cn_07": 1329,
-    "string-members/const_call": 1599,
-    "string-members/const_element": 1599,
     "string-members/just_copy_fill": 1329
   }
 }

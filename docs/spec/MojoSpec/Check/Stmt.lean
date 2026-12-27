@@ -102,6 +102,7 @@ A loop target that is a part of a value just made, as in `for f().x in xs`, is `
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).
+A struct that is to die with only some of its fields is `partiallyDestroyed` where the program can get there (`partlyCall`).
 
 * $`\mathsf{var}~x : t~(= e)^?` needs a $`t` in which no variable hides
   a name and that names no struct the program does not declare, before
@@ -292,7 +293,7 @@ MojoGrimoire.Check.checkAssign 12548930610436239045
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 7005924704154000108
+MojoGrimoire.Check.checkSimple 10865032695673313782
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

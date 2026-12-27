@@ -54,6 +54,13 @@ theorem indexEarlyOf_congr (ctx : Ctx) (bare : Bool) (i : Elaborated Expr) {k k'
   · congr 1; exact List.filter_congr fun x _ => by rw [h]
   · rfl
 
+/-- What an index that returns a reference ends depends on the members of the slots kept. -/
+theorem referents_congr (ctx : Ctx) (e : Expr) {k k' : List Place} (h : SameMembers k k') (l : List Place) :
+    referents ctx e (k ++ l) = referents ctx e (k' ++ l) := by
+  have hk (s : Place) : (k ++ l).contains s = (k' ++ l).contains s := by
+    simp only [List.contains_append, h s]
+  simp only [referents, hk]
+
 /-- An index expression depends on the members of the slots it keeps. -/
 theorem indexExpr_congr (ctx : Ctx) (e : Expr) {k k' : List Place} (h : SameMembers k k') (b : Bool)
     (i : Expr) (due : List Place) (defer : Bool) :
@@ -239,6 +246,7 @@ theorem elabPlaceSum_congr (ctx : Ctx) (p : Place) {A A' : List Place} (h : Same
     rw [elabExpr_congr _ true e hk,
       elabPlaceSum_congr ctx q (SameMembers.union hk (SameMembers.refl _)) false,
       indexEarlyOf_congr ctx _ _ hk, SameMembers.diff_right _ h]
+    simp only [List.append_assoc, referents_congr ctx e hk]
 termination_by structural p
 end
 
@@ -302,7 +310,7 @@ theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} 
         A'.any (fun r => (splitPlace r).1 == (splitPlace p).1) then [] else
       (ctx.sl.partsUnder (splitPlace p).1).filter fun r => r != p && !belowPlace p r)))
     (SameMembers.refl (lateIndexSlots ctx true p).flatten)
-  rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ true e (SameMembers.union hlive (SameMembers.refl _)),
+  rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ _ e (SameMembers.union hlive (SameMembers.refl _)),
     dying_congr _ _ _ h, retained_congr _ _ h, SameMembers.diff_right (indexTemps p).reverse h]
   rw [List.filter_congr fun x _ => SameMembers.diff (SameMembers.refl _)
     (SameMembers.union (SameMembers.refl _) (SameMembers.union (SameMembers.refl _) hlive)) x]

@@ -16,11 +16,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.seenIn MojoGrimoire.Elab.elabMoved
+:::readable MojoGrimoire.Elab.elabMoved
 *Definition: a function made explicit.* A function, a method or an
 initializer is made explicit as *Points of destruction* says, then each
 copy whose source dies as it is made becomes a move, as *Moves at a last
 use* says, but for the places that generic code copies (`Program.copied`).
+A `deinit` parameter that a `finally` fills dies as a `var` parameter does (`settledParam`).
 :::
 
 :::readable MojoGrimoire.Elab.elabDeinit
@@ -41,17 +42,15 @@ in a function.
 :::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram
 *Definition: programs.* A program is made explicit function by function:
 every function, initializer, method and destructor, each function's last
-copies into owning destinations made moves (`elabMoved`). The initializers that a struct declares before its last are among its methods, under names of their own (`renameInits`).
+copies into owning destinations made moves (`elabMoved`). Each function sees which parameters of the others borrow their argument (`withLent`). The initializers that a struct declares before its last are among its methods, under names of their own (`renameInits`).
 :::
 
 ```pins
 MojoGrimoire.Elab.elabDeinit 3875760379403150140
 
-MojoGrimoire.Elab.elabMoved 17340484853069251949
+MojoGrimoire.Elab.elabMoved 5404691536350393734
 
 MojoGrimoire.Elab.elabStruct 10667988532255845691
 
-MojoGrimoire.Elab.elabProgram 5442538275086697485
-
-MojoGrimoire.Elab.seenIn 8850175854237453849
+MojoGrimoire.Elab.elabProgram 7863939004130756597
 ```

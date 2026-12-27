@@ -53,7 +53,7 @@ MojoGrimoire.Check.setterParams? 8288949114964619254
 
 MojoGrimoire.Check.locOf 18007300832153335549
 
-MojoGrimoire.Check.requireMutableArg 81686143620044043
+MojoGrimoire.Check.requireMutableArg 5768506084584153655
 
 MojoGrimoire.Check.argTurn 3445659444124996397
 

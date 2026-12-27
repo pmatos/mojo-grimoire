@@ -83,10 +83,11 @@ value, so erasing the drops gives the explicit value with its drops
 erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripExpr_dropsLast MojoGrimoire.Elab.stripExpr_clearEarly MojoGrimoire.Elab.stripExpr_ite_clearEarly MojoGrimoire.Elab.stripBlock_elabAssign
+:::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripExpr_dropsLast MojoGrimoire.Elab.stripExpr_clearEarly MojoGrimoire.Elab.stripExpr_ite_clearEarly MojoGrimoire.Elab.stripPlace_writeBack MojoGrimoire.Elab.stripPlace_writeTarget MojoGrimoire.Elab.stripBlock_elabAssign
 *Lemma: assignments.* Destroying values before an assignment stores its
 value only wraps the value in drops, and moving the drops of its top
-operation to the store only removes drops, so erasing the drops of an explicit assignment gives the
+operation to the store only removes drops. What dies before an element is
+found again only adds drops to an index of the target. So erasing the drops of an explicit assignment gives the
 assignment, with its drops erased.
 :::
 
@@ -156,6 +157,10 @@ MojoGrimoire.Elab.stripExprs_elabPrintOps 4068548137934973793
 MojoGrimoire.Elab.stripExpr_buildInPlace 16763854816945643075
 
 MojoGrimoire.Elab.stripExpr_beforeStore 11040903948677819107
+
+MojoGrimoire.Elab.stripPlace_writeBack 13569137484238375817
+
+MojoGrimoire.Elab.stripPlace_writeTarget 5633959283948146793
 
 MojoGrimoire.Elab.stripBlock_elabAssign 14515163848837555453
 

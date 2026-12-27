@@ -64,6 +64,13 @@ def calledTy : Ty → Bool
 /-- The name of the parameter `x` in the body of its function. -/
 def bareName (x : Name) : Name := ((packOf? x).orElse fun _ => keywordsOf? x).getD x
 
+/-- The parameter of an initializer that the program names `self`, where another name stands for the
+value that is made (#1599). -/
+def selfParameter : Name := "self__name"
+
+/-- The name by which a call gives an argument to the parameter `x`. -/
+def keywordName (x : Name) : Name := if x == selfParameter then "self" else x
+
 /-- The name of the copy of the function `f` for calls that give its `**k` the
 arguments named `keys`. -/
 def keywordsCopy (f : Name) (keys : List Name) : Name := f ++ keywordsMark ++ ",".intercalate keys

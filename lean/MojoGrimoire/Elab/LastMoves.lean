@@ -242,17 +242,34 @@ def deathsWithin : Expr → List Place
   | .call _ es | .method _ _ es | .callValue _ _ es | .list _ es | .listInit _ es => deathsAmong es
   | _ => []
 
-/-- The operation `op`, which destroys `deaths`, if there are any, once its
-operands are read. -/
-def dyingOnce (op : Expr) (deaths : List Place) : Expr :=
-  if deaths.isEmpty then op else .withDrops op deaths [] []
+/-- The operand `e` without its drops, and the places that these destroy, where it is an element whose index is a call:
+such an element of an `Int` is read late, and so is its index (#1582). -/
+def bareElement : Expr → Expr × List Place
+  | .withDrops (.place (.index q (.withDrops g@(.call ..) pre' early' post'))) pre early post =>
+    (.place (.index q g), pre' ++ early' ++ post' ++ pre ++ early ++ post)
+  | .withDrops p@(.place (.index _ (.call ..))) pre early post => (p, pre ++ early ++ post)
+  | e => (e, [])
 
-/-- The operation `op`, which destroys `deaths` once its operands are read
+/-- The variables that die at the elements read late among the operands `es` (`bareElement`). -/
+def lateDeaths (es : List Expr) : List Place := es.flatMap (bareElement · |>.2)
+
+/-- The variables that die at the elements read late among the operands of `e`. -/
+def lateDeathsWithin : Expr → List Place
+  | .call _ es | .method _ _ es | .callValue _ _ es | .list _ es | .listInit _ es => lateDeaths es
+  | .binary op a b => if op == .and || op == .or then [] else lateDeaths [a, b]
+  | _ => []
+
+/-- The operation `op`, which destroys `deaths`, if there are any, once its
+operands are read, and `late` once it is done. -/
+def dyingOnce (op : Expr) (deaths late : List Place) : Expr :=
+  if deaths.isEmpty && late.isEmpty then op else .withDrops op deaths [] late
+
+/-- The operation `op`, which destroys `deaths` once its operands are read and `late` once it is done
 (`dyingOnce`), with the drops around it. A wrapper without drops is a mark,
 which stays outside. -/
-def dropsAround (op : Expr) (deaths pre early post : List Place) : Expr :=
-  match deaths, op, pre ++ early ++ post with
-  | _ :: _, .withDrops op _ _ _, _ :: _ => .withDrops op (deaths ++ pre) early post
+def dropsAround (op : Expr) (deaths late pre early post : List Place) : Expr :=
+  match deaths ++ late, op, pre ++ early ++ post with
+  | _ :: _, .withDrops op _ _ _, _ :: _ => .withDrops op (deaths ++ pre) early (late ++ post)
   | _, op, _ => .withDrops op pre early post
 
 mutual
@@ -270,51 +287,66 @@ def unmovePlace : Place → Place
 into its call is `x^` too (`takenReceiver`); a hidden variable that holds a
 value and moves into the call leaves once the operands are read, and keeps the
 mark that it moves. A variable that dies at
-a copy among the operands of an operation dies once they are all read. -/
+a copy among the operands of an operation dies once they are all read, and one that dies at an element read late
+once the operation is done. -/
 def unmoveExpr : Expr → Expr
   | .withDrops (.withDrops e [] [] (_ :: _)) [] [] (_ :: _) => unmoveExpr e
   | .withDrops (.withDrops (.place p) [q] [] []) [] [] []
   | .withDrops (.withDrops (.place p) [q] [] []) [] [_] [] => if p.samePath q then .transfer p else .place (unmovePlace p)
   | .withDrops (.call f [.withDrops (.place p) [q] [] []]) [] [r] [] =>
     let call := if p.samePath q then .call f [.transfer p] else .withDrops (.call f [.place (unmovePlace p)]) [q] [] []
-    if p.samePath r then call else dropsAround call [] [] [r] []
+    if p.samePath r then call else dropsAround call [] [] [] [r] []
   | .withDrops (.method p m es) (.transferred q :: pre) early post =>
     if p.samePath q.taken then
-      let op := dyingOnce (.method (.transferred p) m (unmoveExprs es)) (deathsAmong es)
-      if (pre ++ early ++ post).isEmpty then op else dropsAround op (deathsAmong es) pre early post
+      let op := dyingOnce (.method (.transferred p) m (unmoveExprs es)) (deathsAmong es) (lateDeaths es)
+      if (pre ++ early ++ post).isEmpty then op else dropsAround op (deathsAmong es) (lateDeaths es) pre early post
     else
-      let op := dyingOnce (.method (unmovePlace p) m (unmoveExprs es)) (deathsAmong es)
-      dropsAround op (deathsAmong es) ((if p.heldIn q then [.transferred q] else []) ++ pre) early post
+      let op := dyingOnce (.method (unmovePlace p) m (unmoveExprs es)) (deathsAmong es) (lateDeaths es)
+      dropsAround op (deathsAmong es) (lateDeaths es) ((if p.heldIn q then [.transferred q] else []) ++ pre) early post
   | .withDrops e pre early post =>
     match (Expr.withDrops e pre early post).moved?, pre, early ++ post with
     | some p, _, _ => .transfer p
-    | none, [p], [q] => if p.samePath q then unmoveExpr e else dropsAround (unmoveExpr e) (deathsWithin e) pre early post
-    | none, _, _ => dropsAround (unmoveExpr e) (deathsWithin e) pre early post
+    | none, [p], [q] => if p.samePath q then unmoveExpr e else dropsAround (unmoveExpr e) (deathsWithin e) (lateDeathsWithin e) pre early post
+    | none, _, _ => dropsAround (unmoveExpr e) (deathsWithin e) (lateDeathsWithin e) pre early post
   | .place p => .place (unmovePlace p)
   | .transfer p => .transfer (unmovePlace p)
   | .copy p => .copy (unmovePlace p)
-  | .call f es => dyingOnce (.call f (unmoveExprs es)) (deathsAmong es)
-  | .method p m es => dyingOnce (.method (unmovePlace p) m (unmoveExprs es)) (deathsAmong es)
-  | .callValue t c es => dyingOnce (.callValue t (unmoveExpr c) (unmoveExprs es)) (deathsAmong es)
-  | .list t es => dyingOnce (.list t (unmoveExprs es)) (deathsAmong es)
-  | .listInit t es => dyingOnce (.listInit t (unmoveExprs es)) (deathsAmong es)
+  | .call f es => dyingOnce (.call f (unmoveExprs es)) (deathsAmong es) (lateDeaths es)
+  | .method p m es => dyingOnce (.method (unmovePlace p) m (unmoveExprs es)) (deathsAmong es) (lateDeaths es)
+  | .callValue t c es => dyingOnce (.callValue t (unmoveExpr c) (unmoveExprs es)) (deathsAmong es) (lateDeaths es)
+  | .list t es => dyingOnce (.list t (unmoveExprs es)) (deathsAmong es) (lateDeaths es)
+  | .listInit t es => dyingOnce (.listInit t (unmoveExprs es)) (deathsAmong es) (lateDeaths es)
   | .unary op a => .unary op (unmoveExpr a)
-  | .binary op a b => .binary op (unmoveExpr a) (unmoveExpr b)
+  | .binary op a b =>
+    if op == .and || op == .or then .binary op (unmoveExpr a) (unmoveExpr b)
+    else dyingOnce (.binary op (bareElement (unmoveExpr a)).1 (bareElement (unmoveExpr b)).1) [] (lateDeaths [a, b])
   | .temp x a => .temp x (unmoveExpr a)
   | e@(.int _) | e@(.num _) | e@(.bool _) | e@(.str _) | e@(.funRef _) => e
 
-/-- The expressions `es`, each as `unmoveExpr` gives it. -/
+/-- The operands `es`, each as `unmoveExpr` gives it, and an element read late without its drops (`bareElement`). -/
 def unmoveExprs : List Expr → List Expr
   | [] => []
-  | e :: es => unmoveExpr e :: unmoveExprs es
+  | e :: es => (bareElement (unmoveExpr e)).1 :: unmoveExprs es
 end
+
+/-- The target `p` of an assignment, and the places that die in the index of the element of an `Int` in it. That index is
+got a second time, to write the element back (`writeBack`), so here it has no drops. -/
+def bareTarget : Place → Place × List Place
+  | .index (.index q i@(.withDrops (.call ..) ..)) j => (.index (.index q (stripExpr i)) j, exprDrops i)
+  | p => (p, [])
+
+/-- The variables that die at the elements read late among the operands of a `print`, or in the target of an assignment. -/
+def lateDeathsOf : Stmt → List Place
+  | .print es => lateDeaths es
+  | .assign p _ => (bareTarget (unmovePlace p)).2
+  | _ => []
 
 mutual
 /-- The statement `s` with each move in it read as a transfer. -/
 def unmoveStmt : Stmt → Stmt
   | .decl x t init => .decl x t (init.map unmoveExpr)
   | .refDecl x e => .refDecl x (unmoveExpr e)
-  | .assign p e => .assign (unmovePlace p) (unmoveExpr e)
+  | .assign p e => .assign (bareTarget (unmovePlace p)).1 (unmoveExpr e)
   | .expr e => .expr (unmoveExpr e)
   | .discard e => .discard (unmoveExpr e)
   | .print args => .print (unmoveExprs args)
@@ -327,11 +359,12 @@ def unmoveStmt : Stmt → Stmt
 
 /-- The block `b`, each statement as `unmoveStmt` gives it. A copy that is
 not made (`unmadeOf`), and the unread result of a call (`unreadOf`), are read
-as made and then destroyed; the result of a `return` is destroyed by the
+as made and then destroyed, as are the variables that die at the elements that a `print` or an
+assignment reads late (`lateDeathsOf`); the result of a `return` is destroyed by the
 cleanup that it goes to. -/
 def unmoveBlock : List Stmt → List Stmt
   | [] => []
-  | s :: rest => unmoveStmt s :: ((s.unmade?.toList.filter (!·.1.samePath (.var resultName))).map fun (p, _) => .drop p) ++ unmoveBlock rest
+  | s :: rest => unmoveStmt s :: (lateDeathsOf s).map .drop ++ ((s.unmade?.toList.filter (!·.1.samePath (.var resultName))).map fun (p, _) => .drop p) ++ unmoveBlock rest
 end
 
 /-- A function with each move in its body read as a transfer. -/

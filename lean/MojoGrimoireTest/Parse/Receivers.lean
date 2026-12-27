@@ -25,7 +25,8 @@ private def int (x : Name) : Param := ⟨.read, x, .int⟩
 #guard first { star := some 1 } [made "t", int "k"] == (["self", "k"], { star := some 1 })
 -- Another parameter may be called `self`, but not like the new value.
 #guard first {} [made "t", int "self"] == (["self", "self__name"], {})
-#guard first {} [made "t", int "t"] == (["t", "t"], {})
+-- Two parameters of one name keep one, which is `duplicate`.
+#guard first {} [made "t", int "t"] == (["self", "self"], {})
 
 /-- The outcome of `A(7).show()`, where `A` has the initializer and the other
 methods `ls`. -/
@@ -37,6 +38,7 @@ private def outcome (ls : List String) : Option Outcome :=
 #guard outcome ["def __init__(n: Int, out t: Self):", "    t.n = n"] == some (.finished ["7"])
 #guard outcome ["def __init__(out t, n: Int):", "    var self = n + 1", "    t.n = self"] == some (.finished ["8"])
 #guard outcome ["def __init__(out t: Self, n: Int):", "    self.n = n"] matches some (.rejected ⟨_, .unknownVariable _⟩)
+#guard outcome ["def __init__(n: Int, out n: Self):", "    n.n = 1"] matches some (.rejected ⟨_, .duplicate _⟩)
 #guard outcome ["def __init__(out t: Self, n: Int):", "    t.n = n", "def __deinit__(deinit a):", "    print(\"del\", a.n)"] ==
   some (.finished ["7", "del 7"])
 #guard outcome ["def __init__(out self, n: Int):", "    self.n = n", "    A.go(n)", "@staticmethod",

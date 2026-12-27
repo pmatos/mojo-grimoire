@@ -14,6 +14,13 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Runs the check `x` of the element `e` of a literal, which moves only once the others are read (#1582). -/
+def movesLater {α : Type} (e : Expr) (x : CheckM α) : CheckM α := do
+  let vars := (← get).vars
+  let r ← x
+  unless (literalTransfers [e]).isEmpty do modify ({ · with vars })
+  pure r
+
 /-- A bare literal and the literal passed to `len` both infer the first
 element before checking the rest. Save its late reads at that point and
 recheck all the reads before any pending getter cleanup. -/
@@ -25,7 +32,8 @@ def recheckElements (prog : Program) (e : Expr) (es : List Expr)
 
 /-- Checks a literal whose first element `e` has the type `u`: the rest
 `es` by `rest`, given the literal's array type, then its late reads again
-(`recheckElements`), and loads it (`loadLiteral`). A bare literal and the
+(`recheckElements`), and loads it (`loadLiteral`). What its elements transfer moves last, so that
+`[x^, x]` copies `x` before it moves (#1582). A bare literal and the
 literal passed to `len` are checked so. The names of types make no literal
 (#1597), and one that lacks its parameters is no value there (`openNameError?`). -/
 def checkArrayLiteral (prog : Program) (late : Bool) (e : Expr) (es : List Expr) (u : Ty)
@@ -36,7 +44,9 @@ def checkArrayLiteral (prog : Program) (late : Bool) (e : Expr) (es : List Expr)
   if let some e := openMember? u then throw e
   if let some e := openNameError? u then throw e
   if isTypeValueTy u then throw (.noMatchingInit t)
-  loadLiteral prog late (e :: es) t
+  let t ← loadLiteral prog late (e :: es) t
+  for q in literalTransfers (e :: es) do markMoved prog q
+  pure t
 
 /-- Checks by `x` the literal `lit` with no type expected that is no
 operand: as an operation of its elements, whose late getters wait for it

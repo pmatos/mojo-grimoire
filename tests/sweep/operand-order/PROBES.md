@@ -142,6 +142,14 @@ order of the steps.
 - `ri_*`: a getter that returns a reference into its index, `ref [i]`, passed `mut`, with an `op=`, and beside other
   operands: with an index that may change and one that may not, two indices, `ref [self, i]`, a list, a value with a
   destructor, a part of the element, several getters, and a generic struct (`ref_index.cases.json`).
+- `t_*`: late getters beside literals, moves and references, from three templates. `late.template` (structs whose
+  getters take, change or borrow their index): `t_move_*` a move in a getter's index beside a literal,
+  `t_pend_*` the same beside calls, `t_in_*` the operator `in` and literals compared, `t_elem_*` elements of a list and
+  of an `Int`, `t_ref_*` and `t_first_*` getters passed `ref`, `t_lane_*` an element of an `Int` whose index
+  changes a list, passed `mut`. `stores.template`: `t_store_*` the last uses in the indices of `n[s[e.v]][0] = 3`.
+  `again.template`: `t_again_*` what dies between the two runs of the getter in the inner index of `n[I][J] = V`.
+  `moves.template`: `t_lit_*` a literal that moves a variable and reads it.
+  `t_tuple_*`: tuple literals with a late getter, with a type and without, in calls, returns and comparisons.
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,
   `op`) or on its own, as the value of a `var` (`var`) or of an assignment

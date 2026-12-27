@@ -54,12 +54,25 @@ def copyInputs (ctx : Ctx) : Expr → LoadOrder × List Place
   | .callValue t _ _ => (.arguments (valueParams t) false, [])
   | _ => (.getters, [])
 
-/-- How an operand is loaded: whether that calls a getter, and whether it
-makes a copy, which comes before the plain reads. -/
+/-- The order in which the operands `es` of `src` are read, `order` but that a subscript read late
+that `src` takes `ref` comes first (`LoadOrder.rank`, #1582). -/
+def refFirst (ctx : Ctx) (src : Expr) (es : List Expr) (order : OperandOrder) : OperandOrder :=
+  if es.length ≤ 1 || order.assigns || !es.any (isGetter ctx.prog) then order else
+  let loads := (copyInputs ctx src).1
+  let first := es.zipIdx.map fun (e, i) => loads.rank ctx.prog i e == 0
+  if !first.any id then order else
+  let turns := match order with
+    | .turned ts _ => ts
+    | _ => List.range es.length
+  .turned (List.zipWith (fun t b => if b then t else t + es.length) turns first)
+
+/-- How an operand is loaded: whether that calls a getter, whether it
+makes a copy, which comes before the plain reads, and whether it is a getter called before all others. -/
 structure Load where
   expr : Expr
   getter : Bool
   copy : Bool
+  first : Bool
 
 /-- What the operand `e` uses when it is loaded, in turns: a literal reads
 its elements one by one, and a reference that a getter returned what it
@@ -96,7 +109,7 @@ def pendingLoads (ctx : Ctx) (order : LoadOrder) (args : List Expr) : List Load 
   args.zipIdx.map fun (e, i) =>
     let getter := loadsGetter ctx.prog e
     let first := order.rank ctx.prog i (if refGetter ctx.prog e then .place (.var "") else e) == 1
-    ⟨e, getter, first && (!getter || refGetter ctx.prog e) && !(e matches .transfer _)⟩
+    ⟨e, getter, first && (!getter || refGetter ctx.prog e) && !(e matches .transfer _), order.rank ctx.prog i e == 0⟩
 
 /-- The releases `pre` of a call once its operands are loaded, in the order of
 those loads: first the copies and the elements of literals, then the plain
@@ -124,7 +137,7 @@ def releasesCopies (src e : Expr) : Bool :=
 copy after a getter waits for a later one. The receiver of a getter and a
 place that a later operand loads remain live. A plain read, even earlier in
 the argument list, loads after the getters. Operands that have turns are
-loaded by them. -/
+loaded by them. No copy comes before a getter that is called first. -/
 def copyGroups (ctx : Ctx) (src : Expr) (args : List Expr) : List (List Place) := Id.run do
   let (order, receiver) := copyInputs ctx src
   let pending := (pendingLoads ctx order args).map fun l => (l, loadUses ctx l.expr)
@@ -135,9 +148,12 @@ def copyGroups (ctx : Ctx) (src : Expr) (args : List Expr) : List (List Place) :
   let mut remaining := loads
   for (l, slots) in loads do
     remaining := remaining.tail
+    if l.first then
+      out := [] :: out
+      continue
     let literal := releasesCopies src l.expr
     if (l.getter || literal) && !copied.isEmpty then
-      let later := remaining.flatMap (·.2)
+      let later := (remaining.filter (!·.1.first)).flatMap (·.2)
       -- A literal or a getter can release its own last uses, including a
       -- receiver or an index that is also a source of a copy, but not what
       -- the reference that it returns points into.

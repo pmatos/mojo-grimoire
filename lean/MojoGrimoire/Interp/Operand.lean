@@ -88,8 +88,8 @@ inductive Pending where
   | arg (a : Arg)
   | load (o : Operand)
   | copy (o : Operand)
-  | temp (o : Operand)
-  | literal (o : Operand) (name : Option Name)
+  | temp (o : Operand) (first : Bool := false)
+  | literal (o : Operand) (name : Option Name) (first : Bool := false)
   | move (p : Place)
   | mutLate (o : Operand) (set : Option FunDecl)
 
@@ -119,8 +119,8 @@ def Pending.undropped : Pending → Pending
   | .arg (.temp r) => .arg (.place r)
   | .load o => .load o.undropped
   | .copy o => .copy o.undropped
-  | .temp o => .temp o.undropped
-  | .literal o x => .literal o.undropped x
+  | .temp o r => .temp o.undropped r
+  | .literal o x r => .literal o.undropped x r
   | .mutLate o set => .mutLate o.undropped set
   | p => p
 
@@ -142,7 +142,7 @@ def Operand.temps : Operand → List Ref
 def Pending.tempsAll : List Pending → List Ref
   | [] => []
   | .arg (.temp r) :: ps => r :: Pending.tempsAll ps
-  | .load o :: ps | .copy o :: ps | .temp o :: ps | .literal o _ :: ps | .mutLate o _ :: ps =>
+  | .load o :: ps | .copy o :: ps | .temp o _ :: ps | .literal o _ _ :: ps | .mutLate o _ :: ps =>
     o.temps ++ Pending.tempsAll ps
   | _ :: ps => Pending.tempsAll ps
 end
@@ -185,14 +185,16 @@ def Operand.copyRank : Operand → Nat
   | .loc _ | .last .. | .apart .. => 1
   | o => o.rank
 
-/-- When the pending argument `p` is read among its call's: a copy into a
+/-- When the pending argument `p` is read among its call's: first a subscript read late passed `ref`,
+which needs a temporary, `0` (#1582), then a copy into a
 `var` parameter, a subscript read late and a literal, `1`, in operand
 order, then any other, a subscript read late passed `mut` among them, and
 last a transfer, which moves once every argument is read. What moves into a
 parameter in its turn (`Operand.apart`) does so among the copies. -/
 def Pending.rank : Pending → Nat
   | .copy o => o.copyRank
-  | .load o | .temp o | .literal o _ => o.rank
+  | .temp _ true | .literal _ _ true => 0
+  | .load o | .temp o _ | .literal o _ _ => o.rank
   | .arg _ | .mutLate .. => 2
   | .move _ => 3
 
@@ -218,7 +220,7 @@ def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : 
   let order := inTurn turns xs.zipIdx
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
   let mut staged : Array (Option α) := xs.toArray.map fun _ => none
-  for r in [1, 2, 3] do
+  for r in [0, 1, 2, 3] do
     for (x, i) in order do
       if rank x == r then
         if r == 1 then

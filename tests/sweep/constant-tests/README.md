@@ -48,5 +48,6 @@ probe of it, and the model rejects these programs.
 
 ## Status
 
-The model agrees with every probe but those of point 6, which `behind.json` lists: it takes
-only plain literals as constants.
+The model agrees with every probe but some of point 6, which `behind.json` lists: it takes a
+converted literal as a constant where a statement decides which paths exist, but only plain
+ones as an operand of `and` or `or` and where the branch that is left out has a type error.

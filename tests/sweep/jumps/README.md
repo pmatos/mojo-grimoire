@@ -62,6 +62,6 @@ else after the jump, avoids all three.
 
 ## Status
 
-The model follows the rule. `behind.json` has `assigned_by_call` (#1594): in `out = work()` the old value of `out` ends before
+The model follows the rule. `behind.json` has `assigned_by_call` (#1329): in `out = work()` the old value of `out` ends before
 the call, so the model finds none after a jump out of `work`, while the compiler still finds
 the old number.
