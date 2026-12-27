@@ -83,7 +83,8 @@ Passing a value by reference gives it a temporary slot. A literal argument that 
 the drops its build makes stays a pending literal: its elements are
 located, and the literal is built, and those places dropped, when the
 arguments are loaded. A borrowed integer literal receives its copy after
-the remaining arguments have been evaluated.
+the remaining arguments have been evaluated, and one passed by value, `[k]`, reads
+$`k` in its turn.
 :::
 
 :::readable MojoGrimoire.Interp.intElemAt MojoGrimoire.Interp.intElemArg MojoGrimoire.Interp.intElemArg_eq_pure MojoGrimoire.Interp.intElemArg_var
@@ -134,7 +135,7 @@ MojoGrimoire.Interp.callParams 7971685435398899019
 
 MojoGrimoire.Interp.inPlace 13256826487757072901
 
-MojoGrimoire.Interp.prepareArg 18024970466449051977
+MojoGrimoire.Interp.prepareArg 11654481698443346952
 
 MojoGrimoire.Interp.intElemAt 10387609849182503073
 
@@ -164,7 +165,7 @@ MojoGrimoire.Interp.baseResult 10261201773000080295
 
 MojoGrimoire.Interp.intElemBase 18288791227179459990
 
-MojoGrimoire.Interp.loadMutLate 336207130815765251
+MojoGrimoire.Interp.loadMutLate 2816564309576469260
 
 MojoGrimoire.Interp.storeElem 6544797898220029807
 

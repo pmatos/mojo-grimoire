@@ -1,0 +1,13 @@
+{"template": "nested.template", "cases": [
+{"name": "dd_1", "statements": ["def main():\n    var t = M(1)\n    var a = M(copy=M(copy=t))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 101", "m 1", "del 1"]},
+{"name": "dd_2", "statements": ["def main():\n    var t = M(1)\n    var a = M(copy=M(copy=M(copy=t)))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 101", "m 1", "del 1"]},
+{"name": "dd_3", "statements": ["def mk2(n: Int) -> M:\n    print(\"mk\", n)\n    return M(n)\ndef main():\n    var a = M(copy=mk2(3))\n    print(\"m\")"], "outcome": "finished", "stdout": ["mk 3", "new 3", "del 3", "m"]},
+{"name": "dd_4", "statements": ["def main():\n    var t = M(1)\n    _ = M(copy=M(copy=t))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "move 101", "del 101", "m 1", "del 1"]},
+{"name": "dd_5", "statements": ["def main():\n    var t = M(1)\n    M(copy=M(copy=t))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 101", "m 1", "del 1"]},
+{"name": "dd_6", "statements": ["def main():\n    var t = M(1)\n    var a = M(copy=M(copy=t).copy())\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "del 201", "m 1", "del 1"]},
+{"name": "dd_7", "statements": ["def main():\n    var t = M(1)\n    var a = M(copy=t).copy()\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 201", "del 101", "m 1", "del 1"]},
+{"name": "dd_8", "statements": ["def main():\n    var t = M(1)\n    var a = M(copy=M(copy=t))\n    print(\"m\", a.n, t.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "move 101", "m 101 1", "del 101", "del 1"]},
+{"name": "dd_9", "statements": ["def main():\n    var t = M(1)\n    var a = M(2)\n    print(a.n)\n    a = M(copy=M(copy=t))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "2", "del 2", "copy 1", "del 101", "m 1", "del 1"]},
+{"name": "dd_10", "statements": ["def main():\n    var t = M(1)\n    var a = M(move=M(copy=t))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "move 101", "del 101", "m 1", "del 1"]},
+{"name": "dd_11", "statements": ["def main():\n    var t = M(1)\n    var a = M(copy=M(move=t^))\n    print(\"m\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "del 1", "m"]}
+]}

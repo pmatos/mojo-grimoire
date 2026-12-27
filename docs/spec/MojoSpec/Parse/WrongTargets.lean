@@ -98,7 +98,7 @@ MojoGrimoire.Parse.TyEnv.isLoopValue 17476636561587577663
 
 MojoGrimoire.Parse.TyEnv.loopReads 13275820181365993407
 
-MojoGrimoire.Parse.TyEnv.loopValue 10801612787214412403
+MojoGrimoire.Parse.TyEnv.loopValue 10164313714515070175
 
 MojoGrimoire.Parse.loopMisfit 8306828346654586806
 ```

@@ -22,7 +22,10 @@ attribute. The name of a method that nothing calls, `x.m`, is no part of `x` but
 made for the use. An element of a tuple needs an index known at compile time:
 a literal, a constant, a parameter, or an expression of these, which is evaluated when
 the program is compiled. Where the index calls a function, as in `t[f(1)]`, the type of
-the element is known only if all elements have one type. Brackets after a constant of a struct with a
+the element is known only if all elements have one type. Otherwise nothing can be done with
+the element, as with one past the end: printing it is `notPrintable`, copying it
+`implicitCopy`, a member of it `unknownAttribute`, an operator on it `missingMethod`, and a
+value for it a `typeMismatch`. Brackets after a constant of a struct with a
 `__getitem__` are a subscript of its value. The index of a variant is a type. A type
 that takes no parameters has no brackets: `arityMismatch`. The name of a type or
 a trait where a place is expected stays that name, and `S.m` is the method `m` of the
@@ -49,5 +52,5 @@ MojoGrimoire.Comptime.placeStep 5527536176825194439
 
 MojoGrimoire.Comptime.chosenOperand 6035968546418735630
 
-MojoGrimoire.Comptime.computedIndex? 15108539154315124747
+MojoGrimoire.Comptime.computedIndex? 17099898868819159977
 ```

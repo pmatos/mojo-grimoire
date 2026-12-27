@@ -9,7 +9,7 @@ import MojoGrimoire.Parse.Generics
 (#937). So before that code runs, the call becomes the loop that it stands for,
 which calls `f` itself: it visits the pairs in the order in which they were
 added, passes the key and the value in the dictionary, and removes a pair at
-once.
+once. Then the dictionary packs its order (`MojoGrimoire.Core.HashTable.packed`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -28,7 +28,8 @@ def keepLoop (n : Nat) (p : Place) (f : Expr) : List Stmt :=
   [.decl i .int (some (.int 0)),
    .whileLoop (.binary .lt at_ (.method p "$size" []))
     [.decl kept .bool (some test),
-     .ifElse (.place (.var kept)) [.assign (.var i) (.binary .add at_ (.int 1))] [.expr (.method p "$remove" [at_])]]]
+     .ifElse (.place (.var kept)) [.assign (.var i) (.binary .add at_ (.int 1))] [.expr (.method p "$remove" [at_])]],
+   .expr (.method p "$pack" [])]
 
 mutual
 /-- The statement `s` with each call of `keep_if` as its loop (`keepLoop`), from

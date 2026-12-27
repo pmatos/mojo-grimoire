@@ -14,12 +14,6 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- A loop and the drops after it depend on the members of the sets of slots they drop. -/
-theorem loop_out_congr {c : Expr} {D D' E E' : List Place} {Y : List Stmt} (o : List Place)
-    (f g : Place → Bool) (h1 : SameMembers D D') (h2 : SameMembers E E') :
-    Stmt.whileLoop c (drops o D f ++ Y) :: drops o E g = Stmt.whileLoop c (drops o D' f ++ Y) :: drops o E' g := by
-  rw [drops_congr o h1, drops_congr o h2]
-
 /-- Lists chosen alike from lists with the same members have the same members. -/
 theorem SameMembers.ite {p : Prop} [Decidable p] {a a' b b' : List Place} (ha : SameMembers a a')
     (hb : SameMembers b b') : SameMembers (if p then a else b) (if p then a' else b') := by
@@ -289,6 +283,24 @@ theorem edgesLive_same (sl : Slots) {l l' r r' : List Place} (hl : SameMembers l
 theorem edgesLive_exits (sl : Slots) (x : Exits) (l r : List Place) :
     edgesLive {sl with exits := x} l r = edgesLive sl l r := rfl
 
+/-- What dies where the ways out of a test start depends on the members of the
+sets of slots, and not on where the ways out go. -/
+theorem testDrops_congr (ctx : Ctx) (x : Exits) (c : Expr) {l l' d d' : List Place} (hl : SameMembers l l')
+    (hd : SameMembers d d') (f : Place → Bool) :
+    drops (testOrder ctx c l) d f = drops (testOrder (ctx.withExits x) c l') d' f := by
+  have same : testOrder ctx c l = testOrder (ctx.withExits x) c l' := by
+    simp only [testOrder, withExits_sl, uses_exits, hl _]
+    rfl
+  rw [same, drops_congr _ hd]
+
+/-- A loop and the drops after it depend on the members of the sets of slots they drop. -/
+theorem loop_out_congr (ctx : Ctx) (x : Exits) (c : Expr) {o : Expr} {l l' D D' E E' : List Place} {Y : List Stmt}
+    (f g : Place → Bool) (hl : SameMembers l l') (h1 : SameMembers D D') (h2 : SameMembers E E') :
+    Stmt.whileLoop o (drops (testOrder ctx c l) D f ++ Y) :: drops (testOrder ctx c l) E g =
+      Stmt.whileLoop o (drops (testOrder (ctx.withExits x) c l') D' f ++ Y) ::
+        drops (testOrder (ctx.withExits x) c l') E' g := by
+  rw [testDrops_congr ctx x c hl h1, testDrops_congr ctx x c hl h2]
+
 /-- An `if` completes alike for agreeing blocks and destinations. -/
 theorem elabIfWith_same (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) (c : Expr) (run : Bool × Bool)
     (ways : List Way) {A A' : List Place} (h : SameMembers A A')
@@ -362,6 +374,6 @@ theorem elabIfWith_same (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) (c : E
           same_members
         · apply drops_congr
           same_members
-      · congr 3 <;> apply drops_congr <;> same_members
+      · congr 3 <;> apply testDrops_congr <;> same_members
 
 end MojoGrimoire.Elab

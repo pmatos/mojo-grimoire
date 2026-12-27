@@ -63,10 +63,18 @@ array of bytes, or a literal of one, and the order of the bytes in brackets. The
 an array as long as the type of `bs` says, or the literal is.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.initTakes MojoGrimoire.Parse.TyEnv.madeThrough
+*Rule: a new value through another.* `p.__init__(e^*)` is `T(e^*)`, where $`T` is the type
+of $`p`. The place $`p` is found first: a call in it runs, and what it gives dies before
+the arguments run. When no initializer of $`T` takes the arguments, the call is a `noMatchingMethod`,
+where `T(e^*)` is a `noMatchingInit`. For an optional type, `p.__init__()` makes the value `None`,
+and `p.__init__(e)` one that holds $`e`.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.namedMember MojoGrimoire.Parse.refusesCount
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
-for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
-not even used. A type of variants takes a type in brackets too (`chosenInit?`). `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
+for a value $`p` of the type $`P` (`madeThrough`): a new value, while $`p` stays as it is and is
+not even used, unless it is a transfer, which reads what it names. A type of variants takes a type in brackets too (`chosenInit?`). `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
 `T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`. A value
 $`x` of another type is a `typeMismatch` when $`T` has the method $`m`, and so is the
 other operand of an operator. The number of arguments is looked at first:
@@ -103,7 +111,7 @@ MojoGrimoire.Parse.TyEnv.numberMethod 1991928227759611410
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 839974095630501480
+MojoGrimoire.Parse.TyEnv.namedMember 13118622508757406078
 
 MojoGrimoire.Parse.namesGeneric 12731460062443603710
 
@@ -120,4 +128,8 @@ MojoGrimoire.Parse.refusesCount 14393099281065204852
 MojoGrimoire.Parse.TyEnv.typeMemberCall 12312182110831973840
 
 MojoGrimoire.Parse.TyEnv.viewInit? 12053957612524772186
+
+MojoGrimoire.Parse.TyEnv.initTakes 7270015324490633230
+
+MojoGrimoire.Parse.TyEnv.madeThrough 5485277485424044172
 ```

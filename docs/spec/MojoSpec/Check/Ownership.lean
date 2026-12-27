@@ -19,7 +19,7 @@ A literal argument is read again once it is built. One that stands is built wher
 :::
 
 :::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.loadLiteral MojoGrimoire.Check.backDrops MojoGrimoire.Check.finishCallWith MojoGrimoire.Check.finishCall
-At load each getter reads its saved operands, a marked element of an `Int` reads its base and makes its drops, builds its literal arguments, and executes its own destruction and that of the places that those literals read last. The next operand sees the resulting state. Binary operations and printing load getters and literals, in operand order, before other operands, but a comparison calls a getter on its right before it builds a literal on its left. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. One that stands built the literals among its elements in their turn, with their getters and their drops, so it reads only its other elements then. A call that can raise needs a handler or permission to propagate the error. After this check, completing a function call rechecks captured arguments, but one built in its turn (`argInTurn`), loads pending getters, checks the drops of its literal arguments, and takes the places its `var` arguments transfer. Its changed places are determined in the resulting state. Once its steps are checked (`settleSteps`), they are recorded in order, after those of its late getters; a late getter that is an operand of an operation leaves its own to that operation (`recordCall`). An `Int`-element temporary is then rechecked against those changes, before instantiation and use of the result. A `mut` argument stored back once the call is done, a subscript whose setter stores it or an element of an `Int` (`loadsBack`), skips that load: after the recheck, the last such argument first, its index's getters read their operands again and destroy what they last use, and then its own drops are made (`backDrops`).
+At load each getter reads its saved operands, a marked element of an `Int` reads its base and makes its drops, builds its literal arguments, and executes its own destruction and that of the places that those literals read last. The next operand sees the resulting state. Binary operations and printing load getters and literals, in operand order, before other operands, but a comparison calls a getter on its right before it builds a literal on its left. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. One that stands built the literals among its elements in their turn, with their getters and their drops, so it reads only its other elements then. A call that can raise needs a handler or permission to propagate the error. After this check, completing a function call rechecks captured arguments, but one built in its turn (`argInTurn`), loads pending getters, checks the drops of its literal arguments, and takes the places its `var` arguments transfer. Its changed places are determined in the resulting state. Once its steps are checked (`settleSteps`), they are recorded in order, after those of its late getters; a late getter that is an operand of an operation leaves its own to that operation (`recordCall`). An `Int`-element temporary is then rechecked against those changes, before instantiation and use of the result. A `mut` argument stored back once the call is done, a subscript whose setter stores it or an element of an `Int` (`loadsBack`), skips that load: after the recheck, the last such argument first, its index's getters read their operands again and destroy what they last use, and then its own drops are made (`backDrops`). A getter read late whose own index is stored back does this once it is called.
 :::
 
 :::readable MojoGrimoire.Check.checkReplaced MojoGrimoire.Check.checkReplaced_steps MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkDrop_steps
@@ -40,8 +40,8 @@ after $`q\,\hat{}`, reads what it goes through.
 A struct subscript that has a getter and a setter is loaded after its operands are evaluated, and so is a marked element of an `Int`, whose drops wait for that load. Its own explicit cleanup and cleanup of getter arguments wait for that load. A wrapped literal always has load work, so finding it ends this search without traversing its elements again. An ordinary operation needs no additional getter-lifetime check when none of its deferred getters carries cleanup.
 :::
 
-:::readable MojoGrimoire.Check.wrappedDrops MojoGrimoire.Check.endDrops MojoGrimoire.Check.readCaptured
-Every annotated destruction checks the slot it names. The destructions around an expression are those due once its operands are read, those due once it is done, and those due after the temporaries it borrows end, in that order. A replacement call may destroy its assignment target through a mutable reference exactly once, after checking the value and each possible origin, and an element it assigns to exactly once, as a strict destruction of that element. The reference stays available for the store. A captured place, a filled temporary or the origins of a returned reference must remain available until the pending operand is read.
+:::readable MojoGrimoire.Check.wrappedDrops MojoGrimoire.Check.endDrops MojoGrimoire.Check.endHeld MojoGrimoire.Check.readCaptured
+Every annotated destruction checks the slot it names. The destructions around an expression are those due once its operands are read, those due once it is done, and those due after the temporaries it borrows end, in that order. A replacement call may destroy its assignment target through a mutable reference exactly once, after checking the value and each possible origin, and an element it assigns to exactly once, as a strict destruction of that element. What only an error of the operation still needed may be gone, and ends only if it is there (`endHeld`). The reference stays available for the store. A captured place, a filled temporary or the origins of a returned reference must remain available until the pending operand is read.
 :::
 
 :::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup
@@ -55,7 +55,7 @@ MojoGrimoire.Check.checkArgLiteralDrops_other 14081309004567021064
 
 MojoGrimoire.Check.forM_checkArgLiteralDrops_other 1147483017435304642
 
-MojoGrimoire.Check.checkGetterLoad 12374421078721843977
+MojoGrimoire.Check.checkGetterLoad 2324505626400136134
 
 MojoGrimoire.Check.checkGetterLoads 11026810775649490352
 
@@ -63,7 +63,7 @@ MojoGrimoire.Check.finishGetterLoads 5354079752838919753
 
 MojoGrimoire.Check.loadLiteral 2415552755082342207
 
-MojoGrimoire.Check.finishCallWith 16513054492037379794
+MojoGrimoire.Check.finishCallWith 5888135201188448216
 
 MojoGrimoire.Check.finishCall 16589337394106669992
 
@@ -105,5 +105,7 @@ MojoGrimoire.Check.buildArg 14188451260468337648
 
 MojoGrimoire.Check.argLocs 8351744309741074531
 
-MojoGrimoire.Check.backDrops 8455324671365781826
+MojoGrimoire.Check.backDrops 16280038464433931282
+
+MojoGrimoire.Check.endHeld 10663783328805658127
 ```

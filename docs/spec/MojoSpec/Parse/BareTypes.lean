@@ -30,10 +30,12 @@ elements of a comprehension come too late to give the type its parameter:
 cannot be filled so, such as `Array`, it is $`\mathsf{missingMethod}`.
 :::
 
-:::readable MojoGrimoire.Parse.typedRef MojoGrimoire.Parse.standsAlone MojoGrimoire.Parse.misfitRef
+:::readable MojoGrimoire.Parse.typedRef MojoGrimoire.Parse.standsAlone MojoGrimoire.Parse.misfitRef MojoGrimoire.Parse.convertedRef
 *Rule: a `ref` with a type.* In `ref x: T = e` the type $`T` must be the type
-of $`e`, or its name without parameters. Nothing converts, for a conversion
-would make a new value.
+of $`e`, or its name without parameters. Otherwise $`e` is converted to $`T`, and `x`
+names the new value, which lives until the last use of `x`. A type whose values are passed in
+registers, such as `Int`, gives no place to name: `ref x: Int = 1` is
+`escapingReference`. A value that does not convert is $`\mathsf{typeMismatch}`.
 :::
 
 ```pins
@@ -45,7 +47,7 @@ MojoGrimoire.Parse.typedRef 15316676408260274471
 
 MojoGrimoire.Parse.standsAlone 2859180272636155744
 
-MojoGrimoire.Parse.misfitRef 11529294950061272340
+MojoGrimoire.Parse.misfitRef 148950396881336115
 
 MojoGrimoire.Parse.openedName 13299767109483281654
 
@@ -54,4 +56,6 @@ MojoGrimoire.Parse.isBareType 8876594510227526221
 MojoGrimoire.Parse.joinsFirst 11435420591823237155
 
 MojoGrimoire.Parse.bareComprehension 4464324660610298318
+
+MojoGrimoire.Parse.convertedRef 13653646008900148215
 ```

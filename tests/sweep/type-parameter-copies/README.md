@@ -16,7 +16,11 @@ parameter itself, `X`, never moves by its last use:
    the copy: a `var` parameter (`gc_take`, `gd_two`), a variable
    or a field (`gc_ret`, `gc_assign`, `gd_init_s`), a literal (`gc_li`,
    `gc_two`), an `Optional` (`gd_opt`) and the result (`gc_retp`, `gc_retv`).
-   `X(copy=a)` copies too, `X(copy=a^)` included (`ge_1`, `ge_x`).
+   `X(copy=a)` copies too, `X(copy=a^)` included (`ge_1`, `ge_x`), and even
+   as a statement of its own, where the copy dies at once and the same line for a
+   known type makes nothing (`gd_stmt*`, `ge_un`, `gc_gen*`, `al_*`). A name that
+   stands for `X` is `X` (`al_2`), and one that stands for a known type is
+   that type (`al_1`).
 2. **A copy that nothing reads is made** all the same, and dies at once
    (`gc_unread`). `_ = a` copies nothing (`gd_disc`).
 3. **A written transfer moves**: `a^` and `X(move=a^)` (`ge_mv`, `gd_list_arg`).
@@ -32,12 +36,11 @@ parameter itself, `X`, never moves by its last use:
 
 `functions` holds the places where a value of a type parameter can stand, beside
 values of other types, `keywords` the same with `X(copy=a)` and `X(move=a^)`,
-`places` methods, structs, loops and other statements, and `others` what the
-first three left open.
+`places` methods, structs, loops and other statements, `statements` copies that
+stand alone, and `others` what the first three left open.
 
 ## Left
 
-The model agrees with 81 of the 84 probes. `behind.json` lists the others: `X(copy=a)`
-as a statement of its own copies in a generic function (`gd_stmt*`, `ge_un`). When a value
+The model agrees with every probe. When a value
 that moves at its last use runs no move initializer is in
 [silent-moves](../silent-moves/README.md) (`gc_opt`, `g2_twin*`, `gd_self_type`).

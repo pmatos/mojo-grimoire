@@ -281,7 +281,7 @@ MojoGrimoire.Interp.evalOperand 7601476276734554972
 
 MojoGrimoire.Interp.loadOperand 11019393281648345785
 
-MojoGrimoire.Interp.loadGetter 6738697720365926269
+MojoGrimoire.Interp.loadGetter 1301822037262516198
 
 MojoGrimoire.Interp.loadArgs 5438733524306867090
 

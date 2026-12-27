@@ -21,7 +21,7 @@ open MojoGrimoire.Core
 /-- The expression `e` with the releases `pre`, `early` and `post` around it,
 evaluated by `eval`, whose places `drop` destroys. A copied place `p` is located by
 `locate p`, which gives what reads it, and runs `pre` in between. A copy that
-is `unused` dies before `early` and `post`. -/
+is `unused` dies between `early` and `post`, as the result of a call does. -/
 def evalReleased (eval : Expr → EvalM Value) (locate : Place → EvalM (EvalM Value))
     (drop : List Place → EvalM Unit) (unused : Option (Value → EvalM Unit)) (e : Expr) (pre early post : List Place) : EvalM Result := do
   match e with
@@ -29,10 +29,11 @@ def evalReleased (eval : Expr → EvalM Value) (locate : Place → EvalM (EvalM 
     let read ← locate p
     drop pre
     let v ← read
+    drop early
     let v ← match unused with
       | some destroy => do destroy v; pure .none
       | none => pure v
-    drop (early ++ post)
+    drop post
     pure (.value v)
   | e =>
     let v ← eval e

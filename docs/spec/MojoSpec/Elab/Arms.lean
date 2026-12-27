@@ -26,12 +26,13 @@ leaves another way, the value of the `return` dies first. On the normal end,
 a value that only an error would still use dies first.
 :::
 
-:::readable MojoGrimoire.Elab.elabIfWith MojoGrimoire.Elab.firstArm MojoGrimoire.Elab.edgesLive MojoGrimoire.Elab.elabLoopWith
+:::readable MojoGrimoire.Elab.elabIfWith MojoGrimoire.Elab.firstArm MojoGrimoire.Elab.edgesLive MojoGrimoire.Elab.elabLoopWith MojoGrimoire.Elab.testOrder
 *Definition: branch and loop completion.* A branch combines the live slots
 of its two arms, makes the condition's destruction explicit, and releases
 values on each edge in ownership order. A slot that dies as the run takes one
 of two ways must be whole there, so its assigned parts live until the condition
-is read (`edgesLive`). A value that dies when a case of a `match` fails dies
+is read (`edgesLive`). What the condition itself reads for the last time dies first, and
+then what only the other way reads, whatever their declarations (`testOrder`). A value that dies when a case of a `match` fails dies
 before the jump to the cases after it. In a protected body, a statement that
 raises goes to the slots live where the handler starts, or to
 those live where the cleanup starts when the error goes on after it, so
@@ -70,11 +71,11 @@ MojoGrimoire.Elab.elabCleanup 14039388367422939858
 
 MojoGrimoire.Elab.atWay 3047240621541220635
 
-MojoGrimoire.Elab.elabIfWith 1912714380389544813
+MojoGrimoire.Elab.elabIfWith 2657885980071922691
 
 MojoGrimoire.Elab.firstArm 374996087020708865
 
-MojoGrimoire.Elab.elabLoopWith 2632397752479410451
+MojoGrimoire.Elab.elabLoopWith 2672664290769927923
 
 MojoGrimoire.Elab.edgesLive 11312884428250902518
 
@@ -83,4 +84,6 @@ MojoGrimoire.Elab.raiseDrops 6006661747346063747
 MojoGrimoire.Elab.raiseDropsBlock 15352020925818800844
 
 MojoGrimoire.Elab.raisedGone 2236689934203492161
+
+MojoGrimoire.Elab.testOrder 11150411774349609813
 ```

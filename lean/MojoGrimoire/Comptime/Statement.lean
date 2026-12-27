@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.ClosureConversions
 import MojoGrimoire.Comptime.Arms
+import MojoGrimoire.Comptime.CopiedPlaces
 import MojoGrimoire.Comptime.OpenVariables
 import MojoGrimoire.Comptime.NestedDecorators
 import MojoGrimoire.Comptime.Rounds
@@ -209,7 +210,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure (simple (.expr e))
   | .expr e => do
     if ← isNoValue r sc e then return { out := [], scope := sc }
-    pure (simple (.expr (← r.expr sc e)))
+    let made ← r.expr sc e
+    pure (simple (if ← copiesBounded e then .discard made else .expr made))
   -- What nothing uses is not computed.
   | .discard (.call "$ct" _) => pure { out := [], scope := sc }
   | .discard e => do

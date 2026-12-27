@@ -1,0 +1,22 @@
+{"template": "statements.template", "cases": [
+{"name": "gc_stmt", "statements": ["def g(var a: W):\n    W(copy=a)\n    print(\"g\")\ndef main():\n    g(W(1))"], "outcome": "finished", "stdout": ["new 1", "del 1", "g"]},
+{"name": "gc_stmt_live", "statements": ["def g(var a: W):\n    W(copy=a)\n    print(\"g\")\n    rdw(a)\ndef main():\n    g(W(1))"], "outcome": "finished", "stdout": ["new 1", "g", "rdw 1", "del 1"]},
+{"name": "gc_stmt_noimpl", "statements": ["def g(var a: M):\n    M(copy=a)\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "del 1", "g"]},
+{"name": "gc_disc", "statements": ["def g(var a: W):\n    _ = W(copy=a)\n    print(\"g\")\ndef main():\n    g(W(1))"], "outcome": "finished", "stdout": ["new 1", "move 1", "del 1", "g"]},
+{"name": "gc_disc_gen", "statements": ["def g[X: ImplicitlyCopyable & Deinitable](var a: X):\n    _ = X(copy=a)\n    print(\"g\")\ndef main():\n    g(W(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101", "g"]},
+{"name": "gc_gen", "statements": ["def g[X: ImplicitlyCopyable & Deinitable](var a: X):\n    X(copy=a)\n    print(\"g\")\ndef main():\n    g(W(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101", "g"]},
+{"name": "gc_gen_noimpl", "statements": ["def g[X: Copyable & Deinitable](var a: X):\n    X(copy=a)\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101", "g"]},
+{"name": "gc_gen_copy", "statements": ["def g[X: Copyable & Deinitable](var a: X):\n    a.copy()\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101", "g"]},
+{"name": "gc_copy", "statements": ["def g(var a: M):\n    a.copy()\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101", "g"]},
+{"name": "gc_gen_paren", "statements": ["def g[X: Copyable & Deinitable](var a: X):\n    (X(copy=a))\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101", "g"]},
+{"name": "gc_gen_el", "statements": ["def g[X: Copyable & Deinitable](a: List[X]):\n    X(copy=a[0])\n    print(\"g\")\ndef main():\n    var l = [M(1)]\n    g(l)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'g': value passed to 'a' cannot be converted from 'Array[M, Int(1)]' to 'List[X]', it depends on an unresolved parameter 'X'"},
+{"name": "al_1", "statements": ["def main():\n    comptime X = M\n    var a = M(1)\n    X(copy=a)\n    print(\"g\")"], "outcome": "finished", "stdout": ["new 1", "del 1", "g"]},
+{"name": "al_2", "statements": ["def g[X: Copyable & Deinitable](var a: X):\n    comptime Y = X\n    Y(copy=a)\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101", "g"]},
+{"name": "al_3", "statements": ["def g[X: Copyable & Deinitable](a: X):\n    X(copy=a)\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 101", "g", "del 1"]},
+{"name": "al_4", "statements": ["def g[X: Copyable & Deinitable](var a: X):\n    X(copy=a)\n    print(\"g\")\n    X(copy=a)\n    print(\"h\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 101", "g", "copy 1", "del 1", "del 101", "h"]},
+{"name": "al_5", "statements": ["def g[X: Copyable & Deinitable](var a: X):\n    X(copy=a^)\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101", "g"]},
+{"name": "al_6", "statements": ["def g[X: Copyable & Deinitable](var a: X):\n    X(move=a^)\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "move 1", "del 1", "g"]},
+{"name": "al_7", "statements": ["def g(var a: M):\n    M(move=a^)\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "move 1", "del 1", "g"]},
+{"name": "al_8", "statements": ["def g[X: Copyable & Deinitable](var a: X):\n    _ = X(copy=a)\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101", "g"]},
+{"name": "al_9", "statements": ["def g(var a: M):\n    _ = M(copy=a)\n    print(\"g\")\ndef main():\n    g(M(1))"], "outcome": "finished", "stdout": ["new 1", "move 1", "del 1", "g"]}
+]}

@@ -61,7 +61,7 @@ is the argument with its own temporaries named, and it records `k` and the
 parameter's type. In the type of a pointer the origins are those of the argument.
 :::
 
-:::readable MojoGrimoire.Elab.endsHere MojoGrimoire.Elab.keepsStmt MojoGrimoire.Elab.keepsBlock MojoGrimoire.Elab.showsEnd MojoGrimoire.Elab.keptTy MojoGrimoire.Elab.operandTemps MojoGrimoire.Elab.tempUnused
+:::readable MojoGrimoire.Elab.endsHere MojoGrimoire.Elab.keepsStmt MojoGrimoire.Elab.keepsBlock MojoGrimoire.Elab.showsEnd MojoGrimoire.Elab.keptTy MojoGrimoire.Elab.operandTemps MojoGrimoire.Elab.printTemps MojoGrimoire.Elab.tempUnused
 *Definition: the temporaries that may stay.* When a statement, or one after it
 in its block, holds a call that never returns, its temporaries can live longer
 than their operations (`keepBlock`). So each borrowed argument of the
@@ -69,7 +69,9 @@ statement that is a temporary gets a hidden variable too, when the program can
 see its end: when its type is a struct, or an array or a list of such values.
 The same holds for the value that a statement leaves unused, as in
 `_ = T(1)`. Where nothing keeps such a variable, it dies as the unnamed value
-would.
+would. The arguments of a `print` with more than one, none a list literal, always get such variables: they die once
+the line is written, in the order of all that dies there, `var` parameters first and then the
+last made first.
 :::
 
 :::readable MojoGrimoire.Elab.intElemPlace (pin := MojoGrimoire.Check.computedElement)
@@ -159,7 +161,7 @@ MojoGrimoire.Elab.tempDecls 8931579115374811654
 
 MojoGrimoire.Elab.withTemps 15160033427945691899
 
-MojoGrimoire.Elab.tempStmt 15259053959711981092
+MojoGrimoire.Elab.tempStmt 4799612492307726837
 
 MojoGrimoire.Elab.tempBlock 14666870581262641400
 
@@ -172,4 +174,6 @@ MojoGrimoire.Check.computedElement 5651054008451001870
 MojoGrimoire.Elab.shownLast 4010392979976920042
 
 MojoGrimoire.Elab.givenTy 7836069657024674891
+
+MojoGrimoire.Elab.printTemps 7084049215999331688
 ```

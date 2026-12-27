@@ -27,6 +27,27 @@ def both[T: ImplicitlyCopyable & Deinitable](value: T, plain: W):
 `c`. A variable of an inner block counts in the same way.
 :::
 
+:::readable MojoGrimoire.Parse.Stmt.keepingCopies MojoGrimoire.Parse.Stmt.blockKeepingCopies
+*Rule: a copy that stands alone.* The statement `T(copy=value)` of a generic function
+makes a copy in every instance, and the copy dies at once.
+:::
+
+:::readable MojoGrimoire.Parse.Stmt.refNames MojoGrimoire.Parse.Stmt.blockRefNames MojoGrimoire.Parse.FunDecl.refNames MojoGrimoire.Parse.withHeldCopies
+*Rule: a `ref` gives nothing away.* After `ref r = make()` the name `r` refers to a value
+that nothing else holds, and that lives until the last use of `r`. An owning destination
+that is given `r`, or a part of it, gets a copy even at that last use, and then the
+value dies. So `take(r)` needs a type that is implicitly copyable. In
+
+```
+var a = make()
+take(a)
+ref r = make()
+take(r)
+```
+
+the first call moves its value and the second one copies it.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.Stmt.declared 194212250068741888
@@ -36,4 +57,16 @@ MojoGrimoire.Parse.Stmt.blockDeclared 3170586186819643037
 MojoGrimoire.Parse.boundedPlaces 15744138899561314200
 
 MojoGrimoire.Parse.withGenericCopies 18242264600327443616
+
+MojoGrimoire.Parse.Stmt.keepingCopies 3789057824453067300
+
+MojoGrimoire.Parse.Stmt.blockKeepingCopies 14551142685465505350
+
+MojoGrimoire.Parse.Stmt.refNames 7211037574033948799
+
+MojoGrimoire.Parse.Stmt.blockRefNames 3259763903068495790
+
+MojoGrimoire.Parse.FunDecl.refNames 16049493076293066513
+
+MojoGrimoire.Parse.withHeldCopies 4633760735971285352
 ```

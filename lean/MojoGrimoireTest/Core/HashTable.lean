@@ -63,6 +63,20 @@ private def popped := table (upTo 20 ++ (upTo 12).map (-· - 1))
 #guard (table (upTo 14 ++ [3])).size == 32
 #guard (table (upTo 14 ++ [3])).cleared == .ofSize 32
 
+-- A table that is built again at the same size settles the entries in its own slots
+-- (`ts_dict14_6_1`, `ts_dict28_12_1`).
+#guard after [
+  20, 69, 16, -70, -21, 92, 74, -93, 77, -78, 12, 64, 25, 79, -13, 52, -26, 30, -80, 55, -17, 65, -56, 24] == [
+  24, 74, 52, 64, 65, 30]
+
+-- The order keeps the places of removed entries until an operation packs it, and `popitem`
+-- takes out those behind the last entry.
+#guard (table [1, 2, 3, -2]).order.length == 3
+#guard (table [1, 2, 3, -2]).packed.order.length == 2
+#guard (table [1, 2, 3, -2]).nextPlace 0 == 1
+#guard (table [1, 2, 3, -2, -3, 4]).order.length == 2
+#guard let t := table [1, 2, 3, -3]; (t.popped (t.live.getLastD 0)).order.length == 2
+
 -- Random stores and pops (`t_ops`).
 #guard after [
   22, 33, -34, 15, 10, -16, 24, 36, -11, -23, 24, -25, -37, 8, -9, 13, 10, 18, -14, 13, -14,

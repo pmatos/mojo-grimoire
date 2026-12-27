@@ -48,29 +48,24 @@ def visitsOpenPairs (prog : Program) (toks : List Token) : Bool :=
   !prog.generics.isEmpty && toks.any (fun t => t.tok == .ident "Dict" || t.tok == .ident "Counter") && visits (toks.map (·.tok))
 
 /-- A loop over a dictionary or a set: the collection, what is visited of a
-dictionary, and whether backwards. The method `take_items` moves the pairs
-out of the dictionary, one before each round, and leaves the others there
-when the loop ends early. -/
+dictionary, and whether backwards. -/
 structure DictTraversal where
   source : Expr
   part : DictPart := .keys
   back : Bool := false
-  takes : Bool := false
 
 /-- The traversal of a collection that the iterable `e` of a loop names. The
 keys go backwards in `reversed(d)`, but `reversed(d.keys())` is an error. -/
 def dictTraversal? : Expr → DictTraversal
   | .call "reversed" [.method p "keys" []] =>
-    ⟨.call "reversed" [.method p "keys" []], .keys, false, false⟩
+    ⟨.call "reversed" [.method p "keys" []], .keys, false⟩
   | .call "reversed" [e] => match dictTraversal? e with
-    | ⟨source, part, false, false⟩ => ⟨source, part, true, false⟩
-    | _ => ⟨.call "reversed" [e], .keys, false, false⟩
-  | .method p m [] =>
-    if m == "take_items" then ⟨.place p, .items, false, true⟩
-    else match DictPart.ofMethod? m with
-      | some part => ⟨.place p, part, false, false⟩
-      | none => ⟨.method p m [], .keys, false, false⟩
-  | e => ⟨e, .keys, false, false⟩
+    | ⟨source, part, false⟩ => ⟨source, part, true⟩
+    | _ => ⟨.call "reversed" [e], .keys, false⟩
+  | .method p m [] => match DictPart.ofMethod? m with
+    | some part => ⟨.place p, part, false⟩
+    | none => ⟨.method p m [], .keys, false⟩
+  | e => ⟨e, .keys, false⟩
 
 /-- The type of the elements that a loop visits of the collection of the type
 `t`, and the field of a pair that holds one, if any. -/
@@ -176,7 +171,7 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
   let (source, reversedCall) := match source with
     | .method p "__reversed__" [] => (Expr.call "reversed" [.place p], true)
     | e => (e, false)
-  let ⟨source, part, back, takes⟩ := dictTraversal? source
+  let ⟨source, part, back⟩ := dictTraversal? source
   -- The keys of the dictionary of a `**k` do not go backwards, nor those that `keys` gives.
   let forward : Option Place := match source with
     | .call "reversed" [.method p "keys" []] => some p
@@ -202,19 +197,15 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
       { loop with setup := .discard (.method p "copy" []) :: loop.setup }
     else loop
   let name := "$items" ++ toString env.vars.length
-  let taking (outer : TyEnv) (setup : List Stmt) (items : Place) (take : Name) : ForLoop :=
-    ⟨setup, .method items "__bool__" [], b.bind x elem (.method items take []),
-      if b == .plain then outer.counter x elem else outer.push x elem, outer⟩
-  if !(source matches .place _) && !takes && !back && part == .keys && !env.refResult prog source &&
+  if !(source matches .place _) && !back && part == .keys && !env.refResult prog source &&
       !isKeywordDictTy t then
-    return taking (env.push name t) [.decl name t (some source)] (.var name) "$next"
+    let outer := env.push name t
+    return ⟨[.decl name t (some source)], .method (.var name) "__bool__" [], b.bind x elem (.method (.var name) "$next" []),
+      if b == .plain then outer.counter x elem else outer.push x elem, outer⟩
   let p := if let .place p := source then p else .deref ("$ref" ++ name) source
-  -- `take_items` changes the dictionary, which a value may not be: the call says so.
-  if takes && (callRoot? p).any (!env.refResult prog ·.2) then
-    return taking env [] p "$nextEntry"
   let (setup, p, env) := env.holdPlace prog p t
   let env := setup.foldl (TyEnv.locate prog) env
-  let loop := if takes then taking env [] p "$nextEntry" else borrowed env p
+  let loop := borrowed env p
   return { loop with setup := setup ++ loop.setup }
 
 end MojoGrimoire.Parse

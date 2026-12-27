@@ -102,9 +102,14 @@ subscript with a setter is changed in a copy, which is then stored back.
 7. **`__init__` and `__deinit__` by name.** `p.__init__(a)` does not change
    `p`. It is `P(a)`, a new value, with `p` as the receiver of a static
    method (rule 3), and so is `P.__init__(a)`; `Int` and `Bool` included
-   (`x_init*`, `x_int_*`, `x_bool_*`, `q_init_*`). Arguments that fit no
+   (`x_init*`, `x_int_*`, `x_bool_*`, `q_init_*`). A receiver that a call
+   gives is found first, and dies before the arguments run (`q_init_order`,
+   `in_arg2`, `in_two`). One that a getter gives is read by it, unless its
+   struct has a setter too (`in_get`, `in_gset`). Arguments that fit no
    initializer are `noMatchingMethod` on a value and `noMatchingInit` on
-   the type (`x_init_arity`, `x_init_type_arity`). `p.__deinit__()` is a
+   the type (`x_init_arity`, `x_init_type_arity`). A receiver `x^`, here and of a static method, reads `x` at the
+   start and moves nothing: `x` must have a value and be one that may be moved, and when
+   this is its last use it dies before the arguments run (`mt_*`). `p.__deinit__()` is a
    call of a `deinit self` method, for a struct that declares none too: `p`
    is copied unless this is its last use, and the destructor runs
    (`x_deinit*`, `q_deinit_*`).
@@ -140,6 +145,11 @@ subscript with a setter is changed in a copy, which is then stored back.
     whose getter takes only an `Int` is an error with no class yet (`c_int`,
     `c_struct_int`), and of one with no getter `notAList`
     (`c_struct_none`).
+11. **A `range` is a struct like any other** where a member or a subscript is taken from it, in
+    the header of a `for` too: `range(2, 10).start`, `range(10)[2]`. Which fields it has
+    depends on how many arguments it was given, so `range(10).start` is `unknownAttribute`
+    (`q_v`, `q_w`). Its subscript takes one integer. A slice, a text or a list there is
+    `typeMismatch`, and the names in it are looked up first (`q_e`, `q_i`, `q_l`).
 
 ## Tested by prediction
 
@@ -178,6 +188,8 @@ and `ref` parameter.
   `try`, returns and references, and other mixes; `e_*`: errors.
 - `s_*`: lists, `Int`, `String` and literals as the value; `r_*`: a
   subscript of a value.
+- `q_a` to `q_ac`: members and subscripts of a `range`;
+- `in_*`: `__init__` by name on every kind of receiver, with overloads and names;
 - `n_*`: members named on the struct; `x_*`: `__init__` and `__deinit__`
   by name; `o_*`, `on_*`: `out` parameters; `l_*`: `len` of a struct; `c_*`:
   slices.
@@ -198,14 +210,14 @@ whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. And it has modelled rule 5: a change
 of such a part is written as the three statements that the rule gives, with
-hidden variables. The model now agrees with 681 of the
-697 probes here, and with 1,617 of the 1,643 in struct-subscripts. The others are
+hidden variables. The model now agrees with 784 of the
+795 probes here, and with 1,723 of the 1,733 in struct-subscripts. The others are
 in the `behind.json` of their folder. A `for ref` loop over a member of a value
 stays outside the subset. `^` on such a member and `P.__init__` and `P.copy`
 follow the rules of [value-transfers](../value-transfers/README.md) and
 [named-operators](../named-operators/README.md). An argument given by the
 name `self` to an initializer whose new value has another name does not bind
-(`on_name_param_self_kw`). The rest wait on static methods called on a value,
+(`on_name_param_self_kw`), and an array has no `x^.__init__()` (`mt_kind_array`). The rest wait on static methods called on a value,
 initializers that a trait requires,
 slices of values other than lists, and a few forms of other features.
 

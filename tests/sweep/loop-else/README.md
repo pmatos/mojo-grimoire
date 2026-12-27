@@ -153,8 +153,8 @@ probes on which it is behind:
 - several places that take the values of a new tuple, which it copies instead of
   moving them (`tp_T`), and a place that `enumerate` reads (`tp_enum_place`, #1329);
 - a target whose call can raise (`tf_raise*`, see above);
-- moves into an array literal, which are missing without a target too
-  (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`), and a copy of a place into itself
+- elements of an array that move once more after the loop has destroyed them, a likely
+  compiler bug (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`, #177), and a copy of a place into itself
   (`tf_call_T_same`).
 
 Three syntax errors (`f_elif`, `f_else_else`, `t_type_ann`) are in

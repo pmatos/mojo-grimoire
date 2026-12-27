@@ -24,10 +24,10 @@ pair of a dictionary, or an element of a set.
 :::readable MojoGrimoire.Core.HashTable MojoGrimoire.Core.HashTable.size MojoGrimoire.Core.HashTable.length MojoGrimoire.Core.HashTable.entry?
 *Definition: a table.* A table is a sequence of slots, with the order in
 which its entries were added. Its size is the number of its slots, and its
-length the number of its entries.
+length the number of its entries. An entry that is removed leaves an empty place in the order.
 :::
 
-:::readable MojoGrimoire.Core.HashTable.entries MojoGrimoire.Core.HashTable.bySlot
+:::readable MojoGrimoire.Core.HashTable.live MojoGrimoire.Core.HashTable.entries MojoGrimoire.Core.HashTable.bySlot
 *The two orders.* The entries in the order in which they were added are
 those that a loop meets and that `print` writes. The entries in the order
 of their slots are those that a copy copies, and that the end of the table
@@ -49,7 +49,7 @@ an entry whose hash is $`h` is compared with the key, by `__eq__`, and the
 first one that is equal ends the search.
 :::
 
-:::readable MojoGrimoire.Core.HashTable.add MojoGrimoire.Core.HashTable.replace MojoGrimoire.Core.HashTable.remove MojoGrimoire.Core.HashTable.cleared
+:::readable MojoGrimoire.Core.HashTable.add MojoGrimoire.Core.HashTable.replace MojoGrimoire.Core.HashTable.remove MojoGrimoire.Core.HashTable.popped MojoGrimoire.Core.HashTable.cleared
 *Changing a table.*
 
 - A new entry goes to the first free slot from $`h \bmod \mathit{size}` on,
@@ -57,18 +57,31 @@ first one that is equal ends the search.
   the slot of a removed entry.
 - An entry that replaces one with an equal key takes its slot and its place
   in the order.
-- The slot of an entry that is removed does not become free.
+- The slot of an entry that is removed does not become free, and its place in the order stays, empty.
+- `popitem` removes the last entry, and its place in the order goes, with the empty ones after it.
 - Clearing a table frees all its slots and keeps its size.
 :::
 
 :::readable MojoGrimoire.Core.HashTable.withRoom MojoGrimoire.Core.HashTable.rebuilt
 *Making room.* An operation that may add an entry first counts the slots
-that are not free. When they are $`7/8` of all or more, it moves the
-entries, in the order of their slots, to a new table. The new table has the
-same size when at most $`7/16` of the slots hold an entry, and twice the
-size otherwise. The entries keep the order in which they were added. This
-happens before the operation looks for its key, so storing a key that is
-already there can do it too.
+that are not free. When they are $`7/8` of all or more, the table is built again. When more than $`7/16` of
+the slots hold an entry, the entries move to a new table of twice the size, in the order of
+their slots. Otherwise they are settled in the slots that there are. The entries keep the order in which they
+were added. This happens before the operation looks for its key, so storing a key that is
+already there can do it too. When the table is not built again, its order is packed if more than half of its places are empty.
+:::
+
+:::readable MojoGrimoire.Core.HashTable.hash? MojoGrimoire.Core.HashTable.settleSlot MojoGrimoire.Core.HashTable.settled
+*Settling the entries.* The slots of removed entries become free, and the slots are visited in turn. The
+entry $`e` that is found in the slot $`i` goes to the first slot from its hash on, round the end, that no
+settled entry holds, and is settled there. That may be the slot $`i` itself. When another entry is there, the two change
+places, and the one that is now in the slot $`i` is next. So the entries are not always in the order that a new table would give them.
+:::
+
+:::readable MojoGrimoire.Core.HashTable.packed MojoGrimoire.Core.HashTable.isLoose MojoGrimoire.Core.HashTable.nextPlace
+*Empty places.* To pack the order is to take the empty places out of it. No loop and no copy shows them. Only the iterator that
+`take_items` gives does: it counts places, and so may miss an entry when the order was packed
+between two of its steps (`MojoGrimoire.Parse.takenEntrySource`).
 :::
 
 :::readable MojoGrimoire.Core.HashTable.mapSlots
@@ -91,7 +104,7 @@ MojoGrimoire.Core.HashTable 17986179610605970332
 
 MojoGrimoire.Core.HashTable.size 15748211869068394282
 
-MojoGrimoire.Core.HashTable.length 3724488330891915207
+MojoGrimoire.Core.HashTable.length 14658761362485191604
 
 MojoGrimoire.Core.HashTable.entry? 10641680601824594763
 
@@ -115,13 +128,29 @@ MojoGrimoire.Core.HashTable.add 3009123384422618347
 
 MojoGrimoire.Core.HashTable.replace 8838130428297641724
 
-MojoGrimoire.Core.HashTable.remove 2389547255479771285
+MojoGrimoire.Core.HashTable.remove 11100391604633915218
 
 MojoGrimoire.Core.HashTable.cleared 5495070256075265231
 
-MojoGrimoire.Core.HashTable.withRoom 13353674736322381569
+MojoGrimoire.Core.HashTable.withRoom 13496994166458375354
 
 MojoGrimoire.Core.HashTable.rebuilt 13074395082024074144
 
 MojoGrimoire.Core.HashTable.mapSlots 11436333648502092177
+
+MojoGrimoire.Core.HashTable.live 1329217210530095128
+
+MojoGrimoire.Core.HashTable.popped 5256636255482166580
+
+MojoGrimoire.Core.HashTable.hash? 12543890918303194698
+
+MojoGrimoire.Core.HashTable.settleSlot 14616104264968871413
+
+MojoGrimoire.Core.HashTable.settled 10019329034081388686
+
+MojoGrimoire.Core.HashTable.packed 15533970699550219411
+
+MojoGrimoire.Core.HashTable.isLoose 10051596943999850505
+
+MojoGrimoire.Core.HashTable.nextPlace 17743488651145148774
 ```

@@ -50,7 +50,8 @@ there (`MojoGrimoire.Parse.TyEnv.expectedMember`).
 Braces with names become a call of the type `T` in the same way. What stands in them has
 its types once `T` is known, and `{1, 2}` for a type known by its traits alone is read as an argument of
 that type (`openBraces`). So nested braces are read from the outside in. The parameters
-of a declared type may be open: `var b: Box = {v=1}` is `Box(v=1)`. A reference cannot name a member of
+of a declared type may be open: `var b: Box = {v=1}` is `Box(v=1)`. Braces under a `^` take no
+type: `{v=1}^` is `transferFromElement`. A reference cannot name a member of
 its type, since the value lies nowhere in memory: `ref x: T = .c` is `escapingReference`.
 :::
 
@@ -85,7 +86,7 @@ variable starts with are, and so are the braces that are an arm of `a if c else 
 ```pins
 MojoGrimoire.Comptime.mayBeMember 7406863183957291833
 
-MojoGrimoire.Comptime.numberMembers 11374181692579119664
+MojoGrimoire.Comptime.numberMembers 14582125115393259720
 
 MojoGrimoire.Comptime.putMembers 7525900774275998916
 

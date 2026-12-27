@@ -19,10 +19,20 @@ setter when its keys or values cannot be destroyed, and the assignment is then a
 `unprovenConstraint` for a type parameter.
 :::
 
+:::readable MojoGrimoire.Parse.listMisfits MojoGrimoire.Parse.listMisfit
+*Rule: a list of structs as an index.* A getter whose index is a list of numbers, truth values or
+texts does not take a list literal with a struct of the program in it. That error comes before
+those of the assigned value, of an operator and of a call that gets the element.
+:::
+
 ```pins
 MojoGrimoire.Parse.lacksStore 6486501799260981201
 
 MojoGrimoire.Parse.onlyStores 17242909298399915641
 
 MojoGrimoire.Parse.storesInValue 14468420169259116683
+
+MojoGrimoire.Parse.listMisfits 2082286544075739417
+
+MojoGrimoire.Parse.listMisfit 13971756609526249763
 ```

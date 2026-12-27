@@ -36,10 +36,10 @@ An `Optional` is given as it is. The function makes the iterator over it, once a
 or from the `Optional` that it owns. A `zip` that copies one names it, so it lives as long as the `zip`.
 :::
 
-:::readable MojoGrimoire.Parse.unboundedRange MojoGrimoire.Parse.entriesMethods MojoGrimoire.Parse.TyEnv.entriesCall?
+:::readable MojoGrimoire.Parse.unboundedRange MojoGrimoire.Parse.entriesMethods MojoGrimoire.Parse.wrongEntriesCall MojoGrimoire.Parse.TyEnv.entriesCall?
 *Rule: methods that make an iterator.* `d.keys()`, `d.values()` and `d.items()` give an iterator over the
 dictionary `d`, whose elements may change when `d` may. `d.values()` asks for values that can be copied:
-with others it is a `violatedConstraint`, or unproven for a type parameter. `r.__reversed__()` of a range is `reversed(r)`, and
+with others it is a `violatedConstraint`, or unproven for a type parameter. None of the three takes an argument (`arityMismatch`). `r.__reversed__()` of a range is `reversed(r)`, and
 `s.__iter__()` of a view, an array, a dictionary, a set
 or an optional value is `iter(s)`. The
 iterator `reversed(r)` of a range of floating-point numbers has no bounds: to ask for them is
@@ -74,7 +74,7 @@ MojoGrimoire.Parse.unboundedRange 1890763754774463103
 
 MojoGrimoire.Parse.entriesMethods 8359637419769544974
 
-MojoGrimoire.Parse.TyEnv.entriesCall? 9220829544153375182
+MojoGrimoire.Parse.TyEnv.entriesCall? 17436214904201225969
 
 MojoGrimoire.Parse.walkedPlace 383376770327080640
 
@@ -93,4 +93,6 @@ MojoGrimoire.Parse.TyEnv.unkeptValue 17912578843092343941
 MojoGrimoire.Parse.copyableOnly 16336514374894196331
 
 MojoGrimoire.Parse.givesKeys 2891986006109860183
+
+MojoGrimoire.Parse.wrongEntriesCall 9922555159038507335
 ```

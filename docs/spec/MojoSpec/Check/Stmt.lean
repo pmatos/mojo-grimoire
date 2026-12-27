@@ -267,8 +267,8 @@ A range subscript follows the rule for computed values (`rangeIndexBase`).
 That the old value may not end is a check of the flow phase's last
 stage, `ends`, and so is that no way reaches the end of the block of a `guard`
 (`guardFallsThrough`).
-A standalone call that returns a reference through a `var` origin
-does not read the result. A discard of that result does read it,
+A standalone call that returns a reference
+does not read or copy the result, also when a `var` origin names it. A discard of that result does read it,
 and is rejected as `uninitializedUse`.
 An assignment to a variable that holds a view follows the rule of views.
 A variable declared with a pointer type that leaves its origin open needs a
@@ -292,7 +292,7 @@ MojoGrimoire.Check.checkAssign 12548930610436239045
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 10356844863177267187
+MojoGrimoire.Check.checkSimple 7005924704154000108
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

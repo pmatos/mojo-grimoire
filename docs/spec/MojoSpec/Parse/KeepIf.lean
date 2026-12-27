@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.keepLoop
 *Rule: `d.keep_if(f)`.* It calls `f(k, v)` for each pair of $`d`, in the order in which
 their keys were stored, and at once takes out the pair for which $`f` gives `False`. $`f`
-may change the value, and may use the variables around it.
+may change the value, and may use the variables around it. At the end the order of the pairs is packed
+(`MojoGrimoire.Core.HashTable.packed`).
 :::
 
 :::readable MojoGrimoire.Parse.Stmt.keepingPairs MojoGrimoire.Parse.blockKeepingPairs MojoGrimoire.Parse.withKeepIf
@@ -22,7 +23,7 @@ variable $`d` or a part of one, unless a struct of the program has a method `kee
 :::
 
 ```pins
-MojoGrimoire.Parse.keepLoop 1323046259426266500
+MojoGrimoire.Parse.keepLoop 8263460214804061219
 
 MojoGrimoire.Parse.Stmt.keepingPairs 12674381446571932620
 

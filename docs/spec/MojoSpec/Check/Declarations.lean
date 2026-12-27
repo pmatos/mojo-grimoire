@@ -84,7 +84,8 @@ a struct reaches nothing.
 :::
 
 :::readable MojoGrimoire.Check.DeclChecks MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.initParams MojoGrimoire.Check.checkInits MojoGrimoire.Check.checkInitDecls
-*Rule: a struct's initializers.* A struct's initializers, the earlier
+*Rule: a struct's initializers.* The decorators of the initializers that copy and move are
+checked after all others. A struct's initializers, the earlier
 ones and the last, are checked in the order they are declared, each whole
 before the next. Each one's first parameter is `out self` of the struct's
 type and it has no result (`initReceiver`), and at most one later
@@ -149,7 +150,7 @@ MojoGrimoire.Check.initParams 12780984065725115411
 
 MojoGrimoire.Check.checkInits 6581842757125785022
 
-MojoGrimoire.Check.checkInitDecls 7916773712841855627
+MojoGrimoire.Check.checkInitDecls 746658408930019382
 
 MojoGrimoire.Check.checkDelCount 830814645139354052
 

@@ -56,25 +56,28 @@ private def rejects (e : CheckError) (f : Name := "main") : Option Outcome :=
 
 private def t : Place := .var "t"
 
+/-- The place that the error names where `p`, the name of a `ref`, is transferred whole. -/
+private def named (p : Place) : Place := .deref unownedPlace (.place p)
+
 -- `t^` and `t^.k` on a reference bound to a place.
 #guard inMain ["    var s = S(7)", "    ref t = s", "    var u = t^", "    print(u.k)"] ==
-  rejects (.transferFromElement t)
+  rejects (.transferFromElement (named t))
 #guard inMain ["    var s = S(7)", "    ref t = s", "    print(t^.k)"] ==
   rejects (.transferFromElement t)
 
 -- A reference that may be changed is no different.
 #guard inMain ["    var s = S(7)", "    ref t = s", "    t = S(3)", "    var u = t^",
-    "    print(u.k)"] == rejects (.transferFromElement t)
+    "    print(u.k)"] == rejects (.transferFromElement (named t))
 
 -- Nor is one bound to a `read` parameter, which cannot be changed.
 #guard go ["def f(s: S):", "    ref t = s", "    var u = t^", "    print(u.k)",
-    "def main():", "    var s = S(7)", "    f(s)"] == rejects (.transferFromElement t) "f"
+    "def main():", "    var s = S(7)", "    f(s)"] == rejects (.transferFromElement (named t)) "f"
 #guard go ["def f(s: S):", "    ref t = s", "    print(t^.k)",
     "def main():", "    var s = S(7)", "    f(s)"] == rejects (.transferFromElement t) "f"
 
 -- A reference bound to a call that returns a reference.
 #guard inMain ["    var s = S(7)", "    ref t = same(s)", "    var u = t^", "    print(u.k)"] ==
-  rejects (.transferFromElement t)
+  rejects (.transferFromElement (named t))
 #guard inMain ["    var s = S(7)", "    ref t = same(s)", "    print(t^.k)"] ==
   rejects (.transferFromElement t)
 
@@ -90,7 +93,7 @@ private def t : Place := .var "t"
 -- reference whose origin is moved away or invalidated is no different.
 #guard go ["def consume(var s: S):", "    print(s.k)", "def main():", "    var s = S(7)",
     "    ref t = s", "    consume(s^)", "    var u = t^", "    print(u.k)"] ==
-  rejects (.transferFromElement t)
+  rejects (.transferFromElement (named t))
 #guard go ["def consume(var s: S):", "    print(s.k)", "def main():", "    var s = S(7)",
     "    ref t = s", "    consume(s^)", "    print(t^.k)"] ==
   rejects (.transferFromElement t)
@@ -98,16 +101,16 @@ private def t : Place := .var "t"
     "    ref t = o", "    consume(o.inner^)", "    var u = t.inner^", "    print(u.k)"] ==
   rejects (.transferFromElement (.field t "inner"))
 #guard inMain ["    var l: List[S] = [S(1)]", "    ref t = l[0]", "    l.append(S(2))",
-    "    var u = t^", "    print(u.k)"] == rejects (.transferFromElement t)
+    "    var u = t^", "    print(u.k)"] == rejects (.transferFromElement (named t))
 
 -- Passed to a `mut` parameter, of a function or an initializer, `t^` is
 -- rejected so too. `s^` of a value it owns is not a place: the compiler
 -- reports it as a value that cannot change (`immutablePlace`), and so does
 -- the model (#81).
 #guard inMain ["    var s = S(7)", "    ref t = s", "    bump(t^)"] ==
-  rejects (.transferFromElement t)
+  rejects (.transferFromElement (named t))
 #guard inMain ["    var s = S(7)", "    ref t = s", "    var w = W(t^)", "    print(w.k)"] ==
-  rejects (.transferFromElement t)
+  rejects (.transferFromElement (named t))
 #guard inMain ["    var s = S(7)", "    bump(s^)"] == rejects (.immutablePlace (.var "bump"))
 
 -- Passed to a `mut` parameter, a place with no type is reported first, and

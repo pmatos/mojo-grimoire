@@ -32,6 +32,7 @@ import MojoSpec.Parse.HeldSource
 import MojoSpec.Parse.TupleSearch
 import MojoSpec.Parse.DictKeys
 import MojoSpec.Parse.KeepIf
+import MojoSpec.Parse.TakenEntries
 import MojoSpec.Parse.EntryNeeds
 import MojoSpec.Parse.StaticTupleTypes
 import MojoSpec.Parse.DequeSource
@@ -111,6 +112,8 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.DictKeys "Dictionaries from keys" MojoSpec.Parse.DictKeys (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.KeepIf "Keeping some pairs of a dictionary" MojoSpec.Parse.KeepIf (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TakenEntries "Taking the pairs out of a dictionary" MojoSpec.Parse.TakenEntries (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.EntryNeeds "What methods of entries need" MojoSpec.Parse.EntryNeeds (level := 1)}
 

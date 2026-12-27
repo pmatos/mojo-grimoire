@@ -60,7 +60,7 @@ type has only `__radd__` does not fit that operator. In `s[r[k]] += r[k]`, the g
 then the one in the index, twice. A key saved from a call stands for that
 call's temporary: a `var` parameter takes it by move (`movedKeys`), so when
 the getter takes it `var`, as in `s[key()] += 1`, the setter's use of it is
-a use of an uninitialized value. A `mut` parameter does not take it at all.
+a use of an uninitialized value. A number is copied instead, so there the setter may use it. A `mut` parameter does not take it at all.
 :::
 
 :::readable MojoGrimoire.Parse.inPlaceCall
@@ -144,7 +144,7 @@ element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 :::
 
 ```pins
-MojoGrimoire.Parse.bindTarget 15868073200326289915
+MojoGrimoire.Parse.bindTarget 7128128299913640079
 
 MojoGrimoire.Parse.savesIndices 12069769460793380870
 
@@ -176,7 +176,7 @@ MojoGrimoire.Parse.lateSave 18320752891006296665
 
 MojoGrimoire.Parse.movedKeys 17999653556617565121
 
-MojoGrimoire.Parse.movedArgs 15829864130175664736
+MojoGrimoire.Parse.movedArgs 6006168684863110724
 
 MojoGrimoire.Parse.movedPlace 6898935761014254275
 

@@ -102,6 +102,11 @@ of `r[i]`, where `r` declares both `__getitem__` and `__setitem__`.
      allowed on it (`p_get_*`, `immutablePlace`). One whose getter returns
      a mutable reference gives a place, changed directly and never through
      the setter (`p_ref_*`, `p_refset_*`). With a setter too, that getter is
-     late: `v` is evaluated before it (`wd_r_*`). A setter with no getter is
+     late: `v` is evaluated before it (`wd_r_*`). When that reference may not
+     change, because `r` itself may not, `P.f = v` is a change of a copy again: it needs
+     a type that is implicitly copyable, else `implicitCopy`, and then the setter needs an
+     `r` that can change, else `immutablePlace`. That holds for a value that a call gives, as in
+     `mk()[i].n = 3` (`wd_v_*`, `tmp_*`), and for a `read` parameter (`par_*`). A
+     setter with no getter is
      `missingMethod`, reading and storing alike (`p_setonly_*`), and a
      struct with neither `notAList` (`p_noget*`).

@@ -37,6 +37,8 @@ def TyEnv.iterableCost (prog : Program) (env : TyEnv) (e : Expr) (t : Ty) : Iter
   if isIteratorTy t && copyingOf prog t == .implicit || t matches .listIter _ .forward | .listIter _ .backward then ⟨some 0, none⟩ else
   match iteratorElement? prog t with
   | some (owns, _) =>
+    -- What `take_items` gives is only `Iterable`.
+    if genericOf? (typeName t) == some "_TakeEntryIter" then ⟨some (if e matches .place _ then 0 else 1), none⟩ else
     if owns then ⟨none, some 0⟩ else if isIteratorTy t && e matches .place _ then ⟨some 0, some 2⟩ else ⟨some 1, some 0⟩
   | none =>
     -- A slice is a value, which refers to the elements.

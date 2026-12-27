@@ -17,12 +17,12 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The index parameter of the getter of a value of the type `t` that has a
-setter beside it, and whether the getter takes the index as a reference, as a
+/-- The index parameters of the getter of a value of the type `t` that has a
+setter beside it, and whether the getter takes each index as a reference, as a
 dictionary takes its key. -/
-def settableIndex? (prog : Program) (t : Option Ty) : Option (Param × Bool) :=
+def settableIndices? (prog : Program) (t : Option Ty) : Option (List (Param × Bool)) :=
   match declaredMethod prog t "__getitem__", declaredMethod prog t "__setitem__" with
-  | some (_, ⟨_, [_, prm], _, _, _, _⟩), some _ => some (prm, prm.conv matches .ref || t.any isDictTy)
+  | some (_, ⟨_, _ :: ps, _, _, _, _⟩), some _ => some (ps.map fun prm => (prm, prm.conv matches .ref || t.any isDictTy))
   | _, _ => none
 
 /-- Whether the value `i` fits the index parameter `prm` of a getter, so that
@@ -45,12 +45,20 @@ def unreadPlace? (prog : Program) (env : TyEnv) : Place → Option (List Stmt)
     guard (env.placeTy prog (.field p f)).isSome
     pure ss
   | .index p i => do
-    let (prm, reads) ← settableIndex? prog (env.placeTy prog p)
-    guard (fitsIndex prog env prm i)
+    let ps ← settableIndices? prog (env.placeTy prog p)
     let inner := match p with
       | .deref _ e => [.discard e]
       | p => (unreadPlace? prog env p).getD [.expr (.place p)]
-    pure (inner ++ unreadIndex prog env prm reads i)
+    match i with
+    | .call f es =>
+      if f == indicesCall || isBoundIndices f then do pure (inner ++ (← unreadIndices? prog env ps es)) else
+      let [(prm, reads)] := ps | none
+      guard (fitsIndex prog env prm (.call f es))
+      pure (inner ++ unreadIndex prog env prm reads (.call f es))
+    | i =>
+      let [(prm, reads)] := ps | none
+      guard (fitsIndex prog env prm i)
+      pure (inner ++ unreadIndex prog env prm reads i)
   | .deref .. | .transferred _ => none
 
 /-- What runs of the index `i`, given to the parameter `prm` of a getter that is
@@ -64,6 +72,15 @@ def unreadIndex (prog : Program) (env : TyEnv) (prm : Param) (reads : Bool) : Ex
     | some ss => if reads && !p.isPath then [.decl unreadName prm.ty (some (.place p))] else ss
     | none => [.expr (.place p)]
   | i => [.decl unreadName prm.ty (some i)]
+
+/-- What runs of the indices `is` of one subscript, given to the parameters `ps`
+of a getter that is not called, in their order. -/
+def unreadIndices? (prog : Program) (env : TyEnv) : List (Param × Bool) → List Expr → Option (List Stmt)
+  | [], [] => some []
+  | (prm, reads) :: ps, i :: is => do
+    guard (fitsIndex prog env prm i)
+    pure (unreadIndex prog env prm reads i ++ (← unreadIndices? prog env ps is))
+  | _, _ => none
 end
 
 /-- What the statement `p`, a place alone, runs when no getter gives it

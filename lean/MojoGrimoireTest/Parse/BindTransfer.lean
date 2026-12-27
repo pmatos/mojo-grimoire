@@ -28,6 +28,17 @@ private def go (body : List String) (extra : List String := []) : Option Outcome
     guard (checkElaborated ir).isOk
     pure (runMain ir.core 100000)
 
+/-- The error of the name of a `ref` that is transferred. -/
+private def refused (body : List String) : Option CheckError :=
+  match parse ("\n".intercalate (decls ++ ["def main():"] ++ body.map ("    " ++ ·))) with
+  | .ok p => match checkProgram p with
+    | .error r => some r.error
+    | .ok _ => none
+  | .error _ => none
+
+/-- The place that such an error names for the name `x`. -/
+private def named (x : Name) : Place := .deref unownedPlace (.place (.var x))
+
 private def rejects (e : CheckError) (f := "main") : Option Outcome :=
   some (.rejected ⟨f, e⟩)
 
@@ -71,10 +82,8 @@ private def duo := ["@fieldwise_init", "struct Duo(Movable):", "    var a: Res",
   some (.rejected ⟨"main", .uninitializedUse _⟩)
 #guard go ["var p = Pair(Res(4), 7)", "var y = p.r^", "ref r = p^", "print(r.k)"] matches
   some (.rejected ⟨"main", .uninitializedUse _⟩)
-#guard go ["var p = Res(4)", "ref q = p", "ref r = q^"] ==
-  rejects (.transferFromElement (.var "q"))
-#guard go ["var p = Res(4)", "ref r = p^", "var q = r^"] ==
-  rejects (.transferFromElement (.var "r"))
+#guard refused ["var p = Res(4)", "ref q = p", "ref r = q^"] == some (.transferFromElement (named "q"))
+#guard refused ["var p = Res(4)", "ref r = p^", "var q = r^"] == some (.transferFromElement (named "r"))
 
 -- Only a mutable or owned parameter can lend a movable with ^.
 #guard go ["pass"] ["def f(p: Res):", "    ref r = p^"] ==
@@ -103,7 +112,7 @@ private def first : Place := .index (.var "l") (.int 0)
 #guard list ["var m = l^", "ref r = l[0]^"] == rejects (.transferFromElement first)
 #guard list ["ref r = l[zz]^"] == rejects (.unknownVariable "zz")
 #guard list ["ref r = l[0].foo^"] == rejects (.unknownAttribute "Res" "foo")
-#guard list ["ref q = l[0]", "l.append(Res(2))", "ref r = q^"] ==
-  rejects (.transferFromElement (.var "q"))
+#guard refused ["var l: List[Res] = [Res(1)]", "ref q = l[0]", "l.append(Res(2))", "ref r = q^"] ==
+  some (.transferFromElement (named "q"))
 
 end MojoGrimoireTest.Parse.BindTransfer

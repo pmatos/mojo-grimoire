@@ -107,7 +107,11 @@ one. A read-only place is `immutablePlace`, and so is a value built in
 its turn (`r_set_conv_ref_mut*`, `r_set_conv_*readonly*`). An index that
 the getter takes by value and that is itself a late subscript is stored
 back through its own setter, so only its receiver must be able to change
-(`r_set_conv_mut_getter_index*`). An index that is a variable, an element
+(`r_set_conv_mut_getter_index*`). So it is after every call that changes an
+index, a getter's too, at any depth: `print(m[g[k]])`, where the getter of `m` changes its index,
+stores the change through the setter of `g` (`back_*`). A getter that returns a reference into
+its index, not into `self`, changes what the index names, and no setter runs, unless the index
+may not change (`back_into_*`). An index that is a variable, an element
 of a list or what a getter returning a reference gives is changed through
 that place when the setter changes it (`r_set_conv_mut_index_*`), and a
 literal of one `Int` is a value built for the setter, so it is

@@ -182,7 +182,12 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
       { loop with setup := .refDecl root source :: loop.setup }
     else
       let loop := env.listLoop x u (.listIter u .consuming) (.method (.transferred (.var root)) "$intoIter" []) b
-      { loop with setup := .decl root t (some source) :: loop.setup }
+      -- The iterator takes the array as a `var` parameter does: a literal is made first.
+      let made := "$literal" ++ toString env.vars.length
+      let taken := if source matches .list .. then
+          [.decl made t (some source), .decl root t (some (.transfer (.var made)))]
+        else [.decl root t (some source)]
+      { loop with setup := taken ++ loop.setup }
   | .listIter u (.view _), _ =>
     let (walked, t) := viewWalked b source t
     env.listLoop x u t walked b

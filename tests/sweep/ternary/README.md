@@ -186,6 +186,25 @@ do not count (rule 3).
    `er_place_copy_vs_later`). The checks of the whole
    body, such as an uninitialized value, come last (`er_uninit_vs_merge`).
 
+10. **`or` and `and` on values.** `a or b` on a type other than `Bool` gives
+   one of its operands, as a value: it is `a if a else b` with `a` made once,
+   and `a and b` is `b if a else a` (`oo_1` to `oo_16`, `op_*`, `oq_*`).
+   - It is never a place, even when both operands are variables of one type:
+     the chosen one is copied, or moved when this is its last use (`oo_2`,
+     `oo_3`, `op_8`, `oq_1`). An argument that only borrows copies it too
+     (`op_10`). An element, and what a call's reference refers to, are always
+     copied (`op_5`, `op_6`, `oq_4`, `oq_6`).
+   - A value that an operand makes moves once into the result (`oo_7`). As the
+     left operand of another `or` it does so before its own test (`oo_5`,
+     `oo_16`), and a conditional value moves once more (`oq_8`).
+   - The left operand dies right after its test when it is not the result, before
+     the right one is made (`oo_5`, `op_13`). A variable not chosen
+     dies there too (`oo_3`), when nothing uses it later.
+   - An operand that converts to the type of the other, such as an `Optional`,
+     moves once more (`op_1` to `op_4`, `oo_15`).
+   - A variable that is chosen and lives on must have an implicit copy, or it is
+     `implicitCopy` (`oq_11`).
+
 ## Syntax
 
 `if` … `else` binds more loosely than every operator, `not`, `and` and `or`
@@ -248,7 +267,8 @@ function runs with `c` true, then false.
   implicit copy; `cv_`: where conversions run.
 - `oo_`, `ax_`, `iv_`, `as_`: the order of operands, exclusivity,
   invalidation and assignments; `ra_`, `te_NAME`: raising, and deaths.
-- `dc_`: literal conditions; `er_`: two errors; `op_`: operators.
+- `dc_`: literal conditions; `er_`: two errors; `op_NAME`: operators.
+- `oo_N`, `op_N`, `oq_N`: `or` and `and` on structs (`either*.cases.json`).
 - `r_SEED_N`: random functions of 2 to 4 statements over nested
   conditionals, run on all four values of two conditions.
 
@@ -268,8 +288,11 @@ probes alone.
 
 ## The model
 
-The model follows this rule. Of the 705 probes here and in
-`ternary-types/`, it misses those that `behind.json` lists under #1753:
+The model follows this rule. Of the 771 probes here and in
+`ternary-types/`, it misses those that `behind.json` lists:
 
-- A variable that the condition uses last dies before the fields that only
-  the other branch reads; the model ends those first (`r_3_7`).
+- `or` on what two calls' references refer to: the model copies nothing
+  (`op_6`, #1594).
+- `h.a = h.a or h.b`: the model makes the copy first and moves it into the
+  field, and the compiler copies into the field (`op_14`, #1594).
+- `x, s[1] = 3, 4` with a setter that takes another type than `Int` (`st_unpacked`, #1753).

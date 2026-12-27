@@ -122,13 +122,12 @@ none.
 
 ## Status
 
-The model agrees with every probe but five. In `la_de_top_unread` (#1592),
+The model agrees with every probe but two. In `la_de_top_unread` (#1592),
 `var x = give(n)`, where values that only the handler needed die after `give`
 and nothing uses `x`, moves the value into `x` once more than the model does.
 A `for var` loop over an array of its own
 moves each element once more in the compiler, a likely bug
-(`pa_for`, #177). In a `print` as a statement, a value that a call read dies after those that other
-arguments gave, not in the order of their making (`te_printok`, `tl_okh3`, `tl_okh6`, #1592).
+(`pa_for`, #177).
 
 Functions made at random, 2,280 runs in all with no `else`, and 1,080 more
 with `else` clauses, were compared before rule 7 was settled. The runs that

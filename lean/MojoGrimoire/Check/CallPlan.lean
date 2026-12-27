@@ -124,7 +124,7 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
       | prm :: prms => do
         let rest := (← pointerLocs prog prm e) ++ (← tail.locs prms)
         if let .transfer q := e then
-          let c := if prm.conv == .owned then .mutable else prm.conv
+          let c := if prm.conv == .owned || prm.conv == .deinit then .mutable else prm.conv
           return (← passedPlace prog c q) :: rest
         if passedByValue prog prm && !takesView prm then return rest
         if let .place q := e then
