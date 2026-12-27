@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.Ended.Operators
 import MojoGrimoireProofs.Soundness.Ended.Values
 
 /-!

@@ -159,7 +159,7 @@ locations of lists do not change. -/
 theorem sureKept (r : Ref) (v : Value) : ∃ b, Sure T (keepsBytes r v) S b S := by
   cases v with
   | struct s fs => exact ⟨S.book.arrays.contains r.loc && T.get.contains s, .ofStep fun _ => rfl⟩
-  | _ => exact ⟨false, .ofStep fun _ => rfl⟩
+  | _ => exact ⟨false, sureKeeps rfl r⟩
 
 theorem ownEndNews (n k : Nat) : ∀ {rs : List Ref} {s : St}, News q k s.store rs →
     Own t (rs.forM fun r => destroyRef r (destroy q n)) s fun _ s' => Erased k s.store s'.store

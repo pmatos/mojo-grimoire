@@ -42,7 +42,7 @@ theorem InOrder.runs {α : Type} {act : α → EvalM Unit} :
     rw [List.forM]
     exact RunsAs.bind h fun _ _ rest => rest.runs
 
-/-- One destruction of the place `r`, which is no list's and no array's and
+/-- One destruction of the place `r`, which is no list's and no array's, has no address and
 holds `w`, when `w` holds
 something or the destruction is unconditional: the place is left holding
 what is left of `w` once it is taken (`Value.blank`), and `w` is destroyed
@@ -51,6 +51,7 @@ theorem destroyRefOrder {destroy : Value → EvalM Unit} {m : Machine} {r : Ref}
     {ifPresent : Bool} {post : Unit → Machine → Prop} (slot : m.store[r.loc]? = some v)
     (part : v.part r.path = some w) (set : v.put r.path w.blank = some v')
     (runs : ifPresent = false ∨ w.empty = false) (unnoted : m.book.arrays[r.loc]? = none)
+    (unplaced : m.book.places[r.loc]? = none)
     (next : RunsAs (destroy w) {m with store := m.store.set! r.loc v'} post) :
     RunsAs (destroyRef r destroy ifPresent) m post := by
   have plain : r.throughBytes = false := Value.part_plain part
@@ -59,7 +60,7 @@ theorem destroyRefOrder {destroy : Value → EvalM Unit} {m : Machine} {r : Ref}
   refine ReadOnly.bindRuns (a := w) (.ofStep fun depth => inspectRun (m := {m with depth, deferred := []}) (by
     simp [partAt, slot, part])) ?_
   simp only [skip, Bool.false_eq_true, ite_false]
-  refine ReadOnly.bindRuns (a := false) (.ofStep fun depth => keepsBytes_unnoted (m := {m with depth, deferred := []}) unnoted w) ?_
+  refine ReadOnly.bindRuns (a := false) (.ofStep fun depth => keepsBytes_unnoted (m := {m with depth, deferred := []}) unnoted (.inr unplaced)) ?_
   simp only [Bool.false_eq_true, ite_false]
   refine RunsAs.bind (q := fun _ s => s = {m with store := m.store.set! r.loc v'}) ?_ fun _ _ eq => eq ▸ next
   intro depth writable

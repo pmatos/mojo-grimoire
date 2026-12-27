@@ -190,13 +190,23 @@ theorem ReadOnly.readRef {r : Ref} {m : Machine} {w : Value} (look : ReadOnly (l
     | (simp only [whole, ite_true, Bool.false_and, Bool.not_false, Bool.not_true, Bool.true_and, Bool.false_eq_true, ite_false, lift_bind]
        first | exact .pure _ _ | exact (ReadOnly.noted _ _ _ _).bind (.pure _ _))
 
+/-- The value `v` may stay at `r` when it ends: it is a struct, or it is a number or a truth value in a part of a
+variable (`keepsBytes`). -/
+def MayStay (r : Ref) (v : Value) : Prop :=
+  (∃ s fs, v = .struct s fs) ∨ r.path ≠ [] ∧ ((∃ n, v = .int n) ∨ (∃ x, v = .num x) ∨ ∃ b, v = .bool b)
+
 /-- Whether the end of a value changes nothing is read from the machine, and
-is true only of a struct. -/
+is true only of a value that may stay. -/
 theorem keepsRead (r : Ref) (v : Value) (m : Machine) :
-    ∃ b, ReadOnly (liftM (keepsBytes r v)) m b ∧ (b = true → ∃ s fs, v = .struct s fs) := by
+    ∃ b, ReadOnly (liftM (keepsBytes r v)) m b ∧ (b = true → MayStay r v) := by
+  have part (h : (!r.path.isEmpty && m.book.places.contains r.loc) = true) : r.path ≠ [] := by
+    rintro eq; simp [eq] at h
   cases v with
   | struct s fs =>
-    exact ⟨m.book.arrays.contains r.loc && m.trivial.get.contains s, ReadOnly.ofStep fun _ => rfl, fun _ => ⟨s, fs, rfl⟩⟩
+    exact ⟨m.book.arrays.contains r.loc && m.trivial.get.contains s, ReadOnly.ofStep fun _ => rfl, fun _ => .inl ⟨s, fs, rfl⟩⟩
+  | int n => exact ⟨_, ReadOnly.ofStep fun _ => rfl, fun h => .inr ⟨part h, .inl ⟨n, rfl⟩⟩⟩
+  | num x => exact ⟨_, ReadOnly.ofStep fun _ => rfl, fun h => .inr ⟨part h, .inr (.inl ⟨x, rfl⟩)⟩⟩
+  | bool b => exact ⟨_, ReadOnly.ofStep fun _ => rfl, fun h => .inr ⟨part h, .inr (.inr ⟨b, rfl⟩)⟩⟩
   | _ => exact ⟨false, ReadOnly.ofStep fun _ => rfl, nofun⟩
 
 /-- A list of steps in turn is a list of parts of an evaluation in turn. -/
@@ -205,10 +215,10 @@ theorem lift_mapM {α β : Type} (f : α → StepM β) : ∀ xs : List α,
   | [] => by simp only [List.mapM_nil, lift_pure]
   | x :: xs => by simp only [List.mapM_cons, lift_bind, lift_pure, lift_mapM f xs]
 
-/-- The end of a value whose place is no list's and no array's is never left
-out. -/
-theorem keepsBytes_unnoted {m : Machine} {r : Ref} (unnoted : m.book.arrays[r.loc]? = none) (v : Value) :
-    (keepsBytes r v).run m = (.ok false, m) := by
+/-- The end of a value whose place is no list's and no array's, and has no address, is never left
+out. Where there is no value, the address does not matter. -/
+theorem keepsBytes_unnoted {m : Machine} {r : Ref} {v : Value} (unnoted : m.book.arrays[r.loc]? = none)
+    (unplaced : v.empty = true ∨ m.book.places[r.loc]? = none) : (keepsBytes r v).run m = (.ok false, m) := by
   have absent : m.book.arrays.contains r.loc = false := by
     rw [Std.HashMap.contains_eq_isSome_getElem?, unnoted]; rfl
   unfold keepsBytes
@@ -216,6 +226,12 @@ theorem keepsBytes_unnoted {m : Machine} {r : Ref} (unnoted : m.book.arrays[r.lo
   · rw [runStepBind, runStepGet]
     simp only [absent, Bool.false_and]
     rfl
-  · rfl
+  any_goals
+    have free : m.book.places.contains r.loc = false := by
+      rw [Std.HashMap.contains_eq_isSome_getElem?, unplaced.resolve_left (by simp [Value.empty])]; rfl
+    rw [runStepBind, runStepGet]
+    simp only [free, Bool.and_false]
+    rfl
+  rfl
 
 end MojoGrimoire.Soundness
