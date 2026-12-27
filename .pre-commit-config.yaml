@@ -213,6 +213,22 @@ repos:
         language: python
         pass_filenames: false
         files: ^(scripts/((test_)?explorer[a-z_]*\.py|explorer-ui/tokens\.json|conformance(_compiler|_cases|_lists)?\.py|fake_mojo\.py|run_unittests\.py)|tests/conformance/.+\.(json|mojo|template)|docs/conformance/(compiler-bugs/.+\.json|decision-log\.md))$
+      # Lean numbers the matchers it generates, so a proof that names one
+      # breaks when the function changes (ADR-2026-12-04-1042). AxiomsBans
+      # tests the axiom check on a matcher of Lean's own.
+      - id: no-generated-matchers
+        name: No Lean source names a generated matcher (.match_N)
+        entry: python scripts/check_generated_matchers.py
+        language: python
+        files: ^lean/.*\.lean$
+        exclude: ^lean/MojoGrimoireTest/AxiomsBans\.lean$
+      - id: no-generated-matchers-test
+        name: The no-generated-matchers check passes its tests
+        entry: python scripts/run_unittests.py no-generated-matchers-test scripts/test_check_generated_matchers.py
+        language: python
+        additional_dependencies: [pyyaml==6.0.3]
+        pass_filenames: false
+        files: ^(\.pre-commit-config\.yaml|scripts/((test_)?check_generated_matchers|run_unittests)\.py|lean/MojoGrimoireTest/AxiomsBans\.lean)$
       # CI runs each hook above and below in exactly one job of
       # .github/workflows/, and its required check needs every job
       # (ADR-2026-11-15-1903).

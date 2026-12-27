@@ -13,8 +13,9 @@ Tier: direction; area: lean-model
 - Only those lemmas unfold the function. A proof elsewhere does not
   `unfold`, `simp`, `rw` or `dsimp` with the function's definition.
 - No Lean source names a matcher that Lean generates, such as
-  `checkSimple.match_5`. Once no source names one, a pre-commit hook rejects
-  `.match_` followed by digits in `lean/`.
+  `checkSimple.match_5`. The pre-commit hook `no-generated-matchers` rejects
+  `.match_` followed by digits in `lean/`, except in the test `AxiomsBans`,
+  which is about such a name.
 - The rule binds every new proof, and every proof that a PR rewrites. A
   proof through which a PR only passes an argument or a premise may wait.
   Older proofs move to lemmas over time, starting with `checkSimple`,
