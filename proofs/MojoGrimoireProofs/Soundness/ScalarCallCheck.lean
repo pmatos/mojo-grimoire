@@ -73,7 +73,7 @@ theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State}
     (place : ∀ p, e ≠ .place p) :
     CheckReads (checkSimple prog sig (.expr e)) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t) := by
-  have typed := checkedScalarExpr mode fragment noTemps locals h avoid false
+  have typed := checkedScalarExpr mode fragment noTemps locals h avoid true
   by_cases call : ∃ f args, e = .call f args
   · obtain ⟨f, args, rfl⟩ := call
     rw [Check.checkSimple_expr]

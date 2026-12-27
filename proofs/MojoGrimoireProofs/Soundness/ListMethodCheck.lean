@@ -279,7 +279,7 @@ theorem checkedOpListPop {prog : Program} {s : Check.State} {L R : List Name} {P
 appropriate type and initialized list receiver on a live path. -/
 theorem checkedOpListMutation {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (h : opListMutation prog L R P e = true) (ref : Bool := false) :
+    (h : opListMutation prog L R P e = true) (ref : Bool) :
     CheckReads (checkExprAs prog ref e) s (ListMutation prog (Strict s) s.vars e) := by
   unfold opListMutation at h
   split at h

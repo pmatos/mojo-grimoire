@@ -183,10 +183,11 @@ theorem simEnds {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {pre early pos
       let r ← placeResult q n env p
       dropAll q m env pre
       let v ← (do copied q m ev (← r.read) : EvalM Value)
+      dropAll q m env early
       let v ← match (if d then some (destroy q m) else none : Option (Value → EvalM Unit)) with
         | some destroy => do destroy v; Pure.pure .none
         | none => Pure.pure v
-      dropAll q m env (early ++ post)
+      dropAll q m env post
       Pure.pure (Result.value v)) (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p d h h' env s S) := by
   obtain ⟨x, g, g', is, k, ds, k', ds', -⟩ := place_ends acc
   refine (simPlace E is k good sc).thenLeft fun a A s' S' good ⟨b, r, w, look, _, wi, e, e', has, has', f, mv⟩ => ?_
@@ -199,16 +200,19 @@ theorem simEnds {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {pre early pos
   refine (sureCopied (S := { s' with store := st }) _ _ _ _).own.and fun v' st' ⟨e, e'⟩ => ?_
   subst e
   cases (congrArg St.store e' : st' = st)
-  have rest : Own t (do dropAll q m env (early ++ post); Pure.pure (Result.value (cond d .none v'))) { s' with store := st } fun a s'' =>
+  rw [drops_append, Option.bind_eq_some_iff] at ds'
+  obtain ⟨g₁, first, last⟩ := ds'
+  refine (ownDropAll (s := { s' with store := st }) f₁.scope first m).and fun _ st₁ f₂ => ?_
+  have rest : Own t (do dropAll q m env post; Pure.pure (Result.value (cond d .none v'))) { s' with store := st₁ } fun a s'' =>
       Good s'' S' ∧ SpotEnds (q := q) p d h h' env s S a (.ref r) s'' S' := by
-    refine (ownDropAll (s := { s' with store := st }) f₁.scope ds' m).and fun _ st f₂ => ?_
-    have f₃ := f₁.trans f₂
-    exact .pure ⟨f₃.good good rfl rfl, x, g, b, r, v', is, look, wi, rfl, rfl, has', f, mv.trans f₃.moves⟩
+    refine (ownDropAll (s := { s' with store := st₁ }) f₂.scope last m).and fun _ st₂ f₃ => ?_
+    have f₄ := (f₁.trans f₂).trans f₃
+    exact .pure ⟨f₄.good good rfl rfl, x, g, b, r, v', is, look, wi, rfl, rfl, has', f, mv.trans f₄.moves⟩
   cases d with
   | false => exact rest
   | true =>
     refine (f.ownDestroy q m).and fun _ st' e => ?_
-    cases (congrArg St.store e : st' = st)
+    cases (congrArg St.store e : st' = st₁)
     exact rest
 
 omit [NoCopies q] in

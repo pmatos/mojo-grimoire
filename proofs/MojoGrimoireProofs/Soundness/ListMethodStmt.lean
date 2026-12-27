@@ -51,7 +51,7 @@ theorem checkedListMutationStmt {prog : Program} {s : Check.State} {fd : FunDecl
     {x name : Name} {args : List Expr}
     (list : ∀ v, s.vars.find? (·.name == x) = some v → ∃ u sig, v.ty = .list u ∧
       methodSig prog (.list u) name args.length = .ok sig ∧ sig.origin = none)
-    (checked : CheckReads (checkExprAs prog false (.method (.var x) name args)) s
+    (checked : CheckReads (checkExprAs prog true (.method (.var x) name args)) s
       (ListMutation prog (Strict s) s.vars (.method (.var x) name args))) :
     CheckReads (checkStmt prog fd (.expr (.method (.var x) name args))) s
       (fun _ => ∃ t, ListMutation prog (Strict s) s.vars (.method (.var x) name args) t) := by
@@ -214,7 +214,7 @@ theorem checkedOpListMutationStmt {prog : Program} {fd : FunDecl} {s s' : Check.
       rcases kind with rfl | rfl
       · exact ⟨u, _, list, Check.methodSig_append prog u _, rfl⟩
       · exact ⟨u, _, list, Check.methodSig_pop prog u _, rfl⟩)
-    (checkedOpListMutation mode fragment locals h) s.changes () s' check
+    (checkedOpListMutation mode fragment locals h true) s.changes () s' check
   rw [state]
   exact .ofScope locals rfl (fun live => RunsStmt.listMutation typed live) (ScalarChanges.unchanged _) rfl rfl rfl
 

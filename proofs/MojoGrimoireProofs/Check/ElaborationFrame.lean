@@ -111,7 +111,9 @@ theorem checkPartEnd_keeps (p : Program) (x : Name) (v : VarState) (path : Path)
 
 theorem noOwnOrigin_keeps (x : Name) (q : Place) : Keeps x (noOwnOrigin q) := by
   unfold noOwnOrigin
-  exact Keeps.bind _ (lookup_keeps _ _) (fun _ => Keeps.pure _ _)
+  split
+  · exact Keeps.pure _ _
+  · exact Keeps.bind _ (lookup_keeps _ _) (fun _ => Keeps.pure _ _)
 
 theorem keeps_forIn (x : Name) {α β : Type} (ls : List α) (init : β) (f : α → β → CheckM (ForInStep β))
     (step : ∀ a ∈ ls, ∀ b, Keeps x (f a b)) : Keeps x (forIn ls init f) := by

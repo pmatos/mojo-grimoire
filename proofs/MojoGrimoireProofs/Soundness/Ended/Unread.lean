@@ -46,7 +46,7 @@ theorem uncopied_source {e : Expr} (bare : e.copied? = none) : e.copySource = e 
 theorem Unmade.is {y : Name} {r : Stmt} {a e : Expr} (u : Unmade y r a e) : a.unmade? (.var y) = some r := by
   cases u with
   | copy bare => simp [Expr.unmade?, unmadeOf, Place.samePath, uncopied_source bare]
-  | result bare => simp [Expr.unmade?, unreadOf, Place.samePath, uncopied_source bare]
+  | result bare => simp [Expr.unmade?, unreadOf, Place.samePath, uncopied_source bare, bare]
 
 theorem Unmade.strip {y : Name} {r : Stmt} {a e : Expr} (u : Unmade y r a e) : stripExpr a = stripExpr e := by
   cases u <;> exact ends_strip
@@ -78,7 +78,7 @@ theorem unmade_shape {st r st₂ : Stmt} {y : Name} (is : st.unmade? = some (.va
            cases is
            first
              | (rw [(uncopied_source bare).1]; exact ⟨_, .copy bare⟩)
-             | (rw [(uncopied_source bare).2]; exact ⟨_, .result bare⟩)
+             | (rw [(uncopied_source bare).2, bare]; exact ⟨_, .result bare⟩)
          · cases is)
   unfold Stmt.unmade? at is
   split at is
