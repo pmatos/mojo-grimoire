@@ -220,7 +220,7 @@ repos:
         name: No Lean source names a generated matcher (.match_N)
         entry: python scripts/check_generated_matchers.py
         language: python
-        files: ^lean/.*\.lean$
+        files: ^(lean|proofs)/.*\.lean$
         exclude: ^lean/MojoGrimoireTest/AxiomsBans\.lean$
       - id: no-generated-matchers-test
         name: The no-generated-matchers check passes its tests

@@ -317,9 +317,10 @@ The lemmas for `checkSimple` are in `lean/MojoGrimoire/Check/StmtEquations.lean`
 and in `Check/StmtCases.lean`, `Check/DeclCases.lean` and `Check/PrintCases.lean`
 of the proofs (#527).
 The hook `no-generated-matchers` rejects `.match_` followed by digits in
-`lean/`, except in `MojoGrimoireTest/AxiomsBans.lean`, which tests the axiom
-check on a matcher of Lean's own. The human ruled this on 2026-12-04, after
-#476 broke two proofs without changing what the checker does.
+`lean/` and `proofs/`, except in `MojoGrimoireTest/AxiomsBans.lean`, which
+tests the axiom check on a matcher of Lean's own. The human ruled this on
+2026-12-04, after #476 broke two proofs without changing what the checker
+does; the ruling named `lean/`, where the proofs then were.
 
 Rejected: a convention without the rule and the hook, which lets new
 proofs unfold the checker again.

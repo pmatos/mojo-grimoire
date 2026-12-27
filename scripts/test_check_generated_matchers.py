@@ -86,10 +86,12 @@ class HookScope(unittest.TestCase):
             and not re.search(self.hook["exclude"], path)
         )
 
-    def test_the_model_and_its_tests_are_checked(self):
+    def test_the_model_the_proofs_and_their_tests_are_checked(self):
         for path in (
             "lean/MojoGrimoire/Check/Stmt.lean",
             "lean/MojoGrimoireTest/Axioms.lean",
+            "proofs/MojoGrimoireProofs/Check/CallExprCases.lean",
+            "proofs/MojoGrimoireProofsTest/A.lean",
         ):
             self.assertTrue(self.checked(path), path)
 
