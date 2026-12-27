@@ -349,7 +349,7 @@ jobs:
         if: ${{ !cancelled() && steps.reports.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: mergifyio/gha-mergify-ci@941f81d3bcd2bf96af13d787e54af463c44d1311 # v42
+        uses: mergifyio/gha-mergify-ci@45dad43ad22867f378ef7c7510dfa2830a107ad8 # v46
         with:
           report_path: ${{ runner.temp }}/junit/*.xml
 
