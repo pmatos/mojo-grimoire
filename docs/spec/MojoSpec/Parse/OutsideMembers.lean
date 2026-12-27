@@ -70,7 +70,7 @@ MojoGrimoire.Parse.numberCallOutside 9527626887230111182
 
 MojoGrimoire.Parse.vectorMemberOutside 13839327658246671811
 
-MojoGrimoire.Parse.unmodelledViewMembers 17043829443440541315
+MojoGrimoire.Parse.unmodelledViewMembers 12619720938815862027
 
 MojoGrimoire.Parse.writtenValue 4763075413754417766
 ```

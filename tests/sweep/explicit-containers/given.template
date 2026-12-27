@@ -1,0 +1,60 @@
+from std.memory import ArcPointer, OwnedPointer
+from std.collections import Deque, LinkedList, Set
+
+
+@fieldwise_init
+struct L(not Deinitable):
+    var n: Int
+
+    def close(deinit self):
+        print("close", self.n)
+
+
+struct T(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def use(l: L):
+    print("use", l.n)
+
+
+def shut(var l: L):
+    print("shut", l.n)
+    l^.close()
+
+
+def take(var t: T):
+    print("take", t.n)
+
+
+def see(t: T):
+    print("see", t.n)
+
+
+def keep(var p: ArcPointer[L]):
+    print("keep", p[].n)
+    p^.deinit_with(L.close)
+
+
+def both(k: Int, var l: L):
+    print(k)
+    l^.close()
+
+
+def seen(var n: Int):
+    print("seen", n)
+
+
+def peeked(n: Int):
+    print("peeked", n)
+
+
+#each
+$body
+#end

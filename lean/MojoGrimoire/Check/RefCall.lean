@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.Loc
+import MojoGrimoire.Check.Transfer
 
 /-!
 Which calls can supply a place, for both bindings and projections.
@@ -74,6 +75,20 @@ def searchReceiver (prog : Program) : Expr → CheckM Bool
 the result's origins to the use of the place. -/
 def locating (sig : Signature) : Signature := { sig with origin := none }
 
+mutual
+/-- The places that `e` moves when it is a literal that is held in a temporary, those of the
+literals in it included. It is built where it stands, so they are uninitialized afterwards. -/
+def heldLiteralMoves : Expr → List Place
+  | .list _ es => literalTransfers es ++ heldLiteralsMoves es
+  | .withDrops e .. | .temp _ e => heldLiteralMoves e
+  | _ => []
+
+/-- `heldLiteralMoves` for each of the elements `es`. -/
+def heldLiteralsMoves : List Expr → List Place
+  | [] => []
+  | e :: es => heldLiteralMoves e ++ heldLiteralsMoves es
+end
+
 /-- Validate a reference at the point where a postfix needs the
 location. A failure to resolve the receiver or arguments comes from
 the call itself, just as at a binding. The result is fresh even if
@@ -85,6 +100,7 @@ whose members are named like a place's (#238, #1599). -/
 def checkDeref (prog : Program) (key : Name) (e : Expr) (check : CheckM Ty) : CheckM Unit := do
   let value := (e matches .str _ | .binary ..) || (← searchReceiver prog e) || !(← refCall prog e)
   withSlotted false (discard check)
+  for q in heldLiteralMoves e do markMoved prog q
   unless value || (← locOf prog e).isSome do throw (CheckError.notAPlace (calleeOf e))
   modify fun s => { s with stale := s.stale.erase key }
 

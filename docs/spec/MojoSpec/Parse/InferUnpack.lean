@@ -50,9 +50,10 @@ that assigns to places follows the same order. In a pattern without `var`, a nam
 its own, which cannot change.
 :::
 
-:::readable MojoGrimoire.Parse.targetTy MojoGrimoire.Parse.unpackedTy
+:::readable MojoGrimoire.Parse.targetTy MojoGrimoire.Parse.unpackedTy MojoGrimoire.Parse.TyEnv.assignedTy?
 *Rule: assigning to places.* `a, b = e` expects $`e` to have the type of the
-tuple of its places. A part with a `var` of its own expects no type. The indices of the places are evaluated first, in the
+tuple of its places. A subscript that a setter writes has the type that its getter gives, so in `x, s[1] = 3, 4` the
+literal `4` takes that type, and the setter must accept it as it is. A part with a `var` of its own expects no type. The indices of the places are evaluated first, in the
 order of the text, and a place inside an element of a list or an array, or
 in the result of a call, is found then too. The value $`e` comes next, and
 the stores last, from left to right. So `a, b = b, a` swaps two variables.
@@ -115,11 +116,11 @@ MojoGrimoire.Parse.unpackStmt 13935870154038071179
 
 MojoGrimoire.Parse.inferUnpack 18314487751506912019
 
-MojoGrimoire.Parse.targetTy 17760652589423344636
+MojoGrimoire.Parse.targetTy 393816936396914928
 
 MojoGrimoire.Parse.starred 12326027838716449392
 
-MojoGrimoire.Parse.unpackError 4629194911205232801
+MojoGrimoire.Parse.unpackError 2877261580250702137
 
 MojoGrimoire.Parse.TyEnv.loopTuple 7503450506096286831
 
@@ -140,4 +141,6 @@ MojoGrimoire.Parse.openTuple 7834097963986397218
 MojoGrimoire.Parse.fixedTargets 12332993709968457828
 
 MojoGrimoire.Parse.takesElement 15278093848145836902
+
+MojoGrimoire.Parse.TyEnv.assignedTy? 4760399691915099547
 ```

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.HeldBounds
+import MojoGrimoire.Check.OwnedEnds
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Core.Dict
@@ -26,13 +27,18 @@ open MojoGrimoire.Core MojoGrimoire.Check
 elements of a set. -/
 def keyTy (prog : Program) (t : Ty) : Bool := hashable prog t && equatable prog t
 
+/-- Whether a literal of a dictionary or a set can hold values of the type `t`: it copies
+them, and destroys its own. -/
+def literalEntry (prog : Program) (t : Ty) : Bool :=
+  copyingOf prog t != .none && !lacksBound prog t "Deinitable"
+
 /-- The struct of the pairs of a key of the type `k` and a value of the
 type `v`, named `s`. -/
 def entryDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
   let sd ← holdingSource prog s [("K", k), ("V", v), ("Entry", holderTy s)] [] entrySource
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   -- No constant holds a view, so a pair of views is never made from its fields.
-  let methods := if (slotsOf s).isEmpty then sd.methods else sd.methods.filter (·.name != "$whole")
+  let methods := callableEnds v (if (slotsOf s).isEmpty then sd.methods else sd.methods.filter (·.name != "$whole"))
   pure { sd with copying := if copies then .explicit else .none
                  conformances := ownTraits prog [k, v], methods }
 
@@ -68,7 +74,7 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Boo
     (if equal then (read equalDictSource).toList else []) ++
     (if writes then (read writtenDictSource).toList else []))
   -- No function converts to a type with a `ref` parameter, so a literal of such values has none (#934).
-  let methods := sd.methods.map fun fd => if fd.name == "$literal" && v matches .fn .. && !Check.validTy prog v
+  let methods := (callableEnds v sd.methods).map fun fd => if fd.name == "$literal" && v matches .fn .. && !Check.validTy prog v
     then { fd with body := [.ret (some (.call s []))] } else fd.inLists
   pure { sd with
     copying := if copies then .explicit else .none
@@ -102,7 +108,8 @@ def counterDecl (prog : Program) (s : Name) (k : Ty) (held : String) : Option St
     ("Maybe", .struct (optionalName "Int"))]
   let read := fromSource σ [("KEY", held)]
   let own ← joined ((read counterSource).toList ++ (if printable prog k then (read writtenCounterSource).toList else []))
-  let kept := dict.methods.filter fun fd => !own.methods.any (·.name == fd.name)
+  let kept := dict.methods.filter fun fd =>
+    !own.methods.any (·.name == fd.name) && fd.name != "deinit_with" && !fd.name.startsWith readEndMethod
   pure { dict with
     methods := kept ++ own.methods
     statics := dict.statics ++ own.statics

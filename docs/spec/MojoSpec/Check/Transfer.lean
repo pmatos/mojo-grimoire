@@ -37,7 +37,7 @@ declaration of the type promises, whatever the bounds of the values that it hold
 its `self`, or by a field of a library type that it names.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.unownedPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.originless MojoGrimoire.Check.givesValue MojoGrimoire.Check.fieldOfValue MojoGrimoire.Check.fieldOfSubscript MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace MojoGrimoire.Check.requireStorable
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.unownedPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.originless MojoGrimoire.Check.heldByValue MojoGrimoire.Check.rejectOriginless MojoGrimoire.Check.givesValue MojoGrimoire.Check.fieldOfValue MojoGrimoire.Check.fieldOfSubscript MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace MojoGrimoire.Check.requireStorable
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`); a struct copied so must lead to
@@ -70,7 +70,8 @@ a subscript of a struct that declares `__getitem__`, a call of the getter
 type and before anything else; a struct with no getter is no list
 ($`\mathsf{notAList}`). So is `x.m^` for a method `m`, whether `x` is a value or a
 type. The name of a type is no variable, nor is a constant,
-such as `3`, `"a"` or `1 < 2` (`transferFromConstant`). Its later errors, which such a transfer
+such as `3`, `"a"` or `1 < 2` (`transferFromConstant`). What an optional value that a call gives holds can only be borrowed, so `make()[]^` is
+`transferFromBorrowed` (`heldByValue`). Its later errors, which such a transfer
 comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
 what $`q\,\hat{}` before a field or a method needs of $`q`. While the place
@@ -106,7 +107,7 @@ parameter that `p^` is passed to is looked at.
 :::
 
 ```pins
-MojoGrimoire.Check.requireOwnOrigin 2322444719589992844
+MojoGrimoire.Check.requireOwnOrigin 11476320071667334749
 
 MojoGrimoire.Check.requireImplicitCopy 1763402909695428831
 
@@ -118,7 +119,7 @@ MojoGrimoire.Check.noOwnOrigin 16411715380558339810
 
 MojoGrimoire.Check.requireMovable 6379374331640137610
 
-MojoGrimoire.Check.requireTransferable 2103890061871891128
+MojoGrimoire.Check.requireTransferable 5452330665281767408
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
@@ -151,4 +152,8 @@ MojoGrimoire.Check.inLibraryValue 3936136112052047994
 MojoGrimoire.Check.unownedPlace 180948599096746387
 
 MojoGrimoire.Check.fieldOfSubscript 10926119768627799199
+
+MojoGrimoire.Check.heldByValue 11640309005517827150
+
+MojoGrimoire.Check.rejectOriginless 7197666531145509772
 ```

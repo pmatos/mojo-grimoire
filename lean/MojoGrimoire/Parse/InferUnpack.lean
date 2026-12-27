@@ -72,32 +72,42 @@ def placeOrPlaces (prog : Program) (env : TyEnv) (assigning : Bool) : Expr → B
   | e => readsPlace prog env e || env.refResult prog (inferExpr prog env .unknown e).1
 end
 
+/-- The type that the place `p`, which a pattern assigns, has: that of what the getter
+gives where it is a subscript that a setter writes (#1753). -/
+def TyEnv.assignedTy? (prog : Program) (env : TyEnv) (p : Place) : Option Ty :=
+  match p with
+  | .index q i =>
+    if (declaredMethod prog (inferPlace prog env q).ty (setterOf i)).isSome then
+      (inferExpr prog env .unknown (.place p)).2
+    else (inferPlace prog env (latePlace p)).ty
+  | p => (inferPlace prog env (latePlace p)).ty
+
 /-- The type of the tuple that the pattern of the statements `ms` assigns,
-from the types of its places, if each has one; `fuel` bounds how deep it
-nests. -/
+from the types of its places, if each has one; `fuel` bounds its
+depth. -/
 def targetTy (prog : Program) (env : TyEnv) (ms : List Stmt) : Nat → Name → Option Ty
   | 0, _ => none
   | fuel + 1, h => do
     let ts ← (partsOf h ms).mapM fun
-      | .assign p _ => ((inferPlace prog env (latePlace p)).ty).filter (· != .unknown)
+      | .assign p _ => (env.assignedTy? prog p).filter (· != .unknown)
       | .decl x _ _ => if isUnpacked x then targetTy prog env ms fuel x else none
       | _ => none
     pure (tupleOf ts)
 
-/-- Whether the statement `s` of a pattern binds `*b`, which no element is
+/-- Whether the statement `s` of a pattern is `*b`, which no element is
 bound to. -/
 def starred : Stmt → Bool
   | .decl x _ _ => x.startsWith "*"
   | _ => false
 
 /-- The statements that fail when the pattern of the statements `ms` takes the
-value `e` of the type `u` apart, in the hidden variable `h`, if it does: the first
+value `e` of the type `u` apart, in the hidden variable `h`: the first
 name that it declares has no type when the number of elements differs, and a value
-that is no tuple does not have the type of one. -/
+that is no tuple does not have its type. -/
 def unpackError (prog : Program) (h : Name) (ms : List Stmt) (e : Expr) (u : Ty) : List Stmt :=
   let ps := partsOf h ms
   let whole := unpackName ++ "="
-  let misfit := [if e matches .place _ then Stmt.refDecl whole e else .decl whole .unknown (some e),
+  let misfit := [if e matches .place _ && !(e matches .place (.var "None")) then Stmt.refDecl whole e else .decl whole .unknown (some e),
     .decl (unpackName ++ "!") (if u == .noneType then .int else .noneType) (some (.place (.var whole)))]
   match tupleTypes? prog u with
   | some ts =>

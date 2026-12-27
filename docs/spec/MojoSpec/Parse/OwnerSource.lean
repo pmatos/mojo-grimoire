@@ -17,10 +17,13 @@ open MojoSpecSite
   invalidates a reference to it.
 - `o.ptr()` is a pointer to the value.
 - The end of the owner destroys the value and gives the memory back.
-- `o^.into_inner()` moves the value out, and `o^.deinit_with(f)` gives it to `f` with no
-  move. Both give the memory back.
 - `OwnedPointer(init_with=f)` owns what `f()` gives, with no move, and
   `OwnedPointer(unsafe_from_raw_pointer=p)` owns the value that `p` points to.
+:::
+
+:::readable MojoGrimoire.Parse.endedSingleSource
+*Rule: ending an owner early.* `o^.into_inner()` moves the value out, and `o^.deinit_with(f)`
+gives it to `f` with no move. Both give the memory back, and need a value that can move.
 :::
 
 :::readable MojoGrimoire.Parse.copiedOwnerSource MojoGrimoire.Parse.writtenSingleSource
@@ -34,11 +37,13 @@ whatever $`T` is. It passes in registers. Two owners cannot be compared.
 :::
 
 ```pins
-MojoGrimoire.Parse.singleOwnerSource 12032707141214150935
+MojoGrimoire.Parse.singleOwnerSource 4740279032026866214
 
 MojoGrimoire.Parse.copiedOwnerSource 11906374261328103320
 
 MojoGrimoire.Parse.writtenSingleSource 3646670476720539809
 
-MojoGrimoire.Parse.singleOwnerDecl 16272217220457502779
+MojoGrimoire.Parse.singleOwnerDecl 2422944554086862137
+
+MojoGrimoire.Parse.endedSingleSource 11819180993030275022
 ```

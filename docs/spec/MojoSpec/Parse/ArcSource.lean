@@ -27,6 +27,11 @@ owners of one value can be in several threads.
 A value that owns itself through its fields is never destroyed.
 :::
 
+:::readable MojoGrimoire.Parse.openCellSource MojoGrimoire.Parse.endedOwnerSource
+*Rule: ending the last owner.* `a^.deinit_with(f)` ends an owner too. If it is the last one, `f`
+takes the value with no move. The value needs a type that can move.
+:::
+
 :::readable MojoGrimoire.Parse.equalOwnerSource MojoGrimoire.Parse.hashedOwnerSource MojoGrimoire.Parse.writtenOwnerSource
 *Rule: what depends on the value.* Two owners are equal when their values are,
 the hash of an owner is that of its value, and an owner is written as its value.
@@ -57,9 +62,13 @@ MojoGrimoire.Parse.hashedOwnerSource 18048972907618757821
 
 MojoGrimoire.Parse.writtenOwnerSource 8412924273299984988
 
-MojoGrimoire.Parse.sharedCellDecl 17636787846458538140
+MojoGrimoire.Parse.sharedCellDecl 584417915240000468
 
-MojoGrimoire.Parse.sharedOwnerDecl 4553818467134299935
+MojoGrimoire.Parse.sharedOwnerDecl 16609407070704475403
 
 MojoGrimoire.Parse.sharedConversion 14496374483025582537
+
+MojoGrimoire.Parse.openCellSource 15751933192726004792
+
+MojoGrimoire.Parse.endedOwnerSource 11923616671987690394
 ```

@@ -149,7 +149,7 @@ def lateMutArg (prog : Program) (fit : Fit) (t : Ty) (e : Expr) (check : CheckM 
     | _ => none) | pure none
   unless lateGetter prog g do return none
   let u ← check
-  if refElement prog g then deferMatch? rest (pure ()) (requireMutableArg prog q fit)
+  if selfElement prog g then deferMatch? rest (pure ()) (requireMutableArg prog q fit)
   deferMatch? rest (pure ()) (expectBound prog fit t u)
   pure (some (← lateLocs prog e, ← mark))
 

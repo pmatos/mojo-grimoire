@@ -43,8 +43,8 @@ that of the parameter's type, and before those of the next parameter.
 
 :::readable MojoGrimoire.Check.checkOrigin
 *Rule: declared origins.* The origin of a function that returns a
-reference names only parameters passed as `read`, `mut`, `ref` or
-`var`. Another name that is declared, such as that of a function or of a type,
+reference names only parameters passed as `read`, `mut`, `ref`,
+`var` or `deinit`. Another name that is declared, such as that of a function or of a type,
 has no memory origin, $`\mathsf{escapingReference}`, and one that nothing
 declares is $`\mathsf{unknownVariable}` (`originNameError`). A `read` parameter of a type used by value
 (`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
@@ -67,7 +67,7 @@ MojoGrimoire.Check.partsPresent 9612153689867960601
 
 MojoGrimoire.Check.refsPresent 14948038369056087263
 
-MojoGrimoire.Check.checkOrigin 7792355319041804022
+MojoGrimoire.Check.checkOrigin 4846058091029816933
 
 MojoGrimoire.Check.refPresent 1479624972516206722
 

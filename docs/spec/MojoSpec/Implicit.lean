@@ -69,6 +69,7 @@ import MojoSpec.Parse.RunsCall
 import MojoSpec.Parse.BareTypes
 import MojoSpec.Parse.TypeCounts
 import MojoSpec.Parse.InferStmt
+import MojoSpec.Parse.UnkeptRefs
 import MojoSpec.Parse.KeptTargets
 import MojoSpec.Parse.NestedPatterns
 import MojoSpec.Parse.VariableUses
@@ -87,6 +88,7 @@ import MojoSpec.Parse.Assigned
 import MojoSpec.Parse.TargetNames
 import MojoSpec.Parse.ViewCalls
 import MojoSpec.Parse.ViewConditional
+import MojoSpec.Parse.DeadArms
 import MojoSpec.Parse.Lowering
 import MojoSpec.Parse.ComprehensionKinds
 import MojoSpec.Parse.Conditionals
@@ -233,6 +235,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.Gathered "A list of what an iterable gives" MojoSpec.Parse.Gathered (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.UnkeptRefs "References that nothing uses" MojoSpec.Parse.UnkeptRefs (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.InferStmt "The types of simple statements" MojoSpec.Parse.InferStmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.KeptTargets "What the places of a pattern keep" MojoSpec.Parse.KeptTargets (level := 1)}
@@ -264,6 +268,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.TargetNames "The scope of a comprehension" MojoSpec.Parse.TargetNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ViewConditional "Conditional expressions of views" MojoSpec.Parse.ViewConditional (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DeadArms "Arms that never run" MojoSpec.Parse.DeadArms (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Lowering "Statements before a statement" MojoSpec.Parse.Lowering (level := 1)}
 

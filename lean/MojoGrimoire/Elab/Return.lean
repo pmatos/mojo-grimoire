@@ -110,7 +110,7 @@ reference points into: its getter destroys what else it last uses. The
 an initializer, which the value replaces: it dies at its last use in the
 value, as the old value of an assignment does (`Slots.atReturn`, #673). A field of a
 parameter that dies field by field, read directly or through a reference,
-is copied, and the field dies once it is read (#842), as a variable does
+is copied, and the field dies once it is read (#842), unless the function gives a reference, as a variable does
 whose copy is a bit copy (`copiedVar`, #1592). A variable that a cleanup
 on the way out still uses is copied too, and lives on (#1460); the empty
 `withDrops` says that it does not move. What else a copy last uses before a
@@ -123,7 +123,7 @@ def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
     let q := (elabPlace ctx p kept false).1
     let copied := copiedVar ctx.prog ctx.env p || ctx.sl.returning && !(p matches .var _ && ctx.owned.contains p)
     let dies := outerOnly (diff (ctx.owned.filter fun s =>
-      (ctx.sl.of p).contains s && (copied && !ctx.sl.refResult || (ctx.sl.fieldwise.lookup (splitPlace s).1).isSome)) kept)
+      !ctx.sl.refResult && (ctx.sl.of p).contains s && (copied || (ctx.sl.fieldwise.lookup (splitPlace s).1).isSome)) kept)
     let read := ctx.sl.returning && !ctx.sl.refResult && (ctx.sl.of p).any kept.contains
     let replaced := ctx.sl.returning && dies.any (·.samePath q) && !(q matches .var _) &&
       (ctx.sl.fieldwise.lookup (rootOf q)).isNone && movable ctx.prog ctx.env q

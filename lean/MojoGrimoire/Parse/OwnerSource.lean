@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Parse.Library
+import MojoGrimoire.Check.OwnedEnds
 import MojoGrimoire.Parse.PointerOrigins
 
 /-!
@@ -40,13 +41,21 @@ struct Owner:
 
     def ptr(ref self) -> Pointer[T, origin_of(self)]:
         return self._start._held()
+"
 
+/-- What an owner has whose value can move. -/
+def endedSingleSource : String := "
+struct Owner:
     def into_inner(deinit self) -> T:
         var r = self._start.unsafe_take_pointee()
         self._start._free()
         return r^
 
     def deinit_with(deinit self, f: def(var T) thin -> None):
+        f(self._start._take())
+        self._start._free()
+
+    def _deinitRead(deinit self, f: def(T) thin -> None):
         f(self._start._take())
         self._start._free()
 "
@@ -72,10 +81,13 @@ def singleOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := 
   let read := fromSource [("T", t), ("Owner", .struct s), ("Self", .struct s)] []
   let copies := copyingOf prog t != .none
   let writes := printable prog t
-  let sd ← joined ((read singleOwnerSource).toList ++ (if copies then (read copiedOwnerSource).toList else []) ++
+  let moves := !lacksBound prog t "Movable"
+  let sd ← joined ((read singleOwnerSource).toList ++ (if moves then (read endedSingleSource).toList else []) ++
+    (if copies then (read copiedOwnerSource).toList else []) ++
     (if writes then (read writtenSingleSource).toList else []))
   pure { sd with
     methods := sd.methods.map (FunDecl.origins prog)
-    conformances := ["Movable", "Deinitable", "RegisterPassable"] ++ if writes then ["Writable"] else [] }
+    deinit := heldDeinit prog t sd.deinit
+    conformances := ["Movable", heldEnd prog t, "RegisterPassable"] ++ if writes then ["Writable"] else [] }
 
 end MojoGrimoire.Parse

@@ -30,7 +30,7 @@ condition runs first, and then the bounds of the arm that it chooses. The
 result is the slice with those bounds of the list that it chooses. A bound that
 is not written is the start or the end of that list. When the arms slice places
 of two types, such as a list and a view, each place first becomes a view of
-all its elements. An arm that is a conditional itself runs its condition where its
+all its elements, which only reads when one of the places holds a view that does. An arm that is a conditional itself runs its condition where its
 bounds would run, so of `xs[a:] if c else (ys[b:] if d else zs[e:])` only the parts on the way to the
 chosen slice run.
 :::
@@ -40,7 +40,13 @@ chosen slice run.
 is no reference to a place and no view can be made where the statement puts it when it has a type other than `None`, which
 is the one expected if there is one, and when an assignment stores into the
 place directly: a variable, what a returned reference points to, or a field or
-an element of one that no setter writes and whose index runs no call.
+an element of one that no setter writes. An index that runs a call runs first, once, and the element that it
+finds is then such a place, as in `l[f()] = a if c else b`.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.eitherText
+*Rule: a `StaticString` beside a view.* The value of `k if c else s.strip()`, where `k` is a `StaticString`,
+is a view. When `k` is chosen it shows the text of `k`, which nothing can change.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.keepSecond MojoGrimoire.Parse.BodyScope.literalChain?
@@ -147,13 +153,13 @@ MojoGrimoire.Parse.valueConditional? 5051112216447248637
 
 MojoGrimoire.Parse.BodyScope.typeInPlace? 7438687268286378183
 
-MojoGrimoire.Parse.storesDirectly 273079188907167338
+MojoGrimoire.Parse.storesDirectly 2298272942665501581
 
 MojoGrimoire.Parse.turnName 5501106500509250791
 
 MojoGrimoire.Parse.elementName 2875228915077958482
 
-MojoGrimoire.Parse.BodyScope.chooseView 9947567723176753735
+MojoGrimoire.Parse.BodyScope.chooseView 4965505315358907369
 
 MojoGrimoire.Parse.TyEnv.findsForStatic 5632103682097991013
 
@@ -163,11 +169,13 @@ MojoGrimoire.Parse.BodyScope.elementTy 8291002424703423700
 
 MojoGrimoire.Parse.ChosenArm 341117735198545607
 
-MojoGrimoire.Parse.BodyScope.chosen 4793875502165148557
+MojoGrimoire.Parse.BodyScope.chosen 3830532923508616518
 
 MojoGrimoire.Parse.BodyScope.giveBounds 1341715525989111097
 
 MojoGrimoire.Parse.BodyScope.shownPlace 12044965024036218183
 
 MojoGrimoire.Parse.Expr.givenPlace 9585454924078814206
+
+MojoGrimoire.Parse.BodyScope.eitherText 15637877301305320288
 ```

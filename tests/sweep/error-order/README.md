@@ -98,7 +98,7 @@ point about a name declared again; all 600 agree since. The 159 `late*` probes f
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 773 of the 788 probes here and
+Steps 1 to 5 of the loop are done. The model agrees with 775 of the 788 probes here and
 with all but four of the `generated/error_*` programs. The others wait for another
 feature, whose issue is beside each in the `behind.json`:
 
@@ -106,7 +106,6 @@ feature, whose issue is beside each in the `behind.json`:
   where a value of another function type is expected, which the compiler rejects late (#937);
 - `getter_a2` and `getter_a8`: a value that is no constant in the brackets of the type of a
   getter, beside a parameter named `List` (#1329);
-- `late2_d3` and `late3_a2`: two targets with an index, `s[1], s[2] = s[1], zz` (#1599);
 - `late3_b2` and `late4_a2` to `late4_a5`: two errors in a t-string, and `late3_e9`, a text sought
   in a list of numbers (#1329).
 

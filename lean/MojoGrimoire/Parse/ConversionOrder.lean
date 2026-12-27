@@ -229,6 +229,13 @@ def TyEnv.indicesWait (prog : Program) (env : TyEnv) (q : Place) : Expr → Bool
   | .call f es => isBoundIndices f && (!(indexTurns f).isEmpty || env.waits prog (.method q (getterOf (.call f es)) es))
   | _ => false
 
+/-- Whether the call of `setter` for the index or indices `is` of a place, and what else it takes, `others`, converts one
+of them. One that `getter` takes by `ref` is converted before, in its turn (#1582). -/
+def TyEnv.convertsIndex (prog : Program) (env : TyEnv) (getter setter : FunDecl) (is others : List Expr) : Bool :=
+  let prms := getter.params.tail
+  (is.zip (inferArgs prog env setter.params.tail (is ++ others))).zipIdx.any fun ((i, i'), k) =>
+    (prms[k]?).all (·.conv != .ref) && env.convertsArg prog i i'
+
 /-- The type that `v` takes first in `q[i] = v`, that of the getter, when the
 setter converts the index after it, or the value once more. -/
 def TyEnv.storedAs (prog : Program) (env : TyEnv) (q : Place) (i v : Expr) : Option Ty :=
@@ -239,8 +246,7 @@ def TyEnv.storedAs (prog : Program) (env : TyEnv) (q : Place) (i v : Expr) : Opt
     let is := indexValues i
     match setter.params.getLast? with
     | some prm =>
-      let converts := (is.zip (inferArgs prog env setter.params.tail (is ++ [v]))).any fun (i, i') => env.convertsArg prog i i'
-      if converts || (implicitInit? prog getter.result prm.ty).isSome then some getter.result else none
+      if env.convertsIndex prog getter setter is [v] || (implicitInit? prog getter.result prm.ty).isSome then some getter.result else none
     | none => none
   | _, _ => none
 

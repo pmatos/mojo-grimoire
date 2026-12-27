@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/pointers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "pointers/br_b11": 1329,
-    "pointers/ex_meth_unt": 1592,
     "pointers/gp_ga_three": 1329,
     "pointers/lt_w_kill_usedafter": 1592,
     "pointers/mo_any_arg": 1592,
@@ -23,10 +22,6 @@
     "pointers/pe_var_t": 1594,
     "pointers/r_73": 1592,
     "pointers/tx_format": 1329,
-    "pointers/tx_reprs": 1329,
-    "pointers/ut_mf": 1592,
-    "pointers/ut_mg3": 1592,
-    "pointers/ut_r": 1592,
-    "pointers/ut_t": 1592
+    "pointers/tx_reprs": 1329
   }
 }

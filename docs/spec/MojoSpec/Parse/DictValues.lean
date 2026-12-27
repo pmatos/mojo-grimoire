@@ -87,13 +87,13 @@ the type of `.c` stays open, `arityMismatch`. Braces with names are no number an
 ```pins
 MojoGrimoire.Parse.TyEnv.fitAll 17346400832545409781
 
-MojoGrimoire.Parse.dictLiteral 17588119866589070219
+MojoGrimoire.Parse.dictLiteral 17075966504104720177
 
 MojoGrimoire.Parse.appliedCreation 4967108019077146262
 
 MojoGrimoire.Parse.tableBuilders 10865218857645076737
 
-MojoGrimoire.Parse.setValue 11590070409377266606
+MojoGrimoire.Parse.setValue 16759892941321689303
 
 MojoGrimoire.Parse.setCreation 10766276634088462651
 

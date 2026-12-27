@@ -120,6 +120,19 @@ struct Elements:
         var last = key^
         return last^
 
+    def deinit_with(deinit self, _ends: def(var K) thin -> None):
+        for _ in range(len(self._entries)):
+            var key = self._entries._take(0)
+            var taken = key^
+            _ends(taken^)
+
+    def _deinitRead(deinit self, _ends: def(K) thin -> None):
+        for _ in range(len(self._entries)):
+            var key = self._entries._take(0)
+            var taken = key^
+            _ends(taken)
+            _ = taken^
+
     def clear(mut self):
         self._entries.clear()
         self._table = _tableCleared(self._table)

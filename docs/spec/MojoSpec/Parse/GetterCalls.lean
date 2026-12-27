@@ -35,6 +35,13 @@ can be copied. Any other name of a method that the struct lacks, `a.__add__(b)` 
 attribute whose value is called.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.changingGetter
+*Rule: a getter that returns its index.* With `def __getitem__(self, ref k: Int) -> ref [k] Int` and a
+`__setitem__` beside it, `s[k] += 1` changes the variable `k`, and no setter runs. Where `k` may not change, as
+in `s[k + 1] += 1`, the setter stores the new value. Of several places that the origin names each must be one that
+may change.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.getterCall MojoGrimoire.Parse.TyEnv.getterArgument MojoGrimoire.Parse.TyEnv.getterSelf MojoGrimoire.Parse.TyEnv.getterBuild MojoGrimoire.Parse.TyEnv.boundGetter
 *Rule: the getter of a place.* `q[i]` calls the `__getitem__` of the struct of
 $`q` that fits the index best, by the rule of any call of a method with
@@ -81,11 +88,11 @@ MojoGrimoire.Parse.lacksCopy 12646416001364635703
 
 MojoGrimoire.Parse.answersName 1561910183646084387
 
-MojoGrimoire.Parse.TyEnv.getterCall 16651128149826608013
+MojoGrimoire.Parse.TyEnv.getterCall 1705963982224872229
 
 MojoGrimoire.Parse.TyEnv.getterSelf 11028570763838146369
 
-MojoGrimoire.Parse.TyEnv.boundGetter 6994652480974793941
+MojoGrimoire.Parse.TyEnv.boundGetter 17514868545361294141
 
 MojoGrimoire.Parse.TyEnv.getterArgument 2650427786862354796
 
@@ -93,11 +100,13 @@ MojoGrimoire.Parse.TyEnv.setterCall 15783267735893533554
 
 MojoGrimoire.Parse.fixedIndex 8879325866665881253
 
-MojoGrimoire.Parse.TyEnv.getterBuild 10148879682375757538
+MojoGrimoire.Parse.TyEnv.getterBuild 7729636725407200329
 
 MojoGrimoire.Parse.TyEnv.storedIndex 13691367296664109890
 
 MojoGrimoire.Parse.setterValue 10750037315035677007
 
 MojoGrimoire.Parse.declaresSeveral 12426277588317994605
+
+MojoGrimoire.Parse.TyEnv.changingGetter 12656110550143052619
 ```

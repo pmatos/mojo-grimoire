@@ -53,6 +53,17 @@ the first half. The second is wrong: a copy, a list and a tuple wait too.
    before all others (`pt_*`). What a call inside an argument takes dies with that
    call (`pt_4`, `pt_6`).
 
+7. **What a list literal moves** (`ao_lit_*`) is gone once the literal is built, in the second round. So another
+   argument that the call itself reads is `uninitializedUse` when the literal moves it, whichever of the two
+   comes first: a variable or a field, passed by any convention but for one that rule 1 copies before
+   (`ao_lit_ft`), a number too (`ao_lit_li`, `ao_lit_il`), the receiver of a method (`ao_lit_fr`), what a
+   function returns a reference to (`ao_lit_idt`, `ao_lit_g2`), and what a `ref` is bound to (`ao_lit_ref`). What the first round has read is safe: a value that a call,
+   an operator or `copy()` made of it (`ao_lit_num`, `ao_lit_op`, `ao_lit_lo2`). Two literals are built one after the
+   other, so `f([b], [b^])` is accepted and `f([b^], [b])` is not (`ao_lit_ol_c*`). One literal that moves a
+   place twice is `argumentExclusivity` (`ao_lit_dup`, `ao_lit_nst4`), and one may read a place that it moves
+   (`ao_lit_own*`). The operands of `==` count as arguments (`ao_lit_eq`), and so do the elements of a tuple
+   (`ao_lit_tup*`).
+
 ## Probes
 
 All names but those of `printed` start with `ao_`. A name that ends in `_d` uses its variables for the
@@ -69,7 +80,9 @@ last time in the call, and one in `_k` uses them again.
 - `printed`: `print` and functions like it, with temporaries, variables and parameters.
 - `borrowed`: arguments that are parameters of each kind, `self`, references
   and loop variables.
+- `moved`: a list literal that moves a variable, beside another use of it in the same call.
 
 ## Status
 
-The model agrees on every probe.
+The model agrees on every probe but `ao_lit_optl`, where a number that the literal moves away becomes an
+`Optional` ([behind.json](behind.json), #1594).

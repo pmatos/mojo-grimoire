@@ -46,6 +46,7 @@ def placeTyOf (prog : Program) (env : TyEnv) : Place → Option Ty
   | .transferred p => placeTyOf prog env p
   | .deref _ (.copy p) | .deref _ (.temp _ (.copy p)) => placeTyOf prog env p
   | .deref _ (.list t _) | .deref _ (.temp _ (.list t _)) => some t
+  | .deref _ (.listInit u _) | .deref _ (.temp _ (.listInit u _)) => some (.list u)
   | .deref _ (.temp x e) => env.lookup x <|> (refCallee prog env e).map (·.1.result) <|> calledResult? e
   | .deref _ e => (refCallee prog env e).map (·.1.result) <|> calledResult? e
 

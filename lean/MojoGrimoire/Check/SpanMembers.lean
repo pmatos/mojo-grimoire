@@ -47,14 +47,15 @@ def boundSpanMember (m : Name) : CheckError :=
   else .unsupportedBoundMethod m
 
 /-- The error of the call of the method `m` with `n` arguments, which a view of a text lacks or has only to say
-that a text has several lengths (`tests/sweep/string-members/length_method.cases.json`). -/
+that a text has several lengths (`tests/sweep/string-members/length_method.cases.json`), or that no arguments fit. -/
 def lackedSpanMethod (m : Name) (n : Nat) : CheckError :=
-  if m != "__len__" then .unknownAttribute "StringSpan" m
+  if m == "__merge_with__" then .arityMismatch m 0 (n + 1)
+  else if m != "__len__" then .unknownAttribute "StringSpan" m
   else if n == 0 then .ambiguousStringLength else .arityMismatch m 0 n
 
 /-- Whether a use of the member `m` of a view of a text, called when `call`,
 is outside the subset. -/
 def spanMemberOutside (call : Bool) (m : Name) : Bool :=
-  unmodelledSpanMembers.contains m && (call || spanValueMembers.contains m)
+  unmodelledSpanMembers.contains m && (call && m != "__merge_with__" || spanValueMembers.contains m)
 
 end MojoGrimoire.Check

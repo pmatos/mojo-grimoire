@@ -36,16 +36,14 @@ without a value starts as the blank of its type. A String has no
 destructor with an observable effect. Writing a borrowed value as text
 leaves it in place.
 
-Calls nest no deeper than the run allows (#246). The interpreter runs a
-Mojo call on the native stack of its own executable, and so would a
-recursion deep enough overflow that stack and crash the executable: the
-human ruled on 2026-11-30 to cap the depth of calls below that limit, so
+Calls nest no deeper than the run allows (#246). A Mojo call runs on the
+native stack of the executable, which a deep recursion would overflow:
+the human ruled on 2026-11-30 to cap the depth of calls below that limit, so
 that such a run stops with `outOfFuel`, a defined result. Each step of
-evaluation that holds the native stack while the steps inside it run, a
-function body, a statement, an expression, the arguments of a call or a
-value being destroyed, takes levels for as long as it runs, more for a
-step that holds more stack. The machine holds the levels left (`nested`),
-and a run that would need more stops.
+evaluation that holds the native stack while the steps inside it run, such
+as a function body or an expression, takes levels for as long as it runs,
+more for a step that holds more stack. The machine holds the levels left
+(`nested`), and a run that would need more stops.
 -/
 
 namespace MojoGrimoire.Interp
@@ -337,12 +335,13 @@ body catches it (`runBody`). -/
   modify fun m => { m with depth := m.depth + d }
   pure r
 
-/-- Whether the end of `v`, held at `r`, changes nothing: `v` is a struct in memory with
-addresses, and its end runs nothing, so its bytes stay, whether a store has completed them or not. -/
+/-- Whether the end of `v`, held at `r`, changes nothing, so that its bytes stay: `v` is a struct in
+memory with addresses and its end runs nothing, or a number in a variable that has an address. -/
 def keepsBytes (r : Ref) (v : Value) : StepM Bool := do
-  let .struct s _ := v | return false
-  let m ← get
-  pure (m.book.arrays.contains r.loc && m.trivial.get.contains s)
+  match v with
+  | .struct s _ => do let m ← get; pure (m.book.arrays.contains r.loc && m.trivial.get.contains s)
+  | .int _ | .num _ | .bool _ => do pure (!r.path.isEmpty && (← get).book.places.contains r.loc)
+  | _ => pure false
 
 /-- Removes and destroys the value at `r`. Conditional cleanup, selected
 by `ifPresent`, skips a slot that holds nothing. A partial value is

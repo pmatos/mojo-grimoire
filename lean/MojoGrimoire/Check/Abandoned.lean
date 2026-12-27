@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.MayRaise
+import MojoGrimoire.Check.OwnedEnds
 import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Elab.Program
@@ -149,10 +150,17 @@ value of a type that lacks `Deinitable`. -/
 def untypedNone (prog : Program) (f : Name) (e : Expr) : Bool :=
   (prog.generics.lookup f).isSome && e matches .call _ [.list _ []]
 
+/-- Whether `e` names a function that only borrows an argument that must be destroyed by a call. -/
+def borrowsExplicit (prog : Program) : Expr → Bool
+  | .funRef f => (callSig prog f).toOption.any fun sig =>
+      sig.params.any fun prm => prm.conv == .read && lacksBound prog prm.ty "Deinitable"
+  | _ => false
+
 mutual
 /-- The first value found that the expression `e` would destroy and that must
 be destroyed by a call (`explicitPlace`, `explicitValue`). `taken` says
-whether the value of `e` itself has a new owner. -/
+whether the value of `e` itself has a new owner. A `deinit_with` whose function only
+borrows what it is given destroys it (`keepsExplicit`). -/
 def abandonedIn (prog : Program) (env : TyEnv) (taken : Bool) (e : Expr) : Option Name :=
   if !taken && !(e matches .withDrops .. | .temp ..) && explicitValue prog env e then some temporaryName else
   match e with
@@ -164,11 +172,14 @@ def abandonedIn (prog : Program) (env : TyEnv) (taken : Bool) (e : Expr) : Optio
     let convs := ((callSig prog f).toOption.map (·.params.map (takesOver ·.conv))).getD (args.map fun _ => f != "len")
     abandonedArgs prog env (convs.zipWith (· || untypedNone prog f ·) args) args
   | .method p m args =>
-    if (heldAcrossRaise prog env args) ||
+    let callee := refCallee prog env (.method p m args)
+    if m.startsWith readEndMethod && callee.any (·.1.params.any (keepsExplicit prog ·.ty)) ||
+        m == "deinit_with" && args.any (borrowsExplicit prog) ||
+        (heldAcrossRaise prog env args) ||
         (p matches .transferred _ | .deref _ (.temp ..)) && (explicitPlace prog env p).isSome &&
           anyRaisesIn prog env args then
       some temporaryName else
-    let convs := ((refCallee prog env (.method p m args)).map (·.1.params.map (takesOver ·.conv))).getD []
+    let convs := (callee.map (·.1.params.map (takesOver ·.conv))).getD []
     abandonedAt prog env p <|> abandonedArgs prog env convs args
   | .callValue t c args =>
     if heldAcrossRaise prog env args then some temporaryName else

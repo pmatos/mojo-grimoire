@@ -79,6 +79,9 @@ change the elements but never the view.
     list and an array, forwards and with `reversed` (`ss_1` to `ss_3`,
     `ss_8`, `ss_10`, `ss_11`, `ss_13`, `sr_14`, `sr_16`). `for ref x` changes
     the elements, and `for var x` a copy (`ss_4` to `ss_7`, `ss_9`, `ss_12`).
+11. **`s.__merge_with__[T]()`** needs the type of the view to merge with. No
+    argument can give it, so the call without it is `arityMismatch`, with an argument
+    or without (`sn_merge_with_d`, `mw_w0`, `mw_w1`, `mw_w5`).
 
 ## Probes
 
@@ -95,13 +98,15 @@ of the library.
 
 ## Status
 
-Steps 1 to 5 of the loop are done: the model agrees on 219 of the 254 probes.
+Steps 1 to 5 of the loop are done: the model agrees on 232 of the 270 probes.
 The others are in `behind.json`, each under the issue it waits for:
 
 - `unsafe_origin_cast`, `as_ref` of an empty view, and the errors of wrong
   arguments of `as_ref` and wrong values of `_len` (#1329);
+- `s.__merge_with__[type_of(t)]()`, which the model rejects (`mw_g1`, `mw_g2`, #1329), and its
+  errors in two wrong calls (`mw_g3`, `mw_g4`, #1329);
 - `apply` and `count`, which take functions of vectors (#1813);
 - the constant `mut` of a view whose type does not say it, as that of `Span(xs)` (#1329);
-- `device_type` as a call and `get_type_name` (#1329), `__merge_with__` (#1753), and the class
+- `device_type` as a call and `get_type_name` (#1329), and the class
   of the error for `unsafe_assume_init` (`vf_15`, #1329);
 - `__init__` called on a value of another type (`init1_b*`), under the issue of the type.

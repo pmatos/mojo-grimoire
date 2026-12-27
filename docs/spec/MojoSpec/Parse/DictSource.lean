@@ -36,6 +36,8 @@ table is built anew, every pair in it moves twice, in the order of the slots.
   stored last, or raises `EmptyDictError`.
 - `d.insert(k, v)` stores a pair and gives the old one of $`k`, if any.
 - `d.clear()` destroys every pair and keeps the size of the table.
+- `d^.deinit_with(f)` ends $`d` and calls `f(k, v)` with each pair, in the order of the
+  places in the table. The key moves once and then the value. What `f` only borrows dies after its call.
 - `Dict[K, V](capacity=n)` is empty, with a table for $`n` pairs.
 - A loop that owns $`d` takes out the pair whose key was stored first, or
   only its key.
@@ -63,9 +65,9 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 :::
 
 ```pins
-MojoGrimoire.Parse.entrySource 13068891848783469381
+MojoGrimoire.Parse.entrySource 10222295133199339274
 
-MojoGrimoire.Parse.dictSource 9903717736637711486
+MojoGrimoire.Parse.dictSource 4517742550115673837
 
 MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 

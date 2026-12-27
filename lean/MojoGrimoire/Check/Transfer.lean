@@ -142,6 +142,21 @@ def fieldOfSubscript (prog : Program) : Place → CheckM Bool
   | .field p _ => fieldOfSubscript prog p
   | _ => pure false
 
+/-- Whether `p` is `e[]`, what an optional value that the call `e` gives holds: it can only be
+borrowed. -/
+def heldByValue (prog : Program) : Place → CheckM Bool
+  | .deref _ (.method (.deref x e) "__getitem__" []) | .deref _ (.temp _ (.method (.deref x e) "__getitem__" [])) => do
+    if !(← givesValue prog e) then return false
+    let s ← get
+    let t ← placeTy prog (.deref x e)
+    set s
+    pure (isOptionalTy t)
+  | _ => pure false
+
+/-- Rejects a transfer out of the place `p` when it has no origin of its own (`noOwnOrigin`). -/
+def rejectOriginless (prog : Program) (p : Place) : CheckM Unit := do
+  if ← noOwnOrigin p then throw (if ← heldByValue prog p then .transferFromBorrowed p else originless p)
+
 /-- The error of `p^` once typing `p` fails with `e`. A subscript of a
 struct that declares `__getitem__` is a call of its getter, whose value
 has no origin of its own (`transferFromElement`, #1594); without a getter
@@ -193,7 +208,7 @@ def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
   if ← fieldOfValue prog p then
     flowThrowAt .ends (.partiallyDestroyed (splitPlace p).1)
     return t
-  if ← noOwnOrigin p then throw (originless p)
+  rejectOriginless prog p
   let t ← readPlace prog p
   unless (← lookup (splitPlace p).1).access.canEnd do
     throw (CheckError.transferFromBorrowed p)
@@ -256,7 +271,7 @@ def requireOwnOrigin (prog : Program) (p : Place) (typed : CheckM Unit) : CheckM
   let s ← get
   tryCatch typed (throw <| subscriptTransfer prog p ·)
   unless ← fieldOfValue prog p do
-    if ← noOwnOrigin p then throw (originless p)
+    rejectOriginless prog p
   set s
 
 end MojoGrimoire.Check

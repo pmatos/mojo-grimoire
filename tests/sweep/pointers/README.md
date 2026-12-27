@@ -147,7 +147,8 @@ four differences of rule 2.
    - A number read before the call, `p[].n` or an `Int` parameter, is no
      access, nor is `==` (`ex_twoderef`, `ex_deref_and_ptr_num`, `ex_varg`).
    - A pointer with no tracked origin conflicts with nothing (`ad_two*`,
-     `ex_meth_unt`).
+     `ex_meth_unt`). In `self.n = p[] + 1` with such a `p` to `self.n`, the number is still there
+     when `p[]` is read, though nothing else uses it before it is replaced (`ut_mf`, `ut_t`, `ut_r`).
 8. **Order.** `p[]` is read late, as a place is: `two(p[], g(p))` prints the
    value that `g` stored (`ex_call_in_arg`). In `g(p)[] = num(2)` the call
    that gives the pointer runs first, then the value (`ex_ord`), and

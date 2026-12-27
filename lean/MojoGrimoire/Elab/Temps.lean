@@ -102,8 +102,8 @@ def givenTy (prog : Program) (env : TyEnv) (t : Ty) (e : Expr) : Ty :=
 
 /-- The type of the value that the call `e` gives, when a member is taken
 from it: a call of a function, a method or a function value that returns a value, but for a
-search of a list, whose result is fresh storage of its own, or a literal
-that a view shows (#1225). -/
+search of a list, whose result is fresh storage of its own, a list made of
+another value whose end shows, or a literal that a view shows (#1225). -/
 def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
   match e with
   | .call .. | .method .. => (refCallee prog env e).bind fun (sig, _) =>
@@ -115,6 +115,7 @@ def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
     else none
   | .copy p => placeTyOf prog env p
   | .list t _ => some t
+  | .listInit u _ => if showsEnd (.list u) then some (.list u) else none
   | e => (calledResult? e).map (givenTy prog env · e)
 
 /-- The type of the value of `e`, when its end shows (`showsEnd`). -/

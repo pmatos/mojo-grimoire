@@ -34,13 +34,14 @@ function, where the `out` parameter dies too. Code that is not read, such as the
 branch that a `comptime if` drops or what follows `comptime assert False`, destroys nothing.
 :::
 
-:::readable MojoGrimoire.Check.takesOver MojoGrimoire.Check.heldAcrossRaise MojoGrimoire.Check.untypedNone MojoGrimoire.Check.abandonedIn MojoGrimoire.Check.abandonedArgs MojoGrimoire.Check.abandonedAt MojoGrimoire.Check.leavesStmt MojoGrimoire.Check.leavesBlock MojoGrimoire.Check.abandonedRest MojoGrimoire.Check.abandonedStmt MojoGrimoire.Check.abandonedBlock
+:::readable MojoGrimoire.Check.takesOver MojoGrimoire.Check.heldAcrossRaise MojoGrimoire.Check.untypedNone MojoGrimoire.Check.borrowsExplicit MojoGrimoire.Check.abandonedIn MojoGrimoire.Check.abandonedArgs MojoGrimoire.Check.abandonedAt MojoGrimoire.Check.leavesStmt MojoGrimoire.Check.leavesBlock MojoGrimoire.Check.abandonedRest MojoGrimoire.Check.abandonedStmt MojoGrimoire.Check.abandonedBlock
 *Rule: values that no variable holds.* A new value needs an owner. It has one
 when a variable or a field is initialized with it, when it is returned, when it is
 an element of a literal, and when it is the argument of a `var` or `deinit`
 parameter or the receiver of a method that takes `self` so. A value that a call
 only borrows, that `print`, `len`, an operator or a condition reads, or that a
-statement leaves unused dies there, which is `missingExplicitDestruction`. An
+statement leaves unused dies there, which is `missingExplicitDestruction`. So does one that `deinit_with`
+gives to a function that only borrows it. An
 argument that is made before a later one that may raise dies on the way out of
 that one, which is the same error. So does a variable of which the function
 returns a part, such as `return t[1]`. A `None` whose type nothing says, as in
@@ -104,7 +105,7 @@ MojoGrimoire.Check.takesOver 8832094874929030463
 
 MojoGrimoire.Check.heldAcrossRaise 17145702128927517714
 
-MojoGrimoire.Check.abandonedIn 4842141212248276885
+MojoGrimoire.Check.abandonedIn 223923571035154954
 
 MojoGrimoire.Check.abandonedArgs 15518973236743670161
 
@@ -147,4 +148,6 @@ MojoGrimoire.Check.untypedNone 15096688299087063704
 MojoGrimoire.Check.abandonedRest 8165525576599620484
 
 MojoGrimoire.Check.leadsUnread 13205553583202002242
+
+MojoGrimoire.Check.borrowsExplicit 17886491990337264756
 ```

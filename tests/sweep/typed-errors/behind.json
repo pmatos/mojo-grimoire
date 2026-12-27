@@ -5,7 +5,6 @@
     "typed-errors/er_len": 1329,
     "typed-errors/open1_b2": 1329,
     "typed-errors/open2_a8": 1329,
-    "typed-errors/r_typ_cond": 1753,
     "typed-errors/ty_call": 1329,
     "typed-errors/wt_genc": 1329
   }

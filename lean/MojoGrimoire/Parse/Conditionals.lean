@@ -11,23 +11,23 @@ Conditionals as statements (#1753).
 
 A conditional that is a reference to one of two places is a call
 (`TyEnv.conditional`). Any other is a new value, which the statement that
-holds it makes first, in a hidden variable: an `if` whose branches each
-initialize it from one arm. The statement then takes it as it takes the
+holds it makes first, in a hidden variable: an `if` whose branches
+initialize it. The statement then takes it as it takes the
 result of a call. So
 `take(mk(1) if c else x)` is read as `var h: T`, then an `if c` whose
 branches are `var v = mk(1)` with `h = v^`, and `h = x`, and then
 `take(h^)`.
 
 An arm that is a place is given to the variable by the rule of
-transfers: a variable at its last use moves, and any other place is copied.
-Any other arm is made and then moved once. The value of a `var`, of an assignment or of a `return` is made in the variable,
+transfers: a variable at its last use moves, any other is copied.
+Any other arm is made, then moved once. The value of a `var`, of an assignment or of a `return` is made in the variable,
 the place or the result itself, but for an arm that names the variable
 assigned to, which is made elsewhere and then moved in.
 
 The condition and the arm run in the first step of the order of operands. So what the statement evaluates before them, the
-calls and the indices of the operands on their left, runs before the `if`,
-each in a hidden variable (`hoist`), while the places on their
-left are read when it runs. One in
+calls and the indices of the operands on their left, runs before it,
+in hidden variables (`hoist`); the places on their
+left are read then. One in
 the right operand of `and` or `or` runs only when the left one lets it, and
 one in a loop's condition before each round.
 
@@ -79,9 +79,12 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     else if let some (x, y) := env.viewArms? sc.prog a b then
       sc.chooseView (inferCond sc.prog env (← sc.lower .unknown c)) x y
     else
-    let known ← if let some t := env.eitherView? sc.prog a b then pure (some t)
-      -- Lists of views have one type only when their views show one text.
-      else if !(env.listArms? sc.prog a b).isEmpty then pure none
+    if let some t := env.eitherView? sc.prog a b then
+      let (h, t, put) ← sc.eitherText (fun v r => v.eitherView? sc.prog a b r) t (env.staticArm sc.prog a b)
+      sc.choose put none t c a b
+      return ← sc.heldValue h
+    -- Lists of views have one type when their views show one text.
+    let known ← if !(env.listArms? sc.prog a b).isEmpty then pure none
       else if !(Expr.names compCall a || Expr.names compCall b) then
         pure (sc.typeOf env exp (.call condCall [c, a, b]))
       else dryRun do

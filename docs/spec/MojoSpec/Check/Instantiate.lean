@@ -102,7 +102,8 @@ errors, which come before instantiation errors. A struct that misses a
 requirement of a trait it conforms to (`checkTraitRequirements`) is
 rejected after the type errors of every body and before any flow
 error. With the flow errors of a body comes a value that it would destroy
-though only a call may (`BodyEnds.abandonedAt`). The last flow check reads the bodies with their points of
+though only a call may (`BodyEnds.abandonedAt`). Then come
+the places that a list literal moves and its call still needs (`withLiteralMoves`). The last flow check reads the bodies with their points of
 destruction explicit: a part that dies on its own on one path while
 another assigns whole the field of a variable that holds it is
 `partiallyDestroyed` (`checkSplitParts`). In a program of several files,
@@ -159,7 +160,7 @@ MojoGrimoire.Check.checkInstBodies 9497110816021269276
 
 MojoGrimoire.Check.checkInst 958236323809724191
 
-MojoGrimoire.Check.checkTiers 13716028099209014903
+MojoGrimoire.Check.checkTiers 9032030275073218854
 
 MojoGrimoire.Check.checkProgramAs 5061641647715994266
 

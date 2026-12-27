@@ -229,6 +229,8 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else if isForeignText t && (m == "__getitem__" || m == offsetPlace) then throw (.notAList t)
     else if isTextSpan t then throw (lackedSpanMethod m n)
+    -- What it merges with is a parameter, which no argument gives (#1753).
+    else if (isView t || isPointer t) && m == "__merge_with__" then throw (.arityMismatch m 0 (n + 1))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t (n > 0)) else

@@ -69,7 +69,7 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     guard (exp == .unknown || open_ exp)
     pure (← own 0, ← own n)
   let expected := fun (k, v) => List.replicate n k ++ List.replicate n v
-  match types.filter fun ts => keyTy prog ts.1 && copyingOf prog ts.1 != .none && copyingOf prog ts.2 != .none && env.fitAll prog (expected ts) elements with
+  match types.filter fun ts => keyTy prog ts.1 && literalEntry prog ts.1 && literalEntry prog ts.2 && env.fitAll prog (expected ts) elements with
   | some (k, v) =>
     let t := holdingTy (appliedName "Dict") ([k, v] ++ tableBuilders prog exp)
     let es := (elements (expected (k, v))).map (·.1)
@@ -83,7 +83,7 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
 which must be copied. -/
 def setValue (prog : Program) (t : Ty) (u : Ty) (es : List (Expr × Option Ty)) : Expr × Option Ty :=
   if es.isEmpty then (construction t [], some t) else
-  if copyingOf prog u == .none then (.call setCall (es.map Prod.fst), none) else
+  if !literalEntry prog u then (.call setCall (es.map Prod.fst), none) else
   (.call (methodCallee (typeName (holdingTy (appliedName "SetLiteral") (.array u es.length :: tableBuilders prog t))) "$of")
     (es.map (borrowedTransfer ·.1)), some t)
 

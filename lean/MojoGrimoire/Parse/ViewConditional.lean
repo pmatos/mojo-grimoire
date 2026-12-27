@@ -12,7 +12,7 @@ that the condition chooses, with the bounds of the arm that it chooses, and
 only those are evaluated: `(xs if c else ys)[(a if c else d):(b if c else e)]`. An arm
 may be such a conditional itself, and may only read, `xs[a:b].as_imm()`: then the view does.
 The list itself in one arm is the view of the whole list, when the other
-arm shows the same list; a view of another list has another origin, which the
+arm shows the same list, also as a variable that holds a view of it; a view of another list has another origin, which the
 list does not convert to. Two arms that are variables of one view type are
 a reference to one of them, as two of any other type are
 (`TyEnv.picked`).
@@ -60,6 +60,13 @@ def TyEnv.shownElem? (prog : Program) (env : TyEnv) (p : Place) : Option Ty :=
   | some (.listIter t (.view _)) => if t == .struct "$text" then none else some t
   | _ => none
 
+/-- The origin of a view of what the place `p` holds, or of the view that it holds, when it is known. -/
+def TyEnv.shownOrigin? (prog : Program) (env : TyEnv) (p : Place) : Option PointerOrigin := do
+  let e : Expr := if (env.placeTy prog p).any isView then .place p else .call "Span" [.place p]
+  match (env.heldElement prog (inferExpr prog env .unknown e)).2 with
+  | some (.listIter _ (.held _ o)) => if o.places.isEmpty then none else some o
+  | _ => none
+
 /-- What the arms `a` and `b` of a conditional show, where `x` and `y` are what they
 show as views, when these are of elements of one type, or one arm is the list that the other
 is a view of. -/
@@ -67,7 +74,7 @@ def TyEnv.pairedArms? (prog : Program) (env : TyEnv) (a b : Expr) (x y : Option 
     Option (ViewArm × ViewArm) := do
   let whole (e : Expr) (other : Option ViewArm) : Option ViewArm := do
     let .place p := e | none
-    guard ((← other).bases.all (· == p))
+    guard ((← other).bases.all fun q => q == p || (env.shownOrigin? prog q).any (some · == env.shownOrigin? prog p))
     pure (.shown p none none false)
   let elem (arm : ViewArm) := arm.bases.head?.bind (env.shownElem? prog)
   let x' ← x <|> whole a y
@@ -126,45 +133,51 @@ def TyEnv.listArms? (prog : Program) (env : TyEnv) (a b : Expr) : List (Option T
   let arms := [a, b].map fun e => (env.heldElement prog (inferExpr prog env .unknown e)).2
   if arms.all (· matches some (.list (.listIter _ (.held ..)))) then arms else []
 
+/-- The arms of the conditional `e`, with those of one in an arm, or `e` alone. -/
+def armLeaves : Expr → List Expr
+  | .call "$if" [_, x, y] => armLeaves x ++ armLeaves y
+  | e => [e]
+
 /-- The type of the conditional with the arms `a` and `b`, two views of texts or two of elements of one type,
-when no slice of one place stands for it: a view whose type names what either arm shows (#1820). -/
-def TyEnv.eitherView? (prog : Program) (env : TyEnv) (a b : Expr) : Option Ty := do
+when no slice of one place stands for it: a view whose type names what either arm shows (#1820), and what
+`texts` show, the views that stand for a `StaticString`. -/
+def TyEnv.eitherView? (prog : Program) (env : TyEnv) (a b : Expr) (texts : List (Expr × Option Ty) := []) :
+    Option Ty := do
   guard ((env.picked prog a b).isNone && (env.viewArms? prog a b).isNone)
-  let arms := (leaves a ++ leaves b).map (inferExpr prog env .unknown)
+  let arms := (armLeaves a ++ armLeaves b).map (inferExpr prog env .unknown)
   if let [some l, some m] := env.listArms? prog a b then return ← if l == m then some l else none
   let shown (t : Ty) : Option Ty := match t with
     | .listIter u (.view _) | .listIter u (.held ..) => some u
     | t => if t == staticText then some (.struct "$text") else none
   let some x := (arms.head?.bind (·.2)).bind shown | none
   guard (arms.all fun r => r.2.bind shown == some x)
-  let held ← ((env.heldTogether prog (arms.filter (·.2.any isView))).head?.bind (·.2))
+  let held ← ((env.heldTogether prog (arms.filter (·.2.any isView) ++ texts)).head?.bind (·.2))
   guard (held matches .listIter _ (.held ..))
   pure held
-where
-  /-- The arms of the conditional `e`, with those of one in an arm, or `e` alone. -/
-  leaves : Expr → List Expr
-    | .call "$if" [_, x, y] => leaves x ++ leaves y
-    | e => [e]
+
+/-- Whether an arm of the conditional with the arms `a` and `b` is a `StaticString`. -/
+def TyEnv.staticArm (prog : Program) (env : TyEnv) (a b : Expr) : Bool :=
+  (armLeaves a ++ armLeaves b).any fun e => (inferExpr prog env .unknown e).2 == some staticText
 
 /-- Whether it is known what the conditional with the arms `a` and `b`, one of
 them a view, gives: a reference to one of two variables, a view
 (`TyEnv.viewArms?`), or no value, when the elements differ in type or only one of
 the arms is a view, of a text or of another place than the list in the other
 arm. What a variable of a view
-shows is not known here, so it may be that list. -/
+shows is known when its origin is (`TyEnv.shownOrigin?`), and otherwise it may be that list. -/
 def TyEnv.knownViews (prog : Program) (env : TyEnv) (a b : Expr) : Bool :=
   let shown (e : Expr) : Option Ty := (inferExpr prog env .unknown e).2
   -- A place, or one of two.
   let listed (e : Expr) : Bool := match e with
-    | .place _ => true
+    | .place _ | .transfer _ => true
     | .call _ [_, a, b] => (env.picked prog a b).isSome
     | _ => false
   let alone (v w : Expr) : Bool := (shown v).any isView && !(shown w).any isView &&
     ((shown v).any isTextSpan ||
-      listed w && (env.viewArm? prog v).any (·.bases.all fun p => !(env.placeTy prog p).any isView))
+      listed w && (env.viewArm? prog v).any (·.bases.all fun p => !(env.placeTy prog p).any isView || (env.shownOrigin? prog p).isSome))
   let elem (e : Expr) : Option Ty := (env.viewArm? prog e).bind (·.bases.head?.bind (env.shownElem? prog))
   let unlike := (elem a).any fun t => (elem b).any (t != ·)
-  unlike || (env.picked prog a b).isSome || (env.viewArms? prog a b).isSome || (env.eitherView? prog a b).isSome ||
+  unlike || [a, b].any (· matches .list .unknown _) || (env.picked prog a b).isSome || (env.viewArms? prog a b).isSome || (env.eitherView? prog a b).isSome ||
     !(env.listArms? prog a b).isEmpty || alone a b || alone b a
 
 /-- Whether the inferred `e` is a conditional of which it is known that it gives no
