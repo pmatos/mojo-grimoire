@@ -15,6 +15,7 @@ open MojoGrimoire.Core MojoGrimoire.Interp
 and none is an array. -/
 structure Unaddressed (book : AddressBook) : Prop where
   entries : book.entries = #[]
+  places : ∀ l : Nat, book.places.contains l = false
   readOnly : book.readOnly = []
   arrays : ∀ (l : Nat) (u : Ty) (n : Nat), book.arrays[l]? ≠ some (.array u n)
 

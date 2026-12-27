@@ -145,10 +145,10 @@ def Destroys (destroy : Value → EvalM Unit) (v : Value) : Prop :=
   v.empty = false ∧ ∀ s : Machine, Executes (destroy v) s (fun _ store => Spares [] s.store store)
 
 /-- The places `rs` have ended in the store `new`: each holds nothing, or a
-struct whose end runs nothing, which stays in memory with addresses
-(`keepsBytes`). The store spares every part of `old` apart from them. -/
+value whose end runs nothing, which stays in memory with addresses
+(`MayStay`). The store spares every part of `old` apart from them. -/
 structure Cleared (rs : List Ref) (old new : Array Value) : Prop where
-  empty : ∀ r ∈ rs, ∃ w, partAt new r = some w ∧ (w.empty = true ∨ ∃ s fs, w = .struct s fs)
+  empty : ∀ r ∈ rs, ∃ w, partAt new r = some w ∧ (w.empty = true ∨ MayStay r w)
   spares : Spares rs old new
 
 /-- The place `r`, reached through fields alone, may be destroyed: it holds a value that `destroy`
@@ -200,7 +200,7 @@ theorem destroyed_once {prog : Program} {fuel : Nat} {m : Machine} {r : Ref} {w 
   rw [runReadBind, runLift, inspectRun part]
   simp only [fields_throughBytes only, Bool.or_false, Bool.false_and, Bool.false_eq_true, ite_false]
   obtain ⟨v, slot, get⟩ := Option.bind_eq_some_iff.mp part
-  rw [runReadBind, runLift, keepsBytes_unnoted unnoted]
+  rw [runReadBind, runLift, keepsBytes_unnoted unnoted (.inl empty)]
   simp only [Bool.false_eq_true, ite_false]
   rw [runReadBind, runLift]
   cases set : v.put r.path w.blank with

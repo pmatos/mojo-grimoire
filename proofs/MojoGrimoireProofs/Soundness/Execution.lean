@@ -283,28 +283,27 @@ theorem Executes.releasing {α : Type} {act : EvalM α} {release : EvalM Unit} {
     | raised e => exact prior.1.elim
     | _ => exact prior
 
-/-- What ends a value runs, or the value is a struct that stays as it is, whose
-end runs nothing. -/
+/-- What ends a value runs, or the value stays as it is, for its end runs nothing. -/
 theorem Executes.unlessKept {α : Type} {r : Ref} {v : Value} {m : Machine} {a : α} {next : EvalM α} {post ret}
-    (kept : (∃ s fs, v = .struct s fs) → post a m.store) (gone : Executes next m post ret) :
+    (kept : MayStay r v → post a m.store) (gone : Executes next m post ret) :
     Executes ((liftM (keepsBytes r v) : EvalM Bool) >>= fun b => if b = true then Pure.pure a else next) m post ret := by
-  obtain ⟨b, read, struct⟩ := keepsRead r v m
+  obtain ⟨b, read, stays⟩ := keepsRead r v m
   refine read.bindExec ?_
   cases b with
-  | true => exact Executes.pure (kept (struct rfl))
+  | true => exact Executes.pure (kept (stays rfl))
   | false => exact gone
 
 /-- What destroys the old value of an assigned place runs, or there is no old
-value, or it is a struct whose end runs nothing. -/
+value, or its end runs nothing. -/
 theorem Executes.unlessKeptOver {α : Type} {r : Ref} {v : Value} {m : Machine} {a : α} {next : EvalM α} {post ret}
-    (kept : (∃ s fs, v = .struct s fs) → post a m.store)
+    (kept : MayStay r v → post a m.store)
     (gone : Executes (if v.empty = true then Pure.pure a else next) m post ret) :
     Executes ((liftM (keepsBytes r v) : EvalM Bool) >>= fun b => if (v.empty || b) = true then Pure.pure a else next)
       m post ret := by
-  obtain ⟨b, read, struct⟩ := keepsRead r v m
+  obtain ⟨b, read, stays⟩ := keepsRead r v m
   refine read.bindExec ?_
   cases b with
-  | true => simp only [Bool.or_true, ite_true]; exact Executes.pure (kept (struct rfl))
+  | true => simp only [Bool.or_true, ite_true]; exact Executes.pure (kept (stays rfl))
   | false => simpa only [Bool.or_false] using gone
 
 end MojoGrimoire.Soundness

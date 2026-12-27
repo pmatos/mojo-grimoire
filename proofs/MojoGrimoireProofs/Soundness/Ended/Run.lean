@@ -72,7 +72,7 @@ theorem allOk (good : Ended.program q = true) : ∀ n, AllOk q n := by
 
 /-- No memory has an address where a program starts. -/
 theorem quiet_start (structs : List StructDecl) (decorators : List (Name × List Decorator)) :
-    Unaddressed (.ofStructs structs decorators) := ⟨rfl, rfl, fun _ _ _ => by simp [AddressBook.ofStructs]⟩
+    Unaddressed (.ofStructs structs decorators) := ⟨rfl, fun _ => by simp [AddressBook.ofStructs], rfl, fun _ _ _ => by simp [AddressBook.ofStructs]⟩
 
 /-- How the run of a program with its ends compares with that of the program without them: the first runs out of its
 budget, or the second is stuck, or they end alike. -/
