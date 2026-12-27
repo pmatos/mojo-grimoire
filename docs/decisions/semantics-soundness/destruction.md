@@ -109,8 +109,11 @@ the records a run can reach, `Check.PartsLinked`, in new modules under
   that the part is a path along fields (`ValidPath`), which nothing proves
   yet for the paths the checker moves and assigns.
 - A record with the invariant that may not end makes every record that
-  widens it fail too (`cannotEnd_widens`). Hence, if the record after the
-  join of an `if` may end, so may each branch's record that has the
+  widens it fail too (`cannotEnd_widens`), provided that the wider record
+  moved out nothing at depth `start` or above (`uncut`). Such a move, on one
+  branch alone, cuts a deeper one off from an earlier touch, so the joined
+  record may end where the other branch's may not. Hence, if the record
+  after the join of an `if` may end, so may each branch's record that has the
   invariant (`mayEnd_join_left`, `mayEnd_join_right`). A loop's join keeps
   the left record's uninitialized parts, so for the body's record
   (`mayEnd_loop_right`, unlike `mayEnd_loop_left`) the result takes as a

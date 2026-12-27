@@ -69,7 +69,7 @@ theorem ValidInitializer.replace {tail : List Stmt} {again : Bool} (setting : In
     (frame.reset _).found (by simp [frame.out]) (by simp [frame.out]) (by rw [frame.typed]; rfl) rfl rfl
     (frame.reset _).origins mode noList wrong (fun _ h => h.1) (checked ((frame.reset _).booked _)) assign
   have filled : ReceiverFrame name ps t (receiverAssigned prog v []) :=
-    (frame.reset _).set rfl rfl rfl updated
+    (frame.reset _).set rfl rfl rfl (receiverAssigned_still frame.still) updated
   obtain ⟨final, -⟩ := leftBody filled.alone leave
   generalize mid.changes = k at final
   subst mid

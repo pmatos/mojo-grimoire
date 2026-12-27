@@ -199,17 +199,15 @@ theorem scalarBinaryReads {prog : Program} {P : List (Name × Ty)} {s : Check.St
       rcases List.mem_cons.mp mem with rfl | mem
       · exact opArg_of_expr ha
       · rw [List.mem_singleton.mp mem]; exact opArg_of_expr hb))).2
-    unfold settleOperands
-    simp only [bind_assoc]
     apply CheckReads.bind (CheckReads.rejectOwed _)
     intro _ _
     apply CheckReads.bind (settleStill still _ (Nat.le_refl _))
     intro _ _
-    apply CheckReads.bind (claimReads prog (Nat.le_refl _))
-    intro _ _
     have clean : gettersHaveCleanup prog [a,b] = false :=
       scalarGettersCleanup prog (P := P) (params := []) (by simp [opActuals_nil, opArgs, opArg_of_expr ha, opArg_of_expr hb])
     simp only [finishGetterLoads, clean, Bool.false_eq_true, ↓reduceIte, pure_bind]
+    apply CheckReads.bind (claimReads prog (Nat.le_refl _))
+    intro _ _
     exact CheckReads.pure _ typed
 
 /-- In either phase, reachable or not, the checker derives an argument of

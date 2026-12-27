@@ -125,10 +125,10 @@ theorem finishTextReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
       · have forms := opArg_forms arg
         cases a <;> first | rfl | exact absurd rfl (forms.2.1 _)
       · rfl
-  unfold finishText checkLayout finishPrint settleOperands checkPrintMoves
+  unfold finishText checkLayout finishPrint checkPrintMoves
   rw [layout, printLiterals prog args ks fields, printGroups_none fields, printDrops prog args fields,
-    Check.finishGetterLoads_clean prog _ _ (printGettersCleanup prog args fields)]
-  simp only [pure_bind, bind_assoc, List.all_nil, ite_true]
+    Check.finishGetterLoads_clean prog _ _ (printGettersCleanup prog args fields), printGettersCleanup prog args fields]
+  simp only [pure_bind, bind_assoc, List.all_nil, ite_true, Bool.false_eq_true, ite_false]
   apply CheckReads.bind (CheckReads.ofReadOnly (Check.checkViewAccess_readonly prog _) s)
   intro _ _
   apply CheckReads.bind (CheckReads.ofReadOnly (pointerAccess_readonly prog args) s)
@@ -139,7 +139,8 @@ theorem finishTextReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
   intro _ _
   apply CheckReads.bind (settleStill (fun a mem => ?_) _ idle)
   · intro _ _
-    refine CheckReads.bind (claimReads prog idle) fun _ _ => CheckReads.bindGet fun c => ?_
+    refine CheckReads.bind (claimReads prog idle) fun _ _ => CheckReads.bind (claimReads prog idle) fun _ _ =>
+      CheckReads.bindGet fun c => ?_
     apply CheckReads.bind (CheckReads.forIn_unit _ _ fun e mem => ?_)
     rotate_left
     · split

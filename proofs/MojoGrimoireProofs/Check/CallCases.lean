@@ -107,6 +107,19 @@ theorem callOrder_eq {α β : Type} (typing : CheckM Unit) (arity : Option Check
       checkExclusive locs
       pure r) finish := rfl
 
+/-- A call of an ordinary callee waits for no operation. -/
+theorem waits_ordinary (prog : Program) (late : Bool) {callee : Name} (ordinary : OrdinaryCallee callee) :
+    waits prog late callee = pure false := by
+  simp only [waits, ordinary.notLate prog, Bool.and_false, Bool.false_and]
+  rfl
+
+/-- So the places that its arguments take move at once. -/
+theorem takePlaces_ordinary (prog : Program) (late : Bool) {callee : Name} (ordinary : OrdinaryCallee callee)
+    (ps : List Place) : takePlaces prog late callee ps = (do
+      for q in ps do markMoved prog q
+      pure []) := by
+  simp only [takePlaces, waits_ordinary prog late ordinary, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false]
+
 /-- Once its arguments are checked, a call of an ordinary callee that does
 not raise reads them again, loads its getters' arguments, takes what they
 transfer, rejects a getter that raises where nothing may, checks the steps of its getters, records the places it changes, those that
@@ -138,8 +151,8 @@ theorem finishCall_eq (prog : Program) (asRef late : Bool) {callee : Name} (sig 
       refResult prog asRef sig args) := by
   have pending : pendingArgs callee args = args := by simp [pendingArgs, ordinary.notSetter]
   unfold finishCall finishCallWith recordCall
-  simp only [pending, ordinary.notLate prog, Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false,
-    bind_assoc]
+  simp only [pending, ordinary.notLate prog, waits_ordinary prog late ordinary, takePlaces_ordinary prog late ordinary,
+    Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   rfl
 
 /-- The arguments of an ordinary callee are read as they are. -/

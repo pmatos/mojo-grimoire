@@ -134,7 +134,7 @@ theorem ReceiverFrame.callVars (frame : ReceiverFrame name ps s v) {args : List 
 to the frame. -/
 theorem ReceiverFrame.booked (frame : ReceiverFrame name ps s v) (k : Booking) :
     ReceiverFrame name ps (Soundness.booked s k) v :=
-  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
+  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare, frame.still⟩
 
 /-- The remaining bindings are scalar parameters. -/
 theorem ReceiverFrame.scalar (frame : ReceiverFrame name ps s v)

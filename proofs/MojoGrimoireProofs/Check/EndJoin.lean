@@ -11,8 +11,11 @@ the body, as the check of a loop requires.
 The general fact is `cannotEnd_widens`: a record that has the invariant
 and may not end gives a record that may not end to every record that
 widens it (`Widens`), one whose parts are at or above its own and whose
-sets are larger. Each test of `cannotEnd` but one is monotone. The test of
-a part uninitialized and a different part that may hold a value is not:
+sets are larger, provided that the wider record moved out nothing at depth
+`start` or above. Such a move cuts a deeper one off from an earlier touch and
+from what the rest of the variable holds, so on one branch alone it may let the
+joined record end where the other branch's may not. The test of a part
+uninitialized and a different part that may hold a value is not monotone:
 the wider record may fold the two into one ancestor, or hold all of it.
 There the invariant gives a piece or a move between the ancestor and the
 two parts, and the wider record fails the test of a piece, or the test of
@@ -72,14 +75,16 @@ theorem partlyBuilt_eq_true_iff (prog : Program) (t : Ty) (us hs ps : List Path)
   simp [partlyBuilt, List.isPrefixOf_iff_prefix, isPrefixOf_eq_false_iff, and_assoc]
 
 /-- The tests of `cannotEnd`, as propositions: a part at depth `start`
-rebuilt, a deeper part moved out (or, at depth 0, the root moved out and
-rebuilt) while a part may hold a value, a deeper part moved out of a
-touched part, or a value partly built. -/
+rebuilt, a deeper part moved out while a part that counts for it may hold a
+value, at depth 0 the root moved out and rebuilt while a part may hold a
+value, a deeper part moved out of a touched part with no other move between
+them, or a value partly built. -/
 theorem cannotEnd_eq_true_iff (prog : Program) (t : Ty) (us ms hs ts ps : List Path) (start : Nat) :
     cannotEnd prog t us ms hs ts ps start = true ↔
       (start ≠ 0 ∧ ∃ q ∈ ms, q.length = start ∧ q ∈ ps ∧ initialized hs q = false) ∨
-      (((∃ m ∈ ms, start < m.length) ∨ ([] ∈ ms ∧ start = 0 ∧ [] ∈ ps)) ∧ hs ≠ []) ∨
-      (∃ c ∈ ts, ∃ m ∈ ms, start < m.length ∧ c <+: m) ∨
+      (∃ m ∈ ms, start < m.length ∧ ∃ h ∈ hs, start = 0 ∨ m.take start ∉ ms ∨ h.take start = m.take start) ∨
+      ([] ∈ ms ∧ start = 0 ∧ [] ∈ ps ∧ hs ≠ []) ∨
+      (∃ c ∈ ts, ∃ m ∈ ms, start < m.length ∧ c <+: m ∧ ∀ x ∈ ms, c <+: x → x <+: m → x = m) ∨
       partlyBuilt prog t us hs ps start = true := by
   have deep : ∀ m : Path, (m ≠ [] ∧ (start = 0 ∨ start < m.length)) ↔ start < m.length := by
     intro m; cases m <;> simp; omega
@@ -119,11 +124,34 @@ theorem drop_prefix_drop {a b : Path} (n : Nat) (pre : a <+: b) : a.drop n <+: b
   · rw [List.drop_eq_nil_of_le (by omega)]
     exact List.nil_prefix
 
+/-- When every move is below depth `start`, no first `start` steps of a path were moved out. -/
+theorem take_uncut {ms : List Path} {start : Nat} (uncut : ∀ m ∈ ms, start < m.length) (m : Path) :
+    m.take start ∉ ms := fun mem => by
+  have := uncut _ mem
+  simp only [List.length_take] at this
+  omega
+
+/-- Of the moves at or below a part, on the way to one of them, one is the first. -/
+theorem first_move {ms : List Path} {c : Path} : ∀ {m : Path}, m ∈ ms → c <+: m →
+    ∃ x ∈ ms, c <+: x ∧ ∀ y ∈ ms, c <+: y → y <+: x → y = x := by
+  suffices ∀ n (m : Path), m.length = n → m ∈ ms → c <+: m →
+      ∃ x ∈ ms, c <+: x ∧ ∀ y ∈ ms, c <+: y → y <+: x → y = x from fun {m} mem pre => this _ m rfl mem pre
+  intro n
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro m len mem pre
+    by_cases first : ∀ y ∈ ms, c <+: y → y <+: m → y = m
+    · exact ⟨m, mem, pre, first⟩
+    · simp only [Classical.not_forall] at first
+      obtain ⟨y, my, cy, ym, ne⟩ := first
+      exact ih y.length (len ▸ Nat.lt_of_le_of_ne ym.length_le fun eq => ne (ym.eq_of_length eq)) y rfl my cy
+
 /-- The pair test with a witness: a piece or a move at a part `c` at or
 below depth `start`, on the way to `u` and in line with `h`, past which `u`
 and `h` part ways. -/
 theorem cannotEnd_widens_at {prog : Program} {start : Nat} {v w : VarState} (widens : Widens v w)
     {u h c : Path} (mu : u ∈ v.uninit) (mh : h ∈ v.held)
+    (uncut : ∀ m ∈ w.moved, start < m.length)
     (order : h.take start <+: u.take start) (len : start ≤ c.length)
     (wit : c ∈ v.pieces ∨ ∃ m ∈ v.moved, start < m.length) (cu : c <+: u) (ch : c <+: h ∨ h <+: c)
     (beyond : ∀ x, c <+: x → c ≠ x → x <+: u → ¬ x <+: h) :
@@ -133,8 +161,8 @@ theorem cannotEnd_widens_at {prog : Program} {start : Nat} {v w : VarState} (wid
   rw [cannotEnd_eq_true_iff]
   rcases wit with piece | ⟨m, mm, deep⟩
   case inr =>
-    exact Or.inr (Or.inl ⟨Or.inl ⟨m, widens.moved m mm, deep⟩, List.ne_nil_of_mem mh0⟩)
-  refine Or.inr (Or.inr (Or.inr ((partlyBuilt_eq_true_iff ..).mpr ?_)))
+    exact Or.inr (Or.inl ⟨m, widens.moved m mm, deep, h0, mh0, Or.inr (Or.inl (take_uncut uncut m))⟩)
+  refine Or.inr (Or.inr (Or.inr (Or.inr ((partlyBuilt_eq_true_iff ..).mpr ?_))))
   have meets : initialized w.held c = false := by
     refine initialized_eq_false_iff.mpr ⟨h0, mh0, ?_⟩
     rcases ch with ch | ch
@@ -172,7 +200,7 @@ theorem cannotEnd_widens_at {prog : Program} {start : Nat} {v w : VarState} (wid
 /-- The pair test of a record that has the invariant passes to every
 record that widens it. -/
 theorem cannotEnd_widens_pair {prog : Program} {start : Nat} {v w : VarState}
-    (linked : PartsLinked prog start v) (widens : Widens v w) {u h : Path}
+    (linked : PartsLinked prog start v) (widens : Widens v w) (uncut : ∀ m ∈ w.moved, start < m.length) {u h : Path}
     (mu : u ∈ v.uninit) (len : start ≤ u.length) (mh : h ∈ v.held)
     (take : initialized [u.take start] (h.take start) = false) (ne : u.drop start ≠ h.drop start)
     (notWhole : ¬ u.drop start <+: h.drop start ∨ holdsAll prog v.ty v.held u = false) :
@@ -198,7 +226,7 @@ theorem cannotEnd_widens_pair {prog : Program} {start : Nat} {v w : VarState}
       apply ne
       rw [List.drop_eq_nil_of_le le, List.drop_eq_nil_of_le (by omega)]
     have cDeep : (u.take (max start h.length)).length = max start h.length := by simp; omega
-    refine cannotEnd_widens_at (c := u.take (max start h.length)) widens mu mh order (by omega)
+    refine cannotEnd_widens_at (c := u.take (max start h.length)) widens mu mh uncut order (by omega)
       (moves (linked.uninitSplit u mu _ (List.take_prefix _ _)
         (fun eq => by have := congrArg List.length eq; omega) (by omega)))
       (List.take_prefix _ _) (Or.inr ?_) ?_
@@ -211,9 +239,9 @@ theorem cannotEnd_widens_pair {prog : Program} {start : Nat} {v w : VarState}
   by_cases uh : u <+: h
   · have ne' : u ≠ h := fun eq => ne (eq ▸ rfl)
     rcases linked.heldSplit h mh u uh ne' len with piece | ⟨m, mm, _, deep⟩ | all
-    · exact cannotEnd_widens_at widens mu mh order len (Or.inl piece) (List.prefix_refl _)
+    · exact cannotEnd_widens_at widens mu mh uncut order len (Or.inl piece) (List.prefix_refl _)
         (Or.inl uh) fun x ux une xu => absurd (ux.eq_of_length_le xu.length_le) une
-    · exact cannotEnd_widens_at widens mu mh order len (Or.inr ⟨m, mm, deep⟩) (List.prefix_refl _)
+    · exact cannotEnd_widens_at widens mu mh uncut order len (Or.inr ⟨m, mm, deep⟩) (List.prefix_refl _)
         (Or.inl uh) fun x ux une xu => absurd (ux.eq_of_length_le xu.length_le) une
     · rcases notWhole with notPre | none
       · exact absurd (drop_prefix_drop start uh) notPre
@@ -228,7 +256,7 @@ theorem cannotEnd_widens_pair {prog : Program} {start : Nat} {v w : VarState}
     rw [one] at this
     simp at this
     exact fg this.symm
-  refine cannotEnd_widens_at widens mu mh order cDeep
+  refine cannotEnd_widens_at widens mu mh uncut order cDeep
     (moves (linked.uninitSplit _ mu c (List.prefix_append _ _) (fun eq => by
       have := congrArg List.length eq; simp at this) cDeep))
     (List.prefix_append _ _) (Or.inl (List.prefix_append _ _)) ?_
@@ -243,29 +271,28 @@ theorem cannotEnd_widens_pair {prog : Program} {start : Nat} {v w : VarState}
     exact fg (yf.1.symm.trans yg.1)
 
 /-- A record that has the invariant and may not end gives a record that may
-not end to each record that widens it. -/
+not end to each record that widens it and moved out nothing at depth `start` or above. -/
 theorem cannotEnd_widens {prog : Program} {start : Nat} {v w : VarState}
-    (linked : PartsLinked prog start v) (widens : Widens v w)
+    (linked : PartsLinked prog start v) (widens : Widens v w) (uncut : ∀ m ∈ w.moved, start < m.length)
     (bad : cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start = true) :
     cannotEnd prog v.ty w.uninit w.moved w.held w.touched w.pieces start = true := by
   rw [cannotEnd_eq_true_iff] at bad
-  rcases bad with ⟨s0, q, mq, len, mp, meets⟩ | ⟨moved, some⟩ | ⟨c, mc, m, mm, deep, pre⟩ | built
+  rcases bad with ⟨s0, q, mq, len, mp, meets⟩ | ⟨m, mm, deep, h, mh, _⟩ | ⟨mn, _⟩ | ⟨c, mc, m, mm, _, pre, _⟩ | built
   · exact (cannotEnd_eq_true_iff ..).mpr
       (Or.inl ⟨s0, q, widens.moved q mq, len, widens.pieces q mp, initialized_widens meets widens.held⟩)
-  · obtain ⟨h, mh⟩ := List.exists_mem_of_ne_nil _ some
-    obtain ⟨h', mh', _⟩ := widens.held h mh
-    refine (cannotEnd_eq_true_iff ..).mpr (Or.inr (Or.inl ⟨?_, List.ne_nil_of_mem mh'⟩))
-    rcases moved with ⟨m, mm, deep⟩ | ⟨mn, s0, rootPiece⟩
-    · exact Or.inl ⟨m, widens.moved m mm, deep⟩
-    · exact Or.inr ⟨widens.moved _ mn, s0, widens.pieces _ rootPiece⟩
-  · exact (cannotEnd_eq_true_iff ..).mpr
-      (Or.inr (Or.inr (Or.inl ⟨c, widens.touched c mc, m, widens.moved m mm, deep, pre⟩)))
+  · obtain ⟨h', mh', _⟩ := widens.held h mh
+    exact (cannotEnd_eq_true_iff ..).mpr
+      (Or.inr (Or.inl ⟨m, widens.moved m mm, deep, h', mh', Or.inr (Or.inl (take_uncut uncut m))⟩))
+  · exact absurd (uncut _ (widens.moved _ mn)) (Nat.not_lt_zero _)
+  · obtain ⟨x, mx, cx, first⟩ := first_move (widens.moved m mm) pre
+    exact (cannotEnd_eq_true_iff ..).mpr
+      (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, widens.touched c mc, x, mx, uncut x mx, cx, first⟩))))
   · rw [partlyBuilt_eq_true_iff] at built
     rcases built with ⟨u, mu, len, h, mh, take, ne, notWhole⟩ | ⟨p, mp, len, ⟨u, mu, up⟩, meets⟩
-    · exact cannotEnd_widens_pair linked widens mu len mh take ne notWhole
+    · exact cannotEnd_widens_pair linked widens uncut mu len mh take ne notWhole
     · obtain ⟨u', mu', up'⟩ := widens.uninit u mu
-      exact (cannotEnd_eq_true_iff ..).mpr (Or.inr (Or.inr (Or.inr ((partlyBuilt_eq_true_iff ..).mpr
+      exact (cannotEnd_eq_true_iff ..).mpr (Or.inr (Or.inr (Or.inr (Or.inr ((partlyBuilt_eq_true_iff ..).mpr
         (Or.inr ⟨p, widens.pieces p mp, len, ⟨u', mu', up'.trans up⟩,
-          initialized_widens meets widens.held⟩)))))
+          initialized_widens meets widens.held⟩))))))
 
 end MojoGrimoire.Check

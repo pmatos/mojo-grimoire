@@ -240,7 +240,7 @@ theorem PendingLoads.read {m : Machine} {p : Pending} (h : PendingLoads m.store 
 
 /-- An evaluated argument that loads is read in one of the passes. -/
 theorem PendingLoads.rank {store : Array Value} {p : Pending} (h : PendingLoads store p) :
-    1 ≤ p.rank ∧ p.rank ≤ 3 := by
+    p.rank ≤ 3 := by
   match p, h with
   | .arg _, _ => simp [Pending.rank]
   | .copy _, ⟨_, typed, _⟩ => cases typed <;> simp [Pending.rank, Operand.copyRank, Operand.rank]

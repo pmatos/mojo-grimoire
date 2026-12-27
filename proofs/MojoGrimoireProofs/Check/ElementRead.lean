@@ -177,7 +177,7 @@ theorem checkArg_placeValue (prog : Program) (fit : Fit) (callee : Name) (prm : 
       deferMatch? rest (discard (typeArg prog (.place p))) (do
         passPlace prog fit callee prm.conv prm.ty p
         pure (← lateLocs prog (.place p), ← mark))) := by
-  rw [checkArg_place, passPlaceArg_value _ _ _ _ _ value]
+  rw [checkArg_placeNow _ _ _ _ _ _ _ (.inl (Bool.or_eq_false_iff.mp value).1), passPlaceArg_value _ _ _ _ _ value]
   simp only [literal, Bool.false_eq_true, ite_false]
 
 /-- An argument that is a place, passed to a `read` parameter with nothing

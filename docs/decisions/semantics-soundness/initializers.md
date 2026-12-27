@@ -204,7 +204,9 @@ supplies the value proof for both copy orders.
   the receiver. This is `assigned_complete`.
 - At a branch join, permission to end the receiver implies permission
   on both incoming live arms by `mayEnd_join_left` and
-  `mayEnd_join_right`. The chosen arm need only meet its own obligation.
+  `mayEnd_join_right`. These need that nothing was moved out of the
+  receiver, which its frame says (`ReceiverFrame.still`). The chosen arm
+  need only meet its own obligation.
 - Use the first joined loop head as the invariant. The incoming pending
   paths cover the body’s outgoing paths. When the head permits ending
   the receiver, `mayEnd_loop_right` shows the first pass already
