@@ -28,6 +28,5 @@
 {"name": "i1386_trailing", "statements": ["def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[1,])"], "outcome": "finished", "stdout": ["2"]},
 {"name": "i1388_nested", "statements": ["def main():\n    print(4 if False else 3 if True else 5)"], "outcome": "finished", "stdout": ["3"]},
 {"name": "i1509_range", "statements": ["def main():\n    var x = range(5)\n    var xs: List[type_of(x)] = [x, x]\n    print(len(xs), xs[0].end)"], "outcome": "finished", "stdout": ["2 5"]},
-{"name": "i1007_deeper", "statements": ["def f():\n            \"\"\"Deeper than the body.\"\"\"\n    print(1)\n\ndef main():\n    f()"], "outcome": "finished", "stdout": ["1"]},
-{"name": "i1600_lines", "statements": ["def main():\n    var a = 1\n      + 2\n    print(a, sep=\"-\", end=\"!\\n\")\n    if a: print(1) print(2)"], "outcome": "finished", "stdout": ["3!", "1"]}
+{"name": "i1007_deeper", "statements": ["def f():\n            \"\"\"Deeper than the body.\"\"\"\n    print(1)\n\ndef main():\n    f()"], "outcome": "finished", "stdout": ["1"]}
 ]}

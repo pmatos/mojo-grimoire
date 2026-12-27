@@ -9,9 +9,7 @@ be unrecognized.
   an operator with two operands has a place ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - A `SIMD` vector given to a hasher of the program where no brackets end in its
   number of lanes ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
-- Of `Dict` the method `take_items()` anywhere but in the header of a loop
-  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)), and
-  `fromkeys` from an iterator or an optional value whose elements print when they are
+- Of `Dict` the method `fromkeys` from an iterator or an optional value whose elements print when they are
   copied or moved ([#1594](https://github.com/pmatos/mojo-grimoire/issues/1594)).
 - The `element_type` of a static tuple
   ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)), and `StaticTuple[T, n]()` for an element that is no

@@ -145,7 +145,7 @@ theorem checkedListInitValue {prog : Program} {s : Check.State} {u : Ty} {es : L
     (ScalarCheck.convertPointerReads (by rcases elem with rfl | rfl <;> rfl) _ s).weaken fun _ _ => typed
   apply ScalarCheck.standingReads
   apply CheckReads.typedFirst
-  have retry := ScalarCheck.resultCopyRetry (s := booked s ⟨s.slotted, s.slotFrom, true⟩) (e := .list (.list u) es)
+  have retry := ScalarCheck.resultCopyRetry (s := booked s ⟨s.slotted, s.slotFrom, true, s.owed⟩) (e := .list (.list u) es)
     (Q := fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) .call (.list u)
     (fun r => if r = true then checkExprAs prog true (.list (.list u) es)
       else checkExprAs prog asRef (.list (.list u) es)) (pure true)

@@ -187,7 +187,9 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name ps e) (fragment :
     rintro _ ⟨rfl, filled⟩
     exact .field frame.found (placeRoot_of_fieldSteps path) ⟨.inr ⟨frame.out, filled⟩, name, frame.typed⟩
       notVar (by rw [frame.typed]; exact typed) scalar
-  | unary plain arg ih => exact scalarUnaryReads asRef plain arg.operand (ih frame _)
+  | unary plain arg ih =>
+    exact scalarUnaryReads asRef plain arg.operand
+      (ih (frame.booked ⟨false, s.slotFrom, s.standing, s.owed⟩) _)
   | binary left right ihl ihr =>
     have noTemps : s.vars.any (isTempName ·.name) = false := by
       rw [List.any_eq_false]

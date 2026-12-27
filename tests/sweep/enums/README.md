@@ -45,7 +45,7 @@ does with them, the points 4 to 8, and
      that of the first wrong case (`rb_6` to `rb_10`): its name, its
      parentheses, a name or a default of any of its values, or a value
      (`rb_12` to `rb_14`).
-   - Both stand at the top level only (`en_in_fn`, `en_in_struct`). A name
+   - Both stand at the top level only (`en_in_fn`, `en_in_struct` in `tests/parse`). A name
      used for two cases is `duplicate` (`en_dup`, `un_dup`), and one used
      for a case and a method has no class (`en_method_name`).
    - **A value** is `K.a`, `K.one(3)`, or `.a`, `.one(3)` where the type is
@@ -110,8 +110,7 @@ says how the new ones were chosen.
 syntax errors, "enum case must have the form ..." or "union case must have
 the form ...". So is an enum or a union in a function, a struct or a trait,
 "nested enum not supported here". They stand in
-[tests/parse](../../parse/pattern.cases.json). Two of them are recorded
-here too, `en_in_fn` and `en_in_struct`, where a syntax error counts as behind.
+[tests/parse](../../parse/pattern.cases.json).
 
 ## Probes
 

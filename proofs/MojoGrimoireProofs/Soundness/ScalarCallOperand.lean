@@ -107,18 +107,20 @@ theorem lenReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {e :
     (plain : ∀ u, Q u → lenMisfit u = none → Check.reachesNothing u = true) (hidden : Name) :
     CheckReads (missingCall prog "len" [e] (.unknownVariable hidden)) s
       (fun t => t = .int ∧ ∃ u, Q u ∧ lenMisfit u = none) := by
-  let s1 : Check.State := {s with slotted := true, slotFrom := s.deferred.size}
+  let s1 : Check.State := {s with slotted := true, slotFrom := s.deferred.size, owed := false}
   have settled (u : Ty) (hu : Q u) : CheckReads (do settleOperands prog .getters [e]; pure u : CheckM Ty)
-      {s with slotFrom := s.deferred.size} Q := by
+      {s with slotFrom := s.deferred.size, owed := false} Q := by
     unfold settleOperands
     simp only [bind_assoc]
+    apply CheckReads.bind (CheckReads.rejectOwed _)
+    intro _ _
     apply CheckReads.bind (ScalarCheck.settleStill (fun a mem => ?_) _ (Nat.le_refl _))
     · intro _ _
       exact CheckReads.bind (ScalarCheck.claimReads prog (Nat.le_refl _)) fun _ _ => CheckReads.pure _ hu
     · rw [List.mem_singleton.mp mem]
       exact (ScalarCheck.actualStill (.inl h)).2
   have read (ref : Bool) (place : (∃ p, e = .place p) → ref = true) : CheckReads (checkExprAs prog ref e) s1 Q :=
-    value ⟨true, s.deferred.size, s.standing⟩ ref place
+    value ⟨true, s.deferred.size, s.standing, false⟩ ref place
   have forms := ScalarCheck.opArg_forms h
   have other (notPlace : ∀ p, e ≠ .place p) : CheckReads (do checkExprAs prog (← locOf prog e).isSome e) s1 Q :=
     CheckReads.bind (ScalarCheck.scalarLocOf fragment h notPlace) fun _ _ =>
@@ -205,7 +207,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
     (fit : Fit) (taken : indexFit fit = false) (typing : CheckM Unit) (misfit : Option CheckError) (asRef late : Bool) :
     CheckReads (do
       let locs ← locationArgs prog (funSig fd false).params args
-      Check.callOrder typing misfit locs
+      Check.callOrder typing misfit (callLocations f (funSig fd false).params locs)
         (checkArgs prog fit f .call (funSig fd false).params args (funSig fd false).params.length args.length)
         (finishCall prog asRef late f (funSig fd false) args)) s
       (ScalarTypedAs prog (Strict s) s.vars (.call f args)) := by

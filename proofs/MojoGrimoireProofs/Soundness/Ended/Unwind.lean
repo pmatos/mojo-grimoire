@@ -15,9 +15,6 @@ theorem run_unwind {release : Env → EvalM Unit} {destroy : Value → EvalM Uni
     {rest : List Stmt} {step : EvalM Env} {d d' : Nat} {r : Result} (e : step.solo (s.at t d) = (.error (.returned r), s'.at t d')) :
     (unwindStep env release destroy drop st rest step).solo (s.at t d) = (do
       (unwindOrder env).2.reverse.forM fun b => release [b]
-      let later := (← get).deferred
-      modify ({ · with deferred := [] })
-      later.forM destroy
       release (unwindOrder env).1
       throw (.returned r) : EvalM Env).solo (s'.at t d) := by
   unfold unwindStep
@@ -76,9 +73,6 @@ theorem unwindOrder_sub (env : Env) : (∀ p ∈ (unwindOrder env).1, p ∈ env)
 /-- What a `return` ends on its way. -/
 def cleanup (prog : Program) (n : Nat) (env : Env) : EvalM Unit := do
   (unwindOrder env).2.reverse.forM fun b => destroyOwned prog n [b]
-  let later := (← get).deferred
-  modify ({ · with deferred := [] })
-  later.forM (destroy prog n)
   destroyOwned prog n (unwindOrder env).1
 
 theorem ownCleanup (prog : Program) (n : Nat) (fit : Fit env s.store)
@@ -160,9 +154,6 @@ theorem Sim.unwind {step : EvalM Env} {step' : Nat → EvalM Env} {n : Nat} {dro
     obtain ⟨fit, k⟩ := after _ _ _ _ g k
     have both (m : Machine) (prog : Program) (n : Nat) (r : Result) : (do
         (unwindOrder env).2.reverse.forM fun b => destroyOwned prog n [b]
-        let later := (← get).deferred
-        modify ({ · with deferred := [] })
-        later.forM (destroy prog n)
         destroyOwned prog n (unwindOrder env).1
         throw (.returned r) : EvalM Env).solo m = (cleanup prog n env >>= fun _ => (throw (.returned r) : EvalM Env)).solo m := by
       unfold cleanup

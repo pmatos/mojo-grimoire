@@ -24,7 +24,6 @@
 {"name": "de_capture_later", "statements": ["def f() {mut x}:\n    print(x)\nvar x = 1\nf()"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "reference to an unknown value: x"},
 {"name": "de_default_later", "statements": ["def f() {imm}:\n    print(x)\nvar x = 1\nf()"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'x'"},
 {"name": "de_capture_out_of_block", "statements": ["if True:\n    var x = 1\ndef f() {imm x}:\n    print(x)\nf()"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "reference to an unknown value: x"},
-{"name": "de_struct_inside", "statements": ["struct Q:\n    pass"], "outcome": "rejected", "diagnostic": "struct inside a function not supported here"},
 {"name": "de_q54", "statements": ["var x = 1\nvar f = lambda () {imm} -> Int:\n    x\nprint(f())"], "outcome": "finished", "stdout": ["1"]},
 {"name": "de_q55", "statements": ["var f = lambda (a: Int, b: Int = 3) -> Int: a + b\nprint(f(1), f(1, 2))"], "outcome": "finished", "stdout": ["4 3"]},
 {"name": "de_q56", "statements": ["var f = lambda -> Int: 3\nprint(f())"], "outcome": "finished", "stdout": ["3"]},

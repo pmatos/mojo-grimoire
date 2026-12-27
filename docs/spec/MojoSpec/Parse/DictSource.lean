@@ -19,7 +19,7 @@ destroy the other.
 :::readable MojoGrimoire.Parse.dictSource
 *Rule: what every dictionary has.* A key and its value move into a pair, and the pair into the
 dictionary. A pair that is taken out moves once. When the
-table is built anew, every pair in it moves twice, in the order of the places.
+table is built anew, every pair in it moves twice, in the order of the slots.
 
 - `d[k] = v` stores a pair. Where $`k` is a key already, the new key and
   value replace the old ones, and otherwise the pair goes to the slot that
@@ -67,7 +67,7 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 ```pins
 MojoGrimoire.Parse.entrySource 10222295133199339274
 
-MojoGrimoire.Parse.dictSource 14622209666330164989
+MojoGrimoire.Parse.dictSource 4517742550115673837
 
 MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 

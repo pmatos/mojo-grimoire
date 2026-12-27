@@ -59,12 +59,12 @@ theorem checkInvocation_ordinary (prog : Program) {f : Name} (sig : Signature) (
     checkInvocation prog f sig n typing locations check finish = (do
       let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else boundFit prog f sig.params .call
       let locs ← locations
-      callOrder typing (arityMisfit fit f sig.params.length n) locs (check fit) finish) := by
+      callOrder typing (arityMisfit fit f sig.params.length n) (callLocations f sig.params locs) (check fit) finish) := by
   have name : calleeName f = f := by simp [calleeName, ordinary.unturned]
   unfold checkInvocation
-  simp only [ordinary.string, ordinary.struct prog, name, textFit, ordinary.unturned, lateResolution, ordinary.early, ordinary.address,
+  simp only [ordinary.string, ordinary.struct prog, name, textFit, calleeFit, ordinary.noMethod, ordinary.unturned, lateResolution, ordinary.early, ordinary.address,
     Bool.false_and, Bool.false_eq_true, ite_false, ite_true, List.isEmpty_nil,
-    Bool.not_true, ordinary.noFault, ordinary.pick, Option.isSome_none]
+    Bool.not_true, ordinary.noFault, ordinary.pick, Option.isSome_none, bind_map_left]
   rfl
 
 /-- The signature of an ordinary callee depends on its arguments only by the
@@ -146,7 +146,7 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
         let sig ← settledSig prog declared none args
         let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else boundFit prog f sig.params .call
         let locs ← (do pure ((← sharedLocs prog f declared none args) ++ (← locationArgs prog sig.params args)))
-        callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
+        callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) (callLocations f sig.params locs)
           (checkArgs prog fit f .call sig.params args sig.params.length args.length)
           (finishCall prog asRef false f sig args)
       | .error err => missingCall prog f args err) := by
@@ -223,7 +223,7 @@ theorem checkExprAs_plainCall (prog : Program) (asRef : Bool) {f : Name} (args :
         let sig ← settledSig prog declared none args
         let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
         let locs ← locationArgs prog sig.params args
-        callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
+        callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) (callLocations f sig.params locs)
           (checkArgs prog fit f .call sig.params args sig.params.length args.length)
           (finishCall prog asRef false f sig args)
       | .error err => missingCall prog f args err) := by

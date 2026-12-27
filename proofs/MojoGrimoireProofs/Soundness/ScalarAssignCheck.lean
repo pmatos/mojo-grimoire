@@ -96,7 +96,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     (noList : listUnknown e = false)
     (wrong : wrongIntLiteral e = none) (fixed : ∀ t, Q t → fixedTy t = true)
     (alone : CheckReads (checkAlone prog e) s (fun _ => True))
-    (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) Q)
+    (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩) Q)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧
       (old.access = .owned ∨ old.access = .mutable) ∧ old.name = x ∧ new.name = x ∧
@@ -146,7 +146,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
   subst conv
   obtain ⟨⟨⟩,mid,rightOk,rest⟩ := bind_ok run
   have noPointer : holdsPointer old.ty = false := locals.access.varOrigins.plain old mem
-  have target : CheckReads (placeTy prog (.var x)) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩)
+  have target : CheckReads (placeTy prog (.var x)) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩)
       (· = old.ty) := by
     intro c t s' ok
     rw [typeOf_var (s := {s with changes := c, standing := standingLiteral e}) found] at ok

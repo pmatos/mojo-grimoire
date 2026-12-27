@@ -309,7 +309,7 @@ default (points 2 to 5 of "Printing a struct"). `behind.json` lists what is left
 `c_statement_before_ellipsis.mojo.held` is held: a statement before the
 `...` of a trait's method makes a body that lacks its `return`
 (`missingReturn`), and the model drops the statement, so the suite's
-round trip fails (#1600).
+round trip fails (#1329).
 
 ## Diagnostics
 

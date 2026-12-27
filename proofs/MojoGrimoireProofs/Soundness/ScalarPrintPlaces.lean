@@ -135,6 +135,8 @@ theorem finishTextReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
   intro _ _
   apply CheckReads.bind (printRecheck prog s args ks)
   intro _ _
+  apply CheckReads.bind (CheckReads.rejectOwed s)
+  intro _ _
   apply CheckReads.bind (settleStill (fun a mem => ?_) _ idle)
   · intro _ _
     refine CheckReads.bind (claimReads prog idle) fun _ _ => CheckReads.bindGet fun c => ?_

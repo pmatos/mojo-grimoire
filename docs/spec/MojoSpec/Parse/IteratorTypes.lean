@@ -44,6 +44,8 @@ its kind.
   walks, and `take(it, n)` at most `n`. `drop(it, n)` has `n` fewer, and `zip` the least of all
   iterators that have a bound. `cycle`, `count`, `take_while`, `drop_while` and `repeat` have at least 0, and no most.
   `product(a, b)` has the number of `a` times that of `b`, and what is left of the present round.
+- The iterator of `d.take_items()` is copied only by `copy()`, and it is `Iterable` but not `IterableOwned`. It has at
+  least 0 elements, and no most.
 - An iterator over a text is `ImplicitlyCopyable`, and it only reads the text. It has no bounds but for that of `bytes`,
   whose bounds are the number of bytes left.
 - *Traits.* Each iterator is `Movable`, `Deinitable` and an `Iterator`. One that is copied implicitly is `Iterable`. One that only
@@ -84,7 +86,7 @@ MojoGrimoire.Parse.boundTexts 8287599181034546275
 
 MojoGrimoire.Parse.leastText 11092676978096403021
 
-MojoGrimoire.Parse.iteratorDecl 12128336404227526689
+MojoGrimoire.Parse.iteratorDecl 15270320777855563438
 
 MojoGrimoire.Parse.borrowedIterator? 5200966545477946788
 

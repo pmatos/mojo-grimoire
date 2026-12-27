@@ -1,5 +1,6 @@
-import MojoGrimoireProofs.Soundness.OutputWrites
+import MojoGrimoireProofs.Soundness.PrintItems
 import MojoGrimoireProofs.Soundness.ScalarOrder
+import MojoGrimoireProofs.Soundness.Ended.PrintLine
 
 /-!
 The order in which `print` evaluates and reads its arguments, stated over
@@ -8,23 +9,11 @@ states that of the other operations.
 `print` evaluates its arguments left to right, each from the machine the
 one before it leaves, reads them all from the machine the last one
 leaves, and writes its line there, after every line its arguments wrote.
+A long line is written in parts, which join to it.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
-
-/-- One argument of `print`, evaluated by `operand`: a string literal is
-kept as it is, and any other expression is evaluated into an operand,
-not read. -/
-def printPart (operand : Expr → EvalM Operand) : Expr → EvalM (Sum String Operand)
-  | .str t => pure (.inl t)
-  | a => do pure (.inr (← operand a))
-
-/-- An argument of `print` that is no string literal is evaluated into an
-operand. -/
-theorem printPart_operand (operand : Expr → EvalM Operand) {a : Expr} (notStr : ∀ t, a ≠ .str t) :
-    printPart operand a = (do pure (.inr (← operand a))) := by
-  cases a <;> first | exact absurd rfl (notStr _) | rfl
 
 /-- An evaluated argument of `print` that a read gives, with no change: a
 string literal, or an operand of some type. -/
@@ -56,34 +45,6 @@ theorem partsDone {operand : Expr → EvalM Operand} {m : Machine}
     RunsAs (([] : List Expr).mapM (printPart operand)) m post :=
   RunsAs.pure h
 
-/-- Arguments whose first is no name of a function have no layout. -/
-theorem splitLayout_plain {args : List Expr} (plain : ∀ f rest, args ≠ .funRef f :: rest) :
-    splitLayout args = (none, args) := by
-  unfold splitLayout
-  split
-  · exact absurd rfl (plain _ _)
-  · rfl
-
-/-- Without a layout, a line goes to the output of the program, all at once. -/
-theorem printLine_plain {args : List Expr} (plain : ∀ f rest, args ≠ .funRef f :: rest) (operand : Expr → EvalM Operand)
-    (load : Operand → EvalM Value) (call : GetterCall) : printLine operand load args call = (do
-      turn
-      let (written, temps) ← writtenParts operand load args call .buffer
-      writeText 1 (written " " "\n")
-      return temps) := by
-  have output : splitOutput args = (args, none) := by
-    unfold splitOutput
-    split
-    · exact absurd rfl (plain _ _)
-    · rfl
-  have direct : writesDirectly args = false := by
-    unfold writesDirectly
-    split
-    · exact absurd rfl (plain _ _)
-    · rfl
-  unfold printLine
-  simp only [output, outputNumber, pure_bind, direct, Bool.false_eq_true, ite_false]
-
 /-- Arguments that are typed expressions name no function first. -/
 theorem firstArg_typed {prog : Program} {strict : Prop} {vars : List VarState} {args : List Expr} {types : List Ty}
     (arity : types.length = args.length)
@@ -95,31 +56,12 @@ theorem firstArg_typed {prog : Program} {strict : Prop} {vars : List VarState} {
   | nil => simp at arity
   | cons t ts => cases typed _ _ (.head _)
 
-/-- With no `sep` and no `end` among the arguments, the texts of all of them
-are written with the given ones. -/
-theorem plainLayout_text (sep stop : String) (parts : List String) :
-    ({} : TextLayout).text sep stop parts = sep.intercalate parts ++ stop := by
-  have all : ∀ k, (parts.zipIdx k).foldr (init := []) (fun (p, i) after =>
-      if (none : Option Nat) == some i || (none : Option Nat) == some i then after
-      else match after with
-        | q :: rest => if ([] : List Nat).contains (i + 1) then (p ++ q) :: rest else p :: q :: rest
-        | [] => [p]) = parts := by
-    induction parts with
-    | nil => intro _; rfl
-    | cons p ps ih =>
-      intro k
-      rw [List.zipIdx_cons, List.foldr_cons, ih (k + 1)]
-      cases ps <;> rfl
-  unfold TextLayout.text
-  simp only [Option.bind_none, Option.getD_none]
-  exact congrArg (fun values => sep.intercalate values ++ stop) (all 0)
-
 /-- A scalar, or `None`, writes its text and dies with no call. -/
 theorem ValueOf.written {t : Ty} {v : Value} (h : ValueOf t v) (call : GetterCall) :
-    shownList v = pure v ∧ writtenText call .buffer v.narrow = pure v.narrow.show ∧ destroyWith call v.narrow = pure () := by
+    shownList v = pure v ∧ Ended.Writes v.narrow ∧ destroyWith call v.narrow = pure () := by
   rcases h with ⟨rfl, -⟩ | h
-  · simp [shownList, Value.narrow, writtenText, destroyWith]
-  · cases h <;> simp [shownList, Value.narrow, writtenText, destroyWith]
+  · simp [shownList, Value.narrow, Ended.Writes, Ended.Flat, destroyWith]
+  · cases h <;> simp [shownList, Value.narrow, Ended.Writes, Ended.Flat, destroyWith]
 
 /-- What `print` keeps of an evaluated argument once it is read from
 `store`: its text or its value, and whether the value, a temporary, dies
@@ -132,13 +74,14 @@ def partRead (store : Array Value) : Sum String Operand → Written
 /-- The value that `print` keeps of an evaluated argument is a scalar or
 `None`, and its text is the argument's. -/
 theorem partRead_text {store : Array Value} {part : Sum String Operand} (h : PartLoads store part) (call : GetterCall) :
-    writtenText call .buffer (partRead store part).value = pure (partText store part) := by
+    Ended.Writes (partRead store part).value ∧ (partRead store part).value.show = partText store part := by
   match part, h with
-  | .inl _, _ => simp [partRead, Written.value, writtenText, Value.show, partText]
-  | .inr _, ⟨_, .val typed⟩ => exact (typed.written call).2.1
+  | .inl t, _ => exact ⟨.inl ⟨t, rfl⟩, by simp [partRead, Written.value, Value.show, partText]⟩
+  | .inr _, ⟨_, .val typed⟩ => exact ⟨(typed.written call).2.1, rfl⟩
   | .inr _, ⟨_, .loc slot part typed⟩ =>
     have held : ValueOf _ _ := typed.valueOf
-    simpa only [partRead, Written.value, partText, operandValue, slot, part, Option.bind_some, Option.getD_some]
+    refine ⟨?_, rfl⟩
+    simpa only [partRead, Written.value, operandValue, slot, part, Option.bind_some, Option.getD_some]
       using (held.written call).2.1
 
 /-- The value that `print` keeps of an evaluated argument dies with no
@@ -155,13 +98,7 @@ theorem partRead_dies {store : Array Value} {part : Sum String Operand} (h : Par
 /-- Reading an evaluated argument of `print` keeps what `partRead` says. -/
 theorem partRead_read {m : Machine} {part : Sum String Operand} (h : PartLoads m.store part) (prog : Program) (n : Nat)
     (env : Env) :
-    ReadOnly (match part with
-      | .inl t => pure (Sum.inl t)
-      | .inr (.loc r) => do pure (.inr ((← shownList (← readRef r)).narrow, none))
-      | .inr o => do
-        let made ← loadOperand prog n env o
-        let v := (← shownList made).narrow
-        pure (.inr (v, if made matches .view .. then none else some (o matches .literal ..)))) m
+    ReadOnly (shownPart (loadOperand prog n env) part) m
       (partRead m.store part) := by
   match part, h with
   | .inl _, _ => exact ReadOnly.pure _ m
@@ -178,39 +115,45 @@ theorem partRead_read {m : Machine} {part : Sum String Operand} (h : PartLoads m
     · exact ReadOnly.pure _ m
     · cases typed <;> exact ReadOnly.pure _ m
 
-/-- The order in which the arguments of `print` are written: they are
-evaluated, left to right, from the machine `m`, and every one is read, with
-no change, from the machine the last one leaves, which gives the texts, and
-the values that die once they are written, with no call. -/
-theorem writtenOrder {prog : Program} {env : Env} {args : List Expr} {n : Nat} {m : Machine}
-    {P : List (Sum String Operand) → Machine → Prop} (bare : ∀ f rest, args ≠ .funRef f :: rest)
+/-- The arguments of `print` are evaluated, left to right, from the machine `m`, and every one is read, with no
+change, from the machine the last one leaves. -/
+theorem writtenArgsOrder {prog : Program} {env : Env} {args : List Expr} {n : Nat} {m : Machine}
+    {P : List (Sum String Operand) → Machine → Prop}
     (parts : RunsAs (args.mapM (printPart (evalOperand prog n env))) m P)
     (loads : ∀ os s, P os s → ∀ part ∈ os, PartLoads s.store part) :
-    RunsAs (writtenParts (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env) .buffer) m
-      (fun w s => ∃ os, P os s ∧ w.1 = (fun sep stop => sep.intercalate (os.map (partText s.store)) ++ stop) ∧
-        destroyWritten (loadGetter prog n env) w.2 = pure ()) := by
-  have sink : (Sink.buffer != Sink.text) = true := rfl
-  unfold writtenParts Interp.writtenArgs
-  rw [splitLayout_plain bare]
-  simp only [sink, ite_true, pure_bind, bind_assoc]
-  refine RunsAs.bind (q := P) parts fun os s h => ?_
-  have each := loads os s h
-  refine (loadFirst_staged _ _ (partRead s.store) os s _ (fun part mem => partRead_read (each part mem) prog n env)
-    (fun part mem => ?_) (fun part mem => ?_)).bindRuns ?_
-  · match part, each part mem with
-    | .inl _, _ => simp
-    | .inr _, ⟨_, typed⟩ => simp [typed.rank]
-  · match part, each part mem with
+    RunsAs (Interp.writtenArgs env (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env)) m
+      (fun vs s => ∃ os, P os s ∧ vs = os.map (partRead s.store)) := by
+  obtain ⟨early, alike⟩ := writtenArgs_turns env (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env)
+  refine RunsAs.unraised (RunsAs.bind (RunsAs.unmap (post := P) (f := fun items => items.map (·.2)) ?_) fun items s h => ?_) alike
+  · rw [printItem_parts]; exact parts
+  have each : ∀ item ∈ items, PartLoads s.store item.2 := fun item mem => loads _ s h _ (List.mem_map_of_mem mem)
+  have two : (items.all (partRank ·.2 == 2)) = true := by
+    simp only [List.all_eq_true, beq_iff_eq]
+    intro item mem
+    have load := each item mem
+    generalize item.2 = part at load
+    match part, load with
     | .inl _, _ => rfl
-    | .inr _, ⟨_, typed⟩ => cases typed <;> rfl
-  have texts : ∀ os : List (Sum String Operand), (∀ part ∈ os, PartLoads s.store part) →
-      (os.map (partRead s.store)).mapM (fun v => writtenText (loadGetter prog n env) .buffer v.value) = pure (os.map (partText s.store)) := by
-    intro os each
-    induction os with
-    | nil => rfl
-    | cons part os ih =>
-      rw [List.map_cons, List.mapM_cons, partRead_text (each part (.head _)), ih fun p mem => each p (.tail _ mem)]
-      simp
+    | .inr _, ⟨_, typed⟩ => exact typed.rank
+  rw [two]
+  refine (ReadOnly.mapM _ (partRead s.store ·.2) s items fun item mem => partRead_read (each item mem) prog n env).runs.weaken ?_
+  rintro _ _ ⟨rfl, rfl⟩; exact ⟨_, h, by simp⟩
+
+/-- The order in which the arguments of `print` are written: they are
+evaluated, left to right, from the machine `m`, and every one is read, with
+no change, from the machine the last one leaves, which gives the values with
+the texts, of which those that die once they are written do so with no call. -/
+theorem writtenOrder {prog : Program} {env : Env} {args : List Expr} {n : Nat} {m : Machine}
+    {P : List (Sum String Operand) → Machine → Prop}
+    (parts : RunsAs (args.mapM (printPart (evalOperand prog n env))) m P)
+    (loads : ∀ os s, P os s → ∀ part ∈ os, PartLoads s.store part) :
+    RunsAs (writtenArgs env (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env)) m
+      (fun vs s => ∃ os, P os s ∧ (∀ v ∈ vs, Ended.Writes v.value) ∧
+        (vs.map fun v => v.value.show) = os.map (partText s.store) ∧
+        destroyWritten (loadGetter prog n env) (writtenTemps vs) = pure ()) := by
+  refine (writtenArgsOrder parts loads).weaken ?_
+  rintro _ s ⟨os, h, rfl⟩
+  have each := loads os s h
   have temps : ∀ literal : Bool, ∀ v ∈ (os.map (partRead s.store)).filterMap (fun
       | .inr (v, some l) => if l == literal then some v else none
       | _ => none), destroyWith (loadGetter prog n env) v = pure () := by
@@ -234,23 +177,27 @@ theorem writtenOrder {prog : Program} {env : Env} {args : List Expr} {n : Nat} {
     | cons v rest ih =>
       rw [List.forM_eq_forM, List.forM_cons, all v (.head _)]
       exact ih fun w mem => all w (.tail _ mem)
-  have readTexts := texts os each ▸ ReadOnly.pure (os.map (partText s.store)) s
-  simp only [Option.getD_none]
-  refine readTexts.bindRuns (RunsAs.pure ⟨os, h, ?_, ?_⟩)
-  · funext sep stop
-    exact plainLayout_text sep stop _
-  · exact dies _ fun v mem => (List.mem_append.mp mem).elim (temps false v) (temps true v)
+  refine ⟨os, h, fun v mem => ?_, ?_, dies _ fun v mem => (List.mem_append.mp mem).elim (temps false v) (temps true v)⟩
+  · obtain ⟨part, among, rfl⟩ := List.mem_map.mp mem
+    exact (partRead_text (each part among) (loadGetter prog n env)).1
+  · rw [List.map_map]
+    exact List.map_congr_left fun part among => (partRead_text (each part among) (loadGetter prog n env)).2
 
-/-- Writing a line changes no cell of the store. The output gets the line, unless a
-part of a character waits there, which the line then comes after. -/
-theorem writeTextRuns (line : String) (m : Machine) :
-    RunsAs (writeText 1 line) m (fun _ s => ∃ output system, s = {m with output, system} ∧
-      (NothingWaits m.system → output = m.output.push line ∧ system = m.system)) := by
+/-- Writing the line of the values `vs` changes no cell that was there: the line was in a new
+one. The output gets parts that join to the line, unless a part of a character waits there,
+which the line then comes after. -/
+theorem lineRuns {vs : List Written} (all : ∀ v ∈ vs, Ended.Writes v.value) (call : GetterCall) (m : Machine) :
+    RunsAs (writeLine call 1 (Ended.lineValues vs)) m (fun _ s => ∃ (sent : List String) (output : Array String) (system : Option System),
+      String.join sent = " ".intercalate (vs.map fun v => v.value.show) ++ "\n" ∧
+      s = {m with store := m.store.push Ended.lineLeft, output, system} ∧
+      (NothingWaits m.system → output = m.output ++ sent.toArray ∧ system = m.system)) := by
+  obtain ⟨sent, text, run⟩ := Ended.lineSent (Ended.lineValues_writes all)
   intro depth writable
-  rcases writeText_ends line m.output m.system with ⟨output, system, plain, still, ends⟩ | ⟨_, _, ends⟩
-  · rw [ends {m with depth, deferred := []} rfl rfl]
-    exact ⟨⟨rfl, rfl, writable.1, writable.2.1, still writable.2.2⟩, output, system, rfl, plain⟩
-  · rw [ends {m with depth, deferred := []} rfl rfl]
+  rcases run m.output m.system with ⟨output, system, plain, still, ends⟩ | ⟨_, _, _, ends⟩
+  · rw [ends call {m with depth, deferred := []} writable rfl rfl]
+    exact ⟨⟨rfl, rfl, writable.1, writable.2.1, still writable.2.2⟩, sent, output, system, text.trans (Ended.lineValues_show vs), rfl, plain⟩
+  · obtain ⟨_, stops⟩ := ends call {m with depth, deferred := []} writable rfl rfl
+    rw [stops]
     exact ⟨trivial, nofun⟩
 
 /-- The turn of the only thread does not end. -/
@@ -266,33 +213,33 @@ theorem turnRuns (m : Machine) : RunsAs turn m (fun _ s => s = m) := by
 /-- The order of `print`: its arguments are evaluated, left to right,
 from the machine `m`, in the order of `print`'s arguments; every one is
 read, with no change, from the machine the last one leaves; and the line
-of the texts read is written there, after every line the arguments
-wrote. A part of a character that the program wrote as bytes may wait on the
-output (`NothingWaits`). The line then goes after it, or the run stops outside the
+of the texts read is written there, in parts that join to it, after every
+line the arguments wrote. The line takes one more cell of the store. A part
+of a character that the program wrote as bytes may wait on the output
+(`NothingWaits`). The line then goes after it, or the run stops outside the
 subset, and nothing is said of the output. -/
 theorem printOrder {prog : Program} {env : Env} {args : List Expr} {refs : Bool} {n : Nat}
     {m : Machine} {P : List (Sum String Operand) → Machine → Prop} {post : Env → Machine → Prop}
     (bare : ∀ f rest, args ≠ .funRef f :: rest)
     (parts : RunsAs (args.mapM (printPart (evalOperand prog n env))) m P)
     (loads : ∀ os s, P os s → ∀ part ∈ os, PartLoads s.store part)
-    (finish : ∀ os s output system, P os s →
-      (NothingWaits s.system → output = s.output.push (" ".intercalate (os.map (partText s.store)) ++ "\n") ∧
-        system = s.system) →
-      post env {s with output, system}) :
+    (finish : ∀ os s, P os s → ∀ (sent : List String) (output : Array String) (system : Option System),
+      String.join sent = " ".intercalate (os.map (partText s.store)) ++ "\n" →
+      (NothingWaits s.system → output = s.output ++ sent.toArray ∧ system = s.system) →
+      post env {s with store := s.store.push Ended.lineLeft, output, system}) :
     RunsAs (execStmt prog (n + 1) refs env (.print args)) m post := by
   apply RunsAs.nested 1
   show RunsAs (printStmt (evalOperand prog n env) (loadOperand prog n env) env args (loadGetter prog n env)) m post
   unfold printStmt
-  rw [printLine_plain bare]
+  rw [Ended.printLine_plain bare]
   simp only [bind_assoc, pure_bind]
   refine (turnRuns m).bind ?_
   rintro _ _ rfl
-  refine (writtenOrder bare parts loads).bind ?_
-  rintro ⟨written, temps⟩ s ⟨os, held, rfl, dies⟩
-  refine (writeTextRuns _ s).bind ?_
-  rintro _ _ ⟨output, system, rfl, plain⟩
-  dsimp only at dies ⊢
+  refine (writtenOrder parts loads).bind ?_
+  rintro vs s ⟨os, held, all, texts, dies⟩
+  refine (lineRuns all _ s).bind ?_
+  rintro _ _ ⟨sent, output, system, joined, rfl, plain⟩
   rw [dies]
-  exact (ReadOnly.pure () _).bindRuns (RunsAs.pure (finish os s output system held plain))
+  exact (ReadOnly.pure () _).bindRuns (RunsAs.pure (finish os s held sent output system (by rw [joined, texts]) plain))
 
 end MojoGrimoire.Soundness

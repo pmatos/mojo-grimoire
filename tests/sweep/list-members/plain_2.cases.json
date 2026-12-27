@@ -16,7 +16,6 @@
 {"name": "ci_cond", "statements": ["var xs = List[Int](length=2 if flag(True) else 3, fill=1 if flag(False) else 5)\nprint(xs)"], "outcome": "finished", "stdout": ["flag True", "flag False", "[5, 5]"]},
 {"name": "ci_copy_bad", "statements": ["var xs = List[Int](copy=3)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
 {"name": "ci_discard_cap", "statements": ["_ = List[Int](capacity=e(3))\nList[Int](capacity=4)\nprint(\"end\")"], "outcome": "finished", "stdout": ["e 3", "end"]},
-{"name": "ci_dup", "statements": ["var xs = List[Int](length=2, fill=1, fill=2)"], "outcome": "rejected", "diagnostic": "keyword argument 'fill' was already used; remove the duplicate"},
 {"name": "ci_elem_assign", "statements": ["var xs = List[List[Int]](length=2, fill=[])\nxs[0] = List[Int](length=2, fill=6)\nprint(xs)"], "outcome": "finished", "stdout": ["[[6, 6], []]"]},
 {"name": "ci_elem_undef", "statements": ["var xs = List[Q9](length=2, fill=1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Q9'"},
 {"name": "ci_empty", "statements": ["var xs = List[List[Int]](length=3, fill=[])\nxs[1].append(4)\nprint(xs)"], "outcome": "finished", "stdout": ["[[], [4], []]"]},

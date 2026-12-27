@@ -83,6 +83,7 @@ call must be one that may end there. -/
 theorem checkSimple_print (prog : Program) (sig : FunDecl) (args : List Expr) :
     checkSimple prog sig (.print args) = (do
       rejectCalledVar prog "print" (typeArgs prog args)
+      rejectRaisingHole prog args
       operation (deferMatch? (some fun _ => pure ())
           ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
         (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do
@@ -100,6 +101,17 @@ theorem mapM_zipIdx {α β : Type} {f : α × Nat → CheckM β} {g : α → Che
   | x :: xs, k => by
     rw [List.zipIdx_cons, List.mapM_cons, List.mapM_cons, same, mapM_zipIdx same xs (k + 1)]
 
+/-- Without a layout among them, no argument of `print` is a subscript in the hole of a
+t-string that raises. -/
+theorem rejectRaisingHole_plain (prog : Program) {args : List Expr} (plain : (splitLayout args).1 = none) :
+    rejectRaisingHole prog args = pure () := by
+  have none (i : Nat) : isHole args i = false := by simp [isHole, plain]
+  have never : args.zipIdx.findIdx? (fun _ => false) = .none := List.findIdx?_eq_none_iff.mpr fun _ _ => rfl
+  funext s
+  cases raises : s.raises <;>
+    simp [rejectRaisingHole, none, never, raises, bind, StateT.bind, Except.bind, Pure.pure, StateT.pure, Except.pure,
+      MonadState.get, getThe, MonadStateOf.get, StateT.get]
+
 /-- Without a layout among them, no argument of `print` stands in the hole of a
 t-string. -/
 theorem checkSimple_print_plain (prog : Program) (sig : FunDecl) {args : List Expr}
@@ -113,8 +125,9 @@ theorem checkSimple_print_plain (prog : Program) (sig : FunDecl) {args : List Ex
       recordPrint) := by
   have none (i : Nat) : isHole args i = false := by simp [isHole, plain]
   have within (i : Nat) : isBetween args i = false := by simp [isBetween, plain]
-  rw [checkSimple_print, mapM_zipIdx (g := fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
+  rw [checkSimple_print, rejectRaisingHole_plain prog plain, mapM_zipIdx (g := fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
     (fun a i => by simp only [none, within, Bool.false_eq_true, ite_false])]
+  simp only [pure_bind]
 
 /-- The drops that elaboration puts around a literal argument of `print`. -/
 theorem checkPrintLiteralDrops_wrapped (prog : Program) (t : Ty) (es : List Expr)

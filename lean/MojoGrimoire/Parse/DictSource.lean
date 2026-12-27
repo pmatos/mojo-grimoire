@@ -95,6 +95,8 @@ struct Pairs:
                 var entry = self._entries._take(moves[i])
                 self._entries._put(len(self._entries), entry^)
             self._table = _tableRebuilt(self._table)
+        elif _tableLoose(self._table):
+            self._table = _tablePacked(self._table)
 
     def _add(mut self, var entry: Entry, hash: Int):
         var placed = entry^
@@ -160,7 +162,13 @@ struct Pairs:
     def popitem(mut self) raises Empty -> Entry:
         if len(self._entries) == 0:
             raise Empty()
-        var entry = self._take(_tableAt(self._table, len(self._entries) - 1))
+        var entry = self._takeLast()
+        return entry^
+
+    def _takeLast(mut self) -> Entry:
+        var i = _tableAt(self._table, len(self._entries) - 1)
+        self._table = _tablePopped(self._table, i)
+        var entry = self._entries._take(i)
         return entry^
 
     def insert(mut self, var key: K, var value: V) -> MaybeEntry:
@@ -216,15 +224,16 @@ struct Pairs:
         self._table = _tableRemoved(self._table, k)
         _ = self._entries._take(k)
 
+    def _pack(mut self):
+        self._table = _tablePacked(self._table)
+
     def _next(mut self) -> K:
-        var entry = self._nextEntry()
+        var taken = self._take(_tableAt(self._table, 0))
+        var entry = taken^
         return entry^.reap_key()
 
-    def _nextEntry(mut self) -> Entry:
-        var entry = self._take(_tableAt(self._table, 0))
-        if len(self._entries) == 0:
-            self._table = _tableCleared(self._table)
-        return entry^
+    def _changed(mut self) -> Int:
+        return 0
 "
 
 /-- What the dictionary of a function's `**k` has in another way (#1917): its keys

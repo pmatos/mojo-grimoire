@@ -109,7 +109,7 @@ theorem callOrder_eq {α β : Type} (typing : CheckM Unit) (arity : Option Check
 
 /-- Once its arguments are checked, a call of an ordinary callee that does
 not raise reads them again, loads its getters' arguments, takes what they
-transfer, checks the steps of its getters, records the places it changes, those that
+transfer, rejects a getter that raises where nothing may, checks the steps of its getters, records the places it changes, those that
 the pointers in its arguments lead to among them,
 and the body it instantiates, and gives its result. -/
 theorem finishCall_eq (prog : Program) (asRef late : Bool) {callee : Name} (sig : Signature) (args : List Expr)
@@ -128,6 +128,7 @@ theorem finishCall_eq (prog : Program) (asRef late : Bool) {callee : Name} (sig 
       leaveEdge
       let own ← changedArgs prog sig.params args
       let reached ← reachedByCall prog callee sig.params args
+      rejectOwed
       settleSteps prog order loaded
       claimSlots prog
       for q in own ++ reached do changePlace prog q

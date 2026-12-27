@@ -95,6 +95,10 @@ theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
     rw [registerReceiver head, head, bind_assoc]
     apply reads.bindExec
     rw [pure_bind]
+    have own : bodyProgram prog (initReturns fd) = prog := by
+      rw [bodyProgram, show (initReturns fd).name = "__init__" from isInit]
+      rfl
+    rw [own]
     apply (bindOutReceiver (s := sd.name) (r := ⟨base.size, []⟩) bind).bind
     rintro _ u ⟨rest, rfl, cells, bound, locations⟩
     have away := fun b hb => (locations b hb).1
