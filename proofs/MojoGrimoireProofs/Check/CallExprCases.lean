@@ -119,9 +119,12 @@ theorem builtinCall_ordinary (prog : Program) {f : Name} (args : List Expr) (err
   simp only [standardCall, List.contains_eq_mem, List.mem_cons, List.not_mem_nil, or_false, decide_eq_false_iff_not,
     not_or] at other
   have ranges : f ≠ "$rangeMore" ∧ f ≠ "$rangeNext" := by simp_all [rangeMore, rangeNext]
-  -- `split` on this match runs out of time: its tests of the name are decided first.
-  delta builtinCall builtinCall.match_1
-  simp only [other, chain, ranges, dite_false]
+  -- `split` and `simp` on this match run out of time. Each step decides its next test of
+  -- the name, which unification finds only when it may unfold the match.
+  unfold builtinCall
+  set_option smartUnfolding false in
+  repeat refine (dite_eq_right (by first
+    | exact chain | exact ranges.1 | exact ranges.2 | simp only [other, not_false_eq_true])).trans ?_
   cases err <;> first
     | rfl
     | simp only [rejectStringMethod, text]
