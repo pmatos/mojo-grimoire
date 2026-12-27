@@ -78,8 +78,8 @@ The rule that explains every recorded probe:
 5. **A literal is not a place.** Passing it to a `mut` parameter gives
    `immutablePlace` (`arg_to_mut_string`).
 6. **Escapes.** The escapes `\t`, `\n`, `\"`, `\\` and `\xHH` give their
-   character. An unknown escape is rejected with a diagnostic that has
-   no class yet (`escape_unknown`).
+   character. An unknown escape is a syntax error (`escape_unknown` in
+   `tests/parse`).
 7. **Joining.** A literal's `join` is a String's: it takes one list or
    array of `Writable & Copyable` elements (`join_single`, `join_more`,
    `join_array_var`, `join_bools`, `join_nested_var`), and gives a String

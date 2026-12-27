@@ -50,5 +50,4 @@ no names are lists, sets and dictionaries ([dict](../dict/README.md)).
 ## Where the model is behind
 
 - Another error is found first in `{…}^` (`va_xfer`) and `{…} in xs` (`untyped2_c5`).
-- `{*t}`, which the model reads as a syntax error (`nm_star`).
 - `{length=3}` is taken for the size of an allocation (`nm_length`, `nm_paren_mem`).

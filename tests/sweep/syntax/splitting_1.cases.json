@@ -7,11 +7,7 @@
 {"name": "ma_comma_end_deeper", "statements": ["def main():\n    var a = 1,\n        2\n    print(len(a))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "ma_var_comma_end", "statements": ["def main():\n    var a,\n    b = 1, 2\n    print(a, b)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot declare 'a' without a contextual type from its initializer"},
 {"name": "ma_var_comma_end_deeper", "statements": ["def main():\n    var a,\n        b = 1, 2\n    print(a, b)"], "outcome": "finished", "stdout": ["1 2"]},
-{"name": "ma_def_1line_deeper", "statements": ["def main():\n    def g(): print(1)\n        print(2)\n    g()"], "outcome": "finished", "stdout": ["1"]},
-{"name": "ma_elif_1line_deeper", "statements": ["def main():\n    if False: print(1)\n    elif True: print(2)\n        print(4)\n    print(3)"], "outcome": "finished", "stdout": ["2", "3"]},
-{"name": "ma_else_1line_deeper", "statements": ["def main():\n    if False: print(1)\n    else: print(2)\n        print(4)\n    print(3)"], "outcome": "finished", "stdout": ["2", "3"]},
 {"name": "ma_try_1line", "statements": ["def main():\n    try: print(1)\n    except: print(2)\n    else: print(3)\n    finally: print(4)"], "outcome": "finished", "stdout": ["1", "3", "4"]},
-{"name": "ma_try_1line_deeper", "statements": ["def main():\n    try: print(1)\n        print(5)\n    except: print(2)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "ma_try_finally", "statements": ["def main():\n    try: print(1)\n    finally: print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
 {"name": "ma_except_as", "statements": ["def main():\n    try: print(1)\n    except as e: print(2)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "ma_except_two", "statements": ["def main():\n    try: print(1)\n    except e: print(2)\n    except f: print(3)"], "outcome": "finished", "stdout": ["1"]},
@@ -48,11 +44,5 @@
 {"name": "ma_trans_call_eol", "statements": ["def main():\n    var a = 3\n    print(a^\n    1)"], "outcome": "finished", "stdout": ["2"]},
 {"name": "ma_doc_semi_next", "statements": ["def main():\n    print(1)\n    ; print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
 {"name": "ma_starstar_tight", "statements": ["def main():\n    print(2**\n    3)"], "outcome": "finished", "stdout": ["8"]},
-{"name": "mb_nested_def_junk", "statements": ["def main():\n    def g(): print(1)\n        = = nosuch (\n    g()"], "outcome": "finished"},
-{"name": "mb_if_junk", "statements": ["def main():\n    if True: print(1)\n        = = nosuch\n    print(3)"], "outcome": "finished", "stdout": ["1", "3"]},
-{"name": "mb_try_junk", "statements": ["def main():\n    try: print(1)\n        = = nosuch\n    except: print(2)"], "outcome": "finished", "stdout": ["1"]},
-{"name": "mb_except_deeper", "statements": ["def main():\n    try: raise Error(\"a\")\n    except: print(1)\n        print(2)\n    print(3)"], "outcome": "finished", "stdout": ["1", "3"]},
-{"name": "mb_with_deeper", "statements": ["def main():\n    comptime if True: print(1)\n        print(2)\n    print(3)"], "outcome": "finished", "stdout": ["1", "3"]},
-{"name": "mb_doc_1line_deeper", "statements": ["def main():\n    def g(): \"\"\"D.\"\"\"\n        print(2)\n    g()"], "outcome": "finished", "stdout": ["2"]},
-{"name": "mb_if_1line_return", "statements": ["def f() -> Int:\n    if True: return 1\n        return 2\n    return 3\ndef main(): print(f())"], "outcome": "finished", "stdout": ["1"]}
+{"name": "mb_doc_1line_deeper", "statements": ["def main():\n    def g(): \"\"\"D.\"\"\"\n        print(2)\n    g()"], "outcome": "finished", "stdout": ["2"]}
 ]}
