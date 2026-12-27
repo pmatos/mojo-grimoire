@@ -1,11 +1,10 @@
 # The scalar fragment
 
-Theorem `soundScalarMain` proves `SoundOnSource ScalarMain` (#32).
-It applies to every accepted source program consisting only of a parameterless main over
+Theorem `soundScalarMain` proves `ScalarMain` sound (#32),
+[under the conditions of the main theorems](covered-programs.md).
+It applies to every such accepted source program consisting only of a parameterless main over
 `Int` and `Bool`, including nested declarations, assignments, arithmetic and
-comparisons, short-circuit logic, print, branches and while loops. The
-stronger `runScalarMain` allows every interpreter stack depth as well as
-every amount of fuel. Since #33 the scalar grammar also has calls, as
+comparisons, short-circuit logic, print, branches and while loops. Since #33 the scalar grammar also has calls, as
 statements and inside expressions, and `return`, so `ScalarMain` admits a
 `main` that calls itself and returns, with no value. Both results follow
 from [programs of scalar functions](scalar-functions.md).

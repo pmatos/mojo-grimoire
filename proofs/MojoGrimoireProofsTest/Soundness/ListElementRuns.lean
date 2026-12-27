@@ -14,7 +14,7 @@ namespace MojoGrimoireTest.Soundness.ListElementRuns
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp MojoGrimoire.Parse
 open MojoGrimoire.Soundness
 
-/-- Whether `runOpFunctions` covers the program: it is in the shared
+/-- Whether `runOpWritten` covers the program: it is in the shared
 fragment, source syntax, accepted, and
 elaborated only by adding the ends of its values. -/
 private def covered (p : Program) : Bool :=
