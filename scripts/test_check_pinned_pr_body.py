@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from check_pinned_pr_body import judge, sections
+from check_pinned_pr_body import judge, names_whole, sections, stated
 
 F = "MojoGrimoire.Soundness.ListFunctions"
 V1 = F + ".v1"
@@ -77,6 +77,27 @@ class Sections(unittest.TestCase):
         self.assertEqual(next(iter(found)), "What it now covers")
 
 
+class Stated(unittest.TestCase):
+    def test_drops_the_name_and_the_colon(self):
+        self.assertEqual(
+            stated(CONTAINS, THEOREM).strip(),
+            f"∀ (prog : Program), {F} prog → {V1} prog",
+        )
+
+    def test_a_colon_in_a_binder_does_not_end_the_header(self):
+        source = f"theorem {CONTAINS} {{p : Program}} (h : {V1} p) :\n  True"
+        self.assertEqual(stated(CONTAINS, source).strip(), "True")
+
+    def test_another_declaration_states_nothing(self):
+        self.assertEqual(stated(CONTAINS, f"theorem {CONTAINS}' :\n  {V1} p"), "")
+        self.assertEqual(stated(CONTAINS, f"def {CONTAINS} : Prop := {V1} p"), "")
+
+    def test_a_name_is_found_only_whole(self):
+        self.assertTrue(names_whole(V1, f"({V1} prog)"))
+        for other in [f"{V1}0", f"{V1}.contains", f"{V1}'", f"Other.{V1}"]:
+            self.assertFalse(names_whole(V1, f"({other} prog)"), other)
+
+
 class Judge(unittest.TestCase):
     def test_a_change_that_loosens_nothing_needs_no_form(self):
         self.assertEqual(judge(BASE, BASE, ""), [])
@@ -117,6 +138,14 @@ class Judge(unittest.TestCase):
         )
         errors = judge(base, head, BODY)
         self.assertTrue(any("land it before" in e for e in errors), errors)
+
+    def test_a_containment_theorem_that_does_not_name_the_version_fails(self):
+        for says in ["True", f"∀ (prog : Program), {F} prog → {V1}0 prog"]:
+            theorem = [entry("3", f"theorem {CONTAINS} :\n  {says}")]
+            base = manifest(**{**BASE["pinned"], CONTAINS: theorem})
+            head = manifest(**{**HEAD["pinned"], CONTAINS: theorem})
+            errors = judge(base, head, BODY)
+            self.assertTrue(any("land it before" in e for e in errors), (says, errors))
 
     def test_an_unpinned_version_fails(self):
         base = manifest(**{F: [entry("1", OLD)], CONTAINS: [entry("3", THEOREM)]})
