@@ -66,6 +66,13 @@ theorem accepts_bind {α β ε} (a : Except ε α) (f : α → Except ε β) (ok
   | ok x => exact ⟨x,rfl⟩
   | error err => obtain ⟨v,h⟩ := ok; cases h
 
+/-- Both parts of checks in turn that succeed do. -/
+theorem except_parts {α β ε} {a : Except ε α} {f : α → Except ε β} {v : β} (h : (a >>= f) = .ok v) :
+    ∃ x, a = .ok x ∧ f x = .ok v := by
+  cases a with
+  | error e => cases h
+  | ok x => exact ⟨x, rfl, h⟩
+
 theorem body_signature (p : Program) (fd : FunDecl) (ph : Phase) (stage : Stage) (strict : Bool) (owner : Option (Option Name))
     (ok : ∃ r, checkBody p strict ph stage fd owner = .ok r) : checkSignature p fd = .ok () := by
   obtain ⟨_,h⟩ := accepts_bind (checkSignature p fd) _ ok
@@ -78,10 +85,36 @@ theorem free_action (p : Program) (i : Nat) (fd : FunDecl) (found : p.funs[i]? =
   simp [found]
 
 def paramStep (p : Program) (a : Param) : Except CheckError (ForInStep PUnit) := do
-  unless validParam p a do throw (typeError p a.ty)
+  unless validParam p a || onlyUnproven p a.ty do throw (typeError p a.ty)
   return .yield .unit
 
+/-- What an accepted signature names has all that the types of the library ask of their arguments. -/
+theorem signature_proven (p : Program) (fd : FunDecl) (ok : checkSignature p fd = .ok ()) :
+    provenTypes p (fd.params.map (·.ty) ++ [fd.result]) = .ok () := by
+  unfold checkSignature at ok
+  obtain ⟨_, -, ok⟩ := except_parts ok
+  obtain ⟨_, -, ok⟩ := except_parts ok
+  dsimp only at ok
+  split at ok
+  · cases ok
+  split at ok
+  rotate_left
+  · cases ok
+  split at ok
+  · cases ok
+  exact ok
+
+/-- A type that is no valid one only for want of a proof is in no accepted signature. -/
+theorem proven_not_only {p : Program} {ts : List Ty} (ok : provenTypes p ts = .ok ()) {t : Ty} (mem : t ∈ ts) :
+    onlyUnproven p t = false := by
+  unfold provenTypes at ok
+  split at ok
+  · cases ok
+  · next none =>
+    simp only [onlyUnproven, List.findSome?_eq_none_iff.mp none t mem, Option.isSome_none, Bool.and_false]
+
 theorem signature_types (p : Program) (fd : FunDecl) (ok : checkSignature p fd = .ok ()) (a : Param) (mem : a ∈ fd.params) : validParam p a = true := by
+  have proven := proven_not_only (signature_proven p fd ok) (List.mem_append_left _ (List.mem_map.mpr ⟨a, mem, rfl⟩))
   cases d : checkDistinct (fd.params.map Param.name) with
   | error err => simp only [checkSignature,d] at ok; cases ok
   | ok uv =>
@@ -92,11 +125,11 @@ theorem signature_types (p : Program) (fd : FunDecl) (ok : checkSignature p fd =
       obtain ⟨_,h⟩ := accepts_bind loop _ ⟨(),ok⟩
       exact h
     have only (x : Param) (_ : x ∈ fd.params) (out : ForInStep PUnit) (yes : paramStep p x = .ok out) : out = .yield .unit := by
-      cases h : validParam p x <;> simp only [paramStep,h] at yes <;> cases yes
+      cases h : validParam p x || onlyUnproven p x.ty <;> simp only [paramStep,h] at yes <;> cases yes
       rfl
     have step := ((list_steps fd.params (paramStep p) only).mp okLoop) a mem
     cases h : validParam p a with
-    | false => simp only [paramStep,h] at step; cases step
+    | false => simp only [paramStep, h, proven, Bool.or_self] at step; cases step
     | true => rfl
 
 end MojoGrimoire.Check.TempPrefixPreservation
