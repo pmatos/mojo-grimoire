@@ -20,7 +20,7 @@ theorem checkedParamAssignment {prog : Program} {fd : FunDecl} {s mid : Check.St
     (noView : isView p.ty = false) (origins : RefFacts.VarOrigins s.vars)
     (mode : checkExprAs prog false e false (some (.var p.name)) = checkExpr prog e)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none) (fixed : ∀ t, P t → fixedTy t = true)
-    (checks : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) P)
+    (checks : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩) P)
     (step : (checkSimple prog fd (.assign (.var p.name) e)).run s = .ok ((), mid)) :
     P p.ty ∧ mid = {s with changes := mid.changes} := by
   have views : ∀ u k, p.ty ≠ .listIter u (.view k) := by
@@ -48,7 +48,7 @@ theorem checkedInitializerParam {prog : Program} {fd : FunDecl} {s mid : Check.S
     (noView : isView p.ty = false)
     (mode : checkExprAs prog false e false (some (.var p.name)) = checkExpr prog e)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none) (fixed : ∀ t, P t → fixedTy t = true)
-    (checks : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) P)
+    (checks : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩) P)
     (step : (checkSimple prog fd (.assign (.var p.name) e)).run s = .ok ((), mid)) :
     P p.ty ∧ mid = {s with changes := mid.changes} ∧ ReceiverFrame name ps mid v := by
   obtain ⟨post, update⟩ := checkedParamAssignment (frame.param mem) mutableParam noView frame.origins

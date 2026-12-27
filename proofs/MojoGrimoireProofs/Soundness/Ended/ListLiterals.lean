@@ -44,11 +44,11 @@ theorem operand_standing {e : Expr} {l : Option Late} {s S : St} (acc : operand 
 
 omit [NoCopies q] in
 /-- The elements of a literal are evaluated in turn. -/
-theorem elementsStep {n : Nat} (O : OperandOk q n) (st st' : Bool) (args : List Expr) : ∀ {h h' : Held} {ls : List (Option Late)} (made Made : List Operand)
+theorem elementsStep {n : Nat} (O : OperandOk q n) (st st' : Bool) (args : List Expr) : ∀ {h h' : Held} {ls : List (Option Late)} (made Made : List (Operand × Expr))
     (_ : written q h args = some (h', ls)) {s S : St} (_ : Good s S) (_ : Scope s.store S.store h env),
-    Sim t T (operandsReleasing.go (evalOperand q n env · st) args made)
-      (fun N => operandsReleasing.go (evalOperand (stripProgram q) N env · st') (stripExprs args) Made) s S
-      fun os Os s' S' => ∃ xs Xs, os = made.reverse ++ xs ∧ Os = Made.reverse ++ Xs ∧ Opers Eq s'.store S'.store h' env ls xs Xs ∧
+    Sim t T (operandsReleasing.go env (evalOperand q n env · st) args made)
+      (fun N => operandsReleasing.go env (evalOperand (stripProgram q) N env · st') (stripExprs args) Made) s S
+      fun os Os s' S' => ∃ xs Xs, os = made.reverse.map (·.1) ++ xs ∧ Os = Made.reverse.map (·.1) ++ Xs ∧ Opers Eq s'.store S'.store h' env ls xs Xs ∧
         Moves h h' env s.store S.store s'.store S'.store := by
   induction args with
   | nil =>
@@ -66,7 +66,7 @@ theorem elementsStep {n : Nat} (O : OperandOk q n) (st st' : Bool) (args : List 
     rw [stripExprs]
     simp only [operandsReleasing.go, (operand_standing k₁ sc st).1, (operand_standing k₁ sc st').2]
     refine (Sim.releasing (O k₁ g sc)).bind fun o o' s' S' g ⟨p, m⟩ => ?_
-    refine (ih (o :: made) (o' :: Made) k₂ g m.scope).weaken fun os Os s' S' g ⟨xs, Xs, e, e', ps, m'⟩ => ?_
+    refine (ih ((o, a) :: made) ((o', stripExpr a) :: Made) k₂ g m.scope).weaken fun os Os s' S' g ⟨xs, Xs, e, e', ps, m'⟩ => ?_
     exact ⟨o :: xs, o' :: Xs, by simp [e], by simp [e'], .cons rfl rfl (p.move m') ps, m.trans m'⟩
 
 theorem packed_each {prog : Program} [NoCopies prog] (n : Nat) (ev : Evaluators) (t : Option Ty) {vs ws : List Value} (e : Each Eq vs ws) :
@@ -82,7 +82,7 @@ theorem literalStep {n : Nat} (O : OperandOk q n) : LiteralOk q n := by
   intro env h h' h'' es ls s S t T u u' st st' k k' g sc
   unfold literalOf operandsReleasing
   refine (elementsStep O st st' es [] [] k g sc).bind fun os Os s' S' g ⟨xs, Xs, e, e', ps, m⟩ => ?_
-  simp only [List.reverse_nil, List.nil_append] at e e'
+  simp only [List.reverse_nil, List.map_nil, List.nil_append] at e e'
   subst e e'
   have ranks := ps.ranks (rank := Operand.literalRank) fun x o e r => by subst e; cases x <;> simp_all [Operand.rank, Operand.literalRank]
   unfold Interp.literalOf movedElement literalValue literalValues

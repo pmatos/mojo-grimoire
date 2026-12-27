@@ -19,17 +19,18 @@ def CheckReads {α : Type} (x : CheckM α) (s : Check.State) (post : α → Prop
 
 /-- How the operation that the checker is in reads its operands: whether an
 operand's late getters wait for the operation, where the changes that wait
-start, and whether a list literal stands. -/
+start, whether a list literal stands, and whether such a getter raises where nothing may. -/
 structure Booking where
   slotted : Bool
   slotFrom : Nat
   standing : Bool
+  owed : Bool
 
 /-- The state `s` inside an operation booked as `k`. Checking an operand
 gives the same in each, since an operand of the fragment has no late getter
 and no list literal. -/
 abbrev booked (s : Check.State) (k : Booking) : Check.State :=
-  {s with slotted := k.slotted, slotFrom := k.slotFrom, standing := k.standing}
+  {s with slotted := k.slotted, slotFrom := k.slotFrom, standing := k.standing, owed := k.owed}
 
 namespace CheckReads
 
@@ -257,12 +258,12 @@ theorem deferTail {α β : Type} {x : CheckM α} {y : α → CheckM β} {s} {P :
 them once they are closed again. In between no change waits for it: its
 operands defer none. -/
 theorem operation {α β : Type} {x : CheckM α} {f : α → CheckM β} {s : Check.State} {P Q}
-    (h : CheckReads x {s with slotted := true, slotFrom := s.deferred.size} P)
-    (k : ∀ a, P a → CheckReads (f a) {s with slotFrom := s.deferred.size} Q) :
+    (h : CheckReads x {s with slotted := true, slotFrom := s.deferred.size, owed := false} P)
+    (k : ∀ a, P a → CheckReads (f a) {s with slotFrom := s.deferred.size, owed := false} Q) :
     CheckReads (Check.operation x f) s Q := by
   intro c b s' ok
-  change (x {{s with slotted := true, slotFrom := s.deferred.size} with changes := c}).bind _ = _ at ok
-  cases hx : x {{s with slotted := true, slotFrom := s.deferred.size} with changes := c} with
+  change (x {{s with slotted := true, slotFrom := s.deferred.size, owed := false} with changes := c}).bind _ = _ at ok
+  cases hx : x {{s with slotted := true, slotFrom := s.deferred.size, owed := false} with changes := c} with
   | error err => simp [hx, Except.bind] at ok
   | ok pair =>
     obtain ⟨a, sa⟩ := pair
@@ -270,17 +271,58 @@ theorem operation {α β : Type} {x : CheckM α} {f : α → CheckM β} {s : Che
     rw [hx] at ok
     change (f a {sa with slotted := s.slotted}).bind _ = _ at ok
     have at' : ({sa with slotted := s.slotted} : Check.State) =
-        {{s with slotFrom := s.deferred.size} with changes := sa.changes} := by rw [eq]
+        {{s with slotFrom := s.deferred.size, owed := false} with changes := sa.changes} := by rw [eq]
     rw [at'] at ok
-    cases hf : f a {{s with slotFrom := s.deferred.size} with changes := sa.changes} with
+    cases hf : f a {{s with slotFrom := s.deferred.size, owed := false} with changes := sa.changes} with
     | error err => simp [hf, Except.bind] at ok
     | ok pair =>
       obtain ⟨b', sb⟩ := pair
       obtain ⟨eq', hb⟩ := k a ha sa.changes b' sb hf
+      have free : sb.owed = false := by rw [eq']
       rw [hf] at ok
-      change Except.ok (b', {sb with slotFrom := s.slotFrom}) = _ at ok
+      have reads : Check.rejectOwed sb = .ok ((), sb) := by
+        simp [Check.rejectOwed, free, Bind.bind, StateT.bind, Except.bind, Pure.pure, StateT.pure, Except.pure,
+          MonadState.get, getThe, MonadStateOf.get, StateT.get]
+      replace ok : Except.ok (ε := CheckError) (b', {sb with slotFrom := s.slotFrom, owed := s.owed || sb.owed}) = .ok (b, s') := by
+        cases slots : s.slotted <;> simp only [slots] at ok
+        · change (Check.rejectOwed sb).bind _ = _ at ok
+          rw [reads] at ok
+          exact ok
+        · exact ok
       cases ok
-      exact ⟨by rw [eq'], hb⟩
+      exact ⟨by rw [free, Bool.or_false, eq'], hb⟩
+
+/-- Running with other late getters waiting reads the state when the check does. -/
+theorem slotted {α : Type} {x : CheckM α} {s : Check.State} {P} (b : Bool)
+    (h : CheckReads x {s with slotted := b} P) : CheckReads (withSlotted b x) s P := by
+  intro c a s' ok
+  change (x {{s with slotted := b} with changes := c}).bind _ = _ at ok
+  cases hx : x {{s with slotted := b} with changes := c} with
+  | error err => simp [hx, Except.bind] at ok
+  | ok pair =>
+    obtain ⟨a', t⟩ := pair
+    obtain ⟨eq, ha⟩ := h c a' t hx
+    rw [hx] at ok
+    cases ok
+    exact ⟨by rw [eq], ha⟩
+
+/-- Rejecting an operand that raises where nothing may reads the state. -/
+theorem rejectOwed (s : Check.State) : CheckReads Check.rejectOwed s fun _ => True := by
+  unfold Check.rejectOwed
+  refine bindGet fun c => ?_
+  split
+  · exact fail _
+  · exact pure s trivial
+
+/-- A check that some states skip reads the state when it and what follows do. -/
+theorem unlessBind {α : Type} {c : Prop} [Decidable c] {x : CheckM Unit} {rest : CheckM α} {s : Check.State} {P}
+    (h : CheckReads x s fun _ => True) (k : CheckReads rest s P) : CheckReads (do
+      unless c do x
+      rest) s P := by
+  dsimp only
+  split
+  · exact k
+  · exact bind h fun _ _ => k
 
 /-- A check of an argument reads the state when it does wherever a list
 literal that stands may hold the argument. -/

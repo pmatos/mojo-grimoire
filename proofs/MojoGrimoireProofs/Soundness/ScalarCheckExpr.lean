@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Check.OperatorNames
+import MojoGrimoireProofs.Soundness.FilledNames
 import MojoGrimoireProofs.Soundness.ScalarBinaryOperands
 import MojoGrimoireProofs.Soundness.ListIndexCheck
 
@@ -91,7 +92,7 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {P : List (Name × Ty)} 
   have fa := opArg_of_expr ha
   have fb := opArg_of_expr hb
   have vb' (ref : Bool) : CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b) :=
-    vb ⟨s.slotted, s.slotFrom, s.standing⟩ ref
+    vb ⟨s.slotted, s.slotFrom, s.standing, s.owed⟩ ref
   have noList (t es) : b ≠ .list t es := fun eq => by subst eq; simp [opExpr] at hb
   unfold checkBinary
   rw [scalarHeldLeft fa fb]
@@ -142,7 +143,7 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {P : List (Name × Ty)} 
     intro _ _
     split
     · next short =>
-      exact wrap (CheckReads.pure s (.short typed nca (Bool.and_eq_true_iff.mp short).2))
+      exact wrap (CheckReads.pure s (.short typed nca (Bool.and_eq_true_iff.mp short).2 (opArg_fills fb)))
     · apply CheckReads.bind (markReads s)
       intro ka _
       apply wrap
@@ -187,10 +188,11 @@ theorem scalarBinaryReads {prog : Program} {P : List (Name × Ty)} {s : Check.St
   rw [checkExprAs, checkBinaryTemps]
   dsimp only
   split
-  · exact binaryOperandReads fragment ha hb (va ⟨s.slotted, s.slotFrom, s.standing⟩) vb _ _ _ false (binaryMethod_ordinary op)
-      (sourceLogicTemps (opArg_of_expr hb) noTemps)
+  · exact CheckReads.slotted false (binaryOperandReads (s := {s with slotted := false}) fragment ha hb
+      (va ⟨false, s.slotFrom, s.standing, s.owed⟩) (fun k ref => vb k ref) _ _ _ false (binaryMethod_ordinary op)
+      (sourceLogicTemps (opArg_of_expr hb) noTemps))
   · apply CheckReads.operation (binaryOperandReads
-      (s := {s with slotted := true, slotFrom := s.deferred.size}) fragment ha hb (va ⟨true, s.deferred.size, s.standing⟩)
+      (s := {s with slotted := true, slotFrom := s.deferred.size, owed := false}) fragment ha hb (va ⟨true, s.deferred.size, s.standing, false⟩)
       (fun k ref => vb k ref) _ _ _ true (binaryMethod_ordinary op) id)
     intro t typed
     have still (e : Expr) (mem : e ∈ [a, b]) := (actualStill (P := P) (a := e) (.inl (by
@@ -199,6 +201,8 @@ theorem scalarBinaryReads {prog : Program} {P : List (Name × Ty)} {s : Check.St
       · rw [List.mem_singleton.mp mem]; exact opArg_of_expr hb))).2
     unfold settleOperands
     simp only [bind_assoc]
+    apply CheckReads.bind (CheckReads.rejectOwed _)
+    intro _ _
     apply CheckReads.bind (settleStill still _ (Nat.le_refl _))
     intro _ _
     apply CheckReads.bind (claimReads prog (Nat.le_refl _))
@@ -245,7 +249,7 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
           · intro t es eq; subst i; simp [opExpr] at h
           · intro str eq; subst i; simp [opExpr] at h
           · exact opExpr_notConstruct h.2
-          · exact ih s ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega)
+          · exact fun k => ih (booked s k) ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega)
               (opArg_of_expr h.2) avoid.2
         | _ => simp [opArg, opExpr, fieldRead] at h
       | transferred q => simp [opArg, opExpr, fieldRead] at h
@@ -265,14 +269,14 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
             exact plainElement (s := booked s k) ⟨mode.phase, mode.quiet⟩ locals ha.1 field.1
               (fun t es eq => by subst i; simp [opExpr] at field) (fun str eq => by subst i; simp [opExpr] at field)
               (opExpr_notConstruct field.2)
-              (ih (booked s k) ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega) (opArg_of_expr field.2) ha.2)
+              (fun k => ih (booked s k) ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega) (opArg_of_expr field.2) ha.2)
           | _ => simp [opArg, opExpr, fieldRead] at field)
         asRef false none false
     · simp only [Expr.unary.sizeOf_spec] at lt
       have plain : noCast op = true := by
         simp only [opArg, opExpr, Bool.and_eq_true] at h
         exact h.1
-      exact scalarUnaryReads asRef plain ha (ih s mode noTemps locals a (by omega) (opArg_of_expr ha)
+      exact scalarUnaryReads asRef plain ha (ih {s with slotted := false} ⟨mode.phase, mode.quiet⟩ noTemps locals a (by omega) (opArg_of_expr ha)
         (by simpa [opListUses] using avoid) _)
     · simp only [Expr.binary.sizeOf_spec] at lt
       obtain ⟨va, vb⟩ := Bool.and_eq_true_iff.mp (by simpa [opListUses] using avoid)

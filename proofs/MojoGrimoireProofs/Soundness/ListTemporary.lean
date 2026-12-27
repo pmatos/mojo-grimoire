@@ -27,7 +27,7 @@ theorem prepareArg_listTemporary_order (prog : Program) (env : Env) (u : Ty) (es
     (do
       let p ← prepareArg prog env locate (evalOperand prog (fuel + 1) env) result copyResult prm a
       intElemArg prog env prm a p) = (do
-        let o ← nested 1 do pure (Operand.literal (← operandsReleasing (evalOperand prog fuel env · false) es) (literalTy prog env a) [])
+        let o ← nested 1 do pure (Operand.literal (← operandsReleasing env (evalOperand prog fuel env · false) es) (literalTy prog env a) [])
         pure (.temp o)) := by
   have ref : passedByValue prog ⟨.read, name, .list u⟩ = false := by rfl
   dsimp only
@@ -56,7 +56,7 @@ theorem prepareArg_listTemporary {prog : Program} {vars : List VarState} {env : 
   | succ n =>
     dsimp only
     rw [prepareArg_listTemporary_order]
-    have evaluated : RunsAs (do pure (Operand.literal (← operandsReleasing (evalOperand prog n env · false) es) (literalTy prog env (.list (.list u) es)) [])) m
+    have evaluated : RunsAs (do pure (Operand.literal (← operandsReleasing env (evalOperand prog n env · false) es) (literalTy prog env (.list (.list u) es)) [])) m
         (fun o after => Overwrites env m.store after.store ∧ ∃ os t, o = .literal os t [] ∧
           os.length = es.length ∧ ∀ x ∈ os, OperandAt after.store u x) := by
       refine (operandsScalar (calls.mono (Nat.le_succ n)) es m frame typed

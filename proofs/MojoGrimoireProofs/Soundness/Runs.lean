@@ -141,24 +141,62 @@ theorem Executes.runs {α : Type} {x : EvalM α} {m : Machine} {post : α → Ar
   | ok a => exact prior
   | error sig => exact prior
 
+/-- From every machine, `x'` ends as `x` does, unless `x` raises an error of the program. -/
+def Unraised {α : Type} (x x' : EvalM α) : Prop :=
+  ∀ ⦃m r s⦄, x.solo m = (r, s) → (∀ w u, r ≠ .error (.raised w u)) → x'.solo m = (r, s)
+
+theorem Unraised.refl {α : Type} (x : EvalM α) : Unraised x x := fun _ _ _ e _ => e
+
+/-- What is released when a run raises plays no part otherwise. -/
+theorem Unraised.releasing {α : Type} (release : EvalM Unit) (x : EvalM α) : Unraised x (Interp.releasing release x) := by
+  intro m r s e no
+  unfold Interp.releasing
+  rw [runReadBind]
+  change (tryCatch x _ : EvalM α).solo m = _
+  rw [runTryCatch, e]
+  case exits => exact fun _ => rfl
+  cases r with
+  | ok a => rfl
+  | error sig =>
+    cases sig with
+    | raised w u => exact (no w u rfl).elim
+    | _ => rfl
+
+/-- Two runs in turn, each of which ends as another does unless that one raises. -/
+theorem Unraised.bind {α β : Type} {x x' : EvalM α} {f f' : α → EvalM β} (first : Unraised x x')
+    (next : ∀ a, Unraised (f a) (f' a)) : Unraised (x >>= f) (x' >>= f') := by
+  intro m r s e no
+  rw [runReadBind] at e ⊢
+  generalize h : x.solo m = p at e
+  obtain ⟨q, m'⟩ := p
+  cases q with
+  | ok a => rw [first h nofun]; exact next a e no
+  | error sig =>
+    cases e
+    rw [first h fun w u same => by cases same; exact no w u rfl]
+
+/-- A run that raises nothing is also one of a computation that ends as it does unless it raises. -/
+theorem RunsAs.unraised {α : Type} {x x' : EvalM α} {m : Machine} {post : α → Machine → Prop} (run : RunsAs x m post)
+    (alike : Unraised x x') : RunsAs x' m post := by
+  intro depth writable
+  have prior := run depth writable
+  generalize h : x.solo {m with depth, deferred := []} = p at prior
+  rw [alike h fun w u e => by obtain ⟨r, s⟩ := p; cases e; exact prior.1.elim]
+  exact prior
+
+/-- A run whose result is computed from another's describes that one. -/
+theorem RunsAs.unmap {α β : Type} {f : α → β} {x : EvalM α} {m : Machine} {post : β → Machine → Prop}
+    (run : RunsAs (f <$> x) m post) : RunsAs x m fun a s => post (f a) s := by
+  intro depth writable
+  have prior := run depth writable
+  rw [map_eq_pure_bind, runReadBind] at prior
+  generalize x.solo {m with depth, deferred := []} = p at prior ⊢
+  obtain ⟨r, s⟩ := p
+  cases r <;> exact prior
+
 /-- Releasing temporaries when a run raises changes nothing in a run that
 raises no error. -/
 theorem RunsAs.releasing {α : Type} {x : EvalM α} {release : EvalM Unit} {m : Machine} {post : α → Machine → Prop}
-    (run : RunsAs x m post) : RunsAs (releasing release x) m post := by
-  intro depth writable
-  unfold Interp.releasing
-  rw [runReadBind]
-  change RunEnd m depth post ((tryCatch x _ : EvalM α).solo {m with depth, deferred := []})
-  rw [runTryCatch]
-  case exits => exact fun _ => rfl
-  have prior := run depth writable
-  generalize x.solo {m with depth, deferred := []} = res at prior ⊢
-  obtain ⟨r, s⟩ := res
-  cases r with
-  | ok a => exact prior
-  | error sig =>
-    cases sig with
-    | raised e => exact prior.1.elim
-    | _ => exact prior
+    (run : RunsAs x m post) : RunsAs (releasing release x) m post := run.unraised (.releasing release x)
 
 end MojoGrimoire.Soundness

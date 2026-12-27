@@ -25,6 +25,30 @@ theorem tempsIn_none {args : List Expr} (none : tempsList args = []) : ∀ a ∈
     | head => exact none.1
     | tail _ hb => exact ih none.2 b hb
 
+mutual
+/-- The other run fills no hidden variable: `stripExpr` erases them. -/
+theorem tempsIn_strip : ∀ e : Expr, tempsIn (stripExpr e) = []
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => by simp only [stripExpr, tempsIn]
+  | .place p | .transfer p | .copy p => by simp only [stripExpr, tempsIn, rootTemps_strip p]
+  | .call _ args | .list _ args | .listInit _ args => by simp only [stripExpr, tempsIn, tempsList_strip args]
+  | .method p _ args => by simp only [stripExpr, tempsIn, rootTemps_strip p, tempsList_strip args, List.append_nil]
+  | .unary _ a => by simp only [stripExpr, tempsIn, tempsIn_strip a]
+  | .binary _ a b => by simp only [stripExpr, tempsIn, tempsIn_strip a, tempsIn_strip b, List.append_nil]
+  | .callValue _ c args => by simp only [stripExpr, tempsIn, tempsIn_strip c, tempsList_strip args, List.append_nil]
+  | .withDrops e _ _ _ | .temp _ e => by simp only [stripExpr, tempsIn_strip e]
+
+@[inherit_doc tempsIn_strip]
+theorem rootTemps_strip : ∀ p : Place, rootTemps (stripPlace p) = []
+  | .var _ => by simp only [stripPlace, rootTemps]
+  | .deref _ e => by simp only [stripPlace, rootTemps, tempsIn_strip e]
+  | .field p _ | .index p _ | .transferred p => by simp only [stripPlace, rootTemps, rootTemps_strip p]
+
+@[inherit_doc tempsIn_strip]
+theorem tempsList_strip : ∀ es : List Expr, tempsList (stripExprs es) = []
+  | [] => by simp only [stripExprs, tempsList]
+  | e :: es => by simp only [stripExprs, tempsList, tempsIn_strip e, tempsList_strip es, List.append_nil]
+end
+
 theorem callTemps_none {f : Name} {args : List Expr} {post : List Place} (none : tempsList args = [] ∨ post = []) :
     NoTemps (callTemps (.call f args) post) := by
   unfold callTemps

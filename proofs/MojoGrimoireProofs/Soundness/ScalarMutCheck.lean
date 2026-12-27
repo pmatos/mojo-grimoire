@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.ScalarLocCheck
+import MojoGrimoireProofs.Check.BareLocations
 import MojoGrimoireProofs.Check.ChangeRecords
 import MojoGrimoireProofs.Check.LocationReads
 import MojoGrimoireProofs.Soundness.ArgumentReads
@@ -93,10 +94,10 @@ theorem joinedLocationArg {prog : Program} {P : List (Name × Ty)} {s : Check.St
     (own : prm.name = joinedParam) (field : opArg prog P a = true ∨ ∃ p, a = .place p)
     (later : CheckReads (locationArgs prog prms rest) s (fun locs =>
       PassedShapes rest prms → (∀ v ∈ s.vars, CallShape v.access) → Check.RefFacts.VarOrigins s.vars →
-        List.Sublist ((mutNames rest prms).map (mutLoc s.vars)) locs)) :
+        List.Sublist ((mutNames rest prms).map (mutLoc s.vars)) (locs.map PassedLoc.bare))) :
     CheckReads (locationArgs prog (prm :: prms) (a :: rest)) s (fun locs =>
       PassedShapes (a :: rest) (prm :: prms) → (∀ v ∈ s.vars, CallShape v.access) → Check.RefFacts.VarOrigins s.vars →
-        List.Sublist ((mutNames (a :: rest) (prm :: prms)).map (mutLoc s.vars)) locs) := by
+        List.Sublist ((mutNames (a :: rest) (prm :: prms)).map (mutLoc s.vars)) (locs.map PassedLoc.bare)) := by
   rw [Check.locationArgs_joined _ _ _ _ _ own param.2.2.2]
   apply CheckReads.bind later
   intro locs hlocs
@@ -146,7 +147,7 @@ theorem joinedLocationArg {prog : Program} {P : List (Name × Ty)} {s : Check.St
     have h := field.resolve_right place
     have forms := opArg_forms h
     have finish : PassedShapes (a :: rest) (prm :: prms) → (∀ v ∈ s.vars, CallShape v.access) →
-        Check.RefFacts.VarOrigins s.vars → List.Sublist ((mutNames (a :: rest) (prm :: prms)).map (mutLoc s.vars)) locs := by
+        Check.RefFacts.VarOrigins s.vars → List.Sublist ((mutNames (a :: rest) (prm :: prms)).map (mutLoc s.vars)) (locs.map PassedLoc.bare) := by
       intro shaped sh wh
       rw [notMut fun isMut => by
         obtain ⟨x, eq⟩ := shaped.head isMut
@@ -162,7 +163,7 @@ theorem joinedLocationArg {prog : Program} {P : List (Name × Ty)} {s : Check.St
       rintro _ (rfl | rfl) <;> exact CheckReads.pure _ finish
 
 /-- The locations include the variables passed `mut`, in order, each as
-the variable it reaches. A borrowed struct may add a location. -/
+the variable it reaches, whatever its parameter is named. A borrowed struct may add a location. -/
 theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.State}
     (fragment : OpFunctions prog) :
     ∀ (params : List Param) (args : List Expr),
@@ -170,7 +171,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
       (∀ a ∈ args, opArg prog P a = true ∨ ∃ p, a = .place p) →
       CheckReads (locationArgs prog params args) s (fun locs =>
         PassedShapes args params → (∀ v ∈ s.vars, CallShape v.access) → Check.RefFacts.VarOrigins s.vars →
-          List.Sublist ((mutNames args params).map (mutLoc s.vars)) locs)
+          List.Sublist ((mutNames args params).map (mutLoc s.vars)) (locs.map PassedLoc.bare))
   | [], args, _, _ => by
     rw [Check.locationArgs_nil]
     exact CheckReads.pure _ fun _ _ _ => by cases args <;> exact .slnil
@@ -238,7 +239,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
           exact notPlace _ eq
       have none := nonPlaceLoc (s := s) fragment h notPlace prm locs
       have finish : ∀ r, r = locs → PassedShapes (a :: rest) (prm :: prms) → (∀ v ∈ s.vars, CallShape v.access) →
-          Check.RefFacts.VarOrigins s.vars → List.Sublist ((mutNames (a :: rest) (prm :: prms)).map (mutLoc s.vars)) r := by
+          Check.RefFacts.VarOrigins s.vars → List.Sublist ((mutNames (a :: rest) (prm :: prms)).map (mutLoc s.vars)) (r.map PassedLoc.bare) := by
         rintro _ rfl shaped sh wh
         rw [same shaped]
         exact hlocs shaped.tail sh wh

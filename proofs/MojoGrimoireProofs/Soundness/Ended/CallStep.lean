@@ -110,19 +110,14 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       obtain ⟨h₃, k₃, k₄⟩ := k₃
       rw [drops_append] at k₄
       obtain ⟨h₄, k₄, k₅⟩ := Option.bind_eq_some_iff.mp k₄
-      obtain ⟨hid, no, e⟩ := evalCall_print (env := env) plain (written_unmarked k₁).1 pre early post (.inl temps) k d n
-      obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_print (env := env) (args := stripExprs args) (strip_plain plain) (written_unmarked k₁).2 [] [] [] (.inr rfl)
+      obtain ⟨hid, no, e⟩ := evalCall_print (env := env) plain pre early post temps k d n
+      obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_print (env := env) (args := stripExprs args) (strip_plain plain) [] [] [] (tempsList_strip args)
         (by rw [strip_findFun, k]; rfl) D N
       rw [e]
       simp only [fun N => (right N).2]
-      refine Sim.level (Sim.bind (Sim.turn g) fun _ _ _ _ _ ⟨e, e'⟩ => ?_)
-      subst e e'
-      refine (writtenStep (oks n (Nat.le_refl _)).2.2.1 k₁ k₂ g sc _ _).bind fun r r' s' S' g ⟨e, f, f', m⟩ => ?_
-      rw [e]
-      simp only [destroyWritten_flat f, destroyWritten_flat f']
-      refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.writeText g fun _ _ _ => ⟨rfl, rfl⟩) fun _ _ s'' S'' g ⟨e, e'⟩ => ?_
-      rw [← e, ← e'] at m
-      simp only [pure_bind]
+      refine Sim.level ?_
+      refine (printLineStep (oks n (Nat.le_refl _)).2.2.1 k₁ k₂ g sc _ _).bind fun r r' s'' S'' g ⟨f, f', m⟩ => ?_
+      simp only [destroyWritten_flat f, destroyWritten_flat f', pure_bind]
       refine Sim.bindLeft (ownDropAll m.scope k₃ n) fun _ st f₁ => ?_
       refine Sim.bindRight detDropNone ?_
       refine Sim.bind ((finishSim (s₀ := { s'' with store := st }) (S₀ := S'') (f₁.good g rfl rfl).size f₁.scope (f₁.good g rfl rfl) (.refl f₁.scope) k₄
@@ -165,7 +160,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       refine Sim.level ?_
       have start := g
       refine ((argsStep (plain_method plain) args oks params k₁ g sc [] [])).bind fun qs Qs s' S' g ⟨qs', Qs', e, e', as, m⟩ => ?_
-      simp only [List.reverse_nil, List.nil_append] at e e'
+      simp only [List.reverse_nil, List.map_nil, List.nil_append] at e e'
       subst e e'
       refine (simArgs g m.scope as k₂ k₃ n).bind fun vs Vs s₁ S₁ g₁ ⟨e, given, ⟨ys, Ys⟩, e', f₁⟩ => ?_
       subst e e'

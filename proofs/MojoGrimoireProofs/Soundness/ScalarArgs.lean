@@ -156,7 +156,7 @@ read, from the machine `m`, then the temporary of an `Int`'s element is
 made, if it is one, and the others, left to right, from the machine it
 leaves. -/
 theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param} {a : Expr}
-    {rest : List Expr} {acc : List Pending} {n : Nat} {m : Machine} {P : Pending → Machine → Prop}
+    {rest : List Expr} {acc : List (Pending × Expr)} {n : Nat} {m : Machine} {P : Pending → Machine → Prop}
     {post : List Pending → Machine → Prop}
     {callee : Name} (setter : setterCallee callee = false) (maker : isCopyMaker callee = false) (notRef : prm.conv ≠ .ref)
     (still : a.moved? = none) (made : a.copied? = none)
@@ -166,7 +166,7 @@ theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param}
           | 0 => fail .outOfFuel
           | k + 1 => evalResult prog k env a) prm a
       intElemArg prog env prm a p) m P)
-    (later : ∀ p s, P p s → RunsAs (evalArgs prog n env prms rest (p :: acc) callee) s post) :
+    (later : ∀ p s, P p s → RunsAs (evalArgs prog n env prms rest ((p, a) :: acc) callee) s post) :
     RunsAs (evalArgs prog (n + 1) env (prm :: prms) (a :: rest) acc callee) m post := by
   rw [evalArgs]
   have ref : (prm.conv == .ref) = false := by simpa using notRef
@@ -181,8 +181,8 @@ theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param}
 
 /-- Once every argument is evaluated, the evaluated arguments are given
 in the order of the arguments, and nothing changes. -/
-theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m : Machine} {callee : Name}
-    {post : List Pending → Machine → Prop} (h : post acc.reverse m) :
+theorem argsDone {prog : Program} {env : Env} {acc : List (Pending × Expr)} {n : Nat} {m : Machine} {callee : Name}
+    {post : List Pending → Machine → Prop} (h : post (acc.reverse.map (·.1)) m) :
     RunsAs (evalArgs prog (n + 1) env [] [] acc callee) m post :=
   (RunsAs.pure h).nested 1
 

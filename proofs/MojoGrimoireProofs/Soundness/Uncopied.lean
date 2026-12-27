@@ -48,31 +48,54 @@ theorem uncopied_args {args : List Expr} (h : ∀ a ∈ args, Uncopied a) (prog 
   (List.map_congr_left fun a mem => (h a mem).evaluated prog n env).trans (List.map_id _)
 
 /-- The operands of a new struct depend only on what each argument gives. -/
-theorem fieldwiseValue_same {prog : Program} {sd : StructDecl} {operand operand' : Expr → EvalM Operand}
+theorem fieldwiseValue_same {prog : Program} {env : Env} {sd : StructDecl} {operand operand' : Expr → EvalM Operand}
     {load : Ty → Operand → EvalM Value} {destroy : Value → EvalM Unit} {args : List Expr} {call : GetterCall} {turns : List Nat}
     (same : ∀ a ∈ args, operand a = operand' a) :
-    fieldwiseValue prog sd operand load destroy args call turns = fieldwiseValue prog sd operand' load destroy args call turns := by
-  have go : ∀ (es : List Expr) (made : List Operand), (∀ a ∈ es, operand a = operand' a) →
-      operandsReleasing.go operand es made = operandsReleasing.go operand' es made := by
+    fieldwiseValue prog env sd operand load destroy args call turns = fieldwiseValue prog env sd operand' load destroy args call turns := by
+  have go : ∀ (es : List Expr) (made : List (Operand × Expr)), (∀ a ∈ es, operand a = operand' a) →
+      operandsReleasing.go env operand es made = operandsReleasing.go env operand' es made := by
     intro es
     induction es with
     | nil => intro _ _; rfl
     | cons e es ih =>
       intro made all
-      simp only [operandsReleasing.go, all e (.head _), fun o => ih (o :: made) fun a mem => all a (.tail _ mem)]
+      simp only [operandsReleasing.go, all e (.head _), fun o => ih ((o, e) :: made) fun a mem => all a (.tail _ mem)]
   unfold fieldwiseValue operandsReleasing
   rw [go args [] same]
+
+/-- Without fuel no operand is evaluated, and it does not matter whose temporaries an error would end: the
+variables of `evaluators` stand for those of the call. -/
+theorem fieldwiseValue_evaluators {prog : Program} {n : Nat} {env : Env} {sd : StructDecl} {operand operand' : Expr → EvalM Operand}
+    {load : Ty → Operand → EvalM Value} {destroy : Value → EvalM Unit} {args : List Expr} {call : GetterCall} {turns : List Nat}
+    (same : ∀ a ∈ args, operand a = operand' a) (out : n = 0 → ∀ a ∈ args, operand' a = fail .outOfFuel) :
+    fieldwiseValue prog (evaluators prog n env).env sd operand load destroy args call turns =
+      fieldwiseValue prog env sd operand' load destroy args call turns := by
+  rw [fieldwiseValue_same same]
+  cases n with
+  | succ n => simp only [evaluators]
+  | zero =>
+    have fails (env : Env) (made : List (Operand × Expr)) (a : Expr) (rest : List Expr) (out : operand' a = fail .outOfFuel) :
+        operandsReleasing.go env operand' (a :: rest) made = fail .outOfFuel := by
+      simp only [operandsReleasing.go, out]
+      rfl
+    unfold fieldwiseValue operandsReleasing
+    cases args with
+    | nil => rfl
+    | cons a rest => rw [fails _ _ _ _ (out rfl a (.head _)), fails _ _ _ _ (out rfl a (.head _))]
 
 /-- A new struct that is no tuple takes its arguments as the program writes them. -/
 theorem fieldwiseValue_operand {prog : Program} {sd : StructDecl} {n : Nat} {env : Env}
     {load : Ty → Operand → EvalM Value} {destroy : Value → EvalM Unit} {args : List Expr} {call : GetterCall} {turns : List Nat}
     (bare : ∀ a ∈ args, Uncopied a) :
-    fieldwiseValue prog sd (fun e => if isOptionalName sd.name = true then
+    fieldwiseValue prog (evaluators prog n env).env sd (fun e => if isOptionalName sd.name = true then
           Operand.held <$> evalOperand prog n env (heldArgument (evaluators prog n env).argument e)
         else evalOperand prog n env ((evaluators prog n env).argument e)) load destroy args call turns =
-      fieldwiseValue prog sd (fun e => if isOptionalName sd.name = true then Operand.held <$> evalOperand prog n env e
+      fieldwiseValue prog env sd (fun e => if isOptionalName sd.name = true then Operand.held <$> evalOperand prog n env e
         else evalOperand prog n env e) load destroy args call turns :=
-  fieldwiseValue_same fun a mem => by simp only [(bare a mem).held, (bare a mem).evaluated]
+  fieldwiseValue_evaluators (fun a mem => by simp only [(bare a mem).held, (bare a mem).evaluated]) fun none a _ => by
+    subst none
+    simp only [evalOperand]
+    split <;> rfl
 
 /-- No expression that the fragments type is a value that `T(copy=x)` makes. -/
 theorem ScalarTypedAs.uncopied {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}

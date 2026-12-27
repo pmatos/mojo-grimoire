@@ -164,6 +164,13 @@ theorem OverwritesAt.refl {fields : List Ref} (env : Env) (store : Array Value) 
     OverwritesAt fields env store store :=
   ⟨Nat.le_refl _, fun _ _ => .inl rfl⟩
 
+/-- One more cell changes none that was there. -/
+theorem OverwritesAt.pushed {fields : List Ref} {env : Env} {base new : Array Value} (h : OverwritesAt fields env base new)
+    (v : Value) : OverwritesAt fields env base (new.push v) := by
+  refine ⟨Nat.le_trans h.size (by simp), fun i lt => ?_⟩
+  rw [Array.getElem?_push_lt (Nat.lt_of_lt_of_le lt h.size), ← Array.getElem?_eq_getElem]
+  exact h.changes i lt
+
 namespace Overwrites
 
 /-- With no mutable struct paths, changed cells can only hold scalars. -/

@@ -49,19 +49,19 @@ theorem operandsRun {fields : List Ref} {operand : Expr → EvalM Operand} {env 
     {Q : Ty → Operand → Array Value → Prop}
     (keepF : ∀ s s', F s → OverwritesAt fields env s s' → F s')
     (keepQ : ∀ t o s s', Q t o s → OverwritesAt fields env s s' → Q t o s') :
-    ∀ (args : List Expr) (tys : List Ty) (made : List Operand) (m : Machine), args.length = tys.length →
+    ∀ (args : List Expr) (tys : List Ty) (made : List (Operand × Expr)) (m : Machine), args.length = tys.length →
       (∀ a t, (a, t) ∈ args.zip tys → ∀ m' : Machine, F m'.store →
         Executes (operand a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s)) →
       F m.store →
-      Executes (operandsReleasing.go operand args made) m
-        (fun os s => ∃ new, os = made.reverse ++ new ∧ new.length = tys.length ∧
+      Executes (operandsReleasing.go env operand args made) m
+        (fun os s => ∃ new, os = made.reverse.map (·.1) ++ new ∧ new.length = tys.length ∧
           (∀ p ∈ new.zip tys, Q p.2 p.1 s) ∧ OverwritesAt fields env m.store s)
   | [], [], _, m, _, _, _ => Executes.pure ⟨[], by simp, rfl, by simp, OverwritesAt.refl _ _⟩
   | [], _ :: _, _, _, len, _, _ | _ :: _, [], _, _, len, _, _ => by simp at len
   | a :: rest, t :: tys, made, m, len, each, frame => by
     unfold operandsReleasing.go
     refine (each a t (.head _) m frame).releasing.bind fun o s ⟨qo, grown⟩ => ?_
-    refine (operandsRun keepF keepQ rest tys (o :: made) s (by simpa using len)
+    refine (operandsRun keepF keepQ rest tys ((o, a) :: made) s (by simpa using len)
       (fun b u mem => each b u (.tail _ mem)) (keepF _ _ frame grown)).weaken fun os s' ⟨new, eq, l, qs, later⟩ => ?_
     refine ⟨o :: new, by simp [eq], by simp [l], fun p mem => ?_, grown.trans later⟩
     simp only [List.zip_cons_cons, List.mem_cons] at mem
@@ -198,7 +198,7 @@ theorem fieldwiseRun {fields : List Ref} {prog : Program} {operand : Expr → Ev
       Executes (operand a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s))
     (load : ∀ t o (m' : Machine), Q t o m'.store → FieldReads prog n env t o m')
     (frame : F m.store) :
-    Executes (fieldwiseValue prog sd operand (fun _ => loadOperand prog n env) destroy args call []) m
+    Executes (fieldwiseValue prog env sd operand (fun _ => loadOperand prog n env) destroy args call []) m
       (fun v s => WholeValue prog (.struct S) v ∧ OverwritesAt fields env m.store s) := by
   unfold fieldwiseValue operandsReleasing
   refine (operandsRun keepF keepQ args (sd.fields.map (·.2)) [] m (by simpa using len) each frame).bind

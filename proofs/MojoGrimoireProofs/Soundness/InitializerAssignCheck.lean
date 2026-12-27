@@ -21,7 +21,7 @@ theorem checkedDirectField {prog : Program} {fd : FunDecl} {s s' : Check.State}
     (origins : Check.RefFacts.VarOrigins s.vars)
     (valueMode : checkExprAs prog false e false (some p) = checkExpr prog e)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none) (fixed : ∀ t, Q t → fixedTy t = true)
-    (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) Q)
+    (checked : CheckReads (checkExpr prog e) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e, s.owed⟩) Q)
     (ok : (checkSimple prog fd (.assign p e)).run s = .ok ((), s')) :
     receiver.access.canChange = true ∧
     Q u ∧ DeclaredPath prog receiver.ty (splitPlace p).2 ∧

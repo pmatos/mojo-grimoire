@@ -217,7 +217,7 @@ from, each in a cell of its own, and overwrites only scalars in cells of
 the variables. -/
 theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} {callee : Name}
     (setter : setterCallee callee = false) (maker : isCopyMaker callee = false) :
-    ∀ (params : List Param) (args : List Expr) (acc : List Pending) (fuel : Nat) (m : Machine),
+    ∀ (params : List Param) (args : List Expr) (acc : List (Pending × Expr)) (fuel : Nat) (m : Machine),
       (∀ prm ∈ params, scalarParam prm = true ∨ structParam prog prm = true) →
       args.length = params.length →
       (∀ a prm, (a, prm) ∈ args.zip params → ¬ Forwarded prog vars a prm → ScalarTyped prog vars a prm.ty) →
@@ -225,7 +225,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} {call
       (∀ a prm, (a, prm) ∈ args.zip params → ¬ Forwarded prog vars a prm → TypedRuns prog vars env a prm.ty) →
       SafeCalls prog fuel → ScalarFrame prog m.store vars env building →
       Executes (evalArgs prog fuel env params args acc callee) m (fun ps store => ∃ new,
-        ps = acc.reverse ++ new ∧ new.length = params.length ∧
+        ps = acc.reverse.map (·.1) ++ new ∧ new.length = params.length ∧
         (∀ prm p, (prm, p) ∈ params.zip new → PendingAt prog env store prm p) ∧
         placeLocs params new = (mutNames args params).map (cellOf env) ∧ Overwrites env m.store store ∧
         (pendingTemps new).Nodup ∧ (∀ l ∈ pendingTemps new, m.store.size ≤ l ∧ l < store.size))
@@ -300,7 +300,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} {call
       (here.runs.bind fun p s hp => ?_)
       fun p s ⟨pending, grown, locs, temps⟩ => ?_)
     · rw [intElemArg_eq_pure prog env prm a p noIndex]; exact RunsAs.pure hp
-    refine (evalArgs_typed setter maker tail rest (p :: acc) n s (fun q mem => each q (.tail _ mem))
+    refine (evalArgs_typed setter maker tail rest ((p, a) :: acc) n s (fun q mem => each q (.tail _ mem))
       (by simpa using length)
       (fun b q mem => typed b q (by simp [mem])) (fun b q mem => places b q (by simp [mem]))
       (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))

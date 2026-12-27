@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Solo
+import MojoGrimoireProofs.Soundness.Execution
 
 /-!
 What writing a text to the output of the program does to a machine
@@ -86,5 +86,55 @@ theorem writeText_ends (text : String) (o : Array String) (y : Option System) :
     rcases putOutputBytes_ends text.toUTF8 o y with ⟨o', y', still, ends⟩ | ⟨w, ends⟩
     · exact .inl ⟨o', y', fun h => absurd h waits, still, fun m out sys => by rw [run m sys, ends m out sys]; rfl⟩
     · exact .inr ⟨w, waits, fun m out sys => by rw [run m sys, ends m out sys]; rfl⟩
+
+/-- Writes texts to the output of the program, in order. -/
+def sendTexts (texts : List String) : EvalM Unit := texts.forM (writeText 1)
+
+theorem sendTexts_append (before after : List String) :
+    sendTexts (before ++ after) = (sendTexts before >>= fun _ => sendTexts after) := by
+  simp only [sendTexts, List.forM_eq_forM, List.forM_append]
+
+theorem sendTexts_one (text : String) : sendTexts [text] = writeText 1 text := by
+  simp only [sendTexts, List.forM_eq_forM, List.forM_cons, List.forM_nil, bind_pure_unit]
+
+/-- Writing texts changes only the output and the system, in a way that depends on them
+and the texts alone. The run may stop outside the subset, after some of the texts. Where no
+part of a character waits, the output gets the texts and nothing else changes. -/
+theorem sendTexts_ends : ∀ (texts : List String) (o : Array String) (y : Option System),
+    (∃ o' y', (NothingWaits y → o' = o ++ texts.toArray ∧ y' = y) ∧ (NothingLeft y → NothingLeft y') ∧
+      ∀ m : Machine, m.output = o → m.system = y →
+        (sendTexts texts).solo m = (.ok (), {m with output := o', system := y'})) ∨
+    ∃ w o' y', ¬NothingWaits y ∧ ∀ m : Machine, m.output = o → m.system = y →
+      (sendTexts texts).solo m = (.error (.outside w), {m with output := o', system := y'})
+  | [], o, y => .inl ⟨o, y, fun _ => ⟨by simp, rfl⟩, id, by rintro m rfl rfl; rfl⟩
+  | text :: texts, o, y => by
+    have first (m : Machine) : (sendTexts (text :: texts)).solo m = (writeText 1 text >>= fun _ => sendTexts texts).solo m := by
+      rw [show text :: texts = [text] ++ texts from rfl, sendTexts_append, sendTexts_one]
+    rcases writeText_ends text o y with ⟨o₁, y₁, plain, left, run⟩ | ⟨w, waits, run⟩
+    · rcases sendTexts_ends texts o₁ y₁ with ⟨o₂, y₂, plain', left', run'⟩ | ⟨w, o₂, y₂, waits, run'⟩
+      · refine .inl ⟨o₂, y₂, fun none => ?_, left' ∘ left, fun m out sys => ?_⟩
+        · obtain ⟨rfl, rfl⟩ := plain none
+          obtain ⟨rfl, rfl⟩ := plain' none
+          exact ⟨by apply Array.ext'; simp, rfl⟩
+        · rw [first, runReadBind, run m out sys]
+          exact run' _ rfl rfl
+      · refine .inr ⟨w, o₂, y₂, fun none => waits ((plain none).2 ▸ none), fun m out sys => ?_⟩
+        rw [first, runReadBind, run m out sys]
+        exact run' _ rfl rfl
+    · refine .inr ⟨w, o, y, waits, fun m out sys => ?_⟩
+      rw [first, runReadBind, run m out sys]
+      subst out sys
+      rfl
+
+/-- Writing texts neither reads the store nor changes it, and leaves every location writable. -/
+theorem sendTexts_store (texts : List String) (m : Machine) (store : Array Value) :
+    (sendTexts texts).solo {m with store} = (((sendTexts texts).solo m).1, {((sendTexts texts).solo m).2 with store}) ∧
+      ((sendTexts texts).solo m).2.store = m.store ∧ (Writable m → Writable ((sendTexts texts).solo m).2 ∨
+        ∃ w, ((sendTexts texts).solo m).1 = .error (.outside w)) := by
+  rcases sendTexts_ends texts m.output m.system with ⟨o, y, -, left, run⟩ | ⟨w, o, y, -, run⟩
+  · rw [run m rfl rfl, run {m with store} rfl rfl]
+    exact ⟨rfl, rfl, fun one => .inl ⟨one.1, one.2.1, left one.2.2⟩⟩
+  · rw [run m rfl rfl, run {m with store} rfl rfl]
+    exact ⟨rfl, rfl, fun _ => .inr ⟨w, rfl⟩⟩
 
 end MojoGrimoire.Soundness

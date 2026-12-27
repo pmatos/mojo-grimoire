@@ -68,7 +68,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   let act (e : {e // e ∈ args}) : CheckM Nat := do checkPrintArg prog e.val; mark
   let q := fun e : {e // e ∈ args} =>
     (∃ t, ScalarTypedAs prog (Strict s) s.vars e.val t ∧ (t = .int ∨ t = .bool)) ∨ ∃ text, e.val = .str text
-  let k : Booking := ⟨true, s.deferred.size, s.standing⟩
+  let k : Booking := ⟨true, s.deferred.size, s.standing, false⟩
   have each (e : {e // e ∈ args}) (_ : e ∈ args.attach) : CheckReads (act e) (booked s k) (fun _ => q e) := by
     have arg : CheckReads (checkPrintArg prog e.val) (booked s k) (fun _ => q e) := by
       rcases opPrintExpr_iff.mp (exprs e.val e.property) with scalar | ⟨text, eq⟩
@@ -82,7 +82,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   apply CheckReads.bind (P := fun _ => ∀ e (mem : e ∈ args), q ⟨e, mem⟩)
   · refine CheckReads.operation (P := fun _ => ∀ e ∈ args.attach, q e) ?_ fun ks typed => ?_
     · exact CheckReads.deferMatch? _ _ (mapMarks args.attach act (booked s k) q each)
-    · exact (finishTextReads (s := {s with slotFrom := s.deferred.size}) fields
+    · exact (finishTextReads (s := {s with slotFrom := s.deferred.size, owed := false}) fields
         (fun e mem => typed ⟨e, mem⟩ (List.mem_attach ..)) (Nat.le_refl _) ks).weaken
         fun _ _ e mem => typed ⟨e, mem⟩ (List.mem_attach ..)
   · intro _ typed

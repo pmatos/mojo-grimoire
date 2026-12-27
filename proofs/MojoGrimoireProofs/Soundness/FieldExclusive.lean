@@ -47,7 +47,7 @@ theorem locationArgs_fields {prog : Program} {s : Check.State} {prm : Param}
     (view : isView prm.ty = false) (own : (prm.name == joinedParam) = false) (noPtr : holdsPointer prm.ty = false) :
     (locationArgs prog [prm] [.place p]).run s =
       .ok ([{ conv := prm.conv, place := p, places := [p],
-              shapes := [some (v.name, (splitPlace p).2.map ShapeStep.field)] }], s) := by
+              shapes := [some (v.name, (splitPlace p).2.map ShapeStep.field)], param := prm.name }], s) := by
   have int := intElemBool_fields prog path
   have direct := resolvePlace_local (p := p) (v := v) (vars := s.vars)
     (by rw [(splitPlace_fields path).1]; exact found) access.notAlias
