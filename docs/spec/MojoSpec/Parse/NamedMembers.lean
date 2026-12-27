@@ -63,12 +63,12 @@ array of bytes, or a literal of one, and the order of the bytes in brackets. The
 an array as long as the type of `bs` says, or the literal is.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.initTakes MojoGrimoire.Parse.TyEnv.madeThrough
+:::readable MojoGrimoire.Parse.misheld MojoGrimoire.Parse.TyEnv.initTakes MojoGrimoire.Parse.TyEnv.madeThrough
 *Rule: a new value through another.* `p.__init__(e^*)` is `T(e^*)`, where $`T` is the type
 of $`p`. The place $`p` is found first: a call in it runs, and what it gives dies before
 the arguments run. When no initializer of $`T` takes the arguments, the call is a `noMatchingMethod`,
 where `T(e^*)` is a `noMatchingInit`. For an optional type, `p.__init__()` makes the value `None`,
-and `p.__init__(e)` one that holds $`e`.
+and `p.__init__(e)` one that holds $`e`, which must have the type of what the optional holds. An array takes no argument there but `fill=e`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.namedMember MojoGrimoire.Parse.refusesCount
@@ -83,17 +83,28 @@ in `String.__len__("ab")`, becomes a `String`.
 `T.from_bytes(e)` for a type of numbers makes a number of the bytes `e`.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.constantFound? MojoGrimoire.Parse.TyEnv.endedNumber
+*Rule: members that only find the value.* What a type alone gives may be named on a value that a call or a subscript finds, as
+in `make().MAX`: the value is found, and then the constant is the result. `p.__deinit__()` on a number or a `Bool` finds $`p` and does nothing else.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.viewInit?
 *Rule: `__init__` on a view.* `s.__init__(…)` makes a new view and leaves `s` as it is. With no argument the
 new view has no elements, and with a list or an array it is `Span(…)` of it.
 :::
 
 ```pins
+MojoGrimoire.Parse.misheld 16663654320680877346
+
+MojoGrimoire.Parse.TyEnv.constantFound? 7672138792466695617
+
+MojoGrimoire.Parse.TyEnv.endedNumber 17678675972435766894
+
 MojoGrimoire.Parse.TyEnv.namesType? 12916688420832839545
 
 MojoGrimoire.Parse.makesNoNumber 16777628455969942815
 
-MojoGrimoire.Parse.TyEnv.construction 6544008100494310476
+MojoGrimoire.Parse.TyEnv.construction 14309724708603554129
 
 MojoGrimoire.Parse.receiverValue 15844571592625932444
 
@@ -111,7 +122,7 @@ MojoGrimoire.Parse.TyEnv.numberMethod 1991928227759611410
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 13118622508757406078
+MojoGrimoire.Parse.TyEnv.namedMember 9273057905537096586
 
 MojoGrimoire.Parse.namesGeneric 12731460062443603710
 
@@ -131,5 +142,5 @@ MojoGrimoire.Parse.TyEnv.viewInit? 12053957612524772186
 
 MojoGrimoire.Parse.TyEnv.initTakes 7270015324490633230
 
-MojoGrimoire.Parse.TyEnv.madeThrough 5485277485424044172
+MojoGrimoire.Parse.TyEnv.madeThrough 3078892902539299703
 ```

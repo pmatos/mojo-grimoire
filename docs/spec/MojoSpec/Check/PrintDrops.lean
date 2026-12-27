@@ -38,11 +38,12 @@ directly gives `uninitializedUse`.
 among them are read. Then its literals are built and the getters of the
 subscripts read late are called, in argument order. The places that die
 with a literal are destroyed once it is built. The references that
-those getters invalidate are checked in these steps (`settleSteps`).
+those getters invalidate are checked in these steps (`settleSteps`). What the getters move, they
+move then; where a value dies with one of them, only after the other places are read.
 :::
 
 ```pins
-MojoGrimoire.Check.finishPrint 6443430222214691104
+MojoGrimoire.Check.finishPrint 11554550925035764735
 
 MojoGrimoire.Check.printGroups 7292404904933922884
 

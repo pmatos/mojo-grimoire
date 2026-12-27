@@ -88,6 +88,11 @@ def shiftedDrop (y : Name) (t : Ty) : List Stmt → Option (List Stmt)
     else (shiftedDrop y t rest).map (.drop p :: ·)
   | _ => none
 
+/-- `shiftedDrop` where only the way out of a raising call needs the values that die before that of `y`. -/
+def shiftedPast (y : Name) (t : Ty) : List Stmt → Option (List Stmt)
+  | .dropIfPresent p :: rest => ((shiftedPast y t rest).orElse fun _ => shiftedDrop y t rest).map (.dropIfPresent p :: ·)
+  | _ => none
+
 /-- The expression `e` without the destructions around it, and these. -/
 def callParts : Expr → Expr × List Place × List Place × List Place
   | .withDrops e pre early post => (e, pre, early, post)
@@ -138,10 +143,12 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
     else if buildsResult prog e && !copiesFrom prog env e && !isTempName y then
       (withoutDrop (.var y) rest).map (.decl y t (some (unreadOf (.var y) e)) :: ·)
     else if t matches .struct _ && raisesResult prog e && !copiesFrom prog env e && !isTempName y && !fillsBlock y rest then
-      (shiftedDrop y t rest).map (.decl y t (some e) :: ·)
+      -- The call builds the value in `y`, and it moves once those that only the handler needed are gone.
+      if let some moved := if e.isMovedIn then shiftedPast y t rest else none then some (.decl y t (some (.withDrops e [] [] [])) :: moved)
+      else (shiftedDrop y t rest).map (.decl y t (some e) :: ·)
     else none
   | .assign p e =>
-    if p matches .var _ && prog.copied.any (·.2 == p) && e == .place p then
+    if p matches .var _ && prog.copied.any (fun (f, q) => !isLentKey f && q == p) && e == .place p then
       some (.assign p (.withDrops e [] [] [p]) :: rest)
     else if p.isPath && copiesFrom prog env e && !copiedAt prog env p &&
         !copiesItself prog env (rootOf p) e && !assignsSelf p e && !outlivesCopy p e then
@@ -187,6 +194,22 @@ theorem stripBlock_shiftedDrop {y : Name} {t : Ty} {rest rest' : List Stmt} (h :
         simp [stripBlock, ih hm]
     · cases h
 
+/-- So it does past the destructions of what only a way out needs. -/
+theorem stripBlock_shiftedPast {y : Name} {t : Ty} {rest rest' : List Stmt} (h : shiftedPast y t rest = some rest') :
+    stripBlock rest' = stripBlock rest := by
+  induction rest generalizing rest' with
+  | nil => cases h
+  | cons s rest ih =>
+    unfold shiftedPast at h
+    split at h
+    · rename_i p tail eq
+      cases eq
+      obtain ⟨mid, hm, rfl⟩ := Option.map_eq_some_iff.mp h
+      cases inner : shiftedPast y t rest with
+      | some r => simp only [inner, Option.orElse] at hm; cases hm; simp [stripBlock, stripStmt, ih inner]
+      | none => simp only [inner, Option.orElse] at hm; simp [stripBlock, stripStmt, stripBlock_shiftedDrop hm]
+    · cases h
+
 /-- The destructions at the start of a block erase to nothing. -/
 theorem stripBlock_dropWhile (rest : List Stmt) :
     stripBlock (rest.dropWhile (· matches .drop _)) = stripBlock rest := by
@@ -212,6 +235,11 @@ theorem stripBlock_unmadeCopy {prog : Program} {env : TyEnv} {s : Stmt} {rest ou
   unfold unmadeCopy at h
   repeat' split at h
   all_goals first
+    | (rename_i hm
+       cases h
+       split at hm
+       · simp [stripBlock, stripStmt, stripExpr, stripBlock_shiftedPast hm]
+       · cases hm)
     | (cases h; simp [stripBlock, stripStmt, stripExpr])
     | exact stripBlock_endsBefore h
     | (obtain ⟨mid, hm, rfl⟩ := Option.map_eq_some_iff.mp h

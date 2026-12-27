@@ -1,0 +1,5 @@
+def g() -> Int:
+    return 2
+#each
+$body
+#end

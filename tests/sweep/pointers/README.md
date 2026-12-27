@@ -285,5 +285,5 @@ result.
 Step 4, the model, is done for the pointers that `Pointer(to=p)`, `unsafe_ptr`
 and an address make ([layout](../layout/README.md#status)). The
 programs that it does not cover are in the folders' `behind.json`, each under the issue that it
-waits for: which error a program has and other rare programs (#1329), when a value is destroyed
-(#1592), closures that take a pointer by `var` (#1594), and others. Appendix A of the specification names them.
+waits for: which error a program has and other rare programs (#1329), when a value is destroyed,
+closures that take a pointer by `var` (#1329), and others. Appendix A of the specification names them.

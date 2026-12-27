@@ -2,7 +2,7 @@
   "note": "Probes of tests/sweep/text-views/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "text-views/empty_deque": 1329,
-    "text-views/held_split_split": 1594,
+    "text-views/held_split_split": 1329,
     "text-views/repr_view_optional_array": 1329,
     "text-views/sa_t9": 1329
   }

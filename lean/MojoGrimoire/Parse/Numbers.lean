@@ -293,7 +293,7 @@ def numberBound (t : NumTy) (m : Name) : Option Expr := do
   guard (finite || greatest || m == "MIN" || m == "min")
   match t with
   | .bool => return .num (.bool greatest)
-  | .int k => return .num (.ofInt t (if greatest then k.bounds.upper - 1 else k.bounds.lower))
+  | .int k => return .unary (.cast t) (.num (.ofInt t (if greatest then k.bounds.upper - 1 else k.bounds.lower)))
   | .float f =>
     if finite || f.hasInfinity then
       return .num (.float (f.pack (!greatest) (if finite then f.maxFinite else f.topExponent)))

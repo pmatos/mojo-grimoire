@@ -203,14 +203,16 @@ def requireMutable (p : Place) (fit : Fit := .call) : CheckM Unit := do
   unless v.access.canChange && !throughTransfer p do
     throw (fit.misfit (CheckError.immutablePlace p))
 
-/-- A mutable argument needs a writable origin. A range element has
-none. For an integer lane, match the argument type before checking
-the origin that receives the write-back. -/
-def requireMutableArg (prog : Program) (p : Place) (fit : Fit)
-    (laneType : CheckM Unit := pure ()) : CheckM Unit := do
+/-- An element of a range has no origin that can be written. For an integer lane, the type of the
+argument, `laneType`, is matched first. -/
+def requireLane (prog : Program) (p : Place) (fit : Fit) (laneType : CheckM Unit := pure ()) : CheckM Unit := do
   let base ← rangeIndexBase prog p
   if base.all (·.isNum) then laneType
   if base.isSome then throw (fit.misfit (.immutablePlace p))
+
+/-- A mutable argument needs a writable origin (`requireLane`). -/
+def requireMutableArg (prog : Program) (p : Place) (fit : Fit) : CheckM Unit := do
+  requireLane prog p fit
   requireMutable p fit
 
 /-- Rejects unless the place `p` may be passed to a `mut` parameter of the type `t` of

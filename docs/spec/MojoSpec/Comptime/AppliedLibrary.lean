@@ -17,8 +17,8 @@ member after the arguments is read from the type that they give: `List[Int].T` i
 `Int`, and `List[Optional[Int]].T.T` is `Int` too. Without arguments a parameter has no
 value, so `List.T` is `arityMismatch`. A name that the type does not have is `unknownAttribute`, and
 a method or another member that has no value here is outside the subset. A method of a
-collection may be called on the type, `Dict[Int, Int].fromkeys(xs, 1)`. A method of a list or
-an array is a value, as in `var f = List[Int].append`, and a field named on such a type is an error.
+collection may be called on the type, `Dict[Int, Int].fromkeys(xs, 1)`. A method of a list, of
+an array or of another of these types is a value, as in `var f = List[Int].append`, and a field named on such a type is an error.
 The parameters of a function of `std.math` follow from its arguments, so `sqrt[1]` is
 `arityMismatch`.
 :::
@@ -33,7 +33,7 @@ MojoGrimoire.Comptime.appliedLibrary 17108048829110066193
 MojoGrimoire.Comptime.unboundFunctions 316285542802940732
 MojoGrimoire.Comptime.needsArguments 15672153266582759571
 
-MojoGrimoire.Comptime.uncomputedMember 1290734645749011482
+MojoGrimoire.Comptime.uncomputedMember 461716502928855664
 
 MojoGrimoire.Comptime.collectionMethod 14272972736237367038
 ```

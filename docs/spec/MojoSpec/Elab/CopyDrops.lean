@@ -27,6 +27,7 @@ plain places after them, also in operand order. A reflected operator
 takes its right operand first. What the call last uses in these loads
 dies in the order of the loads. A variable that several operands load
 dies at the last of them: `f(v.n, w.n, v.n)` destroys `w` and then `v`.
+A late getter whose value a `ref` parameter takes is called before all the copies.
 A literal loads its elements one by one, so `f(a, b, [a.n, b.n])` destroys
 `a` and then `b`. A returned reference that may point into several
 variables is one load. What it last uses dies in the order of the owned
@@ -83,14 +84,15 @@ is loaded. These releases join, entry by entry, those that the
 literal passes to its first getter for the copies before it.
 :::
 
-:::readable MojoGrimoire.Elab.copyInputs MojoGrimoire.Elab.releasesCopies MojoGrimoire.Elab.copyGroups MojoGrimoire.Elab.copyDrops
+:::readable MojoGrimoire.Elab.copyInputs MojoGrimoire.Elab.releasesCopies MojoGrimoire.Elab.copyGroups MojoGrimoire.Elab.refFirst MojoGrimoire.Elab.copyDrops
 A method taking its receiver by value may copy it first. A call may
 copy arguments into `var` parameters, or into those struct fields of a
 `@fieldwise_init` construction that `MojoGrimoire.Check.copiedField`
 selects. Consider these copies in operand order,
 or by their turns when they have some,
 counting each source at its last copy. The next late getter releases
-the originals in that order. In `f(x[0], y, z[0])` a last copy of `y`
+the originals in that order, but one that is called before the copies, since
+a `ref` parameter takes its value, releases none (`refFirst`). In `f(x[0], y, z[0])` a last copy of `y`
 therefore ends its lifetime between the two getters. A literal releases
 the originals of the copies before it too, before its own elements are
 read. A literal inside it releases them first, as in `f(a, [[b.n, 7]])`.
@@ -129,7 +131,7 @@ MojoGrimoire.Elab.beforeFirst 9185661643554030649
 
 MojoGrimoire.Elab.copyInputs 13484414938526397842
 
-MojoGrimoire.Elab.copyGroups 13501195306647874225
+MojoGrimoire.Elab.copyGroups 6303126468581654028
 
 MojoGrimoire.Elab.copyDrops 18235375833309207470
 
@@ -139,7 +141,7 @@ MojoGrimoire.Elab.beforeFirst_excludes 10890311514765748371
 
 MojoGrimoire.Elab.copyDrops_excludes 4494808213209662577
 
-MojoGrimoire.Elab.pendingLoads 2861054127772950050
+MojoGrimoire.Elab.pendingLoads 12217339394228479341
 
 MojoGrimoire.Elab.copiesFirst 14232575363358465400
 
@@ -147,7 +149,7 @@ MojoGrimoire.Elab.releasesCopies 437167079838333737
 
 MojoGrimoire.Elab.operandLoads 10823153579561849561
 
-MojoGrimoire.Elab.Load 2016257905210583879
+MojoGrimoire.Elab.Load 6411881363393443119
 
 MojoGrimoire.Elab.mergeDrops 18002772556141825151
 
@@ -162,4 +164,6 @@ MojoGrimoire.Elab.elemOut 16892715659851470
 MojoGrimoire.Elab.GetterPlan 10411029511250513674
 
 MojoGrimoire.Elab.getterPlan 11376855370422540703
+
+MojoGrimoire.Elab.refFirst 8619172350071072911
 ```

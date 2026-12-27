@@ -55,18 +55,12 @@ def main():
   Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
   ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - The private fields `s._ptr_or_data`, `s._len_or_data` and `s._capacity_or_data` of a `String`, which
-  depend on where its bytes lie ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)); one of the numbers of
-  `String` named on a value that no variable holds, such as `f().INLINE_CAPACITY`
-  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).
+  depend on where its bytes lie ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
   with a byte past ASCII, however the fill is written. It would pad with
   that byte alone, giving text that is not UTF-8. When no padding is
   needed, the fill is unused
   ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
-- A transfer out of a field or an element of a value that no variable
-  holds, such as `f().x^`, and two transfers in a row, `f()^^`. The
-  value itself is in the subset, `f()^`
-  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).
 - A method `__contains__` with parameters in brackets that `in` calls
   ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - A use of a member of `List` whose types the specification does not

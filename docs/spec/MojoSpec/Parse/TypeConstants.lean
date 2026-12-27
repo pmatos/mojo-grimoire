@@ -22,11 +22,13 @@ The member `mut` of a view or a pointer says whether it may change what it shows
 same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.namedKind MojoGrimoire.Parse.TyEnv.typeMemberValue MojoGrimoire.Parse.TyEnv.typeMemberValue.named MojoGrimoire.Parse.TyEnv.namesMember
+:::readable MojoGrimoire.Parse.namedPart? MojoGrimoire.Parse.TyEnv.parametricValue MojoGrimoire.Parse.TyEnv.namedKind MojoGrimoire.Parse.TyEnv.typeMemberValue MojoGrimoire.Parse.TyEnv.typeMemberValue.named MojoGrimoire.Parse.TyEnv.namesMember
 *Rule: a member of a type as a value.* A method or a type named on a type of the
 library, such as `Int.clamp` or `Int.device_type`, is a value of a type of its own. It
 may be discarded, but it cannot be printed and has no members. A variable keeps a method,
-but no type. An overloaded method is `ambiguousCall`.
+but no type. An overloaded method is `ambiguousCall`. A generic type with its arguments has such members too: `Dict[Int, String].V` is `String`, and
+`Dict[Int, String].keys` is a method that no variable keeps, since it has parameters of its own.
+Without its arguments it has none.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.keptCallOutside MojoGrimoire.Parse.TyEnv.typeMemberOutside
@@ -35,13 +37,17 @@ outside the subset. So are one through a variable that keeps the method, and a c
 :::
 
 ```pins
-MojoGrimoire.Parse.typeConstant? 11721945746774150886
+MojoGrimoire.Parse.namedPart? 8690672734725629459
+
+MojoGrimoire.Parse.TyEnv.parametricValue 12211516129109918722
+
+MojoGrimoire.Parse.typeConstant? 11408932024229063256
 
 MojoGrimoire.Parse.TyEnv.typeConstant 11650313787905321333
 
 MojoGrimoire.Parse.TyEnv.namedKind 1121914904322009206
 
-MojoGrimoire.Parse.TyEnv.typeMemberValue 16439361553940530548
+MojoGrimoire.Parse.TyEnv.typeMemberValue 9122305636798447599
 
 MojoGrimoire.Parse.TyEnv.typeMemberValue.named 17406660255974056921
 

@@ -58,9 +58,9 @@ theorem variant_eq (p : Program) (sd : StructDecl) (k : Nat) :
 
 /-- The selected struct is the elaboration of the exact source declaration. -/
 theorem findStruct_eq (p : Program) (s : Name) :
-    findStruct (elabProgram p) s = (findStruct p s).map (elabStruct p) := by
+    findStruct (elabProgram p) s = (findStruct p s).map (elabStruct (withLent p)) := by
   have found (n : Name) : (elabProgram p).structs.find? (·.name == n) =
-      (p.structs.find? (·.name == n)).map (elabStruct p) := by
+      (p.structs.find? (·.name == n)).map (elabStruct (withLent p)) := by
     simp only [elabProgram, List.find?_map]
     rfl
   simp only [findStruct, found]
@@ -73,7 +73,7 @@ theorem findStruct_eq (p : Program) (s : Name) :
     | some k =>
       cases p.structs.find? (·.name == baseName s) with
       | none => rfl
-      | some sd => exact variant_eq p sd k
+      | some sd => exact variant_eq (withLent p) sd k
 
 theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copyingOf p t := by
   induction t using Ty.ind with
@@ -111,7 +111,7 @@ theorem equalityEvents_eq (p : Program) (m : Name) (t : Ty) :
 and calls the same methods in instantiation order. -/
 theorem derivedEqualities_eq (p : Program) :
     derivedEqualities (elabProgram p) = derivedEqualities p := by
-  have hs : (elabProgram p).structs = p.structs.map (elabStruct p) := rfl
+  have hs : (elabProgram p).structs = p.structs.map (elabStruct (withLent p)) := rfl
   simp only [derivedEqualities, hs, List.filterMap_map, Function.comp_def, elabStruct,
     equatable_eq, equalityEvents_eq]
   rfl
@@ -135,7 +135,7 @@ theorem destructorOf_elabProgram (p : Program) (t : Ty) :
 the order in which they invoke their fields' destructors. -/
 theorem synthesizedDestructors_elabProgram (p : Program) :
     synthesizedDestructors (elabProgram p) = synthesizedDestructors p := by
-  have hs : (elabProgram p).structs = p.structs.map (elabStruct p) := rfl
+  have hs : (elabProgram p).structs = p.structs.map (elabStruct (withLent p)) := rfl
   simp only [synthesizedDestructors, hs, List.filterMap_map, Function.comp_def, elabStruct,
     Option.isSome_map, destructorOf_elabProgram]
 

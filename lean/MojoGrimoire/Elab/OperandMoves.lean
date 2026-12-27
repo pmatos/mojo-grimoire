@@ -53,6 +53,11 @@ def refsRead (prog : Program) (env : TyEnv) (refs : List Name) (p : Place) : Lis
     let copied := owns prm && rest.any fun (_, b) => match b with | .place q => q.samePath p | _ => false
     !copied && refs.any (exprMentions · a != 0) && !madeBefore prog env a || refsRead prog env refs p rest
 
+/-- Whether the operand `a` given to `prm` is read before any copy is made: the value of a subscript read
+late that `prm` takes `ref` (`LoadOrder.rank`, #1582). -/
+def readFirst (prog : Program) (prm : Param) (a : Expr) : Bool :=
+  prm.conv == .ref && readsLate prog a && !refGetter prog a
+
 /-- Whether an operation with the parameters `prms` reads the variable or
 field `p`, once its operands `args` are evaluated, only to copy it into
 parameters that own it: no other operand is or refers to a part of `p`, nor names a `ref`
@@ -61,7 +66,7 @@ def copiedOnly (prog : Program) (env : TyEnv) (prms : List Param) (args : List E
   let refs := refsInto env p
   (refs.isEmpty || !refsRead prog env refs p (prms.zip args)) && (prms.zip args).all fun (prm, a) => match a with
     | .place q => if q.samePath p then owns prm else !placeMeets p q
-    | a => !exprMeets p a || madeBefore prog env a
+    | a => !exprMeets p a || madeBefore prog env a || readFirst prog prm a
 
 /-- Whether the operand `a` is or refers to a part of the variable that holds
 `p`, other than `p` itself, or is read through a reference (`readThrough`). -/
@@ -186,7 +191,8 @@ it. -/
 def passing (prog : Program) (env : TyEnv) : Expr → Passing
   | .call f args =>
     let prms := callParams prog f
-    { prms, inTurn := paramsInTurn prog f prms, only := copiedOnly prog env prms args }
+    { prms, inTurn := paramsInTurn prog f prms, only := copiedOnly prog env prms args
+      beside := fun _ => capturesThrough prog env f }
   | .method p m args =>
     let sig := methodSigOn prog env p m args.length
     let prms := (sig.map (·.params)).getD []

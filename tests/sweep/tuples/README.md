@@ -237,6 +237,7 @@ nor moved.
   literals among operands whose sources die there.
 - `tm_*`, `tn_*`, `tp_*`: `reverse`, `concat`, `in`, indices, targets and tuples in generic code.
 - `lp_*`: a call that returns a reference as a target in a pattern.
+- `ci_*`: an index that is a call.
 - `x_*`: small programs that mix the rules without unpacking, written with
   the first change to the model.
 
@@ -247,9 +248,7 @@ a name never declared, `a, b = (1, 2)`
 ## Status
 
 The model has tuple types, literals, elements, comparisons, printing,
-unpacking and the methods. It agrees on 706 of the 710 probes, all but the ones that
+unpacking and the methods. It agrees on 717 of the 722 probes, all but the ones that
 `behind.json` lists, and on 2,200 more random functions, whose
 output the rules here predict, and on 2,000 programs that mix tuples with
-[Optional](../optional/README.md). Three of the rest have an index that calls a function,
-where the model finds another error first (`ti_04`, `ti_05`, `ti_22`, #1596), and one has the index
-`"ab".byte_length()`, a constant that the model does not work out (`ti_26`, #1599).
+[Optional](../optional/README.md).

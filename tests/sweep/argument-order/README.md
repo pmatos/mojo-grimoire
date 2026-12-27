@@ -85,4 +85,4 @@ last time in the call, and one in `_k` uses them again.
 ## Status
 
 The model agrees on every probe but `ao_lit_optl`, where a number that the literal moves away becomes an
-`Optional` ([behind.json](behind.json), #1594).
+`Optional` ([behind.json](behind.json), #1329).

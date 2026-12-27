@@ -1,0 +1,66 @@
+struct D(Movable):
+    var v: Int
+    def __init__(out self): self.v = 0
+    def __deinit__(deinit self):
+        print("del D")
+struct E(Movable):
+    var v: Int
+    def __init__(out self): self.v = 0
+    def __deinit__(deinit self):
+        self.v = 1
+        print("del E", self.v)
+struct S(Movable):
+    var a: Int
+    def __init__(out self): self.a = 0
+    def __getitem__(self, i: Int) -> Int:
+        print("sget", i)
+        return self.a
+    def __setitem__(mut self, i: Int, v: Int):
+        print("sset", i, v)
+        self.a = v
+struct T(Movable):
+    var a: Int
+    def __init__(out self): self.a = 0
+    def __getitem__(self, var i: Int) -> Int:
+        print("tget", i)
+        return self.a
+    def __setitem__(mut self, var i: Int, v: Int): self.a = v
+struct U(Movable):
+    var a: Int
+    def __init__(out self): self.a = 0
+    def __getitem__(self, ref i: Int) -> Int:
+        print("uget", i)
+        return self.a
+    def __setitem__(mut self, ref i: Int, v: Int): self.a = v
+struct V(Movable):
+    var a: Int
+    def __init__(out self): self.a = 0
+    def __getitem__(self, i: String) -> Int:
+        print("vget", i)
+        return self.a
+    def __setitem__(mut self, i: String, v: Int): self.a = v
+struct DS(Movable):
+    var s: String
+    def __init__(out self): self.s = "a long text that does not fit in the small buffer of a String" + String(1)
+    def __deinit__(deinit self): print("del DS")
+struct DL(Movable):
+    var xs: List[Int]
+    def __init__(out self): self.xs = [0, 5]
+    def __deinit__(deinit self): print("del DL")
+
+
+def main():
+    var d = D()
+    var e = E()
+    var ds = DS()
+    var dl = DL()
+    var n = 5
+    var s = S()
+    var t = T()
+    var u = U()
+    var v = V()
+    _ = s.a + t.a + u.a + v.a
+#each
+$body
+#end
+    print("end")

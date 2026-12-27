@@ -124,7 +124,7 @@ MojoGrimoire.Parse.intIndex 17297394490627193765
 
 MojoGrimoire.Parse.numberCallee? 2096736350361706900
 
-MojoGrimoire.Parse.numberBound 2317873488837550321
+MojoGrimoire.Parse.numberBound 4776907682420173618
 
 MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 

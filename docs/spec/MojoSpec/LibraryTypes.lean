@@ -51,6 +51,8 @@ import MojoSpec.Parse.CounterSource
 import MojoSpec.Parse.LibraryTypes
 import MojoSpec.Parse.AppliedMembers
 import MojoSpec.Parse.ConstantCollections
+import MojoSpec.Check.ParametricMethods
+import MojoSpec.Parse.ThroughConstants
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -171,3 +173,7 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Check.CollectionMembers "The members of the collections" MojoSpec.Check.CollectionMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ConstantCollections "Constants of collections" MojoSpec.Parse.ConstantCollections (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ParametricMethods "Methods of the library with parameters of their own" MojoSpec.Check.ParametricMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ThroughConstants "What a type gives through a value" MojoSpec.Parse.ThroughConstants (level := 1)}

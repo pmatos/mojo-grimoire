@@ -124,8 +124,8 @@ def transferredArgs (sl : Slots) (partsOnly := false) : List Param → List Expr
   | _, _ => []
 
 /-- The slots that the elements `es` of a literal of the type `t` transfer
-into it, taken once every element is read, as a call takes what its `var`
-arguments transfer (`transferredArgs`). -/
+into it, taken once every element is read, as `var` arguments are
+(`transferredArgs`). -/
 def literalMoved (ctx : Ctx) (t : Ty) (es : List Expr) : List Place :=
   transferredArgs ctx.sl false (es.map fun _ => ⟨.owned, "", t⟩) es
 
@@ -284,8 +284,8 @@ def directArgs (ctx : Ctx) : List Expr → List Bool → List (List Place × Boo
 
 /-- The slots that the operands `es`, read by reference, use directly; for
 a subscript read late, the places among its getter's arguments, which live
-until its getter is called, but those of an argument that it builds in its
-turn into a value of its own (`lateArgs`), which reads them then. -/
+until its getter is called, but not those that an argument built in its
+turn reads (`lateArgs`). -/
 def placeUses (ctx : Ctx) : List Expr → List Place
   | [] => []
   | e :: es =>
@@ -376,11 +376,12 @@ def endDrops (ctx : Ctx) (top : Bool) (src e : Expr) (post : List Place) : List 
     (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q) else s.2)
 
 /-- The elaborated operation `e`, made from `src`, which uses `u`, destroys
-`pre` once its operands are read and `post` once it is done (`endDrops`), and whose
-operands destroy `inner`. -/
+`pre` once its operands are read and `post` once it is done (`endDrops`), but nothing `moved`
+by its operands, which destroy `inner`. -/
 def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated Expr :=
+  let post := diff post moved
   let late := endDrops ctx top src e post
-  .op e u (pre ++ givenLast ctx.prog ctx.sl ctx.env src post) late.1 late.2 inner moved
+  .op e u (diff pre moved ++ givenLast ctx.prog ctx.sl ctx.env src post) late.1 late.2 inner moved
 
 end MojoGrimoire.Elab

@@ -46,8 +46,8 @@ the reference for the store. The old value of an element that an operation
 builds in place replaces, `target`, is destroyed there too (#309): it must
 be live and may change, but it is not tracked as a part of its list. A value
 that moves into the call of a method, `x^`, leaves here but does not die
-(`takenReceiver`). A tuple
-taken apart (`movesApart`) ends with what is left in it. -/
+(`takenReceiver`). Some end with
+what is left in them (`endsAnyway`). -/
 def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) (target : Option Place := none) :
     CheckM Unit := do
   dropCall prog p
@@ -60,9 +60,9 @@ def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) (target : Option P
     return
   let _ ← placeTy prog p
   if ← noOwnOrigin p then throw (originless p)
-  unless ifPresent || movesApart x || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
+  unless ifPresent || endsAnyway v path || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
   unless v.access.canEnd do throw (CheckError.transferFromBorrowed p)
-  unless ifPresent && v.access == .constructing do checkPartEnd prog v path
+  checkDropEnd prog v path ifPresent
   markMoved prog p
 
 /-- The steps of `checkDrop`: a proof reaches them through this lemma rather
@@ -82,9 +82,9 @@ theorem checkDrop_steps (prog : Program) (p : Place) (ifPresent : Bool) (target 
         return
       let _ ← placeTy prog p
       if ← noOwnOrigin p then throw (originless p)
-      unless ifPresent || movesApart x || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
+      unless ifPresent || endsAnyway v path || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
       unless v.access.canEnd do throw (CheckError.transferFromBorrowed p)
-      unless ifPresent && v.access == .constructing do checkPartEnd prog v path
+      checkDropEnd prog v path ifPresent
       markMoved prog p) := by
   dsimp only [checkDrop]
 
@@ -391,9 +391,9 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
   unless late && lateGetter prog callee do
     let _ ← finishGetterLoads prog loaded order .noneType
     pending.forM (checkArgLiteralDrops prog)
-  for q in takenArgs sig.params pending do markMoved prog q
+  let taken ← takePlaces prog late callee (takenArgs sig.params pending)
   leaveEdge
-  recordCall prog late callee loaded order ((← changed) ++ (← reachedByCall prog callee sig.params args))
+  recordCall prog late callee loaded order ((← changed) ++ (← reachedByCall prog callee sig.params args)) taken
   recheckIntElemArgs prog sig.params args marks
   unless late && lateGetter prog callee do backDrops prog sig.params args
   instCall prog callee

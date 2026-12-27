@@ -64,17 +64,37 @@ A new tuple or `Optional` whose parts are all passed in registers lasts for one
 use. A pattern that looks at it twice is an `uninitializedUse`.
 :::
 
-:::readable MojoGrimoire.Parse.Reach.alternative MojoGrimoire.Parse.placedIn
-*Rule: names of what an alternative reads.* A name in `p | q` cannot stand for a
+:::readable MojoGrimoire.Parse.Reach.alternative MojoGrimoire.Parse.placedIn MojoGrimoire.Parse.newVar?
+*Rule: names of what an alternative reads.* A plain name or a `ref` name in `p | q` cannot stand for a
 new value that `p` or `q` reads inside the subject: that is an
-`uninitializedUse`. For an element that is returned by reference the name asks
+`uninitializedUse`. But `var a` for all of a new value can. Its variable is declared before the alternatives, and the one that
+reads the element fills it. For an element that is returned by reference the name asks
 for it again.
 :::
 
+:::readable MojoGrimoire.Parse.PatternTest.renamed MojoGrimoire.Parse.PatternTest.renamed.inVar MojoGrimoire.Parse.PatternTest.allRenamed MojoGrimoire.Parse.sharedVars MojoGrimoire.Parse.PatternMeaning.beside MojoGrimoire.Parse.eitherOf
+*Definition: one variable for a name in every alternative.* In `[1, var a] | [var a, 2]` both alternatives fill the same variable. When the first one has filled it and then
+fails, the second one replaces its value.
+:::
+
 ```pins
+MojoGrimoire.Parse.newVar? 650015065486768776
+
+MojoGrimoire.Parse.PatternTest.renamed 13148570856880767775
+
+MojoGrimoire.Parse.PatternTest.renamed.inVar 6332745828408476340
+
+MojoGrimoire.Parse.PatternTest.allRenamed 9736342682466746177
+
+MojoGrimoire.Parse.sharedVars 13426357650128592429
+
+MojoGrimoire.Parse.PatternMeaning.beside 15512456793261150154
+
+MojoGrimoire.Parse.eitherOf 16007786088002092453
+
 MojoGrimoire.Parse.TestKey 2375457687866925151
 
-MojoGrimoire.Parse.PatternTest 1071627893981090024
+MojoGrimoire.Parse.PatternTest 18045254182573527810
 
 MojoGrimoire.Parse.PatternMeaning 17280596754082003828
 
@@ -110,7 +130,7 @@ MojoGrimoire.Parse.TyEnv.makesNew 15700491499057387766
 
 MojoGrimoire.Parse.Reach.named 2642358665312153982
 
-MojoGrimoire.Parse.PatternTest.looksInto 12333896126772143476
+MojoGrimoire.Parse.PatternTest.looksInto 6562557953438795226
 
 MojoGrimoire.Parse.namesRead 17324655382781434532
 
@@ -124,9 +144,9 @@ MojoGrimoire.Parse.placeRoot? 18151762703748451511
 
 MojoGrimoire.Parse.usedOnce 7204666242579325629
 
-MojoGrimoire.Parse.readTypes 823330944997379558
+MojoGrimoire.Parse.readTypes 17186002103116499012
 
-MojoGrimoire.Parse.Reach.alternative 1873594985719372631
+MojoGrimoire.Parse.Reach.alternative 1853146235265492970
 
 MojoGrimoire.Parse.placedIn 6533223945535569967
 ```

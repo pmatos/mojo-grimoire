@@ -257,17 +257,18 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,753 of the 1,758
+Steps 1 to 5 of the loop are done. The model agrees with 1,769 of the 1,772
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The other 4 are in the `behind.json` of their folder:
+The others are in the `behind.json` of their folder:
 
 - One uses a form that the model reads as a syntax error, a function type with
   parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`, #1329).
-- 2 differ in the settled rules: a value that is captured at its last use beside a
-  reference runs its move initializer (`mk_copy_beside_outer`), and a discarded
-  closure keeps nothing alive in a loop (`dt_loop_discard`). They are #1594's.
+- In a loop that only discards a closure and then ends by a `break` or a `return`, what the closure
+  refers to is destroyed twice, a likely compiler bug
+  ([record](../../../docs/conformance/compiler-bugs/issue-1594-discarded-pointer-loop.json),
+  #177; `dt_loop_discard`).
 - One is outside the subset: a closure that changes a variable that another
   captured by `var`, as ruled above (`sc_nested_mut_in_var`, #177).
 
@@ -286,14 +287,13 @@ Step 5 ran fresh programs of the generator above on the compiler and the
 model: 3,000 functions in 96 programs, and 200 programs that break the rule
 once. Of the valid functions four differed, for three reasons: when a value
 moves with no move initializer ([silent-moves](../silent-moves/README.md)), and
-two that the rule does not explain either and that are recorded now:
+two that the rule did not explain either and that are recorded now:
 
 - `mk_copy_beside_outer`: what is passed for `var y` at the last use of `y`
   runs its move initializer when the closure also refers to a variable
   through a reference. A call does the same with a `ref` name among its
   arguments (`pass_beside_ref` in [transfers](../transfers/README.md)).
-- `dt_loop_discard`: a closure whose last use is `_ = f^` in a loop does not
-  keep alive what it refers to, though it does with no loop around.
+- `dt_loop_discard`: the compiler bug above. `ld_*`: closures and pointers that a loop or a branch only uses or discards.
 
 Of the 200, both accept two, which are valid by the rule. Of the other 198
 the model gives 194 the same error. One moved a capture away in the body and

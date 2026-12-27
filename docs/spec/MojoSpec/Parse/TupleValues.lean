@@ -75,7 +75,7 @@ the type of $`t`. For a value $`x` of a struct that conforms to `Sized` or `Size
 no type is expected.
 :::
 
-:::readable MojoGrimoire.Parse.tupleElement
+:::readable MojoGrimoire.Parse.constIndex MojoGrimoire.Parse.tupleElement
 *Rule: an index into a tuple.* In $`t[K]` the index is an `Int` known before
 the program runs: a literal or arithmetic on literals. The element is then
 a place of the type at position $`K`. An index that reads a variable, a
@@ -84,6 +84,8 @@ have one type.
 :::
 
 ```pins
+MojoGrimoire.Parse.constIndex 15160607002717451898
+
 MojoGrimoire.Parse.bracedElements? 4739302430371764603
 
 MojoGrimoire.Parse.tupleLiteral 17932263849894749414
@@ -102,7 +104,7 @@ MojoGrimoire.Parse.defaultElement 12078129609326136751
 
 MojoGrimoire.Parse.tupleConversion 3298605651704240051
 
-MojoGrimoire.Parse.tupleElement 2319694049411305526
+MojoGrimoire.Parse.tupleElement 6989080690362939049
 
 MojoGrimoire.Parse.unmoved 4671460955390758360
 ```

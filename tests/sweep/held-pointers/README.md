@@ -127,8 +127,8 @@ probes. The other 29 are in `behind.json`, each under the issue that it waits fo
   `enumerate` of one, and `s.as_imm()`, which ends none (`n4_s_*`, `n9_*`, #1329);
 - `None` as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`, #1329), and a
   pointer to the variable of a comprehension (`f_enu`, #1329);
-- a pointer that a closure copies from the scope around it (`n3_cl_cp`, #1594);
+- a pointer that a closure copies from the scope around it (`n3_cl_cp`, #1329);
 - a conversion to `ImmPointer`, conditionals of pointers, and generic functions that give a struct with origins back
-  (`n2_o_*`, `n7_tn`, `n1_idv`, #1599);
+  (`n2_o_*`, `n7_tn`, `n1_idv`, #1329);
 - another class of error, as for a pointer compared with itself, where the compiler names the two
   arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`, #1329).

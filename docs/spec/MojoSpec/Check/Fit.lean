@@ -105,14 +105,16 @@ After selection, different collection element types give `typeMismatch`.
 Differences that prevent selection give `noMatchingMethod`.
 :::
 
-:::readable MojoGrimoire.Check.requireMutable MojoGrimoire.Check.requireMutableArg (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
+:::readable MojoGrimoire.Check.requireMutable MojoGrimoire.Check.requireMutableArg MojoGrimoire.Check.requireLane (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
 *Definition: requiring a place that may change.* A place that is assigned
 to or passed `mut` must be one the function may change, and not reached
 through $`q\,\hat{}`: Mojo borrows $`q` there as a value that
 cannot be changed. Passed `mut` to an initializer, such a place is
 reported as the initializer's misfit. A computed range element cannot
 supply a mutable argument. For an integer lane, even one of a range
-element, match its type before checking the write-back.
+element, match its type first (`requireLane`): whether it may change is asked only
+when it is stored back, once the call matches. So `inc(n[0], "x")` with a
+read-only `n` is the misfit of its second argument.
 :::
 
 :::readable MojoGrimoire.Check.VarState.assignableView MojoGrimoire.Check.requirePassedMut
@@ -200,7 +202,7 @@ MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
 MojoGrimoire.Check.requireMutable 7826170288325141847
 
-MojoGrimoire.Check.requireMutableArg 81686143620044043
+MojoGrimoire.Check.requireMutableArg 5768506084584153655
 
 MojoGrimoire.Check.VarState.assignableView 17972761681998185310
 
@@ -225,4 +227,6 @@ MojoGrimoire.Check.callFit 2314261380086323579
 MojoGrimoire.Check.elemParams 18206828238652434337
 
 MojoGrimoire.Check.calleeFit 1967051530547729505
+
+MojoGrimoire.Check.requireLane 17794886571562666365
 ```

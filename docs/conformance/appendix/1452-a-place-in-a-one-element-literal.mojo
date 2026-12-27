@@ -12,12 +12,11 @@ struct R(Movable):
     def __setitem__(mut self, mut i: Int, v: Int):
         self.n = v
 
-
-def two(a: Int, b: Int):
-    print(a, b)
+    def two(self, a: Int, b: Int):
+        print(a, b)
 
 
 def main():
-    var r = R()         # R declares __getitem__ and __setitem__
+    var r = R()         # R declares __getitem__, __setitem__ and the method two
     var k = 1           # the getter adds one to its mut argument
-    two([k], r[k])
+    r.two([k], r[k])

@@ -47,4 +47,11 @@ inductive Stage where
   | ends
   deriving BEq
 
+/-- What the call of a late getter does once the operation that it is an operand of calls it: the places
+that it changes and those that its arguments move. -/
+structure Waiting where
+  changed : List Place
+  moved : List Place
+  deriving BEq
+
 end MojoGrimoire.Check

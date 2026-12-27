@@ -87,7 +87,7 @@ MojoGrimoire.Check.movedTwice 13811456930320006393
 
 MojoGrimoire.Check.choosing 5940163684975303156
 
-MojoGrimoire.Check.literalClash 10847767487317152193
+MojoGrimoire.Check.literalClash 140647770998748459
 
 MojoGrimoire.Check.literalClashes 1820230712913303694
 

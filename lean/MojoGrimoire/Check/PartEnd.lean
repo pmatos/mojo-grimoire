@@ -44,4 +44,15 @@ def checkDeath (prog : Program) (v : VarState) (path : Path) : CheckM Unit := fl
   if !standsForPack v.name && v.name != emptiedName && parts.any fun q => lacksBound prog (partTy prog v.ty q) "Deinitable" then
     throw (CheckError.missingExplicitDestruction v.name)
 
+/-- Whether the part at `path` of the variable `v` ends with what is left in it: that of a tuple
+taken apart (`movesApart`), and a whole value that ends field by field, a `deinit` parameter, which
+an explicit program destroys whole where a `finally` fills it again after a `return` (#1592). -/
+def endsAnyway (v : VarState) (path : Path) : Bool :=
+  movesApart v.name || (v.access == .dying && path.isEmpty)
+
+/-- An explicit destruction of the part at `path`: it must be allowed to end (`checkPartEnd`), but for
+a value being built that is destroyed `ifPresent`, and for what ends anyway (`endsAnyway`). -/
+def checkDropEnd (prog : Program) (v : VarState) (path : Path) (ifPresent : Bool) : CheckM Unit := do
+  unless ifPresent && v.access == .constructing || endsAnyway v path do checkPartEnd prog v path
+
 end MojoGrimoire.Check

@@ -30,6 +30,7 @@ import MojoSpec.Elab.OperationFacts
 import MojoSpec.Elab.OperationTransfers
 import MojoSpec.Elab.Return
 import MojoSpec.Elab.Dying
+import MojoSpec.Elab.FinallyAssigns
 import MojoSpec.Elab.ReadOrder
 import MojoSpec.Elab.Parts
 import MojoSpec.Elab.Assign
@@ -38,6 +39,7 @@ import MojoSpec.Elab.ExitElaboration
 import MojoSpec.Elab.ElaborateCongr
 import MojoSpec.Elab.LoopWrites
 import MojoSpec.Elab.LoopWritesScope
+import MojoSpec.Parse.WholeDeaths
 import MojoSpec.Elab.MustWrite
 import MojoSpec.Elab.MustMembers
 import MojoSpec.Elab.MustCtx
@@ -53,6 +55,8 @@ import MojoSpec.Elab.EraseCopy
 import MojoSpec.Elab.Elaborate
 import MojoSpec.Elab.UnreadCopies
 import MojoSpec.Elab.SourceDeaths
+import MojoSpec.Elab.CapturedNames
+import MojoSpec.Elab.LentParams
 import MojoSpec.Elab.ThroughReferences
 import MojoSpec.Elab.OperandMoves
 import MojoSpec.Elab.SilentMoves
@@ -155,11 +159,15 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Dying "Parameters that die field by field" MojoSpec.Elab.Dying (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.FinallyAssigns "A cleanup that assigns to a field" MojoSpec.Elab.FinallyAssigns (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.ReadOrder "The order in which fields die" MojoSpec.Elab.ReadOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LoopWrites "What an endless loop assigns" MojoSpec.Elab.LoopWrites (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LoopWritesScope "What an endless loop assigns, in two scopes" MojoSpec.Elab.LoopWritesScope (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.WholeDeaths "Structs that die whole before a store" MojoSpec.Parse.WholeDeaths (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.MustWrite "What each suffix assigns" MojoSpec.Elab.MustWrite (level := 1)}
 
@@ -186,6 +194,10 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.UnreadCopies "Copies and results that nothing reads" MojoSpec.Elab.UnreadCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.SourceDeaths "The death of what is copied" MojoSpec.Elab.SourceDeaths (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.CapturedNames "What a closure captured by reference" MojoSpec.Elab.CapturedNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LentParams "Arguments lent to generic parameters" MojoSpec.Elab.LentParams (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.ThroughReferences "Operands read through a reference" MojoSpec.Elab.ThroughReferences (level := 1)}
 

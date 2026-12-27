@@ -36,17 +36,18 @@ def keywordInit (selfTy : Option Ty) (ps : List Param) : Name :=
 under the name `self`, and what this does to the body: only the name that the
 program gives the value is known there (#1599). Another parameter may have the name
 `self` then, which it gives up. They stay as they are when no parameter has that
-convention, or more than one, or when another has its name. -/
+convention, or more than one, or when it is `self` and another has that name too. -/
 def receiverFirst (own : Conv) (m : Markers) (ps : List Param) : List Param × Markers × (List Stmt → List Stmt) :=
   let same := (ps, m, id)
   match ps.partition (·.conv == own) with
   | ([made], others) =>
-    if ps.head? == some made && made.name == "self" || others.any (·.name == made.name) then same else
-    let kept (x : Name) : Name := if x == "self" then "self__name" else x
+    if ps.head? == some made && made.name == "self" || made.name == "self" && others.any (·.name == "self") then same else
+    -- Two parameters of one name keep one, which is `duplicate`.
+    let kept (x : Name) : Name := if x == made.name then "self" else if x == "self" then selfParameter else x
     let place := (ps.findIdx? (·.conv == own)).getD 0
     -- A marker that stood before the parameter counts it now.
     let moved (k : Nat) : Nat := if k ≤ place then k + 1 else k
-    let renamed := (made.name, "self") :: others.map (fun p => (p.name, kept p.name)) ++ [("self", "self__name")]
+    let renamed := (made.name, "self") :: others.map (fun p => (p.name, kept p.name)) ++ [("self", selfParameter)]
     ({ made with name := "self" } :: others.map (fun p => { p with name := kept p.name }),
       { m with slash := m.slash.map moved, star := m.star.map moved }, fun body => (Stmt.blockUnshadow [renamed] 0 (fun x _ => x) body).1)
   | _ => same

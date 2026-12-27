@@ -66,7 +66,7 @@ which has one element or none. An iterator that a variable holds has a rule of i
 that it holds, if any, and every other $`x` for itself.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.typeMember MojoGrimoire.Parse.writtenLength (pin := MojoGrimoire.Parse.numberBound)
+:::readable MojoGrimoire.Parse.TyEnv.typeMember MojoGrimoire.Parse.laneBound? MojoGrimoire.Parse.writtenLength (pin := MojoGrimoire.Parse.numberBound)
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
 variable's type. A type of vectors has the bound of its lanes in every lane, and
@@ -91,6 +91,8 @@ them, and `MutSpan[T](x)` needs an $`x` that can change. Any other $`x` is
 :::
 
 ```pins
+MojoGrimoire.Parse.laneBound? 1633274835727686138
+
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
 MojoGrimoire.Parse.numberConversion 17032494302344625515
@@ -101,9 +103,9 @@ MojoGrimoire.Parse.TyEnv.conversion 14884763670116926304
 
 MojoGrimoire.Parse.numberCallee? 2096736350361706900
 
-MojoGrimoire.Parse.TyEnv.typeMember 8237024963043768476
+MojoGrimoire.Parse.TyEnv.typeMember 5276495020557893656
 
-MojoGrimoire.Parse.numberBound 2317873488837550321
+MojoGrimoire.Parse.numberBound 4776907682420173618
 
 MojoGrimoire.Parse.elementsConversion 10543848478268937527
 
@@ -115,7 +117,7 @@ MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 6873866025772149690
 
-MojoGrimoire.Parse.TyEnv.valueConversion 1020609071656059711
+MojoGrimoire.Parse.TyEnv.valueConversion 14244099018001423205
 
 MojoGrimoire.Parse.TyEnv.listMade 7762721651120591647
 

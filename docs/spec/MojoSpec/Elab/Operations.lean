@@ -156,7 +156,7 @@ on each path without traversing that operand again.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabExpr 12561132327772477692
+MojoGrimoire.Elab.elabExpr 3383964374963549070
 
 MojoGrimoire.Elab.elabOps 3566722819792174857
 
@@ -172,7 +172,7 @@ MojoGrimoire.Elab.indexEarly 1630570200553447304
 
 MojoGrimoire.Elab.indexExpr 2554315478989737301
 
-MojoGrimoire.Elab.elabPlaceSum 11599526576707018295
+MojoGrimoire.Elab.elabPlaceSum 152361117615865787
 
 MojoGrimoire.Elab.elabPlaceSum_out 3509641019497310761
 

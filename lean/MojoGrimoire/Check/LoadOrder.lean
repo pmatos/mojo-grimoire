@@ -91,7 +91,14 @@ def LoadOrder.param : LoadOrder → Nat → Option Param
   | .arguments ps .., i => ps[i]?
   | _, _ => none
 
-/-- The priority of a pending operand. A one-element literal of `Int`
+/-- Whether `e` is a subscript read late, not a literal that holds one. -/
+def readsLate (prog : Program) : Expr → Bool
+  | .temp _ e => readsLate prog e
+  | .list .. | .withDrops (.list ..) .. => false
+  | e => getterOperand prog e
+
+/-- The priority of a pending operand. One read late that a call takes `ref` is read first, since it
+needs a temporary (#1582). A one-element literal of `Int`
 borrowed by a call retains its inner operand until argument loading. -/
 def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : Nat :=
   match order with
@@ -106,6 +113,7 @@ def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : N
       | none => e
     let copied := p.any fun prm => if fieldwise
       then copiedField prog (Thunk.mk fun _ => trivialStructs prog.structs) prm.ty else prm.conv == .owned
+    if !fieldwise && p.any (·.conv == .ref) && readsLate prog e then 0 else
     if getterOperand prog operand || literalOperand operand || copied then 1 else 2
 
 /-- The turns of the operands in each rank, none when they are loaded as they
@@ -119,7 +127,7 @@ at the index `i`. Operands with turns take a step of their own for each
 rank. -/
 def LoadOrder.steps (order : LoadOrder) : List Nat :=
   let n := order.turns.length
-  if n == 0 then [0, 1, 2] else (List.range (2 * n)).map (· + n)
+  if n == 0 then [0, 1, 2] else List.range (3 * n)
 
 /-- The parameter of the getter of the struct whose setter `s[I] = V`
 calls (`setterCallee`) that takes the index that the setter `callee` takes

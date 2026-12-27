@@ -1,0 +1,32 @@
+{
+  "issue": 1594,
+  "title": "a loop whose only use of a pointer or a closure discards it destroys the variable that it refers to twice",
+  "ruled": "2026-12-27",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Tracer(Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"del\", self.n)\n\n\ndef main():\n    var x = Tracer(1)\n    var p = Pointer(to=x)\n    for i in range(3):\n        if i == 1:\n            _ = p\n            break\n    print(\"end\")\n",
+  "compiler": "prints `del 1` twice and then `end`, at the default level and with `-O0`: `x` dies before the loop and once more before the `break`",
+  "fixed": "prints `del 1` once and then `end`",
+  "model": "prints `del 1` once and then `end`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `_ = p` in a loop, before a `break`, destroys what the pointer refers to twice\n\n### Bug description\n\nWhen the only use of a `Pointer` in a loop is `_ = p`, and a `break` or a `return` follows it, the variable that the pointer refers to is destroyed twice: once before the loop starts and once more before the loop is left. There is no error and no warning. For a value that owns memory this is a double free.\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\nstruct Tracer(Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"del\", self.n)\n\n\ndef main():\n    var x = Tracer(1)\n    var p = Pointer(to=x)\n    for i in range(3):\n        if i == 1:\n            _ = p\n            break\n    print(\"end\")\n```\n\n`mojo run repro.mojo`, at the default level and with `-O0`, prints:\n\n```text\ndel 1\ndel 1\nend\n```\n\n### Further observations\n\n- A closure does the same: with `def show() {imm x}: print(x.n)` in place of the pointer, `_ = show` or `_ = show^` destroys `x` twice.\n- With `return` in place of `break` the result is the same.\n- With no `break`, `x` is destroyed once, but before the loop starts, though `p` is still used in it.\n- With a `ref` variable in place of the pointer, or a loop that calls the closure, `x` is destroyed once, after its last use.\n\n### Expected behavior\n\n```text\ndel 1\nend\n```\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-27: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The issues of modular/modular were not searched for it yet."
+  },
+  "notes": [
+    "2026-12-27: found by the programs on closures that only a loop discards (#1594); the probe closures/dt_loop_discard shows the early death. It was run on the pin only, not on a newer nightly.",
+    "issue-1822-pointer-loop is a neighbour: there the only use of the pointer in the loop gives it a new value."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  }
+}

@@ -23,7 +23,7 @@ At load each getter reads its saved operands, a marked element of an `Int` reads
 :::
 
 :::readable MojoGrimoire.Check.checkReplaced MojoGrimoire.Check.checkReplaced_steps MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkDrop_steps
-A strict destruction of owned storage requires the addressed value to be initialized. An element taken by a consuming loop owns its storage even though its binding is fixed. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction, but a conditional destruction of a value being built, which an error leaves partly built, ends only the fields it holds. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement. The old element that an assignment replaces before it builds the new value there may end, when the list may change, and ends nothing else. The steps that end a replaced value there read it and check its end, or reject a place that may not change, and the steps of a destruction record the destructor, look its receiver up, and then decide between the alias drop of the instantiation phase, the element it replaces and a strict destruction.
+A strict destruction of owned storage requires the addressed value to be initialized. An element taken by a consuming loop owns its storage even though its binding is fixed. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction, but a conditional destruction of a value being built, which an error leaves partly built, ends only the fields it holds. What ends with whatever is left in it (`endsAnyway`) needs neither. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement. The old element that an assignment replaces before it builds the new value there may end, when the list may change, and ends nothing else. The steps that end a replaced value there read it and check its end, or reject a place that may not change, and the steps of a destruction record the destructor, look its receiver up, and then decide between the alias drop of the instantiation phase, the element it replaces and a strict destruction.
 :::
 
 :::readable MojoGrimoire.Check.locateReads MojoGrimoire.Check.locateReads_var MojoGrimoire.Check.locateReads_field MojoGrimoire.Check.locateReads_index MojoGrimoire.Check.locateReads_transferred
@@ -63,7 +63,7 @@ MojoGrimoire.Check.finishGetterLoads 5354079752838919753
 
 MojoGrimoire.Check.loadLiteral 2415552755082342207
 
-MojoGrimoire.Check.finishCallWith 5888135201188448216
+MojoGrimoire.Check.finishCallWith 17075544066449966909
 
 MojoGrimoire.Check.finishCall 16589337394106669992
 
@@ -71,9 +71,9 @@ MojoGrimoire.Check.checkReplaced 2122142527212561029
 
 MojoGrimoire.Check.checkReplaced_steps 4845752403557340343
 
-MojoGrimoire.Check.checkDrop 17156529578435041345
+MojoGrimoire.Check.checkDrop 17820729316130208216
 
-MojoGrimoire.Check.checkDrop_steps 3280317795799610817
+MojoGrimoire.Check.checkDrop_steps 15703557925038702898
 
 MojoGrimoire.Check.locateReads 10121853138258278728
 

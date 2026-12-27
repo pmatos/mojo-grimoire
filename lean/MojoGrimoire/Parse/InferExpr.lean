@@ -141,9 +141,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .call "$dead" [e] => deadText (inferExpr prog env exp e)
   | .call f args =>
     let typed := Thunk.mk fun _ => inferList prog env (sameTypeMembers prog f args (inferList prog env [] args)) args
+    let argsFor := fun ps => inferArgsWith prog env ps args (env.besideLiterals prog args typed)
     if f == typeCall then writtenTypeValue prog f args else
     if let some g := boundName? f then
-      boundCall prog env g typed (inferArgs prog env · args) else
+      boundCall prog env g typed argsFor else
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else
     if isTemplateName f then env.templateMade prog f (inferList prog env [] args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
@@ -160,23 +161,23 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         (.call f es, env.iterationType f ts)
       else
       let (base, cands) := if hidden then (f, []) else callCandidates prog f
-      let argsFor := fun ps => inferArgsWith prog env ps args (env.reusedArgs prog args typed.get)
-      match env.overloadCall prog cands base typed false argsFor .call with
+      let reused := fun ps => inferArgsWith prog env ps args (env.reusedArgs prog args typed.get)
+      match env.overloadCall prog cands base typed false reused .call with
       | some r => r
       | none =>
       let pad := if hidden then [] else
         instanceDefaults prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
       match if hidden || (inferredCallee prog f).isNone then none else env.genericCall prog f typed.get pad with
-      | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
+      | some (g, ps, r) => (.call g (argsFor ps ++ pad), some r)
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
       let params := sig.elim (if builtinRange prog f && !hidden then
         rangeParams args.length (rangeElement prog env (typed.get.map (·.1))) else []) (·.params)
-      let xs := if cands.length ≥ 2 then argsFor params
+      let xs := if cands.length ≥ 2 then reused params
         else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
         else if f == "print" && !hidden && builtinPrint prog then env.printArgs prog typed.get
         else if params.isEmpty then typed.get.map (textArg prog f)
-        else inferArgs prog env params args
+        else argsFor params
       (.call (unboundCallee prog f) (xs ++ pad), if hidden then none else
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env xs)
         else sig.elim (unsignedResult prog f args) (some ·.result))
@@ -266,7 +267,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     (e, if t.isSome && t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)
 
-/-- Infers inside the arguments `args` of a call to the parameters `params`,
+/-- Infers the arguments `args` of a call to the parameters `params`,
 with no type expected past their end. A place
 passed `mut` or `ref` stays a place: a subscript of a struct there is not
 read through its getter, which the model does not yet write back (#198).
@@ -294,14 +295,14 @@ def indexGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : 
 (`TyEnv.reusedArgs`) taken as they are. -/
 def inferArgsWith (prog : Program) (env : TyEnv) :
     List Param → List Expr → List (Expr × (Param → Option Expr)) → List Expr
-  | [], _, ds => ds.map (·.1)
+  | [], _, ds@(_ :: _) => ds.map (·.1)
   | prm :: prms, a :: args, (_, reuse) :: ds =>
     (match reuse prm with | some e => e | none => inferArg prog env prm a) ::
       inferArgsWith prog env prms args ds
   | prms, args, _ => inferArgs prog env prms args
   termination_by _ args _ => (sizeOf args, 5)
 
-/-- Infers inside the argument `a` passed to the parameter `prm`
+/-- Infers the argument `a` passed to the parameter `prm`
 (`inferArgs`): passed `mut` or `ref`, a place is not read, but a function's
 name and `None` are values (`nameValue`), and a subscript of a struct that
 declares `__getitem__` is a call of its getter, whose result
@@ -316,7 +317,7 @@ def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | a => indexArg (some prm) a (env.inferPassed prog prm a fun exp => inferExpr prog env exp a).1
   termination_by a => (sizeOf a, 2)
 
-/-- Infers inside the arguments `args` of the built-in `len`: one literal
+/-- Infers the arguments `args` of the built-in `len`: one literal
 with no type expected is converted as `inferLenLiteral` says (#341). -/
 def inferLenArgs (prog : Program) (env : TyEnv) : List Expr → List Expr
   | [a] => [borrowedTransfer (inferLenLiteral prog env a).1]
@@ -324,8 +325,8 @@ def inferLenArgs (prog : Program) (env : TyEnv) : List Expr → List Expr
   termination_by args => (sizeOf args, 4)
 
 /-- Infers inside the literal `[e₁, …, eₙ]` with no type expected that is
-passed to the built-in `len`, and gives its type, as the compiler converts
-it to `len`'s parameter (#341): `e₁` is inferred once, by this rule when it
+passed to `len`, and gives its type, converted to
+`len`'s parameter (#341): `e₁` is inferred once, by this rule when it
 is such a literal, and the others are expected to have its type
 (`lenConverted`). Any other argument is inferred with no type expected. -/
 def inferLenLiteral (prog : Program) (env : TyEnv) : Expr → Expr × Option Ty

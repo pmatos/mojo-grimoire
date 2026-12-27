@@ -204,6 +204,8 @@ def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
     let args := if (env.lookup f).isNone && overloadedFun prog f then openBracesIn args else args
     if let some e := askedMethod? prog env f args <|> reversedBraces? prog env f args <|>
         askedMath? prog env iteratedPlace f args then e else
+    -- `range(.MAX)`: several forms of `range` take one argument, and `.MAX` fits each of them.
+    if f == "range" && args.length == 1 && args.all startsExpected && builtinName prog f then .call (noMatchName f) [] else
     let args := if f != "range" || !builtinName prog f || (env.lookup f).isSome || (findFun prog "_one_index").isNone then args else
       args.map fun a => indexedBy prog "_one_index" (a, (inferExpr prog env .unknown a).2)
     match bracketsOf "sort" f with
@@ -253,7 +255,9 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
 
 /-- The expression `e` with the calls in it bound, inner ones first. -/
 def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
-  | .place p => readIndices prog env (bindPlace prog env p)
+  | .place p =>
+    let p := bindPlace prog env p
+    (env.constantFound? prog p).getD (readIndices prog env p)
   | .transfer p =>
     let p := memberBase prog env (bindPlace prog env p)
     (env.wholeValue? prog p).getD (.transfer p)

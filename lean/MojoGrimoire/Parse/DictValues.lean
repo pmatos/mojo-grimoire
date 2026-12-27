@@ -215,7 +215,7 @@ def containsCall (prog : Program) (env : TyEnv) (elements : List Ty → List (Ex
       if holdsPointer t then
         let p := match b.1 with | .place p => p | e => .deref "$refView" e
         return (.method p "__contains__" [borrowedTransfer a.1], some .bool)
-      some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
+      some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of" true)
         [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   match ← materialized b.1 b.2 with
   | .list t =>

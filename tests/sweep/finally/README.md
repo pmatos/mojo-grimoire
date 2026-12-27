@@ -69,7 +69,9 @@ This rule explains the recorded result of every probe in this folder
    `e_outer_handler_value`, `e_handler_of_quiet_body`).
 
 6. **A `deinit` parameter** dies field by field on each way that leaves the
-   function, after its last use on that way (`q_deinit_*`).
+   function, after its last use on that way (`q_deinit_*`). But when a `return` stands
+   in a `try` whose `finally` gives one of its fields a value, or all of it, the value is whole again
+   after the cleanup. It then dies whole there, as a `var` parameter does (`deinit_self`: `ds_u1_*`, `ds_u4_*`).
 
 7. **A returned reference** names its place before the cleanup runs. The
    cleanup may still read and change what it points to (`r_*`).
@@ -97,7 +99,7 @@ This rule explains the recorded result of every probe in this folder
 - `r_*`: a function that returns a reference.
 - `p_*`: what the result holds once the cleanup changes the variable, and
   named results.
-- `q_*`: `deinit` parameters and destructors.
+- `q_*`: `deinit` parameters and destructors; `ds_*`: methods that take `deinit self` and give a field a value.
 - `e_*`: a cleanup that several ways share, and values of handlers.
 
 ## Status
@@ -106,12 +108,8 @@ The model follows rules 1 to 4 and 7 since #1460, and rule 5 since the
 [ends around a statement that may raise](../raised-ends/README.md) (#1593).
 Three programs were held back until then, since what became of them with the
 ends of their values did not pass its own check: `e_handler_value_used_return`,
-`e_handler_value_used_break` and `r_test_after_finally`. It is behind on 3 probes
-(`behind.json`):
-
-- Rule 6, when the cleanup or a handler gives a field of the `deinit`
-  parameter a new value or uses a field that another way does not
-  (`q_deinit_*`, 3 probes, #1592).
+`e_handler_value_used_break` and `r_test_after_finally`. It follows rule 6 too, and
+agrees with every probe.
 
 A program crashes the compiler, so it has no recorded result: the body of an
 inner `try` always returns, its cleanup raises, and an outer `except` in the

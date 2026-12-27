@@ -98,7 +98,7 @@ of the library.
 
 ## Status
 
-Steps 1 to 5 of the loop are done: the model agrees on 232 of the 270 probes.
+Steps 1 to 5 of the loop are done: the model agrees on 234 of the 270 probes.
 The others are in `behind.json`, each under the issue it waits for:
 
 - `unsafe_origin_cast`, `as_ref` of an empty view, and the errors of wrong

@@ -53,7 +53,8 @@ arguments are evaluated. The indices of such a place are read when it is
 evaluated, before the getter is called. The getter
 destroys what it last uses right after it is called; when it returns a
 reference, what the reference points into lives until the operation is
-done, as for any call that returns one. A marked element of an `Int` is
+done, as for any call that returns one. A place that one of its arguments transfers
+lives until then too, and dies in the getter. A marked element of an `Int` is
 read late too, and gives a value: its getter uses its base and what its
 index uses. A literal of one $`\mathsf{Int}` that holds a subscript read
 late that gives a value destroys what it last uses as that subscript does.
@@ -100,7 +101,7 @@ MojoGrimoire.Elab.inLoadOrder 1632909092584325542
 
 MojoGrimoire.Elab.markLate 6173766107068590534
 
-MojoGrimoire.Elab.argSlots 4490638367996074495
+MojoGrimoire.Elab.argSlots 3828810272093352331
 
 MojoGrimoire.Elab.lateArgs 4344673242812914178
 

@@ -83,7 +83,7 @@ MojoGrimoire.Parse.patternTy 15026423680891696961
 
 MojoGrimoire.Parse.fieldMeanings 2858844974364786353
 
-MojoGrimoire.Parse.patternMeaning 6219733663306425381
+MojoGrimoire.Parse.patternMeaning 5955254411007154038
 
 MojoGrimoire.Parse.patternMeanings 6079298711562428081
 

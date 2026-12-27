@@ -182,9 +182,9 @@ def storedSlots (ctx : Ctx) : Expr → List Place
 /-- The slots that the indices of the target `p` read after the value of the
 assignment is evaluated, the outermost index first: each is an index into an
 `Int`, whose setter takes it as an argument (#127, #1538). Unless `getters`
-holds, those that a getter read late in such an index reads are left out:
-the getter destroys what it last uses itself, before it is called
-(#1582). -/
+holds, those that a getter read late in such an index reads are left out,
+but for what a reference that it returns may point into: the getter destroys
+what it last uses itself, before it is called (#1582). -/
 def lateIndexSlots (ctx : Ctx) (getters : Bool) : Place → List (List Place)
   | .var _ | .deref .. => []
   | .field p _ | .transferred p => lateIndexSlots ctx getters p
@@ -192,8 +192,42 @@ def lateIndexSlots (ctx : Ctx) (getters : Bool) : Place → List (List Place)
     let inner := lateIndexSlots ctx getters p
     if (placeTyOf ctx.prog ctx.env p).any (·.isNum) then
       ((leaves i).map fun e =>
-        if getters || !isGetter ctx.prog e then loadPlaces ctx e else []).flatten :: inner
+        if getters || !isGetter ctx.prog e then loadPlaces ctx e
+        else if lateValue ctx.prog e then [] else storedSlots ctx e).flatten :: inner
     else inner
+
+/-- The operand `e`, elaborated, which destroys `ps` before the values that
+it destroys before its call. -/
+def dropsFirst (ps : List Place) : Expr → Expr
+  | .withDrops e pre early post => .withDrops e (ps ++ pre) early post
+  | e => .withDrops e ps [] []
+
+/-- The base of the element of an `Int` that an assignment stores into, when
+it is such an element itself, elaborated, and those of the slots `due` that
+it destroys. The outer element is written back into the inner one, whose
+getter is called again to find it: what the store and the outer indices read
+for the last time dies right before that call, but not what the getter
+`reads` too. `own` gives what each index of the place reads, the outermost
+first (#1582). -/
+def writeBack (prog : Program) (reads : Expr → List Place) :
+    List (List Place) → List Place → Place → Place × List Place
+  | own, due, .index q e =>
+    if isGetter prog (boundOperand e) then
+      let now := diff due (reads e)
+      (.index q (dropsFirst now e), now)
+    else
+      let r := writeBack prog reads own.tail (union due (own.headD [])) q
+      (.index r.1 e, r.2)
+  | _, _, q => (q, [])
+
+/-- The target of an assignment, elaborated, with what dies before the inner
+element is found again when it is an element of an `Int` (`writeBack`). -/
+def writeTarget (prog : Program) (reads : Expr → List Place) (own : List (List Place))
+    (due : List Place) : Place → Place × List Place
+  | .index q i =>
+    let r := writeBack prog reads own due q
+    (.index r.1 i, r.2)
+  | q => (q, [])
 
 /-- The hidden variables of the temporaries in the indices of the place `p`. -/
 def indexTemps : Place → List Place
@@ -214,9 +248,9 @@ def oldKept (ctx : Ctx) (p : Place) (e : Expr) : List Place :=
 it and those of the target whose old value must outlive `e`, `old`
 (`oldKept`). The indices of `p` are evaluated first, and a slot whose last use is
 one of them dies there (#306), but what an index into an `Int` reads late
-(`lateIndexSlots`) dies after the store, but, when the target has one
-such index, what a getter read late there last uses, which it destroys
-itself once its arguments are read, unless the store reads it of `e`
+(`lateIndexSlots`) dies after the store, or before the getter of an inner
+index is called again (`writeBack`). A getter there destroys what it last
+uses itself, unless the store reads it of `e` or another such index reads it
 (#1582). The old value dies with
 the values `e` last uses, before or at the store, unless it dies at the top
 of `e` too (`storeSplit`).
@@ -241,7 +275,9 @@ def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after 
     (sl.partsUnder x).filter fun r => r != p && !belowPlace p r
   let levels := lateIndexSlots ctx true p
   let loads := levels.flatten
-  let late := if levels.length ≤ 1 then lateIndexSlots ctx false p else levels
+  -- What two of the late indices read outlives both.
+  let shared r := (levels.filter (·.contains r)).length > 1
+  let late := (lateIndexSlots ctx false p).zipWith (fun own all => union own (all.filter shared)) levels
   let read := late.flatten
   let live := union (union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held) loads
   let defer := match p with | .index q _ => (placeTyOf ctx.prog ctx.env q).any (·.isNum) | _ => false
@@ -250,7 +286,9 @@ def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after 
   let (q, pending) := elabPlace ctx p (union after (union valueUses read)) defer
   -- A temporary of a late index is among what the store reads, and does not stay for that.
   let pending := union pending (diff (diff (indexTemps p).reverse after) (placeDrops q))
-  let e' := elabExpr (ctx.stored (copiesLast ctx p e) e) true e (union live old)
+  -- A call destroys what it last uses itself, before a late index is read.
+  let top := !defer || e matches .list .. || returnsRef ctx.prog ctx.env e
+  let e' := elabExpr (ctx.stored (copiesLast ctx p e) e) top e (union live old)
   let atStore := if splitPlace.indexed p && (buildPlaces ctx e).isSome then topEarly e'.out else []
   let gone := diff e'.dropped atStore ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := dropsLast (if replacesField ctx p e then [p] else [])
@@ -260,6 +298,15 @@ def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after 
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
   let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
   let stored := (placeTyOf ctx.prog ctx.env p).any (byValueIn ctx.prog)
+  -- What dies before the inner element is found again.
+  let holds (ks : List Place) (r : Place) := ks.any fun k => k == r || belowPlace r k
+  let tops := (outerOnly (ctx.owned.filter dead.contains)).filter fun r =>
+    !guarded r && !holds (p :: target ++ held ++ pending) r
+  let own := late.map fun ks => tops.filter (holds ks)
+  let first := tops.filter fun r => holds (uses sl e) r && !holds (levels.flatten ++ storedSlots ctx e) r
+  let due := union (union first (own.headD [])) (tops.filter (holds (storedSlots ctx e)))
+  let back := writeTarget ctx.prog (loadPlaces ctx) own.tail (if defer then due else []) q
+  let dead := dead.filter fun r => !underAny back.2 r
   -- A pointer reads nothing of what it may point to.
   let returned := if (placeTyOf ctx.prog ctx.env p).any isPointer then [] else keptSlots ctx e
   let kept := if stored then (p :: target) :: (late.drop 1).reverse ++ storedSlots ctx e :: late.take 1 else [p :: target ++ returned]
@@ -270,9 +317,9 @@ def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after 
       if through then pre.filter fun r => !dead.any (belowPlace · r)
       else if mayRefer ctx p e && !copiesLast ctx p e then pre else diff pre (locSlots ctx.prog sl ctx.env e) with
   | none =>
-    .assign q out :: dropsAfter ctx (if stored || !returned.isEmpty then kept else []) dead guarded
+    .assign back.1 out :: dropsAfter ctx (if stored || !returned.isEmpty then kept else []) dead guarded
   | some pre =>
-    .assign q (beforeStore through out pre) ::
+    .assign back.1 (beforeStore through out pre) ::
       dropsAfter ctx kept (dead.filter fun r => r == p || !underAny pre r) fun r => r != p && guarded r
 
 /-- The elaboration of the assignment `p = e`, given the slots live after it

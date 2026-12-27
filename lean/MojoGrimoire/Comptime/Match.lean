@@ -184,6 +184,7 @@ def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
     if let some u := iteratorElem? declared t then return .type u
   if k == "IteratorType" || k == "IteratorOwnedType" then
     if let some u := iteratorType? st.out t (k == "IteratorOwnedType") then return .type u
+  if k == "device_type" && t matches .array .. then return .type t
   if k == "Ts" then if let some ts := tupleParts? st.out t then return .types k ts []
   if k == "default_capacity" && genericIn? t == some "Deque" then return .value (.int 64) .int
   if Check.triviallyFlags.contains k then

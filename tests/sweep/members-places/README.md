@@ -210,14 +210,12 @@ whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. And it has modelled rule 5: a change
 of such a part is written as the three statements that the rule gives, with
-hidden variables. The model now agrees with 784 of the
+hidden variables. The model now agrees with 788 of the
 795 probes here, and with 1,726 of the 1,733 in struct-subscripts. The others are
 in the `behind.json` of their folder. A `for ref` loop over a member of a value
 stays outside the subset. `^` on such a member and `P.__init__` and `P.copy`
 follow the rules of [value-transfers](../value-transfers/README.md) and
-[named-operators](../named-operators/README.md). An argument given by the
-name `self` to an initializer whose new value has another name does not bind
-(`on_name_param_self_kw`), and an array has no `x^.__init__()` (`mt_kind_array`). The rest wait on static methods called on a value,
+[named-operators](../named-operators/README.md). An array has no `x^.__init__()` (`mt_kind_array`, #1329). The rest wait on static methods called on a value,
 initializers that a trait requires,
 slices of values other than lists, and a few forms of other features.
 

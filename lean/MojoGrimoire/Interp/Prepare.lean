@@ -200,11 +200,11 @@ stores back (`Pending.mutLate`, #1582). -/
     else match lateTemp prog env a with
     | some (x, e) => do
       let o ← operand e
-      if passedByValue prog prm && !prm.viewsLiteral e then pure (.load o) else pure (.literal o (some x))
+      if passedByValue prog prm && !prm.viewsLiteral e then pure (.load o) else pure (.literal o (some x) (c == .ref && !(e matches .list .. | .withDrops (.list ..) ..)))
     | none =>
       if lateOperand prog env a then do
         let o ← operand a
-        pure (if passedByValue prog prm then .load o else .temp o)
+        pure (if passedByValue prog prm then .load o else .temp o (c == .ref))
       else do match ← result a with
         | .ref r => if passedByValue prog prm then pure (.load (.loc r)) else pure (.arg (.place r))
         | .value v =>
@@ -248,12 +248,12 @@ read late passed `mut` is read as `loadMutLate` says. -/
   | .mutLate o set => loadMutLate load getter drop o set
   | .arg a => pure a
   | .load o | .copy o => do pure (.value (← load o))
-  | .temp (.getter fd as pre early post) => do
+  | .temp (.getter fd as pre early post) _ => do
     match ← getter fd as pre early post with
     | .ref r => pure (.place r)
     | .value v => do pure (.temp (← alloc v.narrow))
-  | .temp o | .literal o none => do pure (.temp (← alloc (← load o).narrow))
-  | .literal o (some x) => do pure (.place (← fillTemp env x (← load o).narrow))
+  | .temp o _ | .literal o none _ => do pure (.temp (← alloc (← load o).narrow))
+  | .literal o (some x) _ => do pure (.place (← fillTemp env x (← load o).narrow))
   | .move q => do pure (.value (← take (← locate q)))
 
 /-- Whether the place is the element of an `Int`, `k[i]`, from the types of

@@ -30,13 +30,13 @@ The origin of a result `ref[s.n] Int` names parameters or parts of them, as in a
 function, or variables of the function around it.
 :::
 
-:::readable MojoGrimoire.Core.nestedCall MojoGrimoire.Core.closureStart MojoGrimoire.Core.isClosureName MojoGrimoire.Core.capturedName MojoGrimoire.Core.isCapturedName MojoGrimoire.Core.lambdaCall MojoGrimoire.Core.lambdaSet MojoGrimoire.Core.convOrder MojoGrimoire.Core.kindOrder MojoGrimoire.Core.paramExpr MojoGrimoire.Core.bracketExpr MojoGrimoire.Core.raisingExpr MojoGrimoire.Core.decoratorArgExpr MojoGrimoire.Core.decoratorExpr MojoGrimoire.Core.NestedHead.toExprs MojoGrimoire.Core.nestedStmt MojoGrimoire.Core.lambdaExpr
+:::readable MojoGrimoire.Core.heldReference MojoGrimoire.Core.nestedCall MojoGrimoire.Core.closureStart MojoGrimoire.Core.isClosureName MojoGrimoire.Core.capturedName MojoGrimoire.Core.isCapturedName MojoGrimoire.Core.lambdaCall MojoGrimoire.Core.lambdaSet MojoGrimoire.Core.convOrder MojoGrimoire.Core.kindOrder MojoGrimoire.Core.paramExpr MojoGrimoire.Core.bracketExpr MojoGrimoire.Core.raisingExpr MojoGrimoire.Core.decoratorArgExpr MojoGrimoire.Core.decoratorExpr MojoGrimoire.Core.NestedHead.toExprs MojoGrimoire.Core.nestedStmt MojoGrimoire.Core.lambdaExpr
 *Definition: marks.* The abstract syntax writes a `def` in a block as an
 `if` whose condition is the head under the mark `$def`, and a `lambda` as a
 call of the mark `$lambda` with its body and its head. No program can write
 these marks. The body of a `lambda` may be an assignment, `x = e`, which is
 the call `$set(x, e)`. The struct that a closure becomes has a name of its own kind too, and so have the
-parameters for the variables that it refers to.
+parameters for the variables that it refers to. A field of the closure that is a captured reference has the type `heldReference`.
 :::
 
 :::readable MojoGrimoire.Core.Expr.text? MojoGrimoire.Core.exprParam? MojoGrimoire.Core.exprBracket? MojoGrimoire.Core.exprCapture? MojoGrimoire.Core.exprRaising? MojoGrimoire.Core.exprDecoratorArg? MojoGrimoire.Core.exprDecorator? MojoGrimoire.Core.exprDecorators? MojoGrimoire.Core.NestedHead.ofExprs? MojoGrimoire.Core.Stmt.nested? MojoGrimoire.Core.Expr.lambda?
@@ -50,6 +50,8 @@ block has a head as well, which its value holds.
 :::
 
 ```pins
+MojoGrimoire.Core.heldReference 5292202813536833275
+
 MojoGrimoire.Core.Capture 15691905324836400777
 
 MojoGrimoire.Core.NestedHead 16862878143159841382

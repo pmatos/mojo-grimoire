@@ -57,7 +57,8 @@ $`M` and $`P`, so that it was moved out whole and then built from its
 fields. A variable that holds nothing may end with fields moved out, since
 nothing of it is destroyed, unless a field in $`M` is at or below a
 touched part in $`T`: a field moved out of a part held whole, or out of
-one whose inside was assigned. Nor may it end partly built, however it got
+one whose inside was assigned. In a method that takes `deinit self`, a field that was moved out whole and then given values in its parts
+is judged by its own parts alone. Nor may it end partly built, however it got
 there, a provisional rule that Appendix A lists as a divergence. A tuple
 that a pattern takes apart may end with some of its elements moved out. It is partly built when a part $`u` in $`U` and a
 different part $`h` in $`H` meet: disjoint, or $`h` above $`u`, or
@@ -176,7 +177,7 @@ MojoGrimoire.Check.holdsAll 11710467024586152633
 
 MojoGrimoire.Check.partlyBuilt 16407882392755658731
 
-MojoGrimoire.Check.cannotEnd 7255664204388623649
+MojoGrimoire.Check.cannotEnd 7775152435724874893
 
 MojoGrimoire.Check.checkEnd 12266276760475371996
 

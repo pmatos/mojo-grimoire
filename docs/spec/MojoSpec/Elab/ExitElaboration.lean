@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.givenLast_exits MojoGrimoire.Elab.opAt_exits MojoGrimoire.Elab.indexExpr_exits MojoGrimoire.Elab.elementDrops_exits MojoGrimoire.Elab.elabExpr_exits MojoGrimoire.Elab.elabOps_exits MojoGrimoire.Elab.elabLate_exits MojoGrimoire.Elab.elabWrapped_exits MojoGrimoire.Elab.elabPlaceSum_exits MojoGrimoire.Elab.elabPlace_exits
+:::readable MojoGrimoire.Elab.givenLast_exits MojoGrimoire.Elab.opAt_exits MojoGrimoire.Elab.indexExpr_exits MojoGrimoire.Elab.referents_exits MojoGrimoire.Elab.elementDrops_exits MojoGrimoire.Elab.elabExpr_exits MojoGrimoire.Elab.elabOps_exits MojoGrimoire.Elab.elabLate_exits MojoGrimoire.Elab.elabWrapped_exits MojoGrimoire.Elab.elabPlaceSum_exits MojoGrimoire.Elab.elabPlace_exits
 *Theorem.* For fixed slots live after an expression, changing the
 destinations of `break` and `continue` leaves its explicit form unchanged.
 An expression cannot take either exit. This holds for operations, their
@@ -96,4 +96,6 @@ MojoGrimoire.Elab.stored_exits 6561285207932833011
 MojoGrimoire.Elab.bound_exits 888233517883410422
 
 MojoGrimoire.Elab.givenLast_exits 43411231822220759
+
+MojoGrimoire.Elab.referents_exits 15015394056954856824
 ```

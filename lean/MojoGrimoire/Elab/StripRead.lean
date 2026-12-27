@@ -371,13 +371,15 @@ theorem stripProgram_elabProgram (prog : Program) :
     | some p =>
       simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_withEdges, stripBlock_namedTemps,
         stripBlock_markBlock, stripBlock_ordered, stripBlock_wholeDrops]
-  have hm : ∀ (fd : FunDecl) (init : Bool) (owner : Option Name),
+  have hm : ∀ (prog : Program) (fd : FunDecl) (init : Bool) (owner : Option Name),
       stripFun (elabMoved prog fd init owner) = stripFun fd := by
-    intro fd init owner
-    rw [← hf (seenIn prog (owner.elim fd.name (methodCallee · fd.name))) fd init]
-    simp [stripFun, elabMoved, stripBlock_moveBlock]
-  have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
-    intro sd
+    intro prog fd init owner
+    have same := congrArg FunDecl.body (hf (seenIn prog (owner.elim fd.name (methodCallee · fd.name)))
+      { fd with params := fd.params.map (settledParam fd.body) } init)
+    simp only [stripFun] at same
+    simp [stripFun, elabMoved, stripBlock_moveBlock, same]
+  have hs : ∀ (prog : Program) (sd : StructDecl), stripStruct (elabStruct prog sd) = stripStruct sd := by
+    intro prog sd
     cases sd
     simp [stripStruct, elabStruct, elabDeinit, stripBlock_readBlock, stripBlock_elabBody, stripBlock_namedTemps,
       stripBlock_markBlock, Option.map_map, Function.comp_def, hm]

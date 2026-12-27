@@ -31,8 +31,8 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- A condition that is false, but not known to be before the program runs. -/
-def neverTaken : Expr := .binary .eq (.num (.ofInt (.int .int) 0)) (.num (.ofInt (.int .int) 1))
+/-- A condition that is false, but not known to be before the program runs: a conversion is a call (`scalarLiteral`). -/
+def neverTaken : Expr := .binary .eq (.unary (.cast (.int .int)) (.num (.ofInt (.int .int) 0))) (.num (.ofInt (.int .int) 1))
 
 /-- Reads the `def` with the head `h` and the body `body` inside the function
 around `sc`: a plain function with no capture list, and else the statements

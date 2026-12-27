@@ -55,13 +55,12 @@ pieces `ps`: a part may be uninitialized while another part of it may
 hold a value, unless the parts of `hs` below it hold all of it, or a part
 may be held whole and another part of it uninitialized, or two disjoint
 parts may be one uninitialized and the other held; or a piece may be
-uninitialized while a part near it may hold one. The compiler destroys a
-struct whole, and rejects a value with a field moved out; the human ruled
-that a field never assigned counts the same (R, D-0003). Since `us`, `hs`
+uninitialized while a part near it may hold one. A struct is destroyed
+whole. The human ruled that a field never assigned counts as one moved
+out (R, D-0003). Since `us`, `hs`
 and `ps` hold what may be so on some path, a part uninitialized on one
-path and held on another counts, as the compiler counts a field moved out
-on one path only, unless it is held whole on every path that holds it, as
-a variable assigned whole in one branch. A part built from its fields is
+path and held on another counts, as a field moved out on one path does,
+unless every path that holds it holds it whole. A part built from its fields is
 a piece, and the join of `hs` may fold its fields into it, so the last
 condition finds it. The parts from depth `start` down are values of their
 own: 1 for the `self` of `__deinit__` or a `deinit` parameter, destroyed
@@ -81,14 +80,18 @@ built from its fields; when a field was moved out of a touched part; or
 when it may be partly built. Parts from depth `start` down count, as in
 `partlyBuilt`. In a destructor each direct field of `self` is a root. A
 field moved whole and rebuilt from its subfields cannot end while any of
-its own storage is held. -/
+its own storage is held. A move of what holds a field cuts off an earlier
+touch of it, and what the other roots hold does not count for it. -/
 def cannotEnd (prog : Program) (t : Ty) (us ms hs ts ps : List Path) (start : Nat) : Bool :=
   let rebuiltField := start != 0 && ms.any fun q =>
     q.length == start && ps.contains q && !(partsWithin q hs).isEmpty
+  let all := ms
   let ms := ms.filter fun m => start == 0 || start < m.length
   let fields := ms.filter (!·.isEmpty)
-  rebuiltField || ((!fields.isEmpty || (ms.contains [] && ps.contains [])) && !hs.isEmpty) ||
-    ts.any (fun c => fields.any (c.isPrefixOf ·)) ||
+  let apart (c m : Path) := all.any fun w => c.isPrefixOf w && w.isPrefixOf m && w != m
+  let keeps (m : Path) := hs.any fun h => !(start != 0 && all.contains (m.take start) && h.take start != m.take start)
+  rebuiltField || fields.any keeps || (ms.contains [] && ps.contains [] && !hs.isEmpty) ||
+    ts.any (fun c => fields.any fun m => c.isPrefixOf m && !apart c m) ||
     partlyBuilt prog t us hs ps start
 
 /-- Rejects a variable that cannot end in its present state. Each direct

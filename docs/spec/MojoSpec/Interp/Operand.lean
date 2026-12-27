@@ -166,7 +166,8 @@ among the copies. `x^` is moved as before, and so is an argument for `**k`.
 
 :::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.GetterCall MojoGrimoire.Interp.stageWith MojoGrimoire.Interp.loadPair
 *Definition: reading the operands.* An operation's operands are read in
-three rounds, each in order. The first has the subscripts read late,
+three rounds, each in order, after the subscripts read late that a `ref` parameter
+takes, whose values need a temporary. The first has the subscripts read late,
 whose getters Mojo calls then, the literals, which are built then, and
 the copies into `var` parameters and into the struct fields of a
 `@fieldwise_init` construction that `copiedField` selects, with the fields
@@ -202,7 +203,7 @@ MojoGrimoire.Interp.bindParams 8797842158218834451
 
 MojoGrimoire.Interp.Operand 7220914961636652429
 
-MojoGrimoire.Interp.Pending 10586452866549952258
+MojoGrimoire.Interp.Pending 14153987021310908201
 
 MojoGrimoire.Interp.Operand.ofResult 6681673147529165411
 
@@ -210,11 +211,11 @@ MojoGrimoire.Interp.lateCall 10611120651383344152
 
 MojoGrimoire.Interp.Operand.rank 4078627100033154730
 
-MojoGrimoire.Interp.Pending.rank 8830270943397278284
+MojoGrimoire.Interp.Pending.rank 230140648491070271
 
 MojoGrimoire.Interp.fieldRank 12277360991147111377
 
-MojoGrimoire.Interp.loadFirst 6579724706501268771
+MojoGrimoire.Interp.loadFirst 8882186767925067777
 
 MojoGrimoire.Interp.Operand.literalRank 8947369204564870480
 
@@ -244,7 +245,7 @@ MojoGrimoire.Interp.Operand.undropped 14097802032006310437
 
 MojoGrimoire.Interp.Operand.undroppedAll 4280818636541037679
 
-MojoGrimoire.Interp.Pending.undropped 7563440203080348296
+MojoGrimoire.Interp.Pending.undropped 16916433153443293670
 
 MojoGrimoire.Interp.Pending.undroppedAll 6138477048029335101
 
@@ -252,7 +253,7 @@ MojoGrimoire.Interp.lateSetter 12974404298157190419
 
 MojoGrimoire.Interp.Operand.temps 7576016641820500657
 
-MojoGrimoire.Interp.Pending.tempsAll 18343211726505544120
+MojoGrimoire.Interp.Pending.tempsAll 17713790711331197888
 
 MojoGrimoire.Interp.lastCopy 16541210224732760579
 

@@ -1,9 +1,10 @@
 {
   "note": "Probes of tests/sweep/tuples/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "tuples/ci_v4_02": 1329,
     "tuples/ti_04": 1329,
     "tuples/ti_05": 1329,
     "tuples/ti_22": 1329,
-    "tuples/ti_26": 1599
+    "tuples/ti_26": 1329
   }
 }

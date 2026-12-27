@@ -1,0 +1,14 @@
+{"template": "late.template", "cases": [
+{"name": "t_lane_00", "statements": ["    incb(5, n[m[xs]])\n    print(n, len(xs))"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "5 12", "get 3", "12 3", "end"]},
+{"name": "t_lane_01", "statements": ["    incb(xs[0], n[m[xs]])\n    print(n, len(xs))"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "3 10", "get 3", "10 3", "end"]},
+{"name": "t_lane_02", "statements": ["    incb(n, m[xs])\n    print(n, len(xs))"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "7 7", "7 2", "end"]},
+{"name": "t_lane_03", "statements": ["    incb(xs[0], m[xs])\n    print(n, len(xs))"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "3 3", "7 2", "end"]},
+{"name": "t_lane_04", "statements": ["    incb(len(xs), n[m[xs]])\n    print(n, len(xs))"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1 8", "get 3", "8 3", "end"]},
+{"name": "t_lane_05", "statements": ["    inc3(n[m[xs]], xs[0])\n    print(n, len(xs))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'inc3'; did you mean 'incb'?"},
+{"name": "t_lane_06", "statements": ["    inc3(n[m[xs]], 4)\n    print(n, len(xs))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'inc3'; did you mean 'incb'?"},
+{"name": "t_lane_07", "statements": ["    incb(cs[0].n, n[cm[cs]])\n    print(n, len(xs))"], "outcome": "finished", "stdout": ["del 11", "--", "del 0", "del 3", "-", "get 2", "1 8", "get 3", "del 1", "del 5", "del 5", "8 1", "end"]},
+{"name": "t_lane_08", "statements": ["    vs(xs[0], String(n[m[xs]]))\n    print(n, len(xs))"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "t_lane_09", "statements": ["    incb(n, n[z[i]])\n    print(n, len(xs))"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "zget 2", "7 14", "zget 3", "14 1", "end"]},
+{"name": "t_lane_10", "statements": ["    incb(xs[0], xs[m[xs]])\n    print(n, len(xs))"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "t_lane_11", "statements": ["    var v4 = SIMD[DType.int64, 4](1)\n    incb(xs[0], v4[m[xs]])\n    print(n, len(xs))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'incb': l-value of type 'Int64' cannot be converted to reference of type 'Int'"}
+]}

@@ -72,7 +72,7 @@ MojoGrimoire.Parse.addInferred 9903042251224841777
 
 MojoGrimoire.Parse.BodyScope.condition 1633700483457192428
 
-MojoGrimoire.Parse.BodyScope.runTest 15152648168026521064
+MojoGrimoire.Parse.BodyScope.runTest 17157394656286574354
 
 MojoGrimoire.Parse.BodyScope.runTests 4454275400244927801
 
@@ -80,9 +80,9 @@ MojoGrimoire.Parse.TestKey.alike 5373820648801380098
 
 MojoGrimoire.Parse.caseQuestion 1209624231906061674
 
-MojoGrimoire.Parse.BodyScope.caseTree 2941026276003947347
+MojoGrimoire.Parse.BodyScope.caseTree 15363654028558119108
 
-MojoGrimoire.Parse.BodyScope.runReads 17184888436469118786
+MojoGrimoire.Parse.BodyScope.runReads 15358071692546711877
 
 MojoGrimoire.Parse.BodyScope.checkTests 13969173843226917789
 ```

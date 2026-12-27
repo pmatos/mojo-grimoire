@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.argInTurn MojoGrimoire.Check.loadedArgs MojoGrimoire.Check.slotChanges MojoGrimoire.Check.slotChangesArgs MojoGrimoire.Check.getterArgParts MojoGrimoire.Check.getterParts MojoGrimoire.Check.intIndexGetter?
+:::readable MojoGrimoire.Check.argInTurn MojoGrimoire.Check.loadedArgs MojoGrimoire.Check.slotChanges MojoGrimoire.Check.slotChangesArgs MojoGrimoire.Check.slotMoves MojoGrimoire.Check.slotMovesArgs MojoGrimoire.Check.getterArgParts MojoGrimoire.Check.getterParts MojoGrimoire.Check.intIndexGetter? MojoGrimoire.Check.lateLane
 *Definition: the changes of late getters.* A late getter whose
 `__getitem__` takes a place `mut` changes that place when it is called,
 whatever its body does: with `mn[xs]` such a getter that leaves `xs` as
@@ -67,7 +67,7 @@ $`\mathsf{Int}` read late is called when the element is loaded: with
 `k` an $`\mathsf{Int}`, `two(k[m[xs]], xs[0])` is rejected.
 :::
 
-:::readable MojoGrimoire.Check.SlotEvent MojoGrimoire.Check.SlotPlan MojoGrimoire.Check.SlotPlan.group MojoGrimoire.Check.getterEvents MojoGrimoire.Check.leafEvents MojoGrimoire.Check.literalEvents MojoGrimoire.Check.elementEvents MojoGrimoire.Check.operandEvents
+:::readable MojoGrimoire.Check.SlotEvent MojoGrimoire.Check.SlotPlan MojoGrimoire.Check.SlotPlan.group MojoGrimoire.Check.getterEvents MojoGrimoire.Check.leafEvents MojoGrimoire.Check.literalEvents MojoGrimoire.Check.elementEvents MojoGrimoire.Check.movedOperand MojoGrimoire.Check.operandEvents
 *Definition: the steps of an operation.* Every operand of an operation is
 located, and every reference among them, before any of its late getters
 is called, but those of an argument evaluated in its turn. In the steps that follow, in operand order (from the right for
@@ -95,7 +95,7 @@ getter of `m` takes `xs` `mut`. Any other operand is in use
 until it is copied, for a `var` parameter or a field that takes a copy,
 until it is read, for a value passed `read` by value, such as an
 $`\mathsf{Int}` or a register-passable struct, and else until the
-operation is done.
+operation is done. A transfer is read last (`movedOperand`).
 :::
 
 :::readable MojoGrimoire.Check.settleSteps
@@ -120,9 +120,13 @@ the order of the text: `two(f(m[xs]), xs[0])` runs, and
 `two(xs[0], f(m[xs]))` is rejected. In `range(1, [xs[0], m[xs]])` the
 literal still reads `xs[0]` once its getter is called, which is rejected,
 while in `range([xs[0], 1], m[xs])` it reads it before.
+
+A late getter moves what its arguments transfer when it is called (`slotMoves`).
+So `print([c.n, 1], a[c^])` runs, as the literal is built before the getter
+of `a` takes `c`, and `print(c.n, a[c^])` is a use of an uninitialized value.
 :::
 
-:::readable MojoGrimoire.Check.claimSlots MojoGrimoire.Check.settleOperands MojoGrimoire.Check.recordCall
+:::readable MojoGrimoire.Check.claimSlots MojoGrimoire.Check.settleOperands MojoGrimoire.Check.recordCall MojoGrimoire.Check.waits MojoGrimoire.Check.takePlaces
 *Rule: when the changes are made.* The changes of a late getter that is
 an operand of an operation are made once that operation's steps are
 taken, after every operand is located and before what an enclosing
@@ -130,7 +134,9 @@ operation locates later. A reference bound with `ref` into the list is
 invalidated for its later uses then: after `ref r = xs[0]`,
 `eatv(r, m[xs])` runs, while `two(m[xs], 1)` makes a later `print(r)` a
 use of an invalidated reference. Any other call makes its own changes
-after those of its late getters. Every change of a statement is made
+after those of its late getters. The places that a late getter takes by a transfer
+move then too, unless the getter may raise or belongs to an element of a literal
+that stands: it does not wait there (`waits`, `takePlaces`). Every change of a statement is made
 before the next statement starts, in a loop's body and a branch too.
 :::
 
@@ -149,29 +155,29 @@ MojoGrimoire.Check.slotChanges 16558034362631200133
 
 MojoGrimoire.Check.slotChangesArgs 13546776210937234584
 
-MojoGrimoire.Check.SlotEvent 10221411033501361813
+MojoGrimoire.Check.SlotEvent 7656308768268913092
 
 MojoGrimoire.Check.SlotPlan 8583735302633491662
 
 MojoGrimoire.Check.SlotPlan.group 8662863696169568299
 
-MojoGrimoire.Check.getterEvents 2356439856166888555
+MojoGrimoire.Check.getterEvents 7843614319293556231
 
-MojoGrimoire.Check.leafEvents 16462513052445167160
+MojoGrimoire.Check.leafEvents 3246175330625563223
 
 MojoGrimoire.Check.literalEvents 16078663562183679635
 
 MojoGrimoire.Check.elementEvents 18209526267415833758
 
-MojoGrimoire.Check.operandEvents 16148732961547941404
+MojoGrimoire.Check.operandEvents 3302373284740340804
 
-MojoGrimoire.Check.settleSteps 14690052924470798494
+MojoGrimoire.Check.settleSteps 4627041030524771484
 
-MojoGrimoire.Check.claimSlots 3130990117265045144
+MojoGrimoire.Check.claimSlots 10239266382849139590
 
 MojoGrimoire.Check.settleOperands 6514795425526002059
 
-MojoGrimoire.Check.recordCall 17763643438773228663
+MojoGrimoire.Check.recordCall 1030399619750889116
 
 MojoGrimoire.Check.intIndexGetter? 6763664372650148284
 
@@ -184,4 +190,16 @@ MojoGrimoire.Check.getterArgParts 6751416313569229277
 MojoGrimoire.Check.getterParts 296748587956506125
 
 MojoGrimoire.Check.rejectOwed 4735552658890865603
+
+MojoGrimoire.Check.lateLane 17998050701392300091
+
+MojoGrimoire.Check.slotMoves 9035572358858147038
+
+MojoGrimoire.Check.slotMovesArgs 10136892855450643060
+
+MojoGrimoire.Check.movedOperand 8961450632301995861
+
+MojoGrimoire.Check.waits 3665268237481515389
+
+MojoGrimoire.Check.takePlaces 7856341031472259513
 ```

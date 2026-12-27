@@ -1,0 +1,15 @@
+{"template": "late.template", "cases": [
+{"name": "t_tuple_00", "statements": ["    var t = (c.n, a[c^])\n    print(t[1])"], "outcome": "finished", "stdout": ["--", "del 1", "del 0", "del 3", "-", "get", "del 11", "11", "end"]},
+{"name": "t_tuple_01", "statements": ["    print((c.n, a[c^])[1])"], "outcome": "finished", "stdout": ["--", "del 1", "del 0", "del 3", "-", "get", "del 11", "11", "end"]},
+{"name": "t_tuple_02", "statements": ["    var t = (xs[0], m[xs])\n    print(t[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "3", "end"]},
+{"name": "t_tuple_03", "statements": ["    print((xs[0], m[xs])[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "3", "end"]},
+{"name": "t_tuple_04", "statements": ["    var t: Tuple[Int, Int] = (c.n, a[c^])\n    print(t[1])"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'c'"},
+{"name": "t_tuple_05", "statements": ["    var t = (a[c^], c.n)\n    print(t[1])"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'c'"},
+{"name": "t_tuple_06", "statements": ["    var t = (c, a[c^])\n    print(t[1])"], "outcome": "finished", "stdout": ["--", "del 1", "del 0", "del 3", "-", "copy 11", "get", "del 11", "11", "del 11", "end"]},
+{"name": "t_tuple_07", "statements": ["    var t = (c.n, a[c^], c.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'c'"},
+{"name": "t_tuple_08", "statements": ["    var t = Tuple(c.n, a[c^])\n    print(t[1])"], "outcome": "finished", "stdout": ["--", "del 1", "del 0", "del 3", "-", "get", "del 11", "11", "end"]},
+{"name": "t_tuple_09", "statements": ["    var t = (i, k[i])\n    print(t[0])"], "outcome": "finished", "stdout": ["del 11", "--", "del 1", "del 0", "del 3", "-", "get 2", "1", "end"]},
+{"name": "t_tuple_10", "statements": ["    var t = (c.n, num(c^))\n    print(t[1])"], "outcome": "finished", "stdout": ["--", "del 1", "del 0", "del 3", "-", "num", "del 11", "11", "end"]},
+{"name": "t_tuple_11", "statements": ["    var t = (c, c^)\n    print(t[1].n)"], "outcome": "finished", "stdout": ["--", "del 1", "del 0", "del 3", "-", "copy 11", "11", "del 11", "del 11", "end"]},
+{"name": "t_tuple_12", "statements": ["    var t = (c^, c)\n    print(t[1].n)"], "outcome": "finished", "stdout": ["--", "del 1", "del 0", "del 3", "-", "copy 11", "11", "del 11", "del 11", "end"]}
+]}

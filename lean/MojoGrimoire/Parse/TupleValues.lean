@@ -145,6 +145,13 @@ def argumentTy (prm : Param) (a : Expr) : Ty :=
   | .call "$if" arms => if isView prm.ty && !arms.any (· matches .list ..) then prm.ty else .unknown
   | _ => prm.ty
 
+/-- The integer that the index `e` of a tuple is when the program is compiled: one that is written out, the
+length of a literal of a text, or a sum of such. -/
+def constIndex : Expr → Option Int
+  | .method (.deref _ (.str s)) "byte_length" [] => some s.utf8ByteSize
+  | .binary op a b => do pure ((← op.arith) (← constIndex a) (← constIndex b))
+  | e => constInt e
+
 /-- `p[i]` where `p` has the type `t`, if that is a type of tuples and the
 index, as `infer` gives it, is an integer known when the program is
 compiled: the field of that name. -/
@@ -152,7 +159,7 @@ def tupleElement (prog : Program) (p : Place) (t : Option Ty) (infer : Ty → Ex
     Option (Place × Option Ty) := do
   let t ← t
   guard (isTupleTy t)
-  let k ← constInt (infer .int)
+  let k ← constIndex (infer .int)
   let f := toString k
   pure (.field p f, (fieldOf prog t f).toOption)
 

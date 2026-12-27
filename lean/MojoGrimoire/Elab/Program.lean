@@ -1,4 +1,5 @@
 import MojoGrimoire.Elab.Elaborate
+import MojoGrimoire.Elab.FinallyAssigns
 import MojoGrimoire.Elab.LastMoves
 
 /-!
@@ -12,17 +13,13 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The program `prog` as the function `f` sees it: its `copied` are those of `f`. -/
-def seenIn (prog : Program) (f : Name) : Program :=
-  { prog with copied := prog.copied.filter (·.1 == baseName f) }
-
 /-- Elaborates a function, method or initializer (`elabFun`), then turns
 the copies whose source dies as they are made into moves (`moveBlock`). A method is
-one of the struct `owner`. -/
+one of the struct `owner`. A `deinit` parameter that a `finally` fills dies as a `var` one (`settledParam`). -/
 def elabMoved (prog : Program) (fd : FunDecl) (init : Bool := false) (owner : Option Name := none) : FunDecl :=
   let prog := seenIn prog (owner.elim fd.name (methodCallee · fd.name))
-  let fd' := elabFun prog fd init
-  { fd' with body := moveBlock prog (paramEnv fd.params) fd'.body }
+  let settled := elabFun prog { fd with params := fd.params.map (settledParam fd.body) } init
+  { fd with body := moveBlock prog (bodyEnv prog fd) settled.body }
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
 is a slot of its own, and those whose values are dropped are owned. A part
@@ -50,6 +47,7 @@ def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=
 /-- Elaborates a program. It expects a program that the checker accepts and
 that holds no `drop`. -/
 def elabProgram (prog : Program) : Program :=
-  { prog with structs := prog.structs.map (elabStruct prog), funs := prog.funs.map (elabMoved prog) }
+  let seen := withLent prog
+  { prog with structs := prog.structs.map (elabStruct seen), funs := prog.funs.map (elabMoved seen) }
 
 end MojoGrimoire.Elab
