@@ -111,5 +111,4 @@ two `mut` parts of what a getter with `-> ref [self]` returns, which may be the
 same place, is accepted (`wd_n_m2`, `wd_r_m2`, `wd_r_sw`).
 A few are rare forms of rule 5: a pattern that
 assigns to an element of a list in a late subscript, a `for` whose target is
-a part of one, and a tuple literal inside another. Of the rules above, those of
-#1740 one is left: an index that is converted again at each read (`xo_conv_*`, #1599).
+a part of one, and a tuple literal inside another.

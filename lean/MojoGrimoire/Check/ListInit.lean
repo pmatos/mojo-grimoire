@@ -44,7 +44,7 @@ def finishRangeLoads (prog : Program) (es : List Expr) (t : Ty) : CheckM Ty :=
 
 /-- Checks the argument `e` of a new list of elements of type `u`: a place
 is located and read, an open literal typed by its elements
-(`iterableLiteralTy`), a call of the standard library's `range` checked by
+(`iterableLiteralTy`) and built from them in their order (`bareLiteral`), a call of the standard library's `range` checked by
 `checkRange`, and any other value checked, by reference when it names a
 location. Its type must be a source that the list copies (`iterableFits`).
 Its misfit comes before the copies that its match makes where
@@ -69,9 +69,11 @@ def checkListSource (prog : Program) (u : Ty) (method : Bool) (e : Expr)
     | _ => do
       let whole (_ : Unit) : CheckM Ty := do check e (Nat.le_refl _) (← locOf prog e).isSome false
       let t ← match inner : e with
-        | .list .unknown es => do
-          iterableLiteralTy prog misfit es (← checkIterableElems prog u misfit (r := es)
-            (fun a h => check a (by rw [inner]; simp; omega) false false) es (Nat.le_refl _))
+        | .list .unknown es => bareLiteral prog false e do
+          let t ← loadLiteral prog false es (← iterableLiteralTy prog misfit es (← checkIterableElems prog u misfit (r := es)
+            (fun a h => movesLater a (check a (by rw [inner]; simp; omega) false true)) es (Nat.le_refl _)))
+          for q in literalTransfers es do markMoved prog q
+          pure t
         | .call f args | .withDrops (.call f args) _ _ _ =>
           if builtinRange prog f && (← findVar f).isNone then do
             have smaller : sizeOf args < sizeOf e := by rw [inner]; simp <;> omega

@@ -61,6 +61,9 @@ returns. Which last uses move is in [transfers](../transfers/README.md), and wha
    (`r_ownrd`, `r_rdown`). Read through a reference are
 
    - a `ref` variable and a part of it, a number too (`r_part`, `r_refint`);
+   - in the body of a closure, a variable that it captured by `imm`, `mut` or `ref`, or
+     through another closure (`r_closclos`, `captures_*`). A closure that is made beside such a name moves what it
+     copies for `var y` first (`r_closref`);
    - an element of a list, a tuple or a dictionary (`r_el`, `s_tuple`, `s_dict`);
    - what a pointer points to, and what a call returns by reference (`s_ptr`, `r_same`,
      `s_opt`).
@@ -89,10 +92,8 @@ comes from, `raised` rule 2, `beside` rule 3, `undeinitable` rule 4 and `beside_
 
 ## Left
 
-The model agrees with 542 of the 547 probes. `behind.json` lists the others, by cause:
+The model agrees with 586 of the 589 probes. `behind.json` lists the others, by cause:
 
 - A loop over an owned array moves the elements that it has given away once more, a likely
   compiler bug ([record](../../../docs/conformance/compiler-bugs/issue-2060-array-owned-loop.json),
   #177; `f_forvar`, `k_forself2`, `m_forvarc`).
-- A variable that a closure captures by reference is read through a reference in its body
-  (`r_closref`, `r_closclos`).

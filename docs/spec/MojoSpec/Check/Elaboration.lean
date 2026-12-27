@@ -47,7 +47,7 @@ If making ownership explicit leaves a program identical, and no value in it must
 :::
 
 ```pins
-MojoGrimoire.Check.DeclPreservation.findStruct_eq 1769151302522711174
+MojoGrimoire.Check.DeclPreservation.findStruct_eq 10585457593406392537
 
 MojoGrimoire.Check.DeclPreservation.copyingOf_eq 105253443576116687
 

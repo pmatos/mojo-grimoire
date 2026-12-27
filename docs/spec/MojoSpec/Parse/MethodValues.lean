@@ -16,12 +16,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.methodValueName MojoGrimoire.Parse.methodValue MojoGrimoire.Parse.methodValueDecl? MojoGrimoire.Parse.methodNamed
+:::readable MojoGrimoire.Parse.givenCopy MojoGrimoire.Parse.methodValueName MojoGrimoire.Parse.methodValue MojoGrimoire.Parse.methodValueDecl? MojoGrimoire.Parse.methodNamed
 *Rule: a method as a value.* `S.m` without a call is the method `m` of the
 struct `S` as a function value. Its first parameter is the receiver, passed as
 `self` is, and a `deinit self` as a `var` parameter. So `xs^.deinit_with(S.close)`
 closes every element of `xs`. A name with several declarations, and a method that
-returns a reference, have no such value yet. A variable named `S` hides the struct.
+returns a reference, have no such value yet. A variable named `S` hides the struct. The method `copy`
+that every copyable struct has is such a value too, `S.copy`, when the struct declares none.
 :::
 
 :::readable MojoGrimoire.Parse.withDestructor MojoGrimoire.Parse.withDestructors
@@ -36,11 +37,13 @@ arguments of `m`, those after `*` by their names.
 :::
 
 ```pins
+MojoGrimoire.Parse.givenCopy 14669314337608506277
+
 MojoGrimoire.Parse.methodValueName 12722560557622901464
 
-MojoGrimoire.Parse.methodValue 4795517908569382767
+MojoGrimoire.Parse.methodValue 11730439982878184690
 
-MojoGrimoire.Parse.methodValueDecl? 5377314440671034006
+MojoGrimoire.Parse.methodValueDecl? 18049004255342481701
 
 MojoGrimoire.Parse.methodNamed 5981555038864007040
 

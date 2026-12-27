@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Elab.LentParams
 
 /-!
 The variables that an instance of a generic function copies and never moves
@@ -16,7 +17,7 @@ in the same way: a reference gives nothing away.
 
 namespace MojoGrimoire.Parse
 
-open MojoGrimoire.Core MojoGrimoire.Check
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab
 
 mutual
 /-- The variables that the statement declares, in a block of its own too, with
@@ -93,15 +94,23 @@ def FunDecl.refNames (fd : FunDecl) : List Name :=
 `ref` of the source: `ref r = make()` holds the value that the call gives, and what takes `r`
 by value copies it at its last use too, as through any reference (#1594). -/
 def withHeldCopies (source prog : Program) : Program :=
-  let refs := fun (key : Name) (fd : FunDecl) => match FunDecl.refNames fd with
+  -- Each of several functions of one name has a number, in the order of the text (`overloadName`).
+  let refs := fun (key : Name → Name) (fds : List FunDecl) => fds.zipIdx.filterMap fun (fd, i) => match FunDecl.refNames fd with
     | [] => none
-    | xs => some (key, xs)
-  let held := source.funs.filterMap (fun fd => refs (baseName fd.name) fd) ++
-    source.structs.flatMap fun sd => (sd.methods ++ sd.init.toList).filterMap fun fd =>
-      refs (methodCallee sd.name (baseName fd.name)) fd
+    | xs => some (key (baseName fd.name), (fds.take i).countP (·.name == fd.name), xs)
+  let held := refs id source.funs ++
+    source.structs.flatMap fun sd => refs (methodCallee sd.name) (sd.methods ++ sd.init.toList)
   if held.isEmpty then prog else
   let of (declared key : Name) : List (Name × Place) :=
-    ((held.filter (·.1 == declared)).flatMap (·.2)).map fun x => (baseName key, .var x)
+    -- The first of several functions has no number, and neither has an instance.
+    let several := prog.funs.any (·.name == overloadName declared 1) ||
+      prog.structs.any fun sd => sd.methods.any (methodCallee sd.name ·.name == overloadName declared 1)
+    let number := if key == declared && several then some 0 else overloadIndex key
+    let own := match number with
+      | none => baseName key
+      | some 0 => firstKey key
+      | some _ => key
+    (held.filter fun (f, n, _) => f == declared && number.all (· == n)).flatMap fun (_, _, xs) => xs.map fun x => (own, .var x)
   let written (f : Name) : Name := ((decodeInstance f).map (·.1)).getD (baseName f)
   let copied := prog.funs.flatMap (fun fd => of (written fd.name) fd.name) ++
     prog.structs.flatMap fun sd => (sd.methods ++ sd.init.toList).flatMap fun fd =>

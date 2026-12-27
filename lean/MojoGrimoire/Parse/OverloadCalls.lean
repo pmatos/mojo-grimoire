@@ -173,19 +173,21 @@ def TyEnv.knownBraces (prog : Program) (env : TyEnv) : Expr → Bool
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a
-`mut` or `ref` parameter needs the original place instead of a getter;
-passed `mut`, a subscript of a struct that declares `__getitem__` stays a
-call of its getter, as with one declaration (`inferArg`, #1582).
+`mut` or `ref` parameter needs the original place instead of a getter; a
+subscript of a struct that declares `__getitem__` stays a call of its
+getter there too, as with one declaration (`inferArg`, #1582).
+A literal `[x]` that became the variable `x` of type `Int` stays a literal beside a subscript
+read late, since it is built before the plain arguments are read (#1582).
 Keep the inferred expressions even for excess arguments (#1405). -/
 def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
+  let late := typed.any (getterOperand prog ·.1)
   List.zipWith (fun a (e, t) => (e, fun prm => if startsExpected e || isUntypedBraces e || (overloadedName? e).isSome then none else match a, e with
     | .list .unknown _, .list .unknown _ =>
-      some (literalArg prm (env.retype prog (t.elim id (fun u t => fromElements t u) (leftToArgument prm.ty)) e).1)
+      let r := literalArg prm (env.retype prog (t.elim id (fun u t => fromElements t u) (leftToArgument prm.ty)) e).1
+      some (if late && !prm.keepsPlace && prm.ty == .int && r matches .place _ then .list .int [r] else r)
     | .place (.index _ i), .call _ [.place p, j] =>
-      if !prm.keepsPlace then some e
-      else if prm.conv == .mutable &&
-        (declaredMethod prog (env.placeTy prog p) "__getitem__").isSome then some e
+      if !prm.keepsPlace || (declaredMethod prog (env.placeTy prog p) "__getitem__").isSome then some e
       else if i matches .list .. | .withDrops .. | .temp .. then none
       else some (.place (.index p j))
     | .list .., _ | .withDrops .., _ | .temp .., _ => none
@@ -195,6 +197,20 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
       let held := (heldTy? prog prm.ty).bind fun u => wrapped prm.ty u (e, t)
       let r := held <|> converted? prog prm.ty (e, t)
       some ((r.getD (given prm.ty (e, t))).1))) args typed
+
+/-- Whether one of `args` is a literal with no type and another a subscript, so that the literal may be built before
+the getter of the other is called (`TyEnv.besideLiterals`). -/
+def literalBesideIndex (args : List Expr) : Bool :=
+  args.any (· matches .list .unknown _) && args.any (· matches .place (.index ..))
+
+/-- The arguments of a call with one declaration as `TyEnv.reusedArgs` gives them, of which only a literal for an `Int`
+parameter is taken as it is: it stays a literal beside a subscript read late (#1582). None where no literal
+stands beside a subscript: `typed` infers each argument once more. -/
+def TyEnv.besideLiterals (prog : Program) (env : TyEnv) (args : List Expr) (typed : Thunk (List (Expr × Option Ty))) :
+    List (Expr × (Param → Option Expr)) :=
+  if !literalBesideIndex args then [] else
+  List.zipWith (fun a (e, reuse) => (e, fun prm =>
+    if a matches .list .unknown _ && prm.ty == .int && !prm.keepsPlace then reuse prm else none)) args (env.reusedArgs prog args typed.get)
 
 /-- The name of the one candidate for a method of a vector that is an operation
 on it. -/

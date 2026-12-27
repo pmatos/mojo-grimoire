@@ -70,7 +70,8 @@ of the variable, with the variable dying as it is read.
 :::readable MojoGrimoire.Elab.deathsAmong MojoGrimoire.Elab.deathsWithin MojoGrimoire.Elab.dyingOnce MojoGrimoire.Elab.dropsAround
 *Definition: deaths written after the operands.* The variables that die at
 the copies among the operands of an operation can be written as dying once
-all operands are read, with those that die there already after them.
+all operands are read, with those that die there already after them. Those that die at an element read late die once the
+operation is done.
 :::
 
 :::readable MojoGrimoire.Elab.unmovePlace MojoGrimoire.Elab.unmoveExpr MojoGrimoire.Elab.unmoveExprs MojoGrimoire.Elab.unmoveStmt MojoGrimoire.Elab.unmoveBlock MojoGrimoire.Elab.unmoveFun MojoGrimoire.Elab.unmoveStruct MojoGrimoire.Elab.unmoveProgram
@@ -83,6 +84,13 @@ that moves is no longer initialized after its move, as after `x^`. A
 variable that dies at a copy among some operands is written as dying after
 them, and a copy that is not made, or a result that is not read, as one that
 is made and dies at once; the result of a `return` dies in the cleanup that it goes to.
+:::
+
+:::readable MojoGrimoire.Elab.bareElement MojoGrimoire.Elab.lateDeaths MojoGrimoire.Elab.lateDeathsWithin MojoGrimoire.Elab.bareTarget MojoGrimoire.Elab.lateDeathsOf
+*Definition: deaths at an element read late.* An element of an `Int` among the operands of an operation, as `n[z[i]]` in
+`print(n[z[i]], bump(i))`, is read once the others are evaluated, and so is its index. A variable that dies there is written as dying
+after the operation; so is one that dies in the index of an element of an element that an assignment writes back,
+as in `n[s[i]][0] = 3`, since that index is got twice.
 :::
 
 ```pins
@@ -102,13 +110,13 @@ MojoGrimoire.Elab.stripBlock_moveBlock 12188430661705104210
 
 MojoGrimoire.Elab.unmovePlace 5859435510218321384
 
-MojoGrimoire.Elab.unmoveExpr 12031663601763617650
+MojoGrimoire.Elab.unmoveExpr 6803523604581959055
 
-MojoGrimoire.Elab.unmoveExprs 17533104816173909996
+MojoGrimoire.Elab.unmoveExprs 111155060403242870
 
-MojoGrimoire.Elab.unmoveStmt 7067882128635549472
+MojoGrimoire.Elab.unmoveStmt 4233351649426769937
 
-MojoGrimoire.Elab.unmoveBlock 1592242221000242018
+MojoGrimoire.Elab.unmoveBlock 17267345751257818457
 
 MojoGrimoire.Elab.unmoveFun 6619197160153503547
 
@@ -124,9 +132,19 @@ MojoGrimoire.Elab.deathsAmong 16895858474054832959
 
 MojoGrimoire.Elab.deathsWithin 14852848406790707248
 
-MojoGrimoire.Elab.dyingOnce 15171566601585610403
+MojoGrimoire.Elab.dyingOnce 41187931005881216
 
-MojoGrimoire.Elab.dropsAround 3052388281848064371
+MojoGrimoire.Elab.dropsAround 8744329719076629979
+
+MojoGrimoire.Elab.bareElement 7245276092620759539
+
+MojoGrimoire.Elab.lateDeaths 17907904060914908872
+
+MojoGrimoire.Elab.lateDeathsWithin 17349242427292254113
+
+MojoGrimoire.Elab.bareTarget 15682347211251143035
+
+MojoGrimoire.Elab.lateDeathsOf 14050398006410932807
 
 MojoGrimoire.Elab.moveCond 3688212222176194690
 

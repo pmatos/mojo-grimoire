@@ -75,9 +75,9 @@ def bindArgs (ps : List Formal) (names : List (Option Name)) :
   let filled := ps.zipIdx.map fun (p, j) =>
     ((slots.idxOf? j).bind (positional[·]?)) <|>
       if p.kind == .positional then none
-      else args.findSome? fun (n, i) => if n == some p.name then some i else none
+      else args.findSome? fun (n, i) => if n == some (keywordName p.name) then some i else none
   if let some (p, _) := (ps.zip filled).find? fun (p, i) => i.isNone && p.default.isNone then
-    throw (if names.contains (some keywordsMark) then .unpack else .missing p.name)
+    throw (if names.contains (some keywordsMark) then .unpack else .missing (keywordName p.name))
   if positional.length > slots.length then throw .extra
   if let some x := args.findSome? fun (n, i) => n.filter fun _ => !filled.contains (some i) then
     throw (if x == keywordsMark then .unpack else .unexpected x)

@@ -1,0 +1,12 @@
+{"template": "moves.template", "cases": [
+{"name": "t_lit_00", "statements": ["    var c = C(11)\n    var d = C(12)\n    var l = [c, d^]\n    print(l[0].n)\n    print(d.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'd'"},
+{"name": "t_lit_01", "statements": ["    var c = C(11)\n    var d = C(12)\n    var l = [d, c^, d^]\n    print(l[0].n)"], "outcome": "finished", "stdout": ["copy 12", "12", "del 12", "del 11", "del 12", "end"]},
+{"name": "t_lit_02", "statements": ["    var c = C(11)\n    var d = C(12)\n    var l = [c, d^, d]\n    print(l[0].n)"], "outcome": "finished", "stdout": ["copy 12", "11", "del 11", "del 12", "del 12", "end"]},
+{"name": "t_lit_03", "statements": ["    var c = C(11)\n    var d = C(12)\n    var l = [c, d^, d^]\n    print(l[0].n)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'elems' argument and passed mutably to 'elems' argument in 'Array[C, Int(3)]' initializer call"},
+{"name": "t_lit_04", "statements": ["    var c = C(11)\n    var d = C(12)\n    var l = [c^, d^, c]\n    print(l[0].n)"], "outcome": "finished", "stdout": ["copy 11", "11", "del 11", "del 12", "del 11", "end"]},
+{"name": "t_lit_05", "statements": ["    var c = C(11)\n    var d = C(12)\n    print([c^, c][0].n)"], "outcome": "finished", "stdout": ["del 12", "copy 11", "11", "del 11", "del 11", "end"]},
+{"name": "t_lit_06", "statements": ["    var c = C(11)\n    var d = C(12)\n    for x in [c^, c]: print(x.n)"], "outcome": "finished", "stdout": ["del 12", "copy 11", "11", "del 11", "11", "del 11", "end"]},
+{"name": "t_lit_07", "statements": ["    var c = C(11)\n    var d = C(12)\n    var l = [c^, c]\n    print(c.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'c'"},
+{"name": "t_lit_08", "statements": ["    var c = C(11)\n    var d = C(12)\n    var l = [c.n, C(c^).n]\n    print(l)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "cannot construct 'C' with itself, you can remove the constructor call"},
+{"name": "t_lit_09", "statements": ["    var c = C(11)\n    var d = C(12)\n    var l = [C(c^), c]\n    print(l[0].n)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "cannot construct 'C' with itself, you can remove the constructor call"}
+]}

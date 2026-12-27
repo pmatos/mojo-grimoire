@@ -148,13 +148,13 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
       MovedList, moves, consumedIn]
     grind
   | .method p m args =>
-    have gone : ∀ margs, (∀ x ∈ margs, x ∈ movesList ctx.sl args false) → ∀ a b held copies backs live,
+    have gone : ∀ margs, (∀ x ∈ margs, x ∈ movesList ctx.sl args false) → ∀ a b held copies order backs live,
         (s ∈ union (union (consumedSlot ctx p m args.length)
             (union (consumedSlot ctx p m args.length true) margs))
           (union (elabPlaceSum ctx p a false).1.transferred
-            (elabOps ctx args b held copies .written backs live).transferred) ↔
+            (elabOps ctx args b held copies order backs live).transferred) ↔
           s ∈ transferredIn ctx (.method p m args)) := by
-      intro margs sub a b held copies backs live
+      intro margs sub a b held copies order backs live
       have := sub s
       rw [mem_union_iff, mem_union_iff (a := (elabPlaceSum ctx p a false).1.transferred),
         elabPlaceSum_transferred ctx p, elabOps_transferred _ args, mem_transferredIn,
@@ -162,7 +162,7 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
       simp only [mem_union_iff, MovedList, moves, consumedIn]
       grind
     simp only [elabExpr, Elaborated.opAt, Elaborated.op]
-    refine gone _ (fun x hx => ?_) _ _ _ _ _ _
+    refine gone _ (fun x hx => ?_) _ _ _ _ _ _ _
     split at hx
     · exact transferredArgs_moved _ _ _ _ hx
     · simp at hx
@@ -329,7 +329,8 @@ theorem elabPlace_index (ctx : Ctx) (q : Place) (e : Expr) (after : List Place) 
        let temps := (tempsIn e).reverse
        let owned := union ctx.owned temps
        let i := elabExpr { ctx with owned, indexOwned := true } true e keep
-       let due := diff (diff temps i.dropped) after
+       let due := (if defer then [] else referents ctx e (keep ++ i.dropped ++ i.transferred)) ++
+         diff (diff temps i.dropped) after
        let out := indexExpr ctx e keep true i.out due defer
        if defer then (.index base out, due) else (.index base out, [])) := by
   simp only [elabPlace, elabPlaceSum, elabExpr_uses, indexEarlyOf_eq, indexExpr]

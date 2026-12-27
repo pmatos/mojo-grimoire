@@ -4,10 +4,10 @@ import MojoGrimoire.Check.NoCopy
 /-!
 The checking of expressions and of the arguments of calls.
 
-The recursion follows the operands from left to right. `Pass` has the rules
-for locations and references, `Transfer` for transfers, `Change` for late
-reads, `ValueCall` for names of functions as values and their calls, and
-`CallArms` for calls of other names and methods.
+Operands are checked from left to right. `Pass` has the rules for
+locations and references, `Transfer` for transfers, `Change` for late
+reads, `ValueCall` for calls of functions as values, and `CallArms` for
+other calls.
 `print` as a value has type `None`.
 -/
 
@@ -98,7 +98,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
       rejectOpen prog e
-      let u := textual (← checkExprAs prog false e true)
+      let u := textual (← movesLater e (checkExprAs prog false e true))
       if lacksBound prog u "Movable" then throw (CheckError.noMatchingInit (.list u))
       let u ← sharedPointer prog u (e :: es)
       checkSharedAccess u (e :: es)
@@ -242,15 +242,16 @@ compiler types a place from its variable outward, the variable, then each
 field and each subscript in turn, and each index once the place it
 indexes is typed (#142, #227, #96 part 10, #335). A place through a
 struct's getter, which has no type here (`throughGetter`), is not. -/
-def checkIndices (prog : Program) (p : Place) : CheckM Unit := do
-  indicesOf prog (!(← throughGetter prog p)) p
+def checkIndices (prog : Program) (p : Place) (late := false) : CheckM Unit := do
+  indicesOf prog (!(← throughGetter prog p)) p late
   termination_by (sizeOf p, 3)
 
 /-- Check the root call and each index in order. A subscript locates
-its base before evaluating the index, then checks constant bounds
-(`checkConstantIndex`). When `typed` holds the base must have an
-indexable type. A transfer requires a whole transferable base. -/
-def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
+its base before its index, then checks constant bounds. When `typed`
+holds the base must have an indexable type. A transfer requires a whole
+transferable base. A `late` last index waits (`lateLane`). -/
+def indicesOf (prog : Program) (typed : Bool) (p : Place) (late := false) : CheckM Unit := do
+  match p with
   | .var _ => pure ()
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p f => do
@@ -269,7 +270,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     let base ← operandTy prog (.place p)
     rejectMissingGetter prog i base
     let k ← mark
-    withSlotted false (checkIndex prog base i)
+    withSlotted (late && (← get).slotted) (checkIndex prog base i late)
     subscript prog p k
     checkConstantIndex prog p i base
     reachedElement prog base p
@@ -277,13 +278,13 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     requireOwnOrigin prog p (typePlace prog p)
     indicesOf prog typed p
     unless ← fieldOfValue prog p do discard (requireTransferable prog p)
-  termination_by p => (sizeOf p, 2)
+  termination_by (sizeOf p, 2)
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. That of a
 list, array or range is an argument of `__getitem__` (#377). The misfit of a list's or
 range's index (`listIndexOrder`), or of a place (`placeCopyLast`), comes first. A literal
 loads its getters. -/
-def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := do
+def checkIndex (prog : Program) (base : Option Ty) (i : Expr) (late := false) : CheckM Unit := do
   if let .list t _ := i then rejectHiddenIndex prog t
   let m := "__getitem__"
   let fit := base.elim .call (callFit · m)
@@ -294,11 +295,11 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
         if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
     else resultCopyLast i fit .int (checkExprAs prog · i) (returnsRef prog i)
     return
-  placeCopyLast i (checkExprAs prog · i)
+  placeCopyLast i (checkExprAs prog · i late)
   termination_by (sizeOf i, 4)
 
-/-- Type the place from its root out, checking subscripts and
-transfers at their positions before errors of later phases. -/
+/-- Type the place from its root out, with subscripts and transfers
+at their positions, before errors of later phases. -/
 def typePlace (prog : Program) : Place → CheckM Unit
   | .var x => do let _ ← lookup x
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
@@ -352,7 +353,7 @@ elements must. -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → (rest : Option (CheckError → CheckM Unit) := none) → CheckM (List Place × Nat)
   | .place p, rest => do
-    checkIndices prog p
+    checkIndices prog p (← lateLane prog prm p)
     deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)
   | .list t es, rest => deferList? (!elementCallee callee) rest (ownArgs prog es) <|
     turnLiteral prog callee prm (.list t es) do

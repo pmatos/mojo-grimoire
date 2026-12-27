@@ -112,7 +112,9 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
       copiesFirst { c with mustWrite := w } src es pre = copiesFirst c src es pre := by
     simp only [copiesFirst, operandLoads, load c w]
     rfl
-  cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, wrapped c, args c w, compared c w, called c w, direct c w,
+  have turns (src : Expr) (es : List Expr) (order : OperandOrder) :
+      refFirst { c with mustWrite := w } src es order = refFirst c src es order := rfl
+  cases e <;> simp only [elabExpr, turns, expr c, ops c, late c, placeSum c, wrapped c, args c w, compared c w, called c w, direct c w,
     held c w, backs c w, transferred c w, places c w, copies, first, elements c w, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
     load c w, laterUses c w] <;> rfl
 termination_by structural e

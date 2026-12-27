@@ -42,13 +42,20 @@ def methodCaller (s f : Name) (fd : FunDecl) (marks : Markers := {}) : FunDecl :
     origin := fd.origin.map (·.map fun o => { o with root := own o.root })
     body := if fd.result == .noneType then [.expr call] else [.ret (some call)] }
 
+/-- The function that stands for the method `copy` that the struct `s` has without declaring it. -/
+def givenCopy (s : Name) : FunDecl :=
+  { name := methodValueName s "copy", params := [⟨.read, "$self", .struct s⟩], result := .struct s
+    body := [.ret (some (.copy (.var "$self")))] }
+
 /-- The function that stands for the method `m` of the struct `s`, when the
-struct declares one of that name (`methodCaller`). One that returns a reference
+struct declares one of that name (`methodCaller`), or has a `copy` that it does not declare (`givenCopy`). One that returns a reference
 (`withNamedMethods`), or names a type that the program does not have, has none. -/
 def methodValue (prog : Program) (s m : Name) : Option FunDecl := do
   let sd ← findStruct prog s
   guard (!sd.trait)
-  let [fd] := sd.methods.filter (·.name == m) | none
+  let fds := sd.methods.filter (·.name == m)
+  if fds.isEmpty && m == "copy" && sd.copying != .none && !isLibraryDType sd then return givenCopy s
+  let [fd] := fds | none
   guard (fd.origin.isNone && fd.params.all (declarableTy prog ·.ty) && declarableTy prog fd.result)
   pure (methodCaller s (methodValueName s m) fd ((prog.markers.lookup (methodCallee s m)).getD {}))
 
@@ -56,8 +63,9 @@ def methodValue (prog : Program) (s m : Name) : Option FunDecl := do
 (`methodValue`). -/
 def methodValueDecl? (prog : Program) (f : Name) : Option FunDecl :=
   if !f.startsWith methodValueMark then none else
-  prog.structs.findSome? fun sd => sd.methods.findSome? fun fd =>
-    if methodValueName sd.name fd.name == f then methodValue prog sd.name fd.name else none
+  prog.structs.findSome? fun sd =>
+    if methodValueName sd.name "copy" == f then methodValue prog sd.name "copy" else sd.methods.findSome? fun fd =>
+      if methodValueName sd.name fd.name == f then methodValue prog sd.name fd.name else none
 
 /-- The place `p` as a value, when it is the name of a method after that of a
 struct, which no variable in scope hides, as `hidden` says. -/

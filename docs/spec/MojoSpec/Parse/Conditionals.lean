@@ -56,9 +56,9 @@ transfer beside a place is a place.
 :::
 
 ```pins
-MojoGrimoire.Parse.BodyScope.lower 8995392630169666751
+MojoGrimoire.Parse.BodyScope.lower 16122134905742883958
 
-MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
+MojoGrimoire.Parse.BodyScope.choose 7549028222032126843
 
 MojoGrimoire.Parse.BodyScope.lowerAll 17360565194392852415
 

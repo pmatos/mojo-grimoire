@@ -50,10 +50,10 @@ the points of destruction: without them, the block is the one that was
 written.
 :::
 
-:::readable MojoGrimoire.Elab.raisesResult MojoGrimoire.Elab.fillsStmt MojoGrimoire.Elab.fillsBlock MojoGrimoire.Elab.shiftedDrop
+:::readable MojoGrimoire.Elab.raisesResult MojoGrimoire.Elab.fillsStmt MojoGrimoire.Elab.fillsBlock MojoGrimoire.Elab.shiftedDrop MojoGrimoire.Elab.shiftedPast
 *Rule: a result of a call that may raise, which nothing uses.* The call builds the value in its variable when a statement
 of the same block uses or assigns the variable. When none does, the value moves once more, after the arguments without a name
-have died, and dies there.
+have died, and dies there. What only a handler of the error still needed dies before that move too.
 :::
 
 :::readable MojoGrimoire.Elab.callParts MojoGrimoire.Elab.givesValue MojoGrimoire.Elab.endsBefore
@@ -62,14 +62,18 @@ dies after the arguments of the call, and after the variables whose last use is 
 that cannot raise dies before them.
 :::
 
-:::readable MojoGrimoire.Elab.stripBlock_shiftedDrop MojoGrimoire.Elab.stripBlock_dropWhile MojoGrimoire.Elab.stripBlock_endsBefore
+:::readable MojoGrimoire.Elab.stripBlock_shiftedDrop MojoGrimoire.Elab.stripBlock_shiftedPast MojoGrimoire.Elab.stripBlock_dropWhile MojoGrimoire.Elab.stripBlock_endsBefore
 *Theorem: these keep the program too.* Without the points of destruction, the block is the one that was written.
 :::
 
 ```pins
+MojoGrimoire.Elab.shiftedPast 4533644254870514035
+
+MojoGrimoire.Elab.stripBlock_shiftedPast 3901804884663139410
+
 MojoGrimoire.Elab.withoutDrop 17999205680192902051
 
-MojoGrimoire.Elab.unmadeCopy 4140602862060498386
+MojoGrimoire.Elab.unmadeCopy 10716004356552149252
 
 MojoGrimoire.Elab.buildsResult 424029034551762338
 

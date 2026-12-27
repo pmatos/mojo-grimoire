@@ -163,7 +163,7 @@ programs below.
 
 [behind.json](behind.json) lists the probes on which the model is behind:
 
-- `held_split_split`, a list of views of a text that no variable holds (#1594);
+- `held_split_split`, a list of views of a text that no variable holds (#1329);
 - `sa_t9`, a conditional in an arm of another one, with a `StaticString` in each (#1329);
 - `empty_deque`, a `Deque` of views (#1329);
 - `repr_view_optional_array`, the `repr` of arrays of views (#1329).

@@ -58,12 +58,63 @@ def flowLiteral : Expr → Option FlowLiteral
     (flowLiteral b).bind (FlowLiteral.binary op x)
   | _ => none
 
+/-- The integer `n` of the type of `x`, or none where that type is a parameter. -/
+def scalarLike (x : ScalarInt) (n : Int) : Option Number :=
+  if x.kind.isParam then none else some (.int (.ofInt x.kind n))
+
+/-- The operation `op` on two numbers of one integer type. A division, a remainder and a power are calls,
+whose result no edge of the flow graph waits for. -/
+def scalarFlow (op : BinOp) (x y : ScalarInt) : Option Number := do
+  guard (x.kind == y.kind)
+  match op with
+  | .floorDiv | .mod | .pow | .div => none
+  | .shiftLeft => if 0 ≤ y.toInt && y.toInt < x.kind.width then scalarLike x (x.toInt * 2 ^ y.toInt.toNat) else none
+  | .shiftRight => if 0 ≤ y.toInt && y.toInt < x.kind.width then scalarLike x (x.toInt.fdiv (2 ^ y.toInt.toNat)) else none
+  | .bitAnd => scalarLike x (x.bits &&& y.bits.setWidth _).toInt
+  | .bitOr => scalarLike x (x.bits ||| y.bits.setWidth _).toInt
+  | .bitXor => scalarLike x (x.bits ^^^ y.bits.setWidth _).toInt
+  | _ => match op.arith with
+    | some f => scalarLike x (f x.toInt y.toInt)
+    | none => match FlowLiteral.ordered op (compare x.toInt y.toInt) with
+      | some (.boolean b) => some (.bool b)
+      | _ => none
+
+/-- The value of an expression of numbers of one integer type, or of Booleans, which the compiler computes
+while it draws the flow graph: `UInt32(1) + 1`, `~UInt8(7)` or `True ^ False`. A conversion of a number,
+a bound such as `Int.MAX`, and what works on floating-point numbers are calls. -/
+def scalarLiteral : Expr → Option Number
+  | .num (.int x) => scalarLike x x.toInt
+  | .bool b => some (.bool b)
+  | .unary op a => do
+    match op, ← scalarLiteral a with
+    | .neg, .int x => scalarLike x (-x.toInt)
+    | .invert, .int x => scalarLike x (-x.toInt - 1)
+    | .pos, x => some x
+    | .not, x => some (.bool !x.truth)
+    | .truth, x => some (.bool x.truth)
+    | _, _ => none
+  | .binary op a b => do
+    match ← scalarLiteral a, b with
+    | .int x, .int n => scalarFlow op x (.ofInt x.kind n)
+    | .int x, b => match ← scalarLiteral b with
+      | .int y => scalarFlow op x y
+      | _ => none
+    | .bool x, b => match op, ← scalarLiteral b with
+      | .bitAnd, .bool y => some (.bool (x && y))
+      | .bitOr, .bool y => some (.bool (x || y))
+      | .bitXor, .bool y => some (.bool (x != y))
+      | _, _ => none
+    | _, _ => none
+  | _ => none
+
 /-- Whether a well-typed condition can give the Boolean value `b`.
 An integer condition already includes its truth conversion. -/
 def canTake (c : Expr) (b : Bool) : Bool :=
   match flowLiteral c with
   | some (.boolean t) => t == b
-  | _ => true
+  | _ => match scalarLiteral c with
+    | some x => x.truth == b
+    | none => true
 
 /-- Which logical operations skip the right operand as a result of a
 literal left operand. Its names and types are still checked, but nothing in it

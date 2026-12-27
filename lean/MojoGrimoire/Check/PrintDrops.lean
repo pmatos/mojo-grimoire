@@ -56,13 +56,17 @@ def checkPrintMoves (prog : Program) (args : List Expr) : CheckM Unit := do
 /-- Checks what `print` does once its arguments `args` are evaluated, given
 the changes `ks` recorded when each was: the places among them are read,
 its literals are built, the getters it reads late are called, with the
-changes they make (`settleOperands`), and what dies there is destroyed. -/
+changes they make (`settleSteps`), and what dies there is destroyed. In an explicit
+program they move what they take only once all that dies with them is read. -/
 def finishPrint (prog : Program) (args : List Expr) (ks : List Nat) : CheckM Unit := do
   recheckPlaces prog args ks
   recheckLiterals prog args ks
-  settleOperands prog .getters args
+  rejectOwed
+  settleSteps prog .getters args
+  unless gettersHaveCleanup prog args do claimSlots prog
   checkPrintMoves prog args
   let _ ← finishGetterLoads prog args .getters .noneType
+  claimSlots prog
   args.forM (checkPrintLiteralDrops prog)
 
 end MojoGrimoire.Check

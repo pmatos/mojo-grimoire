@@ -3,66 +3,23 @@
 The probes on which the model is behind the compiler, for the rule in
 [README.md](README.md).
 
-The model agrees on 764 of the 777 probes. It is behind on 13, which step 4
-of the loop is to model:
+The model agrees on 1089 of the 1112 probes. It is behind on 23, listed under
+the issue that each waits for:
 
-- `ri_list_r`, `ri_dies_lit` and `ri_part_lit`: `f(g[D(1)])` with a `mut` parameter, where the getter of `g`
+- `ri_list_r`, `ri_dies_lit` and `ri_part_lit` (#1329): `f(g[D(1)])` with a `mut` parameter, where the getter of `g`
   returns a reference to its index, which may not change. The compiler copies the element into the temporary
   that the setter stores, so a list is `implicitCopy`; the model copies nothing.
-- `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
-  with two arguments. The model reads it in step 1, before the call
-  beside it changes `k`.
-- `r_listinit_lit_rev`: `List[Int]([xs[0], m[xs]])`, a literal with no
-  type as the argument of `List`. The compiler builds it as an operand
-  and runs it; the model rejects it as `invalidatedReference`.
-  `r_listinit_lit.mojo.held` waits as a held program: the model accepts
-  it but rejects its elaboration.
-- `r_ref_getter_var`: `rf3(xs[0], m[xs])`, where the getter of `m` changes
-  the list and `rf3` copies `xs[0]` into a `var` first. The compiler
-  reports `invalidatedReference`, so the rule above does not say when such
-  a getter runs. The model runs the program.
-- `r_int_index_beside_mut`: `incb(ys[0], k[m[ys]])`, which the compiler
-  runs, is `invalidatedReference` in the model.
-- `r_lit_untyped_move_then_read`: `var l = [s^, s]`, which the compiler
-  runs, is `uninitializedUse` in the model.
-- `r_self_getter_store.mojo.held` and `r_inner_setter*`: `gm[mip[ys[0]]]`
-  and `m[sl[0]]`, where the outer getter takes the index `mut`. The
-  compiler stores it back through the inner setter. The elaboration of
-  these programs is rejected, so they wait as held programs.
-- `i1452`: a literal `[k]` of one `Int` is built in its turn, before a
-  later getter changes `k`. The model reads it as it reads `k`, after
-  the getters.
-- `i1541`: a literal that reads `c`, then a move of `c` in the index of
-  a later getter. The model rejects the program as a use of an
-  uninitialized value.
-- `i1574`: what a returned reference in the index of an assigned element
-  points into dies before the value is evaluated. The model destroys it
-  after the value.
-- `n_nest_del`: `n[t[d.v]][0] = 3`, where `d` dies once its field is
-  read, before the getter runs again to store the element back. The
-  model keeps `d` until after the store. With one `Int` level, as in
-  `j_del_N`, it agrees.
-- `q_err_int_mut_later`: `inc(n[0], "x")` with `n` immutable. The model
-  reports `immutablePlace` while it matches the argument, as it does for
-  a plain place. The compiler reports the later misfit first, as for a
-  setter's subscript.
+- `t_again_elem_val`, `t_again_same_arg`, `t_again_same_read` and `t_again_three_places` (#1329): `n[I][J] = V` where
+  what a getter in `I` reads is read by `V` or `J` too, where `I` is itself an element of an `Int`, or with three
+  indices. What dies between the two runs of the getter dies earlier or later in the model.
+- `t_in_14` and 15 programs of `t_tuple_*` (#1329): a tuple literal copies its elements where the literals are built, in
+  their order, so `(i, k[i])` holds the `i` from before the getter of `k` changes it. A tuple that is the
+  whole value of a `return`, of an assignment or of a `var` with a type reads them after the getters
+  instead, as the model does for every tuple.
 
-Next: step 4, the rule modelled once. The index into an `Int` as an
-operand is modelled, except as an argument of `String` with two
-arguments, and so are the stores and the augmented assignments through a
-setter, the late getters passed `mut`, the stores into an `Int` that is
-itself a late getter, the source of a copy, which dies before a late
-getter beside it runs (`p_drop_first_*`), and `op=` through a getter that returns a mutable
-reference. So are the write-backs of every call form, which keep what
-they read again alive until they run, the order in which temporaries die
-when a call raises, a struct subscript as an overloaded call's `mut`
-argument or as a method's receiver, a reference getter with no setter
-under a field or an element of the target of `=`, and the references
-that a getter invalidates while they are in use. What remains is listed
-above: the references into an index, the literals of one `Int`, the
-literals with no type, a late getter passed `ref` beside an element that it
-changes, the owners that die in a nested index, and a misfit after an
-immutable `Int` element.
+What a late getter does in its turn is modelled for every operation: its call before the copies when a
+`ref` parameter takes its value, the moves in its index, its change of an index that an element of an `Int`
+ignores, and `in`, which reads its right operand first.
 
 ## Folded issues
 
@@ -73,8 +30,8 @@ On 2026-12-17 these single-program issues were closed into this feature. Each `i
 - #1452, Read a place in a one-element literal in turn with late subscripts: `i1452`
 - #1463, Reject a place that a late getter invalidates in calls and operators: `i1463_1` to `i1463_7`. The variant whose getter empties the list is left out, as it does not finish
 - #1464, Keep a one-element literal apart from the place it reads: `i1464_1`, `i1464_2`
-- #1532, Copy and move one place in the same literal: `i1532.mojo.held`
-- #1533, Keep what a returned reference in a late getter's index points into: `i1533.mojo.held`
+- #1532, Copy and move one place in the same literal: `i1532`
+- #1533, Keep what a returned reference in a late getter's index points into: `i1533`
 - #1539, Build a literal that a returned reference points into when the call reads its arguments: `i1539`
 - #1541, Accept a move in the index of a subscript read late after a literal that reads the place: `i1541`
 - #1550, Read what late getters refer to once all of them have run: `i1550`
@@ -82,8 +39,3 @@ On 2026-12-17 these single-program issues were closed into this feature. Each `i
 - #1574, Destroy what a list index last uses when a call returns the index by reference: `i1574`
 - #1576, Destroy the holder of an assigned element before the arguments when both are parameters: `i1576`, moved to the destruction feature (#1592)
 - #1577, Call the getter of a late index twice when its struct has a setter: `i1577`
-
-A `.mojo.held` program is one that the model accepts but whose
-elaboration it then rejects, so the suite's elaboration recheck, which
-reads every program under `tests/`, would fail on it. It becomes a
-`.mojo` probe in the PR that fixes the model for it.

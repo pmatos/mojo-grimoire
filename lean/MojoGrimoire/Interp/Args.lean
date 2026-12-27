@@ -72,7 +72,7 @@ def madeBy (k : Nat) (hid : CallTemps) (ps : List Pending) (turns : List Nat := 
   js.flatMap (fun j => (hid.filled[j]?.getD []).map .hidden ++
     if ps[j]? matches some (.arg (.temp _)) then [.arg (j + k)] else []) ++
   (inTurn turns js).flatMap fun j => (hid.shown[j]?.getD []).map .hidden ++
-    if ps[j]? matches some (.temp _) | some (.literal _ none) then [.arg (j + k)] else []
+    if ps[j]? matches some (.temp ..) | some (.literal _ none _) then [.arg (j + k)] else []
 
 /-- Destroys, the last made first, as the compiler does (#199), what a call
 made (`made`): the temporaries among its arguments `args` with `destroy`,

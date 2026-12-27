@@ -9,7 +9,7 @@ The compiler prints `3`. It reads a field or an element, or calls a method,
 of any value, such as the result of an operator or of a call that returns a
 value, and the specification does too: the value is held in a temporary
 whose members are places
-([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)). Two uses of
+([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)). Two uses of
 such a member stay outside the specification: a `for ref` loop over it; and
 any member of what `iter` gives for a range, or of a copy of a range
 ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)). A member of

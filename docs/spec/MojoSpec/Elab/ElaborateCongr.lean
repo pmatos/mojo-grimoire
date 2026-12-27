@@ -21,7 +21,7 @@ statement only to ask whether a slot is among them, or to keep those of a
 fixed list that are. So lists of the same slots in another order give the
 same explicit form.
 
-:::readable MojoGrimoire.Elab.opDrops_congr MojoGrimoire.Elab.indexEarly_congr MojoGrimoire.Elab.indexExpr_congr MojoGrimoire.Elab.indexEarlyOf_congr
+:::readable MojoGrimoire.Elab.opDrops_congr MojoGrimoire.Elab.indexEarly_congr MojoGrimoire.Elab.indexExpr_congr MojoGrimoire.Elab.referents_congr MojoGrimoire.Elab.indexEarlyOf_congr
 *Theorem: operations.* What an operation destroys, and what its index
 releases, depend only on which slots are live once it is done.
 :::
@@ -75,4 +75,6 @@ MojoGrimoire.Elab.elabPlaceSum_congr 2403613690252671603
 MojoGrimoire.Elab.elabWrapped_congr 1122145718544930294
 
 MojoGrimoire.Elab.live_congr 2299087333132909221
+
+MojoGrimoire.Elab.referents_congr 3230776427946526235
 ```

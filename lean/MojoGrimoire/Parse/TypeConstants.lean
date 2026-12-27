@@ -17,6 +17,18 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The type that the member `m` of the generic type of the library `s` names: a parameter of it, such as
+`K` of `Dict[K, V]`, or a type of its own. The type without its arguments has none. -/
+def namedPart? (prog : Program) (s m : Name) : Option Name := do
+  guard (!lacksParameters s .type)
+  guard ((← namedMembers? prog s).kind? m == some .type)
+  let first := match genericOf? s, m with
+    | some "Dict", "V" => some 1
+    | _, "K" | _, "T" | _, "V" | _, "Element" | _, "ElementType" => some 0
+    | _, _ => none
+  let part := do Print.tyText (← (← appliedArguments prog s)[← first]?)
+  part.getD (s ++ "." ++ m)
+
 /-- What the member `m` of the type `t` is where the type alone gives it. -/
 def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option Ty) :=
   let named (x : Name) : Option (Expr × Option Ty) := some (.call (typeValueName x) [], some (.struct (typeValueName x)))
@@ -44,6 +56,9 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .string, "_InteriorOrigin" => named "String._InteriorOrigin"
     | .string, m => (textNumber? m).map fun n => (.int n, some .int)
     | .str _, "_From" => named "StringLiteral[_get_kgen_string[_]()]"
+    -- The memory of a `Variant` has a type that cannot be printed or copied.
+    | .struct s, "_storage" => if genericOf? s == some "Variant" then named (methodValueOf s m) else none
+    | .struct s, m => (namedPart? prog s m).bind named
     | _, _ => none
 
 /-- `typeConstant?` for the place `p`, a member of a variable, a field of one, a literal of a text, or
@@ -77,6 +92,7 @@ type of its own (`typeValueName`), which lacks fields and methods and is not
 printable. One of several methods of a name is `ambiguousCall`. -/
 def TyEnv.typeMemberValue (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) := do
   let .field (.var x) m := p | none
+  if m == "__init__" && (env.lookup x).isNone && (findStruct prog x).any (!·.trait) then return (.funRef (ambiguousName m), none)
   match ← env.namedKind prog p with
   | .overloaded => some (.funRef (ambiguousName m), none)
   | .constrained | .constant | .field => none
@@ -87,6 +103,13 @@ def TyEnv.typeMemberValue (prog : Program) (env : TyEnv) (p : Place) : Option (E
 where
   /-- The value of the type of the name `x` (`typeValueName`). -/
   named (x : Name) : Expr × Option Ty := (.call (typeValueName x) [], some (.struct (typeValueName x)))
+
+/-- The value of a method with parameters of its own (`parametricMethods`) that the place `p` names on
+a generic type of the library with its arguments. -/
+def TyEnv.parametricValue (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) := do
+  let .field (.var x) m := p | none
+  guard (x.contains '[' && (parametricMethods (genericHead x)).contains m)
+  env.typeMemberValue prog p
 
 /-- Whether the place `p` is a member named on a type of the library: neither an
 assignment nor a transfer reads its value. -/

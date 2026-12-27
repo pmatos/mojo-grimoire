@@ -47,10 +47,21 @@ holds the first probes on it. These ask in which places a type is expected.
 
 `Bool.MAX` is `True` and `Bool.MIN` is `False` (`na_2`, `pa_*`).
 
+## Members of a value
+
+10. **What a type alone gives** can be named on any value of the type, also on such a constant: `Int.MAX.MIN`, `xs[1].INLINE_CAPACITY`,
+    `make().MAX`. The value is found first, so a call in it runs, but it is not read (`members_of_values*`, `bound_members*`).
+11. **A method named on a type with its arguments**, `List[Int].append`, is a value that may be discarded. A variable keeps it unless the method has
+    parameters of its own, written or not, such as `Dict[Int, Int].keys` or `write_to`: that is `arityMismatch`. It cannot be printed
+    (`notPrintable`), and an overloaded one is `ambiguousCall`. A field named so is `implicitCopy`, and a type named so is `typeAsValue` (`members_as_values*`).
+    A copyable struct of the program has the method `copy` as a value too, whether it declares it or not.
+
 ## Where the model is behind
 
-- `.MAX.MIN`, a member of such a member, and `.c()` where the member is no call
-  (`mb_17`, `na_18`).
-- `.c + q` where both `q` and the type of `.c` have a method for it (`oa_30`).
-- Calls of library functions that no argument decides, and operators that a list or
-  text does not have: another error is found first (`me_27`).
+- `.c()` where the member is no call (`na_18`, #1329).
+- A method of `Dict`, `Set`, `Deque`, `Counter` or `Variant` named on its type (rule 11): the program is rejected, but
+  often as `unknownAttribute` or `unknownVariable`. So is one of their private fields (`mv_*`, 48 probes, #1329).
+- A store into what a method that is not called would give, `T.o[0] = 3`, is `immutablePlace`, and the model finds another
+  error (`mo_*`, 9 probes, and `bm_v2_26`, #1329).
+- What nothing uses is not looked at: a default value or a constant that is a constant of another type
+  (`dm_g`, `dm_t`, `dm_r`), or a default `.mk()` for a type parameter (`dm_m`; #1329).

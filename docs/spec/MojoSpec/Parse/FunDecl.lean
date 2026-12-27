@@ -103,7 +103,7 @@ struct's name or `Self` as the type.
 *Rule: the value that is made or destroyed.* The `out` parameter of `__init__` may stand
 anywhere among the parameters and may have any name. It is the new value, and the
 body knows it by that name alone: after `def __init__(n: Int, out t: Self)`, the
-body writes `t.n = n`, and `self` is an unknown name there. No call passes it, so
+body writes `t.n = n`, and `self` is an unknown name there, unless another parameter has it. No call passes it, so
 the other parameters bind as if it stood first. The `deinit` parameter of a
 destructor may have any name too.
 :::
@@ -132,7 +132,7 @@ MojoGrimoire.Parse.keywordInit 10003084560155904936
 
 MojoGrimoire.Parse.takeOrigins 4007202715278478917
 
-MojoGrimoire.Parse.receiverFirst 14137160256349256647
+MojoGrimoire.Parse.receiverFirst 5668360509658459748
 
 MojoGrimoire.Parse.raising 17059223111077109352
 

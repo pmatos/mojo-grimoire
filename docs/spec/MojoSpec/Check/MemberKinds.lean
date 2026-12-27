@@ -52,10 +52,11 @@ The call `T.m()` of a method has no value to work on, which is `arityMismatch`, 
 `Int.MAX()` is `missingMethod`.
 :::
 
-:::readable MojoGrimoire.Check.openMember?
+:::readable MojoGrimoire.Check.appliedKind? MojoGrimoire.Check.openMember?
 *Rule: a method of a type without its parameters.* `List.append` lacks the parameters
 that `List` lacks. It may be discarded, but a variable, a list or a
-tuple cannot keep it, which is `arityMismatch`:
+tuple cannot keep it, which is `arityMismatch`. The same holds for a method with parameters of its own, such as
+`Dict[Int, Int].keys`. A field that is named so has no copy, which is `implicitCopy`:
 
 ```
 _ = List.append            # accepted
@@ -65,6 +66,8 @@ var b = List[Int].append   # accepted
 :::
 
 ```pins
+MojoGrimoire.Check.appliedKind? 153973545648942030
+
 MojoGrimoire.Check.numberLacks 1178916547959041660
 
 MojoGrimoire.Check.stringKind? 1263293474437193441
@@ -81,7 +84,7 @@ MojoGrimoire.Check.MemberKind.unbound? 4637010960158896084
 
 MojoGrimoire.Check.openTypes 14239213509127039110
 
-MojoGrimoire.Check.typeKind? 16047425255688867124
+MojoGrimoire.Check.typeKind? 17672473932509422368
 
 MojoGrimoire.Check.typeMemberError? 5815946870996073917
 
@@ -91,5 +94,5 @@ MojoGrimoire.Check.genericHead 10128945797172270725
 
 MojoGrimoire.Check.lacksParameters 7528420075303132512
 
-MojoGrimoire.Check.openMember? 11652376376508994642
+MojoGrimoire.Check.openMember? 11334234325505750161
 ```

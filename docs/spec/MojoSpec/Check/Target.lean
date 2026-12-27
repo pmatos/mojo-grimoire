@@ -38,7 +38,7 @@ expressions and its value. A subscript of a struct of the program, a field
 of a declaration and a transfer are left to the rules that report their
 own error.
 
-:::readable MojoGrimoire.Check.indexRoot MojoGrimoire.Check.checkIndexExprs MojoGrimoire.Check.declarationTarget MojoGrimoire.Check.rejectSubscriptTarget
+:::readable MojoGrimoire.Check.namesMethod MojoGrimoire.Check.indexRoot MojoGrimoire.Check.checkIndexExprs MojoGrimoire.Check.declarationTarget MojoGrimoire.Check.rejectSubscriptTarget
 *Definition: assignment targets.* The root of a place, where every step
 from it is a subscript, is the name it starts from. Rejecting a target
 that is a subscript of a prelude name reports a value whose type has no
@@ -47,7 +47,8 @@ the innermost out, each as a value of its own, and then reports that the
 target may not change. A subscript of a subscript of a function reports the
 inner one, since a function takes no parameters in brackets there. A subscript of the name of a type is no target of this
 kind: it gives the type parameters, by the rule of members of a type's name. A member
-of a type of the library, or a subscript of one, has the error of `lackedTarget?`.
+of a type of the library, or a subscript of one, has the error of `lackedTarget?`. A method of a struct of the program
+is no place, so an assignment to a subscript of it, `s.m[0] = 1`, is `immutablePlace` after the errors of its index expressions.
 :::
 
 :::readable MojoGrimoire.Check.augmentsSelf MojoGrimoire.Check.checkAlone MojoGrimoire.Check.typeValueFirst MojoGrimoire.Check.rejectDeclaration MojoGrimoire.Check.rejectDeclaration_fails
@@ -65,13 +66,15 @@ never succeeds.
 :::
 
 ```pins
+MojoGrimoire.Check.namesMethod 686676136674082356
+
 MojoGrimoire.Check.indexRoot 10106090081869229765
 
 MojoGrimoire.Check.checkIndexExprs 9075445163158507854
 
 MojoGrimoire.Check.declarationTarget 8947021872086756143
 
-MojoGrimoire.Check.rejectSubscriptTarget 15772146590711069722
+MojoGrimoire.Check.rejectSubscriptTarget 11213197882610419926
 
 MojoGrimoire.Check.augmentsSelf 7026846143061095372
 

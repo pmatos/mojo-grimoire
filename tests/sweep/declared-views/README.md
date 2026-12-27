@@ -57,4 +57,4 @@ names dies (`ve_`), `other_origins` values with another origin (`vf_`, `vg_`, `v
 
 - `vj_6` passes a literal where the type names the origin of another argument (#1329).
 - `vl_6` reads `r[f(0)]`, where the holder of the view dies after the call and not before
-  (#1594).
+  (#1329).

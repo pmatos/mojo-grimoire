@@ -9,8 +9,7 @@ another feature: a value dies right after the last step that uses it.
 
 ## Rule
 
-This rule explains the recorded result of every probe in this folder,
-but the `r_ref_getter*` probes, listed under Status. The
+This rule explains the recorded result of every probe in this folder. The
 first hypothesis came from the results quoted in the folded issues below;
 the probes of step 3 of the loop added the late getters of `Int`, the
 stores through a setter and the literals that stand on their own.
@@ -40,13 +39,17 @@ One operation takes its operands in five steps:
    - a literal is built from its elements, which it loads one by one by
      this same rule,
    - a late getter loads and reads its index, then calls its getter.
+
+   Late getters that a parameter takes `ref` come before all of these, in operand
+   order, since each needs a temporary for its value (`r_ref_getter*`, `t_ref_*`).
 3. **Read.** In the same order, plain places, such as variables and
    fields, are read, and the references: the places located in step 1,
    such as an element of a list, and the references that calls and
    getters returned. In a literal, only the references wait for this step,
    until the other elements are loaded.
 4. **Move.** The transfers, as `x^`, take their values. So `f(t1^, t1)`
-   copies `t1` before it moves it (`b_one_VM_VC`).
+   copies `t1` before it moves it (`b_one_VM_VC`), and so does the literal
+   `[t1^, t1]`, with a type or without (`r_lit_untyped_move_then_read`, `t_lit_*`).
 5. **Run.** The operation runs. Operands that it takes by reference are in
    use until it is done.
 
@@ -60,6 +63,18 @@ loads and reads the index again. What only the call used dies first;
 what the index reads again lives until the store, even when another
 operand reads it last (`o_wb_*`). Passed `ref`, an index into an `Int`
 is an operand like any other (`f_ref_*`).
+
+What a late getter takes by a transfer, as in `a[c^]`, moves when the getter is called. So an operand
+that the operation has read by then may still use `c`, as the literal in `f([c.n, 1], a[c^])` does
+(`i1541`, `t_move_*`), while one that it reads later finds it moved: `f(c.n, a[c^])` is `uninitializedUse`.
+
+A tuple literal copies its elements in step 2, in order, so `var t = (i, k[i])` keeps the `i` from before the
+getter changes it. One that is the whole value of a `return`, of an assignment or of a `var` with a type
+reads its elements as a call does (`t_tuple_*`).
+
+The operator `in` takes its right operand first in every step, as the method `__contains__` of that operand
+does with the left one as its argument (`t_in_*`). `String(a, b)` reads its arguments as `print` does
+(`f_str_two_*`).
 
 A getter that takes a place `mut` changes it, whatever its body does
 (`r_nochange`). That change invalidates every reference into an element
@@ -168,6 +183,11 @@ operands:
   operands from the right, as a reflected operator does: in steps 2 and
   3 the value comes before the index, while the calls inside the index
   still run first, in step 1 (`g_set_*`, `h_set_*`, `i1566_1`).
+- `n[I][J] = V` with `n` an `Int` reads `n[I]` into a temporary, stores the
+  value there, and stores the temporary back into `n`. So a getter in `I`
+  runs twice, and one in `J` once. What the value and `J` use last dies
+  between the two runs, and what `I` uses last dies at the second one, as
+  the getter's own arguments do (`n_nest_*`, `t_again_*`).
 - `s[I] op= V` to a late getter reads the element with the getter and
   stores the result with the setter. In steps 2 and 3 the value comes
   first, then the index for the getter; the setter loads and reads the

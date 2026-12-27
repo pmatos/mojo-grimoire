@@ -19,7 +19,7 @@ made apart and then converted or stored when its type is another than the
 one expected, and when a setter writes the element assigned to.
 :::
 
-:::readable MojoGrimoire.Parse.declaredView? MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.storedAs? MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits MojoGrimoire.Parse.TyEnv.storesNumber
+:::readable MojoGrimoire.Parse.declaredView? MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.storedAs? MojoGrimoire.Parse.BodyScope.inferMade MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits MojoGrimoire.Parse.TyEnv.storesNumber
 *Rule: the statement of a conditional.* Any other statement makes the values
 of its conditionals in hidden variables and then runs. `ref r = a if c else b`
 binds a value that lives as long as `r`, unless the conditional is a
@@ -55,11 +55,13 @@ statement. One in the condition of a `while` is evaluated before each round.
 :::
 
 ```pins
+MojoGrimoire.Parse.BodyScope.inferMade 12224503258861990749
+
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 7057666991916444688
+MojoGrimoire.Parse.BodyScope.lowerStmt 560821852682908185
 
-MojoGrimoire.Parse.BodyScope.inferSimple 11794441653498469682
+MojoGrimoire.Parse.BodyScope.inferSimple 5810587059358998125
 
 MojoGrimoire.Parse.Stmt.splits 10921092897983057153
 

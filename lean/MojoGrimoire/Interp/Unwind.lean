@@ -74,7 +74,7 @@ def loadOrRelease {α β : Type} (rank : α → Nat) (load : α → EvalM β)
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
   let mut staged : Array (Option α) := xs.toArray.map fun _ => none
   let mut made : List (α × β) := []
-  for r in [1, 2, 3] do
+  for r in [0, 1, 2, 3] do
     for (x, i) in order do
       let now := if rank x == r then (if r == 1 then none else some x)
         else if r == 2 then (staged[i]?).bind id else none
@@ -139,7 +139,7 @@ made first (`searchTemps`), the arguments of a getter not yet run
 included (#1593). -/
 def dropPendingArg (destroy : Value → EvalM Unit) : Pending → EvalM Unit
   | .arg a => dropArg destroy a
-  | .load o | .copy o | .temp o | .literal o _ | .mutLate o _ => dropOperandTemps destroy o
+  | .load o | .copy o | .temp o _ | .literal o _ _ | .mutLate o _ => dropOperandTemps destroy o
   | .move _ => pure ()
 
 /-- Destroys what the evaluation of the operand `o` made, the last made first. -/
@@ -163,7 +163,7 @@ def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
   let stage := fun
     | Pending.load o => do pure ((← stageWith call o).map .load)
     | _ => pure none
-  if ps.any fun p => p.rank == 1 || p matches .mutLate .. then
+  if ps.any fun p => p.rank ≤ 1 || p matches .mutLate .. then
     loadOrRelease Pending.rank load (fun _ => dropArg destroy) (dropPendingArg destroy) ps
       turns stage
   else loadFirst Pending.rank load ps turns stage

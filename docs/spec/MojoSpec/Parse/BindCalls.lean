@@ -31,7 +31,8 @@ answers, if the struct declares it, and what the attribute gives is called. A st
 `__getitem__` does not take a value that a call gives. Once the receiver and
 the arguments of `p.m(e^*)` are bound, a constructor, a copy or an operator
 called by its name becomes what the section on members called by their names
-says, also as a statement of its own. A transfer `f(e^*)^` becomes what the
+says, also as a statement of its own. A constant that starts with a dot has no type to
+belong to in `range(.MAX)`, which several forms of `range` fit: that is `noMatchingInit`. A transfer `f(e^*)^` becomes what the
 section on transfers of whole values says.
 :::
 
@@ -94,7 +95,7 @@ MojoGrimoire.Parse.staticGetter 17627782405605117534
 
 MojoGrimoire.Parse.bindBinary 9604208281668610169
 
-MojoGrimoire.Parse.bindExpr 15060089977618882035
+MojoGrimoire.Parse.bindExpr 9766259689475826819
 
 MojoGrimoire.Parse.bindPlace 284472651994265171
 
@@ -118,7 +119,7 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 15231987464994495992
+MojoGrimoire.Parse.bindMade 8238516535854160779
 
 MojoGrimoire.Parse.ownIterable? 1565399966359110655
 

@@ -146,7 +146,7 @@ struct Elements:
 def containsSource : String := "
 struct Lookup:
     @staticmethod
-    def _of(value: K, row: Row) -> Bool:
+    def _of(row: Row, value: K) -> Bool:
 BODY        return False
 "
 

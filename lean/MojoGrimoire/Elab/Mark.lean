@@ -31,10 +31,10 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Whether each argument of a call of `f` is an operand read late when it
 is an element of an `Int`: each one that a parameter takes, as the standard
-library's `range` takes its bounds. Another callee with no signature reads
+library's `range` takes its bounds, and each value that `String` writes among others. Another callee with no signature reads
 none so. -/
-def callMarks (prog : Program) (f : Name) : List Bool :=
-  (callParams prog f).map fun _ => true
+def callMarks (prog : Program) (f : Name) (args : List Expr) : List Bool :=
+  if f == "String" && (findCallee prog f).isNone && args.length > 1 then args.map fun _ => true else (callParams prog f).map fun _ => true
 
 /-- `callMarks` for a call of the method `m` with `n` arguments on the
 receiver `p`. -/
@@ -63,7 +63,7 @@ def markExpr (prog : Program) (env : TyEnv) (late standing : Bool) : Expr → Ex
   | .transfer p => .transfer (markPlace prog env p)
   | .copy p => .copy (markPlace prog env p)
   | .call f args =>
-    let ms := callMarks prog f
+    let ms := callMarks prog f args
     .call f (markArgs prog env (if setterCallee f then ms.take (args.length - 1) else ms)
       (callStanding f args) args)
   | .method p m args =>

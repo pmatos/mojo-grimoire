@@ -1,7 +1,6 @@
 import MojoGrimoire.Parse.WriteBack
 import MojoGrimoire.Parse.ComprehensionKinds
 import MojoGrimoire.Parse.OwnLoops
-import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.Patterns
 import MojoGrimoire.Parse.TargetNames
@@ -118,7 +117,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       else none
     match made with
     | some u =>
-      sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
+      sc.choose (fun e => sc.emit (.assign p e)) (some p) u c a b
       pure (.place p)
     | none => sc.assignTo p exp (← sc.lower exp e)
   | .call "$assign" [.place p, e] => do
@@ -334,16 +333,14 @@ def BodyScope.lowerLink (sc : BodyScope) (h : Name) (t : Ty) (compare : Expr →
 
 /-- Runs the condition `c`, and gives the arm that it chooses, `a` or `b`,
 of the type `t`, to `put` (`giveArm`). -/
-def BodyScope.choose (sc : BodyScope) (put : Expr → LowerM Unit) (target : Option Name) (t : Ty)
+def BodyScope.choose (sc : BodyScope) (put : Expr → LowerM Unit) (target : Option Place) (t : Ty)
     (c a b : Expr) : LowerM Unit := do
   let c ← sc.lower .unknown c
   let test := inferCond sc.prog (← get).env c
   let yes ← asBlock do
-    let e ← sc.lower (armExpected t a) a
-    sc.giveArm put target t e
+    sc.giveArm put target t (← sc.loadLiteral (← sc.lower (armExpected t a) a))
   let no ← asBlock do
-    let e ← sc.lower (armExpected t b) b
-    sc.giveArm put target t e
+    sc.giveArm put target t (← sc.loadLiteral (← sc.lower (armExpected t b) b))
   modify fun st => { st with done := .ifElse test yes no :: st.done }
   termination_by sizeOf c + sizeOf a + sizeOf b + 1
 

@@ -57,7 +57,7 @@ def inTuple (prog : Program) (elements : List Ty → List (Expr × Option Ty)) (
   match searchable prog u ((tupleTypes? prog t).getD []) with
   | some true =>
     let f := if holdsPointer t || holdsPointer u then functionName searchFunction ((closedTypes [t, u]).map Print.tyText)
-      else methodCallee (appliedName "Contains" [typeName t, Print.tyText u]) "$of"
+      else methodCallee (appliedName "Contains" [typeName t, Print.tyText u]) "$of" true
     pure (.call f args, some .bool)
   | known => pure (.call (unmetCallee known.isNone "__contains__") args, some .bool)
 

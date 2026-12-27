@@ -82,6 +82,36 @@ def TyEnv.eitherValue (prog : Program) (env : TyEnv) : Nat → Expr → Option (
       pure (.call condCall (if op == .or then [test, left, right] else [test, right, left]))
   | _, _ => none
 
+/-- The left operand of the `or` or `and` that `e` starts with, when it is a call that returns a reference, and what `e` is
+with another expression in its place. The result is a copy of what the reference refers to, which lives on. -/
+def TyEnv.referredFirst (prog : Program) (env : TyEnv) : Expr → Option (Expr × (Expr → Expr))
+  | .binary op a b => do
+    guard (op == .or || op == .and)
+    if let some (r, put) := env.referredFirst prog a then return (r, fun x => .binary op (put x) b)
+    -- The type is asked for last: it reads all of the operand, once more at each level of a nested one.
+    guard ((match a with | .call _ es | .method _ _ es => es | _ => []).all fun e => e matches .place (.var _) | .int _)
+    guard (env.refResult prog a)
+    let t ← (inferExpr prog env .unknown a).2
+    guard (seenMoving t && !trivialType (quietStructs prog.structs) t)
+    return (a, fun x => .binary op x b)
+  | .call f (e :: es) => do
+    guard (operandTurns f).isEmpty
+    let (r, put) ← env.referredFirst prog e
+    return (r, fun x => .call f (put x :: es))
+  | _ => none
+
+/-- `TyEnv.referredFirst` for what the statement `s` evaluates first. -/
+def TyEnv.referredIn (prog : Program) (env : TyEnv) (s : Stmt) : Option (Expr × (Expr → Stmt)) :=
+  let first (e : Expr) (put : Expr → Stmt) := (env.referredFirst prog e).map fun (r, f) => (r, put ∘ f)
+  match s with
+  | .decl x t (some e) => first e fun e => .decl x t (some e)
+  | .assign p e => if p.isPath then first e (.assign p) else none
+  | .expr e => first e .expr
+  | .discard e => first e .discard
+  | .ret (some e) => first e fun e => .ret (some e)
+  | .print (e :: es) => first e fun e => .print (e :: es)
+  | _ => none
+
 /-- The deepest `or` or `and` in the operands of another that is a conditional. -/
 def eitherDepth : Nat := 16
 

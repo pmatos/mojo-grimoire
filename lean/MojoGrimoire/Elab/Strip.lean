@@ -147,40 +147,42 @@ theorem stripExpr_indexExpr (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool
     simp only [indexExpr, Bool.false_eq_true, ite_false]
     repeat' split <;> simp [withDropsOf, stripExpr]
 
+attribute [local simp] Elaborated.op Elaborated.opAt stripExpr_withDropsOf stripExpr
+
 mutual
 /-- Elaborating an expression only inserts drops. -/
 theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     stripExpr (elabExpr ctx top e after).out = stripExpr e := by
   match e with
-  | .call f args => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+  | .call f args => simp [elabExpr, stripExprs_elabOps]
   | .method p m args =>
-    simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps, elabPlaceSum_out, stripPlace_elabPlace]
+    simp [elabExpr, stripExprs_elabOps, elabPlaceSum_out, stripPlace_elabPlace]
   | .binary op a b =>
     simp only [elabExpr]
     (repeat' split) <;>
-      simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExpr_elabExpr, stripExpr_elabLate]
-  | .unary op a => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExpr_elabExpr]
+      simp [stripExpr_elabExpr, stripExpr_elabLate]
+  | .unary op a => simp [elabExpr, stripExpr_elabExpr]
   | .list t es =>
     simp only [elabExpr]
-    split <;> simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
-  | .listInit _ es => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
-  | .copy p => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, elabPlaceSum_out, stripPlace_elabPlace]
-  | .temp x v => simp [elabExpr, stripExpr, stripExpr_elabExpr]
+    split <;> simp [stripExprs_elabOps]
+  | .listInit _ es => simp [elabExpr, stripExprs_elabOps]
+  | .copy p => simp [elabExpr, elabPlaceSum_out, stripPlace_elabPlace]
+  | .temp x v => simp [elabExpr, stripExpr_elabExpr]
   | .callValue t c args =>
-    simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps,
+    simp [elabExpr, stripExprs_elabOps,
       stripExpr_elabExpr]
-  | .withDrops w .. => simp [elabExpr, stripExpr, stripExpr_elabWrapped]
+  | .withDrops w .. => simp [elabExpr, stripExpr_elabWrapped]
   | .int _ | .num _ | .bool _ | .str _ | .place _ | .transfer _ | .funRef _ =>
-    simp [elabExpr, stripExpr, elabPlaceSum_out, stripPlace_elabPlace]
+    simp [elabExpr, elabPlaceSum_out, stripPlace_elabPlace]
 termination_by structural e
 
-/-- Elaborating an operand wrapped with drops, the element of an `Int` read
-late among them, only inserts drops. -/
+/-- Elaborating an operand wrapped with drops, such as an element read late,
+only inserts drops. -/
 theorem stripExpr_elabWrapped (ctx : Ctx) (w : Expr) (pre early post after held due : List Place) :
     stripExpr (elabWrapped ctx w pre early post after held due).out = stripExpr w := by
   match w with
   | .place (.index q i) =>
-    by_cases hg : isGetter ctx.prog i <;> simp [elabWrapped, elemOut, hg, stripExpr, stripPlace,
+    by_cases hg : isGetter ctx.prog i <;> simp [elabWrapped, elemOut, hg, stripPlace,
       elabPlaceSum_out, stripPlace_elabPlace, stripExpr_elabExpr, stripExpr_elabLate]
   | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _ | .num _
     | .bool _ | .str _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary ..
@@ -201,17 +203,16 @@ theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place
       simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest]
 termination_by structural es
 
-/-- Elaborating an operand read late, a subscript or a literal, only
-inserts drops. -/
+/-- So does elaborating an operand read late. -/
 theorem stripExpr_elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place) :
     stripExpr (elabLate ctx e after held due).out = stripExpr e := by
   match e with
-  | .call f args => simp [elabLate, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+  | .call f args => simp [elabLate, stripExprs_elabOps]
   | .list t es =>
     simp only [elabLate]
-    split <;> simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
-  | .temp x v => simp [elabLate, stripExpr, stripExpr_elabLate]
-  | .withDrops w .. => simp [elabLate, stripExpr, stripExpr_elabWrapped]
+    split <;> simp [stripExprs_elabOps]
+  | .temp x v => simp [elabLate, stripExpr_elabLate]
+  | .withDrops w .. => simp [elabLate, stripExpr_elabWrapped]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .num _ | .bool _
     | .str _ | .place _ | .transfer _ | .funRef _ | .callValue .. =>
     simp [elabLate]
@@ -268,8 +269,7 @@ theorem stripExpr_beforeStore (o : Bool) (e : Expr) (ds : List Place) :
   cases ds <;> simp only [beforeStore] <;> repeat' split
   all_goals simp [stripExpr]
 
-/-- Destroying a replaced field once an operation is done only inserts a
-drop. -/
+/-- Destroying a replaced field last only inserts a drop. -/
 theorem stripExpr_dropsLast (ps : List Place) (e : Expr) : stripExpr (dropsLast ps e) = stripExpr e := by
   unfold dropsLast
   split <;> simp [stripExpr]
@@ -283,13 +283,25 @@ theorem stripExpr_ite_clearEarly (c : Prop) [Decidable c] (e : Expr) :
     stripExpr (if c then e else clearEarly e) = stripExpr e := by
   split <;> simp [stripExpr_clearEarly]
 
+/-- Finding an element again only inserts drops. -/
+theorem stripPlace_writeBack (prog : Program) (rs : Expr → List Place) (own : List (List Place)) (due : List Place)
+    (q : Place) : stripPlace (writeBack prog rs own due q).1 = stripPlace q := by
+  have first (ps : List Place) (e : Expr) : stripExpr (dropsFirst ps e) = stripExpr e := by cases e <;> rfl
+  induction own, due, q using writeBack.induct (prog := prog) (reads := rs) <;>
+    simp only [writeBack] <;> (try split) <;> simp_all [stripPlace]
+
+/-- So does the whole target. -/
+theorem stripPlace_writeTarget (prog : Program) (rs : Expr → List Place) (own : List (List Place)) (due : List Place)
+    (q : Place) : stripPlace (writeTarget prog rs own due q).1 = stripPlace q := by
+  cases q <;> simp [writeTarget, stripPlace, stripPlace_writeBack]
+
 /-- Elaborating an assignment only inserts drops. -/
 theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign, elabAssignWith]
   split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_dropsLast,
     stripExpr_buildInPlace,
-    stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_elabPlace]
+    stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_writeTarget, stripPlace_elabPlace]
 
 /-- What `takeWhile` keeps satisfies its test. -/
 theorem takeWhile_holds {α : Type} (p : α → Bool) (x : α) : ∀ l : List α, x ∈ l.takeWhile p → p x = true

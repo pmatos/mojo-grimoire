@@ -73,10 +73,6 @@ where
   /-- The name of the variable that the parameter `x` takes. -/
   baseOf (x : Name) : Name := ((x.splitOn "$").headD x |>.splitOn "__").headD x
 
-/-- The name of the struct that a captured reference has as a field of the
-closure, `f.x`: Mojo's type `ref[x] T`, whose values have no members. -/
-def heldReference : Name := "ref__held"
-
 /-- The struct `heldReference`. -/
 def heldReferenceDecl : StructDecl :=
   { name := heldReference, fields := [], copying := .implicit, fieldwiseInit := false

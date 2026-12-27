@@ -89,6 +89,24 @@ def slotChangesArgs (prog : Program) (callee : Option Name) :
     else pure ((← slotChanges prog e) ++ rest)
 end
 
+mutual
+/-- The places that the arguments of the late getters in the operand `e` move once these are called, as
+`slotChanges` finds what they change. The arguments of one that may raise move as they are evaluated. -/
+def slotMoves (prog : Program) : Expr → List Place
+  | .withDrops e _ _ _ | .temp _ e => slotMoves prog e
+  | .call f args => match lateGetter prog f, callSig prog f with
+    | true, .ok sig => (if (findCallee prog f).any (·.raises) then [] else takenArgs sig.params args) ++ slotMovesArgs prog (some f) sig.params args
+    | _, _ => []
+  | .list _ es => slotMovesArgs prog none [] es
+  | _ => []
+
+/-- `slotMoves` for the arguments `es` of `callee`, or for the elements `es` of a literal. -/
+def slotMovesArgs (prog : Program) (callee : Option Name) : List Param → List Expr → List Place
+  | _, [] => []
+  | prms, e :: es => (if callee.any (argTurn prog · prms.head? e != .late) then [] else slotMoves prog e) ++
+    slotMovesArgs prog callee prms.tail es
+end
+
 /-- The places that the arguments `args` of the late getter `f`, for the
 parameters `prms`, read when it is called, `locs` for each
 (`getterArgLocs`), with those of an argument stored back once the call is
@@ -126,12 +144,18 @@ def intIndexGetter? (prog : Program) : Expr → CheckM (Option Expr)
     pure (if t.isNum then some i else none)
   | _ => pure none
 
+/-- Whether the late getter in the index of the place `p`, passed to `prm`, waits for the call: `p` is an
+element of an `Int` passed `mut`, which is read once the arguments before it are (#1582). -/
+def lateLane (prog : Program) (prm : Param) (p : Place) : CheckM Bool := do
+  unless prm.conv == .mutable do return false
+  pure (← intIndexGetter? prog (.place p)).isSome
+
 /-- An event of the steps of an operation: the use of the references of
-the group `g` ends, or a late getter changes the places `ps` while the
+the group `g` ends, or a late getter changes and moves places while the
 references of its own index, the group `own`, are in use. -/
 inductive SlotEvent where
   | ends (g : Nat)
-  | change (ps : List Place) (own : Nat)
+  | change (ps : Waiting) (own : Nat)
 
 /-- The references that an operation's operands located, in the order
 they were located, each with the number of its group, and the number of
@@ -156,8 +180,13 @@ def getterEvents (prog : Program) (pl : SlotPlan) (e : Expr) (stored : Bool)
   let (own, back) := if again then ([], own ++ back) else (own, back)
   let (pl, g) := pl.group own
   let (pl, _) := pl.group back
-  let ch := SlotEvent.change changes g
+  let ch := SlotEvent.change ⟨changes, slotMoves prog e⟩ g
   pure (pl, if stored then [ch] else [.ends g, ch])
+
+/-- The place that the operand `e` moves, if it is a transfer: it is read last. -/
+def movedOperand : Expr → List Place
+  | .transfer q | .temp _ (.transfer q) => [q]
+  | _ => []
 
 /-- The events of the element `e` of a literal that is neither a literal
 nor a literal of one `Int`: a late getter is called, and any other element
@@ -176,7 +205,7 @@ def leafEvents (prog : Program) (converted : Bool) (pl : SlotPlan) (e : Expr) :
     let (pl, ev) ← getterEvents prog pl e false
     pure (pl, ev, [])
   else
-    let (pl, g) := pl.group (← nestedLocs prog e)
+    let (pl, g) := pl.group (movedOperand e ++ (← nestedLocs prog e))
     pure (if converted then (pl, [], [g]) else (pl, [.ends g], []))
 
 mutual
@@ -236,7 +265,7 @@ def operandEvents (prog : Program) (order : LoadOrder) (pl : SlotPlan) (i : Nat)
       let (pl, ev) ← getterEvents prog pl g stored (again := stored)
       pure (pl, order.stepAt i (if stored then 2 else 1), ev)
     else
-      let (pl, g) := pl.group (← lateLocs prog a)
+      let (pl, g) := pl.group (movedOperand a ++ (← lateLocs prog a))
       let r := if order matches .arguments .. && (intSingle? e).isSome then 1
         else order.rank prog i e
       let byValue := prm.any fun p => p.conv == .read && byValueIn prog p.ty
@@ -245,10 +274,10 @@ def operandEvents (prog : Program) (order : LoadOrder) (pl : SlotPlan) (i : Nat)
 /-- Rejects a reference among the operands `es` of an operation of order
 `order` that one of its late getters invalidates while it is in use: one
 into an element of a list that a place the getter changes holds
-(`shapesInvalidated`). Nothing is checked when no late getter's change
+(`shapesInvalidated`), or a place that is read after one of them moved it. Nothing is checked when no late getter's change
 waits for the operation and no operand is an element read late through a
 late getter, a literal that holds one or such an element, or when none of
-its late getters changes a place; the shapes of each place are found once. -/
+its late getters changes or moves a place; the shapes of each place are found once. -/
 def settleSteps (prog : Program) (order : LoadOrder) (es : List Expr) : CheckM Unit := do
   let s ← get
   unless s.deferred.size > s.slotFrom || es.any fun e => getterOperand prog e ||
@@ -260,9 +289,9 @@ def settleSteps (prog : Program) (order : LoadOrder) (es : List Expr) : CheckM U
     pl := pl'
     ops := ops.push (st, ev)
   let events := order.steps.flatMap fun step => (ops.toList.filter (·.1 == step)).flatMap (·.2)
-  unless events.any (fun | .change (_ :: _) _ => true | _ => false) do return
+  unless events.any (fun | .change w _ => !(w.changed.isEmpty && w.moved.isEmpty) | _ => false) do return
   let mut known : List (Place × List Shape) := []
-  for p in events.flatMap (fun | .change ps _ => ps | _ => []) ++ pl.refs.toList.map (·.2) do
+  for p in events.flatMap (fun | .change w _ => w.changed | _ => []) ++ pl.refs.toList.map (·.2) do
     unless (known.lookup p).isSome do known := (p, ← placeShapesOr prog p) :: known
   let shapesOf p := (known.lookup p).getD []
   let refs := pl.refs.toList.map fun (g, p) => (g, p, shapesOf p)
@@ -270,22 +299,28 @@ def settleSteps (prog : Program) (order : LoadOrder) (es : List Expr) : CheckM U
   for x in events do
     match x with
     | .ends g => ended := ended.set! g true
-    | .change ps own =>
-      for q in ps do
+    | .change w own =>
+      for q in w.moved do
+        if let some (_, p, _) := refs.find? fun (g, p, _) => g != own && !ended.getD g false && overlaps p q then
+          flowThrow (CheckError.uninitializedUse p)
+      for q in w.changed do
         let ms := shapesOf q
         for (g, p, os) in refs do
           if g != own && !ended.getD g false && shapesInvalidated ms os then
             flowThrow (CheckError.invalidatedReference p)
 
-/-- Makes every change deferred since the operands of the operation being
-checked started (`slotFrom`), in order. -/
+/-- Makes every change and move deferred since the operands of the operation being
+checked started (`slotFrom`), in order: no two of them move one place. -/
 def claimSlots (prog : Program) : CheckM Unit := do
   let s ← get
   let ds := s.deferred.extract s.slotFrom s.deferred.size
   unless ds.isEmpty do
     set { s with deferred := s.deferred.extract 0 s.slotFrom }
-    for ps in ds do
-      for q in ps do changePlace prog q
+    for w in ds do
+      for q in w.moved do
+        unless initialized (← lookup (splitPlace q).1).uninit (splitPlace q).2 do flowThrow (.uninitializedUse q)
+        markMoved prog q
+      for q in w.changed do changePlace prog q
 
 /-- Rejects a late getter among the operands checked that raises where nothing may (`owed`). -/
 def rejectOwed : CheckM Unit := do
@@ -299,20 +334,31 @@ def settleOperands (prog : Program) (order : LoadOrder) (es : List Expr) : Check
   settleSteps prog order es
   claimSlots prog
 
+/-- Whether the call of `callee`, `late` or not, waits for the operation that it is an operand of (`slotted`):
+that of a late getter, but not in an element of a literal that stands. -/
+def waits (prog : Program) (late : Bool) (callee : Name) : CheckM Bool := do
+  let s ← get
+  pure (late && lateGetter prog callee && s.slotted && !s.standing)
+
+/-- Moves the places `ps`, which the arguments of the call of `callee` take, and gives those that move later,
+with a call that waits (`waits`) and cannot raise. -/
+def takePlaces (prog : Program) (late : Bool) (callee : Name) (ps : List Place) : CheckM (List Place) := do
+  if !(findCallee prog callee).any (·.raises) && (← waits prog late callee) then return ps
+  for q in ps do markMoved prog q
+  pure []
+
 /-- Records the changes `own` of the call of `callee`, once its operands
 `pending`, of order `order`, are taken and its steps checked: a late
-getter that is an operand of an operation (`slotted`), but not an element
-of a literal that stands, defers them to that operation, with those that
-its own late getters deferred; any other call makes them, after those
+getter that waits for an operation (`waits`) defers them to that operation, with the places `taken`
+that it moves then, after those that its own late getters deferred; any other call makes them, after those
 that its own late getters deferred to it. -/
 def recordCall (prog : Program) (late : Bool) (callee : Name) (pending : List Expr)
-    (order : LoadOrder) (own : List Place) : CheckM Unit := do
+    (order : LoadOrder) (own : List Place) (taken : List Place := []) : CheckM Unit := do
   let s ← get
   unless lateGetter prog callee && s.slotted do rejectOwed
   settleSteps prog order pending
-  let s ← get
-  if late && lateGetter prog callee && s.slotted && !s.standing then
-    unless own.isEmpty do set { s with deferred := s.deferred.push own }
+  if ← waits prog late callee then
+    unless own.isEmpty && taken.isEmpty do modify fun s => { s with deferred := s.deferred.push ⟨own, taken⟩ }
   else
     claimSlots prog
     for q in own do changePlace prog q

@@ -124,9 +124,9 @@ parameter takes only a literal (`staticArg`). It is read late with the
 places that the index of an element of an `Int` reads, passed `mut` too. Once the arguments are checked, a `mut`
 argument stored back, an element of an `Int` or a subscript read late
 whose setter stores it (`storedBack`), is checked again, as it is stored
-back once the call is done (`recheckBack`). A subscript whose receiver may
-not change is rejected now, as $`\mathsf{immutablePlace}`, when its setter
-is called, and so is one whose setter takes `mut` an index that it may
+back once the call is done (`recheckBack`). An element of an `Int` that may not change and a
+subscript whose receiver may not are rejected now, as $`\mathsf{immutablePlace}`, when they are
+stored back, and so is a subscript whose setter takes `mut` an index that it may
 not change (`requireMutableIndices`): in `bump(g[d])`, where the setter
 of `g` takes its index `mut` and `d` is a `read` parameter, the setter
 cannot change `d`. Each place it read when it was passed, which the store back
@@ -215,7 +215,7 @@ MojoGrimoire.Check.returnsRef 11703353777663273140
 
 MojoGrimoire.Check.misfitFirst 16841528224439733309
 
-MojoGrimoire.Check.passIntElem 10712395266683458033
+MojoGrimoire.Check.passIntElem 11343079909468088520
 
 MojoGrimoire.Check.passPlaceArg 6659812748230483244
 
@@ -227,7 +227,7 @@ MojoGrimoire.Check.recheckIntElemArgs_args_nil 1128156529147298916
 
 MojoGrimoire.Check.recheckIntElemArgs_marks_nil 15233932462531907080
 
-MojoGrimoire.Check.recheckIntElemArgs_place 12627493560792700517
+MojoGrimoire.Check.recheckIntElemArgs_place 13703584250002840555
 
 MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
@@ -239,7 +239,7 @@ MojoGrimoire.Check.ArgLoad 1976052119903615204
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 6921706803135111322
 
-MojoGrimoire.Check.requireMutableArg 81686143620044043
+MojoGrimoire.Check.requireMutableArg 5768506084584153655
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
@@ -251,7 +251,7 @@ MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
 MojoGrimoire.Check.storedBack 12694827491806407976
 
-MojoGrimoire.Check.recheckBack 307081129616273442
+MojoGrimoire.Check.recheckBack 3784562750446115979
 
 MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 

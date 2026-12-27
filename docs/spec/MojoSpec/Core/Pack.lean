@@ -62,7 +62,16 @@ These names stand for parts of a function's type that no program writes: the fun
 brackets of its parameters, and the places of a pack's arguments.
 :::
 
+:::readable MojoGrimoire.Core.selfParameter MojoGrimoire.Core.keywordName
+*Notation: a parameter that is named `self`.* An initializer whose `out` parameter has another name may have a parameter named `self`. It has the name `self__name` in the
+abstract syntax, and a call still gives it by `self=`.
+:::
+
 ```pins
+MojoGrimoire.Core.selfParameter 1367982262345532497
+
+MojoGrimoire.Core.keywordName 18227034178093399844
+
 MojoGrimoire.Core.packName 5327705738439532417
 
 MojoGrimoire.Core.packOf? 4405895769986287550

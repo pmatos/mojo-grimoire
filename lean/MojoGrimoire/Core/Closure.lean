@@ -63,6 +63,10 @@ def closureStart : Name := "closure__c"
 /-- Whether `s` names the struct that a closure became. -/
 def isClosureName (s : Name) : Bool := s.startsWith closureStart
 
+/-- The name of the struct that a captured reference has as a field of the
+closure, `f.x`: Mojo's type `ref[x] T`, whose values have no members. -/
+def heldReference : Name := "ref__held"
+
 /-- The name of the parameter that a closure has for the variable `x` that it captures. No program can write it. -/
 def capturedName (x : Name) : Name := x ++ "$c"
 

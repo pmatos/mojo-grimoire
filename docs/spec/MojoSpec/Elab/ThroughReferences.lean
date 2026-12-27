@@ -10,24 +10,24 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.isHiddenName MojoGrimoire.Elab.refMark MojoGrimoire.Elab.bindsRef MojoGrimoire.Elab.isRefVariable
+:::readable MojoGrimoire.Elab.isHiddenName MojoGrimoire.Elab.bindsRef MojoGrimoire.Elab.isRefVariable
 *Definition: a `ref` variable.* The types of the variables also say which of them a
-statement `ref x = …` declares, and what each may refer into. Neither a parameter, whatever its convention, nor a variable
+statement `ref x = …` declares, and what each may refer into. What a closure captured by reference is one of them in its body. Neither a parameter, whatever its convention, nor a variable
 that no program names is one of them.
 :::
 
-:::readable MojoGrimoire.Elab.isTupleElement MojoGrimoire.Elab.givesReference MojoGrimoire.Elab.placeThrough MojoGrimoire.Elab.readThrough
+:::readable MojoGrimoire.Elab.isTupleElement MojoGrimoire.Elab.givesReference MojoGrimoire.Elab.placeThrough MojoGrimoire.Elab.readThrough MojoGrimoire.Elab.capturesThrough
 *Definition: read through a reference.* An operand is read through a reference when it
 is a `ref` variable or a part of one, an element of a list, of an array or of a tuple, what a
 pointer points to, or what a call returns by reference. A view that a call returns, such
-as a slice, is a value.
+as a slice, is a value. A closure that captures a `ref` variable by reference is made beside an operand that is read so.
 :::
 
 ```pins
+MojoGrimoire.Elab.capturesThrough 529637777788660567
+
 
 MojoGrimoire.Elab.isHiddenName 7081065463687311649
-
-MojoGrimoire.Elab.refMark 1176608025155957421
 
 MojoGrimoire.Elab.bindsRef 4450452085813243468
 

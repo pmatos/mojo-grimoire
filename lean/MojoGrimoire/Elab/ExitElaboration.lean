@@ -24,6 +24,11 @@ theorem opAt_exits (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner mov
   simp only [Elaborated.opAt, endDrops, withExits_sl, givenLast_exits, locSlots_exits]
   rfl
 
+theorem referents_exits (ctx : Ctx) (e : Expr) (kept : List Place) :
+    referents (ctx.withExits x) e kept = referents ctx e kept := by
+  simp only [referents, withExits_sl, locSlots_exits]
+  rfl
+
 theorem indexExpr_exits (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool) (i : Expr)
     (due : List Place) (defer : Bool) :
     indexExpr (ctx.withExits x) e keep b i due defer = indexExpr ctx e keep b i due defer := by
@@ -48,7 +53,11 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
       copiesFirst (ctx.withExits x) src es pre = copiesFirst ctx src es pre := by
     simp only [copiesFirst, operandLoads, inputs, loadUses_exits, locOperand_exits]
     rfl
-  cases e <;> simp only [elabExpr, elementDrops_exits, elabOps_exits, elabExpr_exits, elabPlaceSum_exits, elabLate_exits,
+  have turns (src : Expr) (es : List Expr) (order : OperandOrder) :
+      refFirst (ctx.withExits x) src es order = refFirst ctx src es order := by
+    simp only [refFirst, inputs]
+    rfl
+  cases e <;> simp only [elabExpr, turns, elementDrops_exits, elabOps_exits, elabExpr_exits, elabPlaceSum_exits, elabLate_exits,
     elabWrapped_exits,
     directArgs_exits, comparedArgs_exits, methodArgs_exits, namedList_exits, mutHeld_exits, backReads_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
@@ -87,7 +96,7 @@ theorem elabPlaceSum_exits (ctx : Ctx) (p : Place) (after : List Place) (defer :
     elabPlaceSum (ctx.withExits x) p after defer = elabPlaceSum ctx p after defer := by
   have cfg (owned : List Place) :
       {ctx.withExits x with owned, indexOwned := true} = Ctx.withExits {ctx with owned, indexOwned := true} x := rfl
-  cases p <;> simp only [elabPlaceSum, elabPlaceSum_exits, cfg, elabExpr_exits, indexEarlyOf] <;> rfl
+  cases p <;> simp only [elabPlaceSum, elabPlaceSum_exits, referents_exits, cfg, elabExpr_exits, indexEarlyOf] <;> rfl
 termination_by structural p
 end
 
@@ -157,12 +166,14 @@ theorem storeSplit_exits (p : Place) (e e' : Expr) (d : List Place) :
 theorem lateIndexSlots_exits (g : Bool) (p : Place) :
     lateIndexSlots (ctx.withExits x) g p = lateIndexSlots ctx g p := by
   have loads : loadPlaces (ctx.withExits x) = loadPlaces ctx := funext fun _ => loadPlaces_exits ..
+  have stored : storedSlots (ctx.withExits x) = storedSlots ctx := funext fun _ => storedSlots_exits ..
   have typed (q : Place) : placeTyOf (ctx.withExits x).prog (ctx.withExits x).env q = placeTyOf ctx.prog ctx.env q := rfl
   induction p using lateIndexSlots.induct (ctx := ctx) (getters := g) <;> simp_all only [lateIndexSlots] <;> rfl
 
 theorem elabAssignWith_exits (old : List Place) (p : Place) (e : Expr) (after : List Place) :
     elabAssignWith (ctx.withExits x) old p e after = elabAssignWith ctx old p e after := by
-  simp only [elabAssignWith, copiesLast_exits, mayRefer_exits, replacesField_exits, lateIndexSlots_exits,
+  have loads : loadPlaces (ctx.withExits x) = loadPlaces ctx := funext fun _ => loadPlaces_exits ..
+  simp only [elabAssignWith, loads, copiesLast_exits, mayRefer_exits, replacesField_exits, lateIndexSlots_exits,
     storeSplit_exits, buildInPlace_exits, buildPlaces_exits, stored_exits, elabExpr_exits, elabPlace_exits,
     storedSlots_exits, keptSlots_exits, consumedIn_exits, consumedIndex_exits, partlyMoved_exits, withExits_sl,
     uses_exits, locSlots_exits, dying_exits, moves_exits]

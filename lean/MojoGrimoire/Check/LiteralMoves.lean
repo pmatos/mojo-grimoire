@@ -131,7 +131,7 @@ def literalClash (prog : Program) (names : BodyNames) (e : Expr) : Option CheckE
       movedArgument prog names [(false, a), (false, b)]
   | .unary _ a | .withDrops a .. | .temp _ a => literalClash prog names a
   | .list t es => literalClashes prog names es <|>
-      if t == .unknown then none else movedTwice (literalTransfers es) <|> movedArgument prog names (es.map (true, ·))
+      movedTwice (literalTransfers es) <|> if t == .unknown then none else movedArgument prog names (es.map (true, ·))
   | .listInit _ es => literalClashes prog names es
   | .place p | .transfer p | .copy p => clashAt prog names p
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => none

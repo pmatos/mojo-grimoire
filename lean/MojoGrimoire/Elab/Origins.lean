@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.LentParams
 import MojoGrimoire.Elab.Live
 import MojoGrimoire.Elab.PointerSlots
 import MojoGrimoire.Elab.Valued
@@ -346,16 +347,16 @@ def callParams (prog : Program) (f : Name) : List Param :=
 /-- Whether a call is done with what the argument of the parameter `prm`
 shows once the argument is read: when it is passed by value, unless it is a
 view, whose elements the call still reads (#1225), or holds a pointer, whose
-target the call may read (#1822). -/
-def readsOnce (prog : Program) (prm : Param) : Bool :=
-  passedByValue prog prm && !isView prm.ty && !holdsPointer prm.ty
+target the call may read (#1822), or the call of `f` lends it (`isLent`). -/
+def readsOnce (prog : Program) (prm : Param) (f : Name := "") : Bool :=
+  passedByValue prog prm && !isView prm.ty && !holdsPointer prm.ty && !isLent prog f prm
 
 /-- Whether each argument of a call of `f` is passed by value, when it is a
 place, as its parameters say (`callParams`). `len`, which has none, takes
 its list by reference. The standard library's `range` reads its bounds by
 value. -/
 def callModes (prog : Program) (f : Name) : List Bool :=
-  (callParams prog f).map (readsOnce prog)
+  (callParams prog f).map (readsOnce prog · f)
 
 /-- The parameters of the function type `t` (`fnParamList`), and none for
 any other type. -/
@@ -379,12 +380,13 @@ and each argument, is passed by value, as the method's signature says. The
 receiver of `copy` is read by the call. -/
 def methodModes (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) :
     Bool × List Bool :=
+  let methodOf m := match placeTyOf prog env p with | some (.struct s) => methodCallee s m | _ => m
   (fun modes : Bool × List Bool => (m != "copy" && modes.1, modes.2)) <|
   match methodSigOn prog env p m n with
   | some sig =>
     -- A comparison of pointers reads only the pointers (#1822).
     if sig.self.any (isPointer ·.ty) && sig.result == .bool then (true, sig.params.map fun _ => true)
-    else (sig.self.any (readsOnce prog), sig.params.map (readsOnce prog))
+    else (sig.self.any (readsOnce prog), sig.params.map (readsOnce prog · (methodOf m)))
   | none => (false, [])
 
 end MojoGrimoire.Elab

@@ -1,0 +1,21 @@
+struct C(ImplicitlyCopyable):
+    var id: Int
+    def __init__(out self, id: Int):
+        self.id = id
+    def __deinit__(deinit self):
+        print("drop", self.id)
+struct In(Movable):
+    var x: C
+    var y: C
+    def __init__(out self, var x: C, var y: C):
+        self.x = x^
+        self.y = y^
+def take(var c: C):
+    print("take", c.id)
+@fieldwise_init
+struct Duo(Movable):
+    var a: C
+    var b: C
+#each
+$body
+#end

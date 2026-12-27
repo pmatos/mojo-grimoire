@@ -25,7 +25,7 @@ change what it captures by `imm`, though a closure in it does. A parameter that 
 place in memory (`isPassedByValue`) is passed on as a value.
 :::
 
-:::readable MojoGrimoire.Comptime.heldReference MojoGrimoire.Comptime.heldReferenceDecl MojoGrimoire.Comptime.declareHeldReference
+:::readable MojoGrimoire.Comptime.heldReferenceDecl MojoGrimoire.Comptime.declareHeldReference
 *Rule: a captured reference seen from outside.* For a variable `x` that the closure `f`
 refers to, `f.x` is the reference itself and not the value of `x`. Its type,
 `ref[x] T`, is none of `T`: a value of it can be bound to a name, copied and put in a
@@ -42,8 +42,6 @@ MojoGrimoire.Comptime.Taken 1967776556474569356
 MojoGrimoire.Comptime.addTaken 14400281829507987037
 
 MojoGrimoire.Comptime.takenBy 7003607150982214101
-
-MojoGrimoire.Comptime.heldReference 5292202813536833275
 
 MojoGrimoire.Comptime.heldReferenceDecl 15773024202309112172
 

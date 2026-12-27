@@ -25,6 +25,9 @@ and added the order of several deaths at one point and the assignments.
      part of it (`b_fieldstore`). `_ = x` uses `x` and does not copy it
      (`b_discard`). An operand taken by reference is in use until its
      operation is done (`c_xy_use2`).
+   - giving it to a call. An `Int` and any other value that passes in registers is read before the call runs, so in `f(v.n)`
+     the value `v` dies before `f`. But a parameter whose declared type is a type parameter, as in `def f[S: Intable](x: S)`
+     or the method of a generic struct, takes a reference, and `v` dies after the call (`borrowed_generic*`).
    - a reference to the value or into it: the value stays alive until the
      last use of the reference, whether a `ref` binding, an element, or
      a call that returns a reference with the value in its origin (`k_`,
@@ -57,6 +60,9 @@ and added the order of several deaths at one point and the assignments.
    the other path uses, whatever their declarations (`e_if_test_last`, `et_*`,
    `eb_*`). A call that never
    returns, such as `exit`, is a rule of [lifetimes](../lifetimes/README.md).
+   A condition of literals has one path: `if 7 // 2 == 1`, `if UInt8(255) + 1 == 1` or `if True ^ True`. On a
+   number with a type, `//`, `%`, `**`, a conversion such as `Int(UInt8(7))`, a bound such as `Int.MAX`, and every
+   operation on floating-point numbers with a type are calls, and leave two paths. So do `and`, `or` and `==` of texts (`constant_tests*`).
 
 3. **Several at one point.** Values whose last use is the same step die
    in this order: first the function's own `var` parameters, the last
@@ -122,6 +128,11 @@ and added the order of several deaths at one point and the assignments.
    - a part moved out, `p.a^`, which must be given a value again before
      the struct is used whole or dies, on every path (`f_moverefill`,
      `f_br_move_then_refill_after`, `f_q_moverefill`).
+
+   So in `q.a = C(5)` and then `take(q.a^)`, after which nothing uses `q`, the old `q` dies
+   whole before the store, since the rest could not die on its own later. That
+   is after its last use before the store, or where paths split, on each of them (`whole_deaths*`).
+   It must hold all of its parts there.
 
    A struct cannot die whole, or be used whole, while a part holds no
    value: the compiler rejects the program as `partiallyDestroyed`, for a
@@ -235,6 +246,8 @@ returns a reference to its argument.
   operand-order feature (#1582). `a_int_elem_owners_rev` and
   `a_int_elem_owners_t` declare the two in either order, and
   `a_int_elem_call` indexes with a call.
+- `bg_*`: arguments for parameters whose type is a type parameter. `ct_*`: conditions with a constant value, of each
+  kind of number, text and operator. `wd_*`: a struct whose parts are stored and moved, one after another and on several paths.
 
 The programs of the folded issues, below, were copied as they were;
 those that use a name they do not declare are rejected as
@@ -242,42 +255,11 @@ those that use a name they do not declare are rejected as
 
 ## Status
 
-Every probe is recorded, and the rule above explains each result. The
-model agrees on 541 of the 544 probes. Step 4 of the loop models the rule
-in a sequence of PRs. The first made the old `self` of `__init__` die at
-its last use (rule 4), the owner of an `Int` index's base die before the
-owner of its index (rule 3), `return x` copy a bit-copied variable (rule
-6), and a reference returned into a `var` parameter not keep it alive
-(rule 1). The second made a `deinit self` assigned whole die whole at
-its last use before the assignment (rule 4), and a call stored into a
-list element destroy the parameters it borrowed at the store, not when
-it returns (rule 3), and a value that only a handler uses die right after
-the last statement of the `try` body that may raise (rule 2), and it rejects
-a part that dies on its own on one path while another path assigns whole
-the field that holds it (rule 5). The change that
-added tuples (#1332) made the old element die before the copy initializer
-of a place stored into it runs (rule 4, `d_elem_copyinit`), and the one
-that added unpacking made the owner of a copied part die at that copy
-(rule 3, `s_*`). The programs on which it is behind, besides `i1002` and
-`i1141_1` below:
-
-- `un_raising_call` and `un_raising_try`: the result of a call that may
-  raise moves into its variable, and the model builds it there (#1594).
-- `u_const_if_typed`: an `if` whose test compares constants of a number
-  type besides `Int`. The compiler decides it before the program runs, as
-  one of `Int`s, and takes the branch for dead code. It does not decide a
-  test of `Float64`s or of tuples (#1329).
-- `l_source_moved_set.mojo.held`: a loop over a list literal that a variable
-  moved into gives the variable a new value. The program runs right, but
-  its elaboration does not pass its own check (#1866). It is held back, as
-  below.
-
-- Parts in a `deinit self`: `i1002`, where a field that is a struct dies
-  whole after its last use. And `i1141_1`, a store into a value moved
-  whole, which the model accepts and the compiler rejects as
-  `partiallyDestroyed`.
-
-Next: the rest of step 4, the cases above.
+Every probe is recorded, and the rule above explains each result. The model agrees on all but
+three of `whole_deaths_3`, which it rejects as `partiallyDestroyed` (#1329): a struct that a pointer refers to dies whole before
+the store too, once nothing reads the pointer any more (`wd_x_pointer_*`), and so does one that another path only reads (`wd_x_other_reads`).
+`l_source_moved_set.mojo.held`, a loop over a list literal that a variable moved into, runs right, but
+its elaboration does not pass its own check (#1866), so it is held back, as below.
 
 ## Folded issues
 

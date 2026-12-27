@@ -274,7 +274,7 @@ function runs with `c` true, then false.
 - `oo_`, `ax_`, `iv_`, `as_`: the order of operands, exclusivity,
   invalidation and assignments; `ra_`, `te_NAME`: raising, and deaths.
 - `dc_`: literal conditions; `er_`: two errors; `op_NAME`: operators.
-- `oo_N`, `op_N`, `oq_N`: `or` and `and` on structs (`either*.cases.json`).
+- `oo_N`, `op_N`, `oq_N`: `or` and `and` on structs (`either*.cases.json`), and `gp_*` on what a call's reference refers to.
 - `r_SEED_N`: random functions of 2 to 4 statements over nested
   conditionals, run on all four values of two conditions.
 
@@ -294,12 +294,8 @@ probes alone.
 
 ## The model
 
-The model follows this rule. Of the 892 probes here and in
+The model follows this rule. Of the 919 probes here and in
 `ternary-types/`, it misses those that `behind.json` lists:
 
-- `or` on what two calls' references refer to: the model copies nothing
-  (`op_6`, #1594).
-- `h.a = h.a or h.b`: the model makes the copy first and moves it into the
-  field, and the compiler copies into the field (`op_14`, #1594).
 - `Int("1")` in the branch of a `comptime if` that is not chosen is `ambiguousCall` too (`kn_j9`, #1329).
 - `for x, s[1] in …`, whose target may only be names: the model reports the type first (`su_a6`, #1329).

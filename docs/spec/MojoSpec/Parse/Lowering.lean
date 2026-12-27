@@ -73,12 +73,13 @@ of the elements of the list or the array that it is to be, or each the type at
 its place in a tuple.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.Expr.givenPlace MojoGrimoire.Parse.madeByCall
+:::readable MojoGrimoire.Parse.apartFrom MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.Expr.givenPlace MojoGrimoire.Parse.madeByCall
 *Rule: the value of an arm.* An arm that names a place gives its value as an
 assignment takes it: a variable at its last use moves, and any other place
 is copied. This holds also where the conditional is only borrowed. The value
 that a call or an operation makes in an arm, and one that converts, is moved
-once into the value of the conditional.
+once into the value of the conditional. An arm that reads the variable which the conditional is assigned to is also made first and then moved, unless it reads
+another field: in `h.a = h.a if c else h.b`, the copy of `h.b` is made in `h.a` itself.
 Where both arms of an operation such as `x or y` name places, each gives a value too.
 A pointer in an arm takes the type of the conditional, which may point to more, and so does a view.
 :::
@@ -114,6 +115,8 @@ the dictionary holds views whose type names the origin that $`e` has.
 :::
 
 ```pins
+MojoGrimoire.Parse.apartFrom 3479462044076353712
+
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
 
@@ -137,7 +140,7 @@ MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
 
 MojoGrimoire.Parse.elementsOf 4948928353019047182
 
-MojoGrimoire.Parse.BodyScope.giveArm 11083063868207462622
+MojoGrimoire.Parse.BodyScope.giveArm 8193951954309495943
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
 

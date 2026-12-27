@@ -47,13 +47,15 @@ def placeSlots (prog : Program) (sl : Slots) (env : TyEnv) : List Expr → List 
 
 /-- The slots that the argument `e` of a subscript read late uses where it
 is (`placeSlots`): an element of an `Int` read late uses its base and what
-its index uses, as a subscript read late uses its arguments. -/
+its index uses, as a subscript read late uses its arguments, and a transfer
+uses the place that it moves when the getter is called (#1582). -/
 def argSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
   | .call f args =>
     union (if lateGetter prog f then placeSlots prog sl env args else [])
       (locSlots prog sl env (.call f args))
   | .list _ xs => placeSlots prog sl env xs
   | .withDrops (.place (.index q i)) _ _ _ => union (sl.of q) (argSlots prog sl env i)
+  | .transfer p => sl.of p
   | e => locSlots prog sl env e
 end
 

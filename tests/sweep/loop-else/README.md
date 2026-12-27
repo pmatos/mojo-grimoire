@@ -151,11 +151,11 @@ on 2,000 random programs of loops with an `else`. `behind.json` lists the 8
 probes on which it is behind:
 
 - several places that take the values of a new tuple, which it copies instead of
-  moving them (`tp_T`), and a place that `enumerate` reads (`tp_enum_place`, #1329);
+  moving them (`tp_T`, #1329), and a place that `enumerate` reads (`tp_enum_place`, #1329);
 - a target whose call can raise (`tf_raise*`, see above);
 - elements of an array that move once more after the loop has destroyed them, a likely
   compiler bug (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`, #177), and a copy of a place into itself
-  (`tf_call_T_same`).
+  (`tf_call_T_same`, #1329).
 
 Three syntax errors (`f_elif`, `f_else_else`, `t_type_ann`) are in
 `tests/parse/small_forms.cases.json`, with the line that the compiler reports.

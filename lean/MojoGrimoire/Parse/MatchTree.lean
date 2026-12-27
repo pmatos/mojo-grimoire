@@ -73,6 +73,8 @@ def BodyScope.runTest (sc : BodyScope) (base : Name) : PatternTest → LowerM Un
       sc.runTests base qs
     addInferred (tried a b)
   | .reads h e ref => sc.emit (if ref then .refDecl h e else .decl h .unknown (some e))
+  | .declares h t => sc.emit (.decl h t none)
+  | .fills h _ e => sc.emit (.assign (.var h) e)
 
 /-- Adds the tests `ts`, in order. -/
 def BodyScope.runTests (sc : BodyScope) (base : Name) : List PatternTest → LowerM Unit
@@ -86,7 +88,7 @@ def BodyScope.checkTests (sc : BodyScope) (base : Name) (ts : List PatternTest) 
 
 /-- Reads again what the tests `ts` read, without the tests. -/
 def BodyScope.runReads (sc : BodyScope) (base : Name) (ts : List PatternTest) : LowerM Unit :=
-  ts.forM fun t => if t matches .reads .. then sc.runTest base t else pure ()
+  ts.forM fun t => if t matches .reads .. | .declares .. then sc.runTest base t else pure ()
 
 /-- The part that the first test of a case looks at, if other cases can share
 it, with what it asks and its condition. -/
@@ -170,9 +172,9 @@ def BodyScope.caseTree (sc : BodyScope) (base : Name) (written : Option (Pattern
       let outer ← get
       set { outer with done := [] }
       if let some written := written then
-        if r.tests.any (!· matches .reads ..) then sc.checkTests base ((r.tests.take 1).map written)
+        if r.tests.any (!· matches .reads .. | .declares ..) then sc.checkTests base ((r.tests.take 1).map written)
       let test := (r.tests.take 1).forM (sc.runTest base)
-      if certain && rest.isEmpty && !(r.tests.head? matches some (.reads ..)) then addInferred (tried (← asBlock test) []) else test
+      if certain && rest.isEmpty && !(r.tests.head? matches some (.reads ..) | some (.declares ..)) then addInferred (tried (← asBlock test) []) else test
       let (block, n) ← sc.caseTree base written (certain && rest.isEmpty) fuel [r.tested]
       ran := n
       let first := (← get).done.reverse

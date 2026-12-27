@@ -293,11 +293,9 @@ read again; every value's destructor prints `del N`. A copy is a second
 - `uk_*`: with `unkept.template`, calls that return a reference which nothing uses (`uk_s*`,
   `uk_b_*`), and `^` on what a call's result holds (`uk_c_*`, `uk_t*`).
 
-## Disagreements with the model
+## Status
 
-The model agrees with all but one of the recorded probes here. `rg_12` is listed under #1594:
-a generic copy at the last use of a reference that another overload with the same
-variable name copies is made in both.
+The model agrees with every probe. Of several functions with one name, each has its own variables (`rg_12`).
 
 ## Folded issues
 

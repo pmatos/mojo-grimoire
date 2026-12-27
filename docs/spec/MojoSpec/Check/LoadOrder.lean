@@ -26,13 +26,15 @@ its origin names may change. The call of such a getter is marked when its types 
 A fieldwise construction copies a place into a field as a `var` argument is copied, among the getters, when the field holds a struct or a String. A register-passable struct that needs no destruction is read with the plain operands instead, as an `Int` is. So in `P(r, m[r])`, where the getter of `m` changes `r`, the first field holds the old `r`, unless its struct is of that kind.
 :::
 
-:::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.LoadOrder.turns MojoGrimoire.Check.LoadOrder.steps MojoGrimoire.Check.LoadOrder.stepAt MojoGrimoire.Check.LoadOrder.step MojoGrimoire.Check.callLoadOrder MojoGrimoire.Check.binaryLoadOrder
+:::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.readsLate MojoGrimoire.Check.LoadOrder.turns MojoGrimoire.Check.LoadOrder.steps MojoGrimoire.Check.LoadOrder.stepAt MojoGrimoire.Check.LoadOrder.step MojoGrimoire.Check.callLoadOrder MojoGrimoire.Check.binaryLoadOrder
 A call first loads the deferred getters, builds the literals and copies the values passed to `var` parameters, in argument
 order. A fieldwise construction copies the operands of some of its struct fields so (`copiedField`). The other operands follow. Operands that have turns are loaded by them in each of these steps
 (`LoadOrder.turns`): a reflected operator loads its right operand first, and
 a call whose arguments are given by keyword loads them in the order of its
 parameters. So `show([g.n], w[g.n])` builds its
-literal before it calls the getter of `w`. A one-element literal of `Int`
+literal before it calls the getter of `w`. A late getter that a call takes `ref` is called before all of these, since its value
+needs a temporary (`readsLate`): `rf(xs[0], m[xs])`, where the getter of `m` changes `xs`,
+is rejected although `rf` takes its first argument `var`. A one-element literal of `Int`
 is loaded as its element is, and retains its getter as any literal does.
 When a call borrows it through a named temporary, that cell is filled at
 load. A call or `print` keeps a wrapped literal pending and releases
@@ -92,7 +94,7 @@ MojoGrimoire.Check.LoadOrder 10518303427843308888
 
 MojoGrimoire.Check.LoadOrder.param 18104770719399911902
 
-MojoGrimoire.Check.LoadOrder.rank 4388474335054932600
+MojoGrimoire.Check.LoadOrder.rank 6421078193269727179
 
 MojoGrimoire.Check.callLoadOrder 9150918679914744102
 
@@ -100,7 +102,7 @@ MojoGrimoire.Check.binaryLoadOrder 1438322049173631093
 
 MojoGrimoire.Check.pendingArgs 4606259565141430666
 
-MojoGrimoire.Check.LoadOrder.steps 12093885974368542647
+MojoGrimoire.Check.LoadOrder.steps 3940029690562190355
 
 MojoGrimoire.Check.LoadOrder.step 12746471000364449078
 
@@ -151,4 +153,6 @@ MojoGrimoire.Check.LoadOrder.turns 16489664084334928802
 MojoGrimoire.Check.selfElement 7114285299223209708
 
 MojoGrimoire.Check.changingMark 3486285000578347904
+
+MojoGrimoire.Check.readsLate 17306091044133029671
 ```

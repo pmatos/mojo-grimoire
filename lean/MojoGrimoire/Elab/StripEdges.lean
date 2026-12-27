@@ -200,7 +200,7 @@ theorem eraseEdges_elabSimple (ctx : Ctx) {s : Stmt} (h : Flat.simple s) (after 
   | .assign p e =>
     simp only [elabStmt, elabStmtLive, elabAssign, elabAssignWith]
     split <;> simp [one, stripStmt, stripExpr_beforeStore, stripExpr_dropsLast, stripExpr_buildInPlace,
-      stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_elabPlace]
+      stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_writeTarget, stripPlace_elabPlace]
   | .refDecl .. | .expr _ | .discard _ =>
     simp [elabStmt, elabStmtLive, one, stripStmt, stripExpr_elabExpr]
   | .print _ =>

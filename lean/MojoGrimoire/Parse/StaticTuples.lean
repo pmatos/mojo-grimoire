@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Parse.BitSets
 import MojoGrimoire.Parse.Range
+import MojoGrimoire.Parse.ThroughConstants
 import MojoGrimoire.Parse.OptionalMembers
 
 /-!
@@ -67,7 +68,7 @@ def memberPlace (prog : Program) (p : Place) (t : Option Ty) (f : Name) : Inferr
   if let (some n, "size") := (numbers, f) then ⟨.deref "$refItem" (.int n), some .int, false⟩ else
   match owner.bind (staticTuple? prog), f with
   | some (_, n), "size" => ⟨.deref "$refItem" (.int n), some .int, false⟩
-  | _, _ => ⟨.field p f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
+  | _, _ => (constantThrough? prog p t f).getD ⟨.field p f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
 
 /-- The call of the method `m` of the static tuple `p` of the type `pt` with an
 index in brackets, or `bitSetCall?`, `tupleCall?` or `optionalCall?`. One past the elements is an error of its instantiation. -/

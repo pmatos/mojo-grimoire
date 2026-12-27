@@ -69,6 +69,11 @@ A method that is an operation on vectors has one declaration, by the section on
 expressions with vectors, and so has a method of a pointer that is made of others.
 :::
 
+:::readable MojoGrimoire.Parse.literalBesideIndex MojoGrimoire.Parse.TyEnv.besideLiterals
+*Rule: a literal beside a subscript.* In `f([x], m[k])`, where `f` has one declaration and takes an `Int` first, the literal is
+built before the getter of `m[k]` is called, and stays a literal until then.
+:::
+
 :::readable MojoGrimoire.Parse.overloadedName?
 *Rule: an overloaded function given to an overloaded function.* `app(h, 1)`, where both have several
 declarations, tries each declaration of `app`. It fits when the type of its parameter chooses one of the
@@ -90,7 +95,7 @@ MojoGrimoire.Parse.TyEnv.refResult 14681861349058650260
 
 MojoGrimoire.Parse.TyEnv.resArg 9875699990319497753
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 12516470544573434823
+MojoGrimoire.Parse.TyEnv.reusedArgs 2356957686698734920
 
 MojoGrimoire.Parse.TyEnv.overloadCall 16083555305805072047
 
@@ -119,4 +124,8 @@ MojoGrimoire.Parse.isElementBraces 3200040807791180930
 MojoGrimoire.Parse.TyEnv.searchCall 13662806696816604654
 
 MojoGrimoire.Parse.TyEnv.inPlace 1444404176490226787
+
+MojoGrimoire.Parse.literalBesideIndex 4051568840255655398
+
+MojoGrimoire.Parse.TyEnv.besideLiterals 5019573937067385971
 ```

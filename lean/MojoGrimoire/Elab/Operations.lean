@@ -13,9 +13,8 @@ Elaboration returns, with each elaborated expression or place, the slots
 that the input uses, those that it transfers in whole or in part, and
 those that the elaboration destroys. An operation or a subscript reads
 them from its operands instead of walking the operands again, so that a
-right-nested chain of operators, such as `a and (b or (a and …))` or
-`k + (k + …)`, is elaborated in time linear in its depth (#283), and so
-is a chain of indices, such as `xs[xs[xs[i].copy()].copy()]` (#1118).
+right-nested chain of operators, such as `k + (k + …)`, is elaborated in time linear in its depth (#283), and so
+is a chain of indices (#1118).
 `MojoGrimoire.Elab.OperationFacts` proves that these are what walking the
 input would give.
 -/
@@ -97,7 +96,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       | .error _ => []
     let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
-    let r := elabOps ctx args (union d.2.2 gone) [] copies (operandOrder f) (backLive [] backs) after
+    let r := elabOps ctx args (union d.2.2 gone) [] copies (refFirst ctx e args (operandOrder f)) (backLive [] backs) after
       (calledArgs ctx.prog f args)
     .opAt ctx (top && !writesBack ctx.prog args (callParams ctx.prog f)) e (.call f r.out) r.uses
       (diff pre copies.flatten) (diff d.2.1 gone) r.dropped (union gone r.transferred)
@@ -114,7 +113,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       (union (consumedSlot ctx p m args.length true) margs)
     let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
-    let r := elabOps ctx args (union d.2.2 gone) [] copies .written (backLive [] backs) after
+    let r := elabOps ctx args (union d.2.2 gone) [] copies (refFirst ctx e args .written) (backLive [] backs) after
     let q := (elabPlaceSum ctx p (union d.2.2 r.uses) false).1
     .opAt ctx (top && !writesBack ctx.prog args prms) e (.method q.out m r.out) (union (if receiverEvaluated p m then union (ctx.sl.received p m) q.uses else [])
         (if ctx.sl.looksWith p m then namedList ctx.sl args else r.uses))
@@ -191,7 +190,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let gone := transferredArgs ctx.sl false (valueParams t) args
     let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
-    let r := elabOps ctx args (union d.2.2 gone) [] copies .written (backLive [] backs) after
+    let r := elabOps ctx args (union d.2.2 gone) [] copies (refFirst ctx e args .written) (backLive [] backs) after
     let rc := elabExpr ctx false c (union (union d.2.2 gone) r.uses)
     .opAt ctx (top && !writesBack ctx.prog args (valueParams t)) e (.callValue t rc.out r.out) (union rc.uses r.uses) (diff pre copies.flatten)
       (diff d.2.1 gone) (rc.dropped ++ r.dropped) (union gone (union rc.transferred r.transferred))
@@ -300,12 +299,12 @@ termination_by structural w
 /-- Elaborates the indices of a place. A value whose last use is an index
 dies there, before the index is read: a temporary origin dies after the
 index loads it, and a slot whose last use the read of a bare place index
-is dies once it is read (`indexEarlyOf`). The context's `indexOwned` holds
-so that the operation at the top of the index keeps those releases; a
+is, or of the reference it returns (`referents`), dies once it is read (`indexEarlyOf`). With `indexOwned`
+the operation at the top of the index keeps those; a
 place read releases them itself. An integer setter loads its final index
 after its RHS (#127), so it receives the outstanding origins in the second
 component and releases them after the store. The index is elaborated before
-the place it indexes, which takes the index's uses from the result. -/
+the place it indexes, which takes its uses from the result. -/
 def elabPlaceSum (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
     Elaborated Place × List Place :=
   match p with
@@ -325,7 +324,7 @@ def elabPlaceSum (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
     let owned := union ctx.owned temps
     let i := elabExpr { ctx with owned, indexOwned := true } true e keep
     let base := (elabPlaceSum ctx q (union keep i.uses) false).1
-    let due := diff (diff temps i.dropped) after
+    let due := (if defer then [] else referents ctx e (keep ++ i.dropped ++ i.transferred)) ++ diff (diff temps i.dropped) after
     let early := indexEarlyOf ctx (isPlace e) i keep true
     let dropped := base.dropped ++ (i.dropped ++ early ++
       if !defer && early.isEmpty then due else [])
